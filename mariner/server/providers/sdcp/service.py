@@ -335,7 +335,7 @@ class SDCPService:
             return
 
         if cmd == constants.Cmd.HISTORY_TASKS:
-            task_ids = self._history.task_ids() if self._history else []
+            task_ids = self._history.finished_task_ids() if self._history else []
             await self._reply(ws, cmd, {"Ack": 0, "HistoryData": task_ids}, request_id)
             return
 
@@ -409,6 +409,7 @@ class SDCPService:
             lambda: self._bridge.snapshot_status(transferring=transferring)
         )
         self._record_history(payload)
+        self._attach_history_task(payload)
         return payload
 
     def _record_history(self, payload: Dict[str, Any]) -> None:
@@ -442,6 +443,55 @@ class SDCPService:
             # Mariner cannot see the difference between a finished print and
             # a cancelled one, so the store infers it from layers reached.
             history.finish_task(TaskStatus.STOPPED)
+
+    def _attach_history_task(self, payload: Dict[str, Any]) -> None:
+        """Make the status name the history task it describes.
+
+        ChituManager asks for the details (cmd 321) of whatever
+        ``PrintInfo.TaskId`` a status carries. It shows them on the print
+        panel, and once a status reports that task STOPPED or COMPLETE it
+        files the task in its history and downloads the thumbnail. An id
+        that history does not know is asked for again on every status and
+        never answered, so nothing is shown and nothing is filed.
+
+        Like the printers the client was written for, the last task stays
+        in the status after it ends, with its outcome, until the next print.
+        """
+        history = self._history
+        if history is None:
+            return
+        info = payload.get("PrintInfo")
+        if not isinstance(info, dict):
+            return
+        info["TaskId"] = ""
+
+        task = history.latest_task()
+        if task is None:
+            return
+        printing = int(constants.MachineStatus.PRINTING) in (
+            payload.get("CurrentStatus") or []
+        )
+        if not task.finished:
+            # Opened by _record_history for this very file while printing,
+            # or still open for the few idle samples it takes to close.
+            if task.filename == info.get("Filename") or not printing:
+                info["TaskId"] = task.task_id
+            return
+        if printing:
+            return
+        info["TaskId"] = task.task_id
+        info["Status"] = int(
+            constants.PrintStatus.COMPLETE
+            if task.status == TaskStatus.COMPLETED
+            else constants.PrintStatus.STOPPED
+        )
+        # The printer card shows CurrentLayer / TotalLayer as a percentage,
+        # and an idle printer reports 0 / 0, which it shows as "NaN %".
+        # Report where the task got to; a task whose layer count was never
+        # known reads 0 rather than NaN.
+        total = task.total_layer or task.already_print_layer
+        info["CurrentLayer"] = task.already_print_layer
+        info["TotalLayer"] = total or 1
 
     async def _attributes_payload(self) -> Dict[str, Any]:
         payload = await self._in_executor(self._bridge.snapshot_attributes)
@@ -572,28 +622,31 @@ class SDCPService:
     # -- thumbnails -----------------------------------------------------
 
     def _thumbnail_url(self, task_id: str, filename: str) -> str:
-        """Address for a task's preview, or "" when it cannot be rendered.
+        """Address for a task's thumbnail, or "" when it cannot be rendered.
 
         The file may have been deleted since the print, in which case the
         spec's Thumbnail field is better left empty than pointing at a 404.
 
-        The ".png" is load bearing, not decoration. Clients do not render
-        this address directly: ChituManager downloads it, saves it under the
-        last path segment, and re-serves it from a local HTTP server that
-        picks Content-Type from a fixed extension table. A bare task id
-        lands there with no extension and no usable type, so the image never
-        appears. _handle_thumbnail strips the suffix again on the way in.
+        The ".bmp" is load bearing. ChituManager only finds a downloaded
+        thumbnail again when its address contains "bmp"; anything else is
+        filed where its page never looks, and the card shows a placeholder.
+        See ``thumbnails`` for the details.
         """
         if not filename or not self._bridge.has_preview(filename):
             return ""
         host = identity.get_local_ip()
         port = config.get_sdcp_server_port()
-        return f"http://{host}:{port}{constants.THUMBNAIL_PATH}/{task_id}.png"
+        return (
+            f"http://{host}:{port}{constants.THUMBNAIL_PATH}/{task_id}"
+            f"{constants.THUMBNAIL_SUFFIX}"
+        )
 
     async def _handle_thumbnail(self, request: web.Request) -> web.Response:
-        task_id = request.match_info.get("task_id", "")
-        # Strip a trailing extension so /thumbnail/<id>.png also resolves.
-        task_id = task_id.rsplit(".", 1)[0]
+        name = request.match_info.get("task_id", "")
+        # Addresses handed out before thumbnails became BMPs end in ".png",
+        # and a client may still hold one, so that suffix keeps serving PNG.
+        task_id, _dot, suffix = name.partition(".")
+        as_png = suffix.lower() == "png"
 
         if self._history is None:
             raise web.HTTPNotFound()
@@ -601,10 +654,15 @@ class SDCPService:
         if not filename:
             raise web.HTTPNotFound()
 
-        preview = await self._in_executor(self._bridge.render_preview, filename)
-        if preview is None:
+        if as_png:
+            image = await self._in_executor(self._bridge.render_preview, filename)
+            content_type = "image/png"
+        else:
+            image = await self._in_executor(self._bridge.render_thumbnail, filename)
+            content_type = "image/bmp"
+        if image is None:
             raise web.HTTPNotFound()
-        return web.Response(body=preview, content_type="image/png")
+        return web.Response(body=image, content_type=content_type)
 
     # -- helpers --------------------------------------------------------
 

@@ -249,3 +249,23 @@ Troubleshooting SDCP
    recorded. History is also written into the cache directory by default, which
    is often cleared on reboot; point ``history_path`` somewhere durable to keep
    it.
+
+**Older history entries show a placeholder instead of a thumbnail.**
+   ChituManager asks for the details of each print once, the first time it sees
+   the task, and keeps that copy for good, thumbnail address included. Entries
+   it stored before Mariner served thumbnails in a form the client can show keep
+   their grey placeholder. Prints recorded from then on show their thumbnail.
+   The same applies to a print whose file was deleted before the client first
+   saw it: with no file there is no thumbnail to offer, and the client does not
+   ask again later.
+
+   ChituManager also keeps the downloaded images in a folder it empties every
+   time it starts, and it does not download them again. After a restart of
+   ChituManager, entries it already knew go back to the placeholder. This is
+   how the client behaves; Mariner keeps serving the thumbnails.
+
+**A history entry shows a garbled total time.**
+   Older Mariner versions listed a print in history while it was still running,
+   and ChituManager kept that copy, with no end time, for good. Mariner now
+   lists a print only once it has ended, so new entries are complete. An entry
+   the client already stored keeps its garbled time.

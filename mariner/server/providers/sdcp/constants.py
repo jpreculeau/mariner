@@ -17,6 +17,8 @@ UPLOAD_PATH = "/uploadFile/upload"
 # Not in the spec: the protocol only says Thumbnail carries an address, so we
 # serve the rendered previews ourselves alongside the rest of the service.
 THUMBNAIL_PATH = "/thumbnail"
+# ChituManager only shows thumbnails whose address contains "bmp".
+THUMBNAIL_SUFFIX = ".bmp"
 
 # Storage prefixes used by the protocol for file paths.
 LOCAL_PREFIX = "/local/"

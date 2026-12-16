@@ -1,4 +1,4 @@
-from typing import Any, BinaryIO, Dict, List
+from typing import Any, BinaryIO, Dict, Iterable, List, Optional, Tuple
 
 class Image:
     def write(self, outfile: BinaryIO, packed: bool = False) -> None: ...
@@ -26,3 +26,13 @@ class Writer:
         outfile: BinaryIO,
         rows: List[List[int]],
     ) -> None: ...
+
+class Reader:
+    def __init__(
+        self,
+        _guess: Any = None,
+        filename: Optional[str] = None,
+        file: Optional[BinaryIO] = None,
+        bytes: Optional[bytes] = None,
+    ) -> None: ...
+    def asRGB8(self) -> Tuple[int, int, Iterable[Iterable[int]], Dict[str, Any]]: ...

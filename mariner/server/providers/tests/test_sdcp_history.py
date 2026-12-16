@@ -160,6 +160,30 @@ class HistoryStoreTest(TestCase):
         expect(self.store.filename_for(task_id)).to_equal("model.ctb")
         expect(self.store.filename_for("nope")).to_equal(None)
 
+    def test_finished_task_ids_leave_out_the_open_task(self) -> None:
+        # ChituManager keeps a history entry as it first sees it. An open
+        # task listed now would stay without an end time on the client.
+        done = self._start("a.ctb")
+        self.store.finish_task(TaskStatus.STOPPED)
+        self._start("b.ctb")
+        expect(self.store.finished_task_ids()).to_equal([done])
+
+    def test_latest_task_is_the_newest(self) -> None:
+        self._start("a.ctb")
+        self.store.finish_task(TaskStatus.STOPPED)
+        newest = self._start("b.ctb")
+        latest = none_throws(self.store.latest_task())
+        expect(latest.task_id).to_equal(newest)
+        expect(latest.finished).to_equal(False)
+
+    def test_latest_task_is_a_copy(self) -> None:
+        self._start("a.ctb")
+        none_throws(self.store.latest_task()).end_time = 123
+        expect(none_throws(self.store.latest_task()).finished).to_equal(False)
+
+    def test_latest_task_of_an_empty_history(self) -> None:
+        expect(self.store.latest_task()).to_equal(None)
+
     # -- persistence ----------------------------------------------------
 
     def test_history_survives_a_reload(self) -> None:
