@@ -10,6 +10,7 @@ from pyexpect import expect
 
 from mariner import config
 from mariner.config import _get_config
+from mariner.exceptions import PrinterBusy
 from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server.app import app
 
@@ -173,6 +174,13 @@ class UVToolsProviderTest(TestCase):
         response = self.client.get("/uvtools/resume")
         expect(response.status_code).to_equal(200)
         self.printer_mock.resume_printing.assert_called_once()
+
+    def test_resume_print_while_printer_is_busy(self) -> None:
+        self.printer_mock.resume_printing.side_effect = PrinterBusy("Er N:12652\r\n")
+        response = self.client.get("/uvtools/resume")
+        expect(response.status_code).to_equal(409)
+        expect(response.get_json()["success"]).to_equal(False)
+        expect(response.get_json()["error"]).to_contain("try again")
 
     def test_stop_print(self) -> None:
         response = self.client.get("/uvtools/stop")

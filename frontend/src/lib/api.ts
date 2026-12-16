@@ -42,6 +42,43 @@ export interface FileDetailsResponse {
   print_time_secs: number;
 }
 
+/**
+ * A request the backend refused. For printer errors the backend sends a
+ * title and a description that say what went wrong, such as a printer that
+ * is still lifting the plate after a pause (HTTP 409).
+ */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly title?: string;
+  readonly description?: string;
+
+  constructor(
+    status: number,
+    statusText: string,
+    title?: string,
+    description?: string,
+  ) {
+    super(`API error: ${status} ${statusText}`);
+    this.name = "ApiError";
+    this.status = status;
+    this.title = title;
+    this.description = description;
+  }
+
+  static async fromResponse(res: Response): Promise<ApiError> {
+    let title: string | undefined;
+    let description: string | undefined;
+    try {
+      const body: { title?: unknown; description?: unknown } = await res.json();
+      if (typeof body.title === "string") title = body.title;
+      if (typeof body.description === "string") description = body.description;
+    } catch {
+      // Not JSON, or no body: the status alone has to do.
+    }
+    return new ApiError(res.status, res.statusText, title, description);
+  }
+}
+
 /** The token Flask writes into the page, if it rendered the page. */
 function pageCsrfToken(): string | null {
   const meta = document.querySelector('meta[name="csrf-token"]');
@@ -83,7 +120,7 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
 
   const res = await fetch(url, { ...options, headers });
   if (!res.ok) {
-    throw new Error(`API error: ${res.status} ${res.statusText}`);
+    throw await ApiError.fromResponse(res);
   }
   return res.json();
 }

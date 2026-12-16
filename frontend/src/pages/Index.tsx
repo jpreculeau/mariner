@@ -2,10 +2,19 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrintProgress } from "@/components/PrintProgress";
 import { PrintControls } from "@/components/PrintControls";
 import { StatusIndicator } from "@/components/StatusIndicator";
-import { api, mapPrinterState, type PrinterStatus } from "@/lib/api";
+import { api, ApiError, mapPrinterState, type PrinterStatus } from "@/lib/api";
 import { WifiOff, CheckCircle2, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/sonner";
+
+type PrintCommand = "pause_print" | "resume_print" | "cancel_print";
+
+const COMMAND_FAILED: Record<PrintCommand, string> = {
+  pause_print: "Could not pause the print",
+  resume_print: "Could not resume the print",
+  cancel_print: "Could not cancel the print",
+};
 
 export default function Index() {
   const queryClient = useQueryClient();
@@ -21,20 +30,26 @@ export default function Index() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ["printStatus"] });
 
-  const handlePause = async () => {
-    await api.printerCommand("pause_print");
+  const sendCommand = async (command: PrintCommand) => {
+    try {
+      await api.printerCommand(command);
+    } catch (err) {
+      // The backend says why, e.g. that the plate is still lifting after a
+      // pause and Resume should be tried again in a few seconds.
+      const description =
+        err instanceof ApiError && err.description
+          ? err.description
+          : err instanceof Error
+            ? err.message
+            : undefined;
+      toast.error(COMMAND_FAILED[command], { description });
+    }
     refresh();
   };
 
-  const handleResume = async () => {
-    await api.printerCommand("resume_print");
-    refresh();
-  };
-
-  const handleCancel = async () => {
-    await api.printerCommand("cancel_print");
-    refresh();
-  };
+  const handlePause = () => sendCommand("pause_print");
+  const handleResume = () => sendCommand("resume_print");
+  const handleCancel = () => sendCommand("cancel_print");
 
   const printerName =
     document

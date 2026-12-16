@@ -10,9 +10,13 @@ from typing import Match, Optional, Type
 import serial
 
 from mariner import config
-from mariner.exceptions import UnexpectedPrinterResponse
+from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
 
 logger: logging.Logger = logging.getLogger(__name__)
+
+# How the board refuses a command it cannot run yet, such as M24 while the
+# plate is still lifting after M25: "Er N:12652" or "ErrN:12689".
+_BUSY_RESPONSE: re.Pattern[str] = re.compile(r"^\s*Err?\s*N:\d+")
 
 
 class PrinterState(Enum):
@@ -212,8 +216,11 @@ class ChiTuPrinter:
 
     def resume_printing(self) -> None:
         response = self._send_and_read(b"M24")
-        if "ok" not in response:
-            raise UnexpectedPrinterResponse(response)
+        if "ok" in response:
+            return
+        if _BUSY_RESPONSE.match(response):
+            raise PrinterBusy(response)
+        raise UnexpectedPrinterResponse(response)
 
     def stop_printing(self) -> None:
         response = self._send_and_read(b"M33")

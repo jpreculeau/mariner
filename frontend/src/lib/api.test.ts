@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { api, mapPrinterState, formatTime, formatFileSize } from "./api";
+import {
+  api,
+  ApiError,
+  mapPrinterState,
+  formatTime,
+  formatFileSize,
+} from "./api";
 
 describe("mapPrinterState", () => {
   it("maps PRINTING to printing", () => {
@@ -102,6 +108,42 @@ describe("api client", () => {
     } as Response);
 
     await expect(api.printStatus()).rejects.toThrow("API error: 500");
+  });
+
+  it("keeps the title and description the backend sends", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue({
+      ok: false,
+      status: 409,
+      statusText: "Conflict",
+      json: () =>
+        Promise.resolve({
+          title: "Printer Busy",
+          description: "The printer is still lifting; try again.",
+          traceback: "...",
+        }),
+    } as Response);
+
+    const error = await api.printerCommand("resume_print").catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.message).toBe("API error: 409 Conflict");
+    expect(error.status).toBe(409);
+    expect(error.title).toBe("Printer Busy");
+    expect(error.description).toBe("The printer is still lifting; try again.");
+  });
+
+  it("copes with an error body that is not JSON", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue({
+      ok: false,
+      status: 502,
+      statusText: "Bad Gateway",
+      json: () => Promise.reject(new SyntaxError("Unexpected token <")),
+    } as Response);
+
+    const error = await api.printStatus().catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(502);
+    expect(error.title).toBeUndefined();
+    expect(error.description).toBeUndefined();
   });
 
   it("sends CSRF token from meta tag", async () => {

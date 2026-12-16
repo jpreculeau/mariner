@@ -14,7 +14,7 @@ from pyfakefs.fake_filesystem_unittest import TestCase
 
 from mariner import config
 from mariner.config import _get_config
-from mariner.exceptions import UnexpectedPrinterResponse
+from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
 from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge, strip_storage_prefix
@@ -393,6 +393,10 @@ class SDCPBridgeTest(TestCase):
 
         expect(self.bridge.stop_print()).to_equal(int(constants.PrintCtrlAck.OK))
         self.printer_mock.stop_printing.assert_called_once()
+
+    def test_resume_while_printer_is_busy(self) -> None:
+        self.printer_mock.resume_printing.side_effect = PrinterBusy("Er N:12652\r\n")
+        expect(self.bridge.resume_print()).to_equal(int(constants.PrintCtrlAck.BUSY))
 
     def test_list_files(self) -> None:
         self.fs.create_dir("/mnt/usb_share/nested")
