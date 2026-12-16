@@ -189,3 +189,95 @@ describe("api client", () => {
     );
   });
 });
+
+describe("CSRF token outside a page Flask rendered", () => {
+  let meta: HTMLMetaElement;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    // What the Vite dev server serves: the template, not rendered.
+    meta = document.createElement("meta");
+    meta.name = "csrf-token";
+    meta.content = "{{ csrf_token() }}";
+    document.head.appendChild(meta);
+    return () => document.head.removeChild(meta);
+  });
+
+  function mockFetch(token: Response | Error) {
+    return vi.spyOn(global, "fetch").mockImplementation(async (input) => {
+      if (input === "/api/csrf_token") {
+        if (token instanceof Error) throw token;
+        return token;
+      }
+      return {
+        ok: true,
+        json: () => Promise.resolve({ success: true }),
+      } as Response;
+    });
+  }
+
+  function tokenResponse(csrf_token: string) {
+    return {
+      ok: true,
+      json: () => Promise.resolve({ csrf_token }),
+    } as Response;
+  }
+
+  it("asks the backend for a token before an upload", async () => {
+    mockFetch(tokenResponse("from-the-backend"));
+
+    await api.uploadFile(new File(["x"], "test.ctb"), ".");
+
+    expect(fetch).toHaveBeenNthCalledWith(1, "/api/csrf_token");
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      "/api/upload_file?path=.",
+      expect.objectContaining({
+        headers: { "X-CSRFToken": "from-the-backend" },
+      }),
+    );
+  });
+
+  it("asks for a fresh token for every change", async () => {
+    const fetchMock = mockFetch(tokenResponse("token"));
+
+    await api.printerCommand("pause_print");
+    await api.deleteFile("a.ctb");
+
+    const tokenRequests = fetchMock.mock.calls.filter(
+      ([url]) => url === "/api/csrf_token",
+    );
+    expect(tokenRequests).toHaveLength(2);
+    expect(fetch).toHaveBeenLastCalledWith(
+      "/api/delete_file?filename=a.ctb",
+      expect.objectContaining({
+        headers: expect.objectContaining({ "X-CSRFToken": "token" }),
+      }),
+    );
+  });
+
+  it("does not ask for a token to read", async () => {
+    mockFetch(tokenResponse("unused"));
+
+    await api.printStatus();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith("/api/print_status", {
+      headers: {},
+    });
+  });
+
+  it.each([
+    ["the backend refuses", { ok: false } as Response],
+    ["the backend is unreachable", new Error("offline")],
+  ])("still sends the request when %s", async (_case, token) => {
+    mockFetch(token);
+
+    await api.createDirectory(".", "new");
+
+    expect(fetch).toHaveBeenLastCalledWith(
+      "/api/create_directory?path=.&name=new",
+      { method: "POST", headers: {} },
+    );
+  });
+});

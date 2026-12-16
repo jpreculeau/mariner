@@ -15,6 +15,7 @@ from flask import (
     make_response,
     request,
 )
+from flask_wtf.csrf import generate_csrf
 from pyre_extensions import none_throws
 from werkzeug.utils import secure_filename
 
@@ -140,6 +141,13 @@ def handle_mariner_exception(exception: MarinerException) -> Tuple[Response, int
     )
 
 
+@api.route("/csrf_token", methods=["GET"])
+def csrf_token() -> Union[str, Response]:
+    # Flask puts the token in the page it serves. The Vite dev server serves
+    # index.html without rendering it, so the frontend asks for one here.
+    return jsonify({"csrf_token": generate_csrf()})
+
+
 @api.route("/print_status", methods=["GET"])
 def print_status() -> Union[str, Response]:
     with ChiTuPrinter() as printer:
@@ -260,6 +268,7 @@ def list_files() -> Union[str, Response]:
         for dir_entry in sorted(
             dir_entries, key=lambda t: t.stat().st_mtime, reverse=True
         ):
+            stat = dir_entry.stat()
             if dir_entry.is_file():
                 sliced_model_file: Optional[SlicedModelFile] = None
                 if get_file_extension(dir_entry.name) in get_supported_extensions():
@@ -291,6 +300,8 @@ def list_files() -> Union[str, Response]:
                     "path": str(
                         (path / dir_entry.name).relative_to(files_directory_resolved)
                     ),
+                    "size_bytes": stat.st_size,
+                    "last_modified": stat.st_mtime,
                 }
 
                 if sliced_model_file:
@@ -307,7 +318,9 @@ def list_files() -> Union[str, Response]:
 
                 files.append(file_data)
             else:
-                directories.append({"dirname": dir_entry.name})
+                directories.append(
+                    {"dirname": dir_entry.name, "last_modified": stat.st_mtime}
+                )
         return jsonify(
             {
                 "directories": directories,
