@@ -28,6 +28,8 @@ class CBDDLPFileTest(TestCase):
         )
         expect(cbddlp_file.slicer_version).to_equal("1.7.0.0")
         expect(cbddlp_file.printer_name).to_equal("ELEGOO MARS")
+        expect(round(cbddlp_file.volume_ml, 4)).to_equal(0.0416)
+        expect(round(cbddlp_file.weight_g, 4)).to_equal(0.0458)
 
     def test_preview_rendering(self) -> None:
         path = pathlib.Path(__file__).parent.absolute() / "pyramid.cbddlp"

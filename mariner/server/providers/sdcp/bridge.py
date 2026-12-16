@@ -345,6 +345,13 @@ class PrinterBridge:
             logger.debug("SDCP: could not parse %s: %s", filename, exc)
             return None
 
+    def resin_estimate(self, filename: str) -> Optional[Tuple[float, float]]:
+        """The slicer's (volume in ml, weight in g) for *filename*, if known."""
+        sliced = self._read_sliced(filename)
+        if sliced is None:
+            return None
+        return (float(sliced.volume_ml or 0.0), float(sliced.weight_g or 0.0))
+
     def has_preview(self, filename: str) -> bool:
         """Whether a preview for *filename* can actually be produced.
 

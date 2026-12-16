@@ -18,6 +18,10 @@ class SlicedModelFile(ABC):
     end_byte_offset_by_layer: Sequence[int]
     slicer_version: str
     printer_name: str
+    # The slicer's estimate of resin used by the whole print; 0 when the
+    # file does not say.
+    volume_ml: float = 0.0
+    weight_g: float = 0.0
 
     @classmethod
     @abstractmethod

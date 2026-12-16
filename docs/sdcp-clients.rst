@@ -269,3 +269,11 @@ Troubleshooting SDCP
    and ChituManager kept that copy, with no end time, for good. Mariner now
    lists a print only once it has ended, so new entries are complete. An entry
    the client already stored keeps its garbled time.
+
+**Material shows "-" and some weights read 0 g.**
+   Weights come from the resin volume and weight the slicer wrote into the
+   file. No supported format records the resin's name, so the material stays
+   empty, and a file without an estimate reads 0 g. The weight of a print that
+   did not finish is estimated from the share of layers it reached. History
+   entries ChituManager stored before Mariner sent these figures keep showing
+   "NaN g".

@@ -17,6 +17,9 @@ class BoltsEncryptedCTBTest(TestCase):
     def test_bolts_ctb_metadata_and_layer_end_offsets(self) -> None:
         path = pathlib.Path(__file__).parent.absolute() / "bolts.ctb"
         ctb = CTBEncryptedFile.read(path)
+        # The slicer left the resin estimate empty in this file.
+        expect(round(ctb.volume_ml, 3)).to_equal(0.0)
+        expect(round(ctb.weight_g, 3)).to_equal(0.0)
         expect(ctb.filename).to_equal("bolts.ctb")
         expect(ctb.layer_count).to_equal(110)
         expect(len(ctb.end_byte_offset_by_layer)).to_equal(110)

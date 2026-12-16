@@ -29,6 +29,8 @@ class PhotonFileTest(TestCase):
 
         expect(photon_file.slicer_version).to_equal("1.7.0.0")
         expect(photon_file.printer_name).to_equal("AnyCubic Photon")
+        expect(round(photon_file.volume_ml, 3)).to_equal(3.5)
+        expect(round(photon_file.weight_g, 3)).to_equal(3.85)
 
     def test_preview_rendering(self) -> None:
         path = pathlib.Path(__file__).parent.absolute() / "stairs.photon"

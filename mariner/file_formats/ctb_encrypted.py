@@ -329,6 +329,9 @@ class CTBEncryptedFile(SlicedModelFile):
                     ]
                 ),
                 printer_name=printer_name,
+                # Named material_mm in the struct, but it holds millilitres.
+                volume_ml=ctb_slicer.material_mm,
+                weight_g=ctb_slicer.material_grams,
             )
 
     @classmethod

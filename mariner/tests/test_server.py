@@ -63,6 +63,20 @@ class ReadCacheTest(unittest.TestCase):
             read_cached_sliced_model_file(self.path)
         expect(get_file_format_mock.call_count).to_equal(1)
 
+    def test_a_parse_cached_by_an_older_version_is_not_reused(self) -> None:
+        # The cache is on disk and survives upgrades. A parse pickled before
+        # SlicedModelFile gained a field reads back with that field's class
+        # default, which is how every file came to report 0 ml of resin.
+        shutil.copy(self.fixtures / "bracket.ctb", self.path)
+        with patch(
+            "mariner.server.utils.get_file_format", wraps=get_file_format
+        ) as get_file_format_mock:
+            with patch("mariner.server.utils.SLICED_MODEL_CACHE_SCHEMA", 1):
+                read_cached_sliced_model_file(self.path)
+            fresh = read_cached_sliced_model_file(self.path)
+        expect(get_file_format_mock.call_count).to_equal(2)
+        expect(round(fresh.volume_ml, 3)).to_equal(2.536)
+
 
 class MarinerServerTest(TestCase):
     ctb_file_contents: bytes

@@ -44,9 +44,17 @@ def _file_version(filename: StrPath) -> Tuple[int, int]:
     return (stat.st_mtime_ns, stat.st_size)
 
 
+# The cache lives on disk and outlives upgrades, and it holds pickled
+# SlicedModelFile objects. One pickled before a field was added unpickles
+# with the class default for that field (0.0 for volume_ml, say) instead of
+# the value in the file. Bump this whenever SlicedModelFile or a parser
+# changes what it reads, so old entries are no longer reached.
+SLICED_MODEL_CACHE_SCHEMA: int = 2
+
+
 @cache.memoize(timeout=0)
 def _cached_sliced_model_file(
-    filename: str, version: Tuple[int, int]
+    filename: str, version: Tuple[int, int], schema: int
 ) -> SlicedModelFile:
     return read_sliced_model_file(filename)
 
@@ -57,7 +65,9 @@ def _cached_preview(filename: str, version: Tuple[int, int]) -> bytes:
 
 
 def read_cached_sliced_model_file(filename: StrPath) -> SlicedModelFile:
-    return _cached_sliced_model_file(str(filename), _file_version(filename))
+    return _cached_sliced_model_file(
+        str(filename), _file_version(filename), SLICED_MODEL_CACHE_SCHEMA
+    )
 
 
 def read_cached_preview(filename: StrPath) -> bytes:

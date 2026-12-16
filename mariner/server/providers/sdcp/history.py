@@ -14,7 +14,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -216,13 +216,20 @@ class HistoryStore:
                     return task.filename
             return None
 
-    def details(self, task_ids: List[str], thumbnail_url: Any) -> List[Dict[str, Any]]:
+    def details(
+        self,
+        task_ids: List[str],
+        thumbnail_url: Any,
+        resin_estimate: Any = None,
+    ) -> List[Dict[str, Any]]:
         """Render the requested tasks as ``HistoryDetailList`` entries.
 
         *thumbnail_url* takes ``(task_id, filename)`` and returns an address,
-        or "" when no preview can be produced. It is deliberately called
-        outside the lock: it may touch the filesystem, and a callback that
-        re-entered this store would deadlock on the non-reentrant lock.
+        or "" when no preview can be produced. *resin_estimate* takes a
+        filename and returns the slicer's ``(volume_ml, weight_g)``, or None
+        when the file cannot be read. Both are deliberately called outside
+        the lock: they touch the filesystem, and a callback that re-entered
+        this store would deadlock on the non-reentrant lock.
         """
         with self._lock:
             wanted = list(task_ids) if task_ids else [t.task_id for t in self._tasks]
@@ -231,6 +238,7 @@ class HistoryStore:
 
         entries: List[Dict[str, Any]] = []
         for task in selected:
+            estimate = resin_estimate(task.filename) if resin_estimate else None
             entries.append(
                 {
                     "Thumbnail": thumbnail_url(task.task_id, task.filename),
@@ -238,14 +246,49 @@ class HistoryStore:
                     "BeginTime": task.begin_time,
                     "EndTime": task.end_time,
                     "TaskStatus": task.status,
-                    "SliceInformation": {},
+                    "SliceInformation": _slice_information(task, estimate),
                     "AlreadyPrintLayer": task.already_print_layer,
                     "TaskId": task.task_id,
                     "MD5": task.md5,
-                    "CurrentLayerTalVolume": 0.0,
+                    "CurrentLayerTalVolume": _printed_volume(task, estimate),
                     "TimeLapseVideoStatus": TimeLapseStatus.NOT_SHOT,
                     "TimeLapseVideoUrl": "",
                     "ErrorStatusReason": task.error_status_reason,
                 }
             )
         return entries
+
+
+def _slice_information(
+    task: TaskRecord, estimate: Optional[Tuple[float, float]]
+) -> Dict[str, Any]:
+    """The ``SliceInformation`` ChituManager reads for a task.
+
+    It shows ``volume * resin_density`` as the estimated consumption,
+    ``CurrentLayerTalVolume * resin_density`` as the weight used, and
+    ``AlreadyPrintLayer / total_layer_numbers`` as the progress ring. Every
+    missing field becomes NaN on screen, so all are sent, as 0 when the
+    file does not say. Sliced files carry no resin name.
+    """
+    volume, weight = estimate or (0.0, 0.0)
+    return {
+        "volume": round(volume, 3),
+        "resin_density": round(weight / volume, 4) if volume > 0 else 0.0,
+        "resin_name": "",
+        "total_layer_numbers": task.total_layer,
+    }
+
+
+def _printed_volume(task: TaskRecord, estimate: Optional[Tuple[float, float]]) -> float:
+    """Resin used so far, in ml.
+
+    Files give only the total, so a print that has not finished is
+    estimated by the share of layers it reached.
+    """
+    volume = (estimate or (0.0, 0.0))[0]
+    if task.status == TaskStatus.COMPLETED:
+        return round(volume, 3)
+    if not task.total_layer:
+        return 0.0
+    share = min(task.already_print_layer, task.total_layer) / task.total_layer
+    return round(volume * share, 3)

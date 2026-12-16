@@ -28,6 +28,8 @@ class CTBFileTest(TestCase):
         )
         expect(ctb_file.slicer_version).to_equal("1.6.5.1")
         expect(ctb_file.printer_name).to_equal("ELEGOO MARS Pro")
+        expect(round(ctb_file.volume_ml, 3)).to_equal(7.768)
+        expect(round(ctb_file.weight_g, 3)).to_equal(8.545)
 
     def test_preview_rendering(self) -> None:
         path = pathlib.Path(__file__).parent.absolute() / "stairs.ctb"

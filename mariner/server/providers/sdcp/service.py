@@ -347,7 +347,9 @@ class SDCPService:
                 if not isinstance(requested, list):
                     requested = [requested]
                 details = history.details(
-                    [str(t) for t in requested], self._thumbnail_url
+                    [str(t) for t in requested],
+                    self._thumbnail_url,
+                    self._bridge.resin_estimate,
                 )
             await self._reply(
                 ws, cmd, {"Ack": 0, "HistoryDetailList": details}, request_id

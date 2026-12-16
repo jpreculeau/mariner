@@ -450,6 +450,13 @@ class SDCPBridgeTest(TestCase):
         names = [entry["name"] for entry in self.bridge.list_files("/local")]
         expect("/local/foobar.ctb" in names).to_equal(True)
 
+    def test_resin_estimate_reads_the_file(self) -> None:
+        volume, weight = self.bridge.resin_estimate("foobar.ctb") or (0.0, 0.0)
+        expect((round(volume, 3), round(weight, 3))).to_equal((7.768, 8.545))
+
+    def test_resin_estimate_of_a_missing_file(self) -> None:
+        expect(self.bridge.resin_estimate("missing.ctb")).to_equal(None)
+
     def test_list_files_rejects_escape(self) -> None:
         expect(self.bridge.list_files("/local/../../etc")).to_equal([])
 
@@ -954,6 +961,36 @@ class HistoryCommandTest(IsolatedAsyncioTestCase):
         )
         reply = json.loads(ws.sent[-1])
         expect(reply["Data"]["Data"]["HistoryData"]).to_equal(["done"])
+
+    async def test_task_details_carry_the_resin_estimate(self) -> None:
+        history = Mock(spec=HistoryStore)
+        history.details.return_value = [{"TaskId": "t1"}]
+        bridge = Mock(spec=PrinterBridge)
+        service = SDCPService.__new__(SDCPService)
+        service._history = history
+        service._bridge = bridge
+        ws = _OpenWebSocket()
+        await service._handle_text(
+            cast(Any, ws),
+            json.dumps(
+                {
+                    "Id": "client",
+                    "Data": {
+                        "Cmd": int(constants.Cmd.TASK_DETAILS),
+                        "Data": {"Id": ["t1"]},
+                        "RequestID": "r2",
+                        "MainboardID": "m",
+                        "TimeStamp": 0,
+                        "From": 0,
+                    },
+                }
+            ),
+        )
+        args = history.details.call_args.args
+        expect(args[0]).to_equal(["t1"])
+        expect(args[2]).to_equal(bridge.resin_estimate)
+        reply = json.loads(ws.sent[-1])
+        expect(reply["Data"]["Data"]["HistoryDetailList"]).to_equal([{"TaskId": "t1"}])
 
 
 class ThumbnailUrlTest(TestCase):

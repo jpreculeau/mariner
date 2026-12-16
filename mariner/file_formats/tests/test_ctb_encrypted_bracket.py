@@ -48,6 +48,8 @@ class BracketEncryptedCTBTest(TestCase):
 
     def test_bracket_ctb_metadata_and_layer_end_offsets(self) -> None:
         ctb = CTBEncryptedFile.read(self._path())
+        expect(round(ctb.volume_ml, 3)).to_equal(2.536)
+        expect(round(ctb.weight_g, 3)).to_equal(2.789)
         expect(ctb.filename).to_equal("bracket.ctb")
         expect(ctb.layer_count).to_equal(220)
         expect(len(ctb.end_byte_offset_by_layer)).to_equal(220)

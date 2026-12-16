@@ -167,6 +167,8 @@ class FDGFile(SlicedModelFile):
                     ]
                 ),
                 printer_name=printer_name,
+                volume_ml=fdg_header.volume_milliliters,
+                weight_g=fdg_header.weight_grams,
             )
 
     @classmethod

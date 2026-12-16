@@ -158,6 +158,15 @@ class PhotonFile(SlicedModelFile):
             file.seek(photon_header.slicer_offset)
             photon_slicer = PhotonSlicer.unpack(file.read(PhotonSlicer.get_size()))
 
+            volume_ml, weight_g = 0.0, 0.0
+            if (
+                photon_header.param_offset
+                and photon_header.param_size >= PhotonParam.get_size()
+            ):
+                file.seek(photon_header.param_offset)
+                photon_param = PhotonParam.unpack(file.read(PhotonParam.get_size()))
+                volume_ml, weight_g = photon_param.volume_ml, photon_param.weight_gr
+
             file.seek(photon_slicer.machine_offset)
             printer_name = file.read(photon_slicer.machine_size).decode()
 
@@ -193,6 +202,8 @@ class PhotonFile(SlicedModelFile):
                     ]
                 ),
                 printer_name=printer_name,
+                volume_ml=volume_ml,
+                weight_g=weight_g,
             )
 
     @classmethod

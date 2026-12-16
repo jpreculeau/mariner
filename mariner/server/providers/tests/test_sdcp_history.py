@@ -1,6 +1,7 @@
 import json
 import pathlib
 import tempfile
+from typing import List
 
 from pyexpect import expect
 from pyfakefs.fake_filesystem_unittest import TestCase
@@ -121,6 +122,55 @@ class HistoryStoreTest(TestCase):
         expect(entry["TaskName"]).to_equal("model.ctb")
         expect(entry["TaskId"]).to_equal(task_id)
         expect(entry["Thumbnail"]).to_equal(_url(task_id, "model.ctb"))
+
+    # -- slice information ----------------------------------------------
+
+    def test_slice_information_from_the_resin_estimate(self) -> None:
+        # ChituManager multiplies volume and the printed volume by
+        # resin_density for its gram figures; a missing field shows NaN.
+        task_id = self._start("model.ctb", 400)
+        entry = self.store.details([task_id], _url, lambda _f: (10.0, 11.0))[0]
+        expect(entry["SliceInformation"]).to_equal(
+            {
+                "volume": 10.0,
+                "resin_density": 1.1,
+                "resin_name": "",
+                "total_layer_numbers": 400,
+            }
+        )
+
+    def test_printed_volume_follows_the_layers_reached(self) -> None:
+        task_id = self._start("model.ctb", 400)
+        self.store.update_progress("model.ctb", 100, 400)
+        self.store.finish_task(TaskStatus.STOPPED)
+        entry = self.store.details([task_id], _url, lambda _f: (10.0, 11.0))[0]
+        expect(entry["CurrentLayerTalVolume"]).to_equal(2.5)
+
+    def test_a_completed_print_used_the_whole_volume(self) -> None:
+        task_id = self._start("model.ctb", 400)
+        self.store.update_progress("model.ctb", 400, 400)
+        self.store.finish_task(TaskStatus.STOPPED)
+        entry = self.store.details([task_id], _url, lambda _f: (10.0, 11.0))[0]
+        expect(entry["CurrentLayerTalVolume"]).to_equal(10.0)
+
+    def test_an_unreadable_file_reports_zeros_not_nan(self) -> None:
+        task_id = self._start("model.ctb", 400)
+        self.store.update_progress("model.ctb", 100, 400)
+        entry = self.store.details([task_id], _url, lambda _f: None)[0]
+        expect(entry["SliceInformation"]["volume"]).to_equal(0.0)
+        expect(entry["SliceInformation"]["resin_density"]).to_equal(0.0)
+        expect(entry["CurrentLayerTalVolume"]).to_equal(0.0)
+
+    def test_an_unknown_layer_count_reports_no_printed_volume(self) -> None:
+        task_id = self._start("model.ctb")
+        entry = self.store.details([task_id], _url, lambda _f: (10.0, 11.0))[0]
+        expect(entry["CurrentLayerTalVolume"]).to_equal(0.0)
+
+    def test_the_estimate_is_asked_for_by_filename(self) -> None:
+        self._start("model.ctb")
+        seen: List[str] = []
+        self.store.details([], _url, lambda f: seen.append(f))
+        expect(seen).to_equal(["model.ctb"])
 
     def test_details_with_no_ids_returns_everything(self) -> None:
         self.store.start_task("a.ctb")

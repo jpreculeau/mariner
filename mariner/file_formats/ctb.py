@@ -153,6 +153,12 @@ class CTBFile(SlicedModelFile):
             file.seek(ctb_header.slicer_offset)
             ctb_slicer = CTBSlicer.unpack(file.read(CTBSlicer.get_size()))
 
+            volume_ml, weight_g = 0.0, 0.0
+            if ctb_header.param_offset and ctb_header.param_size >= CTBParam.get_size():
+                file.seek(ctb_header.param_offset)
+                ctb_param = CTBParam.unpack(file.read(CTBParam.get_size()))
+                volume_ml, weight_g = ctb_param.volume_ml, ctb_param.weight_gr
+
             file.seek(ctb_slicer.machine_offset)
             printer_name = file.read(ctb_slicer.machine_size).decode()
 
@@ -186,6 +192,8 @@ class CTBFile(SlicedModelFile):
                     ]
                 ),
                 printer_name=printer_name,
+                volume_ml=volume_ml,
+                weight_g=weight_g,
             )
 
     @classmethod
