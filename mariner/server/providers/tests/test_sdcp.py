@@ -26,7 +26,10 @@ from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge, strip_storage_prefix
 from mariner.server.providers.sdcp.history import HistoryStore, TaskStatus
-from mariner.server.providers.sdcp.service import SDCPService
+from mariner.server.providers.sdcp.service import (
+    FINISHED_TASK_SECONDS,
+    SDCPService,
+)
 from mariner.server.providers.sdcp.thumbnails import png_to_bmp
 from mariner.server.providers.sdcp.uploads import UploadManager
 
@@ -834,6 +837,20 @@ class StatusTaskIdTest(TestCase):
         expect(payload["PrintInfo"]["Status"]).to_equal(
             int(constants.PrintStatus.STOPPED)
         )
+
+    def test_a_finished_print_reads_idle_after_a_minute(self) -> None:
+        # Otherwise the card shows "Stopped" until the next print. By then
+        # the client has filed the task, or files it from cmd 320 later.
+        self.history.start_task("model.ctb")
+        self.history.finish_task(TaskStatus.STOPPED)
+        task = self.history.latest_task()
+        assert task is not None
+        later = task.end_time + FINISHED_TASK_SECONDS + 1
+        clock = "mariner.server.providers.sdcp.service.time.time"
+        with patch(clock, return_value=later):
+            payload = self._idle("")
+        expect(payload["PrintInfo"]["TaskId"]).to_equal("")
+        expect(payload["PrintInfo"]["Status"]).to_equal(int(constants.PrintStatus.IDLE))
 
     def test_a_finished_print_reports_the_layers_it_reached(self) -> None:
         # The card divides CurrentLayer by TotalLayer; idle reports 0 / 0,

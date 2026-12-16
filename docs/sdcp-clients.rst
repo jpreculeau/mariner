@@ -277,3 +277,9 @@ Troubleshooting SDCP
    did not finish is estimated from the share of layers it reached. History
    entries ChituManager stored before Mariner sent these figures keep showing
    "NaN g".
+
+**The printer shows "Stopped" or "Completed" after a print.**
+   For a minute after a print ends, Mariner reports how it ended, which is when
+   ChituManager adds it to its history. After that the printer reads idle again.
+   A client that was not connected at the time still adds the print the next
+   time it connects.
