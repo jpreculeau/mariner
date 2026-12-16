@@ -8,7 +8,6 @@ WebSocket while the printer is being polled.
 import logging
 import os
 import shutil
-import threading
 import uuid as uuid_module
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Type
@@ -99,12 +98,13 @@ def _safe_resolve(relative: str) -> Optional[Path]:
 
 
 class PrinterBridge:
-    """Serializes access to the printer and renders SDCP payloads."""
+    """Talks to the printer for SDCP clients and renders SDCP payloads.
 
-    _lock: threading.Lock
+    Access to the serial port is serialized by ChiTuPrinter itself, which
+    shares one connection with the REST API.
+    """
 
     def __init__(self) -> None:
-        self._lock = threading.Lock()
         self._previous_status: int = int(constants.MachineStatus.IDLE)
         # Read once from the board and kept: it cannot change while running,
         # and every attribute report would otherwise cost a serial round trip.
@@ -113,20 +113,19 @@ class PrinterBridge:
     # -- printer reads -------------------------------------------------
 
     def _read_printer(self) -> Tuple[PrinterState, str, int, int, Optional[float]]:
-        with self._lock:
-            try:
-                with ChiTuPrinter() as printer:
-                    status = retry(
-                        printer.get_print_status, _TRANSIENT_ERRORS, num_retries=3
-                    )
-                    selected = retry(
-                        printer.get_selected_file, _TRANSIENT_ERRORS, num_retries=3
-                    )
-            except _TRANSIENT_ERRORS:
-                return (PrinterState.CLOSED, "", 0, 0, None)
-            except OSError as exc:
-                logger.debug("SDCP: printer unreachable: %s", exc)
-                return (PrinterState.CLOSED, "", 0, 0, None)
+        try:
+            with ChiTuPrinter() as printer:
+                status = retry(
+                    printer.get_print_status, _TRANSIENT_ERRORS, num_retries=3
+                )
+                selected = retry(
+                    printer.get_selected_file, _TRANSIENT_ERRORS, num_retries=3
+                )
+        except _TRANSIENT_ERRORS:
+            return (PrinterState.CLOSED, "", 0, 0, None)
+        except OSError as exc:
+            logger.debug("SDCP: printer unreachable: %s", exc)
+            return (PrinterState.CLOSED, "", 0, 0, None)
 
         return (
             status.state,
@@ -246,19 +245,18 @@ class PrinterBridge:
         return self._firmware_version or FALLBACK_FIRMWARE_VERSION
 
     def _read_firmware_version(self) -> Optional[str]:
-        with self._lock:
-            try:
-                with ChiTuPrinter() as printer:
-                    version = retry(
-                        printer.get_firmware_version,
-                        _TRANSIENT_ERRORS,
-                        num_retries=2,
-                    )
-            except _TRANSIENT_ERRORS:
-                return None
-            except OSError as exc:
-                logger.debug("SDCP: could not read firmware version: %s", exc)
-                return None
+        try:
+            with ChiTuPrinter() as printer:
+                version = retry(
+                    printer.get_firmware_version,
+                    _TRANSIENT_ERRORS,
+                    num_retries=2,
+                )
+        except _TRANSIENT_ERRORS:
+            return None
+        except OSError as exc:
+            logger.debug("SDCP: could not read firmware version: %s", exc)
+            return None
         logger.info("SDCP: printer firmware version is %s", version)
         return str(version)
 
@@ -390,9 +388,8 @@ class PrinterBridge:
             return int(constants.PrintCtrlAck.UNKNOWN_FORMAT)
 
         try:
-            with self._lock:
-                with ChiTuPrinter() as printer:
-                    printer.start_printing(relative)
+            with ChiTuPrinter() as printer:
+                printer.start_printing(relative)
         except _TRANSIENT_ERRORS as exc:
             logger.warning("SDCP: start print failed: %s", exc)
             return int(constants.PrintCtrlAck.FILEIO_FAILED)
@@ -403,9 +400,8 @@ class PrinterBridge:
 
     def _simple_command(self, action: str) -> int:
         try:
-            with self._lock:
-                with ChiTuPrinter() as printer:
-                    getattr(printer, action)()
+            with ChiTuPrinter() as printer:
+                getattr(printer, action)()
         except _TRANSIENT_ERRORS as exc:
             logger.warning("SDCP: %s failed: %s", action, exc)
             return int(constants.PrintCtrlAck.BUSY)

@@ -6,11 +6,12 @@ import serial
 from pyexpect import expect
 
 from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
-from mariner.printer import ChiTuPrinter, PrinterState
+from mariner.printer import ChiTuPrinter, PrinterState, SerialConnection
 
 
 class ChiTuPrinterTest(TestCase):
     printer: ChiTuPrinter
+    connection: SerialConnection
     # pyre-ignore[24]: Generic type `unittest.mock._patch` expects
     # 1 type parameter
     serial_port_patcher: unittest.mock._patch
@@ -21,7 +22,8 @@ class ChiTuPrinterTest(TestCase):
         self.serial_port_patcher = patch("mariner.printer.serial.Serial")
         serial_port_constructor = self.serial_port_patcher.start()
         serial_port_constructor.return_value = self.serial_port_mock
-        self.printer = ChiTuPrinter()
+        self.connection = SerialConnection()
+        self.printer = ChiTuPrinter(self.connection)
 
     def tearDown(self) -> None:
         self.serial_port_patcher.stop()
@@ -35,9 +37,14 @@ class ChiTuPrinterTest(TestCase):
         self.serial_port_mock.close.assert_not_called()
         self.serial_port_mock.reset_mock()
 
+        # closing the session keeps the port open for the next one
         self.printer.close()
         self.serial_port_mock.open.assert_not_called()
-        self.serial_port_mock.close.assert_called_once_with()
+        self.serial_port_mock.close.assert_not_called()
+
+        self.printer.open()
+        self.serial_port_mock.open.assert_not_called()
+        self.printer.close()
 
     def test_usage_with_context_manager(self) -> None:
         self.serial_port_mock.open.assert_not_called()
@@ -49,6 +56,13 @@ class ChiTuPrinterTest(TestCase):
             self.serial_port_mock.reset_mock()
 
         self.serial_port_mock.open.assert_not_called()
+        self.serial_port_mock.close.assert_not_called()
+
+    def test_port_error_in_context_manager_closes_port(self) -> None:
+        with self.assertRaises(serial.SerialException):
+            with self.printer:
+                raise serial.SerialException("device disconnected")
+
         self.serial_port_mock.close.assert_called_once_with()
 
     def test_get_firmware_version(self) -> None:

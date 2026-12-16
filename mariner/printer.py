@@ -1,11 +1,12 @@
 import logging
 import os
 import re
+import threading
 import time
 from dataclasses import dataclass
 from enum import Enum
 from types import TracebackType
-from typing import Match, Optional, Type
+from typing import Callable, Match, Optional, Tuple, Type
 
 import serial
 
@@ -13,6 +14,17 @@ from mariner import config
 from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
 
 logger: logging.Logger = logging.getLogger(__name__)
+
+# What a dead or vanished port raises. pyserial's SerialException is an
+# OSError, and on POSIX flushing the buffers of a tty whose device went away
+# raises termios.error, which is not.
+_PORT_ERRORS: Tuple[Type[Exception], ...]
+try:
+    from termios import error as _TermiosError
+
+    _PORT_ERRORS = (OSError, _TermiosError)
+except ImportError:  # pragma: no cover - Windows has no termios
+    _PORT_ERRORS = (OSError,)
 
 # How the board refuses a command it cannot run yet, such as M24 while the
 # plate is still lifting after M25: "Er N:12652" or "ErrN:12689".
@@ -35,16 +47,140 @@ class PrintStatus:
     z_pos_mm: Optional[float] = None
 
 
+PortFactory = Callable[[], serial.Serial]
+
+
+def _default_port_factory() -> serial.Serial:
+    return serial.Serial(baudrate=config.get_printer_baudrate(), timeout=0.1)
+
+
+def _device_identity(path: str) -> Optional[Tuple[int, int]]:
+    """Identify the device node at *path*, or None if there is none.
+
+    When a USB serial adapter is unplugged and plugged back in, udev makes a
+    new device node under the same name. Comparing (st_dev, st_ino) tells the
+    new node from the one the open port belongs to.
+    """
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    return (stat.st_dev, stat.st_ino)
+
+
+class SerialConnection:
+    """The one owner of the printer's serial port.
+
+    The port stays open between requests and is shared by everything in the
+    process that talks to the printer: the REST API request threads, the SDCP
+    bridge and the UVTools provider. A ChiTuPrinter session holds the lock for
+    as long as it is open, so a command, its reply and any follow-up commands
+    of the same session can never interleave with another caller's.
+
+    When the port fails or the device node behind it is replaced (USB cable
+    unplugged, printer switched off and on), the port is closed and the next
+    session opens it again.
+    """
+
+    def __init__(self, port_factory: PortFactory = _default_port_factory) -> None:
+        self._lock = threading.RLock()
+        self._port_factory = port_factory
+        self._port: Optional[serial.Serial] = None
+        self._port_path: Optional[str] = None
+        self._port_identity: Optional[Tuple[int, int]] = None
+        self._open_failed = False
+
+    def acquire(self) -> None:
+        self._lock.acquire()
+
+    def release(self) -> None:
+        self._lock.release()
+
+    def connect(self) -> Optional[serial.Serial]:
+        """Return the open port, opening it if needed. None if it cannot be.
+
+        Call with the lock held.
+        """
+        path = config.get_printer_serial_port()
+        if self._port is not None and not self._is_same_device(path):
+            logger.info("Printer serial port %s was replaced; reopening it", path)
+            self.disconnect()
+
+        if self._port is None:
+            port = self._port_factory()
+            try:
+                port.port = path
+                port.open()
+            except _PORT_ERRORS as exception:
+                if not self._open_failed:
+                    logger.warning(
+                        "Cannot open printer serial port %s; reporting the "
+                        "printer as CLOSED until it can. error=%s",
+                        path,
+                        exception,
+                    )
+                self._open_failed = True
+                return None
+            self._port = port
+            self._port_path = path
+            self._port_identity = _device_identity(path)
+            self._open_failed = False
+            logger.info("Opened printer serial port %s", path)
+        return self._port
+
+    def disconnect(self) -> None:
+        """Close the port, so that the next session opens it again.
+
+        Call with the lock held.
+        """
+        port = self._port
+        self._port = None
+        self._port_path = None
+        self._port_identity = None
+        if port is None:
+            return
+        try:
+            port.close()
+        except _PORT_ERRORS as exception:
+            logger.debug("Error closing printer serial port: %s", exception)
+
+    def _is_same_device(self, path: str) -> bool:
+        if path != self._port_path:
+            return False
+        if self._port_identity is None:
+            # The port opened, but there was nothing to stat (not a device
+            # node path). Rely on I/O errors to notice that it went away.
+            return True
+        return _device_identity(path) == self._port_identity
+
+
+_shared_connection = SerialConnection()
+
+
 class ChiTuPrinter:
-    _serial_port: serial.Serial
+    """A session with the printer over the shared serial connection.
+
+    Opening the session (``open()`` or ``with ChiTuPrinter() as printer:``)
+    waits for exclusive use of the serial port and keeps it until the session
+    is closed. Keep sessions short: other callers wait meanwhile.
+    """
+
     # Track serial / printer connection status to allow disconnects
     _is_connected = False
+    _session_open = False
 
-    def __init__(self) -> None:
-        self._serial_port = serial.Serial(
-            baudrate=config.get_printer_baudrate(),
-            timeout=0.1,
+    def __init__(self, connection: Optional[SerialConnection] = None) -> None:
+        self._connection: SerialConnection = (
+            connection if connection is not None else _shared_connection
         )
+        self._port: Optional[serial.Serial] = None
+
+    @property
+    def _serial_port(self) -> serial.Serial:
+        port = self._port
+        if port is None:
+            raise serial.SerialException("printer serial port is not open")
+        return port
 
     def _extract_response_with_regex(self, regex: str, data: str) -> Match[str]:
         match = re.search(regex, data)
@@ -53,16 +189,33 @@ class ChiTuPrinter:
         return match
 
     def open(self) -> None:
+        if self._session_open:
+            return
+        self._connection.acquire()
         try:
-            self._serial_port.port = config.get_printer_serial_port()
-            self._serial_port.open()
-            self._is_connected = True
-        except serial.SerialException:
-            self._is_connected = False
+            port = self._connection.connect()
+        except BaseException:
+            self._connection.release()
+            raise
+        self._session_open = True
+        self._port = port
+        self._is_connected = port is not None
 
     def close(self) -> None:
-        if self._is_connected:
-            self._serial_port.close()
+        """End the session. The port itself stays open for the next one."""
+        if not self._session_open:
+            return
+        self._session_open = False
+        self._is_connected = False
+        self._port = None
+        self._connection.release()
+
+    def _drop_connection(self) -> None:
+        """Forget a port that failed, so the next session reopens it."""
+        self._is_connected = False
+        self._port = None
+        if self._session_open:
+            self._connection.disconnect()
 
     def __enter__(self) -> "ChiTuPrinter":
         self.open()
@@ -74,6 +227,8 @@ class ChiTuPrinter:
         exc_value: Optional[BaseException],
         traceback: Optional[TracebackType],
     ) -> bool:
+        if exc_value is not None and isinstance(exc_value, _PORT_ERRORS):
+            self._drop_connection()
         self.close()
         return False
 
@@ -105,13 +260,13 @@ class ChiTuPrinter:
                     match = re.search("D:([0-9]+)/([0-9]+)/([0-9]+)", data)
                     if match is not None:
                         break
-            except serial.SerialException as exception:
+            except _PORT_ERRORS as exception:
                 logger.warning(
                     "Serial exception while reading M4000; "
                     "treating printer as CLOSED. error=%s",
                     exception,
                 )
-                self._is_connected = False
+                self._drop_connection()
                 return PrintStatus(state=PrinterState.CLOSED)
             if match is None:
                 if "ok" in data:
@@ -236,6 +391,8 @@ class ChiTuPrinter:
         self._send((f"M6040 I{delay_in_ms}").encode())
 
     def _send_and_read(self, data: bytes, timeout_secs: Optional[float] = None) -> str:
+        if not self._is_connected:
+            raise UnexpectedPrinterResponse("")
         try:
             self._serial_port.reset_input_buffer()
             self._serial_port.reset_output_buffer()
@@ -261,17 +418,17 @@ class ChiTuPrinter:
             # flushing it like this
             self._serial_port.read(size=1024)
             return response
-        except serial.SerialException as exception:
-            # Cable unplugged / kernel closed the tty mid-read. Mark the port
-            # dead so subsequent calls short-circuit, and surface a typed
-            # error so callers (and retry()) can react.
+        except _PORT_ERRORS as exception:
+            # Cable unplugged / kernel closed the tty mid-read. Drop the port
+            # so subsequent calls short-circuit and the next session reopens
+            # it, and surface a typed error so callers (and retry()) can react.
             logger.warning(
                 "Serial exception during _send_and_read(%r); "
                 "treating printer as disconnected. error=%s",
                 data,
                 exception,
             )
-            self._is_connected = False
+            self._drop_connection()
             raise UnexpectedPrinterResponse("") from exception
 
     def _send_and_read_until_contains(

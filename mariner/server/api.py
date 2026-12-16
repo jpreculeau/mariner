@@ -175,81 +175,81 @@ def print_status() -> Union[str, Response]:
             print_status = PrintStatus(state=PrinterState.CLOSED)
             selected_file = ""
 
-        # An empty selected_file means the printer serial call failed or the
-        # board returned no filename — we can't look up layer metadata without
-        # it, so degrade gracefully like IDLE/CLOSED instead of crashing in
-        # read_cached_sliced_model_file's isfile assert.
-        if (
-            print_status.state == PrinterState.IDLE
-            or print_status.state == PrinterState.CLOSED
-            or not selected_file
-        ):
-            # Forget the last print, or printing the same file again would
-            # start from the layer the previous run ended on.
-            reset_progress_tracking()
-            progress = 0.0
-            print_details = {}
-        else:
-            sliced_model_file = read_cached_sliced_model_file(
-                config.get_files_directory() / selected_file
-            )
-
-            current_byte = print_status.current_byte or 0
-            layer_count = none_throws(sliced_model_file.layer_count)
-            layer_height_mm = sliced_model_file.layer_height_mm
-
-            # Z-derived layer is the ground-truth physical layer. ChiTu D: byte
-            # position runs ahead of actual exposure (firmware reads/buffers
-            # layers before exposing them), so Z is preferred; byte offset is
-            # only a fallback for the pre-exposure ramp where Z isn't usable.
-            byte_layer = _layer_from_byte_offset(
-                current_byte, sliced_model_file.end_byte_offset_by_layer
-            )
-            z_layer: Optional[int] = None
-            if print_status.state in (PrinterState.PRINTING, PrinterState.PAUSED):
-                z_layer = _layer_from_z_position(
-                    print_status.z_pos_mm,
-                    layer_height_mm,
-                    layer_count,
-                    print_status.total_bytes or 0,
-                    byte_layer,
-                )
-
-            current_layer = z_layer if z_layer is not None else byte_layer
-
-            progress = 100.0 * (current_layer - 1) / layer_count
-
-            print_details = {
-                "current_layer": current_layer,
-                "layer_count": sliced_model_file.layer_count,
-                "print_time_secs": sliced_model_file.print_time_secs,
-                "time_left_secs": round(
-                    sliced_model_file.print_time_secs * (100.0 - progress) / 100.0
-                ),
-            }
-
-            logger.debug(
-                "print_status debug: state=%s file=%r D=(%s/%s) "
-                "z=%s z_layer=%s progress=%.3f layer=%s/%s",
-                print_status.state.name,
-                selected_file,
-                current_byte,
-                print_status.total_bytes,
-                print_status.z_pos_mm,
-                z_layer,
-                progress,
-                current_layer,
-                layer_count,
-            )
-
-        return jsonify(
-            {
-                "state": print_status.state.value,
-                "selected_file": selected_file,
-                "progress": progress,
-                **print_details,
-            }
+    # An empty selected_file means the printer serial call failed or the
+    # board returned no filename, so we can't look up layer metadata without
+    # it, so degrade gracefully like IDLE/CLOSED instead of crashing in
+    # read_cached_sliced_model_file's isfile assert.
+    if (
+        print_status.state == PrinterState.IDLE
+        or print_status.state == PrinterState.CLOSED
+        or not selected_file
+    ):
+        # Forget the last print, or printing the same file again would
+        # start from the layer the previous run ended on.
+        reset_progress_tracking()
+        progress = 0.0
+        print_details = {}
+    else:
+        sliced_model_file = read_cached_sliced_model_file(
+            config.get_files_directory() / selected_file
         )
+
+        current_byte = print_status.current_byte or 0
+        layer_count = none_throws(sliced_model_file.layer_count)
+        layer_height_mm = sliced_model_file.layer_height_mm
+
+        # Z-derived layer is the ground-truth physical layer. ChiTu D: byte
+        # position runs ahead of actual exposure (firmware reads/buffers
+        # layers before exposing them), so Z is preferred; byte offset is
+        # only a fallback for the pre-exposure ramp where Z isn't usable.
+        byte_layer = _layer_from_byte_offset(
+            current_byte, sliced_model_file.end_byte_offset_by_layer
+        )
+        z_layer: Optional[int] = None
+        if print_status.state in (PrinterState.PRINTING, PrinterState.PAUSED):
+            z_layer = _layer_from_z_position(
+                print_status.z_pos_mm,
+                layer_height_mm,
+                layer_count,
+                print_status.total_bytes or 0,
+                byte_layer,
+            )
+
+        current_layer = z_layer if z_layer is not None else byte_layer
+
+        progress = 100.0 * (current_layer - 1) / layer_count
+
+        print_details = {
+            "current_layer": current_layer,
+            "layer_count": sliced_model_file.layer_count,
+            "print_time_secs": sliced_model_file.print_time_secs,
+            "time_left_secs": round(
+                sliced_model_file.print_time_secs * (100.0 - progress) / 100.0
+            ),
+        }
+
+        logger.debug(
+            "print_status debug: state=%s file=%r D=(%s/%s) "
+            "z=%s z_layer=%s progress=%.3f layer=%s/%s",
+            print_status.state.name,
+            selected_file,
+            current_byte,
+            print_status.total_bytes,
+            print_status.z_pos_mm,
+            z_layer,
+            progress,
+            current_layer,
+            layer_count,
+        )
+
+    return jsonify(
+        {
+            "state": print_status.state.value,
+            "selected_file": selected_file,
+            "progress": progress,
+            **print_details,
+        }
+    )
 
 
 @api.route("/list_files", methods=["GET"])
