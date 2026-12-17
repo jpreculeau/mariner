@@ -92,8 +92,10 @@ describe("AccessKeys", () => {
   it("says what an access key is, without promising to sign in with it yet", async () => {
     vi.spyOn(api, "passkeys").mockResolvedValue(answer());
     renderIt();
-    expect(await screen.findByText(/fingerprint, face or code/)).toBeVisible();
-    expect(screen.getByText(/coming soon/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/fingerprint, face or unlock code/),
+    ).toBeVisible();
+    expect(screen.getByText(/not available yet/)).toBeInTheDocument();
   });
 
   it("says that it needs a public name, and shows no form", async () => {
@@ -102,7 +104,7 @@ describe("AccessKeys", () => {
     );
     renderIt();
     expect(
-      await screen.findByText(/reached by a public name, with a certificate/),
+      await screen.findByText(/needs Mariner to have a public name/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -146,7 +148,7 @@ describe("AccessKeys", () => {
       answer({ keys: [phone, laptop] }),
     );
     renderIt();
-    const list = await screen.findByRole("list", { name: "Access keys held" });
+    const list = await screen.findByRole("list", { name: "Your access keys" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("My phone");
@@ -157,7 +159,7 @@ describe("AccessKeys", () => {
     expect(items[1]).toHaveTextContent("Never used");
     expect(
       within(items[1]).getByRole("button", {
-        name: "Remove the access key Laptop",
+        name: "Remove the access key “Laptop”",
       }),
     ).toBeInTheDocument();
   });
@@ -197,7 +199,7 @@ describe("AccessKeys", () => {
       expect(screen.getByLabelText("Current password")).toHaveValue("");
     });
 
-    it("leaves the name out when there is none", async () => {
+    it("sends a dated default name when there is none", async () => {
       browserCan(vi.fn().mockResolvedValue(made()));
       vi.spyOn(api, "passkeys").mockResolvedValue(answer());
       const start = vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
@@ -206,7 +208,12 @@ describe("AccessKeys", () => {
       await screen.findByText("No access key yet.");
       type("Current password", "pw");
       add();
-      await waitFor(() => expect(start).toHaveBeenCalledWith("pw", undefined));
+      await waitFor(() =>
+        expect(start).toHaveBeenCalledWith(
+          "pw",
+          expect.stringMatching(/^Key of .*2026/),
+        ),
+      );
     });
 
     it("waits for the device, and says so", async () => {
@@ -219,22 +226,27 @@ describe("AccessKeys", () => {
       await screen.findByText("No access key yet.");
       type("Current password", "pw");
       add();
-      const waiting = await screen.findByRole("button", {
-        name: "Waiting for the device…",
-      });
-      expect(waiting).toBeDisabled();
-      expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
-        "Waiting for the device…",
+      const live = document.querySelector('[aria-live="polite"]');
+      await waitFor(() =>
+        expect(live).toHaveTextContent("Waiting for the device…"),
       );
+      expect(live).not.toHaveClass("sr-only");
+      // The button keeps its name and its focus: it is only marked busy.
+      const busy = screen.getByRole("button", { name: "Add an access key" });
+      expect(busy).toHaveAttribute("aria-disabled", "true");
+      expect(busy).not.toBeDisabled();
       done(made());
       await screen.findByText("My phone");
       expect(
         screen.getByRole("button", { name: "Add an access key" }),
-      ).toBeEnabled();
+      ).not.toHaveAttribute("aria-disabled", "true");
     });
 
     it.each([
-      ["NotAllowedError", "Cancelled, or the device took too long."],
+      [
+        "NotAllowedError",
+        "Cancelled, refused by the browser, or the device took too long.",
+      ],
       [
         "InvalidStateError",
         "This device already holds an access key for Mariner.",
@@ -259,7 +271,7 @@ describe("AccessKeys", () => {
         expect(finish).not.toHaveBeenCalled();
         expect(
           screen.getByRole("button", { name: "Add an access key" }),
-        ).toBeEnabled();
+        ).not.toHaveAttribute("aria-disabled", "true");
       },
     );
 
@@ -334,7 +346,7 @@ describe("AccessKeys", () => {
       renderIt();
       await screen.findByText("Laptop");
       fireEvent.click(
-        screen.getByRole("button", { name: "Remove the access key Laptop" }),
+        screen.getByRole("button", { name: "Remove the access key “Laptop”" }),
       );
       return screen.findByRole("dialog");
     };
@@ -342,9 +354,9 @@ describe("AccessKeys", () => {
     it("asks to confirm, names the key, asks the password, then refreshes the list", async () => {
       const remove = vi.spyOn(api, "removePasskey").mockResolvedValue([phone]);
       const dialog = await open();
-      expect(
-        within(dialog).getByText("Remove the access key Laptop?"),
-      ).toBeInTheDocument();
+      expect(within(dialog).getByRole("heading")).toHaveTextContent(
+        "Remove the access key “Laptop”?",
+      );
       expect(remove).not.toHaveBeenCalled();
       fireEvent.change(within(dialog).getByLabelText("Current password"), {
         target: { value: "correct horse battery" },
@@ -377,7 +389,7 @@ describe("AccessKeys", () => {
       );
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       expect(
-        screen.getByText("Laptop", { selector: "span" }),
+        within(screen.getByRole("list", { hidden: true })).getByText("Laptop"),
       ).toBeInTheDocument();
       expect(toast.success).not.toHaveBeenCalled();
     });
@@ -401,6 +413,696 @@ describe("AccessKeys", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(remove).not.toHaveBeenCalled();
       expect(screen.getByText("Laptop")).toBeInTheDocument();
+    });
+  });
+
+  describe("when no public name is set", () => {
+    it("still shows the keys and lets them be removed, with no form", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({
+          possible: false,
+          usable_here: false,
+          public_name: null,
+          keys: [phone],
+        }),
+      );
+      renderIt();
+      expect(await screen.findByText("My phone")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: "Remove the access key “My phone”",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/needs Mariner to have a public name/),
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText("Current password")).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Add an access key" }),
+      ).toBeNull();
+    });
+
+    it("says there is none, and still no form", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ possible: false, usable_here: false, public_name: null }),
+      );
+      renderIt();
+      expect(await screen.findByText("No access key yet.")).toBeVisible();
+      expect(screen.queryByRole("textbox")).toBeNull();
+    });
+  });
+
+  describe("busy flags", () => {
+    const deferred = <T,>() => {
+      let resolve: (value: T) => void = () => {};
+      let reject: (why: unknown) => void = () => {};
+      const promise = new Promise<T>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    };
+
+    it("marks Add busy from the submit on, without disabling it, and sends once", async () => {
+      const first = deferred<typeof OPTIONS>();
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer());
+      const start = vi
+        .spyOn(api, "startPasskey")
+        .mockReturnValue(first.promise);
+      renderIt();
+      await screen.findByText("No access key yet.");
+      type("Current password", "pw");
+      const button = screen.getByRole("button", { name: "Add an access key" });
+      button.focus();
+      fireEvent.submit(button.closest("form")!);
+      fireEvent.submit(button.closest("form")!);
+      fireEvent.click(button);
+      await waitFor(() =>
+        expect(button).toHaveAttribute("aria-disabled", "true"),
+      );
+      expect(button).not.toBeDisabled();
+      expect(button).toHaveFocus();
+      expect(start).toHaveBeenCalledTimes(1);
+      first.reject(new ApiError(403, "no", "wrong_password"));
+      await waitFor(() =>
+        expect(button).not.toHaveAttribute("aria-disabled", "true"),
+      );
+    });
+
+    it("sends a second remove only once", async () => {
+      const pending = deferred<Passkey[]>();
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      const remove = vi
+        .spyOn(api, "removePasskey")
+        .mockReturnValue(pending.promise);
+      renderIt();
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Remove the access key “My phone”",
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value: "pw" },
+      });
+      const submit = within(dialog).getByRole("button", {
+        name: "Remove the key",
+      });
+      fireEvent.click(submit);
+      fireEvent.click(submit);
+      fireEvent.submit(submit.closest("form")!);
+      expect(remove).toHaveBeenCalledTimes(1);
+      pending.resolve([]);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("keeps the remove dialog shut to every way out while it works, and says so", async () => {
+      const pending = deferred<Passkey[]>();
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      vi.spyOn(api, "removePasskey").mockReturnValue(pending.promise);
+      renderIt();
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Remove the access key “My phone”",
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value: "pw" },
+      });
+      const submit = within(dialog).getByRole("button", {
+        name: "Remove the key",
+      });
+      fireEvent.click(submit);
+      await waitFor(() =>
+        expect(submit).toHaveAttribute("aria-disabled", "true"),
+      );
+      expect(dialog.querySelector('[aria-live="polite"]')).toHaveTextContent(
+        "Removing…",
+      );
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      pending.resolve([]);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("lets a key be removed while another is being added", async () => {
+      const device = deferred<unknown>();
+      browserCan(vi.fn().mockReturnValue(device.promise));
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      const remove = vi.spyOn(api, "removePasskey").mockResolvedValue([]);
+      renderIt();
+      await screen.findByText("My phone");
+      type("Current password", "pw");
+      add();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Add an access key" }),
+        ).toHaveAttribute("aria-disabled", "true"),
+      );
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Remove the access key “My phone”",
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value: "other" },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Remove the key" }),
+      );
+      await waitFor(() => expect(remove).toHaveBeenCalledWith("other", "k1"));
+      device.resolve(made());
+    });
+
+    it("lets a key be added while another is being removed", async () => {
+      const pending = deferred<Passkey[]>();
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      vi.spyOn(api, "removePasskey").mockReturnValue(pending.promise);
+      const start = vi
+        .spyOn(api, "startPasskey")
+        .mockRejectedValue(
+          new ApiError(403, "This is not the password.", "wrong_password"),
+        );
+      renderIt();
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Remove the access key “My phone”",
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value: "pw" },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Remove the key" }),
+      );
+      // The form behind the dialog: reached by the code, as a script would.
+      const form = document
+        .getElementById("access-key-name")!
+        .closest("form") as HTMLFormElement;
+      fireEvent.change(document.getElementById("access-key-password")!, {
+        target: { value: "pw2" },
+      });
+      fireEvent.submit(form);
+      await waitFor(() =>
+        expect(start).toHaveBeenCalledWith("pw2", expect.anything()),
+      );
+      pending.resolve([]);
+    });
+  });
+
+  describe("closing the remove dialog", () => {
+    const openFor = async (keys: Passkey[], name: string) => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys }));
+      renderIt();
+      await screen.findByText(name);
+      fireEvent.click(
+        screen.getByRole("button", { name: `Remove the access key “${name}”` }),
+      );
+      return screen.findByRole("dialog");
+    };
+
+    it.each([
+      [
+        "Cancel",
+        (dialog: HTMLElement) =>
+          fireEvent.click(
+            within(dialog).getByRole("button", { name: "Cancel" }),
+          ),
+      ],
+      [
+        "Escape",
+        (dialog: HTMLElement) => fireEvent.keyDown(dialog, { key: "Escape" }),
+      ],
+      [
+        "the X",
+        (dialog: HTMLElement) =>
+          fireEvent.click(
+            within(dialog).getByRole("button", { name: "Close" }),
+          ),
+      ],
+    ])(
+      "empties the password and the error when closed by %s",
+      async (_, close) => {
+        vi.spyOn(api, "removePasskey").mockRejectedValue(
+          new ApiError(403, "This is not the password.", "wrong_password"),
+        );
+        const dialog = await openFor([phone, laptop], "Laptop");
+        fireEvent.change(within(dialog).getByLabelText("Current password"), {
+          target: { value: "wrong" },
+        });
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: "Remove the key" }),
+        );
+        await within(dialog).findByRole("alert");
+        close(dialog);
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        fireEvent.click(
+          screen.getByRole("button", {
+            name: "Remove the access key “Laptop”",
+          }),
+        );
+        const again = await screen.findByRole("dialog");
+        expect(within(again).getByLabelText("Current password")).toHaveValue(
+          "",
+        );
+        expect(within(again).queryByRole("alert")).toBeNull();
+      },
+    );
+
+    it("puts focus back on the Remove button that opened it, after a cancel", async () => {
+      const dialog = await openFor([phone, laptop], "Laptop");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", {
+            name: "Remove the access key “Laptop”",
+          }),
+        ).toHaveFocus(),
+      );
+    });
+
+    const removeAndSettle = async (dialog: HTMLElement, left: Passkey[]) => {
+      vi.spyOn(api, "removePasskey").mockResolvedValue(left);
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value: "pw" },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Remove the key" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    };
+    const third: Passkey = { ...phone, id: "k3", name: "Tablet" };
+
+    it("focuses the Remove button of the next key after a removal", async () => {
+      const dialog = await openFor([phone, laptop, third], "Laptop");
+      await removeAndSettle(dialog, [phone, third]);
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", {
+            name: "Remove the access key “Tablet”",
+          }),
+        ).toHaveFocus(),
+      );
+    });
+
+    it("focuses the one before when the last was removed", async () => {
+      const dialog = await openFor([phone, laptop, third], "Tablet");
+      await removeAndSettle(dialog, [phone, laptop]);
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", {
+            name: "Remove the access key “Laptop”",
+          }),
+        ).toHaveFocus(),
+      );
+    });
+
+    it("focuses the name field when none is left and a key can be added", async () => {
+      const dialog = await openFor([phone], "My phone");
+      await removeAndSettle(dialog, []);
+      await waitFor(() =>
+        expect(
+          screen.getByLabelText("Name of the key (optional)"),
+        ).toHaveFocus(),
+      );
+    });
+
+    it("focuses the 'no key yet' sentence when there is no form either", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ usable_here: false, keys: [phone] }),
+      );
+      renderIt();
+      await screen.findByText("My phone");
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Remove the access key “My phone”",
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      await removeAndSettle(dialog, []);
+      const none = await screen.findByText("No access key yet.");
+      expect(none).toHaveAttribute("tabindex", "-1");
+      await waitFor(() => expect(none).toHaveFocus());
+    });
+  });
+
+  describe("the tenth key", () => {
+    it("moves focus to the 'full' sentence when the form goes away", async () => {
+      const nine = Array.from({ length: 9 }, (_, i) => ({
+        ...phone,
+        id: `k${i}`,
+        name: `Key ${i}`,
+      }));
+      const ten = [...nine, { ...phone, id: "k9", name: "Key 9" }];
+      browserCan(vi.fn().mockResolvedValue(made()));
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: nine }));
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      vi.spyOn(api, "finishPasskey").mockResolvedValue(ten);
+      renderIt();
+      await screen.findByText("Key 8");
+      type("Current password", "pw");
+      add();
+      const full = await screen.findByText(/You have ten access keys/);
+      expect(full).toHaveAttribute("tabindex", "-1");
+      await waitFor(() => expect(full).toHaveFocus());
+    });
+  });
+
+  describe("errors of the add form", () => {
+    const ready = async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer());
+      renderIt();
+      await screen.findByText("No access key yet.");
+    };
+
+    it("puts a missing password on its field and focuses it", async () => {
+      await ready();
+      add();
+      const field = screen.getByLabelText("Current password");
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Type the password.");
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field.getAttribute("aria-describedby")).toContain(alert.id);
+      expect(field).toHaveFocus();
+    });
+
+    it.each([
+      ["wrong_password", "This is not the password."],
+      ["too_many_attempts", "Too many wrong passwords. Wait 30 seconds."],
+      ["sign_in_closed", "Sign-in is closed for 5 minutes."],
+    ])("puts %s on the password field", async (code, words) => {
+      await ready();
+      vi.spyOn(api, "startPasskey").mockRejectedValue(
+        new ApiError(403, words, code),
+      );
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      const field = screen.getByLabelText("Current password");
+      expect(alert.id).toBe("access-key-password-error");
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveFocus();
+    });
+
+    it("puts a refused name under the name field, marks it and focuses it", async () => {
+      await ready();
+      vi.spyOn(api, "startPasskey").mockRejectedValue(
+        new ApiError(400, "This name is not accepted.", "passkey_name_invalid"),
+      );
+      type("Name of the key (optional)", "bad");
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      const name = screen.getByLabelText("Name of the key (optional)");
+      expect(alert.id).toBeTruthy();
+      expect(name).toHaveAttribute("aria-invalid", "true");
+      expect(name.getAttribute("aria-describedby")).toContain(alert.id);
+      expect(name).toHaveFocus();
+      expect(screen.getByLabelText("Current password")).not.toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+    });
+
+    it("clears the error when the password is typed again", async () => {
+      await ready();
+      add();
+      await screen.findByRole("alert");
+      type("Current password", "p");
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("keeps the free alert for the device's refusals", async () => {
+      browserCan(
+        vi.fn().mockRejectedValue(new DOMException("x", "NotAllowedError")),
+      );
+      await ready();
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      expect(alert.id).not.toBe("access-key-password-error");
+      expect(screen.getByLabelText("Current password")).not.toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+    });
+
+    it.each([
+      ["a login_required", 401, "login_required"],
+      ["a password_not_set", 401, "password_not_set"],
+    ])("shows no duplicate alert for %s on add", async (_, status, code) => {
+      await ready();
+      vi.spyOn(api, "startPasskey").mockRejectedValue(
+        new ApiError(status, "Sign in first.", code),
+      );
+      type("Current password", "pw");
+      add();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Add an access key" }),
+        ).not.toHaveAttribute("aria-disabled", "true"),
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("shows no duplicate alert for a login_required on remove", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      const remove = vi
+        .spyOn(api, "removePasskey")
+        .mockRejectedValue(
+          new ApiError(401, "Sign in first.", "login_required"),
+        );
+      renderIt();
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Remove the access key “My phone”",
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value: "pw" },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Remove the key" }),
+      );
+      await waitFor(() => expect(remove).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(
+          within(dialog).getByRole("button", { name: "Remove the key" }),
+        ).not.toHaveAttribute("aria-disabled", "true"),
+      );
+      expect(within(dialog).queryByRole("alert")).toBeNull();
+    });
+
+    it("empties the name after a success", async () => {
+      browserCan(vi.fn().mockResolvedValue(made()));
+      await ready();
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      vi.spyOn(api, "finishPasskey").mockResolvedValue([phone]);
+      type("Name of the key (optional)", "Mine");
+      type("Current password", "pw");
+      add();
+      await screen.findByText("My phone");
+      expect(screen.getByLabelText("Name of the key (optional)")).toHaveValue(
+        "",
+      );
+    });
+
+    it("sends the add request once on a double submit", async () => {
+      await ready();
+      const start = vi
+        .spyOn(api, "startPasskey")
+        .mockReturnValue(new Promise(() => {}));
+      type("Current password", "pw");
+      const form = screen
+        .getByRole("button", { name: "Add an access key" })
+        .closest("form")!;
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("what the browser throws", () => {
+    const tryIt = async (create: unknown) => {
+      browserCan(create);
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer());
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      const finish = vi.spyOn(api, "finishPasskey");
+      renderIt();
+      await screen.findByText("No access key yet.");
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      expect(finish).not.toHaveBeenCalled();
+      return alert;
+    };
+
+    it("says the generic text for a TypeError", async () => {
+      const alert = await tryIt(vi.fn().mockRejectedValue(new TypeError("x")));
+      expect(alert).toHaveTextContent("The device could not make the key.");
+      expect(alert).not.toHaveTextContent("cannot be reached");
+    });
+
+    it("says the generic text for anything that is not a DOMException", async () => {
+      const alert = await tryIt(vi.fn().mockRejectedValue("odd"));
+      expect(alert).toHaveTextContent("The device could not make the key.");
+    });
+
+    it("says the generic text for a null credential", async () => {
+      const alert = await tryIt(vi.fn().mockResolvedValue(null));
+      expect(alert).toHaveTextContent("The device could not make the key.");
+    });
+  });
+
+  describe("loading and failure", () => {
+    it("announces the loading as a status", async () => {
+      vi.spyOn(api, "passkeys").mockReturnValue(new Promise(() => {}));
+      renderIt();
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "Reading the access keys…",
+      );
+    });
+
+    it("alerts and offers to try again when there is no data", async () => {
+      const read = vi
+        .spyOn(api, "passkeys")
+        .mockRejectedValueOnce(new ApiError(500, "x"))
+        .mockResolvedValue(answer({ keys: [phone] }));
+      renderIt();
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("The access keys could not be read.");
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByText("My phone")).toBeInTheDocument();
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps the list when a refresh fails", async () => {
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      vi.spyOn(api, "passkeys")
+        .mockResolvedValueOnce(answer({ keys: [phone] }))
+        .mockRejectedValue(new ApiError(500, "x"));
+      render(
+        <QueryClientProvider client={client}>
+          <AccessKeys />
+        </QueryClientProvider>,
+      );
+      await screen.findByText("My phone");
+      await client.refetchQueries({ queryKey: ["passkeys"] });
+      expect(screen.getByText("My phone")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+  });
+
+  describe("the address", () => {
+    afterEach(() => {
+      Reflect.deleteProperty(window, "isSecureContext");
+    });
+
+    it("says the page must be opened over https on plain HTTP", async () => {
+      browserCan(undefined);
+      Object.defineProperty(window, "isSecureContext", {
+        value: false,
+        configurable: true,
+      });
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      renderIt();
+      expect(await screen.findByText(/opened over https/)).toBeInTheDocument();
+      expect(screen.queryByText(/This browser cannot make/)).toBeNull();
+    });
+
+    it("links to the settings at the public name", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ usable_here: false }),
+      );
+      renderIt();
+      const link = await screen.findByRole("link", {
+        name: "https://mariner.example",
+      });
+      expect(link).toHaveAttribute("href", "https://mariner.example/settings");
+    });
+
+    it("says the sentence without a link when there is no name", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ usable_here: false, public_name: null }),
+      );
+      renderIt();
+      await screen.findByText(/public name, over HTTPS/);
+      expect(screen.queryByRole("link")).toBeNull();
+    });
+  });
+
+  describe("the look of the page", () => {
+    it("lets the buttons wrap", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      renderIt();
+      await screen.findByText("My phone");
+      const wrap = ["h-auto", "min-h-10", "whitespace-normal"];
+      expect(
+        screen.getByRole("button", { name: "Add an access key" }),
+      ).toHaveClass(...wrap);
+      const remove = screen.getByRole("button", {
+        name: "Remove the access key “My phone”",
+      });
+      expect(remove).toHaveClass(...wrap);
+      fireEvent.click(remove);
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByRole("button", { name: "Remove the key" }),
+      ).toHaveClass(...wrap);
+    });
+
+    it("isolates a name from the text around it", async () => {
+      const hebrew: Passkey = { ...phone, name: "הטלפון שלי" };
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [hebrew] }));
+      renderIt();
+      const item = within(await screen.findByRole("list")).getByRole(
+        "listitem",
+      );
+      expect(item.querySelector("bdi")).toHaveTextContent("הטלפון שלי");
+      fireEvent.click(within(item).getByRole("button"));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog.querySelector("h2 bdi")).toHaveTextContent("הטלפון שלי");
+    });
+
+    it("shows the last-used date, not the creation date", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      renderIt();
+      const item = await screen.findByRole("listitem");
+      const [created, used] = Array.from(item.querySelectorAll("time"));
+      expect(created).toHaveAttribute(
+        "datetime",
+        new Date(CREATED * 1000).toISOString(),
+      );
+      expect(used).toHaveAttribute(
+        "datetime",
+        new Date(USED * 1000).toISOString(),
+      );
+      expect(item).toHaveTextContent(/Last used .*Dec.*2026/);
+    });
+
+    it("does not break on dates that are not dates", async () => {
+      const odd = {
+        id: "z",
+        name: "Odd",
+        created: Number.NaN,
+        last_used: 1e20,
+      } as Passkey;
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [odd] }));
+      renderIt();
+      const item = await screen.findByRole("listitem");
+      expect(item).toHaveTextContent("Odd");
+      expect(item).toHaveTextContent("Added");
+      expect(item.querySelectorAll("time")).toHaveLength(0);
     });
   });
 });

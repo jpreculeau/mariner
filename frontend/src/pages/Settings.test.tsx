@@ -54,6 +54,14 @@ describe("Settings", () => {
     vi.mocked(toast.success).mockClear();
     vi.mocked(access.signOut).mockReset().mockResolvedValue(undefined);
     vi.spyOn(api, "settings").mockResolvedValue(shown);
+    // The access keys part reads its own list: an answer, so that it
+    // says nothing of its own to the tests of the other parts.
+    vi.spyOn(api, "passkeys").mockResolvedValue({
+      possible: false,
+      usable_here: false,
+      public_name: null,
+      keys: [],
+    });
   });
 
   it("has a part for the access keys, after the one-time code", async () => {

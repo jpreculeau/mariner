@@ -150,39 +150,45 @@ export const en = {
   "settings.code.password.missing": "Type the password.",
   "settings.keys": "Access keys",
   "settings.keys.intro":
-    "An access key is the lock of your phone or computer itself (fingerprint, face or code) used in place of typing the password and the one-time code. Keys registered now will serve to sign in once that is available: it is coming soon.",
+    "An access key lets your phone or computer sign you in with its own lock (fingerprint, face or unlock code) instead of the password and the one-time code. Signing in with a key is not available yet: keys you add now will work as soon as it is. Adding one needs this page to be open at Mariner's public name, with a certificate the browser accepts without a warning.",
   "settings.keys.loading": "Reading the access keys…",
   "settings.keys.unread": "The access keys could not be read.",
   "settings.keys.notPossible":
-    "Access keys need Mariner to be reached by a public name, with a certificate. None is set up.",
-  "settings.keys.notHere":
-    "To add an access key, open this page at https://{name}.",
+    "Adding an access key needs Mariner to have a public name (public_name under [internet] in its configuration), opened over HTTPS with a certificate the browser trusts.",
+  "settings.keys.notHere": "To add an access key, open this page at {name}.",
+  "settings.keys.notHere.noName":
+    "To add an access key, open this page at Mariner's public name, over HTTPS.",
+  "settings.keys.notSecure":
+    "This page is open over plain HTTP: the browser makes access keys only on a page opened over https.",
   "settings.keys.unsupported":
     "This browser cannot make access keys. Open this page in another browser to add one.",
-  "settings.keys.list": "Access keys held",
+  "settings.keys.list": "Your access keys",
   "settings.keys.none": "No access key yet.",
   "settings.keys.created": "Added {date}",
   "settings.keys.lastUsed": "Last used {date}",
   "settings.keys.neverUsed": "Never used",
   "settings.keys.remove": "Remove",
-  "settings.keys.remove.named": "Remove the access key {name}",
+  "settings.keys.remove.named": "Remove the access key “{name}”",
   "settings.keys.name": "Name of the key (optional)",
   "settings.keys.name.placeholder": "My phone",
+  "settings.keys.name.default": "Key of {date}",
   "settings.keys.add": "Add an access key",
   "settings.keys.waiting": "Waiting for the device…",
   "settings.keys.password.missing": "Type the password.",
-  "settings.keys.cancelled": "Cancelled, or the device took too long.",
+  "settings.keys.cancelled":
+    "Cancelled, refused by the browser, or the device took too long. If the browser showed a certificate warning for this page, access keys cannot be made here.",
   "settings.keys.alreadyHere":
     "This device already holds an access key for Mariner.",
   "settings.keys.failed": "The device could not make the key.",
   "settings.keys.full":
-    "Ten access keys are held, which is the most. Remove one to add another.",
+    "You have ten access keys, the most allowed. Remove one to add another.",
   "settings.keys.added": "The access key was added.",
   "settings.keys.removed": "The access key was removed.",
-  "settings.keys.remove.title": "Remove the access key {name}?",
+  "settings.keys.remove.title": "Remove the access key “{name}”?",
   "settings.keys.remove.what":
-    "Type the password to remove it. It will no longer be accepted.",
+    "Type the password to remove it. Mariner will no longer accept it; the device keeps it in its own list, where you can delete it.",
   "settings.keys.remove.confirm": "Remove the key",
+  "settings.keys.removing": "Removing…",
   "error.password_not_text":
     "This password holds what is not text. Choose another.",
   "journal.tried.more":

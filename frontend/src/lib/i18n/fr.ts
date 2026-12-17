@@ -154,40 +154,47 @@ export const fr: Record<TextKey, string> = {
   "settings.code.password.missing": "Saisissez le mot de passe.",
   "settings.keys": "Clés d'accès",
   "settings.keys.intro":
-    "Une clé d'accès est le verrou de votre téléphone ou de votre ordinateur lui-même (empreinte, visage ou code), utilisé à la place de la saisie du mot de passe et du code à usage unique. Les clés enregistrées dès maintenant serviront à vous connecter dès que ce sera possible\u202f: cela viendra bientôt.",
+    "Une clé d'accès permet à votre téléphone ou à votre ordinateur de vous connecter avec son propre verrou (empreinte, visage ou code de déverrouillage), à la place du mot de passe et du code à usage unique. La connexion par clé n'est pas encore disponible\u202f: les clés ajoutées maintenant serviront dès qu'elle le sera. Pour en ajouter une, cette page doit être ouverte au nom public de Mariner, avec un certificat que le navigateur accepte sans avertissement.",
   "settings.keys.loading": "Lecture des clés d'accès…",
   "settings.keys.unread": "Les clés d'accès n'ont pas pu être lues.",
   "settings.keys.notPossible":
-    "Les clés d'accès demandent que Mariner soit joignable par un nom public, avec un certificat. Aucun n'est configuré.",
+    "Pour ajouter une clé d'accès, Mariner doit avoir un nom public (public_name sous [internet] dans sa configuration), ouvert en HTTPS avec un certificat reconnu par le navigateur.",
   "settings.keys.notHere":
-    "Pour ajouter une clé d'accès, ouvrez cette page à l'adresse https://{name}.",
+    "Pour ajouter une clé d'accès, ouvrez cette page à l'adresse {name}.",
+  "settings.keys.notHere.noName":
+    "Pour ajouter une clé d'accès, ouvrez cette page au nom public de Mariner, en HTTPS.",
+  "settings.keys.notSecure":
+    "Cette page est ouverte en HTTP simple\u202f: le navigateur ne crée de clés d'accès que sur une page ouverte en https.",
   "settings.keys.unsupported":
     "Ce navigateur ne peut pas créer de clés d'accès. Ouvrez cette page dans un autre navigateur pour en ajouter une.",
-  "settings.keys.list": "Clés d'accès enregistrées",
+  "settings.keys.list": "Vos clés d'accès",
   "settings.keys.none": "Aucune clé d'accès pour le moment.",
   "settings.keys.created": "Ajoutée le {date}",
   "settings.keys.lastUsed": "Dernière utilisation le {date}",
   "settings.keys.neverUsed": "Jamais utilisée",
   "settings.keys.remove": "Supprimer",
-  "settings.keys.remove.named": "Supprimer la clé d'accès {name}",
+  "settings.keys.remove.named": "Supprimer la clé d'accès «\u00a0{name}\u00a0»",
   "settings.keys.name": "Nom de la clé (facultatif)",
   "settings.keys.name.placeholder": "Mon téléphone",
+  "settings.keys.name.default": "Clé du {date}",
   "settings.keys.add": "Ajouter une clé d'accès",
   "settings.keys.waiting": "En attente de l'appareil…",
   "settings.keys.password.missing": "Saisissez le mot de passe.",
   "settings.keys.cancelled":
-    "Opération annulée, ou l'appareil a mis trop de temps.",
+    "Opération annulée, refusée par le navigateur, ou l'appareil a mis trop de temps. Si le navigateur a affiché un avertissement de certificat pour cette page, aucune clé d'accès ne peut y être créée.",
   "settings.keys.alreadyHere":
     "Cet appareil détient déjà une clé d'accès pour Mariner.",
   "settings.keys.failed": "L'appareil n'a pas pu créer la clé.",
   "settings.keys.full":
-    "Dix clés d'accès sont enregistrées, ce qui est le maximum. Supprimez-en une pour en ajouter une autre.",
+    "Vous avez dix clés d'accès, le maximum. Supprimez-en une pour en ajouter une autre.",
   "settings.keys.added": "La clé d'accès a été ajoutée.",
   "settings.keys.removed": "La clé d'accès a été supprimée.",
-  "settings.keys.remove.title": "Supprimer la clé d'accès {name}\u202f?",
+  "settings.keys.remove.title":
+    "Supprimer la clé d'accès «\u00a0{name}\u00a0»\u202f?",
   "settings.keys.remove.what":
-    "Saisissez le mot de passe pour la supprimer. Elle ne sera plus acceptée.",
+    "Saisissez le mot de passe pour la supprimer. Mariner ne l'acceptera plus\u202f; l'appareil la garde dans sa propre liste, où vous pouvez l'effacer.",
   "settings.keys.remove.confirm": "Supprimer la clé",
+  "settings.keys.removing": "Suppression…",
   "error.password_not_text":
     "Ce mot de passe contient autre chose que du texte. Choisissez-en un autre.",
   "journal.tried.more":

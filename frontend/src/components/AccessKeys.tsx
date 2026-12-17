@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { PasswordField } from "@/components/PasswordField";
 import { toast } from "@/components/ui/sonner";
-import { api, type Passkey, type PasskeysAnswer } from "@/lib/api";
+import { api, ApiError, type Passkey, type PasskeysAnswer } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { forCreate, supported, toB64url } from "@/lib/webauthn";
@@ -20,6 +20,9 @@ import { forCreate, supported, toB64url } from "@/lib/webauthn";
 const KEY = ["passkeys"];
 // Mariner keeps no more than this many.
 const MOST = 10;
+// Stands for what is put in its place, to tell the text around it.
+const HERE = "\u0000";
+const wraps = "h-auto min-h-10 whitespace-normal";
 
 /** What the browser says when the device does not make the key. */
 function deviceRefusal(failure: unknown): TextKey | null {
@@ -29,8 +32,45 @@ function deviceRefusal(failure: unknown): TextKey | null {
   return "settings.keys.failed";
 }
 
+/** What the device's own call throws: a refusal it words, or nothing more. */
+function fromDevice(failure: unknown): DOMException {
+  if (
+    failure instanceof DOMException &&
+    (failure.name === "NotAllowedError" || failure.name === "InvalidStateError")
+  ) {
+    return failure;
+  }
+  return new DOMException("", "UnknownError");
+}
+
+// Refusals about the password, which belong to its field.
+const ABOUT_THE_PASSWORD = new Set([
+  "wrong_password",
+  "too_many_attempts",
+  "sign_in_closed",
+]);
+
+type Where = "password" | "name" | "free";
+interface Refusal {
+  words: string | null;
+  why: unknown;
+  said: number;
+  where: Where;
+}
+
 const inputClass =
   "flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+const linkClass = "underline underline-offset-4";
+
+/** Where focus goes when the remove dialog has closed. */
+interface AfterClose {
+  /** The Remove buttons to try, in this order. */
+  keys: string[];
+  /** Then the add form's first field, then the "none yet" sentence. */
+  page: boolean;
+}
+const NOWHERE: AfterClose = { keys: [], page: false };
 
 /**
  * The access keys of this Mariner: the lock of a phone or computer used
@@ -40,7 +80,7 @@ const inputClass =
 export function AccessKeys() {
   const { t, lang } = useI18n();
   const queryClient = useQueryClient();
-  const { data, isError, isLoading } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: KEY,
     queryFn: () => api.passkeys(),
     // As it stood when the page was opened: asked again at each visit.
@@ -48,21 +88,38 @@ export function AccessKeys() {
   });
   const [name, setName] = useState("");
   const [typed, setTyped] = useState("");
+  // From the submit to the end, and the part of it spent on the device.
+  const [adding, setAdding] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const [refused, setRefused] = useState<{
-    words: string | null;
-    why: unknown;
-    said: number;
-  } | null>(null);
+  const [refused, setRefused] = useState<Refusal | null>(null);
   const [removing, setRemoving] = useState<Passkey | null>(null);
   const [removeTyped, setRemoveTyped] = useState("");
-  const [removeRefused, setRemoveRefused] = useState<{
-    words: string | null;
-    why: unknown;
-    said: number;
-  } | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [removeRefused, setRemoveRefused] = useState<Refusal | null>(null);
   const said = useRef(0);
-  const underWay = useRef(false);
+  // Against a second submit in the same tick, before the state is drawn.
+  const addUnderWay = useRef(false);
+  const removeUnderWay = useRef(false);
+  // The key the dialog is open for now, as a late answer will find it.
+  const shown = useRef<string | null>(null);
+  const afterClose = useRef<AfterClose>(NOWHERE);
+  const focusFull = useRef(false);
+  const nameField = useRef<HTMLInputElement>(null);
+  const passwordField = useRef<HTMLInputElement>(null);
+  const removePasswordField = useRef<HTMLInputElement>(null);
+  const none = useRef<HTMLParagraphElement>(null);
+  const fullSaid = useRef<HTMLParagraphElement>(null);
+
+  const full = (data?.keys.length ?? 0) >= MOST;
+
+  // The form is replaced by the sentence that says it is full: focus
+  // would be left on what is gone.
+  useEffect(() => {
+    if (full && focusFull.current) {
+      focusFull.current = false;
+      fullSaid.current?.focus();
+    }
+  }, [full]);
 
   const when = new Intl.DateTimeFormat(lang, {
     dateStyle: "medium",
@@ -76,31 +133,45 @@ export function AccessKeys() {
       was ? { ...was, keys } : was,
     );
 
-  const wording = (
-    refusal: { words: string | null; why: unknown } | null,
-  ): string | null =>
+  const wording = (refusal: Refusal | null): string | null =>
     !refusal ? null : (refusal.words ?? errorText(refusal.why, t, lang));
 
+  const refuse = (more: Omit<Refusal, "said">) => {
+    setRefused({ ...more, said: ++said.current });
+    if (more.where === "password") passwordField.current?.focus();
+    if (more.where === "name") nameField.current?.focus();
+  };
+
   const add = async () => {
-    if (underWay.current) return;
+    if (addUnderWay.current) return;
     if (!typed) {
-      setRefused({
+      refuse({
         words: t("settings.keys.password.missing"),
         why: null,
-        said: ++said.current,
+        where: "password",
       });
       return;
     }
-    underWay.current = true;
+    addUnderWay.current = true;
+    setAdding(true);
     setRefused(null);
     try {
-      const options = await api.startPasskey(typed, name.trim() || undefined);
+      // A name of the page's own, dated, where none was given.
+      const today = new Intl.DateTimeFormat(lang, {
+        dateStyle: "medium",
+      }).format(new Date());
+      const options = await api.startPasskey(
+        typed,
+        name.trim() || t("settings.keys.name.default", { date: today }),
+      );
       setWaiting(true);
       let made: Credential | null;
       try {
         made = await navigator.credentials.create({
           publicKey: forCreate(options),
         });
+      } catch (failure) {
+        throw fromDevice(failure);
       } finally {
         setWaiting(false);
       }
@@ -111,6 +182,7 @@ export function AccessKeys() {
         toB64url(response.clientDataJSON),
         toB64url(response.attestationObject),
       );
+      focusFull.current = keys.length >= MOST;
       keysNow(keys);
       setTyped("");
       setName("");
@@ -118,39 +190,85 @@ export function AccessKeys() {
     } catch (failure) {
       const key = deviceRefusal(failure);
       if (key) {
-        setRefused({ words: t(key), why: null, said: ++said.current });
+        refuse({ words: t(key), why: null, where: "free" });
       } else if (!saidByThePage(failure)) {
-        setRefused({ words: null, why: failure, said: ++said.current });
+        const code = failure instanceof ApiError ? failure.code : undefined;
+        refuse({
+          words: null,
+          why: failure,
+          where:
+            code && ABOUT_THE_PASSWORD.has(code)
+              ? "password"
+              : code === "passkey_name_invalid"
+                ? "name"
+                : "free",
+        });
       }
     } finally {
-      underWay.current = false;
+      addUnderWay.current = false;
+      setAdding(false);
     }
   };
 
+  const show = (key: Passkey | null) => {
+    shown.current = key?.id ?? null;
+    setRemoving(key);
+    // Nothing of the last time is kept.
+    setRemoveTyped("");
+    setRemoveRefused(null);
+  };
+
+  const cancel = () => {
+    if (removeUnderWay.current) return;
+    afterClose.current = { keys: removing ? [removing.id] : [], page: false };
+    show(null);
+  };
+
   const remove = async () => {
-    if (underWay.current || !removing) return;
+    if (removeUnderWay.current || !removing) return;
+    const target = removing;
     if (!removeTyped) {
       setRemoveRefused({
         words: t("settings.keys.password.missing"),
         why: null,
         said: ++said.current,
+        where: "password",
       });
+      removePasswordField.current?.focus();
       return;
     }
-    underWay.current = true;
+    removeUnderWay.current = true;
+    setRemoveBusy(true);
     setRemoveRefused(null);
+    const before = data?.keys ?? [];
     try {
-      const keys = await api.removePasskey(removeTyped, removing.id);
+      const keys = await api.removePasskey(removeTyped, target.id);
+      const at = before.findIndex((key) => key.id === target.id);
       keysNow(keys);
-      setRemoving(null);
-      setRemoveTyped("");
       toast.success(t("settings.keys.removed"));
+      // A late answer leaves alone a dialog opened since for another key.
+      if (shown.current === target.id) {
+        afterClose.current = {
+          keys: [before[at + 1]?.id, before[at - 1]?.id].filter(
+            (id): id is string => at >= 0 && id !== undefined,
+          ),
+          page: true,
+        };
+        show(null);
+      }
     } catch (failure) {
-      if (!saidByThePage(failure)) {
-        setRemoveRefused({ words: null, why: failure, said: ++said.current });
+      if (shown.current === target.id && !saidByThePage(failure)) {
+        setRemoveRefused({
+          words: null,
+          why: failure,
+          said: ++said.current,
+          where: "password",
+        });
+        removePasswordField.current?.focus();
       }
     } finally {
-      underWay.current = false;
+      removeUnderWay.current = false;
+      setRemoveBusy(false);
     }
   };
 
@@ -164,44 +282,50 @@ export function AccessKeys() {
     return (
       <div className="grid gap-4">
         {intro}
-        <p className="text-base text-muted-foreground">
+        <p role="status" className="text-base text-muted-foreground">
           {t("settings.keys.loading")}
         </p>
       </div>
     );
   }
-  if (isError || !data) {
+  // Only without a list to show: a refresh that failed leaves it be.
+  if (!data) {
     return (
       <div className="grid gap-4">
         {intro}
-        <p className="text-base text-muted-foreground">
+        <p role="alert" className="text-base text-muted-foreground">
           {t("settings.keys.unread")}
         </p>
-      </div>
-    );
-  }
-  if (!data.possible) {
-    return (
-      <div className="grid gap-4">
-        {intro}
-        <p className="text-base leading-relaxed">
-          {t("settings.keys.notPossible")}
-        </p>
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            className={wraps}
+            onClick={() => refetch()}
+          >
+            {t("files.error.retry")}
+          </Button>
+        </div>
       </div>
     );
   }
 
-  const canAdd = data.usable_here && supported();
-  const full = data.keys.length >= MOST;
-  const error = wording(refused);
+  const canAdd = data.possible && data.usable_here && supported();
+  const publicName = data.public_name ?? "";
+  const words = wording(refused);
   const removeError = wording(removeRefused);
+  const nameWords = refused?.where === "name" ? words : null;
 
   return (
     <div className="grid gap-4">
       {intro}
 
       {data.keys.length === 0 ? (
-        <p className="text-base text-muted-foreground">
+        <p
+          ref={none}
+          tabIndex={-1}
+          className="text-base text-muted-foreground focus:outline-none"
+        >
           {t("settings.keys.none")}
         </p>
       ) : (
@@ -213,11 +337,11 @@ export function AccessKeys() {
             >
               <div className="grid gap-0.5">
                 <span className="text-base font-medium [overflow-wrap:anywhere]">
-                  {key.name}
+                  <bdi>{key.name}</bdi>
                 </span>
                 <span className="text-sm text-muted-foreground">
                   <Dated
-                    text={t("settings.keys.created", { date: "\u0000" })}
+                    text={t("settings.keys.created", { date: HERE })}
                     at={key.created}
                     format={format}
                   />
@@ -227,7 +351,7 @@ export function AccessKeys() {
                     t("settings.keys.neverUsed")
                   ) : (
                     <Dated
-                      text={t("settings.keys.lastUsed", { date: "\u0000" })}
+                      text={t("settings.keys.lastUsed", { date: HERE })}
                       at={key.last_used}
                       format={format}
                     />
@@ -237,14 +361,12 @@ export function AccessKeys() {
               <Button
                 type="button"
                 variant="outline"
+                className={wraps}
+                data-key-remove={key.id}
                 aria-label={t("settings.keys.remove.named", {
                   name: key.name,
                 })}
-                onClick={() => {
-                  setRemoveTyped("");
-                  setRemoveRefused(null);
-                  setRemoving(key);
-                }}
+                onClick={() => show(key)}
               >
                 {t("settings.keys.remove")}
               </Button>
@@ -253,19 +375,42 @@ export function AccessKeys() {
         </ul>
       )}
 
-      {!data.usable_here && (
+      {!data.possible && (
         <p className="text-base leading-relaxed">
-          {t("settings.keys.notHere", { name: data.public_name ?? "" })}
+          {t("settings.keys.notPossible")}
         </p>
       )}
-      {data.usable_here && !supported() && (
+      {data.possible && !data.usable_here && (
         <p className="text-base leading-relaxed">
-          {t("settings.keys.unsupported")}
+          {publicName ? (
+            <Placed text={t("settings.keys.notHere", { name: HERE })}>
+              <a href={`https://${publicName}/settings`} className={linkClass}>
+                {`https://${publicName}`}
+              </a>
+            </Placed>
+          ) : (
+            t("settings.keys.notHere.noName")
+          )}
+        </p>
+      )}
+      {data.possible && data.usable_here && !supported() && (
+        <p className="text-base leading-relaxed">
+          {t(
+            window.isSecureContext === false
+              ? "settings.keys.notSecure"
+              : "settings.keys.unsupported",
+          )}
         </p>
       )}
 
       {canAdd && full && (
-        <p className="text-base leading-relaxed">{t("settings.keys.full")}</p>
+        <p
+          ref={fullSaid}
+          tabIndex={-1}
+          className="text-base leading-relaxed focus:outline-none"
+        >
+          {t("settings.keys.full")}
+        </p>
       )}
       {canAdd && !full && (
         <form
@@ -281,42 +426,64 @@ export function AccessKeys() {
               {t("settings.keys.name")}
             </label>
             <input
+              ref={nameField}
               id="access-key-name"
               type="text"
               maxLength={40}
               autoComplete="off"
               placeholder={t("settings.keys.name.placeholder")}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              aria-invalid={nameWords !== null}
+              aria-describedby={nameWords ? "access-key-name-error" : undefined}
+              onChange={(event) => {
+                setName(event.target.value);
+                if (refused?.where === "name") setRefused(null);
+              }}
               className={inputClass}
             />
+            {nameWords && (
+              <p
+                key={refused?.said}
+                id="access-key-name-error"
+                role="alert"
+                className="text-sm leading-relaxed text-danger"
+              >
+                {nameWords}
+              </p>
+            )}
           </div>
           <PasswordField
+            ref={passwordField}
             id="access-key-password"
             label={t("settings.password.current")}
             autoComplete="current-password"
             value={typed}
-            error={null}
+            error={refused?.where === "password" ? words : null}
+            errorSaid={refused?.said}
             onChange={(value) => {
               setTyped(value);
               setRefused(null);
             }}
           />
-          {error && (
+          {refused?.where === "free" && words && (
             <p
-              key={refused?.said}
+              key={refused.said}
               role="alert"
               className="text-sm leading-relaxed text-danger"
             >
-              {error}
+              {words}
             </p>
           )}
-          <p aria-live="polite" className="sr-only">
+          <p aria-live="polite" className="text-sm text-muted-foreground">
             {waiting ? t("settings.keys.waiting") : ""}
           </p>
           <div>
-            <Button type="submit" disabled={waiting}>
-              {waiting ? t("settings.keys.waiting") : t("settings.keys.add")}
+            <Button
+              type="submit"
+              className={wraps}
+              aria-disabled={adding || undefined}
+            >
+              {t("settings.keys.add")}
             </Button>
           </div>
         </form>
@@ -325,13 +492,39 @@ export function AccessKeys() {
       <Dialog
         open={removing !== null}
         onOpenChange={(open) => {
-          if (!open && !underWay.current) setRemoving(null);
+          // Not while the request is under way: the answer would have
+          // no dialog to land in.
+          if (!open) cancel();
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent
+          className="sm:max-w-md"
+          onCloseAutoFocus={(event) => {
+            const plan = afterClose.current;
+            afterClose.current = NOWHERE;
+            const buttons = Array.from(
+              document.querySelectorAll<HTMLElement>("[data-key-remove]"),
+            );
+            let target: HTMLElement | null = null;
+            for (const id of plan.keys) {
+              target =
+                buttons.find((one) => one.dataset.keyRemove === id) ?? null;
+              if (target) break;
+            }
+            if (!target && plan.page) {
+              target = nameField.current ?? none.current;
+            }
+            if (target) {
+              event.preventDefault();
+              target.focus();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
-              {t("settings.keys.remove.title", { name: removing?.name ?? "" })}
+              <Placed text={t("settings.keys.remove.title", { name: HERE })}>
+                <bdi>{removing?.name ?? ""}</bdi>
+              </Placed>
             </DialogTitle>
             <DialogDescription>
               {t("settings.keys.remove.what")}
@@ -346,6 +539,7 @@ export function AccessKeys() {
             }}
           >
             <PasswordField
+              ref={removePasswordField}
               id="access-key-remove-password"
               label={t("settings.password.current")}
               autoComplete="current-password"
@@ -357,20 +551,43 @@ export function AccessKeys() {
                 setRemoveRefused(null);
               }}
             />
+            <p aria-live="polite" className="text-sm text-muted-foreground">
+              {removeBusy ? t("settings.keys.removing") : ""}
+            </p>
             <DialogFooter className="gap-2 sm:gap-0">
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setRemoving(null)}
+                className={wraps}
+                aria-disabled={removeBusy || undefined}
+                onClick={cancel}
               >
                 {t("common.cancel")}
               </Button>
-              <Button type="submit">{t("settings.keys.remove.confirm")}</Button>
+              <Button
+                type="submit"
+                className={wraps}
+                aria-disabled={removeBusy || undefined}
+              >
+                {t("settings.keys.remove.confirm")}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** A text with something in it: put where the text has its mark. */
+function Placed({ text, children }: { text: string; children: ReactNode }) {
+  const [before, after = ""] = text.split(HERE);
+  return (
+    <>
+      {before}
+      {children}
+      {after}
+    </>
   );
 }
 
@@ -381,15 +598,18 @@ function Dated({
   format,
 }: {
   text: string;
-  at: number;
+  at: unknown;
   format: (at: number) => string;
 }) {
-  const [before, after = ""] = text.split("\u0000");
+  const date =
+    typeof at === "number" && Number.isFinite(at) ? new Date(at * 1000) : null;
+  // Not a date that can be told: the text stands without one.
+  if (!date || Number.isNaN(date.getTime())) {
+    return <>{text.split(HERE).join("").trim()}</>;
+  }
   return (
-    <>
-      {before}
-      <time dateTime={new Date(at * 1000).toISOString()}>{format(at)}</time>
-      {after}
-    </>
+    <Placed text={text}>
+      <time dateTime={date.toISOString()}>{format(at as number)}</time>
+    </Placed>
   );
 }

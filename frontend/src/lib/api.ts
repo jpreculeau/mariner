@@ -465,7 +465,11 @@ export interface PasskeysAnswer {
 }
 
 function passkeyList(keys: unknown): Passkey[] {
-  return Array.isArray(keys) ? (keys as Passkey[]) : [];
+  if (!Array.isArray(keys)) return [];
+  return keys.filter(
+    (key): key is Passkey =>
+      typeof key?.id === "string" && typeof key?.name === "string",
+  );
 }
 
 export interface SignInJournal {

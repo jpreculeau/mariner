@@ -203,6 +203,28 @@ describe("api client", () => {
     ]);
   });
 
+  it("keeps only the access keys that have an id and a name as text", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          possible: true,
+          usable_here: true,
+          public_name: "mariner.example",
+          keys: [
+            { id: "a", name: "Phone", created: 5, last_used: null },
+            { id: 7, name: "Number id", created: 5, last_used: null },
+            { id: "b", created: 5, last_used: null },
+            { id: "c", name: null, created: 5, last_used: null },
+            null,
+            "text",
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    expect((await api.passkeys()).keys.map((key) => key.id)).toEqual(["a"]);
+  });
+
   it("leaves the name out when there is none", async () => {
     const fetchMock = vi
       .fn()
