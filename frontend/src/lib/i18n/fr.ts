@@ -451,6 +451,15 @@ export const fr: Record<TextKey, string> = {
     "Cet appareil crée un type de clé que Mariner n'accepte pas.",
   "error.passkey_malformed":
     "Ce que le navigateur a envoyé pour la clé d'accès est illisible. Recommencez.",
+  "error.passkey_sign_in_expired":
+    "Cette connexion a pris trop de temps, ou a déjà servi. Recommencez.",
+  "error.passkey_copied":
+    "Le compteur de cette clé d'accès a reculé\u202f: il en existe peut-être une copie. Connectez-vous autrement, supprimez-la dans les réglages et enregistrez-la à nouveau.",
+  "error.passkey_refused": "Cette clé d'accès n'a pas été acceptée.",
+  "error.passkeys_only_last_key":
+    "C'est la dernière clé d'accès, et depuis Internet seules les clés d'accès permettent de se connecter. Désactivez d'abord cette option, ou ajoutez une autre clé.",
+  "error.passkeys_none":
+    "Ajoutez d'abord une clé d'accès\u202f: sans elle, personne ne pourrait se connecter depuis Internet.",
   "error.printer_busy":
     "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":

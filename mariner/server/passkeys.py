@@ -50,6 +50,10 @@ SET_ASIDE_AS = webauthn.KEPT_AS + ".unreadable"
 # How long it stays there: time enough to notice and bring it back by
 # hand, and not for ever, for what nobody looks at any more.
 SET_ASIDE_FOR_SECS = 30 * 24 * 3600
+# Where the choice "access keys only from the Internet" is kept: a file of
+# its own, there or not. Not with the settings the page changes without
+# asking for the password.
+ONLY_AS = "access-keys-only"
 # In a name: what turns the writing round or cannot be seen (Cf), halves
 # of characters (Cs), characters of private use (Co) or of no use (Cn).
 _NOT_IN_A_NAME = frozenset({"Cf", "Cs", "Co", "Cn"})
@@ -475,7 +479,45 @@ def remove(identifier: str) -> None:
         left = [one for one in kept if one["id"] != identifier]
         if record is None or len(left) == len(kept):
             raise Refused("passkey_not_found", "No access key has this name.", 404)
+        if not left and only_from_internet():
+            raise Refused(
+                "passkeys_only_last_key",
+                "This is the last access key, and from the Internet only access "
+                "keys sign in. Turn that off first, or add another key.",
+                409,
+            )
         _keep(record["user"], left, record)
+
+
+# -- only from the Internet ----------------------------------------------------
+
+
+def only_from_internet() -> bool:
+    """Whether from the Internet only an access key signs in.
+
+    Whether the file is there, whatever the keys are: where they cannot be
+    read, nobody signs in from the Internet, and the password still works
+    at home.
+    """
+    return state.exists(ONLY_AS)
+
+
+def set_only(on: bool) -> None:
+    """Choose whether from the Internet only an access key signs in; OSError
+    if it cannot be kept. Refused when turned on with no key to sign in with."""
+    with _lock:
+        if not on:
+            state.remove(ONLY_AS)
+            return
+        record = _read()
+        if record is None or not record["keys"]:
+            raise Refused(
+                "passkeys_none",
+                "Add an access key first: with none, nobody could sign in from "
+                "the Internet.",
+                409,
+            )
+        state.write(ONLY_AS, b"on\n")
 
 
 # -- signing in ------------------------------------------------------------

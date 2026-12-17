@@ -476,16 +476,33 @@ def _came_in_with_the_code(held: Mapping[str, Any]) -> bool:
     return which is not None and held.get(_WITH_CODE_AS) == which
 
 
+def _came_in_with_a_key(held: Mapping[str, Any]) -> bool:
+    """Whether a session is one the Internet is answered because it signed
+    in with an access key that is still kept: a key put out ends what it
+    opened from outside, as a code done away with does."""
+    mark = held.get(_WITH_KEY_AS)
+    return isinstance(mark, str) and passkeys.holds(mark)
+
+
+def _answered_from_internet(held: Mapping[str, Any]) -> bool:
+    """Whether a session is one the Internet is answered: it came in with
+    a key, or with the code (unless only keys are taken from there)."""
+    if _came_in_with_a_key(held):
+        return True
+    return not passkeys.only_from_internet() and _came_in_with_the_code(held)
+
+
 def let_in(held: Mapping[str, Any], key: str, from_internet: bool = False) -> bool:
     """Whether a session holding *held*, sent with *key*, is signed in.
 
-    *from_internet*: only one that signed in with the one-time code. A
-    phone signed in at home with the password alone is asked again once
-    it has left the house, and so is whoever copied its cookie.
+    *from_internet*: only one that signed in with an access key or the
+    one-time code. A phone signed in at home with the password alone is
+    asked again once it has left the house, and so is whoever copied its
+    cookie.
     """
     if not signed_in_with(held):
         return False
-    if from_internet and not _came_in_with_the_code(held):
+    if from_internet and not _answered_from_internet(held):
         return False
     expected = held.get(_KEY_AS)
     return isinstance(expected, str) and hmac.compare_digest(_hash_of(key), expected)
@@ -503,6 +520,7 @@ def _sign_in(
     under: str,
     with_code: Optional[str] = None,
     tried: Optional[Mapping[str, Any]] = None,
+    with_key: Optional[str] = None,
 ) -> Response:
     """Sign this browser in *under* the password of that number.
 
@@ -523,6 +541,10 @@ def _sign_in(
     if with_code:
         # Which code it came in with: see ``_came_in_with_the_code``.
         session[_WITH_CODE_AS] = with_code
+    if with_key:
+        # Which access key it came in with, wherever that was: see
+        # ``_came_in_with_a_key``.
+        session[_WITH_KEY_AS] = with_key
     session.permanent = True
     answer: Dict[str, Any] = {
         "success": True,
@@ -577,7 +599,7 @@ def refusal(
     if let_in(held, key, from_internet):
         return None
     if (method, path) in _WITHOUT_KEY and signed_in_with(held):
-        if not from_internet or _came_in_with_the_code(held):
+        if not from_internet or _answered_from_internet(held):
             return None
     if not has_password():
         return {
@@ -604,6 +626,8 @@ def status_of(refused: Mapping[str, str]) -> int:
 # mariner.totp). Kept with the last half minute a code served for: none
 # opens anything twice.
 _WITH_CODE_AS = "code"
+# Which access key a session signed in with (see ``passkeys.mark_of``).
+_WITH_KEY_AS = "with_key"
 _code_lock = threading.Lock()
 # The same, should it not be possible to keep it.
 _last_step_seen: Optional[int] = None
@@ -1154,6 +1178,7 @@ def change_password() -> Response:
     return _sign_in(
         changed,
         with_code=came_with if _came_in_with_the_code(session) else None,
+        with_key=session.get(_WITH_KEY_AS) if _came_in_with_a_key(session) else None,
     )
 
 
@@ -1303,7 +1328,7 @@ def _for_passkeys(
         return _refuse(
             "passkeys_not_here",
             "Open The Public Name",
-            "Access keys are made with the page opened at its public name "
+            "Access keys are used with the page opened at its public name "
             f"over HTTPS, {next(iter(passkeys.origins()), '')}, and not at an "
             "IP address or another name.",
             409,
@@ -1473,6 +1498,186 @@ def passkey_remove() -> Response:
     logger.warning("An access key was removed from %s", request.remote_addr)
     journal.note("passkey_removed", request.remote_addr)
     return jsonify(_passkeys_listed())
+
+
+def _for_signing_in_with_a_key() -> Optional[Response]:
+    """Why nobody can sign in with an access key now; None if one can.
+
+    Asked of whoever is not signed in: what is said of the keys is the same
+    whether any is kept or not.
+    """
+    shut = _shut()
+    if shut is not None:
+        return shut
+    if not has_password() or generation() is None:
+        body = refusal("/api/auth-passkey", session) or {}
+        return make_response(jsonify(body), status_of(body))
+    if not passkeys.possible():
+        return _refuse(
+            "passkeys_unavailable",
+            "No Access Keys Here",
+            "Access keys need a public name for Mariner: set public_name "
+            "under [internet] in its configuration.",
+            409,
+        )
+    if not passkeys.usable_here(request.host):
+        return _refuse(
+            "passkeys_not_here",
+            "Open The Public Name",
+            "Access keys are used with the page opened at its public name "
+            f"over HTTPS, {next(iter(passkeys.origins()), '')}, and not at an "
+            "IP address or another name.",
+            409,
+        )
+    return None
+
+
+@auth_api.route("/passkeys/signin/start", methods=["POST"])
+def passkey_sign_in_start() -> Response:
+    """What the browser is asked to sign to sign in with an access key.
+
+    The same whether keys are kept or not, and none is listed: a stranger
+    would learn from it whether and which are there. Nothing of it is put
+    in the session.
+    """
+    refused = _for_signing_in_with_a_key()
+    if refused is not None:
+        return refused
+    from_internet = _from_internet()
+    # Looking only: nothing is counted, nor said, by being asked.
+    if from_internet:
+        closed_for = internet_closed_for()
+        if closed_for:
+            return _closed_answer(closed_for)
+    wait = wait_for(count_of(request.remote_addr))
+    if wait:
+        return _wait_answer(wait)
+    challenge = passkeys.challenge_to_sign_in(
+        _place_of(request.remote_addr) or _SHARED, from_internet
+    )
+    return jsonify(
+        {
+            "challenge": challenge,
+            "rpId": passkeys.rp_id(),
+            "timeout": 120000,
+            "userVerification": "required",
+            "allowCredentials": [],
+        }
+    )
+
+
+def _refuse_the_key(why: str) -> Response:
+    """The one answer to a key that was not accepted: whatever the reason,
+    it is the same, so that nobody learns which keys are kept or which
+    check failed. The reason goes to the log."""
+    logger.warning("Access key refused from %s: %s", request.remote_addr, why)
+    journal.note("passkey_refused", request.remote_addr)
+    return _refuse(
+        "passkey_refused",
+        "Access Key Not Accepted",
+        "This access key was not accepted.",
+        401,
+    )
+
+
+@auth_api.route("/passkeys/signin/finish", methods=["POST"])
+def passkey_sign_in_finish() -> Response:
+    """Sign in with the access key the browser signed with."""
+    refused = _for_signing_in_with_a_key()
+    if refused is not None:
+        return refused
+    current = generation()
+    if current is None:
+        return make_response(jsonify(_unavailable()), 503)
+    # What is not what a browser sends is turned away first: not counted,
+    # and what was asked for stays good.
+    given = _given("challenge", "id", "client", "data", "signature")
+    if given is None:
+        return _passkey_malformed()
+    # Read already, and an object: ``_given`` saw to it.
+    body = request.get_json(silent=True)
+    handle = body.get("userHandle")
+    if not (handle is None or isinstance(handle, str)) or any(
+        len(text) > _PASSKEY_TEXT_AT_MOST for text in (*given, handle or "")
+    ):
+        return _passkey_malformed()
+    challenge, identifier = given[0], given[1]
+    try:
+        client, data, signature = (passkeys.decode(text) for text in given[2:])
+        user_handle = passkeys.decode(handle) if handle else None
+        passkeys.decode(identifier)
+    except ValueError:
+        return _passkey_malformed()
+    from_internet = _from_internet()
+    claimed_at = time.monotonic()
+    if from_internet:
+        closed_for = claim_internet_attempt(claimed_at)
+        if closed_for:
+            _say_closed(closed_for)
+            return _closed_answer(closed_for)
+    count = count_of(request.remote_addr)
+    wait = claim_attempt(count)
+    if wait:
+        # Turned away without being looked at: not one more wrong one.
+        note_internet_success(claimed_at)
+        return _wait_answer(wait)
+    if not passkeys.take_sign_in(challenge):
+        logger.warning(
+            "Access key refused from %s: what it answered was not asked for, "
+            "or is too old",
+            request.remote_addr,
+        )
+        journal.note("passkey_refused", request.remote_addr)
+        return _refuse(
+            "passkey_sign_in_expired",
+            "Sign-In Expired",
+            "This sign-in took too long, or was already used. Start again.",
+            409,
+        )
+
+    def check(key: Mapping[str, Any]) -> int:
+        return webauthn.asserted(
+            key,
+            client,
+            data,
+            signature,
+            challenge,
+            passkeys.origins(),
+            passkeys.rp_id() or "",
+        )
+
+    try:
+        mark = passkeys.signed_with(identifier, user_handle, check)
+    except passkeys.Refused as error:
+        if error.code != "passkey_copied":
+            return _refuse_the_key(error.code)
+        logger.warning(
+            "An access key counts backwards: there may be a copy of it (from %s)",
+            request.remote_addr,
+        )
+        journal.note("passkey_copied", request.remote_addr)
+        return _refuse(
+            "passkey_copied",
+            "Access Key Copied",
+            "This access key counts backwards: there may be a copy of it. "
+            "Sign in another way, remove it in Settings and register it "
+            "again.",
+            401,
+        )
+    except webauthn.Refused as error:
+        # A user that was not checked too: that is seen before the
+        # signature is, and told apart it would say the key is kept.
+        return _refuse_the_key(error.code)
+    note_success(count)
+    note_internet_success(claimed_at)
+    _use_the_key_that_is_kept()
+    if not from_internet:
+        # The owner's own slips, or a guesser sent away by the owner's
+        # return. Not from the Internet: a key says nothing of who guessed.
+        _count_wrong_codes(to=0)
+    logger.warning("Signed in with an access key from %s", request.remote_addr)
+    journal.note("passkey_signed_in", request.remote_addr)
+    return _sign_in(current, with_key=mark, tried=journal.since_the_visit_before())
 
 
 @auth_api.route("/journal", methods=["GET"])

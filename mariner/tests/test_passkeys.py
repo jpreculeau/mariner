@@ -791,3 +791,115 @@ class SignedWithTest(_WithState):
         expect(json.loads(self._kept())["later"]).to_equal(1)
         passkeys.remove("two")
         expect(json.loads(self._kept())["later"]).to_equal(1)
+
+
+class OnlyFromInternetTest(_WithState):
+    def _on(self) -> None:
+        passkeys.add(_found(), "Phone", "user-handle")
+        passkeys.set_only(True)
+
+    def test_it_is_off_at_first(self) -> None:
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_it_is_turned_on_once_a_key_is_kept(self) -> None:
+        passkeys.add(_found(), "Phone", "user-handle")
+        passkeys.set_only(True)
+        expect(passkeys.only_from_internet()).to_equal(True)
+
+    def test_it_is_turned_off_again(self) -> None:
+        self._on()
+        passkeys.set_only(False)
+        expect(passkeys.only_from_internet()).to_equal(False)
+        expect(state.exists(passkeys.ONLY_AS)).to_equal(False)
+
+    def test_turning_it_on_or_off_twice_changes_nothing(self) -> None:
+        self._on()
+        passkeys.set_only(True)
+        expect(passkeys.only_from_internet()).to_equal(True)
+        passkeys.set_only(False)
+        passkeys.set_only(False)
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_it_cannot_be_on_with_no_key(self) -> None:
+        with self.assertRaises(passkeys.Refused) as raised:
+            passkeys.set_only(True)
+        expect(raised.exception.code).to_equal("passkeys_none")
+        expect(raised.exception.status).to_equal(409)
+        expect(passkeys.only_from_internet()).to_equal(False)
+        expect(state.exists(passkeys.ONLY_AS)).to_equal(False)
+
+    def test_it_cannot_be_on_where_the_keys_kept_cannot_be_read(self) -> None:
+        state.write(webauthn.KEPT_AS, b"{ not a record")
+        with self.assertRaises(passkeys.Refused) as raised:
+            passkeys.set_only(True)
+        expect(raised.exception.code).to_equal("passkeys_none")
+
+    def test_it_can_always_be_turned_off(self) -> None:
+        passkeys.set_only(False)
+        self._on()
+        state.remove(webauthn.KEPT_AS)
+        passkeys.set_only(False)
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_it_is_kept_in_a_file_of_its_own_where_only_mariner_reads(self) -> None:
+        self._on()
+        path = self.root / "s" / passkeys.ONLY_AS
+        expect(path.stat().st_mode & 0o077).to_equal(0)
+        expect(passkeys.ONLY_AS).to_equal("access-keys-only")
+        # Not in the settings, which the page changes without a password,
+        # nor in the record of the keys.
+        expect(state.exists("settings.json")).to_equal(False)
+        expect("only" in (self.root / "s" / webauthn.KEPT_AS).read_text()).to_equal(
+            False
+        )
+
+    def test_it_outlasts_a_restart(self) -> None:
+        self._on()
+        state.forget()
+        expect(passkeys.only_from_internet()).to_equal(True)
+
+    def test_it_stays_on_when_the_keys_cannot_be_read(self) -> None:
+        # Else damaging a file would let the password in from the Internet.
+        self._on()
+        state.write(webauthn.KEPT_AS, b"{ not a record")
+        expect(passkeys.only_from_internet()).to_equal(True)
+
+    def test_what_cannot_be_written_is_said_and_changes_nothing(self) -> None:
+        passkeys.add(_found(), "Phone", "user-handle")
+        with patch.object(state, "write", side_effect=OSError(30, "Read-only")):
+            with self.assertRaises(OSError):
+                passkeys.set_only(True)
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_the_last_key_is_not_removed_while_it_is_on(self) -> None:
+        self._on()
+        with self.assertRaises(passkeys.Refused) as raised:
+            passkeys.remove("one")
+        expect(raised.exception.code).to_equal("passkeys_only_last_key")
+        expect(raised.exception.status).to_equal(409)
+        expect("Turn that off first" in raised.exception.description).to_equal(True)
+        expect(passkeys.count()).to_equal(1)
+
+    def test_a_key_that_is_not_the_last_is_removed_while_it_is_on(self) -> None:
+        self._on()
+        passkeys.add(_found("two"), "Laptop", "user-handle")
+        passkeys.remove("one")
+        expect([one["id"] for one in passkeys.listed()]).to_equal(["two"])
+
+    def test_a_key_that_is_not_kept_is_not_found_while_it_is_on(self) -> None:
+        self._on()
+        with self.assertRaises(passkeys.Refused) as raised:
+            passkeys.remove("nothing")
+        expect(raised.exception.code).to_equal("passkey_not_found")
+
+    def test_the_last_key_is_removed_once_it_is_off(self) -> None:
+        self._on()
+        passkeys.set_only(False)
+        passkeys.remove("one")
+        expect(passkeys.count()).to_equal(0)
+
+    def test_nothing_turns_it_off_by_itself(self) -> None:
+        self._on()
+        passkeys.add(_found("two"), "Laptop", "user-handle")
+        passkeys.remove("two")
+        expect(passkeys.only_from_internet()).to_equal(True)

@@ -28,7 +28,7 @@ OWN_SLIPS = 3
 _SLIPS_WITHIN_SECS = 300
 # What a stranger can have noted as often as wished: kept apart from what
 # the owner looks for, so that it pushes none of it out.
-_NOISE = (_WRONG, "sign_in_closed")
+_NOISE = (_WRONG, "sign_in_closed", "passkey_refused")
 # What can be noted. The page words each of them.
 WHATS = (
     "signed_in",
@@ -42,6 +42,9 @@ WHATS = (
     "code_removed",
     "passkey_added",
     "passkey_removed",
+    "passkey_signed_in",
+    "passkey_refused",
+    "passkey_copied",
 )
 
 _lock = threading.Lock()
@@ -178,7 +181,7 @@ def since_the_visit_before() -> Dict[str, Any]:
     slips_left = OWN_SLIPS
     for entry in listed:
         what = entry["what"]
-        if what in ("signed_in", "password_chosen"):
+        if what in ("signed_in", "password_chosen", "passkey_signed_in"):
             if within:
                 break
             within = True

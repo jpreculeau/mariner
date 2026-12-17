@@ -449,6 +449,15 @@ export const en = {
     "This device makes a kind of key Mariner does not take.",
   "error.passkey_malformed":
     "What the browser sent for the access key cannot be read. Start again.",
+  "error.passkey_sign_in_expired":
+    "This sign-in took too long, or was already used. Start again.",
+  "error.passkey_copied":
+    "This access key counts backwards: there may be a copy of it. Sign in another way, remove it in Settings and register it again.",
+  "error.passkey_refused": "This access key was not accepted.",
+  "error.passkeys_only_last_key":
+    "This is the last access key, and from the Internet only access keys sign in. Turn that off first, or add another key.",
+  "error.passkeys_none":
+    "Add an access key first: with none, nobody could sign in from the Internet.",
   "error.printer_busy":
     "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
   "error.file_unreadable": "This file cannot be read as a file to print.",
