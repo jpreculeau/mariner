@@ -1421,7 +1421,7 @@ describe("Gate", () => {
       await shown();
       expect(
         screen.getByText(
-          "From the Internet, Mariner is signed in to with an access key only.",
+          "From the Internet, you can sign in to Mariner only with an access key.",
         ),
       ).toBeInTheDocument();
       expect(
@@ -1439,11 +1439,11 @@ describe("Gate", () => {
       state({ password_here: false, passkeys_here: false });
       renderGate();
       await screen.findByText(
-        "From the Internet, Mariner is signed in to with an access key only.",
+        "From the Internet, you can sign in to Mariner only with an access key.",
       );
       expect(
         screen.getByText(
-          "Open Mariner at its public name to sign in with an access key.",
+          "Open Mariner at its public name to sign in with an access key, or sign in from the local network.",
         ),
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: BUTTON })).toBeNull();
@@ -1458,7 +1458,7 @@ describe("Gate", () => {
       state({ password_here: false });
       renderGate();
       await screen.findByText(
-        "From the Internet, Mariner is signed in to with an access key only.",
+        "From the Internet, you can sign in to Mariner only with an access key.",
       );
       expect(
         screen.getByText(
@@ -1613,7 +1613,7 @@ describe("Gate", () => {
       click();
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(
-        "Nothing was signed: cancelled, refused by the browser, or the device took too long.",
+        "You are not signed in: cancelled, refused by the browser, or the device took too long.",
       );
       expect(finish).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(button);
@@ -1655,7 +1655,9 @@ describe("Gate", () => {
       const first = await screen.findByRole("alert");
       click();
       await waitFor(() => expect(screen.getByRole("alert")).not.toBe(first));
-      expect(screen.getByRole("alert")).toHaveTextContent("Nothing was signed");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "You are not signed in",
+      );
     });
 
     it("clears what was said when it is tried again", async () => {
@@ -1682,12 +1684,19 @@ describe("Gate", () => {
           "sign_in_closed",
           429,
           "Sign-in from the Internet is closed for 60 minutes.",
+          // Worded by the page, for the key flow.
+          "Too many failed sign-ins from the Internet: signing in from there is closed for now. Try again later, or sign in from the local network.",
         ],
-        ["too_many_attempts", 429, "Too many attempts. Wait 5 seconds."],
+        [
+          "too_many_attempts",
+          429,
+          "Too many attempts. Wait 5 seconds.",
+          "Too many attempts. Try again in 5 s.",
+        ],
         ["malformed", 400, "What was sent is not what Mariner expects."],
         ["passkey_sign_in_expired", 409, "This sign-in took too long."],
         ["passkey_copied", 401, "This access key counts backwards."],
-      ])("says %s in its own words", async (code, status, words) => {
+      ])("says %s in its own words", async (code, status, words, said) => {
         deviceCan(vi.fn().mockResolvedValue(signed()));
         vi.spyOn(api, "finishKeySignIn").mockRejectedValue(
           new ApiError(status, words, code),
@@ -1704,7 +1713,9 @@ describe("Gate", () => {
           expect(screen.queryByRole("alert")).toBeNull();
           return;
         }
-        expect(await screen.findByRole("alert")).toHaveTextContent(words);
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          said ?? words,
+        );
         expect(document.activeElement).toBe(button);
       });
 
@@ -1723,7 +1734,7 @@ describe("Gate", () => {
         await shown();
         click();
         expect(await screen.findByRole("alert")).toHaveTextContent(
-          "Too many attempts. Wait 5 seconds.",
+          "Too many attempts. Try again in 5 s.",
         );
         expect(get).not.toHaveBeenCalled();
       });
@@ -1812,7 +1823,7 @@ describe("Gate", () => {
       vi.spyOn(api, "signIn").mockRejectedValue(
         new ApiError(
           403,
-          "From the Internet, Mariner is signed in to with an access key only. Use one, or sign in from the local network.",
+          "From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.",
           "passkeys_only",
         ),
       );
@@ -1837,7 +1848,7 @@ describe("Gate", () => {
       // The form gives way to the sentence.
       expect(
         await screen.findByText(
-          "From the Internet, Mariner is signed in to with an access key only.",
+          "From the Internet, you can sign in to Mariner only with an access key.",
         ),
       ).toBeInTheDocument();
       expect(screen.queryByLabelText("Password")).toBeNull();
@@ -1848,7 +1859,7 @@ describe("Gate", () => {
       vi.spyOn(api, "signIn").mockRejectedValue(
         new ApiError(
           403,
-          "From the Internet, Mariner is signed in to with an access key only. Use one, or sign in from the local network.",
+          "From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.",
           "passkeys_only",
         ),
       );
@@ -1860,8 +1871,395 @@ describe("Gate", () => {
       type("One-time code", "287082");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "From the Internet, Mariner is signed in to with an access key only. Use one",
+        "From the Internet, you can sign in to Mariner only with an access key. Use one",
       );
+    });
+
+    describe("from the Internet, with a key kept and no one-time code", () => {
+      const noCode = (more: object = {}) =>
+        state({ from_internet: true, code_set: false, ...more });
+      const SAID =
+        "From the Internet, the password also needs a one-time code, and none is set up: sign in with an access key, or from the local network.";
+
+      it("heads the normal sign-in, puts the key first, and says why the password cannot serve", async () => {
+        noCode();
+        renderGate();
+        const button = await shown();
+        expect(
+          screen.getByRole("heading", { name: "Sign in to Mariner" }),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByRole("heading", {
+            name: "Signing in from the Internet is not set up",
+          }),
+        ).toBeNull();
+        expect(
+          screen.queryByText(/Sign in from the local network and set it up/),
+        ).toBeNull();
+        const said = screen.getByText(SAID);
+        expect(
+          button.compareDocumentPosition(said) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+      });
+
+      it("asks again where it stands with the button that is kept", async () => {
+        const asked = noCode();
+        renderGate();
+        await shown();
+        const before = asked.mock.calls.length;
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        await waitFor(() =>
+          expect(asked.mock.calls.length).toBeGreaterThan(before),
+        );
+      });
+
+      it("is as it was where no key button is shown", async () => {
+        noCode({ passkeys_set: false });
+        renderGate();
+        expect(
+          await screen.findByRole("heading", {
+            name: "Signing in from the Internet is not set up",
+          }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(SAID)).toBeNull();
+        expect(screen.queryByRole("button", { name: BUTTON })).toBeNull();
+      });
+
+      it("does not send, after a key that was refused, to a password that cannot serve", async () => {
+        deviceCan(vi.fn().mockResolvedValue(signed()));
+        vi.spyOn(api, "finishKeySignIn").mockRejectedValue(
+          new ApiError(
+            401,
+            "This access key was not accepted.",
+            "passkey_refused",
+          ),
+        );
+        noCode();
+        renderGate();
+        await shown();
+        click();
+        const alert = await screen.findByRole("alert");
+        expect(alert).toHaveTextContent(
+          "This access key was not accepted. If this device holds no access key for this Mariner, use another device, or sign in from the local network.",
+        );
+        expect(alert).not.toHaveTextContent("use the password");
+      });
+    });
+
+    describe("where focus lands", () => {
+      it("does not put it in the password field when a key button is shown above", async () => {
+        state();
+        renderGate();
+        await shown();
+        expect(document.activeElement).not.toBe(
+          screen.getByLabelText("Password"),
+        );
+      });
+
+      it("puts it in the password field when there is no key button", async () => {
+        state({ passkeys_set: false });
+        renderGate();
+        await screen.findByRole("heading", { name: "Sign in to Mariner" });
+        expect(document.activeElement).toBe(screen.getByLabelText("Password"));
+      });
+    });
+
+    describe("where only keys are taken", () => {
+      const only = (more: object = {}) =>
+        state({
+          from_internet: true,
+          code_set: true,
+          password_here: false,
+          ...more,
+        });
+
+      it("always has the button to ask again, which asks where the page stands", async () => {
+        const asked = only();
+        renderGate();
+        await shown();
+        const before = asked.mock.calls.length;
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        await waitFor(() =>
+          expect(asked.mock.calls.length).toBeGreaterThan(before),
+        );
+      });
+
+      it("has it where no button can be shown too", async () => {
+        only({ passkeys_set: false });
+        renderGate();
+        expect(
+          await screen.findByRole("button", { name: "Try again" }),
+        ).toBeInTheDocument();
+      });
+
+      it("says to sign in from the local network where no key is kept", async () => {
+        only({ passkeys_set: false });
+        renderGate();
+        expect(
+          await screen.findByText(
+            "No access key can be used now: sign in from the local network.",
+          ),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByText(/Open Mariner at its public name/),
+        ).toBeNull();
+        expect(screen.queryByRole("button", { name: BUTTON })).toBeNull();
+      });
+
+      it("adds the local network where the page is not at the public name", async () => {
+        only({ passkeys_here: false });
+        renderGate();
+        expect(
+          await screen.findByText(
+            "Open Mariner at its public name to sign in with an access key, or sign in from the local network.",
+          ),
+        ).toBeInTheDocument();
+      });
+
+      it("says it in French", async () => {
+        vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
+        only({ passkeys_set: false });
+        renderGate();
+        // (The narrow space before the colon is not compared.)
+        expect(
+          await screen.findByText(
+            "Aucune clé d'accès n'est utilisable pour l'instant : connectez-vous depuis le réseau local.",
+          ),
+        ).toBeInTheDocument();
+      });
+
+      it("puts focus on its heading when it replaces the form the reader was on", async () => {
+        const said = state({ from_internet: true, code_set: true });
+        vi.spyOn(api, "signIn").mockRejectedValue(
+          new ApiError(
+            403,
+            "From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.",
+            "passkeys_only",
+          ),
+        );
+        renderGate();
+        await screen.findByRole("heading", { name: "Sign in to Mariner" });
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          from_internet: true,
+          code_set: true,
+          passkeys_set: true,
+          passkeys_here: true,
+          password_here: false,
+        });
+        type("Password", "correct horse battery");
+        type("One-time code", "287082");
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await waitFor(() =>
+          expect(screen.queryByLabelText("Password")).toBeNull(),
+        );
+        const heading = screen.getByRole("heading", {
+          name: "Sign in to Mariner",
+          level: 1,
+        });
+        await waitFor(() => expect(document.activeElement).toBe(heading));
+        expect(heading).toHaveAttribute("tabindex", "-1");
+      });
+
+      it("does not take focus when the page opens on it", async () => {
+        only();
+        renderGate();
+        const heading = await screen.findByRole("heading", {
+          name: "Sign in to Mariner",
+        });
+        await shown();
+        expect(document.activeElement).not.toBe(heading);
+      });
+    });
+
+    it("asks again where it stands after signing out, so that a page signed in outside and out at home gets the form", async () => {
+      const said = vi.spyOn(api, "authState").mockResolvedValue({
+        password_set: true,
+        signed_in: true,
+        from_internet: true,
+        code_set: true,
+        passkeys_set: true,
+        passkeys_here: true,
+        password_here: false,
+      });
+      vi.spyOn(api, "signOut").mockResolvedValue();
+      let leave: () => Promise<void> = async () => {};
+      function Leave() {
+        leave = useAccess().signOut;
+        return null;
+      }
+      render(
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <LanguageProvider>
+            <AccessProvider>
+              <Leave />
+              <Gate>
+                <p>the printer's page</p>
+              </Gate>
+            </AccessProvider>
+          </LanguageProvider>
+        </QueryClientProvider>,
+      );
+      await screen.findByText("the printer's page");
+      // Back home by the time it signs out.
+      said.mockResolvedValue({
+        password_set: true,
+        signed_in: false,
+        from_internet: false,
+        passkeys_set: true,
+        passkeys_here: false,
+        password_here: true,
+      });
+      await act(() => leave());
+      expect(await screen.findByLabelText("Password")).toBeInTheDocument();
+      expect(screen.queryByText(/with an access key\./)).toBeNull();
+    });
+
+    describe("what the throttles of the key flow say", () => {
+      const refusing = (error: ApiError) => {
+        deviceCan(vi.fn().mockResolvedValue(signed()));
+        vi.spyOn(api, "finishKeySignIn").mockRejectedValue(error);
+        state();
+        renderGate();
+      };
+
+      it("says attempts, not passwords, with the wait", async () => {
+        refusing(
+          new ApiError(
+            429,
+            "Too many wrong passwords. Try again in 5 seconds.",
+            "too_many_attempts",
+          ),
+        );
+        await shown();
+        click();
+        const alert = await screen.findByRole("alert");
+        expect(alert).toHaveTextContent("Too many attempts. Try again in 5 s.");
+        expect(alert).not.toHaveTextContent("passwords");
+      });
+
+      it("says it without a number where the wait is not known", async () => {
+        refusing(new ApiError(429, "Slow down.", "too_many_attempts"));
+        await shown();
+        click();
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "Too many attempts. Try again in a moment.",
+        );
+      });
+
+      it("says that signing in from the Internet is closed", async () => {
+        refusing(
+          new ApiError(
+            429,
+            "Too many wrong passwords were sent from the Internet. Signing in from there is closed for 58 minutes.",
+            "sign_in_closed",
+          ),
+        );
+        await shown();
+        click();
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "Too many failed sign-ins from the Internet: signing in from there is closed for now. Try again later, or sign in from the local network.",
+        );
+      });
+
+      it("says them in French", async () => {
+        vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
+        refusing(
+          new ApiError(
+            429,
+            "Too many wrong passwords. Try again in 5 seconds.",
+            "too_many_attempts",
+          ),
+        );
+        fireEvent.click(
+          await screen.findByRole("button", {
+            name: "Se connecter avec une clé d'accès",
+          }),
+        );
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "Trop de tentatives. Réessayez dans 5 s.",
+        );
+      });
+    });
+
+    describe("one alert at a time on the card", () => {
+      it("clears the password's error when a key sign-in starts", async () => {
+        vi.spyOn(api, "signIn").mockRejectedValue(
+          new ApiError(401, "This is not the password.", "wrong_password"),
+        );
+        deviceCan(vi.fn().mockReturnValue(new Promise(() => {})));
+        state();
+        renderGate();
+        await shown();
+        type("Password", "correct horse battery");
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await screen.findByRole("alert");
+        click();
+        await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+      });
+
+      it("clears the key's error when a password sign-in starts", async () => {
+        deviceCan(
+          vi.fn().mockRejectedValue(new DOMException("x", "NotAllowedError")),
+        );
+        vi.spyOn(api, "signIn").mockReturnValue(new Promise(() => {}));
+        state();
+        renderGate();
+        await shown();
+        click();
+        await screen.findByRole("alert");
+        type("Password", "correct horse battery");
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+      });
+    });
+
+    describe("a key sign-in still pending when the page goes", () => {
+      it("gives the device a signal, and aborts it when the button goes", async () => {
+        const get = vi.fn().mockReturnValue(new Promise(() => {}));
+        deviceCan(get);
+        state();
+        const { unmount } = renderGate();
+        await shown();
+        click();
+        await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+        const { signal } = get.mock.calls[0][0];
+        expect(signal).toBeInstanceOf(AbortSignal);
+        expect(signal.aborted).toBe(false);
+        unmount();
+        expect(signal.aborted).toBe(true);
+      });
+
+      it("sets nothing and shows nothing when the device then says it was aborted", async () => {
+        let fail: (reason: unknown) => void = () => {};
+        const get = vi.fn().mockReturnValue(
+          new Promise((_resolve, reject) => {
+            fail = reject;
+          }),
+        );
+        deviceCan(get);
+        const finish = vi.spyOn(api, "finishKeySignIn");
+        const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+        state();
+        const { unmount, container } = renderGate();
+        await shown();
+        click();
+        await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+        unmount();
+        await act(async () => {
+          fail(new DOMException("aborted", "AbortError"));
+        });
+        expect(container).toBeEmptyDOMElement();
+        expect(finish).not.toHaveBeenCalled();
+        expect(errors).not.toHaveBeenCalled();
+      });
     });
   });
 });

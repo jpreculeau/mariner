@@ -126,7 +126,7 @@ export function AccessKeys() {
   const passwordField = useRef<HTMLInputElement>(null);
   const removePasswordField = useRef<HTMLInputElement>(null);
   const onlyPasswordField = useRef<HTMLInputElement>(null);
-  const onlySwitch = useRef<HTMLButtonElement>(null);
+  const onlySwitch = useRef<HTMLInputElement>(null);
   const none = useRef<HTMLParagraphElement>(null);
   const fullSaid = useRef<HTMLParagraphElement>(null);
 
@@ -606,45 +606,39 @@ export function AccessKeys() {
         </form>
       )}
 
-      {data.possible && (
+      {/* Still there, to be turned off, when keys can no longer be made
+          and it is on: it is in force all the same. */}
+      {(data.possible || onlyOn) && (
         <div className="grid gap-2 rounded-md border p-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="grid gap-0.5">
-              <span
-                id="access-key-only-label"
-                className="text-base font-medium"
-              >
-                {t("settings.keys.only.label")}
-              </span>
-              <span
-                id="access-key-only-help"
-                className="text-sm leading-relaxed text-muted-foreground"
-              >
-                {t("settings.keys.only.help")}
-              </span>
-            </div>
-            <button
+          <div className="flex items-start gap-3">
+            <input
               ref={onlySwitch}
-              type="button"
-              role="switch"
-              aria-checked={onlyOn}
-              aria-labelledby="access-key-only-label"
+              id="access-key-only"
+              type="checkbox"
+              // What the server says, and nothing else: a click asks.
+              checked={onlyOn}
               aria-describedby={
                 needsAKey
                   ? "access-key-only-help access-key-only-need"
                   : "access-key-only-help"
               }
               aria-disabled={needsAKey || undefined}
-              onClick={() => {
+              onChange={() => {
                 if (!needsAKey) changeOnly(!onlyOn);
               }}
-              className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-input ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50 ${onlyOn ? "bg-primary" : "bg-muted"}`}
-            >
-              <span
-                aria-hidden
-                className={`inline-block h-4 w-4 rounded-full bg-background shadow transition-transform ${onlyOn ? "translate-x-6" : "translate-x-1"}`}
-              />
-            </button>
+              className="mt-1 h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
+            />
+            <div className="min-w-0">
+              <label htmlFor="access-key-only" className="font-medium">
+                {t("settings.keys.only.label")}
+              </label>
+              <p
+                id="access-key-only-help"
+                className="text-sm leading-relaxed text-muted-foreground"
+              >
+                {t("settings.keys.only.help")}
+              </p>
+            </div>
           </div>
           {needsAKey && (
             <p

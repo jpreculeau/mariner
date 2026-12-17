@@ -204,12 +204,13 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         };
         await signedIn();
       },
-      signInWithKey: async () => {
+      signInWithKey: async (signal) => {
         const options = await api.startKeySignIn();
         let credential: Credential | null;
         try {
           credential = await navigator.credentials.get({
             publicKey: forGet(options),
+            signal,
           });
         } catch (failure) {
           // The device's refusal, or nothing more of it: what else it
@@ -239,6 +240,26 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         queryClient.removeQueries({
           predicate: (query) => query.queryKey[0] !== KEY[0],
         });
+        // Where the page is seen from may not be where it was when this
+        // was last asked: signed in outside, out at home.
+        api
+          .authState()
+          .then((now) =>
+            queryClient.setQueryData<AuthState>(KEY, (was) =>
+              was && !was.signed_in
+                ? {
+                    ...was,
+                    from_internet: now.from_internet,
+                    code_set: now.code_set,
+                    passkeys_set: now.passkeys_set,
+                    passkeys_here: now.passkeys_here,
+                    password_here: now.password_here,
+                    host_commands: now.host_commands,
+                  }
+                : was,
+            ),
+          )
+          .catch(() => {});
       },
     };
   }, [

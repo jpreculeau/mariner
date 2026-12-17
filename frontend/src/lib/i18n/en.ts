@@ -25,18 +25,26 @@ export const en = {
   "access.key.or": "or with the password",
   "access.key.waiting": "Follow your device…",
   "access.key.cancelled":
-    "Nothing was signed: cancelled, refused by the browser, or the device took too long.",
+    "You are not signed in: cancelled, refused by the browser, or the device took too long.",
   "access.key.failed": "The device could not sign in.",
   "access.key.refused.password":
     "If this device holds no access key for this Mariner, use the password or another device.",
   "access.key.refused.noPassword":
     "If this device holds no access key for this Mariner, use another device, or sign in from the local network.",
   "access.key.only":
-    "From the Internet, Mariner is signed in to with an access key only.",
+    "From the Internet, you can sign in to Mariner only with an access key.",
   "access.key.openPublic":
-    "Open Mariner at its public name to sign in with an access key.",
+    "Open Mariner at its public name to sign in with an access key, or sign in from the local network.",
   "access.key.unsupported":
     "This browser cannot use access keys: use another browser, or sign in from the local network.",
+  "access.key.noCode":
+    "From the Internet, the password also needs a one-time code, and none is set up: sign in with an access key, or from the local network.",
+  "access.key.noneUsable":
+    "No access key can be used now: sign in from the local network.",
+  "access.key.wait": "Too many attempts. Try again in {seconds} s.",
+  "access.key.wait.unknown": "Too many attempts. Try again in a moment.",
+  "access.key.closed":
+    "Too many failed sign-ins from the Internet: signing in from there is closed for now. Try again later, or sign in from the local network.",
   "signIn.signedOut": "Your session is over. Sign in again.",
   "signIn.heading": "Sign in to Mariner",
   "signIn.password": "Password",
@@ -147,7 +155,7 @@ export const en = {
     "Sign-in closed from the Internet until someone signs in at home",
   "journal.passkey_signed_in": "Signed in with an access key",
   "journal.passkey_refused": "Access key refused",
-  "journal.passkey_copied": "Access key that may have been copied",
+  "journal.passkey_copied": "Access key refused: it may have been copied",
   "journal.passkeys_only_on": "Only access keys from the Internet: turned on",
   "journal.passkeys_only_off": "Only access keys from the Internet: turned off",
   "journal.passkey_added": "Access key added",
@@ -214,21 +222,22 @@ export const en = {
   "settings.keys.removing": "Removing…",
   "settings.keys.only.label": "Only access keys from the Internet",
   "settings.keys.only.help":
-    "From the Internet, the password and the one-time code are then refused. On the local network the password always works.",
+    "When this is on, the password and the one-time code are refused from the Internet. On the local network the password always works.",
   "settings.keys.only.needKey": "Add an access key first.",
-  "settings.keys.only.on.title": "Take only access keys from the Internet?",
+  "settings.keys.only.on.title": "Accept only access keys from the Internet?",
   "settings.keys.only.on.what":
     "From the Internet, the password and the one-time code will be refused: only an access key will sign in. On the local network the password still works. Type the password to confirm.",
-  "settings.keys.only.on.confirm": "Take only access keys",
-  "settings.keys.only.off.title": "Take the password from the Internet again?",
+  "settings.keys.only.on.confirm": "Accept only access keys",
+  "settings.keys.only.off.title":
+    "Accept the password from the Internet again?",
   "settings.keys.only.off.what":
     "From the Internet, the password (with the one-time code, if one is set up) will sign in again, besides the access keys. Type the password to confirm.",
-  "settings.keys.only.off.confirm": "Take the password again",
+  "settings.keys.only.off.confirm": "Accept the password again",
   "settings.keys.only.saving": "Saving…",
   "settings.keys.only.done.on":
-    "From the Internet, only access keys now sign in.",
+    "From the Internet, only access keys are now accepted.",
   "settings.keys.only.done.off":
-    "From the Internet, the password is taken again.",
+    "From the Internet, the password is accepted again.",
   "error.password_not_text":
     "This password holds what is not text. Choose another.",
   "journal.tried.more":
@@ -499,7 +508,7 @@ export const en = {
   "error.passkeys_none":
     "Add an access key first: with none, nobody could sign in from the Internet.",
   "error.passkeys_only":
-    "From the Internet, Mariner is signed in to with an access key only. Use one, or sign in from the local network.",
+    "From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.",
   "error.passkey_session_needed":
     "From the Internet, this would sign this page out: sign in with an access key first, or turn it on from the local network.",
   "error.printer_busy":

@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   api,
   ApiError,
   mapPrinterState,
   formatFileSize,
   shouldRetry,
+  forgetPageKey,
 } from "./api";
 
 describe("mapPrinterState", () => {
@@ -347,6 +348,51 @@ describe("api client", () => {
     });
     expect(fetchMock.mock.calls[0][0]).toBe("/api/auth/passkeys/signin/finish");
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual(body);
+  });
+
+  describe("what a sign-in is given to carry", () => {
+    const answered = () =>
+      vi
+        .fn()
+        .mockImplementation(() =>
+          Promise.resolve(
+            new Response(
+              JSON.stringify({ success: true, page_key: "k", csrf_token: "t" }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          ),
+        );
+    afterEach(() => forgetPageKey());
+
+    it("sends the page key and the token a password sign-in was given with what follows", async () => {
+      const fetchMock = answered();
+      globalThis.fetch = fetchMock;
+      await api.signIn("correct horse battery");
+      await api.printStatus();
+      const headers = fetchMock.mock.calls[1][1].headers;
+      expect(headers["X-Mariner-Key"]).toBe("k");
+      expect(headers["X-CSRFToken"]).toBe("t");
+    });
+
+    it("sends the page key and the token a key sign-in was given with what follows", async () => {
+      const fetchMock = answered();
+      globalThis.fetch = fetchMock;
+      await api.finishKeySignIn({
+        challenge: "AQID",
+        id: "a",
+        client: "b",
+        data: "c",
+        signature: "d",
+        userHandle: null,
+      });
+      await api.printStatus();
+      expect(fetchMock.mock.calls[0][0]).toBe(
+        "/api/auth/passkeys/signin/finish",
+      );
+      const headers = fetchMock.mock.calls[1][1].headers;
+      expect(headers["X-Mariner-Key"]).toBe("k");
+      expect(headers["X-CSRFToken"]).toBe("t");
+    });
   });
 
   it("keeps only the access keys that have an id and a name as text", async () => {

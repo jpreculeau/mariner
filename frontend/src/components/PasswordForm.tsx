@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/components/PasswordField";
+import { SignInAlertsContext } from "@/components/signInAlerts";
 import { useAccess } from "@/lib/access";
 import { ApiError } from "@/lib/api";
 import { errorText } from "@/lib/errors";
@@ -50,6 +51,16 @@ export function PasswordForm({
     said: number;
   } | null>(null);
   const said = useRef(0);
+  // One alert at a time on the card: what the key's button and this form
+  // tell each other when one of them starts.
+  const [passwordStarts, setPasswordStarts] = useState(0);
+  const alerts = useMemo(
+    () => ({
+      passwordStarted: passwordStarts,
+      keyStarted: () => setRefused(null),
+    }),
+    [passwordStarts],
+  );
   const [busy, setBusy] = useState(false);
   // Known at once, where `busy` is only once the page is drawn again.
   const underWay = useRef(false);
@@ -99,6 +110,7 @@ export function PasswordForm({
     underWay.current = true;
     setBusy(true);
     setRefused(null);
+    setPasswordStarts((starts) => starts + 1);
     try {
       await (choosing
         ? choosePassword(password)
@@ -156,18 +168,39 @@ export function PasswordForm({
         ? t(refused.why)
         : errorText(refused.why.failure, t, lang);
 
+  // With a key to sign in with, the screen is not the one that says that
+  // nothing can be done from the Internet.
+  const withKey = !choosing && !!above;
   if (notFromHere) {
     return (
       <div className="grid gap-3 rounded-lg border bg-card p-6">
         <h1 className="text-2xl font-bold">
           {t(
-            choosing ? "internet.notSetUp.heading" : "internet.noCode.heading",
+            choosing
+              ? "internet.notSetUp.heading"
+              : withKey
+                ? "signIn.heading"
+                : "internet.noCode.heading",
           )}
         </h1>
-        <p className="text-base leading-relaxed text-muted-foreground">
-          {t(choosing ? "internet.notSetUp.text" : "internet.noCode.text")}
-        </p>
-        {above}
+        {withKey ? (
+          // A key signs in here without any code: it comes first.
+          <>
+            <SignInAlertsContext.Provider value={alerts}>
+              {above}
+            </SignInAlertsContext.Provider>
+            <p className="text-base leading-relaxed text-muted-foreground">
+              {t("access.key.noCode")}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-base leading-relaxed text-muted-foreground">
+              {t(choosing ? "internet.notSetUp.text" : "internet.noCode.text")}
+            </p>
+            {above}
+          </>
+        )}
         {/* For who has come home, or set the code up meanwhile. */}
         <Button type="button" variant="outline" onClick={retry}>
           {t("internet.again")}
@@ -203,7 +236,9 @@ export function PasswordForm({
 
       {above && (
         <div className="grid gap-3">
-          {above}
+          <SignInAlertsContext.Provider value={alerts}>
+            {above}
+          </SignInAlertsContext.Provider>
           <p className="text-center text-sm text-muted-foreground">
             {t("access.key.or")}
           </p>
@@ -225,7 +260,8 @@ export function PasswordForm({
             .join(" ") || undefined
         }
         autoComplete={choosing ? "new-password" : "current-password"}
-        autoFocus
+        // Not where a key button is shown above: it is the first thing here.
+        autoFocus={!above}
         value={password}
         error={error("password")}
         errorSaid={refused?.said}

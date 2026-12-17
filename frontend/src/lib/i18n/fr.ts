@@ -26,7 +26,7 @@ export const fr: Record<TextKey, string> = {
   "access.key.or": "ou avec le mot de passe",
   "access.key.waiting": "Suivez les instructions de votre appareil…",
   "access.key.cancelled":
-    "Rien n'a été signé\u202f: opération annulée, refusée par le navigateur, ou l'appareil a mis trop de temps.",
+    "Connexion non effectuée\u202f: annulée, refusée par le navigateur, ou l'appareil a mis trop de temps.",
   "access.key.failed": "L'appareil n'a pas pu vous connecter.",
   "access.key.refused.password":
     "Si cet appareil ne détient aucune clé d'accès pour ce Mariner, utilisez le mot de passe ou un autre appareil.",
@@ -35,9 +35,17 @@ export const fr: Record<TextKey, string> = {
   "access.key.only":
     "Depuis Internet, Mariner n'accepte que la connexion par clé d'accès.",
   "access.key.openPublic":
-    "Ouvrez Mariner à son nom public pour vous connecter avec une clé d'accès.",
+    "Ouvrez Mariner à son nom public pour vous connecter avec une clé d'accès, ou connectez-vous depuis le réseau local.",
   "access.key.unsupported":
     "Ce navigateur ne peut pas utiliser de clés d'accès\u202f: utilisez-en un autre, ou connectez-vous depuis le réseau local.",
+  "access.key.noCode":
+    "Depuis Internet, le mot de passe demande aussi un code à usage unique, et aucun n'est configuré\u202f: connectez-vous avec une clé d'accès, ou depuis le réseau local.",
+  "access.key.noneUsable":
+    "Aucune clé d'accès n'est utilisable pour l'instant\u202f: connectez-vous depuis le réseau local.",
+  "access.key.wait": "Trop de tentatives. Réessayez dans {seconds}\u00a0s.",
+  "access.key.wait.unknown": "Trop de tentatives. Réessayez dans un instant.",
+  "access.key.closed":
+    "Trop de connexions refusées depuis Internet\u202f: la connexion y est fermée pour l'instant. Réessayez plus tard, ou connectez-vous depuis le réseau local.",
   "signIn.signedOut": "Votre session est terminée. Reconnectez-vous.",
   "signIn.heading": "Connexion à Mariner",
   "signIn.password": "Mot de passe",
@@ -151,7 +159,8 @@ export const fr: Record<TextKey, string> = {
     "Connexion fermée depuis Internet jusqu'à une connexion depuis le réseau local",
   "journal.passkey_signed_in": "Connexion avec une clé d'accès",
   "journal.passkey_refused": "Clé d'accès refusée",
-  "journal.passkey_copied": "Clé d'accès peut-être copiée",
+  "journal.passkey_copied":
+    "Clé d'accès refusée\u202f: elle a peut-être été copiée",
   "journal.passkeys_only_on":
     "Clés d'accès seules depuis Internet\u202f: activées",
   "journal.passkeys_only_off":
@@ -222,7 +231,7 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.removing": "Suppression…",
   "settings.keys.only.label": "Clés d'accès seules depuis Internet",
   "settings.keys.only.help":
-    "Depuis Internet, le mot de passe et le code à usage unique sont alors refusés. Sur le réseau local, le mot de passe fonctionne toujours.",
+    "Quand ceci est activé, le mot de passe et le code à usage unique sont refusés depuis Internet. Sur le réseau local, le mot de passe fonctionne toujours.",
   "settings.keys.only.needKey": "Ajoutez d'abord une clé d'accès.",
   "settings.keys.only.on.title":
     "N'accepter que les clés d'accès depuis Internet\u202f?",

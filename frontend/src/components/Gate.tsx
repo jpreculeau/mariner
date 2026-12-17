@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Loader2, Lock, Printer, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { PasswordForm } from "@/components/PasswordForm";
+import { SignInAlertsContext } from "@/components/signInAlerts";
 import { useAccess } from "@/lib/access";
 import { ApiError } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
@@ -27,17 +28,20 @@ export function Gate({ children }: { children: ReactNode }) {
 
   // When the page opens after a form, put focus in it: the form went
   // with what had focus, and nothing else says that it worked. Not in a
-  // page that opens signed in: nothing was lost.
+  // page that opens signed in: nothing was lost. A form that gives way to
+  // the screen of the keys (the password is not taken) counts as one that
+  // went: that screen takes focus.
   const shownAForm = useRef(false);
   const askedAgain = useRef(false);
   useEffect(() => {
     if (access !== "in") {
-      shownAForm.current = access === "choose" || access === "sign-in";
+      shownAForm.current =
+        access === "choose" || (access === "sign-in" && passwordHere);
     } else if (shownAForm.current) {
       shownAForm.current = false;
       document.getElementById("content")?.focus();
     }
-  }, [access]);
+  }, [access, passwordHere]);
 
   // From one of its screens to another, focus has a place to go when
   // what had it went: the button to try again.
@@ -164,7 +168,11 @@ export function Gate({ children }: { children: ReactNode }) {
               }
             />
           )}
-          {access === "sign-in" && !passwordHere && <KeysOnly />}
+          {access === "sign-in" && !passwordHere && (
+            // Its own effects run before the one above: it still holds
+            // whether the screen before this one was a form.
+            <KeysOnly afterAForm={shownAForm} />
+          )}
         </div>
       </main>
     </div>
@@ -181,15 +189,23 @@ function Named({ title }: { title: string }) {
  * The sign-in screen where the password is not taken: the page is seen
  * from the Internet, and only access keys sign in there.
  */
-function KeysOnly() {
+function KeysOnly({ afterAForm }: { afterAForm: { current: boolean } }) {
   const { t } = useI18n();
-  const { keysSet, keysHere, signedOutUnasked } = useAccess();
+  const { keysSet, keysHere, signedOutUnasked, retry } = useAccess();
   usePageTitle(t("title.signIn"));
   const canUse = keysSet && keysHere && canSignIn();
+  // Replacing the form the reader was on: focus has nowhere else to go,
+  // and the new screen is read.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (afterAForm.current) heading.current?.focus();
+  }, [afterAForm]);
   return (
     <div className="grid gap-4 rounded-lg border bg-card p-6">
       <div>
-        <h1 className="text-2xl font-bold">{t("signIn.heading")}</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold">
+          {t("signIn.heading")}
+        </h1>
         {signedOutUnasked && (
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             {t("signIn.signedOut")}
@@ -199,16 +215,25 @@ function KeysOnly() {
       <p className="text-base leading-relaxed">{t("access.key.only")}</p>
       {canUse && <KeySignIn />}
       {/* Why there is no button, where there is none. */}
-      {!keysHere && (
+      {!keysSet && (
+        <p className="text-base leading-relaxed text-muted-foreground">
+          {t("access.key.noneUsable")}
+        </p>
+      )}
+      {keysSet && !keysHere && (
         <p className="text-base leading-relaxed text-muted-foreground">
           {t("access.key.openPublic")}
         </p>
       )}
-      {keysHere && !canSignIn() && (
+      {keysSet && keysHere && !canSignIn() && (
         <p className="text-base leading-relaxed text-muted-foreground">
           {t("access.key.unsupported")}
         </p>
       )}
+      {/* For who has come home meanwhile. */}
+      <Button type="button" variant="outline" onClick={retry}>
+        {t("internet.again")}
+      </Button>
     </div>
   );
 }
@@ -225,7 +250,8 @@ function deviceRefusal(failure: unknown): TextKey | null {
 /** The button that signs in with the access key of this device. */
 function KeySignIn() {
   const { t, lang } = useI18n();
-  const { signInWithKey, passwordHere } = useAccess();
+  const { signInWithKey, passwordHere, fromInternet, codeSet } = useAccess();
+  const { passwordStarted, keyStarted } = useContext(SignInAlertsContext);
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
   // Kept as it came, and worded when drawn: in the language the page is
@@ -239,12 +265,20 @@ function KeySignIn() {
   const button = useRef<HTMLButtonElement>(null);
   // The page may go while the device is asked: nothing is set then.
   const here = useRef(true);
+  // The device is asked for as long as the button is there: when it goes,
+  // the question goes with it.
+  const asking = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
       here.current = false;
+      asking.current?.abort();
     },
     [],
   );
+  // A password sign-in has started: its alert replaces this one.
+  useEffect(() => {
+    if (passwordStarted > 0) setRefused(null);
+  }, [passwordStarted]);
 
   const press = async () => {
     if (underWay.current) return;
@@ -252,8 +286,10 @@ function KeySignIn() {
     setBusy(true);
     setWaiting(true);
     setRefused(null);
+    keyStarted();
+    asking.current = new AbortController();
     try {
-      await signInWithKey();
+      await signInWithKey(asking.current.signal);
     } catch (failure) {
       // The screen that replaces this one says it.
       if (saidByThePage(failure)) return;
@@ -272,15 +308,28 @@ function KeySignIn() {
   };
 
   const key = refused ? deviceRefusal(refused.why) : null;
+  // The throttles are about attempts here, not about passwords.
+  const throttle = (failure: unknown): string | null => {
+    if (!(failure instanceof ApiError)) return null;
+    if (failure.code === "sign_in_closed") return t("access.key.closed");
+    if (failure.code !== "too_many_attempts") return null;
+    const seconds = /(\d+) seconds?/.exec(failure.message)?.[1];
+    return seconds
+      ? t("access.key.wait", { seconds })
+      : t("access.key.wait.unknown");
+  };
   const words = !refused
     ? null
     : key
       ? t(key)
-      : errorText(refused.why, t, lang);
+      : (throttle(refused.why) ?? errorText(refused.why, t, lang));
+  // The password is no way out where it is not taken, or where it needs a
+  // code that is not set up.
+  const passwordServes = passwordHere && !(fromInternet && !codeSet);
   const more =
     refused?.why instanceof ApiError && refused.why.code === "passkey_refused"
       ? t(
-          passwordHere
+          passwordServes
             ? "access.key.refused.password"
             : "access.key.refused.noPassword",
         )

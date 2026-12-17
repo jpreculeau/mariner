@@ -119,7 +119,7 @@ describe("SignIns", () => {
     ).toEqual([
       "Signed in with an access key",
       "Access key refused",
-      "Access key that may have been copied",
+      "Access key refused: it may have been copied",
       "Only access keys from the Internet: turned on",
       "Only access keys from the Internet: turned off",
       "Access key added",

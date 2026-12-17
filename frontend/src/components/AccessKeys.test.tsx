@@ -1567,13 +1567,13 @@ describe("AccessKeys", () => {
       return { promise, resolve, reject };
     };
     const SWITCH = "Only access keys from the Internet";
-    const theSwitch = () => screen.getByRole("switch", { name: SWITCH });
+    const theSwitch = () => screen.getByRole("checkbox", { name: SWITCH });
     const open = async (more: Partial<PasskeysAnswer> = {}) => {
       vi.spyOn(api, "passkeys").mockResolvedValue(
         answer({ keys: [phone], ...more }),
       );
       renderIt();
-      const one = await screen.findByRole("switch", { name: SWITCH });
+      const one = await screen.findByRole("checkbox", { name: SWITCH });
       fireEvent.click(one);
       return screen.findByRole("dialog");
     };
@@ -1588,15 +1588,20 @@ describe("AccessKeys", () => {
     it("shows what the answer says, with its help", async () => {
       vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
       renderIt();
-      const one = await screen.findByRole("switch", { name: SWITCH });
-      expect(one).toHaveAttribute("aria-checked", "false");
-      expect(one.tagName).toBe("BUTTON");
-      expect(one).toHaveAttribute("type", "button");
+      const one = await screen.findByRole("checkbox", { name: SWITCH });
+      expect(one).not.toBeChecked();
+      // The same control as the other settings: a native checkbox with a
+      // label that can be tapped.
+      expect(one.tagName).toBe("INPUT");
+      expect(one).toHaveAttribute("type", "checkbox");
+      expect(one).not.toHaveAttribute("role");
+      expect(one.className).toContain("h-5 w-5");
+      expect(screen.getByText(SWITCH)).toHaveAttribute("for", one.id);
       const help = document.getElementById(
         one.getAttribute("aria-describedby")!.split(" ")[0],
       );
       expect(help).toHaveTextContent(
-        "From the Internet, the password and the one-time code are then refused. " +
+        "When this is on, the password and the one-time code are refused from the Internet. " +
           WORKS,
       );
     });
@@ -1607,8 +1612,8 @@ describe("AccessKeys", () => {
       );
       renderIt();
       expect(
-        await screen.findByRole("switch", { name: SWITCH }),
-      ).toHaveAttribute("aria-checked", "true");
+        await screen.findByRole("checkbox", { name: SWITCH }),
+      ).toBeChecked();
     });
 
     it("is not there when keys cannot be used at all", async () => {
@@ -1617,8 +1622,37 @@ describe("AccessKeys", () => {
       );
       renderIt();
       await screen.findByText(/needs a public name for Mariner/);
-      expect(screen.queryByRole("switch")).toBeNull();
+      expect(screen.queryByRole("checkbox")).toBeNull();
       expect(screen.queryByText(SWITCH)).toBeNull();
+    });
+
+    it("is there, to be turned off, where it is on and keys can no longer be made", async () => {
+      // The public name was taken out of the configuration: the setting
+      // is still in force.
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({
+          possible: false,
+          usable_here: false,
+          public_name: null,
+          keys: [phone],
+          only_from_internet: true,
+        }),
+      );
+      renderIt();
+      const one = await screen.findByRole("checkbox", { name: SWITCH });
+      expect(one).toBeChecked();
+      fireEvent.click(one);
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("opens the dialog from its label, and does not change by itself", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      renderIt();
+      const one = await screen.findByRole("checkbox", { name: SWITCH });
+      fireEvent.click(screen.getByText(SWITCH));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      // What the server says, not what was pressed.
+      expect(one).not.toBeChecked();
     });
 
     it("is there where keys can be seen but not made", async () => {
@@ -1627,14 +1661,14 @@ describe("AccessKeys", () => {
       );
       renderIt();
       expect(
-        await screen.findByRole("switch", { name: SWITCH }),
+        await screen.findByRole("checkbox", { name: SWITCH }),
       ).toBeInTheDocument();
     });
 
     it("says that a key is needed first, where none is kept and it is off, and opens nothing", async () => {
       vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [] }));
       renderIt();
-      const one = await screen.findByRole("switch", { name: SWITCH });
+      const one = await screen.findByRole("checkbox", { name: SWITCH });
       expect(one).toHaveAttribute("aria-disabled", "true");
       expect(one).not.toBeDisabled();
       expect(screen.getByText("Add an access key first.")).toBeInTheDocument();
@@ -1652,7 +1686,7 @@ describe("AccessKeys", () => {
         answer({ keys: [], only_from_internet: true }),
       );
       renderIt();
-      const one = await screen.findByRole("switch", { name: SWITCH });
+      const one = await screen.findByRole("checkbox", { name: SWITCH });
       expect(one).not.toHaveAttribute("aria-disabled");
       expect(screen.queryByText("Add an access key first.")).toBeNull();
       fireEvent.click(one);
@@ -1672,7 +1706,7 @@ describe("AccessKeys", () => {
         );
       const dialog = await open();
       typeIn(dialog, "pw");
-      confirm(dialog, "Take only access keys");
+      confirm(dialog, "Accept only access keys");
       await waitFor(() => expect(set).toHaveBeenCalled());
     });
 
@@ -1680,7 +1714,7 @@ describe("AccessKeys", () => {
       const dialog = await open();
       expect(
         within(dialog).getByRole("heading", {
-          name: "Take only access keys from the Internet?",
+          name: "Accept only access keys from the Internet?",
         }),
       ).toBeInTheDocument();
       expect(dialog).toHaveTextContent(
@@ -1690,7 +1724,7 @@ describe("AccessKeys", () => {
         WORKS.replace("always works", "still works"),
       );
       expect(
-        within(dialog).getByRole("button", { name: "Take only access keys" }),
+        within(dialog).getByRole("button", { name: "Accept only access keys" }),
       ).toBeInTheDocument();
       expect(
         within(dialog).getByRole("button", { name: "Cancel" }),
@@ -1701,14 +1735,16 @@ describe("AccessKeys", () => {
       const dialog = await open({ only_from_internet: true });
       expect(
         within(dialog).getByRole("heading", {
-          name: "Take the password from the Internet again?",
+          name: "Accept the password from the Internet again?",
         }),
       ).toBeInTheDocument();
       expect(dialog).toHaveTextContent(
         "the password (with the one-time code, if one is set up) will sign in again",
       );
       expect(
-        within(dialog).getByRole("button", { name: "Take the password again" }),
+        within(dialog).getByRole("button", {
+          name: "Accept the password again",
+        }),
       ).toBeInTheDocument();
     });
 
@@ -1719,7 +1755,7 @@ describe("AccessKeys", () => {
       const dialog = await open();
       expect(set).not.toHaveBeenCalled();
       typeIn(dialog, "correct horse");
-      confirm(dialog, "Take only access keys");
+      confirm(dialog, "Accept only access keys");
       await waitFor(() => expect(set).toHaveBeenCalledTimes(1));
       expect(set).toHaveBeenCalledWith("correct horse", true);
     });
@@ -1732,14 +1768,14 @@ describe("AccessKeys", () => {
         );
       const dialog = await open({ only_from_internet: true });
       typeIn(dialog, "pw");
-      confirm(dialog, "Take the password again");
+      confirm(dialog, "Accept the password again");
       await waitFor(() => expect(set).toHaveBeenCalledWith("pw", false));
     });
 
     it("asks for the password before sending anything", async () => {
       const set = vi.spyOn(api, "setKeysOnly");
       const dialog = await open();
-      confirm(dialog, "Take only access keys");
+      confirm(dialog, "Accept only access keys");
       const field = within(dialog).getByLabelText("Current password");
       expect(await within(dialog).findByRole("alert")).toHaveTextContent(
         "Type the password.",
@@ -1755,13 +1791,13 @@ describe("AccessKeys", () => {
       );
       const dialog = await open();
       typeIn(dialog, "pw");
-      confirm(dialog, "Take only access keys");
+      confirm(dialog, "Accept only access keys");
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(theSwitch()).toHaveAttribute("aria-checked", "true");
+      expect(theSwitch()).toBeChecked();
       // The list is the answer's, not asked again.
       expect(screen.getByText("Laptop")).toBeInTheDocument();
       expect(toast.success).toHaveBeenCalledWith(
-        "From the Internet, only access keys now sign in.",
+        "From the Internet, only access keys are now accepted.",
       );
       expect(retry).toHaveBeenCalledTimes(1);
       expect(api.passkeys).toHaveBeenCalledTimes(1);
@@ -1773,13 +1809,13 @@ describe("AccessKeys", () => {
       );
       const dialog = await open({ only_from_internet: true });
       typeIn(dialog, "pw");
-      confirm(dialog, "Take the password again");
+      confirm(dialog, "Accept the password again");
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith(
-          "From the Internet, the password is taken again.",
+          "From the Internet, the password is accepted again.",
         ),
       );
-      expect(theSwitch()).toHaveAttribute("aria-checked", "false");
+      expect(theSwitch()).not.toBeChecked();
     });
 
     it("gives focus back to the switch once done", async () => {
@@ -1788,7 +1824,7 @@ describe("AccessKeys", () => {
       );
       const dialog = await open();
       typeIn(dialog, "pw");
-      confirm(dialog, "Take only access keys");
+      confirm(dialog, "Accept only access keys");
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(theSwitch()));
     });
@@ -1805,7 +1841,7 @@ describe("AccessKeys", () => {
         );
         const dialog = await open();
         typeIn(dialog, "pw");
-        confirm(dialog, "Take only access keys");
+        confirm(dialog, "Accept only access keys");
         const alert = await within(dialog).findByRole("alert");
         expect(alert).toHaveTextContent(words);
         const field = within(dialog).getByLabelText("Current password");
@@ -1831,7 +1867,7 @@ describe("AccessKeys", () => {
           );
           const dialog = await open();
           typeIn(dialog, "pw");
-          confirm(dialog, "Take only access keys");
+          confirm(dialog, "Accept only access keys");
           const alert = await within(dialog).findByRole("alert");
           expect(alert).toHaveTextContent(words);
           expect(
@@ -1850,12 +1886,12 @@ describe("AccessKeys", () => {
           );
         const dialog = await open();
         typeIn(dialog, "pw");
-        confirm(dialog, "Take only access keys");
+        confirm(dialog, "Accept only access keys");
         await waitFor(() => expect(set).toHaveBeenCalled());
         await waitFor(() =>
           expect(
             within(dialog).getByRole("button", {
-              name: "Take only access keys",
+              name: "Accept only access keys",
             }),
           ).not.toHaveAttribute("aria-disabled", "true"),
         );
@@ -1868,7 +1904,7 @@ describe("AccessKeys", () => {
         );
         const dialog = await open();
         typeIn(dialog, "pw");
-        confirm(dialog, "Take only access keys");
+        confirm(dialog, "Accept only access keys");
         await within(dialog).findByRole("alert");
         typeIn(dialog, "pw2");
         expect(within(dialog).queryByRole("alert")).toBeNull();
@@ -1903,7 +1939,7 @@ describe("AccessKeys", () => {
           );
           const dialog = await open();
           typeIn(dialog, "typed password");
-          confirm(dialog, "Take only access keys");
+          confirm(dialog, "Accept only access keys");
           await within(dialog).findByRole("alert");
           close(dialog);
           await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -1930,7 +1966,7 @@ describe("AccessKeys", () => {
         const dialog = await open();
         typeIn(dialog, "pw");
         const submit = within(dialog).getByRole("button", {
-          name: "Take only access keys",
+          name: "Accept only access keys",
         });
         // The live region is there, empty, before.
         const region = dialog.querySelector('[aria-live="polite"]')!;

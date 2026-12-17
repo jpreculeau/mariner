@@ -37,9 +37,10 @@ export interface AccessState {
   signIn: (password: string, code?: string) => Promise<void>;
   /**
    * Sign in with an access key of this device. Rejects with the reason:
-   * what Mariner refused, or what the device did.
+   * what Mariner refused, or what the device did. The signal ends
+   * the wait for the device.
    */
-  signInWithKey: () => Promise<void>;
+  signInWithKey: (signal?: AbortSignal) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
