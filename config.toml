@@ -3,7 +3,9 @@
 # This file holds the configuration of mariner. It can be placed on either of
 # the following paths:
 #   * ./config.toml (the running directory)
-#   * ~/.mariner/config.toml (home directory)
+#   * ~/.mariner/config.toml (home directory) of the account Mariner runs as. The
+#     service's account has none; a command run with sudo reads root's, so
+#     keep the settings of the service in /etc/mariner/config.toml
 #   * /etc/mariner/config.toml
 #
 # The config is formatted in the TOML format, see https://toml.io/en/ for

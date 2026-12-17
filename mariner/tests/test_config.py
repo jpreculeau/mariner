@@ -1,4 +1,5 @@
 from pathlib import Path
+from unittest.mock import patch
 
 from pyexpect import expect
 from pyfakefs.fake_filesystem_unittest import TestCase
@@ -136,6 +137,17 @@ files_directory = "/var/mariner"
             """,
         )
         expect(config.get_files_directory()).to_equal(Path("/var/mariner"))
+
+    def test_an_account_with_no_home_at_all_reads_the_other_places(self) -> None:
+        # No HOME, and an account the system has no line for.
+        self.fs.create_file(
+            "/etc/mariner/config.toml", contents='files_directory = "/srv/files"\n'
+        )
+        with patch(
+            "pyfakefs.fake_pathlib.FakePath.expanduser",
+            side_effect=RuntimeError("Could not determine home directory."),
+        ):
+            expect(config.get_files_directory()).to_equal(Path("/srv/files"))
 
     def test_reads_config_from_home_directory(self) -> None:
         self.fs.create_file(

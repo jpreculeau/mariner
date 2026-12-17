@@ -947,6 +947,26 @@ class MarinerServerTest(TestCase):
                 response = self.client.get(f"/api/{endpoint}?filename=foobar.ctb")
             expect(response.status_code).to_equal(404)
 
+    def test_nothing_is_told_of_what_a_link_leads_to_outside(self) -> None:
+        # Listed, so that it can be removed; neither the size nor the date
+        # of what it leads to is anybody's to learn through it.
+        self.fs.create_file("/etc/secret", contents=b"x" * 1234)
+        self.fs.create_dir("/elsewhere")
+        os.utime("/etc/secret", (1000000000, 1000000000))
+        os.utime("/elsewhere", (1000000000, 1000000000))
+        self.fs.create_symlink("/mnt/usb_share/out.txt", "/etc/secret")
+        self.fs.create_symlink("/mnt/usb_share/outdir", "/elsewhere")
+        self.fs.create_symlink("/mnt/usb_share/in.ctb", "/mnt/usb_share/foobar.ctb")
+        listing = self.client.get("/api/list_files").get_json()
+        files = {f["filename"]: f for f in listing["files"]}
+        expect(files["out.txt"]["size_bytes"]).to_equal(0)
+        expect(files["out.txt"]["last_modified"]).to_equal(0.0)
+        for directory in listing["directories"]:
+            if directory["dirname"] == "outdir":
+                expect(directory["last_modified"]).to_equal(0.0)
+        # A link that stays inside tells what its file does.
+        expect(files["in.ctb"]["size_bytes"]).to_equal(len(self.ctb_file_contents))
+
     def test_a_link_to_nothing_is_listed_as_empty_and_oldest(self) -> None:
         self.fs.create_symlink("/mnt/usb_share/gone.ctb", "/mnt/usb_share/nowhere")
         response = self.client.get("/api/list_files")

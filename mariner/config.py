@@ -1,7 +1,7 @@
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, MutableMapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, MutableMapping, Optional, Tuple
 
 import ipaddress
 import re
@@ -9,11 +9,13 @@ import toml
 
 
 def __get_config_filename() -> Optional[str]:
-    potential_paths: Sequence[Path] = [
-        Path("config.toml"),
-        Path("~/.mariner/config.toml").expanduser(),
-        Path("/etc/mariner/config.toml"),
-    ]
+    potential_paths: List[Path] = [Path("config.toml")]
+    try:
+        potential_paths.append(Path("~/.mariner/config.toml").expanduser())
+    except RuntimeError:
+        # An account with no home at all: the other places are read.
+        pass
+    potential_paths.append(Path("/etc/mariner/config.toml"))
     try:
         path = next(
             path for path in potential_paths if path.exists() and not path.is_dir()

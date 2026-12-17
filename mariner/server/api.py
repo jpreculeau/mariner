@@ -497,7 +497,17 @@ def list_files() -> Union[str, Response]:
                 # Something on its way in or out, or the SDCP transfer
                 # folder. See files.is_hidden_entry.
                 continue
-            size_bytes, last_modified = size_and_date(dir_entry)
+            # A link leading out of the files directory is listed, so
+            # that it can be removed, but nothing of what it leads to is
+            # read or told: not its size or its date either. Only a link
+            # can lead elsewhere, and only links are checked: the check
+            # looks through the whole folder.
+            leads_elsewhere = dir_entry.is_symlink() and not stays_in_files_directory(
+                path / dir_entry.name
+            )
+            size_bytes, last_modified = (
+                (0, 0.0) if leads_elsewhere else size_and_date(dir_entry)
+            )
             if is_directory(dir_entry):
                 directories.append(
                     {"dirname": dir_entry.name, "last_modified": last_modified}
@@ -507,19 +517,11 @@ def list_files() -> Union[str, Response]:
                 # dangling symbolic link included: it is reported as
                 # unprintable instead of as a folder that cannot be opened.
                 sliced_model_file: Optional[SlicedModelFile] = None
-                # A link leading out of the files directory is listed, so
-                # that it can be removed, but what it leads to is not read.
                 # (A link to a transfer in progress is listed too. Deleting
                 # it removes the link at most, never the transfer, and a
                 # link beside the transfer is refused outright. Another
                 # name for a transfer, where the filesystem has such
                 # names, is listed and opened here like any file.)
-                # Only a link can lead elsewhere, and only links are
-                # checked: the check looks through the whole folder.
-                leads_elsewhere = (
-                    dir_entry.is_symlink()
-                    and not stays_in_files_directory(path / dir_entry.name)
-                )
                 if (
                     get_file_extension(dir_entry.name) in get_supported_extensions()
                     and not leads_elsewhere
