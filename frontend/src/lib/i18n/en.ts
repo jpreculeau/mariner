@@ -458,6 +458,10 @@ export const en = {
     "This is the last access key, and from the Internet only access keys sign in. Turn that off first, or add another key.",
   "error.passkeys_none":
     "Add an access key first: with none, nobody could sign in from the Internet.",
+  "error.passkeys_only":
+    "From the Internet, Mariner is signed in to with an access key only. Use one, or sign in from the local network.",
+  "error.passkey_session_needed":
+    "From the Internet, this would sign this page out: sign in with an access key first, or turn it on from the local network.",
   "error.printer_busy":
     "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
   "error.file_unreadable": "This file cannot be read as a file to print.",

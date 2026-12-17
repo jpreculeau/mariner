@@ -45,6 +45,8 @@ WHATS = (
     "passkey_signed_in",
     "passkey_refused",
     "passkey_copied",
+    "passkeys_only_on",
+    "passkeys_only_off",
 )
 
 _lock = threading.Lock()

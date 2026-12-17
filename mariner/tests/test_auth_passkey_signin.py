@@ -254,8 +254,10 @@ class LetInTest(_Setup):
         self,
     ) -> None:
         mark = _keep()
-        passkeys.set_only(True)
+        # Signed in before it is on: from the Internet, the password is
+        # no longer taken once it is.
         coded = self._signed_in(INTERNET)
+        passkeys.set_only(True)
         expect(self._opens(coded)).to_equal(401)
         # At home it holds.
         coded.environ_base["REMOTE_ADDR"] = LOCAL
@@ -267,8 +269,8 @@ class LetInTest(_Setup):
         self,
     ) -> None:
         _keep()
-        passkeys.set_only(True)
         coded = self._signed_in(INTERNET)
+        passkeys.set_only(True)
         passkeys.set_only(False)
         expect(self._opens(coded)).to_equal(200)
 
@@ -1210,3 +1212,537 @@ class JournalTest(_Keyed):
         refused = [one for one in journal.entries() if one["what"] == "passkey_refused"]
         expect(len(refused)).to_equal(1)
         expect(refused[0]["count"]).to_equal(3)
+
+
+ONLY = BASE + "/only"
+
+
+class OnlyFromInternetRouteTest(_Keyed):
+    """The setting "access keys only from the Internet", asked for from the
+    page: who may change it, what it shuts, and what is written down."""
+
+    def _only(self, client: Any, on: Any = True, **more: Any) -> Any:
+        body: Dict[str, Any] = {"current": PASSWORD, "on": on}
+        body.update(more)
+        return client.post(ONLY, json=body, headers=self._at(client))
+
+    def _by_the_key(self, address: str) -> Any:
+        client = self._from(address)
+        expect(self._sign_in_with_a_key(client).status_code).to_equal(200)
+        return client
+
+    def _listed(self, client: Any) -> Dict[str, Any]:
+        response = self._get(client)
+        expect(response.status_code).to_equal(200)
+        body: Dict[str, Any] = response.get_json()
+        return body
+
+    def _told(self, client: Any) -> Dict[str, Any]:
+        body: Dict[str, Any] = client.get(
+            "/api/auth/state", headers=self._at(client)
+        ).get_json()
+        return body
+
+    def _turned_on(self) -> None:
+        passkeys.set_only(True)
+
+    def _login(self, address: str, password: str = PASSWORD, **more: Any) -> Any:
+        client = self._from(address)
+        return client.post(
+            "/api/auth/login",
+            json={"password": password, **more},
+            headers={"Host": RP_ID},
+        )
+
+    # -- what it is at first, and how it is changed --
+
+    def test_it_is_off_at_first_and_the_list_says_so(self) -> None:
+        expect(passkeys.only_from_internet()).to_equal(False)
+        expect(self._listed(self._signed_in())["only_from_internet"]).to_equal(False)
+
+    def test_it_is_turned_on_from_home_with_the_password(self) -> None:
+        client = self._signed_in()
+        response = self._only(client, True)
+        expect(response.status_code).to_equal(200)
+        body = response.get_json()
+        expect(body["only_from_internet"]).to_equal(True)
+        expect(len(body["keys"])).to_equal(1)
+        expect(passkeys.only_from_internet()).to_equal(True)
+        expect(self._listed(client)["only_from_internet"]).to_equal(True)
+
+    def test_the_answer_is_the_list_with_the_setting(self) -> None:
+        client = self._signed_in()
+        answered = self._only(client, True).get_json()
+        listed = self._listed(client)
+        for name in ("possible", "usable_here", "public_name", "address", "keys"):
+            expect(answered[name]).to_equal(listed[name])
+        expect(answered["only_from_internet"]).to_equal(listed["only_from_internet"])
+
+    def test_it_is_turned_off_again_with_the_password(self) -> None:
+        client = self._signed_in()
+        self._only(client, True)
+        response = self._only(client, False)
+        expect(response.status_code).to_equal(200)
+        expect(response.get_json()["only_from_internet"]).to_equal(False)
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_a_wrong_password_changes_nothing(self) -> None:
+        client = self._signed_in()
+        for was in (False, True):
+            with self.subTest(was=was):
+                if was:
+                    self._turned_on()
+                response = self._only(client, not was, current="not the one")
+                expect(response.status_code).to_equal(401)
+                expect(response.get_json()["code"]).to_equal("wrong_password")
+                expect(passkeys.only_from_internet()).to_equal(was)
+                passkeys.set_only(False)
+
+    def test_no_password_is_refused_and_changes_nothing(self) -> None:
+        client = self._signed_in()
+        for was in (False, True):
+            for body in ({"on": not was}, {"current": 5, "on": not was}):
+                with self.subTest(was=was, body=body):
+                    if was:
+                        self._turned_on()
+                    response = client.post(ONLY, json=body, headers=self._at(client))
+                    expect(response.status_code).to_equal(400)
+                    expect(response.get_json()["code"]).to_equal("password_missing")
+                    expect(passkeys.only_from_internet()).to_equal(was)
+                    passkeys.set_only(False)
+
+    def test_an_on_that_is_not_true_or_false_is_malformed(self) -> None:
+        client = self._signed_in()
+        for odd in ("true", "yes", 1, 0, None, [True], {"on": True}):
+            with self.subTest(odd=odd):
+                response = self._only(client, odd)
+                self._refused(response, "malformed", 400)
+                expect(passkeys.only_from_internet()).to_equal(False)
+        response = client.post(
+            ONLY, json={"current": PASSWORD}, headers=self._at(client)
+        )
+        self._refused(response, "malformed", 400)
+        for body in ([], "on", 5, None):
+            response = client.post(ONLY, json=body, headers=self._at(client))
+            expect(response.status_code).to_equal(400)
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_what_is_not_true_or_false_is_said_before_the_password_is_looked_at(
+        self,
+    ) -> None:
+        client = self._signed_in()
+        with patch.object(auth, "check_password") as looked_at:
+            self._refused(self._only(client, "yes", current="no"), "malformed", 400)
+        expect(looked_at.called).to_equal(False)
+
+    # -- what it takes to turn it on --
+
+    def test_it_is_not_turned_on_with_no_key_to_sign_in_with(self) -> None:
+        client = self._signed_in()
+        passkeys.remove(passkeys.listed()[0]["id"])
+        body = self._refused(self._only(client, True), "passkeys_none", 409)
+        expect(body["description"]).to_equal(
+            "Add an access key first: with none, nobody could sign in from the "
+            "Internet."
+        )
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_nor_without_a_public_name(self) -> None:
+        client = self._signed_in(host="localhost")
+        with patch("mariner.config.get_public_name", return_value=None):
+            self._refused(self._only(client, True), "passkeys_unavailable", 409)
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_it_is_turned_off_all_the_same_without_a_public_name(self) -> None:
+        client = self._signed_in(host="localhost")
+        self._turned_on()
+        with patch("mariner.config.get_public_name", return_value=None):
+            expect(self._only(client, False).status_code).to_equal(200)
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_nor_from_the_internet_by_a_session_of_the_code(self) -> None:
+        coded = self._signed_in(INTERNET)
+        body = self._refused(self._only(coded, True), "passkey_session_needed", 409)
+        expect(body["description"]).to_equal(
+            "From the Internet, this would sign this page out: sign in with an "
+            "access key first, or turn it on from the local network."
+        )
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_it_is_turned_on_from_the_internet_by_a_session_of_a_key(self) -> None:
+        client = self._by_the_key(INTERNET)
+        response = self._only(client, True)
+        expect(response.status_code).to_equal(200)
+        expect(passkeys.only_from_internet()).to_equal(True)
+        # The page that did it is not signed out.
+        expect(self._opens(client)).to_equal(200)
+
+    def test_it_is_turned_off_from_the_internet_by_a_session_of_a_key(self) -> None:
+        client = self._by_the_key(INTERNET)
+        self._only(client, True)
+        response = self._only(client, False)
+        expect(response.status_code).to_equal(200)
+        expect(response.get_json()["only_from_internet"]).to_equal(False)
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_one_made_at_home_by_a_key_turns_it_on_from_the_internet(self) -> None:
+        client = self._by_the_key(LOCAL)
+        client.environ_base["REMOTE_ADDR"] = INTERNET
+        expect(self._only(client, True).status_code).to_equal(200)
+
+    def test_each_refusal_comes_in_its_order(self) -> None:
+        coded = self._signed_in(INTERNET)
+        # Neither the key nor the session is looked at before the value is.
+        self._refused(self._only(coded, "x", current="no"), "malformed", 400)
+        # The session is looked at before the password is.
+        self._refused(
+            self._only(coded, True, current="no"), "passkey_session_needed", 409
+        )
+        home = self._signed_in(LOCAL)
+        passkeys.remove(passkeys.listed()[0]["id"])
+        # The keys are looked at before the password is.
+        self._refused(self._only(home, True, current="no"), "passkeys_none", 409)
+        named = self._signed_in(host="localhost")
+        with patch("mariner.config.get_public_name", return_value=None):
+            # The public name before the keys.
+            self._refused(
+                self._only(named, True, current="no"), "passkeys_unavailable", 409
+            )
+
+    def test_one_not_signed_in_changes_nothing(self) -> None:
+        for was in (False, True):
+            with self.subTest(was=was):
+                if was:
+                    self._turned_on()
+                response = self._only(self._from(LOCAL), not was)
+                expect(response.status_code).to_equal(401)
+                expect(response.get_json()["code"]).to_equal("login_required")
+                expect(passkeys.only_from_internet()).to_equal(was)
+                passkeys.set_only(False)
+
+    def test_nor_by_a_session_that_the_setting_itself_does_not_let_in(self) -> None:
+        coded = self._signed_in(INTERNET)
+        self._turned_on()
+        response = self._only(coded, False)
+        expect(response.status_code).to_equal(401)
+        expect(passkeys.only_from_internet()).to_equal(True)
+
+    # -- what it shuts --
+
+    def test_once_on_the_password_is_refused_from_the_internet(self) -> None:
+        self._turned_on()
+        for code_set in (False, True):
+            with self.subTest(code_set=code_set):
+                if code_set:
+                    _set_up()
+                response = self._login(INTERNET)
+                body = self._refused(response, "passkeys_only", 403)
+                expect(body["description"]).to_equal(
+                    "From the Internet, Mariner is signed in to with an access "
+                    "key only. Use one, or sign in from the local network."
+                )
+
+    def test_it_is_refused_before_the_password_is_looked_at_and_counts_nothing(
+        self,
+    ) -> None:
+        _set_up()
+        self._turned_on()
+        auth.forget_attempts()
+        journal_before = self._whats()
+        attempts_before = dict(auth._attempts)
+        for password in (PASSWORD, "not the one at all"):
+            for code in ("000000", ""):
+                with self.subTest(password=password, code=code), patch.object(
+                    auth, "check_password"
+                ) as looked_at, patch.object(
+                    auth, "claim_attempt"
+                ) as claimed, patch.object(
+                    auth, "claim_internet_attempt"
+                ) as claimed_from_outside, patch.object(
+                    auth, "code_step"
+                ) as code_looked_at:
+                    response = self._login(INTERNET, password, code=code)
+                    self._refused(response, "passkeys_only", 403)
+                    expect(looked_at.called).to_equal(False)
+                    expect(claimed.called).to_equal(False)
+                    expect(claimed_from_outside.called).to_equal(False)
+                    expect(code_looked_at.called).to_equal(False)
+        expect(dict(auth._attempts)).to_equal(attempts_before)
+        expect(auth._internet_attempts).to_equal([])
+        expect(self._whats()).to_equal(journal_before)
+
+    def test_a_flood_of_them_does_not_close_the_internet(self) -> None:
+        self._turned_on()
+        for _ in range(auth.INTERNET_FAILURES_AN_HOUR + 5):
+            self._refused(self._login(INTERNET, "not the one"), "passkeys_only", 403)
+        expect(auth.internet_closed_for()).to_equal(0)
+        expect(self._whats()).to_equal([])
+        # The key still opens.
+        expect(self._sign_in_with_a_key(self._from(INTERNET)).status_code).to_equal(200)
+
+    def test_it_comes_after_the_check_that_there_is_a_password(self) -> None:
+        self._turned_on()
+        auth.clear_password()
+        response = self._login(INTERNET)
+        self._refused(response, "password_not_set", 401)
+        # And after the check that a password was sent as text.
+        client = self._from(INTERNET)
+        response = client.post(
+            "/api/auth/login", json={"password": 5}, headers={"Host": RP_ID}
+        )
+        expect(response.status_code).to_equal(400)
+
+    def test_once_on_the_password_still_signs_in_at_home(self) -> None:
+        self._turned_on()
+        response = self._login(LOCAL)
+        expect(response.status_code).to_equal(200)
+        client = self._signed_in(LOCAL)
+        expect(self._opens(client)).to_equal(200)
+
+    def test_a_wrong_password_at_home_is_still_counted(self) -> None:
+        self._turned_on()
+        response = self._login(LOCAL, "not the one at all")
+        self._refused(response, "wrong_password", 401)
+        expect(self._whats()).to_equal(["wrong_password"])
+
+    def test_off_again_the_password_and_the_code_sign_in_from_the_internet(
+        self,
+    ) -> None:
+        secret = _set_up()
+        self._turned_on()
+        self._refused(self._login(INTERNET), "passkeys_only", 403)
+        passkeys.set_only(False)
+        from mariner.tests.test_auth_code import _code
+
+        response = self._login(INTERNET, code=_code(secret, 30))
+        expect(response.status_code).to_equal(200)
+
+    def test_once_on_sessions_of_the_code_are_not_let_in_from_the_internet(
+        self,
+    ) -> None:
+        coded = self._signed_in(INTERNET)
+        expect(self._opens(coded)).to_equal(200)
+        client = self._signed_in(LOCAL)
+        expect(self._only(client, True).status_code).to_equal(200)
+        expect(self._opens(coded)).to_equal(401)
+        # At home they hold.
+        coded.environ_base["REMOTE_ADDR"] = LOCAL
+        expect(self._opens(coded)).to_equal(200)
+        # And are let in again, from outside, once it is off.
+        coded.environ_base["REMOTE_ADDR"] = INTERNET
+        expect(self._only(client, False).status_code).to_equal(200)
+        expect(self._opens(coded)).to_equal(200)
+
+    def test_once_on_the_sessions_of_a_key_are_let_in_from_the_internet(self) -> None:
+        client = self._by_the_key(INTERNET)
+        self._only(client, True)
+        other = self._by_the_key(INTERNET)
+        expect(self._opens(other)).to_equal(200)
+        expect(self._opens(client)).to_equal(200)
+
+    # -- what holds it --
+
+    def test_the_last_key_is_not_removed_while_it_is_on(self) -> None:
+        client = self._signed_in()
+        self._only(client, True)
+        only_one = passkeys.listed()[0]["id"]
+        response = self._post(client, "/remove", {"current": PASSWORD, "id": only_one})
+        body = self._refused(response, "passkeys_only_last_key", 409)
+        expect(body["description"]).to_equal(
+            "This is the last access key, and from the Internet only access keys "
+            "sign in. Turn that off first, or add another key."
+        )
+        expect(passkeys.count()).to_equal(1)
+        expect(passkeys.only_from_internet()).to_equal(True)
+
+    def test_another_key_is_removed_while_it_is_on(self) -> None:
+        client = self._signed_in()
+        added = self._register(client, Authenticator("eddsa"), "Tablet")
+        expect(added.status_code).to_equal(200)
+        self._only(client, True)
+        first = passkeys.listed()[0]["id"]
+        response = self._post(client, "/remove", {"current": PASSWORD, "id": first})
+        expect(response.status_code).to_equal(200)
+        expect(response.get_json()["keys"][0]["name"]).to_equal("Tablet")
+        expect(passkeys.only_from_internet()).to_equal(True)
+        # Now it is the last.
+        last = passkeys.listed()[0]["id"]
+        response = self._post(client, "/remove", {"current": PASSWORD, "id": last})
+        self._refused(response, "passkeys_only_last_key", 409)
+
+    def test_the_last_key_goes_once_it_is_turned_off(self) -> None:
+        client = self._signed_in()
+        self._only(client, True)
+        self._only(client, False)
+        only_one = passkeys.listed()[0]["id"]
+        response = self._post(client, "/remove", {"current": PASSWORD, "id": only_one})
+        expect(response.status_code).to_equal(200)
+        expect(passkeys.only_from_internet()).to_equal(False)
+
+    def test_nothing_turns_it_off_by_itself(self) -> None:
+        client = self._signed_in()
+        self._only(client, True)
+        auth.set_password(NEW_PASSWORD)
+        expect(passkeys.only_from_internet()).to_equal(True)
+        auth.clear_password()
+        expect(passkeys.only_from_internet()).to_equal(True)
+
+    def test_the_settings_route_does_not_hold_it(self) -> None:
+        client = self._signed_in()
+        for name in (
+            "only_from_internet",
+            "passkeys_only",
+            "access-keys-only",
+            "access_keys_only",
+        ):
+            for value in (True, False):
+                with self.subTest(name=name, value=value):
+                    response = client.post(
+                        "/api/settings",
+                        json={name: value},
+                        headers=self._at(client),
+                    )
+                    expect(response.status_code).to_equal(400)
+                    expect(passkeys.only_from_internet()).to_equal(False)
+        self._turned_on()
+        shown = client.get("/api/settings", headers=self._at(client)).get_json()
+        expect("only_from_internet" in shown["settings"]).to_equal(False)
+        response = client.post("/api/settings", json={}, headers=self._at(client))
+        expect(passkeys.only_from_internet()).to_equal(True)
+
+    def test_the_password_is_not_chosen_from_the_internet_while_it_is_on(
+        self,
+    ) -> None:
+        self._turned_on()
+        client = self._from(INTERNET)
+        for there_is_a_password in (True, False):
+            with self.subTest(there_is_a_password=there_is_a_password):
+                if not there_is_a_password:
+                    auth.clear_password()
+                response = client.post(
+                    "/api/auth/setup",
+                    json={"password": NEW_PASSWORD},
+                    headers={"Host": RP_ID},
+                )
+                expect(response.status_code in (403, 409)).to_equal(True)
+                expect(auth.has_password()).to_equal(there_is_a_password)
+
+    def test_the_code_routes_are_not_open_from_the_internet_to_a_session_of_a_key(
+        self,
+    ) -> None:
+        self._turned_on()
+        client = self._by_the_key(INTERNET)
+        for path in ("/code/start", "/code/confirm", "/code/remove"):
+            with self.subTest(path=path):
+                response = client.post(
+                    "/api/auth" + path,
+                    json={"current": PASSWORD, "code": "000000"},
+                    headers=self._at(client),
+                )
+                self._refused(response, "local_network_only", 403)
+        expect(auth.code_is_set()).to_equal(False)
+
+    def test_the_code_is_not_a_way_in_from_the_internet_while_it_is_on(self) -> None:
+        secret = _set_up()
+        self._turned_on()
+        from mariner.tests.test_auth_code import _code
+
+        response = self._login(INTERNET, code=_code(secret, 30))
+        self._refused(response, "passkeys_only", 403)
+
+    # -- what the page is told --
+
+    def test_the_page_is_told_whether_the_password_is_taken_here(self) -> None:
+        for on in (False, True):
+            for address, taken in ((LOCAL, True), (INTERNET, not on)):
+                with self.subTest(on=on, address=address):
+                    passkeys.set_only(on)
+                    told = self._told(self._from(address))
+                    expect(told["password_here"]).to_equal(taken)
+
+    def test_and_so_it_is_when_signed_in(self) -> None:
+        client = self._by_the_key(INTERNET)
+        expect(self._told(client)["password_here"]).to_equal(True)
+        self._only(client, True)
+        expect(self._told(client)["password_here"]).to_equal(False)
+        client.environ_base["REMOTE_ADDR"] = LOCAL
+        expect(self._told(client)["password_here"]).to_equal(True)
+
+    def test_the_page_is_told_when_the_setting_cannot_be_read_as_set(self) -> None:
+        with patch.object(state, "exists", return_value=True):
+            expect(self._told(self._from(INTERNET))["password_here"]).to_equal(False)
+            expect(self._told(self._from(LOCAL))["password_here"]).to_equal(True)
+
+    # -- what is written down --
+
+    def test_a_change_is_written_in_the_journal(self) -> None:
+        client = self._signed_in()
+        journal.forget()
+        state.remove(journal.KEPT_AS)
+        with self.assertLogs("mariner.server.auth", level="WARNING") as logged:
+            self._only(client, True)
+        expect(
+            any("access keys only" in line.lower() for line in logged.output)
+        ).to_equal(True)
+        self._only(client, False)
+        expect(self._whats()).to_equal(["passkeys_only_off", "passkeys_only_on"])
+        latest = journal.entries()[0]
+        expect(latest["from"]).to_equal(LOCAL)
+        expect(latest["internet"]).to_equal(False)
+
+    def test_what_is_noted_from_the_internet_says_so(self) -> None:
+        client = self._by_the_key(INTERNET)
+        self._only(client, True)
+        latest = journal.entries()[0]
+        expect(latest["what"]).to_equal("passkeys_only_on")
+        expect(latest["internet"]).to_equal(True)
+
+    def test_the_two_are_things_that_can_be_noted(self) -> None:
+        for what in ("passkeys_only_on", "passkeys_only_off"):
+            expect(what in journal.WHATS).to_equal(True)
+            expect(what in journal._NOISE).to_equal(False)
+
+    def test_nothing_is_written_when_the_value_is_the_same(self) -> None:
+        client = self._signed_in()
+        before = self._whats()
+        with self.assertNoLogs("mariner.server.auth", level="WARNING"):
+            expect(self._only(client, False).status_code).to_equal(200)
+        expect(self._whats()).to_equal(before)
+        self._only(client, True)
+        written = self._whats()
+        with self.assertNoLogs("mariner.server.auth", level="WARNING"):
+            expect(self._only(client, True).status_code).to_equal(200)
+        expect(self._whats()).to_equal(written)
+        expect(written.count("passkeys_only_on")).to_equal(1)
+
+    def test_nothing_is_written_when_it_is_refused(self) -> None:
+        client = self._signed_in()
+        before = self._whats()
+        self._only(client, True, current="not the one")
+        self._only(client, "x")
+        expect(self._whats()).to_equal(before)
+
+    def test_what_is_kept_cannot_be_written(self) -> None:
+        client = self._signed_in()
+        before = self._whats()
+        with patch.object(
+            state, "write", side_effect=OSError(30, "Read-only")
+        ), self.assertLogs("mariner.server.auth", level="ERROR"):
+            response = self._only(client, True)
+        expect(response.status_code).to_equal(500)
+        expect(response.get_json()["code"]).to_equal("state_not_written")
+        expect(passkeys.only_from_internet()).to_equal(False)
+        expect(self._whats()).to_equal(before)
+
+    def test_nor_taken_away_when_what_is_kept_cannot_be_written(self) -> None:
+        client = self._signed_in()
+        self._only(client, True)
+        before = self._whats()
+        with patch.object(
+            state, "remove", side_effect=OSError(30, "Read-only")
+        ), self.assertLogs("mariner.server.auth", level="ERROR"):
+            response = self._only(client, False)
+        expect(response.status_code).to_equal(500)
+        expect(response.get_json()["code"]).to_equal("state_not_written")
+        expect(passkeys.only_from_internet()).to_equal(True)
+        expect(self._whats()).to_equal(before)

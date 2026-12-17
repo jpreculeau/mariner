@@ -905,6 +905,7 @@ def auth_state() -> Response:
         # Shut, and not for want of a password.
         return jsonify({"password_set": True, "signed_in": False, "unavailable": True})
     signed_in = is_signed_in()
+    from_internet = _from_internet()
     if signed_in:
         # The month starts again here: when the page is opened, not with
         # every answer (see SESSION_REFRESH_EACH_REQUEST).
@@ -914,10 +915,12 @@ def auth_state() -> Response:
             "password_set": has_password(),
             "signed_in": signed_in,
             # For the page to ask for the code, or say that there is none.
-            "from_internet": _from_internet(),
+            "from_internet": from_internet,
             "code_set": code_is_set(),
             "passkeys_set": passkeys.count() > 0,
             "passkeys_here": passkeys.usable_here(request.host),
+            # For the page not to offer a password that would be refused.
+            "password_here": not (from_internet and passkeys.only_from_internet()),
             # For the page not to offer what would be refused.
             "host_commands": provenance.refusal("/api/host/reboot", request.remote_addr)
             is None,
@@ -1034,6 +1037,16 @@ def login() -> Response:
         return make_response(jsonify(body), status_of(body))
     from_internet = _from_internet()
     claimed_at = time.monotonic()
+    if from_internet and passkeys.only_from_internet():
+        # Before the password is looked at, and not counted: nothing is
+        # told of it, and a flood of these closes nothing.
+        return _refuse(
+            "passkeys_only",
+            "Access Keys Only From The Internet",
+            "From the Internet, Mariner is signed in to with an access key "
+            "only. Use one, or sign in from the local network.",
+            403,
+        )
     if from_internet and not code_is_set():
         # Before the password is looked at: nothing is told of it.
         return _refuse(
@@ -1452,6 +1465,19 @@ def passkey_finish() -> Response:
     return jsonify(_passkeys_listed())
 
 
+def _passkeys_overview() -> Dict[str, Any]:
+    return {
+        "possible": passkeys.possible(),
+        "usable_here": passkeys.usable_here(request.host),
+        "public_name": passkeys.rp_id(),
+        # Where to open the page to make one, with the port the
+        # router listens on where it is not the browser's own.
+        "address": next(iter(passkeys.origins()), None),
+        "keys": passkeys.listed(),
+        "only_from_internet": passkeys.only_from_internet(),
+    }
+
+
 @auth_api.route("/passkeys", methods=["GET"])
 def passkey_list() -> Response:
     """The access keys kept, and whether they can be made from here."""
@@ -1460,17 +1486,70 @@ def passkey_list() -> Response:
     refused = _for_passkeys(where_it_is_made=False, needs_a_name=False)
     if refused is not None:
         return refused
-    return jsonify(
-        {
-            "possible": passkeys.possible(),
-            "usable_here": passkeys.usable_here(request.host),
-            "public_name": passkeys.rp_id(),
-            # Where to open the page to make one, with the port the
-            # router listens on where it is not the browser's own.
-            "address": next(iter(passkeys.origins()), None),
-            "keys": passkeys.listed(),
-        }
-    )
+    return jsonify(_passkeys_overview())
+
+
+@auth_api.route("/passkeys/only", methods=["POST"])
+def passkey_only() -> Response:
+    """Choose whether from the Internet only an access key signs in."""
+    refused = _for_passkeys(where_it_is_made=False, needs_a_name=False)
+    if refused is not None:
+        return refused
+    try:
+        body = request.get_json(silent=True)
+    except RecursionError:
+        body = None
+    wanted = body.get("on") if isinstance(body, dict) else None
+    if not isinstance(wanted, bool):
+        return _passkey_malformed()
+    if wanted:
+        if not passkeys.possible():
+            return _refuse(
+                "passkeys_unavailable",
+                "No Access Keys Here",
+                "Access keys need a public name for Mariner: set public_name "
+                "under [internet] in its configuration.",
+                409,
+            )
+        if passkeys.count() == 0:
+            return _refuse(
+                "passkeys_none",
+                "No Access Key Yet",
+                "Add an access key first: with none, nobody could sign in "
+                "from the Internet.",
+                409,
+            )
+        if _from_internet() and not _came_in_with_a_key(session):
+            # Else this page would be signed out the moment it is done.
+            return _refuse(
+                "passkey_session_needed",
+                "Sign In With A Key First",
+                "From the Internet, this would sign this page out: sign in "
+                "with an access key first, or turn it on from the local "
+                "network.",
+                409,
+            )
+    not_the_owner = _unless_the_password_is_given()
+    if not_the_owner is not None:
+        return not_the_owner
+    before = passkeys.only_from_internet()
+    try:
+        passkeys.set_only(wanted)
+    except passkeys.Refused as error:
+        # Its last key went in the meantime.
+        return _refuse(error.code, "No Access Key Yet", error.description, error.status)
+    except OSError as error:
+        return _not_kept(error)
+    if wanted != before:
+        logger.warning(
+            "Access keys only from the Internet was turned %s from %s",
+            "on" if wanted else "off",
+            request.remote_addr,
+        )
+        journal.note(
+            "passkeys_only_on" if wanted else "passkeys_only_off", request.remote_addr
+        )
+    return jsonify(_passkeys_overview())
 
 
 @auth_api.route("/passkeys/remove", methods=["POST"])
@@ -1491,7 +1570,14 @@ def passkey_remove() -> Response:
         passkeys.remove(given[0])
     except passkeys.Refused as error:
         return _refuse(
-            error.code, "Access Key Not Found", error.description, error.status
+            error.code,
+            (
+                "Last Access Key"
+                if error.code == "passkeys_only_last_key"
+                else "Access Key Not Found"
+            ),
+            error.description,
+            error.status,
         )
     except OSError as error:
         return _not_kept(error)

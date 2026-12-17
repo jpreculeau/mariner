@@ -298,6 +298,7 @@ class FirstVisitTest(_WithClient):
                 "code_set": False,
                 "passkeys_set": False,
                 "passkeys_here": False,
+                "password_here": True,
                 "host_commands": True,
             }
         )
@@ -777,6 +778,7 @@ class ChangeTest(_WithClient):
                 "code_set": False,
                 "passkeys_set": False,
                 "passkeys_here": False,
+                "password_here": True,
                 "host_commands": True,
             }
         )

@@ -677,6 +677,7 @@ class ListTest(_Setup):
                 "public_name": RP_ID,
                 "address": f"https://{RP_ID}",
                 "keys": [],
+                "only_from_internet": False,
             }
         )
 
@@ -697,6 +698,7 @@ class ListTest(_Setup):
                 "public_name": None,
                 "address": None,
                 "keys": [],
+                "only_from_internet": False,
             }
         )
 

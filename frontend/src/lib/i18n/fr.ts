@@ -460,6 +460,10 @@ export const fr: Record<TextKey, string> = {
     "C'est la dernière clé d'accès, et depuis Internet seules les clés d'accès permettent de se connecter. Désactivez d'abord cette option, ou ajoutez une autre clé.",
   "error.passkeys_none":
     "Ajoutez d'abord une clé d'accès\u202f: sans elle, personne ne pourrait se connecter depuis Internet.",
+  "error.passkeys_only":
+    "Depuis Internet, on ne se connecte à Mariner qu'avec une clé d'accès. Utilisez-en une, ou connectez-vous depuis le réseau local.",
+  "error.passkey_session_needed":
+    "Depuis Internet, cela vous déconnecterait de cette page\u202f: connectez-vous d'abord avec une clé d'accès, ou activez cette option depuis le réseau local.",
   "error.printer_busy":
     "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":
