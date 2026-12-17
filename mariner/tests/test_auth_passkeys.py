@@ -99,7 +99,7 @@ class RegistrationTest(_Setup):
         )
         expect(options["excludeCredentials"]).to_equal([])
         expect(options["authenticatorSelection"]).to_equal(
-            {"residentKey": "preferred", "userVerification": "required"}
+            {"residentKey": "required", "userVerification": "required"}
         )
         expect(options["attestation"]).to_equal("none")
         expect(options["timeout"]).to_equal(120000)

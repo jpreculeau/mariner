@@ -1233,6 +1233,46 @@ class InternetCeilingTest(_WithState):
             auth.note_internet_success(100.0)
 
 
+class PeekTest(_WithState):
+    def test_looking_at_the_ceiling_adds_nothing(self) -> None:
+        for _ in range(50):
+            expect(auth.internet_closed_for(now=100.0)).to_equal(0)
+        for sent in range(auth.INTERNET_FAILURES_AN_HOUR):
+            expect(auth.claim_internet_attempt(now=100.0 + sent)).to_equal(0)
+        for _ in range(50):
+            auth.internet_closed_for(now=150.0)
+        expect(len(auth._internet_attempts)).to_equal(auth.INTERNET_FAILURES_AN_HOUR)
+
+    def test_looking_at_the_ceiling_says_how_long_it_is_closed(self) -> None:
+        for sent in range(auth.INTERNET_FAILURES_AN_HOUR):
+            auth.claim_internet_attempt(now=100.0 + sent)
+        expect(auth.internet_closed_for(now=200.0)).to_equal(3500)
+        expect(auth.internet_closed_for(now=100.0 + 3601)).to_equal(0)
+
+    def test_looking_at_an_address_counts_nothing(self) -> None:
+        for _ in range(10):
+            expect(auth.wait_for("others", now=100.0)).to_equal(0)
+        expect(auth._attempts).to_equal({})
+        for _ in range(4):
+            auth.claim_attempt("others", now=100.0)
+        before = dict(auth._attempts)
+        for _ in range(10):
+            expect(auth.wait_for("others", now=100.0)).to_equal(1)
+        expect(auth._attempts).to_equal(before)
+
+    def test_looking_at_an_address_says_how_long_to_wait(self) -> None:
+        for _ in range(4):
+            auth.claim_attempt("others", now=100.0)
+        expect(auth.wait_for("others", now=100.0)).to_equal(1)
+        expect(auth.wait_for("others", now=101.0)).to_equal(0)
+
+    def test_a_claim_still_counts_as_before(self) -> None:
+        expect(auth.claim_internet_attempt(now=100.0)).to_equal(0)
+        expect(auth._internet_attempts).to_equal([100.0])
+        expect(auth.claim_attempt("others", now=100.0)).to_equal(0)
+        expect(auth._attempts).to_equal({"others": (1, 100.0)})
+
+
 class FromTheInternetTest(_WithClient):
     def _from(self, address: str) -> Any:
         client = self.application.test_client()

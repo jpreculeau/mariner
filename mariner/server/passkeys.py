@@ -11,13 +11,15 @@ Mariner has a public name (``[internet] public_name``) and the page is
 opened at it.
 """
 
+import hashlib
+import hmac
 import json
 import logging
 import secrets
 import threading
 import time
 import unicodedata
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from mariner import config, webauthn
 from mariner.printer import has_control_character
@@ -34,6 +36,14 @@ NAME_AT_MOST = 40
 _USER_BYTES = 16
 # How many keys are being made at once at most: the oldest gives way.
 PENDING_AT_MOST = 4
+# How long what a browser is asked to sign to sign in stays good: the time
+# the page gives it (two minutes) and some to spare.
+SIGN_IN_SECS = 180
+# How many are asked for at once, for the local network and for the
+# Internet each: the oldest gives way.
+SIGN_IN_AT_MOST = 32
+# How many one address (or one IPv6 network) holds of them.
+SIGN_IN_PER_PLACE = 4
 # Where a record that could not be read goes before a new one takes its
 # place, for whoever wants to know what it held.
 SET_ASIDE_AS = webauthn.KEPT_AS + ".unreadable"
@@ -55,6 +65,12 @@ _lock = threading.Lock()
 # Timed by a clock that only goes forward. Lost at a restart, which only
 # means starting again.
 _pending: Dict[str, Tuple[str, str, float]] = {}
+
+# What browsers were asked to sign to sign in: the place it was asked from,
+# whether that was the Internet, and when. Held here for the same reason as
+# above, and tied to neither a cookie nor an address: a phone moves from the
+# Wi-Fi to mobile data between asking and answering.
+_signing_in: Dict[str, Tuple[str, bool, float]] = {}
 
 
 class Refused(Exception):
@@ -118,7 +134,9 @@ def creation_options(challenge: str, user: str, name: str) -> Dict[str, Any]:
     Keys already kept are named, so that a device that holds one is not
     made to hold a second. The user is shown to be checked (a finger, a
     face, the code of the device): a key that a stranger holding the phone
-    could use is no better than the password.
+    could use is no better than the password. The device must also keep it
+    so that it can be found again: signing in never lists the keys kept, so
+    a key that cannot be found by the browser could be made and never used.
     """
     return {
         "challenge": challenge,
@@ -132,7 +150,7 @@ def creation_options(challenge: str, user: str, name: str) -> Dict[str, Any]:
             {"type": "public-key", "id": one["id"]} for one in listed()
         ],
         "authenticatorSelection": {
-            "residentKey": "preferred",
+            "residentKey": "required",
             "userVerification": "required",
         },
         "attestation": "none",
@@ -297,10 +315,63 @@ def take(challenge: object, now: Optional[float] = None) -> Optional[Tuple[str, 
     return (name, user) if 0 <= moment - at <= CHALLENGE_SECS else None
 
 
+def challenge_to_sign_in(
+    place: str, internet: bool, now: Optional[float] = None
+) -> str:
+    """What a browser is asked to sign to sign in, from *place*.
+
+    Those asked for are few. When there are too many, the oldest gives way
+    and nobody is turned away: else a few requests would shut signing in
+    to everyone. An address pushes out only its own, and the Internet
+    never pushes out the local network.
+    """
+    moment = time.monotonic() if now is None else now
+    challenge = webauthn.new_challenge()
+    with _lock:
+        for old in [
+            one
+            for one, (_, _, at) in _signing_in.items()
+            if not 0 <= moment - at <= SIGN_IN_SECS
+        ]:
+            del _signing_in[old]
+        while True:
+            theirs = [
+                one for one, (where, _, _) in _signing_in.items() if where == place
+            ]
+            if len(theirs) < SIGN_IN_PER_PLACE:
+                break
+            # The oldest: dictionaries keep the order things were put in.
+            del _signing_in[theirs[0]]
+        while True:
+            pool = [
+                one for one, (_, apart, _) in _signing_in.items() if apart == internet
+            ]
+            if len(pool) < SIGN_IN_AT_MOST:
+                break
+            del _signing_in[pool[0]]
+        _signing_in[challenge] = (place, internet, moment)
+    return challenge
+
+
+def take_sign_in(challenge: object, now: Optional[float] = None) -> bool:
+    """Whether *challenge* was asked for to sign in and is still good: once.
+
+    It is used up even when it is too old, as it is when it is not.
+    """
+    if not isinstance(challenge, str):
+        return False
+    moment = time.monotonic() if now is None else now
+    with _lock:
+        asked = _signing_in.pop(challenge, None)
+    return asked is not None and 0 <= moment - asked[2] <= SIGN_IN_SECS
+
+
 def forget_pending() -> None:
-    """Forget the keys being made (between tests)."""
+    """Forget the keys being made and the sign-ins asked for (between
+    tests)."""
     with _lock:
         _pending.clear()
+        _signing_in.clear()
 
 
 def clean_name(given: str) -> str:
@@ -323,10 +394,14 @@ def clean_name(given: str) -> str:
     return name
 
 
-def _keep(user: str, keys: List[Dict[str, Any]]) -> None:
+def _keep(
+    user: str, keys: List[Dict[str, Any]], record: Optional[Mapping[str, Any]] = None
+) -> None:
+    """Write the keys. What else the *record* held stays as it was: a
+    newer Mariner may keep more in it than this one knows of."""
     state.write(
         webauthn.KEPT_AS,
-        json.dumps({"user": user, "keys": keys}).encode("ascii"),
+        json.dumps({**(record or {}), "user": user, "keys": keys}).encode("ascii"),
     )
 
 
@@ -389,7 +464,7 @@ def add(
         )
         # The user the keys were made for stays: a browser tells them
         # apart by it.
-        _keep(user if record is None else record["user"], kept)
+        _keep(user if record is None else record["user"], kept, record)
 
 
 def remove(identifier: str) -> None:
@@ -400,4 +475,96 @@ def remove(identifier: str) -> None:
         left = [one for one in kept if one["id"] != identifier]
         if record is None or len(left) == len(kept):
             raise Refused("passkey_not_found", "No access key has this name.", 404)
-        _keep(record["user"], left)
+        _keep(record["user"], left, record)
+
+
+# -- signing in ------------------------------------------------------------
+
+
+def mark_of(identifier: str) -> str:
+    """A short stand-in for a key, for a session to carry: it tells which
+    key signed in without giving the identifier away."""
+    return hashlib.sha256(b"mariner access key " + identifier.encode()).hexdigest()[:16]
+
+
+def holds(mark: object) -> bool:
+    """Whether a key kept now has this *mark*: a key removed since ends what
+    it signed in."""
+    if not isinstance(mark, str):
+        return False
+    with _lock:
+        record = _read()
+    return record is not None and any(
+        mark_of(one["id"]) == mark for one in record["keys"]
+    )
+
+
+def signed_with(
+    identifier: str,
+    user_handle: Optional[bytes],
+    check: Callable[[Mapping[str, Any]], int],
+    now: Optional[float] = None,
+) -> str:
+    """The mark of the key that signed in, or Refused.
+
+    *check* is given the key kept and says what its count is now, or
+    raises ``webauthn.Refused``, which goes on as it is, but for a key that
+    counts backwards: that one is told apart, for it may have been copied.
+    It is not turned off for it: whoever has the copy cannot sign in
+    without the device, and the owner decides. The count and the time are
+    kept when it signed; where they cannot be, it signs in all the same,
+    for what stops a replay is the challenge that serves once.
+    """
+    with _lock:
+        record = _read()
+        try:
+            wanted = webauthn._b64(decode(identifier))
+        except ValueError:
+            wanted = None
+        found = None
+        if record is not None:
+            found = next((one for one in record["keys"] if one["id"] == wanted), None)
+        if record is None or found is None:
+            raise Refused("passkey_unknown", "No access key has this name.", 401)
+        if user_handle:
+            try:
+                same = hmac.compare_digest(user_handle, decode(record["user"]))
+            except ValueError:
+                same = False
+            if not same:
+                raise Refused(
+                    "passkey_wrong_user",
+                    "This access key is not for this Mariner.",
+                    401,
+                )
+        try:
+            new = check(found)
+        except webauthn.Refused as refused:
+            if refused.code != "key_copied":
+                raise
+            raise Refused(
+                "passkey_copied",
+                "This access key counts backwards: there may be a copy of it.",
+                401,
+            )
+        kept = [
+            (
+                {
+                    **one,
+                    "count": max(one["count"], new),
+                    "last_used": int(time.time() if now is None else now),
+                }
+                if one is found
+                else one
+            )
+            for one in record["keys"]
+        ]
+        try:
+            _keep(record["user"], kept, record)
+        except OSError as error:
+            logger.warning(
+                "The count of the access key that signed in could not be "
+                "kept (%s); it signs in all the same",
+                error,
+            )
+    return mark_of(found["id"])

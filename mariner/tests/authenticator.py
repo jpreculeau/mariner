@@ -57,9 +57,14 @@ def cbor(value: Any) -> bytes:
 
 
 class Authenticator:
-    def __init__(self, kind: str = "es256", rp_id: str = RP_ID) -> None:
+    def __init__(
+        self, kind: str = "es256", rp_id: str = RP_ID, synced: bool = False
+    ) -> None:
         self.kind = kind
         self.rp_id = rp_id
+        # A key kept in step between the devices of one account: it does
+        # not count.
+        self.synced = synced
         self.identifier = hashlib.sha256(kind.encode("ascii")).digest()
         self.count = 0
         if kind == "es256":
@@ -149,7 +154,8 @@ class Authenticator:
         kind: str = "webauthn.get",
     ) -> Dict[str, bytes]:
         """What ``navigator.credentials.get`` gives the page."""
-        self.count += 1
+        if not self.synced:
+            self.count += 1
         data = self.data(flags)
         client = self.client(kind, challenge, origin)
         return {

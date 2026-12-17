@@ -260,6 +260,24 @@ _HOUR_SECS = 3600
 _internet_attempts: List[float] = []
 
 
+def _internet_closed_for(moment: float) -> int:
+    """How long the Internet is closed, counting nothing. Called with the
+    lock held."""
+    recent = [sent for sent in _internet_attempts if sent + _HOUR_SECS > moment]
+    if len(recent) >= INTERNET_FAILURES_AN_HOUR:
+        return max(1, math.ceil(min(recent) + _HOUR_SECS - moment))
+    return 0
+
+
+def internet_closed_for(now: Optional[float] = None) -> int:
+    """Seconds until a password from the Internet would be looked at; 0 if
+    it would be now. Only looks: nothing is counted, unlike the claim, for
+    those who must know before they spend an attempt."""
+    moment = time.monotonic() if now is None else now
+    with _attempts_lock:
+        return _internet_closed_for(moment)
+
+
 def claim_internet_attempt(now: Optional[float] = None) -> int:
     """Seconds until a password from the Internet is looked at; 0 for now.
 
@@ -271,9 +289,9 @@ def claim_internet_attempt(now: Optional[float] = None) -> int:
         _internet_attempts[:] = [
             sent for sent in _internet_attempts if sent + _HOUR_SECS > moment
         ]
-        if len(_internet_attempts) >= INTERNET_FAILURES_AN_HOUR:
-            oldest = min(_internet_attempts)
-            return max(1, math.ceil(oldest + _HOUR_SECS - moment))
+        wait = _internet_closed_for(moment)
+        if wait:
+            return wait
         _internet_attempts.append(moment)
         return 0
 
@@ -283,6 +301,24 @@ def note_internet_success(claimed_at: float) -> None:
     with _attempts_lock:
         if claimed_at in _internet_attempts:
             _internet_attempts.remove(claimed_at)
+
+
+def _wait_for(count: str, moment: float) -> int:
+    """How long to wait on *count*, counting nothing. Called with the lock
+    held."""
+    failures, last = _attempts.get(count, (0, 0.0))
+    if failures >= _FREE_ATTEMPTS:
+        wait = min(_LONGEST_WAIT_SECS, 2 ** (failures - _FREE_ATTEMPTS))
+        return max(0, math.ceil(last + wait - moment))
+    return 0
+
+
+def wait_for(count: str, now: Optional[float] = None) -> int:
+    """Seconds to wait before a password would be looked at; 0 if it would
+    be now. Only looks: nothing is counted, as ``claim_attempt`` does."""
+    moment = time.monotonic() if now is None else now
+    with _attempts_lock:
+        return _wait_for(count, moment)
 
 
 def claim_attempt(count: str, now: Optional[float] = None) -> int:
@@ -295,12 +331,10 @@ def claim_attempt(count: str, now: Optional[float] = None) -> int:
     """
     moment = time.monotonic() if now is None else now
     with _attempts_lock:
-        failures, last = _attempts.get(count, (0, 0.0))
-        if failures >= _FREE_ATTEMPTS:
-            wait = min(_LONGEST_WAIT_SECS, 2 ** (failures - _FREE_ATTEMPTS))
-            left = math.ceil(last + wait - moment)
-            if left > 0:
-                return left
+        left = _wait_for(count, moment)
+        if left > 0:
+            return left
+        failures, _ = _attempts.get(count, (0, 0.0))
         _attempts[count] = (failures + 1, moment)
         return 0
 

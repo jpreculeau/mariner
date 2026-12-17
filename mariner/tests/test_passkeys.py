@@ -1,14 +1,15 @@
 """The access keys kept, and where they can be made."""
 
 import json
-from typing import Any, Dict
+import threading
+from typing import Any, Callable, Dict, List, Optional
 from unittest.mock import patch
 
 from pyexpect import expect
 
 from mariner import webauthn
 from mariner.server import passkeys, state
-from mariner.tests.authenticator import RP_ID
+from mariner.tests.authenticator import ORIGIN, RP_ID, Authenticator
 from mariner.tests.test_auth import _WithState
 
 
@@ -438,3 +439,355 @@ class WhereTest(_WithState):
     def test_a_host_that_is_not_text_is_not_it(self) -> None:
         with _name(RP_ID):
             expect(passkeys.usable_here(None)).to_equal(False)
+
+
+class SignInChallengeTest(_WithState):
+    def setUp(self) -> None:
+        super().setUp()
+        passkeys.forget_pending()
+        self.addCleanup(passkeys.forget_pending)
+
+    def test_one_that_is_given_is_good_once(self) -> None:
+        challenge = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+        expect(passkeys.take_sign_in(challenge, now=101.0)).to_equal(True)
+        expect(passkeys.take_sign_in(challenge, now=101.0)).to_equal(False)
+
+    def test_one_that_was_never_given_is_not_good(self) -> None:
+        expect(passkeys.take_sign_in("never given", now=100.0)).to_equal(False)
+
+    def test_what_is_not_text_is_not_good(self) -> None:
+        for odd in (None, 5, b"bytes", ["a"], {"a": 1}):
+            with self.subTest(odd):
+                expect(passkeys.take_sign_in(odd, now=100.0)).to_equal(False)
+
+    def test_one_older_than_three_minutes_is_not_good(self) -> None:
+        challenge = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+        expect(passkeys.take_sign_in(challenge, now=100.0 + 181)).to_equal(False)
+
+    def test_one_of_just_three_minutes_is_good(self) -> None:
+        challenge = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+        expect(passkeys.take_sign_in(challenge, now=100.0 + 180)).to_equal(True)
+
+    def test_one_that_is_too_old_is_used_up_all_the_same(self) -> None:
+        challenge = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+        expect(passkeys.take_sign_in(challenge, now=100.0 + 181)).to_equal(False)
+        expect(passkeys.take_sign_in(challenge, now=101.0)).to_equal(False)
+
+    def test_a_clock_set_back_does_not_make_one_good(self) -> None:
+        challenge = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+        expect(passkeys.take_sign_in(challenge, now=50.0)).to_equal(False)
+
+    def test_each_one_given_is_another(self) -> None:
+        first = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+        second = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+        expect(first == second).to_equal(False)
+
+    def test_one_address_holds_four_at_most_its_oldest_giving_way(self) -> None:
+        given = [
+            passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0 + step)
+            for step in range(passkeys.SIGN_IN_PER_PLACE + 1)
+        ]
+        expect(passkeys.take_sign_in(given[0], now=110.0)).to_equal(False)
+        for kept in given[1:]:
+            expect(passkeys.take_sign_in(kept, now=110.0)).to_equal(True)
+
+    def test_one_address_pushes_out_only_its_own(self) -> None:
+        theirs = [
+            passkeys.challenge_to_sign_in("192.0.2.8", False, now=100.0)
+            for _ in range(passkeys.SIGN_IN_PER_PLACE)
+        ]
+        for step in range(passkeys.SIGN_IN_PER_PLACE * 3):
+            passkeys.challenge_to_sign_in("192.0.2.7", False, now=101.0 + step)
+        for kept in theirs:
+            expect(passkeys.take_sign_in(kept, now=120.0)).to_equal(True)
+
+    def test_the_internet_never_pushes_out_the_local_network(self) -> None:
+        home = [
+            passkeys.challenge_to_sign_in(f"192.168.0.{number}", False, now=100.0)
+            for number in range(passkeys.SIGN_IN_AT_MOST)
+        ]
+        for number in range(passkeys.SIGN_IN_AT_MOST * 2):
+            passkeys.challenge_to_sign_in(f"203.0.113.{number}", True, now=101.0)
+        for kept in home:
+            expect(passkeys.take_sign_in(kept, now=102.0)).to_equal(True)
+
+    def test_a_pool_holds_thirty_two_at_most(self) -> None:
+        given = [
+            passkeys.challenge_to_sign_in(f"203.0.113.{number}", True, now=100.0)
+            for number in range(passkeys.SIGN_IN_AT_MOST + 1)
+        ]
+        expect(passkeys.take_sign_in(given[0], now=101.0)).to_equal(False)
+        for kept in given[1:]:
+            expect(passkeys.take_sign_in(kept, now=101.0)).to_equal(True)
+
+    def test_expired_ones_leave_before_any_is_pushed_out(self) -> None:
+        for number in (1, 2):
+            passkeys.challenge_to_sign_in(f"203.0.113.{number}", True, now=0.0)
+        good = [
+            passkeys.challenge_to_sign_in(f"203.0.113.{number}", True, now=100.0)
+            for number in range(3, passkeys.SIGN_IN_AT_MOST + 1)
+        ]
+        late = passkeys.challenge_to_sign_in("203.0.113.99", True, now=200.0)
+        # Both old ones are gone: pushing out only the oldest would leave
+        # the other taking the place of a good one.
+        expect(len(passkeys._signing_in)).to_equal(len(good) + 1)
+        for kept in good + [late]:
+            expect(passkeys.take_sign_in(kept, now=201.0)).to_equal(True)
+
+    def test_a_challenge_to_register_does_not_sign_in(self) -> None:
+        challenge, _ = passkeys.begin("Phone", now=100.0)
+        expect(passkeys.take_sign_in(challenge, now=101.0)).to_equal(False)
+        expect(passkeys.take(challenge, now=101.0) is not None).to_equal(True)
+
+    def test_a_challenge_to_sign_in_does_not_register(self) -> None:
+        challenge = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+        expect(passkeys.take(challenge, now=101.0)).to_equal(None)
+        expect(passkeys.take_sign_in(challenge, now=101.0)).to_equal(True)
+
+    def test_forgetting_what_is_pending_forgets_both(self) -> None:
+        registering, _ = passkeys.begin("Phone", now=100.0)
+        signing_in = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+        passkeys.forget_pending()
+        expect(passkeys.take(registering, now=101.0)).to_equal(None)
+        expect(passkeys.take_sign_in(signing_in, now=101.0)).to_equal(False)
+
+    def test_two_threads_never_take_the_same_challenge(self) -> None:
+        for _ in range(20):
+            challenge = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+            got: List[bool] = []
+            start = threading.Barrier(8)
+
+            def take() -> None:
+                start.wait()
+                got.append(passkeys.take_sign_in(challenge, now=101.0))
+
+            threads = [threading.Thread(target=take) for _ in range(8)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            expect(got.count(True)).to_equal(1)
+
+
+_HANDLE = b"0123456789abcdef"
+
+
+class SignedWithTest(_WithState):
+    def setUp(self) -> None:
+        super().setUp()
+        self.phone = Authenticator()
+        self._keep_a_key(self.phone)
+
+    def _keep_a_key(self, device: Authenticator) -> None:
+        challenge = webauthn.new_challenge()
+        made = device.create(challenge)
+        found = webauthn.registered(
+            made["client"], made["attestation"], challenge, [ORIGIN], RP_ID
+        )
+        self.identifier = found["id"]
+        passkeys.add(found, "Phone", webauthn._b64(_HANDLE), now=1797530000)
+
+    def _check(self, device: Optional[Authenticator] = None, **changed: Any) -> Any:
+        """The check the page makes: what the device signs for a challenge."""
+        challenge = webauthn.new_challenge()
+        sent = (device or self.phone).get(challenge, **changed)
+
+        def check(key: Any) -> int:
+            return webauthn.asserted(
+                key,
+                sent["client"],
+                sent["data"],
+                sent["signature"],
+                challenge,
+                [ORIGIN],
+                RP_ID,
+            )
+
+        return check
+
+    def _sign(self, check: Callable[[Any], int], **more: Any) -> str:
+        return passkeys.signed_with(self.identifier, None, check, **more)
+
+    def _kept(self) -> bytes:
+        return (self.root / "s" / webauthn.KEPT_AS).read_bytes()
+
+    def _write(self, content: bytes) -> None:
+        path = self.root / "s" / webauthn.KEPT_AS
+        path.write_bytes(content)
+        path.chmod(0o600)
+
+    def _refused(self, code: str, status: int, *args: Any, **more: Any) -> None:
+        with self.assertRaises(passkeys.Refused) as caught:
+            passkeys.signed_with(*args, **more)
+        expect(caught.exception.code).to_equal(code)
+        expect(caught.exception.status).to_equal(status)
+
+    def test_a_key_kept_signs_in_and_its_mark_is_given(self) -> None:
+        mark = self._sign(self._check())
+        expect(mark).to_equal(passkeys.mark_of(self.identifier))
+        expect(passkeys.holds(mark)).to_equal(True)
+
+    def test_an_unknown_identifier_is_refused(self) -> None:
+        self._refused("passkey_unknown", 401, "AAAA", None, self._check())
+        self._refused("passkey_unknown", 401, "not base64 !", None, self._check())
+
+    def test_an_identifier_written_with_padding_is_the_same_key(self) -> None:
+        padded = self.identifier + "=" * (-len(self.identifier) % 4)
+        expect(padded == self.identifier).to_equal(False)
+        mark = passkeys.signed_with(padded, None, self._check())
+        expect(mark).to_equal(passkeys.mark_of(self.identifier))
+
+    def test_a_user_handle_that_is_not_the_one_kept_is_refused(self) -> None:
+        self._refused(
+            "passkey_wrong_user", 401, self.identifier, b"someone else", self._check()
+        )
+
+    def test_the_user_handle_kept_is_no_trouble(self) -> None:
+        mark = passkeys.signed_with(self.identifier, _HANDLE, self._check())
+        expect(mark).to_equal(passkeys.mark_of(self.identifier))
+
+    def test_a_user_handle_left_out_is_no_trouble(self) -> None:
+        for left_out in (None, b""):
+            with self.subTest(left_out):
+                passkeys.signed_with(self.identifier, left_out, self._check())
+
+    def test_the_check_is_not_made_for_a_wrong_user(self) -> None:
+        def never(key: Any) -> int:
+            raise AssertionError("checked")
+
+        self._refused("passkey_wrong_user", 401, self.identifier, b"nobody", never)
+
+    def test_the_count_and_when_it_was_last_used_are_kept(self) -> None:
+        self._sign(self._check(), now=1797540000.7)
+        record = json.loads(self._kept())
+        expect(record["keys"][0]["count"]).to_equal(1)
+        expect(record["keys"][0]["last_used"]).to_equal(1797540000)
+        expect(passkeys.listed()[0]["last_used"]).to_equal(1797540000)
+
+    def test_a_count_is_never_lowered_by_what_is_given(self) -> None:
+        passkeys.signed_with(self.identifier, None, lambda key: 9)
+        passkeys.signed_with(self.identifier, None, lambda key: 2)
+        expect(json.loads(self._kept())["keys"][0]["count"]).to_equal(9)
+
+    def test_the_check_is_given_the_key_kept(self) -> None:
+        seen: List[Any] = []
+
+        def check(key: Any) -> int:
+            seen.append(key)
+            return 1
+
+        self._sign(check)
+        expect(seen[0]["id"]).to_equal(self.identifier)
+        expect(seen[0]["count"]).to_equal(0)
+
+    def test_a_key_that_never_counts_signs_in_again_and_again(self) -> None:
+        passkeys.remove(self.identifier)
+        synced = Authenticator(synced=True)
+        self._keep_a_key(synced)
+        for _ in range(3):
+            self._sign(self._check(synced))
+        expect(json.loads(self._kept())["keys"][0]["count"]).to_equal(0)
+
+    def test_a_count_that_goes_back_is_refused_as_copied(self) -> None:
+        self.phone.count = 5
+        self._sign(self._check())
+        self.phone.count = 2
+        self._refused("passkey_copied", 401, self.identifier, None, self._check())
+
+    def test_a_count_that_stays_the_same_above_nothing_is_refused_as_copied(
+        self,
+    ) -> None:
+        self.phone.count = 5
+        self._sign(self._check())
+        # It counts one more before it signs: this is 6 again.
+        self.phone.count = 5
+        self._refused("passkey_copied", 401, self.identifier, None, self._check())
+
+    def test_a_count_that_falls_to_nothing_is_refused_as_copied(self) -> None:
+        self.phone.count = 5
+        self._sign(self._check())
+        self.phone.count = -1
+        self._refused("passkey_copied", 401, self.identifier, None, self._check())
+
+    def test_a_key_that_was_copied_is_not_disabled(self) -> None:
+        self.phone.count = 5
+        self._sign(self._check())
+        self.phone.count = 2
+        self._refused("passkey_copied", 401, self.identifier, None, self._check())
+        self.phone.count = 6
+        self._sign(self._check())
+        expect(passkeys.count()).to_equal(1)
+
+    def test_a_refused_signature_changes_nothing_kept(self) -> None:
+        before = self._kept()
+        other = Authenticator()
+        with self.assertRaises(webauthn.Refused) as caught:
+            self._sign(self._check(other))
+        expect(caught.exception.code).to_equal("wrong_signature")
+        expect(self._kept()).to_equal(before)
+        self.phone.count = 5
+        self._sign(self._check())
+        before = self._kept()
+        self.phone.count = 2
+        self._refused("passkey_copied", 401, self.identifier, None, self._check())
+        expect(self._kept()).to_equal(before)
+
+    def test_what_is_refused_by_the_check_is_passed_on_as_it_is(self) -> None:
+        with self.assertRaises(webauthn.Refused) as caught:
+            self._sign(self._check(flags=1))
+        expect(caught.exception.code).to_equal("user_not_verified")
+
+    def test_a_write_that_fails_still_signs_in_and_keeps_the_old_count(self) -> None:
+        before = self._kept()
+        with patch("mariner.server.state.write", side_effect=OSError("full")):
+            with self.assertLogs(passkeys.logger, "WARNING"):
+                mark = self._sign(self._check())
+        expect(mark).to_equal(passkeys.mark_of(self.identifier))
+        expect(self._kept()).to_equal(before)
+
+    def test_a_record_that_cannot_be_read_signs_nobody_in(self) -> None:
+        self._write(b"{ not json")
+        self._refused("passkey_unknown", 401, self.identifier, None, self._check())
+
+    def test_nothing_kept_signs_nobody_in(self) -> None:
+        passkeys.remove(self.identifier)
+        self._refused("passkey_unknown", 401, self.identifier, None, self._check())
+
+    def test_the_mark_is_short_and_not_the_identifier(self) -> None:
+        mark = passkeys.mark_of(self.identifier)
+        expect(len(mark)).to_equal(16)
+        expect(all(one in "0123456789abcdef" for one in mark)).to_equal(True)
+        expect(self.identifier in mark).to_equal(False)
+        expect(passkeys.mark_of("another") == mark).to_equal(False)
+
+    def test_a_mark_that_no_key_has_is_not_held(self) -> None:
+        for odd in ("0" * 16, "", None, 5, b"bytes"):
+            with self.subTest(odd):
+                expect(passkeys.holds(odd)).to_equal(False)
+
+    def test_a_removed_key_is_no_longer_held(self) -> None:
+        mark = passkeys.mark_of(self.identifier)
+        expect(passkeys.holds(mark)).to_equal(True)
+        passkeys.remove(self.identifier)
+        expect(passkeys.holds(mark)).to_equal(False)
+
+    def test_writing_a_count_keeps_the_rest_of_the_record(self) -> None:
+        record = json.loads(self._kept())
+        record["later"] = {"kept": "for another version"}
+        record["keys"][0]["more"] = 1
+        self._write(json.dumps(record).encode())
+        self._sign(self._check())
+        after = json.loads(self._kept())
+        expect(after["later"]).to_equal({"kept": "for another version"})
+        expect(after["user"]).to_equal(record["user"])
+        expect(after["keys"][0]["more"]).to_equal(1)
+        expect(after["keys"][0]["count"]).to_equal(1)
+
+    def test_adding_and_removing_keep_the_rest_of_the_record_too(self) -> None:
+        record = json.loads(self._kept())
+        record["later"] = 1
+        self._write(json.dumps(record).encode())
+        passkeys.add(_found("two"), "Other", record["user"])
+        expect(json.loads(self._kept())["later"]).to_equal(1)
+        passkeys.remove("two")
+        expect(json.loads(self._kept())["later"]).to_equal(1)
