@@ -296,6 +296,8 @@ class FirstVisitTest(_WithClient):
                 "signed_in": False,
                 "from_internet": False,
                 "code_set": False,
+                "passkeys_set": False,
+                "passkeys_here": False,
                 "host_commands": True,
             }
         )
@@ -773,6 +775,8 @@ class ChangeTest(_WithClient):
                 "signed_in": False,
                 "from_internet": False,
                 "code_set": False,
+                "passkeys_set": False,
+                "passkeys_here": False,
                 "host_commands": True,
             }
         )

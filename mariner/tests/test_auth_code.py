@@ -248,6 +248,8 @@ class SessionsAndPlacesTest(_FromPlaces):
                 "signed_in": False,
                 "from_internet": False,
                 "code_set": False,
+                "passkeys_set": False,
+                "passkeys_here": False,
                 "host_commands": True,
             }
         )

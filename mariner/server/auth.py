@@ -32,9 +32,9 @@ from flask import (
 )
 from flask_wtf.csrf import generate_csrf
 
-from mariner import config, passwords, totp
+from mariner import config, passwords, totp, webauthn
 from mariner.passwords import PasswordNotAllowed  # noqa: F401
-from mariner.server import journal, provenance, sessions, state
+from mariner.server import journal, passkeys, provenance, sessions, state
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -858,6 +858,8 @@ def auth_state() -> Response:
             # For the page to ask for the code, or say that there is none.
             "from_internet": _from_internet(),
             "code_set": code_is_set(),
+            "passkeys_set": passkeys.count() > 0,
+            "passkeys_here": passkeys.usable_here(request.host),
             # For the page not to offer what would be refused.
             "host_commands": provenance.refusal("/api/host/reboot", request.remote_addr)
             is None,
@@ -1232,6 +1234,213 @@ def code_remove() -> Response:
     logger.warning("The one-time code was removed from %s", request.remote_addr)
     journal.note("code_removed", request.remote_addr)
     return jsonify({"success": True})
+
+
+# -- access keys (passkeys) ---------------------------------------------------
+
+# What the page sends back of a key, as text: far more than a browser makes.
+_PASSKEY_TEXT_AT_MOST = 100_000
+_PASSKEY_AT = "passkey"
+
+
+def _for_passkeys(
+    where_it_is_made: bool, needs_a_name: bool = True
+) -> Optional[Response]:
+    """Why a request about access keys is not answered; None if it is.
+
+    *where_it_is_made*: the page must be opened at the public name.
+    *needs_a_name*: there must be a public name.
+    """
+    shut = _shut()
+    if shut is not None:
+        return shut
+    if not is_signed_in():
+        body = refusal("/api/auth-passkeys", session) or {}
+        return make_response(jsonify(body), status_of(body))
+    if needs_a_name and not passkeys.possible():
+        return _refuse(
+            "passkeys_unavailable",
+            "No Access Keys Here",
+            "Access keys need a public name for Mariner: set public_name "
+            "under [internet] in its configuration.",
+            409,
+        )
+    if where_it_is_made and not passkeys.usable_here(request.host):
+        return _refuse(
+            "passkeys_not_here",
+            "Open The Public Name",
+            "Access keys are made with the page opened at its public name "
+            f"over HTTPS, https://{passkeys.rp_id()}, and not at an "
+            "IP address or another name.",
+            409,
+        )
+    return None
+
+
+def _passkey_malformed() -> Response:
+    return _refuse(
+        "malformed",
+        "Not What A Browser Sends",
+        "Send what the browser gave as text, in a JSON object.",
+        400,
+    )
+
+
+def _passkeys_listed() -> Dict[str, Any]:
+    return {"success": True, "keys": passkeys.listed()}
+
+
+@auth_api.route("/passkeys/start", methods=["POST"])
+def passkey_start() -> Response:
+    """The options for making an access key; what to expect is kept in the
+    session."""
+    refused = _for_passkeys(where_it_is_made=True)
+    if refused is not None:
+        return refused
+    # Asked again: an open page is not enough to add a way in.
+    not_the_owner = _unless_the_password_is_given()
+    if not_the_owner is not None:
+        return not_the_owner
+    given = request.get_json(silent=True) or {}
+    wanted = given.get("name", "")
+    if wanted is None:
+        wanted = ""
+    if not isinstance(wanted, str):
+        return _passkey_malformed()
+    if passkeys.is_full():
+        return _refuse(
+            "passkeys_full",
+            "Access Keys Full",
+            f"{passkeys.MAX_KEYS} access keys are kept, which is the most. "
+            "Remove one first.",
+            409,
+        )
+    try:
+        name = passkeys.clean_name(wanted)
+    except passkeys.Refused as error:
+        return _refuse(error.code, "Name Not Taken", error.description, error.status)
+    challenge = webauthn.new_challenge()
+    user = passkeys.user_id()
+    # Replaces what an earlier start kept: one at a time in a session.
+    session[_PASSKEY_AT] = {
+        "challenge": challenge,
+        "name": name,
+        "user": user,
+        "at": time.time(),
+    }
+    shown = config.get_printer_display_name() or "Mariner"
+    return jsonify(passkeys.creation_options(challenge, user, shown))
+
+
+def _passkey_started() -> Optional[Dict[str, Any]]:
+    """What ``start`` kept, taken out of the session, if it is good yet."""
+    # Taken out before anything is looked at: one try for each challenge.
+    kept = session.pop(_PASSKEY_AT, None)
+    if not isinstance(kept, dict):
+        return None
+    when = kept.get("at")
+    if (
+        not isinstance(kept.get("challenge"), str)
+        or not isinstance(kept.get("name"), str)
+        or not isinstance(kept.get("user"), str)
+        or not isinstance(when, (int, float))
+        or isinstance(when, bool)
+        or not 0 <= time.time() - when <= passkeys.CHALLENGE_SECS
+    ):
+        return None
+    return kept
+
+
+@auth_api.route("/passkeys/finish", methods=["POST"])
+def passkey_finish() -> Response:
+    """Keep the access key the browser made, if what it sends holds."""
+    refused = _for_passkeys(where_it_is_made=True)
+    if refused is not None:
+        return refused
+    started = _passkey_started()
+    if started is None:
+        return _refuse(
+            "passkey_not_started",
+            "Not Started",
+            "No access key is being made in this session, or it took more "
+            "than five minutes. Start again.",
+            409,
+        )
+    given = _given("client", "attestation")
+    if given is None or any(len(text) > _PASSKEY_TEXT_AT_MOST for text in given):
+        return _passkey_malformed()
+    try:
+        client, attestation = (passkeys.decode(text) for text in given)
+    except ValueError:
+        return _passkey_malformed()
+    try:
+        found = webauthn.registered(
+            client,
+            attestation,
+            started["challenge"],
+            passkeys.origins(),
+            passkeys.rp_id() or "",
+        )
+    except webauthn.Refused as error:
+        return _refuse(
+            f"passkey_{error.code}", "Access Key Refused", error.description, 400
+        )
+    try:
+        passkeys.add(found, started["name"], started["user"])
+    except passkeys.Refused as error:
+        return _refuse(
+            error.code, "Access Key Not Kept", error.description, error.status
+        )
+    except OSError as error:
+        return _not_kept(error)
+    logger.warning("An access key was added from %s", request.remote_addr)
+    journal.note("passkey_added", request.remote_addr)
+    return jsonify(_passkeys_listed())
+
+
+@auth_api.route("/passkeys", methods=["GET"])
+def passkey_list() -> Response:
+    """The access keys kept, and whether they can be made from here."""
+    # From anywhere signed in, at an address as well: they can be seen
+    # there, though not made.
+    refused = _for_passkeys(where_it_is_made=False, needs_a_name=False)
+    if refused is not None:
+        return refused
+    return jsonify(
+        {
+            "possible": passkeys.possible(),
+            "usable_here": passkeys.usable_here(request.host),
+            "public_name": passkeys.rp_id(),
+            "keys": passkeys.listed(),
+        }
+    )
+
+
+@auth_api.route("/passkeys/remove", methods=["POST"])
+def passkey_remove() -> Response:
+    """Forget an access key."""
+    # Not asked where it is made, nor whether a name is still set: a phone
+    # that was lost is put out from wherever its owner can sign in.
+    refused = _for_passkeys(where_it_is_made=False, needs_a_name=False)
+    if refused is not None:
+        return refused
+    not_the_owner = _unless_the_password_is_given()
+    if not_the_owner is not None:
+        return not_the_owner
+    given = _given("id")
+    if given is None:
+        return _passkey_malformed()
+    try:
+        passkeys.remove(given[0])
+    except passkeys.Refused as error:
+        return _refuse(
+            error.code, "Access Key Not Found", error.description, error.status
+        )
+    except OSError as error:
+        return _not_kept(error)
+    logger.warning("An access key was removed from %s", request.remote_addr)
+    journal.note("passkey_removed", request.remote_addr)
+    return jsonify(_passkeys_listed())
 
 
 @auth_api.route("/journal", methods=["GET"])

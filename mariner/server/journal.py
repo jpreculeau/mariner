@@ -40,6 +40,8 @@ WHATS = (
     "password_changed",
     "code_set",
     "code_removed",
+    "passkey_added",
+    "passkey_removed",
 )
 
 _lock = threading.Lock()

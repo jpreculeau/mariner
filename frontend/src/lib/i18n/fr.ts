@@ -380,6 +380,34 @@ export const fr: Record<TextKey, string> = {
     "Cette adresse est réservée aux logiciels de découpe (slicers), pas à un navigateur web.",
   "error.printer_error":
     "L'imprimante n'a pas accepté la commande. Vérifiez qu'elle est allumée et que son câble est branché.",
+  "error.malformed":
+    "Ce qui a été envoyé n'est pas ce que Mariner attend. Rechargez la page et réessayez.",
+  "error.passkeys_unavailable":
+    "Les clés d'accès exigent un nom public pour Mariner\u202f: il se règle dans sa configuration (public_name).",
+  "error.passkeys_not_here":
+    "Une clé d'accès se crée avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
+  "error.passkeys_full":
+    "Le nombre maximal de clés d'accès est atteint. Retirez-en une d'abord.",
+  "error.passkey_not_started":
+    "La création de la clé d'accès a pris trop de temps, ou a été commencée ailleurs. Recommencez.",
+  "error.passkey_name_invalid":
+    "Ce nom ne peut pas être utilisé\u202f: 40 caractères au plus, sur une seule ligne.",
+  "error.passkey_already_there": "Cette clé d'accès est déjà enregistrée.",
+  "error.passkey_not_found": "Cette clé d'accès n'est plus enregistrée.",
+  "error.passkey_wrong_origin":
+    "La clé d'accès a été créée à une autre adresse que le nom public de Mariner. Ouvrez la page à ce nom et recommencez.",
+  "error.passkey_wrong_site":
+    "La clé d'accès a été créée pour un autre nom que celui de Mariner. Recommencez depuis son nom public.",
+  "error.passkey_wrong_challenge":
+    "La clé d'accès ne répond pas à ce qui était demandé. Recommencez.",
+  "error.passkey_wrong_type":
+    "Ce que le navigateur a envoyé était destiné à autre chose. Recommencez.",
+  "error.passkey_user_not_verified":
+    "L'appareil n'a pas vérifié qui était là (empreinte, visage ou code). Utilisez-en un qui le fait, ou activez son verrouillage.",
+  "error.passkey_key_not_supported":
+    "Cet appareil crée un type de clé que Mariner n'accepte pas.",
+  "error.passkey_malformed":
+    "Ce que le navigateur a envoyé pour la clé d'accès est illisible. Recommencez.",
   "error.printer_busy":
     "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":

@@ -1,0 +1,300 @@
+"""The access keys kept, and where they can be made."""
+
+import json
+from typing import Any, Dict
+from unittest.mock import patch
+
+from pyexpect import expect
+
+from mariner import webauthn
+from mariner.server import passkeys, state
+from mariner.tests.authenticator import RP_ID
+from mariner.tests.test_auth import _WithState
+
+
+def _found(identifier: str = "one") -> Dict[str, Any]:
+    """What ``webauthn.registered`` gives, for a key that is not real."""
+    return {"id": identifier, "key": "secret-part", "alg": -7, "count": 4}
+
+
+def _name(name: Any) -> Any:
+    return patch("mariner.config.get_public_name", return_value=name)
+
+
+def _ports(public: int, https: int = 5443) -> Any:
+    first = patch("mariner.config.get_public_port", return_value=public)
+    second = patch("mariner.config.get_https_port", return_value=https)
+
+    class Both:
+        def __enter__(self) -> None:
+            first.start()
+            second.start()
+
+        def __exit__(self, *_: Any) -> None:
+            second.stop()
+            first.stop()
+
+    return Both()
+
+
+class KeptTest(_WithState):
+    def test_there_are_none_at_first(self) -> None:
+        expect(passkeys.count()).to_equal(0)
+        expect(passkeys.listed()).to_equal([])
+
+    def test_a_key_added_is_listed(self) -> None:
+        passkeys.add(_found(), "Phone", "user-handle", now=1797530000)
+        expect(passkeys.count()).to_equal(1)
+        expect(passkeys.listed()).to_equal(
+            [{"id": "one", "name": "Phone", "created": 1797530000, "last_used": None}]
+        )
+
+    def test_the_secret_parts_are_never_listed(self) -> None:
+        passkeys.add(_found(), "Phone", "user-handle")
+        listed = passkeys.listed()[0]
+        for hidden in ("key", "count", "alg", "user"):
+            expect(hidden in listed).to_equal(False)
+
+    def test_it_is_kept_as_the_record_says_where_only_mariner_reads(self) -> None:
+        passkeys.add(_found(), "Phone", "user-handle", now=5)
+        path = self.root / "s" / webauthn.KEPT_AS
+        expect(path.stat().st_mode & 0o077).to_equal(0)
+        expect(json.loads(path.read_bytes())).to_equal(
+            {
+                "user": "user-handle",
+                "keys": [
+                    {
+                        "id": "one",
+                        "key": "secret-part",
+                        "alg": -7,
+                        "count": 4,
+                        "name": "Phone",
+                        "created": 5,
+                        "last_used": None,
+                    }
+                ],
+            }
+        )
+
+    def test_it_outlasts_a_restart(self) -> None:
+        passkeys.add(_found(), "Phone", "user-handle")
+        state.forget()
+        expect(passkeys.count()).to_equal(1)
+
+    def test_the_user_is_made_once(self) -> None:
+        # The browser tells keys of one user apart from another's by it.
+        first = passkeys.user_id()
+        passkeys.add(_found(), "Phone", first)
+        expect(passkeys.user_id()).to_equal(first)
+        passkeys.add(_found("two"), "Laptop", "another that is not taken")
+        expect(passkeys.user_id()).to_equal(first)
+
+    def test_a_user_that_is_made_is_long_enough_and_not_the_same_twice(self) -> None:
+        one, other = passkeys.user_id(), passkeys.user_id()
+        expect(one == other).to_equal(False)
+        # 16 bytes, as base64 without its padding.
+        expect(len(one)).to_equal(22)
+
+    def test_asking_for_the_user_keeps_nothing(self) -> None:
+        passkeys.user_id()
+        expect((self.root / "s" / webauthn.KEPT_AS).exists()).to_equal(False)
+
+    def test_the_same_key_twice_is_refused(self) -> None:
+        passkeys.add(_found(), "Phone", "u")
+        with self.assertRaises(passkeys.Refused) as refused:
+            passkeys.add(_found(), "Again", "u")
+        expect(refused.exception.code).to_equal("passkey_already_there")
+        expect(refused.exception.status).to_equal(409)
+        expect(passkeys.count()).to_equal(1)
+
+    def test_ten_are_the_most(self) -> None:
+        for number in range(passkeys.MAX_KEYS):
+            passkeys.add(_found(f"key-{number}"), "Key", "u")
+        expect(passkeys.is_full()).to_equal(True)
+        with self.assertRaises(passkeys.Refused) as refused:
+            passkeys.add(_found("one-more"), "Key", "u")
+        expect(refused.exception.code).to_equal("passkeys_full")
+        expect(refused.exception.status).to_equal(409)
+        expect(passkeys.count()).to_equal(10)
+
+    def test_nine_are_not_full(self) -> None:
+        for number in range(passkeys.MAX_KEYS - 1):
+            passkeys.add(_found(f"key-{number}"), "Key", "u")
+        expect(passkeys.is_full()).to_equal(False)
+
+    def test_one_can_be_removed(self) -> None:
+        passkeys.add(_found("a"), "A", "u")
+        passkeys.add(_found("b"), "B", "u")
+        passkeys.remove("a")
+        expect([one["id"] for one in passkeys.listed()]).to_equal(["b"])
+
+    def test_one_that_is_not_kept_cannot_be_removed(self) -> None:
+        passkeys.add(_found("a"), "A", "u")
+        with self.assertRaises(passkeys.Refused) as refused:
+            passkeys.remove("nobody")
+        expect(refused.exception.code).to_equal("passkey_not_found")
+        expect(refused.exception.status).to_equal(404)
+        expect(passkeys.count()).to_equal(1)
+
+    def test_removing_the_last_leaves_the_user_for_the_next(self) -> None:
+        user = passkeys.user_id()
+        passkeys.add(_found("a"), "A", user)
+        passkeys.remove("a")
+        expect(passkeys.count()).to_equal(0)
+        expect(passkeys.user_id()).to_equal(user)
+
+    def test_a_write_that_fails_is_for_the_caller_to_answer(self) -> None:
+        with patch("mariner.server.state.write", side_effect=OSError("full")):
+            with self.assertRaises(OSError):
+                passkeys.add(_found(), "Phone", "u")
+        expect(passkeys.count()).to_equal(0)
+        passkeys.add(_found(), "Phone", "u")
+        with patch("mariner.server.state.write", side_effect=OSError("full")):
+            with self.assertRaises(OSError):
+                passkeys.remove("one")
+        expect(passkeys.count()).to_equal(1)
+
+
+class NamesTest(_WithState):
+    def test_a_name_is_stripped(self) -> None:
+        expect(passkeys.clean_name("  My phone \n")).to_equal("My phone")
+
+    def test_none_given_is_a_name_all_the_same(self) -> None:
+        for empty in ("", "   ", "\t\n"):
+            expect(passkeys.clean_name(empty)).to_equal("Access key")
+
+    def test_forty_characters_are_the_most(self) -> None:
+        expect(passkeys.clean_name("é" * 40)).to_equal("é" * 40)
+        with self.assertRaises(passkeys.Refused) as refused:
+            passkeys.clean_name("é" * 41)
+        expect(refused.exception.code).to_equal("passkey_name_invalid")
+        expect(refused.exception.status).to_equal(400)
+
+    def test_no_character_that_breaks_a_line_is_taken(self) -> None:
+        for bad in ("a\nb", "a\rb", "a\x00b", "a\x1bb", "a\u2028b", "a\x7fb"):
+            with self.assertRaises(passkeys.Refused) as refused:
+                passkeys.clean_name(bad)
+            expect(refused.exception.code).to_equal("passkey_name_invalid")
+
+    def test_a_name_already_used_is_no_trouble(self) -> None:
+        passkeys.add(_found("a"), "Phone", "u")
+        passkeys.add(_found("b"), "Phone", "u")
+        expect([one["name"] for one in passkeys.listed()]).to_equal(["Phone", "Phone"])
+
+
+class UnreadableTest(_WithState):
+    def test_a_record_that_cannot_be_read_holds_no_key(self) -> None:
+        for broken in (
+            b"",
+            b"{",
+            b"[]",
+            b"null",
+            b'{"user": "u"}',
+            b'{"user": 4, "keys": []}',
+            b'{"user": "u", "keys": {}}',
+            b'{"user": "u", "keys": [1]}',
+            b'{"user": "u", "keys": [{"id": "x"}]}',
+            json.dumps(
+                {
+                    "user": "u",
+                    "keys": [
+                        {
+                            "id": "x",
+                            "key": "k",
+                            "alg": 99,
+                            "count": 0,
+                            "name": "n",
+                            "created": 1,
+                            "last_used": None,
+                        }
+                    ],
+                }
+            ).encode(),
+        ):
+            state.write(webauthn.KEPT_AS, broken)
+            expect(passkeys.count()).to_equal(0)
+            expect(passkeys.listed()).to_equal([])
+
+    def test_reading_never_raises(self) -> None:
+        state.write(webauthn.KEPT_AS, b"\xff\xfe not json")
+        expect(passkeys.listed()).to_equal([])
+        state.write(webauthn.KEPT_AS, b"[" * 100000)
+        expect(passkeys.listed()).to_equal([])
+
+    def test_it_is_not_overwritten_by_being_read(self) -> None:
+        state.write(webauthn.KEPT_AS, b"{")
+        passkeys.listed()
+        passkeys.user_id()
+        expect(state.read(webauthn.KEPT_AS)).to_equal(b"{")
+
+    def test_it_is_replaced_when_a_key_is_added(self) -> None:
+        state.write(webauthn.KEPT_AS, b"{")
+        passkeys.add(_found(), "Phone", "u")
+        expect(passkeys.count()).to_equal(1)
+        expect(passkeys.user_id()).to_equal("u")
+
+
+class WhereTest(_WithState):
+    def test_with_no_public_name_there_are_no_keys_to_make(self) -> None:
+        with _name(None):
+            expect(passkeys.possible()).to_equal(False)
+            expect(passkeys.rp_id()).to_equal(None)
+            expect(passkeys.usable_here("192.168.1.2")).to_equal(False)
+            expect(passkeys.usable_here(RP_ID)).to_equal(False)
+            expect(passkeys.origins()).to_equal([])
+
+    def test_with_one_there_are(self) -> None:
+        with _name(RP_ID):
+            expect(passkeys.possible()).to_equal(True)
+            expect(passkeys.rp_id()).to_equal(RP_ID)
+
+    def test_the_port_that_is_443_is_left_out(self) -> None:
+        with _name(RP_ID), _ports(443, 443):
+            expect(passkeys.origins()).to_equal([f"https://{RP_ID}"])
+
+    def test_the_page_is_at_the_public_port_and_at_the_one_it_serves(self) -> None:
+        with _name(RP_ID), _ports(443, 5443):
+            expect(passkeys.origins()).to_equal(
+                [f"https://{RP_ID}", f"https://{RP_ID}:5443"]
+            )
+
+    def test_two_ports_two_origins(self) -> None:
+        with _name(RP_ID), _ports(8443, 5443):
+            expect(passkeys.origins()).to_equal(
+                [f"https://{RP_ID}:8443", f"https://{RP_ID}:5443"]
+            )
+
+    def test_the_same_port_twice_is_one_origin(self) -> None:
+        with _name(RP_ID), _ports(5443, 5443):
+            expect(passkeys.origins()).to_equal([f"https://{RP_ID}:5443"])
+
+    def test_the_page_must_be_opened_at_the_public_name(self) -> None:
+        with _name(RP_ID):
+            expect(passkeys.usable_here(RP_ID)).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID}:5443")).to_equal(True)
+            expect(passkeys.usable_here(RP_ID.upper())).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID}.")).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID.upper()}.:443")).to_equal(True)
+
+    def test_another_name_is_not_it(self) -> None:
+        with _name(RP_ID):
+            for other in (
+                "other.example.org",
+                f"www.{RP_ID}",
+                f"x{RP_ID}",
+                f"{RP_ID}.evil.test",
+                f"{RP_ID}@evil.test",
+                "localhost:5050",
+                "mariner.local",
+                "",
+            ):
+                expect(passkeys.usable_here(other)).to_equal(False)
+
+    def test_an_address_is_never_it(self) -> None:
+        with _name(RP_ID):
+            for address in ("192.168.1.20", "192.168.1.20:5050", "[::1]:5443", "::1"):
+                expect(passkeys.usable_here(address)).to_equal(False)
+
+    def test_a_host_that_is_not_text_is_not_it(self) -> None:
+        with _name(RP_ID):
+            expect(passkeys.usable_here(None)).to_equal(False)

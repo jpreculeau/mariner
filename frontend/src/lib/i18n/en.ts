@@ -380,6 +380,34 @@ export const en = {
     "This address is for slicers, not for a web browser.",
   "error.printer_error":
     "The printer did not accept the command. Check that it is switched on and that its cable is plugged in.",
+  "error.malformed":
+    "What was sent is not what Mariner expects. Reload the page and try again.",
+  "error.passkeys_unavailable":
+    "Access keys need a public name for Mariner: it is set in its configuration (public_name).",
+  "error.passkeys_not_here":
+    "Access keys are made with the page opened at its public name over HTTPS, not at an address.",
+  "error.passkeys_full":
+    "The most access keys are kept already. Remove one first.",
+  "error.passkey_not_started":
+    "Making the access key took too long, or was started elsewhere. Start again.",
+  "error.passkey_name_invalid":
+    "This name cannot be used: 40 characters at most, on one line.",
+  "error.passkey_already_there": "This access key is kept already.",
+  "error.passkey_not_found": "This access key is no longer kept.",
+  "error.passkey_wrong_origin":
+    "The access key was made at another address than Mariner's public name. Open the page there and start again.",
+  "error.passkey_wrong_site":
+    "The access key was made for another name than Mariner's. Start again from its public name.",
+  "error.passkey_wrong_challenge":
+    "The access key does not answer what was asked. Start again.",
+  "error.passkey_wrong_type":
+    "What the browser sent was made for something else. Start again.",
+  "error.passkey_user_not_verified":
+    "The device did not check who was there (a finger, a face or its code). Use one that does, or set up its lock.",
+  "error.passkey_key_not_supported":
+    "This device makes a kind of key Mariner does not take.",
+  "error.passkey_malformed":
+    "What the browser sent for the access key cannot be read. Start again.",
   "error.printer_busy":
     "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
   "error.file_unreadable": "This file cannot be read as a file to print.",

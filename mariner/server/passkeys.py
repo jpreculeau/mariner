@@ -1,0 +1,272 @@
+"""The access keys (passkeys) Mariner knows, and where they can be made.
+
+What a phone or a computer made for this Mariner is kept here: its
+identifier and its public key, never anything that could sign. Checking
+what a browser sends is ``mariner.webauthn``; the routes are in
+``mariner.server.auth``.
+
+A browser makes an access key for a NAME that it holds a trusted
+certificate for, never for an IP address: so none is made unless
+Mariner has a public name (``[internet] public_name``) and the page is
+opened at it.
+"""
+
+import json
+import logging
+import secrets
+import threading
+import time
+from typing import Any, Dict, List, Optional
+
+from mariner import config, webauthn
+from mariner.printer import has_control_character
+from mariner.server import state
+
+logger: logging.Logger = logging.getLogger(__name__)
+
+# Enough for the phones, computers and security keys of one household.
+MAX_KEYS = 10
+# How long what a browser is asked to sign stays good.
+CHALLENGE_SECS = 300
+DEFAULT_NAME = "Access key"
+NAME_AT_MOST = 40
+_USER_BYTES = 16
+
+# One at a time: of two keys added together, neither takes the other's
+# place in the file.
+_lock = threading.Lock()
+
+
+class Refused(Exception):
+    """A key that cannot be kept or removed; *code* and *status* say why."""
+
+    def __init__(self, code: str, description: str, status: int) -> None:
+        super().__init__(description)
+        self.code = code
+        self.description = description
+        self.status = status
+
+
+# -- where ---------------------------------------------------------------
+
+
+def possible() -> bool:
+    """Whether access keys can be made at all: Mariner has a public name."""
+    return config.get_public_name() is not None
+
+
+def rp_id() -> Optional[str]:
+    """The name keys are made for."""
+    return config.get_public_name()
+
+
+def origins() -> List[str]:
+    """The addresses the page may be at when a key is made.
+
+    The public port is the one the router listens on, the other the one
+    Mariner serves on: the page is opened at either. 443 is the browser's
+    own and is not written.
+    """
+    name = rp_id()
+    if name is None:
+        return []
+    found: List[str] = []
+    for port in (config.get_public_port(), config.get_https_port()):
+        origin = f"https://{name}" + ("" if port == 443 else f":{port}")
+        if origin not in found:
+            found.append(origin)
+    return found
+
+
+def _name_of(host: str) -> str:
+    """The name in a ``Host`` header: no port, lower case, no final dot."""
+    if host.startswith("["):
+        # An IPv6 address, which holds colons of its own.
+        return host[1:].split("]", 1)[0].lower()
+    return host.split(":", 1)[0].lower().rstrip(".")
+
+
+def usable_here(host: Optional[str]) -> bool:
+    """Whether the page is opened at the public name."""
+    name = rp_id()
+    return name is not None and isinstance(host, str) and _name_of(host) == name
+
+
+def creation_options(challenge: str, user: str, name: str) -> Dict[str, Any]:
+    """What the page gives ``navigator.credentials.create``.
+
+    Keys already kept are named, so that a device that holds one is not
+    made to hold a second. The user is shown to be checked (a finger, a
+    face, the code of the device): a key that a stranger holding the phone
+    could use is no better than the password.
+    """
+    return {
+        "challenge": challenge,
+        "rp": {"id": rp_id(), "name": name},
+        "user": {"id": user, "name": "mariner", "displayName": name},
+        "pubKeyCredParams": [
+            {"type": "public-key", "alg": algorithm}
+            for algorithm in webauthn.ALGORITHMS
+        ],
+        "excludeCredentials": [
+            {"type": "public-key", "id": one["id"]} for one in listed()
+        ],
+        "authenticatorSelection": {
+            "residentKey": "preferred",
+            "userVerification": "required",
+        },
+        "attestation": "none",
+        "timeout": 120000,
+    }
+
+
+# -- what is kept ----------------------------------------------------------
+
+
+def _is_a_key(one: object) -> bool:
+    if not isinstance(one, dict):
+        return False
+    numbers = ("alg", "count", "created")
+    return (
+        all(isinstance(one.get(name), str) for name in ("id", "key", "name"))
+        and all(
+            isinstance(one.get(name), int) and not isinstance(one.get(name), bool)
+            for name in numbers
+        )
+        and one["alg"] in webauthn.ALGORITHMS
+        and (
+            one.get("last_used") is None
+            or (
+                isinstance(one["last_used"], int)
+                and not isinstance(one["last_used"], bool)
+            )
+        )
+    )
+
+
+def _read() -> Optional[Dict[str, Any]]:
+    """What is kept, or None when nothing is kept or it cannot be read.
+
+    Never raises: a file cut short or written by hand must not shut the
+    page. Called with the lock held, or for looking only.
+    """
+    try:
+        record = json.loads(state.read(webauthn.KEPT_AS) or b"")
+    except (ValueError, RecursionError):
+        return None
+    if (
+        not isinstance(record, dict)
+        or not isinstance(record.get("user"), str)
+        or not isinstance(record.get("keys"), list)
+        or not all(_is_a_key(one) for one in record["keys"])
+    ):
+        return None
+    return record
+
+
+def _keys() -> List[Dict[str, Any]]:
+    with _lock:
+        record = _read()
+    return [] if record is None else list(record["keys"])
+
+
+def count() -> int:
+    return len(_keys())
+
+
+def is_full() -> bool:
+    return count() >= MAX_KEYS
+
+
+def listed() -> List[Dict[str, Any]]:
+    """The keys, as the page may see them: nothing that checks a signature."""
+    return [
+        {name: one[name] for name in ("id", "name", "created", "last_used")}
+        for one in _keys()
+    ]
+
+
+def decode(text: str) -> bytes:
+    """What a browser sent as base64url text; ValueError if it is not."""
+    # The reader of what browsers send is the one that knows its forms.
+    return webauthn._from_b64(text)
+
+
+def user_id() -> str:
+    """The user the keys are made for: the one kept, else a new one.
+
+    Made once and kept with the first key. Asking keeps nothing.
+    """
+    with _lock:
+        record = _read()
+    if record is not None:
+        return str(record["user"])
+    return webauthn._b64(secrets.token_bytes(_USER_BYTES))
+
+
+def clean_name(given: str) -> str:
+    """The name to keep for what the reader typed, or Refused."""
+    name = given.strip()
+    if not name:
+        return DEFAULT_NAME
+    if len(name) > NAME_AT_MOST or has_control_character(name):
+        raise Refused(
+            "passkey_name_invalid",
+            f"Give a name of at most {NAME_AT_MOST} characters, on one line.",
+            400,
+        )
+    return name
+
+
+def _keep(user: str, keys: List[Dict[str, Any]]) -> None:
+    state.write(
+        webauthn.KEPT_AS,
+        json.dumps({"user": user, "keys": keys}).encode("ascii"),
+    )
+
+
+def add(
+    found: Dict[str, Any], name: str, user: str, now: Optional[float] = None
+) -> None:
+    """Keep a key ``webauthn.registered`` gave; OSError if it cannot be."""
+    with _lock:
+        record = _read()
+        kept = [] if record is None else list(record["keys"])
+        if len(kept) >= MAX_KEYS:
+            raise Refused(
+                "passkeys_full",
+                f"{MAX_KEYS} access keys are kept, which is the most. Remove "
+                "one first.",
+                409,
+            )
+        if any(one["id"] == found["id"] for one in kept):
+            raise Refused(
+                "passkey_already_there",
+                "This access key is already kept.",
+                409,
+            )
+        kept.append(
+            {
+                "id": found["id"],
+                "key": found["key"],
+                "alg": found["alg"],
+                "count": found["count"],
+                "name": name,
+                "created": int(time.time() if now is None else now),
+                "last_used": None,
+            }
+        )
+        # The user the keys were made for stays: a browser tells them
+        # apart by it.
+        _keep(user if record is None else record["user"], kept)
+
+
+def remove(identifier: str) -> None:
+    """Forget a key; Refused if none has this identifier."""
+    with _lock:
+        record = _read()
+        kept = [] if record is None else list(record["keys"])
+        left = [one for one in kept if one["id"] != identifier]
+        if record is None or len(left) == len(kept):
+            raise Refused("passkey_not_found", "No access key has this name.", 404)
+        _keep(record["user"], left)
