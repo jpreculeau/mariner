@@ -7,6 +7,7 @@ import {
   useI18n,
   languages,
   formatDuration,
+  formatFileSize,
   formatNumber,
   formatPercent,
 } from "./index";
@@ -170,5 +171,16 @@ describe("languages", () => {
     expect(screen.getByText("1h 33m / 39.6% / 5.5")).toBeInTheDocument();
     fireEvent.click(screen.getByText("fr"));
     expect(screen.getByText("1 h 33 min / 39,6 % / 5,5")).toBeInTheDocument();
+  });
+});
+
+describe("formatFileSize", () => {
+  it("writes sizes with the units and the decimal sign of the language", () => {
+    expect(formatFileSize("en", 512)).toBe("512\u00a0B");
+    expect(formatFileSize("en", 2048)).toBe("2.0\u00a0KB");
+    expect(formatFileSize("en", 48_200_000)).toBe("46.0\u00a0MB");
+    expect(formatFileSize("fr", 512)).toBe("512\u00a0o");
+    expect(formatFileSize("fr", 48_200_000)).toBe("46,0\u00a0Mo");
+    expect(formatFileSize("fr", 3 * 1024 ** 3)).toBe("3,0\u00a0Go");
   });
 });

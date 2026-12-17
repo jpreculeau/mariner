@@ -36,6 +36,7 @@ from mariner import config
 from mariner.exceptions import (
     MarinerException,
     PrintAlreadyRunning,
+    PrinterBusy,
     PrintJustStarted,
 )
 from mariner.file_formats import SlicedModelFile
@@ -200,8 +201,14 @@ def _resolve_or_400(relative: Optional[str]) -> Path:
 
 @api.errorhandler(MarinerException)
 def handle_mariner_exception(exception: MarinerException) -> Tuple[Response, int]:
-    # Where it happened goes to the logs, not to whoever asks.
-    logger.warning("Printer error while serving %r", request.path, exc_info=exception)
+    if isinstance(exception, PrinterBusy):
+        # Nothing went wrong: it will take the command in a moment.
+        logger.info("The printer is busy: %r refused for now", request.path)
+    else:
+        # Where it happened goes to the logs, not to whoever asks.
+        logger.warning(
+            "Printer error while serving %r", request.path, exc_info=exception
+        )
     return (
         jsonify(
             {

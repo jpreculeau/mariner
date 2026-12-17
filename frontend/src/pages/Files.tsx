@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type FileEntry, type DirectoryEntry } from "@/lib/api";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
@@ -13,6 +13,13 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/sonner";
 import { errorText, saidByThePage } from "@/lib/errors";
+import {
+  SORT_OPTIONS,
+  loadPreferences,
+  savePreferences,
+  sortFileList,
+  type FileListPreferences,
+} from "@/lib/fileSort";
 import { useI18n } from "@/lib/i18n";
 import { useUploads } from "@/lib/uploads";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -22,6 +29,8 @@ import {
   FileText,
   Layers,
   Clock,
+  Eye,
+  EyeOff,
   Upload,
   Loader2,
   CornerLeftUp,
@@ -47,7 +56,20 @@ export default function Files() {
   const [folderError, setFolderError] = useState<string | null>(null);
   // Uploads live above the pages: one goes on when another page is shown.
   const uploads = useUploads();
-  const { t, lang, duration } = useI18n();
+  const { t, lang, duration, fileSize, date } = useI18n();
+  // How the list is sorted and filtered; kept for the next visit.
+  const [preferences, setPreferences] =
+    useState<FileListPreferences>(loadPreferences);
+  const changePreferences = (changes: Partial<FileListPreferences>) => {
+    const next = { ...preferences, ...changes };
+    setPreferences(next);
+    savePreferences(next);
+  };
+  // Files being dragged over the list. Moving over what is inside it
+  // sends a leave and an enter each time: the depth tells when the drag
+  // has really left.
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
   usePageTitle(t("title.files"));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
@@ -107,12 +129,49 @@ export default function Files() {
     setDialogOpen(true);
   };
 
+  // The list as shown. Sorted on a copy: the cached answer stays as the
+  // server sent it.
+  const shown = useMemo(
+    () => (data ? sortFileList(data, preferences) : undefined),
+    [data, preferences],
+  );
+
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    uploads.start(file, currentPath);
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    // The button says it is unavailable while files are being sent.
+    if (!uploads.busy) uploads.enqueue(files, currentPath);
     // Lets the same file be picked again after a refusal.
     e.target.value = "";
+  };
+
+  const carriesFiles = (e: React.DragEvent) =>
+    Array.from(e.dataTransfer?.types ?? []).includes("Files");
+  const dropArea = {
+    onDragEnter: (e: React.DragEvent) => {
+      if (!carriesFiles(e)) return;
+      e.preventDefault();
+      dragDepth.current += 1;
+      setDragging(true);
+    },
+    // Without this the browser does not take a drop.
+    onDragOver: (e: React.DragEvent) => {
+      if (carriesFiles(e)) e.preventDefault();
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (!carriesFiles(e)) return;
+      dragDepth.current = Math.max(0, dragDepth.current - 1);
+      if (dragDepth.current === 0) setDragging(false);
+    },
+    onDrop: (e: React.DragEvent) => {
+      if (!carriesFiles(e)) return;
+      // Else the browser opens the file in place of the page.
+      e.preventDefault();
+      dragDepth.current = 0;
+      setDragging(false);
+      const files = Array.from(e.dataTransfer.files);
+      if (files.length > 0) uploads.enqueue(files, currentPath);
+    },
   };
 
   const handleCreateFolder = () => {
@@ -141,6 +200,7 @@ export default function Files() {
           <input
             ref={fileInputRef}
             type="file"
+            multiple
             className="hidden"
             tabIndex={-1}
             aria-hidden
@@ -174,15 +234,76 @@ export default function Files() {
         </div>
       </div>
 
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-2">
+          <label htmlFor="file-sort" className="text-sm text-muted-foreground">
+            {t("files.sort")}
+          </label>
+          <select
+            id="file-sort"
+            value={`${preferences.key}-${preferences.direction}`}
+            onChange={(e) => {
+              const [key, direction] = e.target.value.split("-");
+              changePreferences({
+                key: key as FileListPreferences["key"],
+                direction: direction as FileListPreferences["direction"],
+              });
+            }}
+            className="h-9 rounded-md border border-input bg-background px-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {SORT_OPTIONS.map(({ value }) => (
+              <option key={value} value={value}>
+                {t(`files.sort.${value}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {/* Pressed: the hidden files are shown. The eye is open or crossed
+            out, so the state is not told by colour alone. */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          aria-pressed={!preferences.hideHidden}
+          onClick={() =>
+            changePreferences({ hideHidden: !preferences.hideHidden })
+          }
+        >
+          {preferences.hideHidden ? (
+            <EyeOff className="h-3.5 w-3.5" aria-hidden />
+          ) : (
+            <Eye className="h-3.5 w-3.5" aria-hidden />
+          )}
+          <span className="sr-only sm:not-sr-only">
+            {t("files.showHidden")}
+          </span>
+        </Button>
+      </div>
+
       {/* Where focus goes when the list changes under it: the row that
-          was pressed is gone with the folder it was in. */}
+          was pressed is gone with the folder it was in. Also where files
+          are dropped. */}
       <div
         ref={listRef}
         tabIndex={-1}
         role="region"
         aria-label={t("files.folder", { path: shownPath })}
-        className="rounded-lg border bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={`rounded-lg border bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          dragging ? "border-2 border-dashed border-primary" : ""
+        }`}
+        {...dropArea}
       >
+        {/* Said in words, not by the border alone. Only for those who drag,
+            so it is not read out. */}
+        {dragging && (
+          <p
+            className="flex items-center justify-center gap-2 border-b bg-muted px-3 py-3 text-sm font-medium"
+            aria-hidden
+          >
+            <Upload className="h-4 w-4" aria-hidden />
+            {t("files.dropHere")}
+          </p>
+        )}
         {isLoading ? (
           <div role="status" className="flex items-center justify-center py-16">
             <Loader2
@@ -244,7 +365,7 @@ export default function Files() {
               </li>
             )}
 
-            {data?.directories.map((dir: DirectoryEntry) => (
+            {shown?.directories.map((dir: DirectoryEntry) => (
               <li key={dir.dirname}>
                 <button
                   onClick={() => handleDirectoryClick(dir.dirname)}
@@ -255,14 +376,19 @@ export default function Files() {
                     className="h-4 w-4 shrink-0 text-primary"
                     aria-hidden
                   />
-                  <span className="min-w-0 break-all font-medium">
+                  <span className="min-w-0 flex-1 break-all font-medium">
                     {dir.dirname}
                   </span>
+                  {!!dir.last_modified && (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {date(dir.last_modified)}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
 
-            {data?.files.map((file: FileEntry) => (
+            {shown?.files.map((file: FileEntry) => (
               <li key={file.filename}>
                 <button onClick={() => handleFileClick(file)} className={row}>
                   <FileIcon canBePrinted={file.can_be_printed} />
@@ -283,6 +409,16 @@ export default function Files() {
                         </span>
                       </span>
                     )}
+                    {/* 0 is what the server says of a link that leads
+                        nowhere: no size, no date, rather than 1970. */}
+                    {!!file.size_bytes && (
+                      <span>{fileSize(file.size_bytes)}</span>
+                    )}
+                    {!!file.last_modified && (
+                      <span className="hidden sm:inline">
+                        {date(file.last_modified)}
+                      </span>
+                    )}
                     {/* Says what the file is; not something to press. */}
                     {file.can_be_printed && (
                       <span className="text-xs font-medium text-primary">
@@ -295,10 +431,13 @@ export default function Files() {
             ))}
 
             {data &&
-              data.directories.length === 0 &&
-              data.files.length === 0 && (
+              shown &&
+              shown.directories.length === 0 &&
+              shown.files.length === 0 && (
                 <li className="py-12 text-center text-sm text-muted-foreground">
-                  {t("files.empty")}
+                  {data.directories.length === 0 && data.files.length === 0
+                    ? t("files.empty")
+                    : t("files.onlyHidden")}
                 </li>
               )}
           </ul>

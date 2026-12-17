@@ -16,10 +16,17 @@ export interface RefusedUpload {
 export interface Uploads {
   /** The upload under way, if any. One at a time. */
   sending: Sending | null;
-  /** Whether another file can be taken now. */
+  /** Whether files are being sent, or are waiting their turn. */
   busy: boolean;
+  /** How many files are waiting behind the one under way. */
+  waiting: number;
   /** Send a file to a folder. Not taken while another is under way. */
   start: (file: File, path: string) => void;
+  /**
+   * Send files to a folder, one after another, in order. Taken while
+   * another is under way: they wait for their turn.
+   */
+  enqueue: (files: File[], path: string) => void;
   /** Give up on the upload under way. */
   cancel: () => void;
   refused: RefusedUpload | null;

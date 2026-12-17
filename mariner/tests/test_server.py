@@ -771,6 +771,15 @@ class MarinerServerTest(TestCase):
         )
         self.printer_mock.start_printing.assert_called_once_with("foobar.ctb")
 
+    def test_a_busy_printer_is_one_line_of_the_log_and_no_trace(self) -> None:
+        # Nothing went wrong: the printer will take the command in a moment.
+        self.printer_mock.resume_printing.side_effect = PrinterBusy("Er N:12652\r\n")
+        with self.assertLogs("mariner.server.api", level="INFO") as logged:
+            self.client.post("/api/printer/command/resume_print")
+        expect(len(logged.records)).to_equal(1)
+        expect(logged.records[0].levelname).to_equal("INFO")
+        expect(logged.records[0].exc_info).to_equal(None)
+
     def test_command_resume_print_while_printer_is_busy(self) -> None:
         self.printer_mock.resume_printing.side_effect = PrinterBusy("Er N:12652\r\n")
         response = self.client.post("/api/printer/command/resume_print")

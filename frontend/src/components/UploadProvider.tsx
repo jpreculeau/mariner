@@ -22,6 +22,8 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const { t, lang } = useI18n();
   const [sending, setSending] = useState<Sending | null>(null);
   const [refused, setRefused] = useState<RefusedUpload | null>(null);
+  // Files waiting for their turn, with the folder each was meant for.
+  const [queue, setQueue] = useState<{ file: File; path: string }[]>([]);
   // The upload under way, to give it up. Also what says that one is.
   const underWay = useRef<AbortController | null>(null);
   // The words of the moment, for an answer that comes minutes later.
@@ -79,8 +81,9 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
-  // Leaving the page drops the upload: the browser asks first.
-  const busy = sending !== null;
+  // Leaving the page drops the upload, and the files waiting: the browser
+  // asks first.
+  const busy = sending !== null || queue.length > 0;
   useEffect(() => {
     if (!busy) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -91,26 +94,44 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [busy]);
 
+  const start = useCallback(
+    (file: File, path: string) => {
+      // What the server would refuse for its name alone, it would
+      // refuse only once the whole file had been sent.
+      const { t } = words.current;
+      if (!isUsableName(file.name)) {
+        toast.error(t("error.name_not_allowed"));
+      } else if (!isSupportedKind(file.name)) {
+        toast.error(
+          t("error.type_not_supported", {
+            kinds: supportedKinds().join(", "),
+          }),
+        );
+      } else {
+        upload(file, path, false);
+      }
+    },
+    [upload],
+  );
+
+  // The next file goes when nothing is under way and no question is open:
+  // after a success, a refusal, a file given up, and an answer to the
+  // question (a "replace anyway" that goes ahead is under way again).
+  useEffect(() => {
+    if (sending || refused || underWay.current || queue.length === 0) return;
+    const [next, ...rest] = queue;
+    setQueue(rest);
+    start(next.file, next.path);
+  }, [queue, sending, refused, start]);
+
   const value = useMemo<Uploads>(
     () => ({
       sending,
       busy,
-      start: (file, path) => {
-        // What the server would refuse for its name alone, it would
-        // refuse only once the whole file had been sent.
-        const { t } = words.current;
-        if (!isUsableName(file.name)) {
-          toast.error(t("error.name_not_allowed"));
-        } else if (!isSupportedKind(file.name)) {
-          toast.error(
-            t("error.type_not_supported", {
-              kinds: supportedKinds().join(", "),
-            }),
-          );
-        } else {
-          upload(file, path, false);
-        }
-      },
+      waiting: queue.length,
+      start,
+      enqueue: (files, path) =>
+        setQueue((line) => [...line, ...files.map((file) => ({ file, path }))]),
       cancel: () => underWay.current?.abort(),
       refused,
       confirmRefused: () => {
@@ -118,7 +139,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       },
       dismissRefused: () => setRefused(null),
     }),
-    [sending, busy, refused, upload],
+    [sending, busy, queue, refused, upload, start],
   );
 
   return (

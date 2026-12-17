@@ -13,13 +13,19 @@ import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
  */
 export function UploadStatus() {
   const { t, percent } = useI18n();
-  const { sending, cancel, refused, confirmRefused, dismissRefused } =
+  const { sending, waiting, cancel, refused, confirmRefused, dismissRefused } =
     useUploads();
   const done = sending ? Math.round(sending.fraction * 100) : 0;
   // Said a quarter at a time: at every step it would never stop talking.
   const quarter = sending ? Math.floor(sending.fraction * 4) * 25 : 0;
   // All of it has gone: the server still has it to check and store.
   const finishing = sending !== null && sending.fraction >= 1;
+  const waits =
+    waiting === 0
+      ? ""
+      : waiting === 1
+        ? t("files.waiting.one")
+        : t("files.waiting.many", { count: waiting });
   const said = (shown: number) =>
     finishing
       ? t("files.finishing", { file: sending.name })
@@ -81,8 +87,13 @@ export function UploadStatus() {
               aria-valuetext={finishing ? said(done) : percent(done)}
               className="h-2 bg-muted"
             />
+            {waits && (
+              <p className="mt-2 text-xs text-muted-foreground" aria-hidden>
+                {waits}
+              </p>
+            )}
             <p role="status" className="sr-only">
-              {said(quarter)}
+              {waits ? `${said(quarter)}. ${waits}` : said(quarter)}
             </p>
           </div>
         </section>

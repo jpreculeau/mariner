@@ -76,6 +76,30 @@ export function formatDuration(lang: Lang, seconds: number): string {
   return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
+/**
+ * A size in bytes as the language writes it: "46.0 MB" in English,
+ * "46,0 Mo" in French, where the units are octets.
+ */
+export function formatFileSize(lang: Lang, bytes: number): string {
+  const units =
+    lang === "fr" ? ["o", "Ko", "Mo", "Go"] : ["B", "KB", "MB", "GB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  // Whole bytes need no decimal.
+  return `${formatNumber(lang, value, unit === 0 ? 0 : 1)}\u00a0${units[unit]}`;
+}
+
+/** A day (seconds since the epoch) as the language writes it. */
+export function formatDate(lang: Lang, seconds: number): string {
+  return new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(
+    new Date(seconds * 1000),
+  );
+}
+
 export type Translate = (
   key: TextKey,
   values?: Record<string, string | number>,
@@ -89,6 +113,8 @@ export interface I18n {
   duration: (seconds: number) => string;
   percent: (value: number, digits?: number) => string;
   number: (value: number, digits?: number) => string;
+  fileSize: (bytes: number) => string;
+  date: (seconds: number) => string;
 }
 
 /** What the page is given for a language. */
@@ -100,6 +126,8 @@ export function i18nFor(lang: Lang, setLang: (lang: Lang) => void): I18n {
     duration: (seconds) => formatDuration(lang, seconds),
     percent: (value, digits) => formatPercent(lang, value, digits),
     number: (value, digits) => formatNumber(lang, value, digits),
+    fileSize: (bytes) => formatFileSize(lang, bytes),
+    date: (seconds) => formatDate(lang, seconds),
   };
 }
 
