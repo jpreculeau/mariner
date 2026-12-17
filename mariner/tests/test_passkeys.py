@@ -214,6 +214,40 @@ class NamesTest(_WithState):
             passkeys.clean_name("Phone\u200d")
         expect("cannot be seen" in raised.exception.description).to_equal(True)
 
+    def _set_aside(self) -> float:
+        """A record set aside just now; when the folder says it was."""
+        state.write(webauthn.KEPT_AS, b"{ not a record")
+        passkeys.add(_found("one"), "Phone", passkeys.user_id())
+        return (self.root / "s" / passkeys.SET_ASIDE_AS).lstat().st_ctime
+
+    def test_what_was_set_aside_is_done_away_with_after_thirty_days(self) -> None:
+        since = self._set_aside()
+        with patch("time.time", return_value=since + 31 * 86400):
+            with self.assertLogs("mariner.server.passkeys", level="INFO"):
+                passkeys.listed()
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(False)
+        # The keys in use are another matter.
+        expect(passkeys.count()).to_equal(1)
+
+    def test_what_was_set_aside_is_kept_for_thirty_days(self) -> None:
+        since = self._set_aside()
+        with patch("time.time", return_value=since + 29 * 86400):
+            passkeys.listed()
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(True)
+
+    def test_a_clock_that_is_behind_does_away_with_nothing(self) -> None:
+        # A Pi started before it is told the time.
+        since = self._set_aside()
+        with patch("time.time", return_value=since - 400 * 86400):
+            passkeys.listed()
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(True)
+
+    def test_what_cannot_be_done_away_with_does_not_stop_the_list(self) -> None:
+        since = self._set_aside()
+        with patch("time.time", return_value=since + 31 * 86400):
+            with patch.object(state, "remove", side_effect=OSError("read-only")):
+                expect(len(passkeys.listed())).to_equal(1)
+
     def test_few_keys_are_being_made_at_once(self) -> None:
         # One owner, a device or two: far fewer than the keys kept.
         expect(passkeys.PENDING_AT_MOST).to_equal(4)

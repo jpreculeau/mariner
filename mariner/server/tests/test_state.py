@@ -426,6 +426,16 @@ class SetAsideTest(TestCase):
         expect(stat.S_IMODE(aside.stat().st_mode)).to_equal(0o600)
         expect(state.exists("thing")).to_equal(False)
 
+    def test_when_something_was_last_put_or_moved_is_told(self) -> None:
+        import time
+
+        state.write("thing", b"old")
+        state.set_aside("thing", "thing.aside")
+        since = state.since("thing.aside")
+        assert since is not None
+        expect(abs(time.time() - since) < 60).to_equal(True)
+        expect(state.since("thing")).to_equal(None)
+
     def test_nothing_kept_is_no_trouble(self) -> None:
         state.directory()
         state.set_aside("thing", "thing.aside")

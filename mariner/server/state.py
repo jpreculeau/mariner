@@ -270,6 +270,20 @@ def write(name: str, content: bytes) -> None:
         raise
 
 
+def since(name: str) -> Optional[float]:
+    """When what is kept under *name* was last put, moved or changed, as
+    seconds since 1970; None where nothing is. A link is not followed, and
+    looking makes no folder."""
+    folder = _existing()
+    if folder is None:
+        _checked(name)
+        return None
+    try:
+        return os.lstat(folder / _checked(name)).st_ctime
+    except OSError:
+        return None
+
+
 def set_aside(name: str, aside: str) -> None:
     """Move what is kept under *name*, usable or not, to *aside*, in place
     of what was there. A move: a link is not followed, and what cannot be

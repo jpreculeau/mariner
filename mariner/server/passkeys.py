@@ -37,6 +37,9 @@ PENDING_AT_MOST = 4
 # Where a record that could not be read goes before a new one takes its
 # place, for whoever wants to know what it held.
 SET_ASIDE_AS = webauthn.KEPT_AS + ".unreadable"
+# How long it stays there: time enough to notice and bring it back by
+# hand, and not for ever, for what nobody looks at any more.
+SET_ASIDE_FOR_SECS = 30 * 24 * 3600
 # In a name: what turns the writing round or cannot be seen (Cf), halves
 # of characters (Cs), characters of private use (Co) or of no use (Cn).
 _NOT_IN_A_NAME = frozenset({"Cf", "Cs", "Co", "Cn"})
@@ -195,8 +198,30 @@ def is_full() -> bool:
     return count() >= MAX_KEYS
 
 
+def _forget_what_was_set_aside_long_ago() -> None:
+    """Do away with the record set aside, thirty days after it was.
+
+    Done when the keys are listed: no clock of its own. A clock that is
+    behind, as a Pi's is before it is told the time, does away with
+    nothing; and failing here stops nothing.
+    """
+    try:
+        since = state.since(SET_ASIDE_AS)
+        if since is None or time.time() - since < SET_ASIDE_FOR_SECS:
+            return
+        state.remove(SET_ASIDE_AS)
+    except (OSError, ValueError):
+        return
+    logger.info(
+        "The access keys set aside as %s more than thirty days ago are "
+        "done away with",
+        SET_ASIDE_AS,
+    )
+
+
 def listed() -> List[Dict[str, Any]]:
     """The keys, as the page may see them: nothing that checks a signature."""
+    _forget_what_was_set_aside_long_ago()
     return [
         {name: one[name] for name in ("id", "name", "created", "last_used")}
         for one in _keys()
