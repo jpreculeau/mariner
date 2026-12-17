@@ -247,6 +247,8 @@ export const fr: Record<TextKey, string> = {
   "files.uploadCancelled": "Envoi annulé",
   "files.waiting.one": "1 autre fichier en attente",
   "files.waiting.many": "{count} autres fichiers en attente",
+  "files.waitingFollow":
+    "Ils seront envoyés ensuite, quelle que soit votre réponse.",
   "files.dropHere": "Déposez des fichiers ici pour les envoyer",
   "files.sort": "Trier par",
   "files.sort.modified-desc": "Plus récents d'abord",
@@ -290,6 +292,7 @@ export const fr: Record<TextKey, string> = {
   "printerOff.title": "L'imprimante ne répond pas",
   "printerOff.text":
     "Ne continuez que si l'imprimante est éteinte. Si elle est en train d'imprimer ce fichier, l'impression sera perdue.",
+  "printerOff.file": "Fichier\u202f: {name}",
   "printerOff.replace": "Remplacer quand même",
   "printerOff.delete": "Supprimer quand même",
 

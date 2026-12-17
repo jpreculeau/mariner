@@ -101,6 +101,8 @@ export function UploadStatus() {
 
       <PrinterOffDialog
         reason={refused?.reason ?? null}
+        about={refused?.file.name}
+        more={waits ? `${waits}. ${t("files.waitingFollow")}` : undefined}
         confirmLabel={t("printerOff.replace")}
         onConfirm={confirmRefused}
         onCancel={dismissRefused}

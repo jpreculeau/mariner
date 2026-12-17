@@ -246,9 +246,8 @@ Troubleshooting SDCP
 **Print history is missing jobs.**
    History is built by watching the printer, and status polling only runs while
    a client is connected. A print started with no client connected is not
-   recorded. History is also written into the cache directory by default, which
-   is often cleared on reboot; point ``history_path`` somewhere durable to keep
-   it.
+   recorded. What is recorded is kept in Mariner's state directory and
+   outlasts a restart; ``history_path`` keeps it elsewhere.
 
 **Older history entries show a placeholder instead of a thumbnail.**
    ChituManager asks for the details of each print once, the first time it sees

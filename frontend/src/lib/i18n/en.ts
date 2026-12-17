@@ -248,6 +248,7 @@ export const en = {
   "files.uploadCancelled": "Upload cancelled",
   "files.waiting.one": "1 more file waiting",
   "files.waiting.many": "{count} more files waiting",
+  "files.waitingFollow": "They are sent next, whatever you answer.",
   "files.dropHere": "Drop files here to upload them",
   "files.sort": "Sort by",
   "files.sort.modified-desc": "Newest first",
@@ -292,6 +293,7 @@ export const en = {
   "printerOff.title": "Printer not answering",
   "printerOff.text":
     "Go ahead only if the printer is switched off. If it is printing this file, the print will be ruined.",
+  "printerOff.file": "File: {name}",
   "printerOff.replace": "Replace anyway",
   "printerOff.delete": "Delete anyway",
 

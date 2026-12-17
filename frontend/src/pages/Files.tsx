@@ -174,6 +174,23 @@ export default function Files() {
     },
   };
 
+  // A file dropped beside the list would be opened by the browser in
+  // place of the page, and whatever is being sent lost: it is left where
+  // it was. Only on the list is it taken.
+  useEffect(() => {
+    const keepThePage = (event: DragEvent) => {
+      if (Array.from(event.dataTransfer?.types ?? []).includes("Files")) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener("dragover", keepThePage);
+    window.addEventListener("drop", keepThePage);
+    return () => {
+      window.removeEventListener("dragover", keepThePage);
+      window.removeEventListener("drop", keepThePage);
+    };
+  }, []);
+
   const handleCreateFolder = () => {
     const name = newFolderName.trim();
     if (!name || createFolderMutation.isPending) return;
