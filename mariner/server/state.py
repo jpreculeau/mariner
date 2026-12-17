@@ -273,12 +273,28 @@ def write(name: str, content: bytes) -> None:
 def set_aside(name: str, aside: str) -> None:
     """Move what is kept under *name*, usable or not, to *aside*, in place
     of what was there. A move: a link is not followed, and what cannot be
-    read is not read. Nothing kept is no trouble.
+    read is not read. Nothing kept is no trouble. What is moved is then
+    closed to other accounts, where it is a file of this one.
     """
+    source, moved = _path(name), _path(aside)
     try:
-        os.replace(_path(name), _path(aside))
+        os.replace(source, moved)
     except FileNotFoundError:
+        return
+    # A plain file of this account is closed to the others; a link is not
+    # followed, and what is another's is left as it is.
+    try:
+        descriptor = os.open(moved, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        return
+    try:
+        status = os.fstat(descriptor)
+        if stat.S_ISREG(status.st_mode) and status.st_uid == os.geteuid():
+            os.fchmod(descriptor, 0o600)
+    except OSError:
         pass
+    finally:
+        os.close(descriptor)
 
 
 def remove(name: str) -> None:

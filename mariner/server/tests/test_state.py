@@ -402,3 +402,57 @@ class DegradedTest(TestCase):
         second = state.new_session_key()
         expect(second == first).to_equal(False)
         expect(state.session_key()).to_equal(second)
+
+
+class SetAsideTest(TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        state.forget()
+        self.addCleanup(state.forget)
+        patcher = patch(
+            "mariner.config.get_state_directory", return_value=str(self.root / "s")
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_what_is_kept_is_moved_and_closed_to_others(self) -> None:
+        state.write("thing", b"old")
+        (self.root / "s" / "thing").chmod(0o644)
+        state.set_aside("thing", "thing.aside")
+        aside = self.root / "s" / "thing.aside"
+        expect(aside.read_bytes()).to_equal(b"old")
+        expect(stat.S_IMODE(aside.stat().st_mode)).to_equal(0o600)
+        expect(state.exists("thing")).to_equal(False)
+
+    def test_nothing_kept_is_no_trouble(self) -> None:
+        state.directory()
+        state.set_aside("thing", "thing.aside")
+        expect(state.exists("thing.aside")).to_equal(False)
+
+    def test_a_link_is_moved_and_what_it_leads_to_is_left_as_it_is(self) -> None:
+        state.directory()
+        elsewhere = self.root / "elsewhere"
+        elsewhere.write_bytes(b"not ours to touch")
+        elsewhere.chmod(0o644)
+        os.symlink(elsewhere, self.root / "s" / "thing")
+        state.set_aside("thing", "thing.aside")
+        expect(os.path.islink(self.root / "s" / "thing.aside")).to_equal(True)
+        expect(elsewhere.read_bytes()).to_equal(b"not ours to touch")
+        expect(stat.S_IMODE(elsewhere.stat().st_mode)).to_equal(0o644)
+
+    def test_a_folder_in_the_way_is_said(self) -> None:
+        state.write("thing", b"old")
+        (self.root / "s" / "thing.aside").mkdir()
+        with self.assertRaises(OSError):
+            state.set_aside("thing", "thing.aside")
+        expect(state.read("thing")).to_equal(b"old")
+
+    def test_names_that_lead_out_of_the_folder_are_refused(self) -> None:
+        state.write("thing", b"old")
+        for name in ("../out", "a/b", ""):
+            with self.assertRaises(ValueError):
+                state.set_aside("thing", name)
+            with self.assertRaises(ValueError):
+                state.set_aside(name, "thing.aside")

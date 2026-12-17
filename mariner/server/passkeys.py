@@ -33,7 +33,7 @@ DEFAULT_NAME = "Access key"
 NAME_AT_MOST = 40
 _USER_BYTES = 16
 # How many keys are being made at once at most: the oldest gives way.
-PENDING_AT_MOST = 16
+PENDING_AT_MOST = 4
 # Where a record that could not be read goes before a new one takes its
 # place, for whoever wants to know what it held.
 SET_ASIDE_AS = webauthn.KEPT_AS + ".unreadable"

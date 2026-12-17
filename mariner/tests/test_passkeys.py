@@ -198,6 +198,8 @@ class NamesTest(_WithState):
             passkeys.add(_found("two"), "Laptop", passkeys.user_id())
         aside = self.root / "s" / passkeys.SET_ASIDE_AS
         expect(aside.read_bytes()).to_equal(before)
+        # What is set aside is no longer open to others.
+        expect(aside.stat().st_mode & 0o777).to_equal(0o600)
         expect([one["id"] for one in passkeys.listed()]).to_equal(["two"])
 
     def test_a_start_is_not_undone_by_the_clock_being_set(self) -> None:
@@ -211,6 +213,11 @@ class NamesTest(_WithState):
         with self.assertRaises(passkeys.Refused) as raised:
             passkeys.clean_name("Phone\u200d")
         expect("cannot be seen" in raised.exception.description).to_equal(True)
+
+    def test_few_keys_are_being_made_at_once(self) -> None:
+        # One owner, a device or two: far fewer than the keys kept.
+        expect(passkeys.PENDING_AT_MOST).to_equal(4)
+        expect(passkeys.PENDING_AT_MOST < passkeys.MAX_KEYS).to_equal(True)
 
     def test_a_name_that_would_not_read_as_it_is_written_is_refused(self) -> None:
         # Shown later in a list: what turns the writing round, cannot be
