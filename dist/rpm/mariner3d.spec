@@ -35,7 +35,7 @@ Requires:       libxml2
 Requires:       libxslt
 Requires:       zlib
 Requires:       openssl
-Recommends:     alejandro-md-release
+Requires:       alejandro-md-release
 
 %description
 Mariner 2 is a web interface for remotely controlling MSLA resin 3D printers
@@ -88,6 +88,10 @@ install -D -m 0755 /build/dist/scripts/gadget-stop \
 install -D -m 0644 /build/config.toml \
     %{buildroot}%{_sysconfdir}/mariner/config.toml
 
+# The MIT license requires the copyright notice to ship with every copy
+install -D -m 0644 /build/LICENSE.txt \
+    %{buildroot}%{_licensedir}/%{name}/LICENSE.txt
+
 # Create /usr/bin symlink
 install -d %{buildroot}%{_bindir}
 ln -sf /opt/venvs/mariner3d/bin/mariner %{buildroot}%{_bindir}/mariner
@@ -108,7 +112,7 @@ usermod -aG dialout mariner 2>/dev/null || true
 
 %postun
 %systemd_postun_with_restart mariner3d.service
-%systemd_postun_with_restart mariner-usb-gadget.service
+%systemd_postun mariner-usb-gadget.service
 
 %files
 %dir /opt/venvs/mariner3d
@@ -122,6 +126,7 @@ usermod -aG dialout mariner 2>/dev/null || true
 %{_unitdir}/mariner-usb-gadget.service
 %dir %{_sysconfdir}/mariner
 %config(noreplace) %{_sysconfdir}/mariner/config.toml
+%license %{_licensedir}/%{name}/LICENSE.txt
 
 %changelog
 * Thu Aug 03 2023 Alejandro Mora <mail@alejandro.md> - 0.3.1-1
