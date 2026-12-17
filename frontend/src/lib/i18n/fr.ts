@@ -391,7 +391,7 @@ export const fr: Record<TextKey, string> = {
   "error.passkey_not_started":
     "La création de la clé d'accès a pris trop de temps, ou a été commencée ailleurs. Recommencez.",
   "error.passkey_name_invalid":
-    "Ce nom ne peut pas être utilisé\u202f: 40 caractères au plus, sur une seule ligne.",
+    "Ce nom ne peut pas être utilisé\u202f: 40 caractères au plus, sur une seule ligne, sans caractère invisible ni trop récent (certains émojis).",
   "error.passkey_already_there": "Cette clé d'accès est déjà enregistrée.",
   "error.passkey_not_found": "Cette clé d'accès n'est plus enregistrée.",
   "error.passkey_wrong_origin":

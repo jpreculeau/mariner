@@ -175,6 +175,43 @@ class NamesTest(_WithState):
         expect(raised.exception.code).to_equal("passkey_not_started")
         expect(passkeys.count()).to_equal(1)
 
+    def test_a_record_open_to_others_is_left_alone_when_a_key_is_started(
+        self,
+    ) -> None:
+        # Brought back from a backup with other rights: not used, but the
+        # keys in it are not done away with for a start that may be given up.
+        passkeys.add(_found("one"), "Phone", passkeys.user_id())
+        kept = self.root / "s" / webauthn.KEPT_AS
+        before = kept.read_bytes()
+        kept.chmod(0o644)
+        passkeys.user_id()
+        expect(kept.read_bytes()).to_equal(before)
+
+    def test_a_record_open_to_others_is_set_aside_before_it_is_replaced(
+        self,
+    ) -> None:
+        passkeys.add(_found("one"), "Phone", passkeys.user_id())
+        kept = self.root / "s" / webauthn.KEPT_AS
+        before = kept.read_bytes()
+        kept.chmod(0o644)
+        with self.assertLogs("mariner.server.passkeys", level="WARNING"):
+            passkeys.add(_found("two"), "Laptop", passkeys.user_id())
+        aside = self.root / "s" / passkeys.SET_ASIDE_AS
+        expect(aside.read_bytes()).to_equal(before)
+        expect([one["id"] for one in passkeys.listed()]).to_equal(["two"])
+
+    def test_a_start_is_not_undone_by_the_clock_being_set(self) -> None:
+        # A Pi has no clock of its own: the time it is told at start-up
+        # may jump either way while a key is being made.
+        challenge, _ = passkeys.begin("Phone")
+        with patch("time.time", return_value=0.0):
+            expect(passkeys.take(challenge) is None).to_equal(False)
+
+    def test_a_name_refused_says_what_is_wrong_with_it(self) -> None:
+        with self.assertRaises(passkeys.Refused) as raised:
+            passkeys.clean_name("Phone\u200d")
+        expect("cannot be seen" in raised.exception.description).to_equal(True)
+
     def test_a_name_that_would_not_read_as_it_is_written_is_refused(self) -> None:
         # Shown later in a list: what turns the writing round, cannot be
         # seen, or is no character at all, would make one key pass for

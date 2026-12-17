@@ -48,7 +48,9 @@ _lock = threading.Lock()
 # The keys being made: what each browser was asked to sign, with the name
 # to keep, the user and when. Kept here and not in the session, which is a
 # cookie the browser holds: what is taken out of a cookie is still in any
-# copy of it. Lost at a restart, which only means starting again.
+# copy of it.
+# Timed by a clock that only goes forward. Lost at a restart, which only
+# means starting again.
 _pending: Dict[str, Tuple[str, str, float]] = {}
 
 
@@ -213,14 +215,15 @@ def user_id() -> str:
     is kept are told the same. OSError if it cannot be kept.
 
     Where what is kept cannot be read, a new one is given and nothing is
-    written: ``add`` sets the old record aside first.
+    written: ``add`` sets the old record aside first. The same where it
+    is open to other accounts, which reads as nothing.
     """
     with _lock:
         record = _read()
         if record is not None:
             return str(record["user"])
         user = webauthn._b64(secrets.token_bytes(_USER_BYTES))
-        if state.read(webauthn.KEPT_AS) is None:
+        if not state.exists(webauthn.KEPT_AS):
             _keep(user, [])
         return user
 
@@ -234,7 +237,7 @@ def begin(
     it serves no more. OSError if the user cannot be kept.
     """
     user = user_id()
-    moment = time.time() if now is None else now
+    moment = time.monotonic() if now is None else now
     challenge = webauthn.new_challenge()
     with _lock:
         if replaces is not None:
@@ -257,7 +260,7 @@ def take(challenge: object, now: Optional[float] = None) -> Optional[Tuple[str, 
     None when none is, when it was taken already, or when it is too old."""
     if not isinstance(challenge, str):
         return None
-    moment = time.time() if now is None else now
+    moment = time.monotonic() if now is None else now
     with _lock:
         started = _pending.pop(challenge, None)
     if started is None:
@@ -284,7 +287,9 @@ def clean_name(given: str) -> str:
     ):
         raise Refused(
             "passkey_name_invalid",
-            f"Give a name of at most {NAME_AT_MOST} characters, on one line.",
+            f"Give a name of at most {NAME_AT_MOST} characters, on one line, "
+            "with no character that cannot be seen or that this Mariner "
+            "does not know.",
             400,
         )
     return name
@@ -298,21 +303,17 @@ def _keep(user: str, keys: List[Dict[str, Any]]) -> None:
 
 
 def _set_aside_what_cannot_be_read() -> None:
-    """Before a new record takes the place of one that could not be read:
-    the keys it held are not done away with without a word. Called with
-    the lock held."""
-    try:
-        old = state.read(webauthn.KEPT_AS)
-    except OSError:
-        return
-    if not old:
+    """Before a new record takes the place of one that could not be used,
+    for what is in it or for whom it is open to: the keys it held are not
+    done away with without a word. Called with the lock held."""
+    if not state.exists(webauthn.KEPT_AS):
         return
     logger.warning(
-        "The access keys kept could not be read; what was there is set "
+        "The access keys kept could not be used; what was there is set "
         "aside as %s and a new record is started",
         SET_ASIDE_AS,
     )
-    state.write(SET_ASIDE_AS, old)
+    state.set_aside(webauthn.KEPT_AS, SET_ASIDE_AS)
 
 
 def add(

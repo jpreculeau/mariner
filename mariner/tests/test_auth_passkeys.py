@@ -412,6 +412,17 @@ class RefusedAnswersTest(_Setup):
             expect(response.status_code).to_equal(409)
             expect(response.get_json()["code"]).to_equal("passkey_not_started")
 
+    def test_what_an_older_mariner_left_in_the_session_does_not_stop_a_start(
+        self,
+    ) -> None:
+        other = self._signed_in()
+        self._start(other)
+        client = self._signed_in()
+        for odd in (["a"], {"challenge": "x", "at": 0}, 5):
+            with self._held(client) as held:
+                held["passkey"] = odd
+            expect(self._start(client).status_code).to_equal(200)
+
     def test_what_is_not_base64_is_malformed(self) -> None:
         client = self._signed_in()
         options = self._start(client).get_json()

@@ -1323,7 +1323,10 @@ def passkey_start() -> Response:
     # more. The session holds the challenge alone; what goes with it is
     # kept on this side, and given once (see ``passkeys.begin``).
     try:
-        challenge, user = passkeys.begin(name, replaces=session.get(_PASSKEY_AT))
+        before = session.get(_PASSKEY_AT)
+        challenge, user = passkeys.begin(
+            name, replaces=before if isinstance(before, str) else None
+        )
     except OSError as error:
         return _not_kept(error)
     session[_PASSKEY_AT] = challenge

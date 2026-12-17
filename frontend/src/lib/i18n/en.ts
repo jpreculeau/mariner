@@ -391,7 +391,7 @@ export const en = {
   "error.passkey_not_started":
     "Making the access key took too long, or was started elsewhere. Start again.",
   "error.passkey_name_invalid":
-    "This name cannot be used: 40 characters at most, on one line.",
+    "This name cannot be used: 40 characters at most, on one line, with no invisible or very recent character (some emoji).",
   "error.passkey_already_there": "This access key is kept already.",
   "error.passkey_not_found": "This access key is no longer kept.",
   "error.passkey_wrong_origin":

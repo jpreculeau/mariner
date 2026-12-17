@@ -270,6 +270,17 @@ def write(name: str, content: bytes) -> None:
         raise
 
 
+def set_aside(name: str, aside: str) -> None:
+    """Move what is kept under *name*, usable or not, to *aside*, in place
+    of what was there. A move: a link is not followed, and what cannot be
+    read is not read. Nothing kept is no trouble.
+    """
+    try:
+        os.replace(_path(name), _path(aside))
+    except FileNotFoundError:
+        pass
+
+
 def remove(name: str) -> None:
     try:
         os.unlink(_path(name))
