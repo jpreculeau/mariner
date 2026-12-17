@@ -81,7 +81,7 @@ const NOWHERE: AfterClose = { keys: [], page: false };
 export function AccessKeys() {
   const { t, lang } = useI18n();
   const queryClient = useQueryClient();
-  const { data, dataUpdatedAt, isLoading, refetch } = useQuery({
+  const { data, dataUpdatedAt, errorUpdatedAt, isLoading, refetch } = useQuery({
     queryKey: KEY,
     queryFn: () => api.passkeys(),
     // As it stood when the page was opened: asked again at each visit.
@@ -129,13 +129,18 @@ export function AccessKeys() {
     }
   }, [full]);
 
+  const readAt = useRef(dataUpdatedAt);
   useEffect(() => {
+    const read = readAt.current !== dataUpdatedAt;
+    readAt.current = dataUpdatedAt;
     if (!focusAfterRefresh.current) return;
     focusAfterRefresh.current = false;
+    // Not read after all: a reading that succeeds later is another matter.
+    if (!read) return;
     const on = document.activeElement;
     if (on && on !== document.body) return;
     (nameField.current ?? none.current)?.focus();
-  }, [dataUpdatedAt]);
+  }, [dataUpdatedAt, errorUpdatedAt]);
 
   const when = new Intl.DateTimeFormat(lang, {
     dateStyle: "medium",

@@ -6,7 +6,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  focusManager,
+} from "@tanstack/react-query";
 import { AccessKeys } from "./AccessKeys";
 import { api, ApiError, type Passkey, type PasskeysAnswer } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
@@ -501,6 +505,63 @@ describe("AccessKeys", () => {
         add();
         await screen.findByText("Tablet");
         expect(screen.getByLabelText(/Name of the key/)).not.toHaveFocus();
+      });
+
+      it("leaves focus alone when the list is read again in the background, later", async () => {
+        await refuse(new ApiError(404, "No such key.", "passkey_not_found"));
+        const read = vi.mocked(api.passkeys);
+        await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+        const button = screen.getByRole("button", {
+          name: "Remove the access key “Laptop”",
+        });
+        await waitFor(() => expect(button).toHaveFocus());
+        button.blur();
+        // The owner comes back to the page: it reads the list again.
+        read.mockResolvedValue(
+          answer({
+            keys: [phone, laptop, { ...phone, id: "k9", name: "Tablet" }],
+          }),
+        );
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+        await screen.findByText("Tablet");
+        expect(screen.getByLabelText(/Name of the key/)).not.toHaveFocus();
+        focusManager.setFocused(undefined);
+      });
+
+      it("hands focus to nothing when the list could not be read again", async () => {
+        vi.spyOn(api, "passkeys")
+          .mockResolvedValueOnce(answer({ keys: [laptop] }))
+          .mockRejectedValueOnce(new ApiError(502, "Bad gateway."))
+          .mockResolvedValue(answer({ keys: [] }));
+        vi.spyOn(api, "removePasskey").mockRejectedValue(
+          new ApiError(404, "No such key.", "passkey_not_found"),
+        );
+        renderIt();
+        fireEvent.click(
+          await screen.findByRole("button", {
+            name: "Remove the access key “Laptop”",
+          }),
+        );
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.change(within(dialog).getByLabelText("Current password"), {
+          target: { value: "pw" },
+        });
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: "Remove the key" }),
+        );
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        await waitFor(() =>
+          expect(vi.mocked(api.passkeys)).toHaveBeenCalledTimes(2),
+        );
+        (document.activeElement as HTMLElement | null)?.blur();
+        // Much later, the owner comes back: this reading succeeds.
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+        await screen.findByText("No access key yet.");
+        expect(screen.getByLabelText(/Name of the key/)).not.toHaveFocus();
+        expect(screen.getByText("No access key yet.")).not.toHaveFocus();
+        focusManager.setFocused(undefined);
       });
 
       it("sends focus to the add form when the key's button is gone", async () => {
