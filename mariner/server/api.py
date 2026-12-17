@@ -54,7 +54,6 @@ from mariner.server.files import (
     folder_depth,
     is_hidden_entry,
     is_macos_companion,
-    modification_time,
     size_and_date,
     remove_entry,
     replacing,
@@ -492,22 +491,28 @@ def list_files() -> Union[str, Response]:
     with os.scandir(path) as dir_entries:
         files = []
         directories = []
-        for dir_entry in sorted(dir_entries, key=modification_time, reverse=True):
+        entries = []
+        for dir_entry in dir_entries:
             if is_hidden_entry(dir_entry.name):
                 # Something on its way in or out, or the SDCP transfer
                 # folder. See files.is_hidden_entry.
                 continue
             # A link leading out of the files directory is listed, so
             # that it can be removed, but nothing of what it leads to is
-            # read or told: not its size or its date either. Only a link
-            # can lead elsewhere, and only links are checked: the check
-            # looks through the whole folder.
+            # read or told: not its size or its date, nor its date by
+            # where it stands in the list. Only a link can lead elsewhere,
+            # and only links are checked: the check looks through the
+            # whole folder.
             leads_elsewhere = dir_entry.is_symlink() and not stays_in_files_directory(
                 path / dir_entry.name
             )
             size_bytes, last_modified = (
                 (0, 0.0) if leads_elsewhere else size_and_date(dir_entry)
             )
+            entries.append((last_modified, size_bytes, leads_elsewhere, dir_entry))
+        # Newest first, by the date that is told.
+        entries.sort(key=lambda entry: entry[0], reverse=True)
+        for last_modified, size_bytes, leads_elsewhere, dir_entry in entries:
             if is_directory(dir_entry):
                 directories.append(
                     {"dirname": dir_entry.name, "last_modified": last_modified}

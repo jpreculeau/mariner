@@ -967,6 +967,19 @@ class MarinerServerTest(TestCase):
         # A link that stays inside tells what its file does.
         expect(files["in.ctb"]["size_bytes"]).to_equal(len(self.ctb_file_contents))
 
+    def test_where_a_link_leading_outside_is_listed_tells_nothing_either(
+        self,
+    ) -> None:
+        # Not between the files its target is older and newer than.
+        self.fs.create_file("/etc/secret", contents=b"x")
+        os.utime("/etc/secret", (1600000000, 1600000000))
+        self.fs.create_file("/mnt/usb_share/old.txt", contents=b"x")
+        os.utime("/mnt/usb_share/old.txt", (1300000000, 1300000000))
+        self.fs.create_symlink("/mnt/usb_share/out.txt", "/etc/secret")
+        listing = self.client.get("/api/list_files").get_json()
+        names = [f["filename"] for f in listing["files"]]
+        expect(names.index("old.txt") < names.index("out.txt")).to_equal(True)
+
     def test_a_link_to_nothing_is_listed_as_empty_and_oldest(self) -> None:
         self.fs.create_symlink("/mnt/usb_share/gone.ctb", "/mnt/usb_share/nowhere")
         response = self.client.get("/api/list_files")

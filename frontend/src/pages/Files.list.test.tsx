@@ -61,8 +61,8 @@ const listing: FileListResponse = {
   ],
 };
 
-function renderFiles() {
-  const { container } = render(
+function renderFilesAnd() {
+  return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -78,6 +78,10 @@ function renderFiles() {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+function renderFiles() {
+  const { container } = renderFilesAnd();
   return container.querySelector('input[type="file"]') as HTMLInputElement;
 }
 
@@ -474,6 +478,37 @@ describe("several files", () => {
     expect(dialog).toHaveTextContent(
       "2 more files waiting. They are sent next, whatever you answer.",
     );
+  });
+
+  it("speaks of one file that waits as of one", async () => {
+    const unanswered = new ApiError(
+      409,
+      "The printer is not answering.",
+      "printer_not_answering",
+      "Printer Not Answering",
+      true,
+    );
+    vi.spyOn(api, "uploadFile")
+      .mockRejectedValueOnce(unanswered)
+      .mockResolvedValue();
+    const input = renderFiles();
+    await screen.findByText("bravo.ctb");
+
+    pickMany(input, [file("one.ctb"), file("two.ctb")]);
+
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "1 more file waiting. It is sent next, whatever you answer.",
+    );
+  });
+
+  it("leaves dropped files to the browser again once the page is left", async () => {
+    const { unmount } = renderFilesAnd();
+    await screen.findByText("bravo.ctb");
+    unmount();
+
+    const over = createEvent.dragOver(document.body, dragged([file("a.ctb")]));
+    fireEvent(document.body, over);
+    expect(over.defaultPrevented).toBe(false);
   });
 
   it("says nothing of others when the question is about the only file", async () => {

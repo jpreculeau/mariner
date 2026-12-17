@@ -247,7 +247,9 @@ export const fr: Record<TextKey, string> = {
   "files.uploadCancelled": "Envoi annulé",
   "files.waiting.one": "1 autre fichier en attente",
   "files.waiting.many": "{count} autres fichiers en attente",
-  "files.waitingFollow":
+  "files.waitingFollow.one":
+    "Il sera envoyé ensuite, quelle que soit votre réponse.",
+  "files.waitingFollow.many":
     "Ils seront envoyés ensuite, quelle que soit votre réponse.",
   "files.dropHere": "Déposez des fichiers ici pour les envoyer",
   "files.sort": "Trier par",
