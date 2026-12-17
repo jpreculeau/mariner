@@ -362,6 +362,8 @@ export const fr: Record<TextKey, string> = {
     "Cette adresse est réservée aux logiciels de découpe (slicers), pas à un navigateur web.",
   "error.printer_error":
     "L'imprimante n'a pas accepté la commande. Vérifiez qu'elle est allumée et que son câble est branché.",
+  "error.printer_busy":
+    "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":
     "Ce fichier ne peut pas être lu comme un fichier à imprimer.",
   "error.file_read_failed": "Ce fichier n'a pas pu être lu sur le disque.",

@@ -205,12 +205,12 @@ def handle_mariner_exception(exception: MarinerException) -> Tuple[Response, int
     return (
         jsonify(
             {
-                "code": "printer_error",
+                "code": exception.get_code(),
                 "title": exception.get_title(),
                 "description": exception.get_description(),
             }
         ),
-        500,
+        exception.get_http_status(),
     )
 
 

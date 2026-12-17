@@ -365,6 +365,8 @@ export const en = {
     "This address is for slicers, not for a web browser.",
   "error.printer_error":
     "The printer did not accept the command. Check that it is switched on and that its cable is plugged in.",
+  "error.printer_busy":
+    "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
   "error.file_unreadable": "This file cannot be read as a file to print.",
   "error.file_read_failed": "This file could not be read from the drive.",
   "error.internal_error": "Mariner ran into an error. Its log says more.",

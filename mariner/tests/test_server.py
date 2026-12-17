@@ -20,7 +20,7 @@ from werkzeug.datastructures import FileStorage
 
 from mariner import config
 from mariner.config import _get_config
-from mariner.exceptions import UnexpectedPrinterResponse
+from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
 from mariner.file_formats.utils import get_file_format
 from mariner.printer import (
     ChiTuPrinter,
@@ -770,6 +770,18 @@ class MarinerServerTest(TestCase):
             }
         )
         self.printer_mock.start_printing.assert_called_once_with("foobar.ctb")
+
+    def test_command_resume_print_while_printer_is_busy(self) -> None:
+        self.printer_mock.resume_printing.side_effect = PrinterBusy("Er N:12652\r\n")
+        response = self.client.post("/api/printer/command/resume_print")
+        expect(response.status_code).to_equal(409)
+        body = response.get_json()
+        expect(body["title"]).to_equal("Printer Busy")
+        expect(body["description"]).to_contain("try again")
+        expect(body["description"]).to_contain("'Er N:12652\\r\\n'")
+        # Told apart by its code, and nothing of where it happened.
+        expect(body["code"]).to_equal("printer_busy")
+        expect(sorted(body)).to_equal(["code", "description", "title"])
 
     def test_command_cancel_print(self) -> None:
         response = self.client.post("/api/printer/command/cancel_print")

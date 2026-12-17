@@ -10,6 +10,14 @@ class MarinerException(Exception, ABC):
     def get_description(self) -> str:
         raise NotImplementedError
 
+    def get_http_status(self) -> int:
+        return 500
+
+    def get_code(self) -> str:
+        """What a client tells this failure from another by, to say it in
+        its own words."""
+        return "printer_error"
+
 
 class UnexpectedPrinterResponse(MarinerException):
     def __init__(self, response: str) -> None:
@@ -75,6 +83,33 @@ class PrintJustStarted(PrintAlreadyRunning):
             "A print was started a moment ago and the printer has yet to "
             "report it. Try again in half a minute."
         )
+
+
+class PrinterBusy(UnexpectedPrinterResponse):
+    """The board refused a command because it is still moving.
+
+    After M25 (pause) a ChiTu board sets the paused flag at once, then spends
+    25 seconds or more lifting the build plate. An M24 (resume) sent during
+    that lift is refused with ``Er N:<n>`` or ``ErrN:<n>``, and accepted once
+    the lift is over. Nothing is wrong, so the client should try again.
+    """
+
+    def get_title(self) -> str:
+        return "Printer Busy"
+
+    def get_description(self) -> str:
+        return (
+            "The printer is not ready for this command yet. If the print was "
+            "just paused, the printer is still lifting the build plate; try "
+            "again in a few seconds. "
+            f"The printer responded: {repr(self.response)}"
+        )
+
+    def get_http_status(self) -> int:
+        return 409
+
+    def get_code(self) -> str:
+        return "printer_busy"
 
 
 class UnexpectedResponseLineNumber(MarinerException):

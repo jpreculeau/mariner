@@ -82,6 +82,21 @@ describe("errorText", () => {
     );
   });
 
+  it("says that a printer still moving will take the command in a moment", () => {
+    // Resume asked while the plate is still lifting after a pause.
+    const busy = new ApiError(
+      409,
+      "The printer is not ready for this command yet. The printer responded: 'Er N:12652\\r\\n'",
+      "printer_busy",
+    );
+    expect(errorText(busy, t("en"), "en")).toBe(
+      "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
+    );
+    expect(errorText(busy, t("fr"), "fr")).toBe(
+      "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
+    );
+  });
+
   describe("a kind of file the printer does not take", () => {
     const refused = new ApiError(
       400,

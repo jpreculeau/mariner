@@ -37,7 +37,7 @@ from flask import Blueprint, Response, abort, jsonify, request
 
 from mariner import config
 from mariner.file_formats.utils import get_file_extension, get_supported_extensions
-from mariner.exceptions import MarinerException, PrintAlreadyRunning
+from mariner.exceptions import MarinerException, PrintAlreadyRunning, PrinterBusy
 from mariner.printer import PrinterState
 from mariner.server.providers.base import NetworkPrintProvider
 from mariner.server.files import (
@@ -281,8 +281,16 @@ class UVToolsProvider(NetworkPrintProvider):
         return jsonify({"success": True})
 
     def _resume_print(self, filename: str = "") -> Union[str, Response]:
-        with printer_session() as printer:
-            printer.resume_printing()
+        try:
+            with printer_session() as printer:
+                printer.resume_printing()
+        except PrinterBusy as exception:
+            # Right after a pause the board is still lifting the plate and
+            # refuses M24. UVTools only looks at the status code.
+            logger.info("UVTools resume refused, printer busy: %r", exception.response)
+            response = jsonify({"success": False, "error": exception.get_description()})
+            response.status_code = exception.get_http_status()
+            return response
         logger.info("UVTools resume")
         return jsonify({"success": True})
 

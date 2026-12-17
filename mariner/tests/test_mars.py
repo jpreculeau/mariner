@@ -11,6 +11,7 @@ from pyexpect import expect
 from mariner.exceptions import (
     CommandNotSent,
     FileNotSelected,
+    PrinterBusy,
     UnexpectedPrinterResponse,
 )
 from mariner.printer import (
@@ -705,6 +706,26 @@ class ChiTuPrinterTest(TestCase):
         self.printer.open()
         self.printer.resume_printing()
         self.serial_port_mock.write.assert_called_once_with(b"M24\r\n")
+        self.printer.close()
+
+    def test_resume_printing_while_the_plate_is_still_lifting(self) -> None:
+        # Replies a Mars 3 gave to M24 sent during the lift that follows M25.
+        for reply in [b"Er N:12652\r\n", b"ErrN:12689\r\n"]:
+            self.serial_port_mock.reset_mock()
+            self.serial_port_mock.readline.return_value = reply
+            self.printer.open()
+            with self.assertRaises(PrinterBusy) as context:
+                self.printer.resume_printing()
+            expect(context.exception.response).to_equal(reply.decode())
+            self.serial_port_mock.write.assert_called_once_with(b"M24\r\n")
+            self.printer.close()
+
+    def test_resume_printing_with_unexpected_response(self) -> None:
+        self.serial_port_mock.readline.return_value = b"foobar\r\n"
+        self.printer.open()
+        with self.assertRaises(UnexpectedPrinterResponse) as context:
+            self.printer.resume_printing()
+        expect(type(context.exception)).to_equal(UnexpectedPrinterResponse)
         self.printer.close()
 
     def test_pause_printing(self) -> None:

@@ -7,6 +7,7 @@ import { supportedKinds } from "@/lib/kinds";
 // own text is shown in every language.
 const NOT_WORDED_FOR_READERS = new Set([
   "printer_error",
+  "printer_busy",
   "internal_error",
   // Worded for a script: "open its page in a browser".
   "password_not_set",
