@@ -12,7 +12,7 @@ import os
 import threading
 import time
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -193,6 +193,21 @@ class HistoryStore:
     def task_ids(self) -> List[str]:
         with self._lock:
             return [t.task_id for t in self._tasks]
+
+    def finished_task_ids(self) -> List[str]:
+        """Ids of the tasks that have ended, newest first.
+
+        ChituManager stores each history entry once, the first time it sees
+        its id, and never asks for it again. A task listed while still open
+        would be kept with no end time forever.
+        """
+        with self._lock:
+            return [t.task_id for t in self._tasks if t.finished]
+
+    def latest_task(self) -> Optional[TaskRecord]:
+        """A copy of the newest task, open or finished, if there is one."""
+        with self._lock:
+            return replace(self._tasks[0]) if self._tasks else None
 
     def filename_for(self, task_id: str) -> Optional[str]:
         with self._lock:

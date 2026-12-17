@@ -1,16 +1,22 @@
 import asyncio
 import hashlib
+import io
 import json
 import os
 import pathlib
 import re
 import shutil
+import struct
+import tempfile
 from contextlib import contextmanager
-from typing import Any, Iterator, List, cast
+from typing import Any, Dict, Iterator, List, Tuple, cast
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import Mock, patch
 
+import png
+from aiohttp import web
 from aiohttp.client_exceptions import ClientConnectionResetError
+from aiohttp.test_utils import make_mocked_request
 from pyexpect import expect
 from pyfakefs.fake_filesystem import FakeFilesystem
 from pyfakefs.fake_filesystem_unittest import TestCase
@@ -21,10 +27,12 @@ from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
 from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge, strip_storage_prefix
+from mariner.server.providers.sdcp.history import HistoryStore, TaskStatus
 from mariner.server.providers.sdcp.service import SDCPService
 from mariner.server import printer_access
 from mariner.server.printer_access import FileInUse
 from mariner.server.providers.sdcp import uploads
+from mariner.server.providers.sdcp.thumbnails import png_to_bmp
 from mariner.server.providers.sdcp.uploads import UploadManager
 
 
@@ -60,6 +68,11 @@ class StripStoragePrefixTest(TestCase):
 
     def test_handles_empty(self) -> None:
         expect(strip_storage_prefix("")).to_equal("")
+
+    def test_storage_names_resolve_to_the_files_root(self) -> None:
+        # The client opens a storage by the name it was listed under.
+        expect(strip_storage_prefix("/local")).to_equal("")
+        expect(strip_storage_prefix("/usb")).to_equal("")
 
 
 class MessageEnvelopeTest(TestCase):
@@ -520,6 +533,30 @@ class SDCPBridgeTest(TestCase):
                 ["foobar.ctb"]
             )
         expect(asked.call_count).to_equal(2)
+
+    def test_list_files_root_lists_the_storage(self) -> None:
+        # ChituManager draws each entry of "/" as a storage card. Listing the
+        # files there showed every model as an "Internal Storage" that
+        # opened empty.
+        for url in ("/", ""):
+            entries = self.bridge.list_files(url)
+            expect(len(entries)).to_equal(1)
+            expect(entries[0]["name"]).to_equal("/local")
+            expect(entries[0]["type"]).to_equal(0)
+            expect(entries[0]["storageType"]).to_equal(0)
+            expect(entries[0]["totalSize"] >= entries[0]["usedSize"]).to_equal(True)
+
+    def test_storage_without_disk_usage_reports_zero(self) -> None:
+        with patch(
+            "mariner.server.providers.sdcp.bridge.shutil.disk_usage",
+            side_effect=OSError,
+        ):
+            entry = self.bridge.list_files("/")[0]
+        expect((entry["usedSize"], entry["totalSize"])).to_equal((0, 0))
+
+    def test_opening_the_storage_lists_its_files(self) -> None:
+        names = [entry["name"] for entry in self.bridge.list_files("/local")]
+        expect("/local/foobar.ctb" in names).to_equal(True)
 
     def test_list_files_rejects_escape(self) -> None:
         expect(self.bridge.list_files("/local/../../etc")).to_equal([])
@@ -1976,6 +2013,196 @@ async def _no_reply(*_: Any) -> None:
     return None
 
 
+class StatusTaskIdTest(TestCase):
+    service: Any
+
+    def setUp(self) -> None:
+        self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
+        self.history = HistoryStore(pathlib.Path("/tmp/sdcp_history.json"))
+        self.service = SDCPService.__new__(SDCPService)
+        self.service._history = self.history
+        self.service._idle_observations = 0
+
+    def _status(self, machine: int, print_status: int, filename: str) -> Dict[str, Any]:
+        return {
+            "CurrentStatus": [machine],
+            "PrintInfo": {
+                "Status": print_status,
+                "Filename": filename,
+                "TaskId": "derived-from-filename",
+            },
+        }
+
+    def _printing(self, filename: str) -> Dict[str, Any]:
+        payload = self._status(
+            int(constants.MachineStatus.PRINTING),
+            int(constants.PrintStatus.EXPOSURING),
+            filename,
+        )
+        self.service._record_history(payload)
+        self.service._attach_history_task(payload)
+        return payload
+
+    def _idle(self, filename: str) -> Dict[str, Any]:
+        payload = self._status(
+            int(constants.MachineStatus.IDLE),
+            int(constants.PrintStatus.IDLE),
+            filename,
+        )
+        self.service._record_history(payload)
+        self.service._attach_history_task(payload)
+        return payload
+
+    def test_printing_reports_the_open_history_task(self) -> None:
+        # ChituManager asks cmd 321 for this id. An id history does not know
+        # is never answered, so the print panel and history stay empty.
+        payload = self._printing("model.ctb")
+        expect(payload["PrintInfo"]["TaskId"]).to_equal(self.history.open_task_id())
+        expect(payload["PrintInfo"]["Status"]).to_equal(
+            int(constants.PrintStatus.EXPOSURING)
+        )
+
+    def test_a_stopped_print_stays_in_the_status_as_stopped(self) -> None:
+        # Seeing STOPPED or COMPLETE with the task's id is what makes the
+        # client file the task and download its thumbnail.
+        task_id = self._printing("model.ctb")["PrintInfo"]["TaskId"]
+        payload = self._idle("model.ctb")
+        for _ in range(5):
+            payload = self._idle("")
+        expect(self.history.open_task_id()).to_equal(None)
+        expect(payload["PrintInfo"]["TaskId"]).to_equal(task_id)
+        expect(payload["PrintInfo"]["Status"]).to_equal(
+            int(constants.PrintStatus.STOPPED)
+        )
+
+    def test_a_finished_print_reports_the_layers_it_reached(self) -> None:
+        # The card divides CurrentLayer by TotalLayer; idle reports 0 / 0,
+        # which showed as "NaN %".
+        self.history.start_task("model.ctb", 400)
+        self.history.update_progress("model.ctb", 100, 400)
+        self.history.finish_task(TaskStatus.STOPPED)
+        info = self._idle("model.ctb")["PrintInfo"]
+        expect((info["CurrentLayer"], info["TotalLayer"])).to_equal((100, 400))
+
+    def test_an_unknown_layer_count_is_never_zero(self) -> None:
+        self.history.start_task("model.ctb")
+        self.history.finish_task(TaskStatus.STOPPED)
+        info = self._idle("model.ctb")["PrintInfo"]
+        expect((info["CurrentLayer"], info["TotalLayer"])).to_equal((0, 1))
+
+    def test_a_completed_print_is_reported_complete(self) -> None:
+        self.history.start_task("model.ctb", 10)
+        self.history.update_progress("model.ctb", 10, 10)
+        self.history.finish_task(TaskStatus.STOPPED)
+        payload = self._idle("model.ctb")
+        expect(payload["PrintInfo"]["Status"]).to_equal(
+            int(constants.PrintStatus.COMPLETE)
+        )
+
+    def test_the_closing_samples_keep_the_open_task(self) -> None:
+        task_id = self._printing("model.ctb")["PrintInfo"]["TaskId"]
+        payload = self._idle("model.ctb")
+        expect(self.history.open_task_id()).to_equal(task_id)
+        expect(payload["PrintInfo"]["TaskId"]).to_equal(task_id)
+        expect(payload["PrintInfo"]["Status"]).to_equal(int(constants.PrintStatus.IDLE))
+
+    def test_a_new_print_replaces_the_last_task(self) -> None:
+        old = self._printing("a.ctb")["PrintInfo"]["TaskId"]
+        for _ in range(3):
+            self._idle("")
+        new = self._printing("b.ctb")["PrintInfo"]["TaskId"]
+        expect(new != old).to_equal(True)
+        expect(new).to_equal(self.history.open_task_id())
+
+    def test_no_history_means_no_task_id(self) -> None:
+        payload = self._idle("model.ctb")
+        expect(payload["PrintInfo"]["TaskId"]).to_equal("")
+        expect(payload["PrintInfo"]["Status"]).to_equal(int(constants.PrintStatus.IDLE))
+
+    def test_history_disabled_leaves_the_status_alone(self) -> None:
+        self.service._history = None
+        payload = self._idle("model.ctb")
+        expect(payload["PrintInfo"]["TaskId"]).to_equal("derived-from-filename")
+
+    def test_a_print_of_an_unknown_file_does_not_show_the_last_task(self) -> None:
+        # Printing with no file name opens no task, so the finished one is
+        # still the newest. It must not be reported as this print.
+        self.history.start_task("old.ctb")
+        self.history.finish_task(TaskStatus.STOPPED)
+        payload = self._status(
+            int(constants.MachineStatus.PRINTING),
+            int(constants.PrintStatus.EXPOSURING),
+            "",
+        )
+        self.service._attach_history_task(payload)
+        expect(payload["PrintInfo"]["TaskId"]).to_equal("")
+        expect(payload["PrintInfo"]["Status"]).to_equal(
+            int(constants.PrintStatus.EXPOSURING)
+        )
+
+    def test_a_status_without_print_info_is_left_alone(self) -> None:
+        self.history.start_task("model.ctb")
+        payload: Dict[str, Any] = {"CurrentStatus": [0]}
+        self.service._attach_history_task(payload)
+        expect(payload).to_equal({"CurrentStatus": [0]})
+
+
+class StatusPayloadTest(IsolatedAsyncioTestCase):
+    async def test_status_payload_names_the_history_task(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            history = HistoryStore(pathlib.Path(tmp) / "history.json")
+            bridge = Mock(spec=PrinterBridge)
+            bridge.snapshot_status.return_value = {
+                "CurrentStatus": [int(constants.MachineStatus.PRINTING)],
+                "PrintInfo": {
+                    "Status": int(constants.PrintStatus.EXPOSURING),
+                    "Filename": "model.ctb",
+                    "TotalLayer": 10,
+                    "CurrentLayer": 1,
+                    "TaskId": "derived-from-filename",
+                },
+            }
+            uploads = Mock(spec=UploadManager)
+            uploads.is_transferring.return_value = False
+            service = SDCPService.__new__(SDCPService)
+            service._bridge = bridge
+            service._uploads = uploads
+            service._history = history
+            service._idle_observations = 0
+            service._loop = asyncio.get_running_loop()
+
+            payload = await service._status_payload()
+
+            expect(payload["PrintInfo"]["TaskId"]).to_equal(history.open_task_id())
+
+
+class HistoryCommandTest(IsolatedAsyncioTestCase):
+    async def test_history_lists_only_finished_tasks(self) -> None:
+        history = Mock(spec=HistoryStore)
+        history.finished_task_ids.return_value = ["done"]
+        service = SDCPService.__new__(SDCPService)
+        service._history = history
+        ws = _OpenWebSocket()
+        await service._handle_text(
+            cast(Any, ws),
+            json.dumps(
+                {
+                    "Id": "client",
+                    "Data": {
+                        "Cmd": int(constants.Cmd.HISTORY_TASKS),
+                        "Data": {},
+                        "RequestID": "r1",
+                        "MainboardID": "m",
+                        "TimeStamp": 0,
+                        "From": 0,
+                    },
+                }
+            ),
+        )
+        reply = json.loads(ws.sent[-1])
+        expect(reply["Data"]["Data"]["HistoryData"]).to_equal(["done"])
+
+
 class ThumbnailUrlTest(TestCase):
     service: Any
     bridge: Any
@@ -1987,23 +2214,28 @@ class ThumbnailUrlTest(TestCase):
         self.service = SDCPService.__new__(SDCPService)
         self.service._bridge = self.bridge
 
-    def test_url_ends_in_png(self) -> None:
-        # ChituManager saves the download under the URL's last path segment
-        # and re-serves it from a local HTTP server that types files by
-        # extension. Without a suffix the image never renders.
+    def test_url_ends_in_bmp(self) -> None:
+        # ChituManager files a downloaded thumbnail where its page can find
+        # it only when the address contains "bmp". A ".png" address lands in
+        # Download/OtherFile/ and the history card shows a placeholder.
         self.bridge.has_preview.return_value = True
         url = self.service._thumbnail_url("abc123", "model.ctb")
-        expect(url.endswith("/abc123.png")).to_equal(True)
+        expect(url.endswith("/abc123.bmp")).to_equal(True)
 
     def test_last_path_segment_carries_the_task_id_and_suffix(self) -> None:
+        # The client saves the download under this segment and the page
+        # loads it back as Download/<segment>.
         self.bridge.has_preview.return_value = True
         url = self.service._thumbnail_url("abc123", "model.ctb")
-        expect(url.rsplit("/", 1)[-1]).to_equal("abc123.png")
+        expect(url.rsplit("/", 1)[-1]).to_equal("abc123.bmp")
 
-    def test_handler_strips_the_suffix_the_url_adds(self) -> None:
+    def test_url_points_at_the_sdcp_server(self) -> None:
         self.bridge.has_preview.return_value = True
-        segment = self.service._thumbnail_url("abc123", "model.ctb").rsplit("/", 1)[-1]
-        expect(segment.rsplit(".", 1)[0]).to_equal("abc123")
+        with patch.object(identity, "get_local_ip", return_value="192.168.1.59"):
+            url = self.service._thumbnail_url("abc123", "model.ctb")
+        expect(url).to_equal(
+            f"http://192.168.1.59:{config.get_sdcp_server_port()}/thumbnail/abc123.bmp"
+        )
 
     def test_no_url_without_a_filename(self) -> None:
         self.bridge.has_preview.return_value = True
@@ -2012,6 +2244,146 @@ class ThumbnailUrlTest(TestCase):
     def test_no_url_when_the_preview_cannot_be_rendered(self) -> None:
         self.bridge.has_preview.return_value = False
         expect(self.service._thumbnail_url("abc123", "model.ctb")).to_equal("")
+
+
+def _png(width: int, height: int, rgb_rows: List[List[int]]) -> bytes:
+    out = io.BytesIO()
+    png.Writer(width, height, greyscale=False).write(out, rgb_rows)
+    return out.getvalue()
+
+
+def _bmp_pixel(bmp: bytes, x: int, y: int) -> Tuple[int, int, int]:
+    """RGB of the pixel at (x, y), counting y from the top of the image."""
+    offset, width, height = (
+        struct.unpack_from("<I", bmp, 10)[0],
+        struct.unpack_from("<i", bmp, 18)[0],
+        struct.unpack_from("<i", bmp, 22)[0],
+    )
+    row_size = (width * 3 + 3) & ~3
+    start = offset + (height - 1 - y) * row_size + x * 3
+    end = start + 3
+    blue, green, red = bmp[start:end]
+    return (red, green, blue)
+
+
+class PngToBmpTest(TestCase):
+    def setUp(self) -> None:
+        png_to_bmp.cache_clear()
+        # 3x2 so rows need padding: 9 bytes of pixels pad to 12.
+        self.bmp = png_to_bmp(
+            _png(
+                3,
+                2,
+                [
+                    [255, 0, 0, 0, 255, 0, 0, 0, 255],
+                    [10, 20, 30, 40, 50, 60, 70, 80, 90],
+                ],
+            )
+        )
+
+    def test_has_a_bmp_signature(self) -> None:
+        expect(self.bmp[:2]).to_equal(b"BM")
+
+    def test_header_describes_a_24_bit_uncompressed_image(self) -> None:
+        width, height, planes, bits, compression = struct.unpack_from(
+            "<iiHHI", self.bmp, 18
+        )
+        expect((width, height, planes, bits, compression)).to_equal((3, 2, 1, 24, 0))
+
+    def test_file_size_field_matches_the_data(self) -> None:
+        expect(struct.unpack_from("<I", self.bmp, 2)[0]).to_equal(len(self.bmp))
+        expect(len(self.bmp)).to_equal(54 + 2 * 12)
+
+    def test_pixels_keep_their_colour_and_position(self) -> None:
+        # BMP is stored bottom-up and BGR; reading it back must give the
+        # same picture, not a flipped or blue-tinted one.
+        expect(_bmp_pixel(self.bmp, 0, 0)).to_equal((255, 0, 0))
+        expect(_bmp_pixel(self.bmp, 1, 0)).to_equal((0, 255, 0))
+        expect(_bmp_pixel(self.bmp, 2, 0)).to_equal((0, 0, 255))
+        expect(_bmp_pixel(self.bmp, 0, 1)).to_equal((10, 20, 30))
+        expect(_bmp_pixel(self.bmp, 2, 1)).to_equal((70, 80, 90))
+
+    def test_converts_a_real_preview_format(self) -> None:
+        # The file format readers build previews as 5-bit RGB ("RGB;5"),
+        # which is what actually reaches the converter.
+        out = io.BytesIO()
+        png.from_array([[31, 0, 0, 0, 31, 0]], "RGB;5").write(out)
+        bmp = png_to_bmp(out.getvalue())
+        expect(_bmp_pixel(bmp, 0, 0)).to_equal((255, 0, 0))
+        expect(_bmp_pixel(bmp, 1, 0)).to_equal((0, 255, 0))
+
+
+class ThumbnailsKeptTest(TestCase):
+    def test_few_converted_pictures_are_kept(self) -> None:
+        # One can take three megabytes, on a board with half a gigabyte;
+        # a client asks for those of the prints it lists, once each.
+        expect(png_to_bmp.cache_info().maxsize).to_equal(4)
+
+
+class RenderThumbnailTest(TestCase):
+    def setUp(self) -> None:
+        png_to_bmp.cache_clear()
+        self.bridge = PrinterBridge.__new__(PrinterBridge)
+
+    def test_returns_a_bmp_of_the_preview(self) -> None:
+        with patch.object(
+            PrinterBridge, "render_preview", return_value=_png(1, 1, [[1, 2, 3]])
+        ):
+            thumbnail = self.bridge.render_thumbnail("model.ctb")
+        expect(thumbnail is not None and thumbnail[:2] == b"BM").to_equal(True)
+
+    def test_none_without_a_preview(self) -> None:
+        with patch.object(PrinterBridge, "render_preview", return_value=None):
+            expect(self.bridge.render_thumbnail("model.ctb")).to_equal(None)
+
+    def test_none_when_the_preview_is_not_a_png(self) -> None:
+        with patch.object(PrinterBridge, "render_preview", return_value=b"junk"):
+            expect(self.bridge.render_thumbnail("model.ctb")).to_equal(None)
+
+
+class ThumbnailHandlerTest(IsolatedAsyncioTestCase):
+    service: Any
+
+    def setUp(self) -> None:
+        self.service = SDCPService.__new__(SDCPService)
+        self.service._bridge = Mock(spec=PrinterBridge)
+        self.service._bridge.render_thumbnail.return_value = b"BMdata"
+        self.service._bridge.render_preview.return_value = b"PNGdata"
+        self.service._history = Mock()
+        self.service._history.filename_for.side_effect = lambda task_id: (
+            "my model.v2.ctb" if task_id == "abc123" else None
+        )
+
+    async def _get(self, name: str) -> Any:
+        self.service._loop = asyncio.get_running_loop()
+        request = make_mocked_request(
+            "GET", f"/thumbnail/{name}", match_info={"task_id": name}
+        )
+        return await self.service._handle_thumbnail(request)
+
+    async def test_bmp_address_serves_a_bmp(self) -> None:
+        response = await self._get("abc123.bmp")
+        expect(response.content_type).to_equal("image/bmp")
+        expect(response.body).to_equal(b"BMdata")
+        self.service._bridge.render_thumbnail.assert_called_once_with("my model.v2.ctb")
+
+    async def test_old_png_address_still_serves_a_png(self) -> None:
+        response = await self._get("abc123.png")
+        expect(response.content_type).to_equal("image/png")
+        expect(response.body).to_equal(b"PNGdata")
+
+    async def test_bare_task_id_serves_a_bmp(self) -> None:
+        response = await self._get("abc123")
+        expect(response.content_type).to_equal("image/bmp")
+
+    async def test_unknown_task_is_not_found(self) -> None:
+        with self.assertRaises(web.HTTPNotFound):
+            await self._get("nope.bmp")
+
+    async def test_unrenderable_file_is_not_found(self) -> None:
+        self.service._bridge.render_thumbnail.return_value = None
+        with self.assertRaises(web.HTTPNotFound):
+            await self._get("abc123.bmp")
 
 
 class HasPreviewTest(TestCase):
