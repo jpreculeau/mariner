@@ -154,12 +154,12 @@ export const en = {
   "settings.keys.loading": "Reading the access keys…",
   "settings.keys.unread": "The access keys could not be read.",
   "settings.keys.notPossible":
-    "Adding an access key needs Mariner to have a public name (public_name under [internet] in its configuration), opened over HTTPS with a certificate the browser trusts.",
+    "Adding an access key needs a public name for Mariner (public_name under [internet] in its configuration), and this page opened at that name over HTTPS, with a certificate the browser trusts.",
   "settings.keys.notHere": "To add an access key, open this page at {name}.",
   "settings.keys.notHere.noName":
     "To add an access key, open this page at Mariner's public name, over HTTPS.",
   "settings.keys.notSecure":
-    "This page is open over plain HTTP: the browser makes access keys only on a page opened over https.",
+    "This page is open over plain HTTP. Browsers make access keys only on a page opened over HTTPS.",
   "settings.keys.unsupported":
     "This browser cannot make access keys. Open this page in another browser to add one.",
   "settings.keys.list": "Your access keys",
@@ -171,7 +171,7 @@ export const en = {
   "settings.keys.remove.named": "Remove the access key “{name}”",
   "settings.keys.name": "Name of the key (optional)",
   "settings.keys.name.placeholder": "My phone",
-  "settings.keys.name.default": "Key of {date}",
+  "settings.keys.name.default": "Key added {date}",
   "settings.keys.add": "Add an access key",
   "settings.keys.waiting": "Waiting for the device…",
   "settings.keys.password.missing": "Type the password.",
@@ -428,9 +428,9 @@ export const en = {
   "error.passkeys_not_here":
     "Access keys are made with the page opened at its public name over HTTPS, not at an address.",
   "error.passkeys_full":
-    "The most access keys are kept already. Remove one first.",
+    "Ten access keys are kept already, the most allowed. Remove one first.",
   "error.passkey_not_started":
-    "Making the access key took too long, or was started elsewhere. Start again.",
+    "This access key is no longer being made: it took more than five minutes, or others were started since. Start again.",
   "error.passkey_name_invalid":
     "This name cannot be used: 40 characters at most, on one line, with no invisible or very recent character (some emoji).",
   "error.passkey_already_there": "This access key is kept already.",

@@ -158,13 +158,13 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.loading": "Lecture des clés d'accès…",
   "settings.keys.unread": "Les clés d'accès n'ont pas pu être lues.",
   "settings.keys.notPossible":
-    "Pour ajouter une clé d'accès, Mariner doit avoir un nom public (public_name sous [internet] dans sa configuration), ouvert en HTTPS avec un certificat reconnu par le navigateur.",
+    "Pour ajouter une clé d'accès, Mariner doit avoir un nom public (public_name sous [internet] dans sa configuration), et cette page doit être ouverte à ce nom en HTTPS, avec un certificat reconnu par le navigateur.",
   "settings.keys.notHere":
     "Pour ajouter une clé d'accès, ouvrez cette page à l'adresse {name}.",
   "settings.keys.notHere.noName":
     "Pour ajouter une clé d'accès, ouvrez cette page au nom public de Mariner, en HTTPS.",
   "settings.keys.notSecure":
-    "Cette page est ouverte en HTTP simple\u202f: le navigateur ne crée de clés d'accès que sur une page ouverte en https.",
+    "Cette page est ouverte en HTTP simple. Les navigateurs ne créent de clés d'accès que sur une page ouverte en HTTPS.",
   "settings.keys.unsupported":
     "Ce navigateur ne peut pas créer de clés d'accès. Ouvrez cette page dans un autre navigateur pour en ajouter une.",
   "settings.keys.list": "Vos clés d'accès",
@@ -176,7 +176,7 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.remove.named": "Supprimer la clé d'accès «\u00a0{name}\u00a0»",
   "settings.keys.name": "Nom de la clé (facultatif)",
   "settings.keys.name.placeholder": "Mon téléphone",
-  "settings.keys.name.default": "Clé du {date}",
+  "settings.keys.name.default": "Clé ajoutée le {date}",
   "settings.keys.add": "Ajouter une clé d'accès",
   "settings.keys.waiting": "En attente de l'appareil…",
   "settings.keys.password.missing": "Saisissez le mot de passe.",
@@ -430,9 +430,9 @@ export const fr: Record<TextKey, string> = {
   "error.passkeys_not_here":
     "Une clé d'accès se crée avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
   "error.passkeys_full":
-    "Le nombre maximal de clés d'accès est atteint. Retirez-en une d'abord.",
+    "Dix clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.",
   "error.passkey_not_started":
-    "La création de la clé d'accès a pris trop de temps, ou a été commencée ailleurs. Recommencez.",
+    "Cette clé d'accès n'est plus en cours de création\u202f: cela a pris plus de cinq minutes, ou d'autres ont été commencées depuis. Recommencez.",
   "error.passkey_name_invalid":
     "Ce nom ne peut pas être utilisé\u202f: 40 caractères au plus, sur une seule ligne, sans caractère invisible ni trop récent (certains émojis).",
   "error.passkey_already_there": "Cette clé d'accès est déjà enregistrée.",

@@ -461,7 +461,32 @@ export interface PasskeysAnswer {
   /** This page is open at that name over HTTPS: a key can be made here. */
   usable_here: boolean;
   public_name: string | null;
+  /** Where to open the page to add a key: https, with its port, no path. */
+  address: string | null;
   keys: Passkey[];
+}
+
+/** An address Mariner is reached at over HTTPS, as an origin and no more. */
+function httpsAddress(address: unknown): string | null {
+  if (typeof address !== "string" || !address.startsWith("https://")) {
+    return null;
+  }
+  // Nothing after the host and port: a link is made by adding to it.
+  if (/[?#]/.test(address) || address.endsWith("/")) return null;
+  try {
+    const url = new URL(address);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/"
+    ) {
+      return null;
+    }
+    return address;
+  } catch {
+    return null;
+  }
 }
 
 function passkeyList(keys: unknown): Passkey[] {
@@ -550,6 +575,7 @@ export const api = {
       usable_here: answer?.usable_here === true,
       public_name:
         typeof answer?.public_name === "string" ? answer.public_name : null,
+      address: httpsAddress(answer?.address),
       keys: passkeyList(answer?.keys),
     };
   },

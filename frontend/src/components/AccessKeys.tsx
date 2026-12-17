@@ -48,6 +48,7 @@ const ABOUT_THE_PASSWORD = new Set([
   "wrong_password",
   "too_many_attempts",
   "sign_in_closed",
+  "password_missing",
 ]);
 
 type Where = "password" | "name" | "free";
@@ -61,7 +62,7 @@ interface Refusal {
 const inputClass =
   "flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-const linkClass = "underline underline-offset-4";
+const linkClass = "underline underline-offset-4 [overflow-wrap:anywhere]";
 
 /** Where focus goes when the remove dialog has closed. */
 interface AfterClose {
@@ -93,6 +94,9 @@ export function AccessKeys() {
   const [waiting, setWaiting] = useState(false);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [removing, setRemoving] = useState<Passkey | null>(null);
+  // The last key the dialog was open for: its title still has a name
+  // while it closes.
+  const [lastShown, setLastShown] = useState<Passkey | null>(null);
   const [removeTyped, setRemoveTyped] = useState("");
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeRefused, setRemoveRefused] = useState<Refusal | null>(null);
@@ -104,6 +108,9 @@ export function AccessKeys() {
   const shown = useRef<string | null>(null);
   const afterClose = useRef<AfterClose>(NOWHERE);
   const focusFull = useRef(false);
+  // The key was gone already: when the list read again no longer has its
+  // button, and focus was left on it, focus goes to the add form.
+  const focusAfterRefresh = useRef(false);
   const nameField = useRef<HTMLInputElement>(null);
   const passwordField = useRef<HTMLInputElement>(null);
   const removePasswordField = useRef<HTMLInputElement>(null);
@@ -120,6 +127,14 @@ export function AccessKeys() {
       fullSaid.current?.focus();
     }
   }, [full]);
+
+  useEffect(() => {
+    if (!focusAfterRefresh.current || !data) return;
+    const on = document.activeElement;
+    if (on && on !== document.body) return;
+    focusAfterRefresh.current = false;
+    (nameField.current ?? none.current)?.focus();
+  }, [data]);
 
   const when = new Intl.DateTimeFormat(lang, {
     dateStyle: "medium",
@@ -212,6 +227,8 @@ export function AccessKeys() {
 
   const show = (key: Passkey | null) => {
     shown.current = key?.id ?? null;
+    if (key) setLastShown(key);
+    focusAfterRefresh.current = false;
     setRemoving(key);
     // Nothing of the last time is kept.
     setRemoveTyped("");
@@ -257,14 +274,25 @@ export function AccessKeys() {
         show(null);
       }
     } catch (failure) {
-      if (shown.current === target.id && !saidByThePage(failure)) {
+      const code = failure instanceof ApiError ? failure.code : undefined;
+      if (code === "passkey_not_found") {
+        // Gone already, elsewhere: the list is read again, and said so.
+        if (shown.current === target.id) {
+          afterClose.current = { keys: [target.id], page: true };
+          show(null);
+        }
+        focusAfterRefresh.current = true;
+        queryClient.invalidateQueries({ queryKey: KEY });
+        toast(t("error.passkey_not_found"));
+      } else if (shown.current === target.id && !saidByThePage(failure)) {
+        const about = code !== undefined && ABOUT_THE_PASSWORD.has(code);
         setRemoveRefused({
           words: null,
           why: failure,
           said: ++said.current,
-          where: "password",
+          where: about ? "password" : "free",
         });
-        removePasswordField.current?.focus();
+        if (about) removePasswordField.current?.focus();
       }
     } finally {
       removeUnderWay.current = false;
@@ -311,9 +339,10 @@ export function AccessKeys() {
   }
 
   const canAdd = data.possible && data.usable_here && supported();
-  const publicName = data.public_name ?? "";
   const words = wording(refused);
-  const removeError = wording(removeRefused);
+  const removeWords = wording(removeRefused);
+  const removeError = removeRefused?.where === "password" ? removeWords : null;
+  const shownKey = removing ?? lastShown;
   const nameWords = refused?.where === "name" ? words : null;
 
   return (
@@ -381,11 +410,11 @@ export function AccessKeys() {
         </p>
       )}
       {data.possible && !data.usable_here && (
-        <p className="text-base leading-relaxed">
-          {publicName ? (
+        <p className="text-base leading-relaxed [overflow-wrap:anywhere]">
+          {data.address ? (
             <Placed text={t("settings.keys.notHere", { name: HERE })}>
-              <a href={`https://${publicName}/settings`} className={linkClass}>
-                {`https://${publicName}`}
+              <a href={`${data.address}/settings`} className={linkClass}>
+                {data.address}
               </a>
             </Placed>
           ) : (
@@ -474,17 +503,23 @@ export function AccessKeys() {
               {words}
             </p>
           )}
-          <p aria-live="polite" className="text-sm text-muted-foreground">
-            {waiting ? t("settings.keys.waiting") : ""}
-          </p>
-          <div>
-            <Button
-              type="submit"
-              className={wraps}
-              aria-disabled={adding || undefined}
+          <div className="flex flex-col">
+            {/* Kept in the page, empty: a reader hears what is put in it. */}
+            <p
+              aria-live="polite"
+              className={`min-h-0 text-sm text-muted-foreground${waiting ? " mb-2" : ""}`}
             >
-              {t("settings.keys.add")}
-            </Button>
+              {waiting ? t("settings.keys.waiting") : ""}
+            </p>
+            <div>
+              <Button
+                type="submit"
+                className={wraps}
+                aria-disabled={adding || undefined}
+              >
+                {t("settings.keys.add")}
+              </Button>
+            </div>
           </div>
         </form>
       )}
@@ -523,7 +558,9 @@ export function AccessKeys() {
           <DialogHeader>
             <DialogTitle>
               <Placed text={t("settings.keys.remove.title", { name: HERE })}>
-                <bdi>{removing?.name ?? ""}</bdi>
+                <bdi className="[overflow-wrap:anywhere]">
+                  {shownKey?.name ?? ""}
+                </bdi>
               </Placed>
             </DialogTitle>
             <DialogDescription>
@@ -551,27 +588,41 @@ export function AccessKeys() {
                 setRemoveRefused(null);
               }}
             />
-            <p aria-live="polite" className="text-sm text-muted-foreground">
-              {removeBusy ? t("settings.keys.removing") : ""}
-            </p>
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button
-                type="button"
-                variant="ghost"
-                className={wraps}
-                aria-disabled={removeBusy || undefined}
-                onClick={cancel}
+            {removeRefused?.where === "free" && removeWords && (
+              <p
+                key={removeRefused.said}
+                role="alert"
+                className="text-sm leading-relaxed text-danger"
               >
-                {t("common.cancel")}
-              </Button>
-              <Button
-                type="submit"
-                className={wraps}
-                aria-disabled={removeBusy || undefined}
+                {removeWords}
+              </p>
+            )}
+            <div className="flex flex-col">
+              <p
+                aria-live="polite"
+                className={`min-h-0 text-sm text-muted-foreground${removeBusy ? " mb-2" : ""}`}
               >
-                {t("settings.keys.remove.confirm")}
-              </Button>
-            </DialogFooter>
+                {removeBusy ? t("settings.keys.removing") : ""}
+              </p>
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className={wraps}
+                  aria-disabled={removeBusy || undefined}
+                  onClick={cancel}
+                >
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  type="submit"
+                  className={wraps}
+                  aria-disabled={removeBusy || undefined}
+                >
+                  {t("settings.keys.remove.confirm")}
+                </Button>
+              </DialogFooter>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

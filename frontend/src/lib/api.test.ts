@@ -158,6 +158,42 @@ describe("api client", () => {
     }
   });
 
+  it.each([
+    ["https://printer.example.org", "https://printer.example.org"],
+    ["https://printer.example.org:8443", "https://printer.example.org:8443"],
+    ["http://printer.example.org", null],
+    ["HTTPS://printer.example.org", null],
+    ["https://user:pw@printer.example.org", null],
+    ["https://user@printer.example.org", null],
+    ["https://printer.example.org/settings", null],
+    ["https://printer.example.org/", null],
+    ["https://printer.example.org?x=1", null],
+    ["https://printer.example.org#x", null],
+    ["https://", null],
+    ["https:// bad", null],
+    ["javascript:alert(1)", null],
+    ["", null],
+    [42, null],
+    [null, null],
+  ])(
+    "keeps the address %j only if it is an https origin: %j",
+    async (sent, kept) => {
+      globalThis.fetch = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            possible: true,
+            usable_here: false,
+            public_name: "printer.example.org",
+            address: sent,
+            keys: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+      expect((await api.passkeys()).address).toBe(kept);
+    },
+  );
+
   it("reads the access keys defensively, and sends what makes and removes them", async () => {
     const answers = [
       { possible: 1, usable_here: "yes", public_name: 3, keys: "nope" },
@@ -184,6 +220,7 @@ describe("api client", () => {
       possible: false,
       usable_here: false,
       public_name: null,
+      address: null,
       keys: [],
     });
     expect((await api.passkeys()).keys).toHaveLength(1);
