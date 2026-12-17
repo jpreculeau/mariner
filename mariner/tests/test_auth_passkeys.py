@@ -21,6 +21,7 @@ class _Setup(_WithClient):
     def setUp(self) -> None:
         super().setUp()
         auth.set_password(PASSWORD)
+        passkeys.forget_pending()
         for name, value in (
             ("get_public_name", RP_ID),
             ("get_public_port", 443),
@@ -326,9 +327,62 @@ class RefusedAnswersTest(_Setup):
 
     def _age(self, client: Any, seconds: int) -> None:
         with self._held(client) as held:
-            kept = dict(held["passkey"])
-            kept["at"] = kept["at"] - seconds
-            held["passkey"] = kept
+            challenge = held["passkey"]
+        name, user, at = passkeys._pending[challenge]
+        passkeys._pending[challenge] = (name, user, at - seconds)
+
+    def test_a_copy_of_the_cookie_taken_after_the_start_serves_once(self) -> None:
+        # The session is a cookie the browser holds: taking the challenge
+        # out of it is nothing to a copy made before. What is being made is
+        # kept here, and given once.
+        client = self._signed_in()
+        options = self._start(client).get_json()
+        with self._held(client) as held:
+            copied = dict(held)
+        made = Authenticator().create(options["challenge"])
+        expect(self._finish(client, made).status_code).to_equal(200)
+
+        with self._held(client) as held:
+            held.clear()
+            held.update(copied)
+        again = Authenticator("eddsa").create(options["challenge"])
+        response = self._finish(client, again)
+        expect(response.status_code).to_equal(409)
+        expect(response.get_json()["code"]).to_equal("passkey_not_started")
+        expect(passkeys.count()).to_equal(1)
+
+    def test_a_copy_of_the_cookie_of_a_start_that_was_replaced_serves_nothing(
+        self,
+    ) -> None:
+        client = self._signed_in()
+        first = self._start(client).get_json()
+        with self._held(client) as held:
+            copied = dict(held)
+        self._start(client)
+        with self._held(client) as held:
+            held.clear()
+            held.update(copied)
+        made = Authenticator().create(first["challenge"])
+        expect(self._finish(client, made).get_json()["code"]).to_equal(
+            "passkey_not_started"
+        )
+
+    def test_no_more_than_a_few_are_being_made_at_once(self) -> None:
+        clients = [self._signed_in() for _ in range(passkeys.PENDING_AT_MOST + 1)]
+        asked = [self._start(client).get_json() for client in clients]
+        # The oldest gave way; the others are good yet.
+        made = Authenticator().create(asked[0]["challenge"])
+        expect(self._finish(clients[0], made).get_json()["code"]).to_equal(
+            "passkey_not_started"
+        )
+        made = Authenticator().create(asked[-1]["challenge"])
+        expect(self._finish(clients[-1], made).status_code).to_equal(200)
+
+    def test_two_devices_started_before_any_key_is_kept_are_one_user_s(self) -> None:
+        laptop, phone = self._signed_in(), self._signed_in()
+        first = self._start(laptop).get_json()
+        second = self._start(phone).get_json()
+        expect(second["user"]["id"]).to_equal(first["user"]["id"])
 
     def test_a_challenge_older_than_five_minutes(self) -> None:
         client = self._signed_in()
@@ -349,7 +403,8 @@ class RefusedAnswersTest(_Setup):
 
     def test_what_is_kept_in_the_session_is_not_taken_on_trust(self) -> None:
         client = self._signed_in()
-        for odd in ("text", 5, [], {"challenge": 5, "at": 0}, {"at": "now"}, {}):
+        unknown = webauthn.new_challenge()
+        for odd in ("text", 5, [], {"challenge": 5, "at": 0}, {}, unknown):
             with self._held(client) as held:
                 held["passkey"] = odd
             made = Authenticator().create(webauthn.new_challenge())

@@ -86,18 +86,28 @@ class KeptTest(_WithState):
         first = passkeys.user_id()
         passkeys.add(_found(), "Phone", first)
         expect(passkeys.user_id()).to_equal(first)
-        passkeys.add(_found("two"), "Laptop", "another that is not taken")
+        passkeys.add(_found("two"), "Laptop", first)
         expect(passkeys.user_id()).to_equal(first)
 
-    def test_a_user_that_is_made_is_long_enough_and_not_the_same_twice(self) -> None:
+    def test_a_user_that_is_made_is_long_enough_and_kept_at_once(self) -> None:
+        # Two devices started before any key is kept are told the same.
         one, other = passkeys.user_id(), passkeys.user_id()
-        expect(one == other).to_equal(False)
+        expect(one == other).to_equal(True)
         # 16 bytes, as base64 without its padding.
         expect(len(one)).to_equal(22)
+        expect(passkeys.count()).to_equal(0)
 
-    def test_asking_for_the_user_keeps_nothing(self) -> None:
+    def test_a_user_is_not_the_same_from_one_mariner_to_another(self) -> None:
+        one = passkeys.user_id()
+        state.remove(webauthn.KEPT_AS)
+        expect(passkeys.user_id() == one).to_equal(False)
+
+    def test_asking_for_the_user_over_a_record_that_cannot_be_read_writes_nothing(
+        self,
+    ) -> None:
+        state.write(webauthn.KEPT_AS, b"{ not a record")
         passkeys.user_id()
-        expect((self.root / "s" / webauthn.KEPT_AS).exists()).to_equal(False)
+        expect(state.read(webauthn.KEPT_AS)).to_equal(b"{ not a record")
 
     def test_the_same_key_twice_is_refused(self) -> None:
         passkeys.add(_found(), "Phone", "u")
@@ -156,6 +166,44 @@ class KeptTest(_WithState):
 
 
 class NamesTest(_WithState):
+    def test_a_key_made_for_another_user_than_the_one_kept_is_not_kept(
+        self,
+    ) -> None:
+        passkeys.add(_found("one"), "Phone", "the-user")
+        with self.assertRaises(passkeys.Refused) as raised:
+            passkeys.add(_found("two"), "Laptop", "another-user")
+        expect(raised.exception.code).to_equal("passkey_not_started")
+        expect(passkeys.count()).to_equal(1)
+
+    def test_a_name_that_would_not_read_as_it_is_written_is_refused(self) -> None:
+        # Shown later in a list: what turns the writing round, cannot be
+        # seen, or is no character at all, would make one key pass for
+        # another.
+        for name in (
+            "Phone\u202eenohP",
+            "\u200b\u200b",
+            "a\ud800b",
+            "x\ue000",
+            "\ufeffx",
+        ):
+            with self.subTest(name=repr(name)):
+                with self.assertRaises(passkeys.Refused) as raised:
+                    passkeys.clean_name(name)
+                expect(raised.exception.code).to_equal("passkey_name_invalid")
+
+    def test_a_name_is_kept_in_one_form(self) -> None:
+        # "é" typed as one character or as two is the same name.
+        expect(passkeys.clean_name("Te\u0301le\u0301phone")).to_equal("Téléphone")
+
+    def test_a_record_that_cannot_be_read_is_set_aside_before_it_is_replaced(
+        self,
+    ) -> None:
+        state.write(webauthn.KEPT_AS, b"{ not a record")
+        with self.assertLogs("mariner.server.passkeys", level="WARNING"):
+            passkeys.add(_found("one"), "Phone", passkeys.user_id())
+        expect(state.read(passkeys.SET_ASIDE_AS)).to_equal(b"{ not a record")
+        expect(passkeys.count()).to_equal(1)
+
     def test_a_name_is_stripped(self) -> None:
         expect(passkeys.clean_name("  My phone \n")).to_equal("My phone")
 

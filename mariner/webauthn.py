@@ -33,6 +33,8 @@ _ATTESTATION_AT_MOST = 64 * 1024
 _SIGNATURE_AT_MOST = 1024
 _IDENTIFIER_AT_MOST = 1023
 _RSA_BITS_AT_LEAST = 2048
+# Beyond what any device makes: checking a signature would only cost time.
+_RSA_BITS_AT_MOST = 8192
 # What an authenticator sends is three or four deep.
 _CBOR_DEPTH_AT_MOST = 16
 
@@ -203,9 +205,12 @@ def _verifier(cose: Any) -> Tuple[int, Any]:
             if not isinstance(modulus, bytes) or not isinstance(exponent, bytes):
                 raise _not_supported("a part of it is missing")
             n = int.from_bytes(modulus, "big")
+            e = int.from_bytes(exponent, "big")
             if n.bit_length() < _RSA_BITS_AT_LEAST or len(exponent) > 8:
                 raise _not_supported("it is too short to be relied on")
-            rsa = pkcs1_15.new(RSA.construct((n, int.from_bytes(exponent, "big"))))
+            if n.bit_length() > _RSA_BITS_AT_MOST or e < 3 or e % 2 == 0:
+                raise _not_supported("it is not one a device makes")
+            rsa = pkcs1_15.new(RSA.construct((n, e)))
             return RS256, lambda signed, signature: rsa.verify(
                 SHA256.new(signed), signature
             )

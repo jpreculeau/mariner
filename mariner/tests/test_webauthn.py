@@ -192,6 +192,18 @@ class RegisteredTest(TestCase):
             with self.subTest(name):
                 sent = phone.create(self.challenge, cose=cose)
                 _refused(self, "key_not_supported", self._registered, sent)
+        odd = Authenticator("rs256")
+        for name, cose in (
+            (
+                "a modulus beyond any use",
+                {**odd.cose(), -1: (2**8192 + 1).to_bytes(1025, "big")},
+            ),
+            ("an even exponent", {**odd.cose(), -2: (2).to_bytes(1, "big")}),
+            ("an exponent of one", {**odd.cose(), -2: (1).to_bytes(1, "big")}),
+        ):
+            with self.subTest(name):
+                sent = odd.create(self.challenge, cose=cose)
+                _refused(self, "key_not_supported", self._registered, sent)
         weak = Authenticator("rs256")
         cose = {**weak.cose(), -1: (2**1023 + 1).to_bytes(128, "big")}
         _refused(

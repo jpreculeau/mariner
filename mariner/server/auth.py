@@ -1319,36 +1319,27 @@ def passkey_start() -> Response:
         name = passkeys.clean_name(wanted)
     except passkeys.Refused as error:
         return _refuse(error.code, "Name Not Taken", error.description, error.status)
-    challenge = webauthn.new_challenge()
-    user = passkeys.user_id()
-    # Replaces what an earlier start kept: one at a time in a session.
-    session[_PASSKEY_AT] = {
-        "challenge": challenge,
-        "name": name,
-        "user": user,
-        "at": time.time(),
-    }
+    # One at a time in a session: what an earlier start asked serves no
+    # more. The session holds the challenge alone; what goes with it is
+    # kept on this side, and given once (see ``passkeys.begin``).
+    try:
+        challenge, user = passkeys.begin(name, replaces=session.get(_PASSKEY_AT))
+    except OSError as error:
+        return _not_kept(error)
+    session[_PASSKEY_AT] = challenge
     shown = config.get_printer_display_name() or "Mariner"
     return jsonify(passkeys.creation_options(challenge, user, shown))
 
 
-def _passkey_started() -> Optional[Dict[str, Any]]:
-    """What ``start`` kept, taken out of the session, if it is good yet."""
-    # Taken out before anything is looked at: one try for each challenge.
-    kept = session.pop(_PASSKEY_AT, None)
-    if not isinstance(kept, dict):
+def _passkey_started() -> Optional[Tuple[str, str, str]]:
+    """The challenge of the key this session is making, with the name and
+    the user ``start`` kept for it, if it is good yet. Once: neither the
+    session nor a copy of its cookie gets it a second time."""
+    challenge = session.pop(_PASSKEY_AT, None)
+    started = passkeys.take(challenge)
+    if started is None or not isinstance(challenge, str):
         return None
-    when = kept.get("at")
-    if (
-        not isinstance(kept.get("challenge"), str)
-        or not isinstance(kept.get("name"), str)
-        or not isinstance(kept.get("user"), str)
-        or not isinstance(when, (int, float))
-        or isinstance(when, bool)
-        or not 0 <= time.time() - when <= passkeys.CHALLENGE_SECS
-    ):
-        return None
-    return kept
+    return (challenge, started[0], started[1])
 
 
 @auth_api.route("/passkeys/finish", methods=["POST"])
@@ -1366,6 +1357,7 @@ def passkey_finish() -> Response:
             "than five minutes. Start again.",
             409,
         )
+    challenge, name, user = started
     given = _given("client", "attestation")
     if given is None or any(len(text) > _PASSKEY_TEXT_AT_MOST for text in given):
         return _passkey_malformed()
@@ -1377,7 +1369,7 @@ def passkey_finish() -> Response:
         found = webauthn.registered(
             client,
             attestation,
-            started["challenge"],
+            challenge,
             passkeys.origins(),
             passkeys.rp_id() or "",
         )
@@ -1386,7 +1378,7 @@ def passkey_finish() -> Response:
             f"passkey_{error.code}", "Access Key Refused", error.description, 400
         )
     try:
-        passkeys.add(found, started["name"], started["user"])
+        passkeys.add(found, name, user)
     except passkeys.Refused as error:
         return _refuse(
             error.code, "Access Key Not Kept", error.description, error.status

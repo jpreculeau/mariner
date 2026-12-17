@@ -16,7 +16,8 @@ import logging
 import secrets
 import threading
 import time
-from typing import Any, Dict, List, Optional
+import unicodedata
+from typing import Any, Dict, List, Optional, Tuple
 
 from mariner import config, webauthn
 from mariner.printer import has_control_character
@@ -31,10 +32,24 @@ CHALLENGE_SECS = 300
 DEFAULT_NAME = "Access key"
 NAME_AT_MOST = 40
 _USER_BYTES = 16
+# How many keys are being made at once at most: the oldest gives way.
+PENDING_AT_MOST = 16
+# Where a record that could not be read goes before a new one takes its
+# place, for whoever wants to know what it held.
+SET_ASIDE_AS = webauthn.KEPT_AS + ".unreadable"
+# In a name: what turns the writing round or cannot be seen (Cf), halves
+# of characters (Cs), characters of private use (Co) or of no use (Cn).
+_NOT_IN_A_NAME = frozenset({"Cf", "Cs", "Co", "Cn"})
 
 # One at a time: of two keys added together, neither takes the other's
 # place in the file.
 _lock = threading.Lock()
+
+# The keys being made: what each browser was asked to sign, with the name
+# to keep, the user and when. Kept here and not in the session, which is a
+# cookie the browser holds: what is taken out of a cookie is still in any
+# copy of it. Lost at a restart, which only means starting again.
+_pending: Dict[str, Tuple[str, str, float]] = {}
 
 
 class Refused(Exception):
@@ -193,23 +208,80 @@ def decode(text: str) -> bytes:
 
 
 def user_id() -> str:
-    """The user the keys are made for: the one kept, else a new one.
+    """The user the keys are made for: the one kept, else a new one, kept
+    at once where nothing is, so that two devices started before any key
+    is kept are told the same. OSError if it cannot be kept.
 
-    Made once and kept with the first key. Asking keeps nothing.
+    Where what is kept cannot be read, a new one is given and nothing is
+    written: ``add`` sets the old record aside first.
     """
     with _lock:
         record = _read()
-    if record is not None:
-        return str(record["user"])
-    return webauthn._b64(secrets.token_bytes(_USER_BYTES))
+        if record is not None:
+            return str(record["user"])
+        user = webauthn._b64(secrets.token_bytes(_USER_BYTES))
+        if state.read(webauthn.KEPT_AS) is None:
+            _keep(user, [])
+        return user
+
+
+def begin(
+    name: str, replaces: Optional[str] = None, now: Optional[float] = None
+) -> Tuple[str, str]:
+    """Start making a key: the challenge to sign, and the user it is for.
+
+    *replaces* is the challenge this session was given before, if any:
+    it serves no more. OSError if the user cannot be kept.
+    """
+    user = user_id()
+    moment = time.time() if now is None else now
+    challenge = webauthn.new_challenge()
+    with _lock:
+        if replaces is not None:
+            _pending.pop(replaces, None)
+        for old in [
+            one
+            for one, (_, _, at) in _pending.items()
+            if not 0 <= moment - at <= CHALLENGE_SECS
+        ]:
+            del _pending[old]
+        while len(_pending) >= PENDING_AT_MOST:
+            # The oldest: dictionaries keep the order things were put in.
+            del _pending[next(iter(_pending))]
+        _pending[challenge] = (name, user, moment)
+    return challenge, user
+
+
+def take(challenge: object, now: Optional[float] = None) -> Optional[Tuple[str, str]]:
+    """The name and the user of the key being made for *challenge*, once:
+    None when none is, when it was taken already, or when it is too old."""
+    if not isinstance(challenge, str):
+        return None
+    moment = time.time() if now is None else now
+    with _lock:
+        started = _pending.pop(challenge, None)
+    if started is None:
+        return None
+    name, user, at = started
+    return (name, user) if 0 <= moment - at <= CHALLENGE_SECS else None
+
+
+def forget_pending() -> None:
+    """Forget the keys being made (between tests)."""
+    with _lock:
+        _pending.clear()
 
 
 def clean_name(given: str) -> str:
     """The name to keep for what the reader typed, or Refused."""
-    name = given.strip()
+    name = unicodedata.normalize("NFC", given.strip())
     if not name:
         return DEFAULT_NAME
-    if len(name) > NAME_AT_MOST or has_control_character(name):
+    if (
+        len(name) > NAME_AT_MOST
+        or has_control_character(name)
+        or any(unicodedata.category(one) in _NOT_IN_A_NAME for one in name)
+    ):
         raise Refused(
             "passkey_name_invalid",
             f"Give a name of at most {NAME_AT_MOST} characters, on one line.",
@@ -225,13 +297,43 @@ def _keep(user: str, keys: List[Dict[str, Any]]) -> None:
     )
 
 
+def _set_aside_what_cannot_be_read() -> None:
+    """Before a new record takes the place of one that could not be read:
+    the keys it held are not done away with without a word. Called with
+    the lock held."""
+    try:
+        old = state.read(webauthn.KEPT_AS)
+    except OSError:
+        return
+    if not old:
+        return
+    logger.warning(
+        "The access keys kept could not be read; what was there is set "
+        "aside as %s and a new record is started",
+        SET_ASIDE_AS,
+    )
+    state.write(SET_ASIDE_AS, old)
+
+
 def add(
     found: Dict[str, Any], name: str, user: str, now: Optional[float] = None
 ) -> None:
     """Keep a key ``webauthn.registered`` gave; OSError if it cannot be."""
     with _lock:
         record = _read()
+        if record is None:
+            _set_aside_what_cannot_be_read()
         kept = [] if record is None else list(record["keys"])
+        if record is not None and record["user"] != user:
+            # Made for a user that is not the one kept: started over a
+            # record that could not be read, which another key has
+            # replaced since. A browser would not find it again.
+            raise Refused(
+                "passkey_not_started",
+                "This access key was started before the others were kept "
+                "anew. Start again.",
+                409,
+            )
         if len(kept) >= MAX_KEYS:
             raise Refused(
                 "passkeys_full",
