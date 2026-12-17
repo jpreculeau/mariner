@@ -61,6 +61,18 @@ describe("Files", () => {
     });
   });
 
+  it("does nothing when the choice of a file is given up", async () => {
+    vi.spyOn(api, "uploadFile").mockResolvedValue();
+    const input = renderFiles();
+    await waitFor(() => expect(api.listFiles).toHaveBeenCalledTimes(1));
+
+    Object.defineProperty(input, "files", { value: [], configurable: true });
+    fireEvent.change(input);
+
+    expect(api.uploadFile).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it("uploads the chosen file and refreshes the list", async () => {
     vi.spyOn(api, "uploadFile").mockResolvedValue();
     const input = renderFiles();

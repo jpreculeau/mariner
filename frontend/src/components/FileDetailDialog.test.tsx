@@ -503,3 +503,85 @@ describe("FileDetailDialog", () => {
     expect(remove).toHaveBeenCalledTimes(1);
   });
 });
+
+// From upstream, in this page's words.
+describe("FileDetailDialog preview", () => {
+  const model = { filename: "xyz.ctb", path: "xyz.ctb", can_be_printed: true };
+
+  function detailsWith(layer_count: number) {
+    return {
+      filename: "xyz.ctb",
+      path: "xyz.ctb",
+      bed_size_mm: [143.43, 89.6, 175] as [number, number, number],
+      height_mm: 5.5,
+      layer_count,
+      layer_height_mm: 0.05,
+      resolution: [4098, 2560] as [number, number],
+      print_time_secs: 872,
+    };
+  }
+
+  function renderPreview() {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const dialog = (open: boolean) => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <FileDetailDialog file={model} open={open} onOpenChange={() => {}} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(dialog(true));
+    return { setOpen: (open: boolean) => rerender(dialog(open)) };
+  }
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("loads a new picture when the file was replaced under the same name", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1000);
+    const fileDetails = vi
+      .spyOn(api, "fileDetails")
+      .mockResolvedValue(detailsWith(110));
+    const { setOpen } = renderPreview();
+    await screen.findByText("110");
+    const oldUrl = screen
+      .getByAltText("Preview of the print")
+      .getAttribute("src");
+
+    setOpen(false);
+    now.mockReturnValue(2000);
+    fileDetails.mockResolvedValue(detailsWith(220));
+    setOpen(true);
+
+    await screen.findByText("220");
+    expect(screen.getByAltText("Preview of the print")).not.toHaveAttribute(
+      "src",
+      oldUrl,
+    );
+  });
+
+  it("hides a preview that fails to load", async () => {
+    vi.spyOn(api, "fileDetails").mockResolvedValue(detailsWith(110));
+    renderPreview();
+    const image = await screen.findByAltText("Preview of the print");
+
+    fireEvent.error(image);
+
+    expect(image).not.toBeVisible();
+  });
+
+  it("asks for no preview when the file cannot be read", async () => {
+    const fileDetails = vi
+      .spyOn(api, "fileDetails")
+      .mockRejectedValue(new Error("API error: 500"));
+    renderPreview();
+
+    await waitFor(() => expect(fileDetails).toHaveBeenCalled());
+    expect(
+      screen.queryByAltText("Preview of the print"),
+    ).not.toBeInTheDocument();
+  });
+});
