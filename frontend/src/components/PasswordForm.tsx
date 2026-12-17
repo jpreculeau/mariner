@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AskAgain } from "@/components/AskAgain";
 import { PasswordField } from "@/components/PasswordField";
 import { SignInAlertsContext } from "@/components/signInAlerts";
 import { useAccess } from "@/lib/access";
@@ -94,6 +95,9 @@ export function PasswordForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (underWay.current) return;
+    // One alert at a time: the key's goes at every submit, whatever
+    // the form then says.
+    setPasswordStarts((starts) => starts + 1);
     if (!password) {
       // Said, rather than a button that seems to do nothing.
       refuse("password", "error.password_missing");
@@ -110,7 +114,6 @@ export function PasswordForm({
     underWay.current = true;
     setBusy(true);
     setRefused(null);
-    setPasswordStarts((starts) => starts + 1);
     try {
       await (choosing
         ? choosePassword(password)
@@ -174,7 +177,7 @@ export function PasswordForm({
   if (notFromHere) {
     return (
       <div className="grid gap-3 rounded-lg border bg-card p-6">
-        <h1 className="text-2xl font-bold">
+        <h1 tabIndex={-1} className="text-2xl font-bold">
           {t(
             choosing
               ? "internet.notSetUp.heading"
@@ -186,9 +189,7 @@ export function PasswordForm({
         {withKey ? (
           // A key signs in here without any code: it comes first.
           <>
-            <SignInAlertsContext.Provider value={alerts}>
-              {above}
-            </SignInAlertsContext.Provider>
+            {above}
             <p className="text-base leading-relaxed text-muted-foreground">
               {t("access.key.noCode")}
             </p>
@@ -202,9 +203,13 @@ export function PasswordForm({
           </>
         )}
         {/* For who has come home, or set the code up meanwhile. */}
-        <Button type="button" variant="outline" onClick={retry}>
-          {t("internet.again")}
-        </Button>
+        {withKey ? (
+          <AskAgain />
+        ) : (
+          <Button type="button" variant="outline" onClick={retry}>
+            {t("internet.again")}
+          </Button>
+        )}
       </div>
     );
   }
@@ -216,7 +221,7 @@ export function PasswordForm({
       className="grid gap-5 rounded-lg border bg-card p-6"
     >
       <div>
-        <h1 className="text-2xl font-bold">
+        <h1 tabIndex={-1} className="text-2xl font-bold">
           {t(choosing ? "choose.heading" : "signIn.heading")}
         </h1>
         {choosing && (

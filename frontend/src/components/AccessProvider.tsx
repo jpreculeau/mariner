@@ -19,7 +19,7 @@ const RENEW_EVERY_MS = 12 * 60 * 60 * 1000;
  */
 export function AccessProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const { data, error, refetch } = useQuery({
+  const { data, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: KEY,
     queryFn: () => api.authState(),
     // Said at once when Mariner does not answer: the reader has a button
@@ -184,6 +184,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         setAsked(true);
         refetch();
       },
+      answeredAt: dataUpdatedAt,
       failure,
       signedOutUnasked,
       choosePassword: async (password) => {
@@ -266,6 +267,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     access,
     queryClient,
     refetch,
+    dataUpdatedAt,
     signedOutUnasked,
     failure,
     fromInternet,

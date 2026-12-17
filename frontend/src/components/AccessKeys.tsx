@@ -663,7 +663,14 @@ export function AccessKeys() {
           className="sm:max-w-md"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            onlySwitch.current?.focus();
+            // The switch goes with the setting where keys can no longer
+            // be made: focus goes to the first thing that is left.
+            (
+              onlySwitch.current ??
+              document.querySelector<HTMLElement>("[data-key-remove]") ??
+              none.current ??
+              document.getElementById("content")
+            )?.focus();
           }}
         >
           <DialogHeader>

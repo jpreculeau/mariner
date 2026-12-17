@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Loader2, Lock, Printer, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { AskAgain } from "@/components/AskAgain";
 import { PasswordForm } from "@/components/PasswordForm";
 import { SignInAlertsContext } from "@/components/signInAlerts";
 import { useAccess } from "@/lib/access";
@@ -18,8 +19,16 @@ import { canSignIn } from "@/lib/webauthn";
  * Nothing of the printer is drawn, or asked of Mariner, before that.
  */
 export function Gate({ children }: { children: ReactNode }) {
-  const { access, retry, failure, keysSet, keysHere, passwordHere } =
-    useAccess();
+  const {
+    access,
+    retry,
+    failure,
+    keysSet,
+    keysHere,
+    passwordHere,
+    fromInternet,
+    codeSet,
+  } = useAccess();
   const { t, lang } = useI18n();
   // Mariner answered, to say that it will not: its reason is what helps
   // (a name it does not answer to, say), not "check that it is on".
@@ -66,6 +75,28 @@ export function Gate({ children }: { children: ReactNode }) {
     // What had focus went with the screen it was on.
     if (!opening && nowhere) document.getElementById("content")?.focus();
   }, [access]);
+
+  // When one sign-in screen replaces another, and what had focus went
+  // with the first, the heading of the new one takes it: the password
+  // field does so itself where no key button is shown above it.
+  const kind =
+    access !== "sign-in"
+      ? null
+      : !passwordHere
+        ? "keys"
+        : fromInternet && !codeSet
+          ? "no-code"
+          : "form";
+  const drawn = useRef({ access, kind });
+  useEffect(() => {
+    const was = drawn.current;
+    drawn.current = { access, kind };
+    if (was.access !== "sign-in" || access !== "sign-in") return;
+    if (was.kind === kind) return;
+    if (document.activeElement && document.activeElement !== document.body)
+      return;
+    document.querySelector<HTMLElement>("#content h1")?.focus();
+  }, [access, kind]);
 
   if (access === "in") return <>{children}</>;
 
@@ -191,7 +222,7 @@ function Named({ title }: { title: string }) {
  */
 function KeysOnly({ afterAForm }: { afterAForm: { current: boolean } }) {
   const { t } = useI18n();
-  const { keysSet, keysHere, signedOutUnasked, retry } = useAccess();
+  const { keysSet, keysHere, signedOutUnasked } = useAccess();
   usePageTitle(t("title.signIn"));
   const canUse = keysSet && keysHere && canSignIn();
   // Replacing the form the reader was on: focus has nowhere else to go,
@@ -231,9 +262,7 @@ function KeysOnly({ afterAForm }: { afterAForm: { current: boolean } }) {
         </p>
       )}
       {/* For who has come home meanwhile. */}
-      <Button type="button" variant="outline" onClick={retry}>
-        {t("internet.again")}
-      </Button>
+      <AskAgain />
     </div>
   );
 }

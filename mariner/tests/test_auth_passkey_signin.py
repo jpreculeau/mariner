@@ -1438,8 +1438,8 @@ class OnlyFromInternetRouteTest(_Keyed):
                 response = self._login(INTERNET)
                 body = self._refused(response, "passkeys_only", 403)
                 expect(body["description"]).to_equal(
-                    "From the Internet, Mariner is signed in to with an access "
-                    "key only. Use one, or sign in from the local network."
+                    "From the Internet, you can sign in to Mariner only with an "
+                    "access key. Use one, or sign in from the local network."
                 )
 
     def test_it_is_refused_before_the_password_is_looked_at_and_counts_nothing(

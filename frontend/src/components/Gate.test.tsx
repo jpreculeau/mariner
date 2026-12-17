@@ -1966,6 +1966,317 @@ describe("Gate", () => {
       });
     });
 
+    describe("focus when one sign-in screen replaces another", () => {
+      const keysOnly = {
+        from_internet: true,
+        code_set: true,
+        password_here: false,
+      };
+      const noCode = { from_internet: true, code_set: false };
+      const again = () => {
+        const button = screen.getByRole("button", { name: "Try again" });
+        // As a press gives it focus: it goes with the screen.
+        button.focus();
+        fireEvent.click(button);
+      };
+      const heading = () =>
+        screen.getByRole("heading", { name: "Sign in to Mariner", level: 1 });
+
+      it("puts focus on the heading of the form with a key button that replaces the keys-only screen", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          password_here: true,
+        });
+        again();
+        await screen.findByLabelText("Password");
+        await waitFor(() => expect(document.activeElement).toBe(heading()));
+        expect(heading()).toHaveAttribute("tabindex", "-1");
+      });
+
+      it("puts focus on the heading of the form with a key button that replaces the no-code screen", async () => {
+        const said = state(noCode);
+        renderGate();
+        await shown();
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          password_here: true,
+        });
+        again();
+        await screen.findByLabelText("Password");
+        await waitFor(() => expect(document.activeElement).toBe(heading()));
+      });
+
+      it("leaves focus to the password field where the form has no key button", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: false,
+          password_here: true,
+        });
+        again();
+        const field = await screen.findByLabelText("Password");
+        await waitFor(() => expect(document.activeElement).toBe(field));
+      });
+
+      it.each([
+        ["keys-only", keysOnly],
+        ["no-code, with a key button", noCode],
+        ["ordinary, with a key button", {}],
+      ])(
+        "takes no focus when the page opens on the %s screen",
+        async (_n, more) => {
+          state(more);
+          renderGate();
+          await shown();
+          expect(document.activeElement).toBe(document.body);
+        },
+      );
+
+      it("opens the page, and puts focus in it, when the password then signs in", async () => {
+        const said = state(keysOnly);
+        vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
+        renderGate();
+        await shown();
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          password_here: true,
+        });
+        again();
+        await screen.findByLabelText("Password");
+        said.mockResolvedValue({ password_set: true, signed_in: true });
+        type("Password", "correct horse battery");
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await screen.findByText("the printer's page");
+        await waitFor(() =>
+          expect(document.activeElement).toBe(
+            document.getElementById("content"),
+          ),
+        );
+      });
+    });
+
+    describe("what Try again says it tries", () => {
+      const WHAT =
+        "Back on the local network? Ask Mariner again where this page is opened from.";
+      const SAME =
+        "Nothing has changed: this page is still opened from the Internet.";
+      const keysOnly = {
+        from_internet: true,
+        code_set: true,
+        password_here: false,
+      };
+      const noCode = { from_internet: true, code_set: false };
+      const again = () => screen.getByRole("button", { name: "Try again" });
+      const live = () =>
+        again().parentElement!.querySelector<HTMLElement>("[aria-live]")!;
+
+      it.each([
+        ["keys-only", keysOnly],
+        ["no-code, with a key button", noCode],
+      ])(
+        "ties the sentence to the button on the %s screen",
+        async (_n, more) => {
+          state(more);
+          renderGate();
+          await shown();
+          const what = screen.getByText(WHAT);
+          expect(again()).toHaveAttribute("aria-describedby", what.id);
+          expect(what.id).not.toBe("");
+          expect(
+            what.compareDocumentPosition(again()) &
+              Node.DOCUMENT_POSITION_FOLLOWING,
+          ).toBeTruthy();
+          // Present and empty beforehand.
+          expect(live()).toHaveAttribute("aria-live", "polite");
+          expect(live()).toBeEmptyDOMElement();
+          expect(again()).toHaveTextContent("Try again");
+        },
+      );
+
+      it("says nothing of it on the no-code screen without a key button", async () => {
+        state({ ...noCode, passkeys_set: false });
+        renderGate();
+        await screen.findByRole("heading", {
+          name: "Signing in from the Internet is not set up",
+        });
+        expect(screen.queryByText(WHAT)).toBeNull();
+        expect(again()).not.toHaveAttribute("aria-describedby");
+      });
+
+      it.each([
+        ["keys-only", keysOnly],
+        ["no-code, with a key button", noCode],
+      ])("says that nothing has changed on the %s screen", async (_n, more) => {
+        const said = state(more);
+        renderGate();
+        await shown();
+        const before = said.mock.calls.length;
+        fireEvent.click(again());
+        await waitFor(() =>
+          expect(said.mock.calls.length).toBeGreaterThan(before),
+        );
+        await waitFor(() => expect(live()).toHaveTextContent(SAME));
+      });
+
+      it("empties it when the button is pressed again", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        fireEvent.click(again());
+        await waitFor(() => expect(live()).toHaveTextContent(SAME));
+        said.mockReturnValue(new Promise(() => {}));
+        fireEvent.click(again());
+        await waitFor(() => expect(live()).toBeEmptyDOMElement());
+      });
+
+      it("says nothing of it when the answer brings another screen", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          password_here: true,
+        });
+        fireEvent.click(again());
+        await screen.findByLabelText("Password");
+        expect(screen.queryByText(SAME)).toBeNull();
+      });
+
+      it("adds no message of its own when Mariner cannot be asked", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        said.mockRejectedValue(new ApiError(0, "down", "network"));
+        fireEvent.click(again());
+        await waitFor(() => expect(said.mock.calls.length).toBeGreaterThan(1));
+        await new Promise((r) => setTimeout(r, 50));
+        expect(screen.queryByText(SAME)).toBeNull();
+      });
+
+      it("is said in French", async () => {
+        vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
+        state(keysOnly);
+        renderGate();
+        await screen.findByText(
+          /Redemandez à Mariner d'où cette page est ouverte\./,
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+        await screen.findByText(
+          /cette page est toujours ouverte depuis Internet\./,
+        );
+      });
+    });
+
+    describe("one alert at a time, when the form refuses by itself", () => {
+      it("clears the key's alert when Sign in is pressed with no password", async () => {
+        deviceCan(
+          vi.fn().mockRejectedValue(new DOMException("x", "NotAllowedError")),
+        );
+        state();
+        renderGate();
+        await shown();
+        click();
+        await screen.findByRole("alert");
+        expect(document.getElementById("key-sign-in-error")).not.toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await waitFor(() =>
+          expect(document.getElementById("key-sign-in-error")).toBeNull(),
+        );
+        expect(screen.getAllByRole("alert")).toHaveLength(1);
+      });
+    });
+
+    describe("a stale answer after a sign-out", () => {
+      it("does not overwrite the state of a page signed in again", async () => {
+        let answer: (state: object) => void = () => {};
+        const said = vi
+          .spyOn(api, "authState")
+          .mockResolvedValue({ password_set: true, signed_in: true });
+        vi.spyOn(api, "signOut").mockResolvedValue();
+        vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
+        let leave: () => Promise<void> = async () => {};
+        function Leave() {
+          leave = useAccess().signOut;
+          return null;
+        }
+        function Probe() {
+          const { passwordHere, fromInternet } = useAccess();
+          return (
+            <p>{`password here: ${passwordHere}, from the Internet: ${fromInternet}`}</p>
+          );
+        }
+        render(
+          <QueryClientProvider
+            client={
+              new QueryClient({
+                defaultOptions: { queries: { retry: false } },
+              })
+            }
+          >
+            <LanguageProvider>
+              <AccessProvider>
+                <Leave />
+                <Gate>
+                  <p>the printer's page</p>
+                  <Probe />
+                </Gate>
+              </AccessProvider>
+            </LanguageProvider>
+          </QueryClientProvider>,
+        );
+        await screen.findByText("the printer's page");
+        // The answer to the question asked at sign-out comes late.
+        said.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              answer = resolve as (state: object) => void;
+            }),
+        );
+        await act(() => leave());
+        await screen.findByLabelText("Password");
+        type("Password", "correct horse battery");
+        said.mockResolvedValue({ password_set: true, signed_in: true });
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await screen.findByText("the printer's page");
+        // Now it comes, saying that the page is not signed in.
+        await act(async () => {
+          answer({
+            password_set: true,
+            signed_in: false,
+            from_internet: true,
+            code_set: true,
+            password_here: false,
+          });
+        });
+        // (The query client tells its observers a moment later.)
+        await act(() => new Promise((r) => setTimeout(r, 30)));
+        expect(screen.getByText("the printer's page")).toBeInTheDocument();
+        expect(screen.queryByLabelText("Password")).toBeNull();
+        // Nothing of the stale answer was taken.
+        expect(
+          screen.getByText("password here: true, from the Internet: false"),
+        ).toBeInTheDocument();
+      });
+    });
+
     describe("where only keys are taken", () => {
       const only = (more: object = {}) =>
         state({
@@ -2006,6 +2317,18 @@ describe("Gate", () => {
           screen.queryByText(/Open Mariner at its public name/),
         ).toBeNull();
         expect(screen.queryByRole("button", { name: BUTTON })).toBeNull();
+      });
+
+      it("says only that no key can be used where none is kept, whatever the name", async () => {
+        only({ passkeys_set: false, passkeys_here: false });
+        renderGate();
+        await screen.findByText(
+          "No access key can be used now: sign in from the local network.",
+        );
+        expect(
+          screen.queryByText(/Open Mariner at its public name/),
+        ).toBeNull();
+        expect(screen.queryByText(/This browser cannot use/)).toBeNull();
       });
 
       it("adds the local network where the page is not at the public name", async () => {

@@ -173,6 +173,10 @@ export const fr: Record<TextKey, string> = {
   "signIn.tried.many":
     "{count} mots de passe erronés ont été envoyés depuis votre visite précédente. Voir Réglages, Connexions récentes.",
   "internet.again": "Réessayer",
+  "access.key.again.what":
+    "De retour sur le réseau local\u202f? Redemandez à Mariner d'où cette page est ouverte.",
+  "access.key.again.same":
+    "Rien n'a changé\u202f: cette page est toujours ouverte depuis Internet.",
   "error.code_locked":
     "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local.",
   "settings.code.key": "Clé à saisir",
@@ -236,16 +240,16 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.only.on.title":
     "N'accepter que les clés d'accès depuis Internet\u202f?",
   "settings.keys.only.on.what":
-    "Depuis Internet, le mot de passe et le code à usage unique seront refusés\u202f: seule une clé d'accès permettra de se connecter. Sur le réseau local, le mot de passe fonctionne toujours. Saisissez le mot de passe pour confirmer.",
+    "Depuis Internet, le mot de passe et le code à usage unique seront refusés\u202f: seules les clés d'accès seront acceptées. Sur le réseau local, le mot de passe fonctionne toujours. Saisissez le mot de passe pour confirmer.",
   "settings.keys.only.on.confirm": "N'accepter que les clés",
   "settings.keys.only.off.title":
     "Accepter de nouveau le mot de passe depuis Internet\u202f?",
   "settings.keys.only.off.what":
-    "Depuis Internet, le mot de passe (avec le code à usage unique, s'il est configuré) permettra de nouveau de se connecter, en plus des clés d'accès. Saisissez le mot de passe pour confirmer.",
+    "Depuis Internet, le mot de passe (avec le code à usage unique, s'il est configuré) sera de nouveau accepté, comme les clés d'accès. Saisissez le mot de passe pour confirmer.",
   "settings.keys.only.off.confirm": "Accepter le mot de passe",
   "settings.keys.only.saving": "Enregistrement…",
   "settings.keys.only.done.on":
-    "Depuis Internet, seules les clés d'accès permettent maintenant de se connecter.",
+    "Depuis Internet, seules les clés d'accès sont maintenant acceptées.",
   "settings.keys.only.done.off":
     "Depuis Internet, le mot de passe est de nouveau accepté.",
   "error.password_not_text":
@@ -514,7 +518,7 @@ export const fr: Record<TextKey, string> = {
   "error.passkeys_none":
     "Ajoutez d'abord une clé d'accès\u202f: sans elle, personne ne pourrait se connecter depuis Internet.",
   "error.passkeys_only":
-    "Depuis Internet, on ne se connecte à Mariner qu'avec une clé d'accès. Utilisez-en une, ou connectez-vous depuis le réseau local.",
+    "Depuis Internet, vous ne pouvez vous connecter à Mariner qu'avec une clé d'accès. Utilisez-en une, ou connectez-vous depuis le réseau local.",
   "error.passkey_session_needed":
     "Depuis Internet, cela vous déconnecterait de cette page\u202f: connectez-vous d'abord avec une clé d'accès, ou activez cette option depuis le réseau local.",
   "error.printer_busy":

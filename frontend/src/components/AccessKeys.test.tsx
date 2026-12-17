@@ -1645,6 +1645,37 @@ describe("AccessKeys", () => {
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
     });
 
+    describe("when it is turned off where keys can no longer be made", () => {
+      const gone = {
+        possible: false,
+        usable_here: false,
+        public_name: null,
+        only_from_internet: true,
+      };
+      const turnOff = async (more: Partial<PasskeysAnswer>) => {
+        const dialog = await open({ ...gone, ...more });
+        vi.spyOn(api, "setKeysOnly").mockResolvedValue(
+          answer({ ...gone, ...more, only_from_internet: false }),
+        );
+        typeIn(dialog, "pw");
+        confirm(dialog, "Accept the password again");
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(screen.queryByRole("checkbox")).toBeNull();
+      };
+
+      it("puts focus on the first Remove button when a key is kept", async () => {
+        await turnOff({ keys: [phone, laptop] });
+        const first = screen.getAllByRole("button", { name: /^Remove / })[0];
+        await waitFor(() => expect(document.activeElement).toBe(first));
+      });
+
+      it("puts focus on the sentence that says no key is kept", async () => {
+        await turnOff({ keys: [] });
+        const none = screen.getByText("No access key yet.");
+        await waitFor(() => expect(document.activeElement).toBe(none));
+      });
+    });
+
     it("opens the dialog from its label, and does not change by itself", async () => {
       vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
       renderIt();
@@ -1718,7 +1749,7 @@ describe("AccessKeys", () => {
         }),
       ).toBeInTheDocument();
       expect(dialog).toHaveTextContent(
-        "From the Internet, the password and the one-time code will be refused",
+        "From the Internet, the password and the one-time code will be refused: only access keys will be accepted.",
       );
       expect(dialog).toHaveTextContent(
         WORKS.replace("always works", "still works"),
@@ -1739,7 +1770,7 @@ describe("AccessKeys", () => {
         }),
       ).toBeInTheDocument();
       expect(dialog).toHaveTextContent(
-        "the password (with the one-time code, if one is set up) will sign in again",
+        "the password (with the one-time code, if one is set up) will be accepted again, as well as access keys.",
       );
       expect(
         within(dialog).getByRole("button", {

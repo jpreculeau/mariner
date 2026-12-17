@@ -166,6 +166,10 @@ export const en = {
   "signIn.tried.many":
     "{count} wrong passwords were sent since your previous visit. See Settings, Recent sign-ins.",
   "internet.again": "Try again",
+  "access.key.again.what":
+    "Back on the local network? Ask Mariner again where this page is opened from.",
+  "access.key.again.same":
+    "Nothing has changed: this page is still opened from the Internet.",
   "error.code_locked":
     "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet is closed until somebody signs in from the local network.",
   "settings.code.key": "Key to type",
@@ -226,12 +230,12 @@ export const en = {
   "settings.keys.only.needKey": "Add an access key first.",
   "settings.keys.only.on.title": "Accept only access keys from the Internet?",
   "settings.keys.only.on.what":
-    "From the Internet, the password and the one-time code will be refused: only an access key will sign in. On the local network the password still works. Type the password to confirm.",
+    "From the Internet, the password and the one-time code will be refused: only access keys will be accepted. On the local network the password still works. Type the password to confirm.",
   "settings.keys.only.on.confirm": "Accept only access keys",
   "settings.keys.only.off.title":
     "Accept the password from the Internet again?",
   "settings.keys.only.off.what":
-    "From the Internet, the password (with the one-time code, if one is set up) will sign in again, besides the access keys. Type the password to confirm.",
+    "From the Internet, the password (with the one-time code, if one is set up) will be accepted again, as well as access keys. Type the password to confirm.",
   "settings.keys.only.off.confirm": "Accept the password again",
   "settings.keys.only.saving": "Saving…",
   "settings.keys.only.done.on":

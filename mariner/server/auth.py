@@ -1043,8 +1043,8 @@ def login() -> Response:
         return _refuse(
             "passkeys_only",
             "Access Keys Only From The Internet",
-            "From the Internet, Mariner is signed in to with an access key "
-            "only. Use one, or sign in from the local network.",
+            "From the Internet, you can sign in to Mariner only with an "
+            "access key. Use one, or sign in from the local network.",
             403,
         )
     if from_internet and not code_is_set():
