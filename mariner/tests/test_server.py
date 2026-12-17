@@ -5,6 +5,9 @@ import contextlib
 import os
 import subprocess
 import pathlib
+import shutil
+import tempfile
+import unittest
 from typing import Any
 from unittest.mock import patch, ANY, Mock
 
@@ -18,6 +21,7 @@ from werkzeug.datastructures import FileStorage
 from mariner import config
 from mariner.config import _get_config
 from mariner.exceptions import UnexpectedPrinterResponse
+from mariner.file_formats.utils import get_file_format
 from mariner.printer import (
     ChiTuPrinter,
     PrinterState,
@@ -27,9 +31,41 @@ from mariner.server.api import reset_progress_tracking
 from mariner.server import printer_access
 from mariner.server.app import app
 from mariner.server.utils import (
+    read_cached_preview,
     read_cached_sliced_model_file,
     read_sliced_model_file,
 )
+
+
+class ReadCacheTest(unittest.TestCase):
+    """Uses real files: the cache is keyed on what the filesystem reports."""
+
+    def setUp(self) -> None:
+        self.fixtures = (
+            pathlib.Path(__file__).parent.parent.absolute() / "file_formats" / "tests"
+        )
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = pathlib.Path(directory.name) / "model.ctb"
+
+    def test_replacing_a_file_under_the_same_name(self) -> None:
+        shutil.copy(self.fixtures / "bolts.ctb", self.path)
+        expect(read_cached_sliced_model_file(self.path).layer_count).to_equal(110)
+        old_preview = read_cached_preview(self.path)
+
+        os.remove(self.path)
+        shutil.copy(self.fixtures / "bracket.ctb", self.path)
+        expect(read_cached_sliced_model_file(self.path).layer_count).to_equal(220)
+        self.assertNotEqual(read_cached_preview(self.path), old_preview)
+
+    def test_an_unchanged_file_is_read_once(self) -> None:
+        shutil.copy(self.fixtures / "bolts.ctb", self.path)
+        with patch(
+            "mariner.server.utils.get_file_format", wraps=get_file_format
+        ) as get_file_format_mock:
+            read_cached_sliced_model_file(self.path)
+            read_cached_sliced_model_file(self.path)
+        expect(get_file_format_mock.call_count).to_equal(1)
 
 
 class MarinerServerTest(TestCase):

@@ -57,7 +57,7 @@ export function FileDetailDialog({
     setAskingToDelete(false);
   }, [shownPath]);
 
-  const { data: details } = useQuery({
+  const { data: details, dataUpdatedAt } = useQuery({
     queryKey: ["fileDetails", file?.path],
     queryFn: () => api.fileDetails(file!.path),
     enabled: !!file?.can_be_printed && open,
@@ -78,6 +78,8 @@ export function FileDetailDialog({
     if (shownPathNow.current === path) onOpenChange(false);
     return true;
   };
+
+  const previewUrl = api.filePreviewUrl(file.path, dataUpdatedAt);
 
   const handlePrint = async () => {
     if (underWay.current) return;
@@ -166,15 +168,21 @@ export function FileDetailDialog({
         {file.can_be_printed && (
           <>
             <div className="mx-auto flex aspect-square max-h-[40vh] w-full max-w-full items-center justify-center overflow-hidden rounded-md border bg-muted">
-              <img
-                src={api.filePreviewUrl(file.path)}
-                alt={t("file.preview")}
-                className="h-full w-full object-contain"
-                onError={(e) => {
-                  const el = e.target as HTMLImageElement;
-                  el.style.display = "none";
-                }}
-              />
+              {/* Asked for once the details are known, under an address
+                  of its own: a file replaced under the same name does not
+                  show the picture of the one before. */}
+              {details && (
+                <img
+                  key={previewUrl}
+                  src={previewUrl}
+                  alt={t("file.preview")}
+                  className="h-full w-full object-contain"
+                  onError={(e) => {
+                    const el = e.target as HTMLImageElement;
+                    el.style.display = "none";
+                  }}
+                />
+              )}
             </div>
 
             {details && (
