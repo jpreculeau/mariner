@@ -12,6 +12,13 @@ const KNOWN: Record<string, TextKey> = {
   password_changed: "journal.password_changed",
   code_set: "journal.code_set",
   code_removed: "journal.code_removed",
+  passkey_signed_in: "journal.passkey_signed_in",
+  passkey_refused: "journal.passkey_refused",
+  passkey_copied: "journal.passkey_copied",
+  passkeys_only_on: "journal.passkeys_only_on",
+  passkeys_only_off: "journal.passkeys_only_off",
+  passkey_added: "journal.passkey_added",
+  passkey_removed: "journal.passkey_removed",
 };
 
 /**

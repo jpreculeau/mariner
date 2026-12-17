@@ -5,6 +5,7 @@ import { api, onSignedOut, type AuthState, type Tried } from "@/lib/api";
 import { AccessContext, type Access, type AccessState } from "@/lib/access";
 import { toast } from "@/components/ui/sonner";
 import { useI18n } from "@/lib/i18n";
+import { assertionBody, forGet } from "@/lib/webauthn";
 
 const KEY = ["auth"];
 const RETRY_EVERY_MS = 5000;
@@ -133,6 +134,10 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const failure = failed.current;
   const fromInternet = data?.from_internet === true;
   const codeSet = data?.code_set === true;
+  const keysSet = data?.passkeys_set === true;
+  const keysHere = data?.passkeys_here === true;
+  // Taken unless Mariner says it would refuse.
+  const passwordHere = data?.password_here !== false;
   // Offered unless Mariner says it would refuse.
   const hostCommands = data?.host_commands !== false;
   const value = useMemo<AccessState>(() => {
@@ -163,6 +168,9 @@ export function AccessProvider({ children }: { children: ReactNode }) {
                   ...was,
                   from_internet: now.from_internet,
                   code_set: now.code_set,
+                  passkeys_set: now.passkeys_set,
+                  passkeys_here: now.passkeys_here,
+                  password_here: now.password_here,
                   host_commands: now.host_commands,
                 }
               : was,
@@ -184,6 +192,9 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       },
       fromInternet,
       codeSet,
+      keysSet,
+      keysHere,
+      passwordHere,
       hostCommands,
       signIn: async (password, code) => {
         // Nothing, from a Mariner that does not say.
@@ -191,6 +202,28 @@ export function AccessProvider({ children }: { children: ReactNode }) {
           passwords: 0,
           codes: 0,
         };
+        await signedIn();
+      },
+      signInWithKey: async () => {
+        const options = await api.startKeySignIn();
+        let credential: Credential | null;
+        try {
+          credential = await navigator.credentials.get({
+            publicKey: forGet(options),
+          });
+        } catch (failure) {
+          // The device's refusal, or nothing more of it: what else it
+          // throws is for the log, not for the reader.
+          throw failure instanceof DOMException &&
+            failure.name === "NotAllowedError"
+            ? failure
+            : new DOMException("", "UnknownError");
+        }
+        if (!credential) throw new DOMException("", "UnknownError");
+        // As after a password: the same notice, the same state.
+        tried.current = (await api.finishKeySignIn(
+          assertionBody(credential as PublicKeyCredential, options.challenge),
+        )) ?? { passwords: 0, codes: 0 };
         await signedIn();
       },
       signOut: async () => {
@@ -216,6 +249,9 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     failure,
     fromInternet,
     codeSet,
+    keysSet,
+    keysHere,
+    passwordHere,
     hostCommands,
   ]);
 

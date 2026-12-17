@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Loader2, Lock, Printer, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,9 +6,10 @@ import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { PasswordForm } from "@/components/PasswordForm";
 import { useAccess } from "@/lib/access";
 import { ApiError } from "@/lib/api";
-import { errorText } from "@/lib/errors";
+import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { canSignIn } from "@/lib/webauthn";
 
 /**
  * Shows the page to who is signed in, and to anyone else what signs in.
@@ -16,7 +17,8 @@ import { usePageTitle } from "@/hooks/use-page-title";
  * Nothing of the printer is drawn, or asked of Mariner, before that.
  */
 export function Gate({ children }: { children: ReactNode }) {
-  const { access, retry, failure } = useAccess();
+  const { access, retry, failure, keysSet, keysHere, passwordHere } =
+    useAccess();
   const { t, lang } = useI18n();
   // Mariner answered, to say that it will not: its reason is what helps
   // (a name it does not answer to, say), not "check that it is on".
@@ -151,9 +153,18 @@ export function Gate({ children }: { children: ReactNode }) {
               </p>
             </div>
           )}
-          {(access === "choose" || access === "sign-in") && (
-            <PasswordForm mode={access} />
+          {(access === "choose" || (access === "sign-in" && passwordHere)) && (
+            <PasswordForm
+              mode={access}
+              // Never at the first visit: nothing is kept to sign in with.
+              above={
+                access === "sign-in" && keysSet && keysHere && canSignIn() ? (
+                  <KeySignIn />
+                ) : null
+              }
+            />
           )}
+          {access === "sign-in" && !passwordHere && <KeysOnly />}
         </div>
       </main>
     </div>
@@ -164,4 +175,150 @@ export function Gate({ children }: { children: ReactNode }) {
 function Named({ title }: { title: string }) {
   usePageTitle(title);
   return null;
+}
+
+/**
+ * The sign-in screen where the password is not taken: the page is seen
+ * from the Internet, and only access keys sign in there.
+ */
+function KeysOnly() {
+  const { t } = useI18n();
+  const { keysSet, keysHere, signedOutUnasked } = useAccess();
+  usePageTitle(t("title.signIn"));
+  const canUse = keysSet && keysHere && canSignIn();
+  return (
+    <div className="grid gap-4 rounded-lg border bg-card p-6">
+      <div>
+        <h1 className="text-2xl font-bold">{t("signIn.heading")}</h1>
+        {signedOutUnasked && (
+          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+            {t("signIn.signedOut")}
+          </p>
+        )}
+      </div>
+      <p className="text-base leading-relaxed">{t("access.key.only")}</p>
+      {canUse && <KeySignIn />}
+      {/* Why there is no button, where there is none. */}
+      {!keysHere && (
+        <p className="text-base leading-relaxed text-muted-foreground">
+          {t("access.key.openPublic")}
+        </p>
+      )}
+      {keysHere && !canSignIn() && (
+        <p className="text-base leading-relaxed text-muted-foreground">
+          {t("access.key.unsupported")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** What the device did when it did not sign in. */
+function deviceRefusal(failure: unknown): TextKey | null {
+  if (failure instanceof ApiError) return null;
+  if (failure instanceof DOMException && failure.name === "NotAllowedError") {
+    return "access.key.cancelled";
+  }
+  return "access.key.failed";
+}
+
+/** The button that signs in with the access key of this device. */
+function KeySignIn() {
+  const { t, lang } = useI18n();
+  const { signInWithKey, passwordHere } = useAccess();
+  const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  // Kept as it came, and worded when drawn: in the language the page is
+  // in by then.
+  const [refused, setRefused] = useState<{ why: unknown; said: number } | null>(
+    null,
+  );
+  const said = useRef(0);
+  // Known at once, where `busy` is only once the page is drawn again.
+  const underWay = useRef(false);
+  const button = useRef<HTMLButtonElement>(null);
+  // The page may go while the device is asked: nothing is set then.
+  const here = useRef(true);
+  useEffect(
+    () => () => {
+      here.current = false;
+    },
+    [],
+  );
+
+  const press = async () => {
+    if (underWay.current) return;
+    underWay.current = true;
+    setBusy(true);
+    setWaiting(true);
+    setRefused(null);
+    try {
+      await signInWithKey();
+    } catch (failure) {
+      // The screen that replaces this one says it.
+      if (saidByThePage(failure)) return;
+      if (here.current) {
+        setRefused({ why: failure, said: ++said.current });
+        // The button is what is tried again.
+        button.current?.focus();
+      }
+    } finally {
+      underWay.current = false;
+      if (here.current) {
+        setBusy(false);
+        setWaiting(false);
+      }
+    }
+  };
+
+  const key = refused ? deviceRefusal(refused.why) : null;
+  const words = !refused
+    ? null
+    : key
+      ? t(key)
+      : errorText(refused.why, t, lang);
+  const more =
+    refused?.why instanceof ApiError && refused.why.code === "passkey_refused"
+      ? t(
+          passwordHere
+            ? "access.key.refused.password"
+            : "access.key.refused.noPassword",
+        )
+      : null;
+
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-col">
+        <Button
+          ref={button}
+          type="button"
+          size="lg"
+          className="h-auto min-h-11 gap-2 whitespace-normal px-4"
+          aria-disabled={busy || undefined}
+          aria-describedby={words ? "key-sign-in-error" : undefined}
+          onClick={press}
+        >
+          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          {t("access.key.signIn")}
+        </Button>
+        {/* Kept in the page, empty: a reader hears what is put in it. */}
+        <p
+          aria-live="polite"
+          className={`min-h-0 text-sm text-muted-foreground${waiting ? " mt-2" : ""}`}
+        >
+          {waiting ? t("access.key.waiting") : ""}
+        </p>
+      </div>
+      {words && (
+        <p
+          key={refused?.said}
+          id="key-sign-in-error"
+          role="alert"
+          className="text-sm leading-relaxed text-danger [overflow-wrap:anywhere]"
+        >
+          {more ? `${words} ${more}` : words}
+        </p>
+      )}
+    </div>
+  );
 }

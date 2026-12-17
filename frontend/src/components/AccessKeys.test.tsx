@@ -14,6 +14,7 @@ import {
 import { AccessKeys } from "./AccessKeys";
 import { api, ApiError, type Passkey, type PasskeysAnswer } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
+import { AccessContext, type AccessState } from "@/lib/access";
 
 vi.mock("@/components/ui/sonner", () => ({
   // The shape of the real one: an object, that is not called itself.
@@ -47,6 +48,7 @@ const answer = (more: Partial<PasskeysAnswer> = {}): PasskeysAnswer => ({
   public_name: "mariner.example",
   address: "https://mariner.example",
   keys: [],
+  only_from_internet: false,
   ...more,
 });
 
@@ -66,6 +68,24 @@ function browserCan(create: unknown) {
   });
 }
 
+const retry = vi.fn();
+const access: AccessState = {
+  access: "in",
+  retry,
+  failure: null,
+  signedOutUnasked: false,
+  fromInternet: false,
+  codeSet: false,
+  keysSet: true,
+  keysHere: true,
+  passwordHere: true,
+  hostCommands: true,
+  choosePassword: vi.fn(),
+  signIn: vi.fn(),
+  signInWithKey: vi.fn(),
+  signOut: vi.fn(),
+};
+
 const renderIt = () =>
   render(
     <QueryClientProvider
@@ -73,7 +93,9 @@ const renderIt = () =>
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <AccessKeys />
+      <AccessContext.Provider value={access}>
+        <AccessKeys />
+      </AccessContext.Provider>
     </QueryClientProvider>,
   );
 
@@ -95,19 +117,23 @@ describe("AccessKeys", () => {
     vi.restoreAllMocks();
     vi.mocked(toast.success).mockClear();
     vi.mocked(toast.notice).mockClear();
+    retry.mockClear();
     browserCan(vi.fn());
   });
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("says what an access key is, without promising to sign in with it yet", async () => {
+  it("says what an access key is, and that signing in with it is possible", async () => {
     vi.spyOn(api, "passkeys").mockResolvedValue(answer());
     renderIt();
     expect(
       await screen.findByText(/fingerprint, face or unlock code/),
     ).toBeVisible();
-    expect(screen.getByText(/not available yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/not available yet/)).toBeNull();
+    expect(
+      screen.getByText(/instead of the password and the one-time code/),
+    ).toBeVisible();
   });
 
   it("says that it needs a public name, and shows no form", async () => {
@@ -1328,7 +1354,9 @@ describe("AccessKeys", () => {
         .mockRejectedValue(new ApiError(500, "x"));
       render(
         <QueryClientProvider client={client}>
-          <AccessKeys />
+          <AccessContext.Provider value={access}>
+            <AccessKeys />
+          </AccessContext.Provider>
         </QueryClientProvider>,
       );
       await screen.findByText("My phone");
@@ -1525,6 +1553,441 @@ describe("AccessKeys", () => {
       expect(item).toHaveTextContent("Odd");
       expect(item).toHaveTextContent("Added");
       expect(item.querySelectorAll("time")).toHaveLength(0);
+    });
+  });
+
+  describe("the setting for the Internet", () => {
+    const deferred = <T,>() => {
+      let resolve: (value: T) => void = () => {};
+      let reject: (why: unknown) => void = () => {};
+      const promise = new Promise<T>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    };
+    const SWITCH = "Only access keys from the Internet";
+    const theSwitch = () => screen.getByRole("switch", { name: SWITCH });
+    const open = async (more: Partial<PasskeysAnswer> = {}) => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ keys: [phone], ...more }),
+      );
+      renderIt();
+      const one = await screen.findByRole("switch", { name: SWITCH });
+      fireEvent.click(one);
+      return screen.findByRole("dialog");
+    };
+    const confirm = (dialog: HTMLElement, name: RegExp | string) =>
+      fireEvent.click(within(dialog).getByRole("button", { name }));
+    const typeIn = (dialog: HTMLElement, value: string) =>
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value },
+      });
+    const WORKS = "On the local network the password always works.";
+
+    it("shows what the answer says, with its help", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
+      renderIt();
+      const one = await screen.findByRole("switch", { name: SWITCH });
+      expect(one).toHaveAttribute("aria-checked", "false");
+      expect(one.tagName).toBe("BUTTON");
+      expect(one).toHaveAttribute("type", "button");
+      const help = document.getElementById(
+        one.getAttribute("aria-describedby")!.split(" ")[0],
+      );
+      expect(help).toHaveTextContent(
+        "From the Internet, the password and the one-time code are then refused. " +
+          WORKS,
+      );
+    });
+
+    it("shows it turned on", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ keys: [phone], only_from_internet: true }),
+      );
+      renderIt();
+      expect(
+        await screen.findByRole("switch", { name: SWITCH }),
+      ).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("is not there when keys cannot be used at all", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ possible: false, usable_here: false, public_name: null }),
+      );
+      renderIt();
+      await screen.findByText(/needs a public name for Mariner/);
+      expect(screen.queryByRole("switch")).toBeNull();
+      expect(screen.queryByText(SWITCH)).toBeNull();
+    });
+
+    it("is there where keys can be seen but not made", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ usable_here: false, keys: [phone] }),
+      );
+      renderIt();
+      expect(
+        await screen.findByRole("switch", { name: SWITCH }),
+      ).toBeInTheDocument();
+    });
+
+    it("says that a key is needed first, where none is kept and it is off, and opens nothing", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [] }));
+      renderIt();
+      const one = await screen.findByRole("switch", { name: SWITCH });
+      expect(one).toHaveAttribute("aria-disabled", "true");
+      expect(one).not.toBeDisabled();
+      expect(screen.getByText("Add an access key first.")).toBeInTheDocument();
+      expect(
+        document.getElementById(
+          one.getAttribute("aria-describedby")!.split(" ").pop()!,
+        ),
+      ).toHaveTextContent("Add an access key first.");
+      fireEvent.click(one);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("can still be turned off where no key is kept", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ keys: [], only_from_internet: true }),
+      );
+      renderIt();
+      const one = await screen.findByRole("switch", { name: SWITCH });
+      expect(one).not.toHaveAttribute("aria-disabled");
+      expect(screen.queryByText("Add an access key first.")).toBeNull();
+      fireEvent.click(one);
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("does not guess whether this page signed in with a key", async () => {
+      // Said by Mariner, when it is asked.
+      const set = vi
+        .spyOn(api, "setKeysOnly")
+        .mockRejectedValue(
+          new ApiError(
+            409,
+            "Sign in with an access key first.",
+            "passkey_session_needed",
+          ),
+        );
+      const dialog = await open();
+      typeIn(dialog, "pw");
+      confirm(dialog, "Take only access keys");
+      await waitFor(() => expect(set).toHaveBeenCalled());
+    });
+
+    it("asks to confirm turning it on, and says what it does", async () => {
+      const dialog = await open();
+      expect(
+        within(dialog).getByRole("heading", {
+          name: "Take only access keys from the Internet?",
+        }),
+      ).toBeInTheDocument();
+      expect(dialog).toHaveTextContent(
+        "From the Internet, the password and the one-time code will be refused",
+      );
+      expect(dialog).toHaveTextContent(
+        WORKS.replace("always works", "still works"),
+      );
+      expect(
+        within(dialog).getByRole("button", { name: "Take only access keys" }),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("button", { name: "Cancel" }),
+      ).toBeInTheDocument();
+    });
+
+    it("asks to confirm turning it off, and says what it does", async () => {
+      const dialog = await open({ only_from_internet: true });
+      expect(
+        within(dialog).getByRole("heading", {
+          name: "Take the password from the Internet again?",
+        }),
+      ).toBeInTheDocument();
+      expect(dialog).toHaveTextContent(
+        "the password (with the one-time code, if one is set up) will sign in again",
+      );
+      expect(
+        within(dialog).getByRole("button", { name: "Take the password again" }),
+      ).toBeInTheDocument();
+    });
+
+    it("sends the password with what is wanted, and nothing before", async () => {
+      const set = vi
+        .spyOn(api, "setKeysOnly")
+        .mockResolvedValue(answer({ keys: [phone], only_from_internet: true }));
+      const dialog = await open();
+      expect(set).not.toHaveBeenCalled();
+      typeIn(dialog, "correct horse");
+      confirm(dialog, "Take only access keys");
+      await waitFor(() => expect(set).toHaveBeenCalledTimes(1));
+      expect(set).toHaveBeenCalledWith("correct horse", true);
+    });
+
+    it("sends off when it is on", async () => {
+      const set = vi
+        .spyOn(api, "setKeysOnly")
+        .mockResolvedValue(
+          answer({ keys: [phone], only_from_internet: false }),
+        );
+      const dialog = await open({ only_from_internet: true });
+      typeIn(dialog, "pw");
+      confirm(dialog, "Take the password again");
+      await waitFor(() => expect(set).toHaveBeenCalledWith("pw", false));
+    });
+
+    it("asks for the password before sending anything", async () => {
+      const set = vi.spyOn(api, "setKeysOnly");
+      const dialog = await open();
+      confirm(dialog, "Take only access keys");
+      const field = within(dialog).getByLabelText("Current password");
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "Type the password.",
+      );
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(document.activeElement).toBe(field);
+      expect(set).not.toHaveBeenCalled();
+    });
+
+    it("replaces the list from the answer, says so, asks the access again, and closes", async () => {
+      vi.spyOn(api, "setKeysOnly").mockResolvedValue(
+        answer({ keys: [phone, laptop], only_from_internet: true }),
+      );
+      const dialog = await open();
+      typeIn(dialog, "pw");
+      confirm(dialog, "Take only access keys");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(theSwitch()).toHaveAttribute("aria-checked", "true");
+      // The list is the answer's, not asked again.
+      expect(screen.getByText("Laptop")).toBeInTheDocument();
+      expect(toast.success).toHaveBeenCalledWith(
+        "From the Internet, only access keys now sign in.",
+      );
+      expect(retry).toHaveBeenCalledTimes(1);
+      expect(api.passkeys).toHaveBeenCalledTimes(1);
+    });
+
+    it("says so, when it is turned off", async () => {
+      vi.spyOn(api, "setKeysOnly").mockResolvedValue(
+        answer({ keys: [phone], only_from_internet: false }),
+      );
+      const dialog = await open({ only_from_internet: true });
+      typeIn(dialog, "pw");
+      confirm(dialog, "Take the password again");
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(
+          "From the Internet, the password is taken again.",
+        ),
+      );
+      expect(theSwitch()).toHaveAttribute("aria-checked", "false");
+    });
+
+    it("gives focus back to the switch once done", async () => {
+      vi.spyOn(api, "setKeysOnly").mockResolvedValue(
+        answer({ keys: [phone], only_from_internet: true }),
+      );
+      const dialog = await open();
+      typeIn(dialog, "pw");
+      confirm(dialog, "Take only access keys");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(theSwitch()));
+    });
+
+    describe("when it is refused", () => {
+      it.each([
+        ["wrong_password", 401, "The password is wrong."],
+        ["too_many_attempts", 429, "Too many attempts. Wait 5 seconds."],
+        ["sign_in_closed", 429, "Sign-in is closed for 60 minutes."],
+        ["password_missing", 400, "No password was given."],
+      ])("puts %s on the password field", async (code, status, words) => {
+        vi.spyOn(api, "setKeysOnly").mockRejectedValue(
+          new ApiError(status, words, code),
+        );
+        const dialog = await open();
+        typeIn(dialog, "pw");
+        confirm(dialog, "Take only access keys");
+        const alert = await within(dialog).findByRole("alert");
+        expect(alert).toHaveTextContent(words);
+        const field = within(dialog).getByLabelText("Current password");
+        expect(field).toHaveAttribute("aria-invalid", "true");
+        expect(field.getAttribute("aria-describedby")).toContain(alert.id);
+        expect(document.activeElement).toBe(field);
+        expect(dialog).toBeInTheDocument();
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(retry).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["passkeys_none", 409, "Add an access key first."],
+        ["passkey_session_needed", 409, "Sign in with an access key first."],
+        ["passkeys_unavailable", 409, "Access keys need a public name."],
+        ["state_not_written", 500, "Mariner could not keep it."],
+        ["something_new", 500, "Something Mariner says."],
+      ])(
+        "puts %s in an alert of the dialog, not on the field",
+        async (code, status, words) => {
+          vi.spyOn(api, "setKeysOnly").mockRejectedValue(
+            new ApiError(status, words, code),
+          );
+          const dialog = await open();
+          typeIn(dialog, "pw");
+          confirm(dialog, "Take only access keys");
+          const alert = await within(dialog).findByRole("alert");
+          expect(alert).toHaveTextContent(words);
+          expect(
+            within(dialog).getByLabelText("Current password"),
+          ).not.toHaveAttribute("aria-invalid", "true");
+          expect(toast.success).not.toHaveBeenCalled();
+          expect(retry).not.toHaveBeenCalled();
+        },
+      );
+
+      it("says nothing of what the page says itself", async () => {
+        const set = vi
+          .spyOn(api, "setKeysOnly")
+          .mockRejectedValue(
+            new ApiError(401, "Sign in first.", "login_required"),
+          );
+        const dialog = await open();
+        typeIn(dialog, "pw");
+        confirm(dialog, "Take only access keys");
+        await waitFor(() => expect(set).toHaveBeenCalled());
+        await waitFor(() =>
+          expect(
+            within(dialog).getByRole("button", {
+              name: "Take only access keys",
+            }),
+          ).not.toHaveAttribute("aria-disabled", "true"),
+        );
+        expect(within(dialog).queryByRole("alert")).toBeNull();
+      });
+
+      it("clears the error when the password is typed again", async () => {
+        vi.spyOn(api, "setKeysOnly").mockRejectedValue(
+          new ApiError(409, "Add an access key first.", "passkeys_none"),
+        );
+        const dialog = await open();
+        typeIn(dialog, "pw");
+        confirm(dialog, "Take only access keys");
+        await within(dialog).findByRole("alert");
+        typeIn(dialog, "pw2");
+        expect(within(dialog).queryByRole("alert")).toBeNull();
+      });
+    });
+
+    describe("closing the dialog", () => {
+      it.each([
+        [
+          "Cancel",
+          (dialog: HTMLElement) =>
+            fireEvent.click(
+              within(dialog).getByRole("button", { name: "Cancel" }),
+            ),
+        ],
+        [
+          "Escape",
+          (dialog: HTMLElement) => fireEvent.keyDown(dialog, { key: "Escape" }),
+        ],
+        [
+          "the X",
+          (dialog: HTMLElement) =>
+            fireEvent.click(
+              within(dialog).getByRole("button", { name: "Close" }),
+            ),
+        ],
+      ])(
+        "empties the password and the error, and gives focus back to the switch, when closed by %s",
+        async (_, close) => {
+          vi.spyOn(api, "setKeysOnly").mockRejectedValue(
+            new ApiError(409, "Add an access key first.", "passkeys_none"),
+          );
+          const dialog = await open();
+          typeIn(dialog, "typed password");
+          confirm(dialog, "Take only access keys");
+          await within(dialog).findByRole("alert");
+          close(dialog);
+          await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+          await waitFor(() => expect(document.activeElement).toBe(theSwitch()));
+          fireEvent.click(theSwitch());
+          const again = await screen.findByRole("dialog");
+          expect(within(again).getByLabelText("Current password")).toHaveValue(
+            "",
+          );
+          expect(within(again).queryByRole("alert")).toBeNull();
+          expect(
+            within(again).getByLabelText("Current password"),
+          ).not.toHaveAttribute("aria-invalid", "true");
+        },
+      );
+    });
+
+    describe("while it is saved", () => {
+      it("is busy, says so, shuts every way out, and sends once", async () => {
+        const pending = deferred<PasskeysAnswer>();
+        const set = vi
+          .spyOn(api, "setKeysOnly")
+          .mockReturnValue(pending.promise);
+        const dialog = await open();
+        typeIn(dialog, "pw");
+        const submit = within(dialog).getByRole("button", {
+          name: "Take only access keys",
+        });
+        // The live region is there, empty, before.
+        const region = dialog.querySelector('[aria-live="polite"]')!;
+        expect(region).toHaveTextContent("");
+        fireEvent.click(submit);
+        fireEvent.click(submit);
+        await waitFor(() =>
+          expect(submit).toHaveAttribute("aria-disabled", "true"),
+        );
+        expect(region).toHaveTextContent("Saving…");
+        expect(set).toHaveBeenCalledTimes(1);
+        const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+        expect(cancel).toHaveAttribute("aria-disabled", "true");
+        fireEvent.click(cancel);
+        fireEvent.keyDown(dialog, { key: "Escape" });
+        fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        pending.resolve(answer({ keys: [phone], only_from_internet: true }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(set).toHaveBeenCalledTimes(1);
+      });
+    });
+  });
+
+  describe("removing the last key while only keys are taken", () => {
+    it("puts what Mariner says in the free alert of the dialog, not on the password", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ keys: [phone], only_from_internet: true }),
+      );
+      vi.spyOn(api, "removePasskey").mockRejectedValue(
+        new ApiError(
+          409,
+          "This is the last access key, and from the Internet only access keys sign in. Turn that off first, or add another key.",
+          "passkeys_only_last_key",
+        ),
+      );
+      renderIt();
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Remove the access key “My phone”",
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value: "pw" },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Remove the key" }),
+      );
+      const alert = await within(dialog).findByRole("alert");
+      expect(alert).toHaveTextContent("This is the last access key");
+      expect(
+        within(dialog).getByLabelText("Current password"),
+      ).not.toHaveAttribute("aria-invalid", "true");
+      // Still kept, and still there.
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(toast.success).not.toHaveBeenCalled();
     });
   });
 });

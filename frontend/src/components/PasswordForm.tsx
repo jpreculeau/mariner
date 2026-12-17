@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/components/PasswordField";
@@ -15,7 +15,14 @@ type Field = "password" | "repeat" | "code" | "form";
  * Asks for the password, or at the first visit for one to be chosen.
  * From the Internet: for the one-time code too, and nothing is chosen.
  */
-export function PasswordForm({ mode }: { mode: "choose" | "sign-in" }) {
+export function PasswordForm({
+  mode,
+  above,
+}: {
+  mode: "choose" | "sign-in";
+  /** What the screen offers before the password: another way in. */
+  above?: ReactNode;
+}) {
   const choosing = mode === "choose";
   const {
     choosePassword,
@@ -131,6 +138,11 @@ export function PasswordForm({ mode }: { mode: "choose" | "sign-in" }) {
         // is another.
         retry();
       }
+      if (failure instanceof ApiError && failure.code === "passkeys_only") {
+        // Said as it is, and the state asked for again: the form gives
+        // way to the sentence that says there is no password here.
+        retry();
+      }
     } finally {
       underWay.current = false;
       setBusy(false);
@@ -155,6 +167,7 @@ export function PasswordForm({ mode }: { mode: "choose" | "sign-in" }) {
         <p className="text-base leading-relaxed text-muted-foreground">
           {t(choosing ? "internet.notSetUp.text" : "internet.noCode.text")}
         </p>
+        {above}
         {/* For who has come home, or set the code up meanwhile. */}
         <Button type="button" variant="outline" onClick={retry}>
           {t("internet.again")}
@@ -187,6 +200,15 @@ export function PasswordForm({ mode }: { mode: "choose" | "sign-in" }) {
           </p>
         )}
       </div>
+
+      {above && (
+        <div className="grid gap-3">
+          {above}
+          <p className="text-center text-sm text-muted-foreground">
+            {t("access.key.or")}
+          </p>
+        </div>
+      )}
 
       <PasswordField
         ref={passwordField}

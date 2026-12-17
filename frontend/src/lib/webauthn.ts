@@ -30,6 +30,15 @@ export function supported(): boolean {
   );
 }
 
+/** Whether this browser can sign in with an access key. */
+export function canSignIn(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.PublicKeyCredential === "function" &&
+    typeof navigator.credentials?.get === "function"
+  );
+}
+
 /** What Mariner sends to have a key made: ids and challenge as text. */
 export interface CreationOptions {
   challenge: string;
@@ -52,4 +61,58 @@ export function forCreate(
       id: bytes(one.id),
     })) as PublicKeyCredentialDescriptor[],
   } as unknown as PublicKeyCredentialCreationOptions;
+}
+
+/** What Mariner sends to have the device sign in: as text. */
+export interface RequestOptions {
+  challenge: string;
+  rpId: string;
+  timeout: number;
+  userVerification: UserVerificationRequirement;
+  allowCredentials?: unknown;
+}
+
+/**
+ * The same, as the browser takes it. No key is named: the device offers
+ * the one it holds for this Mariner.
+ */
+export function forGet(
+  options: RequestOptions,
+): PublicKeyCredentialRequestOptions {
+  return {
+    challenge: fromB64url(options.challenge).buffer as ArrayBuffer,
+    rpId: options.rpId,
+    timeout: options.timeout,
+    userVerification: options.userVerification,
+    allowCredentials: [],
+  };
+}
+
+/** What Mariner is sent to sign in: every part as base64url text. */
+export interface AssertionBody {
+  challenge: string;
+  id: string;
+  client: string;
+  data: string;
+  signature: string;
+  userHandle: string | null;
+}
+
+/** What the device signed, as Mariner takes it. */
+export function assertionBody(
+  credential: PublicKeyCredential,
+  challenge: string,
+): AssertionBody {
+  const response = credential.response as AuthenticatorAssertionResponse;
+  const handle = response.userHandle;
+  return {
+    // As it was given: Mariner looks for it as it is.
+    challenge,
+    id: toB64url(credential.rawId),
+    client: toB64url(response.clientDataJSON),
+    data: toB64url(response.authenticatorData),
+    signature: toB64url(response.signature),
+    // None, or an empty one, is none.
+    userHandle: handle && handle.byteLength > 0 ? toB64url(handle) : null,
+  };
 }

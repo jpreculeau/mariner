@@ -90,6 +90,43 @@ describe("SignIns", () => {
     );
   });
 
+  it("words the entries about access keys, and the setting", async () => {
+    const entry = (what: string, index: number) => ({
+      at: AT - index,
+      what,
+      from: "203.0.113.5",
+      internet: true,
+    });
+    vi.spyOn(api, "journal").mockResolvedValue({
+      wrong_since_last_visit: 0,
+      wrong_codes_since_last_visit: 0,
+      entries: [
+        "passkey_signed_in",
+        "passkey_refused",
+        "passkey_copied",
+        "passkeys_only_on",
+        "passkeys_only_off",
+        "passkey_added",
+        "passkey_removed",
+      ].map(entry),
+    });
+    renderIt();
+    const rows = within(await screen.findByRole("table")).getAllByRole("row");
+    expect(
+      rows
+        .slice(1)
+        .map((row) => (row as HTMLTableRowElement).cells[1].textContent),
+    ).toEqual([
+      "Signed in with an access key",
+      "Access key refused",
+      "Access key that may have been copied",
+      "Only access keys from the Internet: turned on",
+      "Only access keys from the Internet: turned off",
+      "Access key added",
+      "Access key removed",
+    ]);
+  });
+
   it("says how many tried since the visit before", async () => {
     vi.spyOn(api, "journal").mockResolvedValue({
       wrong_since_last_visit: 3,

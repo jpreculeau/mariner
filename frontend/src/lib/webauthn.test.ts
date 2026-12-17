@@ -1,5 +1,13 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { forCreate, fromB64url, supported, toB64url } from "./webauthn";
+import {
+  assertionBody,
+  canSignIn,
+  forCreate,
+  forGet,
+  fromB64url,
+  supported,
+  toB64url,
+} from "./webauthn";
 
 describe("base64url", () => {
   it("reads text without padding", () => {
@@ -115,5 +123,105 @@ describe("forCreate", () => {
     const { excludeCredentials: _unused, ...without } = options;
     void _unused;
     expect(forCreate(without).excludeCredentials).toEqual([]);
+  });
+});
+
+describe("canSignIn", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("needs PublicKeyCredential and credentials.get", () => {
+    vi.stubGlobal("PublicKeyCredential", function () {});
+    Object.defineProperty(navigator, "credentials", {
+      value: { get: vi.fn() },
+      configurable: true,
+    });
+    expect(canSignIn()).toBe(true);
+    Object.defineProperty(navigator, "credentials", {
+      value: { create: vi.fn() },
+      configurable: true,
+    });
+    expect(canSignIn()).toBe(false);
+    Object.defineProperty(navigator, "credentials", {
+      value: undefined,
+      configurable: true,
+    });
+    expect(canSignIn()).toBe(false);
+  });
+
+  it("is false without PublicKeyCredential", () => {
+    Object.defineProperty(navigator, "credentials", {
+      value: { get: vi.fn() },
+      configurable: true,
+    });
+    vi.stubGlobal("PublicKeyCredential", undefined);
+    expect(canSignIn()).toBe(false);
+  });
+});
+
+describe("forGet", () => {
+  it("turns the challenge into bytes and passes the rest", () => {
+    const asked = forGet({
+      challenge: "AQID",
+      rpId: "mariner.example",
+      timeout: 120000,
+      userVerification: "required",
+      allowCredentials: [],
+    });
+    expect(Array.from(new Uint8Array(asked.challenge as ArrayBuffer))).toEqual([
+      1, 2, 3,
+    ]);
+    expect(asked.rpId).toBe("mariner.example");
+    expect(asked.timeout).toBe(120000);
+    expect(asked.userVerification).toBe("required");
+    expect(asked.allowCredentials).toEqual([]);
+  });
+
+  it("asks for no particular key, whatever it was given", () => {
+    const asked = forGet({
+      challenge: "AQ",
+      rpId: "mariner.example",
+      timeout: 1,
+      userVerification: "required",
+      allowCredentials: [{ type: "public-key", id: "AQ" }],
+    } as never);
+    expect(asked.allowCredentials).toEqual([]);
+  });
+});
+
+describe("assertionBody", () => {
+  const credential = (userHandle: ArrayBuffer | null) =>
+    ({
+      rawId: new Uint8Array([0xfb, 0xff, 0xfe]).buffer,
+      response: {
+        clientDataJSON: new Uint8Array([1, 2, 3]).buffer,
+        authenticatorData: new Uint8Array([1, 2]).buffer,
+        signature: new Uint8Array([1]).buffer,
+        userHandle,
+      },
+    }) as unknown as PublicKeyCredential;
+
+  it("gives every part as base64url text, and the challenge as it came", () => {
+    expect(
+      assertionBody(credential(new Uint8Array([4, 5, 6]).buffer), "AQID"),
+    ).toEqual({
+      challenge: "AQID",
+      id: "-__-",
+      client: "AQID",
+      data: "AQI",
+      signature: "AQ",
+      userHandle: "BAUG",
+    });
+  });
+
+  it("gives null for a user handle that is absent or empty", () => {
+    expect(assertionBody(credential(null), "AQID").userHandle).toBeNull();
+    expect(
+      assertionBody(credential(new ArrayBuffer(0)), "AQID").userHandle,
+    ).toBeNull();
+    const without = credential(null);
+    delete (without.response as unknown as Record<string, unknown>).userHandle;
+    expect(assertionBody(without, "AQID").userHandle).toBeNull();
   });
 });

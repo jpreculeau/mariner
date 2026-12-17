@@ -22,6 +22,22 @@ export const fr: Record<TextKey, string> = {
   "access.shut.title": "Mariner ne peut pas ouvrir sa page",
   "access.shut.text":
     "Il ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve\u00a0: plutôt que de laisser entrer n'importe qui, il ne laisse entrer personne. Sur l'ordinateur qui le fait tourner, le journal de Mariner indique le dossier\u00a0: donnez-le, avec ce qu'il contient, au compte de Mariner, vérifiez qu'il est accessible en écriture, puis redémarrez Mariner. Cette page s'ouvrira alors toute seule.",
+  "access.key.signIn": "Se connecter avec une clé d'accès",
+  "access.key.or": "ou avec le mot de passe",
+  "access.key.waiting": "Suivez les instructions de votre appareil…",
+  "access.key.cancelled":
+    "Rien n'a été signé\u202f: opération annulée, refusée par le navigateur, ou l'appareil a mis trop de temps.",
+  "access.key.failed": "L'appareil n'a pas pu vous connecter.",
+  "access.key.refused.password":
+    "Si cet appareil ne détient aucune clé d'accès pour ce Mariner, utilisez le mot de passe ou un autre appareil.",
+  "access.key.refused.noPassword":
+    "Si cet appareil ne détient aucune clé d'accès pour ce Mariner, utilisez un autre appareil, ou connectez-vous depuis le réseau local.",
+  "access.key.only":
+    "Depuis Internet, Mariner n'accepte que la connexion par clé d'accès.",
+  "access.key.openPublic":
+    "Ouvrez Mariner à son nom public pour vous connecter avec une clé d'accès.",
+  "access.key.unsupported":
+    "Ce navigateur ne peut pas utiliser de clés d'accès\u202f: utilisez-en un autre, ou connectez-vous depuis le réseau local.",
   "signIn.signedOut": "Votre session est terminée. Reconnectez-vous.",
   "signIn.heading": "Connexion à Mariner",
   "signIn.password": "Mot de passe",
@@ -133,6 +149,15 @@ export const fr: Record<TextKey, string> = {
   "journal.wrong_code": "Bon mot de passe, mauvais code à usage unique",
   "journal.code_locked":
     "Connexion fermée depuis Internet jusqu'à une connexion depuis le réseau local",
+  "journal.passkey_signed_in": "Connexion avec une clé d'accès",
+  "journal.passkey_refused": "Clé d'accès refusée",
+  "journal.passkey_copied": "Clé d'accès peut-être copiée",
+  "journal.passkeys_only_on":
+    "Clés d'accès seules depuis Internet\u202f: activées",
+  "journal.passkeys_only_off":
+    "Clés d'accès seules depuis Internet\u202f: désactivées",
+  "journal.passkey_added": "Clé d'accès ajoutée",
+  "journal.passkey_removed": "Clé d'accès supprimée",
   "journal.times": ", {count}\u00a0fois",
   "signIn.tried.one":
     "{count} mot de passe erroné a été envoyé depuis votre visite précédente. Voir Réglages, Connexions récentes.",
@@ -154,7 +179,7 @@ export const fr: Record<TextKey, string> = {
   "settings.code.password.missing": "Saisissez le mot de passe.",
   "settings.keys": "Clés d'accès",
   "settings.keys.intro":
-    "Une clé d'accès permet à votre téléphone ou à votre ordinateur de vous connecter avec son propre verrou (empreinte, visage ou code de déverrouillage), à la place du mot de passe et du code à usage unique. La connexion par clé n'est pas encore disponible\u202f: les clés ajoutées maintenant serviront dès qu'elle le sera. Pour en ajouter une, cette page doit être ouverte au nom public de Mariner, avec un certificat que le navigateur accepte sans avertissement.",
+    "Une clé d'accès permet à votre téléphone ou à votre ordinateur de vous connecter avec son propre verrou (empreinte, visage ou code de déverrouillage), à la place du mot de passe et du code à usage unique. Pour en ajouter une, cette page doit être ouverte au nom public de Mariner, avec un certificat que le navigateur accepte sans avertissement.",
   "settings.keys.loading": "Lecture des clés d'accès…",
   "settings.keys.unread": "Les clés d'accès n'ont pas pu être lues.",
   "settings.keys.notPossible":
@@ -195,6 +220,25 @@ export const fr: Record<TextKey, string> = {
     "Saisissez le mot de passe pour la supprimer. Mariner ne l'acceptera plus\u202f; l'appareil la garde dans sa propre liste, où vous pouvez l'effacer.",
   "settings.keys.remove.confirm": "Supprimer la clé",
   "settings.keys.removing": "Suppression…",
+  "settings.keys.only.label": "Clés d'accès seules depuis Internet",
+  "settings.keys.only.help":
+    "Depuis Internet, le mot de passe et le code à usage unique sont alors refusés. Sur le réseau local, le mot de passe fonctionne toujours.",
+  "settings.keys.only.needKey": "Ajoutez d'abord une clé d'accès.",
+  "settings.keys.only.on.title":
+    "N'accepter que les clés d'accès depuis Internet\u202f?",
+  "settings.keys.only.on.what":
+    "Depuis Internet, le mot de passe et le code à usage unique seront refusés\u202f: seule une clé d'accès permettra de se connecter. Sur le réseau local, le mot de passe fonctionne toujours. Saisissez le mot de passe pour confirmer.",
+  "settings.keys.only.on.confirm": "N'accepter que les clés",
+  "settings.keys.only.off.title":
+    "Accepter de nouveau le mot de passe depuis Internet\u202f?",
+  "settings.keys.only.off.what":
+    "Depuis Internet, le mot de passe (avec le code à usage unique, s'il est configuré) permettra de nouveau de se connecter, en plus des clés d'accès. Saisissez le mot de passe pour confirmer.",
+  "settings.keys.only.off.confirm": "Accepter le mot de passe",
+  "settings.keys.only.saving": "Enregistrement…",
+  "settings.keys.only.done.on":
+    "Depuis Internet, seules les clés d'accès permettent maintenant de se connecter.",
+  "settings.keys.only.done.off":
+    "Depuis Internet, le mot de passe est de nouveau accepté.",
   "error.password_not_text":
     "Ce mot de passe contient autre chose que du texte. Choisissez-en un autre.",
   "journal.tried.more":

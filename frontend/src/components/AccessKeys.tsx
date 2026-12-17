@@ -13,6 +13,7 @@ import {
 import { PasswordField } from "@/components/PasswordField";
 import { toast } from "@/components/ui/sonner";
 import { api, ApiError, type Passkey, type PasskeysAnswer } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { forCreate, supported, toB64url } from "@/lib/webauthn";
@@ -80,6 +81,7 @@ const NOWHERE: AfterClose = { keys: [], page: false };
  */
 export function AccessKeys() {
   const { t, lang } = useI18n();
+  const { retry } = useAccess();
   const queryClient = useQueryClient();
   const { data, dataUpdatedAt, errorUpdatedAt, isLoading, refetch } = useQuery({
     queryKey: KEY,
@@ -100,10 +102,18 @@ export function AccessKeys() {
   const [removeTyped, setRemoveTyped] = useState("");
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeRefused, setRemoveRefused] = useState<Refusal | null>(null);
+  // What the setting for the Internet is being changed to: the dialog is
+  // open while it is set, and its title still has words while it closes.
+  const [changing, setChanging] = useState<boolean | null>(null);
+  const [lastChange, setLastChange] = useState(true);
+  const [onlyTyped, setOnlyTyped] = useState("");
+  const [onlyBusy, setOnlyBusy] = useState(false);
+  const [onlyRefused, setOnlyRefused] = useState<Refusal | null>(null);
   const said = useRef(0);
   // Against a second submit in the same tick, before the state is drawn.
   const addUnderWay = useRef(false);
   const removeUnderWay = useRef(false);
+  const onlyUnderWay = useRef(false);
   // The key the dialog is open for now, as a late answer will find it.
   const shown = useRef<string | null>(null);
   const afterClose = useRef<AfterClose>(NOWHERE);
@@ -115,6 +125,8 @@ export function AccessKeys() {
   const nameField = useRef<HTMLInputElement>(null);
   const passwordField = useRef<HTMLInputElement>(null);
   const removePasswordField = useRef<HTMLInputElement>(null);
+  const onlyPasswordField = useRef<HTMLInputElement>(null);
+  const onlySwitch = useRef<HTMLButtonElement>(null);
   const none = useRef<HTMLParagraphElement>(null);
   const fullSaid = useRef<HTMLParagraphElement>(null);
 
@@ -307,6 +319,62 @@ export function AccessKeys() {
     }
   };
 
+  const changeOnly = (to: boolean | null) => {
+    if (to !== null) setLastChange(to);
+    setChanging(to);
+    // Nothing of the last time is kept.
+    setOnlyTyped("");
+    setOnlyRefused(null);
+  };
+
+  const cancelOnly = () => {
+    if (onlyUnderWay.current) return;
+    changeOnly(null);
+  };
+
+  const setOnly = async () => {
+    if (onlyUnderWay.current || changing === null) return;
+    if (!onlyTyped) {
+      setOnlyRefused({
+        words: t("settings.keys.password.missing"),
+        why: null,
+        said: ++said.current,
+        where: "password",
+      });
+      onlyPasswordField.current?.focus();
+      return;
+    }
+    const to = changing;
+    onlyUnderWay.current = true;
+    setOnlyBusy(true);
+    setOnlyRefused(null);
+    try {
+      const now = await api.setKeysOnly(onlyTyped, to);
+      queryClient.setQueryData<PasskeysAnswer>(KEY, now);
+      toast.success(
+        t(to ? "settings.keys.only.done.on" : "settings.keys.only.done.off"),
+      );
+      // Whether the password is taken from here may have changed.
+      retry();
+      changeOnly(null);
+    } catch (failure) {
+      if (!saidByThePage(failure)) {
+        const code = failure instanceof ApiError ? failure.code : undefined;
+        const about = code !== undefined && ABOUT_THE_PASSWORD.has(code);
+        setOnlyRefused({
+          words: null,
+          why: failure,
+          said: ++said.current,
+          where: about ? "password" : "free",
+        });
+        if (about) onlyPasswordField.current?.focus();
+      }
+    } finally {
+      onlyUnderWay.current = false;
+      setOnlyBusy(false);
+    }
+  };
+
   const intro = (
     <p className="text-base leading-relaxed text-muted-foreground">
       {t("settings.keys.intro")}
@@ -349,6 +417,13 @@ export function AccessKeys() {
   const words = wording(refused);
   const removeWords = wording(removeRefused);
   const removeError = removeRefused?.where === "password" ? removeWords : null;
+  const onlyWords = wording(onlyRefused);
+  const onlyError = onlyRefused?.where === "password" ? onlyWords : null;
+  const onlyOn = data.only_from_internet;
+  // Known before asking: with no key kept it cannot be turned on. Left
+  // usable when on, to turn it off.
+  const needsAKey = !onlyOn && data.keys.length === 0;
+  const shownChange = changing ?? lastChange;
   const shownKey = removing ?? lastShown;
   const nameWords = refused?.where === "name" ? words : null;
 
@@ -530,6 +605,152 @@ export function AccessKeys() {
           </div>
         </form>
       )}
+
+      {data.possible && (
+        <div className="grid gap-2 rounded-md border p-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="grid gap-0.5">
+              <span
+                id="access-key-only-label"
+                className="text-base font-medium"
+              >
+                {t("settings.keys.only.label")}
+              </span>
+              <span
+                id="access-key-only-help"
+                className="text-sm leading-relaxed text-muted-foreground"
+              >
+                {t("settings.keys.only.help")}
+              </span>
+            </div>
+            <button
+              ref={onlySwitch}
+              type="button"
+              role="switch"
+              aria-checked={onlyOn}
+              aria-labelledby="access-key-only-label"
+              aria-describedby={
+                needsAKey
+                  ? "access-key-only-help access-key-only-need"
+                  : "access-key-only-help"
+              }
+              aria-disabled={needsAKey || undefined}
+              onClick={() => {
+                if (!needsAKey) changeOnly(!onlyOn);
+              }}
+              className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-input ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50 ${onlyOn ? "bg-primary" : "bg-muted"}`}
+            >
+              <span
+                aria-hidden
+                className={`inline-block h-4 w-4 rounded-full bg-background shadow transition-transform ${onlyOn ? "translate-x-6" : "translate-x-1"}`}
+              />
+            </button>
+          </div>
+          {needsAKey && (
+            <p
+              id="access-key-only-need"
+              className="text-sm leading-relaxed text-muted-foreground"
+            >
+              {t("settings.keys.only.needKey")}
+            </p>
+          )}
+        </div>
+      )}
+
+      <Dialog
+        open={changing !== null}
+        onOpenChange={(open) => {
+          // Not while the request is under way: the answer would have
+          // no dialog to land in.
+          if (!open) cancelOnly();
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            onlySwitch.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {t(
+                shownChange
+                  ? "settings.keys.only.on.title"
+                  : "settings.keys.only.off.title",
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {t(
+                shownChange
+                  ? "settings.keys.only.on.what"
+                  : "settings.keys.only.off.what",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            noValidate
+            className="grid gap-4"
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              setOnly();
+            }}
+          >
+            <PasswordField
+              ref={onlyPasswordField}
+              id="access-key-only-password"
+              label={t("settings.password.current")}
+              autoComplete="current-password"
+              value={onlyTyped}
+              error={onlyError}
+              errorSaid={onlyRefused?.said}
+              onChange={(value) => {
+                setOnlyTyped(value);
+                setOnlyRefused(null);
+              }}
+            />
+            {onlyRefused?.where === "free" && onlyWords && (
+              <p
+                key={onlyRefused.said}
+                role="alert"
+                className="text-sm leading-relaxed text-danger"
+              >
+                {onlyWords}
+              </p>
+            )}
+            <div className="flex flex-col">
+              <p
+                aria-live="polite"
+                className={`min-h-0 text-sm text-muted-foreground${onlyBusy ? " mb-2" : ""}`}
+              >
+                {onlyBusy ? t("settings.keys.only.saving") : ""}
+              </p>
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className={wraps}
+                  aria-disabled={onlyBusy || undefined}
+                  onClick={cancelOnly}
+                >
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  type="submit"
+                  className={wraps}
+                  aria-disabled={onlyBusy || undefined}
+                >
+                  {t(
+                    shownChange
+                      ? "settings.keys.only.on.confirm"
+                      : "settings.keys.only.off.confirm",
+                  )}
+                </Button>
+              </DialogFooter>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={removing !== null}

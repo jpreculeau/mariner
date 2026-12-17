@@ -21,6 +21,22 @@ export const en = {
   "access.shut.title": "Mariner cannot open its page",
   "access.shut.text":
     "It cannot use the folder it keeps its password in, or the password kept there, so it lets nobody in rather than anybody. On the computer it runs on, Mariner's log says which folder: give it and what it holds to the account Mariner runs under, make sure it can be written, and restart Mariner. This page then opens by itself.",
+  "access.key.signIn": "Sign in with an access key",
+  "access.key.or": "or with the password",
+  "access.key.waiting": "Follow your device…",
+  "access.key.cancelled":
+    "Nothing was signed: cancelled, refused by the browser, or the device took too long.",
+  "access.key.failed": "The device could not sign in.",
+  "access.key.refused.password":
+    "If this device holds no access key for this Mariner, use the password or another device.",
+  "access.key.refused.noPassword":
+    "If this device holds no access key for this Mariner, use another device, or sign in from the local network.",
+  "access.key.only":
+    "From the Internet, Mariner is signed in to with an access key only.",
+  "access.key.openPublic":
+    "Open Mariner at its public name to sign in with an access key.",
+  "access.key.unsupported":
+    "This browser cannot use access keys: use another browser, or sign in from the local network.",
   "signIn.signedOut": "Your session is over. Sign in again.",
   "signIn.heading": "Sign in to Mariner",
   "signIn.password": "Password",
@@ -129,6 +145,13 @@ export const en = {
   "journal.wrong_code": "Right password, wrong one-time code",
   "journal.code_locked":
     "Sign-in closed from the Internet until someone signs in at home",
+  "journal.passkey_signed_in": "Signed in with an access key",
+  "journal.passkey_refused": "Access key refused",
+  "journal.passkey_copied": "Access key that may have been copied",
+  "journal.passkeys_only_on": "Only access keys from the Internet: turned on",
+  "journal.passkeys_only_off": "Only access keys from the Internet: turned off",
+  "journal.passkey_added": "Access key added",
+  "journal.passkey_removed": "Access key removed",
   "journal.times": ", {count} times",
   "signIn.tried.one":
     "{count} wrong password was sent since your previous visit. See Settings, Recent sign-ins.",
@@ -150,7 +173,7 @@ export const en = {
   "settings.code.password.missing": "Type the password.",
   "settings.keys": "Access keys",
   "settings.keys.intro":
-    "An access key lets your phone or computer sign you in with its own lock (fingerprint, face or unlock code) instead of the password and the one-time code. Signing in with a key is not available yet: keys you add now will work as soon as it is. Adding one needs this page to be open at Mariner's public name, with a certificate the browser accepts without a warning.",
+    "An access key lets your phone or computer sign you in with its own lock (fingerprint, face or unlock code) instead of the password and the one-time code. Adding one needs this page to be open at Mariner's public name, with a certificate the browser accepts without a warning.",
   "settings.keys.loading": "Reading the access keys…",
   "settings.keys.unread": "The access keys could not be read.",
   "settings.keys.notPossible":
@@ -189,6 +212,23 @@ export const en = {
     "Type the password to remove it. Mariner will no longer accept it; the device keeps it in its own list, where you can delete it.",
   "settings.keys.remove.confirm": "Remove the key",
   "settings.keys.removing": "Removing…",
+  "settings.keys.only.label": "Only access keys from the Internet",
+  "settings.keys.only.help":
+    "From the Internet, the password and the one-time code are then refused. On the local network the password always works.",
+  "settings.keys.only.needKey": "Add an access key first.",
+  "settings.keys.only.on.title": "Take only access keys from the Internet?",
+  "settings.keys.only.on.what":
+    "From the Internet, the password and the one-time code will be refused: only an access key will sign in. On the local network the password still works. Type the password to confirm.",
+  "settings.keys.only.on.confirm": "Take only access keys",
+  "settings.keys.only.off.title": "Take the password from the Internet again?",
+  "settings.keys.only.off.what":
+    "From the Internet, the password (with the one-time code, if one is set up) will sign in again, besides the access keys. Type the password to confirm.",
+  "settings.keys.only.off.confirm": "Take the password again",
+  "settings.keys.only.saving": "Saving…",
+  "settings.keys.only.done.on":
+    "From the Internet, only access keys now sign in.",
+  "settings.keys.only.done.off":
+    "From the Internet, the password is taken again.",
   "error.password_not_text":
     "This password holds what is not text. Choose another.",
   "journal.tried.more":

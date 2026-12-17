@@ -1,6 +1,10 @@
 import { followToHttps } from "./https";
 import { forget, remember, remembered } from "@/lib/storage";
-import type { CreationOptions } from "@/lib/webauthn";
+import type {
+  AssertionBody,
+  CreationOptions,
+  RequestOptions,
+} from "@/lib/webauthn";
 
 export type PrinterStatus = "idle" | "printing" | "paused" | "offline";
 
@@ -62,6 +66,9 @@ export interface AuthState {
   passkeys_set?: boolean;
   /** An access key can be used from where the page is. */
   passkeys_here?: boolean;
+  /** The password is taken from where the page is (false: only an access
+   * key, from the Internet). */
+  password_here?: boolean;
 }
 
 /** The settings that can be changed from the page. */
@@ -464,6 +471,8 @@ export interface PasskeysAnswer {
   /** Where to open the page to add a key: https, with its port, no path. */
   address: string | null;
   keys: Passkey[];
+  /** From the Internet, only an access key signs in. */
+  only_from_internet: boolean;
 }
 
 /** An address Mariner is reached at over HTTPS, as an origin and no more. */
@@ -488,6 +497,19 @@ function passkeyList(keys: unknown): Passkey[] {
     (key): key is Passkey =>
       typeof key?.id === "string" && typeof key?.name === "string",
   );
+}
+
+/** The list of keys as Mariner gave it, read only for what it is. */
+function passkeysRead(answer: PasskeysAnswer | undefined): PasskeysAnswer {
+  return {
+    possible: answer?.possible === true,
+    usable_here: answer?.usable_here === true,
+    public_name:
+      typeof answer?.public_name === "string" ? answer.public_name : null,
+    address: httpsAddress(answer?.address),
+    keys: passkeyList(answer?.keys),
+    only_from_internet: answer?.only_from_internet === true,
+  };
 }
 
 export interface SignInJournal {
@@ -562,15 +584,24 @@ export const api = {
 
   /** The access keys, and whether one can be made from here. */
   async passkeys(): Promise<PasskeysAnswer> {
-    const answer = await apiFetch<PasskeysAnswer>("/api/auth/passkeys");
-    return {
-      possible: answer?.possible === true,
-      usable_here: answer?.usable_here === true,
-      public_name:
-        typeof answer?.public_name === "string" ? answer.public_name : null,
-      address: httpsAddress(answer?.address),
-      keys: passkeyList(answer?.keys),
-    };
+    return passkeysRead(await apiFetch<PasskeysAnswer>("/api/auth/passkeys"));
+  },
+
+  /** What the browser is asked to sign, to sign in with a key. */
+  async startKeySignIn(): Promise<RequestOptions> {
+    return post("/api/auth/passkeys/signin/start", {});
+  },
+
+  /** What the device signed. Signs in, as the password does. */
+  async finishKeySignIn(body: AssertionBody): Promise<Tried> {
+    return signedInBy("/api/auth/passkeys/signin/finish", body);
+  },
+
+  /** Take only access keys from the Internet, or the password again. */
+  async setKeysOnly(current: string, on: boolean): Promise<PasskeysAnswer> {
+    return passkeysRead(
+      await post<PasskeysAnswer>("/api/auth/passkeys/only", { current, on }),
+    );
   },
 
   /** What the browser needs to make a key: ids and challenge as text. */

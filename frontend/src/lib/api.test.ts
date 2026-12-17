@@ -228,6 +228,7 @@ describe("api client", () => {
       public_name: null,
       address: null,
       keys: [],
+      only_from_internet: false,
     });
     expect((await api.passkeys()).keys).toHaveLength(1);
     expect(await api.startPasskey("pw", "My phone")).toEqual({
@@ -244,6 +245,108 @@ describe("api client", () => {
       ["/api/auth/passkeys/finish", { client: "c", attestation: "a" }],
       ["/api/auth/passkeys/remove", { current: "pw", id: "a" }],
     ]);
+  });
+
+  it("reads the setting for the Internet only as true, and only if it is true", async () => {
+    const answers = [
+      { possible: true, only_from_internet: true },
+      { possible: true, only_from_internet: "true" },
+      { possible: true, only_from_internet: 1 },
+      { possible: true },
+    ];
+    globalThis.fetch = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify(answers.shift()), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+    expect((await api.passkeys()).only_from_internet).toBe(true);
+    expect((await api.passkeys()).only_from_internet).toBe(false);
+    expect((await api.passkeys()).only_from_internet).toBe(false);
+    expect((await api.passkeys()).only_from_internet).toBe(false);
+  });
+
+  it("sends the setting with the password, and reads the answer as the list is", async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            possible: true,
+            usable_here: true,
+            public_name: "mariner.example",
+            keys: [{ id: "a", name: "Phone", created: 5, last_used: null }],
+            only_from_internet: true,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    globalThis.fetch = fetchMock;
+    const set = await api.setKeysOnly("pw", true);
+    expect(set.only_from_internet).toBe(true);
+    expect(set.keys.map((key) => key.id)).toEqual(["a"]);
+    expect(set.address).toBeNull();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/auth/passkeys/only");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      current: "pw",
+      on: true,
+    });
+  });
+
+  it("starts a sign-in with a key with an empty body, and gives what it answers", async () => {
+    const asked = {
+      challenge: "AQID",
+      rpId: "mariner.example",
+      timeout: 120000,
+      userVerification: "required",
+      allowCredentials: [],
+    };
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify(asked), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+    globalThis.fetch = fetchMock;
+    expect(await api.startKeySignIn()).toEqual(asked);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/auth/passkeys/signin/start");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({});
+  });
+
+  it("finishes a sign-in with a key as a sign-in is: what was tried, as it is told", async () => {
+    const body = {
+      challenge: "AQID",
+      id: "a",
+      client: "b",
+      data: "c",
+      signature: "d",
+      userHandle: null,
+    };
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            success: true,
+            csrf_token: "t",
+            wrong_since_last_visit: 3,
+            wrong_codes_since_last_visit: 1,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    globalThis.fetch = fetchMock;
+    expect(await api.finishKeySignIn(body)).toEqual({
+      passwords: 3,
+      codes: 1,
+      orMore: false,
+    });
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/auth/passkeys/signin/finish");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual(body);
   });
 
   it("keeps only the access keys that have an id and a name as text", async () => {

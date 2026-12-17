@@ -24,10 +24,22 @@ export interface AccessState {
   fromInternet: boolean;
   /** Whether a one-time code is set up: asked for, from the Internet. */
   codeSet: boolean;
+  /** Whether at least one access key is kept. */
+  keysSet: boolean;
+  /** Whether an access key can be used from where the page is open. */
+  keysHere: boolean;
+  /** Whether the password is taken from where the page is open: not
+   * from the Internet, where only access keys may be. */
+  passwordHere: boolean;
   /** Whether the computer can be shut down or restarted from here. */
   hostCommands: boolean;
   /** Rejects with the reason when the password is not taken. */
   signIn: (password: string, code?: string) => Promise<void>;
+  /**
+   * Sign in with an access key of this device. Rejects with the reason:
+   * what Mariner refused, or what the device did.
+   */
+  signInWithKey: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 

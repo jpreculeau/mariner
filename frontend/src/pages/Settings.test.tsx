@@ -28,7 +28,11 @@ const access: AccessState = {
   signedOutUnasked: false,
   fromInternet: false,
   codeSet: false,
+  keysSet: false,
+  keysHere: false,
+  passwordHere: true,
   hostCommands: true,
+  signInWithKey: vi.fn(),
   choosePassword: vi.fn(),
   signIn: vi.fn(),
   signOut: vi.fn().mockResolvedValue(undefined),
@@ -66,6 +70,7 @@ describe("Settings", () => {
       public_name: null,
       address: null,
       keys: [],
+      only_from_internet: false,
     });
   });
 
@@ -76,6 +81,7 @@ describe("Settings", () => {
       public_name: "mariner.example",
       address: "https://mariner.example",
       keys: [],
+      only_from_internet: false,
     });
     renderSettings();
     const headings = (await screen.findAllByRole("heading", { level: 2 })).map(
