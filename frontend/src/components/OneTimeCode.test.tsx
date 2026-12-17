@@ -23,6 +23,7 @@ const renderIt = (more: Partial<AccessState> = {}) =>
         signedOutUnasked: false,
         fromInternet: false,
         codeSet: false,
+        hostCommands: true,
         choosePassword: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),

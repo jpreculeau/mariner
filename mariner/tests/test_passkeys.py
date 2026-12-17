@@ -229,6 +229,20 @@ class NamesTest(_WithState):
         # The keys in use are another matter.
         expect(passkeys.count()).to_equal(1)
 
+    def test_the_thirty_days_run_from_when_it_was_set_aside(self) -> None:
+        # Not from when the record was last written, long before.
+        import os
+
+        state.write(webauthn.KEPT_AS, b"{ not a record")
+        kept = self.root / "s" / webauthn.KEPT_AS
+        long_ago = kept.stat().st_mtime - 40 * 86400
+        os.utime(kept, (long_ago, long_ago))
+        passkeys.add(_found("one"), "Phone", passkeys.user_id())
+        since = (self.root / "s" / passkeys.SET_ASIDE_AS).lstat().st_ctime
+        with patch("time.time", return_value=since + 86400):
+            passkeys.listed()
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(True)
+
     def test_what_was_set_aside_is_kept_for_thirty_days(self) -> None:
         since = self._set_aside()
         with patch("time.time", return_value=since + 29 * 86400):

@@ -24,7 +24,11 @@ const shown: SettingsResponse = {
 const access: AccessState = {
   access: "in",
   retry: vi.fn(),
+  failure: null,
   signedOutUnasked: false,
+  fromInternet: false,
+  codeSet: false,
+  hostCommands: true,
   choosePassword: vi.fn(),
   signIn: vi.fn(),
   signOut: vi.fn().mockResolvedValue(undefined),
@@ -60,6 +64,7 @@ describe("Settings", () => {
       possible: false,
       usable_here: false,
       public_name: null,
+      address: null,
       keys: [],
     });
   });
@@ -69,6 +74,7 @@ describe("Settings", () => {
       possible: true,
       usable_here: false,
       public_name: "mariner.example",
+      address: "https://mariner.example",
       keys: [],
     });
     renderSettings();

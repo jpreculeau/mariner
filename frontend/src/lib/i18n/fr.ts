@@ -432,7 +432,7 @@ export const fr: Record<TextKey, string> = {
   "error.passkeys_full":
     "Dix clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.",
   "error.passkey_not_started":
-    "Cette clé d'accès n'est plus en cours de création\u202f: cela a pris plus de cinq minutes, ou d'autres ont été commencées depuis. Recommencez.",
+    "Cette clé d'accès n'est plus en cours de création\u202f: cela a pris plus de cinq minutes, ou quelque chose a changé entre-temps. Recommencez.",
   "error.passkey_name_invalid":
     "Ce nom ne peut pas être utilisé\u202f: 40 caractères au plus, sur une seule ligne, sans caractère invisible ni trop récent (certains émojis).",
   "error.passkey_already_there": "Cette clé d'accès est déjà enregistrée.",

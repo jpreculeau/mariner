@@ -1357,7 +1357,7 @@ def passkey_finish() -> Response:
             "passkey_not_started",
             "Not Started",
             "This access key is no longer being made: it took more than "
-            "five minutes, or others were started since. Start again.",
+            "five minutes, or something changed meanwhile. Start again.",
             409,
         )
     challenge, name, user = started

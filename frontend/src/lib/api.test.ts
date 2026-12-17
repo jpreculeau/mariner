@@ -169,6 +169,12 @@ describe("api client", () => {
     ["https://printer.example.org/", null],
     ["https://printer.example.org?x=1", null],
     ["https://printer.example.org#x", null],
+    // Only as a browser would write it itself.
+    ["https://printer.example.org ", null],
+    ["https://printer.example.org:", null],
+    ["https://%70rinter.example.org", null],
+    ["https://printer.example.org\\", null],
+    ["https://Printer.example.org", null],
     ["https://", null],
     ["https:// bad", null],
     ["javascript:alert(1)", null],

@@ -475,15 +475,8 @@ function httpsAddress(address: unknown): string | null {
   if (/[?#]/.test(address) || address.endsWith("/")) return null;
   try {
     const url = new URL(address);
-    if (
-      url.protocol !== "https:" ||
-      url.username ||
-      url.password ||
-      url.pathname !== "/"
-    ) {
-      return null;
-    }
-    return address;
+    // Only as a browser writes it itself: nothing to tidy, nothing odd.
+    return url.protocol === "https:" && url.origin === address ? address : null;
   } catch {
     return null;
   }

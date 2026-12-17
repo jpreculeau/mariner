@@ -430,7 +430,7 @@ export const en = {
   "error.passkeys_full":
     "Ten access keys are kept already, the most allowed. Remove one first.",
   "error.passkey_not_started":
-    "This access key is no longer being made: it took more than five minutes, or others were started since. Start again.",
+    "This access key is no longer being made: it took more than five minutes, or something changed meanwhile. Start again.",
   "error.passkey_name_invalid":
     "This name cannot be used: 40 characters at most, on one line, with no invisible or very recent character (some emoji).",
   "error.passkey_already_there": "This access key is kept already.",

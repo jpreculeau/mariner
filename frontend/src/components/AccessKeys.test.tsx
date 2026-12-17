@@ -12,7 +12,13 @@ import { api, ApiError, type Passkey, type PasskeysAnswer } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
 
 vi.mock("@/components/ui/sonner", () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+  // The shape of the real one: an object, that is not called itself.
+  toast: {
+    error: vi.fn(),
+    success: vi.fn(),
+    notice: vi.fn(),
+    dismiss: vi.fn(),
+  },
 }));
 
 const CREATED = Date.UTC(2026, 10, 13, 9, 30) / 1000;
@@ -84,7 +90,7 @@ describe("AccessKeys", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.mocked(toast.success).mockClear();
-    vi.mocked(toast).mockClear();
+    vi.mocked(toast.notice).mockClear();
     browserCan(vi.fn());
   });
   afterEach(() => {
@@ -455,7 +461,7 @@ describe("AccessKeys", () => {
         await refuse(new ApiError(404, "No such key.", "passkey_not_found"));
         const read = vi.mocked(api.passkeys);
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-        expect(toast).toHaveBeenCalledWith(
+        expect(toast.notice).toHaveBeenCalledWith(
           "This access key is no longer kept.",
         );
         expect(toast.error).not.toHaveBeenCalled();
@@ -468,6 +474,33 @@ describe("AccessKeys", () => {
             }),
           ).toHaveFocus(),
         );
+      });
+
+      it("does not take focus again at a later change of the list", async () => {
+        await refuse(new ApiError(404, "No such key.", "passkey_not_found"));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        await waitFor(() =>
+          expect(vi.mocked(api.passkeys)).toHaveBeenCalledTimes(2),
+        );
+        const button = screen.getByRole("button", {
+          name: "Remove the access key “Laptop”",
+        });
+        await waitFor(() => expect(button).toHaveFocus());
+        // Later, with focus nowhere (a phone does not put it on what is
+        // tapped), a key is added: the list changes, focus is left alone.
+        button.blur();
+        browserCan(vi.fn().mockResolvedValue(made()));
+        vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+        vi.spyOn(api, "finishPasskey").mockResolvedValue([
+          phone,
+          laptop,
+          { ...phone, id: "k9", name: "Tablet" },
+        ]);
+        type("Current password", "pw");
+        (document.activeElement as HTMLElement | null)?.blur();
+        add();
+        await screen.findByText("Tablet");
+        expect(screen.getByLabelText(/Name of the key/)).not.toHaveFocus();
       });
 
       it("sends focus to the add form when the key's button is gone", async () => {
@@ -492,7 +525,7 @@ describe("AccessKeys", () => {
         );
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         await screen.findByText("No access key yet.");
-        expect(toast).toHaveBeenCalledWith(
+        expect(toast.notice).toHaveBeenCalledWith(
           "This access key is no longer kept.",
         );
         await waitFor(() =>
@@ -530,7 +563,7 @@ describe("AccessKeys", () => {
               Node.DOCUMENT_POSITION_FOLLOWING,
           ).toBeTruthy();
           expect(screen.getByRole("dialog")).toBeInTheDocument();
-          expect(toast).not.toHaveBeenCalled();
+          expect(toast.notice).not.toHaveBeenCalled();
         },
       );
     });

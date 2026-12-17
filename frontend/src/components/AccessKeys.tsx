@@ -81,7 +81,7 @@ const NOWHERE: AfterClose = { keys: [], page: false };
 export function AccessKeys() {
   const { t, lang } = useI18n();
   const queryClient = useQueryClient();
-  const { data, isLoading, refetch } = useQuery({
+  const { data, dataUpdatedAt, isLoading, refetch } = useQuery({
     queryKey: KEY,
     queryFn: () => api.passkeys(),
     // As it stood when the page was opened: asked again at each visit.
@@ -108,8 +108,9 @@ export function AccessKeys() {
   const shown = useRef<string | null>(null);
   const afterClose = useRef<AfterClose>(NOWHERE);
   const focusFull = useRef(false);
-  // The key was gone already: when the list read again no longer has its
-  // button, and focus was left on it, focus goes to the add form.
+  // The key was gone already: when the list is read again and no longer
+  // has its button, focus, left on nothing, goes to the add form. Once,
+  // at that reading: a later change of the list leaves focus alone.
   const focusAfterRefresh = useRef(false);
   const nameField = useRef<HTMLInputElement>(null);
   const passwordField = useRef<HTMLInputElement>(null);
@@ -129,12 +130,12 @@ export function AccessKeys() {
   }, [full]);
 
   useEffect(() => {
-    if (!focusAfterRefresh.current || !data) return;
+    if (!focusAfterRefresh.current) return;
+    focusAfterRefresh.current = false;
     const on = document.activeElement;
     if (on && on !== document.body) return;
-    focusAfterRefresh.current = false;
     (nameField.current ?? none.current)?.focus();
-  }, [data]);
+  }, [dataUpdatedAt]);
 
   const when = new Intl.DateTimeFormat(lang, {
     dateStyle: "medium",
@@ -168,6 +169,7 @@ export function AccessKeys() {
       return;
     }
     addUnderWay.current = true;
+    focusAfterRefresh.current = false;
     setAdding(true);
     setRefused(null);
     try {
@@ -283,7 +285,7 @@ export function AccessKeys() {
         }
         focusAfterRefresh.current = true;
         queryClient.invalidateQueries({ queryKey: KEY });
-        toast(t("error.passkey_not_found"));
+        toast.notice(t("error.passkey_not_found"));
       } else if (shown.current === target.id && !saidByThePage(failure)) {
         const about = code !== undefined && ABOUT_THE_PASSWORD.has(code);
         setRemoveRefused({

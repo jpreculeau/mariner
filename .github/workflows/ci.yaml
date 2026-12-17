@@ -49,7 +49,9 @@ jobs:
       - run: npm install
       - run: npm run lint
       - run: npx prettier --check src
-      - run: npx tsc
+      # The project file at the root names no source: checked through it,
+      # nothing is.
+      - run: npm run typecheck
       - run: npm run build
       - run: npx vitest run --coverage
       - run: mv coverage/coverage-final.json ../frontend-coverage.json

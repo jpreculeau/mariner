@@ -203,7 +203,7 @@ describe("Gate", () => {
     });
 
     it("opens the page with the right one", async () => {
-      vi.spyOn(api, "signIn").mockResolvedValue();
+      vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
       renderGate();
       await screen.findByRole("heading", { name: "Sign in to Mariner" });
       type("Password", "secret words");
@@ -212,7 +212,9 @@ describe("Gate", () => {
     });
 
     it("does not send an empty one", async () => {
-      const signIn = vi.spyOn(api, "signIn").mockResolvedValue();
+      const signIn = vi
+        .spyOn(api, "signIn")
+        .mockResolvedValue({ passwords: 0, codes: 0 });
       renderGate();
       await screen.findByRole("heading", { name: "Sign in to Mariner" });
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -303,7 +305,7 @@ describe("Gate", () => {
       password_set: true,
       signed_in: false,
     });
-    vi.spyOn(api, "signIn").mockResolvedValue();
+    vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
     renderGate();
     await screen.findByRole("heading", { name: "Sign in to Mariner" });
     type("Password", "secret words");
@@ -499,7 +501,7 @@ describe("Gate", () => {
       password_set: true,
       signed_in: false,
     });
-    vi.spyOn(api, "signIn").mockResolvedValue();
+    vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
     vi.spyOn(api, "signOut").mockResolvedValue();
     let leave: () => Promise<void> = async () => {};
     function Leave() {
@@ -673,7 +675,7 @@ describe("Gate", () => {
     const state = vi
       .spyOn(api, "authState")
       .mockResolvedValue({ password_set: true, signed_in: false });
-    vi.spyOn(api, "signIn").mockResolvedValue();
+    vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
     renderGate();
     await screen.findByRole("heading", { name: "Sign in to Mariner" });
     // Asked again, and slow to answer.
@@ -743,7 +745,7 @@ describe("Gate", () => {
         password_set: true,
         signed_in: false,
       });
-      vi.spyOn(api, "signIn").mockResolvedValue();
+      vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
       renderWithLeave();
       await screen.findByRole("heading", { name: "Sign in to Mariner" });
       type("Password", "secret words");
@@ -1059,7 +1061,9 @@ describe("Gate", () => {
 
     it("asks for the code besides the password", async () => {
       from({ code_set: true });
-      const signIn = vi.spyOn(api, "signIn").mockResolvedValue();
+      const signIn = vi
+        .spyOn(api, "signIn")
+        .mockResolvedValue({ passwords: 0, codes: 0 });
       renderGate();
       await screen.findByRole("heading", { name: "Sign in to Mariner" });
       const code = screen.getByLabelText("One-time code");
@@ -1075,7 +1079,9 @@ describe("Gate", () => {
 
     it("does not send the password without the code", async () => {
       from({ code_set: true });
-      const signIn = vi.spyOn(api, "signIn").mockResolvedValue();
+      const signIn = vi
+        .spyOn(api, "signIn")
+        .mockResolvedValue({ passwords: 0, codes: 0 });
       renderGate();
       await screen.findByRole("heading", { name: "Sign in to Mariner" });
       type("Password", "correct horse battery");

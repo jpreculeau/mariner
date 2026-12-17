@@ -202,14 +202,17 @@ def _forget_what_was_set_aside_long_ago() -> None:
     """Do away with the record set aside, thirty days after it was.
 
     Done when the keys are listed: no clock of its own. A clock that is
-    behind, as a Pi's is before it is told the time, does away with
-    nothing; and failing here stops nothing.
+    behind when this is done, as a Pi's is before it is told the time,
+    does away with nothing; one that was behind when the record was set
+    aside may do away with it sooner. Failing here stops nothing.
     """
     try:
-        since = state.since(SET_ASIDE_AS)
-        if since is None or time.time() - since < SET_ASIDE_FOR_SECS:
-            return
-        state.remove(SET_ASIDE_AS)
+        # With the lock: not what ``add`` sets aside at this very moment.
+        with _lock:
+            since = state.since(SET_ASIDE_AS)
+            if since is None or time.time() - since < SET_ASIDE_FOR_SECS:
+                return
+            state.remove(SET_ASIDE_AS)
     except (OSError, ValueError):
         return
     logger.info(
