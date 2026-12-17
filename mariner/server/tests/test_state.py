@@ -436,6 +436,60 @@ class SetAsideTest(TestCase):
         expect(abs(time.time() - since) < 60).to_equal(True)
         expect(state.since("thing")).to_equal(None)
 
+    def _within_three_seconds(self, call) -> None:  # type: ignore[no-untyped-def]
+        import threading
+
+        thread = threading.Thread(target=call, daemon=True)
+        thread.start()
+        thread.join(3)
+        expect(thread.is_alive()).to_equal(False)
+
+    def test_a_pipe_in_the_place_of_a_file_does_not_hold_reading_up(self) -> None:
+        state.directory()
+        os.mkfifo(self.root / "s" / "thing")
+        found = []
+        self._within_three_seconds(lambda: found.append(state.read("thing")))
+        expect(found).to_equal([None])
+
+    def test_a_pipe_does_not_hold_setting_aside_up(self) -> None:
+        state.directory()
+        os.mkfifo(self.root / "s" / "thing")
+        self._within_three_seconds(lambda: state.set_aside("thing", "thing.aside"))
+        expect(state.exists("thing.aside")).to_equal(True)
+
+    def test_a_folder_moved_aside_is_left_as_it_is(self) -> None:
+        state.directory()
+        (self.root / "s" / "thing").mkdir(mode=0o755)
+        state.set_aside("thing", "thing.aside")
+        moved = self.root / "s" / "thing.aside"
+        expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o755)
+
+    def test_a_file_of_another_account_is_left_as_it_is(self) -> None:
+        if os.geteuid() != 0:
+            self.skipTest("only root can give a file away")
+        state.write("thing", b"old")
+        path = self.root / "s" / "thing"
+        path.chmod(0o644)
+        os.chown(path, 1000, 1000)
+        state.set_aside("thing", "thing.aside")
+        moved = self.root / "s" / "thing.aside"
+        expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o644)
+
+    def test_a_file_of_ours_that_we_cannot_open_is_closed_all_the_same(self) -> None:
+        state.write("thing", b"old")
+        (self.root / "s" / "thing").chmod(0o044)
+        real = os.open
+
+        def refusing(path, flags, *more, **yet):  # type: ignore[no-untyped-def]
+            if str(path).endswith("thing.aside"):
+                raise PermissionError(13, "Permission denied")
+            return real(path, flags, *more, **yet)
+
+        with patch("os.open", side_effect=refusing):
+            state.set_aside("thing", "thing.aside")
+        moved = self.root / "s" / "thing.aside"
+        expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o600)
+
     def test_nothing_kept_is_no_trouble(self) -> None:
         state.directory()
         state.set_aside("thing", "thing.aside")

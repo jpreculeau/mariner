@@ -1270,7 +1270,7 @@ def _for_passkeys(
             "passkeys_not_here",
             "Open The Public Name",
             "Access keys are made with the page opened at its public name "
-            f"over HTTPS, https://{passkeys.rp_id()}, and not at an "
+            f"over HTTPS, {next(iter(passkeys.origins()), '')}, and not at an "
             "IP address or another name.",
             409,
         )
@@ -1356,8 +1356,8 @@ def passkey_finish() -> Response:
         return _refuse(
             "passkey_not_started",
             "Not Started",
-            "No access key is being made in this session, or it took more "
-            "than five minutes. Start again.",
+            "This access key is no longer being made: it took more than "
+            "five minutes, or others were started since. Start again.",
             409,
         )
     challenge, name, user = started
@@ -1406,6 +1406,9 @@ def passkey_list() -> Response:
             "possible": passkeys.possible(),
             "usable_here": passkeys.usable_here(request.host),
             "public_name": passkeys.rp_id(),
+            # Where to open the page to make one, with the port the
+            # router listens on where it is not the browser's own.
+            "address": next(iter(passkeys.origins()), None),
             "keys": passkeys.listed(),
         }
     )

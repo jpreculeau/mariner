@@ -224,7 +224,8 @@ def read(name: str) -> Optional[bytes]:
         return None
     path = folder / _checked(name)
     try:
-        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        # Not held up by a pipe put in the place of a file.
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
         if os.path.islink(path):
             logger.warning("%r is a link and is not followed", str(path))
@@ -298,8 +299,20 @@ def set_aside(name: str, aside: str) -> None:
     # A plain file of this account is closed to the others; a link is not
     # followed, and what is another's is left as it is.
     try:
-        descriptor = os.open(moved, os.O_RDONLY | os.O_NOFOLLOW)
+        found = os.lstat(moved)
     except OSError:
+        return
+    if not stat.S_ISREG(found.st_mode) or found.st_uid != os.geteuid():
+        # Not opened either: a pipe would hold up, a device might act.
+        return
+    try:
+        descriptor = os.open(moved, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        # Ours, and closed even to us: by its name, then.
+        try:
+            os.chmod(moved, 0o600)
+        except OSError:
+            pass
         return
     try:
         status = os.fstat(descriptor)

@@ -671,15 +671,33 @@ class ListTest(_Setup):
         response = self._get(client)
         expect(response.status_code).to_equal(200)
         expect(response.get_json()).to_equal(
-            {"possible": True, "usable_here": True, "public_name": RP_ID, "keys": []}
+            {
+                "possible": True,
+                "usable_here": True,
+                "public_name": RP_ID,
+                "address": f"https://{RP_ID}",
+                "keys": [],
+            }
         )
+
+    def test_the_address_to_open_names_the_port_the_router_listens_on(self) -> None:
+        client = self._signed_in(host="192.168.1.20:5443")
+        with patch("mariner.config.get_public_port", return_value=8443):
+            body = self._get(client).get_json()
+        expect(body["address"]).to_equal(f"https://{RP_ID}:8443")
 
     def test_the_list_without_a_public_name(self) -> None:
         client = self._signed_in(host="localhost")
         with patch("mariner.config.get_public_name", return_value=None):
             response = self._get(client)
         expect(response.get_json()).to_equal(
-            {"possible": False, "usable_here": False, "public_name": None, "keys": []}
+            {
+                "possible": False,
+                "usable_here": False,
+                "public_name": None,
+                "address": None,
+                "keys": [],
+            }
         )
 
     def test_keys_are_listed_from_where_none_can_be_made(self) -> None:
