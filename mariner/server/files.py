@@ -398,6 +398,20 @@ def modification_time(dir_entry: "os.DirEntry[str]") -> float:
         return 0.0
 
 
+def size_and_date(dir_entry: "os.DirEntry[str]") -> Tuple[int, float]:
+    """The size of *dir_entry* in bytes and when it was last modified, in
+    seconds since the epoch, for a client to sort a listing by.
+
+    A dangling symbolic link has nothing to stat: it is given as empty and
+    as the oldest entry, instead of failing the whole listing.
+    """
+    try:
+        status = dir_entry.stat()
+    except OSError:
+        return (0, 0.0)
+    return (status.st_size, status.st_mtime)
+
+
 def stays_in_files_directory(entry: Path) -> bool:
     """Whether *entry* leads, links followed, to something clients may reach.
 

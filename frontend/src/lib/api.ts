@@ -18,10 +18,15 @@ export interface FileEntry {
   path: string;
   can_be_printed: boolean;
   print_time_secs?: number;
+  size_bytes?: number;
+  /** Seconds since the epoch. */
+  last_modified?: number;
 }
 
 export interface DirectoryEntry {
   dirname: string;
+  /** Seconds since the epoch. */
+  last_modified?: number;
 }
 
 export interface FileListResponse {

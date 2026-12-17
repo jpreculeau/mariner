@@ -54,6 +54,7 @@ from mariner.server.files import (
     is_hidden_entry,
     is_macos_companion,
     modification_time,
+    size_and_date,
     remove_entry,
     replacing,
     resolve_entry_in_files_directory,
@@ -489,8 +490,11 @@ def list_files() -> Union[str, Response]:
                 # Something on its way in or out, or the SDCP transfer
                 # folder. See files.is_hidden_entry.
                 continue
+            size_bytes, last_modified = size_and_date(dir_entry)
             if is_directory(dir_entry):
-                directories.append({"dirname": dir_entry.name})
+                directories.append(
+                    {"dirname": dir_entry.name, "last_modified": last_modified}
+                )
             else:
                 # Anything that is not a directory is listed as a file, a
                 # dangling symbolic link included: it is reported as
@@ -539,6 +543,8 @@ def list_files() -> Union[str, Response]:
                     "path": str(
                         (path / dir_entry.name).relative_to(files_directory_resolved)
                     ),
+                    "size_bytes": size_bytes,
+                    "last_modified": last_modified,
                 }
 
                 if sliced_model_file:
