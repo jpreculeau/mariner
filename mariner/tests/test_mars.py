@@ -17,6 +17,7 @@ from mariner.exceptions import (
 from mariner.printer import (
     ChiTuPrinter,
     PrinterState,
+    SerialConnection,
     has_control_character,
     is_safe_for_printer,
 )
@@ -24,6 +25,7 @@ from mariner.printer import (
 
 class ChiTuPrinterTest(TestCase):
     printer: ChiTuPrinter
+    connection: SerialConnection
     # pyre-ignore[24]: Generic type `unittest.mock._patch` expects
     # 1 type parameter
     serial_port_patcher: unittest.mock._patch
@@ -38,7 +40,8 @@ class ChiTuPrinterTest(TestCase):
         # says otherwise.
         self.serial_port_mock.in_waiting = 0
         self.serial_port_mock.read.return_value = b""
-        self.printer = ChiTuPrinter()
+        self.connection = SerialConnection()
+        self.printer = ChiTuPrinter(self.connection)
 
     def tearDown(self) -> None:
         self.serial_port_patcher.stop()
@@ -52,16 +55,24 @@ class ChiTuPrinterTest(TestCase):
         self.serial_port_mock.close.assert_not_called()
         self.serial_port_mock.reset_mock()
 
+        # closing the session keeps the port open for the next one
         self.printer.close()
         self.serial_port_mock.open.assert_not_called()
-        self.serial_port_mock.close.assert_called_once_with()
+        self.serial_port_mock.close.assert_not_called()
+
+        self.printer.open()
+        self.serial_port_mock.open.assert_not_called()
+        self.printer.close()
 
     def test_a_line_that_fails_while_closing_is_not_an_error(self) -> None:
         # The command was sent and answered; a cable pulled right after
         # must not turn that into a failure.
+        # The port outlasts the session; it is closed when it is given up.
         self.printer.open()
         self.serial_port_mock.close.side_effect = OSError(5, "Input/output error")
         self.printer.close()
+        self.serial_port_mock.close.assert_not_called()
+        self.connection.disconnect()
         self.serial_port_mock.close.assert_called_once_with()
 
     def test_usage_with_context_manager(self) -> None:
@@ -74,6 +85,13 @@ class ChiTuPrinterTest(TestCase):
             self.serial_port_mock.reset_mock()
 
         self.serial_port_mock.open.assert_not_called()
+        self.serial_port_mock.close.assert_not_called()
+
+    def test_port_error_in_context_manager_closes_port(self) -> None:
+        with self.assertRaises(serial.SerialException):
+            with self.printer:
+                raise serial.SerialException("device disconnected")
+
         self.serial_port_mock.close.assert_called_once_with()
 
     def test_get_firmware_version(self) -> None:
@@ -449,6 +467,11 @@ class ChiTuPrinterTest(TestCase):
             with self.assertRaises(UnexpectedPrinterResponse) as raised:
                 self.printer.pause_printing()
             expect(isinstance(raised.exception, CommandNotSent)).to_equal(False)
+            # What is asked next in the same conversation is not sent at
+            # all: the port was given up.
+            with self.assertRaises(CommandNotSent):
+                self.printer.pause_printing()
+            self.printer.close()
 
     def test_a_print_command_that_could_not_be_written_says_so(self) -> None:
         # The file was selected; the line then failed before M6030.
@@ -498,6 +521,7 @@ class ChiTuPrinterTest(TestCase):
             errno.ENOENT, "could not open port"
         )
         self.printer.open()
+        self.printer.close()
         self.serial_port_mock.open.side_effect = None
         self.serial_port_mock.readline.return_value = b"ok\r\n"
         self.printer.open()

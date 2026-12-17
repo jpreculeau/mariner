@@ -6,6 +6,11 @@ share a single serial line on which a command is followed by its answer, so
 two conversations at once read each other's answers. Everything that talks to
 the printer goes through this module and therefore waits its turn.
 
+The port itself is kept open from one conversation to the next by
+``mariner.printer.SerialConnection``, which has a lock of its own, taken
+after this module's and for no longer: it is what opens the port again
+after the cable was pulled.
+
 This module also answers the question every file operation has to ask before
 replacing or removing a file: is the printer reading it right now? See
 ``usage_of`` and ``unless_in_use``.
