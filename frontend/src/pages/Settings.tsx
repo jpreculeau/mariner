@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, LogOut, RotateCcw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AccessKeys } from "@/components/AccessKeys";
 import { OneTimeCode } from "@/components/OneTimeCode";
 import { SignIns } from "@/components/SignIns";
 import { PasswordField } from "@/components/PasswordField";
@@ -297,6 +298,10 @@ export default function Settings() {
               queryClient.invalidateQueries({ queryKey: ["journal"] })
             }
           />
+        </Part>
+
+        <Part title={t("settings.keys")}>
+          <AccessKeys />
         </Part>
 
         <Part title={t("settings.journal")}>

@@ -158,6 +158,64 @@ describe("api client", () => {
     }
   });
 
+  it("reads the access keys defensively, and sends what makes and removes them", async () => {
+    const answers = [
+      { possible: 1, usable_here: "yes", public_name: 3, keys: "nope" },
+      {
+        possible: true,
+        usable_here: true,
+        public_name: "mariner.example",
+        keys: [{ id: "a", name: "Phone", created: 5, last_used: null }],
+      },
+      { challenge: "AQID" },
+      { success: true, keys: [] },
+      { success: true, keys: "x" },
+    ];
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify(answers.shift()), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+    globalThis.fetch = fetchMock;
+    expect(await api.passkeys()).toEqual({
+      possible: false,
+      usable_here: false,
+      public_name: null,
+      keys: [],
+    });
+    expect((await api.passkeys()).keys).toHaveLength(1);
+    expect(await api.startPasskey("pw", "My phone")).toEqual({
+      challenge: "AQID",
+    });
+    expect(await api.finishPasskey("c", "a")).toEqual([]);
+    expect(await api.removePasskey("pw", "a")).toEqual([]);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/auth/passkeys");
+    const bodies = fetchMock.mock.calls
+      .slice(2)
+      .map(([url, sent]) => [url, JSON.parse(sent.body)]);
+    expect(bodies).toEqual([
+      ["/api/auth/passkeys/start", { current: "pw", name: "My phone" }],
+      ["/api/auth/passkeys/finish", { client: "c", attestation: "a" }],
+      ["/api/auth/passkeys/remove", { current: "pw", id: "a" }],
+    ]);
+  });
+
+  it("leaves the name out when there is none", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve(new Response("{}", { status: 200 })),
+      );
+    globalThis.fetch = fetchMock;
+    await api.startPasskey("pw");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      current: "pw",
+    });
+  });
+
   describe("when the page's token is out of date", () => {
     // Real answers: what is read of one cannot be read again.
     const json = (status: number, body: unknown) => () =>

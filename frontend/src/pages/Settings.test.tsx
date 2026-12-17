@@ -56,6 +56,23 @@ describe("Settings", () => {
     vi.spyOn(api, "settings").mockResolvedValue(shown);
   });
 
+  it("has a part for the access keys, after the one-time code", async () => {
+    vi.spyOn(api, "passkeys").mockResolvedValue({
+      possible: true,
+      usable_here: false,
+      public_name: "mariner.example",
+      keys: [],
+    });
+    renderSettings();
+    const headings = (await screen.findAllByRole("heading", { level: 2 })).map(
+      (heading) => heading.textContent,
+    );
+    expect(headings.indexOf("Access keys")).toBe(
+      headings.indexOf("One-time code") + 1,
+    );
+    expect(await screen.findByText("No access key yet.")).toBeInTheDocument();
+  });
+
   it("shows them as they stand, each with what it does", async () => {
     renderSettings();
     expect(
@@ -75,7 +92,7 @@ describe("Settings", () => {
     expect(screen.getByText(/without the password/)).toBeInTheDocument();
     // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(6);
+    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(7);
   });
 
   it("keeps a switch as soon as it is changed, and says so", async () => {

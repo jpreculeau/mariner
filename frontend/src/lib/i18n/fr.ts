@@ -152,6 +152,42 @@ export const fr: Record<TextKey, string> = {
   "signIn.triedCodes.many":
     "Le bon mot de passe a été envoyé {count} fois avec un mauvais code à usage unique depuis votre visite précédente. Si ce n'était pas vous (un code mal saisi, ou utilisé une seconde fois), quelqu'un d'autre connaît votre mot de passe\u202f: changez-le dans les réglages.",
   "settings.code.password.missing": "Saisissez le mot de passe.",
+  "settings.keys": "Clés d'accès",
+  "settings.keys.intro":
+    "Une clé d'accès est le verrou de votre téléphone ou de votre ordinateur lui-même (empreinte, visage ou code), utilisé à la place de la saisie du mot de passe et du code à usage unique. Les clés enregistrées dès maintenant serviront à vous connecter dès que ce sera possible\u202f: cela viendra bientôt.",
+  "settings.keys.loading": "Lecture des clés d'accès…",
+  "settings.keys.unread": "Les clés d'accès n'ont pas pu être lues.",
+  "settings.keys.notPossible":
+    "Les clés d'accès demandent que Mariner soit joignable par un nom public, avec un certificat. Aucun n'est configuré.",
+  "settings.keys.notHere":
+    "Pour ajouter une clé d'accès, ouvrez cette page à l'adresse https://{name}.",
+  "settings.keys.unsupported":
+    "Ce navigateur ne peut pas créer de clés d'accès. Ouvrez cette page dans un autre navigateur pour en ajouter une.",
+  "settings.keys.list": "Clés d'accès enregistrées",
+  "settings.keys.none": "Aucune clé d'accès pour le moment.",
+  "settings.keys.created": "Ajoutée le {date}",
+  "settings.keys.lastUsed": "Dernière utilisation le {date}",
+  "settings.keys.neverUsed": "Jamais utilisée",
+  "settings.keys.remove": "Supprimer",
+  "settings.keys.remove.named": "Supprimer la clé d'accès {name}",
+  "settings.keys.name": "Nom de la clé (facultatif)",
+  "settings.keys.name.placeholder": "Mon téléphone",
+  "settings.keys.add": "Ajouter une clé d'accès",
+  "settings.keys.waiting": "En attente de l'appareil…",
+  "settings.keys.password.missing": "Saisissez le mot de passe.",
+  "settings.keys.cancelled":
+    "Opération annulée, ou l'appareil a mis trop de temps.",
+  "settings.keys.alreadyHere":
+    "Cet appareil détient déjà une clé d'accès pour Mariner.",
+  "settings.keys.failed": "L'appareil n'a pas pu créer la clé.",
+  "settings.keys.full":
+    "Dix clés d'accès sont enregistrées, ce qui est le maximum. Supprimez-en une pour en ajouter une autre.",
+  "settings.keys.added": "La clé d'accès a été ajoutée.",
+  "settings.keys.removed": "La clé d'accès a été supprimée.",
+  "settings.keys.remove.title": "Supprimer la clé d'accès {name}\u202f?",
+  "settings.keys.remove.what":
+    "Saisissez le mot de passe pour la supprimer. Elle ne sera plus acceptée.",
+  "settings.keys.remove.confirm": "Supprimer la clé",
   "error.password_not_text":
     "Ce mot de passe contient autre chose que du texte. Choisissez-en un autre.",
   "journal.tried.more":

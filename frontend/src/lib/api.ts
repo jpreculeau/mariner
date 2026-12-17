@@ -1,5 +1,6 @@
 import { followToHttps } from "./https";
 import { forget, remember, remembered } from "@/lib/storage";
+import type { CreationOptions } from "@/lib/webauthn";
 
 export type PrinterStatus = "idle" | "printing" | "paused" | "offline";
 
@@ -57,6 +58,10 @@ export interface AuthState {
   code_set?: boolean;
   /** The computer can be shut down or restarted from where the page is. */
   host_commands?: boolean;
+  /** At least one access key is registered. */
+  passkeys_set?: boolean;
+  /** An access key can be used from where the page is. */
+  passkeys_here?: boolean;
 }
 
 /** The settings that can be changed from the page. */
@@ -442,6 +447,27 @@ async function signedInBy(url: string, body?: unknown): Promise<Tried> {
   };
 }
 
+/** An access key as Mariner lists it; times in seconds since 1970. */
+export interface Passkey {
+  id: string;
+  name: string;
+  created: number;
+  last_used: number | null;
+}
+
+export interface PasskeysAnswer {
+  /** The installation has a public name: access keys need one. */
+  possible: boolean;
+  /** This page is open at that name over HTTPS: a key can be made here. */
+  usable_here: boolean;
+  public_name: string | null;
+  keys: Passkey[];
+}
+
+function passkeyList(keys: unknown): Passkey[] {
+  return Array.isArray(keys) ? (keys as Passkey[]) : [];
+}
+
 export interface SignInJournal {
   /** The latest first. */
   entries: {
@@ -510,6 +536,43 @@ export const api = {
       wrong_since_last_visit_or_more:
         answer?.wrong_since_last_visit_or_more === true,
     };
+  },
+
+  /** The access keys, and whether one can be made from here. */
+  async passkeys(): Promise<PasskeysAnswer> {
+    const answer = await apiFetch<PasskeysAnswer>("/api/auth/passkeys");
+    return {
+      possible: answer?.possible === true,
+      usable_here: answer?.usable_here === true,
+      public_name:
+        typeof answer?.public_name === "string" ? answer.public_name : null,
+      keys: passkeyList(answer?.keys),
+    };
+  },
+
+  /** What the browser needs to make a key: ids and challenge as text. */
+  async startPasskey(current: string, name?: string): Promise<CreationOptions> {
+    return post(
+      "/api/auth/passkeys/start",
+      name === undefined ? { current } : { current, name },
+    );
+  },
+
+  /** What the browser made, as base64url text; the keys now held. */
+  async finishPasskey(client: string, attestation: string): Promise<Passkey[]> {
+    const answer = await post<{ keys?: unknown }>("/api/auth/passkeys/finish", {
+      client,
+      attestation,
+    });
+    return passkeyList(answer?.keys);
+  },
+
+  async removePasskey(current: string, id: string): Promise<Passkey[]> {
+    const answer = await post<{ keys?: unknown }>("/api/auth/passkeys/remove", {
+      current,
+      id,
+    });
+    return passkeyList(answer?.keys);
   },
 
   /** A key for a phone to take in; in force once confirmed. */

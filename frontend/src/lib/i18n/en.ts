@@ -148,6 +148,41 @@ export const en = {
   "signIn.triedCodes.many":
     "The right password was sent {count} times with a wrong one-time code since your previous visit. If that was not you mistyping a code, or using one a second time, somebody else knows your password: change it in Settings.",
   "settings.code.password.missing": "Type the password.",
+  "settings.keys": "Access keys",
+  "settings.keys.intro":
+    "An access key is the lock of your phone or computer itself (fingerprint, face or code) used in place of typing the password and the one-time code. Keys registered now will serve to sign in once that is available: it is coming soon.",
+  "settings.keys.loading": "Reading the access keys…",
+  "settings.keys.unread": "The access keys could not be read.",
+  "settings.keys.notPossible":
+    "Access keys need Mariner to be reached by a public name, with a certificate. None is set up.",
+  "settings.keys.notHere":
+    "To add an access key, open this page at https://{name}.",
+  "settings.keys.unsupported":
+    "This browser cannot make access keys. Open this page in another browser to add one.",
+  "settings.keys.list": "Access keys held",
+  "settings.keys.none": "No access key yet.",
+  "settings.keys.created": "Added {date}",
+  "settings.keys.lastUsed": "Last used {date}",
+  "settings.keys.neverUsed": "Never used",
+  "settings.keys.remove": "Remove",
+  "settings.keys.remove.named": "Remove the access key {name}",
+  "settings.keys.name": "Name of the key (optional)",
+  "settings.keys.name.placeholder": "My phone",
+  "settings.keys.add": "Add an access key",
+  "settings.keys.waiting": "Waiting for the device…",
+  "settings.keys.password.missing": "Type the password.",
+  "settings.keys.cancelled": "Cancelled, or the device took too long.",
+  "settings.keys.alreadyHere":
+    "This device already holds an access key for Mariner.",
+  "settings.keys.failed": "The device could not make the key.",
+  "settings.keys.full":
+    "Ten access keys are held, which is the most. Remove one to add another.",
+  "settings.keys.added": "The access key was added.",
+  "settings.keys.removed": "The access key was removed.",
+  "settings.keys.remove.title": "Remove the access key {name}?",
+  "settings.keys.remove.what":
+    "Type the password to remove it. It will no longer be accepted.",
+  "settings.keys.remove.confirm": "Remove the key",
   "error.password_not_text":
     "This password holds what is not text. Choose another.",
   "journal.tried.more":
