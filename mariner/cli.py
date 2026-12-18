@@ -981,11 +981,22 @@ def _end_sessions(directory: str) -> None:
         pass
 
 
+def _say_what_the_settings_passed_over() -> None:
+    """Say, before a command, which settings files are not read.
+
+    A drop-in that was skipped may be the one that names the folder the
+    command acts on. Mariner itself says it in its log at start.
+    """
+    for line in config.passed_over():
+        print(line, file=sys.stderr)
+
+
 def main() -> None:
     arguments = sys.argv[1:]
     if not arguments:
         _serve()
         return
+    _say_what_the_settings_passed_over()
     if arguments == ["reset-password"]:
         sys.exit(_reset_password())
     if arguments == ["set-password"]:

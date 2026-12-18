@@ -27,6 +27,10 @@ _REAL_GET_STATE_DIRECTORY = config.get_state_directory
 
 class CommandLineTest(TestCase):
     def setUp(self) -> None:
+        # Each command reads the settings (to say what was passed over): not
+        # kept for the next test.
+        config._get_config.cache_clear()
+        self.addCleanup(config._get_config.cache_clear)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
@@ -88,6 +92,31 @@ class CommandLineTest(TestCase):
         with patch("mariner.cli._serve") as serve:
             expect(self._run()).to_equal(0)
         serve.assert_called_once_with()
+
+    def test_a_command_says_first_what_the_settings_passed_over(self) -> None:
+        # A drop-in that was skipped may be the one that names the folder
+        # the command acts on: said before the command's own words.
+        line = "/etc/mariner/config.d/10-a.toml is not read: it is a link"
+        with patch("mariner.config.passed_over", return_value=[line]):
+            expect(self._run("reset-password")).to_equal(0)
+        shown = self.out.getvalue().splitlines()
+        expect(shown[0]).to_equal(line)
+        expect(len(shown) > 1).to_equal(True)
+
+    def test_a_command_says_nothing_extra_when_nothing_was_passed_over(self) -> None:
+        with patch("mariner.config.passed_over", return_value=[]):
+            self._run("reset-password")
+        expect(self.out.getvalue().startswith("/etc/mariner")).to_equal(False)
+        expect("is not read" in self.out.getvalue()).to_equal(False)
+
+    def test_starting_mariner_leaves_saying_it_to_the_log_of_the_server(self) -> None:
+        # The server logs each such line once at start: not twice.
+        line = "/etc/mariner/config.d/10-a.toml is not read: it is a link"
+        with patch("mariner.config.passed_over", return_value=[line]), patch(
+            "mariner.cli._serve"
+        ):
+            self._run()
+        expect(line in self.out.getvalue()).to_equal(False)
 
     def test_what_it_does_not_know_is_said_and_nothing_is_started(self) -> None:
         with patch("mariner.cli._serve") as serve:

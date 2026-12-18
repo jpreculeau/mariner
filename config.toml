@@ -6,6 +6,11 @@
 # read by the service and by the `sudo mariner ...` commands, which act on the
 # folder the service uses; no other place is read.
 #
+# On an installation from the package, files named *.toml in
+# /etc/mariner/config.d are read after it, in the order of their names, each
+# changing only what it sets. They must belong to root and be writable by root
+# alone.
+#
 # Run by hand: the first found of
 #   * ./config.toml (the running directory)
 #   * ~/.mariner/config.toml (home directory) of the account Mariner runs as

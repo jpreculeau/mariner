@@ -831,8 +831,9 @@ class PolkitRuleShippedTest(TestCase):
 
     def test_the_check_of_the_contents_fails_without_the_rule(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            wanted = {
+            wanted: dict = {
                 "etc/mariner/config.toml": "",
+                "etc/mariner/config.d": None,
                 "opt/venvs/mariner3d/dist/index.html": "",
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
@@ -845,6 +846,44 @@ class PolkitRuleShippedTest(TestCase):
             with_rule = _make_deb(pathlib.Path(folder) / "with", wanted, {})
             expect(_check("check_contents", with_rule).returncode).to_equal(0)
 
+    def test_the_check_of_the_contents_fails_without_the_folder_of_drop_ins(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            wanted: dict = {
+                "etc/mariner/config.toml": "",
+                "opt/venvs/mariner3d/dist/index.html": "",
+                "lib/systemd/system/mariner3d.service": "",
+                "usr/sbin/mariner3d-setup-pi": "",
+                RULE_PLACE: "",
+            }
+            without = _make_deb(pathlib.Path(folder) / "without", wanted, {})
+            done = _check("check_contents", without)
+            expect(done.returncode).to_equal(1)
+            # The pattern is written as a regular expression.
+            expect("config\\.d/" in done.stderr).to_equal(True)
+            # A file of that name is not the folder.
+            wanted["etc/mariner/config.d"] = ""
+            as_a_file = _make_deb(pathlib.Path(folder) / "file", wanted, {})
+            expect(_check("check_contents", as_a_file).returncode).to_equal(1)
+            wanted["etc/mariner/config.d"] = None
+            with_it = _make_deb(pathlib.Path(folder) / "with", wanted, {})
+            expect(_check("check_contents", with_it).returncode).to_equal(0)
+
+    def test_the_debian_package_makes_the_folder_of_drop_ins(self) -> None:
+        dirs = (DEBIAN / "mariner3d.dirs").read_text().splitlines()
+        expect("etc/mariner/config.d" in dirs).to_equal(True)
+
+    def test_the_rpm_package_makes_the_folder_of_drop_ins(self) -> None:
+        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        expect(
+            "install -d -m 0755 %{buildroot}%{_sysconfdir}/mariner/config.d" in spec
+        ).to_equal(True)
+        files = spec.split("%files", 1)[1].split("%changelog", 1)[0]
+        expect("%dir %{_sysconfdir}/mariner/config.d" in files.splitlines()).to_equal(
+            True
+        )
+
 
 def _script() -> str:
     return SCRIPT.read_text()
@@ -856,7 +895,11 @@ def _make_deb(top: pathlib.Path, files: dict, fields: dict) -> pathlib.Path:
     for name, text in files.items():
         place = top / name
         place.parent.mkdir(parents=True, exist_ok=True)
-        place.write_text(text)
+        if text is None:
+            # A folder.
+            place.mkdir(exist_ok=True)
+        else:
+            place.write_text(text)
     control = {
         "Package": "mariner3d",
         "Version": "1.0",

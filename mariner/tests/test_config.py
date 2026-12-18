@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from pyexpect import expect
 from pyfakefs.fake_filesystem_unittest import TestCase
+from pyfakefs.helpers import reset_ids, set_uid
 
 from mariner import config
 
@@ -82,6 +83,8 @@ class ConfigurationTest(TestCase):
                 config.HERE_SETTINGS,
                 config.HOME_SETTINGS,
                 config.PACKAGED_SETTINGS,
+                config.DROP_INS,
+                0,
             )
         ).to_equal([])
         config._get_config.cache_clear()
@@ -545,3 +548,383 @@ class StateDirectoriesTest(unittest.TestCase):
 
         expect(found).to_equal(None)
         expect(self.asked).to_equal([self.wanted, self.own])
+
+
+FOLDER = "/etc/mariner/config.d"
+
+
+class DropInsTest(TestCase):
+    """Files in /etc/mariner/config.d, read after the packaged settings.
+
+    An installation script puts its settings there so that the file the
+    package ships, which the owner may have changed, is never edited.
+    """
+
+    def setUp(self) -> None:
+        config._get_config.cache_clear()
+        self.addCleanup(config._get_config.cache_clear)
+        no_service = patch("mariner.config.service_uid", return_value=None)
+        no_service.start()
+        self.addCleanup(no_service.stop)
+        self.setUpPyfakefs()
+        # What the tests make belongs to root, as what the package ships.
+        set_uid(0)
+        self.addCleanup(reset_ids)
+
+    def _packaged(self, text: str = "") -> None:
+        self.fs.create_file("/etc/mariner/config.toml", contents=text)
+
+    def _folder(self, mode: int = 0o755) -> None:
+        if not os.path.isdir(FOLDER):
+            self.fs.create_dir(FOLDER)
+            # Not left to the umask of the pretend system.
+            os.chmod(FOLDER, mode)
+
+    def _drop_in(self, name: str, text: str, mode: int = 0o644) -> str:
+        self._folder()
+        path = f"{FOLDER}/{name}"
+        self.fs.create_file(path, contents=text)
+        os.chmod(path, mode)
+        return path
+
+    def _theirs(self, name: str) -> str:
+        # A file that is not root's: one of the ways a drop-in is refused.
+        path = self._drop_in(name, "")
+        os.chown(path, 1000, 1000)
+        return path
+
+    def _read(self) -> object:
+        config._get_config.cache_clear()
+        return config._get_config()
+
+    def _port(self) -> int:
+        self._read()
+        return config.get_http_port()
+
+    def _passed_over(self) -> List[str]:
+        self._read()
+        return config.ignored_settings()
+
+    # -- what a drop-in changes -------------------------------------------------
+
+    def test_a_drop_in_sets_a_value_the_packaged_settings_do_not_have(self) -> None:
+        self._packaged('log_level = "INFO"\n')
+        self._drop_in("10-name.toml", "[internet]\npublic_name = 'a.example.org'\n")
+        self._read()
+        expect(config.get_public_name()).to_equal("a.example.org")
+        expect(config.get_log_level()).to_equal("INFO")
+
+    def test_a_drop_in_changes_one_key_of_a_table_and_the_others_stay(self) -> None:
+        # Merged key by key: a drop-in that sets the port must not take the
+        # host the packaged file gives away.
+        self._packaged('[http]\nhost = "127.0.0.1"\nport = 5050\n')
+        self._drop_in("10-port.toml", "[http]\nport = 6000\n")
+        self._read()
+        expect(config.get_http_port()).to_equal(6000)
+        expect(config.get_http_host()).to_equal("127.0.0.1")
+
+    def test_the_later_name_wins_where_two_drop_ins_set_the_same_key(self) -> None:
+        self._packaged()
+        self._drop_in("10-a.toml", "[http]\nport = 6001\n")
+        self._drop_in("20-b.toml", "[http]\nport = 6002\n")
+        expect(self._port()).to_equal(6002)
+
+    def test_drop_ins_go_by_the_order_of_their_names_not_of_their_numbers(self) -> None:
+        # Sorted as text: "9-x" comes after "10-a", as `ls` shows them.
+        self._packaged()
+        self._drop_in("9-x.toml", "[http]\nport = 6009\n")
+        self._drop_in("10-a.toml", "[http]\nport = 6010\n")
+        expect(self._port()).to_equal(6009)
+
+    def test_an_array_is_replaced_not_added_to(self) -> None:
+        self._packaged('[http]\nallowed_hosts = ["a.example.org"]\n')
+        self._drop_in("10-hosts.toml", '[http]\nallowed_hosts = ["b.example.org"]\n')
+        self._read()
+        expect(config.get_http_allowed_hosts()).to_equal(["b.example.org"])
+
+    def test_a_value_of_another_kind_replaces_a_table(self) -> None:
+        # Not a table over a table: the later file wins whole.
+        self._packaged("[http]\nport = 5050\n")
+        self._drop_in("10-odd.toml", "http = 3\n")
+        expect(self._read()).to_equal({"http": 3})
+
+    def test_merging_leaves_what_it_was_given_as_it_was(self) -> None:
+        base = {"a": {"b": 1, "c": 2}}
+        over = {"a": {"b": 5}, "d": 1}
+        expect(config._merged(base, over)).to_equal({"a": {"b": 5, "c": 2}, "d": 1})
+        expect(base).to_equal({"a": {"b": 1, "c": 2}})
+        expect(over).to_equal({"a": {"b": 5}, "d": 1})
+
+    # -- what is passed over without a word ------------------------------------
+
+    def test_what_is_not_a_drop_in_is_ignored_silently(self) -> None:
+        self._packaged()
+        self._drop_in(".hidden.toml", "[http]\nport = 6001\n")
+        self._drop_in("x.toml.dpkg-old", "[http]\nport = 6002\n")
+        self._drop_in("x.toml~", "[http]\nport = 6003\n")
+        self._drop_in("notes.txt", "[http]\nport = 6004\n")
+        self.fs.create_file(f"{FOLDER}/sub.toml/inside.toml", contents="a = 1\n")
+        expect(self._port()).to_equal(5050)
+        expect(config.ignored_settings()).to_equal([])
+
+    # -- what is skipped, with a line, the rest being read ---------------------
+
+    def _the_rest_is_read_and_one_line_says(self, bad: str, why: str) -> None:
+        self._drop_in("90-fine.toml", "[http]\nport = 6090\n")
+        lines = self._passed_over()
+        expect(config.get_http_port()).to_equal(6090)
+        expect(lines).to_equal([f"{bad} is not read: {why}"])
+
+    def test_a_link_to_a_valid_file_elsewhere_is_not_read(self) -> None:
+        self._packaged()
+        self.fs.create_file("/elsewhere.toml", contents="[http]\nport = 6001\n")
+        self._folder()
+        self.fs.create_symlink(f"{FOLDER}/10-link.toml", "/elsewhere.toml")
+        self._the_rest_is_read_and_one_line_says(
+            f"{FOLDER}/10-link.toml", "it is a link"
+        )
+
+    def test_a_file_of_another_account_is_not_read(self) -> None:
+        self._packaged()
+        path = self._drop_in("10-theirs.toml", "[http]\nport = 6001\n")
+        os.chown(path, 1000, 1000)
+        self._the_rest_is_read_and_one_line_says(path, "it does not belong to root")
+
+    def test_a_file_that_is_not_toml_is_not_read(self) -> None:
+        self._packaged()
+        path = self._drop_in("10-bad.toml", "this is = = not toml\n")
+        self._drop_in("90-fine.toml", "[http]\nport = 6090\n")
+        lines = self._passed_over()
+        expect(config.get_http_port()).to_equal(6090)
+        expect(len(lines)).to_equal(1)
+        expect(lines[0].startswith(f"{path} is not read: it is not TOML (")).to_equal(
+            True
+        )
+
+    def test_a_file_that_cannot_be_opened_is_not_read(self) -> None:
+        self._packaged()
+        path = self._drop_in("10-locked.toml", "[http]\nport = 6001\n")
+        real_open = os.open
+
+        def refuse(name: str, *arguments: object, **keywords: object) -> int:
+            if name == path:
+                raise PermissionError(13, "Permission denied")
+            return real_open(name, *arguments, **keywords)  # type: ignore
+
+        with patch("os.open", side_effect=refuse):
+            self._the_rest_is_read_and_one_line_says(
+                path, "it cannot be read ([Errno 13] Permission denied)"
+            )
+
+    # -- the folder itself -----------------------------------------------------
+
+    def test_without_the_folder_nothing_is_read_and_nothing_said(self) -> None:
+        self._packaged("[http]\nport = 6000\n")
+        expect(self._port()).to_equal(6000)
+        expect(config.ignored_settings()).to_equal([])
+
+    def test_a_link_to_a_folder_is_not_read_from(self) -> None:
+        self._packaged()
+        self.fs.create_file("/else/10-a.toml", contents="[http]\nport = 6001\n")
+        self.fs.create_symlink(FOLDER, "/else")
+        expect(self._passed_over()).to_equal([f"{FOLDER} is not read: it is a link"])
+        expect(config.get_http_port()).to_equal(5050)
+
+    def test_a_file_in_place_of_the_folder_is_not_read_from(self) -> None:
+        self._packaged()
+        self.fs.create_file(FOLDER, contents="")
+        expect(self._passed_over()).to_equal(
+            [f"{FOLDER} is not read: it is not a folder"]
+        )
+
+    def test_a_folder_of_another_account_is_not_read_from(self) -> None:
+        self._packaged()
+        self._drop_in("10-a.toml", "[http]\nport = 6001\n")
+        os.chown(FOLDER, 1000, 1000)
+        expect(self._passed_over()).to_equal(
+            [f"{FOLDER} is not read: it does not belong to root"]
+        )
+        expect(config.get_http_port()).to_equal(5050)
+
+    def test_the_account_that_owns_the_settings_can_be_another_than_root(self) -> None:
+        self._packaged()
+        self._drop_in("10-a.toml", "[http]\nport = 6001\n")
+        os.chown(FOLDER, 1000, 1000)
+        os.chown(f"{FOLDER}/10-a.toml", 1000, 1000)
+        accepted, lines = config._drop_ins(FOLDER, 1000)
+        expect(accepted).to_equal([f"{FOLDER}/10-a.toml"])
+        expect(lines).to_equal([])
+
+    # -- whose settings have drop-ins ------------------------------------------
+
+    def _with_a_drop_in(self) -> None:
+        self._drop_in("10-a.toml", "[http]\nport = 6001\n")
+
+    def test_a_config_toml_of_the_running_folder_has_no_drop_ins(self) -> None:
+        self._packaged("[http]\nport = 6000\n")
+        self._with_a_drop_in()
+        self.fs.create_file("config.toml", contents="[http]\nport = 6002\n")
+        expect(self._port()).to_equal(6002)
+
+    def test_the_file_of_the_home_folder_has_no_drop_ins(self) -> None:
+        self._packaged("[http]\nport = 6000\n")
+        self._with_a_drop_in()
+        self.fs.create_file(
+            os.path.expanduser("~/.mariner/config.toml"),
+            contents="[http]\nport = 6003\n",
+        )
+        expect(self._port()).to_equal(6003)
+
+    def test_the_packaged_file_as_the_one_read_by_hand_has_drop_ins(self) -> None:
+        self._packaged("[http]\nport = 6000\n")
+        self._with_a_drop_in()
+        expect(self._port()).to_equal(6001)
+
+    def test_the_service_reads_drop_ins_even_with_no_packaged_file(self) -> None:
+        self._with_a_drop_in()
+        config._get_config.cache_clear()
+        with patch("os.geteuid", return_value=999), patch(
+            "mariner.config.service_uid", return_value=999
+        ):
+            expect(config.get_http_port()).to_equal(6001)
+
+    def test_the_service_does_not_read_a_config_toml_of_the_running_folder(
+        self,
+    ) -> None:
+        self._packaged()
+        self._with_a_drop_in()
+        self.fs.create_file("config.toml", contents="[http]\nport = 6002\n")
+        config._get_config.cache_clear()
+        with patch("os.geteuid", return_value=999), patch(
+            "mariner.config.service_uid", return_value=999
+        ):
+            expect(config.get_http_port()).to_equal(6001)
+
+    def test_settings_files_names_the_drop_ins_after_the_packaged_file(self) -> None:
+        self._packaged()
+        self._with_a_drop_in()
+        self._drop_in("20-b.toml", "")
+        found = config.settings_files(
+            True, "x", "y", config.PACKAGED_SETTINGS, FOLDER, 0
+        )
+        expect(found).to_equal(
+            ["/etc/mariner/config.toml", f"{FOLDER}/10-a.toml", f"{FOLDER}/20-b.toml"]
+        )
+
+    # -- what is said ----------------------------------------------------------
+
+    def test_the_lines_come_first_among_those_the_log_at_start_gives(self) -> None:
+        self._packaged()
+        path = self._theirs("10-theirs.toml")
+        self._drop_in("20-odd.toml", "[http]\nmax_upload_size_mb = 0\n")
+        lines = self._passed_over()
+        expect(len(lines)).to_equal(2)
+        expect(lines[0]).to_equal(f"{path} is not read: it does not belong to root")
+        expect("max_upload_size_mb" in lines[1]).to_equal(True)
+
+    def test_a_line_is_given_once_however_often_it_is_asked_for(self) -> None:
+        self._packaged()
+        self._theirs("10-theirs.toml")
+        self._read()
+        config.ignored_settings()
+        expect(len(config.ignored_settings())).to_equal(1)
+
+    def test_the_lines_are_gone_once_the_file_is_put_right_and_the_cache_cleared(
+        self,
+    ) -> None:
+        self._packaged()
+        path = self._theirs("10-theirs.toml")
+        expect(len(self._passed_over())).to_equal(1)
+        os.chown(path, 0, 0)
+        expect(self._passed_over()).to_equal([])
+
+    # -- what must not happen --------------------------------------------------
+
+    def test_a_bad_drop_in_never_stops_the_settings_from_answering(self) -> None:
+        self._packaged()
+        self._drop_in("10-bad.toml", "= = =")
+        self._theirs("20-theirs.toml")
+        self.fs.create_symlink(f"{FOLDER}/30-link.toml", "/nowhere.toml")
+        self._read()
+        expect(config.get_http_port()).to_equal(5050)
+        expect(config.get_files_directory()).to_equal(Path("/mnt/usb_share"))
+        expect(config.get_https_enabled()).to_equal(True)
+        expect(len(config.ignored_settings())).to_equal(3)
+
+
+class DropInsOnTheRealFilesystemTest(unittest.TestCase):
+    """What the pretend filesystem cannot show faithfully: a pipe that would
+    wait for a writer, a link as the system itself refuses to follow it.
+    The files belong to whoever runs the tests, so that is who owns them."""
+
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.folder = os.path.join(directory.name, "config.d")
+        os.mkdir(self.folder)
+        os.chmod(self.folder, 0o755)
+        self.elsewhere = os.path.join(directory.name, "elsewhere.toml")
+        with open(self.elsewhere, "w") as file:
+            file.write("[http]\nport = 6001\n")
+        os.chmod(self.elsewhere, 0o644)
+        self.uid = os.getuid()
+
+    def _write(self, name: str, text: str, mode: int = 0o644) -> str:
+        path = os.path.join(self.folder, name)
+        with open(path, "w") as file:
+            file.write(text)
+        os.chmod(path, mode)
+        return path
+
+    def test_a_pipe_named_like_a_drop_in_is_not_read_and_does_not_wait(self) -> None:
+        # Opened for reading without O_NONBLOCK, it would wait for ever
+        # for someone to write to it, and Mariner would never start.
+        pipe = os.path.join(self.folder, "10-pipe.toml")
+        os.mkfifo(pipe, 0o644)
+        good = self._write("20-good.toml", "")
+        accepted, lines = config._drop_ins(self.folder, self.uid)
+        expect(accepted).to_equal([good])
+        expect(lines).to_equal([f"{pipe} is not read: it is not a file"])
+
+    def test_a_link_to_a_valid_file_elsewhere_is_refused_by_the_system(self) -> None:
+        link = os.path.join(self.folder, "10-link.toml")
+        os.symlink(self.elsewhere, link)
+        accepted, lines = config._drop_ins(self.folder, self.uid)
+        expect(accepted).to_equal([])
+        expect(lines).to_equal([f"{link} is not read: it is a link"])
+
+    def test_a_link_to_a_folder_is_not_read_from(self) -> None:
+        other = os.path.join(os.path.dirname(self.folder), "other")
+        os.mkdir(other)
+        os.chmod(other, 0o755)
+        with open(os.path.join(other, "10-a.toml"), "w"):
+            pass
+        link = os.path.join(os.path.dirname(self.folder), "linked")
+        os.symlink(other, link)
+        accepted, lines = config._drop_ins(link, self.uid)
+        expect(accepted).to_equal([])
+        expect(lines).to_equal([f"{link} is not read: it is a link"])
+
+    def test_a_file_the_group_can_write_is_not_read(self) -> None:
+        path = self._write("10-group.toml", "", 0o664)
+        expect(config._drop_ins(self.folder, self.uid)).to_equal(
+            ([], [f"{path} is not read: accounts other than root can change it"])
+        )
+
+    def test_a_file_anyone_can_write_is_not_read(self) -> None:
+        path = self._write("10-world.toml", "", 0o646)
+        expect(config._drop_ins(self.folder, self.uid)).to_equal(
+            ([], [f"{path} is not read: accounts other than root can change it"])
+        )
+
+    def test_a_folder_the_group_can_write_in_is_not_read_from(self) -> None:
+        # Whoever can write there can add a file, whatever the files' own mode.
+        self._write("10-a.toml", "")
+        os.chmod(self.folder, 0o775)
+        expect(config._drop_ins(self.folder, self.uid)).to_equal(
+            ([], [f"{self.folder} is not read: accounts other than root can change it"])
+        )
+
+    def test_a_file_of_the_account_that_owns_the_settings_is_read(self) -> None:
+        good = self._write("10-good.toml", "")
+        expect(config._drop_ins(self.folder, self.uid)).to_equal(([good], []))

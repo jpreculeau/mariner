@@ -108,6 +108,7 @@ check_contents() {
   listing=$(dpkg-deb -c "$deb")
   for pattern in \
     ' \./etc/mariner/config\.toml$' \
+    ' \./etc/mariner/config\.d/$' \
     ' \./opt/venvs/mariner3d/dist/index\.html$' \
     ' \./(usr/)?lib/systemd/system/mariner3d\.service$' \
     ' \./usr/sbin/mariner3d-setup-pi$' \

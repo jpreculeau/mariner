@@ -90,6 +90,18 @@ Mariner is changed under ``[http]`` or ``[https]`` in
 The same line, with "needs rights Mariner is not given" in it, is written
 when the port set is under 1024: choose 1024 or above.
 
+.. rubric:: A line says a settings file "is not read"
+
+A line of the log at start (``journalctl -u mariner3d``), beginning
+"Configuration:", or printed before the output of a ``mariner`` command, such
+as "/etc/mariner/config.d/10-name.toml is not read: it does not belong to
+root", names a file of ``/etc/mariner/config.d`` that was passed over; Mariner
+started with the rest. Look with ``ls -l /etc/mariner/config.d``: the folder
+and each file must belong to root and no other account may write to them
+(mode ``644`` for a file, ``755`` for the folder), a file must be a regular
+file and not a link, and its text must be valid TOML. Put it right, then
+start Mariner again with ``sudo systemctl restart mariner3d``.
+
 File Names
 ----------
 

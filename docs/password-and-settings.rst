@@ -42,8 +42,9 @@ an account of yours, run this command as that account."
 Where the package is installed, the commands act for the service: run as root
 or as the account ``mariner``, they read ``/etc/mariner/config.toml`` and no
 other ``config.toml`` (not one in the folder you run them from, nor one in
-root's home), and use no spare folder. Without that account (Mariner run by
-hand, as root too), they read the first found of ``./config.toml``,
+root's home), and use no spare folder. Without that account, or where it is an
+account someone signs in with (numbered 1000 or more), Mariner is run by hand:
+the commands, as root too, read the first found of ``./config.toml``,
 ``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``, as Mariner does.
 
 If an old password was left in the spare folder of a Mariner run by hand
@@ -667,6 +668,39 @@ is set in ``config.toml`` only.
 Where Mariner is installed as a service, *Restart Mariner* stops it and the
 service starts it again; a print under way goes on, a file being sent is
 lost. Run by hand or in a container, restart it the way it was started.
+
+Settings in separate files
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Where the package is installed, Mariner reads the files named ``*.toml`` in
+``/etc/mariner/config.d`` after ``/etc/mariner/config.toml``, in the order of
+their names (``10-name.toml`` before ``20-other.toml``). Each changes only
+what it sets: a table it names is changed key by key, a list it sets replaces
+the list before it, and the later file wins where two set the same key. For
+instance ``/etc/mariner/config.d/10-name.toml``:
+
+.. code-block:: toml
+
+   [http]
+   port = 5000
+   max_upload_size_mb = 4096
+
+Nothing else of ``config.toml`` changes. The service and the ``sudo mariner
+...`` commands read them alike; a Mariner run by hand with a ``config.toml``
+of its own (in the folder it runs from, or in ``~/.mariner``) reads no file
+of that folder.
+
+A file is read only if it is a regular file (not a link), belongs to root,
+and no other account can write to it; the folder must be root's too, and
+closed to writing for other accounts. Files whose names do not end in
+``.toml`` or begin with a dot (``10-name.toml.dpkg-old``, ``.draft.toml``)
+are left alone without a word. A file that is not read for another reason
+does not stop Mariner, which starts with the rest, and is said in a line
+such as "/etc/mariner/config.d/10-name.toml is not read: it does not belong
+to root": in the log at start, on a line that begins "Configuration:"
+(``journalctl -u mariner3d``), and before the output of each ``mariner``
+command. The package makes the folder and ships no file in it, so an upgrade
+of the package never asks about these files.
 
 Where this is kept
 ------------------

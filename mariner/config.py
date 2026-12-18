@@ -1,5 +1,7 @@
+import errno
 import os
 import pwd
+import stat
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Dict, List, MutableMapping, Optional, Tuple
@@ -16,6 +18,8 @@ FIRST_ORDINARY_UID = 1000
 HERE_SETTINGS = "config.toml"
 HOME_SETTINGS = "~/.mariner/config.toml"
 PACKAGED_SETTINGS = "/etc/mariner/config.toml"
+# Files a script may leave beside the packaged settings, read after them.
+DROP_INS = "/etc/mariner/config.d"
 
 
 def service_uid(account: str = SERVICE_ACCOUNT) -> Optional[int]:
@@ -44,42 +48,195 @@ def _is_a_file(path: Path) -> bool:
     return path.exists() and not path.is_dir()
 
 
+def _refusal(found: "os.stat_result", owner_uid: int) -> Optional[str]:
+    """Why what was looked at is not to be trusted with the settings, or None.
+
+    Whoever can write to a settings file, or to the folder it is in, sets
+    what Mariner does: it must be root's and root's alone to change.
+    """
+    if found.st_uid != owner_uid:
+        return "it does not belong to root"
+    if found.st_mode & 0o022:
+        return "accounts other than root can change it"
+    return None
+
+
+def _load_drop_in(path: str, owner_uid: int) -> Tuple[Optional[Dict[str, Any]], str]:
+    """The settings of one drop-in file, or None and why it is not read.
+
+    The file is looked at and read through the same open file, so that it
+    cannot be swapped for another between the two. A link is not followed,
+    and a pipe does not make the open wait.
+    """
+    try:
+        descriptor = os.open(
+            path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+        )
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            return None, "it is a link"
+        return None, f"it cannot be read ({error})"
+    file = None
+    try:
+        found = os.fstat(descriptor)
+        if not stat.S_ISREG(found.st_mode):
+            return None, "it is not a file"
+        why = _refusal(found, owner_uid)
+        if why:
+            return None, why
+        file = os.fdopen(descriptor, "r", encoding="utf-8")
+        with file:
+            text = file.read()
+    except (OSError, ValueError) as error:
+        return None, f"it cannot be read ({error})"
+    finally:
+        if file is None:
+            os.close(descriptor)
+    try:
+        return toml.loads(text), ""
+    except Exception as error:  # the library raises more than its own error
+        return None, f"it is not TOML ({error})"
+
+
+def _drop_ins(folder: str, owner_uid: int) -> Tuple[List[str], List[str]]:
+    """The drop-in files to read, in the order of their names, and what was
+    passed over, in words.
+
+    Nothing is read from a folder that is not a real folder of *owner_uid*
+    that nobody else can write in. Of the files in it, those named ``*.toml``
+    that do not start with a dot, and that pass the same look. Nothing here
+    is fatal: Mariner starts with the rest.
+    """
+    try:
+        found = os.lstat(folder)
+    except OSError:
+        return [], []
+    if stat.S_ISLNK(found.st_mode):
+        return [], [f"{folder} is not read: it is a link"]
+    if not stat.S_ISDIR(found.st_mode):
+        return [], [f"{folder} is not read: it is not a folder"]
+    why = _refusal(found, owner_uid)
+    if why:
+        return [], [f"{folder} is not read: {why}"]
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError as error:
+        return [], [f"{folder} is not read: it cannot be read ({error})"]
+    accepted: List[str] = []
+    lines: List[str] = []
+    for name in names:
+        if not name.endswith(".toml") or name.startswith("."):
+            continue
+        path = os.path.join(folder, name)
+        if os.path.isdir(path) and not os.path.islink(path):
+            # A sub-folder is not a drop-in, and nobody means it for one.
+            continue
+        loaded, why = _load_drop_in(path, owner_uid)
+        if loaded is None:
+            lines.append(f"{path} is not read: {why}")
+        else:
+            accepted.append(path)
+    return accepted, lines
+
+
+def _merged(base: Dict[str, Any], over: Dict[str, Any]) -> Dict[str, Any]:
+    """*base* with *over* on top, table by table, key by key.
+
+    Anything that is not a table on both sides (a number, a list, a table
+    where the other has a text) is replaced whole by *over*'s.
+    """
+    result = dict(base)
+    for key, value in over.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = _merged(result[key], value)
+        else:
+            result[key] = value
+    return result
+
+
 def settings_files(
-    for_the_service: bool, here: str, home: str, packaged: str
+    for_the_service: bool,
+    here: str,
+    home: str,
+    packaged: str,
+    drop_ins: str,
+    owner_uid: int,
+    passed_over: Optional[List[str]] = None,
 ) -> List[str]:
     """The settings files to read, in order.
 
     For the service: *packaged* alone, if it is a file. Otherwise the first
     found of *here*, *home* (``~`` expanded) and *packaged*.
+
+    After it, the files of the folder *drop_ins* that are accepted (see
+    ``_drop_ins``), when the service reads, or when *packaged* is the one
+    in use: not after a file of the running folder or of the home, which
+    are for someone trying things. What is passed over is added, in words,
+    to *passed_over*.
     """
+    base: List[str] = []
     if for_the_service:
-        return [str(Path(packaged).absolute())] if _is_a_file(Path(packaged)) else []
-    potential_paths: List[Path] = [Path(here)]
-    try:
-        potential_paths.append(Path(home).expanduser())
-    except RuntimeError:
-        # An account with no home at all: the other places are read.
-        pass
-    potential_paths.append(Path(packaged))
-    for path in potential_paths:
-        if _is_a_file(path):
-            return [str(path.absolute())]
-    return []
+        if _is_a_file(Path(packaged)):
+            base = [str(Path(packaged).absolute())]
+    else:
+        potential_paths: List[Path] = [Path(here)]
+        try:
+            potential_paths.append(Path(home).expanduser())
+        except RuntimeError:
+            # An account with no home at all: the other places are read.
+            pass
+        potential_paths.append(Path(packaged))
+        for path in potential_paths:
+            if _is_a_file(path):
+                base = [str(path.absolute())]
+                break
+    if not for_the_service and base != [str(Path(packaged).absolute())]:
+        return base
+    accepted, lines = _drop_ins(drop_ins, owner_uid)
+    if passed_over is not None:
+        passed_over.extend(lines)
+    return base + accepted
+
+
+# What the settings read last passed over, in words: set each time they are
+# really read (see _get_config), and said at start and by the commands.
+_passed_over: List[str] = []
 
 
 @lru_cache(maxsize=None)
 def _get_config() -> MutableMapping[str, object]:
+    lines: List[str] = []
     filenames = settings_files(
         runs_for_the_service(os.geteuid(), service_uid()),
         HERE_SETTINGS,
         HOME_SETTINGS,
         PACKAGED_SETTINGS,
+        DROP_INS,
+        0,
+        lines,
     )
-    settings: MutableMapping[str, object] = {}
-    for filename in filenames:
-        with open(filename, "r") as file:
-            settings = toml.loads(file.read())
+    settings: Dict[str, Any] = {}
+    for index, filename in enumerate(filenames):
+        # The base file comes first, and may itself be named config.toml in
+        # the folder of drop-ins when Mariner is run from there.
+        if index and os.path.dirname(filename) == DROP_INS:
+            loaded, why = _load_drop_in(filename, 0)
+            if loaded is None:
+                # Changed since it was looked at.
+                lines.append(f"{filename} is not read: {why}")
+                continue
+        else:
+            with open(filename, "r") as file:
+                loaded = toml.loads(file.read())
+        settings = _merged(settings, loaded)
+    _passed_over[:] = lines
     return settings
+
+
+def passed_over() -> List[str]:
+    """The drop-in files and the folder of them that are not read, in words."""
+    _get_config()
+    return list(_passed_over)
 
 
 def get_files_directory() -> Path:
@@ -334,7 +491,7 @@ def ignored_settings() -> List[str]:
     For the log at start: a setting quietly taken for its default, or for
     off, looks like one that was applied.
     """
-    found = []
+    found = passed_over()
     http_config = _get_config().get("http")
     if isinstance(http_config, dict) and "max_upload_size_mb" in http_config:
         megabytes = http_config["max_upload_size_mb"]

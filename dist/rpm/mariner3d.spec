@@ -92,6 +92,10 @@ install -D -m 0644 /build/dist/polkit/50-mariner3d.rules \
 install -D -m 0644 /build/config.toml \
     %{buildroot}%{_sysconfdir}/mariner/config.toml
 
+# Where an installation script leaves settings of its own, read after the
+# file above: the file is never edited, so an upgrade never asks about them
+install -d -m 0755 %{buildroot}%{_sysconfdir}/mariner/config.d
+
 # The MIT license requires the copyright notice to ship with every copy
 install -D -m 0644 /build/LICENSE.txt \
     %{buildroot}%{_licensedir}/%{name}/LICENSE.txt
@@ -131,6 +135,7 @@ usermod -aG dialout mariner 2>/dev/null || true
 %{_datadir}/polkit-1/rules.d/50-mariner3d.rules
 %dir %{_sysconfdir}/mariner
 %config(noreplace) %{_sysconfdir}/mariner/config.toml
+%dir %{_sysconfdir}/mariner/config.d
 %license %{_licensedir}/%{name}/LICENSE.txt
 
 %changelog
