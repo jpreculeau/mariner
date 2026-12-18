@@ -393,6 +393,16 @@ class StartupTest(TestCase):
         expect(serve.call_args.kwargs.get("tls")).to_equal(None)
         expect(server.flask_app.config["HTTPS_PORT"]).to_equal(None)
 
+    def test_one_port_for_both_makes_no_certificate_for_nothing(self) -> None:
+        self.certificate.return_value = ("/c.pem", "/k.pem")
+        with patch.object(server, "use_spool_directory"), patch.object(
+            server.tls, "context"
+        ), patch.object(server.config, "get_https_port", return_value=5050):
+            with self.assertLogs("mariner.server", level="ERROR") as logged:
+                self._started()
+        self.certificate.assert_not_called()
+        expect("both 5050" in " ".join(logged.output)).to_equal(True)
+
     def test_a_port_that_is_taken_is_said_in_one_line(self) -> None:
         # Not by a page of the web server's inner workings.
         with patch.object(server, "use_spool_directory"), patch.object(

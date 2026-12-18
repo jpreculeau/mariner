@@ -152,6 +152,26 @@ class EarlyRefusalTest(TestCase):
         )
         expect(status).to_equal(200)
 
+    def test_a_body_refused_for_want_of_https_is_noted_in_the_log(self) -> None:
+        patcher = patch.object(
+            early,
+            "plain_refusal",
+            lambda path, headers: (
+                {"code": "https_required"} if path.startswith("/api/") else None
+            ),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        refusals.said.clear()
+        with self.assertLogs("mariner.server.refusals", level="WARNING") as logs:
+            status, _, _ = self._exchange(
+                "POST /api/upload_file HTTP/1.1\nHost: 127.0.0.1\n"
+                "Content-Length: 500000000\n"
+            )
+        expect(status).to_equal(403)
+        expect(len(logs.output)).to_equal(1)
+        expect("https_required" in logs.output[0]).to_equal(True)
+
     def test_https_asked_of_the_port_in_the_clear_is_hung_up_on_at_once(
         self,
     ) -> None:

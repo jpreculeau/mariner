@@ -244,6 +244,23 @@ class SecuredConnectionTest(TestCase):
         expect(b"served" in answer).to_equal(False)
         expect(self.seen).to_equal([])
 
+    def test_the_answer_in_the_clear_is_in_english_then_in_french(self) -> None:
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as plain:
+            plain.sendall(b"GET /files HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            answer = b""
+            while True:
+                more = plain.recv(65536)
+                if not more:
+                    break
+                answer += more
+        head, _, body = answer.partition(b"\r\n\r\n")
+        text = body.decode("utf-8")
+        english = text.index("This port of Mariner speaks HTTPS")
+        french = text.index("Ce port de Mariner parle HTTPS : l'adresse")
+        expect(english < french).to_equal(True)
+        expect(b"charset=utf-8" in head).to_equal(True)
+        expect(f"Content-Length: {len(body)}".encode() in head).to_equal(True)
+
     def test_what_is_neither_tls_nor_a_request_is_hung_up_on(self) -> None:
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as plain:
             plain.sendall(b"\x00\x01\x02 nothing known\r\n\r\n")

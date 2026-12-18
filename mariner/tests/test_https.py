@@ -6,9 +6,11 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from pyexpect import expect
+from werkzeug.datastructures import Headers
+from werkzeug.test import EnvironBuilder, run_wsgi_app
 
 from mariner import config, server
-from mariner.server import https, origin
+from mariner.server import https, origin, refusals
 from mariner.server.app import app
 from mariner.tests.logs import expect_warnings
 
@@ -17,6 +19,7 @@ class PlainPortTest(TestCase):
     def setUp(self) -> None:
         app.config["TESTING"] = True
         self.client = app.test_client()
+        self.warned = expect_warnings(self, "mariner.server.refusals")
         configured = patch.dict(app.config, {"HTTPS_PORT": 5443})
         configured.start()
         self.addCleanup(configured.stop)
@@ -81,6 +84,29 @@ class PlainPortTest(TestCase):
             body = response.get_json()
             expect(body["code"]).to_equal("https_required")
             expect("https://saturn.local:5443" in body["description"]).to_equal(True)
+
+    def test_a_request_refused_for_want_of_https_is_noted_in_the_log(self) -> None:
+        refusals.said.clear()
+        with self.assertLogs("mariner.server.refusals", level="WARNING") as logs:
+            response = self.client.get(
+                "/api/print_status", base_url="http://saturn.local:5050"
+            )
+        expect(response.status_code).to_equal(403)
+        expect(len(logs.output)).to_equal(1)
+        expect("https_required" in logs.output[0]).to_equal(True)
+
+    def test_a_request_without_host_is_not_sent_on_to_a_made_up_name(self) -> None:
+        # Under the web server the name it falls back on is its own,
+        # "waitress.invalid": nobody can be sent there.
+        refusals.said.clear()
+        with self.assertLogs("mariner.server.refusals", level="WARNING"):
+            environ = EnvironBuilder(
+                "/", base_url="http://waitress.invalid"
+            ).get_environ()
+            del environ["HTTP_HOST"]
+            _, status, headers = run_wsgi_app(app, environ)
+        expect(status).to_equal("400 BAD REQUEST")
+        expect("Location" in Headers(headers)).to_equal(False)
 
     def test_the_refusal_says_where_the_page_is(self) -> None:
         # For the page left open in the clear to go there by itself.

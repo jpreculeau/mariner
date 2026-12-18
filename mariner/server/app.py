@@ -236,11 +236,33 @@ def ask_for_https() -> Optional[Union[Response, Tuple[Response, int]]]:
         request.path == "/api" or request.path.startswith("/api/")
     )
     if reading_the_page and where is not None:
+        if "Host" not in request.headers:
+            # The name here is the web server's own, not one anybody can
+            # be sent to: see ``mariner.server.origin.host_refusal``.
+            missing = origin.host_refusal({"Host": ""})
+            if missing is not None:
+                refusals.log(
+                    "Web",
+                    request.remote_addr,
+                    missing.code,
+                    request.headers,
+                    request.method,
+                    request.path,
+                )
+                return jsonify(missing.body()), 400
         # Kept as it was asked for: the method, and where in the page,
         # written as an address is (a line end in it is no header's).
         asked = quote(request.path, safe="/:@!$&'()*+,;=~-._")
         query = request.query_string.decode("latin-1")
         return redirect(where + asked + ("?" + query if query else ""), code=307)
+    refusals.log(
+        "Web",
+        request.remote_addr,
+        "https_required",
+        request.headers,
+        request.method,
+        request.path,
+    )
     return jsonify(https.refusal(request.host, port)), 403
 
 

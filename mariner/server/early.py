@@ -192,6 +192,7 @@ class _Parser(HTTPRequestParser):
         if plain_refusal is not None and not self.secured:
             in_the_clear = plain_refusal(self.path, headers)
             if in_the_clear is not None:
+                self._log(in_the_clear.get("code", "https_required"), headers)
                 self._refuse(403, in_the_clear)
                 return
         if password_refusal is not None:

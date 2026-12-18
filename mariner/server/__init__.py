@@ -236,6 +236,15 @@ def _listening() -> Dict[str, Any]:
         SESSION_COOKIE_NAME=sessions.COOKIE_NAME,
     )
     early.plain_refusal = None
+    secured_port = config.get_https_port()
+    # Before the certificate is made: nothing is made for a refusal.
+    if config.get_https_enabled() and secured_port == port:
+        logger.error(
+            "Configuration: [https] port and [http] port are both %d. "
+            "Mariner's page is served without HTTPS until they differ",
+            port,
+        )
+        return in_the_clear
     pair = certificate.in_use()
     if pair is None:
         if config.get_https_enabled():
@@ -243,14 +252,6 @@ def _listening() -> Dict[str, Any]:
                 "Mariner's page is served without HTTPS: what is typed in "
                 "it, its password included, can be read on the network"
             )
-        return in_the_clear
-    secured_port = config.get_https_port()
-    if secured_port == port:
-        logger.error(
-            "Configuration: [https] port and [http] port are both %d. "
-            "Mariner's page is served without HTTPS until they differ",
-            port,
-        )
         return in_the_clear
     flask_app.config.update(
         HTTPS_PORT=secured_port,

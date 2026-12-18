@@ -97,13 +97,18 @@ _RELIED_ON = (
     "parser_class",
 )
 # What a browser that asked in the clear is told, in the clear.
+_NOT_IN_THE_CLEAR_TEXT = (
+    "This port of Mariner speaks HTTPS: the address begins with "
+    "https://, not http://.\r\n"
+    "Ce port de Mariner parle HTTPS : l'adresse commence par "
+    "https://, et non par http://.\r\n"
+).encode("utf-8")
 _NOT_IN_THE_CLEAR = (
     b"HTTP/1.1 400 Bad Request\r\n"
     b"Content-Type: text/plain; charset=utf-8\r\n"
+    b"Content-Length: " + str(len(_NOT_IN_THE_CLEAR_TEXT)).encode("ascii") + b"\r\n"
     b"Connection: close\r\n"
-    b"\r\n"
-    b"This port of Mariner speaks HTTPS: the address begins with "
-    b"https://, not http://.\r\n"
+    b"\r\n" + _NOT_IN_THE_CLEAR_TEXT
 )
 _REQUEST = re.compile(rb"[A-Z]{3,8} \S+ HTTP/1\.[01]\r?\n")
 
