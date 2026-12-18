@@ -41,8 +41,15 @@ export function AskAgain({ withWhat = true }: { withWhat?: boolean }) {
     keysSet,
     keysHere,
   ].join();
+  const stoodBefore = useRef(stands);
   useEffect(() => {
     const was = pressed.current;
+    // The screen is another since: "nothing has changed" was about the one
+    // before, and no longer true of this one.
+    if (stoodBefore.current !== stands) {
+      stoodBefore.current = stands;
+      if (!was) setSaid((now) => (now === "same" ? null : now));
+    }
     if (!was) {
       // Nothing was asked from here. But where it was said that Mariner
       // could not be reached, and it has answered since (the page asks

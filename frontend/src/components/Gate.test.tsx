@@ -2518,6 +2518,28 @@ describe("Gate", () => {
         expect(live()).toHaveTextContent(SAME);
       });
 
+      it("drops 'nothing has changed' when the screen changes later, by itself", async () => {
+        const said = state({ ...keysOnly, passkeys_set: false });
+        renderGate();
+        await screen.findByText(/No access key can be used now/);
+        fireEvent.click(again());
+        await waitFor(() => expect(live()).toHaveTextContent(SAME));
+        // Later, asked by something else, Mariner answers otherwise: the
+        // screen is another, and the sentence was about the one before.
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          ...keysOnly,
+        });
+        await askedByItself();
+        await screen.findByRole("button", {
+          name: "Sign in with an access key",
+        });
+        expect(live()).toBeEmptyDOMElement();
+      });
+
       it("is said in French", async () => {
         vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
         state(keysOnly);

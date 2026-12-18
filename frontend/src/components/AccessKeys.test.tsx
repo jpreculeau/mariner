@@ -1627,6 +1627,66 @@ describe("AccessKeys", () => {
       expect(alert).toHaveTextContent("The device could not make the key.");
     });
 
+    it("gives the device a signal, and aborts it when the page goes", async () => {
+      const create = vi.fn().mockReturnValue(new Promise(() => {}));
+      browserCan(create);
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer());
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      const { unmount } = renderIt();
+      await screen.findByText("No access key yet.");
+      type("Current password", "pw");
+      add();
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      const { signal } = create.mock.calls[0][0];
+      expect(signal).toBeInstanceOf(AbortSignal);
+      expect(signal.aborted).toBe(false);
+      unmount();
+      expect(signal.aborted).toBe(true);
+    });
+
+    it("sends and shows nothing when the device then says it was aborted", async () => {
+      let fail: (reason: unknown) => void = () => {};
+      const create = vi.fn().mockReturnValue(
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        }),
+      );
+      browserCan(create);
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer());
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      const finish = vi.spyOn(api, "finishPasskey");
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { unmount, container } = renderIt();
+      await screen.findByText("No access key yet.");
+      type("Current password", "pw");
+      add();
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      unmount();
+      fail(new DOMException("", "AbortError"));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(finish).not.toHaveBeenCalled();
+      expect(errors).not.toHaveBeenCalled();
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it("does not blame the device when Mariner's options cannot be used", async () => {
+      const create = vi.fn();
+      browserCan(create);
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer());
+      vi.spyOn(api, "startPasskey").mockResolvedValue({
+        ...OPTIONS,
+        challenge: "!!!not base64!!!",
+      });
+      renderIt();
+      await screen.findByText("No access key yet.");
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      expect(create).not.toHaveBeenCalled();
+      expect(alert).toHaveTextContent("Reload the page and try again.");
+      expect(alert).not.toHaveTextContent("The device could not");
+    });
+
     it("says the generic text for a null credential", async () => {
       const alert = await tryIt(vi.fn().mockResolvedValue(null));
       expect(alert).toHaveTextContent("The device could not make the key.");

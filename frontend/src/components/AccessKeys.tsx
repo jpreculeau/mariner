@@ -109,6 +109,10 @@ export function AccessKeys() {
   const said = useRef(0);
   // Against a second submit in the same tick, before the state is drawn.
   const addUnderWay = useRef(false);
+  // The device's own dialog is closed with the page: no key is made that
+  // nobody is there to see.
+  const asking = useRef<AbortController | null>(null);
+  useEffect(() => () => asking.current?.abort(), []);
   const removeUnderWay = useRef(false);
   const onlyUnderWay = useRef(false);
   // The key the dialog is open for now, as a late answer will find it.
@@ -204,12 +208,21 @@ export function AccessKeys() {
         typed,
         name.trim() || t("settings.keys.name.default", { date: today }),
       );
+      // Mariner's own answer, turned into what the browser takes: said as
+      // Mariner's when it cannot be, not as the device's.
+      let publicKey: PublicKeyCredentialCreationOptions;
+      try {
+        publicKey = forCreate(options);
+      } catch {
+        refuse({ words: t("error.malformed"), why: null, where: "free" });
+        return;
+      }
       setWaiting(true);
       let made: Credential | null;
+      asking.current = new AbortController();
+      const { signal } = asking.current;
       try {
-        made = await navigator.credentials.create({
-          publicKey: forCreate(options),
-        });
+        made = await navigator.credentials.create({ publicKey, signal });
       } catch (failure) {
         throw fromDevice(failure);
       } finally {
@@ -228,6 +241,8 @@ export function AccessKeys() {
       setName("");
       toast.success(t("settings.keys.added"));
     } catch (failure) {
+      // The page went while the device was asked: nothing to say to no one.
+      if (asking.current?.signal.aborted) return;
       const key = deviceRefusal(failure);
       if (key) {
         refuse({ words: t(key), why: null, where: "free" });
