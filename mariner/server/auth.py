@@ -1851,7 +1851,7 @@ def passkey_finish() -> Response:
             f"passkey_{error.code}", "Access Key Refused", error.description, 400
         )
     try:
-        kept = passkeys.add(found, name, user)
+        kept = passkeys.add(found, name, user, started=True)
     except passkeys.Refused as error:
         return _refuse(
             error.code, "Access Key Not Kept", error.description, error.status

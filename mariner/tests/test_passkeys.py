@@ -21,6 +21,12 @@ def _found(identifier: str = "one") -> Dict[str, Any]:
     return {"id": identifier, "key": "secret-part", "alg": -7, "count": 4}
 
 
+def _mark_kept(identifier: str) -> str:
+    """The mark of the key kept with this identifier."""
+    (one,) = [one for one in passkeys._keys() if one["id"] == identifier]
+    return passkeys._mark_of_key(one)
+
+
 def _name(name: Any) -> Any:
     return patch("mariner.config.get_public_name", return_value=name)
 
@@ -63,7 +69,10 @@ class KeptTest(_WithState):
         passkeys.add(_found(), "Phone", "user-handle", now=5)
         path = self.root / "s" / webauthn.KEPT_AS
         expect(path.stat().st_mode & 0o077).to_equal(0)
-        expect(json.loads(path.read_bytes())).to_equal(
+        record = json.loads(path.read_bytes())
+        salt = record["keys"][0].pop("salt")
+        expect(len(salt)).to_equal(16)
+        expect(record).to_equal(
             {
                 "user": "user-handle",
                 "keys": [
@@ -404,6 +413,50 @@ class UnreadableTest(_WithState):
         expect(kept.read_bytes()).to_equal(before)
         expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(False)
 
+    def test_a_key_started_before_the_keys_were_removed_is_not_kept(self) -> None:
+        passkeys.add(_found("one"), "Phone", "user-handle")
+        user = passkeys.user_id()
+        (self.root / "s" / webauthn.KEPT_AS).unlink()
+        with self.assertRaises(passkeys.Refused) as caught:
+            passkeys.add(_found("two"), "Tablet", user, started=True)
+        expect(caught.exception.code).to_equal("passkey_not_started")
+        expect(caught.exception.status).to_equal(409)
+        expect(state.exists(webauthn.KEPT_AS)).to_equal(False)
+        # Started as it is by a direct call: kept all the same.
+        passkeys.add(_found("two"), "Tablet", user)
+        expect(passkeys.count()).to_equal(1)
+
+    def test_a_key_started_where_an_empty_record_is_kept_is_kept(self) -> None:
+        user = passkeys.user_id()
+        passkeys.add(_found("one"), "Phone", user, started=True)
+        expect(passkeys.count()).to_equal(1)
+
+    def test_a_record_that_cannot_be_used_is_said_once_a_minute(self) -> None:
+        passkeys._said.clear()
+        self.addCleanup(passkeys._said.clear)
+        for broken in (b"{ not a record", b'{"user": 5, "keys": []}'):
+            with self.subTest(broken):
+                passkeys._said.clear()
+                state.write(webauthn.KEPT_AS, broken)
+                with self.assertLogs(passkeys.logger, "WARNING") as logged:
+                    passkeys.count()
+                    passkeys.count()
+                expect(len(logged.records)).to_equal(1)
+                expect("can be used" in logged.records[0].getMessage()).to_equal(True)
+
+    def test_a_record_that_is_absent_or_cannot_be_read_just_now_is_not_said(
+        self,
+    ) -> None:
+        passkeys._said.clear()
+        self.addCleanup(passkeys._said.clear)
+        with self.assertNoLogs(passkeys.logger, "WARNING"):
+            passkeys.count()
+            passkeys.add(_found("one"), "Phone", "user-handle")
+            with patch("os.open", side_effect=failing_once(os.open, webauthn.KEPT_AS)):
+                with self.assertRaises(OSError):
+                    passkeys._keys()
+            passkeys.count()
+
     def test_a_damaged_record_is_still_set_aside(self) -> None:
         state.write(webauthn.KEPT_AS, b"{ not a record")
         passkeys.add(_found("one"), "Phone", "user-handle")
@@ -412,7 +465,7 @@ class UnreadableTest(_WithState):
 
     def test_holds_answers_no_while_the_record_cannot_be_read(self) -> None:
         passkeys.add(_found("one"), "Phone", "user-handle")
-        mark = passkeys.mark_of("one")
+        mark = _mark_kept("one")
         with patch("os.open", side_effect=failing_once(os.open, webauthn.KEPT_AS)):
             expect(passkeys.holds(mark)).to_equal(False)
         expect(passkeys.holds(mark)).to_equal(True)
@@ -584,6 +637,26 @@ class SignInChallengeTest(_WithState):
         super().setUp()
         passkeys.forget_pending()
         self.addCleanup(passkeys.forget_pending)
+
+    def test_sign_ins_pushed_out_by_many_places_are_logged_once_a_minute(self) -> None:
+        passkeys._said.clear()
+        self.addCleanup(passkeys._said.clear)
+        with self.assertLogs(passkeys.logger, "WARNING") as logged:
+            for number in range(passkeys.SIGN_IN_AT_MOST + 3):
+                passkeys.challenge_to_sign_in(f"place-{number}", True, now=100.0)
+        expect(len(logged.records)).to_equal(1)
+        said = logged.records[0].getMessage()
+        expect("0 more" in said).to_equal(True)
+        # The next, within the minute, is counted and not written.
+        with self.assertNoLogs(passkeys.logger, "WARNING"):
+            passkeys.challenge_to_sign_in("another", True, now=100.0)
+
+    def test_sign_ins_pushed_out_by_one_place_are_not_logged(self) -> None:
+        passkeys._said.clear()
+        self.addCleanup(passkeys._said.clear)
+        with self.assertNoLogs(passkeys.logger, "WARNING"):
+            for _ in range(passkeys.SIGN_IN_PER_PLACE + 3):
+                passkeys.challenge_to_sign_in("one place", True, now=100.0)
 
     def test_one_that_is_given_is_good_once(self) -> None:
         challenge = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
@@ -762,7 +835,7 @@ class SignedWithTest(_WithState):
 
     def test_a_key_kept_signs_in_and_its_mark_is_given(self) -> None:
         mark = self._sign(self._check())
-        expect(mark).to_equal(passkeys.mark_of(self.identifier))
+        expect(mark).to_equal(_mark_kept(self.identifier))
         expect(passkeys.holds(mark)).to_equal(True)
 
     def test_an_unknown_identifier_is_refused(self) -> None:
@@ -773,7 +846,7 @@ class SignedWithTest(_WithState):
         padded = self.identifier + "=" * (-len(self.identifier) % 4)
         expect(padded == self.identifier).to_equal(False)
         mark = passkeys.signed_with(padded, None, self._check())
-        expect(mark).to_equal(passkeys.mark_of(self.identifier))
+        expect(mark).to_equal(_mark_kept(self.identifier))
 
     def test_a_user_handle_that_is_not_the_one_kept_is_refused(self) -> None:
         self._refused(
@@ -782,7 +855,7 @@ class SignedWithTest(_WithState):
 
     def test_the_user_handle_kept_is_no_trouble(self) -> None:
         mark = passkeys.signed_with(self.identifier, _HANDLE, self._check())
-        expect(mark).to_equal(passkeys.mark_of(self.identifier))
+        expect(mark).to_equal(_mark_kept(self.identifier))
 
     def test_a_user_handle_left_out_is_no_trouble(self) -> None:
         for left_out in (None, b""):
@@ -880,7 +953,7 @@ class SignedWithTest(_WithState):
         with patch("mariner.server.state.write", side_effect=OSError("full")):
             with self.assertLogs(passkeys.logger, "WARNING"):
                 mark = self._sign(self._check())
-        expect(mark).to_equal(passkeys.mark_of(self.identifier))
+        expect(mark).to_equal(_mark_kept(self.identifier))
         expect(self._kept()).to_equal(before)
 
     def test_a_record_that_cannot_be_read_signs_nobody_in(self) -> None:
@@ -904,10 +977,53 @@ class SignedWithTest(_WithState):
                 expect(passkeys.holds(odd)).to_equal(False)
 
     def test_a_removed_key_is_no_longer_held(self) -> None:
-        mark = passkeys.mark_of(self.identifier)
+        mark = _mark_kept(self.identifier)
         expect(passkeys.holds(mark)).to_equal(True)
         passkeys.remove(self.identifier)
         expect(passkeys.holds(mark)).to_equal(False)
+
+    def test_a_key_removed_and_added_again_does_not_hold_what_it_signed_before(
+        self,
+    ) -> None:
+        mark = self._sign(self._check())
+        expect(passkeys.holds(mark)).to_equal(True)
+        record = json.loads(self._kept())
+        again = {**record["keys"][0]}
+        passkeys.remove(self.identifier)
+        passkeys.add(
+            {name: again[name] for name in ("id", "key", "alg", "count")},
+            "Phone",
+            record["user"],
+        )
+        expect(passkeys.holds(mark)).to_equal(False)
+        expect(passkeys.holds(self._sign(self._check()))).to_equal(True)
+
+    def test_a_key_kept_before_marks_as_it_did(self) -> None:
+        record = json.loads(self._kept())
+        for one in record["keys"]:
+            one.pop("salt", None)
+        self._write(json.dumps(record).encode("ascii"))
+        mark = passkeys.mark_of(self.identifier)
+        expect(passkeys.holds(mark)).to_equal(True)
+        expect(self._sign(self._check())).to_equal(mark)
+
+    def test_a_value_that_is_not_a_string_makes_the_record_unusable(self) -> None:
+        mark = passkeys.mark_of(self.identifier)
+        for odd in (5, None, ["a"], {"a": 1}):
+            with self.subTest(odd=odd):
+                record = json.loads(self._kept())
+                record["keys"][0]["salt"] = odd
+                self._write(json.dumps(record).encode("ascii"))
+                expect(passkeys.holds(mark)).to_equal(False)
+
+    def test_the_mark_given_at_sign_in_is_held(self) -> None:
+        expect(isinstance(json.loads(self._kept())["keys"][0]["salt"], str)).to_equal(
+            True
+        )
+        mark = self._sign(self._check())
+        expect(mark == passkeys.mark_of(self.identifier)).to_equal(False)
+        expect(passkeys.holds(mark)).to_equal(True)
+        expect(passkeys.holds(passkeys.mark_of(self.identifier))).to_equal(False)
 
     def test_writing_a_count_keeps_the_rest_of_the_record(self) -> None:
         record = json.loads(self._kept())

@@ -352,6 +352,18 @@ class RefusedAnswersTest(_Setup):
         expect(response.status_code).to_equal(409)
         expect(response.get_json()["code"]).to_equal("passkey_not_started")
 
+    def test_a_key_started_before_the_keys_were_removed_is_not_kept(self) -> None:
+        client = self._signed_in()
+        options = self._start(client).get_json()
+        made = Authenticator().create(options["challenge"])
+        # What ``mariner reset-passkeys`` does to the record.
+        state.remove(webauthn.KEPT_AS)
+        response = self._finish(client, made)
+        expect(response.status_code).to_equal(409)
+        expect(response.get_json()["code"]).to_equal("passkey_not_started")
+        expect(passkeys.count()).to_equal(0)
+        expect(state.exists(webauthn.KEPT_AS)).to_equal(False)
+
     def test_what_was_started_by_another_session_is_not_this_ones(self) -> None:
         client, other = self._signed_in(), self._signed_in()
         options = self._start(client).get_json()

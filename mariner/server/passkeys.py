@@ -23,7 +23,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from mariner import config, webauthn
 from mariner.printer import has_control_character
-from mariner.server import state
+from mariner.server import refusals, state
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -35,6 +35,8 @@ CHALLENGE_SECS = 180
 DEFAULT_NAME = "Access key"
 NAME_AT_MOST = 40
 _USER_BYTES = 16
+# How long, in bytes, the random value kept with each key is.
+_SALT_BYTES = 8
 # How many keys are being made at once at most: the oldest gives way.
 PENDING_AT_MOST = 4
 # How long what a browser is asked to sign to sign in stays good: the time
@@ -59,6 +61,9 @@ ONLY_AS = "access-keys-only"
 # In a name: what turns the writing round or cannot be seen (Cf), halves
 # of characters (Cs), characters of private use (Co) or of no use (Cn).
 _NOT_IN_A_NAME = frozenset({"Cf", "Cs", "Co", "Cn"})
+
+# What is said of these, at most a line a minute for each kind.
+_said = refusals.Sparingly()
 
 # One at a time: of two keys added together, neither takes the other's
 # place in the file.
@@ -186,6 +191,10 @@ def _is_a_key(one: object) -> bool:
         )
         and one["alg"] in webauthn.ALGORITHMS
         and (
+            "salt" not in one
+            or (isinstance(one["salt"], str) and 0 < len(one["salt"]) <= 64)
+        )
+        and (
             one.get("last_used") is None
             or (
                 isinstance(one["last_used"], int)
@@ -202,18 +211,35 @@ def _read() -> Optional[Dict[str, Any]]:
     OSError when the file cannot be read just now: that says nothing of
     what is in it. Called with the lock held, or for looking only.
     """
-    try:
-        record = json.loads(state.read(webauthn.KEPT_AS) or b"")
-    except (ValueError, RecursionError):
+    kept = state.read(webauthn.KEPT_AS)
+    if kept is None:
+        # Not there, or open to other accounts, which ``state`` says.
         return None
+    try:
+        record = json.loads(kept)
+    except (ValueError, RecursionError):
+        record = None
     if (
         not isinstance(record, dict)
         or not isinstance(record.get("user"), str)
         or not isinstance(record.get("keys"), list)
         or not all(_is_a_key(one) for one in record["keys"])
     ):
+        _say_it_cannot_be_used()
         return None
     return record
+
+
+def _say_it_cannot_be_used() -> None:
+    unwritten = _said.unwritten("record")
+    if unwritten is None:
+        return
+    logger.warning(
+        "The access keys kept are there and are not a record that can be "
+        "used; none is held (%d more like it not written here since the "
+        "last)",
+        unwritten,
+    )
 
 
 def _keys() -> List[Dict[str, Any]]:
@@ -367,6 +393,16 @@ def challenge_to_sign_in(
             if len(pool) < SIGN_IN_AT_MOST:
                 break
             del _signing_in[pool[0]]
+            unwritten = _said.unwritten(("sign-ins", internet))
+            if unwritten is not None:
+                logger.warning(
+                    "%d sign-ins with an access key are waiting for %s: the "
+                    "oldest was dropped (%d more like it not written here "
+                    "since the last)",
+                    SIGN_IN_AT_MOST,
+                    "the Internet" if internet else "the local network",
+                    unwritten,
+                )
         _signing_in[challenge] = (place, internet, moment)
     return challenge
 
@@ -448,12 +484,28 @@ def _set_aside_what_cannot_be_read() -> None:
 
 
 def add(
-    found: Dict[str, Any], name: str, user: str, now: Optional[float] = None
+    found: Dict[str, Any],
+    name: str,
+    user: str,
+    now: Optional[float] = None,
+    started: bool = False,
 ) -> List[Dict[str, Any]]:
     """Keep a key ``webauthn.registered`` gave, and return the keys as
-    ``listed`` gives them, as they were just kept; OSError if it cannot be."""
+    ``listed`` gives them, as they were just kept; OSError if it cannot be.
+
+    *started* says the key was started by ``begin``, which leaves a record
+    in place: with none there now, the keys were removed since, and the key
+    is not kept.
+    """
     with _lock:
         record = _read()
+        if record is None and started and not state.exists(webauthn.KEPT_AS):
+            raise Refused(
+                "passkey_not_started",
+                "This access key was started before the others were kept "
+                "anew. Start again.",
+                409,
+            )
         if record is None:
             _set_aside_what_cannot_be_read()
         kept = [] if record is None else list(record["keys"])
@@ -489,6 +541,7 @@ def add(
                 "name": name,
                 "created": int(time.time() if now is None else now),
                 "last_used": None,
+                "salt": secrets.token_hex(_SALT_BYTES),
             }
         )
         # The user the keys were made for stays: a browser tells them
@@ -572,6 +625,16 @@ def mark_of(identifier: str) -> str:
     return hashlib.sha256(b"mariner access key " + identifier.encode()).hexdigest()[:16]
 
 
+def _mark_of_key(one: Mapping[str, Any]) -> str:
+    """The mark of a key kept. One kept with a random value of its own is
+    marked by that too, so that the same key added again is marked anew;
+    one kept without it keeps the mark it had."""
+    salt = one.get("salt")
+    if not isinstance(salt, str):
+        return mark_of(one["id"])
+    return mark_of(one["id"] + "\0" + salt)
+
+
 def holds(mark: object, strict: bool = False) -> bool:
     """Whether a key kept now has this *mark*: a key removed since ends what
     it signed in. With *strict*, a record that cannot be read just now
@@ -587,7 +650,7 @@ def holds(mark: object, strict: bool = False) -> bool:
         logger.warning("The access keys kept cannot be read just now (%s)", error)
         return False
     return record is not None and any(
-        mark_of(one["id"]) == mark for one in record["keys"]
+        _mark_of_key(one) == mark for one in record["keys"]
     )
 
 
@@ -659,4 +722,4 @@ def signed_with(
                 "kept (%s); it signs in all the same",
                 error,
             )
-    return mark_of(found["id"])
+    return _mark_of_key(found)

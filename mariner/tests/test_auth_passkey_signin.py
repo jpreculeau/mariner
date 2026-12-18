@@ -22,6 +22,7 @@ from mariner.tests.authenticator import (
     b64,
 )
 from mariner.tests.test_auth import PASSWORD
+from mariner.tests.test_passkeys import _mark_kept
 from mariner.tests.test_auth_code import _code, _set_up
 from mariner.tests.test_auth_passkeys import INTERNET, LOCAL, _Setup
 
@@ -33,7 +34,7 @@ def _keep(identifier: str = "one") -> str:
     passkeys.add(
         {"id": identifier, "key": "x", "alg": -7, "count": 0}, "Phone", "user-handle"
     )
-    return passkeys.mark_of(identifier)
+    return _mark_kept(identifier)
 
 
 class LetInTest(_Setup):
@@ -97,6 +98,17 @@ class LetInTest(_Setup):
         client = self._key_session(mark, INTERNET)
         expect(self._opens(client)).to_equal(200)
         passkeys.remove("one")
+        expect(self._opens(client)).to_equal(401)
+        client.environ_base["REMOTE_ADDR"] = LOCAL
+        expect(self._opens(client)).to_equal(200)
+
+    def test_a_key_removed_and_added_again_does_not_let_its_sessions_in(self) -> None:
+        mark = _keep()
+        _keep("two")
+        client = self._key_session(mark, INTERNET)
+        expect(self._opens(client)).to_equal(200)
+        passkeys.remove("one")
+        _keep()
         expect(self._opens(client)).to_equal(401)
         client.environ_base["REMOTE_ADDR"] = LOCAL
         expect(self._opens(client)).to_equal(200)
@@ -724,7 +736,7 @@ class FinishTest(_Keyed):
         client = self._from(INTERNET)
         challenge = self._ask(client)
         response = self._finish_with(client, self._answer(challenge))
-        mark = passkeys.mark_of(b64(self.device.identifier))
+        mark = _mark_kept(b64(self.device.identifier))
         held = self._marked(client)
         expect(held["with_key"]).to_equal(mark)
         expect(sorted(held)).to_equal(
