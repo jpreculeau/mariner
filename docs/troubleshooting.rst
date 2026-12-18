@@ -454,7 +454,8 @@ works, and the way to go on after a lost phone is in :ref:`Lost phone`.
 Mariner says the same whatever the reason; the log gives it
 (``journalctl -u mariner3d``). The usual ones: the key was removed from
 Mariner's list, it is for another Mariner, or the page is open at a port
-that ``public_port`` does not name (see :doc:`internet`). Sign in another way, look at
+that is neither ``public_port`` nor the one Mariner serves HTTPS on (see
+:doc:`internet`). Sign in another way, look at
 the list under **Settings**, **Access keys**, and add the key again if it is
 not there. The page adds a sentence to every such refusal, whatever the
 reason: "If this device holds no access key for this Mariner, use the
@@ -522,8 +523,10 @@ mobile data), sign in with the password and the one-time code (it has to be
 set up first, at home), and add the key there.
 
 When the browser made the key at an address that Mariner does not expect,
-the page says "The access key was made at another address than Mariner's
-public name. Open the page there and start again." The usual reason is a
+the page says "The access key was made at another address than the one
+Mariner expects: its public name, with the port set as public_port. Open the
+page at that address, or check public_port in Mariner's configuration, and
+start again." The usual reason is a
 port: set ``public_port`` to the port the router listens on (see
 :doc:`internet`), restart Mariner, and start again.
 

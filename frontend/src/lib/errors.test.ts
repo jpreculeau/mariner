@@ -86,7 +86,7 @@ describe("errorText", () => {
     [
       "passkey_wrong_origin",
       "This was made on another site.",
-      "The access key was made at another address than Mariner's public name. Open the page there and start again.",
+      "The access key was made at another address than the one Mariner expects: its public name, with the port set as public_port. Open the page at that address, or check public_port in Mariner's configuration, and start again.",
     ],
     [
       "passkey_wrong_site",

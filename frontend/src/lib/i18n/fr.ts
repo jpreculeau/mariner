@@ -497,7 +497,7 @@ export const fr: Record<TextKey, string> = {
   "error.passkey_already_there": "Cette clé d'accès est déjà enregistrée.",
   "error.passkey_not_found": "Cette clé d'accès n'est plus enregistrée.",
   "error.passkey_wrong_origin":
-    "La clé d'accès a été créée à une autre adresse que le nom public de Mariner. Ouvrez la page à ce nom et recommencez.",
+    "La clé d'accès a été créée à une autre adresse que celle que Mariner attend\u202f: son nom public, avec le port réglé dans public_port. Ouvrez la page à cette adresse, ou vérifiez public_port dans la configuration de Mariner, puis recommencez.",
   "error.passkey_wrong_site":
     "La clé d'accès a été créée pour un autre nom que celui de Mariner. Recommencez depuis son nom public.",
   "error.passkey_wrong_challenge":
