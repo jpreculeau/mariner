@@ -2645,7 +2645,7 @@ describe("Gate", () => {
         refusing(
           new ApiError(
             429,
-            "Too many wrong passwords. Try again in 5 seconds.",
+            "Too many failed attempts. Try again in 5 seconds.",
             "too_many_attempts",
           ),
         );
@@ -2669,7 +2669,7 @@ describe("Gate", () => {
         refusing(
           new ApiError(
             429,
-            "Too many wrong passwords were sent from the Internet. Signing in from there is closed for 58 minutes.",
+            "Too many sign-in attempts failed from the Internet. Signing in from there is closed for 58 minutes.",
             "sign_in_closed",
           ),
         );
@@ -2685,7 +2685,7 @@ describe("Gate", () => {
         refusing(
           new ApiError(
             429,
-            "Too many wrong passwords. Try again in 5 seconds.",
+            "Too many failed attempts. Try again in 5 seconds.",
             "too_many_attempts",
           ),
         );

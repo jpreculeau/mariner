@@ -152,7 +152,7 @@ export const en = {
   "journal.code_removed": "One-time code removed",
   "journal.wrong_code": "Right password, wrong one-time code",
   "journal.code_locked":
-    "Sign-in closed from the Internet until someone signs in at home",
+    "Password sign-in closed from the Internet until someone signs in at home",
   "journal.passkey_signed_in": "Signed in with an access key",
   "journal.passkey_refused": "Access key refused",
   "journal.passkey_copied": "Access key refused: it may have been copied",
@@ -173,7 +173,7 @@ export const en = {
   "access.key.again.failed":
     "Mariner could not be reached. Try again in a moment.",
   "error.code_locked":
-    "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet is closed until somebody signs in from the local network.",
+    "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network.",
   "settings.code.key": "Key to type",
   "settings.code.open.hint":
     "The link works if this page is open on the phone itself.",
@@ -232,12 +232,12 @@ export const en = {
   "settings.keys.only.needKey": "Add an access key first.",
   "settings.keys.only.on.title": "Accept only access keys from the Internet?",
   "settings.keys.only.on.what":
-    "From the Internet, the password and the one-time code will be refused: only access keys will be accepted. On the local network the password still works. Type the password to confirm.",
+    "From the Internet, the password and the one-time code will be refused: only access keys will be accepted. On the local network the password still works. Pages already open from the Internet with the password and the one-time code stop working while this is on, and work again once it is turned off. To close them for good, change the password. Type the password to confirm.",
   "settings.keys.only.on.confirm": "Accept only access keys",
   "settings.keys.only.off.title":
     "Accept the password from the Internet again?",
   "settings.keys.only.off.what":
-    "From the Internet, the password (with the one-time code, if one is set up) will be accepted again, as well as access keys. Type the password to confirm.",
+    "From the Internet, the password (with the one-time code, if one is set up) will be accepted again, as well as access keys. Pages opened from the Internet with the password and the one-time code work again. Type the password to confirm.",
   "settings.keys.only.off.confirm": "Accept the password again",
   "settings.keys.only.saving": "Saving…",
   "settings.keys.only.done.on":
@@ -410,13 +410,13 @@ export const en = {
   "error.unknown": "Something went wrong (error {status}).",
   "error.wrong_password": "This is not the password.",
   "error.too_many_attempts":
-    "Too many wrong passwords. Try again in {seconds} s.",
+    "Too many failed attempts. Try again in {seconds} s.",
   "error.code_not_set":
     "Signing in from the Internet takes a one-time code besides the password, and none is set up. Set it up from the local network, in Mariner's settings.",
   "error.wrong_code":
     "This is not the code of the moment. Check that the phone took the key in, and that its clock is right.",
   "error.sign_in_closed":
-    "Too many wrong passwords were sent from the Internet. Signing in from there is closed for {minutes} min; it works from the local network.",
+    "Too many sign-in attempts failed from the Internet. Signing in from there is closed for {minutes} min; it works from the local network.",
   "error.password_too_common":
     "This password is among the first anyone would try. Choose another.",
   "error.state_unavailable":
@@ -501,7 +501,7 @@ export const en = {
   "error.passkey_user_not_verified":
     "The device did not check who was there (a finger, a face or its code). Use one that does, or set up its lock.",
   "error.passkey_key_not_supported":
-    "This device makes a kind of key Mariner does not take.",
+    "This device makes a kind of key Mariner does not take. Try another device.",
   "error.passkey_malformed":
     "What the browser sent for the access key cannot be read. Start again.",
   "error.passkey_sign_in_expired":

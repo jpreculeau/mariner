@@ -375,6 +375,10 @@ class PasswordKnownTest(_FromPlaces):
         closed = self._sign_in(self._from("198.51.100.9"), code=_code(secret, 30))
         expect(closed.status_code).to_equal(403)
         expect(closed.get_json()["code"]).to_equal("code_locked")
+        # The password is what is closed: an access key still signs in.
+        expect(closed.get_json()["description"]).to_contain(
+            "Signing in from the Internet with the password is closed until"
+        )
         expect(
             "code_locked" in [entry["what"] for entry in journal.entries()]
         ).to_equal(True)

@@ -416,19 +416,22 @@ See :ref:`Access keys` for how they work.
 
 .. rubric:: The button "Sign in with an access key" is not shown
 
-The button shows only when Mariner keeps at least one access key, the page
-is open at Mariner's public name, and the browser can sign in with a key.
-Check each:
+The button shows only when a password is chosen, Mariner keeps at least one
+access key, the page is open at Mariner's public name, and the browser can
+sign in with a key. Check each:
 
 * **No key is kept yet**, or Mariner could not use its record of keys.
   Sign in with the password and look under **Settings**, **Access keys**.
+  If the list says "No access key yet." although you added keys, see "When
+  Mariner cannot use its record of keys" in :ref:`Access keys`.
 * **The page is open at another address** than the public name
   (``public_name`` under ``[internet]``), an IP address for instance. Open
   the page at the public name. Where the router listens on another port
-  than 443, the address has it in (``public_port``).
+  than 443, the address has it in (``public_port``); a port that is neither
+  that one nor the one Mariner serves on does not count.
 * **The browser cannot**: use another one.
 
-Where only access keys are taken (see the next entry), the sign-in screen
+Where only access keys are accepted (see the next entry), the sign-in screen
 says which of these it is: "No access key can be used now: sign in from the
 local network.", "Open Mariner at its public name to sign in with an access
 key, or sign in from the local network." or "This browser cannot use access
@@ -441,9 +444,10 @@ code are refused from the Internet. Sign in with an access key, or from the
 local network with the password. To have the password from outside again,
 sign in from the local network and turn the setting off, under **Settings**,
 **Access keys**.
-With no way to sign in at all, ``sudo mariner reset-passkeys`` on the
-computer Mariner runs on turns it off and removes every key: see
-:ref:`Access keys`, "Lost phone".
+Only if there is no way left to sign in, ``sudo mariner reset-passkeys`` on
+the computer Mariner runs on turns it off and removes every key. That lowers
+the protection and is rarely the only way out: from home, the password still
+works, and the way to go on after a lost phone is in :ref:`Lost phone`.
 
 .. rubric:: "This access key was not accepted." (error 401, ``passkey_refused``)
 
@@ -451,15 +455,20 @@ Mariner says the same whatever the reason; the log gives it
 (``journalctl -u mariner3d``). The usual ones: the key was removed from
 Mariner's list, or it is for another Mariner. Sign in another way, look at
 the list under **Settings**, **Access keys**, and add the key again if it is
-not there. Where the page adds "If this device holds no access key for this
-Mariner, use the password or another device.", that is the case.
+not there. The page adds a sentence to every such refusal, whatever the
+reason: "If this device holds no access key for this Mariner, use the
+password or another device." where the password serves, and "If this device
+holds no access key for this Mariner, use another device, or sign in from
+the local network." where it does not. It is a hint, not the diagnosis.
 
 "This sign-in took too long, or was already used. Start again." (error 409,
 ``passkey_sign_in_expired``) only asks to press the button again.
 
-After too many refused sign-ins from the Internet the page says "Too many
-failed sign-ins from the Internet: signing in from there is closed for now.
-Try again later, or sign in from the local network." (see :doc:`internet`).
+After too many failed sign-ins from the Internet, the button **Sign in with
+an access key** says "Too many failed sign-ins from the Internet: signing in
+from there is closed for now. Try again later, or sign in from the local
+network." (the password form says it in its own words: see
+:doc:`internet`).
 
 "This access key counts backwards: there may be a copy of it. Sign in
 another way, remove it in Settings and register it again." (error 401,
@@ -473,9 +482,10 @@ Under **Settings**, **Access keys**, the page says why:
   [internet] in its configuration), and this page opened at that name over
   HTTPS, with a certificate the browser trusts." Set ``public_name`` in
   ``config.toml`` and restart Mariner.
-* "To add an access key, open this page at …" followed by the public name
-  (or "Mariner's public name, over HTTPS"): open the page there, then come
-  back.
+* "To add an access key, open this page at" followed by an address, which is
+  a link: open the page there, then come back. The address has the port in it
+  where ``public_port`` is not 443. If it does not open, see "The address the
+  page gives does not open", below.
 * "This page is open over plain HTTP. Browsers make access keys only on a
   page opened over HTTPS."
 * "This browser cannot make access keys. Open this page in another browser
@@ -493,7 +503,27 @@ a certificate for its public name (see :doc:`https`). Also:
 * "The device did not check who was there (a finger, a face or its code). Use
   one that does, or set up its lock." The device has no lock set up, or is
   an old security key without one.
+* "This device makes a kind of key Mariner does not take. Try another
+  device."
 * "You have ten access keys, the most allowed. Remove one to add another."
+
+.. rubric:: The address the page gives does not open
+
+The address under "To add an access key, open this page at" is made of
+``public_name`` and ``public_port`` (see :doc:`internet`). If the browser
+cannot reach it, check that ``public_port`` is the port the router really
+listens on. If the router passes the connection on to another port of
+Mariner's computer, the page still gives the router's port, which is the one
+that works from outside. Some routers do not answer a computer of the house
+that calls the house's own public name: from home the address does not open
+even when it is right. Open it from outside the house instead (a phone on
+mobile data), sign in with the password and the one-time code, and add the
+key there.
+
+When the browser made the key at an address that Mariner does not expect,
+the page says "The access key was made at another address than Mariner's
+public name. Open the page there and start again." Open the page at the
+address given in **Settings**, **Access keys**, and start again.
 
 .. rubric:: "This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)
 

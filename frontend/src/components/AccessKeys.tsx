@@ -48,7 +48,6 @@ function fromDevice(failure: unknown): DOMException {
 const ABOUT_THE_PASSWORD = new Set([
   "wrong_password",
   "too_many_attempts",
-  "sign_in_closed",
   "password_missing",
 ]);
 

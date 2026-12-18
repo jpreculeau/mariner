@@ -590,12 +590,89 @@ class CommandLineTest(TestCase):
             expect(self._run("reset-passkeys")).to_equal(1)
         said = self.out.getvalue()
         expect("sudo" in said).to_equal(True)
-        expect("could not" in said).to_equal(True)
+        # The keys went: it is not said that they could not be removed, but
+        # that not all could, and what is left.
+        expect("The access keys could not be removed" in said).to_equal(False)
+        expect("Not everything could be removed" in said).to_equal(True)
+        expect(f"What is left, in {self.state}" in said).to_equal(True)
+        expect(passkeys.ONLY_AS in said).to_equal(True)
+        expect("nobody signs in from the Internet" in said).to_equal(True)
         # Keys gone, setting still on: nobody signs in from the Internet,
         # the password still works at home.
         expect(passkeys.count()).to_equal(0)
         expect(passkeys.only_from_internet()).to_equal(True)
-        expect("was removed" in said).to_equal(False)
+        expect("were removed" in said).to_equal(False)
+
+    def test_reset_passkeys_stopped_at_the_record_says_it_could_not_remove_it(
+        self,
+    ) -> None:
+        self._keep_keys(aside=False)
+        real = os.unlink
+
+        def unlink(path: object, *more: object, **named: object) -> None:
+            if os.path.basename(str(path)) == webauthn.KEPT_AS:
+                raise PermissionError("not yours")
+            real(path, *more, **named)  # type: ignore
+
+        with patch("os.unlink", side_effect=unlink):
+            expect(self._run("reset-passkeys")).to_equal(1)
+        said = self.out.getvalue()
+        expect("The access keys could not be removed" in said).to_equal(True)
+        expect("Not everything" in said).to_equal(False)
+        expect("sudo" in said).to_equal(True)
+
+    def test_reset_passkeys_stopped_at_the_record_set_aside_says_what_is_left(
+        self,
+    ) -> None:
+        self._keep_keys()
+        real = os.unlink
+
+        def unlink(path: object, *more: object, **named: object) -> None:
+            if os.path.basename(str(path)) == passkeys.SET_ASIDE_AS:
+                raise PermissionError("not yours")
+            real(path, *more, **named)  # type: ignore
+
+        with patch("os.unlink", side_effect=unlink):
+            expect(self._run("reset-passkeys")).to_equal(1)
+        said = self.out.getvalue()
+        expect("Not everything could be removed" in said).to_equal(True)
+        expect(passkeys.SET_ASIDE_AS in said).to_equal(True)
+        # The setting is left too, and said to be.
+        expect(passkeys.ONLY_AS in said).to_equal(True)
+
+    def _keep_a_code(self) -> None:
+        (self.state / totp.KEPT_AS).write_bytes(b"{}")
+
+    def test_reset_passkeys_says_the_password_signs_in_again_with_a_code(
+        self,
+    ) -> None:
+        self._keep_keys()
+        self._keep_a_code()
+        self._run("reset-passkeys")
+        expect(
+            "The password and the one-time code sign in from the Internet again."
+            in self.out.getvalue()
+        ).to_equal(True)
+
+    def test_reset_passkeys_says_when_no_code_is_in_place(self) -> None:
+        self._keep_keys()
+        self._run("reset-passkeys")
+        said = self.out.getvalue()
+        expect("sign in from the Internet again" in said).to_equal(False)
+        expect("asks for a one-time code" in said).to_equal(True)
+        expect("none is set up" in said).to_equal(True)
+        expect("mariner set-code" in said).to_equal(True)
+
+    def test_reset_passkeys_does_not_say_what_it_did_not_change(self) -> None:
+        # Keys kept, but "only access keys" was never turned on.
+        self._keep_keys(only=False)
+        self._keep_a_code()
+        expect(self._run("reset-passkeys")).to_equal(0)
+        said = self.out.getvalue()
+        expect("sign in from the Internet again" in said).to_equal(False)
+        expect("asks for a one-time code" in said).to_equal(False)
+        expect("The access keys were removed" in said).to_equal(True)
+        expect("keep their own copy" in said).to_equal(True)
 
     def test_reset_passkeys_says_so_when_it_may_not(self) -> None:
         self._keep_keys()

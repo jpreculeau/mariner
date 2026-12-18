@@ -550,6 +550,10 @@ class SignInTest(_WithClient):
             response = self.post("/api/auth/login", password=PASSWORD)
         expect(response.status_code).to_equal(429)
         expect(response.get_json()["code"]).to_equal("too_many_attempts")
+        # Keys that were refused count as well: not "wrong passwords".
+        expect(response.get_json()["description"]).to_start_with(
+            "Too many failed attempts."
+        )
         expect(int(response.headers["Retry-After"]) >= 1).to_equal(True)
         # One second is not "1 seconds".
         expect(" 1 seconds" in response.get_json()["description"]).to_equal(False)
@@ -1317,8 +1321,12 @@ class FromTheInternetTest(_WithClient):
             )
         expect(response.status_code).to_equal(429)
         expect(response.get_json()["code"]).to_equal("sign_in_closed")
+        expect(response.get_json()["description"]).to_start_with(
+            "Too many sign-in attempts failed from the Internet."
+        )
         expect(int(response.headers["Retry-After"]) > 3000).to_equal(True)
         expect("closed" in " ".join(logged.output)).to_equal(True)
+        expect("failed sign-ins" in " ".join(logged.output)).to_equal(True)
 
     def test_which_leaves_the_local_network_as_it_was(self) -> None:
         auth.set_password(PASSWORD)

@@ -11,6 +11,16 @@ const NOT_WORDED_FOR_READERS = new Set([
   "internal_error",
   // Worded for a script: "open its page in a browser".
   "password_not_set",
+  // What a browser sent for an access key that is refused: the server
+  // says what was wrong in a few words, and the page goes on to say what
+  // to do.
+  "passkey_wrong_origin",
+  "passkey_wrong_site",
+  "passkey_wrong_challenge",
+  "passkey_wrong_type",
+  "passkey_key_not_supported",
+  "passkey_user_not_verified",
+  "passkey_malformed",
 ]);
 
 function textFor(code: string | undefined): TextKey | null {

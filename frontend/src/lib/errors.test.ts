@@ -82,6 +82,51 @@ describe("errorText", () => {
     );
   });
 
+  it.each([
+    [
+      "passkey_wrong_origin",
+      "This was made on another site.",
+      "The access key was made at another address than Mariner's public name. Open the page there and start again.",
+    ],
+    [
+      "passkey_wrong_site",
+      "This key was made for another name.",
+      "The access key was made for another name than Mariner's. Start again from its public name.",
+    ],
+    [
+      "passkey_wrong_challenge",
+      "This does not answer what was asked.",
+      "The access key does not answer what was asked. Start again.",
+    ],
+    [
+      "passkey_wrong_type",
+      "This was made for something else.",
+      "What the browser sent was made for something else. Start again.",
+    ],
+    [
+      "passkey_key_not_supported",
+      "This kind of key is not taken: x.",
+      "This device makes a kind of key Mariner does not take. Try another device.",
+    ],
+    [
+      "passkey_user_not_verified",
+      "The device did not check who was there (a finger, a face or its code).",
+      "The device did not check who was there (a finger, a face or its code). Use one that does, or set up its lock.",
+    ],
+    [
+      "passkey_malformed",
+      "This is not what a browser sends: x.",
+      "What the browser sent for the access key cannot be read. Start again.",
+    ],
+  ])(
+    "says in the page's words, with its advice, that %s",
+    (code, server, page) => {
+      // The server's sentence is bare: the page's goes on to say what to do.
+      const refusal = new ApiError(400, server, code);
+      expect(errorText(refusal, t("en"), "en")).toBe(page);
+    },
+  );
+
   it("says that a printer still moving will take the command in a moment", () => {
     // Resume asked while the plate is still lifting after a pause.
     const busy = new ApiError(
@@ -126,35 +171,79 @@ describe("errorText", () => {
   it("says how long to wait when it is one second", () => {
     const wait = new ApiError(
       429,
-      "Too many wrong passwords. Try again in 1 second.",
+      "Too many failed attempts. Try again in 1 second.",
       "too_many_attempts",
     );
     expect(errorText(wait, t("fr"), "fr")).toBe(
-      "Trop de mots de passe erronés. Réessayez dans 1\u00a0s.",
+      "Trop de tentatives échouées. Réessayez dans 1\u00a0s.",
     );
   });
 
   it("says how long to wait, in French too", () => {
     const wait = new ApiError(
       429,
-      "Too many wrong passwords. Try again in 16 seconds.",
+      "Too many failed attempts. Try again in 16 seconds.",
       "too_many_attempts",
     );
     expect(errorText(wait, t("fr"), "fr")).toBe(
-      "Trop de mots de passe erronés. Réessayez dans 16\u00a0s.",
+      "Trop de tentatives échouées. Réessayez dans 16\u00a0s.",
+    );
+    // A key that was refused counts as well: "attempts", not "passwords".
+    expect(errorText(wait, t("en"), "en")).not.toContain("wrong passwords");
+    expect(t("en")("error.too_many_attempts", { seconds: 16 })).toBe(
+      "Too many failed attempts. Try again in 16 s.",
     );
   });
 
   it("says for how long signing in from the Internet is closed", () => {
     const closed = new ApiError(
       429,
-      "Too many wrong passwords were sent from the Internet. Signing in from there is closed for 58 minutes; it works from the local network.",
+      "Too many sign-in attempts failed from the Internet. Signing in from there is closed for 58 minutes; it works from the local network.",
       "sign_in_closed",
     );
     expect(errorText(closed, t("fr"), "fr")).toBe(
-      "Trop de mots de passe erronés ont été envoyés depuis Internet. La connexion depuis Internet est fermée pendant 58\u00a0min\u202f; elle reste possible depuis le réseau local.",
+      "Trop de tentatives de connexion ont échoué depuis Internet. La connexion depuis Internet est fermée pendant 58\u00a0min\u202f; elle reste possible depuis le réseau local.",
     );
     expect(errorText(closed, t("en"), "en")).toBe(closed.message);
+  });
+
+  it("says that it is the password that is closed after too many wrong codes", () => {
+    const locked = new ApiError(
+      403,
+      "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network.",
+      "code_locked",
+    );
+    expect(errorText(locked, t("en"), "en")).toBe(locked.message);
+    expect(t("en")("error.code_locked")).toBe(locked.message);
+    expect(errorText(locked, t("fr"), "fr")).toBe(
+      "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local.",
+    );
+  });
+});
+
+describe("the page's words about access keys, in French", () => {
+  it("says that a key is made and used at the public name", () => {
+    expect(t("fr")("error.passkeys_not_here")).toBe(
+      "Une clé d'accès se crée et s'utilise avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
+    );
+  });
+
+  it("says what the setting does to the pages already open", () => {
+    expect(t("fr")("settings.keys.only.on.what")).toContain(
+      "Les pages déjà ouvertes depuis Internet avec le mot de passe et le code à usage unique cessent de fonctionner tant que ceci est activé, et refonctionnent dès que vous le désactivez. Pour les fermer pour de bon, changez le mot de passe.",
+    );
+    expect(t("fr")("settings.keys.only.off.what")).toContain(
+      "les pages ouvertes depuis Internet avec le mot de passe et le code à usage unique refonctionneront.",
+    );
+  });
+
+  it("gives advice for a device whose key is not taken", () => {
+    expect(t("fr")("error.passkey_key_not_supported")).toBe(
+      "Cet appareil crée un type de clé que Mariner n'accepte pas. Essayez-en un autre.",
+    );
+    expect(t("en")("error.passkey_key_not_supported")).toBe(
+      "This device makes a kind of key Mariner does not take. Try another device.",
+    );
   });
 });
 

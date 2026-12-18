@@ -36,8 +36,7 @@ def _keep(identifier: str = "one") -> str:
 
 class LetInTest(_Setup):
     def _with_the_key(self, client: Any, mark: Any) -> Any:
-        """A session as ``_sign_in`` leaves it for a key, written by hand:
-        the route that makes one comes later."""
+        """A session as ``_sign_in`` leaves it for a key, written by hand."""
         with self._held(client) as held:
             held["with_key"] = mark
         return client
@@ -1682,7 +1681,10 @@ class OnlyFromInternetRouteTest(_Keyed):
         with self.assertLogs("mariner.server.auth", level="WARNING") as logged:
             self._only(client, True)
         expect(
-            any("access keys only" in line.lower() for line in logged.output)
+            any(
+                "only access keys from the internet was turned on" in line.lower()
+                for line in logged.output
+            )
         ).to_equal(True)
         self._only(client, False)
         expect(self._whats()).to_equal(["passkeys_only_off", "passkeys_only_on"])

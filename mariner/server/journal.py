@@ -1,9 +1,9 @@
 """What Mariner remembers of who signed in, and who tried.
 
 For its owner to see, in the page's settings, that somebody has been at
-the door: the last sign-ins, the wrong passwords, the changes made to
-the password and the one-time code, with when and where from. Never
-what was typed.
+the door: the last sign-ins, the wrong passwords and the access keys
+refused, the changes made to the password, the one-time code and the
+access keys, with when and where from. Never what was typed.
 
 Kept with the rest of what Mariner keeps, the latest only. Where it
 cannot be written, it is remembered until the next start.

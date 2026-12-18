@@ -359,8 +359,9 @@ describe("AccessKeys", () => {
       await screen.findByText("No access key yet.");
       type("Current password", "pw");
       add();
+      // The page's own words, which say what to do: the server's are bare.
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Not the same site.",
+        "The access key was made at another address than Mariner's public name. Open the page there and start again.",
       );
     });
 
@@ -473,8 +474,7 @@ describe("AccessKeys", () => {
 
       it.each([
         ["wrong_password", "This is not the password."],
-        ["too_many_attempts", "Too many wrong passwords. Wait 30 seconds."],
-        ["sign_in_closed", "Sign-in is closed for 5 minutes."],
+        ["too_many_attempts", "Too many failed attempts. Wait 30 seconds."],
         ["password_missing", "The password is missing."],
       ])("puts %s on the password field", async (code, words) => {
         const dialog = await refuse(new ApiError(403, words, code));
@@ -1139,8 +1139,7 @@ describe("AccessKeys", () => {
 
     it.each([
       ["wrong_password", "This is not the password."],
-      ["too_many_attempts", "Too many wrong passwords. Wait 30 seconds."],
-      ["sign_in_closed", "Sign-in is closed for 5 minutes."],
+      ["too_many_attempts", "Too many failed attempts. Wait 30 seconds."],
     ])("puts %s on the password field", async (code, words) => {
       await ready();
       vi.spyOn(api, "startPasskey").mockRejectedValue(
@@ -1754,6 +1753,10 @@ describe("AccessKeys", () => {
       expect(dialog).toHaveTextContent(
         WORKS.replace("always works", "still works"),
       );
+      // What happens to the pages already open, and how to close them.
+      expect(dialog).toHaveTextContent(
+        "Pages already open from the Internet with the password and the one-time code stop working while this is on, and work again once it is turned off. To close them for good, change the password.",
+      );
       expect(
         within(dialog).getByRole("button", { name: "Accept only access keys" }),
       ).toBeInTheDocument();
@@ -1771,6 +1774,9 @@ describe("AccessKeys", () => {
       ).toBeInTheDocument();
       expect(dialog).toHaveTextContent(
         "the password (with the one-time code, if one is set up) will be accepted again, as well as access keys.",
+      );
+      expect(dialog).toHaveTextContent(
+        "Pages opened from the Internet with the password and the one-time code work again.",
       );
       expect(
         within(dialog).getByRole("button", {
@@ -1864,7 +1870,6 @@ describe("AccessKeys", () => {
       it.each([
         ["wrong_password", 401, "The password is wrong."],
         ["too_many_attempts", 429, "Too many attempts. Wait 5 seconds."],
-        ["sign_in_closed", 429, "Sign-in is closed for 60 minutes."],
         ["password_missing", 400, "No password was given."],
       ])("puts %s on the password field", async (code, status, words) => {
         vi.spyOn(api, "setKeysOnly").mockRejectedValue(

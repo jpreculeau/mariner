@@ -62,7 +62,11 @@ Signing in from the Internet
   password is enough; a session opened that way is asked to sign in again,
   with the code, once it comes from the Internet (a phone that leaves the
   house, a cookie that was copied). One opened with the code, or with an access
-  key, holds everywhere.
+  key, holds everywhere, unless "Only access keys from the Internet" is on:
+  while it is, one opened with the code is not answered from the Internet
+  (it is not closed, and is answered again once the setting is off), and
+  one opened with a key that was removed since is not answered from there
+  either.
 - **The page does not offer what would be refused**: seen from the
   Internet, its power menu says that the computer is stopped and restarted
   from the local network alone.
@@ -70,9 +74,11 @@ Signing in from the Internet
   addresses they come from, and so are access keys that are refused. Past
   20 within the hour, signing in from the Internet is closed until the
   oldest is an hour old (``429`` ``sign_in_closed``, and a line in the log),
-  with an access key as with a password: the page says "Too many failed
-  sign-ins from the Internet: signing in from there is closed for now. Try
-  again later, or sign in from the local network." Who is already signed in
+  with an access key as with a password. The button **Sign in with an access
+  key** then says "Too many failed sign-ins from the Internet: signing in
+  from there is closed for now. Try again later, or sign in from the local
+  network."; the password form says that signing in from there is closed for
+  so many minutes, and that it works from the local network. Who is already signed in
   stays so, and signing in from the local network goes on as before, with
   counts of its own: a stranger can keep you from signing in from outside
   for a while, never at home. These counts are forgotten when Mariner
@@ -88,12 +94,16 @@ Signing in from the Internet
   or chosen again after ``reset-password``), or a new code is set up from
   a terminal (``reset-code`` then ``set-code``).
   Change the password in any case: somebody has it. An access key still
-  signs in while it is closed this way. A phone lost or changed: see
+  signs in while it is closed this way (not while it is closed by twenty
+  failed sign-ins within the hour, above). A phone lost or changed: see
   :doc:`password-and-settings`.
 - **Only access keys from the Internet.** A box to tick in the page's settings
   (**Settings**, **Access keys**) that has Mariner refuse the password and
   the one-time code from the Internet, whoever types them: only access keys
-  sign in from there. On the local network the password always works. See
+  sign in from there. On the local network the password always works. Pages
+  already open from the Internet with the password and the code stop being
+  answered from there while it is on, and are answered again when it is off;
+  to close them for good, change the password. See
   :ref:`Only access keys from the Internet` before turning it on.
 
 Its name and its certificate
@@ -106,26 +116,39 @@ Its name and its certificate
    public_port = 443
 
    [https]
-   certificate = "/etc/letsencrypt/live/printer.example.org/fullchain.pem"
-   key = "/etc/letsencrypt/live/printer.example.org/privkey.pem"
+   # Copies that Mariner's account can read: see "A certificate of your own"
+   # in the page about HTTPS.
+   certificate = "/etc/mariner/printer.example.org.fullchain.pem"
+   key = "/etc/mariner/printer.example.org.privkey.pem"
 
 - ``public_name`` is the name Mariner has on the Internet. Mariner answers
   to it without it being listed under ``allowed_hosts``.
 - ``public_port`` is the port the router listens on, where it is not the
-  one it passes on to (443 outside, 5443 on the computer, say). Asked for
+  one it passes on to (443 outside, 5443 on the computer, say; 443 is what
+  the example above says, and what is taken where it is left out). Asked for
   in the clear under its public name, the page is sent on to that port.
   It is also part of the address at which access keys are made: with
   ``public_port = 8443``, open the page at
   ``https://printer.example.org:8443`` to add a key. With 443, the port is
   not written. The port Mariner itself serves HTTPS on (``port`` under
-  ``[https]``, 5443 unless set) works for adding a key too.
+  ``[https]``, 5443 unless set, which makes ``https://printer.example.org:5443``)
+  works for adding a key too, where it can be reached. A page opened at the
+  name with any other port makes no key: **Settings**, **Access keys** then
+  gives the address to open. If that address does not open, check first that
+  ``public_port`` is the port the router really listens on. Some routers do
+  not answer a computer of the house that calls the house's own public name:
+  from home the address may not open even when it is right, and the key is
+  then added from outside the house (a phone on mobile data, signed in with
+  the password and the one-time code).
 - The certificate of a public name comes from an authority (Let's Encrypt
   and the like) and is renewed every other month or so by a program of its
   own. Mariner looks at the two files every few seconds and takes a renewed
   certificate without being restarted: pages that are open stay open. A
   pair that cannot be used (half written, a key that is not the
   certificate's) is said in the log once, and the one in use is kept.
-  Mariner's account must be able to read both files.
+  Mariner's account must be able to read both files: see
+  :doc:`https`, "A certificate of your own", for what the usual program
+  (certbot) leaves of that to do.
 
 Under load
 ----------

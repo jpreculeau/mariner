@@ -26,8 +26,8 @@ _USAGE = """usage: mariner                  start Mariner
                                 the password, from the Internet
        mariner reset-code       do away with it: nobody then signs in
                                 from the Internet
-       mariner reset-passkeys   remove every access key: the password and the
-                                one-time code sign in again from the Internet"""
+       mariner reset-passkeys   remove every access key, and the setting that
+                                accepts only them from the Internet"""
 
 
 def _serve() -> None:
@@ -311,12 +311,12 @@ def _reset_passkeys() -> int:
     # The record of keys, the one set aside, and the setting "only access
     # keys from the Internet", in the order they are removed.
     #
-    # The setting goes LAST. Stopped between two (a full drive, the power),
-    # what is left is the setting with no key: nobody signs in from the
-    # Internet and the password still works at home, which is shut, not open.
-    # The other way round, it would be keys kept with the password allowed
-    # again: harmless too, but not the state to leave an interrupted
-    # command in.
+    # The setting goes LAST. Stopped between two (the power, a file that
+    # cannot be removed), what is left is the setting with no key: nobody
+    # signs in from the Internet and the password still works at home, which
+    # is shut, not open. The other way round, it would be keys kept with the
+    # password allowed again: harmless too, but not the state to leave an
+    # interrupted command in.
     names = [webauthn.KEPT_AS, _SET_ASIDE_AS, _ONLY_AS]
     try:
         holding = [one for one in folders if any(_holds(one, name) for name in names)]
@@ -328,6 +328,7 @@ def _reset_passkeys() -> int:
         print(f"No access key was kept (looked in {' and '.join(folders)}).")
         return 0
     directory = holding[0]
+    removed: List[str] = []
     for name in names:
         try:
             if not _holds(directory, name):
@@ -336,18 +337,39 @@ def _reset_passkeys() -> int:
         except FileNotFoundError:
             continue
         except OSError as error:
-            print(f"The access keys could not be removed ({error}).")
-            if name != webauthn.KEPT_AS:
-                print(f"What is left of them, in {directory}, is {name}.")
-            print("Run this command with sudo.")
+            _could_not_remove_all(directory, names, removed, error)
             return 1
+        removed.append(name)
     # The sessions are left as they are, as with the one-time code: those
     # opened with a key stop being answered from the Internet by
     # themselves once the key is gone, and at home nothing changes.
     print(f"The access keys were removed (in {directory}).")
-    print("The password and the one-time code sign in from the Internet again.")
+    if _ONLY_AS in removed:
+        # Said only of what was changed: with the setting never turned on,
+        # the Internet was never kept from the password.
+        if _holds(directory, totp.KEPT_AS):
+            print("The password and the one-time code sign in from the Internet again.")
+        else:
+            print("From the Internet, the password asks for a one-time code as well,")
+            print("and none is set up: until it is, nobody signs in from there.")
+            print("To set it up, run: mariner set-code")
     print("The devices keep their own copy of each key: delete it there.")
     return 0
+
+
+def _could_not_remove_all(
+    directory: str, names: List[str], removed: List[str], error: OSError
+) -> None:
+    """Say what was not done, as it is: the keys may be gone already."""
+    left = [name for name in names if _holds(directory, name)]
+    if not removed:
+        print(f"The access keys could not be removed ({error}).")
+    else:
+        print(f"Not everything could be removed ({error}).")
+        print(f"What is left, in {directory}: {', '.join(left)}.")
+        if _ONLY_AS in left:
+            print("Until the setting is removed, nobody signs in from the Internet.")
+    print("Run this command with sudo.")
 
 
 def _end_sessions(directory: str) -> None:

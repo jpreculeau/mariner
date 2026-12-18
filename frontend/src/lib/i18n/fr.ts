@@ -156,7 +156,7 @@ export const fr: Record<TextKey, string> = {
   "journal.code_removed": "Code à usage unique retiré",
   "journal.wrong_code": "Bon mot de passe, mauvais code à usage unique",
   "journal.code_locked":
-    "Connexion fermée depuis Internet jusqu'à une connexion depuis le réseau local",
+    "Connexion par mot de passe fermée depuis Internet jusqu'à une connexion depuis le réseau local",
   "journal.passkey_signed_in": "Connexion avec une clé d'accès",
   "journal.passkey_refused": "Clé d'accès refusée",
   "journal.passkey_copied":
@@ -180,7 +180,7 @@ export const fr: Record<TextKey, string> = {
   "access.key.again.failed":
     "Mariner n'a pas pu être joint. Réessayez dans un instant.",
   "error.code_locked":
-    "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local.",
+    "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local.",
   "settings.code.key": "Clé à saisir",
   "settings.code.open.hint":
     "Le lien fonctionne si cette page est ouverte sur le téléphone lui-même.",
@@ -242,12 +242,12 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.only.on.title":
     "N'accepter que les clés d'accès depuis Internet\u202f?",
   "settings.keys.only.on.what":
-    "Depuis Internet, le mot de passe et le code à usage unique seront refusés\u202f: seules les clés d'accès seront acceptées. Sur le réseau local, le mot de passe fonctionne toujours. Saisissez le mot de passe pour confirmer.",
+    "Depuis Internet, le mot de passe et le code à usage unique seront refusés\u202f: seules les clés d'accès seront acceptées. Sur le réseau local, le mot de passe fonctionne toujours. Les pages déjà ouvertes depuis Internet avec le mot de passe et le code à usage unique cessent de fonctionner tant que ceci est activé, et refonctionnent dès que vous le désactivez. Pour les fermer pour de bon, changez le mot de passe. Saisissez le mot de passe pour confirmer.",
   "settings.keys.only.on.confirm": "N'accepter que les clés",
   "settings.keys.only.off.title":
     "Accepter de nouveau le mot de passe depuis Internet\u202f?",
   "settings.keys.only.off.what":
-    "Depuis Internet, le mot de passe (avec le code à usage unique, s'il est configuré) sera de nouveau accepté, comme les clés d'accès. Saisissez le mot de passe pour confirmer.",
+    "Depuis Internet, le mot de passe (avec le code à usage unique, s'il est configuré) sera de nouveau accepté, comme les clés d'accès, et les pages ouvertes depuis Internet avec le mot de passe et le code à usage unique refonctionneront. Saisissez le mot de passe pour confirmer.",
   "settings.keys.only.off.confirm": "Accepter le mot de passe",
   "settings.keys.only.saving": "Enregistrement…",
   "settings.keys.only.done.on":
@@ -413,13 +413,13 @@ export const fr: Record<TextKey, string> = {
   "error.unknown": "Une erreur s'est produite (erreur {status}).",
   "error.wrong_password": "Ce n'est pas le mot de passe.",
   "error.too_many_attempts":
-    "Trop de mots de passe erronés. Réessayez dans {seconds}\u00a0s.",
+    "Trop de tentatives échouées. Réessayez dans {seconds}\u00a0s.",
   "error.code_not_set":
     "Depuis Internet, la connexion demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Configurez-le depuis le réseau local, dans les réglages de Mariner.",
   "error.wrong_code":
     "Ce n'est pas le code du moment. Vérifiez que le téléphone a bien pris la clé et que son horloge est à l'heure.",
   "error.sign_in_closed":
-    "Trop de mots de passe erronés ont été envoyés depuis Internet. La connexion depuis Internet est fermée pendant {minutes}\u00a0min\u202f; elle reste possible depuis le réseau local.",
+    "Trop de tentatives de connexion ont échoué depuis Internet. La connexion depuis Internet est fermée pendant {minutes}\u00a0min\u202f; elle reste possible depuis le réseau local.",
   "error.password_too_common":
     "Ce mot de passe fait partie des premiers que n'importe qui essaierait. Choisissez-en un autre.",
   "error.state_unavailable":
@@ -487,7 +487,7 @@ export const fr: Record<TextKey, string> = {
   "error.passkeys_unavailable":
     "Les clés d'accès exigent un nom public pour Mariner\u202f: il se règle dans sa configuration (public_name).",
   "error.passkeys_not_here":
-    "Une clé d'accès se crée avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
+    "Une clé d'accès se crée et s'utilise avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
   "error.passkeys_full":
     "Dix clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.",
   "error.passkey_not_started":
@@ -507,7 +507,7 @@ export const fr: Record<TextKey, string> = {
   "error.passkey_user_not_verified":
     "L'appareil n'a pas vérifié qui était là (empreinte, visage ou code). Utilisez-en un qui le fait, ou activez son verrouillage.",
   "error.passkey_key_not_supported":
-    "Cet appareil crée un type de clé que Mariner n'accepte pas.",
+    "Cet appareil crée un type de clé que Mariner n'accepte pas. Essayez-en un autre.",
   "error.passkey_malformed":
     "Ce que le navigateur a envoyé pour la clé d'accès est illisible. Recommencez.",
   "error.passkey_sign_in_expired":

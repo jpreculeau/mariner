@@ -410,12 +410,32 @@ class WhereTest(_WithState):
             expect(passkeys.origins()).to_equal([f"https://{RP_ID}:5443"])
 
     def test_the_page_must_be_opened_at_the_public_name(self) -> None:
-        with _name(RP_ID):
+        with _name(RP_ID), _ports(443, 5443):
             expect(passkeys.usable_here(RP_ID)).to_equal(True)
             expect(passkeys.usable_here(f"{RP_ID}:5443")).to_equal(True)
             expect(passkeys.usable_here(RP_ID.upper())).to_equal(True)
             expect(passkeys.usable_here(f"{RP_ID}.")).to_equal(True)
             expect(passkeys.usable_here(f"{RP_ID.upper()}.:443")).to_equal(True)
+
+    def test_a_port_that_is_not_declared_is_not_it(self) -> None:
+        with _name(RP_ID), _ports(8443, 5443):
+            expect(passkeys.usable_here(f"{RP_ID}:8443")).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID}:5443")).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID.upper()}.:8443")).to_equal(True)
+            for other in (RP_ID, f"{RP_ID}:443", f"{RP_ID}:9000", f"{RP_ID}:abc"):
+                expect(passkeys.usable_here(other)).to_equal(False)
+
+    def test_the_name_alone_is_it_where_the_public_port_is_443(self) -> None:
+        with _name(RP_ID), _ports(443, 5443):
+            expect(passkeys.usable_here(RP_ID)).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID}:443")).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID}:5443")).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID}:8443")).to_equal(False)
+
+    def test_the_name_alone_is_it_where_mariner_serves_on_443(self) -> None:
+        with _name(RP_ID), _ports(8443, 443):
+            expect(passkeys.usable_here(RP_ID)).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID}:8443")).to_equal(True)
 
     def test_another_name_is_not_it(self) -> None:
         with _name(RP_ID):

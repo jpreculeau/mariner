@@ -697,8 +697,9 @@ def _last_step(
 # With the password known, the code is all that is left to guess: three
 # chances in a million at each try, which over months is no longer
 # nothing. So wrong codes sent with the right password are counted, kept
-# through restarts, and past this many signing in from the Internet is
-# closed until somebody signs in from the local network.
+# through restarts, and past this many signing in from the Internet with
+# the password is closed until somebody signs in from the local network.
+# An access key does not take a code, and is not stopped by this.
 WRONG_CODES_BEFORE_CLOSING = 10
 
 
@@ -940,7 +941,7 @@ def _closed_answer(wait: int) -> Response:
     answer = _refuse(
         "sign_in_closed",
         "Sign-In Closed From The Internet",
-        "Too many wrong passwords were sent from the Internet. Signing in "
+        "Too many sign-in attempts failed from the Internet. Signing in "
         f"from there is closed for {minutes} minute{'' if minutes == 1 else 's'}"
         "; it works from the local network.",
         429,
@@ -953,7 +954,7 @@ def _wait_answer(wait: int) -> Response:
     answer = _refuse(
         "too_many_attempts",
         "Too Many Attempts",
-        "Too many wrong passwords. Try again in "
+        "Too many failed attempts. Try again in "
         f"{wait} second{'' if wait == 1 else 's'}.",
         429,
     )
@@ -973,8 +974,9 @@ def _say_closed(wait: int) -> None:
     _closed_said_at = now
     journal.note("sign_in_closed", request.remote_addr)
     logger.warning(
-        "Signing in from the Internet is closed for %d s: %d wrong passwords "
-        "were sent from there within the hour",
+        "Signing in from the Internet is closed for %d s: %d failed sign-ins "
+        "(wrong passwords or refused access keys) were sent from there within "
+        "the hour",
         wait,
         INTERNET_FAILURES_AN_HOUR,
     )
@@ -1063,8 +1065,9 @@ def login() -> Response:
             "code_locked",
             "Sign-In Closed From The Internet",
             "Too many wrong one-time codes were sent with the right password: "
-            "somebody else may know it. Signing in from the Internet is "
-            "closed until somebody signs in from the local network.",
+            "somebody else may know it. Signing in from the Internet with "
+            "the password is closed until somebody signs in from the local "
+            "network.",
             403,
         )
     if from_internet:
@@ -1098,8 +1101,9 @@ def login() -> Response:
         if _count_wrong_codes() == WRONG_CODES_BEFORE_CLOSING:
             journal.note("code_locked", request.remote_addr)
             logger.warning(
-                "Signing in from the Internet is closed until somebody signs "
-                "in from the local network: %d wrong one-time codes were sent "
+                "Signing in from the Internet with the password is closed until "
+                "somebody signs in from the local network: %d wrong one-time "
+                "codes were sent "
                 "with the right password",
                 WRONG_CODES_BEFORE_CLOSING,
             )
@@ -1364,8 +1368,8 @@ def _passkeys_listed() -> Dict[str, Any]:
 
 @auth_api.route("/passkeys/start", methods=["POST"])
 def passkey_start() -> Response:
-    """The options for making an access key; what to expect is kept in the
-    session."""
+    """The options for making an access key. The session keeps the challenge
+    alone; what goes with it is kept on this side (see ``passkeys.begin``)."""
     refused = _for_passkeys(where_it_is_made=True)
     if refused is not None:
         return refused
@@ -1542,7 +1546,7 @@ def passkey_only() -> Response:
         return _not_kept(error)
     if wanted != before:
         logger.warning(
-            "Access keys only from the Internet was turned %s from %s",
+            "Only access keys from the Internet was turned %s from %s",
             "on" if wanted else "off",
             request.remote_addr,
         )
@@ -1623,8 +1627,9 @@ def passkey_sign_in_start() -> Response:
     """What the browser is asked to sign to sign in with an access key.
 
     The same whether keys are kept or not, and none is listed: a stranger
-    would learn from it whether and which are there. Nothing of it is put
-    in the session.
+    would learn from it whether and which are there. What is asked is kept
+    on this side (see ``passkeys.challenge_to_sign_in``), not in the
+    session, which is the browser's.
     """
     refused = _for_signing_in_with_a_key()
     if refused is not None:

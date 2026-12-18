@@ -103,6 +103,18 @@ This is also what :ref:`access keys <Access keys>` need: the page open at
 the name of the certificate, which is Mariner's ``public_name`` (see
 :doc:`internet`).
 
+A public name is a name that leads from the Internet to your router: a
+domain name of your own, or one that a service gives you to follow a home
+connection whose address changes. The certificate for it comes from an
+authority such as Let's Encrypt, usually through a program like certbot,
+which renews it by itself. By default, certbot keeps its files where only
+the administrator account can read them, and Mariner runs under an account of
+its own. So a copy of the two files has to be made, in a place that
+Mariner's account can read, after each renewal; ``certificate`` and ``key``
+then name the copies. certbot's own instructions say how to have a command
+run after each renewal. Mariner takes the renewed copy by itself, without
+being restarted.
+
 Both files must be readable by the account Mariner runs under (``mariner``),
 the key by nobody else, and the key must not be kept under a password:
 nobody is there to type it when Mariner starts. The certificate file holds the certificate followed
