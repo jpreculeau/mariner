@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 from pyexpect import expect
 
-from mariner import cli, passwords, totp
+from mariner import cli, passwords, totp, webauthn
+from mariner.server import journal, passkeys, state
 
 
 class CommandLineTest(TestCase):
@@ -452,3 +453,183 @@ class CommandLineTest(TestCase):
         self._run("--frobnicate")
         expect("set-code" in self.out.getvalue()).to_equal(True)
         expect("reset-code" in self.out.getvalue()).to_equal(True)
+
+    # -- the access keys ---------------------------------------------------------
+
+    def _keep_keys(self, aside: bool = True, only: bool = True) -> None:
+        """A record of one key, and what goes with it, in the state folder."""
+        self.state.mkdir(mode=0o700, exist_ok=True)
+        state.forget()
+        self.addCleanup(state.forget)
+        one = {
+            "id": "abc",
+            "key": "k",
+            "name": "Phone",
+            "alg": webauthn.ALGORITHMS[0],
+            "count": 1,
+            "created": 1,
+            "last_used": None,
+        }
+        record = json.dumps({"user": "u", "keys": [one]}).encode("ascii")
+        for name, wanted in (
+            (webauthn.KEPT_AS, True),
+            (passkeys.SET_ASIDE_AS, aside),
+            (passkeys.ONLY_AS, only),
+        ):
+            if wanted:
+                (self.state / name).write_bytes(record)
+                os.chmod(self.state / name, 0o600)
+
+    def test_reset_passkeys_removes_the_keys_the_record_set_aside_and_the_setting(
+        self,
+    ) -> None:
+        self._keep_keys()
+        expect(self._run("reset-passkeys")).to_equal(0)
+        expect((self.state / webauthn.KEPT_AS).exists()).to_equal(False)
+        expect((self.state / passkeys.SET_ASIDE_AS).exists()).to_equal(False)
+        expect((self.state / passkeys.ONLY_AS).exists()).to_equal(False)
+
+    def test_reset_passkeys_names_what_it_has_in_common_with_the_server(self) -> None:
+        # The command does not load the server, and so cannot import the names.
+        expect(cli._SET_ASIDE_AS).to_equal(passkeys.SET_ASIDE_AS)
+        expect(cli._ONLY_AS).to_equal(passkeys.ONLY_AS)
+
+    def test_reset_passkeys_leaves_the_rest_as_reset_code_does(self) -> None:
+        self._keep_keys()
+        for name in (
+            passwords.KEPT_AS,
+            totp.KEPT_AS,
+            "session.key",
+            journal.KEPT_AS,
+        ):
+            (self.state / name).write_bytes(b"as it was")
+        expect(self._run("reset-passkeys")).to_equal(0)
+        for name in (
+            passwords.KEPT_AS,
+            totp.KEPT_AS,
+            "session.key",
+            journal.KEPT_AS,
+        ):
+            expect((self.state / name).read_bytes()).to_equal(b"as it was")
+
+    def test_reset_passkeys_says_so_when_there_is_nothing_to_remove(self) -> None:
+        self.state.mkdir(mode=0o700)
+        expect(self._run("reset-passkeys")).to_equal(0)
+        said = self.out.getvalue().lower()
+        expect("no access key" in said).to_equal(True)
+        expect(str(self.state) in said).to_equal(True)
+
+    def test_reset_passkeys_says_what_it_did(self) -> None:
+        self._keep_keys()
+        self._run("reset-passkeys")
+        said = self.out.getvalue()
+        expect(f"(in {self.state})" in said).to_equal(True)
+        expect("Internet" in said).to_equal(True)
+        expect("password" in said).to_equal(True)
+        expect("keep their own copy" in said).to_equal(True)
+
+    def test_reset_passkeys_removes_the_setting_even_with_no_record_of_keys(
+        self,
+    ) -> None:
+        # "Only access keys" on, the record gone: nobody could sign in from
+        # the Internet.
+        self._keep_keys(aside=False)
+        (self.state / webauthn.KEPT_AS).unlink()
+        expect(self._run("reset-passkeys")).to_equal(0)
+        expect((self.state / passkeys.ONLY_AS).exists()).to_equal(False)
+
+    def test_reset_passkeys_removes_a_record_set_aside_alone(self) -> None:
+        self._keep_keys(only=False)
+        (self.state / webauthn.KEPT_AS).unlink()
+        expect(self._run("reset-passkeys")).to_equal(0)
+        expect((self.state / passkeys.SET_ASIDE_AS).exists()).to_equal(False)
+
+    def test_reset_passkeys_gives_the_internet_its_password_back(self) -> None:
+        self._keep_keys(aside=False)
+        mark = passkeys.mark_of("abc")
+        expect(passkeys.count()).to_equal(1)
+        expect(passkeys.only_from_internet()).to_equal(True)
+        expect(passkeys.holds(mark)).to_equal(True)
+        self._run("reset-passkeys")
+        # No restart: the server reads these files at each use.
+        expect(passkeys.count()).to_equal(0)
+        expect(passkeys.only_from_internet()).to_equal(False)
+        expect(passkeys.holds(mark)).to_equal(False)
+
+    def test_reset_passkeys_removes_the_keys_before_the_setting(self) -> None:
+        # Stopped between the two, the setting stays with no key: nobody
+        # signs in from the Internet, the password still works at home.
+        # The other way round, keys would be taken with the password allowed
+        # again: harmless, but the safe state is the closed one.
+        self._keep_keys()
+        order = []
+        real = os.unlink
+
+        def unlink(path: object, *more: object, **named: object) -> None:
+            order.append(os.path.basename(str(path)))
+            real(path, *more, **named)  # type: ignore
+
+        with patch("os.unlink", side_effect=unlink):
+            self._run("reset-passkeys")
+        expect(order).to_equal(
+            [webauthn.KEPT_AS, passkeys.SET_ASIDE_AS, passkeys.ONLY_AS]
+        )
+
+    def test_reset_passkeys_stopped_after_the_keys_leaves_the_closed_state(
+        self,
+    ) -> None:
+        self._keep_keys(aside=False)
+        real = os.unlink
+
+        def unlink(path: object, *more: object, **named: object) -> None:
+            if os.path.basename(str(path)) == passkeys.ONLY_AS:
+                raise PermissionError("not yours")
+            real(path, *more, **named)  # type: ignore
+
+        with patch("os.unlink", side_effect=unlink):
+            expect(self._run("reset-passkeys")).to_equal(1)
+        said = self.out.getvalue()
+        expect("sudo" in said).to_equal(True)
+        expect("could not" in said).to_equal(True)
+        # Keys gone, setting still on: nobody signs in from the Internet,
+        # the password still works at home.
+        expect(passkeys.count()).to_equal(0)
+        expect(passkeys.only_from_internet()).to_equal(True)
+        expect("was removed" in said).to_equal(False)
+
+    def test_reset_passkeys_says_so_when_it_may_not(self) -> None:
+        self._keep_keys()
+        with patch("os.unlink", side_effect=PermissionError("not yours")):
+            expect(self._run("reset-passkeys")).to_equal(1)
+        expect("sudo" in self.out.getvalue()).to_equal(True)
+        expect((self.state / webauthn.KEPT_AS).exists()).to_equal(True)
+
+    def test_reset_passkeys_says_so_when_it_may_not_look(self) -> None:
+        # Not "there were none", which would leave its owner believing the
+        # keys gone.
+        with patch("os.lstat", side_effect=PermissionError("no")):
+            expect(self._run("reset-passkeys")).to_equal(1)
+        said = self.out.getvalue()
+        expect("sudo" in said).to_equal(True)
+        expect("no access key" in said.lower()).to_equal(False)
+
+    def test_reset_passkeys_works_on_the_folder_mariner_fell_back_on(self) -> None:
+        own = self._home_folder()
+        own.mkdir(mode=0o700)
+        (own / webauthn.KEPT_AS).write_bytes(b"{}")
+        (own / passkeys.ONLY_AS).write_bytes(b"on\n")
+        self.state.mkdir(mode=0o700)
+        expect(self._run("reset-passkeys")).to_equal(0)
+        expect((own / webauthn.KEPT_AS).exists()).to_equal(False)
+        expect((own / passkeys.ONLY_AS).exists()).to_equal(False)
+        expect(str(own) in self.out.getvalue()).to_equal(True)
+
+    def test_reset_passkeys_says_where_it_looked(self) -> None:
+        own = self._home_folder()
+        expect(self._run("reset-passkeys")).to_equal(0)
+        said = self.out.getvalue()
+        expect(str(self.state) in said and str(own) in said).to_equal(True)
+
+    def test_the_command_for_the_access_keys_is_named_in_the_usage(self) -> None:
+        self._run("--frobnicate")
+        expect("reset-passkeys" in self.out.getvalue()).to_equal(True)

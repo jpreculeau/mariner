@@ -210,6 +210,29 @@ If "Only access keys from the Internet" is on and the lost phone held your
 only key, sign in from the local network with the password, then turn the
 setting off or add a key on another device.
 
+A lost phone does not need more than that: the password still works at home.
+To wipe every key at once, or to start clean when Mariner cannot use its
+record of keys (see below) and you do not want to sign in first, run on the
+computer Mariner runs on:
+
+.. code-block:: console
+
+   $ sudo mariner reset-passkeys
+   The access keys were removed (in /var/lib/mariner).
+   The password and the one-time code sign in from the Internet again.
+   The devices keep their own copy of each key: delete it there.
+
+It removes the record of keys, the one set aside as ``access-keys.unreadable``
+if there is one, and the setting "Only access keys from the Internet". Then no
+key signs in, and from the Internet the password and the one-time code are
+accepted again, as before any key existed. It leaves the password, the
+one-time code and the local network as they are, and signs nobody out: a
+browser that was signed in from the Internet with a key is no longer answered
+from there. It works whether Mariner is running or not, and says so when
+there was nothing to remove. The devices keep their own copy of each key, to
+delete in the settings of the phone, the computer or its password manager: it
+opens nothing meanwhile.
+
 Access keys and a password that is reset
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -270,6 +293,9 @@ then either:
   gives the Internet its password and code back; or
 - add a new key (the setting is still on): it starts a new record, and
   from the Internet that key signs in.
+
+Or, from a terminal on the computer, ``sudo mariner reset-passkeys`` removes
+the record and the setting at once (see `Lost phone`_).
 
 Recent sign-ins
 ---------------

@@ -441,6 +441,9 @@ code are refused from the Internet. Sign in with an access key, or from the
 local network with the password. To have the password from outside again,
 sign in from the local network and turn the setting off, under **Settings**,
 **Access keys**.
+With no way to sign in at all, ``sudo mariner reset-passkeys`` on the
+computer Mariner runs on turns it off and removes every key: see
+:ref:`Access keys`, "Lost phone".
 
 .. rubric:: "This access key was not accepted." (error 401, ``passkey_refused``)
 

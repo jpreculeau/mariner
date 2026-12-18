@@ -1,7 +1,7 @@
-"""``mariner``: start Mariner, or set or clear its password or its
-one-time code.
+"""``mariner``: start Mariner, or set or clear its password, its
+one-time code or its access keys.
 
-The commands about the password and the code are for whoever has the
+The commands about the password, the code and the keys are for whoever has the
 computer in hand. They work on the folder the service keeps its password in, without
 loading the server.
 """
@@ -16,7 +16,7 @@ import tempfile
 import time
 from typing import Dict, List, Optional
 
-from mariner import config, passwords, totp
+from mariner import config, passwords, totp, webauthn
 
 _USAGE = """usage: mariner                  start Mariner
        mariner set-password     choose Mariner's password, typed here
@@ -25,7 +25,9 @@ _USAGE = """usage: mariner                  start Mariner
        mariner set-code         set up the one-time code asked, besides
                                 the password, from the Internet
        mariner reset-code       do away with it: nobody then signs in
-                                from the Internet"""
+                                from the Internet
+       mariner reset-passkeys   remove every access key: the password and the
+                                one-time code sign in again from the Internet"""
 
 
 def _serve() -> None:
@@ -298,6 +300,56 @@ def _reset_code() -> int:
     return 0
 
 
+# What mariner.server.passkeys calls SET_ASIDE_AS and ONLY_AS: said again
+# here, for the commands do not load the server (a test keeps them equal).
+_SET_ASIDE_AS = webauthn.KEPT_AS + ".unreadable"
+_ONLY_AS = "access-keys-only"
+
+
+def _reset_passkeys() -> int:
+    folders = _folders()
+    # The record of keys, the one set aside, and the setting "only access
+    # keys from the Internet", in the order they are removed.
+    #
+    # The setting goes LAST. Stopped between two (a full drive, the power),
+    # what is left is the setting with no key: nobody signs in from the
+    # Internet and the password still works at home, which is shut, not open.
+    # The other way round, it would be keys kept with the password allowed
+    # again: harmless too, but not the state to leave an interrupted
+    # command in.
+    names = [webauthn.KEPT_AS, _SET_ASIDE_AS, _ONLY_AS]
+    try:
+        holding = [one for one in folders if any(_holds(one, name) for name in names)]
+    except PermissionError:
+        print("This account may not look into the folder Mariner keeps things in.")
+        print("Run this command with sudo.")
+        return 1
+    if not holding:
+        print(f"No access key was kept (looked in {' and '.join(folders)}).")
+        return 0
+    directory = holding[0]
+    for name in names:
+        try:
+            if not _holds(directory, name):
+                continue
+            os.unlink(os.path.join(directory, name))
+        except FileNotFoundError:
+            continue
+        except OSError as error:
+            print(f"The access keys could not be removed ({error}).")
+            if name != webauthn.KEPT_AS:
+                print(f"What is left of them, in {directory}, is {name}.")
+            print("Run this command with sudo.")
+            return 1
+    # The sessions are left as they are, as with the one-time code: those
+    # opened with a key stop being answered from the Internet by
+    # themselves once the key is gone, and at home nothing changes.
+    print(f"The access keys were removed (in {directory}).")
+    print("The password and the one-time code sign in from the Internet again.")
+    print("The devices keep their own copy of each key: delete it there.")
+    return 0
+
+
 def _end_sessions(directory: str) -> None:
     """Have Mariner make a new key for sessions at its next start.
 
@@ -324,5 +376,7 @@ def main() -> None:
         sys.exit(_set_code())
     if arguments == ["reset-code"]:
         sys.exit(_reset_code())
+    if arguments == ["reset-passkeys"]:
+        sys.exit(_reset_passkeys())
     print(_USAGE, file=sys.stderr)
     sys.exit(2)
