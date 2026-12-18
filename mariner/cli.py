@@ -51,8 +51,12 @@ def _folders() -> List[str]:
 
 
 def _reset_password() -> int:
-    def nothing(folders: List[str]) -> None:
+    def nothing(folders: List[str], shut: bool) -> None:
         print(f"No password was set (looked in {' and '.join(folders)}).")
+        if shut:
+            # Said by what follows: nobody chooses a password in a page that
+            # stays shut, and set-password would not write there either.
+            return
         print("Open Mariner's page to choose one, or run: mariner set-password")
         print(
             "If Mariner runs under another account than this one, run this "
@@ -245,6 +249,12 @@ def _used_by_the_service(folder: str) -> bool:
 
 
 def _say_how_to_put_it_right(wanted: str) -> None:
+    if _service_uid() is None:
+        # Root, and no account of the service: there is no name to give.
+        print(f"Give {wanted} to the account Mariner runs under")
+        print(f"(sudo chown -R ACCOUNT:ACCOUNT {wanted}, with the name of that")
+        print("account), then run this command again.")
+        return
     account = _service_account_name()
     print(f"{wanted} belongs to another account than the one Mariner")
     print("runs under: Mariner does not use it, its page stays shut.")
@@ -617,7 +627,7 @@ def _set_code() -> int:
 
 
 def _reset_code() -> int:
-    def nothing(folders: List[str]) -> None:
+    def nothing(folders: List[str], shut: bool) -> None:
         print(f"No one-time code was set up (looked in {' and '.join(folders)}).")
 
     def finish(removed: Dict[str, List[str]], read: Optional[str]) -> None:
@@ -653,7 +663,7 @@ def _reset_passkeys() -> int:
     # interrupted command in.
     names = [webauthn.KEPT_AS, _SET_ASIDE_AS, _ONLY_AS]
 
-    def nothing(folders: List[str]) -> None:
+    def nothing(folders: List[str], shut: bool) -> None:
         print(f"No access key was kept (looked in {' and '.join(folders)}).")
 
     def finish(removed: Dict[str, List[str]], read: Optional[str]) -> None:
@@ -728,7 +738,7 @@ def _failed_to_remove(
 
 def _reset(
     names: List[str],
-    nothing: Callable[[List[str]], None],
+    nothing: Callable[[List[str], bool], None],
     said: Callable[[str, List[str]], None],
     failed: Callable[[str, List[str], List[str], OSError], None],
     finish: Callable[[Dict[str, List[str]], Optional[str]], None],
@@ -743,7 +753,9 @@ def _reset(
     order of *names*, in each folder that holds some, going on with the next
     folder when a file cannot go (*failed* says it); say, per folder, what was
     removed (*said*); say which folder Mariner reads; and, if all went well,
-    *finish*. *nothing* says that nothing was set. *after* is called with each
+    *finish*. *nothing* says that nothing was set (and is told whether the
+    folder Mariner should read is left alone, so that its page is shut).
+    *after* is called with each
     folder emptied of *names*. When some were removed from the folder Mariner
     reads, *noted_as* is added to the journal of sign-ins there.
     """
@@ -758,9 +770,16 @@ def _reset(
             for one in _folders()
             if os.path.abspath(one) not in [os.path.abspath(old) for old, _ in left]
         ]
+        wanted = os.path.abspath(_folders()[0])
+        shut = any(os.path.abspath(one) == wanted for one, _ in left)
         if looked:
-            nothing(looked)
-        _say_left_alone(left)
+            nothing(looked, shut)
+        if shut:
+            # Why its page is shut, and what to do, not "remove them by hand".
+            _say_what_mariner_reads(None)
+        _say_left_alone(
+            [(one, why) for one, why in left if os.path.abspath(one) != wanted]
+        )
         return 1 if left else 0
     removed: Dict[str, List[str]] = {}
     stopped = 0

@@ -538,14 +538,21 @@ the key again from the address you used.
 .. rubric:: "… was left alone: it belongs to another account." (or "… it is reached through a link.") from a terminal command
 
 Printed by ``mariner set-password``, ``set-code``, ``reset-password``,
-``reset-code`` or ``reset-passkeys`` for a folder where Mariner might keep its
-records, but that is reached through a link or belongs to another account.
-The command does not look into it or remove anything from it, and ends with
-status 1. Look in that folder. If Mariner's files are there (``password``,
-``one-time-code``, ``access-keys``, ``session.key``), remove them by hand; if
-it is a link, remove the link. Where the command also says "Everything else
-was done: only that folder was not touched.", nothing more is needed. See
-:ref:`When a command leaves a folder alone`.
+``reset-code`` or ``reset-passkeys`` for the spare folder (``~/.mariner/state``)
+or another folder where Mariner may have left old files, when it is reached
+through a link or belongs to another account. The command does not look into
+it or remove anything from it, and ends as failed (status 1, which matters
+only to scripts), even though everything else was done. Look in that folder.
+If Mariner's files are there (``password``, ``one-time-code``, ``access-keys``,
+``access-keys.unreadable``, ``access-keys-only``, ``session.key``), remove
+them by hand. If it is a link you made to keep Mariner's things elsewhere,
+name the real folder under ``[state]`` in ``config.toml`` instead: Mariner
+does not follow links. Otherwise remove the link itself (``rm`` followed by
+its name, with no ``/`` at the end), not what it leads to. Where the command
+also says "Everything else was done: only that folder was not touched.",
+nothing more is needed. For the folder Mariner reads, the command says instead
+why its page is shut and what to do. See :ref:`When a command leaves a folder
+alone`.
 
 .. rubric:: "Too many wrong one-time codes…" when signing in from the Internet (error 403, ``code_locked``)
 
@@ -560,11 +567,11 @@ Internet with the password is closed, and any of these opens it again:
 
 * sign in from the local network (at home);
 * replace the password other than from the Internet: change it in the page
-  at home, or run ``mariner set-password`` in a terminal (``mariner
+  at home, or run ``sudo mariner set-password`` in a terminal (``sudo mariner
   reset-password`` also works, but the new password is then chosen from the
   local network);
-* set up a new one-time code from a terminal: ``mariner reset-code``, then
-  ``mariner set-code``.
+* set up a new one-time code from a terminal: ``sudo mariner reset-code``, then
+  ``sudo mariner set-code``.
 
 Meanwhile an access key still signs in from the Internet. Unless the wrong
 codes were your own, change the password: whoever sent them knew it. See also

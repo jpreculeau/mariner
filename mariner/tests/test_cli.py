@@ -1340,6 +1340,66 @@ class CommandLineTest(TestCase):
         said = self.out.getvalue()
         expect(said.count("reached through a link")).to_equal(1)
         expect("whoever opens" in said).to_equal(False)
+        expect("remove them by hand" in said).to_equal(False)
+
+    def test_a_reset_that_finds_nothing_does_not_invite_to_open_a_shut_page(
+        self,
+    ) -> None:
+        # The folder Mariner reads is reached through a link: nothing was
+        # set anywhere, and the page is shut all the same.
+        (self.root / "real").mkdir(mode=0o700)
+        self.state.symlink_to(self.root / "real")
+        expect(self._run("reset-password")).to_equal(1)
+        said = self.out.getvalue()
+        expect(said.count("reached through a link")).to_equal(1)
+        expect("Open Mariner's page" in said).to_equal(False)
+        expect("mariner set-password" in said).to_equal(False)
+        expect("remove them by hand" in said).to_equal(False)
+        expect("was left alone" in said).to_equal(False)
+
+    def test_a_reset_that_finds_nothing_says_how_to_put_right_a_folder_of_another_account(  # noqa: E501
+        self,
+    ) -> None:
+        self.state.mkdir(mode=0o700)
+        with self._owned_by_another(self.state), patch.object(
+            cli, "_service_uid", return_value=self.owner + 1
+        ):
+            status = self._run("reset-password")
+        said = self.out.getvalue()
+        expect(status).to_equal(1)
+        expect("sudo chown -R" in said).to_equal(True)
+        expect(said.count("belongs to another account")).to_equal(1)
+        expect("Open Mariner's page" in said).to_equal(False)
+        expect("remove them by hand" in said).to_equal(False)
+        expect("was left alone" in said).to_equal(False)
+
+    def test_the_other_resets_that_find_nothing_say_why_the_page_is_shut_too(
+        self,
+    ) -> None:
+        (self.root / "real").mkdir(mode=0o700)
+        self.state.symlink_to(self.root / "real")
+        for command in ("reset-code", "reset-passkeys"):
+            self.out.seek(0)
+            self.out.truncate()
+            expect(self._run(command)).to_equal(1)
+            said = self.out.getvalue()
+            expect(said.count("reached through a link")).to_equal(1)
+            expect("remove them by hand" in said).to_equal(False)
+
+    def test_root_without_a_service_account_is_not_told_to_chown_to_one(self) -> None:
+        # The folder Mariner would read is not a folder, so it is refused, and
+        # there is no account of the service to name.
+        self.state.write_bytes(b"not a folder")
+        self._old_ones(totp.KEPT_AS)
+        with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
+            "pwd.getpwnam", side_effect=KeyError("mariner")
+        ):
+            self._run("reset-code", euid=0)
+        said = self.out.getvalue()
+        expect("chown -R mariner" in said).to_equal(False)
+        expect("Give" in said and "the account Mariner runs under" in said).to_equal(
+            True
+        )
 
     # -- a reset is noted in the journal of sign-ins ---------------------------
 
