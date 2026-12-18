@@ -195,14 +195,38 @@ class CommandLineTest(TestCase):
             ("set-code", ()),
         ):
             self.out = io.StringIO()
+            # Run under the account Mariner runs under.
             with patch(
                 "mariner.config.state_directory_can_be_made", return_value=False
-            ):
-                expect(self._run(command, typed=typed, euid=0)).to_equal(1)
+            ), patch.object(cli, "_service_uid", return_value=1000):
+                expect(self._run(command, typed=typed)).to_equal(1)
             said = self.out.getvalue()
             expect("start Mariner once" in said).to_equal(False)
             expect("Mariner has no folder to read" in said).to_equal(True)
             expect(self.state.exists()).to_equal(False)
+
+    def test_what_this_account_cannot_make_says_nothing_of_what_the_service_can(
+        self,
+    ) -> None:
+        # Mariner runs under another account, which its service gives the
+        # folder to at its first start: that this one cannot make it tells
+        # nothing, and the advice stays to start Mariner once.
+        for euid in (1000, 0):
+            for command, typed in (
+                ("set-password", ("long enough now!", "long enough now!")),
+                ("set-code", ()),
+            ):
+                with self.subTest(euid=euid, command=command):
+                    self.out = io.StringIO()
+                    with patch(
+                        "mariner.config.state_directory_can_be_made",
+                        return_value=False,
+                    ), patch.object(cli, "_service_uid", return_value=999):
+                        expect(self._run(command, typed=typed, euid=euid)).to_equal(1)
+                    said = self.out.getvalue()
+                    expect("start Mariner once" in said).to_equal(True)
+                    expect("Mariner has no folder to read" in said).to_equal(False)
+                    expect(self.state.exists()).to_equal(False)
 
     def test_setting_or_clearing_ends_what_was_signed_with_the_old_key(self) -> None:
         # At the next start of Mariner: a copy of the folder made before

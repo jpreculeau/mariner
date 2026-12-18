@@ -66,6 +66,23 @@ describe("App", () => {
     expect(drop(["text/plain"]).defaultPrevented).toBe(false);
   });
 
+  it("keeps the page when a file is dropped before signing in", async () => {
+    // The form to sign in is a page too: a file dropped on it would be
+    // opened in its place.
+    vi.spyOn(api, "authState").mockResolvedValue({
+      password_set: true,
+      signed_in: false,
+    });
+    render(<App />);
+    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    const event = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "dataTransfer", {
+      value: { types: ["Files"] },
+    });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   it("on the files page a file dropped beside the list is held", async () => {
     // Kept for the page whole: the browser would open it in place of Mariner.
     vi.mocked(api.listFiles).mockResolvedValue({ directories: [], files: [] });

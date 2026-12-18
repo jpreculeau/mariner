@@ -114,6 +114,16 @@ def _runs_under_another_account() -> bool:
         return False
 
 
+def _mariner_could_make_it() -> bool:
+    """Whether Mariner could make the folder it asks for, as far as this
+    command can tell: it can only where it runs under the account Mariner
+    runs under. Under another, what this one cannot make says nothing of
+    what the service is given at its start, and the answer is yes."""
+    if _service_uid() != os.geteuid():
+        return True
+    return config.state_directory_can_be_made(_folders()[0])
+
+
 def _service_uid() -> Optional[int]:
     """The uid of the account Mariner runs under, or None if it cannot be known.
 
@@ -407,7 +417,7 @@ def _set_password() -> int:
     if directory is None and os.path.lexists(_folders()[0]):
         print("Nothing was changed.")
         return 1
-    if directory is None and not config.state_directory_can_be_made(_folders()[0]):
+    if directory is None and not _mariner_could_make_it():
         # Starting Mariner would not make it either.
         print("Nothing was changed.")
         _say_what_mariner_reads(None)
@@ -609,7 +619,7 @@ def _set_code() -> int:
     if directory is None:
         print("Nothing was changed.")
         if not os.path.lexists(_folders()[0]):
-            if config.state_directory_can_be_made(_folders()[0]):
+            if _mariner_could_make_it():
                 print(f"There is no {_folders()[0]} yet: start Mariner once first,")
                 print("then run this command again with sudo.")
             else:

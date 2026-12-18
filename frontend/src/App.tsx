@@ -55,7 +55,6 @@ function useKeepThePage() {
 function Page() {
   const { t } = useI18n();
   useFocusOnNavigation();
-  useKeepThePage();
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* First of the page: lets a keyboard go past the menu. Shown only
@@ -81,6 +80,8 @@ function Page() {
 }
 
 const App = () => {
+  // For whatever is shown, the form to sign in as well.
+  useKeepThePage();
   // One per page shown, not one for the module: what it has fetched
   // belongs to that page.
   const [queryClient] = useState(
