@@ -1139,6 +1139,44 @@ class NothingKeptTest(_WithClient):
         ]
         expect(len(said)).to_equal(1)
 
+    def test_the_folder_named_in_the_log_is_the_one_in_use(self) -> None:
+        # Where another folder than the one asked for is in use, that is
+        # the one to look at.
+        asked = self.root / "asked-for-by-the-configuration"
+        in_use = self.root / "in-use-by-mariner"
+        with patch("mariner.config.get_state_directory", return_value=str(asked)):
+            with patch.object(state, "_directory", in_use):
+                auth._unavailable()
+        said = [
+            record.getMessage()
+            for record in self.warned
+            if record.name == "mariner.server.auth"
+        ]
+        expect(any(str(in_use) in line for line in said)).to_equal(True)
+        expect(any(str(asked) in line for line in said)).to_equal(False)
+
+    def test_the_folder_is_named_again_a_while_later(self) -> None:
+        folder = self.root / "kept-here-by-mariner"
+
+        def named() -> int:
+            return len(
+                [
+                    record
+                    for record in self.warned
+                    if record.name == "mariner.server.auth"
+                    and str(folder) in record.getMessage()
+                ]
+            )
+
+        with patch("mariner.config.get_state_directory", return_value=str(folder)):
+            with patch("time.monotonic", return_value=1000.0):
+                auth._unavailable()
+                auth._unavailable()
+            expect(named()).to_equal(1)
+            with patch("time.monotonic", return_value=1000.0 + 3600.0):
+                auth._unavailable()
+            expect(named()).to_equal(2)
+
     def test_nor_is_a_password_looked_at(self) -> None:
         response = self.post("/api/auth/login", password=PASSWORD)
         expect(response.status_code).to_equal(503)

@@ -1016,6 +1016,14 @@ class SignedWithTest(_WithState):
                 self._write(json.dumps(record).encode("ascii"))
                 expect(passkeys.holds(mark)).to_equal(False)
 
+    def test_a_value_of_no_length_or_too_long_is_not_a_key(self) -> None:
+        one = json.loads(self._kept())["keys"][0]
+        expect(passkeys._is_a_key(one)).to_equal(True)
+        expect(passkeys._is_a_key({**one, "salt": "a" * 64})).to_equal(True)
+        for odd in ("", "a" * 65):
+            with self.subTest(length=len(odd)):
+                expect(passkeys._is_a_key({**one, "salt": odd})).to_equal(False)
+
     def test_the_mark_given_at_sign_in_is_held(self) -> None:
         expect(isinstance(json.loads(self._kept())["keys"][0]["salt"], str)).to_equal(
             True

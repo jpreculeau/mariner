@@ -202,6 +202,11 @@ def _existing() -> Optional[Path]:
     return found
 
 
+def in_use() -> Optional[Path]:
+    """The folder in use, where one was settled on; none is looked for."""
+    return _directory
+
+
 def exists(name: str) -> bool:
     """Whether anything is kept under *name*, usable or not. An error of
     any kind other than "nothing there" is raised."""

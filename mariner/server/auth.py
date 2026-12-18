@@ -36,7 +36,7 @@ from flask_wtf.csrf import generate_csrf
 
 from mariner import config, passwords, totp, webauthn
 from mariner.passwords import PasswordNotAllowed  # noqa: F401
-from mariner.server import journal, passkeys, provenance, sessions, state
+from mariner.server import journal, passkeys, provenance, refusals, sessions, state
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -263,7 +263,7 @@ def forget_attempts() -> None:
         _attempts.clear()
         _internet_attempts.clear()
     _closed_said_at = 0.0
-    _unavailable_said = False
+    _unavailable_said = refusals.Sparingly(_UNAVAILABLE_SAID_EVERY)
     journal.forget()
     forget_code_seen()
 
@@ -672,18 +672,20 @@ def _sign_in(
     return jsonify(answer)
 
 
-# Whether the folder that cannot be used has been named in the log yet.
-_unavailable_said = False
+# The folder that cannot be used is named in the log, which the answer
+# points to: now and then while it lasts, not at every request.
+_UNAVAILABLE_SAID_EVERY = 15 * 60.0
+_unavailable_said = refusals.Sparingly(_UNAVAILABLE_SAID_EVERY)
 
 
 def _unavailable() -> Dict[str, str]:
-    global _unavailable_said
-    if not _unavailable_said:
-        _unavailable_said = True
+    # The one in use, which is not always the one asked for.
+    folder = str(state.in_use() or config.get_state_directory())
+    if _unavailable_said.unwritten(folder) is not None:
         logger.warning(
             "Mariner cannot use the folder it keeps its password in (%s), "
             "or the password kept there: its page stays shut.",
-            config.get_state_directory(),
+            folder,
         )
     return {
         "code": "state_unavailable",
