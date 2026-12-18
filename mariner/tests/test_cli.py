@@ -2,11 +2,13 @@ import io
 import json
 import os
 import re
+import shutil
 import stat
 import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import List
 from unittest import TestCase
 from unittest.mock import patch
@@ -15,6 +17,9 @@ from pyexpect import expect
 
 from mariner import cli, config, passwords, totp, webauthn
 from mariner.server import journal, passkeys, state
+
+
+_REAL_SERVICE_UID = cli._service_uid
 
 
 class CommandLineTest(TestCase):
@@ -298,7 +303,7 @@ class CommandLineTest(TestCase):
             expect((own / "password").exists()).to_equal(False)
         expect(str(own) in self.out.getvalue()).to_equal(True)
 
-    def test_reset_password_finds_it_in_the_other_folder(self) -> None:
+    def test_reset_password_clears_a_copy_mariner_does_not_read(self) -> None:
         own = self._home_folder()
         own.mkdir(mode=0o700)
         (own / "password").write_bytes(b"{}")
@@ -779,7 +784,7 @@ class CommandLineTest(TestCase):
         expect("sudo" in said).to_equal(True)
         expect("no access key" in said.lower()).to_equal(False)
 
-    def test_reset_passkeys_works_on_the_folder_mariner_fell_back_on(self) -> None:
+    def test_reset_passkeys_clears_a_copy_mariner_does_not_read(self) -> None:
         own = self._home_folder()
         own.mkdir(mode=0o700)
         (own / webauthn.KEPT_AS).write_bytes(b"{}")
@@ -905,3 +910,231 @@ class CommandLineTest(TestCase):
         self.out = io.StringIO()
         expect(self._run("set-password", typed=self._GOOD)).to_equal(0)
         expect(str(old) in self.out.getvalue()).to_equal(False)
+
+    # -- run by hand: no account of the service ---------------------------------
+
+    def _owned_by(self, uid: int):  # type: ignore
+        """The state folder seen as owned by *uid* (the tests may run as root)."""
+        real = os.lstat
+
+        def lstat(path, *arguments, **keywords):  # type: ignore
+            found = real(path, *arguments, **keywords)
+            if str(path) == str(self.state):
+                values = list(found)
+                values[stat.ST_UID] = uid
+                return os.stat_result(values)
+            return found
+
+        return patch("os.lstat", side_effect=lstat)
+
+    def test_set_password_as_root_without_a_service_account_writes_in_the_folder_as_it_is(  # noqa: E501
+        self,
+    ) -> None:
+        # Installed by hand: Mariner runs under the owner's account (here
+        # uid 1000), which cannot be known from root. The folder is kept
+        # whoever owns it, and the file is given to the folder's owner.
+        self.state.mkdir(mode=0o700)
+        with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
+            "pwd.getpwnam", side_effect=KeyError("mariner")
+        ), self._owned_by(1000), patch("os.fchown") as chown:
+            status = self._run("set-password", typed=self._GOOD, euid=0)
+        expect(status).to_equal(0)
+        record = json.loads((self.state / "password").read_bytes())
+        expect(passwords.matches(record, "long enough now!")).to_equal(True)
+        expect(chown.call_args[0][1]).to_equal(1000)
+        expect("chown -R" in self.out.getvalue()).to_equal(False)
+
+    def test_set_code_as_root_without_a_service_account_writes_in_the_folder_as_it_is(
+        self,
+    ) -> None:
+        self.state.mkdir(mode=0o700)
+        with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
+            "pwd.getpwnam", side_effect=KeyError("mariner")
+        ), self._owned_by(1000), patch("os.fchown"):
+            status = self._run("set-code", typed=(self._code_of_the_moment,), euid=0)
+        expect(status).to_equal(0)
+        expect((self.state / totp.KEPT_AS).exists()).to_equal(True)
+
+    def test_without_a_service_account_a_link_is_still_refused_for_root(self) -> None:
+        (self.root / "real").mkdir(mode=0o700)
+        self.state.symlink_to(self.root / "real")
+        with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
+            "pwd.getpwnam", side_effect=KeyError("mariner")
+        ):
+            status = self._run("set-password", typed=self._GOOD, euid=0)
+        expect(status).to_equal(1)
+        expect(list((self.root / "real").iterdir())).to_equal([])
+
+    def test_a_folder_of_another_account_is_refused_to_an_account_without_a_service(
+        self,
+    ) -> None:
+        # Not root, no service account: the folder must be this account's.
+        self.state.mkdir(mode=0o700)
+        with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
+            "pwd.getpwnam", side_effect=KeyError("mariner")
+        ), self._owned_by(1000):
+            status = self._run("set-password", typed=self._GOOD, euid=1001)
+        expect(status).to_equal(1)
+        expect((self.state / "password").exists()).to_equal(False)
+
+    def test_the_hint_never_names_root(self) -> None:
+        self.state.mkdir(mode=0o700)
+        (self.root / "own").mkdir(mode=0o700)
+        root = SimpleNamespace(pw_name="root")
+        # Every way to be refused: the service's uid is another's, is root's
+        # (the account named for it is root), or no account of the service
+        # exists and the command is not run by the folder's owner.
+        cases = [(1005, 1000), (0, 1000), (None, 0)]
+        for service, euid in cases:
+            self.out = io.StringIO()
+            with patch.object(cli, "_service_uid", return_value=service), patch(
+                "pwd.getpwuid", return_value=root
+            ), self._owned_by(1000):
+                status = self._run("set-password", typed=self._GOOD, euid=euid)
+            said = self.out.getvalue()
+            # (None: root, no service account: accepted, nothing to hint.)
+            expect(status).to_equal(0 if service is None else 1)
+            expect("chown -R root" in said).to_equal(False)
+            expect("root:root" in said).to_equal(False)
+
+    # -- the resets clear every folder -----------------------------------------
+
+    _KEYS = (webauthn.KEPT_AS, passkeys.SET_ASIDE_AS, passkeys.ONLY_AS)
+
+    def _both(self, *names: str) -> Path:
+        """*names* kept in the folder Mariner reads and in the one it falls back on."""
+        own = self.root / "own"
+        for folder in (self.state, own):
+            folder.mkdir(mode=0o700, exist_ok=True)
+            for name in names:
+                (folder / name).write_bytes(b"{}")
+                # As the server wants it, or it reads nothing.
+                os.chmod(folder / name, 0o600)
+        return own
+
+    def test_reset_password_clears_it_in_both_folders(self) -> None:
+        own = self._both("password", "session.key")
+        expect(self._run("reset-password")).to_equal(0)
+        for folder in (self.state, own):
+            expect(sorted(os.listdir(folder))).to_equal([])
+        said = self.out.getvalue()
+        expect(str(self.state) in said and str(own) in said).to_equal(True)
+
+    def test_reset_code_clears_it_in_both_folders(self) -> None:
+        own = self._both(totp.KEPT_AS)
+        expect(self._run("reset-code")).to_equal(0)
+        for folder in (self.state, own):
+            expect(os.listdir(folder)).to_equal([])
+        said = self.out.getvalue()
+        expect(str(self.state) in said and str(own) in said).to_equal(True)
+
+    def test_reset_passkeys_clears_them_in_both_folders(self) -> None:
+        own = self._both(*self._KEYS)
+        expect(self._run("reset-passkeys")).to_equal(0)
+        for folder in (self.state, own):
+            expect(os.listdir(folder)).to_equal([])
+        said = self.out.getvalue()
+        expect(str(self.state) in said and str(own) in said).to_equal(True)
+
+    def test_reset_code_clears_a_copy_only_in_the_folder_mariner_does_not_read(
+        self,
+    ) -> None:
+        self.state.mkdir(mode=0o700)
+        own = self._old_ones(totp.KEPT_AS)
+        expect(self._run("reset-code")).to_equal(0)
+        expect(os.listdir(own)).to_equal([])
+        said = self.out.getvalue()
+        expect(str(own) in said).to_equal(True)
+        expect(f"Mariner reads {self.state}." in said).to_equal(True)
+
+    def test_a_reset_leaves_nothing_the_server_could_read_later(self) -> None:
+        self._both("password", "session.key", totp.KEPT_AS, *self._KEYS)
+        for command in ("reset-password", "reset-code", "reset-passkeys"):
+            expect(self._run(command)).to_equal(0)
+        shutil.rmtree(self.state)
+        with patch("mariner.config.state_directory_can_be_made", return_value=False):
+            for name in ("password", totp.KEPT_AS, *self._KEYS):
+                expect(self._server_reads(name)).to_equal(None)
+
+    def test_reset_code_says_what_is_left_when_the_folder_of_mariner_cannot_be_written(
+        self,
+    ) -> None:
+        own = self._both(totp.KEPT_AS)
+        real = os.unlink
+
+        def unlink(path, *arguments, **keywords):  # type: ignore
+            if str(path) == str(self.state / totp.KEPT_AS):
+                raise PermissionError("no")
+            return real(path, *arguments, **keywords)
+
+        with patch("os.unlink", side_effect=unlink):
+            expect(self._run("reset-code")).to_equal(1)
+        said = self.out.getvalue()
+        expect("sudo" in said and str(self.state) in said).to_equal(True)
+        expect((self.state / totp.KEPT_AS).exists()).to_equal(True)
+        expect(os.listdir(own)).to_equal([])
+
+    def test_reset_password_changes_nothing_when_a_folder_cannot_be_looked_into(
+        self,
+    ) -> None:
+        own = self._both("password")
+        real = cli._holds
+
+        def holds(folder: str, name: str) -> bool:
+            if str(folder) == str(own):
+                raise PermissionError("no")
+            return real(folder, name)
+
+        with patch.object(cli, "_holds", side_effect=holds):
+            expect(self._run("reset-password")).to_equal(1)
+        expect("sudo" in self.out.getvalue()).to_equal(True)
+        expect((self.state / "password").exists()).to_equal(True)
+        expect((own / "password").exists()).to_equal(True)
+
+    def test_reset_password_says_the_page_stays_shut_when_the_folder_is_not_the_services(  # noqa: E501
+        self,
+    ) -> None:
+        own = self._both("password")
+        with patch.object(cli, "_service_uid", return_value=self.owner + 1):
+            expect(self._run("reset-password")).to_equal(0)
+        said = self.out.getvalue()
+        expect((self.state / "password").exists()).to_equal(False)
+        expect((own / "password").exists()).to_equal(False)
+        expect("page stays shut" in said).to_equal(True)
+        expect("chown" in said).to_equal(True)
+
+    def test_a_reset_makes_no_folder(self) -> None:
+        for command in ("reset-password", "reset-code", "reset-passkeys"):
+            expect(self._run(command)).to_equal(0)
+            expect(self.state.exists()).to_equal(False)
+            expect((self.root / "own").exists()).to_equal(False)
+
+    def test_a_reset_says_when_mariner_has_not_made_its_folder_yet(self) -> None:
+        self._old_ones(totp.KEPT_AS)
+        expect(self._run("reset-code")).to_equal(0)
+        said = self.out.getvalue()
+        expect(
+            f"Mariner has not made {self.state} yet: nothing is set." in said
+        ).to_equal(True)
+        expect(self.state.exists()).to_equal(False)
+
+    def test_a_second_reset_changes_nothing(self) -> None:
+        self._both("password", "session.key", totp.KEPT_AS, *self._KEYS)
+        for command in ("reset-password", "reset-code", "reset-passkeys"):
+            expect(self._run(command)).to_equal(0)
+            self.out = io.StringIO()
+            expect(self._run(command)).to_equal(0)
+            said = self.out.getvalue().lower()
+            expect("no " in said and "was" in said and "removed" not in said).to_equal(
+                True
+            )
+        for folder in (self.state, self.root / "own"):
+            expect(os.listdir(folder)).to_equal([])
+
+    def test_a_reset_run_as_root_removes_and_chowns_nothing(self) -> None:
+        own = self._both("password", "session.key")
+        with patch("os.fchown") as fchown, patch("os.chown") as chown:
+            expect(self._run("reset-password", euid=0)).to_equal(0)
+        expect(os.listdir(self.state) + os.listdir(own)).to_equal([])
+        fchown.assert_not_called()
+        chown.assert_not_called()

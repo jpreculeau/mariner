@@ -14,7 +14,7 @@ import stat
 import sys
 import tempfile
 import time
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from mariner import config, passwords, totp, webauthn
 
@@ -50,35 +50,28 @@ def _folders() -> List[str]:
 
 
 def _reset_password() -> int:
-    folders = _folders()
-    try:
-        holding = [one for one in folders if _holds_a_password(one)]
-    except PermissionError:
-        print("This account may not look into the folder Mariner keeps things in.")
-        print("Run this command with sudo.")
-        return 1
-    if not holding:
+    def nothing(folders: List[str]) -> None:
         print(f"No password was set (looked in {' and '.join(folders)}).")
         print("Open Mariner's page to choose one, or run: mariner set-password")
         print(
             "If Mariner runs under another account than this one, run this "
             "command as that account."
         )
-        return 0
-    directory = holding[0]
-    try:
-        os.unlink(passwords.kept_path(directory))
-    except OSError as error:
-        print(f"The password could not be cleared ({error}).")
-        print("Run this command with sudo.")
-        return 1
-    _end_sessions(directory)
-    print(f"The password was cleared (in {directory}).")
-    print(
-        "Until a new one is chosen, whoever opens Mariner's page first "
-        "chooses it. To choose it here instead, run: mariner set-password"
+
+    def finish(removed: Dict[str, List[str]], read: Optional[str]) -> None:
+        print(
+            "Until a new one is chosen, whoever opens Mariner's page first "
+            "chooses it. To choose it here instead, run: mariner set-password"
+        )
+
+    return _reset(
+        [passwords.KEPT_AS],
+        nothing=nothing,
+        said=lambda folder, gone: print(f"The password was cleared (in {folder})."),
+        failed=_failed_to_remove("The password could not be cleared"),
+        finish=finish,
+        after=_end_sessions,
     )
-    return 0
 
 
 def _holds(folder: str, name: str) -> bool:
@@ -111,31 +104,51 @@ def _runs_under_another_account() -> bool:
         return False
 
 
-def _service_uid() -> int:
-    """The uid of the account Mariner runs under: the service's, else this one."""
+def _service_uid() -> Optional[int]:
+    """The uid of the account Mariner runs under, or None if it cannot be known.
+
+    The service's account if there is one, else this one: run by hand, Mariner
+    runs under the account of whoever started it. Run as root with no account
+    of the service, that is some other account that cannot be told: None.
+    """
     try:
         return pwd.getpwnam(_SERVICE_ACCOUNT).pw_uid
     except KeyError:
-        return os.geteuid()
+        pass
+    euid = os.geteuid()
+    return euid if euid != 0 else None
+
+
+def _service_owns(folder: str) -> bool:
+    """Whether *folder*, if it is there, is one the service would use.
+
+    Without side effects: not reached through a link, a folder, and the
+    service's. Where the account of the service cannot be known (see
+    ``_service_uid``), whoever owns it.
+    """
+    folder = os.path.expanduser(folder)
+    if os.path.realpath(folder) != os.path.abspath(folder):
+        return False
+    try:
+        status = os.lstat(folder)
+    except OSError:
+        return False
+    if not stat.S_ISDIR(status.st_mode):
+        return False
+    uid = _service_uid()
+    return uid is None or status.st_uid == uid
 
 
 def _used_by_the_service(folder: str) -> bool:
     """Whether the service would use *folder*, or may be given it by this command.
 
     The same as the server's own test, without its side effects on a
-    folder that is there: not reached through a link, a folder, and the
-    service's. One that is not there is made, as this account may, and
-    is then the service's.
+    folder that is there (see ``_service_owns``). One that is not there is
+    made, as this account may, and is then the service's.
     """
     folder = os.path.expanduser(folder)
     if os.path.lexists(folder):
-        if os.path.realpath(folder) != os.path.abspath(folder):
-            return False
-        try:
-            status = os.lstat(folder)
-        except OSError:
-            return False
-        return stat.S_ISDIR(status.st_mode) and status.st_uid == _service_uid()
+        return _service_owns(folder)
     # Made by root, or in a home the service does not read, it would be of
     # no use to the service.
     if os.geteuid() == 0 or _runs_under_another_account():
@@ -143,6 +156,16 @@ def _used_by_the_service(folder: str) -> bool:
     if not config.state_directory_can_be_made(folder):
         return False
     return _made(folder) is not None
+
+
+def _say_how_to_put_it_right(wanted: str) -> None:
+    account = _service_account_name()
+    print(f"{wanted} belongs to another account than the one Mariner")
+    print("runs under: Mariner does not use it, its page stays shut.")
+    print("To put it right:")
+    print(f"    sudo chown -R {account}:{account} {wanted}")
+    print(f"    sudo chmod 700 {wanted}")
+    print("then run this command again.")
 
 
 def _folder_to_write() -> Optional[str]:
@@ -169,22 +192,21 @@ def _folder_to_write() -> Optional[str]:
             return wanted
         if not _used_by_the_service(wanted):
             # Mariner refuses it and looks in no other while it is there.
-            account = _service_account_name()
-            print(f"{wanted} belongs to another account than the one Mariner")
-            print("runs under: Mariner does not use it, its page stays shut.")
-            print("To put it right:")
-            print(f"    sudo chown -R {account}:{account} {wanted}")
-            print(f"    sudo chmod 700 {wanted}")
-            print("then run this command again.")
+            _say_how_to_put_it_right(wanted)
             return None
     return config.state_directory_to_write(config.STATE_FALLBACKS, _used_by_the_service)
 
 
 def _service_account_name() -> str:
+    """The account to give a folder to: never root, which is not the service's."""
+    uid = _service_uid()
+    if uid is None or uid == 0:
+        return _SERVICE_ACCOUNT
     try:
-        return pwd.getpwuid(_service_uid()).pw_name
+        name = pwd.getpwuid(uid).pw_name
     except KeyError:
         return _SERVICE_ACCOUNT
+    return _SERVICE_ACCOUNT if name == "root" else name
 
 
 def _old_ones(directory: str, names: List[str]) -> List[str]:
@@ -373,25 +395,21 @@ def _set_code() -> int:
 
 
 def _reset_code() -> int:
-    folders = _folders()
-    try:
-        holding = [one for one in folders if _holds(one, totp.KEPT_AS)]
-    except PermissionError:
-        print("This account may not look into the folder Mariner keeps things in.")
-        print("Run this command with sudo.")
-        return 1
-    if not holding:
+    def nothing(folders: List[str]) -> None:
         print(f"No one-time code was set up (looked in {' and '.join(folders)}).")
-        return 0
-    try:
-        os.unlink(os.path.join(holding[0], totp.KEPT_AS))
-    except OSError as error:
-        print(f"The one-time code could not be done away with ({error}).")
-        print("Run this command with sudo.")
-        return 1
-    print(f"The one-time code was done away with (in {holding[0]}).")
-    print("Until another is set up, nobody signs in from the Internet.")
-    return 0
+
+    def finish(removed: Dict[str, List[str]], read: Optional[str]) -> None:
+        print("Until another is set up, nobody signs in from the Internet.")
+
+    return _reset(
+        [totp.KEPT_AS],
+        nothing=nothing,
+        said=lambda folder, gone: print(
+            f"The one-time code was done away with (in {folder})."
+        ),
+        failed=_failed_to_remove("The one-time code could not be done away with"),
+        finish=finish,
+    )
 
 
 # What mariner.server.passkeys calls SET_ASIDE_AS and ONLY_AS: said again
@@ -401,7 +419,6 @@ _ONLY_AS = "access-keys-only"
 
 
 def _reset_passkeys() -> int:
-    folders = _folders()
     # The record of keys, the one set aside, and the setting "only access
     # keys from the Internet", in the order they are removed.
     #
@@ -412,51 +429,155 @@ def _reset_passkeys() -> int:
     # password allowed again: harmless too, but not the state to leave an
     # interrupted command in.
     names = [webauthn.KEPT_AS, _SET_ASIDE_AS, _ONLY_AS]
-    try:
-        holding = [one for one in folders if any(_holds(one, name) for name in names)]
-    except PermissionError:
-        print("This account may not look into the folder Mariner keeps things in.")
-        print("Run this command with sudo.")
-        return 1
-    if not holding:
+
+    def nothing(folders: List[str]) -> None:
         print(f"No access key was kept (looked in {' and '.join(folders)}).")
-        return 0
-    directory = holding[0]
-    removed: List[str] = []
-    for name in names:
+
+    def finish(removed: Dict[str, List[str]], read: Optional[str]) -> None:
+        # The sessions are left as they are, as with the one-time code: those
+        # opened with a key stop being answered from the Internet by
+        # themselves once the key is gone, and at home nothing changes.
+        #
+        # What is said of the setting and the code is said of the folder
+        # Mariner reads; where it reads none, of what was changed.
+        if read is not None:
+            says = [read] if _ONLY_AS in removed.get(read, []) else []
+        else:
+            says = [one for one, gone in removed.items() if _ONLY_AS in gone]
+        if says:
+            # Said only of what was changed: with the setting never turned on,
+            # the Internet was never kept from the password.
+            try:
+                has_code: Optional[bool] = any(
+                    _holds(one, totp.KEPT_AS) for one in says
+                )
+            except PermissionError:
+                print("Whether a one-time code is set up could not be looked up.")
+                has_code = None
+            if has_code:
+                print(
+                    "The password and the one-time code sign in from the "
+                    "Internet again."
+                )
+                # Not looked up: the count of wrong codes is Mariner's to read.
+                print("If too many wrong one-time codes had closed that, sign in")
+                print("once from the local network first.")
+            elif has_code is not None:
+                print(
+                    "From the Internet, the password asks for a one-time code "
+                    "as well,"
+                )
+                print("and none is set up: until it is, nobody signs in from there.")
+                print("To set it up, run: mariner set-code")
+        print("The devices keep their own copy of each key: delete it there.")
+
+    return _reset(
+        names,
+        nothing=nothing,
+        said=lambda folder, gone: print(f"The access keys were removed (in {folder})."),
+        failed=lambda folder, left, gone, error: _could_not_remove_all(
+            folder, names, gone, error
+        ),
+        finish=finish,
+    )
+
+
+def _failed_to_remove(
+    message: str,
+) -> Callable[[str, List[str], List[str], OSError], None]:
+    """What is said of a folder where *message* (a file could not go) happened."""
+
+    def failed(
+        directory: str, names: List[str], removed: List[str], error: OSError
+    ) -> None:
+        print(f"{message} ({error}).")
         try:
-            if not _holds(directory, name):
-                continue
-            os.unlink(os.path.join(directory, name))
-        except FileNotFoundError:
-            continue
-        except OSError as error:
-            _could_not_remove_all(directory, names, removed, error)
-            return 1
-        removed.append(name)
-    # The sessions are left as they are, as with the one-time code: those
-    # opened with a key stop being answered from the Internet by
-    # themselves once the key is gone, and at home nothing changes.
-    print(f"The access keys were removed (in {directory}).")
-    if _ONLY_AS in removed:
-        # Said only of what was changed: with the setting never turned on,
-        # the Internet was never kept from the password.
-        try:
-            has_code = _holds(directory, totp.KEPT_AS)
+            left = [name for name in names if _holds(directory, name)]
         except PermissionError:
-            print("Whether a one-time code is set up could not be looked up.")
-            has_code = None
-        if has_code:
-            print("The password and the one-time code sign in from the Internet again.")
-            # Not looked up: the count of wrong codes is Mariner's to read.
-            print("If too many wrong one-time codes had closed that, sign in")
-            print("once from the local network first.")
-        elif has_code is not None:
-            print("From the Internet, the password asks for a one-time code as well,")
-            print("and none is set up: until it is, nobody signs in from there.")
-            print("To set it up, run: mariner set-code")
-    print("The devices keep their own copy of each key: delete it there.")
+            print("What is left could not be looked up.")
+        else:
+            print(f"What is left, in {directory}: {', '.join(left)}.")
+        print("Run this command with sudo.")
+
+    return failed
+
+
+def _reset(
+    names: List[str],
+    nothing: Callable[[List[str]], None],
+    said: Callable[[str, List[str]], None],
+    failed: Callable[[str, List[str], List[str], OSError], None],
+    finish: Callable[[Dict[str, List[str]], Optional[str]], None],
+    after: Optional[Callable[[str], None]] = None,
+) -> int:
+    """Remove *names* from EVERY folder Mariner may keep them in.
+
+    One left in a folder Mariner does not read now would be read again if
+    the folder it reads went away. Steps: look into every folder first (one
+    that cannot be looked into: nothing is removed anywhere); remove, in the
+    order of *names*, in each folder that holds some, going on with the next
+    folder when a file cannot go (*failed* says it); say, per folder, what was
+    removed (*said*); say which folder Mariner reads; and, if all went well,
+    *finish*. *nothing* says that nothing was set. *after* is called with each
+    folder emptied of *names*.
+    """
+    seen: List[str] = []
+    for one in _folders():
+        if os.path.abspath(one) not in [os.path.abspath(old) for old in seen]:
+            seen.append(one)
+    try:
+        holding = [one for one in seen if any(_holds(one, name) for name in names)]
+    except PermissionError:
+        return _cannot_look()
+    if not holding:
+        nothing(seen)
+        return 0
+    removed: Dict[str, List[str]] = {}
+    stopped = 0
+    for directory in holding:
+        gone: List[str] = []
+        for name in names:
+            try:
+                if not _holds(directory, name):
+                    continue
+                os.unlink(os.path.join(directory, name))
+            except FileNotFoundError:
+                continue
+            except OSError as error:
+                failed(directory, names, gone, error)
+                stopped += 1
+                break
+            gone.append(name)
+        else:
+            if after is not None:
+                after(directory)
+            said(directory, gone)
+        removed[directory] = gone
+    read = config.state_directory_to_read(config.STATE_FALLBACKS, _service_owns)
+    _say_what_mariner_reads(read)
+    if stopped:
+        return 1
+    finish(removed, read)
     return 0
+
+
+def _say_what_mariner_reads(read: Optional[str]) -> None:
+    """Say which folder Mariner reads: never makes one."""
+    if read is not None:
+        print(f"Mariner reads {read}.")
+        return
+    wanted = _folders()[0]
+    if os.path.lexists(wanted):
+        if os.path.realpath(wanted) != os.path.abspath(wanted):
+            print(f"{wanted} is reached through a link, which Mariner does not")
+            print("follow: its page stays shut. Name the folder itself under")
+            print("[state] in the configuration.")
+        else:
+            _say_how_to_put_it_right(wanted)
+    elif config.state_directory_can_be_made(wanted):
+        print(f"Mariner has not made {wanted} yet: nothing is set.")
+    else:
+        print("Mariner has no folder to read: nothing is set.")
 
 
 def _could_not_remove_all(
@@ -472,6 +593,7 @@ def _could_not_remove_all(
         return
     if not removed:
         print(f"The access keys could not be removed ({error}).")
+        print(f"What is left, in {directory}: {', '.join(left)}.")
     else:
         print(f"Not everything could be removed ({error}).")
         print(f"What is left, in {directory}: {', '.join(left)}.")
