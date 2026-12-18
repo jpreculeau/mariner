@@ -572,6 +572,22 @@ class BuildScriptTest(TestCase):
             "${{ inputs.artifact-suffix }}\n" in shared
         ).to_equal(True)
 
+    def test_a_built_package_is_loaded_with_what_it_has(self) -> None:
+        # The check that the program loads may only name what the program
+        # is installed with. lxml comes with the tool that runs the tests,
+        # not with Mariner: a check asking for it fails on a good package.
+        import tomllib
+
+        project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+        runtime = {name.lower() for name in project["tool"]["poetry"]["dependencies"]}
+        expect("lxml" in runtime).to_equal(False)
+        for name in ("build-deb-on-demand.yaml", "release.yaml"):
+            text = _workflow(name)
+            expect((name, "import mariner.server, mariner.cli" in text)).to_equal(
+                (name, True)
+            )
+            expect((name, "lxml" in text)).to_equal((name, False))
+
     def test_the_script_is_a_script_that_can_be_run(self) -> None:
         expect(os.access(SCRIPT, os.X_OK)).to_equal(True)
         done = subprocess.run(["bash", "-n", str(SCRIPT)], capture_output=True)

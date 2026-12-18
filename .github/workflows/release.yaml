@@ -144,7 +144,7 @@ jobs:
               dpkg-deb -x output/mariner3d_*_armhf.deb /tmp/package
               cp -a /tmp/package/opt/. /opt/
               cd / && /opt/venvs/mariner3d/bin/python -c \
-                "import mariner.server, lxml.etree, Crypto.Cipher.AES"
+                "import mariner.server, mariner.cli, Crypto.Cipher.AES"
             '
 
       - name: Upload .deb artifact

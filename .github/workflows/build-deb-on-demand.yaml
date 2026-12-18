@@ -119,4 +119,4 @@ jobs:
         run: |
           cd /
           /opt/venvs/mariner3d/bin/python -c \
-            "import mariner.server, lxml.etree, Crypto.Cipher.AES"
+            "import mariner.server, mariner.cli, Crypto.Cipher.AES"
