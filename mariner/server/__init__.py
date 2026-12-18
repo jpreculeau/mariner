@@ -1,8 +1,10 @@
+import errno
 import logging
 import multiprocessing
 import os
+import socket
 import tempfile
-from typing import Any, Dict
+from typing import Any, Dict, List, Tuple
 
 from flask import Response, abort, make_response, render_template
 from jinja2 import TemplateNotFound
@@ -69,9 +71,8 @@ def _page_not_built() -> Response:
     """The answer where the page was never built: not a stack trace."""
     unwritten = refusals.said.unwritten("page not built")
     if unwritten is not None:
-        # The folder is the one looked in, which depends on where Mariner
-        # was started from and how it was installed: said here, not to
-        # whoever asks for the page.
+        # The folder is the one looked in, which depends on how Mariner
+        # was installed: said here, not to whoever asks for the page.
         logger.warning(
             "The page has not been built: no index.html in %s. Run "
             "`npm install && npm run build` in the frontend folder of the "
@@ -204,6 +205,14 @@ def keep_requests_on_one_line() -> None:
 CONNECTION_LIMIT = 64
 CHANNEL_TIMEOUT_SECONDS = 60
 
+# The code Mariner ends with when a port it must listen on is in use, or
+# may not be bound. A code of its own (that of a temporary failure, EX_TEMPFAIL
+# of sysexits.h) so that the service's unit file can tell this stop from any
+# other: restarting does not free a port, and a restart every few seconds only
+# repeats the same line in the log.
+EXIT_PORT_TAKEN = 75
+_PORT_ERRORS = (errno.EADDRINUSE, errno.EACCES)
+
 
 def use_spool_directory() -> None:
     """Have uploads wait on a drive while they arrive, not in memory.
@@ -277,6 +286,59 @@ def _listening() -> Dict[str, Any]:
     }
 
 
+def _ports_wanted(listening: Dict[str, Any]) -> List[Tuple[str, int]]:
+    """The (address, port) pairs the web server is to listen on."""
+    if "listen" in listening:
+        wanted = []
+        for one in str(listening["listen"]).split():
+            host, _, port = one.rpartition(":")
+            wanted.append((host.strip("[]"), int(port)))
+        return wanted
+    return [(listening["host"], int(listening["port"]))]
+
+
+def _check_ports_are_free(listening: Dict[str, Any]) -> None:
+    """End Mariner, before any work is done, if a port is in use.
+
+    Each address is bound as the web server will bind it, and let go at
+    once. The web server makes its own sockets when it starts, so a port
+    taken in the moment between this and then is still caught there (same
+    code); what is looked at here is the common case, a port held by
+    another program, found before the cache is emptied and read again.
+    Anything else that goes wrong is left to the web server.
+    """
+    for host, port in _ports_wanted(listening):
+        try:
+            found = socket.getaddrinfo(
+                host, port, type=socket.SOCK_STREAM, flags=socket.AI_PASSIVE
+            )
+        except OSError:
+            continue
+        for family, kind, protocol, _, address in found:
+            try:
+                probe = socket.socket(family, kind, protocol)
+            except OSError:
+                continue
+            try:
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                probe.bind(address)
+            except OSError as error:
+                if error.errno in _PORT_ERRORS:
+                    _cannot_listen(f"{host}:{port}", error)
+            finally:
+                probe.close()
+
+
+def _cannot_listen(at: str, error: OSError) -> None:
+    logger.error(
+        "Mariner cannot listen on %s: %s. Another program may be using "
+        "the port: change it under [http] or [https] in the configuration",
+        at,
+        error,
+    )
+    raise SystemExit(EXIT_PORT_TAKEN if error.errno in _PORT_ERRORS else 1)
+
+
 def main() -> None:
     # Global log level applies to mariner.* and waitress output.
     log_level = getattr(logging, config.get_log_level(), logging.INFO)
@@ -287,6 +349,11 @@ def main() -> None:
     logging.getLogger("mariner").setLevel(log_level)
     logging.getLogger("waitress").setLevel(log_level)
     keep_requests_on_one_line()
+
+    # Before any work is done: a port in use ends Mariner here, not after
+    # the cache was emptied and read again.
+    listening = _listening()
+    _check_ports_are_free(listening)
 
     # First of all the work on the files directory: nothing else is reading
     # or writing it yet. After logging is set up, so that what was removed
@@ -352,7 +419,6 @@ def main() -> None:
     for ignored in config.ignored_settings() + origin.unusable_entries():
         logger.warning("Configuration: %s", ignored)
     use_spool_directory()
-    listening = _listening()
     # Whether the ports were had: what goes wrong after is something else.
     had = []
     said = listening.pop("once_listening", None)
@@ -382,10 +448,4 @@ def main() -> None:
             raise SystemExit(1)
         # A port another program holds, most often.
         at = listening.get("listen") or f"{listening['host']}:{listening['port']}"
-        logger.error(
-            "Mariner cannot listen on %s: %s. Another program may be using "
-            "the port: change it under [http] or [https] in the configuration",
-            at,
-            error,
-        )
-        raise SystemExit(1)
+        _cannot_listen(at, error)

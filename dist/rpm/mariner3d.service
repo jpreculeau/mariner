@@ -10,6 +10,9 @@ ExecStart=/usr/bin/mariner
 # restarted from its page after a change of settings.
 Restart=always
 RestartSec=3
+# A port that is in use will not free itself by restarting: it stops with
+# code 75 and is left stopped, with the line naming the port in its log.
+RestartPreventExitStatus=75
 # Each connection and each file being sent is a file held open.
 LimitNOFILE=4096
 

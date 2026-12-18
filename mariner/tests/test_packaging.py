@@ -9,6 +9,8 @@ from unittest import TestCase
 
 from pyexpect import expect
 
+from mariner.server import EXIT_PORT_TAKEN
+
 ROOT = pathlib.Path(__file__).parent.parent.parent
 UNITS = [
     ROOT / "dist" / "debian" / "mariner3d.service",
@@ -42,6 +44,14 @@ class ServiceUnitTest(TestCase):
         # settings: it stops, and is started again.
         service = _service(UNITS[0])
         expect(service["Restart"]).to_equal("always")
+
+    def test_it_is_not_started_again_when_a_port_is_in_use(self) -> None:
+        # Restarting does not free a port: it would only repeat the same
+        # line in the log every few seconds.
+        for unit in UNITS:
+            service = _service(unit)
+            expect(service["RestartPreventExitStatus"]).to_equal(str(EXIT_PORT_TAKEN))
+            expect(service["Restart"]).to_equal("always")
 
     def test_it_can_hold_more_files_open_than_a_crowd_makes_it(self) -> None:
         # Each connection and each file being sent is one: at the usual

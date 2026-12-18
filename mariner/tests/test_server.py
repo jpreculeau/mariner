@@ -2280,8 +2280,7 @@ class MarinerServerTest(TestCase):
         expect(len(logged.records)).to_equal(1)
         expect(logged.records[0].exc_info).to_equal(None)
         # It names the folder Mariner really looks in, which depends on
-        # where it was started from and how it was installed; visitors are
-        # not told it.
+        # how it was installed; visitors are not told it.
         from mariner.server.app import frontend_dist_directory
 
         expect(frontend_dist_directory in logged.records[0].getMessage()).to_equal(True)

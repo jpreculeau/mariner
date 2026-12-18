@@ -1,5 +1,7 @@
+import errno
 import logging
 import os
+import socket
 import tempfile
 from typing import Any, Callable, List
 from unittest import TestCase
@@ -11,8 +13,19 @@ from mariner import server
 from mariner.tests.logs import expect_warnings
 
 
+# The check of the ports as written, before the set-up of the tests below
+# stands in for it.
+_PORTS_CHECKED = getattr(server, "_check_ports_are_free", None)
+
+
 class StartupTest(TestCase):
     def setUp(self) -> None:
+        # The ports of the machine the tests run on are not looked at: the
+        # tests that do look at them say so.
+        if _PORTS_CHECKED is not None:
+            checked = patch.object(server, "_check_ports_are_free")
+            checked.start()
+            self.addCleanup(checked.stop)
         # Without a certificate the page is served in the clear, and that is
         # said at WARNING at each start: ``self.warned`` holds it.
         self.warned = expect_warnings(self, "mariner.server")
@@ -523,9 +536,159 @@ class StartupTest(TestCase):
             with self.assertLogs("mariner.server", level="ERROR") as logged:
                 with self.assertRaises(SystemExit) as stopped:
                     server.main()
-        expect(stopped.exception.code).to_equal(1)
+        # A code of its own: the service is not started again for it.
+        expect(stopped.exception.code).to_equal(server.EXIT_PORT_TAKEN)
         said = " ".join(logged.output)
         expect("5050" in said and "Address already in use" in said).to_equal(True)
+
+    def test_a_port_that_may_not_be_bound_stops_the_service_the_same_way(
+        self,
+    ) -> None:
+        stopped = self._stopped_by(OSError(errno.EACCES, "Permission denied"))
+        expect(stopped.exception.code).to_equal(server.EXIT_PORT_TAKEN)
+
+    def test_a_failure_that_is_not_about_a_port_taken_keeps_its_code(self) -> None:
+        stopped = self._stopped_by(OSError(errno.EADDRNOTAVAIL, "Cannot assign"))
+        expect(stopped.exception.code).to_equal(1)
+
+    def _stopped_by(self, error: OSError) -> Any:
+        with patch.object(server, "use_spool_directory"), patch.object(
+            server.logging, "basicConfig"
+        ), patch.object(server.logging.getLogger(), "handlers", []), patch.object(
+            server, "empty_cache"
+        ), patch.object(
+            server, "remove_stale_scratch_files"
+        ), patch.object(
+            server, "CacheBootstrapper"
+        ), patch.object(
+            server, "start_providers"
+        ), patch.object(
+            server.state, "session_key", return_value=b"k" * 32
+        ), patch.object(
+            server.auth, "clear_if_asked_on_the_boot_drive"
+        ), patch.object(
+            server, "serve", side_effect=error
+        ), self.assertLogs(
+            "mariner.server", level="ERROR"
+        ):
+            with self.assertRaises(SystemExit) as stopped:
+                server.main()
+        return stopped
+
+    def test_the_code_of_a_port_taken_is_the_one_for_a_temporary_failure(self) -> None:
+        # Named in sysexits.h; the service's unit file says it too.
+        expect(server.EXIT_PORT_TAKEN).to_equal(os.EX_TEMPFAIL)
+        expect(server.EXIT_PORT_TAKEN).to_equal(75)
+
+    def test_the_restart_asked_from_the_page_ends_by_a_signal_not_by_a_code(
+        self,
+    ) -> None:
+        # The service is started again after a signal; a code of its own
+        # would keep it down.
+        from mariner.server import settings
+
+        with patch.object(settings.threading, "Timer") as timer:
+            settings._stop_soon()
+        stop = timer.call_args.args[1]
+        with patch.object(settings.os, "kill") as kill, self.assertLogs(
+            "mariner.server.settings", level="WARNING"
+        ):
+            stop()
+        kill.assert_called_once_with(os.getpid(), settings.signal.SIGTERM)
+
+
+class PortsTakenTest(TestCase):
+    """Starting with a port that another program holds."""
+
+    def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.server")
+        for name in ("password_refusal", "plain_refusal", "UPLOAD_PREFIXES"):
+            self.addCleanup(setattr, server.early, name, getattr(server.early, name))
+        for name in ("", "mariner", "waitress"):
+            logger = logging.getLogger(name)
+            self.addCleanup(logger.setLevel, logger.level)
+        self.addCleanup(setattr, tempfile, "tempdir", tempfile.tempdir)
+        kept = patch.dict(server.flask_app.config)
+        kept.start()
+        self.addCleanup(kept.stop)
+        looked_for = patch.object(server.certificate, "in_use", return_value=None)
+        self.certificate = looked_for.start()
+        self.addCleanup(looked_for.stop)
+        # What another program does: listens, on a port the system picks.
+        self.holder = socket.socket()
+        self.addCleanup(self.holder.close)
+        self.holder.bind(("127.0.0.1", 0))
+        self.holder.listen(1)
+        self.taken = self.holder.getsockname()[1]
+
+    def _start(self, http: int, https: int = 0) -> Any:
+        """Starts as the service does, with nothing that really serves."""
+        names = (
+            "empty_cache",
+            "CacheBootstrapper",
+            "start_providers",
+            "serve",
+            "remove_stale_scratch_files",
+        )
+        started = {}
+        stack = []
+        for name in names:
+            one = patch.object(server, name)
+            started[name] = one.start()
+            stack.append(one)
+            self.addCleanup(one.stop)
+        for one in (
+            patch.object(server, "use_spool_directory"),
+            patch.object(server.logging, "basicConfig"),
+            patch.object(server.logging.getLogger(), "handlers", []),
+            patch.object(server.state, "session_key", return_value=b"k" * 32),
+            patch.object(server.auth, "clear_if_asked_on_the_boot_drive"),
+            patch.object(server.config, "get_http_host", return_value="127.0.0.1"),
+            patch.object(server.config, "get_http_port", return_value=http),
+            patch.object(server.config, "get_https_port", return_value=https),
+        ):
+            one.start()
+            self.addCleanup(one.stop)
+        self.started = started
+        with self.assertLogs("mariner.server", level="ERROR") as logged:
+            with self.assertRaises(SystemExit) as stopped:
+                server.main()
+        self.logged = " ".join(logged.output)
+        return stopped.exception
+
+    def _nothing_was_started(self) -> None:
+        for name, one in self.started.items():
+            if name != "remove_stale_scratch_files":
+                one.assert_not_called()
+
+    def test_a_port_in_use_ends_with_the_code_of_its_own_before_any_work(
+        self,
+    ) -> None:
+        stopped = self._start(http=self.taken)
+        expect(stopped.code).to_equal(server.EXIT_PORT_TAKEN)
+        # The cache is not emptied, nor read again, for a start that goes
+        # no further.
+        self._nothing_was_started()
+        expect(str(self.taken) in self.logged).to_equal(True)
+
+    def test_the_port_of_https_in_use_ends_the_same_way(self) -> None:
+        self.certificate.return_value = ("/c.pem", "/k.pem")
+        # A port nobody holds: found by binding and letting go.
+        with socket.socket() as free:
+            free.bind(("127.0.0.1", 0))
+            http = free.getsockname()[1]
+        with patch.object(server.tls, "context"):
+            stopped = self._start(http=http, https=self.taken)
+        expect(stopped.code).to_equal(server.EXIT_PORT_TAKEN)
+        self._nothing_was_started()
+        expect(str(self.taken) in self.logged).to_equal(True)
+
+    def test_an_address_the_machine_does_not_have_is_left_to_the_web_server(
+        self,
+    ) -> None:
+        # Not a port in use: it may be there once the network is up, and
+        # the service is started again meanwhile.
+        server._check_ports_are_free({"host": "192.0.2.1", "port": self.taken})
 
 
 class QueueNoiseTest(TestCase):

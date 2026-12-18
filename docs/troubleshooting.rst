@@ -72,6 +72,21 @@ the latest version of mariner. This is an old issue which was fixed on
 ``v0.2.0``. See `Issue #311
 <https://github.com/mariner3d/mariner/issues/311>`_.
 
+.. rubric:: Mariner does not start: a port is in use
+
+When another program already uses a port Mariner needs (the one under
+``[http]``, and the one under ``[https]`` where the page is served over
+HTTPS), Mariner stops at once and the service is left stopped: a port in
+use does not free itself by starting again. ``systemctl status mariner3d``
+shows it as ``failed``, and its log (``journalctl -u mariner3d``) has a line
+beginning "Mariner cannot listen on" that names the port.
+
+To see which program holds the port, run ``sudo ss -ltnp`` and look for the
+port's number in the list. Once that program is stopped, or the port of
+Mariner is changed under ``[http]`` or ``[https]`` in
+``/etc/mariner/config.toml``, start Mariner again with
+``sudo systemctl restart mariner3d``.
+
 File Names
 ----------
 

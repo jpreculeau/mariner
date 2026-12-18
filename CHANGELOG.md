@@ -55,6 +55,11 @@
 
 ### 🐛 Bug Fixes
 
+Starting
+
+- When a port Mariner needs is used by another program, the service now stops and says so, where it restarted every three seconds; the check is made before anything else is done, so the cache is not emptied and read again at each turn. A restart asked from the page is still followed by a start
+- The page is found whatever folder Mariner is started from: in the virtualenv's own folder (where the packages put it), else in the `frontend/dist` folder of the sources, and no longer in the folder Mariner happens to be started from
+
 File names and paths
 
 - Where the page has not been built (no `frontend/dist/index.html`), a request for it is answered `503` with a plain text saying so and how to build it (`npm install && npm run build` in the `frontend` folder), and the log gets one line, not a stack trace for every request

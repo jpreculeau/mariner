@@ -4,10 +4,11 @@ import logging
 import os
 import re
 import stat
+import sys
 import tempfile
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, Optional, Sequence, Tuple, Union, cast
+from typing import Any, Optional, Tuple, Union, cast
 from urllib.parse import quote
 
 from flask import Flask, Response, jsonify, make_response, redirect, request, session
@@ -21,17 +22,37 @@ from mariner.server import auth, https, origin, provenance, refusals, sessions
 logger: logging.Logger = logging.getLogger(__name__)
 
 
+# Where the packages put the page (see dist/debian/mariner3d.install, the rpm
+# spec and the Dockerfile): in the virtualenv's own folder, which the first
+# choice below finds as well. Named for a virtualenv that is run from
+# elsewhere than where it was copied to.
+PACKAGED_PAGE_DIRECTORY = Path("/opt/venvs/mariner3d/dist")
+
+
+def choose_frontend_assets_path(
+    prefix: Union[str, Path],
+    package_folder: Union[str, Path],
+    packaged: Union[str, Path] = PACKAGED_PAGE_DIRECTORY,
+) -> Path:
+    """The folder that holds the built page.
+
+    In turn: the ``dist`` folder of the virtualenv (*prefix*), where the
+    packages install it; the ``frontend/dist`` folder of the sources the
+    package (*package_folder*) is in, built in place; where the packages
+    install it (*packaged*). A folder counts if it holds an ``index.html``.
+    The folder Mariner is started from plays no part. Where there is none,
+    the folder the page will be in once built: the sources'.
+    """
+    built = Path(package_folder).resolve().parent / "frontend" / "dist"
+    candidates = [Path(prefix) / "dist", built, Path(packaged)]
+    for candidate in candidates:
+        if (candidate / "index.html").is_file():
+            return candidate
+    return built
+
+
 def get_frontend_assets_path() -> str:
-    potential_paths: Sequence[Path] = [
-        Path("./frontend/dist/"),
-        Path("/opt/venvs/mariner3d/dist/"),
-    ]
-    try:
-        path = next(path for path in potential_paths if path.exists() and path.is_dir())
-    except StopIteration:
-        # fallback to potential_paths. we're likely running from tests
-        path = potential_paths[0]
-    return str(path.absolute())
+    return str(choose_frontend_assets_path(sys.prefix, Path(__file__).parent.parent))
 
 
 # What the page may load and do, said to the browser with every answer. The
