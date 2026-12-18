@@ -14,7 +14,7 @@ from mariner import config
 from mariner.server import origin
 
 # Where slicers send and fetch: see mariner.server.providers.
-_IN_THE_CLEAR = ("/uvtools/",)
+_IN_THE_CLEAR = origin.SLICER_PREFIXES
 _USUAL_PORT = 443
 
 

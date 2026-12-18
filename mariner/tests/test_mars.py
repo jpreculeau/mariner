@@ -107,18 +107,6 @@ class ChiTuPrinterTest(TestCase):
         self.serial_port_mock.write.assert_called_once_with(b"M4002\r\n")
         expect(firmware_version).to_equal("V4.3.4_LCDC")
 
-    def test_get_state(self) -> None:
-        self.serial_port_mock.readline.return_value = (
-            b"ok B:0/0 X:0.000 Y:0.000 Z:151.900 F:0/0 D:31540/0/1 "
-        )
-
-        self.printer.open()
-        # TODO: make this return a dataclass with the parsed information
-        self.printer.get_state()
-        self.printer.close()
-
-        self.serial_port_mock.write.assert_called_once_with(b"M4000\r\n")
-
     def test_get_print_status_when_not_printing(self) -> None:
         self.serial_port_mock.readline.return_value = (
             b"ok B:0/0 X:0.000 Y:0.000 Z:8.233 F:0/0 D:0/0/1 "
@@ -251,18 +239,6 @@ class ChiTuPrinterTest(TestCase):
         expect(print_status.state).to_equal(PrinterState.PAUSED)
         expect(print_status.current_byte).to_equal(5957675)
         expect(print_status.total_bytes).to_equal(11494803)
-
-    def test_get_z_pos(self) -> None:
-        self.serial_port_mock.readline.return_value = (
-            b"ok C: X:0.000000 Y:0.000000 Z:155.000000 E:0.000000\r\n"
-        )
-
-        self.printer.open()
-        z_pos = self.printer.get_z_pos()
-        self.printer.close()
-
-        self.serial_port_mock.write.assert_called_once_with(b"M114\r\n")
-        expect(z_pos).is_almost_equal(155.0, max_delta=1e-9)
 
     def test_start_printing_refuses_a_filename_that_carries_a_command(self) -> None:
         self.printer.open()
@@ -760,38 +736,6 @@ class ChiTuPrinterTest(TestCase):
         self.printer.open()
         self.printer.pause_printing()
         self.serial_port_mock.write.assert_called_once_with(b"M25\r\n")
-        self.printer.close()
-
-    def test_move_by(self) -> None:
-        self.serial_port_mock.readline.return_value = b"ok N:0\r\n"
-        self.printer.open()
-
-        self.printer.move_by(10)
-        self.serial_port_mock.write.assert_called_once_with(b"G0 Z10.0 F600 I0\r\n")
-        self.serial_port_mock.reset_mock()
-
-        self.printer.move_by(-10)
-        self.serial_port_mock.write.assert_called_once_with(b"G0 Z-10.0 F600 I0\r\n")
-        self.serial_port_mock.reset_mock()
-
-        self.printer.move_by(15.3, mm_per_min=30)
-        self.serial_port_mock.write.assert_called_once_with(b"G0 Z15.3 F30 I0\r\n")
-        self.serial_port_mock.reset_mock()
-
-        self.printer.close()
-
-    def test_move_to_home(self) -> None:
-        self.serial_port_mock.readline.return_value = b"ok N:0\r\n"
-        self.printer.open()
-        self.printer.move_to_home()
-        self.serial_port_mock.write.assert_called_once_with(b"G28\r\n")
-        self.printer.close()
-
-    def test_stop_motors(self) -> None:
-        self.serial_port_mock.readline.return_value = b"ok N:0\r\n"
-        self.printer.open()
-        self.printer.stop_motors()
-        self.serial_port_mock.write.assert_called_once_with(b"M112\r\n")
         self.printer.close()
 
     def test_reboot(self) -> None:

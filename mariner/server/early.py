@@ -56,7 +56,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 # working.
 KEPT_FREE_BYTES = 64 * 1024 * 1024
 # Where a file is sent: the only requests with a body of any size.
-UPLOAD_PREFIXES = ("/api/upload_file", "/uvtools/upload/")
+UPLOAD_PREFIXES = ("/api/upload_file", origin.SLICER_PREFIX + "upload/")
 
 # Why a request (its method, path and headers, and the address it came
 # from) is not answered until its sender signs in; None if it is. Set by

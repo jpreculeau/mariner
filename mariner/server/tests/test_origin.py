@@ -317,3 +317,15 @@ class HostTest(TestCase):
 def none_throws(value: object) -> origin.Refusal:
     assert isinstance(value, origin.Refusal)
     return value
+
+
+class SlicerPrefixTest(TestCase):
+    def test_every_module_that_names_the_slicer_routes_agrees(self) -> None:
+        from mariner.server import early, https, provenance
+
+        expect(origin.SLICER_PREFIX).to_equal("/uvtools/")
+        expect(origin.SLICER_PREFIXES).to_equal(("/uvtools/",))
+        expect(origin.GUARDED_PREFIXES).to_equal(("/api/", "/uvtools/"))
+        expect(early.UPLOAD_PREFIXES).to_equal(("/api/upload_file", "/uvtools/upload/"))
+        expect(https._IN_THE_CLEAR).to_equal(("/uvtools/",))
+        expect(provenance._FOR_SLICERS).to_equal("/uvtools")

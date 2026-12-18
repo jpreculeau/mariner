@@ -45,6 +45,7 @@
 
 File names and paths
 
+- Where the page has not been built (no `frontend/dist/index.html`), a request for it is answered `503` with a plain text saying so and how to build it (`npm install && npm run build` in the `frontend` folder), and the log gets one line, not a stack trace for every request
 - Refuse to make a folder more than 16 deep (`folder_too_deep`), and go through folders nested to any depth without failing: a long chain of folders, made a request at a time, kept Mariner from starting again
 - Keep uploaded file and folder names instead of rewriting them, and refuse those that cannot be used safely: a quote, a control character or line separator anywhere (ends included, instead of trimming it), text that is not valid Unicode, and names the printer's FAT filesystem cannot store
 - Validate the file name before a print is started, from every interface, and send the printer the path it knows whatever form the client used

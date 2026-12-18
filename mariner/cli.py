@@ -347,12 +347,17 @@ def _reset_passkeys() -> int:
     if _ONLY_AS in removed:
         # Said only of what was changed: with the setting never turned on,
         # the Internet was never kept from the password.
-        if _holds(directory, totp.KEPT_AS):
+        try:
+            has_code = _holds(directory, totp.KEPT_AS)
+        except PermissionError:
+            print("Whether a one-time code is set up could not be looked up.")
+            has_code = None
+        if has_code:
             print("The password and the one-time code sign in from the Internet again.")
             # Not looked up: the count of wrong codes is Mariner's to read.
             print("If too many wrong one-time codes had closed that, sign in")
             print("once from the local network first.")
-        else:
+        elif has_code is not None:
             print("From the Internet, the password asks for a one-time code as well,")
             print("and none is set up: until it is, nobody signs in from there.")
             print("To set it up, run: mariner set-code")
@@ -364,7 +369,13 @@ def _could_not_remove_all(
     directory: str, names: List[str], removed: List[str], error: OSError
 ) -> None:
     """Say what was not done, as it is: the keys may be gone already."""
-    left = [name for name in names if _holds(directory, name)]
+    try:
+        left = [name for name in names if _holds(directory, name)]
+    except PermissionError:
+        print(f"Not everything could be removed ({error}).")
+        print("What is left could not be looked up.")
+        print("Run this command with sudo.")
+        return
     if not removed:
         print(f"The access keys could not be removed ({error}).")
     else:

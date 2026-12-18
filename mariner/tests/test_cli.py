@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import List
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -661,6 +662,54 @@ class CommandLineTest(TestCase):
             in said.splitlines()
         ).to_equal(True)
         expect("nobody signs in from the Internet" in said).to_equal(False)
+
+    def test_reset_passkeys_stopped_and_unable_to_look_says_so_without_a_traceback(
+        self,
+    ) -> None:
+        self._keep_keys(aside=False)
+        real_unlink = os.unlink
+        real_holds = cli._holds
+        stopped: List[bool] = []
+
+        def unlink(path: object, *more: object, **named: object) -> None:
+            if os.path.basename(str(path)) == webauthn.KEPT_AS:
+                stopped.append(True)
+                raise PermissionError("not yours")
+            real_unlink(path, *more, **named)  # type: ignore
+
+        def holds(folder: str, name: str) -> bool:
+            if stopped:
+                raise PermissionError("not yours either")
+            return real_holds(folder, name)
+
+        with patch("os.unlink", side_effect=unlink), patch.object(
+            cli, "_holds", side_effect=holds
+        ):
+            expect(self._run("reset-passkeys")).to_equal(1)
+        said = self.out.getvalue()
+        expect("Not everything could be removed" in said).to_equal(True)
+        expect("sudo" in said).to_equal(True)
+        expect("were removed" in said).to_equal(False)
+
+    def test_reset_passkeys_removed_but_unable_to_look_for_the_code_still_succeeds(
+        self,
+    ) -> None:
+        self._keep_keys()
+        real_holds = cli._holds
+
+        def holds(folder: str, name: str) -> bool:
+            if name == totp.KEPT_AS:
+                raise PermissionError("not yours")
+            return real_holds(folder, name)
+
+        with patch.object(cli, "_holds", side_effect=holds):
+            expect(self._run("reset-passkeys")).to_equal(0)
+        said = self.out.getvalue()
+        expect(f"The access keys were removed (in {self.state})." in said).to_equal(
+            True
+        )
+        expect(passkeys.count()).to_equal(0)
+        expect(passkeys.only_from_internet()).to_equal(False)
 
     def test_reset_passkeys_says_what_wrong_codes_may_still_keep_closed(
         self,

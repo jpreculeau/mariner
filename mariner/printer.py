@@ -32,9 +32,6 @@ try:
     _PORT_ERRORS = (OSError, _TermiosError)
 except ImportError:  # pragma: no cover - Windows has no termios
     _PORT_ERRORS = (OSError,)
-# The same, as this module names what goes wrong on the line while it is
-# being used.
-_LINE_FAILURES = _PORT_ERRORS
 
 
 # What opening a serial device that is not there fails with.
@@ -313,9 +310,6 @@ class ChiTuPrinter:
             "^ok ([a-zA-Z0-9_.]+)\r?\n$", data
         ).group(1)
 
-    def get_state(self) -> str:
-        return self._send_and_read(b"M4000")
-
     def get_print_status(self) -> PrintStatus:
         current_byte = 0
         total_bytes = 0
@@ -338,7 +332,7 @@ class ChiTuPrinter:
                     match = re.search("D:([0-9]+)/([0-9]+)/([0-9]+)", data)
                     if match is not None:
                         break
-            except _LINE_FAILURES as exception:
+            except _PORT_ERRORS as exception:
                 logger.warning(
                     "Serial exception while reading M4000; "
                     "treating printer as CLOSED. error=%s",
@@ -396,10 +390,6 @@ class ChiTuPrinter:
             counters_seen=True,
         )
 
-    def get_z_pos(self) -> float:
-        data = self._send_and_read(b"M114")
-        return float(self._extract_response_with_regex("Z:([0-9.]+)", data).group(1))
-
     def get_selected_file(self) -> str:
         if not self._is_connected:
             return ""
@@ -440,21 +430,6 @@ class ChiTuPrinter:
         if "File opened" not in response and "File selected" not in response:
             raise FileNotSelected(response)
 
-    def move_by(self, z_dist_mm: float, mm_per_min: int = 600) -> None:
-        response = self._send_and_read(
-            (f"G0 Z{z_dist_mm:.1f} F{mm_per_min} I0").encode()
-        )
-        if "ok" not in response:
-            raise UnexpectedPrinterResponse(response)
-
-    def move_to(self, z_pos: float) -> str:
-        return self._send_and_read((f"G0 Z{z_pos:.1f}").encode())
-
-    def move_to_home(self) -> None:
-        response = self._send_and_read(b"G28")
-        if "ok" not in response:
-            raise UnexpectedPrinterResponse(response)
-
     def start_printing(self, filename: str) -> None:
         # the printer's firmware is weird when the file is in a subdirectory. we need to
         # send M23 to select the file with its full path and then M6030 with just the
@@ -491,17 +466,12 @@ class ChiTuPrinter:
         if not response.strip() or "Error" in response or "Er" in response:
             raise UnexpectedPrinterResponse(response)
 
-    def stop_motors(self) -> None:
-        response = self._send_and_read(b"M112")
-        if "ok" not in response:
-            raise UnexpectedPrinterResponse(response)
-
     def reboot(self, delay_in_ms: int = 0) -> None:
         # No answer is waited for: the printer restarts. A write that fails
         # is reported as not sent; nothing depends on the difference here.
         try:
             self._send((f"M6040 I{delay_in_ms}").encode())
-        except _LINE_FAILURES as exception:
+        except _PORT_ERRORS as exception:
             self._drop_connection()
             raise CommandNotSent("") from exception
 
@@ -515,7 +485,7 @@ class ChiTuPrinter:
         try:
             self._serial_port.reset_input_buffer()
             self._serial_port.reset_output_buffer()
-        except _LINE_FAILURES as exception:
+        except _PORT_ERRORS as exception:
             logger.warning(
                 "Serial exception before sending %r; "
                 "treating printer as disconnected. error=%s",
@@ -547,7 +517,7 @@ class ChiTuPrinter:
             # flushing it like this
             self._serial_port.read(size=1024)
             return response
-        except _LINE_FAILURES as exception:
+        except _PORT_ERRORS as exception:
             # Cable unplugged / kernel closed the tty mid-read. Drop the port
             # so subsequent calls short-circuit and the next session reopens
             # it, and surface a typed error so callers (and retry()) can react.

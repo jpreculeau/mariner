@@ -257,10 +257,13 @@ def site_refusal(headers: Mapping[str, str]) -> Optional[Refusal]:
     return None
 
 
+# Where the routes made for slicers begin; the other modules that need it
+# take it from here.
+SLICER_PREFIX = "/uvtools/"
 # What acts on the printer or the files, or tells about them.
-GUARDED_PREFIXES = ("/api/", "/uvtools/")
+GUARDED_PREFIXES = ("/api/", SLICER_PREFIX)
 # What is made for slicers, and acts on a GET.
-SLICER_PREFIXES = ("/uvtools/",)
+SLICER_PREFIXES = (SLICER_PREFIX,)
 
 # Sent with Mariner's answers that are data: not for other sites to load,
 # and what their type says whatever their contents look like.

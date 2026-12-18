@@ -24,6 +24,7 @@ import time
 from typing import Dict, List, Optional, Tuple, Union
 
 from mariner import config
+from mariner.server import origin
 
 _Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
 _Address = Union[ipaddress.IPv4Address, ipaddress.IPv6Address]
@@ -43,7 +44,7 @@ _LOCAL: Tuple[_Network, ...] = tuple(
 )
 
 # What serves slicers: see mariner.server.providers.
-_FOR_SLICERS = "/uvtools"
+_FOR_SLICERS = origin.SLICER_PREFIX.rstrip("/")
 _HOST_COMMANDS = "/api/host/"
 
 # A home's prefix changes now and then: asked again after this long.

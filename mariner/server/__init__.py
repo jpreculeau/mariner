@@ -4,7 +4,8 @@ import os
 import tempfile
 from typing import Any, Dict
 
-from flask import abort, render_template
+from flask import Response, abort, make_response, render_template
+from jinja2 import TemplateNotFound
 
 from mariner import config
 from mariner.file_formats.reading import MalformedFile
@@ -18,6 +19,7 @@ from mariner.server import (
     early,
     https,
     origin,
+    refusals,
     sessions,
     settings,
     state,
@@ -45,23 +47,46 @@ settings.note_what_runs()
 register_providers(flask_app, csrf)
 
 
-def render_index() -> str:
+def render_index() -> Any:
     template_vars: Dict[str, str] = {
         "supported_extensions": ",".join(get_supported_extensions()),
     }
     printer_display_name = config.get_printer_display_name()
     if printer_display_name is not None:
         template_vars["printer_display_name"] = printer_display_name
-    return render_template("index.html", **template_vars)
+    try:
+        return render_template("index.html", **template_vars)
+    except TemplateNotFound:
+        return _page_not_built()
+
+
+def _page_not_built() -> Response:
+    """The answer where the page was never built: not a stack trace."""
+    unwritten = refusals.said.unwritten("page not built")
+    if unwritten is not None:
+        logger.warning(
+            "The page has not been built (no frontend/dist/index.html): "
+            "run `npm install && npm run build` in the frontend folder "
+            "(%d requests for it not written here since the last line)",
+            unwritten,
+        )
+    response = make_response(
+        "The page has not been built.\n"
+        "Run `npm install && npm run build` in the frontend folder, "
+        "then reload.\n",
+        503,
+    )
+    response.mimetype = "text/plain"
+    return response
 
 
 @flask_app.route("/", methods=["GET"])
-def index() -> str:
+def index() -> Any:
     return render_index()
 
 
 @flask_app.get("/<path:spa_path>")
-def spa_fallback(spa_path: str) -> str:
+def spa_fallback(spa_path: str) -> Any:
     # Let /api/* and provider routes pass through to their blueprints.
     if spa_path == "api" or spa_path.startswith("api/"):
         abort(404)
@@ -281,7 +306,7 @@ def main() -> None:
 
     # A slicer's interface that is switched off is sent no file either.
     early.UPLOAD_PREFIXES = ("/api/upload_file",) + (
-        ("/uvtools/upload/",) if config.get_uvtools_enabled() else ()
+        (origin.SLICER_PREFIX + "upload/",) if config.get_uvtools_enabled() else ()
     )
 
     # Asked for before a body is taken in, not once it has been stored.

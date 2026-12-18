@@ -15,6 +15,7 @@ from freezegun import freeze_time
 from pyfakefs.fake_filesystem import FakeFilesystem
 from pyexpect import expect
 from pyfakefs.fake_filesystem_unittest import TestCase
+from jinja2 import TemplateNotFound
 from werkzeug.datastructures import FileStorage
 
 from mariner import config
@@ -27,7 +28,7 @@ from mariner.printer import (
     PrintStatus,
 )
 from mariner.server.api import reset_progress_tracking
-from mariner.server import printer_access
+from mariner.server import printer_access, refusals
 from mariner.server.app import app
 from mariner.server.utils import (
     read_cached_preview,
@@ -2243,6 +2244,25 @@ class MarinerServerTest(TestCase):
                 supported_extensions=ANY,
             )
         expect(response.status_code).to_equal(200)
+
+    def test_the_page_not_built_is_answered_plainly_and_said_once(self) -> None:
+        refusals.said.clear()
+        self.addCleanup(refusals.said.clear)
+        with patch(
+            "mariner.server.render_template", side_effect=TemplateNotFound("index.html")
+        ), self.assertLogs("mariner.server", level="WARNING") as logged:
+            responses = [self.client.get("/"), self.client.get("/files")]
+            responses.append(self.client.get("/"))
+        for response in responses:
+            expect(response.status_code).to_equal(503)
+            expect(response.mimetype).to_equal("text/plain")
+            body = response.get_data(as_text=True)
+            expect("not been built" in body).to_equal(True)
+            expect("npm run build" in body).to_equal(True)
+            expect("Traceback" in body or "index.html" in body).to_equal(False)
+        # One line, with no stack trace, however many ask.
+        expect(len(logged.records)).to_equal(1)
+        expect(logged.records[0].exc_info).to_equal(None)
 
     def test_get_spa_client_route_serves_index(self) -> None:
         with patch(
