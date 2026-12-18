@@ -129,7 +129,6 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       sending,
       busy,
       waiting: queue.length,
-      start,
       enqueue: (files, path) =>
         setQueue((line) => [...line, ...files.map((file) => ({ file, path }))]),
       cancel: () => underWay.current?.abort(),
@@ -139,7 +138,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       },
       dismissRefused: () => setRefused(null),
     }),
-    [sending, busy, queue, refused, upload, start],
+    [sending, busy, queue, refused, upload],
   );
 
   return (

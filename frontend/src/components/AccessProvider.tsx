@@ -199,11 +199,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       passwordHere,
       hostCommands,
       signIn: async (password, code) => {
-        // Nothing, from a Mariner that does not say.
-        tried.current = (await api.signIn(password, code)) ?? {
-          passwords: 0,
-          codes: 0,
-        };
+        tried.current = await api.signIn(password, code);
         await signedIn();
       },
       signInWithKey: async (signal) => {
@@ -224,9 +220,9 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         }
         if (!credential) throw new DOMException("", "UnknownError");
         // As after a password: the same notice, the same state.
-        tried.current = (await api.finishKeySignIn(
+        tried.current = await api.finishKeySignIn(
           assertionBody(credential as PublicKeyCredential, options.challenge),
-        )) ?? { passwords: 0, codes: 0 };
+        );
         await signedIn();
       },
       signOut: async () => {

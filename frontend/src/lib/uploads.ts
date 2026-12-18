@@ -20,8 +20,6 @@ export interface Uploads {
   busy: boolean;
   /** How many files are waiting behind the one under way. */
   waiting: number;
-  /** Send a file to a folder. Not taken while another is under way. */
-  start: (file: File, path: string) => void;
   /**
    * Send files to a folder, one after another, in order. Taken while
    * another is under way: they wait for their turn.
