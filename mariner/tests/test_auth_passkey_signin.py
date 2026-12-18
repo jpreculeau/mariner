@@ -681,6 +681,30 @@ class FinishTest(_Keyed):
             expect(name in body).to_equal(True)
         expect(self._opens(client)).to_equal(200)
 
+    def test_a_key_sign_in_without_the_password_in_place_is_unavailable(self) -> None:
+        client = self._from(LOCAL)
+        challenge = self._ask(client)
+        body = self._answer(challenge)
+        real_generation = auth.generation
+        real_look = auth._for_signing_in_with_a_key
+        cannot_tell = [False]
+
+        def look() -> Any:
+            # The checks that come first still see the password in place.
+            refused = real_look()
+            cannot_tell[0] = True
+            return refused
+
+        def generation() -> Any:
+            return None if cannot_tell[0] else real_generation()
+
+        with patch.object(auth, "_for_signing_in_with_a_key", look), patch.object(
+            auth, "generation", generation
+        ):
+            response = self._finish_with(client, body)
+        self._refused(response, "state_unavailable", 503)
+        expect(self._opens(client)).to_equal(401)
+
     def test_from_the_internet_a_key_is_enough_with_no_password_and_no_code(
         self,
     ) -> None:

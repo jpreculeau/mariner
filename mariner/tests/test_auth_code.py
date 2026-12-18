@@ -182,6 +182,30 @@ class SignInFromTheInternetTest(_FromPlaces):
         expect(response.status_code).to_equal(200)
         expect(self.state_of(client)["signed_in"]).to_equal(True)
 
+    def test_a_password_that_cannot_be_told_from_the_one_in_place_signs_nobody_in(
+        self,
+    ) -> None:
+        client = self._from(LOCAL)
+        real_generation = auth.generation
+        real_claim = auth.claim_attempt
+        cannot_tell = [False]
+
+        def claim(count: str) -> Any:
+            # The checks before this one still see the password in place.
+            cannot_tell[0] = True
+            return real_claim(count)
+
+        def generation() -> Any:
+            return None if cannot_tell[0] else real_generation()
+
+        with patch.object(auth, "claim_attempt", claim), patch.object(
+            auth, "generation", generation
+        ):
+            response = self._sign_in(client)
+        expect(response.status_code).to_equal(401)
+        expect(response.get_json()["code"]).to_equal("wrong_password")
+        expect(self.state_of(client)["signed_in"]).to_equal(False)
+
     def test_the_password_alone_does_not(self) -> None:
         _set_up()
         response = self._sign_in(self._from(INTERNET))

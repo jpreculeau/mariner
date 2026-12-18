@@ -1115,10 +1115,29 @@ class NothingKeptTest(_WithClient):
         response = self.client.get("/api/list_files")
         expect(response.status_code).to_equal(503)
         expect(response.get_json()["code"]).to_equal("state_unavailable")
-        # It names the folder, for whoever is to put it right.
-        expect(str(self.root / "s") in response.get_json()["description"]).to_equal(
-            True
-        )
+
+    def test_what_says_it_is_shut_names_no_folder(self) -> None:
+        folder = self.root / "kept-here-by-mariner"
+        with patch("mariner.config.get_state_directory", return_value=str(folder)):
+            response = self.client.get("/api/list_files")
+        expect(response.status_code).to_equal(503)
+        body = response.get_json()
+        expect(body["code"]).to_equal("state_unavailable")
+        expect(str(folder) in body["description"]).to_equal(False)
+        expect(folder.name in body["description"]).to_equal(False)
+
+    def test_the_folder_it_cannot_use_is_logged_once(self) -> None:
+        folder = self.root / "kept-here-by-mariner"
+        with patch("mariner.config.get_state_directory", return_value=str(folder)):
+            self.client.get("/api/list_files")
+            self.client.get("/api/list_files")
+        said = [
+            record
+            for record in self.warned
+            if record.name == "mariner.server.auth"
+            and str(folder) in record.getMessage()
+        ]
+        expect(len(said)).to_equal(1)
 
     def test_nor_is_a_password_looked_at(self) -> None:
         response = self.post("/api/auth/login", password=PASSWORD)

@@ -258,11 +258,12 @@ def count_of(address: Optional[str], now: Optional[float] = None) -> str:
 
 
 def forget_attempts() -> None:
-    global _closed_said_at
+    global _closed_said_at, _unavailable_said
     with _attempts_lock:
         _attempts.clear()
         _internet_attempts.clear()
     _closed_said_at = 0.0
+    _unavailable_said = False
     journal.forget()
     forget_code_seen()
 
@@ -671,15 +672,27 @@ def _sign_in(
     return jsonify(answer)
 
 
+# Whether the folder that cannot be used has been named in the log yet.
+_unavailable_said = False
+
+
 def _unavailable() -> Dict[str, str]:
+    global _unavailable_said
+    if not _unavailable_said:
+        _unavailable_said = True
+        logger.warning(
+            "Mariner cannot use the folder it keeps its password in (%s), "
+            "or the password kept there: its page stays shut.",
+            config.get_state_directory(),
+        )
     return {
         "code": "state_unavailable",
         "title": "Password Out Of Reach",
         "description": "Mariner cannot use the folder it keeps its password "
-        f"in ({config.get_state_directory()}), or the password kept there, "
-        "so its page stays shut. On the computer it runs on, give that "
-        "folder and what it holds to the account Mariner runs under and "
-        "make sure it can be written, then restart Mariner.",
+        "in, or the password kept there, so its page stays shut. On the "
+        "computer it runs on, Mariner's log says which folder: give it and "
+        "what it holds to the account Mariner runs under and make sure it "
+        "can be written, then restart Mariner.",
     }
 
 
