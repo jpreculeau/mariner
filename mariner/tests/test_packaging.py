@@ -1,5 +1,6 @@
 import configparser
 import pathlib
+import tomllib
 from unittest import TestCase
 
 from pyexpect import expect
@@ -115,3 +116,14 @@ class CertificateToolTest(TestCase):
         final = dockerfile[last_stage:]
         expect(" openssl" in final).to_equal(True)
         expect("EXPOSE 5000 5443" in final).to_equal(True)
+
+
+class DependenciesTest(TestCase):
+    def test_the_test_runner_is_not_installed_with_the_program(self) -> None:
+        # green runs the tests; nothing at run time imports it, and what
+        # is declared as a dependency is installed on every printer.
+        project = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["poetry"]
+        runtime = {name.lower() for name in project["dependencies"]}
+        development = {name.lower() for name in project["group"]["dev"]["dependencies"]}
+        expect("green" in runtime).to_equal(False)
+        expect("green" in development).to_equal(True)
