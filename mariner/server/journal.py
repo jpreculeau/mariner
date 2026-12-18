@@ -47,6 +47,10 @@ WHATS = (
     "passkey_copied",
     "passkeys_only_on",
     "passkeys_only_off",
+    # Noted by the commands of a terminal (``mariner reset-password``...).
+    "password_reset_cli",
+    "code_reset_cli",
+    "passkeys_reset_cli",
 )
 
 _lock = threading.Lock()
@@ -86,19 +90,30 @@ def _read() -> None:
     """Read what is kept, and again when the file was changed beside
     Mariner (by a command in a terminal, say). Called with the lock held.
 
-    A file gone, or that cannot be read, is an empty journal, as at the
-    start: nothing is written back of what was remembered.
+    A file gone, or garbage, is an empty journal, as at the start: nothing
+    is written back of what was remembered. An error when looking at the
+    file or reading it (not absence) is no change: what is remembered stays,
+    and the file is looked at again next time.
     """
     global _events, _wrong, _known
-    seen = state.version(KEPT_AS)
+    try:
+        seen = state.version(KEPT_AS)
+    except OSError:
+        if _events is not None:
+            return
+        seen = None
     if _events is not None and seen == _known:
         return
-    # Looked at before reading: a change made meanwhile is read next time.
-    _known = seen
     try:
         kept = json.loads(state.read(KEPT_AS) or b"[]")
-    except (ValueError, OSError):
+    except ValueError:
         kept = []
+    except OSError:
+        if _events is not None:
+            return
+        kept = []
+    # Looked at before reading: a change made meanwhile is read next time.
+    _known = seen
     found = (
         [entry for entry in kept if _is_one(entry)] if isinstance(kept, list) else []
     )
@@ -148,7 +163,11 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
             state.write(KEPT_AS, json.dumps(_all()).encode("ascii"))
             # Another process may replace the file between the check and
             # the write above: its line is then lost. Accepted.
-            _known = state.version(KEPT_AS)
+            try:
+                _known = state.version(KEPT_AS)
+            except OSError:
+                # Read again next time, which finds what was just written.
+                _known = None
         except OSError as error:
             if not _said_unkept:
                 _said_unkept = True

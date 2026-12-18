@@ -59,6 +59,10 @@ def _reset_password() -> int:
         )
 
     def finish(removed: Dict[str, List[str]], read: Optional[str]) -> None:
+        if read is None and os.path.lexists(_folders()[0]):
+            # Its page stays shut: nobody chooses a password there, and
+            # set-password would not write in that folder either.
+            return
         print(
             "Until a new one is chosen, whoever opens Mariner's page first "
             "chooses it. To choose it here instead, run: mariner set-password"
@@ -71,6 +75,7 @@ def _reset_password() -> int:
         failed=_failed_to_remove("The password could not be cleared"),
         finish=finish,
         after=_end_sessions,
+        noted_as=_PASSWORD_RESET,
     )
 
 
@@ -194,10 +199,18 @@ def _sorted_out(folders: List[str]) -> Tuple[List[str], List[Tuple[str, str]]]:
             safe.append(one)
         elif standing != _ABSENT:
             left.append((one, standing))
+    # A link to a folder already worked in: all is done there.
+    worked_in = {os.path.realpath(one) for one in safe}
+    left = [
+        (one, standing)
+        for one, standing in left
+        if not (standing == _LINK and os.path.realpath(one) in worked_in)
+    ]
     return safe, left
 
 
-def _say_left_alone(left: List[Tuple[str, str]]) -> None:
+def _say_left_alone(left: List[Tuple[str, str]], rest_done: bool = False) -> None:
+    """Say which folders were left alone; *rest_done*: nothing else went wrong."""
     for folder, standing in left:
         why = (
             "it is reached through a link"
@@ -207,6 +220,8 @@ def _say_left_alone(left: List[Tuple[str, str]]) -> None:
         print(f"{folder} was left alone: {why}.")
     if left:
         print("If Mariner's records are there, remove them by hand.")
+        if rest_done:
+            print("Everything else was done: only that folder was not touched.")
 
 
 def _used_by_the_service(folder: str) -> bool:
@@ -391,14 +406,14 @@ def _set_password() -> int:
     print(f"The password was set (in {directory}).")
     print("Every browser that was signed in has to sign in again.")
     status = _clear_old_ones(old, "password")
-    _say_left_alone(left)
+    _say_left_alone(left, rest_done=status == 0)
     return 1 if left else status
 
 
 _NOT_A_FOLDER = "it is not a folder"
 
 
-def _keep(directory: str, name: str, record: Dict[str, object]) -> Optional[str]:
+def _keep(directory: str, name: str, record: object) -> Optional[str]:
     """Keep *record* under *name* in *directory*; why not, if it is not."""
     as_root = os.geteuid() == 0
     try:
@@ -430,6 +445,68 @@ def _keep(directory: str, name: str, record: Dict[str, object]) -> Optional[str]
     except OSError as error:
         return str(error)
     return None
+
+
+# What mariner.server.journal calls KEPT_AS and names in WHATS: said again here,
+# for the commands do not load the server (a test keeps them equal).
+_JOURNAL = "sign-ins"
+_PASSWORD_RESET = "password_reset_cli"
+_CODE_RESET = "code_reset_cli"
+_PASSKEYS_RESET = "passkeys_reset_cli"
+
+
+def _journal_entries(folder: str) -> Optional[List[Dict[str, object]]]:
+    """The entries of the journal kept in *folder*; None if it cannot be read.
+
+    No file is no entry. What is not a list of entries is not touched.
+    """
+    path = os.path.join(os.path.expanduser(folder), _JOURNAL)
+    try:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return []
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            return None
+        with os.fdopen(descriptor, "rb", closefd=False) as file:
+            found = json.loads(file.read())
+    except (OSError, ValueError):
+        return None
+    finally:
+        os.close(descriptor)
+    if not isinstance(found, list) or not all(isinstance(one, dict) for one in found):
+        return None
+    return found
+
+
+def _note_in_journal(folder: str, what: str) -> None:
+    """Add a line to the journal of sign-ins kept in *folder*, to be seen in
+    the page: said if it cannot be. Never changes the status of the command.
+
+    The line is the shape of the server's own (see ``journal.note``), with
+    the terminal for place. Not trimmed: the server does that when it reads.
+    """
+    entries = _journal_entries(folder)
+    if entries is None:
+        print(
+            "This was not noted in Mariner's journal of sign-ins: it could not be read."
+        )
+        return
+    latest = max([one["n"] for one in entries if isinstance(one.get("n"), int)] or [0])
+    entries.append(
+        {
+            "at": int(time.time()),
+            "what": what,
+            "from": "terminal",
+            "internet": False,
+            "n": latest + 1,
+        }
+    )
+    problem = _keep(folder, _JOURNAL, entries)
+    if problem is not None:
+        print(f"This was not noted in Mariner's journal of sign-ins ({problem}).")
 
 
 _TRIES = 3
@@ -487,7 +564,7 @@ def _set_code() -> int:
     print(f"The one-time code is set up (in {directory}).")
     print("It is asked, besides the password, when signing in from the Internet.")
     status = _clear_old_ones(old, "one-time code")
-    _say_left_alone(left)
+    _say_left_alone(left, rest_done=status == 0)
     return 1 if left else status
 
 
@@ -506,6 +583,7 @@ def _reset_code() -> int:
         ),
         failed=_failed_to_remove("The one-time code could not be done away with"),
         finish=finish,
+        noted_as=_CODE_RESET,
     )
 
 
@@ -576,6 +654,7 @@ def _reset_passkeys() -> int:
             folder, names, gone, error
         ),
         finish=finish,
+        noted_as=_PASSKEYS_RESET,
     )
 
 
@@ -606,6 +685,7 @@ def _reset(
     failed: Callable[[str, List[str], List[str], OSError], None],
     finish: Callable[[Dict[str, List[str]], Optional[str]], None],
     after: Optional[Callable[[str], None]] = None,
+    noted_as: Optional[str] = None,
 ) -> int:
     """Remove *names* from EVERY folder Mariner may keep them in.
 
@@ -616,7 +696,8 @@ def _reset(
     folder when a file cannot go (*failed* says it); say, per folder, what was
     removed (*said*); say which folder Mariner reads; and, if all went well,
     *finish*. *nothing* says that nothing was set. *after* is called with each
-    folder emptied of *names*.
+    folder emptied of *names*. When some were removed from the folder Mariner
+    reads, *noted_as* is added to the journal of sign-ins there.
     """
     try:
         seen, left = _sorted_out(_folders())
@@ -656,11 +737,23 @@ def _reset(
         removed[directory] = gone
     read = config.state_directory_to_read(config.STATE_FALLBACKS, _service_owns)
     _say_what_mariner_reads(read)
+    if noted_as is not None and read is not None:
+        for directory, gone in removed.items():
+            if gone and os.path.abspath(directory) == os.path.abspath(read):
+                _note_in_journal(directory, noted_as)
+    # The first folder, where Mariner reads none, is told by what was said
+    # of what Mariner reads, which says what to do: not said twice.
+    wanted = os.path.abspath(_folders()[0])
+    to_say = [
+        (one, standing)
+        for one, standing in left
+        if not (read is None and os.path.abspath(one) == wanted)
+    ]
     if stopped:
-        _say_left_alone(left)
+        _say_left_alone(to_say)
         return 1
     finish(removed, read)
-    _say_left_alone(left)
+    _say_left_alone(to_say, rest_done=True)
     return 1 if left else 0
 
 

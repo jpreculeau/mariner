@@ -242,7 +242,8 @@ def read(name: str) -> Optional[bytes]:
 def version(name: str) -> Optional[Tuple[int, int]]:
     """Which file is kept under *name*, and when it last changed: its
     inode and the time its inode last changed, in nanoseconds; None where
-    nothing is, or it cannot be looked at.
+    nothing is: no folder, or no file. An error of any other kind (a card
+    that fails, say) is raised: it is not "nothing there".
 
     Another process that replaces it (as ``write`` does) gives it a new
     inode; one that rewrites it in place changes the time. The time is
@@ -256,7 +257,7 @@ def version(name: str) -> Optional[Tuple[int, int]]:
         return None
     try:
         status = os.lstat(folder / _checked(name))
-    except OSError:
+    except FileNotFoundError:
         return None
     return status.st_ino, status.st_ctime_ns
 

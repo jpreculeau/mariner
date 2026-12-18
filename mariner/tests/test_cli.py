@@ -1001,6 +1001,10 @@ class CommandLineTest(TestCase):
 
     _KEYS = (webauthn.KEPT_AS, passkeys.SET_ASIDE_AS, passkeys.ONLY_AS)
 
+    def _records_in(self, folder: Path) -> List[str]:
+        """What is in *folder*, but the journal that a reset adds a line to."""
+        return sorted(one for one in os.listdir(folder) if one != "sign-ins")
+
     def _both(self, *names: str) -> Path:
         """*names* kept in the folder Mariner reads and in the one it falls back on."""
         own = self.root / "own"
@@ -1016,7 +1020,7 @@ class CommandLineTest(TestCase):
         own = self._both("password", "session.key")
         expect(self._run("reset-password")).to_equal(0)
         for folder in (self.state, own):
-            expect(sorted(os.listdir(folder))).to_equal([])
+            expect(sorted(self._records_in(folder))).to_equal([])
         said = self.out.getvalue()
         expect(str(self.state) in said and str(own) in said).to_equal(True)
 
@@ -1024,7 +1028,7 @@ class CommandLineTest(TestCase):
         own = self._both(totp.KEPT_AS)
         expect(self._run("reset-code")).to_equal(0)
         for folder in (self.state, own):
-            expect(os.listdir(folder)).to_equal([])
+            expect(self._records_in(folder)).to_equal([])
         said = self.out.getvalue()
         expect(str(self.state) in said and str(own) in said).to_equal(True)
 
@@ -1032,7 +1036,7 @@ class CommandLineTest(TestCase):
         own = self._both(*self._KEYS)
         expect(self._run("reset-passkeys")).to_equal(0)
         for folder in (self.state, own):
-            expect(os.listdir(folder)).to_equal([])
+            expect(self._records_in(folder)).to_equal([])
         said = self.out.getvalue()
         expect(str(self.state) in said and str(own) in said).to_equal(True)
 
@@ -1042,7 +1046,7 @@ class CommandLineTest(TestCase):
         self.state.mkdir(mode=0o700)
         own = self._old_ones(totp.KEPT_AS)
         expect(self._run("reset-code")).to_equal(0)
-        expect(os.listdir(own)).to_equal([])
+        expect(self._records_in(own)).to_equal([])
         said = self.out.getvalue()
         expect(str(own) in said).to_equal(True)
         expect(f"Mariner reads {self.state}." in said).to_equal(True)
@@ -1072,7 +1076,7 @@ class CommandLineTest(TestCase):
         said = self.out.getvalue()
         expect("sudo" in said and str(self.state) in said).to_equal(True)
         expect((self.state / totp.KEPT_AS).exists()).to_equal(True)
-        expect(os.listdir(own)).to_equal([])
+        expect(self._records_in(own)).to_equal([])
 
     def test_reset_password_changes_nothing_when_a_folder_cannot_be_looked_into(
         self,
@@ -1131,14 +1135,15 @@ class CommandLineTest(TestCase):
                 True
             )
         for folder in (self.state, self.root / "own"):
-            expect(os.listdir(folder)).to_equal([])
+            expect(self._records_in(folder)).to_equal([])
 
     def test_a_reset_run_as_root_removes_and_chowns_nothing(self) -> None:
         own = self._both("password", "session.key")
         with patch("os.fchown") as fchown, patch("os.chown") as chown:
             expect(self._run("reset-password", euid=0)).to_equal(0)
-        expect(os.listdir(self.state) + os.listdir(own)).to_equal([])
-        fchown.assert_not_called()
+        expect(self._records_in(self.state) + self._records_in(own)).to_equal([])
+        # Only the line added to the journal is given, to the folder's owner.
+        expect(fchown.call_count <= 1).to_equal(True)
         chown.assert_not_called()
 
     # -- a folder that is not Mariner's own is left alone -----------------------
@@ -1219,6 +1224,204 @@ class CommandLineTest(TestCase):
         expect(sorted(os.listdir(own))).to_equal(["password", "session.key"])
         expect((self.state / "password").exists()).to_equal(False)
         expect("belongs to another account" in self.out.getvalue()).to_equal(True)
+
+    def test_a_reset_says_that_the_rest_was_done_when_a_folder_is_left_alone(
+        self,
+    ) -> None:
+        own = self._both("password", "session.key")
+        with self._owned_by_another(own):
+            status = self._run("reset-password")
+        expect(status).to_equal(1)
+        expect(
+            "Everything else was done: only that folder was not touched."
+            in self.out.getvalue()
+        ).to_equal(True)
+
+    def test_it_is_not_said_that_the_rest_was_done_when_a_removal_failed_too(
+        self,
+    ) -> None:
+        own = self._both("password", "session.key")
+        with self._owned_by_another(own), patch(
+            "os.unlink", side_effect=PermissionError("not yours")
+        ):
+            status = self._run("reset-password")
+        expect(status).to_equal(1)
+        expect("belongs to another account" in self.out.getvalue()).to_equal(True)
+        expect("Everything else was done" in self.out.getvalue()).to_equal(False)
+
+    def _owned_by_another(self, folder: Path):  # type: ignore
+        real = os.lstat
+
+        def lstat(path, *arguments, **keywords):  # type: ignore
+            found = real(path, *arguments, **keywords)
+            if str(path) == str(folder):
+                values = list(found)
+                values[stat.ST_UID] = 4242
+                return os.stat_result(values)
+            return found
+
+        return patch("os.lstat", side_effect=lstat)
+
+    def test_set_password_leaves_alone_a_folder_of_another_account(self) -> None:
+        # Passes at once: pins the owner check for the set path.
+        own = self._both("password")
+        (self.state / "password").unlink()
+        with self._owned_by_another(own):
+            status = self._run("set-password", typed=self._GOOD)
+        expect(status).to_equal(1)
+        record = json.loads((self.state / "password").read_bytes())
+        expect(passwords.matches(record, "long enough now!")).to_equal(True)
+        expect((own / "password").read_bytes()).to_equal(b"{}")
+        expect("belongs to another account" in self.out.getvalue()).to_equal(True)
+        expect("Everything else was done" in self.out.getvalue()).to_equal(True)
+
+    def test_a_link_to_the_folder_worked_in_is_not_reported(self) -> None:
+        self.state.mkdir(mode=0o700)
+        (self.state / "password").write_bytes(b"{}")
+        os.chmod(self.state / "password", 0o600)
+        (self.root / "own").symlink_to(self.state)
+        expect(self._run("reset-password")).to_equal(0)
+        expect((self.state / "password").exists()).to_equal(False)
+        expect("left alone" in self.out.getvalue()).to_equal(False)
+
+    def test_a_password_reset_does_not_say_who_chooses_when_the_page_stays_shut(
+        self,
+    ) -> None:
+        self._both("password")
+        with patch.object(cli, "_service_uid", return_value=self.owner + 1):
+            self._run("reset-password", euid=self.owner)
+        said = self.out.getvalue()
+        expect("page stays shut" in said).to_equal(True)
+        expect("whoever opens" in said).to_equal(False)
+
+    def test_a_linked_folder_is_reported_once(self) -> None:
+        (self.root / "real").mkdir(mode=0o700)
+        self.state.symlink_to(self.root / "real")
+        own = self.root / "own"
+        own.mkdir(mode=0o700)
+        (own / "password").write_bytes(b"{}")
+        expect(self._run("reset-password")).to_equal(1)
+        said = self.out.getvalue()
+        expect(said.count("reached through a link")).to_equal(1)
+        expect("whoever opens" in said).to_equal(False)
+
+    # -- a reset is noted in the journal of sign-ins ---------------------------
+
+    def _journal_of(self, folder: Path, entries: object = None) -> Path:
+        folder.mkdir(mode=0o700, exist_ok=True)
+        kept = folder / "sign-ins"
+        if entries is not None:
+            kept.write_bytes(entries if isinstance(entries, bytes) else json.dumps(entries).encode())  # type: ignore # noqa: E501
+            os.chmod(kept, 0o600)
+        return kept
+
+    _TWO = [
+        {
+            "at": 1,
+            "what": "signed_in",
+            "from": "192.168.1.2",
+            "internet": False,
+            "n": 1,
+        },
+        {
+            "at": 2,
+            "what": "wrong_password",
+            "from": "203.0.113.5",
+            "internet": True,
+            "n": 2,
+        },  # noqa: E501
+    ]
+
+    def _kept_files(self, *names: str) -> None:
+        self.state.mkdir(mode=0o700, exist_ok=True)
+        for name in names:
+            (self.state / name).write_bytes(b"{}")
+            os.chmod(self.state / name, 0o600)
+
+    def _noted(self, command: str, kind: str, name: str) -> None:
+        self._kept_files(name)
+        kept = self._journal_of(self.state, self._TWO)
+        expect(self._run(command)).to_equal(0)
+        found = json.loads(kept.read_bytes())
+        expect(len(found)).to_equal(3)
+        expect(found[-1]["what"]).to_equal(kind)
+        expect(found[-1]["from"]).to_equal("terminal")
+        expect(found[-1]["n"]).to_equal(3)
+        expect(stat.S_IMODE(os.stat(kept).st_mode)).to_equal(0o600)
+        # The server accepts the line.
+        with patch("mariner.server.state._FALLBACKS", config.STATE_FALLBACKS):
+            state.forget()
+            journal.forget()
+            self.addCleanup(state.forget)
+            self.addCleanup(journal.forget)
+            shown = journal.entries()
+        expect(shown[0]["what"]).to_equal(kind)
+        expect(len(shown)).to_equal(3)
+
+    def test_reset_password_notes_it_in_the_journal(self) -> None:
+        self._noted("reset-password", "password_reset_cli", "password")
+
+    def test_reset_code_notes_it_in_the_journal(self) -> None:
+        self._noted("reset-code", "code_reset_cli", totp.KEPT_AS)
+
+    def test_reset_passkeys_notes_it_in_the_journal(self) -> None:
+        self._noted("reset-passkeys", "passkeys_reset_cli", webauthn.KEPT_AS)
+
+    def test_a_reset_with_nothing_to_remove_notes_nothing(self) -> None:
+        self.state.mkdir(mode=0o700)
+        expect(self._run("reset-password")).to_equal(0)
+        expect((self.state / "sign-ins").exists()).to_equal(False)
+
+    def test_a_journal_that_cannot_be_read_is_left_as_it_is(self) -> None:
+        self._kept_files("password")
+        kept = self._journal_of(self.state, b"garbage")
+        expect(self._run("reset-password")).to_equal(0)
+        expect(kept.read_bytes()).to_equal(b"garbage")
+        expect(
+            "This was not noted in Mariner's journal of sign-ins" in self.out.getvalue()
+        ).to_equal(
+            True
+        )  # noqa: E501
+
+    def test_a_journal_that_is_not_a_list_of_entries_is_left_as_it_is(self) -> None:
+        self._kept_files("password")
+        kept = self._journal_of(self.state, b'{"a": 1}')
+        self._run("reset-password")
+        expect(kept.read_bytes()).to_equal(b'{"a": 1}')
+
+    def test_a_journal_that_is_not_there_is_started(self) -> None:
+        self._kept_files("password")
+        expect(self._run("reset-password")).to_equal(0)
+        found = json.loads((self.state / "sign-ins").read_bytes())
+        expect(len(found)).to_equal(1)
+        expect(found[0]["n"]).to_equal(1)
+
+    def test_a_journal_that_cannot_be_written_is_said_and_changes_no_status(
+        self,
+    ) -> None:
+        self._kept_files("password")
+        with patch.object(cli, "_keep", side_effect=lambda d, n, r: "disk full"):
+            status = self._run("reset-password")
+        expect(status).to_equal(0)
+        expect(
+            "not noted in Mariner's journal of sign-ins (disk full)"
+            in self.out.getvalue()
+        ).to_equal(
+            True
+        )  # noqa: E501
+
+    def test_the_journal_is_noted_in_the_folder_mariner_reads_only(self) -> None:
+        own = self._both("password")
+        self._journal_of(self.state, self._TWO)
+        self._journal_of(own, self._TWO)
+        expect(self._run("reset-password")).to_equal(0)
+        expect(len(json.loads((self.state / "sign-ins").read_bytes()))).to_equal(3)
+        expect(len(json.loads((own / "sign-ins").read_bytes()))).to_equal(2)
+
+    def test_the_commands_name_the_kinds_the_server_knows(self) -> None:
+        expect(cli._JOURNAL).to_equal(journal.KEPT_AS)
+        for kind in (cli._PASSWORD_RESET, cli._CODE_RESET, cli._PASSKEYS_RESET):
+            expect(kind in journal.WHATS).to_equal(True)
 
     def test_a_link_on_the_way_to_the_folder_is_refused_too(self) -> None:
         (self.root / "real").mkdir(mode=0o700)

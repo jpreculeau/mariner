@@ -1,11 +1,13 @@
 """What Mariner remembers of who signed in, and who tried."""
 
+import errno
 import json
 import os
 import tempfile
 import time
 from pathlib import Path
 from typing import Any, List
+from unittest.mock import patch
 
 from pyexpect import expect
 
@@ -291,6 +293,42 @@ class JournalTest(_WithState):
         journal.note("signed_in", LOCAL, now=200.0)
         expect([entry["at"] for entry in journal.entries()]).to_equal([200])
 
+    _COMMANDS = ("password_reset_cli", "code_reset_cli", "passkeys_reset_cli")
+
+    def _lines_of_the_commands(self, after: int = 300) -> List[Any]:
+        return [
+            {
+                "at": after + number,
+                "what": what,
+                "from": "terminal",
+                "internet": False,
+                "n": 10 + number,
+            }
+            for number, what in enumerate(self._COMMANDS)
+        ]
+
+    def test_the_lines_of_the_commands_are_kept(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        self._written_beside_mariner(
+            json.dumps(self._lines_of_the_commands()).encode("ascii")
+        )
+        expect([entry["what"] for entry in journal.entries()]).to_equal(
+            list(reversed(self._COMMANDS))
+        )
+
+    def test_a_line_of_a_command_is_not_a_visit(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        journal.note("wrong_password", INTERNET, now=150.0)
+        journal.note("signed_in", LOCAL, now=200.0)
+        before = journal.since_the_visit_before()
+        kept = json.loads((self.root / "s" / journal.KEPT_AS).read_bytes())
+        lines = self._lines_of_the_commands()
+        for number, line in enumerate(lines):
+            line["n"] = 100 + number
+        self._written_beside_mariner(json.dumps(kept + lines).encode("ascii"))
+        expect(journal.since_the_visit_before()).to_equal(before)
+        expect(before["wrong_passwords"]).to_equal(1)
+
     def test_a_journal_removed_beside_mariner_is_an_empty_journal(self) -> None:
         # Removed on purpose (the reset commands do): not written back.
         journal.note("signed_in", LOCAL, now=100.0)
@@ -316,9 +354,35 @@ class JournalTest(_WithState):
             file.write(b"two")
         expect(state.version("thing") != before).to_equal(True)
 
-    def test_the_version_is_none_without_a_file(self) -> None:
+    def test_the_version_is_none_for_a_file_that_is_not_there(self) -> None:
         state.write("other", b"x")
         expect(state.version("thing")).to_equal(None)
+
+    def test_the_version_raises_what_is_not_absence(self) -> None:
+        state.write("thing", b"x")
+        with patch("os.lstat", side_effect=OSError(errno.EIO, "disk")):
+            with self.assertRaises(OSError):
+                state.version("thing")
+
+    def test_a_passing_error_when_looking_does_not_lose_the_journal(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        broken = OSError(errno.EIO, "disk")
+        with patch.object(state, "version", side_effect=broken), patch.object(
+            state, "read", side_effect=broken
+        ):
+            journal.note("signed_in", LOCAL, now=200.0)
+        expect([entry["at"] for entry in journal.entries()]).to_equal([200, 100])
+        state.forget()
+        journal.forget()
+        expect([entry["at"] for entry in journal.entries()]).to_equal([200, 100])
+
+    def test_a_read_that_fails_does_not_empty_what_is_remembered(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        self._written_beside_mariner(
+            json.dumps(journal.entries_with_their_place()).encode()
+        )
+        with patch.object(state, "read", side_effect=OSError(errno.EIO, "disk")):
+            expect(len(journal.entries())).to_equal(1)
 
     def _written_beside_mariner_as(self, name: str, content: bytes) -> None:
         folder = self.root / "s"
