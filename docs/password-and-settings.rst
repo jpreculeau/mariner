@@ -35,11 +35,19 @@ Where Mariner is not installed as a service but run by hand under your
 own account, run it as that account (``mariner set-password``, without
 ``sudo``), so that it works on the folder that account uses. If there is no
 folder to write in yet, the command says "There is no /var/lib/mariner yet:
-start Mariner once first, then run this command again with sudo. If Mariner
-runs by hand under an account of yours, run this command as that account."
+start Mariner once first, then run this command again with sudo." Where
+Mariner is not installed as a service, it adds: "If Mariner runs by hand under
+an account of yours, run this command as that account."
 
-If an old password was left in the spare folder (``~/.mariner/state``, see
-`Where this is kept`_), the command removes it and says so, for instance
+Where the package is installed, the commands act for the service: run as root
+or as the account ``mariner``, they read ``/etc/mariner/config.toml`` and no
+other ``config.toml`` (not one in the folder you run them from, nor one in
+root's home), and use no spare folder. Without that account (Mariner run by
+hand, as root too), they read the first found of ``./config.toml``,
+``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``, as Mariner does.
+
+If an old password was left in the spare folder of a Mariner run by hand
+(``~/.mariner/state``, see `Where this is kept`_), the command removes it and says so, for instance
 "The old password left in /home/you/.mariner/state was removed." Else Mariner
 would read it again if the folder it uses went away. The same goes for an
 old ``session.key``, which it calls "session key".
@@ -665,13 +673,17 @@ Where this is kept
 
 In the *state directory*, ``/var/lib/mariner`` unless ``directory`` under
 ``[state]`` in ``config.toml`` names another. It belongs to the account
-Mariner runs under and no other account can read it.
+Mariner runs under and no other account can read it. Installed as a service,
+Mariner and the ``sudo mariner ...`` commands read ``/etc/mariner/config.toml``
+alone; run by hand, the first found of ``./config.toml``,
+``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``.
 
 Mariner uses **one** folder only, the folder Mariner reads: this state
 directory or, when the state directory is not there and cannot be made
 (Mariner run by hand, with no right on ``/var/lib``), the spare folder,
 ``~/.mariner/state``, in the home of the account it runs under. The
-spare folder is used only then: a folder that is there but that Mariner
+spare folder is used only when Mariner is run by hand, never by the service
+installed from the package nor by the commands that act for it: a folder that is there but that Mariner
 cannot use is not given up for it (see below). A folder reached through a
 link, or one that belongs to another account, is not used either: Mariner
 does not follow the link, its page stays shut, and the password and settings

@@ -21,6 +21,8 @@ from mariner.server import journal, passkeys, state
 
 
 _REAL_SERVICE_UID = cli._service_uid
+# Taken before any test patches it: the commands read the settings with it.
+_REAL_GET_STATE_DIRECTORY = config.get_state_directory
 
 
 class CommandLineTest(TestCase):
@@ -42,6 +44,10 @@ class CommandLineTest(TestCase):
         service = patch.object(cli, "_runs_under_another_account", return_value=False)
         service.start()
         self.addCleanup(service.stop)
+        # Nor does the account of the service decide which settings are read.
+        no_service = patch("mariner.config.service_uid", return_value=None)
+        no_service.start()
+        self.addCleanup(no_service.stop)
         # The files of the temporary folder are the real user's, while
         # the commands are run with another euid.
         self.owner = os.stat(self.root).st_uid
@@ -1965,3 +1971,144 @@ class CommandLineTest(TestCase):
         expect("sudo" in said).to_equal(False)
         expect(self._FREE in said).to_equal(True)
         expect(said.rstrip().endswith("Nothing was changed.")).to_equal(True)
+
+    # -- where the service is installed, the commands read what it reads ---------
+
+    def _installed_as_a_service(self) -> Path:
+        """Set the scene of a computer where the package is installed.
+
+        The settings of the service name ``self.state``; a decoy folder is
+        named by a ``config.toml`` in the folder the command is run from.
+        Returns the decoy.
+        """
+        # What the commands would read the settings with, not the patched name.
+        real = patch("mariner.config.get_state_directory", _REAL_GET_STATE_DIRECTORY)
+        real.start()
+        self.addCleanup(real.stop)
+        account = patch("mariner.config.service_uid", return_value=self.owner)
+        account.start()
+        self.addCleanup(account.stop)
+        if self.owner != 0:
+            # The service is not the account that runs the tests.
+            other = patch.object(cli, "_runs_under_another_account", return_value=True)
+            other.start()
+            self.addCleanup(other.stop)
+        etc = self.root / "etc"
+        etc.mkdir()
+        (etc / "config.toml").write_text(f'[state]\ndirectory = "{self.state}"\n')
+        roothome = self.root / "roothome" / ".mariner"
+        roothome.mkdir(parents=True)
+        for name, value in (
+            ("PACKAGED_SETTINGS", str(etc / "config.toml")),
+            ("HOME_SETTINGS", str(roothome / "config.toml")),
+        ):
+            settings = patch(f"mariner.config.{name}", value)
+            settings.start()
+            self.addCleanup(settings.stop)
+        here = self.root / "cwd"
+        here.mkdir()
+        before = os.getcwd()
+        os.chdir(here)
+        self.addCleanup(os.chdir, before)
+        decoy = self.root / "decoy"
+        decoy.mkdir(mode=0o700)
+        config._get_config.cache_clear()
+        self.addCleanup(config._get_config.cache_clear)
+        return decoy
+
+    def test_as_root_a_config_left_in_the_current_folder_is_not_read_where_the_service_is_installed(  # noqa: E501
+        self,
+    ) -> None:
+        decoy = self._installed_as_a_service()
+        (self.root / "cwd" / "config.toml").write_text(
+            f'[state]\ndirectory = "{decoy}"\n'
+        )
+        self.state.mkdir(mode=0o700)
+        expect(self._run("set-password", typed=self._GOOD, euid=0)).to_equal(0)
+        expect((self.state / "password").exists()).to_equal(True)
+        expect(list(decoy.iterdir())).to_equal([])
+        expect(str(self.state) in self.out.getvalue()).to_equal(True)
+
+    def test_as_root_the_config_in_root_s_home_is_not_read_where_the_service_is_installed(  # noqa: E501
+        self,
+    ) -> None:
+        decoy = self._installed_as_a_service()
+        (self.root / "roothome" / ".mariner" / "config.toml").write_text(
+            f'[state]\ndirectory = "{decoy}"\n'
+        )
+        self.state.mkdir(mode=0o700)
+        expect(self._run("set-password", typed=self._GOOD, euid=0)).to_equal(0)
+        expect((self.state / "password").exists()).to_equal(True)
+        expect(list(decoy.iterdir())).to_equal([])
+        expect(str(self.state) in self.out.getvalue()).to_equal(True)
+
+    def test_as_root_no_spare_folder_is_used_where_the_service_is_installed(
+        self,
+    ) -> None:
+        self._installed_as_a_service()
+        spare = self.root / "own"
+        spare.mkdir(mode=0o700)
+        expect(self._run("set-password", typed=self._GOOD, euid=0)).to_equal(1)
+        said = self.out.getvalue()
+        expect(f"There is no {self.state} yet" in said).to_equal(True)
+        expect("start Mariner once" in said).to_equal(True)
+        # Already an administrator.
+        expect("sudo" in said).to_equal(False)
+        expect(list(spare.iterdir())).to_equal([])
+        expect(self.state.exists()).to_equal(False)
+
+    def test_reset_password_as_root_does_not_clear_a_spare_folder_where_the_service_is_installed(  # noqa: E501
+        self,
+    ) -> None:
+        self._installed_as_a_service()
+        spare = self.root / "own"
+        spare.mkdir(mode=0o700)
+        (spare / "password").write_bytes(b"{}")
+        os.chmod(spare / "password", 0o600)
+        self.state.mkdir(mode=0o700)
+        expect(self._run("reset-password", euid=0)).to_equal(0)
+        said = self.out.getvalue()
+        expect(f"No password was set (looked in {self.state})" in said).to_equal(True)
+        expect(str(spare) in said).to_equal(False)
+        expect((spare / "password").exists()).to_equal(True)
+
+    def test_set_password_as_the_service_s_account_reads_the_packaged_settings(
+        self,
+    ) -> None:
+        decoy = self._installed_as_a_service()
+        (self.root / "cwd" / "config.toml").write_text(
+            f'[state]\ndirectory = "{decoy}"\n'
+        )
+        self.state.mkdir(mode=0o700)
+        status = self._run("set-password", typed=self._GOOD, euid=self.owner)
+        expect(status).to_equal(0)
+        expect((self.state / "password").exists()).to_equal(True)
+        expect(list(decoy.iterdir())).to_equal([])
+
+    def test_without_the_service_root_still_falls_back_on_its_home_folder(
+        self,
+    ) -> None:
+        # A developer, run as root with no account of the service: as before.
+        (self.root / "blocked").write_text("a file where a parent should be")
+        real = patch(
+            "mariner.config.get_state_directory",
+            return_value=str(self.root / "blocked" / "state"),
+        )
+        real.start()
+        self.addCleanup(real.stop)
+        own = self.root / "own"
+        own.mkdir(mode=0o700)
+        with patch("mariner.config.service_uid", return_value=None), patch.object(
+            cli, "_service_uid", _REAL_SERVICE_UID
+        ), patch("pwd.getpwnam", side_effect=KeyError("mariner")), patch("os.fchown"):
+            status = self._run("set-password", typed=self._GOOD, euid=0)
+        expect(status).to_equal(0)
+        expect((own / "password").exists()).to_equal(True)
+
+    def test_none_of_these_made_a_folder_in_the_places_never_made(self) -> None:
+        # Run under the same fixtures: nothing made the folder of the service
+        # or the one in the home of whoever runs the tests.
+        from mariner.tests import leftovers
+
+        for place, existed in leftovers.EXISTED_AT_START.items():
+            expect(os.path.lexists(place)).to_equal(existed)

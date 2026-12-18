@@ -16,7 +16,93 @@ class ConfigurationTest(TestCase):
         config._get_config.cache_clear()
         # What a test reads is not left for the next one.
         self.addCleanup(config._get_config.cache_clear)
+        # Whether or not the computer the tests run on has the service.
+        no_service = patch("mariner.config.service_uid", return_value=None)
+        no_service.start()
+        self.addCleanup(no_service.stop)
         self.setUpPyfakefs()
+
+    # -- whose settings are read: the service's, or those of a run by hand ----
+
+    def _three_settings_files(self) -> None:
+        # Each names another folder, so that the one read can be told.
+        here = Path(os.getcwd()) / "config.toml"
+        self.fs.create_file(str(here), contents='files_directory = "/from/here"\n')
+        self.fs.create_file(
+            os.path.expanduser("~/.mariner/config.toml"),
+            contents='files_directory = "/from/home"\n',
+        )
+        self.fs.create_file(
+            "/etc/mariner/config.toml", contents='files_directory = "/from/etc"\n'
+        )
+
+    def _files_directory_as(self, euid: int, service: object) -> Path:
+        config._get_config.cache_clear()
+        self.addCleanup(config._get_config.cache_clear)
+        with patch("os.geteuid", return_value=euid), patch(
+            "mariner.config.service_uid", return_value=service
+        ):
+            return config.get_files_directory()
+
+    def test_the_service_reads_the_packaged_settings_alone(self) -> None:
+        self._three_settings_files()
+        expect(self._files_directory_as(999, 999)).to_equal(Path("/from/etc"))
+
+    def test_root_reads_the_packaged_settings_alone_where_the_service_is_installed(
+        self,
+    ) -> None:
+        # So that `sudo mariner set-password` acts on what the service uses.
+        self._three_settings_files()
+        expect(self._files_directory_as(0, 999)).to_equal(Path("/from/etc"))
+
+    def test_root_without_the_service_still_reads_the_folder_it_runs_from_first(
+        self,
+    ) -> None:
+        self._three_settings_files()
+        expect(self._files_directory_as(0, None)).to_equal(Path("/from/here"))
+
+    def test_another_account_reads_as_before_where_the_service_is_installed(
+        self,
+    ) -> None:
+        self._three_settings_files()
+        expect(self._files_directory_as(1000, 999)).to_equal(Path("/from/here"))
+
+    def test_the_service_with_no_packaged_settings_reads_none(self) -> None:
+        self.fs.create_file("config.toml", contents="[http]\nport = 6000\n")
+        self.fs.create_file(
+            os.path.expanduser("~/.mariner/config.toml"),
+            contents="[http]\nport = 6001\n",
+        )
+        expect(
+            config.settings_files(
+                True,
+                config.HERE_SETTINGS,
+                config.HOME_SETTINGS,
+                config.PACKAGED_SETTINGS,
+            )
+        ).to_equal([])
+        config._get_config.cache_clear()
+        self.addCleanup(config._get_config.cache_clear)
+        with patch("os.geteuid", return_value=999), patch(
+            "mariner.config.service_uid", return_value=999
+        ):
+            expect(config.get_http_port()).to_equal(5050)
+
+    def test_who_reads_the_settings_of_the_service(self) -> None:
+        for euid, service, reads in [
+            (0, None, False),
+            (1000, None, False),
+            (0, 999, True),
+            (999, 999, True),
+            (1000, 999, False),
+        ]:
+            expect(config.runs_for_the_service(euid, service)).to_equal(reads)
+
+    def test_the_service_has_no_spare_folder(self) -> None:
+        expect(config.state_fallbacks(True)).to_equal([])
+        with patch("mariner.config.STATE_FALLBACKS", ["/spare"]):
+            expect(config.state_fallbacks(False)).to_equal(["/spare"])
+            expect(config.state_fallbacks(True)).to_equal([])
 
     def test_default_values(self) -> None:
         expect(config.get_files_directory()).to_equal(Path("/mnt/usb_share"))

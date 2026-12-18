@@ -115,7 +115,10 @@ the Flask backend::
 
 The dev server speaks to Mariner in the clear, which Mariner refuses once it
 serves its page over HTTPS: for development, switch that off in the
-``config.toml`` of the directory you run it from::
+``config.toml`` of the directory you run it from (Mariner run by hand reads
+the first found of ``./config.toml``, ``~/.mariner/config.toml`` and
+``/etc/mariner/config.toml``; on a computer where the package is installed, a
+run as root reads ``/etc/mariner/config.toml`` alone, as the service does)::
 
    [https]
    enabled = false

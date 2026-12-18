@@ -1,4 +1,5 @@
 import os
+import pwd
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Dict, List, MutableMapping, Optional, Tuple
@@ -8,31 +9,71 @@ import re
 import toml
 
 
-def __get_config_filename() -> Optional[str]:
-    potential_paths: List[Path] = [Path("config.toml")]
+SERVICE_ACCOUNT = "mariner"
+HERE_SETTINGS = "config.toml"
+HOME_SETTINGS = "~/.mariner/config.toml"
+PACKAGED_SETTINGS = "/etc/mariner/config.toml"
+
+
+def service_uid(account: str = SERVICE_ACCOUNT) -> Optional[int]:
+    """The uid of the account the installed service runs under.
+
+    None where it is not installed.
+    """
     try:
-        potential_paths.append(Path("~/.mariner/config.toml").expanduser())
+        return pwd.getpwnam(account).pw_uid
+    except KeyError:
+        return None
+
+
+def runs_for_the_service(euid: int, service: Optional[int]) -> bool:
+    """Whether this process reads the settings of the installed service.
+
+    That is when run under its account, or as root where it is installed.
+    """
+    return service is not None and euid in (0, service)
+
+
+def _is_a_file(path: Path) -> bool:
+    return path.exists() and not path.is_dir()
+
+
+def settings_files(
+    for_the_service: bool, here: str, home: str, packaged: str
+) -> List[str]:
+    """The settings files to read, in order.
+
+    For the service: *packaged* alone, if it is a file. Otherwise the first
+    found of *here*, *home* (``~`` expanded) and *packaged*.
+    """
+    if for_the_service:
+        return [str(Path(packaged).absolute())] if _is_a_file(Path(packaged)) else []
+    potential_paths: List[Path] = [Path(here)]
+    try:
+        potential_paths.append(Path(home).expanduser())
     except RuntimeError:
         # An account with no home at all: the other places are read.
         pass
-    potential_paths.append(Path("/etc/mariner/config.toml"))
-    try:
-        path = next(
-            path for path in potential_paths if path.exists() and not path.is_dir()
-        )
-    except StopIteration:
-        return None
-    return str(path.absolute())
+    potential_paths.append(Path(packaged))
+    for path in potential_paths:
+        if _is_a_file(path):
+            return [str(path.absolute())]
+    return []
 
 
 @lru_cache(maxsize=None)
 def _get_config() -> MutableMapping[str, object]:
-    filename = __get_config_filename()
-    if filename is None:
-        return {}
-    with open(filename, "r") as file:
-        toml_string = file.read()
-        return toml.loads(toml_string)
+    filenames = settings_files(
+        runs_for_the_service(os.geteuid(), service_uid()),
+        HERE_SETTINGS,
+        HOME_SETTINGS,
+        PACKAGED_SETTINGS,
+    )
+    settings: MutableMapping[str, object] = {}
+    for filename in filenames:
+        with open(filename, "r") as file:
+            settings = toml.loads(file.read())
+    return settings
 
 
 def get_files_directory() -> Path:
@@ -394,8 +435,17 @@ def get_state_directory() -> str:
 
 
 # Where things are kept when the state directory cannot be made: in the
-# home of the account Mariner runs under, as when it is run by hand.
+# home of the account Mariner runs under. For a Mariner run by hand, not for
+# the installed service, whose account has no home (see state_fallbacks).
 STATE_FALLBACKS: List[str] = ["~/.mariner/state"]
+
+
+def state_fallbacks(for_the_service: bool) -> List[str]:
+    """Where things may be kept when the state directory cannot be made.
+
+    Nowhere for the installed service, whose account has no home.
+    """
+    return [] if for_the_service else STATE_FALLBACKS
 
 
 def state_directory_can_be_made(wanted: str) -> bool:

@@ -37,6 +37,16 @@ def _serve() -> None:
     serve()
 
 
+def _for_the_service() -> bool:
+    """Whether the commands act for the installed service: as root or as its account."""
+    return config.runs_for_the_service(os.geteuid(), config.service_uid())
+
+
+def _fallbacks() -> List[str]:
+    """The spare folders: none where the commands act for the installed service."""
+    return config.state_fallbacks(_for_the_service())
+
+
 def _folders() -> List[str]:
     """The folders Mariner may keep its password in, the first first.
 
@@ -45,8 +55,7 @@ def _folders() -> List[str]:
     run by hand rather than as a service.
     """
     return [
-        os.path.expanduser(one)
-        for one in [config.get_state_directory()] + config.STATE_FALLBACKS
+        os.path.expanduser(one) for one in [config.get_state_directory()] + _fallbacks()
     ]
 
 
@@ -299,7 +308,7 @@ def _folder_to_write() -> Optional[str]:
             # Mariner refuses it and looks in no other while it is there.
             _say_how_to_put_it_right(wanted)
             return None
-    return config.state_directory_to_write(config.STATE_FALLBACKS, _used_by_the_service)
+    return config.state_directory_to_write(_fallbacks(), _used_by_the_service)
 
 
 def _service_account_name() -> str:
@@ -429,8 +438,13 @@ def _set_password() -> int:
         return 1
     if directory is None:
         print(f"There is no {_folders()[0]} yet: start Mariner once first, then")
-        print(f"run this command again{_with_sudo()}. If Mariner runs by hand under")
-        print("an account of yours, run this command as that account.")
+        if _for_the_service():
+            print(f"run this command again{_with_sudo()}.")
+        else:
+            print(
+                f"run this command again{_with_sudo()}. If Mariner runs by hand under"
+            )
+            print("an account of yours, run this command as that account.")
         return 1
     if _refuse_a_file(directory, "The password"):
         return 1
@@ -871,7 +885,7 @@ def _reset(
                 after(directory)
             said(directory, gone)
         removed[directory] = gone
-    read = config.state_directory_to_read(config.STATE_FALLBACKS, _service_owns)
+    read = config.state_directory_to_read(_fallbacks(), _service_owns)
     _say_what_mariner_reads(read)
     if noted_as is not None and read is not None:
         for directory, gone in removed.items():

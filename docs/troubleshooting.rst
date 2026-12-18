@@ -557,7 +557,7 @@ the key again from the address you used.
 
 Printed by ``mariner set-password``, ``set-code``, ``reset-password``,
 ``reset-code`` or ``reset-passkeys`` for the spare folder
-(``~/.mariner/state``), when it is reached through a link or belongs to
+(``~/.mariner/state``, used by a Mariner run by hand only), when it is reached through a link or belongs to
 another account. The command does not look into it or remove anything from it,
 and ends as failed (status 1, which matters only to scripts), even though
 everything else was done. Look in that folder. If Mariner's files are there
