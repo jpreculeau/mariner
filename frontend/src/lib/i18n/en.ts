@@ -491,7 +491,7 @@ export const en = {
   "error.passkey_already_there": "This access key is kept already.",
   "error.passkey_not_found": "This access key is no longer kept.",
   "error.passkey_wrong_origin":
-    "The access key was made at another address than the one Mariner expects: its public name, with the port set as public_port. Open the page at that address, or check public_port in Mariner's configuration, and start again.",
+    "The access key was made at another address than the one Mariner expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Mariner's configuration to the port the router listens on, restart Mariner, and start again.",
   "error.passkey_wrong_site":
     "The access key was made for another name than Mariner's. Start again from its public name.",
   "error.passkey_wrong_challenge":

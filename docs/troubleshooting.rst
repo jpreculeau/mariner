@@ -525,10 +525,9 @@ set up first, at home), and add the key there.
 When the browser made the key at an address that Mariner does not expect,
 the page says "The access key was made at another address than the one
 Mariner expects: its public name, with the port set as public_port. Open the
-page at that address, or check public_port in Mariner's configuration, and
-start again." The usual reason is a
-port: set ``public_port`` to the port the router listens on (see
-:doc:`internet`), restart Mariner, and start again.
+page at that address, or set public_port under [internet] in Mariner's
+configuration to the port the router listens on, restart Mariner, and start
+again." The usual reason is that port: see :doc:`internet`.
 
 .. rubric:: "This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)
 

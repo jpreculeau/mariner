@@ -138,9 +138,9 @@ Its name and its certificate
   page open at the name with any other port is refused, and the page says
   "The access key was made at another address than the one Mariner expects:
   its public name, with the port set as public_port. Open the page at that
-  address, or check public_port in Mariner's configuration, and start
-  again.": check then that ``public_port`` is the port the router really
-  listens on, and restart Mariner if you change it. Some routers do
+  address, or set public_port under [internet] in Mariner's configuration to
+  the port the router listens on, restart Mariner, and start again." Some
+  routers do
   not answer a computer of the house that calls the house's own public name:
   from home the address may not open even when it is right, and the key is
   then added from outside the house (a phone on mobile data, signed in with
