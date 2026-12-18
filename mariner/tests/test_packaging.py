@@ -1237,6 +1237,26 @@ class CheckMaintainerScriptsTest(TestCase):
                 (line, f"{line}" in done.stderr, "ERROR: postinst" in done.stderr)
             ).to_equal((line, True, True))
 
+    def test_it_fails_on_a_start_after_the_reload_on_the_same_line(self) -> None:
+        line = (
+            "systemctl --system daemon-reload >/dev/null || true; "
+            "systemctl start mariner3d.service"
+        )
+        text = self._postinst().replace("exit 0\n", f"{line}\nexit 0\n")
+        done = self._fixture(postinst=text)
+        expect((done.returncode, done.stdout)).to_equal((1, ""))
+        expect(("systemctl start mariner3d.service" in done.stderr)).to_equal(True)
+
+    def test_it_passes_a_comment_and_debhelpers_own_reload(self) -> None:
+        text = self._postinst().replace(
+            "exit 0\n",
+            "# the service will restart\n"
+            "\tsystemctl --system daemon-reload >/dev/null || true\n"
+            "exit 0\n",
+        )
+        done = self._fixture(postinst=text)
+        expect((done.stderr, done.returncode)).to_equal(("", 0))
+
     def test_it_fails_without_our_line_that_starts_it_again(self) -> None:
         text = self._postinst().replace(_OUR_RESTART, "")
         self._fails_saying("try-restart", postinst=text)
@@ -1385,14 +1405,12 @@ _STARTS_BY_ANOTHER_WAY = re.compile(
 
 def _starts_another_way(text: str) -> list[str]:
     """The lines of a postinst that start, restart or enable something other
-    than by our `deb-systemd-invoke try-restart mariner3d.service` line (the
-    reload of the units is not one)."""
+    than by our `deb-systemd-invoke try-restart mariner3d.service` line (which
+    the pattern does not match) and the comments."""
     return [
         line
         for line in text.splitlines()
-        if _STARTS_BY_ANOTHER_WAY.search(line)
-        and "daemon-reload" not in line
-        and "deb-systemd-invoke try-restart mariner3d.service" not in line
+        if _STARTS_BY_ANOTHER_WAY.search(line) and not line.lstrip().startswith("#")
     ]
 
 
@@ -1460,6 +1478,13 @@ class MaintainerScriptTest(TestCase):
             expect((added, _starts_another_way(mutated))).to_equal(
                 (added, [f"  {added}"])
             )
+        chained = "systemctl daemon-reload; systemctl start mariner3d"
+        mutated = text.replace("\nexit 0\n", f"\n  {chained}\nexit 0\n")
+        expect(_starts_another_way(mutated)).to_equal([f"  {chained}"])
+        commented = text.replace(
+            "\nexit 0\n", "\n  # the service will restart\nexit 0\n"
+        )
+        expect(_starts_another_way(commented)).to_equal([])
 
     def test_the_postinst_is_plain_sh(self) -> None:
         script = DEBIAN / "mariner3d.postinst"
@@ -1478,10 +1503,14 @@ class MaintainerScriptTest(TestCase):
 
         text = self._postinst()
         expect(FIRST_ORDINARY_UID).to_equal(1000)
-        expect('[ "$uid" -ge 1000 ]' in text).to_equal(True)
-        block = text.split('[ "$uid" -ge 1000 ]', 1)[1].split("\n  fi\n", 1)[0]
+        condition = '[ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ]'
+        expect(condition in text).to_equal(True)
+        block = text.split(condition, 1)[1].split("\n  fi\n", 1)[0]
         messages = [line for line in block.splitlines() if "echo" in line]
         expect(len(messages) > 0).to_equal(True)
+        expect("is not the system account this package makes." in messages[0]).to_equal(
+            True
+        )
         for line in messages:
             expect((line, line.rstrip().endswith(">&2"))).to_equal((line, True))
         expect("exit" in block).to_equal(False)
@@ -1490,6 +1519,24 @@ class MaintainerScriptTest(TestCase):
         text = self._postinst()
         hint = text.split('if [ -z "${2:-}" ]; then', 1)[1].split("\n  fi\n", 1)[0]
         expect("sudo mariner3d-setup-pi" in hint).to_equal(True)
+
+    def test_an_upgrade_without_a_password_says_how_to_choose_one(self) -> None:
+        text = self._postinst()
+        line = "mariner3d: to choose Mariner's password: sudo mariner set-password"
+        expect(text.count(line)).to_equal(1)
+        before, after = text.split('if [ -z "${2:-}" ]; then', 1)
+        hint, rest = after.split("\n  else\n", 1)
+        # Not in the new-installation branch, but in its else.
+        expect(line in hint).to_equal(False)
+        branch = rest.split("\n  fi\n", 1)[0]
+        expect(line in branch).to_equal(True)
+        condition = branch.split(line, 1)[0]
+        expect("[ ! -e /var/lib/mariner/password ]" in condition).to_equal(True)
+        expect("[ ! -L /var/lib/mariner/password ]" in condition).to_equal(True)
+        expect(condition.lstrip().startswith("if ")).to_equal(True)
+        message = line.lower()
+        for word in ("anyone", "visitor", "open", "without a password", "exposed"):
+            expect((word, word in message)).to_equal((word, False))
 
     def test_configure_is_given_the_arguments(self) -> None:
         expect('configure "$@"' in self._postinst()).to_equal(True)

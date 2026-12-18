@@ -972,7 +972,11 @@ class _World:
             (
                 "echo testpi"
                 if name == 0
-                else ("exit 0" if name == "empty" else f"exit {name}")
+                else (
+                    "echo testpi.example.org"
+                    if name == "fqdn"
+                    else ("exit 0" if name == "empty" else f"exit {name}")
+                )
             ),
         )
         # Only inside the root folder of the test, as the others. The real
@@ -1330,6 +1334,9 @@ class PasswordTest(_ScriptTest):
             in " ".join(stdout.split())
         ).to_equal(True)
         expect("use ssh -t" in stdout).to_equal(False)
+        for line in stdout.splitlines():
+            if "terminal" in line or "add -t" in line:
+                expect((line, len(line) <= 80)).to_equal((line, True))
 
     def test_a_link_named_password_counts_as_a_password(self) -> None:
         # What the server sees is anything of that name, a dangling link too.
@@ -1551,6 +1558,13 @@ class PasswordTest(_ScriptTest):
             expect((stubs, lines[-1])).to_equal(
                 (stubs, "Reboot to apply the boot-time changes: sudo reboot")
             )
+
+    def test_a_fully_qualified_name_gives_the_short_name_in_the_address(self) -> None:
+        world = self._world(stubs={"hostname": "fqdn"})
+        status, output = world.run_at_a_terminal(typed=TYPED)
+        expect(status).to_equal(0)
+        expect("http://testpi.local:5050/" in output).to_equal(True)
+        expect("example.org" in output).to_equal(False)
 
     def test_a_full_run_ends_with_the_address_then_the_reboot(self) -> None:
         world = self._world()

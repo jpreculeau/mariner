@@ -46,7 +46,8 @@ Usage:
 
 Without --only, it does the USB drive and serial port, then asks for
 Mariner's password (at least 14 characters, typed twice, not shown) and
-starts Mariner. That needs a terminal (when the command is given to ssh, add -t).
+starts Mariner. That needs a terminal
+(when the command is given to ssh, add -t).
 
 Options:
   --only PART  Do one part only: usb (the drive and the serial port) or
@@ -548,6 +549,7 @@ phase_password() {
   if [ "$DRY_RUN" -eq 0 ]; then
     local name
     name=$(hostname 2>/dev/null) || name=
+    name=${name%%.*}
     if [ -n "$name" ]; then ADDRESS="http://$name.local:5050/"; fi
   fi
 }

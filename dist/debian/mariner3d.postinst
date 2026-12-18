@@ -20,15 +20,18 @@ configure() {
   adduser "$USER" dialout
 
   uid=$(id -u "$USER")
-  if [ "$uid" -ge 1000 ]; then
-    echo "mariner3d: the account \"$USER\" (uid $uid) is an account someone signs in" >&2
-    echo "  with, not the system account this package makes. The service runs under" >&2
-    echo "  it and the mariner commands treat Mariner as run by hand under it, so" >&2
-    echo "  mariner3d-setup-pi will not set it up. Rename that account, then" >&2
-    echo "  reinstall this package." >&2
+  if [ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ]; then
+    echo "mariner3d: the account \"$USER\" (uid $uid) is not the system account this package makes." >&2
+    echo "  The service runs under it and the mariner commands treat Mariner as run" >&2
+    echo "  by hand under it, so mariner3d-setup-pi will not set it up. Rename that" >&2
+    echo "  account, then reinstall this package." >&2
   fi
   if [ -z "${2:-}" ]; then
     echo "mariner3d: to choose Mariner's password and start it, run: sudo mariner3d-setup-pi"
+  else
+    if [ ! -e /var/lib/mariner/password ] && [ ! -L /var/lib/mariner/password ]; then
+      echo "mariner3d: to choose Mariner's password: sudo mariner set-password"
+    fi
   fi
 }
 
