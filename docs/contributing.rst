@@ -32,7 +32,7 @@ use `Poetry <https://python-poetry.org/>`_ for dependency management, so you
 should have that installed as well.
 
 If you would like to do frontend development, you should have `node.js
-<https://nodejs.org/en/>`_ installed (which includes ``npm``).
+<https://nodejs.org/en/>`_ 22.12 or newer installed (which includes ``npm``).
 
 Once you have those dependencies installed, you can get your virtual
 environment setup with all the required Python dependencies with ``poetry``::

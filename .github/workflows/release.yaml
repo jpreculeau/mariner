@@ -42,6 +42,17 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
+      # The page is the same in every package and needs a Node.js newer
+      # than these distributions have: it is built here, once, as the
+      # lock has its packages, and the package is made around it.
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Build frontend
+        run: cd frontend && npm ci && npm run build
+
       - name: Build .deb package
         run: |
           docker run --rm --platform ${{ matrix.docker_platform }} \
@@ -54,7 +65,7 @@ jobs:
               apt-get install -y --no-install-recommends \
                 build-essential curl debhelper dh-virtualenv dpkg-dev \
                 git libffi-dev libssl-dev libxml2-dev libxslt-dev \
-                nodejs npm pkg-config python3 python3-dev python3-pip \
+                pkg-config python3 python3-dev python3-pip \
                 python3-venv python3-virtualenv zlib1g-dev
 
               # Install Poetry
@@ -69,8 +80,8 @@ jobs:
               # collide (bookworm vs trixie produce different .deb contents).
               sed -i "1s/([^)]*)/(${VERSION}-1+${CODENAME})/" dist/debian/changelog
 
-              # Build frontend
-              cd frontend && npm install && npm run build && cd ..
+              # The page, built before this step
+              test -f frontend/dist/index.html
 
               # Build Python sdist (used by dh-virtualenv)
               poetry build
@@ -131,9 +142,20 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-      # None of this depends on the architecture, so it runs natively. Node.js
-      # and Poetry would be slow to emulate, if they run on ARMv6 at all.
-      - name: Build frontend and Python sdist
+      # The page is the same in every package and needs a Node.js newer
+      # than these distributions have: it is built here, once, as the
+      # lock has its packages, and the package is made around it.
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Build frontend
+        run: cd frontend && npm ci && npm run build
+
+      # This does not depend on the architecture either, so it runs
+      # natively: Poetry would be slow to emulate, if it runs on ARMv6 at all.
+      - name: Build Python sdist
         run: |
           docker run --rm -v "$PWD":/src -w /src \
             debian:${{ matrix.codename }} bash -c '
@@ -141,7 +163,7 @@ jobs:
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
               apt-get install -y --no-install-recommends \
-                ca-certificates curl git nodejs npm python3 python3-venv
+                ca-certificates curl git python3 python3-venv
 
               curl -sSL https://install.python-poetry.org | python3 -
               export PATH="/root/.local/bin:$PATH"
@@ -151,7 +173,7 @@ jobs:
               poetry version "$VERSION"
               sed -i "1s/([^)]*)/(${VERSION}-1+${CODENAME})/" dist/debian/changelog
 
-              cd frontend && npm install && npm run build && cd ..
+              test -f frontend/dist/index.html
               poetry build
 
               # Pin runtime dependencies to poetry.lock (see the build-deb job).
@@ -217,6 +239,17 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
+      # The page is the same in every package and needs a Node.js newer
+      # than these distributions have: it is built here, once, as the
+      # lock has its packages, and the package is made around it.
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Build frontend
+        run: cd frontend && npm ci && npm run build
+
       - name: Build .rpm package
         run: |
           docker run --rm --platform ${{ matrix.docker_platform }} \
@@ -225,17 +258,16 @@ jobs:
               set -e
               VERSION='"${{ steps.version.outputs.version }}"'
 
-              # EL9, like every other rpm on packages.alejandro.md. Two
-              # repositories need switching on first: libxslt-devel is in
-              # CRB, and the default nodejs (16) is too old for Vite 5.
+              # EL9, like every other rpm on packages.alejandro.md. One
+              # repository needs switching on first: libxslt-devel is in
+              # CRB.
               dnf install -y dnf-plugins-core
               dnf config-manager --set-enabled crb
-              dnf module enable -y nodejs:22
               dnf install -y \
                 gcc make python3.12 python3.12-devel python3.12-pip \
                 python3.12-setuptools libffi-devel openssl-devel \
                 libxml2-devel libxslt-devel zlib-devel rpm-build \
-                systemd-rpm-macros nodejs npm git
+                systemd-rpm-macros git
 
               # Poetry on the interpreter the package is built for.
               curl -sSL https://install.python-poetry.org | python3.12 -
@@ -250,8 +282,8 @@ jobs:
               poetry export --only main --without-hashes \
                 --format requirements.txt --output dist/requirements.txt
 
-              # Build frontend
-              cd frontend && npm install && npm run build && cd ..
+              # The page, built before this step
+              test -f frontend/dist/index.html
 
               # Create rpmbuild structure
               mkdir -p /root/rpmbuild/{SOURCES,SPECS}

@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  type Mock,
+} from "vitest";
 import { api, ApiError, forgetPageKey, onSignedOut } from "./api";
 import { FakeXhr, useFakeXhr } from "@/test/fakeXhr";
 
@@ -84,7 +92,7 @@ describe("signing in", () => {
 
 describe("being signed out", () => {
   const realFetch = globalThis.fetch;
-  let told: ReturnType<typeof vi.fn>;
+  let told: Mock<() => void>;
   let stop: () => void;
 
   beforeEach(() => {

@@ -155,3 +155,44 @@ class DependenciesTest(TestCase):
         expect(".venv" in audit).to_equal(False)
         expect("sysconfig" in audit).to_equal(True)
         expect("test -d" in audit).to_equal(True)
+
+
+class PageBuildTest(TestCase):
+    # The tools that build the page ask for a recent Node.js, which the
+    # distributions the packages are made for do not all have.
+    def _node_asked_for(self) -> str:
+        import json
+
+        package = json.loads((ROOT / "frontend" / "package.json").read_text())
+        return package["engines"]["node"].split(".")[0].lstrip("^")
+
+    def test_the_checks_and_the_image_use_the_node_the_page_asks_for(self) -> None:
+        major = self._node_asked_for()
+        workflow = (ROOT / ".github" / "workflows" / "ci.yaml").read_text()
+        expect(f'node-version: "{major}"' in workflow).to_equal(True)
+        dockerfile = (ROOT / "Dockerfile").read_text()
+        expect(f"FROM node:{major}-slim AS" in dockerfile).to_equal(True)
+
+    def test_a_release_builds_the_page_before_the_packages(self) -> None:
+        # Once, with that Node.js and as the lock has the packages; the
+        # distribution's own is not asked for, and each package checks
+        # the page is there before it is made.
+        major = self._node_asked_for()
+        release = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
+        for job, following in (
+            ("build-deb", "build-deb-armhf"),
+            ("build-deb-armhf", "build-rpm"),
+            ("build-rpm", "build-container"),
+        ):
+            text = release.split(f"\n  {job}:", 1)[1].split(f"\n  {following}:", 1)[0]
+            in_the_distribution = text.split("docker run", 1)[1]
+            before = text.split("docker run", 1)[0]
+            expect(f'node-version: "{major}"' in before).to_equal(True)
+            expect("npm ci" in before).to_equal(True)
+            expect("npm run build" in before).to_equal(True)
+            expect("npm" in in_the_distribution).to_equal(False)
+            expect("nodejs" in in_the_distribution).to_equal(False)
+            expect("test -f frontend/dist/index.html" in in_the_distribution).to_equal(
+                True
+            )
+        expect("npm install" in release).to_equal(False)

@@ -16,11 +16,15 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
+    // The browsers the page has always run in. Left to itself, the
+    // build tool now aims at newer ones only, and a phone or tablet
+    // a few years old would be shown a page without its layout.
+    target: ["es2020", "edge88", "firefox78", "chrome87", "safari14"],
   },
   plugins: [react()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 });
