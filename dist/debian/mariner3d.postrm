@@ -1,0 +1,33 @@
+#!/bin/sh
+
+set -e
+
+case "$1" in
+  purge)
+    # What the certificate part of mariner3d-setup-pi keeps (the login and
+    # password of the DNS provider, the settings and the certificate) goes
+    # with the package when it is purged, and only then. Every path is
+    # written out. Mariner's own state (/var/lib/mariner) and its settings
+    # (/etc/mariner/config.toml) are not touched here.
+    rm -rf /etc/mariner3d-acme /var/lib/mariner3d-acme /etc/mariner/tls
+    rm -f /etc/mariner/config.d/50-certificate.toml
+    # The APT source is taken away only when it is the one this script wrote.
+    if [ -f /etc/apt/sources.list.d/mariner3d-backports.sources ] &&
+      [ "$(head -n 1 /etc/apt/sources.list.d/mariner3d-backports.sources)" = "Types: deb" ] &&
+      grep -qx 'Suites: trixie-backports' /etc/apt/sources.list.d/mariner3d-backports.sources; then
+      rm -f /etc/apt/sources.list.d/mariner3d-backports.sources
+    fi
+  ;;
+
+  remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+  ;;
+
+  *)
+    echo "postrm called with unknown argument \`$1'" >&2
+    exit 1
+  ;;
+esac
+
+#DEBHELPER#
+
+exit 0

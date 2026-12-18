@@ -242,6 +242,12 @@ check_maintainer_scripts() {
     problems=1
   fi
 
+  # Our own part of postrm: the files of the certificate part go on a purge.
+  if ! grep -Eq '^[[:space:]]*rm -rf /etc/mariner3d-acme([[:space:]]|$)' "$dir/postrm" 2>/dev/null; then
+    echo "ERROR: postrm does not remove /etc/mariner3d-acme on a purge (is dist/debian/mariner3d.postrm used?)" >&2
+    problems=1
+  fi
+
   [ "$problems" -eq 0 ] || return 1
   echo "maintainer scripts OK"
 }

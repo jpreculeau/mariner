@@ -2182,6 +2182,7 @@ class _CertWorld(_World):
             "systemd-ask-password",
             f'case "$*" in *--help*) cat {control}/ask-help; exit 0;; esac\n'
             f'[ -e {control}/ask-exit ] && exit "$(cat {control}/ask-exit)"\n'
+            f"umask >> {control}/ask-umask\n"
             'IFS= read -r line || exit 1\nprintf "%s\\n" "$line"\nexit 0',
         )
         (self.control / "ask-help").write_text(ask_help)
@@ -2255,6 +2256,16 @@ class _CertWorld(_World):
         if version is not None:
             path.write_text(self._lego_text(version))
             path.chmod(0o755)
+
+    def set_dpkg(self, version: str, status: int = 0) -> None:
+        """The stand-in of `dpkg-query` (absent unless a test puts it)."""
+        (self.control / "dpkg-version").write_text(version)
+        self._stub(
+            "dpkg-query",
+            '[ "$*" = \'-W -f=${Version} lego\' ] || { echo "dpkg-query: not the'
+            ' form allowed: $*" >&2; exit 98; }\n'
+            f"cat {shlex.quote(str(self.control))}/dpkg-version\nexit {status}",
+        )
 
     def after_install(self, version: str) -> None:
         (self.control / "lego-after").write_text(self._lego_text(version))
@@ -2589,6 +2600,37 @@ class CertificateTest(TestCase):
             status, _, _ = self.go(world=world)
             expect((version, status)).to_equal((version, 0))
 
+    def test_a_lego_that_says_no_version_is_judged_by_its_package(self) -> None:
+        dev = "lego version dev linux/arm64\n"
+        for package, status, accepted in (
+            ("4.35.2-3~bpo13+1", 0, True),
+            ("4.9.1-4", 0, False),
+            ("", 1, False),
+        ):
+            world = _CertWorld(lego=dev)
+            self.addCleanup(shutil.rmtree, world.base, True)
+            world.set_dpkg(package, status)
+            world.credentials()
+            status_, stdout, stderr = self.go(world=world)
+            expect((package, status_ == 0)).to_equal((package, accepted))
+            if not accepted:
+                expect((package, "lego 4.25.2 or later is needed" in stderr)).to_equal(
+                    (package, True)
+                )
+        world = _CertWorld(lego=dev)
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.credentials()
+        expect(self.go(world=world)[0]).to_equal(1)
+
+    def test_a_lego_with_a_version_is_never_asked_about_its_package(self) -> None:
+        for version in (LEGO_NEW, LEGO_OLD):
+            world = _CertWorld(lego=version)
+            self.addCleanup(shutil.rmtree, world.base, True)
+            world.set_dpkg("4.35.2-3~bpo13+1")
+            world.credentials()
+            self.go(world=world)
+            expect([c for c in world.calls() if c.startswith("dpkg")]).to_equal([])
+
     def test_the_keyring_must_exist_to_add_the_source(self) -> None:
         self.world.set_lego(None)
         (self.world.root / KEYRING).unlink()
@@ -2772,6 +2814,12 @@ class CertificateTest(TestCase):
             ]
         )
 
+    def test_what_is_typed_is_written_under_a_private_umask(self) -> None:
+        # The stand-in says the umask it runs under: the file that receives
+        # what it writes is made by the same subshell.
+        self.typed()
+        expect((self.world.control / "ask-umask").read_text()).to_equal("0077\n0077\n")
+
     def test_the_login_is_not_shown_while_typed_only_when_the_tool_cannot_show_it(
         self,
     ) -> None:
@@ -2886,8 +2934,8 @@ class CertificateTest(TestCase):
             f"{CERT_DOMAIN}, renewed by itself (sudo systemctl list-timers "
             f"mariner3d-acme-renew.timer).",
             "For the Internet: on the router, forward port 443 (TCP) to this "
-            "computer's port 5443 — the HTTPS port alone. Then open "
-            "https://printer.example.org/.",
+            "computer's port 5443 (Mariner's HTTPS port unless you changed it) "
+            "— that port alone. Then open https://printer.example.org/.",
             "Set up the one-time code first, from home: sudo mariner set-code. "
             "Until then nobody signs in from the Internet with the password.",
         ):
@@ -2922,7 +2970,8 @@ class CertificateTest(TestCase):
         ).to_equal(["acme-certificate run --staging"])
         expect(self.world.exists(DROPIN)).to_equal(False)
         expect(self.world.exists("etc/mariner/tls/fullchain.pem")).to_equal(False)
-        expect(self.world.exists("etc/mariner3d-acme/renew.conf")).to_equal(True)
+        # Nothing was there before: no half set-up is left.
+        expect(self.world.exists("etc/mariner3d-acme/renew.conf")).to_equal(False)
         expect(self.world.exists(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(True)
 
     def test_a_failed_real_run_after_a_good_trial_changes_nothing_more(self) -> None:
@@ -2999,6 +3048,139 @@ class CertificateTest(TestCase):
                 "systemctl enable --now mariner3d-acme-renew.timer",
             ]
         )
+
+    # The settings of the renewal when a run for another name does not work.
+
+    RENEW = "etc/mariner3d-acme/renew.conf"
+    PREV = "etc/mariner3d-acme/renew.conf.mariner.prev"
+    PUT_BACK = "The settings of the renewal are as they were."
+
+    def _set_up_for_the_first_name(self) -> str:
+        self.world.credentials()
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        self.world.forget_calls()
+        return self.world.read(self.RENEW)
+
+    def test_a_failed_trial_for_another_name_puts_the_settings_back(self) -> None:
+        before = self._set_up_for_the_first_name()
+        self.world.set("trial-exit", "1\n")
+        status, stdout, stderr = self.go(domain="new.example.org")
+        expect(status).to_equal(1)
+        expect(self.world.read(self.RENEW)).to_equal(before)
+        expect(self.world.exists(self.PREV)).to_equal(False)
+        expect(self.PUT_BACK in stdout + stderr).to_equal(True)
+        expect(self.world.read(DROPIN)).to_equal(DROPIN_TEXT)
+
+    def test_a_failed_real_run_for_another_name_puts_the_settings_back(self) -> None:
+        before = self._set_up_for_the_first_name()
+        self.world.set("real-exit", "1\n")
+        status, stdout, stderr = self.go(domain="new.example.org")
+        expect(status).to_equal(1)
+        expect(self.world.read(self.RENEW)).to_equal(before)
+        expect(self.world.exists(self.PREV)).to_equal(False)
+        expect(self.PUT_BACK in stdout + stderr).to_equal(True)
+
+    def test_a_first_run_that_fails_leaves_no_settings(self) -> None:
+        for name in ("trial-exit", "real-exit"):
+            world = _CertWorld()
+            self.addCleanup(shutil.rmtree, world.base, True)
+            world.credentials()
+            world.set(name, "1\n")
+            status, stdout, stderr = self.go(world=world)
+            expect((name, status)).to_equal((name, 1))
+            expect((name, world.exists(self.RENEW))).to_equal((name, False))
+            expect((name, world.exists(self.PREV))).to_equal((name, False))
+            expect((name, self.PUT_BACK in stdout + stderr)).to_equal((name, True))
+
+    def test_a_good_run_for_another_name_keeps_the_new_settings_and_no_copy(
+        self,
+    ) -> None:
+        self._set_up_for_the_first_name()
+        status, _, _ = self.go(domain="new.example.org")
+        expect(status).to_equal(0)
+        expect(self.world.read(self.RENEW)).to_equal(
+            "DOMAIN=new.example.org\nDNS_PROVIDER=bookmyname\n"
+        )
+        expect(self.world.exists(self.PREV)).to_equal(False)
+
+    def test_the_copy_is_private_and_made_before_the_settings_are_written(
+        self,
+    ) -> None:
+        self._set_up_for_the_first_name()
+        self.world.set("trial-exit", "1\n")
+        # The copy is seen while the trial runs: it is the old settings, 0600.
+        control = shlex.quote(str(self.world.control))
+        root = shlex.quote(str(self.world.root))
+        self.world._stub(
+            "acme-certificate",
+            f"cat {root}/{self.PREV} > {control}/seen-prev\n"
+            f"stat -c %a {root}/{self.PREV} > {control}/seen-mode\n"
+            f"cat {root}/{self.RENEW} > {control}/seen-now\nexit 1",
+        )
+        self.go(domain="new.example.org")
+        expect((self.world.control / "seen-prev").read_text()).to_equal(
+            f"DOMAIN={CERT_DOMAIN}\nDNS_PROVIDER=bookmyname\n"
+        )
+        expect((self.world.control / "seen-mode").read_text()).to_equal("600\n")
+        expect((self.world.control / "seen-now").read_text()).to_equal(
+            "DOMAIN=new.example.org\nDNS_PROVIDER=bookmyname\n"
+        )
+
+    def test_a_copy_left_by_a_cut_short_run_is_put_back_first(self) -> None:
+        self.world.credentials()
+        self.world.put(self.PREV, "DOMAIN=old.example.org\nDNS_PROVIDER=bookmyname\n")
+        self.world.put(self.RENEW, "DOMAIN=half.example.org\nDNS_PROVIDER=bookmyname\n")
+        self.world.set("trial-exit", "1\n")
+        status, _, _ = self.go()
+        expect(status).to_equal(1)
+        mvs = [c for c in self.calls() if c.startswith("mv")]
+        expect(mvs[0]).to_equal(f"mv -f <root>/{self.PREV} <root>/{self.RENEW}")
+        first = self.calls().index(mvs[0])
+        expect(
+            [c for c in self.calls()[:first] if c.startswith(("acme", "systemd"))]
+        ).to_equal([])
+        expect(self.world.read(self.RENEW)).to_equal(
+            "DOMAIN=old.example.org\nDNS_PROVIDER=bookmyname\n"
+        )
+        expect(self.world.exists(self.PREV)).to_equal(False)
+
+    def test_a_dry_run_touches_neither_the_settings_nor_a_copy(self) -> None:
+        self.world.credentials()
+        self.world.put(self.PREV, "left\n")
+        self.world.put(self.RENEW, "current\n")
+        before = self.world.snapshot()
+        self.world.forget_calls()
+        status, _, _ = self.go("--dry-run", domain="new.example.org")
+        expect(status).to_equal(0)
+        expect(self.world.snapshot()).to_equal(before)
+        expect([c for c in self.calls() if c.split()[0] in ("mv", "rm")]).to_equal([])
+
+    # What is typed again is tried at once.
+
+    def test_credentials_typed_again_are_tried_at_once_with_a_valid_certificate(
+        self,
+    ) -> None:
+        self._set_up_for_the_first_name()
+        (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
+        status, _, _ = self.typed()
+        expect(status).to_equal(0)
+        acme = [c for c in self.calls() if c.startswith("acme")]
+        expect(acme).to_equal(["acme-certificate run --staging"])
+        expect("acme-certificate run" in self.calls()).to_equal(False)
+
+    def test_a_failed_trial_of_what_was_typed_again_stops_and_puts_back(self) -> None:
+        before = self._set_up_for_the_first_name()
+        (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
+        self.world.set("trial-exit", "1\n")
+        status, stdout, stderr = self.typed()
+        expect(status).to_equal(1)
+        expect("The trial did not work" in stdout + stderr).to_equal(True)
+        expect(self.world.read(self.RENEW)).to_equal(before)
+        expect(self.world.exists(self.PREV)).to_equal(False)
+        expect([c for c in self.calls() if c.startswith("systemctl")]).to_equal([])
+
+    # (The case of nothing typed is the test of the second run, above.)
 
     # The dry run.
 
@@ -3094,6 +3276,9 @@ class CertificateTextTest(TestCase):
         end = [i for i, line in enumerate(lines) if line.startswith("Raspberry Pi")][0]
         for line in added + lines[start:end]:
             expect((line, len(line) <= 80)).to_equal((line, True))
+        expect("An address given to Let's Encrypt with the account" in stdout).to_equal(
+            True
+        )
         for word in (
             "--domain",
             "--dns-provider",
@@ -3102,6 +3287,45 @@ class CertificateTextTest(TestCase):
             "certificate",
         ):
             expect((word, word in done.stdout)).to_equal((word, True))
+
+    def test_the_settings_are_written_to_a_file_made_under_a_private_umask(
+        self,
+    ) -> None:
+        # A stand-in cannot see the umask of a redirection of the shell itself:
+        # the text is what is looked at. The redirection to the temporary file
+        # is inside the subshell that begins with umask 077.
+        lines = [line.strip() for _, line in _code_lines()]
+        start = lines.index("write_renew_conf() {")
+        end = lines.index("}", start)
+        body = lines[slice(start, end)]
+        umask = body.index("umask 077")
+        redirection = [
+            i for i, line in enumerate(body) if '>"$file.mariner.tmp"' in line
+        ]
+        expect(len(redirection)).to_equal(1)
+        expect(body[umask - 1]).to_equal("(")
+        expect(umask < redirection[0] < body.index(")")).to_equal(True)
+
+    def test_a_name_written_in_a_file_is_never_used_bare(self) -> None:
+        # KEYRING_FOLDER, TLS_FOLDER and APT_SOURCE_URI hold the places as the
+        # system names them. A line that reads or changes something goes through
+        # "$ROOT$..."; the others are the lines of the one printf that writes
+        # them as text for the system, and their definitions.
+        names = r"\$\{?(?:KEYRING_FOLDER|TLS_FOLDER|APT_SOURCE_URI)\b"
+        lines = dict(_code_lines())
+        for number, line in lines.items():
+            bare = re.search(r"(?<!\$ROOT)" + names, line)
+            if not bare:
+                continue
+            previous = lines.get(number - 1, "").strip()
+            writes_text = line.strip().startswith("printf ") or (
+                previous.startswith("printf ") and previous.endswith("\\")
+            )
+            expect((number, line, writes_text)).to_equal((number, line, True))
+        # And the test sees what it is meant to: the reads are there.
+        expect(
+            any(re.search(r"\$ROOT" + names, line) for line in lines.values())
+        ).to_equal(True)
 
     def test_the_email_is_not_put_in_a_message(self) -> None:
         for number, line in _code_lines():

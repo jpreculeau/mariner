@@ -64,6 +64,15 @@ STAGING_URL = "https://acme-staging-v02.api.letsencrypt.org/directory"
 URL_LINE = f"STAGING_SERVER={STAGING_URL}"
 CRED_DIR = "etc/mariner3d-acme/credentials"
 
+LOGIN_HINT = (
+    "The DNS provider may have refused the login or password: check them on its"
+    " site. To type them again, delete the files in /etc/mariner3d-acme/credentials,"
+    " then run the set-up again."
+)
+UNAUTHORIZED_HINT = (
+    "Let's Encrypt did not find the right record in the DNS: the DNS provider"
+    " can be slow to show it. Run the same command again later."
+)
 HINTS = {
     "rateLimited": (
         "Let's Encrypt asks to wait before trying again: see the time in the"
@@ -78,16 +87,11 @@ HINTS = {
         "The DNS record was not seen in time: the DNS provider can be slow."
         " Run the same command again later."
     ),
-    "401 Unauthorized": (
-        "The DNS provider refused the login or password. To type them again,"
-        " delete the files in /etc/mariner3d-acme/credentials, then run the"
-        " set-up again."
+    "error: 403 :: urn:ietf:params:acme:error:unauthorized :: Incorrect TXT record": (
+        UNAUTHORIZED_HINT
     ),
-    "invalid login": (
-        "The DNS provider refused the login or password. To type them again,"
-        " delete the files in /etc/mariner3d-acme/credentials, then run the"
-        " set-up again."
-    ),
+    "bookmyname: unexpected status code: [status code: 401] body: denied": LOGIN_HINT,
+    "BookMyName: Invalid login": LOGIN_HINT,
     "something else broke": "The lines above say why.",
 }
 
@@ -244,6 +248,19 @@ class _AcmeWorld(setup._World):
             f'  {cat} {control}/lego-key > "$path/certificates/$domain.key"\n'
             "fi\n"
             'exit "$code"',
+        )
+
+    def set_dpkg(self, version: str, status: int = 0) -> None:
+        """The stand-in of `dpkg-query` (absent unless a test puts it): it says
+        the version of the package and ends as told. Only the one form."""
+        cat = _real("cat")
+        (self.control / "dpkg-version").write_text(version)
+        control = shlex.quote(str(self.control))
+        self._stub(
+            "dpkg-query",
+            '[ "$*" = \'-W -f=${Version} lego\' ] || { echo "dpkg-query: not the form'
+            ' allowed: $*" >&2; exit 98; }\n'
+            f"{cat} {control}/dpkg-version\nexit {status}",
         )
 
     def no_lego(self) -> None:
@@ -810,6 +827,46 @@ class LegoGateTest(_AcmeTest):
         expect(status).to_equal(1)
         expect(self.world.changes()).to_equal([])
 
+    def test_a_lego_that_says_no_version_is_judged_by_its_package(self) -> None:
+        dev = "lego version dev linux/arm64\n"
+        for package, status, accepted in (
+            ("4.35.2-3~bpo13+1", 0, True),
+            ("4.25.2-1", 0, True),
+            ("4.9.1-4", 0, False),
+            ("4.25.1-1", 0, False),
+            ("", 1, False),
+            ("garbage", 0, False),
+        ):
+            self.world.set_lego(version=dev)
+            self.world.set_dpkg(package, status)
+            self.world.forget_calls()
+            status_, _, stderr = self.run_it("renew")
+            expect((package, status_ == 0)).to_equal((package, accepted))
+            expect(
+                self.world.shown().count("dpkg-query -W -f=${Version} lego")
+            ).to_equal(1)
+            if not accepted:
+                expect(
+                    (package, "(found: lego version dev linux/arm64)" in stderr)
+                ).to_equal((package, True))
+                expect(self.world.lego_runs()).to_equal([])
+
+    def test_without_dpkg_a_lego_with_no_version_is_refused(self) -> None:
+        self.world.set_lego(version="lego version dev linux/arm64\n")
+        status, _, stderr = self.run_it("renew")
+        expect(status).to_equal(1)
+        expect(stderr.startswith("lego 4.25.2 or later is needed (found: ")).to_equal(
+            True
+        )
+
+    def test_a_lego_that_says_a_version_is_never_asked_about_its_package(self) -> None:
+        self.world.set_dpkg("4.35.2-3~bpo13+1")
+        for version in (VERSION, "lego version 4.9.1 linux/arm64\n"):
+            self.world.set_lego(version=version)
+            self.world.forget_calls()
+            self.run_it("renew")
+            expect([c for c in self.world.calls() if c.startswith("dpkg")]).to_equal([])
+
     def test_a_missing_lego_is_refused(self) -> None:
         self.world.no_lego()
         for arguments in (("renew",), ("run",), ("run", "--staging")):
@@ -1007,17 +1064,59 @@ class HintsTest(_AcmeTest):
             expect(oct(log.stat().st_mode & 0o777)).to_equal("0o600")
 
     def test_the_first_kind_that_fits_wins(self) -> None:
+        unauthorized = "urn:ietf:params:acme:error:unauthorized"
+        said = {
+            "rateLimited": HINTS["rateLimited"],
+            "CAA": HINTS["CAA"],
+            unauthorized: UNAUTHORIZED_HINT,
+            "propagation": HINTS["propagation"],
+        }
         order = [
-            ("rateLimited", "CAA", "propagation", "401"),
-            ("CAA", "propagation", "401"),
-            ("propagation", "401"),
+            ("rateLimited", "CAA", unauthorized, "propagation", "bookmyname 401"),
+            ("CAA", unauthorized, "propagation", "bookmyname 401"),
+            (unauthorized, "propagation", "bookmyname 401"),
+            ("propagation", "bookmyname 401"),
         ]
         for words in order:
             self.world.set_lego(line=" ".join(words) + "\n", status=1)
             _, _, stderr = self.run_it("run")
-            expect((words, stderr)).to_equal((words, HINTS[words[0]] + "\n"))
-        self.world.set_lego(line="Authentication failed (login)\n", status=1)
-        expect(self.run_it("run")[2]).to_equal(HINTS["401 Unauthorized"] + "\n")
+            expect((words, stderr)).to_equal((words, said[words[0]] + "\n"))
+        self.world.set_lego(
+            line="bookmyname: Authentication failed (login)\n", status=1
+        )
+        expect(self.run_it("run")[2]).to_equal(LOGIN_HINT + "\n")
+
+    def test_a_refused_login_is_told_only_for_a_line_that_names_the_provider(
+        self,
+    ) -> None:
+        for line, hint in (
+            # Let's Encrypt's own 403 for a wrong record is not the login.
+            (
+                "acme: error: 403 :: urn:ietf:params:acme:error:unauthorized ::"
+                " Incorrect TXT record for bookmyname",
+                UNAUTHORIZED_HINT,
+            ),
+            # A number inside an address is not a status.
+            (
+                "https://acme.example/acme/authz/401234567 pending",
+                "The lines above say why.",
+            ),
+            ("unexpected status code: [status code: 401]", "The lines above say why."),
+            (
+                "otherprovider: unexpected status code: [status code: 401]",
+                "The lines above say why.",
+            ),
+            (
+                "bookmyname: unexpected status code: [status code: 401] body: x",
+                LOGIN_HINT,
+            ),
+            ("BOOKMYNAME: Forbidden", LOGIN_HINT),
+            ("bookmyname: bad credentials", LOGIN_HINT),
+            ("authentication failed", "The lines above say why."),
+        ):
+            self.world.set_lego(line=line + "\n", status=1)
+            _, _, stderr = self.run_it("run")
+            expect((line, stderr)).to_equal((line, hint + "\n"))
 
 
 class DeployTest(_AcmeTest):
@@ -1045,7 +1144,7 @@ class DeployTest(_AcmeTest):
         expect("/etc/mariner/tls does not exist" in stderr).to_equal(True)
         expect(self.world.changes()).to_equal([])
 
-    def test_a_first_deploy_puts_the_key_then_the_certificate_and_restarts_once(
+    def test_a_first_deploy_puts_the_key_then_the_certificate_and_does_not_restart(
         self,
     ) -> None:
         self.world.in_store()
@@ -1060,7 +1159,6 @@ class DeployTest(_AcmeTest):
                 f" {TLS}/.fullchain.pem.new",
                 f"mv -f {TLS}/.privkey.pem.new {TLS}/privkey.pem",
                 f"mv -f {TLS}/.fullchain.pem.new {TLS}/fullchain.pem",
-                "systemctl try-restart mariner3d.service",
             ]
         )
         expect(self.tls("fullchain.pem").read_text()).to_equal(CERT)
@@ -1136,6 +1234,7 @@ class DeployTest(_AcmeTest):
 
     def test_when_the_restart_fails_it_says_what_to_do_and_still_succeeds(self) -> None:
         self.world.in_store()
+        self.put_pair("ONE\nold certificate\n", "OTHER\nold key\n")
         self.world.systemctl_fails()
         status, stdout, stderr = self.run_it("deploy")
         expect((status, stderr)).to_equal((0, ""))

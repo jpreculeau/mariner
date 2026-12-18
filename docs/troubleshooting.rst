@@ -668,17 +668,27 @@ output. The lines, and what to do:
   above." Wait until then, and run the same command again.
 - "A CAA record of the domain does not allow Let's Encrypt." Change the CAA
   record of the domain at your DNS provider so that it allows Let's Encrypt.
+- "Let's Encrypt did not find the right record in the DNS: the DNS provider
+  can be slow to show it. Run the same command again later." The record that
+  proves the name was made, but Let's Encrypt did not see it yet. Wait a few
+  minutes, and run the same command again.
 - "The DNS record was not seen in time: the DNS provider can be slow. Run the
   same command again later." Proving the name through the DNS can take up to
   ten minutes, and a provider is sometimes slower than that.
-- "The DNS provider refused the login or password. To type them again, delete
-  the files in /etc/mariner3d-acme/credentials, then run the set-up again."
+- "The DNS provider may have refused the login or password: check them on its
+  site. To type them again, delete the files in /etc/mariner3d-acme/credentials,
+  then run the set-up again." Check the login and the password on the
+  provider's site first; if they are wrong, delete the files named, then run
+  the set-up command again and type them again.
 - "The lines above say why." Read the lines before it.
 
 The set-up script makes a trial with Let's Encrypt's test service before the
 real certificate. If the trial did not work, nothing was put in place and
-Mariner keeps the certificate it had. Run the command again once the cause is
-dealt with: what was kept (lego, the login and password) is not asked again.
+Mariner keeps the certificate it had, and the settings of the renewal are put
+back as they were. Run the command again once the cause is dealt with: what
+was kept (lego, the login and password) is not asked again. A login or a
+password typed again is tried at once with the test service, even when a
+certificate is already in place.
 
 Other Issues
 ------------

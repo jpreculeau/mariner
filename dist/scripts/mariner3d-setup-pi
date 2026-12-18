@@ -47,6 +47,10 @@ ADD_BACKPORTS=0
 CERT_FLAGS=
 SOURCE_ADDED=0
 DROPIN_CHANGED=0
+# 1 once a login or password was typed and kept in this run.
+TYPED=0
+# 1 when a renew.conf was there before this run changed it (and was put aside).
+RENEW_HAD=0
 KEYRING_NAME=
 # Written in the files that the system and Mariner read: the real places.
 KEYRING_FOLDER=/usr/share/keyrings
@@ -85,8 +89,8 @@ the name given, puts it in Mariner's page and renews it by itself:
                        for the renewals. Another provider: put its values in
                        /etc/mariner3d-acme/credentials first, one file per
                        variable (see the documentation)
-  --email ADDRESS      Where Let's Encrypt writes about the certificate
-                       (optional)
+  --email ADDRESS      An address given to Let's Encrypt with the account
+                       (optional; lego shows it in what it prints)
   --add-backports      Let this script add Debian's trixie-backports source
                        and install lego from it, when lego 4.25.2 or later
                        is not there yet
@@ -650,12 +654,19 @@ is_new_enough() {
   ((major > 4 || (major == 4 && (minor > 25 || (minor == 25 && patch >= 2)))))
 }
 
+# Where lego gives no version (a build of Debian can say "dev"), the version
+# of its package is the one looked at.
 lego_is_ready() {
-  local found
+  local found package format='$''{Version}' re='^(lego version )?v?[0-9]+\.[0-9]+\.[0-9]+'
   command -v lego >/dev/null 2>&1 || return 1
   found=$(lego --version 2>&1 || true)
   found=${found%%$'\n'*}
-  is_new_enough "$found"
+  if [[ $found =~ $re ]]; then
+    is_new_enough "$found"
+    return
+  fi
+  package=$(dpkg-query -W -f="$format" lego 2>/dev/null || true)
+  is_new_enough "${package%%$'\n'*}"
 }
 
 # The name of the keyring file that Debian's sources are signed with.
@@ -848,6 +859,7 @@ keep_typed_value() {
   fi
   chmod 0600 "$tmp"
   mv -f "$tmp" "$file"
+  TYPED=1
   log "kept the BookMyName $what"
 }
 
@@ -862,17 +874,59 @@ keep_credentials() {
   keep_typed_value BOOKMYNAME_PASSWORD password 0 "BookMyName password:"
 }
 
+# A run that was cut short may have left the settings of the renewal aside:
+# they are put back first, so that this run starts from what was there.
+restore_leftover_renew_conf() {
+  local file="$ROOT/etc/mariner3d-acme/renew.conf"
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  if [ -f "$file.mariner.prev" ]; then
+    mv -f "$file.mariner.prev" "$file"
+    log "put back the settings of the renewal that an earlier run had put aside"
+  fi
+}
+
+# The settings in use are kept aside until the run has worked.
+keep_renew_conf_aside() {
+  local file="$ROOT/etc/mariner3d-acme/renew.conf"
+  RENEW_HAD=0
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  if [ -f "$file" ]; then
+    ( umask 077; cp -p "$file" "$file.mariner.prev" )
+    RENEW_HAD=1
+  fi
+}
+
+# The run did not work: the settings are as they were before it, or are not
+# there at all when there were none.
+put_renew_conf_back() {
+  local file="$ROOT/etc/mariner3d-acme/renew.conf"
+  if [ "$RENEW_HAD" -eq 1 ]; then
+    mv -f "$file.mariner.prev" "$file"
+  else
+    rm -f "$file"
+  fi
+  echo "The settings of the renewal are as they were." >&2
+}
+
+drop_renew_conf_aside() {
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  rm -f "$ROOT/etc/mariner3d-acme/renew.conf.mariner.prev"
+}
+
 write_renew_conf() {
   local file="$ROOT/etc/mariner3d-acme/renew.conf"
   if [ "$DRY_RUN" -eq 1 ]; then
     echo "[dry-run] would write /etc/mariner3d-acme/renew.conf"
     return
   fi
+  keep_renew_conf_aside
   (
     umask 077
-    printf 'DOMAIN=%s\nDNS_PROVIDER=%s\n' "$DOMAIN" "$DNS_PROVIDER"
-    if [ -n "$EMAIL" ]; then printf 'EMAIL=%s\n' "$EMAIL"; fi
-  ) >"$file.mariner.tmp"
+    {
+      printf 'DOMAIN=%s\nDNS_PROVIDER=%s\n' "$DOMAIN" "$DNS_PROVIDER"
+      if [ -n "$EMAIL" ]; then printf 'EMAIL=%s\n' "$EMAIL"; fi
+    } >"$file.mariner.tmp"
+  )
   chmod 0600 "$file.mariner.tmp"
   mv -f "$file.mariner.tmp" "$file"
 }
@@ -892,14 +946,25 @@ certificate_in_place() {
 
 get_certificate() {
   if [ "$DRY_RUN" -eq 0 ] && certificate_in_place; then
+    # What was typed again is tried at once, with the test service alone.
+    if [ "$TYPED" -eq 1 ]; then
+      log "A trial with Let's Encrypt's test service, for what was typed."
+      if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run --staging; then
+        put_renew_conf_back
+        echo "The trial did not work: nothing was put in place. Mariner keeps the certificate it had." >&2
+        exit 1
+      fi
+    fi
     return
   fi
   log "First a trial with Let's Encrypt's test service. Proving the name through the DNS can take up to ten minutes."
   if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run --staging; then
+    put_renew_conf_back
     echo "The trial did not work: nothing was put in place. Mariner keeps the certificate it had." >&2
     exit 1
   fi
   if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run; then
+    put_renew_conf_back
     echo "The certificate could not be made: nothing was put in place. Mariner keeps the certificate it had." >&2
     exit 1
   fi
@@ -930,11 +995,13 @@ write_dropin() {
 }
 
 phase_certificate() {
+  restore_leftover_renew_conf
   if ! lego_is_ready; then get_lego; fi
   make_certificate_folders
   keep_credentials
   write_renew_conf
   get_certificate
+  drop_renew_conf_aside
   write_dropin
   if [ "$DROPIN_CHANGED" -eq 1 ]; then
     run systemctl try-restart mariner3d.service
@@ -944,7 +1011,7 @@ phase_certificate() {
 
 say_certificate_next() {
   echo "Mariner's page has a certificate from Let's Encrypt for $DOMAIN, renewed by itself (sudo systemctl list-timers mariner3d-acme-renew.timer)."
-  echo "For the Internet: on the router, forward port 443 (TCP) to this computer's port 5443 — the HTTPS port alone. Then open https://$DOMAIN/."
+  echo "For the Internet: on the router, forward port 443 (TCP) to this computer's port 5443 (Mariner's HTTPS port unless you changed it) — that port alone. Then open https://$DOMAIN/."
   if [ ! -e "$ROOT/var/lib/mariner/one-time-code" ] && [ ! -L "$ROOT/var/lib/mariner/one-time-code" ]; then
     echo "Set up the one-time code first, from home: sudo mariner set-code. Until then nobody signs in from the Internet with the password."
   fi

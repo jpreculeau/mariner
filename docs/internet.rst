@@ -250,12 +250,14 @@ SSH, an ordinary session is one; when the command is given to ``ssh``, add
 #. It switches the daily renewal on.
 
 If a step fails, the program says so and stops. What was done before stays
-(lego, the folders, the login and password kept, the settings), so that
-running the same command again goes on from there. A trial or a certificate
-that was not obtained puts nothing in place: Mariner keeps the certificate it
-had. If a certificate for that name, good for 30 days at least, is already in
-place, it is not asked for again. Run the command again, for another name,
-or to check that everything is in place.
+(lego, the folders, the login and password kept), so that running the same
+command again goes on from there. A trial or a certificate that was not
+obtained puts nothing in place: Mariner keeps the certificate it had, and the
+settings of the renewal are put back as they were (or not left at all, when
+there were none). If a certificate for that name, good for 30 days at least,
+is already in place, it is not asked for again, unless a login or a password
+was typed again: that is tried at once with the test service. Run the command
+again, for another name, or to check that everything is in place.
 
 **Where things are kept**
 
@@ -335,7 +337,8 @@ That file also set ``public_name``: put it in ``/etc/mariner/config.toml``
 if you want to keep it. What else was made can be deleted once you do not
 need it: ``/etc/mariner/tls``, ``/etc/mariner3d-acme``,
 ``/var/lib/mariner3d-acme`` and, if the script added it,
-``/etc/apt/sources.list.d/mariner3d-backports.sources``.
+``/etc/apt/sources.list.d/mariner3d-backports.sources``. Purging the package
+(``sudo apt purge mariner3d``) removes these too.
 
 The router, and the one-time code
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

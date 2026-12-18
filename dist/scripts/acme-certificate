@@ -126,19 +126,30 @@ load_credentials() {
   export "${DNS_PROVIDER^^}_POLLING_INTERVAL=15"
 }
 
-# The lego installed: new enough, and with the options used below.
+# True when the text is a version of 4.25.2 or later, said by lego ("lego
+# version 4.35.2 linux/arm64") or by the package ("4.35.2-3~bpo13+1").
+is_new_enough() {
+  local text=${1#lego version } re='^v?([0-9]+)\.([0-9]+)\.([0-9]+)'
+  [[ $text =~ $re ]] || return 1
+  local major=$((10#${BASH_REMATCH[1]})) minor=$((10#${BASH_REMATCH[2]})) patch=$((10#${BASH_REMATCH[3]}))
+  ((major > 4 || (major == 4 && (minor > 25 || (minor == 25 && patch >= 2)))))
+}
+
+# The lego installed: new enough, and with the options used below. Where
+# lego gives no version (a build of Debian can say "dev"), the version of its
+# package is the one looked at.
 check_lego() {
-  local found help flag new_enough=0
+  local found help flag package format='$''{Version}' re='^(lego version )?v?[0-9]+\.[0-9]+\.[0-9]+'
   command -v lego >/dev/null 2>&1 || refuse "lego is not installed"
   found=$(lego --version 2>&1 || true)
   found=${found%%$'\n'*}
-  if [[ $found =~ ^lego\ version\ v?([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
-    local major=$((10#${BASH_REMATCH[1]})) minor=$((10#${BASH_REMATCH[2]})) patch=$((10#${BASH_REMATCH[3]}))
-    if ((major > 4 || (major == 4 && (minor > 25 || (minor == 25 && patch >= 2))))); then
-      new_enough=1
-    fi
+  if [[ $found =~ $re ]]; then
+    package=$found
+  else
+    package=$(dpkg-query -W -f="$format" lego 2>/dev/null || true)
+    package=${package%%$'\n'*}
   fi
-  [ "$new_enough" -eq 1 ] || refuse "lego 4.25.2 or later is needed (found: ${found:-nothing})"
+  is_new_enough "$package" || refuse "lego 4.25.2 or later is needed (found: ${found:-nothing})"
 
   help=$(lego --help 2>&1 || true)
   for flag in --path --server --accept-tos --email '--dns ' --domains --key-type; do
@@ -164,15 +175,24 @@ check_lego() {
   OPTIONS+=(--dns "$DNS_PROVIDER" --domains "$DOMAIN" --key-type ec256)
 }
 
+# A line that names the DNS provider and says that it refused something. The
+# lines of Let's Encrypt itself (urn:ietf:params:acme) are not looked at.
+provider_refused() {
+  grep -v 'urn:ietf:params:acme' "$LAST_LOG" | grep -iF -- "$DNS_PROVIDER" |
+    grep -iE '401|403|unauthor|forbidden|authentication|(invalid|bad) (login|password|credentials)' >/dev/null
+}
+
 hint() {
   if grep -q 'rateLimited' "$LAST_LOG"; then
     echo "Let's Encrypt asks to wait before trying again: see the time in the lines above." >&2
   elif grep -q 'CAA' "$LAST_LOG"; then
     echo "A CAA record of the domain does not allow Let's Encrypt." >&2
+  elif grep -q 'urn:ietf:params:acme:error:unauthorized' "$LAST_LOG"; then
+    echo "Let's Encrypt did not find the right record in the DNS: the DNS provider can be slow to show it. Run the same command again later." >&2
   elif grep -qE 'propagation|time limit exceeded' "$LAST_LOG"; then
     echo "The DNS record was not seen in time: the DNS provider can be slow. Run the same command again later." >&2
-  elif grep -qE '401|403|[Aa]uthent|login' "$LAST_LOG"; then
-    echo "The DNS provider refused the login or password. To type them again, delete the files in /etc/mariner3d-acme/credentials, then run the set-up again." >&2
+  elif provider_refused; then
+    echo "The DNS provider may have refused the login or password: check them on its site. To type them again, delete the files in /etc/mariner3d-acme/credentials, then run the set-up again." >&2
   else
     echo "The lines above say why." >&2
   fi
@@ -201,10 +221,11 @@ remove_staging() {
 }
 
 # Put the certificate of the store where Mariner reads it. Mariner takes a
-# renewed pair by itself; it is restarted only when it had no usable pair.
+# renewed pair by itself; it is restarted only when it had a pair that was not usable. (With no pair
+# at all, the set-up restarts it after writing the file that names the pair.)
 deploy() {
   local crt="$STORE/certificates/$DOMAIN.crt" key="$STORE/certificates/$DOMAIN.key"
-  local chain="$TLS/fullchain.pem" private="$TLS/privkey.pem" matched=0
+  local chain="$TLS/fullchain.pem" private="$TLS/privkey.pem" matched=0 present=0
   [ -f "$crt" ] && [ -f "$key" ] || refuse "No certificate for $DOMAIN in the store yet"
   [ -d "$TLS" ] || {
     echo "The folder /etc/mariner/tls does not exist: run mariner3d-setup-pi first." >&2
@@ -214,6 +235,9 @@ deploy() {
     echo "The certificate in place is the current one."
     return 0
   fi
+  if [ -e "$chain" ] || [ -e "$private" ]; then
+    present=1
+  fi
   if pair_matches "$chain" "$private"; then
     matched=1
   fi
@@ -222,7 +246,7 @@ deploy() {
   mv -f "$TLS/.privkey.pem.new" "$private"
   mv -f "$TLS/.fullchain.pem.new" "$chain"
   echo "The certificate for $DOMAIN is in place."
-  if [ "$matched" -eq 0 ]; then
+  if [ "$present" -eq 1 ] && [ "$matched" -eq 0 ]; then
     systemctl try-restart mariner3d.service ||
       echo "Restart Mariner for it to use the certificate: sudo systemctl restart mariner3d"
   fi

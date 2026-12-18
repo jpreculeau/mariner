@@ -2,6 +2,7 @@ import configparser
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -906,6 +907,86 @@ ACME_PLACES = {
 }
 
 
+class PostrmTextTest(TestCase):
+    """The postrm is read, never run: it removes files of the real system."""
+
+    ALLOWED = {
+        "/etc/mariner3d-acme",
+        "/var/lib/mariner3d-acme",
+        "/etc/mariner/tls",
+        "/etc/mariner/config.d/50-certificate.toml",
+        "/etc/apt/sources.list.d/mariner3d-backports.sources",
+    }
+
+    def text(self) -> str:
+        return (DEBIAN / "mariner3d.postrm").read_text()
+
+    def code(self) -> list[str]:
+        return [
+            line.strip()
+            for line in self.text().splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+
+    def purge_branch(self) -> list[str]:
+        lines = self.code()
+        start = lines.index("purge)")
+        end = next(i for i in range(start, len(lines)) if lines[i] == ";;")
+        return lines[start:end]
+
+    def test_the_file_is_there_with_a_shebang_the_debhelper_token_and_good_syntax(
+        self,
+    ) -> None:
+        path = DEBIAN / "mariner3d.postrm"
+        expect(path.exists()).to_equal(True)
+        text = self.text()
+        expect(text.startswith("#!/bin/sh\n")).to_equal(True)
+        expect("\nset -e\n" in text).to_equal(True)
+        expect(text.count("#DEBHELPER#")).to_equal(1)
+        for shell in ("sh", "dash"):
+            done = subprocess.run(
+                [shell, "-n", str(path)], capture_output=True, text=True
+            )
+            expect((shell, done.stderr, done.returncode)).to_equal((shell, "", 0))
+
+    def test_every_rm_is_inside_the_purge_branch(self) -> None:
+        in_rm = [line for line in self.code() if re.search(r"\brm\b", line)]
+        in_branch = [line for line in self.purge_branch() if re.search(r"\brm\b", line)]
+        expect(len(in_rm) > 0).to_equal(True)
+        expect(in_rm).to_equal(in_branch)
+
+    def test_the_paths_removed_are_exactly_the_five_written_out(self) -> None:
+        removed = []
+        for line in self.code():
+            match = re.match(r"(?:then\s+)?rm\s+((?:-\w+\s+)*)(.*)$", line)
+            if not match:
+                continue
+            for path in shlex.split(match.group(2)):
+                expect((line, any(c in path for c in "$*?[`~"))).to_equal((line, False))
+                expect((line, ".." in path)).to_equal((line, False))
+                expect((line, path.startswith("/"))).to_equal((line, True))
+                removed.append(path)
+        expect(sorted(removed)).to_equal(sorted(self.ALLOWED))
+        expect("/var/lib/mariner" in removed).to_equal(False)
+        expect("/etc/mariner" in removed).to_equal(False)
+        expect(
+            [line for line in self.code() if re.search(r"\brm\b.*\*", line)]
+        ).to_equal([])
+
+    def test_the_apt_source_is_taken_away_only_when_it_is_the_one_written(self) -> None:
+        text = self.text()
+        expect("grep -qx 'Suites: trixie-backports'" in text).to_equal(True)
+        expect('= "Types: deb"' in text).to_equal(True)
+        expect(text.index("grep -qx") < text.index("rm -f /etc/apt")).to_equal(True)
+
+    def test_the_other_arguments_do_nothing_of_ours(self) -> None:
+        lines = self.code()
+        start = lines.index(
+            "remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)"
+        )
+        expect(lines[start + 1]).to_equal(";;")
+
+
 class PolkitRuleShippedTest(TestCase):
     """The right to stop and restart the computer, which the buttons of
     the page need, reaches the installation by both packages."""
@@ -1192,6 +1273,14 @@ if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ]; then
     echo "mariner3d: Mariner did not start again" >&2
 fi
 """
+_OUR_PURGE = """\
+case "$1" in
+  purge)
+    rm -rf /etc/mariner3d-acme /var/lib/mariner3d-acme /etc/mariner/tls
+    rm -f /etc/mariner/config.d/50-certificate.toml
+  ;;
+esac
+"""
 _MAIN = "mariner3d.service"
 _GADGET = "mariner-usb-gadget.service"
 _ACME_TIMER = "mariner3d-acme-renew.timer"
@@ -1227,6 +1316,7 @@ def _write_scripts(
         ),
         "postrm": (
             "#!/bin/sh\nset -e\n"
+            + _OUR_PURGE
             + block(_PURGE, _MAIN)
             + block(_PURGE, _GADGET)
             + "".join(block(_PURGE, unit) for unit in acme)
@@ -1387,6 +1477,18 @@ class CheckMaintainerScriptsTest(TestCase):
             + _debhelper_block(_PURGE, _ACME_SERVICE, True)
         )
         self._fails_saying("purge' for mariner3d-acme-renew.timer", postrm=postrm)
+
+    def test_it_fails_on_a_postrm_that_lost_our_purge_of_the_certificate_files(
+        self,
+    ) -> None:
+        postrm = (
+            "#!/bin/sh\n"
+            + _debhelper_block(_PURGE, _MAIN, True)
+            + _debhelper_block(_PURGE, _GADGET, True)
+            + _debhelper_block(_PURGE, _ACME_TIMER, True)
+            + _debhelper_block(_PURGE, _ACME_SERVICE, True)
+        )
+        self._fails_saying("postrm does not remove /etc/mariner3d-acme", postrm=postrm)
 
     def test_it_fails_on_a_second_start_inside_a_debhelper_block(self) -> None:
         extra = _debhelper_block(
