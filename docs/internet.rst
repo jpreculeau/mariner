@@ -45,9 +45,24 @@ the log has the reason; see :doc:`troubleshooting`.
 
 The computer then stops or restarts at once: other sessions open on it, a
 login over SSH included, are closed without being asked. To take that right
-away from Mariner, create an empty file
-``/etc/polkit-1/rules.d/50-mariner3d.rules``: it takes the place of the rule
-the package ships, and the two buttons are refused again.
+away from Mariner, create the file
+``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` with the lines below. It
+is read before the rule the package ships, and the two buttons are refused
+again:
+
+.. code-block:: javascript
+
+   polkit.addRule(function(action, subject) {
+       var refused = [
+           "org.freedesktop.login1.power-off",
+           "org.freedesktop.login1.power-off-multiple-sessions",
+           "org.freedesktop.login1.reboot",
+           "org.freedesktop.login1.reboot-multiple-sessions"
+       ];
+       if (subject.user == "mariner" && refused.indexOf(action.id) >= 0) {
+           return polkit.Result.NO;
+       }
+   });
 
 Signing in from the Internet
 ----------------------------

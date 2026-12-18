@@ -42,11 +42,13 @@ GRANTED = [
 ]
 
 
-def _ask(pairs: List[Tuple[str, str]]) -> Tuple[int, List[Optional[str]]]:
+def _ask(
+    pairs: List[Tuple[str, str]], rule: pathlib.Path = RULE
+) -> Tuple[int, List[Optional[str]]]:
     node = shutil.which("node")
     assert node is not None, "node is needed to run the rule"
     done = subprocess.run(
-        [node, "-e", HARNESS, str(RULE), json.dumps(pairs)],
+        [node, "-e", HARNESS, str(rule), json.dumps(pairs)],
         capture_output=True,
         text=True,
     )
@@ -102,3 +104,45 @@ class PolkitRuleTest(TestCase):
 
     def test_it_says_in_plain_words_what_it_grants(self) -> None:
         expect(RULE.read_text().lstrip().startswith("//")).to_equal(True)
+
+
+class RefusingRuleTest(TestCase):
+    """The rule the documentation gives to take the right away again."""
+
+    def _documented(self) -> pathlib.Path:
+        import tempfile
+
+        page = (ROOT / "docs" / "internet.rst").read_text()
+        # Told to be a file read before the package's: the first rule
+        # that answers is the one polkit goes by.
+        expect("/etc/polkit-1/rules.d/10-mariner3d-refused.rules" in page).to_equal(
+            True
+        )
+        block = page.split("10-mariner3d-refused.rules", 1)[1]
+        block = block.split(".. code-block:: javascript\n", 1)[1]
+        lines = []
+        for line in block.splitlines()[1:]:
+            if line.strip() and not line.startswith("   "):
+                break
+            lines.append(line[3:])
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        written = pathlib.Path(folder) / "rule.js"
+        written.write_text("\n".join(lines))
+        return written
+
+    def test_it_refuses_what_the_package_s_rule_gives(self) -> None:
+        rule = self._documented()
+        count, answers = _ask([("mariner", action) for action in GRANTED], rule)
+        expect(count).to_equal(1)
+        expect(answers).to_equal(["no"] * 4)
+
+    def test_it_says_nothing_of_anyone_or_anything_else(self) -> None:
+        rule = self._documented()
+        pairs = [
+            ("root", GRANTED[0]),
+            ("pi", GRANTED[2]),
+            ("mariner", "org.freedesktop.login1.suspend"),
+            ("mariner", "org.freedesktop.systemd1.manage-units"),
+        ]
+        expect(_ask(pairs, rule)[1]).to_equal([None] * 4)
