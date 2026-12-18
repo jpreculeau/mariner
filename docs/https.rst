@@ -161,8 +161,8 @@ The wrong address
 the port speaks HTTPS. ``https://`` with the port in the clear (5000) is
 hung up on: the browser says that the connection failed.
 
-From a script
--------------
+Reaching the HTTPS port from a script
+-------------------------------------
 
 .. code-block:: console
 
