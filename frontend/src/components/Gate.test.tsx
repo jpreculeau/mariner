@@ -1676,7 +1676,7 @@ describe("Gate", () => {
     });
 
     describe("when Mariner refuses", () => {
-      it.each([
+      it.each<[string, number, string, string?]>([
         ["state_unavailable", 503, "Mariner cannot reach what it keeps."],
         ["passkeys_unavailable", 409, "Access keys need a public name."],
         ["passkeys_not_here", 409, "Open the public name."],

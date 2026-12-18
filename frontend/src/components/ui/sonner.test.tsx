@@ -3,6 +3,21 @@ import { render, fireEvent } from "@testing-library/react";
 import { toast as sonner, Toaster as Shown } from "sonner";
 import { toast, Toaster } from "./sonner";
 
+type Closer = { onClick: (event: { currentTarget: Element }) => void };
+
+// What the page gives sonner as the button that closes a message, found
+// again from what sonner was called with.
+const isCloser = (cancel: unknown): cancel is Closer =>
+  typeof cancel === "object" &&
+  cancel !== null &&
+  "onClick" in cancel &&
+  typeof cancel.onClick === "function";
+
+const closerOf = (cancel: unknown): Closer["onClick"] => {
+  if (!isCloser(cancel)) throw new Error("No button to close the message.");
+  return cancel.onClick;
+};
+
 vi.mock("sonner", () => ({
   Toaster: vi.fn(() => null),
   toast: { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() },
@@ -120,11 +135,7 @@ describe("closing one message of several", () => {
       vi.mocked(sonner.error).mockClear();
       toast.error("No room.");
       const [, options] = vi.mocked(sonner.error).mock.calls[0];
-      const close = (
-        options?.cancel as {
-          onClick: (event: { currentTarget: Element }) => void;
-        }
-      ).onClick;
+      const close = closerOf(options?.cancel);
       const button = list.querySelector("button")!;
       button.focus();
 
@@ -157,11 +168,7 @@ describe("closing the last message", () => {
   const closeOf = () => {
     toast.error("No room.");
     const [, options] = vi.mocked(sonner.error).mock.calls[0];
-    return (
-      options?.cancel as {
-        onClick: (event: { currentTarget: Element }) => void;
-      }
-    ).onClick;
+    return closerOf(options?.cancel);
   };
 
   it("puts focus back where it was before the messages", () => {

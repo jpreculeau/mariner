@@ -552,7 +552,6 @@ describe("AccessKeys", () => {
         focusManager.setFocused(true);
         await screen.findByText("Tablet");
         expect(screen.getByLabelText(/Name of the key/)).not.toHaveFocus();
-        focusManager.setFocused(undefined);
       });
 
       it("hands focus to nothing when the list could not be read again", async () => {
@@ -587,7 +586,6 @@ describe("AccessKeys", () => {
         await screen.findByText("No access key yet.");
         expect(screen.getByLabelText(/Name of the key/)).not.toHaveFocus();
         expect(screen.getByText("No access key yet.")).not.toHaveFocus();
-        focusManager.setFocused(undefined);
       });
 
       it("sends focus to the add form when the key's button is gone", async () => {
