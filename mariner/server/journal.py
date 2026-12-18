@@ -191,7 +191,10 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
             # The file has not been read: what it holds is not written over.
             return
         try:
-            state.write(KEPT_AS, json.dumps(_all()).encode("ascii"))
+            # As remembered here, with the entry just put in: read at the
+            # top, and not again before it is written.
+            held = sorted(_events + _wrong, key=lambda one: one.get("n", 0))
+            state.write(KEPT_AS, json.dumps(held).encode("ascii"))
             # Another process may replace the file between the check and
             # the write above: its line is then lost. Accepted.
             try:

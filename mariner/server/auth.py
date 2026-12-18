@@ -767,9 +767,11 @@ _last_step_seen_of: Optional[str] = None
 
 def forget_code_seen() -> None:
     global _last_step_seen, _last_step_seen_of, _wrong_codes_seen
+    global _wrong_codes_pending
     _last_step_seen = None
     _last_step_seen_of = None
     _wrong_codes_seen = None
+    _wrong_codes_pending = 0
 
 
 def _code_record() -> Dict[str, Any]:
@@ -889,6 +891,9 @@ _wrong_codes_seen: Optional[int] = None
 # password, which whoever was guessing does not have. (A password changed
 # from the Internet takes the count along: see ``change_password``.)
 _wrong_codes_seen_of: Optional[Tuple[str, Optional[str]]] = None
+# Those counted while the record could not be read: added to what is
+# kept, and written with it at the next count that can read it.
+_wrong_codes_pending = 0
 
 # Said where access keys cannot be made or used for want of a public name:
 # the one that config.get_public_name accepts (a name with a dot and a
@@ -906,20 +911,23 @@ _WRONG_UNDER = "wrong_under"
 
 
 def _wrong_codes_of(record: Mapping[str, Any]) -> int:
+    """How many wrong codes came with the right password: what is
+    remembered or kept, and those counted while it could not be read."""
     secret = _secret_in_force(record)
+    if secret is None:
+        return 0
     if (
         _wrong_codes_seen is not None
-        and secret is not None
         and (_identity_of(secret), generation()) == _wrong_codes_seen_of
     ):
-        return _wrong_codes_seen
+        return _wrong_codes_seen + _wrong_codes_pending
     kept = record.get("wrong")
     if not isinstance(kept, int):
-        return 0
+        return _wrong_codes_pending
     under = record.get(_WRONG_UNDER)
     if under is not None and under != generation():
-        return 0
-    return kept
+        return _wrong_codes_pending
+    return kept + _wrong_codes_pending
 
 
 def wrong_codes() -> int:
@@ -935,13 +943,14 @@ def _count_wrong_codes(
     *known*: the secret of the code and the password the count is of, as
     the caller has them, for where the record cannot be read just now.
     """
-    global _wrong_codes_seen, _wrong_codes_seen_of
+    global _wrong_codes_seen, _wrong_codes_seen_of, _wrong_codes_pending
     with _code_lock:
         try:
             record = _code_record()
             secret = _secret_in_force(record)
             if secret is None:
                 _wrong_codes_seen = None
+                _wrong_codes_pending = 0
                 return 0
             under = generation()
             kept = record.get("wrong")
@@ -951,13 +960,19 @@ def _count_wrong_codes(
             # What is kept cannot be read just now: the count is held in
             # memory, on what was counted so far, and the caller goes on.
             logger.warning("The count of wrong codes could not be read (%s)", error)
-            now = (_wrong_codes_seen or 0) + 1 if to is None else to
-            _wrong_codes_seen = now
+            if to is None:
+                # One more, on top of whatever is kept: it is added in at
+                # the next count that can read the record.
+                _wrong_codes_pending += 1
+                return (_wrong_codes_seen or 0) + _wrong_codes_pending
+            _wrong_codes_pending = 0
+            _wrong_codes_seen = to
             if known is not None and known[0] is not None:
                 # The count and what it applies to are set together.
                 _wrong_codes_seen_of = (_identity_of(known[0]), known[1])
-            return now
+            return to
         now = was + 1 if to is None else to
+        _wrong_codes_pending = 0
         _wrong_codes_seen = now
         _wrong_codes_seen_of = (_identity_of(secret), under)
         if now != kept_count or (now and record.get(_WRONG_UNDER) != under):
@@ -984,6 +999,7 @@ def start_code() -> str:
 def confirm_code(candidate: str, now: Optional[float] = None) -> bool:
     """Put the secret that was started in force, given a code of it."""
     global _last_step_seen, _last_step_seen_of, _wrong_codes_seen
+    global _wrong_codes_pending
     moment = time.time() if now is None else now
     with _code_lock:
         record = _code_record()
@@ -1002,6 +1018,7 @@ def confirm_code(candidate: str, now: Optional[float] = None) -> bool:
         _last_step_seen_of = _identity_of(pending)
         # Another code: what was guessed at the one before is nothing to it.
         _wrong_codes_seen = None
+        _wrong_codes_pending = 0
     return True
 
 

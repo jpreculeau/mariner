@@ -429,6 +429,24 @@ class JournalTest(_WithState):
             ["signed_in", "wrong_password", "code_set", "passkey_added"]
         )
 
+    def test_what_is_noted_when_the_first_look_fails_is_kept(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        state.forget()
+        journal.forget()
+        kept = self.root / "s" / journal.KEPT_AS
+        # The look at which file it is fails once; the read works.
+        with patch("os.lstat", side_effect=failing_once(os.lstat, journal.KEPT_AS)):
+            journal.note("wrong_code", INTERNET, now=200.0)
+        journal.note("password_changed", LOCAL, now=300.0)
+        written = json.loads(kept.read_bytes())
+        expect([one["what"] for one in written]).to_equal(
+            ["signed_in", "wrong_code", "password_changed"]
+        )
+        expect([one["n"] for one in written]).to_equal([1, 2, 3])
+        expect([one["what"] for one in journal.entries()]).to_equal(
+            ["password_changed", "wrong_code", "signed_in"]
+        )
+
     def test_a_read_that_fails_does_not_empty_what_is_remembered(self) -> None:
         journal.note("signed_in", LOCAL, now=100.0)
         self._written_beside_mariner(

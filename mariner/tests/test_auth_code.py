@@ -745,6 +745,34 @@ class CountUnreadableTest(_FromPlaces):
         expect(closed.status_code).to_equal(403)
         expect(closed.get_json()["code"]).to_equal("code_locked")
 
+    def test_one_counted_with_nothing_remembered_yet_is_not_lost(self) -> None:
+        # As after a start: the count is on the disk alone.
+        _set_up()
+        auth._count_wrong_codes()
+        auth._count_wrong_codes()
+        auth.forget_code_seen()
+        auth._wrong_codes_seen_of = None
+        with patch("os.open", side_effect=failing_once(os.open, totp.KEPT_AS)):
+            with self.assertLogs("mariner.server.auth", level="WARNING"):
+                auth._count_wrong_codes()
+        expect(auth.wrong_codes()).to_equal(3)
+        # The next one that can be read keeps them all.
+        expect(auth._count_wrong_codes()).to_equal(4)
+        auth.forget_code_seen()
+        auth._wrong_codes_seen_of = None
+        expect(auth.wrong_codes()).to_equal(4)
+
+    def test_the_owner_coming_back_clears_what_was_counted_meanwhile(self) -> None:
+        _set_up()
+        auth._count_wrong_codes()
+        auth.forget_code_seen()
+        auth._wrong_codes_seen_of = None
+        with patch("os.open", side_effect=failing_once(os.open, totp.KEPT_AS)):
+            with self.assertLogs("mariner.server.auth", level="WARNING"):
+                auth._count_wrong_codes()
+        auth._count_wrong_codes(to=0)
+        expect(auth.wrong_codes()).to_equal(0)
+
 
 class ChangeFromTheInternetUnreadableTest(_FromPlaces):
     """The record of the code cannot be read while the password is
