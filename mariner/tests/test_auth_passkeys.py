@@ -7,9 +7,9 @@ from unittest.mock import patch
 
 from pyexpect import expect
 
-from mariner import webauthn
+from mariner import passwords, webauthn
 from mariner.server import auth, journal, passkeys, state
-from mariner.tests.faults import failing_once
+from mariner.tests.faults import FailingAtRead, failing_once
 from mariner.tests.authenticator import ORIGIN, RP_ID, Authenticator, b64
 from mariner.tests.test_auth import PASSWORD, _WithClient
 from mariner.tests.test_auth_code import _code, _set_up
@@ -84,7 +84,9 @@ class _Setup(_WithClient):
 
 
 class RegistrationTest(_Setup):
-    def test_registration_answers_an_error_on_a_passing_failure(self) -> None:
+    def test_registration_answers_unavailable_on_a_passing_failure_of_a_read(
+        self,
+    ) -> None:
         client = self._signed_in()
         self._register(client, Authenticator(), name="First")
         kept = self.root / "s" / webauthn.KEPT_AS
@@ -93,9 +95,9 @@ class RegistrationTest(_Setup):
         made = Authenticator().create(options["challenge"])
         with patch("os.open", side_effect=failing_once(os.open, webauthn.KEPT_AS)):
             answered = self._finish(client, made)
-        # "Could not be kept", not a page of the inside.
-        expect(answered.status_code).to_equal(500)
-        expect(answered.get_json()["code"]).to_equal(state.NOT_WRITTEN["code"])
+        # A read that failed is "unavailable", not "could not be kept".
+        expect(answered.status_code).to_equal(503)
+        expect(answered.get_json()["code"]).to_equal("state_unavailable")
         expect(kept.read_bytes()).to_equal(before)
         expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(False)
 
@@ -943,3 +945,52 @@ class StateTest(_Setup):
     def test_the_new_events_can_be_noted(self) -> None:
         for what in ("passkey_added", "passkey_removed"):
             expect(what in journal.WHATS).to_equal(True)
+
+
+class ReadFailsAtEachStepTest(_Setup):
+    """Whichever read of the password or of the keys fails, a route says
+    "unavailable" (or what it says anyway), and never that something was
+    not kept or an error page."""
+
+    FILES = (passwords.KEPT_AS, webauthn.KEPT_AS)
+
+    def _at_each_read(self, prepare: Any, call: Any) -> None:
+        fired = 0
+        for k in range(1, 40):
+            prepare()
+            fault = FailingAtRead(k, self.FILES)
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = call()
+            if not fault.fired:
+                break
+            fired += 1
+            body = answered.get_json() or {}
+            with self.subTest(read=k):
+                expect(
+                    body.get("code") in ("internal_error", "state_not_written")
+                ).to_equal(False)
+                expect(answered.status_code == 500).to_equal(False)
+        expect(fired > 0).to_equal(True)
+
+    def test_removing_a_key(self) -> None:
+        client = self._signed_in()
+
+        def prepare() -> None:
+            state.remove(webauthn.KEPT_AS)
+            passkeys.add(
+                {"id": "one", "key": "x", "alg": -7, "count": 0}, "Phone", "handle"
+            )
+
+        self._at_each_read(
+            prepare,
+            lambda: self._post(client, "/remove", {"current": PASSWORD, "id": "one"}),
+        )
+
+    def test_asking_what_to_sign_to_sign_in(self) -> None:
+        client = self._from(LOCAL)
+        client.page_host = RP_ID
+        self._at_each_read(
+            lambda: auth.forget_attempts(),
+            lambda: self._post(client, "/signin/start", {}),
+        )

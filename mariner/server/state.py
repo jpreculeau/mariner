@@ -5,6 +5,7 @@ from the page. All in one folder of the account Mariner runs under,
 closed to every other: what is there says who may drive the printer.
 """
 
+import contextlib
 import errno
 import logging
 import os
@@ -12,7 +13,7 @@ import secrets
 import stat
 import tempfile
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Iterator, List, Optional, Tuple
 
 from mariner import config
 
@@ -286,6 +287,22 @@ def version(name: str) -> Optional[Tuple[int, int]]:
     return status.st_ino, status.st_ctime_ns
 
 
+class WriteFailed(OSError):
+    """An OSError of keeping something, as against one of reading it."""
+
+
+@contextlib.contextmanager
+def keeping() -> Iterator[None]:
+    """Around what writes or removes what is kept: whatever OSError it
+    raises is raised as a ``WriteFailed``, with the same cause."""
+    try:
+        yield
+    except WriteFailed:
+        raise
+    except OSError as error:
+        raise WriteFailed(*error.args) from error
+
+
 def write(name: str, content: bytes) -> None:
     """Keep *content* under *name*: whole, or not at all.
 
@@ -372,7 +389,7 @@ def _second_name(source: Path, scratch: Path) -> None:
             errno.EOPNOTSUPP,
         ):
             raise
-        _copied(source, scratch)
+        _copied(source, scratch, ours=True)
         return
     found = os.lstat(scratch)
     if (

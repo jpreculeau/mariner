@@ -669,7 +669,8 @@ class StayingSignedOutTest(_WithClient):
 
         with patch("os.open", side_effect=failing):
             response = self.post("/api/auth/logout")
-        expect(response.status_code).to_equal(200)
+        # Not noted, so not answered as done.
+        expect(response.status_code).to_equal(503)
         expect(kept.read_bytes()).to_equal(before)
         expect(self.state_of()["signed_in"]).to_equal(False)
         expect(auth.signed_out_list_is_usable()).to_equal(True)
@@ -1542,6 +1543,45 @@ class ReadFailsDuringTheCheckTest(_WithClient):
         expect("Set-Cookie" in response.headers).to_equal(True)
         with self.client.session_transaction() as held:
             expect(auth._SIGNED_IN_AS in held).to_equal(False)
+
+    def test_signing_out_is_not_answered_done_when_the_check_cannot_read_the_password(
+        self,
+    ) -> None:
+        with self.client.session_transaction() as held:
+            before = dict(held)
+        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        real_open = os.open
+        reads: list = []
+
+        def third_read_fails(path: Any, *args: Any, **kwargs: Any) -> Any:
+            # The reads are: picking the session of the request, the
+            # route's own, then the one inside the signed-in check.
+            if os.path.basename(str(path)) == passwords.KEPT_AS:
+                reads.append(1)
+                if len(reads) == 3:
+                    raise OSError(errno.EMFILE, os.strerror(errno.EMFILE))
+            return real_open(path, *args, **kwargs)
+
+        with patch("os.open", side_effect=third_read_fails):
+            response = self.post("/api/auth/logout")
+        expect(response.status_code).to_equal(503)
+        expect(response.get_json()["code"]).to_equal("state_unavailable")
+        expect("Set-Cookie" in response.headers).to_equal(True)
+        with self.client.session_transaction() as held:
+            expect(auth._SIGNED_IN_AS in held).to_equal(False)
+        # Not noted: the copy of the cookie is still good, and the answer
+        # was not "done".
+        expect(auth.let_in(before, key)).to_equal(True)
+
+    def test_a_copy_of_the_cookie_is_not_good_after_a_logout_answered_200(
+        self,
+    ) -> None:
+        with self.client.session_transaction() as held:
+            before = dict(held)
+        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        expect(auth.let_in(before, key)).to_equal(True)
+        expect(self.post("/api/auth/logout").status_code).to_equal(200)
+        expect(auth.let_in(before, key)).to_equal(False)
 
     def test_signing_out_is_answered_when_the_signed_out_list_cannot_be_read(
         self,

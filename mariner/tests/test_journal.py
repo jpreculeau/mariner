@@ -400,6 +400,35 @@ class JournalTest(_WithState):
         journal.forget()
         expect([entry["at"] for entry in journal.entries()]).to_equal([200, 100])
 
+    def test_what_is_noted_while_unread_survives_a_listing_that_cannot_look(
+        self,
+    ) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        journal.note("wrong_password", INTERNET, now=200.0)
+        state.forget()
+        journal.forget()
+        kept = self.root / "s" / journal.KEPT_AS
+        real_lstat = os.lstat
+
+        def cannot_look(path: Any, *args: Any, **kwargs: Any) -> Any:
+            if os.path.basename(str(path)) == journal.KEPT_AS:
+                raise OSError(errno.EIO, "disk")
+            return real_lstat(path, *args, **kwargs)
+
+        with patch("os.open", side_effect=failing_once(os.open, journal.KEPT_AS)):
+            journal.note("code_set", LOCAL, now=300.0)
+        with patch("os.lstat", side_effect=cannot_look):
+            journal.entries()
+        shown = journal.entries()
+        expect([one["what"] for one in shown]).to_equal(
+            ["code_set", "wrong_password", "signed_in"]
+        )
+        journal.note("passkey_added", LOCAL, now=400.0)
+        written = json.loads(kept.read_bytes())
+        expect([one["what"] for one in written]).to_equal(
+            ["signed_in", "wrong_password", "code_set", "passkey_added"]
+        )
+
     def test_a_read_that_fails_does_not_empty_what_is_remembered(self) -> None:
         journal.note("signed_in", LOCAL, now=100.0)
         self._written_beside_mariner(

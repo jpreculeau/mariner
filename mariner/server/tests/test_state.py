@@ -746,3 +746,31 @@ class SetAsideTest(TestCase):
         expect(stat.S_IMODE((self.root / "s" / "thing.aside").stat().st_mode)).to_equal(
             0o600
         )
+
+    def test_a_file_of_another_account_is_not_copied_when_linking_is_refused(
+        self,
+    ) -> None:
+        if os.geteuid() != 0:
+            self.skipTest("only root can give a file away")
+        state.write("thing", b"old")
+        path = self.root / "s" / "thing"
+        path.chmod(0o644)
+        os.chown(path, 1000, 1000)
+        with patch("os.link", side_effect=OSError(errno.EXDEV, "refused")):
+            with self.assertRaises(OSError):
+                state.set_aside("thing", "thing.aside")
+        expect(state.exists("thing.aside")).to_equal(False)
+        expect(path.read_bytes()).to_equal(b"old")
+        expect(self._leftovers()).to_equal([])
+
+    def test_a_set_aside_that_fails_leaves_no_name_behind(self) -> None:
+        state.write("thing", b"old")
+        (self.root / "s" / "thing").chmod(0o644)
+        with patch("os.replace", side_effect=OSError(errno.EIO, "failed")):
+            with self.assertRaises(OSError):
+                state.set_aside("thing", "thing.aside")
+        expect(state.exists("thing.aside")).to_equal(False)
+        expect(self._leftovers()).to_equal([])
+        expect(
+            [one.name for one in (self.root / "s").iterdir() if ".aside-" in one.name]
+        ).to_equal([])

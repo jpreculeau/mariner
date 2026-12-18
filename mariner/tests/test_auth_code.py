@@ -1,6 +1,7 @@
 """The one-time code asked of who signs in from the Internet."""
 
 import contextlib
+import errno
 import json
 import os
 import time
@@ -11,7 +12,7 @@ from pyexpect import expect
 
 from mariner import passwords, totp
 from mariner.server import auth, journal, passkeys, state
-from mariner.tests.faults import failing_once
+from mariner.tests.faults import FailingAtRead, failing_once
 from mariner.tests.test_auth import PASSWORD, _WithClient, _WithState
 
 INTERNET = "203.0.113.5"
@@ -743,6 +744,146 @@ class CountUnreadableTest(_FromPlaces):
         closed = self._sign_in(self._from("198.51.100.9"), code="000000")
         expect(closed.status_code).to_equal(403)
         expect(closed.get_json()["code"]).to_equal("code_locked")
+
+
+class ChangeFromTheInternetUnreadableTest(_FromPlaces):
+    """The record of the code cannot be read while the password is
+    changed from the Internet, with wrong codes counted."""
+
+    NEW = "another one, longer!"
+
+    def _outside(self) -> Any:
+        secret = _set_up()
+        outside = self._from(INTERNET)
+        self._sign_in(outside, code=_code(secret, 30))
+        for _ in range(3):
+            with auth._attempts_lock:
+                auth._attempts.clear()
+                auth._internet_attempts.clear()
+            self._sign_in(self._from("198.51.100.9"), code="000000")
+        expect(auth.wrong_codes()).to_equal(3)
+        return outside
+
+    def _unreadable_from(self, noted: str, calls: Any) -> Any:
+        """From the moment *noted* has been written in the journal, or
+        the call of *calls* has returned, the record of the code cannot
+        be read; until the returned function is called."""
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        real_open = os.open
+        down = [False]
+
+        def fake(path: Any, *args: Any, **kwargs: Any) -> Any:
+            if down[0] and os.path.basename(str(path)) == totp.KEPT_AS:
+                raise OSError(errno.EIO, os.strerror(errno.EIO))
+            return real_open(path, *args, **kwargs)
+
+        stack.enter_context(patch("os.open", side_effect=fake))
+        real = getattr(*calls)
+
+        def wrapped(*args: Any, **named: Any) -> Any:
+            answer = real(*args, **named)
+            if not noted or args[:1] == (noted,):
+                down[0] = True
+            return answer
+
+        stack.enter_context(patch.object(calls[0], calls[1], side_effect=wrapped))
+        return lambda: down.__setitem__(0, False)
+
+    def test_nothing_is_written_when_the_code_record_cannot_be_read_before(
+        self,
+    ) -> None:
+        outside = self._outside()
+        self._unreadable_from("", (auth, "note_success"))
+        with self.assertLogs("mariner.server.auth", level="WARNING"):
+            answered = outside.post(
+                "/api/auth/password",
+                json={"current": PASSWORD, "new": self.NEW},
+            )
+        expect(answered.status_code).to_equal(503)
+        expect(answered.get_json()["code"]).to_equal("state_unavailable")
+        expect(auth.check_password(PASSWORD)).to_equal(True)
+        expect(auth.check_password(self.NEW)).to_equal(False)
+
+    def test_it_is_kept_and_counted_when_the_record_cannot_be_read_after(
+        self,
+    ) -> None:
+        outside = self._outside()
+        readable = self._unreadable_from("password_changed", (journal, "note"))
+        with self.assertLogs("mariner.server.auth", level="WARNING"):
+            answered = outside.post(
+                "/api/auth/password",
+                json={"current": PASSWORD, "new": self.NEW},
+            )
+        readable()
+        expect(answered.status_code).to_equal(200)
+        expect(auth.check_password(self.NEW)).to_equal(True)
+        expect(self.state_of(outside)["signed_in"]).to_equal(True)
+        expect(auth.wrong_codes()).to_equal(3)
+
+
+class ReadFailsAtEachStepTest(_FromPlaces):
+    """Whichever read of the password or of the code fails, a route says
+    "unavailable" (or what it says anyway), and never that something was
+    not kept or an error page."""
+
+    FILES = (passwords.KEPT_AS, totp.KEPT_AS)
+
+    def _at_each_read(self, prepare: Any, call: Any) -> None:
+        fired = 0
+        for k in range(1, 40):
+            prepare()
+            fault = FailingAtRead(k, self.FILES)
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = call()
+            if not fault.fired:
+                break
+            fired += 1
+            body = answered.get_json() or {}
+            with self.subTest(read=k):
+                expect(
+                    body.get("code") in ("internal_error", "state_not_written")
+                ).to_equal(False)
+                expect(answered.status_code == 500).to_equal(False)
+        expect(fired > 0).to_equal(True)
+
+    def test_setting_the_password_up(self) -> None:
+        client = self._from(LOCAL)
+        self._at_each_read(
+            auth.clear_password,
+            lambda: client.post("/api/auth/setup", json={"password": PASSWORD}),
+        )
+
+    def test_starting_the_code(self) -> None:
+        client = self._from(LOCAL)
+        self._sign_in(client)
+        self._at_each_read(
+            lambda: None, lambda: client.post("/api/auth/code/start", json={})
+        )
+
+    def test_confirming_the_code(self) -> None:
+        client = self._from(LOCAL)
+        self._sign_in(client)
+        secrets: list = []
+
+        def prepare() -> None:
+            secrets[:] = [auth.start_code()]
+
+        self._at_each_read(
+            prepare,
+            lambda: client.post(
+                "/api/auth/code/confirm", json={"code": _code(secrets[0])}
+            ),
+        )
+
+    def test_removing_the_code(self) -> None:
+        client = self._from(LOCAL)
+        self._sign_in(client)
+        self._at_each_read(
+            _set_up,
+            lambda: client.post("/api/auth/code/remove", json={"current": PASSWORD}),
+        )
 
 
 class OnlyFromInternetUnknownTest(_FromPlaces):

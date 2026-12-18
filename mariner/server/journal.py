@@ -107,7 +107,10 @@ def _read() -> None:
     try:
         seen = state.version(KEPT_AS)
     except OSError:
-        if _events is not None and not _unread:
+        # Not told which file this is: what is remembered stays as it is,
+        # and what was noted while the file was unread is not put after
+        # what a look that told nothing found.
+        if _events is not None:
             return
         seen = None
     if _events is not None and not _unread and seen == _known:

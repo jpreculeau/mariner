@@ -413,10 +413,11 @@ def _keep(
 ) -> None:
     """Write the keys. What else the *record* held stays as it was: a
     newer Mariner may keep more in it than this one knows of."""
-    state.write(
-        webauthn.KEPT_AS,
-        json.dumps({**(record or {}), "user": user, "keys": keys}).encode("ascii"),
-    )
+    with state.keeping():
+        state.write(
+            webauthn.KEPT_AS,
+            json.dumps({**(record or {}), "user": user, "keys": keys}).encode("ascii"),
+        )
 
 
 def _set_aside_what_cannot_be_read() -> None:
@@ -426,7 +427,8 @@ def _set_aside_what_cannot_be_read() -> None:
     if not state.exists(webauthn.KEPT_AS):
         return
     try:
-        state.set_aside(webauthn.KEPT_AS, SET_ASIDE_AS)
+        with state.keeping():
+            state.set_aside(webauthn.KEPT_AS, SET_ASIDE_AS)
     except OSError:
         logger.warning(
             "The access keys kept could not be used, and could not be set "

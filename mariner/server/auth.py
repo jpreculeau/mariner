@@ -110,7 +110,8 @@ def set_password(password: str, only_if_none: bool = False) -> str:
     with _password_lock:
         if only_if_none and has_password():
             raise PasswordAlreadySet()
-        state.write(passwords.KEPT_AS, json.dumps(record).encode("ascii"))
+        with state.keeping():
+            state.write(passwords.KEPT_AS, json.dumps(record).encode("ascii"))
     return str(record["generation"])
 
 
@@ -464,12 +465,18 @@ def _note_signed_out(number: str) -> bool:
 _SESSION_DAYS = 30
 
 
-def signed_in_with(held: Mapping[str, Any]) -> bool:
+def signed_in_with(held: Mapping[str, Any], strict: bool = False) -> bool:
     """Whether a session holding *held* is signed in under the password
-    in place, and was not signed out of."""
+    in place, and was not signed out of.
+
+    With *strict*, a file that cannot be read just now raises its
+    OSError instead of answering False.
+    """
     try:
         current = generation()
     except OSError as error:
+        if strict:
+            raise
         # Not told just now: not signed in, for this request.
         logger.warning("Could not look at the password kept: %s", error)
         return False
@@ -482,6 +489,8 @@ def signed_in_with(held: Mapping[str, Any]) -> bool:
         try:
             return number not in _signed_out_sessions()
         except OSError as error:
+            if strict:
+                raise
             # Not told just now: not signed in, for this request.
             logger.warning("Could not look at what was signed out of: %s", error)
             return False
@@ -504,7 +513,7 @@ def _hash_of(key: str) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
-def _came_in_with_the_code(held: Mapping[str, Any]) -> bool:
+def _came_in_with_the_code(held: Mapping[str, Any], strict: bool = False) -> bool:
     """Whether a session is one the Internet is answered: it signed in
     with the one-time code that is in force. Done away with or replaced,
     a code ends what it opened from outside: the browser of a phone that
@@ -512,6 +521,8 @@ def _came_in_with_the_code(held: Mapping[str, Any]) -> bool:
     try:
         which = _code_mark(_code_record())
     except OSError as error:
+        if strict:
+            raise
         logger.warning("The record of the code cannot be read just now (%s)", error)
         return False
     return which is not None and held.get(_WITH_CODE_AS) == which
@@ -525,25 +536,33 @@ def _came_in_with_a_key(held: Mapping[str, Any]) -> bool:
     return isinstance(mark, str) and passkeys.holds(mark)
 
 
-def _answered_from_internet(held: Mapping[str, Any]) -> bool:
+def _answered_from_internet(held: Mapping[str, Any], strict: bool = False) -> bool:
     """Whether a session is one the Internet is answered: it came in with
     a key, or with the code (unless only keys are taken from there)."""
     if _came_in_with_a_key(held):
         return True
-    return not passkeys.only_from_internet() and _came_in_with_the_code(held)
+    return not passkeys.only_from_internet() and _came_in_with_the_code(held, strict)
 
 
-def let_in(held: Mapping[str, Any], key: str, from_internet: bool = False) -> bool:
+def let_in(
+    held: Mapping[str, Any],
+    key: str,
+    from_internet: bool = False,
+    strict: bool = False,
+) -> bool:
     """Whether a session holding *held*, sent with *key*, is signed in.
 
     *from_internet*: only one that signed in with an access key or the
     one-time code. A phone signed in at home with the password alone is
     asked again once it has left the house, and so is whoever copied its
     cookie.
+
+    *strict*: a file that cannot be read just now raises its OSError
+    instead of answering False.
     """
-    if not signed_in_with(held):
+    if not signed_in_with(held, strict):
         return False
-    if from_internet and not _answered_from_internet(held):
+    if from_internet and not _answered_from_internet(held, strict):
         return False
     expected = held.get(_KEY_AS)
     return isinstance(expected, str) and hmac.compare_digest(_hash_of(key), expected)
@@ -839,8 +858,15 @@ def wrong_codes() -> int:
     return _wrong_codes_of(_code_record())
 
 
-def _count_wrong_codes(to: Optional[int] = None) -> int:
-    """One more wrong code with the right password; or *to* that many."""
+def _count_wrong_codes(
+    to: Optional[int] = None,
+    known: Optional[Tuple[Optional[str], str]] = None,
+) -> int:
+    """One more wrong code with the right password; or *to* that many.
+
+    *known*: the secret of the code and the password the count is of, as
+    the caller has them, for where the record cannot be read just now.
+    """
     global _wrong_codes_seen, _wrong_codes_seen_of
     with _code_lock:
         try:
@@ -859,6 +885,9 @@ def _count_wrong_codes(to: Optional[int] = None) -> int:
             logger.warning("The count of wrong codes could not be read (%s)", error)
             now = (_wrong_codes_seen or 0) + 1 if to is None else to
             _wrong_codes_seen = now
+            if known is not None and known[0] is not None:
+                # The count and what it applies to are set together.
+                _wrong_codes_seen_of = (_identity_of(known[0]), known[1])
             return now
         now = was + 1 if to is None else to
         _wrong_codes_seen = now
@@ -879,7 +908,8 @@ def start_code() -> str:
     with _code_lock:
         record = _code_record()
         record["pending"] = secret
-        state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
+        with state.keeping():
+            state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
     return secret
 
 
@@ -895,10 +925,11 @@ def confirm_code(candidate: str, now: Optional[float] = None) -> bool:
         step = totp.step_of(pending, candidate, moment)
         if step is None:
             return False
-        state.write(
-            totp.KEPT_AS,
-            json.dumps({"secret": pending, "last": step}).encode("ascii"),
-        )
+        with state.keeping():
+            state.write(
+                totp.KEPT_AS,
+                json.dumps({"secret": pending, "last": step}).encode("ascii"),
+            )
         _last_step_seen = step
         _last_step_seen_of = _identity_of(pending)
         # Another code: what was guessed at the one before is nothing to it.
@@ -908,7 +939,8 @@ def confirm_code(candidate: str, now: Optional[float] = None) -> bool:
 
 def remove_code() -> None:
     with _code_lock:
-        state.remove(totp.KEPT_AS)
+        with state.keeping():
+            state.remove(totp.KEPT_AS)
     forget_code_seen()
 
 
@@ -1143,6 +1175,7 @@ def _say_closed(wait: int) -> None:
 
 
 @auth_api.route("/setup", methods=["POST"])
+@_when_it_cannot_be_read
 def setup() -> Response:
     """Choose the password, when there is none."""
     shut = _shut()
@@ -1176,7 +1209,7 @@ def setup() -> Response:
     except PasswordAlreadySet:
         # Chosen by someone else in the meantime.
         return already()
-    except OSError as error:
+    except state.WriteFailed as error:
         return _not_kept(error)
     logger.warning("A password was chosen from %s", request.remote_addr)
     journal.note("password_chosen", request.remote_addr)
@@ -1324,7 +1357,12 @@ def logout() -> Response:
         if isinstance(number, str):
             # Looked at here: where it cannot be, the sign-out is not noted.
             generation()
-            if is_signed_in():
+            if let_in(
+                session,
+                request.headers.get(KEY_HEADER, ""),
+                _from_internet(),
+                strict=True,
+            ):
                 noted = _note_signed_out(number)
     except OSError as error:
         if error.errno == errno.ENOSPC:
@@ -1365,7 +1403,17 @@ def change_password() -> Response:
         )
     # The current one was right: whatever follows is not a wrong attempt.
     note_success("change")
-    wrong_before = wrong_codes()
+    # What is needed of the record of the code is read once, before the
+    # password is written: where it cannot be read, nothing is changed.
+    from_internet = _from_internet()
+    record = _code_record()
+    wrong_before = _wrong_codes_of(record)
+    code_secret = _secret_in_force(record)
+    with_code = (
+        session.get(_WITH_CODE_AS)
+        if _code_mark(record) == session.get(_WITH_CODE_AS)
+        else None
+    )
     try:
         changed = set_password(new)
     except PasswordNotAllowed as error:
@@ -1377,7 +1425,7 @@ def change_password() -> Response:
     current_app.config["SECRET_KEY"] = state.new_session_key()
     logger.warning("The password was changed from %s", request.remote_addr)
     journal.note("password_changed", request.remote_addr)
-    if not _from_internet():
+    if not from_internet:
         # Changed at home: whoever was guessing at the code no longer has
         # the password, and its owner, away, must not find the Internet
         # still closed. Not from the Internet, where the one who changes
@@ -1385,13 +1433,12 @@ def change_password() -> Response:
         # password, as it does not under one set any other way.
         _count_wrong_codes(to=0)
     else:
-        _count_wrong_codes(to=wrong_before)
+        _count_wrong_codes(to=wrong_before, known=(code_secret, changed))
     # What the session came in with, it keeps: changed from outside, the
     # password does not sign its owner out.
-    came_with = session.get(_WITH_CODE_AS)
     return _sign_in(
         changed,
-        with_code=came_with if _came_in_with_the_code(session) else None,
+        with_code=with_code,
         with_key=session.get(_WITH_KEY_AS) if _came_in_with_a_key(session) else None,
     )
 
@@ -1451,6 +1498,7 @@ def _unless_the_password_is_given() -> Optional[Response]:
 
 
 @auth_api.route("/code/start", methods=["POST"])
+@_when_it_cannot_be_read
 def code_start() -> Response:
     refused = _for_the_code()
     if refused is not None:
@@ -1463,13 +1511,14 @@ def code_start() -> Response:
             return not_the_owner
     try:
         secret = start_code()
-    except OSError as error:
+    except state.WriteFailed as error:
         return _not_kept(error)
     name = config.get_printer_display_name() or "Mariner"
     return jsonify({"secret": secret, "uri": totp.uri(secret, name)})
 
 
 @auth_api.route("/code/confirm", methods=["POST"])
+@_when_it_cannot_be_read
 def code_confirm() -> Response:
     refused = _for_the_code()
     if refused is not None:
@@ -1477,7 +1526,7 @@ def code_confirm() -> Response:
     given = _given("code")
     try:
         confirmed = given is not None and confirm_code(given[0])
-    except OSError as error:
+    except state.WriteFailed as error:
         return _not_kept(error)
     if not confirmed:
         return _refuse(
@@ -1493,6 +1542,7 @@ def code_confirm() -> Response:
 
 
 @auth_api.route("/code/remove", methods=["POST"])
+@_when_it_cannot_be_read
 def code_remove() -> Response:
     refused = _for_the_code()
     if refused is not None:
@@ -1502,7 +1552,7 @@ def code_remove() -> Response:
         return not_the_owner
     try:
         remove_code()
-    except OSError as error:
+    except state.WriteFailed as error:
         return _not_kept(error)
     logger.warning("The one-time code was removed from %s", request.remote_addr)
     journal.note("code_removed", request.remote_addr)
@@ -1619,6 +1669,7 @@ def _passkey_started() -> Optional[Tuple[str, str, str]]:
 
 
 @auth_api.route("/passkeys/finish", methods=["POST"])
+@_when_it_cannot_be_read
 def passkey_finish() -> Response:
     """Keep the access key the browser made, if what it sends holds."""
     refused = _for_passkeys(where_it_is_made=True)
@@ -1660,7 +1711,7 @@ def passkey_finish() -> Response:
         return _refuse(
             error.code, "Access Key Not Kept", error.description, error.status
         )
-    except OSError as error:
+    except state.WriteFailed as error:
         return _not_kept(error)
     logger.warning("An access key was added from %s", request.remote_addr)
     journal.note("passkey_added", request.remote_addr)
@@ -1770,6 +1821,7 @@ def passkey_only() -> Response:
 
 
 @auth_api.route("/passkeys/remove", methods=["POST"])
+@_when_it_cannot_be_read
 def passkey_remove() -> Response:
     """Forget an access key."""
     # Not asked where it is made, nor whether a name is still set: a phone
@@ -1796,7 +1848,7 @@ def passkey_remove() -> Response:
             error.description,
             error.status,
         )
-    except OSError as error:
+    except state.WriteFailed as error:
         return _not_kept(error)
     logger.warning("An access key was removed from %s", request.remote_addr)
     journal.note("passkey_removed", request.remote_addr)
@@ -1835,6 +1887,7 @@ def _for_signing_in_with_a_key() -> Optional[Response]:
 
 
 @auth_api.route("/passkeys/signin/start", methods=["POST"])
+@_when_it_cannot_be_read
 def passkey_sign_in_start() -> Response:
     """What the browser is asked to sign to sign in with an access key.
 
