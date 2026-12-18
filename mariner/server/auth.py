@@ -988,8 +988,11 @@ def _count_wrong_codes(
                 # One more, on top of whatever is kept: it is added in at
                 # the next count that can read the record.
                 _wrong_codes_pending += 1
-                _closing_not_told = True
-                return (_wrong_codes_seen or 0) + _wrong_codes_pending
+                told = (_wrong_codes_seen or 0) + _wrong_codes_pending
+                # At the limit as far as is known, the caller notes the
+                # closing now; else it may have closed without being told.
+                _closing_not_told = told != WRONG_CODES_BEFORE_CLOSING
+                return told
             _wrong_codes_pending = 0
             _wrong_codes_seen = to
             if known is not None and known[0] is not None:

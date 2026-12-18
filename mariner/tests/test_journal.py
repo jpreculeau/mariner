@@ -489,6 +489,33 @@ class JournalTest(_WithState):
         )
         expect([one["n"] for one in written]).to_equal([1, 2, 3, 4])
 
+    def test_what_waited_is_written_once(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        with patch("os.lstat", side_effect=failing_once(os.lstat, journal.KEPT_AS)):
+            journal.note("code_set", LOCAL, now=200.0)
+        # The writing made as soon as the file is looked at fails; the
+        # one of the note that follows works.
+        real = os.replace
+        failed: List[int] = []
+
+        def once(source: Any, target: Any, *more: Any, **named: Any) -> Any:
+            if not failed and os.path.basename(str(target)) == journal.KEPT_AS:
+                failed.append(1)
+                raise OSError(errno.EIO, "disk")
+            return real(source, target, *more, **named)
+
+        with patch("os.replace", side_effect=once):
+            journal.note("password_changed", LOCAL, now=300.0)
+        journal.note("passkey_added", LOCAL, now=400.0)
+        kept = self.root / "s" / journal.KEPT_AS
+        written = json.loads(kept.read_bytes())
+        expect([one["what"] for one in written]).to_equal(
+            ["signed_in", "code_set", "password_changed", "passkey_added"]
+        )
+        state.forget()
+        journal.forget()
+        expect(len(journal.entries())).to_equal(4)
+
     def test_a_read_that_fails_does_not_empty_what_is_remembered(self) -> None:
         journal.note("signed_in", LOCAL, now=100.0)
         self._written_beside_mariner(
