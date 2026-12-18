@@ -2,7 +2,12 @@
 name: CI
 
 # yamllint disable-line rule:truthy
-on: [pull_request]
+on:
+  pull_request:
+  # Once a week as well: an advisory that appears against a dependency is
+  # seen without waiting for a change to be proposed.
+  schedule:
+    - cron: "17 4 * * 1"
 
 jobs:
   backend-build:
@@ -18,12 +23,12 @@ jobs:
       - name: Upgrade pip and setuptools
         run: python -m pip install --upgrade pip setuptools
       - uses: abatilo/actions-poetry@3765cf608f2d4a72178a9fc5b918668e542b89b1 # v4.0.0
-      - name: Configure Poetry
-        run: poetry config virtualenvs.create true && poetry config virtualenvs.in-project true
+      # poetry.toml keeps the environment out of the project: it is made,
+      # and cached, where Poetry puts it.
       - name: Cache Poetry dependencies
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: .venv
+          path: ~/.cache/pypoetry/virtualenvs
           key: venv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('**/poetry.lock') }}
       - name: Install Python dependencies
         run: poetry install -vv
@@ -46,8 +51,6 @@ jobs:
         with:
           python-version: "3.13"
       - uses: abatilo/actions-poetry@3765cf608f2d4a72178a9fc5b918668e542b89b1 # v4.0.0
-      - name: Configure Poetry
-        run: poetry config virtualenvs.create true && poetry config virtualenvs.in-project true
       # Only what is installed on printers: the development tools are not
       # shipped, and their advisories are no reason to stop a change.
       - name: Install the locked runtime dependencies
@@ -72,15 +75,20 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-      - run: npm install
+        with:
+          # The one the page is built with for a release (Dockerfile).
+          node-version: "20"
+      # As the lock has them, and nothing else: what is audited below is
+      # what is committed.
+      - run: npm ci
       # Runtime dependencies only (what the built page ships). react-router 6
       # still carries a high advisory fixed only in v7, so the bar is critical.
       - run: npm audit --omit=dev --audit-level=critical
       - run: npm run lint
       - run: npx prettier --check src
-      # The project file at the root names no source: checked through it,
-      # nothing is.
-      - run: npm run typecheck
+      # Types are checked first, by the build itself (`npm run typecheck`,
+      # which names the two projects: through the file at the root, nothing
+      # is checked).
       - run: npm run build
       - run: npx vitest run --coverage
       - run: mv coverage/coverage-final.json ../frontend-coverage.json

@@ -141,7 +141,17 @@ class DependenciesTest(TestCase):
         audit = workflow.split("dependency-audit:", 1)[1].split(
             "\n  frontend-build:", 1
         )[0]
-        expect("pip-audit --path" in audit).to_equal(True)
+        expect('pip-audit --path "$site"' in audit).to_equal(True)
+        # Asked for once a week too: an advisory that appears is seen
+        # without waiting for a change to be proposed.
+        expect("schedule:" in workflow.split("jobs:", 1)[0]).to_equal(True)
+        # The page's packages are installed as the lock has them, which is
+        # what its own audit then looks at.
+        page = workflow.split("\n  frontend-build:", 1)[1].split("\n  docs-build:", 1)[
+            0
+        ]
+        expect("npm ci" in page).to_equal(True)
+        expect("npm install" in page).to_equal(False)
         expect(".venv" in audit).to_equal(False)
         expect("sysconfig" in audit).to_equal(True)
         expect("test -d" in audit).to_equal(True)
