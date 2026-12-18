@@ -28,8 +28,10 @@ jobs:
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
           source dist/build-deb.sh --lib
-          if ! above_the_original "$VERSION"; then
-            echo "::error::$VERSION is not above 1.1.0, the last version of the original project."
+          # The check the Debian build makes of it, for every package:
+          # x.y.z, above 1.1.0, the last version of the original project.
+          if ! validate_arguments trixie arm64 "$VERSION"; then
+            echo "::error::The tag does not give a version this release can carry."
             exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"

@@ -553,6 +553,25 @@ class BuildScriptTest(TestCase):
         ):
             expect((command, command in smoke)).to_equal((command, True))
 
+    def test_the_two_packages_of_a_build_on_demand_have_names_of_their_own(
+        self,
+    ) -> None:
+        # Asked for trixie and amd64, the package for the user and the one
+        # installed as a test would be the same build under the same
+        # name, and a run refuses a second file under a name it has.
+        import yaml
+
+        jobs = yaml.safe_load(_workflow("build-deb-on-demand.yaml"))["jobs"]
+        expect(jobs["for-the-pi"]["with"].get("artifact-suffix", "")).to_equal("")
+        expect(jobs["install-test"]["with"]["artifact-suffix"]).to_equal("-tried")
+        download = jobs["smoke-install"]["steps"][0]["with"]["name"]
+        expect(download).to_equal("mariner3d-trixie-amd64-tried")
+        shared = _workflow("build-deb.yaml")
+        expect(
+            "name: mariner3d-${{ inputs.codename }}-${{ inputs.arch }}"
+            "${{ inputs.artifact-suffix }}\n" in shared
+        ).to_equal(True)
+
     def test_the_script_is_a_script_that_can_be_run(self) -> None:
         expect(os.access(SCRIPT, os.X_OK)).to_equal(True)
         done = subprocess.run(["bash", "-n", str(SCRIPT)], capture_output=True)
@@ -630,6 +649,12 @@ class BuildScriptTest(TestCase):
             ("trixie", "arm64", "1.0.9"),
             ("trixie", "arm64", "1.1.0~dev7"),
             ("trixie", "arm64", "0.9"),
+            # Shapes the rules or Poetry would spell another way, found
+            # out only once the build is well under way.
+            ("trixie", "arm64", "2.0.0+local"),
+            ("trixie", "arm64", "2.0.0~rc1"),
+            ("trixie", "arm64", "2.0.0'$(id)'"),
+            ("trixie", "arm64", "2.0"),
             ("trixie", "arm64"),
             ("trixie",),
             (),
@@ -673,7 +698,9 @@ class BuildScriptTest(TestCase):
         asked = " ".join(
             step.get("run", "") for step in release["jobs"]["version"]["steps"]
         )
-        expect("above_the_original" in asked).to_equal(True)
+        # With the whole check of the script, shape included: the other
+        # jobs write this version into the commands they run.
+        expect('validate_arguments trixie arm64 "$VERSION"' in asked).to_equal(True)
         for name, job in release["jobs"].items():
             if name.startswith("build-"):
                 needs = job.get("needs", [])
@@ -717,6 +744,11 @@ class BuildScriptTest(TestCase):
         # the Debian version, and spell it the same way.
         rules = (ROOT / "dist" / "debian" / "rules").read_text()
         expect("$(subst ~,.,$(DEB_UPSTREAM_VERSION))" in rules).to_equal(True)
+        # Everywhere the file or its folder is named: the unpacking, the
+        # copy of the pinned requirements, the folder the package is
+        # made from.
+        expect(rules.count("$(DEB_UPSTREAM_VERSION)")).to_equal(1)
+        expect(rules.count("mariner-$(PYTHON_VERSION)")).to_equal(3)
         expect('tar xvzf "mariner-$(DEB_UPSTREAM_VERSION).tar.gz"' in rules).to_equal(
             False
         )

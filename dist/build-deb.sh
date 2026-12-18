@@ -10,7 +10,9 @@
 #   CODENAME  bookworm or trixie
 #   ARCH      amd64 or arm64 (the architecture the container runs as)
 #   VERSION   the Debian upstream version: 2.0.0 for a release, 2.0.0~dev42
-#             for a development build (Debian sorts `~` below the release)
+#             for a development build (Debian sorts `~` below the release).
+#             Nothing else: the rules and Poetry would each spell another
+#             shape their own way, and the build would stop half-way.
 #
 # The page (frontend/dist) must have been built before: Node.js is not
 # installed here. The package lands in output/.
@@ -28,15 +30,14 @@ set -euo pipefail
 usage() {
   echo "usage: build-deb.sh CODENAME ARCH VERSION" >&2
   echo "  CODENAME: bookworm | trixie    ARCH: amd64 | arm64" >&2
-  echo "  VERSION:  2.0.0 or 2.0.0~dev42 (digits first, then letters," >&2
-  echo "            digits, . + ~)" >&2
+  echo "  VERSION:  2.0.0, or 2.0.0~dev42 for a development build" >&2
 }
 
 # Said before anything is installed or written: what is given reaches
 # sed and the changelog.
 validate_arguments() {
   local LC_ALL=C
-  local version_shape='^[0-9][0-9A-Za-z.+~]*$'
+  local version_shape='^[0-9]+\.[0-9]+\.[0-9]+(~dev[0-9]+)?$'
   if [ "$#" -ne 3 ]; then
     echo "ERROR: expected 3 arguments, got $#" >&2
     usage

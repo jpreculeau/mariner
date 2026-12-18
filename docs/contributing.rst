@@ -174,7 +174,8 @@ of "Build .deb on demand" under *Actions* (it shows once the workflow is on the
 default branch), and pick the Debian release and the architecture: ``trixie``
 and ``arm64`` are for a Raspberry Pi on 64-bit Raspberry Pi OS. The package is
 on the page of the run, kept for 7 days, with a version such as
-``2.0.0~dev42``. Download it and install it from the folder it is in::
+``2.0.0~dev42``. Downloading it takes being signed in to GitHub; it comes as a
+``.zip`` to unpack. Install the package from the folder it is in::
 
    $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
 
