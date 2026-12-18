@@ -218,7 +218,7 @@ export const en = {
     "This device already holds an access key for Mariner.",
   "settings.keys.failed": "The device could not make the key.",
   "settings.keys.full":
-    "You have ten access keys, the most allowed. Remove one to add another.",
+    "You have {count} access keys, the most allowed. Remove one to add another.",
   "settings.keys.added": "The access key was added.",
   "settings.keys.removed": "The access key was removed.",
   "settings.keys.remove.title": "Remove the access key “{name}”?",
@@ -483,11 +483,11 @@ export const en = {
   "error.passkeys_not_here":
     "Access keys are made with the page opened at its public name over HTTPS, not at an address.",
   "error.passkeys_full":
-    "Ten access keys are kept already, the most allowed. Remove one first.",
+    "{count} access keys are kept already, the most allowed. Remove one first.",
   "error.passkey_not_started":
-    "This access key is no longer being made: it took more than five minutes, or something changed meanwhile. Start again.",
+    "This access key is no longer being made: it took too long, or something changed meanwhile. Start again.",
   "error.passkey_name_invalid":
-    "This name cannot be used: 40 characters at most, on one line, with no invisible or very recent character (some emoji).",
+    "This name cannot be used: {count} characters at most, on one line, with no invisible or very recent character (some emoji).",
   "error.passkey_already_there": "This access key is kept already.",
   "error.passkey_not_found": "This access key is no longer kept.",
   "error.passkey_wrong_origin":

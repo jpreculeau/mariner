@@ -1433,7 +1433,8 @@ def passkey_finish() -> Response:
             "passkey_not_started",
             "Not Started",
             "This access key is no longer being made: it took more than "
-            "five minutes, or something changed meanwhile. Start again.",
+            f"{passkeys.CHALLENGE_SECS // 60} minutes, or something changed "
+            "meanwhile. Start again.",
             409,
         )
     challenge, name, user = started
@@ -1479,6 +1480,9 @@ def _passkeys_overview() -> Dict[str, Any]:
         "address": next(iter(passkeys.origins()), None),
         "keys": passkeys.listed(),
         "only_from_internet": passkeys.only_from_internet(),
+        # What the page says of its limits and shows its field by.
+        "most": passkeys.MAX_KEYS,
+        "name_at_most": passkeys.NAME_AT_MOST,
     }
 
 

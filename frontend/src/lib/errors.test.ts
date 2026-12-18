@@ -221,6 +221,41 @@ describe("errorText", () => {
   });
 });
 
+describe("the limits in the texts about access keys", () => {
+  it("takes the number of keys from the server's sentence, in French", () => {
+    const full = new ApiError(
+      409,
+      "3 access keys are kept, which is the most. Remove one first.",
+      "passkeys_full",
+    );
+    expect(errorText(full, t("fr"), "fr")).toBe(
+      "3 clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.",
+    );
+  });
+
+  it("takes the length of a name from the server's sentence, in French", () => {
+    const long = new ApiError(
+      400,
+      "Give a name of at most 12 characters, on one line, without an invisible character.",
+      "passkey_name_invalid",
+    );
+    expect(errorText(long, t("fr"), "fr")).toContain("12 caractères au plus");
+  });
+
+  it("keeps to the server's words when they carry no number", () => {
+    const full = new ApiError(409, "Full.", "passkeys_full");
+    expect(errorText(full, t("fr"), "fr")).toBe("Full.");
+  });
+
+  it("does not write a time for a registration that took too long", () => {
+    for (const lang of ["en", "fr"] as const) {
+      expect(t(lang)("error.passkey_not_started")).not.toMatch(
+        /minutes|cinq|five|\d/,
+      );
+    }
+  });
+});
+
 describe("the page's words about access keys, in French", () => {
   it("says that a key is made and used at the public name", () => {
     expect(t("fr")("error.passkeys_not_here")).toBe(

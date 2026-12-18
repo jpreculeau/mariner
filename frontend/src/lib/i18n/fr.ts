@@ -226,7 +226,7 @@ export const fr: Record<TextKey, string> = {
     "Cet appareil détient déjà une clé d'accès pour Mariner.",
   "settings.keys.failed": "L'appareil n'a pas pu créer la clé.",
   "settings.keys.full":
-    "Vous avez dix clés d'accès, le maximum. Supprimez-en une pour en ajouter une autre.",
+    "Vous avez {count} clés d'accès, le maximum. Supprimez-en une pour en ajouter une autre.",
   "settings.keys.added": "La clé d'accès a été ajoutée.",
   "settings.keys.removed": "La clé d'accès a été supprimée.",
   "settings.keys.remove.title":
@@ -489,11 +489,11 @@ export const fr: Record<TextKey, string> = {
   "error.passkeys_not_here":
     "Une clé d'accès se crée et s'utilise avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
   "error.passkeys_full":
-    "Dix clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.",
+    "{count} clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.",
   "error.passkey_not_started":
-    "Cette clé d'accès n'est plus en cours de création\u202f: cela a pris plus de cinq minutes, ou quelque chose a changé entre-temps. Recommencez.",
+    "Cette clé d'accès n'est plus en cours de création\u202f: cela a pris trop de temps, ou quelque chose a changé entre-temps. Recommencez.",
   "error.passkey_name_invalid":
-    "Ce nom ne peut pas être utilisé\u202f: 40 caractères au plus, sur une seule ligne, sans caractère invisible ni trop récent (certains émojis).",
+    "Ce nom ne peut pas être utilisé\u202f: {count} caractères au plus, sur une seule ligne, sans caractère invisible ni trop récent (certains émojis).",
   "error.passkey_already_there": "Cette clé d'accès est déjà enregistrée.",
   "error.passkey_not_found": "Cette clé d'accès n'est plus enregistrée.",
   "error.passkey_wrong_origin":

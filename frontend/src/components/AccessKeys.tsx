@@ -20,7 +20,6 @@ import { forCreate, supported, toB64url } from "@/lib/webauthn";
 
 const KEY = ["passkeys"];
 // Mariner keeps no more than this many.
-const MOST = 10;
 // Stands for what is put in its place, to tell the text around it.
 const HERE = "\u0000";
 const wraps = "h-auto min-h-10 whitespace-normal";
@@ -129,7 +128,8 @@ export function AccessKeys() {
   const none = useRef<HTMLParagraphElement>(null);
   const fullSaid = useRef<HTMLParagraphElement>(null);
 
-  const full = (data?.keys.length ?? 0) >= MOST;
+  const most = data?.most ?? 10;
+  const full = (data?.keys.length ?? 0) >= most;
 
   // The form is replaced by the sentence that says it is full: focus
   // would be left on what is gone.
@@ -215,7 +215,7 @@ export function AccessKeys() {
         toB64url(response.clientDataJSON),
         toB64url(response.attestationObject),
       );
-      focusFull.current = keys.length >= MOST;
+      focusFull.current = keys.length >= most;
       keysNow(keys);
       setTyped("");
       setName("");
@@ -519,7 +519,7 @@ export function AccessKeys() {
           tabIndex={-1}
           className="text-base leading-relaxed focus:outline-none"
         >
-          {t("settings.keys.full")}
+          {t("settings.keys.full", { count: most })}
         </p>
       )}
       {canAdd && !full && (
@@ -539,7 +539,7 @@ export function AccessKeys() {
               ref={nameField}
               id="access-key-name"
               type="text"
-              maxLength={40}
+              maxLength={data?.name_at_most ?? 40}
               autoComplete="off"
               placeholder={t("settings.keys.name.placeholder")}
               value={name}

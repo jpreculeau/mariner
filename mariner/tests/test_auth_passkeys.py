@@ -384,20 +384,35 @@ class RefusedAnswersTest(_Setup):
         second = self._start(phone).get_json()
         expect(second["user"]["id"]).to_equal(first["user"]["id"])
 
-    def test_a_challenge_older_than_five_minutes(self) -> None:
+    def test_a_challenge_older_than_three_minutes(self) -> None:
         client = self._signed_in()
         options = self._start(client).get_json()
-        self._age(client, 301)
+        self._age(client, 181)
         made = Authenticator().create(options["challenge"])
         response = self._finish(client, made)
         expect(response.status_code).to_equal(409)
         expect(response.get_json()["code"]).to_equal("passkey_not_started")
         expect(passkeys.count()).to_equal(0)
 
-    def test_a_challenge_of_just_under_five_minutes_is_good(self) -> None:
+    def test_the_sentence_of_a_late_registration_follows_the_constant(self) -> None:
         client = self._signed_in()
         options = self._start(client).get_json()
-        self._age(client, 290)
+        self._age(client, passkeys.CHALLENGE_SECS + 1)
+        made = Authenticator().create(options["challenge"])
+        said = self._finish(client, made).get_json()["description"]
+        expect("more than 3 minutes" in said).to_equal(True)
+        expect("five" in said).to_equal(False)
+        with patch.object(passkeys, "CHALLENGE_SECS", 120):
+            options = self._start(client).get_json()
+            self._age(client, 121)
+            made = Authenticator().create(options["challenge"])
+            said = self._finish(client, made).get_json()["description"]
+        expect("more than 2 minutes" in said).to_equal(True)
+
+    def test_a_challenge_of_just_under_three_minutes_is_good(self) -> None:
+        client = self._signed_in()
+        options = self._start(client).get_json()
+        self._age(client, 179)
         made = Authenticator().create(options["challenge"])
         expect(self._finish(client, made).status_code).to_equal(200)
 
@@ -678,8 +693,22 @@ class ListTest(_Setup):
                 "address": f"https://{RP_ID}",
                 "keys": [],
                 "only_from_internet": False,
+                "most": passkeys.MAX_KEYS,
+                "name_at_most": passkeys.NAME_AT_MOST,
             }
         )
+
+    def test_the_list_says_the_limits_the_page_uses(self) -> None:
+        client = self._signed_in()
+        body = self._get(client).get_json()
+        expect(body["most"]).to_equal(10)
+        expect(body["name_at_most"]).to_equal(40)
+        with patch.object(passkeys, "MAX_KEYS", 3), patch.object(
+            passkeys, "NAME_AT_MOST", 12
+        ):
+            body = self._get(client).get_json()
+        expect(body["most"]).to_equal(3)
+        expect(body["name_at_most"]).to_equal(12)
 
     def test_the_address_to_open_names_the_port_the_router_listens_on(self) -> None:
         client = self._signed_in(host="192.168.1.20:5443")
@@ -699,6 +728,8 @@ class ListTest(_Setup):
                 "address": None,
                 "keys": [],
                 "only_from_internet": False,
+                "most": passkeys.MAX_KEYS,
+                "name_at_most": passkeys.NAME_AT_MOST,
             }
         )
 

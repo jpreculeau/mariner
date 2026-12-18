@@ -473,6 +473,20 @@ export interface PasskeysAnswer {
   keys: Passkey[];
   /** From the Internet, only an access key signs in. */
   only_from_internet: boolean;
+  /** The most keys kept: what the server says, 10 from one that does not. */
+  most: number;
+  /** The longest name of a key, in characters: 40 likewise. */
+  name_at_most: number;
+}
+
+const MOST_KEYS = 10;
+const NAME_AT_MOST = 40;
+
+/** A limit the server says, or the one an older server had. */
+function limit(said: unknown, before: number): number {
+  return typeof said === "number" && Number.isInteger(said) && said > 0
+    ? said
+    : before;
 }
 
 /** An address Mariner is reached at over HTTPS, as an origin and no more. */
@@ -509,6 +523,8 @@ function passkeysRead(answer: PasskeysAnswer | undefined): PasskeysAnswer {
     address: httpsAddress(answer?.address),
     keys: passkeyList(answer?.keys),
     only_from_internet: answer?.only_from_internet === true,
+    most: limit(answer?.most, MOST_KEYS),
+    name_at_most: limit(answer?.name_at_most, NAME_AT_MOST),
   };
 }
 

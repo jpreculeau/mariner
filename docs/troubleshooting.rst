@@ -507,7 +507,10 @@ a certificate for its public name (see :doc:`https`). Also:
   an old security key without one.
 * "This device makes a kind of key Mariner does not take. Try another
   device."
-* "You have ten access keys, the most allowed. Remove one to add another."
+* "You have 10 access keys, the most allowed. Remove one to add another."
+* "This access key is no longer being made: it took too long, or something
+  changed meanwhile. Start again." The device was not used within three
+  minutes of pressing "Add an access key": press the button again.
 
 .. rubric:: The address the page gives does not open
 

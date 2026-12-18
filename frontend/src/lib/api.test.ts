@@ -230,6 +230,8 @@ describe("api client", () => {
       address: null,
       keys: [],
       only_from_internet: false,
+      most: 10,
+      name_at_most: 40,
     });
     expect((await api.passkeys()).keys).toHaveLength(1);
     expect(await api.startPasskey("pw", "My phone")).toEqual({
@@ -246,6 +248,30 @@ describe("api client", () => {
       ["/api/auth/passkeys/finish", { client: "c", attestation: "a" }],
       ["/api/auth/passkeys/remove", { current: "pw", id: "a" }],
     ]);
+  });
+
+  it("reads the limits the server says, and falls back to 10 and 40 otherwise", async () => {
+    const answers = [
+      { possible: true, most: 3, name_at_most: 12 },
+      { possible: true },
+      { possible: true, most: 0, name_at_most: -5 },
+      { possible: true, most: "3", name_at_most: 1.5 },
+      { possible: true, most: null, name_at_most: Infinity },
+    ];
+    globalThis.fetch = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify(answers.shift()), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+    const first = await api.passkeys();
+    expect([first.most, first.name_at_most]).toEqual([3, 12]);
+    for (let i = 0; i < 4; i += 1) {
+      const odd = await api.passkeys();
+      expect([odd.most, odd.name_at_most]).toEqual([10, 40]);
+    }
   });
 
   it("reads the setting for the Internet only as true, and only if it is true", async () => {

@@ -153,7 +153,12 @@ Adding an access key
 Add one for each device you sign in from. A device that already holds a key
 for Mariner is not made to hold a second ("This device already holds an
 access key for Mariner."). Ten keys at most: with ten, the page says "You
-have ten access keys, the most allowed. Remove one to add another."
+have 10 access keys, the most allowed. Remove one to add another."
+
+Once you press "Add an access key", the device has three minutes to be
+used: a key left unfinished for longer is refused ("This access key is no
+longer being made: it took too long, or something changed meanwhile. Start
+again."), and nothing is kept. Press the button again.
 
 In the list, each key shows its name, "Added" and the date, and "Last
 used" and the date, or "Never used". With no key, the list says "No access

@@ -50,6 +50,8 @@ const answer = (more: Partial<PasskeysAnswer> = {}): PasskeysAnswer => ({
   address: "https://mariner.example",
   keys: [],
   only_from_internet: false,
+  most: 10,
+  name_at_most: 40,
   ...more,
 });
 
@@ -1123,6 +1125,40 @@ describe("AccessKeys", () => {
     });
   });
 
+  describe("the limits the server says", () => {
+    it("says the list is full at the number the server gives, and offers no add", async () => {
+      const three = Array.from({ length: 3 }, (_, i) => ({
+        ...phone,
+        id: `k${i}`,
+        name: `Key ${i}`,
+      }));
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ keys: three, most: 3 }),
+      );
+      renderIt();
+      expect(
+        await screen.findByText(/You have 3 access keys, the most allowed/),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Add an access key" }),
+      ).toBeNull();
+    });
+
+    it("limits the name field to the length the server gives", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ name_at_most: 12 }));
+      renderIt();
+      const field = await screen.findByLabelText(/Name of the key/);
+      expect(field).toHaveAttribute("maxlength", "12");
+    });
+
+    it("keeps 10 and 40 when the server says nothing", async () => {
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer());
+      renderIt();
+      const field = await screen.findByLabelText(/Name of the key/);
+      expect(field).toHaveAttribute("maxlength", "40");
+    });
+  });
+
   describe("the tenth key", () => {
     it("does not move focus to the 'full' sentence when it is already full at the first load", async () => {
       const ten = Array.from({ length: 10 }, (_, i) => ({
@@ -1132,7 +1168,7 @@ describe("AccessKeys", () => {
       }));
       vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: ten }));
       renderIt();
-      const full = await screen.findByText(/You have ten access keys/);
+      const full = await screen.findByText(/You have 10 access keys/);
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(full).not.toHaveFocus();
       expect(document.body).toHaveFocus();
@@ -1153,7 +1189,7 @@ describe("AccessKeys", () => {
       await screen.findByText("Key 8");
       type("Current password", "pw");
       add();
-      const full = await screen.findByText(/You have ten access keys/);
+      const full = await screen.findByText(/You have 10 access keys/);
       expect(full).toHaveAttribute("tabindex", "-1");
       await waitFor(() => expect(full).toHaveFocus());
     });

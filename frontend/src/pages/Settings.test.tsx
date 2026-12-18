@@ -71,6 +71,8 @@ describe("Settings", () => {
       address: null,
       keys: [],
       only_from_internet: false,
+      most: 10,
+      name_at_most: 40,
     });
   });
 
@@ -82,6 +84,8 @@ describe("Settings", () => {
       address: "https://mariner.example",
       keys: [],
       only_from_internet: false,
+      most: 10,
+      name_at_most: 40,
     });
     renderSettings();
     const headings = (await screen.findAllByRole("heading", { level: 2 })).map(

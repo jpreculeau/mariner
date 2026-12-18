@@ -54,6 +54,15 @@ export function errorText(error: unknown, t: Translate, lang: Lang): string {
       const minutes = /(\d+) minutes?/.exec(error.message)?.[1];
       return minutes ? t(key, { minutes }) : error.message;
     }
+    if (error.code === "passkeys_full") {
+      // How many are kept at most, which the server's words say.
+      const count = /(\d+) access keys/.exec(error.message)?.[1];
+      return count ? t(key, { count }) : error.message;
+    }
+    if (error.code === "passkey_name_invalid") {
+      const count = /at most (\d+) characters/.exec(error.message)?.[1];
+      return count ? t(key, { count }) : error.message;
+    }
     if (error.code === "type_not_supported") {
       // The kinds that are taken, which the server's words list.
       const kinds = supportedKinds();

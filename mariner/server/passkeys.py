@@ -29,8 +29,9 @@ logger: logging.Logger = logging.getLogger(__name__)
 
 # Enough for the phones, computers and security keys of one household.
 MAX_KEYS = 10
-# How long what a browser is asked to sign stays good.
-CHALLENGE_SECS = 300
+# How long what a browser is asked to sign stays good: the browser is given
+# 120 s (said in the options it sends), and the rest is a margin.
+CHALLENGE_SECS = 180
 DEFAULT_NAME = "Access key"
 NAME_AT_MOST = 40
 _USER_BYTES = 16
