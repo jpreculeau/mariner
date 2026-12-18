@@ -167,6 +167,13 @@ export const fr: Record<TextKey, string> = {
     "Clés d'accès seules depuis Internet\u202f: désactivées",
   "journal.passkey_added": "Clé d'accès ajoutée",
   "journal.passkey_removed": "Clé d'accès supprimée",
+  "journal.password_reset_cli":
+    "Mot de passe effacé depuis un terminal de l'ordinateur",
+  "journal.code_reset_cli":
+    "Code à usage unique retiré depuis un terminal de l'ordinateur",
+  "journal.passkeys_reset_cli":
+    "Clés d'accès supprimées depuis un terminal de l'ordinateur",
+  "journal.terminal": "Cet ordinateur",
   "journal.check": "À vérifier\u202f:",
   "journal.times": ", {count}\u00a0fois",
   "signIn.tried.one":

@@ -19,6 +19,9 @@ const KNOWN: Record<string, TextKey> = {
   passkeys_only_off: "journal.passkeys_only_off",
   passkey_added: "journal.passkey_added",
   passkey_removed: "journal.passkey_removed",
+  password_reset_cli: "journal.password_reset_cli",
+  code_reset_cli: "journal.code_reset_cli",
+  passkeys_reset_cli: "journal.passkeys_reset_cli",
 };
 
 /**
@@ -118,9 +121,14 @@ export function SignIns() {
                       t("journal.times", { count: String(entry.count) })}
                   </td>
                   <td className="py-2 align-top [overflow-wrap:anywhere]">
-                    {t(entry.internet ? "journal.internet" : "journal.local", {
-                      address: entry.from,
-                    })}
+                    {entry.from === "terminal"
+                      ? t("journal.terminal")
+                      : t(
+                          entry.internet ? "journal.internet" : "journal.local",
+                          {
+                            address: entry.from,
+                          },
+                        )}
                   </td>
                 </tr>
               ))}

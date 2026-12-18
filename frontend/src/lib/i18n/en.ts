@@ -160,6 +160,13 @@ export const en = {
   "journal.passkeys_only_off": "Only access keys from the Internet: turned off",
   "journal.passkey_added": "Access key added",
   "journal.passkey_removed": "Access key removed",
+  "journal.password_reset_cli":
+    "Password cleared from a terminal on the computer",
+  "journal.code_reset_cli":
+    "One-time code removed from a terminal on the computer",
+  "journal.passkeys_reset_cli":
+    "Access keys removed from a terminal on the computer",
+  "journal.terminal": "This computer",
   "journal.check": "To check:",
   "journal.times": ", {count} times",
   "signIn.tried.one":

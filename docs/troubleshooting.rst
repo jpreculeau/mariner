@@ -535,6 +535,18 @@ The page then gives the address Mariner expects, as a link. If it does not
 open, the port is the reason: set ``public_port``, restart Mariner, and add
 the key again from the address you used.
 
+.. rubric:: "… was left alone: it belongs to another account." (or "… it is reached through a link.") from a terminal command
+
+Printed by ``mariner set-password``, ``set-code``, ``reset-password``,
+``reset-code`` or ``reset-passkeys`` for a folder where Mariner might keep its
+records, but that is reached through a link or belongs to another account.
+The command does not look into it or remove anything from it, and ends with
+status 1. Look in that folder. If Mariner's files are there (``password``,
+``one-time-code``, ``access-keys``, ``session.key``), remove them by hand; if
+it is a link, remove the link. Where the command also says "Everything else
+was done: only that folder was not touched.", nothing more is needed. See
+:ref:`When a command leaves a folder alone`.
+
 .. rubric:: "Too many wrong one-time codes…" when signing in from the Internet (error 403, ``code_locked``)
 
 The whole message is "Too many wrong one-time codes were sent with the right

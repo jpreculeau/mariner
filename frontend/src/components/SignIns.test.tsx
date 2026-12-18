@@ -59,6 +59,76 @@ describe("SignIns", () => {
     );
   });
 
+  it("words the lines written from a terminal", async () => {
+    vi.spyOn(api, "journal").mockResolvedValue({
+      wrong_since_last_visit: 0,
+      wrong_codes_since_last_visit: 0,
+      entries: [
+        {
+          at: AT,
+          what: "password_reset_cli",
+          from: "terminal",
+          internet: false,
+        },
+        {
+          at: AT - 1,
+          what: "code_reset_cli",
+          from: "terminal",
+          internet: false,
+        },
+        {
+          at: AT - 2,
+          what: "passkeys_reset_cli",
+          from: "terminal",
+          internet: false,
+        },
+      ],
+    });
+    renderIt();
+    const table = await screen.findByRole("table", {
+      name: "Recent sign-ins and attempts",
+    });
+    expect(table).toHaveTextContent(
+      "Password cleared from a terminal on the computer",
+    );
+    expect(table).toHaveTextContent(
+      "One-time code removed from a terminal on the computer",
+    );
+    expect(table).toHaveTextContent(
+      "Access keys removed from a terminal on the computer",
+    );
+  });
+
+  it("shows the computer itself for a line written from a terminal", async () => {
+    vi.spyOn(api, "journal").mockResolvedValue({
+      wrong_since_last_visit: 0,
+      wrong_codes_since_last_visit: 0,
+      entries: [
+        {
+          at: AT,
+          what: "password_reset_cli",
+          from: "terminal",
+          internet: false,
+        },
+        {
+          at: AT - 60,
+          what: "signed_in",
+          from: "192.168.1.20",
+          internet: false,
+        },
+      ],
+    });
+    renderIt();
+    const table = await screen.findByRole("table", {
+      name: "Recent sign-ins and attempts",
+    });
+    const rows = within(table).getAllByRole("row");
+    const places = (row: HTMLElement) =>
+      within(row).getAllByRole("cell")[2].textContent;
+    expect(places(rows[1])).toBe("This computer");
+    expect(places(rows[2])).toBe("Local network (192.168.1.20)");
+  });
+
   it("says how many wrong ones one line stands for", async () => {
     vi.spyOn(api, "journal").mockResolvedValue({
       wrong_since_last_visit: 0,
