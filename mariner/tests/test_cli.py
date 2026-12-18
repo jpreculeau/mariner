@@ -1095,8 +1095,10 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         own = self._both("password")
+        # Run by the account that owns the folders (not the service's): they
+        # are not another account's, so the command may work in them.
         with patch.object(cli, "_service_uid", return_value=self.owner + 1):
-            expect(self._run("reset-password")).to_equal(0)
+            expect(self._run("reset-password", euid=self.owner)).to_equal(0)
         said = self.out.getvalue()
         expect((self.state / "password").exists()).to_equal(False)
         expect((own / "password").exists()).to_equal(False)
@@ -1138,3 +1140,149 @@ class CommandLineTest(TestCase):
         expect(os.listdir(self.state) + os.listdir(own)).to_equal([])
         fchown.assert_not_called()
         chown.assert_not_called()
+
+    # -- a folder that is not Mariner's own is left alone -----------------------
+
+    def _victim(self, *names: str) -> Path:
+        """A folder of someone else, with *names* in it, behind a link at ``own``."""
+        victim = self.root / "victim"
+        victim.mkdir(mode=0o700)
+        for name in names:
+            (victim / name).write_bytes(b"{}")
+            os.chmod(victim / name, 0o600)
+        (self.root / "own").symlink_to(victim)
+        return victim
+
+    def _left_alone(self, victim: Path, names: tuple, status: int, said: str) -> None:
+        expect(status).to_equal(1)
+        expect(sorted(os.listdir(victim))).to_equal(sorted(names))
+        out = self.out.getvalue()
+        expect(str(self.root / "own") in out).to_equal(True)
+        expect(said in out).to_equal(True)
+        expect("remove them by hand" in out).to_equal(True)
+
+    def test_reset_password_leaves_alone_a_folder_reached_through_a_link(self) -> None:
+        victim = self._victim("password", "session.key")
+        self.state.mkdir(mode=0o700)
+        (self.state / "password").write_bytes(b"{}")
+        status = self._run("reset-password")
+        expect((self.state / "password").exists()).to_equal(False)
+        self._left_alone(
+            victim, ("password", "session.key"), status, "reached through a link"
+        )
+
+    def test_reset_code_leaves_alone_a_folder_reached_through_a_link(self) -> None:
+        victim = self._victim(totp.KEPT_AS)
+        self.state.mkdir(mode=0o700)
+        (self.state / totp.KEPT_AS).write_bytes(b"{}")
+        status = self._run("reset-code")
+        expect((self.state / totp.KEPT_AS).exists()).to_equal(False)
+        self._left_alone(victim, (totp.KEPT_AS,), status, "reached through a link")
+
+    def test_reset_passkeys_leaves_alone_a_folder_reached_through_a_link(self) -> None:
+        victim = self._victim(*self._KEYS)
+        self.state.mkdir(mode=0o700)
+        (self.state / webauthn.KEPT_AS).write_bytes(b"{}")
+        status = self._run("reset-passkeys")
+        expect((self.state / webauthn.KEPT_AS).exists()).to_equal(False)
+        self._left_alone(victim, self._KEYS, status, "reached through a link")
+
+    def test_set_password_leaves_alone_a_folder_reached_through_a_link(self) -> None:
+        victim = self._victim("password", "session.key")
+        self.state.mkdir(mode=0o700)
+        status = self._run("set-password", typed=self._GOOD)
+        expect((self.state / "password").exists()).to_equal(True)
+        self._left_alone(victim, ("password", "session.key"), status, "was left alone")
+
+    def test_set_code_leaves_alone_a_folder_reached_through_a_link(self) -> None:
+        victim = self._victim(totp.KEPT_AS)
+        self.state.mkdir(mode=0o700)
+        status = self._run("set-code", typed=(self._code_of_the_moment,))
+        expect((self.state / totp.KEPT_AS).exists()).to_equal(True)
+        self._left_alone(victim, (totp.KEPT_AS,), status, "was left alone")
+
+    def test_a_reset_leaves_alone_a_folder_of_another_account(self) -> None:
+        own = self._both("password", "session.key")
+        real = os.lstat
+
+        def lstat(path, *arguments, **keywords):  # type: ignore
+            found = real(path, *arguments, **keywords)
+            if str(path) == str(own):
+                values = list(found)
+                values[stat.ST_UID] = 4242
+                return os.stat_result(values)
+            return found
+
+        with patch("os.lstat", side_effect=lstat):
+            status = self._run("reset-password")
+        expect(status).to_equal(1)
+        expect(sorted(os.listdir(own))).to_equal(["password", "session.key"])
+        expect((self.state / "password").exists()).to_equal(False)
+        expect("belongs to another account" in self.out.getvalue()).to_equal(True)
+
+    def test_a_link_on_the_way_to_the_folder_is_refused_too(self) -> None:
+        (self.root / "real").mkdir(mode=0o700)
+        (self.root / "real" / "state").mkdir(mode=0o700)
+        (self.root / "real" / "state" / "password").write_bytes(b"{}")
+        (self.root / "way").symlink_to(self.root / "real")
+        self.state.mkdir(mode=0o700)
+        with patch("mariner.config.STATE_FALLBACKS", [str(self.root / "way/state")]):
+            status = self._run("reset-password")
+        expect(status).to_equal(1)
+        expect((self.root / "real" / "state" / "password").exists()).to_equal(True)
+        expect("reached through a link" in self.out.getvalue()).to_equal(True)
+
+    def test_a_folder_of_root_is_worked_in_when_the_command_runs_as_root(self) -> None:
+        own = self._old_ones("password")
+        real = os.lstat
+
+        def lstat(path, *arguments, **keywords):  # type: ignore
+            found = real(path, *arguments, **keywords)
+            if str(path) == str(own):
+                values = list(found)
+                values[stat.ST_UID] = 0
+                return os.stat_result(values)
+            return found
+
+        with patch.object(cli, "_service_uid", return_value=self.owner + 1), patch(
+            "os.lstat", side_effect=lstat
+        ):
+            status = self._run("reset-password", euid=0)
+        expect(status).to_equal(0)
+        expect(os.listdir(own)).to_equal([])
+        expect("left alone" in self.out.getvalue()).to_equal(False)
+
+    def test_as_root_a_file_that_is_a_folder_is_not_met_with_sudo(self) -> None:
+        self.state.mkdir(mode=0o700)
+        (self.state / totp.KEPT_AS).mkdir()
+        expect(self._run("reset-code", euid=0)).to_equal(1)
+        said = self.out.getvalue()
+        expect("by hand" in said).to_equal(True)
+        expect("sudo" in said).to_equal(False)
+
+    def test_an_old_one_that_is_a_folder_is_not_said_to_be_used_again(self) -> None:
+        self.state.mkdir(mode=0o700)
+        old = self._old_ones()
+        (old / "password").mkdir()
+        expect(self._run("set-password", typed=self._GOOD)).to_equal(1)
+        said = self.out.getvalue()
+        expect("by hand" in said).to_equal(True)
+        expect("would use it again" in said).to_equal(False)
+
+    def test_a_permission_error_for_another_account_still_says_sudo(self) -> None:
+        self._both(totp.KEPT_AS)
+        with patch("os.unlink", side_effect=PermissionError("no")):
+            expect(self._run("reset-code")).to_equal(1)
+        expect("sudo" in self.out.getvalue()).to_equal(True)
+
+    def test_as_root_without_a_service_account_it_does_not_say_what_it_cannot_know(
+        self,
+    ) -> None:
+        with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
+            "pwd.getpwnam", side_effect=KeyError("mariner")
+        ):
+            self._old_ones(totp.KEPT_AS)
+            expect(self._run("reset-code", euid=0)).to_equal(0)
+        said = self.out.getvalue()
+        expect("cannot be told from here" in said).to_equal(True)
+        expect("nothing is set" in said).to_equal(False)
