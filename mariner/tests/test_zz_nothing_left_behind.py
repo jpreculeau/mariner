@@ -6,9 +6,10 @@ smaller run, it checks that run.
 """
 
 import os
-import tempfile
 from unittest import TestCase
 
+import mariner.tests
+from mariner.server.app import app as flask_app
 from mariner.tests import leftovers
 
 
@@ -23,29 +24,19 @@ class NothingLeftBehindTest(TestCase):
         ]
         self.assertEqual(left, [], "folders made by the tests and not removed")
 
-    def test_nothing_is_written_under_the_cache_directory_of_the_service(
+    def test_what_the_application_parses_is_kept_in_a_folder_of_the_tests(
         self,
     ) -> None:
-        # The tests keep what they parse in a temporary folder of their own.
-        before = leftovers.CACHE_AT_START
-        after = leftovers.snapshot(leftovers.CACHE_DIRECTORY)
-        made = sorted(set(after) - set(before))
-        removed = sorted(set(before) - set(after))
-        changed = sorted(
-            path for path in set(before) & set(after) if before[path] != after[path]
-        )
-        self.assertEqual(
-            (made[:5], removed[:5], changed[:5]),
-            ([], [], []),
-            f"{leftovers.CACHE_DIRECTORY} was written by the tests",
+        # Not under /var/cache/mariner, whichever test module was imported
+        # first: looked at where the application keeps it, not by watching
+        # the folder of the service, which a Mariner that runs may write to.
+        kept_in = str(flask_app.config["CACHE_DIR"])
+        self.assertTrue(
+            kept_in.startswith(mariner.tests.APART + os.sep),
+            f"the application keeps what it parses in {kept_in}",
         )
 
     def test_the_folders_of_the_service_and_of_the_account_are_not_made(self) -> None:
         for path, existed in leftovers.EXISTED_AT_START.items():
             if not existed:
                 self.assertFalse(os.path.lexists(path), f"{path} was made by the tests")
-
-    def test_temporary_files_still_go_where_they_went_at_the_start(self) -> None:
-        # ``tempfile.tempdir`` is set for the whole process by what starts
-        # Mariner (the spool directory): a test that starts it puts it back.
-        self.assertEqual(tempfile.gettempdir(), leftovers.TEMPDIR_AT_START)

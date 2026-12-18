@@ -95,6 +95,14 @@ class StartupTest(TestCase):
             ],
         )
 
+    def test_where_temporary_files_go_is_put_back_once_the_test_is_over(self) -> None:
+        # Starting sends them to the spool directory for the whole process:
+        # the tests that run after this one would write there.
+        before = tempfile.tempdir
+        self._started()
+        self.doCleanups()
+        expect(tempfile.tempdir).to_equal(before)
+
     def _started(self, **patches: Any) -> Any:
         with patch.object(server.logging, "basicConfig"), patch.object(
             server.logging.getLogger(), "handlers", []
