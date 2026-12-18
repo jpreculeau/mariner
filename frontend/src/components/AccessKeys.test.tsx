@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
+  act,
   render,
   screen,
   fireEvent,
@@ -586,6 +587,47 @@ describe("AccessKeys", () => {
         await screen.findByText("No access key yet.");
         expect(screen.getByLabelText(/Name of the key/)).not.toHaveFocus();
         expect(screen.getByText("No access key yet.")).not.toHaveFocus();
+      });
+
+      it("does not move focus when the reading of the list that follows fails", async () => {
+        let fail: (why: unknown) => void = () => {};
+        vi.spyOn(api, "passkeys")
+          .mockResolvedValueOnce(answer({ keys: [laptop] }))
+          .mockReturnValueOnce(
+            new Promise<PasskeysAnswer>((_resolve, reject) => {
+              fail = reject;
+            }),
+          );
+        vi.spyOn(api, "removePasskey").mockRejectedValue(
+          new ApiError(404, "No such key.", "passkey_not_found"),
+        );
+        renderIt();
+        fireEvent.click(
+          await screen.findByRole("button", {
+            name: "Remove the access key “Laptop”",
+          }),
+        );
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.change(within(dialog).getByLabelText("Current password"), {
+          target: { value: "pw" },
+        });
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: "Remove the key" }),
+        );
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        await waitFor(() =>
+          expect(vi.mocked(api.passkeys)).toHaveBeenCalledTimes(2),
+        );
+        // Focus is on nothing when the list fails to be read: not sent
+        // to the form for a list that was not read.
+        (document.activeElement as HTMLElement | null)?.blur();
+        await act(async () => {
+          fail(new ApiError(502, "Bad gateway."));
+        });
+        await waitFor(() =>
+          expect(screen.getByText("Laptop")).toBeInTheDocument(),
+        );
+        expect(document.activeElement).toBe(document.body);
       });
 
       it("sends focus to the add form when the key's button is gone", async () => {

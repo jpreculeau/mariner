@@ -2359,6 +2359,23 @@ describe("Gate", () => {
         expect(live()).toBeEmptyDOMElement();
       });
 
+      it("keeps saying that nothing has changed when Mariner answers without having been asked from here", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        fireEvent.click(again());
+        await waitFor(() => expect(live()).toHaveTextContent(SAME));
+        // The page asks again by itself, and gets the same answer: what
+        // the press found is no less true.
+        const before = said.mock.calls.length;
+        await askedByItself();
+        await waitFor(() =>
+          expect(said.mock.calls.length).toBeGreaterThan(before),
+        );
+        await new Promise((r) => setTimeout(r, 50));
+        expect(live()).toHaveTextContent(SAME);
+      });
+
       it("is said in French", async () => {
         vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
         state(keysOnly);

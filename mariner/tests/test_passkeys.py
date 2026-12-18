@@ -250,6 +250,43 @@ class NamesTest(_WithState):
             passkeys.listed()
         expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(True)
 
+    def test_what_was_set_aside_is_kept_up_to_the_last_second_of_thirty_days(
+        self,
+    ) -> None:
+        since = self._set_aside()
+        expect(passkeys.SET_ASIDE_FOR_SECS).to_equal(30 * 86400)
+        with patch("time.time", return_value=since + 30 * 86400 - 1):
+            passkeys.listed()
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(True)
+
+    def test_what_was_set_aside_is_done_away_with_at_thirty_days(self) -> None:
+        since = self._set_aside()
+        with patch("time.time", return_value=since + 30 * 86400):
+            with self.assertLogs("mariner.server.passkeys", level="INFO"):
+                passkeys.listed()
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(False)
+
+    def test_doing_away_with_what_was_set_aside_is_done_with_the_lock(self) -> None:
+        # Not while ``add`` is setting a record aside at this very moment.
+        since = self._set_aside()
+        held: Dict[str, bool] = {}
+        real_since, real_remove = state.since, state.remove
+
+        def looking(name: str) -> Optional[float]:
+            held["since"] = passkeys._lock.locked()
+            return real_since(name)
+
+        def removing(name: str) -> None:
+            held["remove"] = passkeys._lock.locked()
+            real_remove(name)
+
+        with patch("time.time", return_value=since + 31 * 86400):
+            with patch.object(state, "since", side_effect=looking):
+                with patch.object(state, "remove", side_effect=removing):
+                    with self.assertLogs("mariner.server.passkeys", level="INFO"):
+                        passkeys.listed()
+        expect(held).to_equal({"since": True, "remove": True})
+
     def test_a_clock_that_is_behind_does_away_with_nothing(self) -> None:
         # A Pi started before it is told the time.
         since = self._set_aside()
@@ -416,6 +453,35 @@ class WhereTest(_WithState):
             expect(passkeys.usable_here(RP_ID.upper())).to_equal(True)
             expect(passkeys.usable_here(f"{RP_ID}.")).to_equal(True)
             expect(passkeys.usable_here(f"{RP_ID.upper()}.:443")).to_equal(True)
+
+    def test_an_address_written_in_brackets_is_never_the_public_name(self) -> None:
+        with _name(RP_ID), _ports(443, 5443):
+            for host in (
+                "[::1]",
+                "[::1]:5443",
+                "[2001:db8::1]",
+                "[2001:db8::1]:443",
+                "[FE80::1]:5443",
+                "[",
+                "[]",
+                "[::1",
+            ):
+                with self.subTest(host=host):
+                    expect(passkeys.usable_here(host)).to_equal(False)
+
+    def test_a_name_in_brackets_is_read_up_to_the_closing_bracket(self) -> None:
+        # The colons in an IPv6 address are not where a port starts.
+        expect(passkeys._name_of("[::1]:5443")).to_equal("::1")
+        expect(passkeys._name_of("[2001:db8::1]")).to_equal("2001:db8::1")
+        expect(passkeys._name_of("[2001:DB8::1]:443")).to_equal("2001:db8::1")
+
+    def test_a_bracket_that_is_not_closed_or_holds_nothing_is_no_trouble(
+        self,
+    ) -> None:
+        expect(passkeys._name_of("[")).to_equal("")
+        expect(passkeys._name_of("[]")).to_equal("")
+        expect(passkeys._name_of("[]:5443")).to_equal("")
+        expect(passkeys._name_of("[::1")).to_equal("::1")
 
     def test_the_name_is_it_whatever_port_comes_with_it(self) -> None:
         # What comes after the name is what the relay or the router in front

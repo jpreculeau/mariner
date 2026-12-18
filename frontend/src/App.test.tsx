@@ -1,7 +1,21 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import type { QueryClient } from "@tanstack/react-query";
 import App from "./App";
-import { api } from "@/lib/api";
+import { api, shouldRetry } from "@/lib/api";
+
+// The clients the page makes, to look at how they are set.
+const made = vi.hoisted(() => [] as QueryClient[]);
+vi.mock("@tanstack/react-query", async (original) => {
+  const real = await original<typeof import("@tanstack/react-query")>();
+  class Recorded extends real.QueryClient {
+    constructor(...args: ConstructorParameters<typeof real.QueryClient>) {
+      super(...args);
+      made.push(this);
+    }
+  }
+  return { ...real, QueryClient: Recorded };
+});
 
 /** The page once Mariner has said that it is signed in. */
 async function shown() {
@@ -23,6 +37,15 @@ describe("App", () => {
     });
   });
   afterEach(() => vi.restoreAllMocks());
+
+  it("asks again of what it fetched by the rule of shouldRetry", async () => {
+    made.length = 0;
+    await shown();
+    expect(made.length).toBeGreaterThan(0);
+    for (const client of made) {
+      expect(client.getDefaultOptions().queries?.retry).toBe(shouldRetry);
+    }
+  });
 
   it("lets a keyboard go straight to the content, past the menu", async () => {
     await shown();

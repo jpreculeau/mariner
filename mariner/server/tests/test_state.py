@@ -465,6 +465,93 @@ class SetAsideTest(TestCase):
         self._within_three_seconds(lambda: state.set_aside("thing", "thing.aside"))
         expect(state.exists("thing.aside")).to_equal(True)
 
+    def _seen_as(self, name: str, **changed: int) -> object:
+        """``os.lstat`` that tells of the file called *name* as it is, but
+        with what is in *changed* (``st_mode``, ``st_uid``) put otherwise."""
+        real = os.lstat
+
+        def looking(path, *more, **yet):  # type: ignore[no-untyped-def]
+            found = real(path, *more, **yet)
+            if not str(path).endswith(name):
+                return found
+            kept = {
+                one: getattr(found, one) for one in ("st_mode", "st_uid", "st_ctime")
+            }
+            kept.update(changed)
+            return type("Seen", (), kept)()
+
+        return patch("os.lstat", side_effect=looking)
+
+    def test_what_is_opened_to_close_it_is_opened_without_waiting_for_a_writer(
+        self,
+    ) -> None:
+        # A pipe put in the place of the file between the look and the
+        # opening (the look is made to say "a file" here) must not hold
+        # Mariner up: opening a pipe to read waits for a writer, but not
+        # with O_NONBLOCK.
+        state.directory()
+        os.mkfifo(self.root / "s" / "thing")
+        pipe = self.root / "s" / "thing.aside"
+
+        def release() -> None:
+            # Lets a reader that is waiting go, if the test has failed.
+            try:
+                os.close(os.open(pipe, os.O_WRONLY | os.O_NONBLOCK))
+            except OSError:
+                pass
+
+        self.addCleanup(release)
+        with self._seen_as("thing.aside", st_mode=stat.S_IFREG | 0o644):
+            self._within_two_seconds(lambda: state.set_aside("thing", "thing.aside"))
+        expect(state.exists("thing.aside")).to_equal(True)
+        expect(stat.S_ISFIFO(os.lstat(pipe).st_mode)).to_equal(True)
+
+    def _within_two_seconds(self, call) -> None:  # type: ignore[no-untyped-def]
+        import threading
+
+        thread = threading.Thread(target=call, daemon=True)
+        thread.start()
+        thread.join(2)
+        expect(thread.is_alive()).to_equal(False)
+
+    def test_a_file_that_looks_to_be_another_accounts_is_not_even_opened(
+        self,
+    ) -> None:
+        state.write("thing", b"old")
+        path = self.root / "s" / "thing"
+        path.chmod(0o644)
+        opened = []
+        real = os.open
+
+        def watching(target, flags, *more, **yet):  # type: ignore[no-untyped-def]
+            opened.append(str(target))
+            return real(target, flags, *more, **yet)
+
+        with self._seen_as("thing.aside", st_uid=os.geteuid() + 1):
+            with patch("os.open", side_effect=watching):
+                state.set_aside("thing", "thing.aside")
+        moved = self.root / "s" / "thing.aside"
+        expect([one for one in opened if one.endswith("thing.aside")]).to_equal([])
+        expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o644)
+
+    def test_a_file_that_proves_to_be_another_accounts_once_opened_is_left_alone(
+        self,
+    ) -> None:
+        state.write("thing", b"old")
+        (self.root / "s" / "thing").chmod(0o644)
+        real = os.fstat
+
+        def another(descriptor):  # type: ignore[no-untyped-def]
+            found = real(descriptor)
+            return type(
+                "Seen", (), {"st_mode": found.st_mode, "st_uid": os.geteuid() + 1}
+            )()
+
+        with patch("os.fstat", side_effect=another):
+            state.set_aside("thing", "thing.aside")
+        moved = self.root / "s" / "thing.aside"
+        expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o644)
+
     def test_a_folder_moved_aside_is_left_as_it_is(self) -> None:
         state.directory()
         (self.root / "s" / "thing").mkdir(mode=0o755)
