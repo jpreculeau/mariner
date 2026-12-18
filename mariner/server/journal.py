@@ -60,14 +60,19 @@ _lock = threading.Lock()
 _events: Optional[List[Dict[str, Any]]] = None
 _wrong: List[Dict[str, Any]] = []
 _said_unkept = False
+# Set while the file could not be read at the first look: what is noted
+# meanwhile stays in memory, and nothing is written over what the file
+# holds, until it can be read and what was noted is put after it.
+_unread = False
 # Which file that was, as this process last read or wrote it (see
 # ``state.version``): another that changes it is read again.
 _known: Optional[Tuple[int, int]] = None
 
 
 def forget() -> None:
-    global _events, _wrong, _said_unkept, _known
+    global _events, _wrong, _said_unkept, _known, _unread
     with _lock:
+        _unread = False
         _events = None
         _known = None
         _wrong = []
@@ -93,30 +98,50 @@ def _read() -> None:
     A file gone, or garbage, is an empty journal, as at the start: nothing
     is written back of what was remembered. An error when looking at the
     file or reading it (not absence) is no change: what is remembered stays,
-    and the file is looked at again next time.
+    and the file is looked at again next time. Where that is so at the very
+    first look, nothing is known of what the file holds: what is noted
+    stays in memory, nothing is written, and at the first reading that
+    works what was noted comes after what the file holds.
     """
-    global _events, _wrong, _known
+    global _events, _wrong, _known, _unread
     try:
         seen = state.version(KEPT_AS)
     except OSError:
-        if _events is not None:
+        if _events is not None and not _unread:
             return
         seen = None
-    if _events is not None and seen == _known:
+    if _events is not None and not _unread and seen == _known:
         return
     try:
         kept = json.loads(state.read(KEPT_AS) or b"[]")
     except ValueError:
         kept = []
-    except OSError:
-        if _events is not None:
-            return
-        kept = []
+    except OSError as error:
+        if _events is None:
+            logger.warning(
+                "The journal of sign-ins cannot be read just now (%s): what "
+                "is noted is remembered, and written once it can be read",
+                error,
+            )
+            _events = []
+            _wrong = []
+            _known = None
+            _unread = True
+        return
     # Looked at before reading: a change made meanwhile is read next time.
     _known = seen
     found = (
         [entry for entry in kept if _is_one(entry)] if isinstance(kept, list) else []
     )
+    noted = sorted(((_events or []) + _wrong), key=lambda entry: entry.get("n", 0))
+    if _unread:
+        # What the file holds first, then what was noted meanwhile, in
+        # the places that follow.
+        latest = max([entry.get("n", 0) for entry in found] or [0])
+        for place, entry in enumerate(noted, start=latest + 1):
+            entry["n"] = place
+        found = found + noted
+        _unread = False
     _wrong = [entry for entry in found if entry["what"] in _NOISE][-KEPT:]
     _events = [entry for entry in found if entry["what"] not in _NOISE][-KEPT:]
 
@@ -159,6 +184,9 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
         else:
             _wrong.append(entry)
             del _wrong[:-KEPT]
+        if _unread:
+            # The file has not been read: what it holds is not written over.
+            return
         try:
             state.write(KEPT_AS, json.dumps(_all()).encode("ascii"))
             # Another process may replace the file between the check and

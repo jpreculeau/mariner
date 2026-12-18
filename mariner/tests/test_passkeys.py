@@ -1,6 +1,8 @@
 """The access keys kept, and where they can be made."""
 
+import errno
 import json
+import os
 import threading
 from typing import Any, Callable, Dict, List, Optional
 from unittest.mock import patch
@@ -9,6 +11,7 @@ from pyexpect import expect
 
 from mariner import webauthn
 from mariner.server import passkeys, state
+from mariner.tests.faults import failing_once
 from mariner.tests.authenticator import ORIGIN, RP_ID, Authenticator
 from mariner.tests.test_auth import _WithState
 
@@ -361,6 +364,30 @@ class NamesTest(_WithState):
 
 
 class UnreadableTest(_WithState):
+    def test_a_passing_failure_during_add_refuses_and_changes_nothing(self) -> None:
+        passkeys.add(_found("one"), "Phone", "user-handle")
+        kept = self.root / "s" / webauthn.KEPT_AS
+        before = kept.read_bytes()
+        with patch("os.open", side_effect=failing_once(os.open, webauthn.KEPT_AS)):
+            with self.assertRaises(OSError):
+                passkeys.add(_found("two"), "Tablet", "user-handle")
+        expect(kept.read_bytes()).to_equal(before)
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(False)
+        expect(passkeys.count()).to_equal(1)
+
+    def test_a_damaged_record_is_still_set_aside(self) -> None:
+        state.write(webauthn.KEPT_AS, b"{ not a record")
+        passkeys.add(_found("one"), "Phone", "user-handle")
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(True)
+        expect(passkeys.count()).to_equal(1)
+
+    def test_holds_answers_no_while_the_record_cannot_be_read(self) -> None:
+        passkeys.add(_found("one"), "Phone", "user-handle")
+        mark = passkeys.mark_of("one")
+        with patch("os.open", side_effect=failing_once(os.open, webauthn.KEPT_AS)):
+            expect(passkeys.holds(mark)).to_equal(False)
+        expect(passkeys.holds(mark)).to_equal(True)
+
     def test_a_record_that_cannot_be_read_holds_no_key(self) -> None:
         for broken in (
             b"",
@@ -879,6 +906,15 @@ class OnlyFromInternetTest(_WithState):
     def _on(self) -> None:
         passkeys.add(_found(), "Phone", "user-handle")
         passkeys.set_only(True)
+
+    def test_a_passing_failure_keeps_only_keys_on(self) -> None:
+        self._on()
+        with patch(
+            "os.lstat",
+            side_effect=failing_once(os.lstat, passkeys.ONLY_AS, errno.EIO),
+        ):
+            expect(passkeys.only_from_internet()).to_equal(True)
+        expect(passkeys.only_from_internet()).to_equal(True)
 
     def test_it_is_off_at_first(self) -> None:
         expect(passkeys.only_from_internet()).to_equal(False)

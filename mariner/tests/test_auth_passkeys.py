@@ -1,6 +1,7 @@
 """Making, listing and removing access keys, from the page."""
 
 import json
+import os
 from typing import Any, Dict, Optional
 from unittest.mock import patch
 
@@ -8,6 +9,7 @@ from pyexpect import expect
 
 from mariner import webauthn
 from mariner.server import auth, journal, passkeys, state
+from mariner.tests.faults import failing_once
 from mariner.tests.authenticator import ORIGIN, RP_ID, Authenticator, b64
 from mariner.tests.test_auth import PASSWORD, _WithClient
 from mariner.tests.test_auth_code import _code, _set_up
@@ -82,6 +84,21 @@ class _Setup(_WithClient):
 
 
 class RegistrationTest(_Setup):
+    def test_registration_answers_an_error_on_a_passing_failure(self) -> None:
+        client = self._signed_in()
+        self._register(client, Authenticator(), name="First")
+        kept = self.root / "s" / webauthn.KEPT_AS
+        before = kept.read_bytes()
+        options = self._start(client, name="Second").get_json()
+        made = Authenticator().create(options["challenge"])
+        with patch("os.open", side_effect=failing_once(os.open, webauthn.KEPT_AS)):
+            answered = self._finish(client, made)
+        # "Could not be kept", not a page of the inside.
+        expect(answered.status_code).to_equal(500)
+        expect(answered.get_json()["code"]).to_equal(state.NOT_WRITTEN["code"])
+        expect(kept.read_bytes()).to_equal(before)
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(False)
+
     def test_the_whole_registration(self) -> None:
         client = self._signed_in()
         started = self._start(client)

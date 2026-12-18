@@ -13,6 +13,7 @@ from pyexpect import expect
 
 from mariner import totp
 from mariner.server import auth, journal, state
+from mariner.tests.faults import failing_once
 from mariner.tests.test_auth import PASSWORD, _WithClient, _WithState
 
 INTERNET = "203.0.113.5"
@@ -20,6 +21,29 @@ LOCAL = "192.168.1.20"
 
 
 class JournalTest(_WithState):
+    def test_first_read_failing_loses_no_history(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        journal.note("wrong_password", INTERNET, now=200.0)
+        state.forget()
+        journal.forget()
+        kept = self.root / "s" / journal.KEPT_AS
+        before = kept.read_bytes()
+        with patch("os.open", side_effect=failing_once(os.open, journal.KEPT_AS)):
+            journal.note("code_set", LOCAL, now=300.0)
+            # Nothing written over what the file holds.
+            expect(kept.read_bytes()).to_equal(before)
+        shown = journal.entries()
+        expect([one["what"] for one in shown]).to_equal(
+            ["code_set", "wrong_password", "signed_in"]
+        )
+        expect(len(json.loads(kept.read_bytes()))).to_equal(2)
+        journal.note("passkey_added", LOCAL, now=400.0)
+        written = json.loads(kept.read_bytes())
+        expect([one["what"] for one in written]).to_equal(
+            ["signed_in", "wrong_password", "code_set", "passkey_added"]
+        )
+        expect([one["n"] for one in written]).to_equal([1, 2, 3, 4])
+
     def test_it_is_empty_at_first(self) -> None:
         expect(journal.entries()).to_equal([])
 

@@ -8,6 +8,8 @@ The interfaces slicers speak (UVtools, SDCP) know nothing of passwords
 and are not behind this one; each has a switch.
 """
 
+import errno
+import functools
 import hashlib
 import hmac
 import ipaddress
@@ -19,7 +21,7 @@ import stat
 import secrets
 import threading
 import time
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from flask import (
     Blueprint,
@@ -498,7 +500,11 @@ def _came_in_with_the_code(held: Mapping[str, Any]) -> bool:
     with the one-time code that is in force. Done away with or replaced,
     a code ends what it opened from outside: the browser of a phone that
     was lost does not come back with the next one."""
-    which = _code_mark(_code_record())
+    try:
+        which = _code_mark(_code_record())
+    except OSError as error:
+        logger.warning("The record of the code cannot be read just now (%s)", error)
+        return False
     return which is not None and held.get(_WITH_CODE_AS) == which
 
 
@@ -671,6 +677,8 @@ def forget_code_seen() -> None:
 
 
 def _code_record() -> Dict[str, Any]:
+    """What is kept of the code; empty when none is kept or it is not
+    a record. OSError when it cannot be read just now: that is not "none"."""
     try:
         record = json.loads(state.read(totp.KEPT_AS) or b"")
     except ValueError:
@@ -998,14 +1006,20 @@ def auth_state() -> Response:
         # The month starts again here: when the page is opened, not with
         # every answer (see SESSION_REFRESH_EACH_REQUEST).
         session.modified = True
+    try:
+        code_set = code_is_set()
+        keys_set = passkeys.count() > 0
+    except OSError as error:
+        logger.warning("What is kept cannot be read just now (%s)", error)
+        return jsonify({"password_set": True, "signed_in": False, "unavailable": True})
     return jsonify(
         {
             "password_set": has_password(),
             "signed_in": signed_in,
             # For the page to ask for the code, or say that there is none.
             "from_internet": from_internet,
-            "code_set": code_is_set(),
-            "passkeys_set": passkeys.count() > 0,
+            "code_set": code_set,
+            "passkeys_set": keys_set,
             "passkeys_here": passkeys.usable_here(request.host),
             # For the page not to offer a password that would be refused.
             "password_here": not (from_internet and passkeys.only_from_internet()),
@@ -1014,6 +1028,23 @@ def auth_state() -> Response:
             is None,
         }
     )
+
+
+def _when_it_cannot_be_read(route: Callable[[], Response]) -> Callable[[], Response]:
+    """Answer 503, as when the password is out of reach, where what a
+    route reads of the code or the keys cannot be read just now."""
+
+    @functools.wraps(route)
+    def answered() -> Response:
+        try:
+            return route()
+        except OSError as error:
+            if error.errno == errno.ENOSPC:
+                raise
+            logger.warning("What is kept cannot be read just now (%s)", error)
+            return make_response(jsonify(_unavailable()), 503)
+
+    return answered
 
 
 def _shut() -> Optional[Response]:
@@ -1112,6 +1143,7 @@ def setup() -> Response:
 
 
 @auth_api.route("/login", methods=["POST"])
+@_when_it_cannot_be_read
 def login() -> Response:
     shut = _shut()
     if shut is not None:
@@ -1245,6 +1277,7 @@ def logout() -> Response:
 
 
 @auth_api.route("/password", methods=["POST"])
+@_when_it_cannot_be_read
 def change_password() -> Response:
     """Replace the password; every other session ends."""
     shut = _shut()
@@ -1467,6 +1500,7 @@ def _passkeys_listed() -> Dict[str, Any]:
 
 
 @auth_api.route("/passkeys/start", methods=["POST"])
+@_when_it_cannot_be_read
 def passkey_start() -> Response:
     """The options for making an access key. The session keeps the challenge
     alone; what goes with it is kept on this side (see ``passkeys.begin``)."""
@@ -1587,6 +1621,7 @@ def _passkeys_overview() -> Dict[str, Any]:
 
 
 @auth_api.route("/passkeys", methods=["GET"])
+@_when_it_cannot_be_read
 def passkey_list() -> Response:
     """The access keys kept, and whether they can be made from here."""
     # From anywhere signed in, at an address as well: they can be seen
@@ -1598,6 +1633,7 @@ def passkey_list() -> Response:
 
 
 @auth_api.route("/passkeys/only", methods=["POST"])
+@_when_it_cannot_be_read
 def passkey_only() -> Response:
     """Choose whether from the Internet only an access key signs in."""
     refused = _for_passkeys(where_it_is_made=False, needs_a_name=False)
@@ -1785,6 +1821,7 @@ def _refuse_the_key(why: str) -> Response:
 
 
 @auth_api.route("/passkeys/signin/finish", methods=["POST"])
+@_when_it_cannot_be_read
 def passkey_sign_in_finish() -> Response:
     """Sign in with the access key the browser signed with."""
     refused = _for_signing_in_with_a_key()

@@ -196,10 +196,11 @@ def _is_a_key(one: object) -> bool:
 
 
 def _read() -> Optional[Dict[str, Any]]:
-    """What is kept, or None when nothing is kept or it cannot be read.
+    """What is kept, or None when nothing is kept or what is there is not a
+    record of keys (cut short, written by hand, open to other accounts).
 
-    Never raises: a file cut short or written by hand must not shut the
-    page. Called with the lock held, or for looking only.
+    OSError when the file cannot be read just now: that says nothing of
+    what is in it. Called with the lock held, or for looking only.
     """
     try:
         record = json.loads(state.read(webauthn.KEPT_AS) or b"")
@@ -508,7 +509,16 @@ def only_from_internet() -> bool:
     read, nobody signs in from the Internet, and the password still works
     at home.
     """
-    return state.exists(ONLY_AS)
+    try:
+        return state.exists(ONLY_AS)
+    except OSError as error:
+        # Cannot be told just now: taken as on, as it is where it was set.
+        logger.warning(
+            "Whether only access keys sign in from the Internet cannot be "
+            "told just now (%s); it is taken as on",
+            error,
+        )
+        return True
 
 
 def set_only(on: bool) -> None:
@@ -543,8 +553,12 @@ def holds(mark: object) -> bool:
     it signed in."""
     if not isinstance(mark, str):
         return False
-    with _lock:
-        record = _read()
+    try:
+        with _lock:
+            record = _read()
+    except OSError as error:
+        logger.warning("The access keys kept cannot be read just now (%s)", error)
+        return False
     return record is not None and any(
         mark_of(one["id"]) == mark for one in record["keys"]
     )

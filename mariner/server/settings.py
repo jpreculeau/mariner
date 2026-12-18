@@ -61,7 +61,10 @@ def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def _kept() -> Dict[str, Any]:
-    """What was changed from the page, as far as it can be read."""
+    """What was changed from the page, as far as it can be read.
+
+    OSError when the folder cannot be read just now: that is neither
+    "nothing was changed" nor "it cannot be used"."""
     off = {"uvtools_enabled": False, "sdcp_enabled": False}
     raw = None if state.is_makeshift() else state.read(_KEPT_AS)
     if raw is None:
@@ -102,8 +105,19 @@ def apply() -> None:
     """Have the configuration answer with what was changed from the page."""
     # Put in place in one go: emptied first, a request served meanwhile
     # would find a setting gone.
+    try:
+        kept = _kept()
+    except OSError as error:
+        # What was set cannot be told just now: as where it cannot be
+        # used, the slicers' interfaces stay off.
+        logger.warning(
+            "The settings changed from the page cannot be read just now "
+            "(%s): the slicers' interfaces stay off",
+            error,
+        )
+        kept = {"uvtools_enabled": False, "sdcp_enabled": False}
     config.overrides = {
-        name: value for name, value in _kept().items() if value is not None
+        name: value for name, value in kept.items() if value is not None
     }
 
 

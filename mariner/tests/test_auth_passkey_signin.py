@@ -3,6 +3,7 @@ routes, and what is written down."""
 
 import hashlib
 import json
+import os
 from typing import Any, Dict, List, Optional
 from unittest.mock import patch
 
@@ -11,6 +12,7 @@ from pyexpect import expect
 
 from mariner import totp, webauthn
 from mariner.server import auth, journal, passkeys, state
+from mariner.tests.faults import failing_once
 from mariner.tests.authenticator import (
     ORIGIN,
     PRESENT,
@@ -1368,6 +1370,17 @@ class OnlyFromInternetRouteTest(_Keyed):
             json={"password": password, **more},
             headers={"Host": RP_ID},
         )
+
+    def test_a_passing_failure_reading_the_code_leaves_it_off_and_answers_an_error(
+        self,
+    ) -> None:
+        client = self._signed_in()
+        _set_up()
+        with patch("os.open", side_effect=failing_once(os.open, totp.KEPT_AS)):
+            response = self._only(client, True)
+        expect(response.status_code).to_equal(500)
+        expect(response.get_json()["code"]).to_equal(state.NOT_WRITTEN["code"])
+        expect(passkeys.only_from_internet()).to_equal(False)
 
     # -- what it is at first, and how it is changed --
 

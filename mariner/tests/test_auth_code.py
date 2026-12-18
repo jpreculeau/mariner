@@ -1,6 +1,7 @@
 """The one-time code asked of who signs in from the Internet."""
 
 import json
+import os
 import time
 from typing import Any
 from unittest.mock import patch
@@ -9,6 +10,7 @@ from pyexpect import expect
 
 from mariner import passwords, totp
 from mariner.server import auth, journal, state
+from mariner.tests.faults import failing_once
 from mariner.tests.test_auth import PASSWORD, _WithClient, _WithState
 
 INTERNET = "203.0.113.5"
@@ -86,6 +88,62 @@ class CodeKeptTest(_WithState):
         _set_up()
         auth.remove_code()
         expect(auth.code_is_set()).to_equal(False)
+
+    def _kept(self) -> bytes:
+        return (self.root / "s" / totp.KEPT_AS).read_bytes()
+
+    def _fails_once(self) -> Any:
+        return patch("os.open", side_effect=failing_once(os.open, totp.KEPT_AS))
+
+    def test_start_code_on_a_passing_failure_keeps_the_record(self) -> None:
+        _set_up()
+        before = self._kept()
+        with self._fails_once():
+            with self.assertRaises(OSError):
+                auth.start_code()
+        expect(self._kept()).to_equal(before)
+        expect(auth.code_is_set()).to_equal(True)
+
+    def test_ending_sessions_on_a_passing_failure_writes_nothing_and_raises(
+        self,
+    ) -> None:
+        _set_up()
+        before = self._kept()
+        with self._fails_once():
+            with self.assertRaises(OSError):
+                auth.end_code_sessions()
+        expect(self._kept()).to_equal(before)
+
+    def test_wrong_code_count_on_a_passing_failure_keeps_secret_and_counts(
+        self,
+    ) -> None:
+        _set_up()
+        auth._count_wrong_codes()
+        before = self._kept()
+        with self._fails_once():
+            with self.assertRaises(OSError):
+                auth._count_wrong_codes()
+        expect(self._kept()).to_equal(before)
+        expect(auth.code_is_set()).to_equal(True)
+
+    def test_confirming_on_a_passing_failure_keeps_the_record(self) -> None:
+        secret = auth.start_code()
+        before = self._kept()
+        with self._fails_once():
+            with self.assertRaises(OSError):
+                auth.confirm_code(_code(secret))
+        expect(self._kept()).to_equal(before)
+
+    def test_a_session_of_the_code_is_not_answered_while_the_record_cannot_be_read(
+        self,
+    ) -> None:
+        _set_up()
+        mark = auth._code_mark(auth._code_record())
+        with self._fails_once():
+            expect(auth._came_in_with_the_code({auth._WITH_CODE_AS: mark})).to_equal(
+                False
+            )
+        expect(auth._came_in_with_the_code({auth._WITH_CODE_AS: mark})).to_equal(True)
 
 
 class _FromPlaces(_WithClient):
@@ -611,3 +669,23 @@ class CountsApartTest(_FromPlaces):
         # A computer of the house that has no count of its own yet.
         answer = self._sign_in(self._from("192.168.1.60"))
         expect(answer.status_code).to_equal(200)
+
+
+class CodeUnreadableRoutesTest(_FromPlaces):
+    def test_the_state_route_says_unavailable_on_a_passing_failure(self) -> None:
+        _set_up()
+        client = self._from(INTERNET)
+        with patch("os.open", side_effect=failing_once(os.open, totp.KEPT_AS)):
+            answered = client.get("/api/auth/state")
+        expect(answered.status_code).to_equal(200)
+        expect(answered.get_json()["unavailable"]).to_equal(True)
+
+    def test_signing_in_from_the_internet_answers_503_on_a_passing_failure(
+        self,
+    ) -> None:
+        secret = _set_up()
+        client = self._from(INTERNET)
+        with patch("os.open", side_effect=failing_once(os.open, totp.KEPT_AS)):
+            answered = self._sign_in(client, code=_code(secret, 30))
+        expect(answered.status_code).to_equal(503)
+        expect(answered.get_json()["code"]).to_equal("state_unavailable")

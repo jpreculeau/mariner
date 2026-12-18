@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+from typing import Any
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -9,6 +10,7 @@ from pyexpect import expect
 
 from mariner import config
 from mariner.server import app as application, auth, settings, state
+from mariner.tests.faults import failing_once
 from mariner.tests.logs import expect_warnings
 
 
@@ -314,3 +316,43 @@ class RestartTest(_WithState):
             expect(self.client.get("/api/settings").get_json()["can_restart"]).to_equal(
                 False
             )
+
+
+class PassingFailureTest(_WithState):
+    def _fails_once(self) -> Any:
+        return patch("os.open", side_effect=failing_once(os.open, settings._KEPT_AS))
+
+    def test_change_on_a_passing_failure_writes_nothing(self) -> None:
+        settings.change(
+            {"printer_display_name": "Workshop", "assume_printer_off": True}
+        )
+        kept = self.root / "s" / settings._KEPT_AS
+        before = kept.read_bytes()
+        with self._fails_once():
+            with self.assertRaises(OSError):
+                settings.change({"uvtools_enabled": False})
+        expect(kept.read_bytes()).to_equal(before)
+
+    def test_the_route_answers_an_error_on_a_passing_failure(self) -> None:
+        settings.change({"printer_display_name": "Workshop"})
+        kept = self.root / "s" / settings._KEPT_AS
+        before = kept.read_bytes()
+        application.app.config["WTF_CSRF_ENABLED"] = False
+        self.addCleanup(application.app.config.__setitem__, "WTF_CSRF_ENABLED", True)
+        with patch("mariner.server.auth.let_in", return_value=True):
+            with self._fails_once():
+                answered = application.app.test_client().post(
+                    "/api/settings", json={"uvtools_enabled": False}
+                )
+        expect(answered.status_code).to_equal(500)
+        expect(answered.get_json()["code"]).to_equal(state.NOT_WRITTEN["code"])
+        expect(kept.read_bytes()).to_equal(before)
+
+    def test_apply_on_a_passing_failure_keeps_slicers_off(self) -> None:
+        settings.change({"printer_display_name": "Workshop"})
+        with self._fails_once():
+            settings.apply()
+        expect(config.get_uvtools_enabled()).to_equal(False)
+        expect(config.get_sdcp_enabled()).to_equal(False)
+        settings.apply()
+        expect(config.get_uvtools_enabled()).to_equal(True)
