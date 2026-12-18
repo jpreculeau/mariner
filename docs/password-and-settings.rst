@@ -160,6 +160,11 @@ used: a key left unfinished for longer is refused ("This access key is no
 longer being made: it took more than 3 minutes, or something changed meanwhile. Start
 again."), and nothing is kept. Press the button again.
 
+When Mariner refuses a key at the last step, after the phone or the computer
+made it, the device may still hold its half of it: a key that Mariner does
+not know. It does no harm if left, and it can be deleted in the settings of
+the device or of the password manager.
+
 In the list, each key shows its name, "Added" and the date, and "Last
 used" and the date, or "Never used". With no key, the list says "No access
 key yet."

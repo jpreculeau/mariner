@@ -368,6 +368,47 @@ describe("AccessKeys", () => {
       );
     });
 
+    it("shows the address to open when the key was made at another", async () => {
+      browserCan(vi.fn().mockResolvedValue(made()));
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ address: "https://printer.example.org:8443" }),
+      );
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      vi.spyOn(api, "finishPasskey").mockRejectedValue(
+        new ApiError(400, "Not the same site.", "passkey_wrong_origin"),
+      );
+      renderIt();
+      await screen.findByText("No access key yet.");
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(
+        "Address to open: https://printer.example.org:8443",
+      );
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expect(
+        within(alert).getByRole("link", {
+          name: "https://printer.example.org:8443",
+        }),
+      ).toHaveAttribute("href", "https://printer.example.org:8443/settings");
+    });
+
+    it("keeps the sentence alone for a wrong address when none is known", async () => {
+      browserCan(vi.fn().mockResolvedValue(made()));
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer({ address: null }));
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      vi.spyOn(api, "finishPasskey").mockRejectedValue(
+        new ApiError(400, "Not the same site.", "passkey_wrong_origin"),
+      );
+      renderIt();
+      await screen.findByText("No access key yet.");
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      expect(alert).not.toHaveTextContent("Address to open");
+      expect(within(alert).queryByRole("link")).toBeNull();
+    });
+
     it("gives no form at ten keys", async () => {
       const ten = Array.from({ length: 10 }, (_, i) => ({
         ...phone,

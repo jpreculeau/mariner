@@ -262,13 +262,13 @@ describe("errorText", () => {
   it("says that it is the password that is closed after too many wrong codes", () => {
     const locked = new ApiError(
       403,
-      "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network.",
+      "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network. An access key still signs in, and the documentation tells the other ways out.",
       "code_locked",
     );
     expect(errorText(locked, t("en"), "en")).toBe(locked.message);
     expect(t("en")("error.code_locked")).toBe(locked.message);
     expect(errorText(locked, t("fr"), "fr")).toBe(
-      "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local.",
+      "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter, et la documentation indique les autres moyens d'en sortir.",
     );
   });
 });

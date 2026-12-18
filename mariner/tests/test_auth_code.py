@@ -379,6 +379,11 @@ class PasswordKnownTest(_FromPlaces):
         expect(closed.get_json()["description"]).to_contain(
             "Signing in from the Internet with the password is closed until"
         )
+        # The way out that is open, and where the others are told.
+        expect(closed.get_json()["description"]).to_contain(
+            "An access key still signs in, and the documentation tells the "
+            "other ways out."
+        )
         expect(
             "code_locked" in [entry["what"] for entry in journal.entries()]
         ).to_equal(True)

@@ -576,6 +576,10 @@ class WhoMayTest(_Setup):
             ):
                 expect(answer.status_code).to_equal(409)
                 expect(answer.get_json()["code"]).to_equal("passkeys_unavailable")
+                # The configuration is read once, at start.
+                expect("restart Mariner" in answer.get_json()["description"]).to_equal(
+                    True
+                )
             listed = self._get(client)
         expect(listed.status_code).to_equal(200)
         expect(listed.get_json()["possible"]).to_equal(False)

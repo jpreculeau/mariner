@@ -1067,7 +1067,8 @@ def login() -> Response:
             "Too many wrong one-time codes were sent with the right password: "
             "somebody else may know it. Signing in from the Internet with "
             "the password is closed until somebody signs in from the local "
-            "network.",
+            "network. An access key still signs in, and the documentation "
+            "tells the other ways out.",
             403,
         )
     if from_internet:
@@ -1338,7 +1339,7 @@ def _for_passkeys(
             "passkeys_unavailable",
             "No Access Keys Here",
             "Access keys need a public name for Mariner: set public_name "
-            "under [internet] in its configuration.",
+            "under [internet] in its configuration, then restart Mariner.",
             409,
         )
     if where_it_is_made and not passkeys.usable_here(request.host):
@@ -1516,7 +1517,7 @@ def passkey_only() -> Response:
                 "passkeys_unavailable",
                 "No Access Keys Here",
                 "Access keys need a public name for Mariner: set public_name "
-                "under [internet] in its configuration.",
+                "under [internet] in its configuration, then restart Mariner.",
                 409,
             )
         if passkeys.count() == 0:
@@ -1611,7 +1612,7 @@ def _for_signing_in_with_a_key() -> Optional[Response]:
             "passkeys_unavailable",
             "No Access Keys Here",
             "Access keys need a public name for Mariner: set public_name "
-            "under [internet] in its configuration.",
+            "under [internet] in its configuration, then restart Mariner.",
             409,
         )
     if not passkeys.usable_here(request.host):

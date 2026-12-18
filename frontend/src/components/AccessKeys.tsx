@@ -581,6 +581,23 @@ export function AccessKeys() {
               className="text-sm leading-relaxed text-danger"
             >
               {words}
+              {data.address &&
+                refused.why instanceof ApiError &&
+                refused.why.code === "passkey_wrong_origin" && (
+                  <>
+                    {" "}
+                    <Placed
+                      text={t("settings.keys.wrongOrigin.open", { name: HERE })}
+                    >
+                      <a
+                        href={`${data.address}/settings`}
+                        className={linkClass}
+                      >
+                        {data.address}
+                      </a>
+                    </Placed>
+                  </>
+                )}
             </p>
           )}
           <div className="flex flex-col">
