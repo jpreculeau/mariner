@@ -27,7 +27,8 @@ from the file.
 **trixie**) and per architecture. Pick the file for your release, which
 ``VERSION_CODENAME`` in ``/etc/os-release`` tells, and for your architecture
 (``amd64``, ``arm64`` or ``armhf``). A Raspberry Pi running 64-bit Raspberry Pi
-OS needs ``arm64``; the first models (Pi Zero W and Pi 1) need ``armhf``. Ubuntu
+OS needs ``arm64``; a 32-bit Raspberry Pi OS and the first models (Pi Zero W
+and Pi 1) need ``armhf``: ``dpkg --print-architecture`` tells which. Ubuntu
 releases have no build of their own: use Docker, the RPM instructions below,
 or a Debian-bookworm/trixie-based image (many **Raspberry Pi OS** releases
 are).
@@ -41,9 +42,13 @@ trixie:
 
    $ sudo apt install ./deb-trixie-arm64_mariner3d_<version>-1+trixie_arm64.deb
 
-If you had installed the original package from its own repository, remove that
-repository's keyring first, so that a later ``apt upgrade`` does not bring the
-original package back, and then install this one as above:
+On a Raspberry Pi you reach over SSH, the file can be fetched there with
+``wget`` and the address the releases page gives for it.
+
+If you had the original package, installed from its own repository, install
+this one over it as above: your settings in ``/etc/mariner`` stay. Once this one
+is installed, remove that repository's keyring, so that a later
+``apt upgrade`` does not bring the original package back:
 
 .. code-block:: shell-session
 

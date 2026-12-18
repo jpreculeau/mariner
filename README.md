@@ -69,8 +69,9 @@ and install it from the file.
 
 Take the `.deb` made for your Debian release (`bookworm` or `trixie`, see
 `VERSION_CODENAME` in `/etc/os-release`) and your architecture. A Raspberry Pi
-running 64-bit Raspberry Pi OS needs `arm64`; the first models (Pi Zero W and
-Pi 1) need `armhf`. The release names the file
+running 64-bit Raspberry Pi OS needs `arm64`; a 32-bit Raspberry Pi OS and the
+first models (Pi Zero W and Pi 1) need `armhf`: `dpkg --print-architecture`
+tells which. The release names the file
 `deb-<codename>-<arch>_mariner3d_<version>-1+<codename>_<arch>.deb`. Install
 it from the folder it is in, here for a Raspberry Pi on trixie:
 
@@ -78,9 +79,10 @@ it from the folder it is in, here for a Raspberry Pi on trixie:
 sudo apt install ./deb-trixie-arm64_mariner3d_<version>-1+trixie_arm64.deb
 ```
 
-Installed the original package from its own repository before? Remove that
-repository's keyring first, so that a later `apt upgrade` does not bring the
-original package back, then install this one:
+Had the original package, installed from its own repository? Install this one
+over it as above: your settings in `/etc/mariner` stay. Once this one is
+installed, remove that repository's keyring, so that a later `apt upgrade`
+does not bring the original package back:
 
 ```shell
 sudo apt purge alejandro-md-keyring

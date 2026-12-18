@@ -1,4 +1,4 @@
-mariner3d (0.3.1+fork1-1) unstable; urgency=low
+mariner3d (2.0.0~dev-1) unstable; urgency=low
 
   * Packages built from the jpreculeau/mariner fork.
 

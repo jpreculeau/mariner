@@ -223,6 +223,13 @@ def _control_field(name: str) -> str:
     return lines[0].split(":", 1)[1].strip()
 
 
+# What each job of a workflow may do beyond reading the repository.
+_JOBS_THAT_WRITE = {
+    "build-container": {"contents": "read", "packages": "write"},
+    "release": {"contents": "write"},
+}
+
+
 class PackageIdentityTest(TestCase):
     """The packages of this fork are its own: they are installed from the
     file of its releases, and name nothing that is kept in the repository
@@ -259,11 +266,11 @@ class PackageIdentityTest(TestCase):
         # A package that depends on one only the original's repository has
         # cannot be installed from the file alone.
         depends = _control_field("Depends")
-        expect("alejandro" in depends).to_equal(False)
+        expect("alejandro" in depends.lower()).to_equal(False)
         spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
         requires = [x for x in spec.splitlines() if x.startswith("Requires:")]
         expect(len(requires) > 3).to_equal(True)
-        expect(any("alejandro" in line for line in requires)).to_equal(False)
+        expect(any("alejandro" in line.lower() for line in requires)).to_equal(False)
 
     def test_the_packages_and_their_units_name_this_fork(self) -> None:
         # What a user reads in `apt show`, `rpm -qi` or `systemctl status`
@@ -297,7 +304,13 @@ class PackageIdentityTest(TestCase):
         header = re.fullmatch(r"mariner3d \((\S+)\) (\w+); urgency=\w+", lines[0])
         expect(header is not None).to_equal(True)
         assert header is not None
-        expect("fork" in header.group(1)).to_equal(True)
+        # Above every version of the original, whose last is 1.1.0: apt
+        # takes the package of this fork for the newer one.
+        numbers = re.match(r"(\d+)\.(\d+)\.(\d+)", header.group(1))
+        assert numbers is not None
+        expect(tuple(int(n) for n in numbers.groups()) > (1, 1, 0)).to_equal(True)
+        # Nothing the rules cut the version at.
+        expect("+" in header.group(1)).to_equal(False)
         signature = [line for line in lines if line.startswith(" -- ")][0]
         maintainer = re.fullmatch(r" -- (.+?)  (.+)", signature)
         assert maintainer is not None
@@ -331,6 +344,11 @@ class PackageIdentityTest(TestCase):
                 expect((workflow.name, scope, level in ("read", "none"))).to_equal(
                     (workflow.name, scope, True)
                 )
+            # And a job holds no more than what it is known to use.
+            for name, job in document["jobs"].items():
+                expect((workflow.name, name, job.get("permissions", {}))).to_equal(
+                    (workflow.name, name, _JOBS_THAT_WRITE.get(name, {}))
+                )
             # Nothing that asks another repository to publish.
             expect("DISPATCH" in text).to_equal(False)
 
@@ -353,5 +371,21 @@ class PackageIdentityTest(TestCase):
             expect((path.name, "sudo apt install ./deb-" in text)).to_equal(
                 (path.name, True)
             )
-            for gone in ("apt-key", "signed-by", "sources.list"):
+            for gone in ("apt-key", "signed-by", "sources.list", "| sudo", "|sudo"):
                 expect((path.name, gone in text.lower())).to_equal((path.name, False))
+
+    def test_who_had_the_original_keeps_their_settings(self) -> None:
+        # The original package depends on its repository's keyring:
+        # removing the keyring while it is installed removes the package
+        # with it, and a purge takes the settings in /etc/mariner along.
+        # Once this fork's package has taken its place, nothing depends
+        # on the keyring any more.
+        for path in (ROOT / "docs" / "software-setup.rst", ROOT / "README.md"):
+            text = " ".join(path.read_text().split())
+            start = text.index("original package")
+            end = text.index("apt purge alejandro-md-keyring", start)
+            told = text[start:end]
+            expect((path.name, "once this one is installed" in told.lower())).to_equal(
+                (path.name, True)
+            )
+            expect((path.name, "first" in told.lower())).to_equal((path.name, False))
