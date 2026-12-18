@@ -202,7 +202,7 @@ class NamesTest(_WithState):
             passkeys.add(_found("two"), "Laptop", passkeys.user_id())
         aside = self.root / "s" / passkeys.SET_ASIDE_AS
         expect(aside.read_bytes()).to_equal(before)
-        # What is set aside is no longer open to others.
+        # What is set aside is closed to other accounts.
         expect(aside.stat().st_mode & 0o777).to_equal(0o600)
         expect([one["id"] for one in passkeys.listed()]).to_equal(["two"])
 
@@ -374,6 +374,35 @@ class UnreadableTest(_WithState):
         expect(kept.read_bytes()).to_equal(before)
         expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(False)
         expect(passkeys.count()).to_equal(1)
+
+    def test_a_failed_write_after_set_aside_keeps_the_old_record(self) -> None:
+        passkeys.add(_found("one"), "Phone", "user-handle")
+        kept = self.root / "s" / webauthn.KEPT_AS
+        before = kept.read_bytes()
+        kept.chmod(0o644)
+        with patch.object(state, "write", side_effect=OSError(errno.ENOSPC, "full")):
+            with self.assertLogs("mariner.server.passkeys", level="WARNING"):
+                with self.assertRaises(OSError):
+                    passkeys.add(_found("two"), "Tablet", "user-handle")
+        expect(kept.read_bytes()).to_equal(before)
+        aside = self.root / "s" / passkeys.SET_ASIDE_AS
+        expect(aside.read_bytes()).to_equal(before)
+
+    def test_a_failed_set_aside_refuses_and_logs_no_false_line(self) -> None:
+        passkeys.add(_found("one"), "Phone", "user-handle")
+        kept = self.root / "s" / webauthn.KEPT_AS
+        before = kept.read_bytes()
+        kept.chmod(0o644)
+        with patch.object(state, "set_aside", side_effect=OSError(errno.EIO, "io")):
+            with self.assertLogs("mariner.server.passkeys", level="INFO") as logged:
+                with self.assertRaises(OSError):
+                    passkeys.add(_found("two"), "Tablet", "user-handle")
+        said = "\n".join(logged.output)
+        expect("could not be set aside" in said).to_equal(True)
+        expect("nothing changed" in said).to_equal(True)
+        expect("is set aside as" in said).to_equal(False)
+        expect(kept.read_bytes()).to_equal(before)
+        expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(False)
 
     def test_a_damaged_record_is_still_set_aside(self) -> None:
         state.write(webauthn.KEPT_AS, b"{ not a record")

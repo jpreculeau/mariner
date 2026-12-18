@@ -11,7 +11,7 @@ from pyexpect import expect
 
 from mariner.server import state
 from mariner.tests.faults import failing_once
-from mariner.tests.logs import expect_warnings
+from mariner.tests.logs import expect_warnings, messages
 
 
 class StateDirectoryTest(TestCase):
@@ -495,14 +495,19 @@ class SetAsideTest(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_what_is_kept_is_moved_and_closed_to_others(self) -> None:
+    def test_what_is_kept_is_set_aside_and_said_where_open_to_others(self) -> None:
         state.write("thing", b"old")
         (self.root / "s" / "thing").chmod(0o644)
         state.set_aside("thing", "thing.aside")
         aside = self.root / "s" / "thing.aside"
         expect(aside.read_bytes()).to_equal(b"old")
+        # A copy of its own, closed to others; the record is left as it was.
         expect(stat.S_IMODE(aside.stat().st_mode)).to_equal(0o600)
-        expect(state.exists("thing")).to_equal(False)
+        source = self.root / "s" / "thing"
+        expect(os.path.samefile(source, aside)).to_equal(False)
+        expect(stat.S_IMODE(source.stat().st_mode)).to_equal(0o644)
+        expect(self.warned).to_equal([])
+        expect(self._leftovers()).to_equal([])
 
     def test_when_something_was_last_put_or_moved_is_told(self) -> None:
         import time
@@ -512,7 +517,6 @@ class SetAsideTest(TestCase):
         since = state.since("thing.aside")
         assert since is not None
         expect(abs(time.time() - since) < 60).to_equal(True)
-        expect(state.since("thing")).to_equal(None)
 
     def _within_three_seconds(self, call) -> None:  # type: ignore[no-untyped-def]
         import threading
@@ -542,7 +546,7 @@ class SetAsideTest(TestCase):
 
         def looking(path, *more, **yet):  # type: ignore[no-untyped-def]
             found = real(path, *more, **yet)
-            if not str(path).endswith(name):
+            if name not in os.path.basename(str(path)):
                 return found
             kept = {
                 one: getattr(found, one) for one in ("st_mode", "st_uid", "st_ctime")
@@ -597,11 +601,12 @@ class SetAsideTest(TestCase):
             opened.append(str(target))
             return real(target, flags, *more, **yet)
 
-        with self._seen_as("thing.aside", st_uid=os.geteuid() + 1):
+        # The look is at the second name the record is given first.
+        with self._seen_as(".aside-", st_uid=os.geteuid() + 1):
             with patch("os.open", side_effect=watching):
                 state.set_aside("thing", "thing.aside")
         moved = self.root / "s" / "thing.aside"
-        expect([one for one in opened if one.endswith("thing.aside")]).to_equal([])
+        expect([one for one in opened if "aside" in one]).to_equal([])
         expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o644)
 
     def test_a_file_that_proves_to_be_another_accounts_once_opened_is_left_alone(
@@ -622,12 +627,14 @@ class SetAsideTest(TestCase):
         moved = self.root / "s" / "thing.aside"
         expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o644)
 
-    def test_a_folder_moved_aside_is_left_as_it_is(self) -> None:
+    def test_a_folder_is_not_set_aside_and_is_left_as_it_is(self) -> None:
         state.directory()
         (self.root / "s" / "thing").mkdir(mode=0o755)
-        state.set_aside("thing", "thing.aside")
-        moved = self.root / "s" / "thing.aside"
-        expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o755)
+        with self.assertRaises(OSError):
+            state.set_aside("thing", "thing.aside")
+        expect(stat.S_IMODE((self.root / "s" / "thing").stat().st_mode)).to_equal(0o755)
+        expect(state.exists("thing.aside")).to_equal(False)
+        expect(self._leftovers()).to_equal([])
 
     def test_a_file_of_another_account_is_left_as_it_is(self) -> None:
         if os.geteuid() != 0:
@@ -640,20 +647,20 @@ class SetAsideTest(TestCase):
         moved = self.root / "s" / "thing.aside"
         expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o644)
 
-    def test_a_file_of_ours_that_we_cannot_open_is_closed_all_the_same(self) -> None:
+    def test_a_file_of_ours_that_we_cannot_open_is_set_aside_all_the_same(
+        self,
+    ) -> None:
         state.write("thing", b"old")
         (self.root / "s" / "thing").chmod(0o044)
-        real = os.open
-
-        def refusing(path, flags, *more, **yet):  # type: ignore[no-untyped-def]
-            if str(path).endswith("thing.aside"):
-                raise PermissionError(13, "Permission denied")
-            return real(path, flags, *more, **yet)
-
-        with patch("os.open", side_effect=refusing):
+        refused = PermissionError(errno.EACCES, "closed")
+        with patch("mariner.server.state._copied", side_effect=refused):
             state.set_aside("thing", "thing.aside")
         moved = self.root / "s" / "thing.aside"
-        expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o600)
+        # The second name is kept as it is, and said to be open to others.
+        expect(stat.S_IMODE(moved.stat().st_mode)).to_equal(0o044)
+        expect(os.path.samefile(self.root / "s" / "thing", moved)).to_equal(True)
+        expect(any("44" in line for line in messages(self.warned))).to_equal(True)
+        expect(self._leftovers()).to_equal([])
 
     def test_nothing_kept_is_no_trouble(self) -> None:
         state.directory()
@@ -685,3 +692,46 @@ class SetAsideTest(TestCase):
                 state.set_aside("thing", name)
             with self.assertRaises(ValueError):
                 state.set_aside(name, "thing.aside")
+
+    def _leftovers(self) -> list:  # type: ignore[type-arg]
+        return sorted(
+            one.name for one in (self.root / "s").iterdir() if one.name.startswith(".")
+        )
+
+    def test_set_aside_leaves_the_record_until_replaced(self) -> None:
+        state.write("thing", b"old")
+        state.set_aside("thing", "thing.aside")
+        # Still under its own name, and a second name holds the same record.
+        expect(state.read("thing")).to_equal(b"old")
+        expect(state.read("thing.aside")).to_equal(b"old")
+        expect(self._leftovers()).to_equal([])
+        state.write("thing", b"new")
+        expect(state.read("thing")).to_equal(b"new")
+        expect(state.read("thing.aside")).to_equal(b"old")
+
+    def test_set_aside_falls_back_to_a_copy_when_linking_is_refused(self) -> None:
+        for refusal in (errno.EPERM, errno.EXDEV, errno.ENOTSUP):
+            with self.subTest(refusal=refusal):
+                state.write("thing", b"old")
+                (self.root / "s" / "thing").chmod(0o644)
+                with patch("os.link", side_effect=OSError(refusal, "refused")):
+                    state.set_aside("thing", "thing.aside")
+                source = self.root / "s" / "thing"
+                aside = self.root / "s" / "thing.aside"
+                expect(source.read_bytes()).to_equal(b"old")
+                expect(aside.read_bytes()).to_equal(b"old")
+                expect(os.path.samefile(source, aside)).to_equal(False)
+                expect(stat.S_IMODE(aside.stat().st_mode)).to_equal(0o600)
+                expect(self._leftovers()).to_equal([])
+
+    def test_set_aside_does_not_chmod_by_name(self) -> None:
+        state.write("thing", b"old")
+        (self.root / "s" / "thing").chmod(0o644)
+        with patch("os.chmod") as changed:
+            state.set_aside("thing", "thing.aside")
+        expect(changed.call_count).to_equal(0)
+        # Neither name had its rights changed: what is set aside is a copy.
+        expect(stat.S_IMODE((self.root / "s" / "thing").stat().st_mode)).to_equal(0o644)
+        expect(stat.S_IMODE((self.root / "s" / "thing.aside").stat().st_mode)).to_equal(
+            0o600
+        )

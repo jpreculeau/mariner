@@ -425,12 +425,20 @@ def _set_aside_what_cannot_be_read() -> None:
     done away with without a word. Called with the lock held."""
     if not state.exists(webauthn.KEPT_AS):
         return
+    try:
+        state.set_aside(webauthn.KEPT_AS, SET_ASIDE_AS)
+    except OSError:
+        logger.warning(
+            "The access keys kept could not be used, and could not be set "
+            "aside as %s either; nothing changed",
+            SET_ASIDE_AS,
+        )
+        raise
     logger.warning(
         "The access keys kept could not be used; what was there is set "
         "aside as %s and a new record is started",
         SET_ASIDE_AS,
     )
-    state.set_aside(webauthn.KEPT_AS, SET_ASIDE_AS)
 
 
 def add(

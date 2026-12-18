@@ -319,43 +319,101 @@ def since(name: str) -> Optional[float]:
         return None
 
 
+def _copied(source: Path, scratch: Path, ours: bool = False) -> None:
+    """Copy what is kept at *source* to *scratch*, a new file closed to
+    others. A plain file only, and a link is not followed. With *ours*,
+    only a file of this account, as it proves to be once opened."""
+    # Not opened as a pipe or a device: a pipe would hold up.
+    reading = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        opened = os.fstat(reading)
+        if not stat.S_ISREG(opened.st_mode):
+            raise OSError(errno.EINVAL, "Not a plain file", str(source))
+        if ours and opened.st_uid != os.geteuid():
+            raise OSError(errno.EPERM, "Not a file of this account", str(source))
+        writing = os.open(scratch, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(writing, "wb") as copy:
+            while True:
+                chunk = os.read(reading, 65536)
+                if not chunk:
+                    break
+                copy.write(chunk)
+            copy.flush()
+            os.fsync(copy.fileno())
+    finally:
+        os.close(reading)
+
+
+def _forget(scratch: Path) -> None:
+    try:
+        os.unlink(scratch)
+    except OSError:
+        pass
+
+
+def _second_name(source: Path, scratch: Path) -> None:
+    """Give what is kept at *source* a second name, *scratch*, and leave the
+    first where it is. A link is not followed. Where the file system will
+    not link, or the file is this account's and open to others, a copy is
+    made instead, closed to others; the rights of the file itself are not
+    changed. What is another's is not opened, and what cannot be copied
+    keeps the second name it was given."""
+    try:
+        os.link(source, scratch, follow_symlinks=False)
+    except OSError as error:
+        if error.errno not in (
+            errno.EPERM,
+            errno.EXDEV,
+            errno.ENOTSUP,
+            errno.EOPNOTSUPP,
+        ):
+            raise
+        _copied(source, scratch)
+        return
+    found = os.lstat(scratch)
+    if (
+        not stat.S_ISREG(found.st_mode)
+        or not found.st_mode & 0o077
+        or found.st_uid != os.geteuid()
+    ):
+        return
+    closed = scratch.with_name(f".aside-{secrets.token_hex(8)}")
+    try:
+        _copied(scratch, closed, ours=True)
+        os.replace(closed, scratch)
+    except OSError:
+        _forget(closed)
+
+
 def set_aside(name: str, aside: str) -> None:
-    """Move what is kept under *name*, usable or not, to *aside*, in place
-    of what was there. A move: a link is not followed, and what cannot be
-    read is not read. Nothing kept is no trouble. What is moved is then
-    closed to other accounts, where it is a file of this one.
+    """Keep what is kept under *name*, usable or not, under *aside* as well,
+    in place of what was there. The record stays under *name*: the write
+    that replaces it does so whole, and where that write fails, nothing was
+    lost. A link is not followed, and what cannot be read is not read.
+    Nothing kept is no trouble. What is set aside is closed to other
+    accounts where it can be copied; where it cannot, that is said.
     """
     source, moved = _path(name), _path(aside)
+    scratch = source.parent / f".aside-{secrets.token_hex(8)}"
     try:
-        os.replace(source, moved)
+        _second_name(source, scratch)
+        os.replace(scratch, moved)
     except FileNotFoundError:
+        _forget(scratch)
         return
-    # A plain file of this account is closed to the others; a link is not
-    # followed, and what is another's is left as it is.
+    except BaseException:
+        _forget(scratch)
+        raise
     try:
         found = os.lstat(moved)
     except OSError:
         return
-    if not stat.S_ISREG(found.st_mode) or found.st_uid != os.geteuid():
-        # Not opened either: a pipe would hold up, a device might act.
-        return
-    try:
-        descriptor = os.open(moved, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    except OSError:
-        # Ours, and closed even to us: by its name, then.
-        try:
-            os.chmod(moved, 0o600)
-        except OSError:
-            pass
-        return
-    try:
-        status = os.fstat(descriptor)
-        if stat.S_ISREG(status.st_mode) and status.st_uid == os.geteuid():
-            os.fchmod(descriptor, 0o600)
-    except OSError:
-        pass
-    finally:
-        os.close(descriptor)
+    if stat.S_ISREG(found.st_mode) and found.st_mode & 0o077:
+        logger.warning(
+            "What was set aside as %s is open to other accounts (mode %o)",
+            aside,
+            stat.S_IMODE(found.st_mode),
+        )
 
 
 def remove(name: str) -> None:
