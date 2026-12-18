@@ -1693,6 +1693,39 @@ class _ReadsFailInTurn(_WithClient):
         }
 
 
+class ChangeOfPasswordReadFailsTest(_ReadsFailInTurn):
+    NEW = "another one, longer!"
+
+    def test_a_read_of_the_password_after_the_write_does_not_undo_the_change(
+        self,
+    ) -> None:
+        changed_count = 0
+        for k in range(1, 40):
+            auth.set_password(PASSWORD)
+            auth.forget_signed_out()
+            client = self.application.test_client()
+            client.post("/api/auth/login", json={"password": PASSWORD})
+            fault = FailingAtRead(k, names=[passwords.KEPT_AS])
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = client.post(
+                        "/api/auth/password",
+                        json={"current": PASSWORD, "new": self.NEW},
+                    )
+            if not fault.fired:
+                break
+            with self.subTest(read=k):
+                if auth.check_password(self.NEW):
+                    changed_count += 1
+                    expect(answered.status_code).to_equal(200)
+                    expect(self.state_of(client)["signed_in"]).to_equal(True)
+                else:
+                    # Refused before anything was written.
+                    expect(answered.status_code in (401, 503)).to_equal(True)
+                    expect(auth.check_password(PASSWORD)).to_equal(True)
+        expect(changed_count > 0).to_equal(True)
+
+
 class RefusalReadFailsTest(_ReadsFailInTurn):
     def setUp(self) -> None:
         super().setUp()

@@ -376,6 +376,9 @@ _SIGNED_OUT_AS = "signed-out.json"
 _MOST_SIGNED_OUT = 200
 _signed_out_lock = threading.Lock()
 _signed_out: Optional[Dict[str, float]] = None
+# Set where the list on the disk is left as it is: what is signed out of is
+# then held in memory only.
+_signed_out_in_memory_only = False
 
 
 def signed_out_list_is_usable() -> bool:
@@ -414,11 +417,20 @@ def start_signed_out_list_again() -> None:
             logger.warning("Could not keep what was signed out of: %s", error)
 
 
+def hold_signed_out_in_memory() -> None:
+    """Start with an empty list that is not written to the disk."""
+    global _signed_out, _signed_out_in_memory_only
+    with _signed_out_lock:
+        _signed_out = {}
+        _signed_out_in_memory_only = True
+
+
 def forget_signed_out() -> None:
     """Read again what was kept. For tests."""
-    global _signed_out
+    global _signed_out, _signed_out_in_memory_only
     with _signed_out_lock:
         _signed_out = None
+        _signed_out_in_memory_only = False
 
 
 def _signed_out_sessions() -> Dict[str, float]:
@@ -471,6 +483,8 @@ def _note_signed_out(number: str) -> str:
         )[:_MOST_SIGNED_OUT]
         sessions_out.clear()
         sessions_out.update({one: until for until, one in lasting})
+        if _signed_out_in_memory_only:
+            return _IN_MEMORY_ONLY
         try:
             state.write(_SIGNED_OUT_AS, json.dumps(sessions_out).encode("ascii"))
         except OSError as error:

@@ -821,6 +821,37 @@ class ChangeFromTheInternetUnreadableTest(_FromPlaces):
         expect(self.state_of(outside)["signed_in"]).to_equal(True)
         expect(auth.wrong_codes()).to_equal(3)
 
+    def test_whichever_read_of_the_code_record_fails_the_session_keeps_its_mark(
+        self,
+    ) -> None:
+        held_on = 0
+        for k in range(1, 60):
+            auth.forget_attempts()
+            auth.forget_signed_out()
+            auth.forget_code_seen()
+            auth.remove_code()
+            auth.set_password(PASSWORD)
+            outside = self._outside()
+            fault = FailingAtRead(k, names=[totp.KEPT_AS])
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = outside.post(
+                        "/api/auth/password",
+                        json={"current": PASSWORD, "new": self.NEW},
+                    )
+            if not fault.fired:
+                break
+            with self.subTest(read=k):
+                if answered.status_code in (401, 503):
+                    expect(auth.check_password(PASSWORD)).to_equal(True)
+                    expect(auth.check_password(self.NEW)).to_equal(False)
+                else:
+                    held_on += 1
+                    expect(answered.status_code).to_equal(200)
+                    expect(auth.check_password(self.NEW)).to_equal(True)
+                    expect(self.state_of(outside)["signed_in"]).to_equal(True)
+        expect(held_on > 0).to_equal(True)
+
 
 class ReadFailsAtEachStepTest(_FromPlaces):
     """Whichever read of the password or of the code fails, a route says

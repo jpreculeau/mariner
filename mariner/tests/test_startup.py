@@ -220,6 +220,40 @@ class StartupTest(TestCase):
                 with open(listed, "rb") as file:
                     self.assertEqual(file.read(), before)
 
+    def test_a_sign_out_does_not_replace_a_damaged_list_where_the_key_is_not_kept(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            folder = os.path.join(root, "s")
+            with patch.object(
+                server.config, "get_state_directory", return_value=folder
+            ):
+                server.state.forget()
+                self.addCleanup(server.state.forget)
+                self.addCleanup(server.auth.forget_signed_out)
+                server.state.write(server.auth._SIGNED_OUT_AS, b"{ damaged")
+                listed = os.path.join(folder, server.auth._SIGNED_OUT_AS)
+                with open(listed, "rb") as file:
+                    before = file.read()
+                real = os.replace
+
+                def not_the_key(source: Any, target: Any) -> Any:
+                    if os.path.basename(str(target)) == "session.key":
+                        raise OSError(5, "Input/output error")
+                    return real(source, target)
+
+                with patch.object(server, "use_spool_directory"), patch(
+                    "os.replace", side_effect=not_the_key
+                ):
+                    with self.assertLogs("mariner", level="WARNING"):
+                        self._started()
+                    noted = server.auth._note_signed_out("one")
+                self.assertEqual(noted, server.auth._IN_MEMORY_ONLY)
+                with open(listed, "rb") as file:
+                    self.assertEqual(file.read(), before)
+                # Refused for the rest of the process.
+                self.assertIn("one", server.auth._signed_out_sessions())
+
     def test_a_damaged_list_is_emptied_where_the_new_key_is_kept(self) -> None:
         with tempfile.TemporaryDirectory() as root:
             folder = os.path.join(root, "s")

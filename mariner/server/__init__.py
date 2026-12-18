@@ -327,6 +327,7 @@ def main() -> None:
         else:
             # The old key would be read at the next start: the list stays
             # as it is until the new key is on the disk.
+            auth.hold_signed_out_in_memory()
             logger.warning(
                 "The new key of sessions was not kept: what was signed out "
                 "of is left as it is"
