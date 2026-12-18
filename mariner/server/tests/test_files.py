@@ -112,6 +112,7 @@ class ResolveInFilesDirectoryTest(TestCase):
 
     def setUp(self) -> None:
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_file("/mnt/usb_share/sub/model.ctb", contents=b"x")
         self.fs.create_file("/etc/passwd", contents=b"x")
@@ -160,6 +161,7 @@ class ResolveEntryInFilesDirectoryTest(TestCase):
 
     def setUp(self) -> None:
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_file("/mnt/usb_share/sub/model.ctb", contents=b"x")
         self.fs.create_file("/mnt/outside.ctb", contents=b"x")
@@ -381,6 +383,7 @@ class TransferInProgressTest(TestCase):
 
     def setUp(self) -> None:
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_file("/mnt/usb_share/batch/part.ctb", contents=b"x")
 
@@ -422,6 +425,7 @@ class PrintableRelativePathTest(TestCase):
 
     def setUp(self) -> None:
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_file("/mnt/usb_share/model.ctb", contents=b"x")
         self.fs.create_file("/mnt/usb_share/sub/part.ctb", contents=b"x")
@@ -594,6 +598,7 @@ class ScratchFilesTest(TestCase):
 
     def setUp(self) -> None:
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_file("/mnt/usb_share/model.ctb", contents=b"x")
 

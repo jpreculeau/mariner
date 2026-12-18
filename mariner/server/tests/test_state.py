@@ -1,4 +1,5 @@
 import os
+import shutil
 import stat
 import tempfile
 from pathlib import Path
@@ -8,6 +9,7 @@ from unittest.mock import patch
 from pyexpect import expect
 
 from mariner.server import state
+from mariner.tests.logs import expect_warnings
 
 
 class StateDirectoryTest(TestCase):
@@ -158,6 +160,7 @@ class DegradedTest(TestCase):
     reached, that must not read as "nothing was ever set"."""
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.server.state")
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
@@ -205,7 +208,11 @@ class DegradedTest(TestCase):
         self._configured(blocked / "state")
         with patch("mariner.server.state._FALLBACKS", [str(blocked / "own")]):
             with self.assertLogs("mariner.server.state", level="WARNING"):
-                state.directory()
+                made = state.directory()
+        # With nowhere else, a folder of the temporary directory is made:
+        # it is not left there.
+        self.addCleanup(shutil.rmtree, made, ignore_errors=True)
+        expect(made.name.startswith("mariner-state-")).to_equal(True)
         expect(state.is_makeshift()).to_equal(True)
 
     def test_a_folder_that_changes_hands_while_mariner_runs_is_one(self) -> None:
@@ -406,6 +413,7 @@ class DegradedTest(TestCase):
 
 class SetAsideTest(TestCase):
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.server.state")
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)

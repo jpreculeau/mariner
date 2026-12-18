@@ -21,6 +21,7 @@ from mariner.printer import (
     has_control_character,
     is_safe_for_printer,
 )
+from mariner.tests.logs import expect_warnings
 
 
 class ChiTuPrinterTest(TestCase):
@@ -32,6 +33,8 @@ class ChiTuPrinterTest(TestCase):
     serial_port_mock: MagicMock
 
     def setUp(self) -> None:
+        # A printer that does not answer is said at WARNING.
+        self.warned = expect_warnings(self, "mariner.printer")
         self.serial_port_mock = Mock(spec=serial.Serial)
         self.serial_port_patcher = patch("mariner.printer.serial.Serial")
         serial_port_constructor = self.serial_port_patcher.start()

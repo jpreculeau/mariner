@@ -1,3 +1,5 @@
+import logging
+import tempfile
 from typing import Any, Callable, List
 from unittest import TestCase
 from unittest.mock import patch
@@ -5,14 +7,25 @@ from unittest.mock import patch
 from pyexpect import expect
 
 from mariner import server
+from mariner.tests.logs import expect_warnings
 
 
 class StartupTest(TestCase):
     def setUp(self) -> None:
+        # Without a certificate the page is served in the clear, and that is
+        # said at WARNING at each start: ``self.warned`` holds it.
+        self.warned = expect_warnings(self, "mariner.server")
         # Starting sets these for the web server: not for the tests that
         # run after these.
         for name in ("password_refusal", "plain_refusal", "UPLOAD_PREFIXES"):
             self.addCleanup(setattr, server.early, name, getattr(server.early, name))
+        # Nor how much is logged: starting sets the level of what it names.
+        for name in ("", "mariner", "waitress"):
+            logger = logging.getLogger(name)
+            self.addCleanup(logger.setLevel, logger.level)
+        # Nor where temporary files go: starting sends them to the spool
+        # directory, for the whole process.
+        self.addCleanup(setattr, tempfile, "tempdir", tempfile.tempdir)
         # Nor what it sets for the application.
         kept = patch.dict(server.flask_app.config)
         kept.start()

@@ -12,6 +12,7 @@ from pyexpect import expect
 from mariner.file_formats.reading import MalformedFile
 from mariner.server import utils
 from mariner.server.utils import retry
+from mariner.tests.logs import expect_warnings
 
 
 class RetryTest(TestCase):
@@ -116,6 +117,7 @@ class CachedReadsTest(TestCase):
     """A file is parsed once, and again whenever it is no longer the same file."""
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.server.utils", "")
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.path = Path(self.directory.name) / "model.ctb"

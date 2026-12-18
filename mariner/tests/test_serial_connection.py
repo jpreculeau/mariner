@@ -16,6 +16,7 @@ from mariner.server.api import reset_progress_tracking
 from mariner.server import printer_access
 from mariner.server.app import app
 from mariner.server.providers.sdcp.bridge import PrinterBridge
+from mariner.tests.logs import expect_warnings
 
 
 class FakeBoard:
@@ -196,6 +197,7 @@ class SerialConnectionTest(TestCase):
     connection: SerialConnection
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.printer")
         self.board = FakeBoard()
         # pyre-ignore[6]: FakeSerialPort stands in for serial.Serial
         self.connection = SerialConnection(port_factory=self.board.make_port)
@@ -455,6 +457,7 @@ class SharedConnectionTest(TestCase):
     connection: SerialConnection
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.printer")
         self.board = FakeBoard()
         # pyre-ignore[6]: FakeSerialPort stands in for serial.Serial
         self.connection = SerialConnection(port_factory=self.board.make_port)

@@ -1,4 +1,3 @@
-import hashlib
 import io
 import pathlib
 from unittest import TestCase
@@ -7,6 +6,7 @@ import png
 from pyexpect import expect
 
 from mariner.file_formats.fdg import FDGFile
+from mariner.tests.pixels import decode_png
 
 
 class FDGFileTest(TestCase):
@@ -38,6 +38,12 @@ class FDGFileTest(TestCase):
         expect(preview_image.info["height"]).to_equal(300)
         expect(preview_image.info["bitdepth"]).to_equal(5)
         expect(preview_image.info["alpha"]).is_false()
-        expect(hashlib.md5(bytes.getvalue()).hexdigest()).to_equal(
-            "8d83ad0d68d29f3a1fddce251c061782"
+        # The file's bytes depend on the zlib that made them; the pixels do
+        # not. The digest is that of the picture the reference file (made
+        # with zlib 1.3) shows: that file's MD5 was 8d83ad0d68d29f3a1fddce251c061782.
+        decoded = decode_png(bytes.getvalue())
+        expect((decoded.width, decoded.height)).to_equal((400, 300))
+        expect((decoded.planes, decoded.alpha)).to_equal((3, False))
+        expect(decoded.pixel_digest).to_equal(
+            "b086e6562a80a4e7e9be61b833db360a1b0a6c72ef994cb1f8b64ccb6edde82b"
         )

@@ -12,6 +12,7 @@ from pyexpect import expect
 
 from mariner import passwords, totp
 from mariner.server import app as application, auth, state
+from mariner.tests.logs import expect_warnings
 
 PASSWORD = "correct horse battery"
 
@@ -29,6 +30,17 @@ class _WithState(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         auth.forget_attempts()
+        self.addCleanup(auth.forget_attempts)
+        # What is refused and what is kept out of reach is said at WARNING,
+        # and these tests provoke it: ``self.warned`` holds what was said.
+        self.warned = expect_warnings(
+            self,
+            "mariner.server.auth",
+            "mariner.server.state",
+            "mariner.server.passkeys",
+            "mariner.server.journal",
+            "mariner.server.refusals",
+        )
         # Fast: the real cost is measured once, below.
         cost = patch.object(passwords, "SCRYPT_N", 2**4)
         cost.start()
@@ -530,6 +542,11 @@ class SignInTest(_WithClient):
         expect(response.status_code).to_equal(401)
         expect(response.get_json()["code"]).to_equal("wrong_password")
         expect(self.state_of()["signed_in"]).to_equal(False)
+        # Said once, from where it came, and without what was typed.
+        said = [record.getMessage() for record in self.warned]
+        expect(len(said)).to_equal(1)
+        expect(said[0].startswith("Wrong password from ")).to_equal(True)
+        expect("not the one" in said[0]).to_equal(False)
 
     def test_the_cookie_cannot_be_read_by_scripts_nor_sent_by_other_sites(
         self,

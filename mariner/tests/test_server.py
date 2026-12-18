@@ -1,4 +1,3 @@
-import hashlib
 import errno
 import io
 import contextlib
@@ -35,6 +34,8 @@ from mariner.server.utils import (
     read_cached_sliced_model_file,
     read_sliced_model_file,
 )
+from mariner.tests.logs import expect_warnings
+from mariner.tests.pixels import decode_png
 
 
 class ReadCacheTest(unittest.TestCase):
@@ -94,7 +95,15 @@ class MarinerServerTest(TestCase):
         with open(forkpath, "rb") as forkfile:
             self.fork_file_contents = forkfile.read()
 
+        self.warned = expect_warnings(
+            self,
+            "mariner.server.api",
+            "mariner.server.refusals",
+            "mariner.server.utils",
+            "",
+        )
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(
             additional_skip_names=["importlib.metadata"],
         )
@@ -863,8 +872,14 @@ class MarinerServerTest(TestCase):
     def test_file_preview(self) -> None:
         response = self.client.get("/api/file_preview?filename=foobar.ctb")
         expect(response.content_type).to_equal("image/png")
-        expect(hashlib.md5(response.get_data()).hexdigest()).to_equal(
-            "ca98c806d42898ba70626e556f714928"
+        # The picture, not the bytes of the file: those depend on the zlib
+        # that compressed it. The same picture as the one that CTBFile
+        # reads from stairs.ctb (see test_ctb).
+        decoded = decode_png(response.get_data())
+        expect((decoded.width, decoded.height)).to_equal((400, 300))
+        expect((decoded.planes, decoded.alpha)).to_equal((3, False))
+        expect(decoded.pixel_digest).to_equal(
+            "a6e854a3d373a08e226c649e15287204e346f9c969a030e21fa688f279c1ad11"
         )
 
     def test_file_preview_with_invalid_path(self) -> None:

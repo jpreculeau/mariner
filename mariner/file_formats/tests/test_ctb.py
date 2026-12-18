@@ -1,4 +1,3 @@
-import hashlib
 import io
 import pathlib
 from unittest import TestCase
@@ -7,6 +6,7 @@ import png
 from pyexpect import expect
 
 from mariner.file_formats.ctb import CTBFile
+from mariner.tests.pixels import decode_png
 
 
 class CTBFileTest(TestCase):
@@ -38,6 +38,12 @@ class CTBFileTest(TestCase):
         expect(preview_image.info["height"]).to_equal(300)
         expect(preview_image.info["bitdepth"]).to_equal(5)
         expect(preview_image.info["alpha"]).is_false()
-        expect(hashlib.md5(bytes.getvalue()).hexdigest()).to_equal(
-            "ca98c806d42898ba70626e556f714928"
+        # The file's bytes depend on the zlib that made them; the pixels do
+        # not. The digest is that of the picture the reference file (made
+        # with zlib 1.3) shows: that file's MD5 was ca98c806d42898ba70626e556f714928.
+        decoded = decode_png(bytes.getvalue())
+        expect((decoded.width, decoded.height)).to_equal((400, 300))
+        expect((decoded.planes, decoded.alpha)).to_equal((3, False))
+        expect(decoded.pixel_digest).to_equal(
+            "a6e854a3d373a08e226c649e15287204e346f9c969a030e21fa688f279c1ad11"
         )

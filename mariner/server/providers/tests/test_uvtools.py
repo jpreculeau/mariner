@@ -14,6 +14,7 @@ from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
 from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server import printer_access
 from mariner.server.app import app
+from mariner.tests.logs import expect_warnings
 
 
 class UVToolsProviderTest(TestCase):
@@ -33,7 +34,16 @@ class UVToolsProviderTest(TestCase):
         with open(path, "rb") as f:
             self.ctb_file_contents = f.read()
 
+        self.warned = expect_warnings(
+            self,
+            "mariner.server.providers.uvtools",
+            "mariner.server.refusals",
+            "mariner.server.utils",
+            "mariner.server.api",
+            "",
+        )
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(
             additional_skip_names=["importlib.metadata"],
         )

@@ -14,6 +14,7 @@ from pyexpect import expect
 
 from mariner.server import early, load, tls
 from mariner.server.tests.running import run_checked
+from mariner.tests.logs import expect_warnings
 
 OUTSIDE = "203.0.113.5"
 OTHER = "198.51.100.9"
@@ -111,6 +112,8 @@ class _Served(TestCase):
     SETTINGS: Dict[str, Any] = {}
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "waitress.queue", "mariner.server.early")
+
         def application(environ: Dict[str, Any], start_response: Any) -> List[bytes]:
             start_response("200 OK", [("Content-Length", str(len(self.BODY)))])
             return [self.BODY]

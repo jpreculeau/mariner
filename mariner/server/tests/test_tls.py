@@ -20,6 +20,7 @@ from waitress.channel import HTTPChannel
 
 from mariner.server import early, tls
 from mariner.server.tests.running import run_checked
+from mariner.tests.logs import expect_warnings
 
 LARGE = 5 * 1024 * 1024
 HUGE = 24 * 1024 * 1024
@@ -64,6 +65,9 @@ class SecuredConnectionTest(TestCase):
         cls.folder.cleanup()
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(
+            self, "waitress.queue", "mariner.server.early", "mariner.server.refusals"
+        )
         self.seen: List[Dict[str, Any]] = []
 
         def application(environ: Dict[str, Any], start_response: Any) -> List[bytes]:

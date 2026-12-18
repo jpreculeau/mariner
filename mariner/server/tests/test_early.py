@@ -12,10 +12,12 @@ from pyexpect import expect
 
 from mariner.server import early, refusals
 from mariner.server.tests.running import run_checked
+from mariner.tests.logs import expect_warnings
 
 
 class EarlyRefusalTest(TestCase):
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.server.refusals")
         self.called: List[str] = []
 
         def application(environ: Dict[str, Any], start_response: Any) -> List[bytes]:

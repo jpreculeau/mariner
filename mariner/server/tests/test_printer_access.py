@@ -27,6 +27,7 @@ class PrinterAccessTest(TestCase):
 
     def setUp(self) -> None:
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_file("/mnt/usb_share/model.ctb", contents=b"x")
         self.fs.create_file("/mnt/usb_share/sub/part.ctb", contents=b"x")

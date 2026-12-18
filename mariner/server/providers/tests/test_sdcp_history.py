@@ -7,6 +7,7 @@ from pyfakefs.fake_filesystem_unittest import TestCase
 from pyre_extensions import none_throws
 
 from mariner.server.providers.sdcp.history import HistoryStore, TaskStatus
+from mariner.tests.logs import expect_warnings
 
 
 def _url(task_id: str, filename: str) -> str:
@@ -15,6 +16,7 @@ def _url(task_id: str, filename: str) -> str:
 
 class HistoryStoreTest(TestCase):
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.server.providers.sdcp.history")
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.path = pathlib.Path(tempfile.gettempdir()) / "sdcp_history.json"
         self.store = HistoryStore(self.path)

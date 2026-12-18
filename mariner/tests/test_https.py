@@ -10,6 +10,7 @@ from pyexpect import expect
 from mariner import config, server
 from mariner.server import https, origin
 from mariner.server.app import app
+from mariner.tests.logs import expect_warnings
 
 
 class PlainPortTest(TestCase):
@@ -243,6 +244,7 @@ class FromTheInternetTest(TestCase):
     """What is answered to who is not on the local network."""
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.server.refusals")
         app.config["TESTING"] = True
         self.client = app.test_client()
         self.client.environ_base["REMOTE_ADDR"] = "203.0.113.5"

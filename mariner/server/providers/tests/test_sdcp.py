@@ -28,6 +28,7 @@ from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge, strip_storage_prefix
 from mariner.server.providers.sdcp.history import HistoryStore, TaskStatus
+from mariner.tests.logs import expect_warnings
 from mariner.server.providers.sdcp.service import SDCPService
 from mariner.server import printer_access
 from mariner.server.printer_access import FileInUse
@@ -77,8 +78,19 @@ class StripStoragePrefixTest(TestCase):
 
 class MessageEnvelopeTest(TestCase):
     def setUp(self) -> None:
+        self.warned = expect_warnings(
+            self,
+            "mariner.server.providers.sdcp.bridge",
+            "mariner.server.providers.sdcp.uploads",
+            "mariner.server.refusals",
+            "mariner.server.utils",
+            "mariner.server.api",
+            "",
+        )
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         identity._machine_seed.cache_clear()
+        self.addCleanup(identity._machine_seed.cache_clear)
 
     def test_response_envelope_shape(self) -> None:
         message = messages.response(constants.Cmd.START_PRINT, {"Ack": 0}, "req-1")
@@ -204,7 +216,18 @@ class SDCPBridgeTest(TestCase):
         with open(path, "rb") as f:
             self.ctb_file_contents = f.read()
 
+        self.addCleanup(identity._machine_seed.cache_clear)
+        self.warned = expect_warnings(
+            self,
+            "mariner.server.providers.sdcp.bridge",
+            "mariner.server.providers.sdcp.uploads",
+            "mariner.server.refusals",
+            "mariner.server.utils",
+            "mariner.server.api",
+            "",
+        )
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_file(
             "/mnt/usb_share/foobar.ctb", contents=self.ctb_file_contents
@@ -843,7 +866,17 @@ class UploadManagerTest(TestCase):
     fs: FakeFilesystem
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(
+            self,
+            "mariner.server.providers.sdcp.bridge",
+            "mariner.server.providers.sdcp.uploads",
+            "mariner.server.refusals",
+            "mariner.server.utils",
+            "mariner.server.api",
+            "",
+        )
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_dir("/mnt/usb_share")
         self.manager = UploadManager(unless_in_use=_no_guard)
@@ -1622,7 +1655,17 @@ class ServiceHeartbeatTest(IsolatedAsyncioTestCase):
     service: SDCPService
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(
+            self,
+            "mariner.server.providers.sdcp.bridge",
+            "mariner.server.providers.sdcp.uploads",
+            "mariner.server.refusals",
+            "mariner.server.utils",
+            "mariner.server.api",
+            "",
+        )
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         # __init__ reads config and may open a history file; the send paths
         # under test need none of that.
         self.service = SDCPService.__new__(SDCPService)
@@ -1717,6 +1760,9 @@ class ServiceOddMessagesTest(IsolatedAsyncioTestCase):
 
 
 class ServiceCrossSiteTest(IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.server.refusals")
+
     async def _answered(self, headers: Any) -> Any:
         from mariner.server.providers.sdcp.service import refuse_other_sites
 
@@ -2208,8 +2254,19 @@ class ThumbnailUrlTest(TestCase):
     bridge: Any
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(
+            self,
+            "mariner.server.providers.sdcp.bridge",
+            "mariner.server.providers.sdcp.uploads",
+            "mariner.server.refusals",
+            "mariner.server.utils",
+            "mariner.server.api",
+            "",
+        )
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         identity._machine_seed.cache_clear()
+        self.addCleanup(identity._machine_seed.cache_clear)
         self.bridge = Mock(spec=PrinterBridge)
         self.service = SDCPService.__new__(SDCPService)
         self.service._bridge = self.bridge
@@ -2391,7 +2448,17 @@ class HasPreviewTest(TestCase):
     bridge: PrinterBridge
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(
+            self,
+            "mariner.server.providers.sdcp.bridge",
+            "mariner.server.providers.sdcp.uploads",
+            "mariner.server.refusals",
+            "mariner.server.utils",
+            "mariner.server.api",
+            "",
+        )
         _get_config.cache_clear()
+        self.addCleanup(_get_config.cache_clear)
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_dir("/mnt/usb_share")
         self.bridge = PrinterBridge()

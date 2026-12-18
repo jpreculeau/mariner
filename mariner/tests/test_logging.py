@@ -1,6 +1,7 @@
 import io
 import logging
 from unittest import TestCase
+from unittest.mock import patch
 
 from pyexpect import expect
 
@@ -11,9 +12,12 @@ class RequestLogTest(TestCase):
     def setUp(self) -> None:
         self.stream = io.StringIO()
         self.handler = logging.StreamHandler(self.stream)
+        # Alone on the root logger: whatever else an earlier test left
+        # there would print these lines.
         root = logging.getLogger()
-        root.addHandler(self.handler)
-        self.addCleanup(root.removeHandler, self.handler)
+        handlers = patch.object(root, "handlers", [self.handler])
+        handlers.start()
+        self.addCleanup(handlers.stop)
         keep_requests_on_one_line()
 
     def test_a_request_path_cannot_start_a_log_line(self) -> None:

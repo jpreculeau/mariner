@@ -9,10 +9,14 @@ from pyexpect import expect
 
 from mariner import config
 from mariner.server import app as application, auth, settings, state
+from mariner.tests.logs import expect_warnings
 
 
 class _WithState(TestCase):
     def setUp(self) -> None:
+        self.warned = expect_warnings(
+            self, "mariner.server.settings", "mariner.server.state"
+        )
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
@@ -24,6 +28,7 @@ class _WithState(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         config._get_config.cache_clear()
+        self.addCleanup(config._get_config.cache_clear)
         no_file = patch("mariner.config._get_config", return_value={})
         no_file.start()
         self.addCleanup(no_file.stop)

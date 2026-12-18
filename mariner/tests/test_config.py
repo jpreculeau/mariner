@@ -10,6 +10,8 @@ from mariner import config
 class ConfigurationTest(TestCase):
     def setUp(self) -> None:
         config._get_config.cache_clear()
+        # What a test reads is not left for the next one.
+        self.addCleanup(config._get_config.cache_clear)
         self.setUpPyfakefs()
 
     def test_default_values(self) -> None:
