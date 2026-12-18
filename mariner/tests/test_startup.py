@@ -1,4 +1,5 @@
 import logging
+import os
 import tempfile
 from typing import Any, Callable, List
 from unittest import TestCase
@@ -99,7 +100,13 @@ class StartupTest(TestCase):
         # Starting sends them to the spool directory for the whole process:
         # the tests that run after this one would write there.
         before = tempfile.tempdir
-        self._started()
+        spool = tempfile.mkdtemp()
+        self.addCleanup(os.rmdir, spool)
+        with patch.object(server.config, "get_spool_directory", return_value=spool):
+            self._started()
+        # Starting did move them: what is put back is not what was there
+        # by chance.
+        expect(tempfile.tempdir).to_equal(spool)
         self.doCleanups()
         expect(tempfile.tempdir).to_equal(before)
 

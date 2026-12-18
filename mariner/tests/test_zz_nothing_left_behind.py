@@ -6,9 +6,11 @@ smaller run, it checks that run.
 """
 
 import os
+import tempfile
 from unittest import TestCase
 
 import mariner.tests
+from mariner import config
 from mariner.server.app import app as flask_app
 from mariner.tests import leftovers
 
@@ -40,3 +42,12 @@ class NothingLeftBehindTest(TestCase):
         for path, existed in leftovers.EXISTED_AT_START.items():
             if not existed:
                 self.assertFalse(os.path.lexists(path), f"{path} was made by the tests")
+
+    def test_temporary_files_are_not_left_going_to_the_spool_directory(self) -> None:
+        # Starting Mariner sends them there for the whole process: a test
+        # that starts it puts that back. Looked at this way, and not against
+        # where they went at the start, because some runners give each of
+        # their processes a temporary folder of its own.
+        if leftovers.TEMPDIR_AT_START == config.get_spool_directory():
+            self.skipTest("temporary files went to the spool directory from the start")
+        self.assertNotEqual(tempfile.gettempdir(), config.get_spool_directory())
