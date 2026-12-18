@@ -745,6 +745,32 @@ class CountUnreadableTest(_FromPlaces):
         expect(closed.status_code).to_equal(403)
         expect(closed.get_json()["code"]).to_equal("code_locked")
 
+    def test_the_closing_is_noted_though_the_code_that_closed_it_was_not_read(
+        self,
+    ) -> None:
+        # As after a start, one short of the limit on the disk.
+        _set_up()
+        for _ in range(auth.WRONG_CODES_BEFORE_CLOSING - 1):
+            auth._count_wrong_codes()
+        auth.forget_code_seen()
+        auth._wrong_codes_seen_of = None
+        self._read_fails_after("wrong_code")
+        with self.assertLogs("mariner.server.auth", level="WARNING"):
+            answered = self._sign_in(self._from(INTERNET), code="000000")
+        expect(answered.status_code).to_equal(401)
+
+        def closings() -> int:
+            return [one["what"] for one in journal.entries()].count("code_locked")
+
+        for _ in range(2):
+            with auth._attempts_lock:
+                auth._attempts.clear()
+                auth._internet_attempts.clear()
+            closed = self._sign_in(self._from("198.51.100.9"), code="000000")
+            expect(closed.get_json()["code"]).to_equal("code_locked")
+            # Noted once, at the first that is turned away for it.
+            expect(closings()).to_equal(1)
+
     def test_one_counted_with_nothing_remembered_yet_is_not_lost(self) -> None:
         # As after a start: the count is on the disk alone.
         _set_up()

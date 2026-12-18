@@ -64,6 +64,10 @@ _said_unkept = False
 # meanwhile stays in memory, and nothing is written over what the file
 # holds, until it can be read and what was noted is put after it.
 _unread = False
+# What was noted while the file, read before, could not be looked at: held
+# in memory and not written, then put after what the file holds at the
+# next look that works, in case it was changed beside Mariner meanwhile.
+_waiting: List[Dict[str, Any]] = []
 # Which file that was, as this process last read or wrote it (see
 # ``state.version``): another that changes it is read again.
 _known: Optional[Tuple[int, int]] = None
@@ -73,6 +77,7 @@ def forget() -> None:
     global _events, _wrong, _said_unkept, _known, _unread
     with _lock:
         _unread = False
+        del _waiting[:]
         _events = None
         _known = None
         _wrong = []
@@ -91,7 +96,7 @@ def _is_one(entry: object) -> bool:
     )
 
 
-def _read() -> None:
+def _read() -> bool:
     """Read what is kept, and again when the file was changed beside
     Mariner (by a command in a terminal, say). Called with the lock held.
 
@@ -102,6 +107,9 @@ def _read() -> None:
     first look, nothing is known of what the file holds: what is noted
     stays in memory, nothing is written, and at the first reading that
     works what was noted comes after what the file holds.
+
+    Tells whether the file could be looked at: where it could not, what
+    is remembered may be behind it, and must not be written over it.
     """
     global _events, _wrong, _known, _unread
     try:
@@ -111,10 +119,10 @@ def _read() -> None:
         # and what was noted while the file was unread is not put after
         # what a look that told nothing found.
         if _events is not None:
-            return
+            return False
         seen = None
-    if _events is not None and not _unread and seen == _known:
-        return
+    if _events is not None and not _unread and not _waiting and seen == _known:
+        return True
     try:
         kept = json.loads(state.read(KEPT_AS) or b"[]")
     except ValueError:
@@ -130,7 +138,7 @@ def _read() -> None:
             _wrong = []
             _known = None
             _unread = True
-        return
+        return False
     # Looked at before reading: a change made meanwhile is read next time.
     _known = seen
     found = (
@@ -145,8 +153,30 @@ def _read() -> None:
             entry["n"] = place
         found = found + noted
         _unread = False
+    elif _waiting:
+        # The same for what was noted while a file read before could not
+        # be looked at; it waits until it is written (see ``note``).
+        latest = max([entry.get("n", 0) for entry in found] or [0])
+        for place, entry in enumerate(_waiting, start=latest + 1):
+            entry["n"] = place
+        found = found + _waiting
     _wrong = [entry for entry in found if entry["what"] in _NOISE][-KEPT:]
     _events = [entry for entry in found if entry["what"] not in _NOISE][-KEPT:]
+    if _waiting:
+        # Written now that the file was looked at, whoever asked: a
+        # restart before the next note would lose it otherwise.
+        try:
+            held = sorted(_events + _wrong, key=lambda one: one.get("n", 0))
+            state.write(KEPT_AS, json.dumps(held).encode("ascii"))
+            del _waiting[:]
+            try:
+                _known = state.version(KEPT_AS)
+            except OSError:
+                _known = None
+        except OSError:
+            # It goes on waiting.
+            pass
+    return True
 
 
 def _all() -> List[Dict[str, Any]]:
@@ -165,8 +195,11 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
         "internet": not provenance.is_local(address),
     }
     with _lock:
-        _read()
+        looked = _read()
         assert _events is not None
+        # Where the file could not be looked at, or something waits to be
+        # written, the entry is a line of its own: it may be renumbered.
+        apart = _unread or not looked or bool(_waiting)
         # Its place among the others: two can come within one second.
         latest = max([one.get("n", 0) for one in _events + _wrong] or [0])
         entry["n"] = latest + 1
@@ -174,7 +207,8 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
             _events.append(entry)
             del _events[:-KEPT]
         elif (
-            _wrong
+            not apart
+            and _wrong
             and _wrong[-1]["what"] == what
             and _wrong[-1]["from"] == entry["from"]
             and _wrong[-1].get("n", 0) == latest
@@ -190,11 +224,17 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
         if _unread:
             # The file has not been read: what it holds is not written over.
             return
+        if not looked:
+            # Nor where it was read before and cannot be looked at now.
+            _waiting.append(entry)
+            del _waiting[: -2 * KEPT]
+            return
         try:
             # As remembered here, with the entry just put in: read at the
             # top, and not again before it is written.
             held = sorted(_events + _wrong, key=lambda one: one.get("n", 0))
             state.write(KEPT_AS, json.dumps(held).encode("ascii"))
+            del _waiting[:]
             # Another process may replace the file between the check and
             # the write above: its line is then lost. Accepted.
             try:
@@ -203,6 +243,10 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
                 # Read again next time, which finds what was just written.
                 _known = None
         except OSError as error:
+            if _waiting:
+                # Read again next time: this one waits with the others.
+                _waiting.append(entry)
+                del _waiting[: -2 * KEPT]
             if not _said_unkept:
                 _said_unkept = True
                 logger.warning(

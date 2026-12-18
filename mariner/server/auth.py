@@ -767,11 +767,12 @@ _last_step_seen_of: Optional[str] = None
 
 def forget_code_seen() -> None:
     global _last_step_seen, _last_step_seen_of, _wrong_codes_seen
-    global _wrong_codes_pending
+    global _wrong_codes_pending, _closing_not_told
     _last_step_seen = None
     _last_step_seen_of = None
     _wrong_codes_seen = None
     _wrong_codes_pending = 0
+    _closing_not_told = False
 
 
 def _code_record() -> Dict[str, Any]:
@@ -894,6 +895,10 @@ _wrong_codes_seen_of: Optional[Tuple[str, Optional[str]]] = None
 # Those counted while the record could not be read: added to what is
 # kept, and written with it at the next count that can read it.
 _wrong_codes_pending = 0
+# Set by a count made while the record could not be read: whether that
+# one closed signing in could not be told, and is noted at the first
+# sign-in turned away for it.
+_closing_not_told = False
 
 # Said where access keys cannot be made or used for want of a public name:
 # the one that config.get_public_name accepts (a name with a dot and a
@@ -934,6 +939,24 @@ def wrong_codes() -> int:
     return _wrong_codes_of(_code_record())
 
 
+def _note_a_closing_not_told() -> None:
+    """Note that signing in from the Internet with the password is closed,
+    where the wrong code that closed it was counted without the record
+    being read, and so without this being noted then."""
+    global _closing_not_told
+    with _code_lock:
+        if not _closing_not_told:
+            return
+        _closing_not_told = False
+    journal.note("code_locked", request.remote_addr)
+    logger.warning(
+        "Signing in from the Internet with the password is closed until "
+        "somebody signs in from the local network: %d wrong one-time codes "
+        "were sent with the right password",
+        WRONG_CODES_BEFORE_CLOSING,
+    )
+
+
 def _count_wrong_codes(
     to: Optional[int] = None,
     known: Optional[Tuple[Optional[str], str]] = None,
@@ -944,6 +967,7 @@ def _count_wrong_codes(
     the caller has them, for where the record cannot be read just now.
     """
     global _wrong_codes_seen, _wrong_codes_seen_of, _wrong_codes_pending
+    global _closing_not_told
     with _code_lock:
         try:
             record = _code_record()
@@ -964,6 +988,7 @@ def _count_wrong_codes(
                 # One more, on top of whatever is kept: it is added in at
                 # the next count that can read the record.
                 _wrong_codes_pending += 1
+                _closing_not_told = True
                 return (_wrong_codes_seen or 0) + _wrong_codes_pending
             _wrong_codes_pending = 0
             _wrong_codes_seen = to
@@ -973,6 +998,9 @@ def _count_wrong_codes(
             return to
         now = was + 1 if to is None else to
         _wrong_codes_pending = 0
+        if now <= WRONG_CODES_BEFORE_CLOSING:
+            # Below it nothing closed; at it, the caller notes it.
+            _closing_not_told = False
         _wrong_codes_seen = now
         _wrong_codes_seen_of = (_identity_of(secret), under)
         if now != kept_count or (now and record.get(_WRONG_UNDER) != under):
@@ -1339,6 +1367,7 @@ def login() -> Response:
             403,
         )
     if from_internet and wrong_codes() >= WRONG_CODES_BEFORE_CLOSING:
+        _note_a_closing_not_told()
         # Somebody has the password and is guessing at the code.
         return _refuse(
             "code_locked",

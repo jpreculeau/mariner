@@ -447,6 +447,48 @@ class JournalTest(_WithState):
             ["password_changed", "wrong_code", "signed_in"]
         )
 
+    def test_a_line_added_beside_mariner_survives_a_note_that_cannot_look(
+        self,
+    ) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        self._a_line_added_beside_mariner()
+        beside = json.loads((self.root / "s" / journal.KEPT_AS).read_bytes())[-1]
+        for failing in ("os.lstat", "os.open"):
+            with self.subTest(failing=failing):
+                real = os.lstat if failing == "os.lstat" else os.open
+                with patch(failing, side_effect=failing_once(real, journal.KEPT_AS)):
+                    journal.note("password_changed", LOCAL, now=300.0)
+                # Not written while the file could not be looked at.
+                kept = json.loads((self.root / "s" / journal.KEPT_AS).read_bytes())
+                expect(beside["what"] in [one["what"] for one in kept]).to_equal(True)
+        journal.note("passkey_removed", LOCAL, now=400.0)
+        written = json.loads((self.root / "s" / journal.KEPT_AS).read_bytes())
+        expect([one["what"] for one in written]).to_equal(
+            [
+                "signed_in",
+                beside["what"],
+                "password_changed",
+                "password_changed",
+                "passkey_removed",
+            ]
+        )
+        expect([one["n"] for one in written]).to_equal([1, 2, 3, 4, 5])
+        expect(len(journal.entries())).to_equal(5)
+
+    def test_what_waits_is_not_lost_when_writing_fails_next(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        with patch("os.lstat", side_effect=failing_once(os.lstat, journal.KEPT_AS)):
+            journal.note("wrong_code", INTERNET, now=200.0)
+        with patch.object(state, "write", side_effect=OSError(errno.EIO, "disk")):
+            with self.assertLogs("mariner.server.journal", level="WARNING"):
+                journal.note("code_locked", INTERNET, now=300.0)
+        journal.note("password_changed", LOCAL, now=400.0)
+        written = json.loads((self.root / "s" / journal.KEPT_AS).read_bytes())
+        expect([one["what"] for one in written]).to_equal(
+            ["signed_in", "wrong_code", "code_locked", "password_changed"]
+        )
+        expect([one["n"] for one in written]).to_equal([1, 2, 3, 4])
+
     def test_a_read_that_fails_does_not_empty_what_is_remembered(self) -> None:
         journal.note("signed_in", LOCAL, now=100.0)
         self._written_beside_mariner(
