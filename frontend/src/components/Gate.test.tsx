@@ -1999,6 +1999,28 @@ describe("Gate", () => {
         expect(heading()).toHaveAttribute("tabindex", "-1");
       });
 
+      it("puts focus on the heading when the no-code screen gains a key button", async () => {
+        // The button pressed goes with the plain screen: another stands
+        // in its place, under the key.
+        const said = state({ ...noCode, passkeys_set: false });
+        renderGate();
+        await screen.findByRole("heading", {
+          name: "Signing in from the Internet is not set up",
+        });
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          ...noCode,
+        });
+        again();
+        await screen.findByRole("button", {
+          name: "Sign in with an access key",
+        });
+        await waitFor(() => expect(document.activeElement).toBe(heading()));
+      });
+
       it("puts focus on the heading of the form with a key button that replaces the no-code screen", async () => {
         const said = state(noCode);
         renderGate();
@@ -2160,15 +2182,80 @@ describe("Gate", () => {
         expect(screen.queryByText(SAME)).toBeNull();
       });
 
-      it("adds no message of its own when Mariner cannot be asked", async () => {
+      it("says so when Mariner could not be asked", async () => {
+        // What was there stays shown when asking again fails: without a
+        // word, the press would seem to have done nothing.
         const said = state(keysOnly);
         renderGate();
         await shown();
         said.mockRejectedValue(new ApiError(0, "down", "network"));
         fireEvent.click(again());
-        await waitFor(() => expect(said.mock.calls.length).toBeGreaterThan(1));
-        await new Promise((r) => setTimeout(r, 50));
+        await waitFor(() =>
+          expect(live()).toHaveTextContent(
+            "Mariner could not be reached. Try again in a moment.",
+          ),
+        );
         expect(screen.queryByText(SAME)).toBeNull();
+        // And asked again, once it answers, it says what it then finds.
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          ...keysOnly,
+        });
+        fireEvent.click(again());
+        await waitFor(() => expect(live()).toHaveTextContent(SAME));
+      });
+
+      it("does not say that nothing has changed when the screen it stays on has", async () => {
+        // No key could be used; one can now: the button for it appears,
+        // on the same screen.
+        const said = state({ ...keysOnly, passkeys_set: false });
+        renderGate();
+        await screen.findByText(/No access key can be used now/);
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          ...keysOnly,
+        });
+        fireEvent.click(again());
+        await screen.findByRole("button", {
+          name: "Sign in with an access key",
+        });
+        await new Promise((r) => setTimeout(r, 50));
+        expect(live()).toBeEmptyDOMElement();
+      });
+
+      it("says nothing when Mariner answers without having been asked from here", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        const before = said.mock.calls.length;
+        // Another request of the page is told that nobody is signed in:
+        // the page asks where it stands, by itself.
+        const fetched = globalThis.fetch;
+        globalThis.fetch = vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              code: "login_required",
+              description: "Sign in.",
+            }),
+            { status: 401 },
+          ),
+        );
+        try {
+          await api.printStatus().catch(() => {});
+          await waitFor(() =>
+            expect(said.mock.calls.length).toBeGreaterThan(before),
+          );
+          await new Promise((r) => setTimeout(r, 50));
+          expect(live()).toBeEmptyDOMElement();
+        } finally {
+          globalThis.fetch = fetched;
+        }
       });
 
       it("is said in French", async () => {

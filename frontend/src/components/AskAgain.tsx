@@ -13,6 +13,7 @@ export function AskAgain() {
   const {
     retry,
     answeredAt,
+    failedAt,
     access,
     passwordHere,
     fromInternet,
@@ -20,10 +21,16 @@ export function AskAgain() {
     keysSet,
     keysHere,
   } = useAccess();
-  const [same, setSame] = useState(false);
+  // What the press came to, where it changed nothing to see: Mariner said
+  // the same, or could not be asked (what was shown then stays shown).
+  const [said, setSaid] = useState<"same" | "failed" | null>(null);
   // How the screen stood when the button was pressed, and when Mariner
-  // had last answered.
-  const pressed = useRef<{ stood: string; at?: number } | null>(null);
+  // had last answered, or last failed to.
+  const pressed = useRef<{
+    stood: string;
+    at?: number;
+    failedAt?: number;
+  } | null>(null);
   const stands = [
     access,
     passwordHere,
@@ -34,12 +41,16 @@ export function AskAgain() {
   ].join();
   useEffect(() => {
     const was = pressed.current;
-    // Not answered yet, or not answered at all: said by the Gate if it
-    // cannot be reached.
-    if (!was || answeredAt === was.at) return;
-    pressed.current = null;
-    if (was.stood === stands) setSame(true);
-  }, [answeredAt, stands]);
+    // Nothing was asked from here, or nothing has come of it yet.
+    if (!was) return;
+    if (answeredAt !== was.at) {
+      pressed.current = null;
+      if (was.stood === stands) setSaid("same");
+    } else if (failedAt !== was.failedAt) {
+      pressed.current = null;
+      setSaid("failed");
+    }
+  }, [answeredAt, failedAt, stands]);
 
   return (
     <div className="grid gap-2">
@@ -51,8 +62,8 @@ export function AskAgain() {
         variant="outline"
         aria-describedby="access-again-what"
         onClick={() => {
-          setSame(false);
-          pressed.current = { stood: stands, at: answeredAt };
+          setSaid(null);
+          pressed.current = { stood: stands, at: answeredAt, failedAt };
           retry();
         }}
       >
@@ -60,7 +71,11 @@ export function AskAgain() {
       </Button>
       {/* Kept in the page, empty: a reader hears what is put in it. */}
       <p aria-live="polite" className="min-h-0 text-sm text-muted-foreground">
-        {same ? t("access.key.again.same") : ""}
+        {said === "same"
+          ? t("access.key.again.same")
+          : said === "failed"
+            ? t("access.key.again.failed")
+            : ""}
       </p>
     </div>
   );

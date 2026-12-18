@@ -177,6 +177,8 @@ export const fr: Record<TextKey, string> = {
     "De retour sur le réseau local\u202f? Redemandez à Mariner d'où cette page est ouverte.",
   "access.key.again.same":
     "Rien n'a changé\u202f: cette page est toujours ouverte depuis Internet.",
+  "access.key.again.failed":
+    "Mariner n'a pas pu être joint. Réessayez dans un instant.",
   "error.code_locked":
     "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local.",
   "settings.code.key": "Clé à saisir",

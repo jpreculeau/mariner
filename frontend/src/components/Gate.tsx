@@ -84,9 +84,11 @@ export function Gate({ children }: { children: ReactNode }) {
       ? null
       : !passwordHere
         ? "keys"
-        : fromInternet && !codeSet
-          ? "no-code"
-          : "form";
+        : // With the key's button or without: what stands under it, and
+          // may have had focus, is not the same.
+          `${fromInternet && !codeSet ? "no-code" : "form"}${
+            keysSet && keysHere && canSignIn() ? "+key" : ""
+          }`;
   const drawn = useRef({ access, kind });
   useEffect(() => {
     const was = drawn.current;

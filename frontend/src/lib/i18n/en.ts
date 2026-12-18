@@ -170,6 +170,8 @@ export const en = {
     "Back on the local network? Ask Mariner again where this page is opened from.",
   "access.key.again.same":
     "Nothing has changed: this page is still opened from the Internet.",
+  "access.key.again.failed":
+    "Mariner could not be reached. Try again in a moment.",
   "error.code_locked":
     "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet is closed until somebody signs in from the local network.",
   "settings.code.key": "Key to type",

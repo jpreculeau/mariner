@@ -15,6 +15,8 @@ export interface AccessState {
   /** When Mariner last answered where the page stands (it changes with
    * every answer, even one that says the same). */
   answeredAt?: number;
+  /** When Mariner last could not be asked where the page stands. */
+  failedAt?: number;
   /** Why Mariner could not be asked, when `access` is "unreachable". */
   failure: unknown;
   /** Whether the page was signed in and no longer is, not by its own
