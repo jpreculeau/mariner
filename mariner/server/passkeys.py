@@ -132,7 +132,10 @@ def _origin_of(host: str) -> Optional[str]:
         return None
     if not port:
         return f"https://{name}"
-    if not port.isascii() or not port.isdigit() or not 1 <= int(port) <= 65535:
+    # No more digits than a port has: a number of any length is not read.
+    if not port.isascii() or not port.isdigit() or len(port) > 5:
+        return None
+    if not 1 <= int(port) <= 65535:
         return None
     return f"https://{name}" + ("" if int(port) == 443 else f":{int(port)}")
 
@@ -140,9 +143,22 @@ def _origin_of(host: str) -> Optional[str]:
 def usable_here(host: Optional[str]) -> bool:
     """Whether the page is opened at an address a key may be made at: one
     of ``origins()``, as the browser checks it, port included."""
-    if rp_id() is None or not isinstance(host, str):
+    name = rp_id()
+    if name is None or not isinstance(host, str):
         return False
-    return _origin_of(host) in origins()
+    where = origins()
+    if _origin_of(host) in where:
+        return True
+    # A relay in front of Mariner may pass the name on without the port
+    # the browser used. The address the page is at is then listed whole in
+    # ``allowed_origins`` (the page does not act otherwise): where the name
+    # comes alone and one of those is an address of keys, the page is there.
+    if ":" in host or host.lower().rstrip(".") != name:
+        return False
+    return any(
+        isinstance(listed, str) and listed.lower().rstrip("/") in where
+        for listed in config.get_http_allowed_origins()
+    )
 
 
 def creation_options(challenge: str, user: str, name: str) -> Dict[str, Any]:

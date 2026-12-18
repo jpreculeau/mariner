@@ -594,8 +594,10 @@ class CommandLineTest(TestCase):
         # that not all could, and what is left.
         expect("The access keys could not be removed" in said).to_equal(False)
         expect("Not everything could be removed" in said).to_equal(True)
-        expect(f"What is left, in {self.state}" in said).to_equal(True)
-        expect(passkeys.ONLY_AS in said).to_equal(True)
+        # Only what is left is named, not what went.
+        expect(
+            f"What is left, in {self.state}: {passkeys.ONLY_AS}." in said.splitlines()
+        ).to_equal(True)
         expect("nobody signs in from the Internet" in said).to_equal(True)
         # Keys gone, setting still on: nobody signs in from the Internet,
         # the password still works at home.
@@ -639,6 +641,38 @@ class CommandLineTest(TestCase):
         expect(passkeys.SET_ASIDE_AS in said).to_equal(True)
         # The setting is left too, and said to be.
         expect(passkeys.ONLY_AS in said).to_equal(True)
+
+    def test_reset_passkeys_stopped_with_the_setting_off_says_nothing_of_it(
+        self,
+    ) -> None:
+        self._keep_keys(only=False)
+        real = os.unlink
+
+        def unlink(path: object, *more: object, **named: object) -> None:
+            if os.path.basename(str(path)) == passkeys.SET_ASIDE_AS:
+                raise PermissionError("not yours")
+            real(path, *more, **named)  # type: ignore
+
+        with patch("os.unlink", side_effect=unlink):
+            expect(self._run("reset-passkeys")).to_equal(1)
+        said = self.out.getvalue()
+        expect(
+            f"What is left, in {self.state}: {passkeys.SET_ASIDE_AS}."
+            in said.splitlines()
+        ).to_equal(True)
+        expect("nobody signs in from the Internet" in said).to_equal(False)
+
+    def test_reset_passkeys_says_what_wrong_codes_may_still_keep_closed(
+        self,
+    ) -> None:
+        # Ten wrong codes close the password from the Internet until somebody
+        # signs in from the local network: this command is no sign-in.
+        self._keep_keys()
+        self._keep_a_code()
+        self._run("reset-passkeys")
+        said = self.out.getvalue()
+        expect("too many wrong one-time codes" in said).to_equal(True)
+        expect("from the local network" in said).to_equal(True)
 
     def _keep_a_code(self) -> None:
         (self.state / totp.KEPT_AS).write_bytes(b"{}")

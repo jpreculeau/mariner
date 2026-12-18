@@ -349,6 +349,9 @@ def _reset_passkeys() -> int:
         # the Internet was never kept from the password.
         if _holds(directory, totp.KEPT_AS):
             print("The password and the one-time code sign in from the Internet again.")
+            # Not looked up: the count of wrong codes is Mariner's to read.
+            print("If too many wrong one-time codes had closed that, sign in")
+            print("once from the local network first.")
         else:
             print("From the Internet, the password asks for a one-time code as well,")
             print("and none is set up: until it is, nobody signs in from there.")

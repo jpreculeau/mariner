@@ -107,8 +107,8 @@ What an access key needs
   for that name (Let's Encrypt and the like), not the one Mariner makes for
   itself, and one that Mariner's account can read: see :doc:`https`. Where
   the router listens on another port than 443, the address has the port in
-  it (see :doc:`internet`); a page opened at the name with any other port
-  makes no key.
+  it (see :doc:`internet`); Mariner's own HTTPS port (5443 unless set) works
+  too, and any other port makes no key.
 - **The password**, asked each time a key is added or removed, and each
   time the setting "Only access keys from the Internet" is changed.
 - **A device that keeps the key on itself and checks that it is you** (a
@@ -136,7 +136,9 @@ Adding an access key
    key, open this page at" and gives the address to open instead. If that
    address does not open from home (see above), open it from outside the
    house, on mobile data for instance, and sign in with the password and
-   the one-time code: a key can be added from there as well.
+   the one-time code: a key can be added from there as well. That takes a
+   one-time code that is set up: if none is, set it up first, at home (see
+   `The one-time code`_).
 2. Open **Settings**, **Access keys**.
 3. If you wish, type a name in **Name of the key (optional)** (for example
    "My phone"): it is what tells the keys apart in the list. At most 40
@@ -245,7 +247,9 @@ is on. So, in this order:
 1. at home, sign in with the password and turn the setting off;
 2. add a key on another device. If your router does not let you reach the
    public name from home, do it from outside the house, signed in with the
-   password and the one-time code;
+   password and the one-time code. If no code is set up, or the lost phone
+   was the one that gave the codes, first set the code up on the phone you
+   have, at home (see `The one-time code`_);
 3. remove the lost phone's key;
 4. turn the setting on again, at home, or from a page signed in with the new
    key.
@@ -261,6 +265,8 @@ a one-time code is set up):
    $ sudo mariner reset-passkeys
    The access keys were removed (in /var/lib/mariner).
    The password and the one-time code sign in from the Internet again.
+   If too many wrong one-time codes had closed that, sign in
+   once from the local network first.
    The devices keep their own copy of each key: delete it there.
 
 It removes the record of keys (even one that cannot be read), the one set
@@ -276,10 +282,10 @@ password, the one-time code and the local network as they are. It ends no
 session by itself: browsers stay signed in at home, but one that was signed
 in from the Internet with a key is no longer answered from there, since the
 key is gone. It works whether Mariner is running or not, and says so when
-there was nothing to remove. If it cannot remove everything, it says that
-not everything could be removed and what is left (the keys may be gone
-already, with the setting still on: nobody then signs in from the Internet
-until it is removed; run the command again with ``sudo``). The devices keep their own
+there was nothing to remove. If it cannot remove everything, it says so,
+and what is left where some of it was removed (the keys may be gone already,
+with the setting still on: nobody then signs in from the Internet until it
+is removed; run the command again with ``sudo``). The devices keep their own
 copy of each key, to delete in the settings of the phone, the computer or
 its password manager: it opens nothing meanwhile.
 
@@ -332,9 +338,10 @@ When Mariner cannot use its record of keys
 Mariner keeps the keys in the file ``access-keys`` of its state directory
 (see `Where this is kept`_). If it cannot use that file (it is damaged, it
 belongs to another account, or it is open to other accounts), your keys no
-longer sign in, and the list shows none: "No access key yet." Mariner says
-in its log that the file can be read or written by another account and is
-not used.
+longer sign in, and the list shows none: "No access key yet." Where the
+file belongs to another account or is open to other accounts, Mariner's log
+says that it can be read or written by another account and is not used. A
+damaged file is said in the log only when the next key is added (below).
 
 If the file is only on the wrong account or too open (after a copy made as
 ``root``, say), it is not lost. Give it back before you add any key:
@@ -350,9 +357,10 @@ not those). Your keys sign in again at once.
 If it is damaged, Mariner does not write over the file. When you next add a
 key, it moves the old file aside as ``access-keys.unreadable`` in the same
 directory, closed to other accounts, says so in its log and starts a new
-record. It never reads the old one again, and removes it the first time the
-list of keys is read once thirty days have passed. Keep a copy elsewhere before then if you want to look at it. The keys
-that were in it have to be added again.
+record. It never reads the old one again, and removes it the first time
+**Settings**, **Access keys** is opened thirty days or more later. Keep a
+copy elsewhere before then if you want to look at it. The keys that were in
+it have to be added again.
 
 If "Only access keys from the Internet" was on at that moment, it stays on:
 it is kept in a file of its own (``access-keys-only``). Nobody then signs in
@@ -362,10 +370,11 @@ then either:
 
 - turn the setting off (**Settings**, **Access keys**, the password), which
   gives the Internet its password and code back; or
-- add a new key (the setting is still on), at home if the public name
-  opens from there, else from outside the house with the password and the
-  one-time code: it starts a new record, and from the Internet that key
-  signs in.
+- add a new key (the setting is still on), at home, if the public name
+  opens from there: it starts a new record, and from the Internet that key
+  signs in. If the public name does not open from home, take the first way
+  instead: turn the setting off, add the key from outside the house with
+  the password and the one-time code, then turn the setting on again.
 
 Or, from a terminal on the computer, ``sudo mariner reset-passkeys`` removes
 the record and the setting at once (see `Lost phone`_).

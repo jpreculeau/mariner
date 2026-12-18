@@ -62,11 +62,11 @@ Signing in from the Internet
   password is enough; a session opened that way is asked to sign in again,
   with the code, once it comes from the Internet (a phone that leaves the
   house, a cookie that was copied). One opened with the code, or with an access
-  key, holds everywhere, unless "Only access keys from the Internet" is on:
-  while it is, one opened with the code is not answered from the Internet
-  (it is not closed, and is answered again once the setting is off), and
-  one opened with a key that was removed since is not answered from there
-  either.
+  key, holds everywhere, with two exceptions: one opened with a key that
+  was removed since is no longer answered from the Internet; and while
+  "Only access keys from the Internet" is on, one opened with the code is
+  not answered from there (it is not closed, and is answered again once the
+  setting is off).
 - **The page does not offer what would be refused**: seen from the
   Internet, its power menu says that the computer is stopped and restarted
   from the local network alone.
@@ -87,7 +87,8 @@ Signing in from the Internet
   Unless it was you (a code mistyped, or used a second time: a code works
   once), it means somebody has the password and is guessing at the code. The
   stranger is told what a wrong password is told; the journal of sign-ins
-  says it as it is. After ten of them with no sign-in between, signing in
+  says it as it is. After ten of them with no sign-in between (signing in
+  with an access key from the Internet does not count), signing in
   from the Internet is closed (``403`` ``code_locked``) until somebody
   signs in from the local network, or the password is replaced any way
   but from the Internet (changed in the page at home, set from a terminal,
@@ -139,7 +140,10 @@ Its name and its certificate
   not answer a computer of the house that calls the house's own public name:
   from home the address may not open even when it is right, and the key is
   then added from outside the house (a phone on mobile data, signed in with
-  the password and the one-time code).
+  the password and the one-time code, which has to be set up first).
+  Behind a relay that encrypts in front of Mariner, the address of the page
+  has to be listed under ``allowed_origins`` (see :doc:`troubleshooting`):
+  keys are then made and used at that address.
 - The certificate of a public name comes from an authority (Let's Encrypt
   and the like) and is renewed every other month or so by a program of its
   own. Mariner looks at the two files every few seconds and takes a renewed

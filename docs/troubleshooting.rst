@@ -517,8 +517,8 @@ Mariner's computer, the page still gives the router's port, which is the one
 that works from outside. Some routers do not answer a computer of the house
 that calls the house's own public name: from home the address does not open
 even when it is right. Open it from outside the house instead (a phone on
-mobile data), sign in with the password and the one-time code, and add the
-key there.
+mobile data), sign in with the password and the one-time code (it has to be
+set up first, at home), and add the key there.
 
 When the browser made the key at an address that Mariner does not expect,
 the page says "The access key was made at another address than Mariner's
