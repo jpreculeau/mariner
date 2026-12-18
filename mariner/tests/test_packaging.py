@@ -127,3 +127,21 @@ class DependenciesTest(TestCase):
         development = {name.lower() for name in project["group"]["dev"]["dependencies"]}
         expect("green" in runtime).to_equal(False)
         expect("green" in development).to_equal(True)
+
+    def test_the_audit_looks_where_the_dependencies_are_installed(self) -> None:
+        # Poetry keeps the environment out of the project here (poetry.toml),
+        # and the tool that audits takes a folder that does not exist for one
+        # with nothing wrong in it: the folder is asked of Poetry, and
+        # checked to be there.
+        kept_in_project = tomllib.loads((ROOT / "poetry.toml").read_text())[
+            "virtualenvs"
+        ]["in-project"]
+        expect(kept_in_project).to_equal(False)
+        workflow = (ROOT / ".github" / "workflows" / "ci.yaml").read_text()
+        audit = workflow.split("dependency-audit:", 1)[1].split(
+            "\n  frontend-build:", 1
+        )[0]
+        expect("pip-audit --path" in audit).to_equal(True)
+        expect(".venv" in audit).to_equal(False)
+        expect("sysconfig" in audit).to_equal(True)
+        expect("test -d" in audit).to_equal(True)
