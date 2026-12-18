@@ -1,3 +1,4 @@
+import errno
 import os
 import shutil
 import stat
@@ -9,6 +10,7 @@ from unittest.mock import patch
 from pyexpect import expect
 
 from mariner.server import state
+from mariner.tests.faults import failing_once
 from mariner.tests.logs import expect_warnings
 
 
@@ -83,12 +85,80 @@ class KeptSecretTest(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def _kept_file(self, name: str = "thing", mode: int = 0o600) -> Path:
+        folder = self.root / "s"
+        folder.mkdir(mode=0o700, exist_ok=True)
+        kept = folder / name
+        kept.write_bytes(b"content")
+        os.chmod(kept, mode)
+        return kept
+
+    def test_read_raises_on_a_passing_failure(self) -> None:
+        self._kept_file()
+        with patch("os.open", side_effect=failing_once(os.open, "thing")):
+            with self.assertRaises(OSError) as raised:
+                state.read("thing")
+        expect(raised.exception.errno).to_equal(errno.EMFILE)
+        expect(state.read("thing")).to_equal(b"content")
+
+    def test_read_raises_on_eio(self) -> None:
+        self._kept_file()
+        with patch("os.open", side_effect=failing_once(os.open, "thing", errno.EIO)):
+            with self.assertRaises(OSError) as raised:
+                state.read("thing")
+        expect(raised.exception.errno).to_equal(errno.EIO)
+
+    def test_read_absent_is_none(self) -> None:
+        self._kept_file("other")
+        expect(state.read("thing")).to_be_none()
+
+    def test_read_of_a_link_is_none(self) -> None:
+        kept = self._kept_file("target")
+        os.symlink(kept, kept.parent / "thing")
+        expect_warnings(self, "mariner.server.state")
+        expect(state.read("thing")).to_be_none()
+
+    def test_read_of_a_fifo_is_none(self) -> None:
+        folder = self.root / "s"
+        folder.mkdir(mode=0o700)
+        os.mkfifo(folder / "thing", 0o600)
+        expect(state.read("thing")).to_be_none()
+
+    def test_read_of_an_open_file_is_none(self) -> None:
+        self._kept_file(mode=0o644)
+        expect_warnings(self, "mariner.server.state")
+        expect(state.read("thing")).to_be_none()
+
+    def test_exists_raises_on_eio(self) -> None:
+        self._kept_file()
+        with patch("os.lstat", side_effect=failing_once(os.lstat, "thing", errno.EIO)):
+            with self.assertRaises(OSError) as raised:
+                state.exists("thing")
+        expect(raised.exception.errno).to_equal(errno.EIO)
+        expect(state.exists("thing")).to_equal(True)
+
+    def test_exists_absent_is_false(self) -> None:
+        self._kept_file("other")
+        expect(state.exists("thing")).to_equal(False)
+
     def test_the_session_key_is_the_same_from_one_start_to_the_next(self) -> None:
         # A page left open goes on working after Mariner restarts.
         first = state.session_key()
         expect(len(first)).to_equal(32)
         state.forget()
         expect(state.session_key()).to_equal(first)
+
+    def test_session_key_is_not_replaced_on_a_passing_failure(self) -> None:
+        kept_key = state.session_key()
+        kept = self.root / "s" / "session.key"
+        with patch("os.open", side_effect=failing_once(os.open, "session.key")):
+            answered = state.session_key()
+        expect(kept.read_bytes()).to_equal(kept_key)
+        expect(len(answered)).to_equal(32)
+        expect(answered == kept_key).to_equal(False)
+        # Once the folder is looked at again, the one that was kept is back.
+        state.forget()
+        expect(state.session_key()).to_equal(kept_key)
 
     def test_the_session_key_can_be_read_by_this_account_alone(self) -> None:
         state.session_key()

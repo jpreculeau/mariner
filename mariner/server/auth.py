@@ -81,7 +81,15 @@ def out_of_reach() -> bool:
     read (put back from a copy under another account, or damaged): the
     right one would be called wrong for ever.
     """
-    return state.is_makeshift() or (has_password() and generation() is None)
+    if state.is_makeshift():
+        return True
+    try:
+        return has_password() and generation() is None
+    except OSError as error:
+        # Cannot be looked at just now: neither "none is set" nor "one
+        # is", so nothing is let in and nobody is offered to choose one.
+        logger.warning("The password kept cannot be looked at just now: %s", error)
+        return True
 
 
 # One at a time: of several set at once, one is kept, and each is told
@@ -155,7 +163,14 @@ def clear_if_asked_on_the_boot_drive() -> bool:
             if not stat.S_ISREG(found.st_mode):
                 continue
             looks = f"{asked}:{found.st_mtime_ns}:{found.st_size}".encode()
-            if state.read(_SEEN_AS) == looks:
+            try:
+                seen = state.read(_SEEN_AS)
+            except OSError as error:
+                # What was obeyed already cannot be told just now: nothing
+                # is cleared on a guess.
+                logger.warning("Could not look at what was obeyed: %s", error)
+                continue
+            if seen == looks:
                 continue
             clear_password()
             try:
@@ -366,11 +381,11 @@ def signed_out_list_is_usable() -> bool:
     When it is there and cannot be read, the sessions signed out of
     would all work again: whoever starts Mariner then ends every session.
     """
-    if not state.exists(_SIGNED_OUT_AS):
-        return True
     try:
+        if not state.exists(_SIGNED_OUT_AS):
+            return True
         kept = json.loads(state.read(_SIGNED_OUT_AS) or b"")
-    except ValueError:
+    except (OSError, ValueError):
         return False
     return isinstance(kept, dict)
 
@@ -415,7 +430,13 @@ def _signed_out_sessions() -> Dict[str, float]:
 def _note_signed_out(number: str) -> None:
     now = time.time()
     with _signed_out_lock:
-        sessions_out = _signed_out_sessions()
+        try:
+            sessions_out = _signed_out_sessions()
+        except OSError as error:
+            # What was signed out of cannot be read just now: writing it
+            # as it is known would lose the rest.
+            logger.warning("Could not look at what was signed out of: %s", error)
+            return
         # Twice as long as a session lasts: the clock of a small board
         # can be behind when this is noted.
         sessions_out[number] = now + 2 * _SESSION_DAYS * 86400
@@ -447,7 +468,12 @@ def signed_in_with(held: Mapping[str, Any]) -> bool:
     if not isinstance(number, str):
         return False
     with _signed_out_lock:
-        return number not in _signed_out_sessions()
+        try:
+            return number not in _signed_out_sessions()
+        except OSError as error:
+            # Not told just now: not signed in, for this request.
+            logger.warning("Could not look at what was signed out of: %s", error)
+            return False
 
 
 # The session's cookie is not enough. Cookies go by the name of the host
@@ -924,13 +950,17 @@ def _use_the_key_that_is_kept() -> None:
     # that the other replaces.
     with _key_lock:
         held = current_app.config.get("SECRET_KEY")
-        if state.read("session.key") == held:
-            return
-        kept = state.session_key()
-        # Not one that could not be written: each sign-in would end the
-        # sessions of the others.
-        if state.read("session.key") == kept:
-            current_app.config["SECRET_KEY"] = kept
+        try:
+            if state.read("session.key") == held:
+                return
+            kept = state.session_key()
+            # Not one that could not be written: each sign-in would end
+            # the sessions of the others.
+            if state.read("session.key") == kept:
+                current_app.config["SECRET_KEY"] = kept
+        except OSError as error:
+            # The key kept cannot be read just now: the one held stays.
+            logger.warning("Could not look at the key of sessions: %s", error)
 
 
 def _given(*names: str) -> Optional[Tuple[str, ...]]:

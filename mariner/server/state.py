@@ -5,6 +5,7 @@ from the page. All in one folder of the account Mariner runs under,
 closed to every other: what is there says who may drive the printer.
 """
 
+import errno
 import logging
 import os
 import secrets
@@ -197,13 +198,24 @@ def _existing() -> Optional[Path]:
 
 
 def exists(name: str) -> bool:
-    """Whether anything is kept under *name*, usable or not."""
+    """Whether anything is kept under *name*, usable or not. An error of
+    any kind other than "nothing there" is raised."""
     folder = _existing()
-    return folder is not None and os.path.lexists(folder / _checked(name))
+    if folder is None:
+        _checked(name)
+        return False
+    try:
+        os.lstat(folder / _checked(name))
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return True
 
 
 def read(name: str) -> Optional[bytes]:
-    """What is kept under *name*, or None.
+    """What is kept under *name*, or None where nothing usable is.
+
+    An error that stops it being read just now (too many files open, a
+    card that fails) is raised: it is not "nothing there".
 
     Only a plain file of this account that no other can read or write: one
     left otherwise is not trusted, and reads as nothing. Looking makes no
@@ -217,10 +229,18 @@ def read(name: str) -> Optional[bytes]:
     try:
         # Not held up by a pipe put in the place of a file.
         descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    except OSError:
-        if os.path.islink(path):
-            logger.warning("%r is a link and is not followed", str(path))
+    except FileNotFoundError:
         return None
+    except OSError as error:
+        # A link, or a pipe with nobody to write to it: not to be used.
+        # Any other failure is that the file cannot be read just now,
+        # which says nothing of what is in it: it is raised.
+        if error.errno == errno.ELOOP:
+            logger.warning("%r is a link and is not followed", str(path))
+            return None
+        if error.errno == errno.ENXIO:
+            return None
+        raise
     try:
         status = os.fstat(descriptor)
         if (
@@ -351,12 +371,21 @@ def session_key() -> bytes:
     Made the first time. A page left open then goes on working after
     Mariner restarts, and whoever is signed in stays so.
     """
+    global _unkept_key
     if _unkept_key is not None:
         return _unkept_key
-    kept = read("session.key")
-    if kept is not None and len(kept) == SESSION_KEY_BYTES:
-        return kept
-    if kept is not None or os.path.lexists(_path("session.key")):
+    try:
+        kept = read("session.key")
+        if kept is not None and len(kept) == SESSION_KEY_BYTES:
+            return kept
+        there = kept is not None or exists("session.key")
+    except OSError as error:
+        # The key kept cannot be read just now: it is left as it is, and
+        # sessions are signed with one that lasts until Mariner stops.
+        logger.warning("The key of sessions cannot be read just now: %s", error)
+        _unkept_key = secrets.token_bytes(SESSION_KEY_BYTES)
+        return _unkept_key
+    if there:
         logger.warning("The key of sessions could not be used; making a new one")
     return new_session_key()
 

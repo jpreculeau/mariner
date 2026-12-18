@@ -1,4 +1,6 @@
+import errno
 import json
+import os
 import tempfile
 import time
 from pathlib import Path
@@ -12,6 +14,7 @@ from pyexpect import expect
 
 from mariner import passwords, totp
 from mariner.server import app as application, auth, state
+from mariner.tests.faults import failing_once
 from mariner.tests.logs import expect_warnings
 
 PASSWORD = "correct horse battery"
@@ -301,6 +304,31 @@ class _WithClient(_WithState):
 
 
 class FirstVisitTest(_WithClient):
+    def test_a_passing_failure_on_the_password_record_offers_no_choice(self) -> None:
+        auth.set_password(PASSWORD)
+        kept = Path(state.directory()) / passwords.KEPT_AS
+        before = kept.read_bytes()
+        fault = failing_once(os.lstat, passwords.KEPT_AS, errno.EIO)
+        with patch("os.lstat", side_effect=fault):
+            response = self.post("/api/auth/setup", password="another password")
+        expect(response.status_code).to_equal(503)
+        expect(response.get_json()["code"]).to_equal("state_unavailable")
+        expect(kept.read_bytes()).to_equal(before)
+        expect(self.post("/api/auth/login", password=PASSWORD).status_code).to_equal(
+            200
+        )
+
+    def test_a_passing_failure_reading_the_password_answers_503(self) -> None:
+        auth.set_password(PASSWORD)
+        fault = failing_once(os.open, passwords.KEPT_AS, errno.EMFILE)
+        with patch("os.open", side_effect=fault):
+            response = self.post("/api/auth/login", password=PASSWORD)
+        expect(response.status_code).to_equal(503)
+        expect(response.get_json()["code"]).to_equal("state_unavailable")
+        expect(self.post("/api/auth/login", password=PASSWORD).status_code).to_equal(
+            200
+        )
+
     def test_the_page_is_told_that_a_password_is_to_be_chosen(self) -> None:
         expect(self.state_of()).to_equal(
             {
@@ -613,6 +641,41 @@ class StayingSignedOutTest(_WithClient):
             response = self.client.get(path)
             expect("Set-Cookie" in response.headers).to_equal(False)
 
+    def test_a_passing_failure_does_not_let_a_signed_out_session_back(self) -> None:
+        with self.client.session_transaction() as held:
+            before = dict(held)
+        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        self.post("/api/auth/logout")
+        auth.forget_signed_out()
+        fault = failing_once(os.open, auth._SIGNED_OUT_AS, errno.EMFILE)
+        with patch("os.open", side_effect=fault):
+            expect(auth.signed_in_with(before)).to_equal(False)
+            expect(auth.let_in(before, key)).to_equal(False)
+        # Nothing empty was remembered in its place.
+        expect(auth.let_in(before, key)).to_equal(False)
+
+    def test_signing_out_during_a_passing_failure_keeps_the_list(self) -> None:
+        self.post("/api/auth/logout")
+        kept = Path(state.directory()) / auth._SIGNED_OUT_AS
+        self.post("/api/auth/login", password=PASSWORD)
+        before = kept.read_bytes()
+        auth.forget_signed_out()
+        real_open = os.open
+
+        def failing(path: Any, *args: Any, **kwargs: Any) -> Any:
+            if os.path.basename(str(path)) == auth._SIGNED_OUT_AS:
+                raise OSError(errno.EIO, os.strerror(errno.EIO))
+            return real_open(path, *args, **kwargs)
+
+        with patch("os.open", side_effect=failing):
+            response = self.post("/api/auth/logout")
+        expect(response.status_code).to_equal(200)
+        expect(kept.read_bytes()).to_equal(before)
+        expect(self.state_of()["signed_in"]).to_equal(False)
+        expect(auth.signed_out_list_is_usable()).to_equal(True)
+        with patch("os.open", side_effect=failing_once(os.open, auth._SIGNED_OUT_AS)):
+            expect(auth.signed_out_list_is_usable()).to_equal(False)
+
     def test_the_month_starts_again_when_the_page_is_opened(self) -> None:
         # Which is when it asks where it stands.
         response = self.client.get("/api/auth/state")
@@ -899,6 +962,14 @@ class StartingOverTest(_WithState):
     def test_nothing_is_cleared_when_nothing_asks(self) -> None:
         expect(auth.clear_if_asked_on_the_boot_drive()).to_equal(False)
         expect(auth.check_password(PASSWORD)).to_equal(True)
+
+    def test_a_passing_failure_reading_what_was_seen_clears_nothing(self) -> None:
+        (self.boot / "reset-password").write_bytes(b"")
+        fault = failing_once(os.open, auth._SEEN_AS, errno.EMFILE)
+        with patch("os.open", side_effect=fault):
+            expect(auth.clear_if_asked_on_the_boot_drive()).to_equal(False)
+        expect(auth.check_password(PASSWORD)).to_equal(True)
+        expect((self.boot / "reset-password").exists()).to_equal(True)
 
     def test_a_file_left_on_the_boot_drive_clears_it(self) -> None:
         # Written from any computer the card is put in.
