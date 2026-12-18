@@ -7,9 +7,13 @@
 # run.
 #
 # Supported platforms: Raspberry Pi OS, Armbian.
-# See https://github.com/mariner3d/mariner for details.
+# See https://github.com/jpreculeau/mariner for details.
 
 set -euo pipefail
+
+# Empty on a real system. The tests give it a folder of their own, put in
+# front of every path of the system that is read or written here.
+ROOT="${MARINER3D_ROOT:-}"
 
 SIZE_MB=2048
 DRY_RUN=0
@@ -51,23 +55,38 @@ USAGE
   exit "${1:-0}"
 }
 
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --size) SIZE_MB="$2"; shift 2 ;;
-    --dry-run) DRY_RUN=1; shift ;;
-    --force) FORCE=1; shift ;;
-    -h|--help) usage ;;
-    *) echo "unknown option: $1" >&2; usage 1 ;;
-  esac
-done
+parse_args() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --size) SIZE_MB="$2"; shift 2 ;;
+      --dry-run) DRY_RUN=1; shift ;;
+      --force) FORCE=1; shift ;;
+      -h|--help) usage ;;
+      *) echo "unknown option: $1" >&2; usage 1 ;;
+    esac
+  done
+}
 
 log() { printf '[mariner-setup] %s\n' "$*"; }
 
+# Runs the command given as separate arguments (no shell string to parse).
 run() {
   if [ "$DRY_RUN" -eq 1 ]; then
-    printf '[dry-run] %s\n' "$*"
+    printf '[dry-run]'
+    printf ' %q' "$@"
+    printf '\n'
   else
-    eval "$@"
+    "$@"
+  fi
+}
+
+# Adds a line at the end of a file.
+append_line() {
+  local file="$1" line="$2"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    printf '[dry-run] append to %s: %s\n' "$file" "$line"
+  else
+    printf '%s\n' "$line" >>"$file"
   fi
 }
 
@@ -79,17 +98,17 @@ require_root() {
 }
 
 detect_platform() {
-  if [ -f /etc/armbian-release ]; then
+  if [ -f "$ROOT/etc/armbian-release" ]; then
     PLATFORM=armbian
     log "platform: Armbian"
     # shellcheck source=/dev/null
-    . /etc/armbian-release
+    . "$ROOT/etc/armbian-release"
     log "board: ${BOARD_NAME:-unknown} (${BOARDFAMILY:-unknown})"
     return
   fi
 
-  if [ -r /proc/device-tree/model ]; then
-    PI_MODEL=$(tr -d '\0' </proc/device-tree/model 2>/dev/null || true)
+  if [ -r "$ROOT/proc/device-tree/model" ]; then
+    PI_MODEL=$(tr -d '\0' <"$ROOT/proc/device-tree/model" 2>/dev/null || true)
     case "$PI_MODEL" in
       *"Raspberry Pi"*)
         PLATFORM=rpi
@@ -118,7 +137,7 @@ detect_platform() {
 backup_once() {
   local f="$1" bak="${1}.mariner.bak"
   if [ ! -e "$bak" ] && [ -e "$f" ]; then
-    run "cp -a '$f' '$bak'"
+    run cp -a "$f" "$bak"
     log "backed up $f -> $bak"
   fi
 }
@@ -130,23 +149,23 @@ ensure_line_in_file() {
     return
   fi
   backup_once "$file"
-  run "printf '%s\n' '$line' >> '$file'"
+  append_line "$file" "$line"
   log "added to $(basename "$file"): $line"
 }
 
 create_piusb_image() {
-  if [ -e /piusb.bin ]; then
+  if [ -e "$ROOT/piusb.bin" ]; then
     log "/piusb.bin already exists — leaving as-is"
     return
   fi
   log "creating /piusb.bin (${SIZE_MB} MB)"
-  run "dd if=/dev/zero of=/piusb.bin bs=1M count=$SIZE_MB status=progress"
-  run "mkdosfs /piusb.bin -F 32 -I"
+  run dd if=/dev/zero of="$ROOT/piusb.bin" bs=1M count="$SIZE_MB" status=progress
+  run mkdosfs "$ROOT/piusb.bin" -F 32 -I
 }
 
 ensure_mount_point() {
-  if [ ! -d /mnt/usb_share ]; then
-    run "mkdir -p /mnt/usb_share"
+  if [ ! -d "$ROOT/mnt/usb_share" ]; then
+    run mkdir -p "$ROOT/mnt/usb_share"
     log "created /mnt/usb_share"
   fi
 }
@@ -161,12 +180,12 @@ configure_fstab() {
     return
   fi
   line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002 0 2"
-  if grep -qE '^[[:space:]]*/piusb\.bin[[:space:]]+/mnt/usb_share' /etc/fstab 2>/dev/null; then
+  if grep -qE '^[[:space:]]*/piusb\.bin[[:space:]]+/mnt/usb_share' "$ROOT/etc/fstab" 2>/dev/null; then
     log "fstab entry for /piusb.bin already present"
     return
   fi
-  backup_once /etc/fstab
-  run "printf '%s\n' '$line' >> /etc/fstab"
+  backup_once "$ROOT/etc/fstab"
+  append_line "$ROOT/etc/fstab" "$line"
   log "added fstab entry for /piusb.bin"
 }
 
@@ -174,11 +193,11 @@ disable_serial_getty() {
   local unit="${1:-serial-getty@ttyS0.service}"
   local changed=0
   if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
-    run "systemctl disable '$unit'"
+    run systemctl disable "$unit"
     changed=1
   fi
   if systemctl is-active --quiet "$unit" 2>/dev/null; then
-    run "systemctl stop '$unit'"
+    run systemctl stop "$unit"
     changed=1
   fi
   if [ "$changed" -eq 1 ]; then
@@ -193,8 +212,8 @@ enable_usb_gadget_unit() {
     log "mariner-usb-gadget.service not installed — reinstall mariner3d to get it"
     return
   fi
-  run "systemctl enable mariner-usb-gadget.service"
-  if [ "$DRY_RUN" -eq 0 ] && [ -e /piusb.bin ]; then
+  run systemctl enable mariner-usb-gadget.service
+  if [ "$DRY_RUN" -eq 0 ] && [ -e "$ROOT/piusb.bin" ]; then
     systemctl start mariner-usb-gadget.service 2>/dev/null || \
       log "couldn't start mariner-usb-gadget.service now — a reboot will apply it"
   fi
@@ -206,9 +225,9 @@ enable_usb_gadget_unit() {
 
 detect_boot_dir() {
   # Raspberry Pi OS Bookworm+ moved firmware files to /boot/firmware/.
-  if [ -f /boot/firmware/config.txt ]; then
+  if [ -f "$ROOT/boot/firmware/config.txt" ]; then
     BOOT=/boot/firmware
-  elif [ -f /boot/config.txt ]; then
+  elif [ -f "$ROOT/boot/config.txt" ]; then
     BOOT=/boot
   else
     echo "cannot find config.txt under /boot or /boot/firmware" >&2
@@ -230,19 +249,19 @@ dtoverlay_line() {
 configure_rpi() {
   detect_boot_dir
 
-  local cfg="$BOOT/config.txt"
+  local cfg="$ROOT$BOOT/config.txt"
   ensure_line_in_file "$(dtoverlay_line)" "$cfg"
   ensure_line_in_file "enable_uart=1" "$cfg"
 
-  local cmdline="$BOOT/cmdline.txt"
+  local cmdline="$ROOT$BOOT/cmdline.txt"
   if [ ! -f "$cmdline" ]; then
     echo "$cmdline not found" >&2; exit 1
   fi
   local content changed=0
   content=$(cat "$cmdline")
 
-  if ! printf '%s' "$content" | grep -qw "modules-load=dwc2"; then
-    if printf '%s' "$content" | grep -qw "rootwait"; then
+  if ! grep -qw "modules-load=dwc2" <<<"$content"; then
+    if grep -qw "rootwait" <<<"$content"; then
       content=$(printf '%s' "$content" | sed 's/\brootwait\b/& modules-load=dwc2/')
     else
       content="$content modules-load=dwc2"
@@ -253,7 +272,7 @@ configure_rpi() {
     log "modules-load=dwc2 already in cmdline.txt"
   fi
 
-  if printf '%s' "$content" | grep -q "console=serial0,115200"; then
+  if grep -q "console=serial0,115200" <<<"$content"; then
     content=$(printf '%s' "$content" | sed -E 's/ *console=serial0,115200//')
     changed=1
     log "will remove console=serial0,115200 from cmdline.txt"
@@ -279,7 +298,7 @@ armbian_env_set_key() {
   # Idempotently set a key in armbianEnv.txt.
   # For list-style keys (overlays, extraargs) this appends a value to the
   # existing entry rather than replacing it.
-  local key="$1" value="$2" file=/boot/armbianEnv.txt list_mode="${3:-0}"
+  local key="$1" value="$2" file="$ROOT/boot/armbianEnv.txt" list_mode="${3:-0}"
 
   backup_once "$file"
 
@@ -290,24 +309,24 @@ armbian_env_set_key() {
         log "already present in armbianEnv.txt: ${key}+=…${value}"
         return
       fi
-      run "sed -i -E 's/^(${key}=)(.*)/\1\2 ${value}/' '$file'"
+      run sed -i -E "s/^(${key}=)(.*)/\1\2 ${value}/" "$file"
       log "appended to armbianEnv.txt: ${key}+=${value}"
     else
       if grep -qxF "${key}=${value}" "$file"; then
         log "already present in armbianEnv.txt: ${key}=${value}"
         return
       fi
-      run "sed -i -E 's/^${key}=.*/${key}=${value}/' '$file'"
+      run sed -i -E "s/^${key}=.*/${key}=${value}/" "$file"
       log "updated armbianEnv.txt: ${key}=${value}"
     fi
   else
-    run "printf '%s=%s\n' '$key' '$value' >> '$file'"
+    append_line "$file" "${key}=${value}"
     log "added to armbianEnv.txt: ${key}=${value}"
   fi
 }
 
 configure_armbian() {
-  local env=/boot/armbianEnv.txt
+  local env="$ROOT/boot/armbianEnv.txt"
   if [ ! -f "$env" ]; then
     echo "$env not found — is this an Armbian system?" >&2
     exit 1
@@ -322,7 +341,7 @@ configure_armbian() {
   # to display and the UART is already free.
   if grep -qE '^console=serial' "$env"; then
     backup_once "$env"
-    run "sed -i 's/^console=serial/console=display/' '$env'"
+    run sed -i 's/^console=serial/console=display/' "$env"
     log "switched console=serial → console=display in armbianEnv.txt"
   else
     log "armbianEnv.txt console not set to serial — skipping"
@@ -342,6 +361,7 @@ configure_armbian() {
 # ---------------------------------------------------------------------------
 
 main() {
+  parse_args "$@"
   require_root
   detect_platform
 
@@ -356,4 +376,6 @@ main() {
   log "done. reboot to apply boot-time changes."
 }
 
-main "$@"
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main "$@"
+fi

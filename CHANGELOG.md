@@ -222,6 +222,7 @@ Installation and what is kept
 - A `.deb` of a branch can be built on demand, without a tag or a release and with nothing published: the same script (`dist/build-deb.sh`) that makes a release's packages makes it, and the file is kept for a week on the run's page
 - The page moves to React Router 7: the package `react-router` takes the place of `react-router-dom`, as its notes ask
 - Fixing pyre issues
+- The set-up script for the Raspberry Pi (`mariner3d-setup-pi`) is now covered by tests; what it does is unchanged (with `--dry-run`, the lines it prints for a command are now the command as it would be typed)
 ## [0.6.1] - 2026-09-06
 
 ### ⚙️ Miscellaneous Tasks
