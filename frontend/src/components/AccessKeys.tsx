@@ -132,12 +132,12 @@ export function AccessKeys() {
 
   // The form is replaced by the sentence that says it is full: focus
   // would be left on what is gone.
-  // Its refusal goes with the form: it would come back, announced, with
-  // the form once a key is removed.
+  // Its refusal goes with the form, and whatever was refused while the
+  // form was away is stale when it returns: it would come back, announced,
+  // once a key is removed.
   useEffect(() => {
-    if (!full) return;
     setRefused(null);
-    if (focusFull.current) {
+    if (full && focusFull.current) {
       focusFull.current = false;
       fullSaid.current?.focus();
     }

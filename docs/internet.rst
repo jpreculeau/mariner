@@ -95,7 +95,8 @@ Signing in from the Internet
   but from the Internet (changed in the page at home, set from a terminal,
   or chosen again after ``reset-password``), or a new code is set up from
   a terminal (``reset-code`` then ``set-code``).
-  Change the password in any case: somebody has it. An access key still
+  Unless the wrong codes were your own, change the password: somebody else
+  has it. An access key still
   signs in while it is closed this way (not while it is closed by twenty
   failed sign-ins within the hour, above). A phone lost or changed: see
   :doc:`password-and-settings`.

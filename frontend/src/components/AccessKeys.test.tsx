@@ -1366,6 +1366,68 @@ describe("AccessKeys", () => {
       const full = await screen.findByText(/You have 10 access keys/);
       expect(full).not.toHaveFocus();
     });
+
+    it("does not bring back a refusal that came once the list was already full", async () => {
+      const keys = (n: number) =>
+        Array.from({ length: n }, (_, i) => ({
+          ...phone,
+          id: `k${i}`,
+          name: `Key ${i}`,
+        }));
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      // The list fills up elsewhere while the device makes the key.
+      browserCan(
+        vi.fn().mockImplementation(async () => {
+          await client.invalidateQueries({ queryKey: ["passkeys"] });
+          return made();
+        }),
+      );
+      vi.spyOn(api, "passkeys")
+        .mockResolvedValueOnce(answer({ keys: keys(9) }))
+        .mockResolvedValue(answer({ keys: keys(10) }));
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      const finish = vi
+        .spyOn(api, "finishPasskey")
+        .mockRejectedValue(
+          new ApiError(
+            409,
+            "10 access keys are kept already, the most allowed. Remove one first.",
+            "passkeys_full",
+          ),
+        );
+      const remove = vi.spyOn(api, "removePasskey").mockResolvedValue(keys(9));
+      render(
+        <QueryClientProvider client={client}>
+          <AccessContext.Provider value={access}>
+            <AccessKeys />
+          </AccessContext.Provider>
+        </QueryClientProvider>,
+      );
+      await screen.findByText("Key 8");
+      type("Current password", "pw");
+      add();
+      await waitFor(() => expect(finish).toHaveBeenCalled());
+      await screen.findByText(/You have 10 access keys/);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Remove the access key “Key 9”" }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value: "pw" },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Remove the key" }),
+      );
+      await waitFor(() => expect(remove).toHaveBeenCalled());
+      await screen.findByRole("button", { name: "Add an access key" });
+      expect(
+        screen
+          .queryAllByRole("alert")
+          .filter((a) => /Remove one first/.test(a.textContent ?? "")),
+      ).toEqual([]);
+    });
   });
 
   describe("errors of the add form", () => {
