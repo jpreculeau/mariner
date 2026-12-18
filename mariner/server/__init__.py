@@ -321,21 +321,30 @@ def _check_ports_are_free(listening: Dict[str, Any]) -> None:
                 continue
             try:
                 probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                if family == socket.AF_INET6:
+                    # As the web server takes it: for IPv6 alone.
+                    probe.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
                 probe.bind(address)
             except OSError as error:
                 if error.errno in _PORT_ERRORS:
-                    _cannot_listen(f"{host}:{port}", error)
+                    at = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+                    _cannot_listen(at, error)
             finally:
                 probe.close()
 
 
 def _cannot_listen(at: str, error: OSError) -> None:
-    logger.error(
-        "Mariner cannot listen on %s: %s. Another program may be using "
-        "the port: change it under [http] or [https] in the configuration",
-        at,
-        error,
-    )
+    if error.errno == errno.EACCES:
+        advice = (
+            "A port under 1024 needs rights Mariner is not given: choose "
+            "one above 1024 under [http] or [https] in the configuration"
+        )
+    else:
+        advice = (
+            "Another program may be using the port: change it under [http] "
+            "or [https] in the configuration"
+        )
+    logger.error("Mariner cannot listen on %s: %s. %s", at, error, advice)
     raise SystemExit(EXIT_PORT_TAKEN if error.errno in _PORT_ERRORS else 1)
 
 

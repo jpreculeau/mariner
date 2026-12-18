@@ -87,6 +87,9 @@ Mariner is changed under ``[http]`` or ``[https]`` in
 ``/etc/mariner/config.toml``, start Mariner again with
 ``sudo systemctl restart mariner3d``.
 
+The same line, ending with "needs rights Mariner is not given", is written
+when the port set is under 1024: choose one above 1024.
+
 File Names
 ----------
 

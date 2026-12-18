@@ -5,7 +5,7 @@ import socket
 import tempfile
 from typing import Any, Callable, List
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import MagicMock, call, patch
 
 from pyexpect import expect
 
@@ -673,10 +673,14 @@ class PortsTakenTest(TestCase):
 
     def test_the_port_of_https_in_use_ends_the_same_way(self) -> None:
         self.certificate.return_value = ("/c.pem", "/k.pem")
-        # A port nobody holds: found by binding and letting go.
-        with socket.socket() as free:
-            free.bind(("127.0.0.1", 0))
-            http = free.getsockname()[1]
+        # A port nobody listens on, kept for the time of the test so that
+        # no other test is given it meanwhile: bound as the look at the
+        # ports binds, which two can do at once.
+        free = socket.socket()
+        self.addCleanup(free.close)
+        free.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        free.bind(("127.0.0.1", 0))
+        http = free.getsockname()[1]
         with patch.object(server.tls, "context"):
             stopped = self._start(http=http, https=self.taken)
         expect(stopped.code).to_equal(server.EXIT_PORT_TAKEN)
@@ -689,6 +693,63 @@ class PortsTakenTest(TestCase):
         # Not a port in use: it may be there once the network is up, and
         # the service is started again meanwhile.
         server._check_ports_are_free({"host": "192.0.2.1", "port": self.taken})
+
+    def _an_ipv6_address(self, refused: bool) -> Any:
+        """A socket of IPv6 as the look at the ports makes one.
+
+        Made up: not every machine the tests run on has IPv6.
+        """
+        import errno
+
+        made = MagicMock()
+        if refused:
+            made.bind.side_effect = OSError(errno.EADDRINUSE, "in use")
+        found = [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::", 5050, 0, 0))]
+        for one in (
+            patch.object(server.socket, "getaddrinfo", return_value=found),
+            patch.object(server.socket, "socket", return_value=made),
+        ):
+            one.start()
+            self.addCleanup(one.stop)
+        return made
+
+    def test_every_address_is_looked_at_as_the_web_server_takes_it(self) -> None:
+        # The web server takes an IPv6 address for IPv6 alone. Looked at
+        # any other way, "::" would also stand for every IPv4 address, and
+        # a port another program holds there would stop a start that the
+        # web server makes without trouble.
+        made = self._an_ipv6_address(refused=False)
+        server._check_ports_are_free({"host": "::", "port": 5050})
+        for_ipv6_alone = call.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+        calls = made.mock_calls
+        expect(for_ipv6_alone in calls).to_equal(True)
+        bound = [one for one in calls if one[0] == "bind"][0]
+        expect(calls.index(for_ipv6_alone) < calls.index(bound)).to_equal(True)
+
+    def test_an_ipv6_address_is_written_as_it_is_set(self) -> None:
+        self._an_ipv6_address(refused=True)
+        with self.assertLogs("mariner.server", level="ERROR") as logged:
+            with self.assertRaises(SystemExit):
+                server._check_ports_are_free({"host": "::", "port": 5050})
+        expect("[::]:5050" in " ".join(logged.output)).to_equal(True)
+
+    def test_a_port_that_needs_rights_is_said_for_what_it_is(self) -> None:
+        # No other program holds it: the advice is another one.
+        import errno
+
+        refused = OSError(errno.EACCES, "Permission denied")
+        with self.assertLogs("mariner.server", level="ERROR") as logged:
+            with self.assertRaises(SystemExit) as stopped:
+                server._cannot_listen("0.0.0.0:443", refused)
+        said = " ".join(logged.output)
+        expect(stopped.exception.code).to_equal(server.EXIT_PORT_TAKEN)
+        expect("1024" in said).to_equal(True)
+        expect("Another program" in said).to_equal(False)
+        in_use = OSError(errno.EADDRINUSE, "Address already in use")
+        with self.assertLogs("mariner.server", level="ERROR") as logged:
+            with self.assertRaises(SystemExit):
+                server._cannot_listen("0.0.0.0:5000", in_use)
+        expect("Another program" in " ".join(logged.output)).to_equal(True)
 
 
 class QueueNoiseTest(TestCase):
