@@ -14,6 +14,14 @@ set -euo pipefail
 # Empty on a real system. The tests give it a folder of their own, put in
 # front of every path of the system that is read or written here.
 ROOT="${MARINER3D_ROOT:-}"
+if [ -n "$ROOT" ]; then
+  # For the tests only: under sudo the variable would be whoever typed it.
+  if [ -n "${SUDO_USER:-}" ]; then
+    echo "MARINER3D_ROOT is for tests only" >&2
+    exit 1
+  fi
+  echo "[mariner-setup] working under $ROOT" >&2
+fi
 
 SIZE_MB=2048
 DRY_RUN=0
@@ -58,7 +66,7 @@ USAGE
 parse_args() {
   while [ $# -gt 0 ]; do
     case "$1" in
-      --size) SIZE_MB="$2"; shift 2 ;;
+      --size) [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || usage 1; SIZE_MB=$2; shift 2 ;;
       --dry-run) DRY_RUN=1; shift ;;
       --force) FORCE=1; shift ;;
       -h|--help) usage ;;
@@ -138,17 +146,54 @@ backup_once() {
   local f="$1" bak="${1}.mariner.bak"
   if [ ! -e "$bak" ] && [ -e "$f" ]; then
     run cp -a "$f" "$bak"
-    log "backed up $f -> $bak"
+    if [ "$DRY_RUN" -eq 1 ]; then
+      log "would back up $f"
+    else
+      log "backed up $f -> $bak"
+    fi
+  fi
+}
+
+# True when the line is in the file where it applies to every board: before
+# any section, or after [all]. Under a section for one model ([pi4]...) it
+# applies to that model only.
+line_applies_to_all() {
+  local line="$1" file="$2" current applies=1
+  [ -e "$file" ] || return 1
+  while IFS= read -r current || [ -n "$current" ]; do
+    if [[ $current =~ ^\[.*\] ]]; then
+      if [ "$current" = "[all]" ]; then applies=1; else applies=0; fi
+    elif [ "$applies" -eq 1 ] && [ "$current" = "$line" ]; then
+      return 0
+    fi
+  done <"$file"
+  return 1
+}
+
+# Adds [all] when the last section of the file is for one model: the lines
+# added after it would not apply to this board. Once per run.
+ALL_CHECKED=0
+ensure_all_section() {
+  local file="$1" current last=
+  [ "$ALL_CHECKED" -eq 0 ] || return 0
+  ALL_CHECKED=1
+  [ -e "$file" ] || return 0
+  while IFS= read -r current || [ -n "$current" ]; do
+    if [[ $current =~ ^\[.*\] ]]; then last=$current; fi
+  done <"$file"
+  if [ -n "$last" ] && [ "$last" != "[all]" ]; then
+    append_line "$file" "[all]"
   fi
 }
 
 ensure_line_in_file() {
   local line="$1" file="$2"
-  if [ -e "$file" ] && grep -qxF -- "$line" "$file"; then
+  if line_applies_to_all "$line" "$file"; then
     log "already present in $(basename "$file"): $line"
     return
   fi
   backup_once "$file"
+  ensure_all_section "$file"
   append_line "$file" "$line"
   log "added to $(basename "$file"): $line"
 }
@@ -215,7 +260,8 @@ enable_usb_gadget_unit() {
   run systemctl enable mariner-usb-gadget.service
   if [ "$DRY_RUN" -eq 0 ] && [ -e "$ROOT/piusb.bin" ]; then
     systemctl start mariner-usb-gadget.service 2>/dev/null || \
-      log "couldn't start mariner-usb-gadget.service now — a reboot will apply it"
+      log "couldn't start mariner-usb-gadget.service now — a reboot will apply it" \
+          "(see: journalctl -u mariner-usb-gadget.service)"
   fi
 }
 
@@ -273,18 +319,22 @@ configure_rpi() {
   fi
 
   if grep -q "console=serial0,115200" <<<"$content"; then
-    content=$(printf '%s' "$content" | sed -E 's/ *console=serial0,115200//')
+    content=$(printf '%s' "$content" | sed -E 's/ *console=serial0,115200//; s/^ +//')
     changed=1
     log "will remove console=serial0,115200 from cmdline.txt"
   fi
 
   if [ "$changed" -eq 1 ]; then
     backup_once "$cmdline"
+    # Written aside and then moved over: a power cut half way through a write
+    # in place would leave an empty file, and a Pi that no longer starts.
     if [ "$DRY_RUN" -eq 1 ]; then
       printf '[dry-run] would write to %s:\n%s\n' "$cmdline" "$content"
     else
-      printf '%s\n' "$content" >"$cmdline"
+      printf '%s\n' "$content" >"$cmdline.mariner.tmp"
     fi
+    run mv -f "$cmdline.mariner.tmp" "$cmdline"
+    run sync
   fi
 
   disable_serial_getty "serial-getty@ttyS0.service"

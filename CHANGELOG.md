@@ -222,7 +222,13 @@ Installation and what is kept
 - A `.deb` of a branch can be built on demand, without a tag or a release and with nothing published: the same script (`dist/build-deb.sh`) that makes a release's packages makes it, and the file is kept for a week on the run's page
 - The page moves to React Router 7: the package `react-router` takes the place of `react-router-dom`, as its notes ask
 - Fixing pyre issues
-- The set-up script for the Raspberry Pi (`mariner3d-setup-pi`) is now covered by tests; what it does is unchanged (with `--dry-run`, the lines it prints for a command are now the command as it would be typed)
+- The set-up script for the Raspberry Pi (`mariner3d-setup-pi`) is now covered by tests; with `--dry-run`, the lines it prints are the command as it would be typed, or `append to FILE: LINE` for a line added to a file
+- The set-up script's `--size` now refuses a value that is not a whole number of megabytes, and shows the usage
+- The set-up script's `--dry-run` says "would back up" for a file, as it makes no copy
+- The set-up script replaces `cmdline.txt` in one step, and no longer leaves a space at the start of it when it takes out `console=serial0,115200`
+- The set-up script writes `[all]` before the lines it adds to `config.txt` when the file ends in a section for another model, so that they apply to this board
+- When the USB gadget unit cannot be started, the set-up script says where to look (`journalctl -u mariner-usb-gadget.service`)
+- A variable meant for the tests is refused when the set-up script is run with sudo
 ## [0.6.1] - 2026-09-06
 
 ### ⚙️ Miscellaneous Tasks
