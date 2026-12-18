@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { Printer, FolderOpen, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PowerMenu } from "@/components/PowerMenu";

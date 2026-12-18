@@ -7,7 +7,7 @@ import {
   act,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { FileDetailDialog } from "./FileDetailDialog";
 import { api, ApiError } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";

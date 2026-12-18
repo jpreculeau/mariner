@@ -7,7 +7,7 @@ import {
   act,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import Files from "./Files";
 import { UploadProvider } from "@/components/UploadProvider";
 import { UploadStatus } from "@/components/UploadStatus";

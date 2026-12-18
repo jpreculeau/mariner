@@ -10,7 +10,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
 import { toast } from "@/components/ui/sonner";
 import { WifiOff, CheckCircle2, Loader2, Unplug } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 
 type PrintCommand = "pause_print" | "resume_print" | "cancel_print";

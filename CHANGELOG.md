@@ -206,6 +206,7 @@ Installation and what is kept
 
 ### ⚙️ Miscellaneous Tasks
 
+- The page moves to React Router 7: the package `react-router` takes the place of `react-router-dom`, as its notes ask
 - Fixing pyre issues
 ## [0.6.1] - 2026-09-06
 
