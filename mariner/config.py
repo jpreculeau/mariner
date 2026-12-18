@@ -61,6 +61,15 @@ def _refusal(found: "os.stat_result", owner_uid: int) -> Optional[str]:
     return None
 
 
+def _written_out(error: object) -> str:
+    """The words of an error, fit for one line of a log or of a terminal.
+
+    They may quote what a file holds: what is not a character to read is
+    written out, not sent.
+    """
+    return "".join(one if one.isprintable() else repr(one)[1:-1] for one in str(error))
+
+
 def _load_drop_in(path: str, owner_uid: int) -> Tuple[Optional[Dict[str, Any]], str]:
     """The settings of one drop-in file, or None and why it is not read.
 
@@ -75,7 +84,7 @@ def _load_drop_in(path: str, owner_uid: int) -> Tuple[Optional[Dict[str, Any]], 
     except OSError as error:
         if error.errno == errno.ELOOP:
             return None, "it is a link"
-        return None, f"it cannot be read ({error})"
+        return None, f"it cannot be read ({_written_out(error)})"
     file = None
     try:
         found = os.fstat(descriptor)
@@ -88,19 +97,30 @@ def _load_drop_in(path: str, owner_uid: int) -> Tuple[Optional[Dict[str, Any]], 
         with file:
             text = file.read()
     except (OSError, ValueError) as error:
-        return None, f"it cannot be read ({error})"
+        return None, f"it cannot be read ({_written_out(error)})"
     finally:
         if file is None:
             os.close(descriptor)
     try:
         return toml.loads(text), ""
     except Exception as error:  # the library raises more than its own error
-        return None, f"it is not TOML ({error})"
+        return None, f"it is not TOML ({_written_out(error)})"
 
 
 def _drop_ins(folder: str, owner_uid: int) -> Tuple[List[str], List[str]]:
-    """The drop-in files to read, in the order of their names, and what was
-    passed over, in words.
+    """The drop-in files that are read, in the order of their names, and
+    what was passed over, in words (see ``_read_drop_ins``)."""
+    read, lines = _read_drop_ins(folder, owner_uid)
+    return [path for path, _ in read], lines
+
+
+def _read_drop_ins(
+    folder: str, owner_uid: int
+) -> Tuple[List[Tuple[str, Dict[str, Any]]], List[str]]:
+    """The drop-in files with what each sets, in the order of their names,
+    and what was passed over, in words.
+
+    Each is opened once: what is read is what was looked at.
 
     Nothing is read from a folder that is not a real folder of *owner_uid*
     that nobody else can write in. Of the files in it, those named ``*.toml``
@@ -122,7 +142,7 @@ def _drop_ins(folder: str, owner_uid: int) -> Tuple[List[str], List[str]]:
         names = sorted(os.listdir(folder))
     except OSError as error:
         return [], [f"{folder} is not read: it cannot be read ({error})"]
-    accepted: List[str] = []
+    accepted: List[Tuple[str, Dict[str, Any]]] = []
     lines: List[str] = []
     for name in names:
         if not name.endswith(".toml") or name.startswith("."):
@@ -135,7 +155,7 @@ def _drop_ins(folder: str, owner_uid: int) -> Tuple[List[str], List[str]]:
         if loaded is None:
             lines.append(f"{path} is not read: {why}")
         else:
-            accepted.append(path)
+            accepted.append((path, loaded))
     return accepted, lines
 
 
@@ -174,6 +194,24 @@ def settings_files(
     are for someone trying things. What is passed over is added, in words,
     to *passed_over*.
     """
+    base, read, lines = _settings(
+        for_the_service, here, home, packaged, drop_ins, owner_uid
+    )
+    if passed_over is not None:
+        passed_over.extend(lines)
+    return base + [path for path, _ in read]
+
+
+def _settings(
+    for_the_service: bool,
+    here: str,
+    home: str,
+    packaged: str,
+    drop_ins: str,
+    owner_uid: int,
+) -> Tuple[List[str], List[Tuple[str, Dict[str, Any]]], List[str]]:
+    """The base file to read (one at most), the drop-ins with what each
+    sets, and what was passed over (see ``settings_files``)."""
     base: List[str] = []
     if for_the_service:
         if _is_a_file(Path(packaged)):
@@ -191,11 +229,9 @@ def settings_files(
                 base = [str(path.absolute())]
                 break
     if not for_the_service and base != [str(Path(packaged).absolute())]:
-        return base
-    accepted, lines = _drop_ins(drop_ins, owner_uid)
-    if passed_over is not None:
-        passed_over.extend(lines)
-    return base + accepted
+        return base, [], []
+    read, lines = _read_drop_ins(drop_ins, owner_uid)
+    return base, read, lines
 
 
 # What the settings read last passed over, in words: set each time they are
@@ -205,30 +241,20 @@ _passed_over: List[str] = []
 
 @lru_cache(maxsize=None)
 def _get_config() -> MutableMapping[str, object]:
-    lines: List[str] = []
-    filenames = settings_files(
+    base, read, lines = _settings(
         runs_for_the_service(os.geteuid(), service_uid()),
         HERE_SETTINGS,
         HOME_SETTINGS,
         PACKAGED_SETTINGS,
         DROP_INS,
         0,
-        lines,
     )
     settings: Dict[str, Any] = {}
-    for index, filename in enumerate(filenames):
-        # The base file comes first, and may itself be named config.toml in
-        # the folder of drop-ins when Mariner is run from there.
-        if index and os.path.dirname(filename) == DROP_INS:
-            loaded, why = _load_drop_in(filename, 0)
-            if loaded is None:
-                # Changed since it was looked at.
-                lines.append(f"{filename} is not read: {why}")
-                continue
-        else:
-            with open(filename, "r") as file:
-                loaded = toml.loads(file.read())
-        settings = _merged(settings, loaded)
+    for filename in base:
+        with open(filename, "r") as file:
+            settings = toml.loads(file.read())
+    for _, sets in read:
+        settings = _merged(settings, sets)
     _passed_over[:] = lines
     return settings
 

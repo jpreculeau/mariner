@@ -674,7 +674,9 @@ Settings in separate files
 
 Where the package is installed, Mariner reads the files named ``*.toml`` in
 ``/etc/mariner/config.d`` after ``/etc/mariner/config.toml``, in the order of
-their names (``10-name.toml`` before ``20-other.toml``). Each changes only
+their names (``10-name.toml`` before ``20-other.toml``; the order is that of
+the letters, so begin each name with two digits: ``9-x.toml`` would come after
+``10-name.toml``). Each changes only
 what it sets: a table it names is changed key by key, a list it sets replaces
 the list before it, and the later file wins where two set the same key. For
 instance ``/etc/mariner/config.d/10-name.toml``:
@@ -700,7 +702,8 @@ such as "/etc/mariner/config.d/10-name.toml is not read: it does not belong
 to root": in the log at start, on a line that begins "Configuration:"
 (``journalctl -u mariner3d``), and before the output of each ``mariner``
 command. The package makes the folder and ships no file in it, so an upgrade
-of the package never asks about these files.
+of the package never asks about these files; removing the package leaves the
+ones you added, for you to delete.
 
 Where this is kept
 ------------------

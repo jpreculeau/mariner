@@ -701,6 +701,36 @@ class DropInsTest(TestCase):
             True
         )
 
+    def test_each_drop_in_is_opened_once(self) -> None:
+        # Looked at and read through one open file, and that once: opened
+        # again to be read, it could be another file than the one that
+        # was looked at.
+        self._packaged()
+        self._drop_in("10-a.toml", "[http]\nport = 6001\n")
+        self._drop_in("20-b.toml", "[http]\nmax_upload_size_mb = 9\n")
+        opened = []
+        real = config._load_drop_in
+
+        def counted(path: str, owner_uid: int) -> object:
+            opened.append(path)
+            return real(path, owner_uid)
+
+        with patch("mariner.config._load_drop_in", side_effect=counted):
+            self._read()
+        expect(sorted(opened)).to_equal([f"{FOLDER}/10-a.toml", f"{FOLDER}/20-b.toml"])
+        expect(config.get_http_port()).to_equal(6001)
+
+    def test_what_a_bad_file_holds_does_not_reach_the_log_as_it_is(self) -> None:
+        # The words of the error quote the file: what moves the cursor or
+        # clears a screen is written out, not sent.
+        self._packaged()
+        self._drop_in("10-bad.toml", "[\x1b[2J]\n")
+        lines = self._passed_over()
+        expect(len(lines)).to_equal(1)
+        expect("\x1b" in lines[0]).to_equal(False)
+        expect("\n" in lines[0]).to_equal(False)
+        expect("is not TOML" in lines[0]).to_equal(True)
+
     def test_a_file_that_cannot_be_opened_is_not_read(self) -> None:
         self._packaged()
         path = self._drop_in("10-locked.toml", "[http]\nport = 6001\n")
@@ -885,6 +915,21 @@ class DropInsOnTheRealFilesystemTest(unittest.TestCase):
         accepted, lines = config._drop_ins(self.folder, self.uid)
         expect(accepted).to_equal([good])
         expect(lines).to_equal([f"{pipe} is not read: it is not a file"])
+
+    def test_no_file_is_left_open_whatever_was_found(self) -> None:
+        # Mariner runs for months: a file left open at each look would
+        # one day be one too many.
+        self._write("10-good.toml", "[http]\nport = 6001\n")
+        self._write("20-bad.toml", "this is = = not toml\n")
+        self._write("30-theirs.toml", "", mode=0o664)
+        os.mkfifo(os.path.join(self.folder, "40-pipe.toml"), 0o644)
+        os.symlink(self.elsewhere, os.path.join(self.folder, "50-link.toml"))
+        with open(os.path.join(self.folder, "60-bytes.toml"), "wb") as file:
+            file.write(b"\xff\xfe")
+        before = len(os.listdir("/proc/self/fd"))
+        for _ in range(20):
+            config._drop_ins(self.folder, self.uid)
+        expect(len(os.listdir("/proc/self/fd"))).to_equal(before)
 
     def test_a_link_to_a_valid_file_elsewhere_is_refused_by_the_system(self) -> None:
         link = os.path.join(self.folder, "10-link.toml")
