@@ -2021,6 +2021,63 @@ describe("Gate", () => {
         await waitFor(() => expect(document.activeElement).toBe(heading()));
       });
 
+      it("puts focus on the heading when the no-code screen loses its key button", async () => {
+        const said = state(noCode);
+        renderGate();
+        await shown();
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: false,
+          passkeys_here: true,
+          ...noCode,
+        });
+        again();
+        const plain = await screen.findByRole("heading", {
+          name: "Signing in from the Internet is not set up",
+        });
+        await waitFor(() => expect(document.activeElement).toBe(plain));
+      });
+
+      it("puts focus on the heading when the form loses its key button", async () => {
+        const said = state({});
+        renderGate();
+        const key = await screen.findByRole("button", {
+          name: "Sign in with an access key",
+        });
+        // As a press that came to nothing left it: it goes with the key.
+        key.focus();
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: false,
+          passkeys_here: true,
+        });
+        const fetched = globalThis.fetch;
+        globalThis.fetch = vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              code: "login_required",
+              description: "Sign in.",
+            }),
+            { status: 401 },
+          ),
+        );
+        try {
+          await api.printStatus().catch(() => {});
+          await waitFor(() =>
+            expect(
+              screen.queryByRole("button", {
+                name: "Sign in with an access key",
+              }),
+            ).toBeNull(),
+          );
+          await waitFor(() => expect(document.activeElement).toBe(heading()));
+        } finally {
+          globalThis.fetch = fetched;
+        }
+      });
+
       it("puts focus on the heading of the form with a key button that replaces the no-code screen", async () => {
         const said = state(noCode);
         renderGate();
@@ -2208,6 +2265,66 @@ describe("Gate", () => {
         await waitFor(() => expect(live()).toHaveTextContent(SAME));
       });
 
+      // Another request of the page is told that nobody is signed in: the
+      // page then asks where it stands by itself, with nothing pressed.
+      const askedByItself = async () => {
+        const fetched = globalThis.fetch;
+        globalThis.fetch = vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              code: "login_required",
+              description: "Sign in.",
+            }),
+            { status: 401 },
+          ),
+        );
+        try {
+          await api.printStatus().catch(() => {});
+        } finally {
+          globalThis.fetch = fetched;
+        }
+      };
+
+      it("no longer says that Mariner could not be reached once it has answered", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        said.mockRejectedValue(new ApiError(0, "down", "network"));
+        fireEvent.click(again());
+        await waitFor(() =>
+          expect(live()).toHaveTextContent("Mariner could not be reached."),
+        );
+        // It answers again, asked by the page itself: the sentence would
+        // no longer be true.
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          ...keysOnly,
+        });
+        const before = said.mock.calls.length;
+        await askedByItself();
+        await waitFor(() =>
+          expect(said.mock.calls.length).toBeGreaterThan(before),
+        );
+        await waitFor(() => expect(live()).toBeEmptyDOMElement());
+      });
+
+      it("says nothing when Mariner cannot be asked and nothing was pressed", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        said.mockRejectedValue(new ApiError(0, "down", "network"));
+        const before = said.mock.calls.length;
+        await askedByItself();
+        await waitFor(() =>
+          expect(said.mock.calls.length).toBeGreaterThan(before),
+        );
+        await new Promise((r) => setTimeout(r, 50));
+        expect(live()).toBeEmptyDOMElement();
+      });
+
       it("does not say that nothing has changed when the screen it stays on has", async () => {
         // No key could be used; one can now: the button for it appears,
         // on the same screen.
@@ -2234,28 +2351,12 @@ describe("Gate", () => {
         renderGate();
         await shown();
         const before = said.mock.calls.length;
-        // Another request of the page is told that nobody is signed in:
-        // the page asks where it stands, by itself.
-        const fetched = globalThis.fetch;
-        globalThis.fetch = vi.fn().mockResolvedValue(
-          new Response(
-            JSON.stringify({
-              code: "login_required",
-              description: "Sign in.",
-            }),
-            { status: 401 },
-          ),
+        await askedByItself();
+        await waitFor(() =>
+          expect(said.mock.calls.length).toBeGreaterThan(before),
         );
-        try {
-          await api.printStatus().catch(() => {});
-          await waitFor(() =>
-            expect(said.mock.calls.length).toBeGreaterThan(before),
-          );
-          await new Promise((r) => setTimeout(r, 50));
-          expect(live()).toBeEmptyDOMElement();
-        } finally {
-          globalThis.fetch = fetched;
-        }
+        await new Promise((r) => setTimeout(r, 50));
+        expect(live()).toBeEmptyDOMElement();
       });
 
       it("is said in French", async () => {

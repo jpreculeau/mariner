@@ -31,6 +31,8 @@ export function AskAgain() {
     at?: number;
     failedAt?: number;
   } | null>(null);
+  // The answer Mariner had last given when it could not be reached.
+  const failedSince = useRef<number | null>(null);
   const stands = [
     access,
     passwordHere,
@@ -41,13 +43,22 @@ export function AskAgain() {
   ].join();
   useEffect(() => {
     const was = pressed.current;
-    // Nothing was asked from here, or nothing has come of it yet.
-    if (!was) return;
+    if (!was) {
+      // Nothing was asked from here. But where it was said that Mariner
+      // could not be reached, and it has answered since (the page asks
+      // again by itself), that is no longer true.
+      if (failedSince.current !== null && answeredAt !== failedSince.current) {
+        failedSince.current = null;
+        setSaid((now) => (now === "failed" ? null : now));
+      }
+      return;
+    }
     if (answeredAt !== was.at) {
       pressed.current = null;
       if (was.stood === stands) setSaid("same");
     } else if (failedAt !== was.failedAt) {
       pressed.current = null;
+      failedSince.current = answeredAt ?? 0;
       setSaid("failed");
     }
   }, [answeredAt, failedAt, stands]);
@@ -63,6 +74,7 @@ export function AskAgain() {
         aria-describedby="access-again-what"
         onClick={() => {
           setSaid(null);
+          failedSince.current = null;
           pressed.current = { stood: stands, at: answeredAt, failedAt };
           retry();
         }}
