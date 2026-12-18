@@ -206,7 +206,7 @@ Installation and what is kept
 
 ### ⚙️ Miscellaneous Tasks
 
-- The page is built by Vite 8 and tested by Vitest 5, with Node.js 22.12 or newer; it still runs in the same browsers as before
+- The page is built by Vite 8 and tested by Vitest 5, with Node.js 22.13 or newer; it still runs in the same browsers as before
 - The checks now refuse a change when a package the page ships carries an advisory rated high; a styling package nothing used is gone
 - A release builds the page once, before the packages are made, with the Node.js it asks for
 - The page moves to React Router 7: the package `react-router` takes the place of `react-router-dom`, as its notes ask

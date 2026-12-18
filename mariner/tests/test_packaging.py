@@ -173,7 +173,11 @@ class PageBuildTest(TestCase):
         workflow = (ROOT / ".github" / "workflows" / "ci.yaml").read_text()
         expect(f'node-version: "{major}"' in workflow).to_equal(True)
         dockerfile = (ROOT / "Dockerfile").read_text()
-        expect(f"FROM node:{major}-slim AS" in dockerfile).to_equal(True)
+        # On the machine that builds, whatever the image is for: the page
+        # is the same for all, and its tools need not run emulated.
+        expect(
+            f"FROM --platform=$BUILDPLATFORM node:{major}-slim AS" in dockerfile
+        ).to_equal(True)
 
     def test_a_release_builds_the_page_before_the_packages(self) -> None:
         # Once, with that Node.js and as the lock has the packages; the
@@ -181,6 +185,13 @@ class PageBuildTest(TestCase):
         # the page is there before it is made.
         major = self._node_asked_for()
         release = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
+        checks = (ROOT / ".github" / "workflows" / "ci.yaml").read_text()
+        asked = f'node-version: "{major}"'
+        uses = [
+            line.split("uses: ", 1)[1]
+            for line in checks.splitlines()
+            if "uses: actions/setup-node@" in line
+        ][0]
         for job, following in (
             ("build-deb", "build-deb-armhf"),
             ("build-deb-armhf", "build-rpm"),
@@ -188,10 +199,12 @@ class PageBuildTest(TestCase):
         ):
             text = release.split(f"\n  {job}:", 1)[1].split(f"\n  {following}:", 1)[0]
             in_the_distribution = text.split("docker run", 1)[1]
-            before = text.split("docker run", 1)[0]
-            expect(f'node-version: "{major}"' in before).to_equal(True)
-            expect("npm ci" in before).to_equal(True)
-            expect("npm run build" in before).to_equal(True)
+            # In this order: the Node.js asked for, by the action the
+            # checks use, then the page, then the package.
+            node = text.index(f"uses: {uses}\n        with:\n          {asked}\n")
+            page = text.index("        run: cd frontend && npm ci && npm run build\n")
+            package = text.index("docker run")
+            expect(node < page < package).to_equal(True)
             expect("npm" in in_the_distribution).to_equal(False)
             expect("nodejs" in in_the_distribution).to_equal(False)
             expect("test -f frontend/dist/index.html" in in_the_distribution).to_equal(

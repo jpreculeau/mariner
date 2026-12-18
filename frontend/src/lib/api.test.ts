@@ -59,7 +59,7 @@ describe("api client", () => {
       selected_file: "",
       progress: 0,
     };
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: () => Promise.resolve(mockResponse),
     } as Response);
@@ -71,7 +71,7 @@ describe("api client", () => {
 
   it("fetches file list with path", async () => {
     const mockResponse = { files: [], directories: [] };
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: () => Promise.resolve(mockResponse),
     } as Response);
@@ -84,7 +84,7 @@ describe("api client", () => {
   });
 
   it("throws on non-ok response", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: false,
       status: 500,
       statusText: "Internal Server Error",
@@ -94,7 +94,7 @@ describe("api client", () => {
   });
 
   it("throws the explanation the server gave", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: false,
       status: 409,
       statusText: "CONFLICT",
@@ -119,7 +119,7 @@ describe("api client", () => {
     meta.content = "test-csrf-token";
     document.head.appendChild(meta);
 
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({}),
     } as Response);
@@ -562,7 +562,7 @@ describe("api client", () => {
   });
 
   it("sends printer commands with POST", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ success: true }),
     } as Response);
@@ -575,7 +575,7 @@ describe("api client", () => {
   });
 
   it("sends filename with start_print command", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ success: true }),
     } as Response);
@@ -594,7 +594,7 @@ describe("api client", () => {
   });
 
   it("creates a directory with POST", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ success: true }),
     } as Response);
@@ -608,7 +608,7 @@ describe("api client", () => {
 
   describe("Retry-After", () => {
     const refusedWith = async (header: string | null) => {
-      vi.spyOn(global, "fetch").mockResolvedValue({
+      vi.spyOn(globalThis, "fetch").mockResolvedValue({
         ok: false,
         status: 429,
         statusText: "TOO MANY REQUESTS",
@@ -651,7 +651,7 @@ describe("api client", () => {
   });
 
   it("says when a refusal can be overridden", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: false,
       status: 409,
       statusText: "CONFLICT",
@@ -669,7 +669,7 @@ describe("api client", () => {
   });
 
   it("takes a refusal as final unless the server says otherwise", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: false,
       status: 409,
       statusText: "CONFLICT",
@@ -687,7 +687,7 @@ describe("api client", () => {
   });
 
   it("deletes without the override unless asked", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ success: true }),
     } as Response);
@@ -700,7 +700,7 @@ describe("api client", () => {
   });
 
   it("deletes with the override when asked", async () => {
-    vi.spyOn(global, "fetch").mockResolvedValue({
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ success: true }),
     } as Response);

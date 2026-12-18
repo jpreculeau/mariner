@@ -1,5 +1,7 @@
 # Stage 1: Build frontend
-FROM node:22-slim AS frontend-builder
+# The page is the same for every architecture: it is built on the machine
+# that builds the image, where its tools run natively.
+FROM --platform=$BUILDPLATFORM node:22-slim AS frontend-builder
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
