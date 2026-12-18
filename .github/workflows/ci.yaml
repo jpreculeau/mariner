@@ -81,9 +81,9 @@ jobs:
       # As the lock has them, and nothing else: what is audited below is
       # what is committed.
       - run: npm ci
-      # Runtime dependencies only (what the built page ships). react-router 6
-      # still carries a high advisory fixed only in v7, so the bar is critical.
-      - run: npm audit --omit=dev --audit-level=critical
+      # Runtime dependencies only (what the built page ships): an advisory
+      # rated high or critical stops the change.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npx prettier --check src
       # Types are checked first, by the build itself (`npm run typecheck`,

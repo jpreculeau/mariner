@@ -152,6 +152,8 @@ class DependenciesTest(TestCase):
         ]
         expect("npm ci" in page).to_equal(True)
         expect("npm install" in page).to_equal(False)
+        # And an advisory rated high stops a change, not only a critical one.
+        expect("npm audit --omit=dev --audit-level=high" in page).to_equal(True)
         expect(".venv" in audit).to_equal(False)
         expect("sysconfig" in audit).to_equal(True)
         expect("test -d" in audit).to_equal(True)
