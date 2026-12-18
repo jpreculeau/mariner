@@ -2147,6 +2147,105 @@ describe("Gate", () => {
           ),
         );
       });
+
+      // Focus on something the screen change does not remove (here the
+      // appearance button), so that only the guards that move it
+      // unconditionally show.
+      const away = () => {
+        const button = screen.getByRole("button", { name: "Appearance" });
+        button.focus();
+        return button;
+      };
+      // Another tab of the browser changed what the page allows.
+      const changedElsewhere = () => {
+        away();
+        act(() => {
+          window.dispatchEvent(
+            new StorageEvent("storage", {
+              key: "mariner-page-key",
+              newValue: "another-tab",
+            }),
+          );
+        });
+      };
+
+      it("puts focus on the heading of the keys-only screen that replaces the form, even from another control", async () => {
+        const said = state({});
+        renderGate();
+        await shown();
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          from_internet: true,
+          code_set: true,
+          password_here: false,
+        });
+        changedElsewhere();
+        await waitFor(() =>
+          expect(screen.queryByLabelText("Password")).toBeNull(),
+        );
+        await waitFor(() => expect(document.activeElement).toBe(heading()));
+      });
+
+      it("does the same for a form that was shown after the page opened on the keys-only screen", async () => {
+        const said = state(keysOnly);
+        renderGate();
+        await shown();
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          password_here: true,
+        });
+        again();
+        await screen.findByLabelText("Password");
+        said.mockResolvedValue({
+          password_set: true,
+          signed_in: false,
+          passkeys_set: true,
+          passkeys_here: true,
+          ...keysOnly,
+        });
+        changedElsewhere();
+        await waitFor(() =>
+          expect(screen.queryByLabelText("Password")).toBeNull(),
+        );
+        await waitFor(() => expect(document.activeElement).toBe(heading()));
+      });
+
+      it("puts focus in the page that replaces the form, even from a control outside the gate", async () => {
+        // The one case where what had focus survives the form: it is
+        // not under the gate (the form's own controls and the gate's
+        // header go with it, and focus is then nowhere).
+        const outside = document.createElement("button");
+        document.body.append(outside);
+        try {
+          const said = state({});
+          renderGate();
+          await shown();
+          outside.focus();
+          said.mockResolvedValue({ password_set: true, signed_in: true });
+          act(() => {
+            window.dispatchEvent(
+              new StorageEvent("storage", {
+                key: "mariner-page-key",
+                newValue: "another-tab",
+              }),
+            );
+          });
+          await screen.findByText("the printer's page");
+          await waitFor(() =>
+            expect(document.activeElement).toBe(
+              document.getElementById("content"),
+            ),
+          );
+        } finally {
+          outside.remove();
+        }
+      });
     });
 
     describe("what Try again says it tries", () => {

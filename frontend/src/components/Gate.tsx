@@ -42,6 +42,10 @@ export function Gate({ children }: { children: ReactNode }) {
   // went: that screen takes focus.
   const shownAForm = useRef(false);
   const askedAgain = useRef(false);
+  // Kept as it is (tests "even from another control" and "...outside the
+  // gate"): focus is taken even when it is on a control that survives the
+  // change, and passwordHere must be a dependency to track a form shown
+  // after the page opened on the keys-only screen.
   useEffect(() => {
     if (access !== "in") {
       shownAForm.current =
@@ -230,6 +234,8 @@ function KeysOnly({ afterAForm }: { afterAForm: { current: boolean } }) {
   // Replacing the form the reader was on: focus has nowhere else to go,
   // and the new screen is read.
   const heading = useRef<HTMLHeadingElement>(null);
+  // Not the same as the "kind" effect in Gate: that one leaves focus on a
+  // control that is still there, this one takes it.
   useEffect(() => {
     if (afterAForm.current) heading.current?.focus();
   }, [afterAForm]);
