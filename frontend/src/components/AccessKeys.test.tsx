@@ -2124,9 +2124,9 @@ describe("AccessKeys", () => {
       expect(dialog).toHaveTextContent(
         WORKS.replace("always works", "still works"),
       );
-      // What happens to the pages already open, and how to close them.
+      // What happens to the browsers signed in with the password and the code.
       expect(dialog).toHaveTextContent(
-        "Pages already open from the Internet with the password and the one-time code stop working while this is on, and work again once it is turned off. To close them for good, change the password.",
+        "Every browser that signed in from the Internet with the password and the one-time code is signed out for good: turning this off later lets them sign in again, but brings no session back.",
       );
       expect(
         within(dialog).getByRole("button", { name: "Accept only access keys" }),
@@ -2147,7 +2147,7 @@ describe("AccessKeys", () => {
         "the password (with the one-time code, if one is set up) will be accepted again, as well as access keys.",
       );
       expect(dialog).toHaveTextContent(
-        "Pages opened from the Internet with the password and the one-time code work again.",
+        "Browsers signed out when this was turned on stay signed out: they sign in again.",
       );
       expect(
         within(dialog).getByRole("button", {

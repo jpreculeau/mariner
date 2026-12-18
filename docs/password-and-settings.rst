@@ -275,10 +275,13 @@ access keys**. To turn it off, untick the box, type the password and press
   with an access key; else the page says "From the Internet, this would
   sign this page out: sign in with an access key first, or turn it on from
   the local network.";
-- once it is on, pages signed in from the Internet with the password and the
-  code are not answered from there. They are not closed: they are answered
-  again when the setting is turned off. To close them for good, change the
-  password (see `Signing in and out`_);
+- turning it on signs out for good every browser that signed in from the
+  Internet with the password and the one-time code. On the local network
+  such a browser stays signed in. Turning the setting off lets the password
+  and the code sign in again from the Internet, in a new session: no earlier
+  session comes back, and restarting Mariner or running ``mariner
+  reset-passkeys`` brings none back either. Sessions opened on the local
+  network and sessions opened with an access key are not touched;
 - while it is on, the last key cannot be removed: "This is the last access
   key, and from the Internet only access keys sign in. Turn that off first,
   or add another key.";
@@ -319,6 +322,7 @@ a one-time code is set up):
    The access keys were removed (in /var/lib/mariner).
    Mariner reads /var/lib/mariner.
    The password and the one-time code sign in from the Internet again.
+   Browsers signed out when the setting was turned on stay signed out.
    If too many wrong one-time codes had closed that, sign in
    once from the local network first.
    The devices keep their own copy of each key: delete it there.
@@ -335,7 +339,7 @@ was not on, since nothing about the password changed. It leaves the
 password, the one-time code and the local network as they are. It ends no
 session by itself: browsers stay signed in at home, but one that was signed
 in from the Internet with a key is no longer answered from there, since the
-key is gone. It works whether Mariner is running or not, and says so when
+key is gone. Browsers that the setting had signed out stay signed out. It works whether Mariner is running or not, and says so when
 there was nothing to remove. If it cannot remove everything, it says so,
 and what is left where some of it was removed (the keys may be gone already,
 with the setting still on: nobody then signs in from the Internet until it

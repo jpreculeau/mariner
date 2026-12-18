@@ -64,10 +64,10 @@ Signing in from the Internet
   house, a cookie that was copied). One opened with the code, or with an access
   key, holds everywhere, with three exceptions: one opened with a key that
   was removed since, or with a code that was replaced or removed since, is
-  no longer answered from the Internet; and while
-  "Only access keys from the Internet" is on, one opened with the code is
-  not answered from there (it is not closed, and is answered again once the
-  setting is off).
+  no longer answered from the Internet; and turning "Only access keys from
+  the Internet" on ends, for good, every session opened from the Internet
+  with the code: it is not answered from there again, even once the setting
+  is off (sign in again).
 - **The page does not offer what would be refused**: seen from the
   Internet, its power menu says that the computer is stopped and restarted
   from the local network alone.
@@ -104,9 +104,9 @@ Signing in from the Internet
   (**Settings**, **Access keys**) that has Mariner refuse the password and
   the one-time code from the Internet, whoever types them: only access keys
   sign in from there. On the local network the password always works. Pages
-  already open from the Internet with the password and the code stop being
-  answered from there while it is on, and are answered again when it is off;
-  to close them for good, change the password. See
+  already open from the Internet with the password and the code are signed
+  out for good when it is turned on; turning it off lets the password and
+  code sign in again, but brings no earlier session back. See
   :ref:`Only access keys from the Internet` before turning it on.
 
 Its name and its certificate

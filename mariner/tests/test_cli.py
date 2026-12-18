@@ -1,3 +1,4 @@
+import errno
 import io
 import json
 import os
@@ -751,6 +752,38 @@ class CommandLineTest(TestCase):
             in self.out.getvalue()
         ).to_equal(True)
 
+    def test_reset_passkeys_says_that_signed_out_browsers_stay_signed_out(
+        self,
+    ) -> None:
+        self._keep_keys()
+        self._keep_a_code()
+        self._run("reset-passkeys")
+        said = self.out.getvalue()
+        line = "Browsers signed out when the setting was turned on stay signed out."
+        expect(line in said).to_equal(True)
+        expect(
+            said.index("sign in from the Internet again.") < said.index(line)
+        ).to_equal(True)
+
+    def test_reset_passkeys_does_not_say_it_where_no_code_is_in_place(self) -> None:
+        self._keep_keys()
+        self._run("reset-passkeys")
+        expect("stay signed out" in self.out.getvalue()).to_equal(False)
+
+    def test_reset_passkeys_leaves_the_record_of_the_code_as_it_is(self) -> None:
+        self._keep_keys()
+        record = self.state / totp.KEPT_AS
+        record.write_bytes(
+            json.dumps({"secret": "JBSWY3DPEHPK3PXP", "last": 5, "ended": 3}).encode(
+                "ascii"
+            )
+        )
+        os.chmod(record, 0o600)
+        before = record.read_bytes()
+        expect(self._run("reset-passkeys")).to_equal(0)
+        expect(record.read_bytes()).to_equal(before)
+        expect(stat.S_IMODE(os.stat(record).st_mode)).to_equal(0o600)
+
     def test_reset_passkeys_says_when_no_code_is_in_place(self) -> None:
         self._keep_keys()
         self._run("reset-passkeys")
@@ -1133,12 +1166,31 @@ class CommandLineTest(TestCase):
         # Run by the account that owns the folders (not the service's): they
         # are not another account's, so the command may work in them.
         with patch.object(cli, "_service_uid", return_value=self.owner + 1):
-            expect(self._run("reset-password", euid=self.owner)).to_equal(0)
+            expect(self._run("reset-password", euid=self.owner)).to_equal(1)
         said = self.out.getvalue()
         expect((self.state / "password").exists()).to_equal(False)
         expect((own / "password").exists()).to_equal(False)
         expect("page stays shut" in said).to_equal(True)
         expect("chown" in said).to_equal(True)
+
+    def test_every_reset_ends_with_1_when_the_folder_it_worked_in_is_not_the_services(
+        self,
+    ) -> None:
+        for command, names in (
+            ("reset-password", ("password",)),
+            ("reset-code", (totp.KEPT_AS,)),
+            ("reset-passkeys", (webauthn.KEPT_AS,)),
+        ):
+            self.state.mkdir(mode=0o700, exist_ok=True)
+            for name in names:
+                (self.state / name).write_bytes(b"{}")
+                os.chmod(self.state / name, 0o600)
+            self.out.seek(0)
+            self.out.truncate()
+            with patch.object(cli, "_service_uid", return_value=self.owner + 1):
+                status = self._run(command, euid=self.owner)
+            expect(status).to_equal(1)
+            expect("sudo chown -R" in self.out.getvalue()).to_equal(True)
 
     def test_a_reset_makes_no_folder(self) -> None:
         for command in ("reset-password", "reset-code", "reset-passkeys"):
@@ -1497,7 +1549,9 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         self._kept_files("password")
-        with patch.object(cli, "_keep", side_effect=lambda d, n, r: "disk full"):
+        with patch.object(
+            cli, "_keep", side_effect=lambda d, n, r: OSError("disk full")
+        ):
             status = self._run("reset-password")
         expect(status).to_equal(0)
         expect(
@@ -1759,39 +1813,66 @@ class CommandLineTest(TestCase):
 
     # -- "Run this command with sudo." only to an account that is not root ------
 
-    def test_set_password_that_cannot_keep_it_does_not_say_sudo_to_root(self) -> None:
-        self.state.mkdir(mode=0o700)
-        with patch.object(cli, "_keep", return_value="No space left on device"):
-            status = self._run("set-password", typed=self._GOOD, euid=0)
-        said = self.out.getvalue()
-        expect(status).to_equal(1)
-        expect("No space left on device" in said).to_equal(True)
-        expect("sudo" in said).to_equal(False)
+    _FULL = OSError(errno.ENOSPC, "No space left on device")
+    _FREE = "Free some space or put the folder right, then run this command again."
 
-    def test_set_password_that_cannot_keep_it_says_sudo_to_another_account(
-        self,
-    ) -> None:
-        self.state.mkdir(mode=0o700)
-        with patch.object(cli, "_keep", return_value="Permission denied"):
-            expect(self._run("set-password", typed=self._GOOD)).to_equal(1)
-        expect("Run this command with sudo." in self.out.getvalue()).to_equal(True)
-
-    def test_set_code_that_cannot_keep_it_does_not_say_sudo_to_root(self) -> None:
+    def _set_code_that_cannot_keep_it(self, problem: object, euid: int) -> str:
         self.state.mkdir(mode=0o700)
         secret = "JBSWY3DPEHPK3PXP"
         with patch.object(totp, "new_secret", return_value=secret), patch.object(
             totp, "step_of", return_value=5
-        ), patch.object(cli, "_keep", return_value="No space left on device"):
-            status = self._run("set-code", typed=("123456",), euid=0)
-        said = self.out.getvalue()
-        expect(status).to_equal(1)
+        ), patch.object(cli, "_keep", return_value=problem):
+            expect(self._run("set-code", typed=("123456",), euid=euid)).to_equal(1)
+        return self.out.getvalue()
+
+    def _set_password_that_cannot_keep_it(self, problem: object, euid: int) -> str:
+        self.state.mkdir(mode=0o700)
+        with patch.object(cli, "_keep", return_value=problem):
+            expect(self._run("set-password", typed=self._GOOD, euid=euid)).to_equal(1)
+        return self.out.getvalue()
+
+    def test_set_password_that_cannot_keep_it_does_not_say_sudo_to_root(self) -> None:
+        said = self._set_password_that_cannot_keep_it(self._FULL, 0)
         expect("No space left on device" in said).to_equal(True)
         expect("sudo" in said).to_equal(False)
+        expect(self._FREE in said).to_equal(True)
+        expect(said.rstrip().endswith("Nothing was changed.")).to_equal(True)
+
+    def test_set_password_that_cannot_keep_it_says_sudo_to_another_account(
+        self,
+    ) -> None:
+        said = self._set_password_that_cannot_keep_it(
+            PermissionError(errno.EACCES, "Permission denied"), 1000
+        )
+        expect("Run this command with sudo." in said).to_equal(True)
+        expect(self._FREE in said).to_equal(False)
+        expect(said.rstrip().endswith("Nothing was changed.")).to_equal(True)
+
+    def test_set_password_on_a_full_card_does_not_say_sudo_to_another_account(
+        self,
+    ) -> None:
+        said = self._set_password_that_cannot_keep_it(self._FULL, 1000)
+        expect("No space left on device" in said).to_equal(True)
+        expect("sudo" in said).to_equal(False)
+        expect(self._FREE in said).to_equal(True)
+        expect(said.rstrip().endswith("Nothing was changed.")).to_equal(True)
+
+    def test_set_code_that_cannot_keep_it_does_not_say_sudo_to_root(self) -> None:
+        said = self._set_code_that_cannot_keep_it(self._FULL, 0)
+        expect("No space left on device" in said).to_equal(True)
+        expect("sudo" in said).to_equal(False)
+        expect(self._FREE in said).to_equal(True)
+        expect(said.rstrip().endswith("Nothing was changed.")).to_equal(True)
 
     def test_set_code_that_cannot_keep_it_says_sudo_to_another_account(self) -> None:
-        self.state.mkdir(mode=0o700)
-        with patch.object(totp, "step_of", return_value=5), patch.object(
-            cli, "_keep", return_value="Permission denied"
-        ):
-            expect(self._run("set-code", typed=("123456",))).to_equal(1)
-        expect("Run this command with sudo." in self.out.getvalue()).to_equal(True)
+        said = self._set_code_that_cannot_keep_it(
+            PermissionError(errno.EPERM, "Operation not permitted"), 1000
+        )
+        expect("Run this command with sudo." in said).to_equal(True)
+        expect(said.rstrip().endswith("Nothing was changed.")).to_equal(True)
+
+    def test_set_code_on_a_full_card_does_not_say_sudo_to_another_account(self) -> None:
+        said = self._set_code_that_cannot_keep_it(self._FULL, 1000)
+        expect("sudo" in said).to_equal(False)
+        expect(self._FREE in said).to_equal(True)
+        expect(said.rstrip().endswith("Nothing was changed.")).to_equal(True)

@@ -15,7 +15,7 @@ import secrets
 import stat
 import sys
 import time
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple, Union
 
 from mariner import config, passwords, totp, webauthn
 
@@ -344,13 +344,22 @@ def _refuse_a_file(directory: str, what: str) -> bool:
     return True
 
 
-def _say_not_kept(problem: str) -> None:
+def _say_not_kept(problem: Union[str, OSError]) -> None:
     """What to do when nothing could be kept: the record is put in place by the
-    last step of ``_keep``, so nothing was changed."""
+    last step of ``_keep``, so nothing was changed.
+
+    Sudo only for a refusal of rights, and not to root; else the folder or the
+    card is to be put right."""
     if problem == _NOT_A_FOLDER:
         print("Remove it, or name a folder under [state] in the configuration.")
-    elif _sudo_may_help():
+    elif (
+        isinstance(problem, OSError)
+        and problem.errno in (errno.EACCES, errno.EPERM)
+        and _sudo_may_help()
+    ):
         print("Run this command with sudo.")
+    else:
+        print("Free some space or put the folder right, then run this command again.")
     print("Nothing was changed.")
 
 
@@ -443,8 +452,9 @@ def _set_password() -> int:
 _NOT_A_FOLDER = "it is not a folder"
 
 
-def _keep(directory: str, name: str, record: object) -> Optional[str]:
-    """Keep *record* under *name* in *directory*; why not, if it is not.
+def _keep(directory: str, name: str, record: object) -> Union[None, str, OSError]:
+    """Keep *record* under *name* in *directory*; why not, if it is not: the
+    error, or ``_NOT_A_FOLDER``.
 
     Everything goes through ONE open descriptor of the folder: the owner is
     read from it, the temporary file is made in it and put in place in it.
@@ -495,7 +505,7 @@ def _keep(directory: str, name: str, record: object) -> Optional[str]:
                 pass
             raise
     except OSError as error:
-        return str(error)
+        return error
     finally:
         if folder is not None:
             os.close(folder)
@@ -720,6 +730,10 @@ def _reset_passkeys() -> int:
                     "The password and the one-time code sign in from the "
                     "Internet again."
                 )
+                print(
+                    "Browsers signed out when the setting was turned on stay "
+                    "signed out."
+                )
                 # Not looked up: the count of wrong codes is Mariner's to read.
                 print("If too many wrong one-time codes had closed that, sign in")
                 print("once from the local network first.")
@@ -852,7 +866,7 @@ def _reset(
         return 1
     finish(removed, read)
     _say_left_alone(to_say, rest_done=True)
-    return 1 if left or (read is None and _is_not_a_folder(wanted)) else 0
+    return 1 if left or (read is None and os.path.lexists(wanted)) else 0
 
 
 def _is_not_a_folder(path: str) -> bool:

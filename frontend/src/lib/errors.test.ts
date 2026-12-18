@@ -328,12 +328,12 @@ describe("the page's words about access keys, in French", () => {
     );
   });
 
-  it("says what the setting does to the pages already open", () => {
+  it("says what the setting does to the browsers signed in with the code", () => {
     expect(t("fr")("settings.keys.only.on.what")).toContain(
-      "Les pages déjà ouvertes depuis Internet avec le mot de passe et le code à usage unique cessent de fonctionner tant que ceci est activé, et refonctionnent dès que vous le désactivez. Pour les fermer pour de bon, changez le mot de passe.",
+      "Tous les navigateurs connectés depuis Internet avec le mot de passe et le code à usage unique sont déconnectés pour de bon\u202f: désactiver ceci plus tard leur permet de se reconnecter, mais ne rétablit aucune session.",
     );
     expect(t("fr")("settings.keys.only.off.what")).toContain(
-      "les pages ouvertes depuis Internet avec le mot de passe et le code à usage unique refonctionneront.",
+      "Les navigateurs déconnectés quand ceci a été activé le restent\u202f: il leur faudra se reconnecter.",
     );
   });
 

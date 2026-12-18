@@ -252,12 +252,12 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.only.on.title":
     "N'accepter que les clés d'accès depuis Internet\u202f?",
   "settings.keys.only.on.what":
-    "Depuis Internet, le mot de passe et le code à usage unique seront refusés\u202f: seules les clés d'accès seront acceptées. Sur le réseau local, le mot de passe fonctionne toujours. Les pages déjà ouvertes depuis Internet avec le mot de passe et le code à usage unique cessent de fonctionner tant que ceci est activé, et refonctionnent dès que vous le désactivez. Pour les fermer pour de bon, changez le mot de passe. Saisissez le mot de passe pour confirmer.",
+    "Depuis Internet, le mot de passe et le code à usage unique seront refusés\u202f: seules les clés d'accès seront acceptées. Sur le réseau local, le mot de passe fonctionne toujours. Tous les navigateurs connectés depuis Internet avec le mot de passe et le code à usage unique sont déconnectés pour de bon\u202f: désactiver ceci plus tard leur permet de se reconnecter, mais ne rétablit aucune session. Saisissez le mot de passe pour confirmer.",
   "settings.keys.only.on.confirm": "N'accepter que les clés",
   "settings.keys.only.off.title":
     "Accepter de nouveau le mot de passe depuis Internet\u202f?",
   "settings.keys.only.off.what":
-    "Depuis Internet, le mot de passe (avec le code à usage unique, s'il est configuré) sera de nouveau accepté, comme les clés d'accès, et les pages ouvertes depuis Internet avec le mot de passe et le code à usage unique refonctionneront. Saisissez le mot de passe pour confirmer.",
+    "Depuis Internet, le mot de passe (avec le code à usage unique, s'il est configuré) sera de nouveau accepté, comme les clés d'accès. Les navigateurs déconnectés quand ceci a été activé le restent\u202f: il leur faudra se reconnecter. Saisissez le mot de passe pour confirmer.",
   "settings.keys.only.off.confirm": "Accepter le mot de passe",
   "settings.keys.only.saving": "Enregistrement…",
   "settings.keys.only.done.on":
