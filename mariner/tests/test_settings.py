@@ -344,9 +344,38 @@ class PassingFailureTest(_WithState):
                 answered = application.app.test_client().post(
                     "/api/settings", json={"uvtools_enabled": False}
                 )
+        # A read that fails is not a write that did not work.
+        expect(answered.status_code).to_equal(503)
+        expect(answered.get_json()["code"]).to_equal("state_unavailable")
+        expect(kept.read_bytes()).to_equal(before)
+
+    def test_the_route_answers_not_kept_when_the_write_fails(self) -> None:
+        settings.change({"printer_display_name": "Workshop"})
+        kept = self.root / "s" / settings._KEPT_AS
+        before = kept.read_bytes()
+        application.app.config["WTF_CSRF_ENABLED"] = False
+        self.addCleanup(application.app.config.__setitem__, "WTF_CSRF_ENABLED", True)
+        fails = patch("os.replace", side_effect=OSError(5, "Input/output error"))
+        with patch("mariner.server.auth.let_in", return_value=True):
+            with fails, self.assertLogs("mariner.server.settings", level="ERROR"):
+                answered = application.app.test_client().post(
+                    "/api/settings", json={"uvtools_enabled": False}
+                )
         expect(answered.status_code).to_equal(500)
         expect(answered.get_json()["code"]).to_equal(state.NOT_WRITTEN["code"])
         expect(kept.read_bytes()).to_equal(before)
+
+    def test_change_raises_a_failure_to_read_as_it_is_and_one_to_write_as_such(
+        self,
+    ) -> None:
+        settings.change({"printer_display_name": "Workshop"})
+        with self._fails_once():
+            with self.assertRaises(OSError) as raised:
+                settings.change({"uvtools_enabled": False})
+        expect(isinstance(raised.exception, state.WriteFailed)).to_equal(False)
+        with patch("os.replace", side_effect=OSError(5, "Input/output error")):
+            with self.assertRaises(state.WriteFailed):
+                settings.change({"uvtools_enabled": False})
 
     def test_apply_on_a_passing_failure_keeps_slicers_off(self) -> None:
         settings.change({"printer_display_name": "Workshop"})

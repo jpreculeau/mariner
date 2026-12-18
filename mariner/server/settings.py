@@ -17,7 +17,7 @@ from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner import config
 from mariner.printer import has_control_character
-from mariner.server import state
+from mariner.server import auth, state
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -141,7 +141,8 @@ def change(given: Any) -> Dict[str, Any]:
     with _change_lock:
         held = {**_kept(), **changes}
         held = {name: value for name, value in held.items() if value is not None}
-        state.write(_KEPT_AS, json.dumps(held, sort_keys=True).encode("utf-8"))
+        with state.keeping():
+            state.write(_KEPT_AS, json.dumps(held, sort_keys=True).encode("utf-8"))
         return current()
 
 
@@ -209,9 +210,13 @@ def save() -> Response:
             "description": f"Nothing was changed: {error}.",
         }
         return make_response(jsonify(body), 400)
-    except OSError as error:
+    except state.WriteFailed as error:
         logger.error("Could not write to the state directory: %s", error)
         return make_response(jsonify(state.NOT_WRITTEN), 500)
+    except OSError as error:
+        # What is kept cannot be read just now: nothing was written.
+        logger.warning("What is kept cannot be read just now (%s)", error)
+        return make_response(jsonify(auth._unavailable()), 503)
     logger.warning("Settings were changed from %s", request.remote_addr)
     return _shown()
 

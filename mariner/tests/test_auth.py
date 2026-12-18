@@ -14,7 +14,7 @@ from pyexpect import expect
 
 from mariner import passwords, totp
 from mariner.server import app as application, auth, state
-from mariner.tests.faults import failing_once
+from mariner.tests.faults import FailingAtRead, failing_once
 from mariner.tests.logs import expect_warnings
 
 PASSWORD = "correct horse battery"
@@ -698,8 +698,9 @@ class StayingSignedOutTest(_WithClient):
         expect(kept.read_bytes()).to_equal(before)
         expect(self.state_of()["signed_in"]).to_equal(False)
         expect(auth.signed_out_list_is_usable()).to_equal(True)
+        # A read that fails once is looked at again.
         with patch("os.open", side_effect=failing_once(os.open, auth._SIGNED_OUT_AS)):
-            expect(auth.signed_out_list_is_usable()).to_equal(False)
+            expect(auth.signed_out_list_is_usable()).to_equal(True)
 
     def _signed_out_when_the_write_fails(self, fails: Any) -> Any:
         with self.client.session_transaction() as held:
@@ -1332,6 +1333,20 @@ class SignedOutListTest(_WithState):
             spoil(path)
             expect(auth.signed_out_list_is_usable()).to_equal(False)
 
+    def test_one_that_cannot_be_read_just_now_is_not_one_that_is_damaged(self) -> None:
+        auth._note_signed_out("abc")
+        auth.forget_signed_out()
+        real = os.open
+
+        def fails(path: Any, *args: Any, **kwargs: Any) -> Any:
+            if os.path.basename(str(path)) == auth._SIGNED_OUT_AS:
+                raise OSError(errno.EIO, os.strerror(errno.EIO))
+            return real(path, *args, **kwargs)
+
+        with patch("os.open", side_effect=fails):
+            with self.assertRaises(OSError):
+                auth.signed_out_list_is_usable()
+
     def test_what_is_signed_out_of_is_kept_longer_than_a_session_lasts(self) -> None:
         # The clock of a small board can be behind when it is noted.
         import time
@@ -1654,3 +1669,124 @@ class ReadFailsDuringTheCheckTest(_WithClient):
         expect(response.status_code).to_equal(200)
         with self.client.session_transaction() as held:
             expect(auth._SIGNED_IN_AS in held).to_equal(False)
+
+
+_KNOWN = ("login_required", "state_unavailable")
+
+
+class _ReadsFailInTurn(_WithClient):
+    """Each read under the state folder fails in turn during one request."""
+
+    def _failing_at(self, k: int, call: Any) -> Any:
+        fault = FailingAtRead(k, under=state.directory())
+        with patch("os.open", side_effect=fault.around(os.open)):
+            with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                answered = call()
+        return fault, answered
+
+    def _requests(self, client: Any) -> dict:
+        return {
+            "print_status": lambda: client.get("/api/print_status"),
+            "settings": lambda: client.get("/api/settings"),
+            "post_settings": lambda: client.post("/api/settings", json={}),
+            "journal": lambda: client.get("/api/auth/journal"),
+        }
+
+
+class RefusalReadFailsTest(_ReadsFailInTurn):
+    def setUp(self) -> None:
+        super().setUp()
+        auth.set_password(PASSWORD)
+
+    def test_nobody_signed_in_is_answered_in_json_whichever_read_fails(self) -> None:
+        for name in self._requests(self.client):
+            fired = 0
+            for k in range(1, 40):
+                auth.forget_signed_out()
+                client = self.application.test_client()
+                fault, answered = self._failing_at(k, self._requests(client)[name])
+                if not fault.fired:
+                    break
+                fired += 1
+                with self.subTest(request=name, read=k):
+                    expect(answered.status_code == 500).to_equal(False)
+                    body = answered.get_json(silent=True)
+                    expect(isinstance(body, dict)).to_equal(True)
+                    expect(body["code"] in _KNOWN).to_equal(True)
+            expect(fired > 0).to_equal(True)
+
+    def test_a_local_session_signed_in_is_never_answered_with_a_500(self) -> None:
+        for name in ("print_status", "settings"):
+            for k in range(1, 40):
+                auth.forget_signed_out()
+                client = self.application.test_client()
+                client.post("/api/auth/login", json={"password": PASSWORD})
+                fault, answered = self._failing_at(k, self._requests(client)[name])
+                if not fault.fired:
+                    break
+                with self.subTest(request=name, read=k):
+                    expect(answered.status_code in (200, 401, 503)).to_equal(True)
+
+
+class SignInAgainReadFailsTest(_ReadsFailInTurn):
+    """Signing in again, whichever read fails: never answered done while a
+    copy of the cookie of the session it replaced still signs in."""
+
+    def _copy_of(self, client: Any) -> Any:
+        copy = self.application.test_client()
+        with client.session_transaction() as held:
+            kept = dict(held)
+        with copy.session_transaction() as held:
+            held.update(kept)
+        copy.environ_base["HTTP_X_MARINER_KEY"] = client.environ_base[
+            "HTTP_X_MARINER_KEY"
+        ]
+        return copy
+
+    def test_the_session_it_replaces_is_not_left_valid_behind_a_200(self) -> None:
+        auth.set_password(PASSWORD)
+        fired = 0
+        for k in range(1, 60):
+            auth.forget_signed_out()
+            client = self.application.test_client()
+            client.post("/api/auth/login", json={"password": PASSWORD})
+            copy = self._copy_of(client)
+            fault, answered = self._failing_at(
+                k,
+                lambda: client.post("/api/auth/login", json={"password": PASSWORD}),
+            )
+            if not fault.fired:
+                break
+            fired += 1
+            still_in = self.state_of(copy)["signed_in"]
+            with self.subTest(read=k):
+                expect(answered.status_code == 200 and still_in).to_equal(False)
+        expect(fired > 0).to_equal(True)
+
+    def test_a_note_that_cannot_be_written_signs_nobody_in_and_says_so(self) -> None:
+        auth.set_password(PASSWORD)
+        self.post("/api/auth/login", password=PASSWORD)
+        with patch.object(auth, "_note_signed_out", return_value=auth._IN_MEMORY_ONLY):
+            answered = self.post("/api/auth/login", password=PASSWORD)
+        expect(answered.status_code).to_equal(500)
+        expect(answered.get_json()["code"]).to_equal("state_not_written")
+        expect(self.state_of()["signed_in"]).to_equal(False)
+
+    def test_a_note_that_cannot_be_read_signs_nobody_in_and_says_so(self) -> None:
+        auth.set_password(PASSWORD)
+        self.post("/api/auth/login", password=PASSWORD)
+        with patch.object(auth, "_note_signed_out", return_value=auth._NOT_READ):
+            answered = self.post("/api/auth/login", password=PASSWORD)
+        expect(answered.status_code).to_equal(503)
+        expect(answered.get_json()["code"]).to_equal("state_unavailable")
+        expect(self.state_of()["signed_in"]).to_equal(False)
+
+    def test_a_change_of_password_still_signs_in_where_the_note_fails(self) -> None:
+        auth.set_password(PASSWORD)
+        self.post("/api/auth/login", password=PASSWORD)
+        with patch.object(auth, "_note_signed_out", return_value=auth._NOT_READ):
+            answered = self.post(
+                "/api/auth/password", current=PASSWORD, new="another one, longer!"
+            )
+        expect(answered.status_code).to_equal(200)
+        expect(self.state_of()["signed_in"]).to_equal(True)

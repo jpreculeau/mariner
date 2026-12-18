@@ -473,6 +473,12 @@ def session_key() -> bytes:
     return new_session_key()
 
 
+def session_key_is_kept() -> bool:
+    """Whether the key sessions are signed with is the one on the disk:
+    False after ``new_session_key`` could not write it."""
+    return _unkept_key is None
+
+
 def new_session_key() -> bytes:
     """Make and keep a new key: every session signed with the old ends."""
     global _unkept_key, _unkept_for_a_read

@@ -171,6 +171,70 @@ class StartupTest(TestCase):
         again.assert_called_once_with()
         self.assertEqual(server.flask_app.config["SECRET_KEY"], b"n" * 32)
 
+    def test_a_list_that_still_cannot_be_read_ends_every_session(self) -> None:
+        # Looked at twice and still out of reach: Mariner starts, and no
+        # session from before is good, as with a damaged list.
+        with patch.object(server, "use_spool_directory"), patch.object(
+            server.auth,
+            "signed_out_list_is_usable",
+            side_effect=OSError(5, "Input/output error"),
+        ), patch.object(
+            server.state, "new_session_key", return_value=b"n" * 32
+        ) as renewed, patch.object(
+            server.state, "session_key_is_kept", return_value=True
+        ), patch.object(
+            server.auth, "start_signed_out_list_again"
+        ) as again:
+            with self.assertLogs("mariner.server", level="WARNING"):
+                self._started()
+        renewed.assert_called_once_with()
+        again.assert_called_once_with()
+        self.assertEqual(server.flask_app.config["SECRET_KEY"], b"n" * 32)
+
+    def test_a_damaged_list_is_left_as_it_is_where_the_new_key_is_not_kept(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            folder = os.path.join(root, "s")
+            with patch.object(
+                server.config, "get_state_directory", return_value=folder
+            ):
+                server.state.forget()
+                self.addCleanup(server.state.forget)
+                server.state.write(server.auth._SIGNED_OUT_AS, b"{ damaged")
+                listed = os.path.join(folder, server.auth._SIGNED_OUT_AS)
+                with open(listed, "rb") as file:
+                    before = file.read()
+                real = os.replace
+
+                def not_the_key(source: Any, target: Any) -> Any:
+                    if os.path.basename(str(target)) == "session.key":
+                        raise OSError(5, "Input/output error")
+                    return real(source, target)
+
+                with patch.object(server, "use_spool_directory"), patch.object(
+                    server.state, "session_key", wraps=server.state.session_key
+                ), patch("os.replace", side_effect=not_the_key):
+                    with self.assertLogs("mariner", level="WARNING"):
+                        self._started()
+                with open(listed, "rb") as file:
+                    self.assertEqual(file.read(), before)
+
+    def test_a_damaged_list_is_emptied_where_the_new_key_is_kept(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            folder = os.path.join(root, "s")
+            with patch.object(
+                server.config, "get_state_directory", return_value=folder
+            ):
+                server.state.forget()
+                self.addCleanup(server.state.forget)
+                server.state.write(server.auth._SIGNED_OUT_AS, b"{ damaged")
+                with patch.object(server, "use_spool_directory"):
+                    with self.assertLogs("mariner", level="WARNING"):
+                        self._started()
+                with open(os.path.join(folder, server.auth._SIGNED_OUT_AS), "rb") as f:
+                    self.assertEqual(f.read(), b"{}")
+
     def test_sessions_are_signed_with_the_key_that_is_kept(self) -> None:
         # The same at every start: a page left open goes on working, and
         # whoever is signed in stays so.

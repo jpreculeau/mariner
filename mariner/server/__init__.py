@@ -304,7 +304,15 @@ def main() -> None:
 
     # The same key at every start: a page left open goes on working, and
     # whoever is signed in stays so.
-    if auth.signed_out_list_is_usable():
+    try:
+        usable = auth.signed_out_list_is_usable()
+    except OSError as error:
+        # Looked at twice and still out of reach: Mariner starts all the
+        # same, for the printer to be watched, and as with a damaged list
+        # no session from before is good.
+        logger.warning("What was signed out of is out of reach (%s)", error)
+        usable = False
+    if usable:
         flask_app.config["SECRET_KEY"] = state.session_key()
     else:
         # The sessions signed out of would all work again: every session
@@ -314,7 +322,15 @@ def main() -> None:
             "sign in again"
         )
         flask_app.config["SECRET_KEY"] = state.new_session_key()
-        auth.start_signed_out_list_again()
+        if state.session_key_is_kept():
+            auth.start_signed_out_list_again()
+        else:
+            # The old key would be read at the next start: the list stays
+            # as it is until the new key is on the disk.
+            logger.warning(
+                "The new key of sessions was not kept: what was signed out "
+                "of is left as it is"
+            )
 
     # A slicer's interface that is switched off is sent no file either.
     early.UPLOAD_PREFIXES = ("/api/upload_file",) + (

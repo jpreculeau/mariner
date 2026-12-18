@@ -3,6 +3,7 @@
 import errno
 import json
 import os
+from pathlib import Path
 from typing import Any, Dict, Optional
 from unittest.mock import patch
 
@@ -1037,3 +1038,36 @@ class ReadFailsAtEachStepTest(_Setup):
             lambda: auth.forget_attempts(),
             lambda: self._post(client, "/signin/start", {}),
         )
+
+
+class TurningOnlyKeysOnReadFailsTest(_Setup):
+    """Turning "only keys from the Internet" on, whichever read fails: once
+    it is on, the answer is never a refusal."""
+
+    def test_it_is_never_answered_as_not_done_once_it_is_on(self) -> None:
+        client = self._signed_in()
+        _set_up()
+        fired = 0
+        for k in range(1, 60):
+            state.remove(passkeys.ONLY_AS)
+            state.remove(webauthn.KEPT_AS)
+            passkeys.add(
+                {"id": "one", "key": "x", "alg": -7, "count": 0}, "Phone", "handle"
+            )
+            fault = FailingAtRead(k, under=state.directory())
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = self._post(
+                        client, "/only", {"current": PASSWORD, "on": True}
+                    )
+            if not fault.fired:
+                break
+            fired += 1
+            on = (Path(state.directory()) / passkeys.ONLY_AS).exists()
+            with self.subTest(read=k):
+                expect(on and answered.status_code in (500, 503)).to_equal(False)
+                if on:
+                    body = answered.get_json()
+                    expect(body["only_from_internet"]).to_equal(True)
+                    expect([one["id"] for one in body["keys"]]).to_equal(["one"])
+        expect(fired > 0).to_equal(True)

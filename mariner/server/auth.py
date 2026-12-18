@@ -381,16 +381,26 @@ _signed_out: Optional[Dict[str, float]] = None
 def signed_out_list_is_usable() -> bool:
     """Whether what was signed out of can be read, or there is none.
 
-    When it is there and cannot be read, the sessions signed out of
-    would all work again: whoever starts Mariner then ends every session.
+    When it is there and damaged, the sessions signed out of would all
+    work again: whoever starts Mariner then ends every session. A list
+    that cannot be read just now is another matter, and is not told as
+    damaged: it is looked at once more, and if it still cannot be read the
+    OSError is raised.
     """
-    try:
-        if not state.exists(_SIGNED_OUT_AS):
-            return True
-        kept = json.loads(state.read(_SIGNED_OUT_AS) or b"")
-    except (OSError, ValueError):
-        return False
-    return isinstance(kept, dict)
+    for last in (False, True):
+        try:
+            if not state.exists(_SIGNED_OUT_AS):
+                return True
+            kept = json.loads(state.read(_SIGNED_OUT_AS) or b"")
+        except ValueError:
+            return False
+        except OSError as error:
+            logger.warning("What was signed out of cannot be read just now: %s", error)
+            if last:
+                raise
+        else:
+            return isinstance(kept, dict)
+    return False  # pragma: no cover
 
 
 def start_signed_out_list_again() -> None:
@@ -589,17 +599,37 @@ def _sign_in(
     with_code: Optional[str] = None,
     tried: Optional[Mapping[str, Any]] = None,
     with_key: Optional[str] = None,
+    replaced_must_be_noted: bool = True,
 ) -> Response:
     """Sign this browser in *under* the password of that number.
 
     The answer carries the key of the page, and a token for the new
     session: the one the page holds went with the session it had.
+
+    The session that is replaced is noted as signed out; where that is not
+    kept, nobody is signed in and the answer says so (unless
+    *replaced_must_be_noted* is False: its cookie is of no use already).
     """
     # The session that was there ends: its cookie, copied or set again
     # by another program, must not go on working beside the new one.
     before = session.get(_SESSION_AS)
-    if isinstance(before, str) and signed_in_with(session):
-        _note_signed_out(before)
+    noted = _NOTED
+    if isinstance(before, str):
+        try:
+            if signed_in_with(session, strict=True):
+                noted = _note_signed_out(before)
+        except OSError as error:
+            if error.errno == errno.ENOSPC:
+                raise
+            logger.warning(
+                "Could not tell if the session replaced is in force: %s", error
+            )
+            noted = _NOT_READ
+    if replaced_must_be_noted and noted != _NOTED:
+        session.clear()
+        if noted == _NOT_READ:
+            return make_response(jsonify(_unavailable()), 503)
+        return _not_kept(OSError("What was signed out of could not be written"))
     # A new session: nothing a page held before signing in comes along.
     session.clear()
     key = secrets.token_urlsafe(32)
@@ -663,6 +693,22 @@ def refusal(
         return None
     if out_of_reach():
         return _unavailable()
+    try:
+        return _refusal_of(held, key, method, path, address)
+    except OSError as error:
+        # What is kept cannot be read just now: nothing is let in, and
+        # nobody is told there is no password.
+        logger.warning("What is kept cannot be read just now (%s)", error)
+        return _unavailable()
+
+
+def _refusal_of(
+    held: Mapping[str, Any],
+    key: str,
+    method: str,
+    path: str,
+    address: Optional[str],
+) -> Optional[Dict[str, str]]:
     from_internet = address is not None and not provenance.is_local(address)
     if let_in(held, key, from_internet):
         return None
@@ -1458,6 +1504,9 @@ def change_password() -> Response:
         changed,
         with_code=with_code,
         with_key=with_key,
+        # The password in place now is the new one: the generation of the
+        # session it replaces is already of no use.
+        replaced_must_be_noted=False,
     )
 
 
@@ -1738,7 +1787,11 @@ def passkey_finish() -> Response:
     return jsonify(_passkeys_listed(kept))
 
 
-def _passkeys_overview() -> Dict[str, Any]:
+def _passkeys_overview(
+    keys: Optional[List[Dict[str, Any]]] = None, only: Optional[bool] = None
+) -> Dict[str, Any]:
+    """What the page shows of the keys; *keys* and *only*, where given, are
+    what is known already and are not read again."""
     return {
         "possible": passkeys.possible(),
         "usable_here": passkeys.usable_here(request.host),
@@ -1746,8 +1799,8 @@ def _passkeys_overview() -> Dict[str, Any]:
         # Where to open the page to make one, with the port the
         # router listens on where it is not the browser's own.
         "address": next(iter(passkeys.origins()), None),
-        "keys": passkeys.listed(),
-        "only_from_internet": passkeys.only_from_internet(),
+        "keys": passkeys.listed() if keys is None else keys,
+        "only_from_internet": (passkeys.only_from_internet() if only is None else only),
         # What the page says of its limits and shows its field by.
         "most": passkeys.MAX_KEYS,
         "name_at_most": passkeys.NAME_AT_MOST,
@@ -1810,6 +1863,9 @@ def passkey_only() -> Response:
     if not_the_owner is not None:
         return not_the_owner
     before = passkeys.only_from_internet()
+    # Read before anything is written: once it is on, it is answered as
+    # done, with the keys as they were read here if they cannot be again.
+    known = passkeys.listed() if wanted else None
     try:
         # Before and after the setting, so that whatever fails, the
         # sessions of the code are ended.
@@ -1834,10 +1890,16 @@ def passkey_only() -> Response:
         try:
             end_code_sessions()
         except OSError as error:
-            # It stays on, and the first count ended them already; asked
-            # again, it does it all again.
-            return _not_kept(error)
-    return jsonify(_passkeys_overview())
+            # It is on, which is what was asked: the first count ended the
+            # sessions of the code already, and asked again, it all runs again.
+            logger.warning("Could not end the sessions of the code again: %s", error)
+    if not wanted:
+        return jsonify(_passkeys_overview())
+    try:
+        return jsonify(_passkeys_overview())
+    except OSError as error:
+        logger.warning("What is kept cannot be read just now (%s)", error)
+        return jsonify(_passkeys_overview(keys=known, only=True))
 
 
 @auth_api.route("/passkeys/remove", methods=["POST"])

@@ -1742,10 +1742,11 @@ class OnlyFromInternetRouteTest(_Keyed):
 
         with patch.object(
             auth, "end_code_sessions", side_effect=first_only
-        ), self.assertLogs("mariner.server.auth", level="ERROR"):
+        ), self.assertLogs("mariner.server.auth", level="WARNING"):
             response = self._only(home, True)
-        expect(response.status_code).to_equal(500)
-        expect(response.get_json()["code"]).to_equal("state_not_written")
+        # It is on, which is what was asked: said so, the failure logged.
+        expect(response.status_code).to_equal(200)
+        expect(response.get_json()["only_from_internet"]).to_equal(True)
         expect(passkeys.only_from_internet()).to_equal(True)
         expect(self._opens(coded)).to_equal(401)
         # Turned off without asking again, they are not answered again.
