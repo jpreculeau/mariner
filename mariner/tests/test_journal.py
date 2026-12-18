@@ -1,6 +1,10 @@
 """What Mariner remembers of who signed in, and who tried."""
 
+import json
+import os
+import tempfile
 import time
+from pathlib import Path
 from typing import Any, List
 
 from pyexpect import expect
@@ -233,6 +237,95 @@ class JournalTest(_WithState):
         with patch.object(state, "write", side_effect=OSError("read-only")):
             journal.note("signed_in", LOCAL, now=2.0)
         expect(len(journal.entries())).to_equal(1)
+
+    def _written_beside_mariner(self, content: bytes) -> None:
+        """As another process would: aside, closed, then moved into place."""
+        folder = self.root / "s"
+        descriptor, scratch = tempfile.mkstemp(dir=folder, prefix=".beside-")
+        with os.fdopen(descriptor, "wb") as file:
+            os.fchmod(file.fileno(), 0o600)
+            file.write(content)
+        os.replace(scratch, folder / journal.KEPT_AS)
+
+    def _a_line_added_beside_mariner(self) -> None:
+        kept = json.loads(state.read(journal.KEPT_AS) or b"[]")
+        kept.append(
+            {
+                "at": 300,
+                "what": "code_removed",
+                "from": "local",
+                "internet": False,
+                "n": max(entry["n"] for entry in kept) + 1,
+            }
+        )
+        self._written_beside_mariner(json.dumps(kept).encode("ascii"))
+
+    def test_a_line_added_beside_mariner_is_not_lost_at_the_next_note(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        self._a_line_added_beside_mariner()
+        journal.note("signed_in", LOCAL, now=400.0)
+        expect([entry["at"] for entry in journal.entries()]).to_equal([400, 300, 100])
+
+    def test_a_line_added_beside_mariner_shows_without_a_restart(self) -> None:
+        journal.note("signed_in", LOCAL, now=100.0)
+        self._a_line_added_beside_mariner()
+        expect([entry["at"] for entry in journal.entries()]).to_equal([300, 100])
+
+    def test_what_mariner_wrote_itself_is_not_read_again(self) -> None:
+        from unittest.mock import patch
+
+        journal.note("signed_in", LOCAL, now=100.0)
+        with patch.object(state, "read", wraps=state.read) as read:
+            journal.note("signed_in", LOCAL, now=200.0)
+            journal.entries()
+            journal.since_the_visit_before()
+        expect(read.call_count).to_equal(0)
+
+    def test_garbage_written_beside_mariner_is_an_empty_journal_and_no_trouble(
+        self,
+    ) -> None:
+        # As for a file that cannot be read at the start: nothing is
+        # remembered of what was there, and the next note starts it again.
+        journal.note("signed_in", LOCAL, now=100.0)
+        self._written_beside_mariner(b"garbage")
+        journal.note("signed_in", LOCAL, now=200.0)
+        expect([entry["at"] for entry in journal.entries()]).to_equal([200])
+
+    def test_a_journal_removed_beside_mariner_is_an_empty_journal(self) -> None:
+        # Removed on purpose (the reset commands do): not written back.
+        journal.note("signed_in", LOCAL, now=100.0)
+        (self.root / "s" / journal.KEPT_AS).unlink()
+        expect(journal.entries()).to_equal([])
+
+    def test_looking_for_a_change_makes_no_folder(self) -> None:
+        expect(state.version(journal.KEPT_AS)).to_equal(None)
+        expect(Path(self.root / "s").exists()).to_equal(False)
+
+    def test_the_version_changes_when_the_file_is_replaced(self) -> None:
+        state.write("thing", b"one")
+        before = state.version("thing")
+        expect(before is not None).to_equal(True)
+        expect(state.version("thing")).to_equal(before)
+        self._written_beside_mariner_as("thing", b"one")
+        expect(state.version("thing") != before).to_equal(True)
+
+    def test_the_version_changes_when_the_file_is_rewritten_in_place(self) -> None:
+        state.write("thing", b"one")
+        before = state.version("thing")
+        with open(self.root / "s" / "thing", "r+b") as file:
+            file.write(b"two")
+        expect(state.version("thing") != before).to_equal(True)
+
+    def test_the_version_is_none_without_a_file(self) -> None:
+        state.write("other", b"x")
+        expect(state.version("thing")).to_equal(None)
+
+    def _written_beside_mariner_as(self, name: str, content: bytes) -> None:
+        folder = self.root / "s"
+        descriptor, scratch = tempfile.mkstemp(dir=folder, prefix=".beside-")
+        with os.fdopen(descriptor, "wb") as file:
+            file.write(content)
+        os.replace(scratch, folder / name)
 
 
 class WhatIsNotedTest(_WithClient):

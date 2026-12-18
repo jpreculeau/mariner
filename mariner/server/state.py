@@ -11,7 +11,7 @@ import secrets
 import stat
 import tempfile
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from mariner import config
 
@@ -237,6 +237,28 @@ def read(name: str) -> Optional[bytes]:
             return file.read()
     finally:
         os.close(descriptor)
+
+
+def version(name: str) -> Optional[Tuple[int, int]]:
+    """Which file is kept under *name*, and when it last changed: its
+    inode and the time its inode last changed, in nanoseconds; None where
+    nothing is, or it cannot be looked at.
+
+    Another process that replaces it (as ``write`` does) gives it a new
+    inode; one that rewrites it in place changes the time. The time is
+    the ``ctime``, not the ``mtime``: it cannot be set back by hand or
+    by a copy that keeps times. A link is not followed, as in ``read``,
+    and looking makes no folder.
+    """
+    folder = _existing()
+    if folder is None:
+        _checked(name)
+        return None
+    try:
+        status = os.lstat(folder / _checked(name))
+    except OSError:
+        return None
+    return status.st_ino, status.st_ctime_ns
 
 
 def write(name: str, content: bytes) -> None:

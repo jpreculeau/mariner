@@ -13,7 +13,7 @@ import json
 import logging
 import threading
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from mariner.server import provenance, state
 
@@ -56,12 +56,16 @@ _lock = threading.Lock()
 _events: Optional[List[Dict[str, Any]]] = None
 _wrong: List[Dict[str, Any]] = []
 _said_unkept = False
+# Which file that was, as this process last read or wrote it (see
+# ``state.version``): another that changes it is read again.
+_known: Optional[Tuple[int, int]] = None
 
 
 def forget() -> None:
-    global _events, _wrong, _said_unkept
+    global _events, _wrong, _said_unkept, _known
     with _lock:
         _events = None
+        _known = None
         _wrong = []
         _said_unkept = False
 
@@ -79,10 +83,18 @@ def _is_one(entry: object) -> bool:
 
 
 def _read() -> None:
-    """Read what is kept, once. Called with the lock held."""
-    global _events, _wrong
-    if _events is not None:
+    """Read what is kept, and again when the file was changed beside
+    Mariner (by a command in a terminal, say). Called with the lock held.
+
+    A file gone, or that cannot be read, is an empty journal, as at the
+    start: nothing is written back of what was remembered.
+    """
+    global _events, _wrong, _known
+    seen = state.version(KEPT_AS)
+    if _events is not None and seen == _known:
         return
+    # Looked at before reading: a change made meanwhile is read next time.
+    _known = seen
     try:
         kept = json.loads(state.read(KEPT_AS) or b"[]")
     except (ValueError, OSError):
@@ -102,7 +114,7 @@ def _all() -> List[Dict[str, Any]]:
 
 def note(what: str, address: object, now: Optional[float] = None) -> None:
     """Remember that *what* happened, from *address*."""
-    global _said_unkept
+    global _said_unkept, _known
     entry: Dict[str, Any] = {
         "at": int(time.time() if now is None else now),
         "what": what,
@@ -134,6 +146,9 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
             del _wrong[:-KEPT]
         try:
             state.write(KEPT_AS, json.dumps(_all()).encode("ascii"))
+            # Another process may replace the file between the check and
+            # the write above: its line is then lost. Accepted.
+            _known = state.version(KEPT_AS)
         except OSError as error:
             if not _said_unkept:
                 _said_unkept = True
