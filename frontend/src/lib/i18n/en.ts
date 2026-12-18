@@ -174,7 +174,7 @@ export const en = {
   "access.key.again.failed":
     "Mariner could not be reached. Try again in a moment.",
   "error.code_locked":
-    "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network. An access key still signs in, and the documentation tells the other ways out.",
+    "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.",
   "settings.code.key": "Key to type",
   "settings.code.open.hint":
     "The link works if this page is open on the phone itself.",
@@ -194,7 +194,7 @@ export const en = {
   "settings.keys.notPossible":
     "Adding an access key needs a public name for Mariner (public_name under [internet] in its configuration), and this page opened at that name over HTTPS, with a certificate the browser trusts.",
   "settings.keys.notHere": "To add an access key, open this page at {name}.",
-  "settings.keys.wrongOrigin.open": "Address to open: {name}",
+  "settings.keys.wrongOrigin.open": "The address Mariner expects: {name}",
   "settings.keys.notHere.noName":
     "To add an access key, open this page at Mariner's public name, over HTTPS.",
   "settings.keys.notSecure":
@@ -481,7 +481,7 @@ export const en = {
   "error.malformed":
     "What was sent is not what Mariner expects. Reload the page and try again.",
   "error.passkeys_unavailable":
-    "Access keys need a public name for Mariner: it is set in its configuration (public_name), and Mariner is restarted for it to count.",
+    "Access keys need a public name for Mariner, such as printer.example.org (not an address): set public_name under [internet] in its configuration, then restart Mariner.",
   "error.passkeys_not_here":
     "Access keys are made with the page opened at its public name over HTTPS, not at an address.",
   "error.passkeys_full":

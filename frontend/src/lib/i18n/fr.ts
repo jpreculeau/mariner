@@ -181,7 +181,7 @@ export const fr: Record<TextKey, string> = {
   "access.key.again.failed":
     "Mariner n'a pas pu être joint. Réessayez dans un instant.",
   "error.code_locked":
-    "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter, et la documentation indique les autres moyens d'en sortir.",
+    "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter\u202f; les autres moyens d'en sortir sont dans la documentation, rubrique Troubleshooting (dépannage).",
   "settings.code.key": "Clé à saisir",
   "settings.code.open.hint":
     "Le lien fonctionne si cette page est ouverte sur le téléphone lui-même.",
@@ -202,7 +202,8 @@ export const fr: Record<TextKey, string> = {
     "Pour ajouter une clé d'accès, Mariner doit avoir un nom public (public_name sous [internet] dans sa configuration), et cette page doit être ouverte à ce nom en HTTPS, avec un certificat reconnu par le navigateur.",
   "settings.keys.notHere":
     "Pour ajouter une clé d'accès, ouvrez cette page à l'adresse {name}.",
-  "settings.keys.wrongOrigin.open": "Adresse à ouvrir\u202f: {name}",
+  "settings.keys.wrongOrigin.open":
+    "Adresse attendue par Mariner\u202f: {name}",
   "settings.keys.notHere.noName":
     "Pour ajouter une clé d'accès, ouvrez cette page au nom public de Mariner, en HTTPS.",
   "settings.keys.notSecure":
@@ -487,7 +488,7 @@ export const fr: Record<TextKey, string> = {
   "error.malformed":
     "Ce qui a été envoyé n'est pas ce que Mariner attend. Rechargez la page et réessayez.",
   "error.passkeys_unavailable":
-    "Les clés d'accès exigent un nom public pour Mariner\u202f: il se règle dans sa configuration (public_name), puis Mariner doit être redémarré.",
+    "Les clés d'accès exigent un nom public pour Mariner, comme printer.example.org (pas une adresse)\u202f: réglez public_name sous [internet] dans sa configuration, puis redémarrez Mariner.",
   "error.passkeys_not_here":
     "Une clé d'accès se crée et s'utilise avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
   "error.passkeys_full":

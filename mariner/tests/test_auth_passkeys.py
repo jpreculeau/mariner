@@ -576,6 +576,12 @@ class WhoMayTest(_Setup):
             ):
                 expect(answer.status_code).to_equal(409)
                 expect(answer.get_json()["code"]).to_equal("passkeys_unavailable")
+                expect(answer.get_json()["description"]).to_equal(
+                    "Access keys need a public name for Mariner, such as "
+                    "printer.example.org (not an address): set public_name "
+                    "under [internet] in its configuration, then restart "
+                    "Mariner."
+                )
                 # The configuration is read once, at start.
                 expect("restart Mariner" in answer.get_json()["description"]).to_equal(
                     True

@@ -381,8 +381,8 @@ class PasswordKnownTest(_FromPlaces):
         )
         # The way out that is open, and where the others are told.
         expect(closed.get_json()["description"]).to_contain(
-            "An access key still signs in, and the documentation tells the "
-            "other ways out."
+            "An access key still signs in; the other ways out are in the "
+            "documentation, under Troubleshooting."
         )
         expect(
             "code_locked" in [entry["what"] for entry in journal.entries()]

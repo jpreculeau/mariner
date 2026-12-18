@@ -368,7 +368,7 @@ describe("AccessKeys", () => {
       );
     });
 
-    it("shows the address to open when the key was made at another", async () => {
+    it("shows the address Mariner expects when the key was made at another", async () => {
       browserCan(vi.fn().mockResolvedValue(made()));
       vi.spyOn(api, "passkeys").mockResolvedValue(
         answer({ address: "https://printer.example.org:8443" }),
@@ -383,7 +383,7 @@ describe("AccessKeys", () => {
       add();
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(
-        "Address to open: https://printer.example.org:8443",
+        "The address Mariner expects: https://printer.example.org:8443",
       );
       expect(screen.getAllByRole("alert")).toHaveLength(1);
       expect(
@@ -405,7 +405,25 @@ describe("AccessKeys", () => {
       type("Current password", "pw");
       add();
       const alert = await screen.findByRole("alert");
-      expect(alert).not.toHaveTextContent("Address to open");
+      expect(alert).not.toHaveTextContent("The address Mariner expects");
+      expect(within(alert).queryByRole("link")).toBeNull();
+    });
+
+    it("shows no address link for another refusal, even when the address is known", async () => {
+      browserCan(vi.fn().mockResolvedValue(made()));
+      vi.spyOn(api, "passkeys").mockResolvedValue(
+        answer({ address: "https://printer.example.org:8443" }),
+      );
+      vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      vi.spyOn(api, "finishPasskey").mockRejectedValue(
+        new ApiError(400, "Not the same site.", "passkey_wrong_site"),
+      );
+      renderIt();
+      await screen.findByText("No access key yet.");
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      expect(alert).not.toHaveTextContent("The address Mariner expects");
       expect(within(alert).queryByRole("link")).toBeNull();
     });
 

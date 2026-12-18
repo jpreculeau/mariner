@@ -259,16 +259,29 @@ describe("errorText", () => {
     expect(errorText(closed, t("en"), "en")).toBe(closed.message);
   });
 
+  it("tells what a public name is, in the server's words and in French", () => {
+    const said = new ApiError(
+      409,
+      "Access keys need a public name for Mariner, such as printer.example.org (not an address): set public_name under [internet] in its configuration, then restart Mariner.",
+      "passkeys_unavailable",
+    );
+    expect(errorText(said, t("en"), "en")).toBe(said.message);
+    expect(t("en")("error.passkeys_unavailable")).toBe(said.message);
+    expect(errorText(said, t("fr"), "fr")).toBe(
+      "Les clés d'accès exigent un nom public pour Mariner, comme printer.example.org (pas une adresse)\u202f: réglez public_name sous [internet] dans sa configuration, puis redémarrez Mariner.",
+    );
+  });
+
   it("says that it is the password that is closed after too many wrong codes", () => {
     const locked = new ApiError(
       403,
-      "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network. An access key still signs in, and the documentation tells the other ways out.",
+      "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.",
       "code_locked",
     );
     expect(errorText(locked, t("en"), "en")).toBe(locked.message);
     expect(t("en")("error.code_locked")).toBe(locked.message);
     expect(errorText(locked, t("fr"), "fr")).toBe(
-      "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter, et la documentation indique les autres moyens d'en sortir.",
+      "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter\u202f; les autres moyens d'en sortir sont dans la documentation, rubrique Troubleshooting (dépannage).",
     );
   });
 });

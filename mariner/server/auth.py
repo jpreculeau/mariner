@@ -714,6 +714,15 @@ _wrong_codes_seen: Optional[int] = None
 # from the Internet takes the count along: see ``change_password``.)
 _wrong_codes_seen_of: Optional[Tuple[str, Optional[str]]] = None
 
+# Said where access keys cannot be made or used for want of a public name:
+# the one that config.get_public_name accepts (a name with a dot and a
+# letters-only ending), which an address is not.
+_PASSKEYS_NEED_A_NAME = (
+    "Access keys need a public name for Mariner, such as printer.example.org "
+    "(not an address): set public_name under [internet] in its configuration, "
+    "then restart Mariner."
+)
+
 # Where the record says which password its count is of.
 _WRONG_UNDER = "wrong_under"
 
@@ -1067,8 +1076,8 @@ def login() -> Response:
             "Too many wrong one-time codes were sent with the right password: "
             "somebody else may know it. Signing in from the Internet with "
             "the password is closed until somebody signs in from the local "
-            "network. An access key still signs in, and the documentation "
-            "tells the other ways out.",
+            "network. An access key still signs in; the other ways out are in "
+            "the documentation, under Troubleshooting.",
             403,
         )
     if from_internet:
@@ -1338,8 +1347,7 @@ def _for_passkeys(
         return _refuse(
             "passkeys_unavailable",
             "No Access Keys Here",
-            "Access keys need a public name for Mariner: set public_name "
-            "under [internet] in its configuration, then restart Mariner.",
+            _PASSKEYS_NEED_A_NAME,
             409,
         )
     if where_it_is_made and not passkeys.usable_here(request.host):
@@ -1516,8 +1524,7 @@ def passkey_only() -> Response:
             return _refuse(
                 "passkeys_unavailable",
                 "No Access Keys Here",
-                "Access keys need a public name for Mariner: set public_name "
-                "under [internet] in its configuration, then restart Mariner.",
+                _PASSKEYS_NEED_A_NAME,
                 409,
             )
         if passkeys.count() == 0:
@@ -1611,8 +1618,7 @@ def _for_signing_in_with_a_key() -> Optional[Response]:
         return _refuse(
             "passkeys_unavailable",
             "No Access Keys Here",
-            "Access keys need a public name for Mariner: set public_name "
-            "under [internet] in its configuration, then restart Mariner.",
+            _PASSKEYS_NEED_A_NAME,
             409,
         )
     if not passkeys.usable_here(request.host):

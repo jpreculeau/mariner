@@ -531,6 +531,31 @@ Mariner expects: its public name, with the port set as public_port. Open the
 page at that address, or set public_port under [internet] in Mariner's
 configuration to the port the router listens on, restart Mariner, and start
 again." The usual reason is that port: see :doc:`internet`.
+The page then gives the address Mariner expects, as a link. If it does not
+open, the port is the reason: set ``public_port``, restart Mariner, and add
+the key again from the address you used.
+
+.. rubric:: "Too many wrong one-time codes…" when signing in from the Internet (error 403, ``code_locked``)
+
+The whole message is "Too many wrong one-time codes were sent with the right
+password: somebody else may know it. Signing in from the Internet with the
+password is closed until somebody signs in from the local network. An access
+key still signs in; the other ways out are in the documentation, under
+Troubleshooting." Ten wrong one-time codes were sent with the right password,
+with no sign-in between: either the owner's own slips (a code mistyped, or
+used a second time) or somebody who knows the password. Signing in from the
+Internet with the password is closed, and any of these opens it again:
+
+* sign in from the local network (at home);
+* replace the password other than from the Internet: change it in the page
+  at home, or run ``mariner set-password`` (or ``mariner reset-password``,
+  then choose a new one) in a terminal;
+* set up a new one-time code from a terminal: ``mariner reset-code``, then
+  ``mariner set-code``.
+
+Meanwhile an access key still signs in from the Internet. Change the
+password in any case: whoever caused this message knew it. See also
+:doc:`internet`.
 
 .. rubric:: "This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)
 
