@@ -252,7 +252,7 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.only.on.title":
     "N'accepter que les clés d'accès depuis Internet\u202f?",
   "settings.keys.only.on.what":
-    "Depuis Internet, le mot de passe et le code à usage unique seront refusés\u202f: seules les clés d'accès seront acceptées. Sur le réseau local, le mot de passe fonctionne toujours. Tous les navigateurs connectés depuis Internet avec le mot de passe et le code à usage unique sont déconnectés pour de bon\u202f: désactiver ceci plus tard leur permet de se reconnecter, mais ne rétablit aucune session. Saisissez le mot de passe pour confirmer.",
+    "Depuis Internet, le mot de passe et le code à usage unique seront refusés\u202f: seules les clés d'accès seront acceptées. Sur le réseau local, le mot de passe fonctionne toujours. Tous les navigateurs connectés depuis Internet avec le mot de passe et le code à usage unique y sont déconnectés pour de bon (sur le réseau local, ils restent connectés). Désactiver ceci plus tard leur permet de se reconnecter, mais ne rétablit aucune session. Saisissez le mot de passe pour confirmer.",
   "settings.keys.only.on.confirm": "N'accepter que les clés",
   "settings.keys.only.off.title":
     "Accepter de nouveau le mot de passe depuis Internet\u202f?",

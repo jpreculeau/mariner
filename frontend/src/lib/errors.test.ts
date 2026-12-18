@@ -330,7 +330,7 @@ describe("the page's words about access keys, in French", () => {
 
   it("says what the setting does to the browsers signed in with the code", () => {
     expect(t("fr")("settings.keys.only.on.what")).toContain(
-      "Tous les navigateurs connectés depuis Internet avec le mot de passe et le code à usage unique sont déconnectés pour de bon\u202f: désactiver ceci plus tard leur permet de se reconnecter, mais ne rétablit aucune session.",
+      "Tous les navigateurs connectés depuis Internet avec le mot de passe et le code à usage unique y sont déconnectés pour de bon (sur le réseau local, ils restent connectés). Désactiver ceci plus tard leur permet de se reconnecter, mais ne rétablit aucune session.",
     );
     expect(t("fr")("settings.keys.only.off.what")).toContain(
       "Les navigateurs déconnectés quand ceci a été activé le restent\u202f: il leur faudra se reconnecter.",

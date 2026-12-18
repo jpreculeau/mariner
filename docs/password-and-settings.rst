@@ -277,7 +277,8 @@ access keys**. To turn it off, untick the box, type the password and press
   the local network.";
 - turning it on signs out for good every browser that signed in from the
   Internet with the password and the one-time code. On the local network
-  such a browser stays signed in. Turning the setting off lets the password
+  such a browser stays signed in (to sign it out there too, sign out in that
+  browser or change the password). Turning the setting off lets the password
   and the code sign in again from the Internet, in a new session: no earlier
   session comes back, and restarting Mariner or running ``mariner
   reset-passkeys`` brings none back either. Sessions opened on the local
@@ -311,6 +312,13 @@ is on. So, in this order:
    key.
 
 A lost phone does not need more than that: the password still works at home.
+
+If the lost phone was signed in from the Internet with the password and the
+one-time code, turning on "Only access keys from the Internet" (with a key
+on another device) signs it out from there for good; so does replacing or
+removing the one-time code. At home it stays signed in until the password
+is changed.
+
 To wipe every key at once, or to start clean when Mariner cannot use its
 record of keys (see below) and you do not want to sign in first, run on the
 computer Mariner runs on (this is what it prints when the setting was on and
@@ -322,9 +330,9 @@ a one-time code is set up):
    The access keys were removed (in /var/lib/mariner).
    Mariner reads /var/lib/mariner.
    The password and the one-time code sign in from the Internet again.
-   Browsers signed out when the setting was turned on stay signed out.
    If too many wrong one-time codes had closed that, sign in
    once from the local network first.
+   Browsers signed out when the setting was turned on stay signed out.
    The devices keep their own copy of each key: delete it there.
 
 It removes the record of keys (even one that cannot be read), the one set
@@ -339,8 +347,9 @@ was not on, since nothing about the password changed. It leaves the
 password, the one-time code and the local network as they are. It ends no
 session by itself: browsers stay signed in at home, but one that was signed
 in from the Internet with a key is no longer answered from there, since the
-key is gone. Browsers that the setting had signed out stay signed out. It works whether Mariner is running or not, and says so when
-there was nothing to remove. If it cannot remove everything, it says so,
+key is gone. Browsers that the setting had signed out stay signed out. It
+works whether Mariner is running or not, and says so when there was nothing
+to remove. If it cannot remove everything, it says so,
 and what is left where some of it was removed (the keys may be gone already,
 with the setting still on: nobody then signs in from the Internet until it
 is removed; run the command again with ``sudo``). The devices keep their own

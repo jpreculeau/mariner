@@ -691,14 +691,22 @@ def end_code_sessions() -> None:
         if _secret_in_force(record) is None:
             return
         ended = record.get(_ENDED, 0)
-        # Not a count: every session of the code is already refused.
-        record[_ENDED] = ended + 1 if isinstance(ended, int) else 1
+        # Not a count: start from one no session can carry (a clock reading
+        # in nanoseconds is far above any count reached by turning it on).
+        record[_ENDED] = (
+            ended + 1
+            if isinstance(ended, int) and not isinstance(ended, bool)
+            else time.time_ns()
+        )
         state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
 
 
 def only_keys_from_the_internet(on: bool) -> None:
     """Choose whether from the Internet only an access key signs in.
-    Turned on, it ends the sessions of the code, every time."""
+    Turned on, it ends the sessions of the code, every time: before and
+    after, so that no failure leaves them answered."""
+    if on:
+        end_code_sessions()
     passkeys.set_only(on)
     if on:
         end_code_sessions()
@@ -1173,7 +1181,6 @@ def login() -> Response:
     _use_the_key_that_is_kept()
     # The owner's own slips, or a guesser sent away by the owner's return.
     _count_wrong_codes(to=0)
-    journal.note("signed_in", request.remote_addr)
     with_code = _code_mark(_code_record()) if from_internet else None
     if from_internet and passkeys.only_from_internet():
         # Turned on since the check at the top: no session of the code
@@ -1187,6 +1194,7 @@ def login() -> Response:
             "access key. Use one, or sign in from the local network.",
             403,
         )
+    journal.note("signed_in", request.remote_addr)
     return _sign_in(
         current,
         with_code=with_code,
@@ -1603,6 +1611,10 @@ def passkey_only() -> Response:
         return not_the_owner
     before = passkeys.only_from_internet()
     try:
+        # Before and after the setting, so that whatever fails, the
+        # sessions of the code are ended.
+        if wanted:
+            end_code_sessions()
         passkeys.set_only(wanted)
     except passkeys.Refused as error:
         # Its last key went in the meantime.
@@ -1622,8 +1634,8 @@ def passkey_only() -> Response:
         try:
             end_code_sessions()
         except OSError as error:
-            # It stays on, and so the sessions of the code stay refused;
-            # asked again, it ends them.
+            # It stays on, and the first count ended them already; asked
+            # again, it does it all again.
             return _not_kept(error)
     return jsonify(_passkeys_overview())
 

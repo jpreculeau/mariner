@@ -241,12 +241,12 @@ export const en = {
   "settings.keys.only.needKey": "Add an access key first.",
   "settings.keys.only.on.title": "Accept only access keys from the Internet?",
   "settings.keys.only.on.what":
-    "From the Internet, the password and the one-time code will be refused: only access keys will be accepted. On the local network the password still works. Every browser that signed in from the Internet with the password and the one-time code is signed out for good: turning this off later lets them sign in again, but brings no session back. Type the password to confirm.",
+    "From the Internet, the password and the one-time code will be refused: only access keys will be accepted. On the local network the password still works. Every browser that signed in from the Internet with the password and the one-time code is signed out there for good (on the local network it stays signed in). Turning this off later lets them sign in again, but brings no session back. Type the password to confirm.",
   "settings.keys.only.on.confirm": "Accept only access keys",
   "settings.keys.only.off.title":
     "Accept the password from the Internet again?",
   "settings.keys.only.off.what":
-    "From the Internet, the password (with the one-time code, if one is set up) will be accepted again, as well as access keys. Browsers signed out when this was turned on stay signed out: they sign in again. Type the password to confirm.",
+    "From the Internet, the password (with the one-time code, if one is set up) will be accepted again, as well as access keys. Browsers signed out when this was turned on stay signed out: they will have to sign in again. Type the password to confirm.",
   "settings.keys.only.off.confirm": "Accept the password again",
   "settings.keys.only.saving": "Saving…",
   "settings.keys.only.done.on":

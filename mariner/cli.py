@@ -730,13 +730,13 @@ def _reset_passkeys() -> int:
                     "The password and the one-time code sign in from the "
                     "Internet again."
                 )
+                # Not looked up: the count of wrong codes is Mariner's to read.
+                print("If too many wrong one-time codes had closed that, sign in")
+                print("once from the local network first.")
                 print(
                     "Browsers signed out when the setting was turned on stay "
                     "signed out."
                 )
-                # Not looked up: the count of wrong codes is Mariner's to read.
-                print("If too many wrong one-time codes had closed that, sign in")
-                print("once from the local network first.")
             elif has_code is not None:
                 print(
                     "From the Internet, the password asks for a one-time code "

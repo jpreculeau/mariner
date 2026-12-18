@@ -366,6 +366,36 @@ class LetInTest(_Setup):
         state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
         expect(self._opens(coded)).to_equal(401)
 
+    def test_an_unreadable_count_does_not_bring_back_a_session_stamped_with_one(
+        self,
+    ) -> None:
+        _keep()
+        self._signed_in(INTERNET)
+        auth.only_keys_from_the_internet(True)
+        passkeys.set_only(False)
+        # The code signs in again, and the session carries a count above 0.
+        record = json.loads(state.read(totp.KEPT_AS))
+        secret = record["secret"]
+        record["last"] -= 1
+        state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
+        auth.forget_code_seen()
+        stamped = self._from(INTERNET)
+        response = stamped.post(
+            "/api/auth/login",
+            json={"password": PASSWORD, "code": _code(secret, 30)},
+            headers=self._at(stamped),
+        )
+        expect(response.status_code).to_equal(200)
+        stamped.environ_base["HTTP_X_MARINER_KEY"] = response.get_json()["page_key"]
+        expect(self._opens(stamped)).to_equal(200)
+        record = json.loads(state.read(totp.KEPT_AS))
+        expect(record["ended"] >= 1).to_equal(True)
+        record["ended"] = "x"
+        state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
+        auth.only_keys_from_the_internet(True)
+        passkeys.set_only(False)
+        expect(self._opens(stamped)).to_equal(401)
+
 
 OTHER_HOME = "192.168.1.30"
 BASE = "/api/auth/passkeys"
@@ -1662,10 +1692,10 @@ class OnlyFromInternetRouteTest(_Keyed):
         with self._held(client) as held:
             expect(dict(held)).to_equal({})
         expect(self._opens(client)).to_equal(401)
+        # The credentials were right, but nobody was signed in.
+        expect("signed_in" in self._whats()).to_equal(False)
 
-    def test_if_the_count_cannot_be_kept_the_answer_says_so_and_the_setting_stays_on(
-        self,
-    ) -> None:
+    def test_if_the_count_cannot_be_kept_at_first_nothing_is_turned_on(self) -> None:
         coded = self._signed_in(INTERNET)
         home = self._signed_in(LOCAL)
         before = self._whats()
@@ -1675,11 +1705,36 @@ class OnlyFromInternetRouteTest(_Keyed):
             response = self._only(home, True)
         expect(response.status_code).to_equal(500)
         expect(response.get_json()["code"]).to_equal("state_not_written")
+        expect(passkeys.only_from_internet()).to_equal(False)
+        expect(self._opens(coded)).to_equal(200)
+        expect(self._whats()).to_equal(before)
+
+    def test_if_the_count_cannot_be_kept_afterwards_the_code_sessions_are_ended_still(
+        self,
+    ) -> None:
+        coded = self._signed_in(INTERNET)
+        home = self._signed_in(LOCAL)
+        before = self._whats()
+        real = auth.end_code_sessions
+        calls: List[int] = []
+
+        def first_only() -> None:
+            calls.append(1)
+            if len(calls) > 1:
+                raise OSError(30, "Read-only")
+            real()
+
+        with patch.object(
+            auth, "end_code_sessions", side_effect=first_only
+        ), self.assertLogs("mariner.server.auth", level="ERROR"):
+            response = self._only(home, True)
+        expect(response.status_code).to_equal(500)
+        expect(response.get_json()["code"]).to_equal("state_not_written")
         expect(passkeys.only_from_internet()).to_equal(True)
         expect(self._opens(coded)).to_equal(401)
-        # Asked again, it ends them.
-        expect(self._only(home, True).status_code).to_equal(200)
-        passkeys.set_only(False)
+        # Turned off without asking again, they are not answered again.
+        auth.only_keys_from_the_internet(False)
+        expect(passkeys.only_from_internet()).to_equal(False)
         expect(self._opens(coded)).to_equal(401)
         expect(len(self._whats()) > len(before)).to_equal(True)
 

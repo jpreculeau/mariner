@@ -761,9 +761,9 @@ class CommandLineTest(TestCase):
         said = self.out.getvalue()
         line = "Browsers signed out when the setting was turned on stay signed out."
         expect(line in said).to_equal(True)
-        expect(
-            said.index("sign in from the Internet again.") < said.index(line)
-        ).to_equal(True)
+        again = said.index("sign in from the Internet again.")
+        first = said.index("once from the local network first.")
+        expect(again < first < said.index(line)).to_equal(True)
 
     def test_reset_passkeys_does_not_say_it_where_no_code_is_in_place(self) -> None:
         self._keep_keys()

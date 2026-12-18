@@ -103,10 +103,12 @@ Signing in from the Internet
 - **Only access keys from the Internet.** A box to tick in the page's settings
   (**Settings**, **Access keys**) that has Mariner refuse the password and
   the one-time code from the Internet, whoever types them: only access keys
-  sign in from there. On the local network the password always works. Pages
-  already open from the Internet with the password and the code are signed
-  out for good when it is turned on; turning it off lets the password and
-  code sign in again, but brings no earlier session back. See
+  sign in from there. On the local network the password always works.
+  Browsers signed in from the Internet with the password and the code are
+  signed out from there for good when it is turned on (on the local network
+  they stay signed in: to sign them out there too, change the password);
+  turning it off lets the password and code sign in again, but brings no
+  earlier session back. See
   :ref:`Only access keys from the Internet` before turning it on.
 
 Its name and its certificate
