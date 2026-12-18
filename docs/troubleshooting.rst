@@ -538,21 +538,22 @@ the key again from the address you used.
 .. rubric:: "… was left alone: it belongs to another account." (or "… it is reached through a link.") from a terminal command
 
 Printed by ``mariner set-password``, ``set-code``, ``reset-password``,
-``reset-code`` or ``reset-passkeys`` for the spare folder (``~/.mariner/state``)
-or another folder where Mariner may have left old files, when it is reached
-through a link or belongs to another account. The command does not look into
-it or remove anything from it, and ends as failed (status 1, which matters
-only to scripts), even though everything else was done. Look in that folder.
-If Mariner's files are there (``password``, ``one-time-code``, ``access-keys``,
-``access-keys.unreadable``, ``access-keys-only``, ``session.key``), remove
-them by hand. If it is a link you made to keep Mariner's things elsewhere,
-name the real folder under ``[state]`` in ``config.toml`` instead: Mariner
-does not follow links. Otherwise remove the link itself (``rm`` followed by
-its name, with no ``/`` at the end), not what it leads to. Where the command
+``reset-code`` or ``reset-passkeys`` for the spare folder
+(``~/.mariner/state``), when it is reached through a link or belongs to
+another account. The command does not look into it or remove anything from it,
+and ends as failed (status 1, which matters only to scripts), even though
+everything else was done. Look in that folder. If Mariner's files are there
+(``password``, ``one-time-code``, ``access-keys``, ``access-keys.unreadable``,
+``access-keys-only``, ``session.key``), remove them by hand. Other files there
+(``sign-ins``, ``settings.json``) do no harm and may be removed too. If it is
+a link you made to keep Mariner's things elsewhere, name the real folder under
+``[state]`` in ``config.toml`` instead: Mariner does not follow links.
+Otherwise remove the link itself (``rm`` followed by its name, with no ``/``
+at the end), not what it leads to (for instance
+``rm /home/you/.mariner/state``, with no ``/`` at the end). Where the command
 also says "Everything else was done: only that folder was not touched.",
-nothing more is needed. For the folder Mariner reads, the command says instead
-why its page is shut and what to do. See :ref:`When a command leaves a folder
-alone`.
+nothing more is needed. For the folder Mariner reads, the command says instead why its
+page is shut and what to do. See :ref:`When a command leaves a folder alone`.
 
 .. rubric:: "Too many wrong one-time codes…" when signing in from the Internet (error 403, ``code_locked``)
 

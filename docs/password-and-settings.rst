@@ -41,8 +41,8 @@ runs by hand under an account of yours, run this command as that account."
 If an old password was left in the spare folder (``~/.mariner/state``, see
 `Where this is kept`_), the command removes it and says so, for instance
 "The old password left in /home/you/.mariner/state was removed." Else Mariner
-would read it again if the folder it uses went away. The same goes for an old ``session.key``, which
-it calls "session key".
+would read it again if the folder it uses went away. The same goes for an
+old ``session.key``, which it calls "session key".
 
 If the folder belongs to another account than the one Mariner runs under, the
 command does not write in it. It prints how to put it right, and nothing is
@@ -58,14 +58,14 @@ changed:
    then run this command again.
    Nothing was changed.
 
-The command names the account Mariner runs under: ``mariner`` for the
-service, your own account where you run Mariner by hand.
+The command names the account Mariner runs under: ``mariner`` where that
+account exists (the service), else your own account.
 
 If that folder is reached through a link, the command says so, asks you to
 name the folder itself under ``[state]`` in ``config.toml``, and changes
-nothing. Another folder where Mariner may have left old files, if it is a link
-or belongs to another account, is *left alone*: see
-`When a command leaves a folder alone`_.
+nothing. If the spare folder (``~/.mariner/state``) is a link or belongs to
+another account, it is *left alone*: see `When a command leaves a folder
+alone`_.
 
 The password is not kept as it is typed, but as a *hash* from which it cannot
 be read back, not even by Mariner. It can be replaced, never recovered.
@@ -342,7 +342,7 @@ with the setting still on: nobody then signs in from the Internet until it
 is removed; run the command again with ``sudo``). The devices keep their own
 copy of each key, to delete in the settings of the phone, the computer or
 its password manager: it opens nothing meanwhile. It clears the keys in every
-folder Mariner may keep them in, names each folder, and ends with "Mariner
+folder Mariner may keep them in, names each folder, then says "Mariner
 reads …". When it removed keys from the folder Mariner reads, it is noted in
 the :ref:`Recent sign-ins` of the page.
 
@@ -539,20 +539,22 @@ From a terminal on the computer Mariner runs on (over SSH, for instance):
 
 - When it worked, it says where the password was cleared, then which folder
   Mariner reads, as above.
-- "No password was set (looked in …)." means that this account found none to
-  clear. Unless the page is shut (see below), it then says "Open Mariner's page to choose one, or run: mariner
-  set-password" and "If Mariner runs under another account than this one, run
-  this command as that account." Run it again under the account Mariner runs
-  under (without ``sudo`` for an installation made by hand).
+- "No password was set (looked in …)." means that this account found none
+  to clear. Unless the page is shut (see below), it then says "Open Mariner's
+  page to choose one, or run: mariner set-password" and "If Mariner runs
+  under another account than this one, run this command as that account."
+  If the page still asks you to sign in, Mariner runs under another
+  account: for an installation made by hand, run the command again as your
+  own account, without ``sudo``.
 - "… was left alone" is explained in `When a command leaves a folder alone`_.
 
 The command clears the password in every folder Mariner may keep it in (see
 `Where this is kept`_), says where it was cleared, then which folder Mariner
-reads. When the folder Mariner would read is of another account, or reached
-through a link, the page stays shut: the command says so and prints how to put
-it right instead of "Until a new one is chosen…", since nobody can choose a
-password there. Where it found nothing to clear, it prints this and not the
-invitation to open the page.
+reads. When the folder Mariner reads is of another account, reached through
+a link, or not a folder at all, the page stays shut: the command says so and
+prints how to put it right instead of "Until a new one is chosen…", since
+nobody can choose a password there. It does so too where it found nothing to
+clear, in place of the invitation to open the page.
 
 Until a new one is chosen, whoever opens the page first chooses it. To
 choose it yourself in the same breath, run ``sudo mariner set-password``
@@ -581,19 +583,20 @@ is reached through a link or that belongs to another account. They say it:
    If Mariner's records are there, remove them by hand.
    Everything else was done: only that folder was not touched.
 
-("it is reached through a link" for a link.) This is said of the spare folder,
-or of another folder where Mariner may have left old files. For the folder
-Mariner reads itself, the command says instead why its page is shut and what
-to do, as above. The last line is there when something was done and everything
-else went well. Where a command leaves a folder alone, it ends as failed
-(status 1, which matters only to scripts), even though everything else was
-done. Look in that folder. If Mariner's files are there (``password``,
-``one-time-code``, ``access-keys``, ``access-keys.unreadable``,
-``access-keys-only``, ``session.key``), remove them by hand. If it is a link
-you made to keep Mariner's things elsewhere, name the real folder under
-``[state]`` in ``config.toml`` instead: Mariner does not follow links.
-Otherwise remove the link itself (``rm`` followed by its name, with no ``/`` at
-the end), not what it leads to.
+("it is reached through a link" for a link.) This is said only of the spare
+folder (``~/.mariner/state``). For the folder Mariner reads itself, the
+command says instead why its page is shut and what to do, as above. The last
+line is there when something was done and everything else went well. Where a
+command leaves a folder alone, it ends as failed (status 1, which matters only
+to scripts), even though everything else was done. Look in that folder. If
+Mariner's files are there (``password``, ``one-time-code``, ``access-keys``,
+``access-keys.unreadable``, ``access-keys-only``, ``session.key``), remove
+them by hand. Other files there (``sign-ins``, ``settings.json``) do no harm
+and may be removed too. If it is a link you made to keep Mariner's things
+elsewhere, name the real folder under ``[state]`` in ``config.toml`` instead:
+Mariner does not follow links. Otherwise remove the link itself (``rm``
+followed by its name, with no ``/`` at the end), not what it leads to (for
+instance ``rm /home/you/.mariner/state``, with no ``/`` at the end).
 
 A command that cannot look into the folder at all (this account may not)
 says "This account may not look into the folder Mariner keeps things in."
@@ -650,19 +653,22 @@ In the *state directory*, ``/var/lib/mariner`` unless ``directory`` under
 ``[state]`` in ``config.toml`` names another. It belongs to the account
 Mariner runs under and no other account can read it.
 
-Mariner uses **one** folder only, the folder Mariner reads. When the first
-is not there and cannot be made (Mariner run by hand, with no right on
-``/var/lib``), it uses the spare folder, ``~/.mariner/state``, in the home of
-the account it runs under. The spare folder is used only then: a folder that
-is there but that Mariner cannot use is not given up for it (see below). A
-folder reached through a link, or one that belongs to another account, is not
-used either: Mariner does not follow the link, its page stays shut, and the
-password and settings are not read from any other folder meanwhile. The
-terminal commands (``set-password``, ``set-code``, ``reset-password``,
-``reset-code`` and ``reset-passkeys``) follow the same rule: they write where
-Mariner reads, and they say which folder that is, in a line such as "Mariner
-reads /var/lib/mariner." The resets also clear what an earlier run left in
-the other of the two folders. It holds:
+Mariner uses **one** folder only: the folder Mariner reads, which is this
+state directory. When the state directory is not there and cannot be made
+(Mariner run by hand, with no right on ``/var/lib``), Mariner uses the spare
+folder, ``~/.mariner/state``, in the home of the account it runs under. The
+spare folder is used only then: a folder that is there but that Mariner
+cannot use is not given up for it (see below). A folder reached through a
+link, or one that belongs to another account, is not used either: Mariner
+does not follow the link, its page stays shut, and the password and settings
+are not read from any other folder meanwhile. The terminal commands
+(``set-password``, ``set-code``, ``reset-password``, ``reset-code`` and
+``reset-passkeys``) follow the same rule: they write where Mariner reads,
+and they say which folder that is, in a line such as "Mariner reads
+/var/lib/mariner." Each also removes from the other of the two folders what
+an earlier run left there under the same names (``set-password`` an old
+``password`` and ``session.key``, ``set-code`` an old ``one-time-code``, the
+resets everything they clear). The folder Mariner reads holds:
 
 - ``password``: the password's hash;
 - ``session.key``: the key that signs the cookie of who is signed in. Remove

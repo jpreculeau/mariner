@@ -329,9 +329,14 @@ def _left_alone(directory: str) -> List[Tuple[str, str]]:
     return _sorted_out(_others(directory))[1]
 
 
+def _sudo_may_help() -> bool:
+    """Whether to say "Run this command with sudo.": not to root."""
+    return os.geteuid() != 0
+
+
 def _what_to_do(error: BaseException) -> str:
     """Sudo only helps a permission error, and not to a command run as root."""
-    if isinstance(error, PermissionError) and os.geteuid() != 0:
+    if isinstance(error, PermissionError) and _sudo_may_help():
         return "Run this command with sudo."
     return "Remove it by hand."
 
@@ -410,7 +415,7 @@ def _set_password() -> int:
     problem = _keep(directory, passwords.KEPT_AS, record)
     if problem is not None:
         print(f"The password could not be kept in {directory} ({problem}).")
-        if problem != _NOT_A_FOLDER:
+        if problem != _NOT_A_FOLDER and _sudo_may_help():
             print("Run this command with sudo.")
         return 1
     _end_sessions(directory)
@@ -617,7 +622,8 @@ def _set_code() -> int:
     problem = _keep(directory, totp.KEPT_AS, {"secret": secret, "last": step})
     if problem is not None:
         print(f"The code could not be kept in {directory} ({problem}).")
-        print("Run this command with sudo.")
+        if problem != _NOT_A_FOLDER and _sudo_may_help():
+            print("Run this command with sudo.")
         return 1
     print(f"The one-time code is set up (in {directory}).")
     print("It is asked, besides the password, when signing in from the Internet.")
@@ -771,7 +777,9 @@ def _reset(
             if os.path.abspath(one) not in [os.path.abspath(old) for old, _ in left]
         ]
         wanted = os.path.abspath(_folders()[0])
-        shut = any(os.path.abspath(one) == wanted for one, _ in left)
+        shut = _is_not_a_folder(wanted) or any(
+            os.path.abspath(one) == wanted for one, _ in left
+        )
         if looked:
             nothing(looked, shut)
         if shut:
@@ -780,7 +788,7 @@ def _reset(
         _say_left_alone(
             [(one, why) for one, why in left if os.path.abspath(one) != wanted]
         )
-        return 1 if left else 0
+        return 1 if left or shut else 0
     removed: Dict[str, List[str]] = {}
     stopped = 0
     for directory in holding:
@@ -821,7 +829,18 @@ def _reset(
         return 1
     finish(removed, read)
     _say_left_alone(to_say, rest_done=True)
-    return 1 if left else 0
+    return 1 if left or (read is None and _is_not_a_folder(wanted)) else 0
+
+
+def _is_not_a_folder(path: str) -> bool:
+    """Whether *path* is there, is not reached through a link, and is not a folder."""
+    try:
+        status = os.lstat(path)
+    except OSError:
+        return False
+    if os.path.realpath(path) != os.path.abspath(path):
+        return False
+    return not stat.S_ISDIR(status.st_mode)
 
 
 def _say_what_mariner_reads(read: Optional[str]) -> None:
@@ -835,6 +854,10 @@ def _say_what_mariner_reads(read: Optional[str]) -> None:
             print(f"{wanted} is reached through a link, which Mariner does not")
             print("follow: its page stays shut. Name the folder itself under")
             print("[state] in the configuration.")
+        elif _is_not_a_folder(wanted):
+            print(f"{wanted} is not a folder: Mariner does not use it,")
+            print("its page stays shut.")
+            print("Remove it, or name a folder under [state] in the configuration.")
         else:
             _say_how_to_put_it_right(wanted)
     elif _service_uid() is None:

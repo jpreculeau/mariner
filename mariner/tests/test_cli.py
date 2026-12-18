@@ -1386,9 +1386,11 @@ class CommandLineTest(TestCase):
             expect(said.count("reached through a link")).to_equal(1)
             expect("remove them by hand" in said).to_equal(False)
 
-    def test_root_without_a_service_account_is_not_told_to_chown_to_one(self) -> None:
-        # The folder Mariner would read is not a folder, so it is refused, and
-        # there is no account of the service to name.
+    def test_root_without_a_service_account_is_told_a_file_is_not_a_folder(
+        self,
+    ) -> None:
+        # The folder Mariner would read is a file: it is said so, and no
+        # account is named, as there is none of the service.
         self.state.write_bytes(b"not a folder")
         self._old_ones(totp.KEPT_AS)
         with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
@@ -1396,10 +1398,9 @@ class CommandLineTest(TestCase):
         ):
             self._run("reset-code", euid=0)
         said = self.out.getvalue()
-        expect("chown -R mariner" in said).to_equal(False)
-        expect("Give" in said and "the account Mariner runs under" in said).to_equal(
-            True
-        )
+        expect("chown" in said).to_equal(False)
+        expect("Give" in said).to_equal(False)
+        expect(f"{self.state} is not a folder" in said).to_equal(True)
 
     # -- a reset is noted in the journal of sign-ins ---------------------------
 
@@ -1653,3 +1654,79 @@ class CommandLineTest(TestCase):
         said = self.out.getvalue()
         expect("cannot be told from here" in said).to_equal(True)
         expect("nothing is set" in said).to_equal(False)
+
+    # -- the folder Mariner reads is an ordinary file ---------------------------
+
+    def _says_it_is_not_a_folder(self, said: str) -> None:
+        expect(f"{self.state} is not a folder" in said).to_equal(True)
+        expect("its page stays shut" in said).to_equal(True)
+        expect("Remove it, or name a folder under [state]" in said).to_equal(True)
+        expect("chown" in said).to_equal(False)
+        expect("belongs to another account" in said).to_equal(False)
+        expect("Give " in said).to_equal(False)
+        expect("Open Mariner's page" in said).to_equal(False)
+        expect("mariner set-password" in said).to_equal(False)
+
+    def test_a_reset_that_finds_nothing_says_a_file_there_is_not_a_folder(
+        self,
+    ) -> None:
+        self.state.write_bytes(b"not a folder")
+        expect(self._run("reset-password")).to_equal(1)
+        self._says_it_is_not_a_folder(self.out.getvalue())
+        expect(self.state.read_bytes()).to_equal(b"not a folder")
+
+    def test_a_reset_that_clears_the_spare_folder_says_a_file_is_not_a_folder(
+        self,
+    ) -> None:
+        self.state.write_bytes(b"not a folder")
+        own = self._old_ones("password", "session.key")
+        expect(self._run("reset-password")).to_equal(1)
+        self._says_it_is_not_a_folder(self.out.getvalue())
+        expect(os.listdir(own)).to_equal([])
+
+    def test_the_other_resets_say_a_file_is_not_a_folder_too(self) -> None:
+        self.state.write_bytes(b"not a folder")
+        for command in ("reset-code", "reset-passkeys"):
+            self.out.seek(0)
+            self.out.truncate()
+            expect(self._run(command)).to_equal(1)
+            self._says_it_is_not_a_folder(self.out.getvalue())
+
+    # -- "Run this command with sudo." only to an account that is not root ------
+
+    def test_set_password_that_cannot_keep_it_does_not_say_sudo_to_root(self) -> None:
+        self.state.mkdir(mode=0o700)
+        with patch.object(cli, "_keep", return_value="No space left on device"):
+            status = self._run("set-password", typed=self._GOOD, euid=0)
+        said = self.out.getvalue()
+        expect(status).to_equal(1)
+        expect("No space left on device" in said).to_equal(True)
+        expect("sudo" in said).to_equal(False)
+
+    def test_set_password_that_cannot_keep_it_says_sudo_to_another_account(
+        self,
+    ) -> None:
+        self.state.mkdir(mode=0o700)
+        with patch.object(cli, "_keep", return_value="Permission denied"):
+            expect(self._run("set-password", typed=self._GOOD)).to_equal(1)
+        expect("Run this command with sudo." in self.out.getvalue()).to_equal(True)
+
+    def test_set_code_that_cannot_keep_it_does_not_say_sudo_to_root(self) -> None:
+        self.state.mkdir(mode=0o700)
+        secret = "JBSWY3DPEHPK3PXP"
+        with patch.object(totp, "new_secret", return_value=secret), patch.object(
+            totp, "step_of", return_value=5
+        ), patch.object(cli, "_keep", return_value="No space left on device"):
+            status = self._run("set-code", typed=("123456",), euid=0)
+        said = self.out.getvalue()
+        expect(status).to_equal(1)
+        expect("No space left on device" in said).to_equal(True)
+        expect("sudo" in said).to_equal(False)
+
+    def test_set_code_that_cannot_keep_it_says_sudo_to_another_account(self) -> None:
+        self.state.mkdir(mode=0o700)
+        with patch.object(totp, "step_of", return_value=5), patch.object(
+            cli, "_keep", return_value="Permission denied"
+        ):
+            expect(self._run("set-code", typed=("123456",))).to_equal(1)
+        expect("Run this command with sudo." in self.out.getvalue()).to_equal(True)
