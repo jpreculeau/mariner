@@ -250,14 +250,19 @@ SSH, an ordinary session is one; when the command is given to ``ssh``, add
 #. It switches the daily renewal on.
 
 If a step fails, the program says so and stops. What was done before stays
-(lego, the folders, the login and password kept), so that running the same
-command again goes on from there. A trial or a certificate that was not
-obtained puts nothing in place: Mariner keeps the certificate it had, and the
-settings of the renewal are put back as they were (or not left at all, when
-there were none). If a certificate for that name, good for 30 days at least,
-is already in place, it is not asked for again, unless a login or a password
-was typed again: that is tried at once with the test service. Run the command
-again, for another name, or to check that everything is in place.
+(lego, the folders), so that running the same command again goes on from
+there. The login and password stay once a trial has passed with them. When the
+trial fails with values that no trial has passed with yet, they are not kept
+and are asked again (for another provider, the files are left as they are).
+To type them again later, delete the two files in
+``/etc/mariner3d-acme/credentials`` and run the command: the trial is made
+again at once. A trial or a certificate that was not obtained puts nothing in
+place: Mariner keeps the certificate it had, and the settings of the renewal
+are put back as they were (or not left at all, when there were none). If a
+certificate for that name, good for 30 days at least, is already in place, it
+is not asked for again, unless the login or the password is new: that is tried
+at once with the test service. Run the command again, for another name, or to
+check that everything is in place.
 
 **Where things are kept**
 
@@ -272,6 +277,8 @@ again, for another name, or to check that everything is in place.
    * - ``/etc/mariner3d-acme/credentials/``
      - The login and password of the DNS provider, one file for each. Root
        only.
+   * - ``/etc/mariner3d-acme/credentials.verified``
+     - Says that a trial passed with what the folder holds. Root only.
    * - ``/var/lib/mariner3d-acme/``
      - What lego keeps (its account, the certificate and its key), and
        ``last.log``. Root only.

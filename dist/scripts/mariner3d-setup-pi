@@ -47,9 +47,6 @@ ADD_BACKPORTS=0
 CERT_FLAGS=
 SOURCE_ADDED=0
 DROPIN_CHANGED=0
-# 1 once a login or password was typed and kept in this run.
-TYPED=0
-TYPED_FILES=()
 # 1 when a renew.conf was there before this run changed it (and was put aside).
 RENEW_HAD=0
 KEYRING_NAME=
@@ -860,8 +857,6 @@ keep_typed_value() {
   fi
   chmod 0600 "$tmp"
   mv -f "$tmp" "$file"
-  TYPED=1
-  TYPED_FILES+=("$file")
   log "kept the BookMyName $what"
 }
 
@@ -887,13 +882,45 @@ restore_leftover_renew_conf() {
   fi
 }
 
-# The trial failed, with a login or a password typed in this run: they are not
-# kept, so that a second run asks again instead of finding them and skipping
-# the trial. A login or a password kept by an earlier run stays.
-drop_what_was_typed() {
-  [ "$TYPED" -eq 1 ] || return 0
-  rm -f "${TYPED_FILES[@]}"
-  echo "The login and password typed were not kept: run the command again to type them." >&2
+# The credentials are trusted only when a trial has passed with them: the
+# marker is made right after such a trial. It is beside the folder, not in it.
+# True when it is there and no file of the folder is newer than it.
+credentials_verified() {
+  local folder="$ROOT/etc/mariner3d-acme/credentials" file count=0
+  local marker="$ROOT/etc/mariner3d-acme/credentials.verified"
+  [ -f "$marker" ] || return 1
+  for file in "$folder"/*; do
+    [ -f "$file" ] || continue
+    if [ "$file" -nt "$marker" ]; then return 1; fi
+    count=$((count + 1))
+  done
+  [ "$count" -gt 0 ]
+}
+
+mark_credentials_verified() {
+  local marker="$ROOT/etc/mariner3d-acme/credentials.verified"
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  ( umask 077; : >"$marker" )
+  chmod 0600 "$marker"
+}
+
+# The trial failed. When no trial had passed with these credentials, they may
+# be what is wrong: BookMyName's login and password are not kept (the next run
+# types them again); another provider's files are the owner's, and stay.
+stop_after_failed_trial() {
+  local verified="$1" folder="$ROOT/etc/mariner3d-acme"
+  put_renew_conf_back
+  echo "The trial did not work: nothing was put in place. Mariner keeps the certificate it had." >&2
+  if [ "$verified" -eq 0 ]; then
+    if [ "$DNS_PROVIDER" = bookmyname ]; then
+      rm -f "$folder/credentials/BOOKMYNAME_USERNAME" \
+            "$folder/credentials/BOOKMYNAME_PASSWORD" "$folder/credentials.verified"
+      echo "The BookMyName login and password were not kept: run the command again to type them." >&2
+    else
+      echo "Check the values in /etc/mariner3d-acme/credentials, then run the command again." >&2
+    fi
+  fi
+  exit 1
 }
 
 # The settings in use are kept aside until the run has worked.
@@ -964,28 +991,24 @@ catch_interruption() {
 }
 
 get_certificate() {
-  if [ "$DRY_RUN" -eq 0 ] && certificate_in_place; then
-    # What was typed again is tried at once, with the test service alone.
-    if [ "$TYPED" -eq 1 ]; then
-      log "A trial with Let's Encrypt's test service, for what was typed."
-      catch_interruption
-      if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run --staging; then
-        put_renew_conf_back
-        echo "The trial did not work: nothing was put in place. Mariner keeps the certificate it had." >&2
-        drop_what_was_typed
-        exit 1
-      fi
-    fi
-    return
+  local in_place=0 verified=0
+  if [ "$DRY_RUN" -eq 0 ]; then
+    if certificate_in_place; then in_place=1; fi
+    if credentials_verified; then verified=1; fi
   fi
-  log "First a trial with Let's Encrypt's test service. Proving the name through the DNS can take up to ten minutes."
+  # A certificate in place and credentials that a trial has passed with: done.
+  if [ "$in_place" -eq 1 ] && [ "$verified" -eq 1 ]; then return; fi
+  if [ "$in_place" -eq 1 ]; then
+    log "A trial with Let's Encrypt's test service, for credentials not tried yet."
+  else
+    log "First a trial with Let's Encrypt's test service. Proving the name through the DNS can take up to ten minutes."
+  fi
   catch_interruption
   if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run --staging; then
-    put_renew_conf_back
-    echo "The trial did not work: nothing was put in place. Mariner keeps the certificate it had." >&2
-    drop_what_was_typed
-    exit 1
+    stop_after_failed_trial "$verified"
   fi
+  mark_credentials_verified
+  [ "$in_place" -eq 0 ] || return 0
   if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run; then
     put_renew_conf_back
     echo "The certificate could not be made: nothing was put in place. Mariner keeps the certificate it had." >&2

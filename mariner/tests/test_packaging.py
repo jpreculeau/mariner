@@ -918,34 +918,57 @@ POSTRM_PURGE = [
     "rm -f /etc/apt/sources.list.d/mariner3d-backports.sources",
     "fi",
 ]
-POSTRM_FORBIDDEN_OUTSIDE = re.compile(
-    r"\b(rm|find|unlink|mv|eval)\b|-delete|>\s*[^&\s]"
-)
+# Every line of the postrm that is not a comment or blank, as it must be:
+# the purge branch as above, the other branches, and nothing else anywhere.
+POSTRM_CODE = [
+    "#!/bin/sh",
+    "set -e",
+    'case "$1" in',
+    "purge)",
+    *POSTRM_PURGE,
+    ";;",
+    "remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)",
+    ";;",
+    "*)",
+    'echo "postrm called with unknown argument \\`$1\'" >&2',
+    "exit 1",
+    ";;",
+    "esac",
+    "#DEBHELPER#",
+    "exit 0",
+]
+
+
+def postrm_code(text: str) -> list[str]:
+    """The lines of a postrm that are not blank nor comments (the shebang and
+    the token of debhelper are kept: they are not comments to it)."""
+    return [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip()
+        and (
+            not line.strip().startswith("#")
+            or line.strip() in ("#!/bin/sh", "#DEBHELPER#")
+        )
+    ]
 
 
 def postrm_problems(text: str) -> list[str]:
-    """What is wrong with the text of a postrm: the code of its purge branch
-    must be exactly POSTRM_PURGE, and nothing outside that branch may remove,
-    move, evaluate or write to a path. Empty when all is as expected."""
-    code = [
-        line.strip()
-        for line in text.splitlines()
-        if line.strip() and not line.strip().startswith("#")
+    """What is wrong with the text of a postrm: every line of code must be
+    one of POSTRM_CODE, in that order, so that nothing can be added anywhere
+    (a removal, a move, a write, a shell started). Empty when all is as
+    expected."""
+    code = postrm_code(text)
+    if code == POSTRM_CODE:
+        return []
+    return [
+        f"not the expected line {number}: {line!r}"
+        for number, (line, expected) in enumerate(
+            zip(code + [None] * len(POSTRM_CODE), POSTRM_CODE + [None] * len(code)),
+            start=1,
+        )
+        if line != expected
     ]
-    if "purge)" not in code:
-        return ["no purge branch"]
-    start = code.index("purge)")
-    if ";;" not in code[start:]:
-        return ["the purge branch is not closed"]
-    end = code.index(";;", start)
-    inside = code[slice(start + 1, end)]
-    problems = []
-    if inside != POSTRM_PURGE:
-        problems.append(f"the purge branch is not the expected one: {inside}")
-    for line in code[:start] + code[end:]:
-        if POSTRM_FORBIDDEN_OUTSIDE.search(line):
-            problems.append(f"not allowed outside the purge branch: {line}")
-    return problems
 
 
 class PostrmTextTest(TestCase):
@@ -1017,6 +1040,12 @@ class PostrmTextTest(TestCase):
             ),
             "redirection outside": real.replace("exit 0\n", "exit 0\n: > /etc/fstab\n"),
             "eval outside": real.replace("exit 0\n", 'eval "$1"\nexit 0\n'),
+            "shred outside": real.replace("exit 0\n", "shred -u /etc/fstab\nexit 0\n"),
+            "truncate outside": real.replace(
+                "exit 0\n", "truncate -s 0 /etc/fstab\nexit 0\n"
+            ),
+            "chmod outside": real.replace("exit 0\n", "chmod 777 /etc\nexit 0\n"),
+            "sh -c outside": real.replace("exit 0\n", "sh -c 'rm -rf /etc'\nexit 0\n"),
         }
         for name, text in mutations.items():
             expect((name, text != real)).to_equal((name, True))

@@ -2113,6 +2113,7 @@ SOURCE_TEXT = (
 )
 KEYRING = "usr/share/keyrings/debian-archive-keyring.pgp"
 CRED = "etc/mariner3d-acme/credentials"
+MARKER = "etc/mariner3d-acme/credentials.verified"
 DROPIN = "etc/mariner/config.d/50-certificate.toml"
 DROPIN_TEXT = (
     "# Written by mariner3d-setup-pi --only certificate. Delete it to go back"
@@ -2972,7 +2973,8 @@ class CertificateTest(TestCase):
         expect(self.world.exists("etc/mariner/tls/fullchain.pem")).to_equal(False)
         # Nothing was there before: no half set-up is left.
         expect(self.world.exists("etc/mariner3d-acme/renew.conf")).to_equal(False)
-        expect(self.world.exists(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(True)
+        # Nothing proved these credentials: they are not kept.
+        expect(self.world.exists(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(False)
 
     def test_a_failed_real_run_after_a_good_trial_changes_nothing_more(self) -> None:
         self.world.credentials()
@@ -3001,6 +3003,97 @@ class CertificateTest(TestCase):
             [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
         ).to_equal(["systemctl enable --now mariner3d-acme-renew.timer"])
         expect(self.world.read(DROPIN)).to_equal(DROPIN_TEXT)
+
+    # The credentials are trusted only when a trial has passed with them.
+
+    def _later(self, name: str, seconds: int) -> None:
+        path = self.world.root / name
+        stamp = path.stat().st_mtime_ns + seconds * 10**9
+        os.utime(path, ns=(stamp, stamp))
+
+    def test_a_first_full_set_up_leaves_the_marker_private_and_not_older(self) -> None:
+        self.world.credentials()
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        marker = self.world.root / MARKER
+        expect(oct(marker.stat().st_mode & 0o777)).to_equal("0o600")
+        expect(marker.read_bytes()).to_equal(b"")
+        for name in ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD"):
+            path = self.world.root / CRED / name
+            expect(
+                (name, marker.stat().st_mtime_ns >= path.stat().st_mtime_ns)
+            ).to_equal((name, True))
+        expect(sorted(p.name for p in (self.world.root / CRED).iterdir())).to_equal(
+            ["BOOKMYNAME_PASSWORD", "BOOKMYNAME_USERNAME"]
+        )
+
+    def test_a_valid_certificate_and_a_marker_in_place_need_no_trial(self) -> None:
+        self.world.credentials()
+        self.go()
+        self.world.forget_calls()
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal([])
+
+    def test_a_valid_certificate_without_the_marker_gets_the_trial_alone(self) -> None:
+        self.world.credentials()
+        self.go()
+        (self.world.root / MARKER).unlink()
+        self.world.forget_calls()
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging"]
+        )
+        expect(self.world.exists(MARKER)).to_equal(True)
+
+    def test_a_credentials_file_newer_than_the_marker_gets_the_trial_alone(
+        self,
+    ) -> None:
+        self.world.credentials()
+        self.go()
+        self._later(MARKER, -60)
+        self.world.forget_calls()
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging"]
+        )
+        marker = self.world.root / MARKER
+        newest = (self.world.root / CRED / "BOOKMYNAME_PASSWORD").stat().st_mtime_ns
+        expect(marker.stat().st_mtime_ns > newest).to_equal(True)
+
+    def test_without_a_valid_certificate_the_marker_comes_after_the_trial(self) -> None:
+        self.world.credentials()
+        control = shlex.quote(str(self.world.control))
+        self.world._stub(
+            "acme-certificate",
+            f'[ -e "$MARINER3D_ROOT/{MARKER}" ] && echo yes >> {control}/seen'
+            f" || echo no >> {control}/seen\nexit 0",
+        )
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging", "acme-certificate run"]
+        )
+        expect((self.world.control / "seen").read_text()).to_equal("no\nyes\n")
+
+    def test_a_dry_run_with_unverified_credentials_prints_the_trial_and_touches_nothing(
+        self,
+    ) -> None:
+        self.world.credentials()
+        self.go()
+        (self.world.root / MARKER).unlink()
+        before = self.world.snapshot()
+        self.world.forget_calls()
+        status, stdout, _ = self.go("--dry-run")
+        expect(status).to_equal(0)
+        expect(
+            "[dry-run] <root>/usr/lib/mariner3d/acme-certificate run --staging"
+            in stdout.replace(str(self.world.root), "<root>")
+        ).to_equal(True)
+        expect(self.world.snapshot()).to_equal(before)
+        expect(self.world.exists(MARKER)).to_equal(False)
 
     def test_a_certificate_that_ends_soon_or_is_for_another_name_is_made_again(
         self,
@@ -3186,7 +3279,7 @@ class CertificateTest(TestCase):
 
     def test_an_interruption_while_the_tool_waits_puts_the_settings_back(self) -> None:
         before = self._set_up_for_the_first_name()
-        self.world._stub("acme-certificate", 'kill -INT "$PPID"\nsleep 1\nexit 0')
+        self.world._stub("acme-certificate", 'kill -INT "$PPID"\nexit 0')
         status, stdout, stderr = self.go(domain="new.example.org")
         expect(status != 0).to_equal(True)
         expect(self.world.read(self.RENEW)).to_equal(before)
@@ -3212,53 +3305,69 @@ class CertificateTest(TestCase):
             phase.index("drop_renew_conf_aside") < phase.index("trap - INT TERM HUP")
         ).to_equal(True)
 
-    # What was typed in a run whose trial failed is not kept.
+    # Credentials that no trial has passed with are not kept when a trial fails.
 
     NOT_KEPT = (
-        "The login and password typed were not kept: "
+        "The BookMyName login and password were not kept: "
         "run the command again to type them."
     )
+    CHECK = (
+        "Check the values in /etc/mariner3d-acme/credentials, "
+        "then run the command again."
+    )
+    BOTH = ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD")
 
-    def test_a_failed_trial_drops_only_what_was_typed_in_that_run(self) -> None:
+    def _wrong_password_typed(self) -> str:
+        """A good set-up, then the password deleted and typed again, and a
+        trial that fails: the state a wrong value leaves."""
         before = self._set_up_for_the_first_name()
         (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
         self.world.set("trial-exit", "1\n")
         status, stdout, stderr = self.typed()
         expect(status).to_equal(1)
-        expect(self.NOT_KEPT in stdout + stderr).to_equal(True)
-        expect(self.world.exists(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(False)
-        expect(self.world.exists(f"{CRED}/BOOKMYNAME_USERNAME")).to_equal(True)
+        self.said = stdout + stderr
+        return before
+
+    def test_a_failed_trial_of_unproved_credentials_drops_both_and_the_marker(
+        self,
+    ) -> None:
+        before = self._wrong_password_typed()
+        expect(self.NOT_KEPT in self.said).to_equal(True)
+        expect(
+            self.said.index("The trial did not work") < self.said.index(self.NOT_KEPT)
+        ).to_equal(True)
+        for name in self.BOTH:
+            expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, False))
+        expect(self.world.exists(MARKER)).to_equal(False)
         expect(self.world.read(self.RENEW)).to_equal(before)
+        expect(self.world.exists(self.PREV)).to_equal(False)
 
     def test_a_run_again_without_a_terminal_is_refused_after_a_failed_trial(
         self,
     ) -> None:
-        self._set_up_for_the_first_name()
-        (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
-        self.world.set("trial-exit", "1\n")
-        self.typed()
+        self._wrong_password_typed()
         self.refused_before_any_change(said="typed at a terminal")
 
     def test_a_run_again_at_a_terminal_with_a_good_trial_keeps_what_is_typed(
         self,
     ) -> None:
-        self._set_up_for_the_first_name()
-        (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
-        self.world.set("trial-exit", "1\n")
-        self.typed()
+        self._wrong_password_typed()
         self.world.set("trial-exit", "0\n")
-        status, _, _ = self.go(typed=f"{CERT_PASSWORD}\n")
+        status, _, _ = self.typed()
         expect(status).to_equal(0)
+        expect(self.world.read(f"{CRED}/BOOKMYNAME_USERNAME")).to_equal(CERT_LOGIN)
         expect(self.world.read(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(CERT_PASSWORD)
+        expect(self.world.exists(MARKER)).to_equal(True)
 
     def test_a_first_run_whose_trial_fails_keeps_nothing_that_was_typed(self) -> None:
         self.world.set("trial-exit", "1\n")
         status, stdout, stderr = self.typed()
         expect(status).to_equal(1)
         expect(self.NOT_KEPT in stdout + stderr).to_equal(True)
-        for name in ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD"):
+        for name in self.BOTH:
             expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, False))
         expect(self.world.exists(self.RENEW)).to_equal(False)
+        expect(self.world.exists(MARKER)).to_equal(False)
 
     def test_a_real_run_that_fails_after_a_good_trial_keeps_what_was_typed(
         self,
@@ -3267,8 +3376,103 @@ class CertificateTest(TestCase):
         status, stdout, stderr = self.typed()
         expect(status).to_equal(1)
         expect(self.NOT_KEPT in stdout + stderr).to_equal(False)
-        for name in ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD"):
+        for name in self.BOTH:
             expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, True))
+        expect(self.world.exists(MARKER)).to_equal(True)
+
+    def test_a_failed_trial_of_another_providers_files_leaves_them_alone(self) -> None:
+        self.world.put(f"{CRED}/OVH_APPLICATION_KEY", "k", 0o600)
+        (self.world.root / "etc/mariner3d-acme").chmod(0o700)
+        (self.world.root / CRED).chmod(0o700)
+        self.world.set("trial-exit", "1\n")
+        status, stdout, stderr = self.go("--dns-provider", "ovh")
+        expect(status).to_equal(1)
+        expect(self.CHECK in stdout + stderr).to_equal(True)
+        expect("BookMyName" in stdout + stderr).to_equal(False)
+        expect(self.world.read(f"{CRED}/OVH_APPLICATION_KEY")).to_equal("k")
+        expect(self.world.exists(MARKER)).to_equal(False)
+
+    def test_a_failed_trial_of_verified_credentials_removes_nothing(self) -> None:
+        self.world.credentials()
+        self.go()
+        # A certificate for another name: the trial is made, credentials proved.
+        self.world.set("openssl-san", SAN.format("other.example.org"))
+        self.world.set("trial-exit", "1\n")
+        self.world.forget_calls()
+        status, stdout, stderr = self.go()
+        expect(status).to_equal(1)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging"]
+        )
+        expect(self.NOT_KEPT in stdout + stderr).to_equal(False)
+        expect(self.CHECK in stdout + stderr).to_equal(False)
+        for name in self.BOTH:
+            expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, True))
+        expect(self.world.exists(MARKER)).to_equal(True)
+
+    # An interruption leaves values that no trial has passed with: the next
+    # run makes the trial, and does not take them as good.
+
+    def _interrupted_after_a_password_typed_again(self) -> str:
+        before = self._set_up_for_the_first_name()
+        (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
+        self.world._stub("acme-certificate", 'kill -INT "$PPID"\nexit 0')
+        status, stdout, stderr = self.go(typed=f"{CERT_PASSWORD}\n")
+        expect(status).to_equal(130)
+        expect(self.world.read(self.RENEW)).to_equal(before)
+        expect(self.world.exists(self.PREV)).to_equal(False)
+        control = shlex.quote(str(self.world.control))
+        self.world._stub("acme-certificate", f'exit "$(cat {control}/trial-exit)"')
+        self.world.forget_calls()
+        return before
+
+    def test_the_run_after_an_interruption_makes_the_trial_and_keeps_good_values(
+        self,
+    ) -> None:
+        self._interrupted_after_a_password_typed_again()
+        status, _, _ = self.go(typed="")
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging"]
+        )
+        expect(self.world.exists(MARKER)).to_equal(True)
+        expect(self.world.read(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(CERT_PASSWORD)
+
+    def test_the_run_after_an_interruption_drops_the_values_when_the_trial_fails(
+        self,
+    ) -> None:
+        self._interrupted_after_a_password_typed_again()
+        self.world.set("trial-exit", "1\n")
+        status, stdout, stderr = self.go(typed="")
+        expect(status).to_equal(1)
+        expect(self.NOT_KEPT in stdout + stderr).to_equal(True)
+        for name in self.BOTH:
+            expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, False))
+        expect(self.world.exists(MARKER)).to_equal(False)
+
+    def test_a_login_alone_is_dropped_with_a_failed_trial_and_both_are_asked_again(
+        self,
+    ) -> None:
+        self.world.put(f"{CRED}/BOOKMYNAME_USERNAME", "wronglogin", 0o600)
+        (self.world.root / "etc/mariner3d-acme").chmod(0o700)
+        (self.world.root / CRED).chmod(0o700)
+        self.world.set("trial-exit", "1\n")
+        status, stdout, stderr = self.go(typed=f"{CERT_PASSWORD}\n")
+        expect(status).to_equal(1)
+        expect(self.NOT_KEPT in stdout + stderr).to_equal(True)
+        for name in self.BOTH:
+            expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, False))
+        self.world.set("trial-exit", "0\n")
+        self.world.forget_calls()
+        status, _, _ = self.typed()
+        expect(status).to_equal(0)
+        asks = [
+            c
+            for c in self.calls()
+            if c.startswith("systemd-ask-password") and "--help" not in c
+        ]
+        expect(len(asks)).to_equal(2)
+        expect(self.world.read(f"{CRED}/BOOKMYNAME_USERNAME")).to_equal(CERT_LOGIN)
 
     # The dry run.
 
@@ -3323,6 +3527,24 @@ class CertificateTest(TestCase):
 
 
 class CertificateTextTest(TestCase):
+    def test_the_interruption_is_never_watched_in_a_dry_run(self) -> None:
+        text = SCRIPT.read_text()
+        body = text.split("\ncatch_interruption() {", 1)[1].split("\n}\n", 1)[0]
+        expect(body.strip().splitlines()).to_equal(
+            [
+                "[ \"$DRY_RUN\" -eq 1 ] || trap 'put_renew_conf_back; exit 130' "
+                "INT TERM HUP"
+            ]
+        )
+        expect(text.count("trap '")).to_equal(1)
+
+    def test_putting_the_settings_back_first_clears_the_watch(self) -> None:
+        text = SCRIPT.read_text()
+        body = text.split("\nput_renew_conf_back() {", 1)[1].split("\n}\n", 1)[0]
+        lines = [line.strip() for line in body.splitlines() if line.strip()]
+        expect(lines[0]).to_equal('local file="$ROOT/etc/mariner3d-acme/renew.conf"')
+        expect(lines[1]).to_equal("trap - INT TERM HUP")
+
     def test_the_password_the_script_is_given_is_never_in_a_command_substitution(
         self,
     ) -> None:

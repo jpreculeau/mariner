@@ -712,6 +712,20 @@ class CredentialsTest(_AcmeTest):
             f"={SECRET}" in (self.world.control / "lego-env.txt").read_text()
         ).to_equal(False)
 
+    def test_a_marker_beside_the_folder_of_the_credentials_changes_nothing(
+        self,
+    ) -> None:
+        self.world.put("etc/mariner3d-acme/credentials.verified", "")
+        status, _, stderr = self.run_it("renew")
+        expect((status, stderr)).to_equal((0, ""))
+        expect(len(self.world.lego_runs())).to_equal(1)
+        # It is not a file of the folder: an empty folder is still refused.
+        self.cred("BOOKMYNAME_USERNAME").unlink()
+        self.cred("BOOKMYNAME_PASSWORD").unlink()
+        status, stdout, stderr = self.run_it("renew")
+        expect((status, stdout)).to_equal((1, ""))
+        expect(stderr).to_equal("No credentials in /etc/mariner3d-acme/credentials\n")
+
     def test_an_empty_folder_is_refused(self) -> None:
         self.cred("BOOKMYNAME_USERNAME").unlink()
         self.cred("BOOKMYNAME_PASSWORD").unlink()

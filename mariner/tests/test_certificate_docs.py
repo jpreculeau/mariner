@@ -45,6 +45,7 @@ class CertificateDocumentationTest(TestCase):
         for path in (
             "/etc/mariner3d-acme/renew.conf",
             "/etc/mariner3d-acme/credentials/",
+            "/etc/mariner3d-acme/credentials.verified",
             "/var/lib/mariner3d-acme/",
             "/etc/mariner/tls/",
             "/etc/mariner/config.d/50-certificate.toml",
@@ -103,3 +104,31 @@ class CertificateDocumentationTest(TestCase):
         section = _section("internet.rst", SECTION_TITLE)
         expect("IFS= read -r -s" in section).to_equal(True)
         expect("umask 077" in section).to_equal(True)
+
+    def test_the_page_says_what_a_failed_trial_does_to_the_values_not_yet_proved(
+        self,
+    ) -> None:
+        section = _flat(_section("internet.rst", SECTION_TITLE))
+        for sentence in (
+            "The login and password stay once a trial has passed with them.",
+            "When the trial fails with values that no trial has passed with yet, "
+            "they are not kept and are asked again (for another provider, the "
+            "files are left as they are).",
+            "To type them again later, delete the two files in "
+            "``/etc/mariner3d-acme/credentials`` and run the command: the trial "
+            "is made again at once.",
+        ):
+            expect((sentence, sentence in section)).to_equal((sentence, True))
+        expect("the login and password kept" in section).to_equal(False)
+
+    def test_the_troubleshooting_page_does_not_promise_what_a_failed_trial_removes(
+        self,
+    ) -> None:
+        text = _flat(
+            _section(
+                "troubleshooting.rst",
+                "The certificate from Let's Encrypt was not obtained or renewed",
+            )
+        )
+        expect("(lego, the login and password)" in text).to_equal(False)
+        expect("that no trial has passed with yet are not kept" in text).to_equal(True)
