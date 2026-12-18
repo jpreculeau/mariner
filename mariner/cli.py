@@ -6,13 +6,14 @@ computer in hand. They work on the folder the service keeps its password in, wit
 loading the server.
 """
 
+import errno
 import getpass
 import json
 import os
 import pwd
+import secrets
 import stat
 import sys
-import tempfile
 import time
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -414,14 +415,36 @@ _NOT_A_FOLDER = "it is not a folder"
 
 
 def _keep(directory: str, name: str, record: object) -> Optional[str]:
-    """Keep *record* under *name* in *directory*; why not, if it is not."""
+    """Keep *record* under *name* in *directory*; why not, if it is not.
+
+    Everything goes through ONE open descriptor of the folder: the owner is
+    read from it, the temporary file is made in it and put in place in it.
+    A folder replaced by a link meanwhile changes nothing about where the
+    file goes.
+    """
     as_root = os.geteuid() == 0
+    folder = None
     try:
-        # The folder itself, not what a link of its name leads to.
-        owner = os.lstat(directory)
+        try:
+            # The folder itself, not what a link of its name leads to.
+            folder = os.open(
+                os.path.expanduser(directory),
+                os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+            )
+        except OSError as error:
+            if isinstance(error, NotADirectoryError) or error.errno == errno.ELOOP:
+                return _NOT_A_FOLDER
+            raise
+        owner = os.fstat(folder)
         if not stat.S_ISDIR(owner.st_mode):
             return _NOT_A_FOLDER
-        descriptor, scratch = tempfile.mkstemp(dir=directory, prefix=".writing-")
+        scratch = ".writing-" + secrets.token_hex(8)
+        descriptor = os.open(
+            scratch,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+            0o600,
+            dir_fd=folder,
+        )
         try:
             with os.fdopen(descriptor, "wb") as file:
                 os.fchmod(file.fileno(), 0o600)
@@ -435,15 +458,18 @@ def _keep(directory: str, name: str, record: object) -> Optional[str]:
                 file.write(json.dumps(record).encode("ascii"))
                 file.flush()
                 os.fsync(file.fileno())
-            os.replace(scratch, os.path.join(os.path.expanduser(directory), name))
+            os.replace(scratch, name, src_dir_fd=folder, dst_dir_fd=folder)
         except BaseException:
             try:
-                os.unlink(scratch)
+                os.unlink(scratch, dir_fd=folder)
             except OSError:
                 pass
             raise
     except OSError as error:
         return str(error)
+    finally:
+        if folder is not None:
+            os.close(folder)
     return None
 
 
@@ -455,27 +481,49 @@ _CODE_RESET = "code_reset_cli"
 _PASSKEYS_RESET = "passkeys_reset_cli"
 
 
+_JOURNAL_LARGEST = 1024 * 1024
+
+
 def _journal_entries(folder: str) -> Optional[List[Dict[str, object]]]:
     """The entries of the journal kept in *folder*; None if it cannot be read.
 
-    No file is no entry. What is not a list of entries is not touched.
+    No file is no entry. What is not a list of entries is not touched, nor
+    is a file above 1 MiB (the server keeps at most 100 short entries).
+    Read through an open descriptor of the folder.
     """
-    path = os.path.join(os.path.expanduser(folder), _JOURNAL)
     try:
-        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    except FileNotFoundError:
-        return []
+        directory = os.open(
+            os.path.expanduser(folder),
+            os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+        )
     except OSError:
         return None
     try:
-        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+        try:
+            descriptor = os.open(
+                _JOURNAL,
+                os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                dir_fd=directory,
+            )
+        except FileNotFoundError:
+            return []
+        except OSError:
             return None
-        with os.fdopen(descriptor, "rb", closefd=False) as file:
-            found = json.loads(file.read())
-    except (OSError, ValueError):
-        return None
+        try:
+            status = os.fstat(descriptor)
+            if not stat.S_ISREG(status.st_mode) or status.st_size > _JOURNAL_LARGEST:
+                return None
+            with os.fdopen(descriptor, "rb", closefd=False) as file:
+                content = file.read(_JOURNAL_LARGEST + 1)
+            if len(content) > _JOURNAL_LARGEST:
+                return None
+            found = json.loads(content)
+        except (OSError, ValueError):
+            return None
+        finally:
+            os.close(descriptor)
     finally:
-        os.close(descriptor)
+        os.close(directory)
     if not isinstance(found, list) or not all(isinstance(one, dict) for one in found):
         return None
     return found

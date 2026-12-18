@@ -154,7 +154,10 @@ class CommandLineTest(TestCase):
             "os.chown"
         ) as by_name, patch(
             "os.replace",
-            side_effect=lambda a, b: (order.append("placed"), real_replace(a, b)),
+            side_effect=lambda a, b, **named: (
+                order.append("placed"),
+                real_replace(a, b, **named),
+            ),
         ):
             self._run(
                 "set-password", typed=("long enough now!", "long enough now!"), euid=0
@@ -916,16 +919,44 @@ class CommandLineTest(TestCase):
     def _owned_by(self, uid: int):  # type: ignore
         """The state folder seen as owned by *uid* (the tests may run as root)."""
         real = os.lstat
+        real_fstat = os.fstat
+        folder = os.lstat(self.state) if self.state.exists() else None
+
+        def changed(found: os.stat_result) -> os.stat_result:
+            values = list(found)
+            values[stat.ST_UID] = uid
+            return os.stat_result(values)
 
         def lstat(path, *arguments, **keywords):  # type: ignore
             found = real(path, *arguments, **keywords)
             if str(path) == str(self.state):
-                values = list(found)
-                values[stat.ST_UID] = uid
-                return os.stat_result(values)
+                return changed(found)
             return found
 
-        return patch("os.lstat", side_effect=lstat)
+        def fstat(descriptor):  # type: ignore
+            # The folder opened by its descriptor is seen the same way.
+            found = real_fstat(descriptor)
+            if folder is not None and (found.st_dev, found.st_ino) == (
+                folder.st_dev,
+                folder.st_ino,
+            ):
+                return changed(found)
+            return found
+
+        both = patch("os.lstat", side_effect=lstat)
+        both_fstat = patch("os.fstat", side_effect=fstat)
+        from contextlib import ExitStack
+
+        class Both:
+            def __enter__(self_inner):  # type: ignore
+                self_inner.stack = ExitStack()
+                self_inner.stack.enter_context(both)
+                self_inner.stack.enter_context(both_fstat)
+
+            def __exit__(self_inner, *details):  # type: ignore
+                return self_inner.stack.__exit__(*details)
+
+        return Both()
 
     def test_set_password_as_root_without_a_service_account_writes_in_the_folder_as_it_is(  # noqa: E501
         self,
@@ -1137,13 +1168,18 @@ class CommandLineTest(TestCase):
         for folder in (self.state, self.root / "own"):
             expect(self._records_in(folder)).to_equal([])
 
-    def test_a_reset_run_as_root_removes_and_chowns_nothing(self) -> None:
+    def test_a_reset_run_as_root_chowns_only_the_journal_line_to_the_owner_of_the_folder(  # noqa: E501
+        self,
+    ) -> None:
         own = self._both("password", "session.key")
         with patch("os.fchown") as fchown, patch("os.chown") as chown:
             expect(self._run("reset-password", euid=0)).to_equal(0)
         expect(self._records_in(self.state) + self._records_in(own)).to_equal([])
-        # Only the line added to the journal is given, to the folder's owner.
-        expect(fchown.call_count <= 1).to_equal(True)
+        # The line added to the journal, in the folder Mariner reads, is the
+        # one thing given, to the owner of that folder.
+        fchown.assert_called_once()
+        folder = os.lstat(self.state)
+        expect(fchown.call_args[0][1:]).to_equal((folder.st_uid, folder.st_gid))
         chown.assert_not_called()
 
     # -- a folder that is not Mariner's own is left alone -----------------------
@@ -1417,6 +1453,74 @@ class CommandLineTest(TestCase):
         expect(self._run("reset-password")).to_equal(0)
         expect(len(json.loads((self.state / "sign-ins").read_bytes()))).to_equal(3)
         expect(len(json.loads((own / "sign-ins").read_bytes()))).to_equal(2)
+
+    def _swapped_while_writing(self):  # type: ignore
+        """At the moment the temporary file is made, the state folder is
+        renamed aside and a link to ``victim`` put in its place."""
+        real_open = os.open
+        victim = self.root / "victim"
+        victim.mkdir(mode=0o700, exist_ok=True)
+        done: List[bool] = []
+
+        def opened(path, flags, *arguments, **keywords):  # type: ignore
+            if keywords.get("dir_fd") is not None and flags & os.O_CREAT and not done:
+                done.append(True)
+                os.rename(self.state, self.root / "aside")
+                os.symlink(victim, self.state)
+            return real_open(path, flags, *arguments, **keywords)
+
+        return patch("os.open", side_effect=opened), victim
+
+    def test_a_folder_swapped_for_a_link_while_writing_gets_nothing(self) -> None:
+        self.state.mkdir(mode=0o700)
+        swap, victim = self._swapped_while_writing()
+        with swap:
+            status = self._run("set-password", typed=self._GOOD)
+        expect(os.listdir(victim)).to_equal([])
+        # The record went where the open folder went: the one set aside. The
+        # command still says "in <state>", a link by then: the race's residue.
+        expect((self.root / "aside" / "password").exists()).to_equal(True)
+        expect(status).to_equal(0)
+        expect(
+            f"The password was set (in {self.state})." in self.out.getvalue()
+        ).to_equal(True)
+
+    def test_the_journal_line_is_not_written_through_a_swapped_folder(self) -> None:
+        self._kept_files("password")
+        self._journal_of(self.state, self._TWO)
+        swap, victim = self._swapped_while_writing()
+        with swap:
+            status = self._run("reset-password")
+        expect(os.listdir(victim)).to_equal([])
+        expect(status).to_equal(0)
+        expect(
+            len(json.loads((self.root / "aside" / "sign-ins").read_bytes()))
+        ).to_equal(3)
+
+    def test_the_temporary_file_is_gone_when_putting_it_in_place_fails(self) -> None:
+        self.state.mkdir(mode=0o700)
+        with patch("os.replace", side_effect=OSError("no room")):
+            expect(self._run("set-password", typed=self._GOOD)).to_equal(1)
+        expect("no room" in self.out.getvalue()).to_equal(True)
+        expect(os.listdir(self.state)).to_equal([])
+
+    def test_a_journal_far_too_big_is_left_as_it_is(self) -> None:
+        self._kept_files("password")
+        big = b" " * (2 * 1024 * 1024) + b"[]"
+        kept = self._journal_of(self.state, big)
+        expect(self._run("reset-password")).to_equal(0)
+        expect(kept.read_bytes() == big).to_equal(True)
+        expect(
+            "This was not noted in Mariner's journal of sign-ins" in self.out.getvalue()
+        ).to_equal(True)
+
+    def test_a_reset_that_removed_nothing_notes_nothing(self) -> None:
+        self._kept_files("password")
+        kept = self._journal_of(self.state, self._TWO)
+        before = kept.read_bytes()
+        with patch("os.unlink", side_effect=PermissionError("not yours")):
+            expect(self._run("reset-password")).to_equal(1)
+        expect(kept.read_bytes() == before).to_equal(True)
 
     def test_the_commands_name_the_kinds_the_server_knows(self) -> None:
         expect(cli._JOURNAL).to_equal(journal.KEPT_AS)
