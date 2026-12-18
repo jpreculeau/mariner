@@ -574,6 +574,22 @@ describe("api client", () => {
     );
   });
 
+  it("sends what it posts as JSON with POST", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({}),
+    } as Response);
+
+    await api.confirmCode("123456");
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/auth/code/confirm",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ code: "123456" }),
+      }),
+    );
+  });
+
   it("sends filename with start_print command", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
