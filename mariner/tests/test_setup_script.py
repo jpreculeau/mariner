@@ -57,6 +57,11 @@ REAL_PATH_ALLOWED = (
         "the line looked for in fstab, in the file of the root folder",
     ),
 )
+REFUSED_WITHOUT_A_TERMINAL = (
+    "Mariner's password is typed at a terminal: run this command in one, with"
+    " its output not sent elsewhere (when the command is given to ssh, add -t)."
+    " Nothing was changed. For the rest alone: --only usb"
+)
 SHELL_TOOLS = (
     "bash",
     "sh",
@@ -886,6 +891,9 @@ class _World:
             "passwd": 0,
             # 1: the package is not installed, there is no `mariner` command.
             "no-mariner": 0,
+            # 0: it says "testpi"; "empty": it says nothing; another number:
+            # it fails with that status.
+            "hostname": 0,
         }
         answers.update(stubs or {})
         for name in SHELL_TOOLS:
@@ -958,7 +966,15 @@ class _World:
             f'[ {answers["getent"]} -ne 0 ] && exit {answers["getent"]}\n'
             'echo "mariner:x:993:"\nexit 0',
         )
-        self._stub("hostname", "echo testpi")
+        name = answers["hostname"]
+        self._stub(
+            "hostname",
+            (
+                "echo testpi"
+                if name == 0
+                else ("exit 0" if name == "empty" else f"exit {name}")
+            ),
+        )
         # Only inside the root folder of the test, as the others. The real
         # command would also give the folder to the account named mariner:
         # tests run as root, and there is no such account here.
@@ -1302,12 +1318,48 @@ class PasswordTest(_ScriptTest):
         before = world.snapshot()
         status, stdout, stderr = world.run()
         expect(status).to_equal(1)
-        expect("typed at a terminal" in stderr).to_equal(True)
-        expect("ssh -t" in stderr).to_equal(True)
-        expect("Nothing was changed." in stderr).to_equal(True)
-        expect("--only usb" in stderr).to_equal(True)
+        expect(REFUSED_WITHOUT_A_TERMINAL in stderr).to_equal(True)
         self._nothing_was_changed(world, before)
         expect(stdout).to_equal("")
+
+    def test_the_usage_says_when_a_command_given_to_ssh_needs_t(self) -> None:
+        status, stdout, _ = self._run("--help")
+        expect(status).to_equal(0)
+        expect(
+            "That needs a terminal (when the command is given to ssh, add -t)."
+            in " ".join(stdout.split())
+        ).to_equal(True)
+        expect("use ssh -t" in stdout).to_equal(False)
+
+    def test_a_link_named_password_counts_as_a_password(self) -> None:
+        # What the server sees is anything of that name, a dangling link too.
+        world = self._world()
+        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
+        (world.root / "var/lib/mariner/password").symlink_to(world.base / "nowhere")
+        status, stdout, _ = world.run("--only", "password")
+        expect(status).to_equal(0)
+        expect(self._changes()).to_equal([ENABLE])
+        expect("To change it: sudo mariner set-password" in stdout).to_equal(True)
+        expect(
+            [c for c in world.calls() if c.startswith("mariner set-password")]
+        ).to_equal([])
+
+    def test_force_does_not_get_past_the_terminal(self) -> None:
+        world = self._world()
+        before = world.snapshot()
+        status, stdout, stderr = world.run("--force", "--only", "password")
+        expect(status).to_equal(1)
+        expect(REFUSED_WITHOUT_A_TERMINAL in stderr).to_equal(True)
+        self._nothing_was_changed(world, before)
+        expect(stdout).to_equal("")
+
+    def test_force_does_not_get_past_the_account(self) -> None:
+        world = self._world(stubs={"uid": 1001})
+        before = world.snapshot()
+        status, _, stderr = world.run("--force")
+        expect(status).to_equal(1)
+        expect("Rename that account" in stderr).to_equal(True)
+        self._nothing_was_changed(world, before)
 
     def test_it_asks_for_the_password_then_starts_mariner(self) -> None:
         world = self._world()
@@ -1342,7 +1394,7 @@ class PasswordTest(_ScriptTest):
             expect(
                 "No password was chosen: Mariner was not started."
                 " Run: sudo mariner3d-setup-pi --only password" in output
-            ).to_equal((code, True)[1])
+            ).to_equal(True)
             expect(
                 [c for c in world.calls() if c.startswith("systemctl enable")]
             ).to_equal([])
@@ -1422,7 +1474,7 @@ class PasswordTest(_ScriptTest):
         )
 
     def test_an_account_someone_signs_in_with_is_refused(self) -> None:
-        for uid in (1000, 1001):
+        for uid in (0, 1000, 1001):
             world = self._world(stubs={"uid": uid})
             before = world.snapshot()
             status, _, stderr = world.run()
@@ -1430,9 +1482,10 @@ class PasswordTest(_ScriptTest):
             expect((uid, "Rename that account" in stderr)).to_equal((uid, True))
             expect((uid, "reinstall" in stderr)).to_equal((uid, True))
             self._nothing_was_changed(world, before)
-        world = self._world(stubs={"uid": 999})
-        status, _ = world.run_at_a_terminal("--only", "password", typed=TYPED)
-        expect(status).to_equal(0)
+        for uid in (1, 999):
+            world = self._world(stubs={"uid": uid})
+            status, _ = world.run_at_a_terminal("--only", "password", typed=TYPED)
+            expect((uid, status)).to_equal((uid, 0))
 
     def test_without_the_package_it_says_to_install_it(self) -> None:
         for stubs in ({"no-mariner": 1}, {"passwd": 2}, {"no-mariner": 1, "passwd": 2}):
@@ -1474,6 +1527,30 @@ class PasswordTest(_ScriptTest):
         expect([c for c in world.calls() if c.startswith("systemctl enable")]).to_equal(
             []
         )
+
+    def test_without_a_name_for_the_machine_it_says_so_and_goes_on(self) -> None:
+        for stubs in ({"hostname": 1}, {"hostname": "empty"}):
+            world = self._world(stubs=stubs)
+            status, output = world.run_at_a_terminal(typed=TYPED)
+            expect((stubs, status)).to_equal((stubs, 0))
+            lines = output.splitlines()
+            running = [line for line in lines if "Mariner is running" in line]
+            expect((stubs, len(running))).to_equal((stubs, 1))
+            expect((stubs, "http://" in output)).to_equal((stubs, False))
+            expect(
+                (
+                    stubs,
+                    " ".join(output.split()).count(
+                        "Mariner is running: open its page from a computer or phone"
+                        " on this network (port 5050; it moves on to HTTPS; the"
+                        " browser warns once about the certificate) and sign in"
+                        " with the password you chose."
+                    ),
+                )
+            ).to_equal((stubs, 1))
+            expect((stubs, lines[-1])).to_equal(
+                (stubs, "Reboot to apply the boot-time changes: sudo reboot")
+            )
 
     def test_a_full_run_ends_with_the_address_then_the_reboot(self) -> None:
         world = self._world()

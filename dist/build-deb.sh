@@ -157,6 +157,17 @@ check_maintainer_scripts() {
     echo "$lines" >&2
     problems=1
   fi
+  # No start, restart or enable by another command than deb-systemd-invoke
+  # (the reload of the units, and our own line, are the only ones left).
+  lines=$(grep -nE '(^|[^-[:alnum:]])(systemctl|service|invoke-rc\.d)[[:space:]].*(start|restart|enable)([[:space:]]|$)' \
+    "$dir/postinst" 2>/dev/null |
+    grep -vE 'daemon-reload|deb-systemd-invoke try-restart mariner3d\.service' || true)
+  if [ -n "$lines" ]; then
+    echo "ERROR: postinst starts, restarts or enables something by systemctl, service" >&2
+    echo "  or invoke-rc.d, not by our deb-systemd-invoke line:" >&2
+    echo "$lines" >&2
+    problems=1
+  fi
   while IFS= read -r -d $'\f' block; do
     if grep -q 'deb-systemd-invoke' <<<"$block"; then
       echo "ERROR: postinst has a deb-systemd-invoke inside a block debhelper added:" >&2

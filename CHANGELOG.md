@@ -203,7 +203,7 @@ Installation and what is kept
 - A new installation of the package no longer enables or starts Mariner by itself, and prints the command to run (`sudo mariner3d-setup-pi`); it starts once its password is chosen. An upgrade starts again a Mariner that was running, on the new version, and leaves stopped one that was stopped. With the original package installed before, Mariner keeps running and keeps its password once this package is installed over it
 - The package warns, when it is installed, that an account named `mariner` exists that is not a system account (one someone signs in with): the service and the `mariner` commands would use it, and the set-up script will not set it up
 - Run for the service where `/var/lib/mariner` does not exist yet, `mariner set-password` and `mariner set-code` say to run `sudo mariner3d-setup-pi --only password`, which makes the folder and asks for the password, in place of "start Mariner once first"; run by hand, they say what they said
-- The set-up script (`mariner3d-setup-pi`) now also asks for Mariner's password at the terminal, starts Mariner and gives the address to open; `--only usb` and `--only password` do one part alone. Without a terminal (over SSH, use `ssh -t`) it stops before changing anything; with `--dry-run` it asks nothing
+- The set-up script (`mariner3d-setup-pi`) now also asks for Mariner's password at the terminal, starts Mariner and gives the address to open; `--only usb` and `--only password` do one part alone. Without a terminal (an ordinary SSH session is one; add `-t` when the command is given to `ssh`) it stops before changing anything; with `--dry-run` it asks nothing
 
 ### 🚜 Refactor
 

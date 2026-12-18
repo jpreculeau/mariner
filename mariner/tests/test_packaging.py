@@ -1,6 +1,7 @@
 import configparser
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -1220,6 +1221,22 @@ class CheckMaintainerScriptsTest(TestCase):
         text = self._postinst() + extra
         self._fails_saying("deb-systemd-invoke", postinst=text)
 
+    def test_it_fails_on_a_start_that_does_not_go_through_deb_systemd_invoke(
+        self,
+    ) -> None:
+        for line in (
+            "systemctl start mariner3d.service",
+            "service mariner3d start",
+            "invoke-rc.d mariner3d restart",
+            "systemctl enable --now mariner3d.service",
+        ):
+            text = self._postinst().replace("exit 0\n", f"{line}\nexit 0\n")
+            done = self._fixture(postinst=text)
+            expect((line, done.returncode, done.stdout)).to_equal((line, 1, ""))
+            expect(
+                (line, f"{line}" in done.stderr, "ERROR: postinst" in done.stderr)
+            ).to_equal((line, True, True))
+
     def test_it_fails_without_our_line_that_starts_it_again(self) -> None:
         text = self._postinst().replace(_OUR_RESTART, "")
         self._fails_saying("try-restart", postinst=text)
@@ -1359,6 +1376,26 @@ class CheckMaintainerScriptsTest(TestCase):
         expect(body.index('"$status" -ne 0') < body.index("tell_github")).to_equal(True)
 
 
+# What starts, restarts or enables something by systemctl, service or
+# invoke-rc.d (deb-systemd-helper and deb-systemd-invoke are other commands).
+_STARTS_BY_ANOTHER_WAY = re.compile(
+    r"(^|[^-A-Za-z0-9])(systemctl|service|invoke-rc\.d)\s.*(start|restart|enable)(\s|$)"
+)
+
+
+def _starts_another_way(text: str) -> list[str]:
+    """The lines of a postinst that start, restart or enable something other
+    than by our `deb-systemd-invoke try-restart mariner3d.service` line (the
+    reload of the units is not one)."""
+    return [
+        line
+        for line in text.splitlines()
+        if _STARTS_BY_ANOTHER_WAY.search(line)
+        and "daemon-reload" not in line
+        and "deb-systemd-invoke try-restart mariner3d.service" not in line
+    ]
+
+
 class MaintainerScriptTest(TestCase):
     def test_the_installation_does_not_trace_every_command(self) -> None:
         # set -x would write each command, with its values, into the
@@ -1410,6 +1447,19 @@ class MaintainerScriptTest(TestCase):
                         any(w in line.split() for w in ("start", "restart", "enable")),
                     )
                 ).to_equal((line, False))
+
+    def test_the_postinst_starts_nothing_another_way(self) -> None:
+        text = self._postinst()
+        expect(_starts_another_way(text)).to_equal([])
+        for added in (
+            "service mariner3d start",
+            "systemctl enable mariner3d",
+            "invoke-rc.d mariner3d restart",
+        ):
+            mutated = text.replace("\nexit 0\n", f"\n  {added}\nexit 0\n")
+            expect((added, _starts_another_way(mutated))).to_equal(
+                (added, [f"  {added}"])
+            )
 
     def test_the_postinst_is_plain_sh(self) -> None:
         script = DEBIAN / "mariner3d.postinst"

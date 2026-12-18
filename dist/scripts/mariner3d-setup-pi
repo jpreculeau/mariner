@@ -46,7 +46,7 @@ Usage:
 
 Without --only, it does the USB drive and serial port, then asks for
 Mariner's password (at least 14 characters, typed twice, not shown) and
-starts Mariner. That needs a terminal: over SSH, use ssh -t.
+starts Mariner. That needs a terminal (when the command is given to ssh, add -t).
 
 Options:
   --only PART  Do one part only: usb (the drive and the serial port) or
@@ -479,7 +479,9 @@ phase_usb() {
 # ---------------------------------------------------------------------------
 
 password_is_set() {
-  [ -e "$ROOT/var/lib/mariner/password" ]
+  # Anything of that name, a link that leads nowhere too: it is what the
+  # server sees.
+  { [ -e "$ROOT/var/lib/mariner/password" ] || [ -L "$ROOT/var/lib/mariner/password" ]; }
 }
 
 # Everything that can stop the password part, said before anything is
@@ -492,15 +494,16 @@ check_before_changing() {
     echo "Install the mariner3d package first." >&2
     exit 1
   fi
-  if [ "$uid" -ge 1000 ]; then
+  if [ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ]; then
     echo "An account named mariner exists, and it is not the one the package makes." >&2
     echo "Rename that account, then reinstall the package: sudo apt install --reinstall mariner3d" >&2
     exit 1
   fi
   if [ "$DRY_RUN" -eq 0 ] && ! password_is_set \
       && ! { [ -t 0 ] && [ -t 1 ]; }; then
-    echo "Mariner's password is typed at a terminal: run this command in one" \
-         "(over SSH: ssh -t). Nothing was changed. For the rest alone: --only usb" >&2
+    echo "Mariner's password is typed at a terminal: run this command in one," \
+         "with its output not sent elsewhere (when the command is given to ssh," \
+         "add -t). Nothing was changed. For the rest alone: --only usb" >&2
     exit 1
   fi
 }
@@ -543,7 +546,9 @@ phase_password() {
   start_mariner
   # Said at the end, and only when Mariner was started.
   if [ "$DRY_RUN" -eq 0 ]; then
-    ADDRESS="http://$(hostname).local:5050/"
+    local name
+    name=$(hostname 2>/dev/null) || name=
+    if [ -n "$name" ]; then ADDRESS="http://$name.local:5050/"; fi
   fi
 }
 
@@ -553,9 +558,15 @@ say_what_next() {
     return
   fi
   if wants password; then
-    echo "Mariner is running: open $ADDRESS from a computer or phone on this" \
-         "network (it moves on to HTTPS; the browser warns once about the" \
-         "certificate) and sign in with the password you chose."
+    if [ -n "$ADDRESS" ]; then
+      echo "Mariner is running: open $ADDRESS from a computer or phone on this" \
+           "network (it moves on to HTTPS; the browser warns once about the" \
+           "certificate) and sign in with the password you chose."
+    else
+      echo "Mariner is running: open its page from a computer or phone on this" \
+           "network (port 5050; it moves on to HTTPS; the browser warns once" \
+           "about the certificate) and sign in with the password you chose."
+    fi
   fi
   if wants usb; then
     echo "Reboot to apply the boot-time changes: sudo reboot"
