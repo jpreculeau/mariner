@@ -87,8 +87,8 @@ Mariner is changed under ``[http]`` or ``[https]`` in
 ``/etc/mariner/config.toml``, start Mariner again with
 ``sudo systemctl restart mariner3d``.
 
-The same line, ending with "needs rights Mariner is not given", is written
-when the port set is under 1024: choose one above 1024.
+The same line, with "needs rights Mariner is not given" in it, is written
+when the port set is under 1024: choose 1024 or above.
 
 File Names
 ----------
@@ -603,6 +603,24 @@ only access keys sign in. Turn that off first, or add another key." While
 "Only access keys from the Internet" is on, the last key cannot be removed:
 nobody could sign in from the Internet afterwards. Add another key first, or
 turn the setting off, then remove it.
+
+.. rubric:: "Command Refused" when shutting down or restarting the computer from the page
+
+The computer did not take the command. On an installation from the package,
+the account Mariner runs under is given the right to stop and restart the
+computer by a rule of ``polkit``, so check that it is there and running:
+
+.. code-block:: shell-session
+
+   $ systemctl status polkit
+   $ ls /usr/share/polkit-1/rules.d/50-mariner3d.rules
+
+If ``polkit`` is not installed, install it (``sudo apt install polkitd``,
+``sudo dnf install polkit``) and try again. Where Mariner is started some
+other way than by the package's service, its account has no such right: stop
+the computer from a terminal. From the Internet the buttons stay refused
+unless ``host_commands = true`` is set under ``[internet]``; see
+:doc:`internet`.
 
 Other Issues
 ------------

@@ -737,9 +737,14 @@ class BuildScriptTest(TestCase):
         # The script run at installation makes the account with adduser,
         # which a small system does not always have.
         expect("adduser" in _control_field("Depends").split(", ")).to_equal(True)
-        # And the program runs on the system's Python: the folder the
-        # package installs only links to it.
-        expect("python3" in _control_field("Depends").split(", ")).to_equal(True)
+        # And the program runs on the system's Python, the very minor
+        # version it was built with: the folder the package installs only
+        # links to it. The rules fill in which, so that a package of one
+        # Debian release is refused by another instead of installing and
+        # not starting. No bare python3 would say that.
+        asked = _control_field("Depends").split(", ")
+        expect("${python:Depends}" in asked).to_equal(True)
+        expect("python3" in asked).to_equal(False)
 
     def _python_version(self, debian_version: str) -> str:
         done = subprocess.run(
@@ -778,3 +783,193 @@ class BuildScriptTest(TestCase):
         expect('tar xvzf "mariner-$(DEB_UPSTREAM_VERSION).tar.gz"' in rules).to_equal(
             False
         )
+
+
+DEBIAN = ROOT / "dist" / "debian"
+RULE_PLACE = "usr/share/polkit-1/rules.d/50-mariner3d.rules"
+
+
+class PolkitRuleShippedTest(TestCase):
+    """The right to stop and restart the computer, which the buttons of
+    the page need, reaches the installation by both packages."""
+
+    def test_the_debian_package_installs_the_rule_where_polkit_reads_it(self) -> None:
+        installed = (DEBIAN / "mariner3d.install").read_text().splitlines()
+        expect(
+            "polkit/50-mariner3d.rules usr/share/polkit-1/rules.d/" in installed
+        ).to_equal(True)
+        expect((DEBIAN.parent / "polkit" / "50-mariner3d.rules").is_file()).to_equal(
+            True
+        )
+
+    def test_the_rpm_package_installs_the_same_rule_there(self) -> None:
+        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        expect("/build/dist/polkit/50-mariner3d.rules" in spec).to_equal(True)
+        expect("%{_datadir}/polkit-1/rules.d/50-mariner3d.rules" in spec).to_equal(True)
+        files = spec.split("%files", 1)[1].split("%changelog", 1)[0]
+        expect(
+            "%{_datadir}/polkit-1/rules.d/50-mariner3d.rules" in files.splitlines()
+        ).to_equal(True)
+
+    def test_the_package_recommends_what_answers_for_the_rule(self) -> None:
+        # Recommended, not required: without it the buttons are refused,
+        # as the page says, and the rest works.
+        expect("polkitd" in _control_field("Recommends").split(", ")).to_equal(True)
+        expect("polkitd" in _control_field("Depends")).to_equal(False)
+        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        expect("Requires:       polkit\n" in spec).to_equal(True)
+
+    def test_the_build_looks_for_the_rule_in_the_package(self) -> None:
+        expect(
+            "usr/share/polkit-1/rules\\.d/50-mariner3d\\.rules" in _script()
+        ).to_equal(True)
+
+    def test_the_check_of_the_contents_fails_without_the_rule(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            wanted = {
+                "etc/mariner/config.toml": "",
+                "opt/venvs/mariner3d/dist/index.html": "",
+                "lib/systemd/system/mariner3d.service": "",
+                "usr/sbin/mariner3d-setup-pi": "",
+            }
+            without = _make_deb(pathlib.Path(folder) / "without", wanted, {})
+            done = _check("check_contents", without)
+            expect(done.returncode).to_equal(1)
+            expect("50-mariner3d" in done.stderr).to_equal(True)
+            wanted[RULE_PLACE] = ""
+            with_rule = _make_deb(pathlib.Path(folder) / "with", wanted, {})
+            expect(_check("check_contents", with_rule).returncode).to_equal(0)
+
+
+def _script() -> str:
+    return SCRIPT.read_text()
+
+
+def _make_deb(top: pathlib.Path, files: dict, fields: dict) -> pathlib.Path:
+    # A package with only what a check looks at, made by dpkg itself.
+    (top / "DEBIAN").mkdir(parents=True)
+    for name, text in files.items():
+        place = top / name
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.write_text(text)
+    control = {
+        "Package": "mariner3d",
+        "Version": "1.0",
+        "Architecture": "all",
+        "Maintainer": "x <x@example.org>",
+        "Description": "test",
+        **fields,
+    }
+    (top / "DEBIAN" / "control").write_text(
+        "".join(f"{key}: {value}\n" for key, value in control.items())
+    )
+    deb = top.parent / (top.name + ".deb")
+    done = subprocess.run(
+        ["dpkg-deb", "--root-owner-group", "-b", str(top), str(deb)],
+        capture_output=True,
+        text=True,
+    )
+    expect((done.stderr, done.returncode)).to_equal(("", 0))
+    return deb
+
+
+def _check(function: str, deb: pathlib.Path) -> "subprocess.CompletedProcess[str]":
+    return subprocess.run(
+        ["bash", "-c", f'source "{SCRIPT}" --lib; {function} "$1"', "bash", str(deb)],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    )
+
+
+HELPER = DEBIAN / "python-depends"
+
+
+class PythonDependsTest(TestCase):
+    """The package asks for the Python it was built with: its virtualenv
+    links to the system's python3 and keeps its modules under lib/python3.X."""
+
+    def _run(self, *arguments: str) -> "subprocess.CompletedProcess[str]":
+        return subprocess.run([str(HELPER), *arguments], capture_output=True, text=True)
+
+    def test_it_asks_for_that_minor_version_and_no_other(self) -> None:
+        for minor, asked in (
+            ("3.13", "python3 (>= 3.13~), python3 (<< 3.14)"),
+            ("3.11", "python3 (>= 3.11~), python3 (<< 3.12)"),
+            ("3.9", "python3 (>= 3.9~), python3 (<< 3.10)"),
+        ):
+            done = self._run(minor)
+            expect((minor, done.stdout, done.returncode)).to_equal(
+                (minor, asked + "\n", 0)
+            )
+
+    def test_it_refuses_what_is_not_a_python_3_version(self) -> None:
+        # What it prints ends in the control file of the package.
+        for bad in ("3", "3.x", "2.7", "3.13; rm", "3.13\n3.14", ""):
+            done = self._run(bad)
+            expect((bad, done.stdout, done.returncode)).to_equal((bad, "", 2))
+
+    def test_without_an_argument_it_asks_the_system_for_its_python(self) -> None:
+        # With a py3versions of its own on the path, so that nothing
+        # depends on the machine the test runs on.
+        with tempfile.TemporaryDirectory() as folder:
+            stub = pathlib.Path(folder) / "py3versions"
+            stub.write_text("#!/bin/sh\necho 3.12\n")
+            stub.chmod(0o755)
+            done = subprocess.run(
+                [str(HELPER)],
+                capture_output=True,
+                text=True,
+                env={"PATH": f"{folder}:/usr/bin:/bin"},
+            )
+        expect((done.stdout, done.returncode)).to_equal(
+            ("python3 (>= 3.12~), python3 (<< 3.13)\n", 0)
+        )
+
+    def test_it_is_a_script_that_can_be_run_and_is_clean(self) -> None:
+        expect(os.access(HELPER, os.X_OK)).to_equal(True)
+        expect(HELPER.read_text().startswith("#!/bin/sh\n")).to_equal(True)
+        for command in (["sh", "-n"], ["shellcheck", "-s", "sh"]):
+            done = subprocess.run(
+                [*command, str(HELPER)], capture_output=True, text=True
+            )
+            expect((command, done.stdout, done.returncode)).to_equal((command, "", 0))
+
+    def test_the_rules_hand_its_answer_to_the_package(self) -> None:
+        rules = (DEBIAN / "rules").read_text()
+        # A helper that refuses must stop the build, not give a package
+        # that asks for no Python at all.
+        expect(
+            "python_depends=$$(sh $(DEB_DEBIAN_DIR)python-depends) || exit 1;" in rules
+        ).to_equal(True)
+        expect('-Vpython:Depends="$$python_depends"' in rules).to_equal(True)
+        # Still no dependency on the Python modules themselves: the
+        # virtualenv has its own (commit 6f5cf56).
+        expect("-Vpython:Depends=\n" in rules).to_equal(False)
+
+    def test_the_build_fails_when_the_package_names_no_python(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            top = pathlib.Path(folder)
+            bare = _make_deb(top / "bare", {}, {"Depends": "adduser, python3"})
+            done = _check("check_dependencies", bare)
+            expect(done.returncode).to_equal(1)
+            expect("python3 (>=" in done.stderr).to_equal(True)
+            asked = _make_deb(
+                top / "asked",
+                {},
+                {"Depends": "adduser, python3 (>= 3.13~), python3 (<< 3.14)"},
+            )
+            expect(_check("check_dependencies", asked).returncode).to_equal(0)
+
+
+class MaintainerScriptTest(TestCase):
+    def test_the_installation_does_not_trace_every_command(self) -> None:
+        # set -x would write each command, with its values, into the
+        # output of the installation.
+        script = DEBIAN / "mariner3d.postinst"
+        expect("set -x" in script.read_text()).to_equal(False)
+        for command in (["sh", "-n"], ["shellcheck", "-s", "sh"]):
+            done = subprocess.run(
+                [*command, str(script)], capture_output=True, text=True
+            )
+            expect((command, done.stdout, done.returncode)).to_equal((command, "", 0))

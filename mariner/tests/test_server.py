@@ -1133,8 +1133,11 @@ class MarinerServerTest(TestCase):
 
     def test_host_commands_say_whether_they_were_accepted(self) -> None:
         for url, command in (
-            ("/api/host/shutdown", ["shutdown", "-h", "now"]),
-            ("/api/host/reboot", ["reboot"]),
+            # Through the login manager, which the rule of the package
+            # answers for the service's account; --no-ask-password so that
+            # a missing right is refused at once, not waited for.
+            ("/api/host/shutdown", ["systemctl", "--no-ask-password", "poweroff"]),
+            ("/api/host/reboot", ["systemctl", "--no-ask-password", "reboot"]),
         ):
             with patch("mariner.server.api.subprocess.run") as run:
                 run.return_value.returncode = 0
@@ -1158,7 +1161,7 @@ class MarinerServerTest(TestCase):
             expect("\n" in logs.records[-1].getMessage()).to_equal(False)
 
             for failure in (
-                FileNotFoundError("shutdown"),
+                FileNotFoundError("systemctl"),
                 subprocess.TimeoutExpired(command, 15),
             ):
                 with patch(

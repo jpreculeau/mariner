@@ -196,6 +196,8 @@ Installation and what is kept
 - Docker: `/var/lib/mariner` is a volume
 - The service reads users' homes without writing to them: a `files_directory`, `spool_directory` or state directory under `/home` needs a drop-in with `ReadWritePaths=` (see "Password and Settings")
 - Build and release workflows name every action they run by its commit rather than by a tag that can be moved
+- The "Shut down" and "Restart" buttons of the page now work on an installation from the package: its account is given the right to stop and restart the computer, and nothing else (a rule of `polkit`, which the `.deb` recommends and the `.rpm` requires). Without `polkit` the buttons are refused, and the page says so, as before
+- The package of one Debian release is refused by another instead of installing and not starting: it asks for the minor version of Python it was built with (`python3 (>= 3.13~), python3 (<< 3.14)` for a build on Debian 13), since its virtualenv links to the system's Python. Its installation no longer writes every command it runs into the output
 
 ### 🚜 Refactor
 

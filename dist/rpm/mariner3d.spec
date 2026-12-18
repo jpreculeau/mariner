@@ -35,6 +35,7 @@ Requires:       libxml2
 Requires:       libxslt
 Requires:       zlib
 Requires:       openssl
+Requires:       polkit
 
 %description
 Mariner 2 is a web interface for remotely controlling MSLA resin 3D printers
@@ -83,6 +84,10 @@ install -D -m 0755 /build/dist/scripts/gadget-start \
 install -D -m 0755 /build/dist/scripts/gadget-stop \
     %{buildroot}%{_prefix}/lib/mariner3d/gadget-stop
 
+# The right to stop and restart the computer, for the buttons of the page
+install -D -m 0644 /build/dist/polkit/50-mariner3d.rules \
+    %{buildroot}%{_datadir}/polkit-1/rules.d/50-mariner3d.rules
+
 # Install default config
 install -D -m 0644 /build/config.toml \
     %{buildroot}%{_sysconfdir}/mariner/config.toml
@@ -123,6 +128,7 @@ usermod -aG dialout mariner 2>/dev/null || true
 %{_prefix}/lib/mariner3d/gadget-stop
 %{_unitdir}/mariner3d.service
 %{_unitdir}/mariner-usb-gadget.service
+%{_datadir}/polkit-1/rules.d/50-mariner3d.rules
 %dir %{_sysconfdir}/mariner
 %config(noreplace) %{_sysconfdir}/mariner/config.toml
 %license %{_licensedir}/%{name}/LICENSE.txt

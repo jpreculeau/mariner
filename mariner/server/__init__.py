@@ -337,7 +337,7 @@ def _cannot_listen(at: str, error: OSError) -> None:
     if error.errno == errno.EACCES:
         advice = (
             "A port under 1024 needs rights Mariner is not given: choose "
-            "one above 1024 under [http] or [https] in the configuration"
+            "1024 or above under [http] or [https] in the configuration"
         )
     else:
         advice = (

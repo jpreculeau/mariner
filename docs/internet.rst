@@ -35,6 +35,14 @@ From an address that is not local these are answered ``403`` with the code
 says who was refused. The page itself, and everything else it does once
 signed in, is answered as on the local network.
 
+On an installation from the ``.deb`` or ``.rpm`` package, the "Shut down" and
+"Restart" buttons rely on ``polkit``, which gives the account Mariner runs
+under the right to stop and restart the computer, and nothing else. It is
+installed with the package (``polkitd`` is recommended, so it is missing only
+where recommended packages were turned off). Where it is missing, or where
+the computer does not take the command, the page says "Command Refused" and
+the log has the reason; see :doc:`troubleshooting`.
+
 Signing in from the Internet
 ----------------------------
 

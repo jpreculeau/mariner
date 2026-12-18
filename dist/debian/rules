@@ -23,8 +23,12 @@ override_dh_fixperms:
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/gadget-start
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/gadget-stop
 
+# The virtualenv only works with the Python it was made with, so the
+# package asks for that minor version (see python-depends). Python module
+# packages are still not asked for: the virtualenv has its own.
 override_dh_gencontrol:
-	dh_gencontrol -- -Vpython:Depends=
+	python_depends=$$(sh $(DEB_DEBIAN_DIR)python-depends) || exit 1; \
+	dh_gencontrol -- -Vpython:Depends="$$python_depends"
 
 # Poetry spells a development version 2.0.0.dev42 where Debian has
 # 2.0.0~dev42, and names the sdist after it.

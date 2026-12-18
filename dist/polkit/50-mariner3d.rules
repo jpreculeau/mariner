@@ -1,0 +1,16 @@
+// Mariner's "Shut down" and "Restart" buttons: this gives the system account
+// "mariner", the one the service runs under, the right to stop and to restart
+// the computer through the system's login manager, with no password asked.
+// Nobody else is given anything, and nothing else is given to this account:
+// every other request is left to the rules that follow and to the defaults.
+polkit.addRule(function(action, subject) {
+    var granted = [
+        "org.freedesktop.login1.power-off",
+        "org.freedesktop.login1.power-off-multiple-sessions",
+        "org.freedesktop.login1.reboot",
+        "org.freedesktop.login1.reboot-multiple-sessions"
+    ];
+    if (subject.user == "mariner" && granted.indexOf(action.id) >= 0) {
+        return polkit.Result.YES;
+    }
+});

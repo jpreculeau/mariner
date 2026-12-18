@@ -110,7 +110,8 @@ check_contents() {
     ' \./etc/mariner/config\.toml$' \
     ' \./opt/venvs/mariner3d/dist/index\.html$' \
     ' \./(usr/)?lib/systemd/system/mariner3d\.service$' \
-    ' \./usr/sbin/mariner3d-setup-pi$'; do
+    ' \./usr/sbin/mariner3d-setup-pi$' \
+    ' \./usr/share/polkit-1/rules\.d/50-mariner3d\.rules$'; do
     if ! grep -Eq "$pattern" <<<"$listing"; then
       echo "ERROR: $deb does not contain a file matching:$pattern" >&2
       missing=1
@@ -125,6 +126,15 @@ check_dependencies() {
   asked=$(dpkg-deb -f "$deb" Pre-Depends Depends || true)
   if grep -qi 'alejandro' <<<"$asked"; then
     echo "ERROR: $deb depends on a package of another repository:" >&2
+    echo "$asked" >&2
+    return 1
+  fi
+  # The virtualenv only works with the Python it was made with: the
+  # package must say which, or one release's package installs on another
+  # and does not start.
+  if ! grep -Fq 'python3 (>=' <<<"$asked"; then
+    echo "ERROR: $deb does not ask for the Python it was built with" >&2
+    echo "  (no 'python3 (>=' in its dependencies):" >&2
     echo "$asked" >&2
     return 1
   fi

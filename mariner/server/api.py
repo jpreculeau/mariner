@@ -72,7 +72,6 @@ from mariner.server.printer_access import (
 )
 from mariner.server.utils import read_cached_preview, read_cached_sliced_model_file
 
-
 logger: logging.Logger = logging.getLogger(__name__)
 
 api = Blueprint("api", __name__, url_prefix="/api")
@@ -894,12 +893,12 @@ def _run_host_command(command: List[str]) -> None:
 @api.route("/host/shutdown", methods=["POST"])
 def host_shutdown() -> Union[str, Response]:
     logger.warning("Host shutdown requested via API")
-    _run_host_command(["shutdown", "-h", "now"])
+    _run_host_command(["systemctl", "--no-ask-password", "poweroff"])
     return jsonify({"success": True})
 
 
 @api.route("/host/reboot", methods=["POST"])
 def host_reboot() -> Union[str, Response]:
     logger.warning("Host reboot requested via API")
-    _run_host_command(["reboot"])
+    _run_host_command(["systemctl", "--no-ask-password", "reboot"])
     return jsonify({"success": True})
