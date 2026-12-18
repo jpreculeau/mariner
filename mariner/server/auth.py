@@ -472,7 +472,7 @@ def _came_in_with_the_code(held: Mapping[str, Any]) -> bool:
     with the one-time code that is in force. Done away with or replaced,
     a code ends what it opened from outside: the browser of a phone that
     was lost does not come back with the next one."""
-    which = code_identity()
+    which = _code_mark(_code_record())
     return which is not None and held.get(_WITH_CODE_AS) == which
 
 
@@ -629,6 +629,8 @@ _WITH_CODE_AS = "code"
 # Which access key a session signed in with (see ``passkeys.mark_of``).
 _WITH_KEY_AS = "with_key"
 _code_lock = threading.Lock()
+# How many times the sessions of the code were ended, in its record.
+_ENDED = "ended"
 # The same, should it not be possible to keep it.
 _last_step_seen: Optional[int] = None
 # Which code that was: what served for one is nothing to the next.
@@ -664,6 +666,42 @@ def code_identity() -> Optional[str]:
     after; None when there is none. Says nothing of the secret."""
     secret = _secret_in_force(_code_record())
     return None if secret is None else _identity_of(secret)
+
+
+def _code_mark(record: Mapping[str, Any]) -> Optional[str]:
+    """What a session that signed in from the Internet with the code
+    carries: the code in force, and how many times the sessions of the
+    code were ended. None when there is no code, or when the count cannot
+    be read: then none is answered, as none is when the code is gone."""
+    secret = _secret_in_force(record)
+    ended = record.get(_ENDED, 0)
+    if secret is None or not isinstance(ended, int) or isinstance(ended, bool):
+        return None
+    mark = b"mariner code sessions " + secret.encode() + b" " + str(ended).encode()
+    return hashlib.sha256(mark).hexdigest()[:16]
+
+
+def end_code_sessions() -> None:
+    """End, for good, every session that signed in from the Internet with
+    the code: the count in the record of the code goes up by one, and is
+    kept with the code, where setting the other things aside does not
+    reach it. Nothing to end when no code is in force."""
+    with _code_lock:
+        record = _code_record()
+        if _secret_in_force(record) is None:
+            return
+        ended = record.get(_ENDED, 0)
+        # Not a count: every session of the code is already refused.
+        record[_ENDED] = ended + 1 if isinstance(ended, int) else 1
+        state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
+
+
+def only_keys_from_the_internet(on: bool) -> None:
+    """Choose whether from the Internet only an access key signs in.
+    Turned on, it ends the sessions of the code, every time."""
+    passkeys.set_only(on)
+    if on:
+        end_code_sessions()
 
 
 def _identity_of(secret: str) -> str:
@@ -1136,9 +1174,22 @@ def login() -> Response:
     # The owner's own slips, or a guesser sent away by the owner's return.
     _count_wrong_codes(to=0)
     journal.note("signed_in", request.remote_addr)
+    with_code = _code_mark(_code_record()) if from_internet else None
+    if from_internet and passkeys.only_from_internet():
+        # Turned on since the check at the top: no session of the code
+        # is left behind it, or it would be one the setting ends only
+        # by the count that may have been put up already.
+        session.clear()
+        return _refuse(
+            "passkeys_only",
+            "Access Keys Only From The Internet",
+            "From the Internet, you can sign in to Mariner only with an "
+            "access key. Use one, or sign in from the local network.",
+            403,
+        )
     return _sign_in(
         current,
-        with_code=code_identity() if from_internet else None,
+        with_code=with_code,
         tried=journal.since_the_visit_before(),
     )
 
@@ -1567,6 +1618,13 @@ def passkey_only() -> Response:
         journal.note(
             "passkeys_only_on" if wanted else "passkeys_only_off", request.remote_addr
         )
+    if wanted:
+        try:
+            end_code_sessions()
+        except OSError as error:
+            # It stays on, and so the sessions of the code stay refused;
+            # asked again, it ends them.
+            return _not_kept(error)
     return jsonify(_passkeys_overview())
 
 

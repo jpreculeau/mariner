@@ -9,7 +9,7 @@ from unittest.mock import patch
 from flask import session
 from pyexpect import expect
 
-from mariner import webauthn
+from mariner import totp, webauthn
 from mariner.server import auth, journal, passkeys, state
 from mariner.tests.authenticator import (
     ORIGIN,
@@ -20,7 +20,7 @@ from mariner.tests.authenticator import (
     b64,
 )
 from mariner.tests.test_auth import PASSWORD
-from mariner.tests.test_auth_code import _set_up
+from mariner.tests.test_auth_code import _code, _set_up
 from mariner.tests.test_auth_passkeys import INTERNET, LOCAL, _Setup
 
 NEW_PASSWORD = "another one, longer!"
@@ -256,7 +256,7 @@ class LetInTest(_Setup):
         # Signed in before it is on: from the Internet, the password is
         # no longer taken once it is.
         coded = self._signed_in(INTERNET)
-        passkeys.set_only(True)
+        auth.only_keys_from_the_internet(True)
         expect(self._opens(coded)).to_equal(401)
         # At home it holds.
         coded.environ_base["REMOTE_ADDR"] = LOCAL
@@ -264,14 +264,14 @@ class LetInTest(_Setup):
         # A session of a key is.
         expect(self._opens(self._key_session(mark, INTERNET))).to_equal(200)
 
-    def test_with_it_turned_off_again_a_session_of_the_code_is_let_in_again(
+    def test_with_it_turned_off_again_a_session_of_the_code_is_still_not_let_in(
         self,
     ) -> None:
         _keep()
         coded = self._signed_in(INTERNET)
-        passkeys.set_only(True)
+        auth.only_keys_from_the_internet(True)
         passkeys.set_only(False)
-        expect(self._opens(coded)).to_equal(200)
+        expect(self._opens(coded)).to_equal(401)
 
     def test_with_only_keys_from_the_internet_a_code_does_not_open_a_picture(
         self,
@@ -280,8 +280,91 @@ class LetInTest(_Setup):
         coded = self._signed_in(INTERNET)
         coded.environ_base.pop("HTTP_X_MARINER_KEY")
         expect(self._preview(coded) == 401).to_equal(False)
-        passkeys.set_only(True)
+        auth.only_keys_from_the_internet(True)
         expect(self._preview(coded)).to_equal(401)
+
+    def _coded_at_home_too(self) -> Any:
+        """A session of the code, with a key kept so as to turn it on."""
+        _keep()
+        return self._signed_in(INTERNET)
+
+    def test_turning_it_on_ends_a_session_of_the_code_for_good(self) -> None:
+        coded = self._coded_at_home_too()
+        auth.only_keys_from_the_internet(True)
+        expect(self._opens(coded)).to_equal(401)
+        passkeys.set_only(False)
+        expect(self._opens(coded)).to_equal(401)
+        # At home it is a session of home, as when a code is done away with.
+        coded.environ_base["REMOTE_ADDR"] = LOCAL
+        expect(self._opens(coded)).to_equal(200)
+
+    def test_it_stays_ended_after_a_restart(self) -> None:
+        coded = self._coded_at_home_too()
+        auth.only_keys_from_the_internet(True)
+        passkeys.set_only(False)
+        state.forget()
+        auth.forget_code_seen()
+        auth.forget_signed_out()
+        expect(self._opens(coded)).to_equal(401)
+
+    def test_removing_the_setting_file_brings_none_back(self) -> None:
+        coded = self._coded_at_home_too()
+        auth.only_keys_from_the_internet(True)
+        state.remove(passkeys.ONLY_AS)
+        expect(passkeys.only_from_internet()).to_equal(False)
+        expect(self._opens(coded)).to_equal(401)
+
+    def test_after_it_is_off_the_code_signs_in_again(self) -> None:
+        _keep()
+        old = self._signed_in(INTERNET)
+        expect(self._opens(old)).to_equal(200)
+        record = json.loads(state.read(totp.KEPT_AS))
+        secret = record["secret"]
+        auth.only_keys_from_the_internet(True)
+        passkeys.set_only(False)
+        # The code that served is not taken twice: let it be another one.
+        record = json.loads(state.read(totp.KEPT_AS))
+        record["last"] -= 1
+        state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
+        auth.forget_code_seen()
+        client = self._from(INTERNET)
+        response = client.post(
+            "/api/auth/login",
+            json={"password": PASSWORD, "code": _code(secret, 30)},
+            headers=self._at(client),
+        )
+        expect(response.status_code).to_equal(200)
+        client.environ_base["HTTP_X_MARINER_KEY"] = response.get_json()["page_key"]
+        expect(self._opens(client)).to_equal(200)
+        expect(self._opens(old)).to_equal(401)
+
+    def test_sessions_of_a_key_and_of_home_are_untouched_by_on_and_off(self) -> None:
+        mark = _keep()
+        keyed = self._key_session(mark, INTERNET)
+        home = self._signed_in(LOCAL)
+        auth.only_keys_from_the_internet(True)
+        expect(self._opens(keyed)).to_equal(200)
+        expect(self._opens(home)).to_equal(200)
+        passkeys.set_only(False)
+        expect(self._opens(keyed)).to_equal(200)
+        expect(self._opens(home)).to_equal(200)
+
+    def test_a_session_signed_in_before_the_upgrade_is_not_answered_from_the_internet(
+        self,
+    ) -> None:
+        coded = self._signed_in(INTERNET)
+        expect(self._opens(coded)).to_equal(200)
+        with self._held(coded) as held:
+            held["code"] = auth.code_identity()
+        expect(self._opens(coded)).to_equal(401)
+
+    def test_an_unreadable_count_ends_every_session_of_the_code(self) -> None:
+        coded = self._signed_in(INTERNET)
+        expect(self._opens(coded)).to_equal(200)
+        record = json.loads(state.read(totp.KEPT_AS))
+        record["ended"] = "x"
+        state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
+        expect(self._opens(coded)).to_equal(401)
 
 
 OTHER_HOME = "192.168.1.30"
@@ -1520,7 +1603,7 @@ class OnlyFromInternetRouteTest(_Keyed):
         response = self._login(INTERNET, code=_code(secret, 30))
         expect(response.status_code).to_equal(200)
 
-    def test_once_on_sessions_of_the_code_are_not_let_in_from_the_internet(
+    def test_once_on_sessions_of_the_code_are_not_let_in_even_when_it_is_off_again(
         self,
     ) -> None:
         coded = self._signed_in(INTERNET)
@@ -1531,10 +1614,74 @@ class OnlyFromInternetRouteTest(_Keyed):
         # At home they hold.
         coded.environ_base["REMOTE_ADDR"] = LOCAL
         expect(self._opens(coded)).to_equal(200)
-        # And are let in again, from outside, once it is off.
+        # And are not let in again, from outside, once it is off.
         coded.environ_base["REMOTE_ADDR"] = INTERNET
         expect(self._only(client, False).status_code).to_equal(200)
+        expect(self._opens(coded)).to_equal(401)
+
+    def test_turned_on_from_home_it_ends_the_sessions_of_the_code(self) -> None:
+        coded = self._signed_in(INTERNET)
+        home = self._signed_in(LOCAL)
+        expect(self._only(home, True).status_code).to_equal(200)
+        expect(self._opens(coded)).to_equal(401)
+        expect(self._only(home, False).status_code).to_equal(200)
+        expect(self._opens(coded)).to_equal(401)
+
+    def test_the_page_that_turns_it_on_from_the_internet_with_a_key_stays_signed_in(
+        self,
+    ) -> None:
+        coded = self._signed_in(INTERNET)
+        client = self._by_the_key(INTERNET)
+        expect(self._only(client, True).status_code).to_equal(200)
+        expect(self._opens(client)).to_equal(200)
+        expect(self._opens(coded)).to_equal(401)
+
+    def test_a_session_of_the_code_that_turns_it_on_at_home_stays_signed_in_at_home(
+        self,
+    ) -> None:
+        coded = self._signed_in(INTERNET)
+        coded.environ_base["REMOTE_ADDR"] = LOCAL
+        expect(self._only(coded, True).status_code).to_equal(200)
         expect(self._opens(coded)).to_equal(200)
+        coded.environ_base["REMOTE_ADDR"] = INTERNET
+        expect(self._opens(coded)).to_equal(401)
+
+    def test_a_sign_in_that_crosses_turning_it_on_is_refused(self) -> None:
+        secret = _set_up()
+        client = self._from(INTERNET)
+        # Off at the top of the sign-in, on by the time it is done.
+        with patch.object(
+            passkeys, "only_from_internet", side_effect=[False, True, True, True]
+        ):
+            response = client.post(
+                "/api/auth/login",
+                json={"password": PASSWORD, "code": _code(secret, 30)},
+                headers=self._at(client),
+            )
+        self._refused(response, "passkeys_only", 403)
+        with self._held(client) as held:
+            expect(dict(held)).to_equal({})
+        expect(self._opens(client)).to_equal(401)
+
+    def test_if_the_count_cannot_be_kept_the_answer_says_so_and_the_setting_stays_on(
+        self,
+    ) -> None:
+        coded = self._signed_in(INTERNET)
+        home = self._signed_in(LOCAL)
+        before = self._whats()
+        with patch.object(
+            auth, "end_code_sessions", side_effect=OSError(30, "Read-only")
+        ), self.assertLogs("mariner.server.auth", level="ERROR"):
+            response = self._only(home, True)
+        expect(response.status_code).to_equal(500)
+        expect(response.get_json()["code"]).to_equal("state_not_written")
+        expect(passkeys.only_from_internet()).to_equal(True)
+        expect(self._opens(coded)).to_equal(401)
+        # Asked again, it ends them.
+        expect(self._only(home, True).status_code).to_equal(200)
+        passkeys.set_only(False)
+        expect(self._opens(coded)).to_equal(401)
+        expect(len(self._whats()) > len(before)).to_equal(True)
 
     def test_once_on_the_sessions_of_a_key_are_let_in_from_the_internet(self) -> None:
         client = self._by_the_key(INTERNET)
