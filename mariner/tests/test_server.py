@@ -2260,9 +2260,21 @@ class MarinerServerTest(TestCase):
             expect("not been built" in body).to_equal(True)
             expect("npm run build" in body).to_equal(True)
             expect("Traceback" in body or "index.html" in body).to_equal(False)
+            # Not kept by a browser or a relay: built, the page is there
+            # at the next request.
+            expect(response.headers.get("Cache-Control")).to_equal("no-store")
         # One line, with no stack trace, however many ask.
         expect(len(logged.records)).to_equal(1)
         expect(logged.records[0].exc_info).to_equal(None)
+        # It names the folder Mariner really looks in, which depends on
+        # where it was started from and how it was installed; visitors are
+        # not told it.
+        from mariner.server.app import frontend_dist_directory
+
+        expect(frontend_dist_directory in logged.records[0].getMessage()).to_equal(True)
+        expect(frontend_dist_directory in responses[0].get_data(as_text=True)).to_equal(
+            False
+        )
 
     def test_get_spa_client_route_serves_index(self) -> None:
         with patch(

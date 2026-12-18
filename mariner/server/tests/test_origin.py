@@ -329,3 +329,10 @@ class SlicerPrefixTest(TestCase):
         expect(early.UPLOAD_PREFIXES).to_equal(("/api/upload_file", "/uvtools/upload/"))
         expect(https._IN_THE_CLEAR).to_equal(("/uvtools/",))
         expect(provenance._FOR_SLICERS).to_equal("/uvtools")
+
+    def test_it_is_where_the_provider_puts_its_routes(self) -> None:
+        # The routes are put under the provider's name; what guards them
+        # goes by the constant. The two must say the same.
+        from mariner.server.providers.uvtools import UVToolsProvider
+
+        expect(origin.SLICER_PREFIX).to_equal(f"/{UVToolsProvider().name}/")

@@ -12,7 +12,12 @@ from mariner.file_formats.reading import MalformedFile
 from mariner.file_formats.utils import get_supported_extensions
 from mariner.server.api import api as api_blueprint
 from mariner.server.auth import auth_api as auth_blueprint
-from mariner.server.app import UPLOAD_OVERHEAD_BYTES, app as flask_app, csrf
+from mariner.server.app import (
+    UPLOAD_OVERHEAD_BYTES,
+    app as flask_app,
+    csrf,
+    frontend_dist_directory,
+)
 from mariner.server import (
     auth,
     certificate,
@@ -64,10 +69,15 @@ def _page_not_built() -> Response:
     """The answer where the page was never built: not a stack trace."""
     unwritten = refusals.said.unwritten("page not built")
     if unwritten is not None:
+        # The folder is the one looked in, which depends on where Mariner
+        # was started from and how it was installed: said here, not to
+        # whoever asks for the page.
         logger.warning(
-            "The page has not been built (no frontend/dist/index.html): "
-            "run `npm install && npm run build` in the frontend folder "
-            "(%d requests for it not written here since the last line)",
+            "The page has not been built: no index.html in %s. Run "
+            "`npm install && npm run build` in the frontend folder of the "
+            "sources (%d requests for it not written here since the last "
+            "line)",
+            frontend_dist_directory,
             unwritten,
         )
     response = make_response(
@@ -77,6 +87,7 @@ def _page_not_built() -> Response:
         503,
     )
     response.mimetype = "text/plain"
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 
