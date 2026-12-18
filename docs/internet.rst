@@ -62,8 +62,9 @@ Signing in from the Internet
   password is enough; a session opened that way is asked to sign in again,
   with the code, once it comes from the Internet (a phone that leaves the
   house, a cookie that was copied). One opened with the code, or with an access
-  key, holds everywhere, with two exceptions: one opened with a key that
-  was removed since is no longer answered from the Internet; and while
+  key, holds everywhere, with three exceptions: one opened with a key that
+  was removed since, or with a code that was replaced or removed since, is
+  no longer answered from the Internet; and while
   "Only access keys from the Internet" is on, one opened with the code is
   not answered from there (it is not closed, and is answered again once the
   setting is off).
@@ -141,9 +142,8 @@ Its name and its certificate
   from home the address may not open even when it is right, and the key is
   then added from outside the house (a phone on mobile data, signed in with
   the password and the one-time code, which has to be set up first).
-  Behind a relay that encrypts in front of Mariner, the address of the page
-  has to be listed under ``allowed_origins`` (see :doc:`troubleshooting`):
-  keys are then made and used at that address.
+  Behind a relay that encrypts in front of Mariner, keys are made and used
+  at the address the browser shows, which is the one ``public_port`` makes.
 - The certificate of a public name comes from an authority (Let's Encrypt
   and the like) and is renewed every other month or so by a program of its
   own. Mariner looks at the two files every few seconds and takes a renewed

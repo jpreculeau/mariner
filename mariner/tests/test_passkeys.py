@@ -422,7 +422,7 @@ class WhereTest(_WithState):
             expect(passkeys.usable_here(f"{RP_ID}:8443")).to_equal(True)
             expect(passkeys.usable_here(f"{RP_ID}:5443")).to_equal(True)
             expect(passkeys.usable_here(f"{RP_ID.upper()}.:8443")).to_equal(True)
-            for other in (RP_ID, f"{RP_ID}:443", f"{RP_ID}:9000", f"{RP_ID}:abc"):
+            for other in (f"{RP_ID}:443", f"{RP_ID}:9000", f"{RP_ID}:abc"):
                 expect(passkeys.usable_here(other)).to_equal(False)
 
     def test_the_name_alone_is_it_where_the_public_port_is_443(self) -> None:
@@ -434,29 +434,18 @@ class WhereTest(_WithState):
 
     def test_behind_a_relay_that_drops_the_port_the_name_alone_is_it(self) -> None:
         # A relay in front of Mariner may pass the name on without the port
-        # the browser used; the address the page is at is then listed whole
-        # in ``allowed_origins``, as it has to be for the page to act at all.
-        listed = patch(
-            "mariner.config.get_http_allowed_origins",
-            return_value=[f"https://{RP_ID.upper()}:8443/"],
-        )
+        # the browser used. Nothing has to be listed for it: what a browser
+        # signs is still held to the addresses of keys when a key is made
+        # or used.
+        listed = patch("mariner.config.get_http_allowed_origins", return_value=[])
         with _name(RP_ID), _ports(8443, 5443), listed:
             expect(passkeys.usable_here(RP_ID)).to_equal(True)
             expect(passkeys.usable_here(f"{RP_ID.upper()}.")).to_equal(True)
             # A port that is given is still taken as given.
             expect(passkeys.usable_here(f"{RP_ID}:9000")).to_equal(False)
+            expect(passkeys.usable_here(f"{RP_ID}:443")).to_equal(False)
             expect(passkeys.usable_here("other.example:8443")).to_equal(False)
             expect(passkeys.usable_here("other.example")).to_equal(False)
-
-    def test_an_address_listed_for_a_relay_that_is_no_address_of_keys_is_not_it(
-        self,
-    ) -> None:
-        listed = patch(
-            "mariner.config.get_http_allowed_origins",
-            return_value=["https://other.example:8443", f"http://{RP_ID}:8443"],
-        )
-        with _name(RP_ID), _ports(8443, 5443), listed:
-            expect(passkeys.usable_here(RP_ID)).to_equal(False)
 
     def test_a_port_of_any_length_is_read_without_harm(self) -> None:
         with _name(RP_ID), _ports(8443, 5443):

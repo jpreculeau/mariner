@@ -703,7 +703,8 @@ class ListTest(_Setup):
         )
 
     def test_a_port_that_is_not_declared_is_not_where_a_key_is_made(self) -> None:
-        client = self._signed_in(host=RP_ID)
+        # The router listens on a port Mariner was not told of.
+        client = self._signed_in(host=f"{RP_ID}:9443")
         with patch("mariner.config.get_public_port", return_value=8443):
             body = self._get(client).get_json()
             state = client.get("/api/auth/state", headers=self._at(client))

@@ -110,7 +110,7 @@ authority such as Let's Encrypt, usually through a program like certbot,
 which renews it by itself. Usually, certbot keeps its files where only
 the administrator account can read them, and Mariner runs under an account of
 its own. So a copy of the two files has to be made, in a place that
-Mariner's account can read, now and again after each renewal; ``certificate`` and ``key``
+Mariner's account can read, now, and again after each renewal; ``certificate`` and ``key``
 then name the copies. certbot's own instructions say how to have a command
 run after each renewal. Mariner takes the renewed copy by itself, without
 being restarted.

@@ -146,19 +146,14 @@ def usable_here(host: Optional[str]) -> bool:
     name = rp_id()
     if name is None or not isinstance(host, str):
         return False
-    where = origins()
-    if _origin_of(host) in where:
+    if _origin_of(host) in origins():
         return True
     # A relay in front of Mariner may pass the name on without the port
-    # the browser used. The address the page is at is then listed whole in
-    # ``allowed_origins`` (the page does not act otherwise): where the name
-    # comes alone and one of those is an address of keys, the page is there.
-    if ":" in host or host.lower().rstrip(".") != name:
-        return False
-    return any(
-        isinstance(listed, str) and listed.lower().rstrip("/") in where
-        for listed in config.get_http_allowed_origins()
-    )
+    # the browser used: the name that comes alone is taken to be the page
+    # at one of the addresses of keys. This decides only what is offered:
+    # what a browser signs is held to ``origins()`` when a key is made or
+    # used.
+    return host.lower().rstrip(".") == name
 
 
 def creation_options(challenge: str, user: str, name: str) -> Dict[str, Any]:
