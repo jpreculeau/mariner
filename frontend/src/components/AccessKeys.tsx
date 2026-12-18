@@ -19,7 +19,6 @@ import { useI18n, type TextKey } from "@/lib/i18n";
 import { forCreate, supported, toB64url } from "@/lib/webauthn";
 
 const KEY = ["passkeys"];
-// Mariner keeps no more than this many.
 // Stands for what is put in its place, to tell the text around it.
 const HERE = "\u0000";
 const wraps = "h-auto min-h-10 whitespace-normal";

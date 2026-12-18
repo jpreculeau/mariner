@@ -157,7 +157,7 @@ have 10 access keys, the most allowed. Remove one to add another."
 
 Once you press "Add an access key", the device has three minutes to be
 used: a key left unfinished for longer is refused ("This access key is no
-longer being made: it took too long, or something changed meanwhile. Start
+longer being made: it took more than 3 minutes, or something changed meanwhile. Start
 again."), and nothing is kept. Press the button again.
 
 In the list, each key shows its name, "Added" and the date, and "Last

@@ -409,6 +409,27 @@ class RefusedAnswersTest(_Setup):
             said = self._finish(client, made).get_json()["description"]
         expect("more than 2 minutes" in said).to_equal(True)
 
+    def test_the_sentences_say_their_numbers_where_the_page_looks_for_them(
+        self,
+    ) -> None:
+        # The page reads the number out of these two sentences to say it in
+        # its own words (frontend/src/lib/errors.ts): reworded without it,
+        # the page would fall back on the sentence as it is.
+        import re
+
+        client = self._signed_in()
+        with patch.object(passkeys, "MAX_KEYS", 0):
+            full = self._start(client).get_json()
+        expect(full["code"]).to_equal("passkeys_full")
+        expect(re.search(r"(\d+) access keys", full["description"]) is None).to_equal(
+            False
+        )
+        named = self._start(client, name="x" * (passkeys.NAME_AT_MOST + 1)).get_json()
+        expect(named["code"]).to_equal("passkey_name_invalid")
+        found = re.search(r"at most (\d+) characters", named["description"])
+        expect(found is None).to_equal(False)
+        expect(found.group(1)).to_equal(str(passkeys.NAME_AT_MOST))  # type: ignore
+
     def test_a_challenge_of_just_under_three_minutes_is_good(self) -> None:
         client = self._signed_in()
         options = self._start(client).get_json()
