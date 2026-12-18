@@ -318,6 +318,15 @@ class UVToolsProviderTest(TestCase):
         expect(response.status_code).to_equal(200)
         expect("foobar.ctb" in response.get_json()["files"]).to_equal(True)
 
+    def test_get_files_lists_no_link_that_leads_out_of_the_files_folder(self) -> None:
+        self.fs.create_file("/mnt/outside.ctb", contents=b"x")
+        self.fs.create_symlink("/mnt/usb_share/out.ctb", "/mnt/outside.ctb")
+        self.fs.create_symlink("/mnt/usb_share/in.ctb", "/mnt/usb_share/foobar.ctb")
+        response = self.client.get("/uvtools/files")
+        expect(response.status_code).to_equal(200)
+        # A link to a file of the folder is one of its files, as before.
+        expect(sorted(response.get_json()["files"])).to_equal(["foobar.ctb", "in.ctb"])
+
     def test_delete_works_for_a_file_whose_name_could_no_longer_be_uploaded(
         self,
     ) -> None:

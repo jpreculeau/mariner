@@ -1139,21 +1139,36 @@ class NothingKeptTest(_WithClient):
         ]
         expect(len(said)).to_equal(1)
 
-    def test_the_folder_named_in_the_log_is_the_one_in_use(self) -> None:
-        # Where another folder than the one asked for is in use, that is
-        # the one to look at.
+    def test_both_folders_are_named_in_the_log_where_they_differ(self) -> None:
+        # Where another folder than the one asked for is in use, either
+        # may be the one to look at: neither is told in the answer.
         asked = self.root / "asked-for-by-the-configuration"
         in_use = self.root / "in-use-by-mariner"
         with patch("mariner.config.get_state_directory", return_value=str(asked)):
             with patch.object(state, "_directory", in_use):
+                answer = auth._unavailable()
+        said = [
+            record.getMessage()
+            for record in self.warned
+            if record.name == "mariner.server.auth"
+        ]
+        expect(len(said)).to_equal(1)
+        expect(str(in_use) in said[0]).to_equal(True)
+        expect(str(asked) in said[0]).to_equal(True)
+        for folder in (asked, in_use):
+            expect(folder.name in answer["description"]).to_equal(False)
+
+    def test_one_folder_is_named_once_in_the_line(self) -> None:
+        folder = self.root / "kept-here-by-mariner"
+        with patch("mariner.config.get_state_directory", return_value=str(folder)):
+            with patch.object(state, "_directory", folder):
                 auth._unavailable()
         said = [
             record.getMessage()
             for record in self.warned
             if record.name == "mariner.server.auth"
         ]
-        expect(any(str(in_use) in line for line in said)).to_equal(True)
-        expect(any(str(asked) in line for line in said)).to_equal(False)
+        expect(said[0].count(str(folder))).to_equal(1)
 
     def test_the_folder_is_named_again_a_while_later(self) -> None:
         folder = self.root / "kept-here-by-mariner"

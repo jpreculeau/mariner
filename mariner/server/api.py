@@ -627,11 +627,7 @@ def upload_file() -> Union[str, Response]:
         abort(400)
     if os.path.isdir(destination):
         # A folder already has that name; a file cannot take its place.
-        _refuse(
-            "name_is_a_folder",
-            "Name Taken By A Folder",
-            "A folder already has this name: a file cannot take its place.",
-        )
+        _refuse_name_is_a_folder()
     try:
         # Checked again by the guard at the moment the file is moved into
         # place, in case a print started while it was being written to disk.
@@ -706,6 +702,14 @@ def _refuse_type() -> NoReturn:
         "type_not_supported",
         "Kind Of File Not Taken",
         f"This is not a file the printer can print. Mariner takes: {kinds}.",
+    )
+
+
+def _refuse_name_is_a_folder() -> NoReturn:
+    _refuse(
+        "name_is_a_folder",
+        "Name Taken By A Folder",
+        "A folder already has this name: a file cannot take its place.",
     )
 
 
@@ -826,6 +830,11 @@ def printer_command(command: str) -> Union[str, Response]:
             start_print(filename)
         except NotPrintable as error:
             if error.reason == NotPrintable.MISSING:
+                # A folder with a name that looks like a file is there, not
+                # gone: said as the upload says it.
+                folder = resolve_in_files_directory(filename)
+                if folder is not None and os.path.isdir(folder):
+                    _refuse_name_is_a_folder()
                 _refuse_gone()
             if error.reason == NotPrintable.UNSUPPORTED:
                 _refuse_type()

@@ -1272,6 +1272,47 @@ describe("Gate", () => {
       );
     });
 
+    it("says that there were some when the count is lost, with older lines dropped", async () => {
+      vi.spyOn(api, "authState").mockResolvedValue({
+        password_set: true,
+        signed_in: false,
+      });
+      vi.spyOn(api, "signIn").mockResolvedValue({
+        passwords: 0,
+        codes: 0,
+        orMore: true,
+      });
+      const said = vi.spyOn(toast, "notice");
+      renderGate();
+      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      type("Password", "correct horse battery");
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+      await waitFor(() =>
+        expect(said).toHaveBeenCalledWith(
+          "Wrong passwords were sent since your previous visit, and more than is remembered. See Settings, Recent sign-ins.",
+        ),
+      );
+    });
+
+    it("says nothing of it when the count is zero and nothing was dropped", async () => {
+      vi.spyOn(api, "authState").mockResolvedValue({
+        password_set: true,
+        signed_in: false,
+      });
+      vi.spyOn(api, "signIn").mockResolvedValue({
+        passwords: 0,
+        codes: 0,
+        orMore: false,
+      });
+      const said = vi.spyOn(toast, "notice");
+      renderGate();
+      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      type("Password", "correct horse battery");
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+      await screen.findByText("the printer's page");
+      expect(said).not.toHaveBeenCalled();
+    });
+
     it("says nothing of it when nobody did", async () => {
       vi.spyOn(api, "authState").mockResolvedValue({
         password_set: true,

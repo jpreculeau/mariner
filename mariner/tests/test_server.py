@@ -2140,6 +2140,15 @@ class MarinerServerTest(TestCase):
         expect(response.get_json()["code"]).to_equal("file_gone")
         self.printer_mock.start_printing.assert_not_called()
 
+    def test_a_folder_that_looks_like_a_file_is_said_to_be_a_folder(self) -> None:
+        # Not "file gone": the entry is there, and the upload route already
+        # answers name_is_a_folder for the same case.
+        self.fs.create_dir("/mnt/usb_share/a.ctb")
+        response = self.client.post("/api/printer/command/start_print?filename=a.ctb")
+        expect(response.status_code).to_equal(400)
+        expect(response.get_json()["code"]).to_equal("name_is_a_folder")
+        self.printer_mock.start_printing.assert_not_called()
+
     def test_a_file_that_cannot_be_printed_is_said_to_be(self) -> None:
         self.fs.create_file("/mnt/usb_share/notes.txt", contents="x")
         response = self.client.post(

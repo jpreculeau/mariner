@@ -235,6 +235,25 @@ class SettingsApiTest(_WithState):
         response = self.client.post("/api/settings", json={"sdcp_enabled": True})
         expect(response.get_json()["restart_needed"]).to_equal(False)
 
+    def test_a_change_that_needs_a_restart_says_so_in_the_log(self) -> None:
+        with self.assertLogs("mariner.server.settings", level="INFO") as logs:
+            self.client.post("/api/settings", json={"sdcp_enabled": False})
+        said = [
+            record.getMessage()
+            for record in logs.records
+            if "restart" in record.getMessage()
+        ]
+        expect(len(said)).to_equal(1)
+        expect("sdcp_enabled" in said[0]).to_equal(True)
+        # Names only, never the values.
+        expect("False" in said[0]).to_equal(False)
+
+    def test_a_change_that_needs_no_restart_says_nothing_of_one(self) -> None:
+        with self.assertLogs("mariner.server.settings", level="INFO") as logs:
+            self.client.post("/api/settings", json={"printer_display_name": "Shop"})
+        for record in logs.records:
+            expect("restart" in record.getMessage()).to_equal(False)
+
     def test_a_change_that_is_not_one_is_refused_with_the_reason(self) -> None:
         response = self.client.post("/api/settings", json={"uvtools_enabled": "no"})
         expect(response.status_code).to_equal(400)

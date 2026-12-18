@@ -11,7 +11,7 @@ import logging
 import os
 import signal
 import threading
-from typing import Any, Dict, Mapping
+from typing import Any, Dict, List, Mapping
 
 from flask import Blueprint, Response, jsonify, make_response, request
 
@@ -156,9 +156,16 @@ def note_what_runs() -> None:
     _running.update({name: now[name] for name in _READ_AT_START})
 
 
-def _restart_needed() -> bool:
+def _waiting_for_restart() -> List[str]:
+    """The names of the settings kept that Mariner runs without, as yet."""
     now = current()
-    return any(now[name] != _running.get(name, now[name]) for name in _READ_AT_START)
+    return [
+        name for name in _READ_AT_START if now[name] != _running.get(name, now[name])
+    ]
+
+
+def _restart_needed() -> bool:
+    return bool(_waiting_for_restart())
 
 
 def _can_restart() -> bool:
@@ -218,6 +225,13 @@ def save() -> Response:
         logger.warning("What is kept cannot be read just now (%s)", error)
         return make_response(jsonify(auth._unavailable()), 503)
     logger.warning("Settings were changed from %s", request.remote_addr)
+    waiting = _waiting_for_restart()
+    if waiting:
+        # Names only: the values are not told.
+        logger.warning(
+            "Mariner goes on running with the old value of %s until it restarts",
+            ", ".join(waiting),
+        )
     return _shown()
 
 

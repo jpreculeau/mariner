@@ -679,8 +679,11 @@ _unavailable_said = refusals.Sparingly(_UNAVAILABLE_SAID_EVERY)
 
 
 def _unavailable() -> Dict[str, str]:
-    # The one in use, which is not always the one asked for.
-    folder = str(state.in_use() or config.get_state_directory())
+    # The one asked for and the one in use, which is not always the same:
+    # either may be the one that cannot be used.
+    asked = os.path.expanduser(config.get_state_directory())
+    in_use = str(state.in_use() or asked)
+    folder = asked if in_use == asked else f"asked for: {asked}; in use: {in_use}"
     if _unavailable_said.unwritten(folder) is not None:
         logger.warning(
             "Mariner cannot use the folder it keeps its password in (%s), "

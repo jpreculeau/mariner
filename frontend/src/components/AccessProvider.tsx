@@ -107,13 +107,15 @@ export function AccessProvider({ children }: { children: ReactNode }) {
           ),
         );
       }
-      if (passwords > 0) {
+      if (passwords > 0 || orMore) {
         // The lot of anything reachable from the Internet: to know, and
         // not said as loudly as a password that is known.
         toast.notice(
           say.current(
             orMore
-              ? "signIn.tried.more"
+              ? passwords > 0
+                ? "signIn.tried.more"
+                : "signIn.tried.lost"
               : passwords === 1
                 ? "signIn.tried.one"
                 : "signIn.tried.many",

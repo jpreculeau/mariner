@@ -49,6 +49,7 @@ from mariner.server.files import (
     resolve_entry_in_files_directory,
     resolve_in_files_directory,
     safe_filename,
+    stays_in_files_directory,
 )
 from mariner.server.printer_access import (
     FileInUse,
@@ -307,8 +308,14 @@ class UVToolsProvider(NetworkPrintProvider):
 
         with os.scandir(files_dir) as entries:
             for entry in sorted(entries, key=modification_time, reverse=True):
+                # A link that leads out of the files folder is not listed:
+                # nothing outside it is told of.
                 if (
-                    is_regular_file(entry)
+                    not (
+                        entry.is_symlink()
+                        and not stays_in_files_directory(Path(entry.path))
+                    )
+                    and is_regular_file(entry)
                     and get_file_extension(entry.name) in supported
                 ):
                     file_list.append(entry.name)

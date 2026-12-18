@@ -259,6 +259,8 @@ export const en = {
     "{count} wrong passwords or more were sent since your previous visit.",
   "signIn.tried.more":
     "{count} wrong passwords or more were sent since your previous visit. See Settings, Recent sign-ins.",
+  "signIn.tried.lost":
+    "Wrong passwords were sent since your previous visit, and more than is remembered. See Settings, Recent sign-ins.",
   "settings.password": "Password",
   "settings.password.current": "Current password",
   "settings.password.repeat": "Repeat the new password",
