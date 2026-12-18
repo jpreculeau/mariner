@@ -1170,6 +1170,21 @@ class NothingKeptTest(_WithClient):
         ]
         expect(said[0].count(str(folder))).to_equal(1)
 
+    def test_a_trailing_slash_does_not_name_the_folder_twice(self) -> None:
+        folder = self.root / "kept-here-by-mariner"
+        with patch(
+            "mariner.config.get_state_directory", return_value=str(folder) + "/"
+        ):
+            with patch.object(state, "_directory", folder):
+                auth._unavailable()
+        said = [
+            record.getMessage()
+            for record in self.warned
+            if record.name == "mariner.server.auth"
+        ]
+        expect(said[0].count(str(folder))).to_equal(1)
+        expect("asked for" in said[0]).to_equal(False)
+
     def test_the_folder_is_named_again_a_while_later(self) -> None:
         folder = self.root / "kept-here-by-mariner"
 

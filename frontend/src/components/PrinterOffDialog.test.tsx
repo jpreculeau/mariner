@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { LanguageProvider } from "@/lib/i18n";
 import { PrinterOffDialog } from "./PrinterOffDialog";
 
@@ -23,6 +23,24 @@ describe("PrinterOffDialog", () => {
     );
     expect(dialog.getAttribute("aria-describedby")).toBeTruthy();
     expect(dialog).toHaveAccessibleDescription(/the print will be ruined/);
+  });
+
+  it("cancels on Escape, and does not confirm", () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <LanguageProvider>
+        <PrinterOffDialog
+          reason="The printer does not answer."
+          confirmLabel="Delete anyway"
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+        />
+      </LanguageProvider>,
+    );
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("keeps the warning in the colour of the text, not the grey of a reason", () => {

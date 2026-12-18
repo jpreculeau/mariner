@@ -65,13 +65,17 @@ export function FileDetailDialog({
 
   if (!file) return null;
 
-  // Say why something was refused. True when the file is no longer there:
-  // nothing more can be done with it, and the list that showed it is old.
+  // Say why something was refused. True when the file is no longer there,
+  // or is a folder now: nothing more can be done with it, and the list
+  // that showed it is old.
   const refused = (failure: unknown, path: string): boolean => {
     if (!saidByThePage(failure)) {
       toast.error(errorText(failure, words.current.t, words.current.lang));
     }
-    if (!(failure instanceof ApiError) || failure.code !== "file_gone") {
+    if (
+      !(failure instanceof ApiError) ||
+      (failure.code !== "file_gone" && failure.code !== "name_is_a_folder")
+    ) {
       return false;
     }
     queryClient.invalidateQueries({ queryKey: ["files"] });
@@ -88,8 +92,8 @@ export function FileDetailDialog({
     try {
       await api.printerCommand("start_print", file.path);
     } catch (failure) {
-      // Unless the file is gone the dialog stays open: the reader can
-      // read why and try again.
+      // Unless the file is gone (or a folder now) the dialog stays open:
+      // the reader can read why and try again.
       refused(failure, file.path);
       return;
     } finally {

@@ -260,7 +260,9 @@ export const en = {
   "signIn.tried.more":
     "{count} wrong passwords or more were sent since your previous visit. See Settings, Recent sign-ins.",
   "signIn.tried.lost":
-    "Wrong passwords were sent since your previous visit, and more than is remembered. See Settings, Recent sign-ins.",
+    "Wrong passwords were sent since your previous visit, too many for Mariner to keep count. See Settings, Recent sign-ins.",
+  "journal.tried.lost":
+    "Wrong passwords were sent since your previous visit, too many for Mariner to keep count.",
   "settings.password": "Password",
   "settings.password.current": "Current password",
   "settings.password.repeat": "Repeat the new password",
@@ -457,8 +459,7 @@ export const en = {
   "error.folder_exists": "A folder or a file of this name is already there.",
   "error.name_not_allowed":
     'This name cannot be used. Leave out apostrophes, slashes and the characters \\ : * ? " < > |, do not end it with a dot, and keep it under 255 characters.',
-  "error.name_is_a_folder":
-    "A folder already has this name: a file cannot take its place.",
+  "error.name_is_a_folder": "A folder has this name, not a file.",
   "error.upload_unanswered":
     "Mariner did not answer after the file was sent. Look at the list: the file may be there.",
   "error.type_not_supported":

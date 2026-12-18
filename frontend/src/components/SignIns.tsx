@@ -78,6 +78,13 @@ export function SignIns() {
           )}
         </p>
       )}
+      {tried === 0 && data.wrong_since_last_visit_or_more && (
+        // The count was lost altogether: said, since the notice at sign-in
+        // sends the reader here.
+        <p className="text-base font-medium leading-relaxed">
+          {t("journal.tried.lost")}
+        </p>
+      )}
       {data.entries.length === 0 ? (
         <p className="text-base text-muted-foreground">{t("journal.none")}</p>
       ) : (

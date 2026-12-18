@@ -709,7 +709,7 @@ def _refuse_name_is_a_folder() -> NoReturn:
     _refuse(
         "name_is_a_folder",
         "Name Taken By A Folder",
-        "A folder already has this name: a file cannot take its place.",
+        "A folder has this name, not a file.",
     )
 
 

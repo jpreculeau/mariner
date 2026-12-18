@@ -21,6 +21,7 @@ import stat
 import secrets
 import threading
 import time
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from flask import (
@@ -681,7 +682,9 @@ _unavailable_said = refusals.Sparingly(_UNAVAILABLE_SAID_EVERY)
 def _unavailable() -> Dict[str, str]:
     # The one asked for and the one in use, which is not always the same:
     # either may be the one that cannot be used.
-    asked = os.path.expanduser(config.get_state_directory())
+    # Written the same way, so that a slash at the end or a "./" does not
+    # make one folder look like two.
+    asked = str(Path(os.path.expanduser(config.get_state_directory())))
     in_use = str(state.in_use() or asked)
     folder = asked if in_use == asked else f"asked for: {asked}; in use: {in_use}"
     if _unavailable_said.unwritten(folder) is not None:

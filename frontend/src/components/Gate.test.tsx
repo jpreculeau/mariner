@@ -1289,7 +1289,7 @@ describe("Gate", () => {
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await waitFor(() =>
         expect(said).toHaveBeenCalledWith(
-          "Wrong passwords were sent since your previous visit, and more than is remembered. See Settings, Recent sign-ins.",
+          "Wrong passwords were sent since your previous visit, too many for Mariner to keep count. See Settings, Recent sign-ins.",
         ),
       );
     });

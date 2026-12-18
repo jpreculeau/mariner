@@ -2147,6 +2147,10 @@ class MarinerServerTest(TestCase):
         response = self.client.post("/api/printer/command/start_print?filename=a.ctb")
         expect(response.status_code).to_equal(400)
         expect(response.get_json()["code"]).to_equal("name_is_a_folder")
+        # Worded for an upload and for a print alike.
+        expect(response.get_json()["description"]).to_equal(
+            "A folder has this name, not a file."
+        )
         self.printer_mock.start_printing.assert_not_called()
 
     def test_a_file_that_cannot_be_printed_is_said_to_be(self) -> None:

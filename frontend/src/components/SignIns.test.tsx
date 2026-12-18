@@ -274,6 +274,33 @@ describe("SignIns", () => {
     ).toBeInTheDocument();
   });
 
+  it("says so when the count was lost altogether", async () => {
+    vi.spyOn(api, "journal").mockResolvedValue({
+      wrong_since_last_visit: 0,
+      wrong_codes_since_last_visit: 0,
+      wrong_since_last_visit_or_more: true,
+      entries: [],
+    });
+    renderIt();
+    expect(
+      await screen.findByText(
+        "Wrong passwords were sent since your previous visit, too many for Mariner to keep count.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing of wrong passwords when there were none", async () => {
+    vi.spyOn(api, "journal").mockResolvedValue({
+      wrong_since_last_visit: 0,
+      wrong_codes_since_last_visit: 0,
+      wrong_since_last_visit_or_more: false,
+      entries: [],
+    });
+    renderIt();
+    await screen.findByText("Nothing yet.");
+    expect(screen.queryByText(/wrong password/i)).not.toBeInTheDocument();
+  });
+
   it("says it in the singular for one", async () => {
     vi.spyOn(api, "journal").mockResolvedValue({
       wrong_since_last_visit: 1,

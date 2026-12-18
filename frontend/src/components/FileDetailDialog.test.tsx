@@ -460,6 +460,29 @@ describe("FileDetailDialog", () => {
     });
   });
 
+  describe("when the entry is a folder now", () => {
+    it("closes and has the list fetched again when a print is asked for", async () => {
+      const folder = new ApiError(
+        400,
+        "A folder has this name, not a file.",
+        "name_is_a_folder",
+      );
+      vi.spyOn(api, "fileDetails").mockRejectedValue(folder);
+      vi.spyOn(api, "printerCommand").mockRejectedValue(folder);
+      const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+      const onOpenChange = vi.fn();
+      render(dialogFor(printable, onOpenChange));
+
+      fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(toast.error).toHaveBeenCalledWith(
+        "A folder has this name, not a file.",
+      );
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["files"] });
+    });
+  });
+
   it("goes to the dashboard once a print is started", async () => {
     vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
     vi.spyOn(api, "printerCommand").mockResolvedValue();

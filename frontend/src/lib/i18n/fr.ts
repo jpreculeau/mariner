@@ -271,7 +271,9 @@ export const fr: Record<TextKey, string> = {
   "signIn.tried.more":
     "{count} mots de passe erronés ou plus ont été envoyés depuis votre visite précédente. Voir Réglages, Connexions récentes.",
   "signIn.tried.lost":
-    "Des mots de passe erronés ont été envoyés depuis votre visite précédente, et plus que ce qui est conservé. Voir Réglages, Connexions récentes.",
+    "Des mots de passe erronés ont été envoyés depuis votre visite précédente, trop nombreux pour que Mariner en garde le compte. Voir Réglages, Connexions récentes.",
+  "journal.tried.lost":
+    "Des mots de passe erronés ont été envoyés depuis votre visite précédente, trop nombreux pour que Mariner en garde le compte.",
   "settings.password": "Mot de passe",
   "settings.password.current": "Mot de passe actuel",
   "settings.password.repeat": "Répéter le nouveau mot de passe",
@@ -464,8 +466,7 @@ export const fr: Record<TextKey, string> = {
   "error.folder_exists": "Un dossier ou un fichier porte déjà ce nom.",
   "error.name_not_allowed":
     'Ce nom ne peut pas être utilisé. Évitez les apostrophes, les barres obliques et ces caractères\u00a0: \\\u00a0:\u00a0*\u00a0?\u00a0"\u00a0<\u00a0>\u00a0|\u00a0; ne le terminez pas par un point, et restez sous 255\u00a0caractères.',
-  "error.name_is_a_folder":
-    "Un dossier porte déjà ce nom\u00a0: un fichier ne peut pas prendre sa place.",
+  "error.name_is_a_folder": "Ce nom est celui d'un dossier, pas d'un fichier.",
   "error.upload_unanswered":
     "Mariner n'a pas répondu après l'envoi du fichier. Regardez la liste\u00a0: le fichier y est peut-être.",
   "error.type_not_supported":
