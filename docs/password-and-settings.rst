@@ -43,7 +43,9 @@ The one-time code
 From the Internet, the password is not enough: Mariner also asks for a
 *one-time code*, six digits that an application of your phone gives and
 that change every half minute. On the local network the password alone
-signs in. See :doc:`internet` for what else changes from outside.
+signs in. See :doc:`internet` for what else changes from outside. An
+:ref:`access key <Access keys>` stands for the password and the code
+together, from outside as well.
 
 To set it up, either:
 
@@ -78,6 +80,197 @@ right codes until it has.
 A lost phone locks nobody out at home: sign in from the local network, or
 use the terminal, and set the code up on the new phone.
 
+Access keys
+-----------
+
+An *access key* (browsers call it a *passkey*) lets your phone or computer
+sign you in with its own lock: fingerprint, face or unlock code. It stands
+for the password and the one-time code together, from the Internet as well.
+Mariner keeps only what it needs to check a key, nothing that could sign in
+in its place.
+
+Access keys are for Mariner reached from the Internet. If you only use it
+at home, you do not need any.
+
+What an access key needs
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+- **A public name for Mariner**: ``public_name`` under ``[internet]`` in
+  ``config.toml`` (see :doc:`internet`). A browser makes a key for a name,
+  never for an address: with no public name, no key can be made.
+- **The page open at that name, over HTTPS, with a certificate the browser
+  accepts without a warning.** That means a certificate from an authority
+  for that name (Let's Encrypt and the like), not the one Mariner makes for
+  itself: see :doc:`https`. Where the router listens on another port than
+  443, the address has the port in it (see :doc:`internet`).
+- **The password**, asked each time a key is added or removed.
+- **A device that keeps the key on itself and checks that it is you** (a
+  finger, a face or its unlock code). A phone, a computer or a password
+  manager does. An old USB security key that cannot keep keys is refused by
+  the browser.
+
+Where the name, the address or the browser is missing, **Settings**,
+**Access keys** says so, in place of the form to add a key. A certificate
+that the browser warns about, or a device without a lock, shows only when
+you try: see :doc:`troubleshooting`.
+
+Adding an access key
+~~~~~~~~~~~~~~~~~~~~
+
+1. Open Mariner at its public name and sign in. Where the page is open at
+   another address, **Settings**, **Access keys** gives the address to open
+   instead.
+2. Open **Settings**, **Access keys**.
+3. If you wish, type a name in **Name of the key (optional)** (for example
+   "My phone"): it is what tells the keys apart in the list. At most 40
+   characters, on one line. Left empty, the page names the key "Key added"
+   followed by the date.
+4. Type the password in **Current password**.
+5. Press **Add an access key**. The page says "Waiting for the device…":
+   follow what the phone or the computer asks (its lock, and where to keep
+   the key).
+6. The page says "The access key was added." and the key shows in the list.
+
+Add one for each device you sign in from. A device that already holds a key
+for Mariner is not made to hold a second ("This device already holds an
+access key for Mariner."). Ten keys at most: with ten, the page says "You
+have ten access keys, the most allowed. Remove one to add another."
+
+Under **Your access keys**, each key shows its name, "Added" and the date,
+and "Last used" and the date, or "Never used".
+
+Signing in with an access key
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+On the sign-in screen, **Sign in with an access key** stands above the
+password, with "or with the password" under it. Press it and follow the
+device. Neither the password nor the one-time code is asked, from the
+Internet as well, and a key works from the Internet even where no one-time
+code is set up.
+
+The button shows only when Mariner keeps at least one key, the page is open
+at the public name and the browser can sign in with a key. If it does not
+show, see :doc:`troubleshooting`.
+
+If the device has no key for this Mariner, the browser says so itself, or
+the page says "You are not signed in: cancelled, refused by the browser, or
+the device took too long." If it offers a key that Mariner does not keep
+(one removed since, say), the page says "This access key was not accepted."
+and, where the password does serve, "If this device holds no access key for
+this Mariner, use the password or another device."
+
+Removing an access key
+~~~~~~~~~~~~~~~~~~~~~~
+
+In **Settings**, **Access keys**, press **Remove** on the key. The page asks
+for the password ("Remove the key"). Then:
+
+- Mariner no longer accepts the key, and a browser that was signed in from
+  the Internet with it is no longer answered from there;
+- the device keeps the key in its own list, where you can delete it (in the
+  settings of the phone, the computer or its password manager). It opens
+  nothing in the meantime.
+
+Only access keys from the Internet
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In the same part of the settings, the box **Only access keys from the
+Internet** is for who wants no password from outside at all. When it is on:
+
+- from the Internet, the password and the one-time code are refused, whoever
+  types them: only access keys are taken;
+- on the local network the password always works.
+
+To turn it on or off, tick or untick the box and type the password. Some more
+things to know:
+
+- it can be turned on only when at least one key is kept ("Add an access key
+  first.") and Mariner has a public name;
+- from the Internet it can be turned on only from a page that signed in
+  with an access key; else the page says "From the Internet, this would
+  sign this page out: sign in with an access key first, or turn it on from
+  the local network.";
+- once it is on, pages signed in from the Internet with the password and
+  the code are asked to sign in again, with a key;
+- while it is on, the last key cannot be removed: "This is the last access
+  key, and from the Internet only access keys sign in. Turn that off first,
+  or add another key.";
+- anyone who opens Mariner's page is told whether access keys are in use
+  and, seen from the Internet, whether only access keys are taken: the
+  sign-in screen then says "From the Internet, you can sign in to Mariner
+  only with an access key." Which keys there are is never told.
+
+Lost phone
+~~~~~~~~~~
+
+Remove its key: from home, or from another device that is signed in
+(**Settings**, **Access keys**, **Remove**). The key then opens nothing.
+
+If "Only access keys from the Internet" is on and the lost phone held your
+only key, sign in from the local network with the password, then turn the
+setting off or add a key on another device.
+
+Access keys and a password that is reset
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Clearing the password (``mariner reset-password``, or the empty file on the
+boot drive: see below) leaves the keys, and the setting "Only access keys
+from the Internet", as they are. So does choosing or changing the password.
+Clearing it signs every browser out all the same, those signed in with a
+key too.
+
+While no password is set, keys do not sign in: choose a password first,
+from the local network or with ``sudo mariner set-password``. The keys work
+again once it is chosen.
+
+Access keys in the journal
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Settings**, **Recent sign-ins** (see below) tells what happens to the keys,
+in these words:
+
+- "Signed in with an access key"
+- "Access key added" and "Access key removed"
+- "Access key refused": a key that was not accepted. Like wrong passwords,
+  these are kept apart from the rest;
+- "Access key refused: it may have been copied"
+- "Only access keys from the Internet: turned on" and "…: turned off"
+
+The one that asks something of you is "Access key refused: it may have been
+copied". A key keeps a count that goes up each time it is used. This one
+went down, which can mean that the key was copied. The page says "This
+access key counts backwards: there may be a copy of it. Sign in another way,
+remove it in Settings and register it again." So do that: sign in with the
+password or another key, remove the key from **Settings**, **Access keys**,
+and add it again from the device. Mariner does not remove the key by
+itself: it is for you to decide.
+
+When Mariner cannot use its record of keys
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Mariner keeps the keys in the file ``access-keys`` of its state directory
+(see `Where this is kept`_). If it cannot use that file (it is damaged, or
+open to other accounts), your keys no longer sign in, and the list shows
+none.
+
+Mariner does not write over the file. When you next add a key, it moves the
+old file aside as ``access-keys.unreadable`` in the same directory, closed
+to other accounts, says so in its log and starts a new record. It never
+reads the old one again, and removes it thirty days later. Keep a copy
+elsewhere before then if you want to look at it. The keys that were in it
+have to be added again.
+
+If "Only access keys from the Internet" was on at that moment, it stays on:
+it is kept in a file of its own (``access-keys-only``). Nobody then signs in
+from the Internet, since no key can be read, and the password and the code
+are refused there. At home, the password still works. So sign in at home,
+then either:
+
+- turn the setting off (**Settings**, **Access keys**, the password), which
+  gives the Internet its password and code back; or
+- add a new key (the setting is still on): it starts a new record, and
+  from the Internet that key signs in.
+
 Recent sign-ins
 ---------------
 
@@ -85,7 +278,8 @@ Recent sign-ins
 the door (up to fifty wrong passwords and closings, and up to fifty of
 all the rest): sign-ins, wrong passwords, a right password sent with a wrong code, the
 password or the one-time code being changed, sign-in being closed to the
-Internet. Wrong passwords sent one after the other from one place are one
+Internet, and what happens to :ref:`access keys <Access keys>` (keys used,
+refused, added or removed). Wrong passwords sent one after the other from one place are one
 line, with how many; they are kept apart from the rest, so that a crowd of
 them does not push out the sign-in you are looking for. Each with when, and
 where from: the local network or the Internet, and the address. Above the
@@ -238,6 +432,12 @@ Mariner runs under and no other account can read it. It holds:
 - ``one-time-code``: the secret of the one-time code, with the last code
   that served and the count of wrong ones. Whoever reads it can make the
   codes: it is as secret as the password is;
+- ``access-keys``: the access keys, with what Mariner needs to check them
+  and nothing that could sign in in their place (see :ref:`Access keys`).
+  ``access-keys.unreadable`` is the same file set aside when Mariner could
+  not use it, until thirty days have passed;
+- ``access-keys-only``: there when "Only access keys from the Internet" is
+  on, and no longer when it is off;
 - ``sign-ins``: the journal of sign-ins and attempts;
 - ``sdcp_history.json``: the prints shown to ChiTuBox as past tasks.
 

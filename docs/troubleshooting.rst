@@ -409,6 +409,97 @@ progress figure worked out from how much of the file the printer has read.
 Layer numbers and the remaining time need the file itself, so they are left
 out.
 
+Access keys and signing in
+--------------------------
+
+See :ref:`Access keys` for how they work.
+
+.. rubric:: The button "Sign in with an access key" is not shown
+
+The button shows only when Mariner keeps at least one access key, the page
+is open at Mariner's public name, and the browser can sign in with a key.
+Check each:
+
+* **No key is kept yet**, or Mariner could not use its record of keys.
+  Sign in with the password and look under **Settings**, **Access keys**.
+* **The page is open at another address** than the public name
+  (``public_name`` under ``[internet]``), an IP address for instance. Open
+  the page at the public name. Where the router listens on another port
+  than 443, the address has it in (``public_port``).
+* **The browser cannot**: use another one.
+
+Where only access keys are taken (see the next entry), the sign-in screen
+says which of these it is: "No access key can be used now: sign in from the
+local network.", "Open Mariner at its public name to sign in with an access
+key, or sign in from the local network." or "This browser cannot use access
+keys: use another browser, or sign in from the local network."
+
+.. rubric:: "From the Internet, you can sign in to Mariner only with an access key." (error 403, ``passkeys_only``)
+
+"Only access keys from the Internet" is on: the password and the one-time
+code are refused from the Internet. Sign in with an access key, or from the
+local network with the password. To have the password from outside again,
+sign in from the local network and turn the setting off, under **Settings**,
+**Access keys**.
+
+.. rubric:: "This access key was not accepted." (error 401, ``passkey_refused``)
+
+Mariner says the same whatever the reason; the log gives it
+(``journalctl -u mariner3d``). The usual ones: the key was removed from
+Mariner's list, or it is for another Mariner. Sign in another way, look at
+the list under **Settings**, **Access keys**, and add the key again if it is
+not there. Where the page adds "If this device holds no access key for this
+Mariner, use the password or another device.", that is the case.
+
+"This sign-in took too long, or was already used. Start again." (error 409,
+``passkey_sign_in_expired``) only asks to press the button again.
+
+After too many refused sign-ins from the Internet the page says "Too many
+failed sign-ins from the Internet: signing in from there is closed for now.
+Try again later, or sign in from the local network." (see :doc:`internet`).
+
+"This access key counts backwards: there may be a copy of it. Sign in
+another way, remove it in Settings and register it again." (error 401,
+``passkey_copied``) is as it says: see :ref:`Access keys in the journal`.
+
+.. rubric:: An access key cannot be added
+
+Under **Settings**, **Access keys**, the page says why:
+
+* "Adding an access key needs a public name for Mariner (public_name under
+  [internet] in its configuration), and this page opened at that name over
+  HTTPS, with a certificate the browser trusts." Set ``public_name`` in
+  ``config.toml`` and restart Mariner.
+* "To add an access key, open this page at …" followed by the public name
+  (or "Mariner's public name, over HTTPS"): open the page there, then come
+  back.
+* "This page is open over plain HTTP. Browsers make access keys only on a
+  page opened over HTTPS."
+* "This browser cannot make access keys. Open this page in another browser
+  to add one."
+
+After pressing **Add an access key**, "Cancelled, refused by the browser, or
+the device took too long. If the browser showed a certificate warning for
+this page, access keys cannot be made here." means that you cancelled, or
+the browser refused, or the device was too slow. If the browser warned about the certificate, give Mariner
+a certificate for its public name (see :doc:`https`). Also:
+
+* "This device already holds an access key for Mariner." It is in the list
+  already. To make a new one on this device, remove the old one from the
+  list first.
+* "The device did not check who was there (a finger, a face or its code). Use
+  one that does, or set up its lock." The device has no lock set up, or is
+  an old security key without one.
+* "You have ten access keys, the most allowed. Remove one to add another."
+
+.. rubric:: "This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)
+
+The whole message is "This is the last access key, and from the Internet
+only access keys sign in. Turn that off first, or add another key." While
+"Only access keys from the Internet" is on, the last key cannot be removed:
+nobody could sign in from the Internet afterwards. Add another key first, or
+turn the setting off, then remove it.
+
 Other Issues
 ------------
 

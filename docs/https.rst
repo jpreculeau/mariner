@@ -27,6 +27,10 @@ on a home network. The connection is encrypted all the same. Choose
 *Advanced*, then *Continue* (the words differ from one browser to another);
 the browser remembers, on that address.
 
+Access keys cannot be made on a page that makes the browser warn: they need
+a certificate of your own for Mariner's public name (see *A certificate of
+your own*, below, and :ref:`Access keys`).
+
 What the warning means is that the browser cannot tell *this* printer from
 a computer that would pretend to be it. To have it check, and never warn
 again, give it Mariner's certificate to trust:
@@ -94,6 +98,10 @@ own authority, or from a public one), name it and its key in
    [https]
    certificate = "/etc/mariner/printer.pem"
    key = "/etc/mariner/printer.key"
+
+This is also what :ref:`access keys <Access keys>` need: the page open at
+the name of the certificate, which is Mariner's ``public_name`` (see
+:doc:`internet`).
 
 Both files must be readable by the account Mariner runs under (``mariner``),
 the key by nobody else, and the key must not be kept under a password:
