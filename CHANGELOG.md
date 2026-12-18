@@ -200,6 +200,9 @@ Installation and what is kept
 - Build and release workflows name every action they run by its commit rather than by a tag that can be moved
 - The "Shut down" and "Restart" buttons of the page now work on an installation from the package: its account is given the right to stop and restart the computer, and nothing else (a rule of `polkit`, which the `.deb` recommends and the `.rpm` requires). Without `polkit` the buttons are refused, and the page says so, as before
 - The package of one Debian release is refused by another instead of installing and not starting: it asks for the minor version of Python it was built with (`python3 (>= 3.13~), python3 (<< 3.14)` for a build on Debian 13), since its virtualenv links to the system's Python. Its installation no longer writes every command it runs into the output
+- A new installation of the package no longer enables or starts Mariner by itself, and prints the command to run (`sudo mariner3d-setup-pi`); it starts once its password is chosen. An upgrade starts again a Mariner that was running, on the new version, and leaves stopped one that was stopped. With the original package installed before, Mariner keeps running and keeps its password once this package is installed over it
+- The package warns, when it is installed, that an account named `mariner` exists that is not a system account (one someone signs in with): the service and the `mariner` commands would use it, and the set-up script will not set it up
+- Run for the service where `/var/lib/mariner` does not exist yet, `mariner set-password` and `mariner set-code` say to run `sudo mariner3d-setup-pi --only password`, which makes the folder and asks for the password, in place of "start Mariner once first"; run by hand, they say what they said
 
 ### 🚜 Refactor
 

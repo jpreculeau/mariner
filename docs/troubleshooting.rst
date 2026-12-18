@@ -4,6 +4,15 @@ Troubleshooting
 Common Issues
 -------------
 
+.. rubric:: Mariner is not running after installation
+
+A new installation of the package does not start Mariner: it starts once its
+password is chosen. ``systemctl status mariner3d`` shows it ``inactive`` and
+``disabled``, and nothing answers at port 5050, until ``sudo
+mariner3d-setup-pi`` has asked for the password. The installation ends with
+the command to run. An upgrade is different: a Mariner that was running is
+started again, and one that was stopped stays stopped.
+
 .. rubric:: Slow WiFi
 
 If uploading or accessing mariner is too slow, the following might help:

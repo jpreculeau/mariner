@@ -45,11 +45,16 @@ trixie:
 On a Raspberry Pi you reach over SSH, the file can be fetched there with
 ``wget`` and the address the releases page gives for it.
 
+Mariner does not start yet: its password is not chosen. The next step is to
+run ``sudo mariner3d-setup-pi`` (see `Automated setup`_ below), which the
+installation reminds you of.
+
 If you had the original package, installed from its own repository, install
 this one over it as above: your settings in ``/etc/mariner`` stay (if apt asks
-what to do with ``config.toml``, press Enter to keep yours). Once this one is
-installed, remove that repository's keyring, so that a later ``apt upgrade``
-does not bring the original package back:
+what to do with ``config.toml``, press Enter to keep yours). Mariner keeps
+running, and keeps its password, once this one is installed over it. Once this
+one is installed, remove that repository's keyring, so that a later
+``apt upgrade`` does not bring the original package back:
 
 .. code-block:: shell-session
 

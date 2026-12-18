@@ -73,6 +73,8 @@ SHELL_TOOLS = (
 NOT_UNDER_ROOT = r"(?<!\$ROOT)(?<!\$\{ROOT\})"
 # Any absolute path, wherever it is (/sbin, /lib64, /media... as well as /etc):
 # a list of folders would let through the one it forgot.
+# When the guard flags a new line, the line is rewritten to go through $ROOT
+# (or reworded): the exemptions below are not widened to let it through.
 # (After ${BOOT} the rule on BOOT looks at what comes before.)
 ABSOLUTE_PATH = re.compile(
     NOT_UNDER_ROOT + r"(?<!\$\{BOOT\})(?<![\w.)\]])/(?=[A-Za-z.])"
@@ -92,6 +94,9 @@ ROOT_CHANGED = re.compile(
     r"|\b(?:unset|local|declare|typeset|readonly|export|read|for|mapfile|readarray"
     r"|getopts|printf\s+-v)\b[^;&|]*(?<![\w$])(?<!\$\{)(?:MARINER3D_)?ROOT\b"
 )
+# Going up by `..` leaves the folder of the test: $ROOT/../etc is the real
+# /etc. (`...` in a message is not a path.)
+PARENT = re.compile(r"(?<![.\w])\.\.(?![.\w])")
 # Changing folder would make a relative path mean something else.
 FOLDER_CHANGE = re.compile(r"(?<![\w-])(cd|pushd)(?![\w-])")
 # What is allowed to name a real path, cut out before the line is looked at:
@@ -142,6 +147,7 @@ def _unprefixed_paths(text: str) -> list[tuple[int, str]]:
                 COMMAND_P,
                 ROOT_CHANGED,
                 FOLDER_CHANGE,
+                PARENT,
             )
         ):
             found.append((number, line.strip()))
@@ -249,6 +255,22 @@ class SetupScriptTextTest(TestCase):
         expect(_unprefixed_paths(f"{ROOT_LINE}\n{ROOT_LINE}")).to_equal(
             [(2, ROOT_LINE)]
         )
+
+    def test_the_guard_flags_going_up_by_dotdot(self) -> None:
+        for line in (
+            'cp a "$ROOT/../etc/x"',
+            'cp a "${ROOT}x/../../etc"',
+            "cp a ./../../x",
+            "cp a ../x",
+            'cp a "$PWD/../x"',
+            'x="$ROOT/a/.."',
+        ):
+            expect((line, _unprefixed_paths(line))).to_equal((line, [(1, line)]))
+        for line in (
+            'log "sections such as [pi4]... apply"',
+            'cp a "$ROOT/etc/fstab"',
+        ):
+            expect((line, _unprefixed_paths(line))).to_equal((line, []))
 
     def test_the_guard_lets_a_path_under_the_test_root_pass(self) -> None:
         for line in (
@@ -436,6 +458,12 @@ class StubAndGuardTest(TestCase):
         world = self._world()
         with self.assertRaises(AssertionError):
             world.env({"HOME": "/root"})
+
+    def test_extra_env_cannot_replace_path_root_or_home(self) -> None:
+        world = self._world()
+        for name in ("PATH", "MARINER3D_ROOT", "HOME"):
+            with self.assertRaises(AssertionError, msg=name):
+                world.env({name: "/somewhere"})
 
     def test_a_run_gives_the_script_that_environment(self) -> None:
         # subprocess.run is replaced: the script is not run.
@@ -650,6 +678,9 @@ class _World:
         """What the script is given: no variable of the real session, and a
         home of its own in the folder of the test, so that `~` is not the
         real one."""
+        for name in ("PATH", "MARINER3D_ROOT", "HOME"):
+            if name in (extra_env or {}):
+                raise AssertionError(f"{name} is the world's, not a test's to give")
         env = {
             "PATH": str(self.bin),
             "MARINER3D_ROOT": str(self.root),

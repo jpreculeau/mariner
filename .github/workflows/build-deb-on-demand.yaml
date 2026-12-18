@@ -120,3 +120,36 @@ jobs:
           cd /
           /opt/venvs/mariner3d/bin/python -c \
             "import mariner.server, mariner.cli, Crypto.Cipher.AES"
+
+      # What a new installation leaves alone: Mariner is not enabled and has
+      # no state folder yet, and its account is not one someone signs in with.
+      - name: Mariner is not enabled by a new installation
+        run: test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d.service
+
+      - name: Mariner has no state folder yet
+        run: test ! -e /var/lib/mariner
+
+      - name: The account of the service is a system account
+        run: test "$(id -u mariner)" -lt 1000
+
+      # Information for a first look at a run: which units the installation
+      # linked.
+      - name: The links of the units are shown
+        run: ls -la /etc/systemd/system/*.wants/ 2>/dev/null || true
+
+      # Installed again over what its owner chose, from the folder that holds
+      # the package.
+      - name: An installation over an enabled Mariner keeps it enabled
+        run: |
+          set -euo pipefail
+          mkdir -p /etc/systemd/system/multi-user.target.wants
+          ln -s /usr/lib/systemd/system/mariner3d.service /etc/systemd/system/multi-user.target.wants/mariner3d.service
+          apt-get install -y --reinstall ./mariner3d_*.deb
+          test -L /etc/systemd/system/multi-user.target.wants/mariner3d.service
+
+      - name: An installation over a Mariner its owner disabled keeps it disabled
+        run: |
+          set -euo pipefail
+          rm -f /etc/systemd/system/multi-user.target.wants/mariner3d.service
+          apt-get install -y --reinstall ./mariner3d_*.deb
+          test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d.service

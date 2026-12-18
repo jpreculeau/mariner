@@ -2080,11 +2080,39 @@ class CommandLineTest(TestCase):
         expect(self._run("set-password", typed=self._GOOD, euid=0)).to_equal(1)
         said = self.out.getvalue()
         expect(f"There is no {self.state} yet" in said).to_equal(True)
-        expect("start Mariner once" in said).to_equal(True)
-        # Already an administrator.
-        expect("sudo" in said).to_equal(False)
+        expect("start Mariner once" in said).to_equal(False)
         expect(list(spare.iterdir())).to_equal([])
         expect(self.state.exists()).to_equal(False)
+
+    def test_for_the_service_with_no_folder_it_says_to_run_the_setup_script(
+        self,
+    ) -> None:
+        self._installed_as_a_service()
+        for command, typed in (("set-password", self._GOOD), ("set-code", ())):
+            with self.subTest(command=command):
+                self.out = io.StringIO()
+                expect(self._run(command, typed=typed, euid=0)).to_equal(1)
+                said = " ".join(self.out.getvalue().split())
+                expect(
+                    f"There is no {self.state} yet: run sudo mariner3d-setup-pi"
+                    " --only password, which makes it and asks for the password."
+                    in said
+                ).to_equal(True)
+                expect("start Mariner once" in said).to_equal(False)
+                expect(self.state.exists()).to_equal(False)
+
+    def test_run_by_hand_with_no_folder_it_still_says_to_start_mariner_once(
+        self,
+    ) -> None:
+        # No account of the service: Mariner is run by hand, and the setup
+        # script has no password to ask for there.
+        for command, typed in (("set-password", self._GOOD), ("set-code", ())):
+            with self.subTest(command=command):
+                self.out = io.StringIO()
+                expect(self._run(command, typed=typed, euid=0)).to_equal(1)
+                said = self.out.getvalue()
+                expect("start Mariner once" in said).to_equal(True)
+                expect("mariner3d-setup-pi" in said).to_equal(False)
 
     def test_reset_password_as_root_does_not_clear_a_spare_folder_where_the_service_is_installed(  # noqa: E501
         self,

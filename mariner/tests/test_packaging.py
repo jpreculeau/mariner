@@ -563,6 +563,51 @@ class BuildScriptTest(TestCase):
         ):
             expect((command, command in smoke)).to_equal((command, True))
 
+    def test_a_new_installation_in_the_container_starts_nothing_and_keeps_choices(  # noqa: E501
+        self,
+    ) -> None:
+        import yaml
+
+        steps = yaml.safe_load(_workflow("build-deb-on-demand.yaml"))["jobs"][
+            "smoke-install"
+        ]["steps"]
+        names = [step.get("name") for step in steps]
+        run = {step.get("name"): step.get("run", "") for step in steps}
+        wants = "/etc/systemd/system/multi-user.target.wants/mariner3d.service"
+        installed = names.index("Install it")
+        in_order = [
+            ("Mariner is not enabled by a new installation", f"test ! -e {wants}"),
+            ("Mariner has no state folder yet", "test ! -e /var/lib/mariner"),
+            (
+                "The account of the service is a system account",
+                'test "$(id -u mariner)" -lt 1000',
+            ),
+            (
+                "The links of the units are shown",
+                "ls -la /etc/systemd/system/*.wants/ 2>/dev/null || true",
+            ),
+            (
+                "An installation over an enabled Mariner keeps it enabled",
+                f"ln -s /usr/lib/systemd/system/mariner3d.service {wants}",
+            ),
+            (
+                "An installation over a Mariner its owner disabled keeps it disabled",
+                f"rm -f {wants}",
+            ),
+        ]
+        last = installed
+        for name, command in in_order:
+            expect((name, name in names)).to_equal((name, True))
+            expect((name, names.index(name) > last)).to_equal((name, True))
+            last = names.index(name)
+            expect((name, command in run[name])).to_equal((name, True))
+        for name in (in_order[4][0], in_order[5][0]):
+            expect(
+                (name, "apt-get install -y --reinstall ./mariner3d_*.deb" in run[name])
+            ).to_equal((name, True))
+        expect(f"test -L {wants}" in run[in_order[4][0]]).to_equal(True)
+        expect(f"test ! -e {wants}" in run[in_order[5][0]]).to_equal(True)
+
     def test_the_two_packages_of_a_build_on_demand_have_names_of_their_own(
         self,
     ) -> None:
@@ -1012,6 +1057,295 @@ class PythonDependsTest(TestCase):
             expect(_check("check_dependencies", asked).returncode).to_equal(0)
 
 
+def _debhelper_block(body: str, unit: str, quoted: bool) -> str:
+    name = f"'{unit}'" if quoted else unit
+    return (
+        "# Automatically added by dh_installsystemd/13.24.2\n"
+        + body.replace("UNIT", name)
+        + "# End automatically added section\n"
+    )
+
+
+_DONT_ENABLE = """\
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] \\
+|| [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+\tif deb-systemd-helper debian-installed UNIT; then
+\t\t# This will only remove masks created by d-s-h on package removal.
+\t\tdeb-systemd-helper unmask UNIT >/dev/null || true
+
+\t\tif deb-systemd-helper --quiet was-enabled UNIT; then
+\t\t\t# Create new symlinks, if any.
+\t\t\tdeb-systemd-helper enable UNIT >/dev/null || true
+\t\tfi
+\tfi
+
+\t# Update the statefile to add new symlinks (if any), which need to be cleaned
+\t# up on purge. Also remove old symlinks.
+\tdeb-systemd-helper update-state UNIT >/dev/null || true
+fi
+"""
+_ENABLE = """\
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] \\
+|| [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+\t# was-enabled defaults to true, so new installations run enable.
+\tif deb-systemd-helper --quiet was-enabled UNIT; then
+\t\tdeb-systemd-helper enable UNIT >/dev/null || true
+\telse
+\t\tdeb-systemd-helper update-state UNIT >/dev/null || true
+\tfi
+fi
+"""
+_STOP = """\
+if [ -d /run/systemd/system ] && [ "$1" = remove ]; then
+\tdeb-systemd-invoke stop UNIT >/dev/null || true
+fi
+"""
+_PURGE = """\
+if [ "$1" = "remove" ]; then
+\tif [ -x "/usr/bin/deb-systemd-helper" ]; then
+\t\tdeb-systemd-helper mask UNIT >/dev/null || true
+\tfi
+fi
+
+if [ "$1" = "purge" ]; then
+\tif [ -x "/usr/bin/deb-systemd-helper" ]; then
+\t\tdeb-systemd-helper purge UNIT >/dev/null || true
+\t\tdeb-systemd-helper unmask UNIT >/dev/null || true
+\tfi
+fi
+"""
+_OUR_RESTART = """\
+if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ]; then
+  systemctl --system daemon-reload >/dev/null || true
+  deb-systemd-invoke try-restart mariner3d.service || \\
+    echo "mariner3d: Mariner did not start again" >&2
+fi
+"""
+_MAIN = "mariner3d.service"
+_GADGET = "mariner-usb-gadget.service"
+
+
+def _write_scripts(folder: pathlib.Path, quoted: bool = True, **changes: str) -> None:
+    """What debhelper is believed to make of the rules (the first real build
+    is the judge); `changes` replaces a whole script or adds to it."""
+    block = lambda body, unit: _debhelper_block(body, unit, quoted)  # noqa: E731
+    scripts = {
+        "postinst": (
+            "#!/bin/sh\nset -e\n"
+            + block(_DONT_ENABLE, _MAIN)
+            + block(_ENABLE, _GADGET)
+            + _OUR_RESTART
+            + "exit 0\n"
+        ),
+        "prerm": ("#!/bin/sh\nset -e\n" + block(_STOP, _MAIN) + block(_STOP, _GADGET)),
+        "postrm": (
+            "#!/bin/sh\nset -e\n" + block(_PURGE, _MAIN) + block(_PURGE, _GADGET)
+        ),
+    }
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in {**scripts, **changes}.items():
+        (folder / name).write_text(text)
+
+
+def _check_scripts_in(folder: pathlib.Path) -> "subprocess.CompletedProcess[str]":
+    return subprocess.run(
+        [
+            "bash",
+            "-c",
+            f'source "{SCRIPT}" --lib; check_maintainer_scripts "$1"',
+            "bash",
+            str(folder),
+        ],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    )
+
+
+class CheckMaintainerScriptsTest(TestCase):
+    """The scripts debhelper makes from the rules are looked at, not only
+    the rules: a build whose package would start Mariner by itself fails."""
+
+    def _fixture(self, **changes: str) -> "subprocess.CompletedProcess[str]":
+        with tempfile.TemporaryDirectory() as folder:
+            quoted = changes.pop("quoted", "yes") == "yes"
+            _write_scripts(pathlib.Path(folder), quoted, **changes)
+            return _check_scripts_in(pathlib.Path(folder))
+
+    def _fails_saying(self, mention: str, **changes: str) -> None:
+        done = self._fixture(**changes)
+        expect((mention, done.returncode, done.stdout)).to_equal((mention, 1, ""))
+        expect((mention, mention in done.stderr, done.stderr)).to_equal(
+            (mention, True, done.stderr)
+        )
+
+    def test_good_scripts_pass_with_quoted_unit_names(self) -> None:
+        done = self._fixture()
+        expect((done.stderr, done.returncode)).to_equal(("", 0))
+        expect(done.stdout.strip()).to_equal("maintainer scripts OK")
+
+    def test_good_scripts_pass_with_bare_unit_names(self) -> None:
+        done = self._fixture(quoted="no")
+        expect((done.stderr, done.returncode)).to_equal(("", 0))
+        expect(done.stdout.strip()).to_equal("maintainer scripts OK")
+
+    def _postinst(self) -> str:
+        return (
+            "#!/bin/sh\nset -e\n"
+            + _debhelper_block(_DONT_ENABLE, _MAIN, True)
+            + _debhelper_block(_ENABLE, _GADGET, True)
+            + _OUR_RESTART
+            + "exit 0\n"
+        )
+
+    def test_it_fails_on_a_second_start_inside_a_debhelper_block(self) -> None:
+        extra = _debhelper_block(
+            "deb-systemd-invoke start 'mariner3d.service' >/dev/null || true\n",
+            _MAIN,
+            True,
+        )
+        text = self._postinst() + extra
+        self._fails_saying("deb-systemd-invoke", postinst=text)
+
+    def test_it_fails_without_our_line_that_starts_it_again(self) -> None:
+        text = self._postinst().replace(_OUR_RESTART, "")
+        self._fails_saying("try-restart", postinst=text)
+
+    def test_it_fails_on_two_deb_systemd_invoke_lines(self) -> None:
+        text = self._postinst().replace(
+            "exit 0\n", "deb-systemd-invoke try-restart mariner3d.service\nexit 0\n"
+        )
+        self._fails_saying("exactly one", postinst=text)
+
+    def test_it_fails_on_a_block_for_mariner_without_debian_installed(self) -> None:
+        text = self._postinst().replace("debian-installed", "installed")
+        self._fails_saying("debian-installed", postinst=text)
+
+    def test_it_fails_on_a_block_for_mariner_that_enables_a_new_installation(
+        self,
+    ) -> None:
+        text = self._postinst().replace(
+            "if deb-systemd-helper debian-installed 'mariner3d.service'; then",
+            "# was-enabled defaults to true, so new installations run enable.\n"
+            "\tif deb-systemd-helper debian-installed 'mariner3d.service'; then",
+        )
+        self._fails_saying("new installations run enable", postinst=text)
+
+    def test_it_fails_without_a_block_for_the_gadget_that_remembers(self) -> None:
+        text = self._postinst().replace(
+            _debhelper_block(_ENABLE, _GADGET, True),
+            _debhelper_block(
+                "deb-systemd-helper update-state UNIT >/dev/null || true\n",
+                _GADGET,
+                True,
+            ),
+        )
+        self._fails_saying("was-enabled", postinst=text)
+
+    def test_it_fails_on_a_prerm_that_stops_whatever_the_reason(self) -> None:
+        stop = _debhelper_block(_STOP, _MAIN, True)
+        wrong = stop.replace(' && [ "$1" = remove ]', "")
+        self._fails_saying(
+            "prerm",
+            prerm="#!/bin/sh\n" + wrong + _debhelper_block(_STOP, _GADGET, True),
+        )
+
+    def test_it_fails_on_a_prerm_that_mentions_an_upgrade(self) -> None:
+        stop = _debhelper_block(_STOP, _MAIN, True).replace(
+            '"$1" = remove', '"$1" = remove ] || [ "$1" = upgrade'
+        )
+        self._fails_saying(
+            "upgrade",
+            prerm="#!/bin/sh\n" + stop + _debhelper_block(_STOP, _GADGET, True),
+        )
+
+    def test_it_fails_on_a_postrm_that_does_not_purge_the_unit(self) -> None:
+        self._fails_saying(
+            "purge",
+            postrm="#!/bin/sh\n" + _debhelper_block(_PURGE, _GADGET, True),
+        )
+
+    def test_the_main_path_checks_the_scripts_where_it_checks_the_contents(
+        self,
+    ) -> None:
+        text = SCRIPT.read_text()
+        expect(
+            '    check_contents "$deb"\n    check_scripts "$deb"\n'
+            '    check_dependencies "$deb"\n' in text
+        ).to_equal(True)
+
+    def test_the_scripts_are_printed_before_the_verdict(self) -> None:
+        body = SCRIPT.read_text().split("check_scripts() {", 1)[1].split("\n}\n", 1)[0]
+        printed = body.index('cat "$')
+        verdict = body.index("check_maintainer_scripts")
+        expect(printed < verdict).to_equal(True)
+        for name in ("postinst", "prerm", "postrm"):
+            expect(name in body).to_equal(True)
+
+    def test_check_scripts_reads_the_package_it_is_given(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            top = pathlib.Path(folder)
+            _write_scripts(top / "pkg" / "DEBIAN")
+            for name in ("postinst", "prerm", "postrm"):
+                (top / "pkg" / "DEBIAN" / name).chmod(0o755)
+            (top / "pkg" / "DEBIAN" / "control").write_text(
+                "Package: mariner3d\nVersion: 1.0\nArchitecture: all\n"
+                "Maintainer: x <x@example.org>\nDescription: test\n"
+            )
+            deb = top / "pkg.deb"
+            subprocess.run(
+                ["dpkg-deb", "--root-owner-group", "-b", str(top / "pkg"), str(deb)],
+                check=True,
+                capture_output=True,
+            )
+            done = _check("check_scripts", deb)
+            expect((done.stderr, done.returncode)).to_equal(("", 0))
+            expect(done.stdout.index("#!/bin/sh") < done.stdout.index("OK")).to_equal(
+                True
+            )
+            expect("deb-systemd-invoke try-restart" in done.stdout).to_equal(True)
+            expect(done.stdout.rstrip().endswith("maintainer scripts OK")).to_equal(
+                True
+            )
+
+    def test_a_build_on_github_says_on_the_page_of_the_run_what_was_wrong(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            top = pathlib.Path(folder)
+            _write_scripts(top / "scripts")
+            (top / "problems").write_text("ERROR: postinst: one\nERROR: prerm: two\n")
+            done = subprocess.run(
+                [
+                    "bash",
+                    "-c",
+                    f'source "{SCRIPT}" --lib; tell_github "$1" "$2"',
+                    "bash",
+                    str(top / "scripts"),
+                    str(top / "problems"),
+                ],
+                capture_output=True,
+                text=True,
+                cwd=ROOT,
+            )
+            lines = done.stdout.splitlines()
+            expect((done.returncode, done.stderr, len(lines))).to_equal((0, "", 2))
+            expect(lines[0]).to_equal(
+                "::error title=maintainer scripts::"
+                "ERROR: postinst: one | ERROR: prerm: two | "
+            )
+            expect(
+                lines[1].startswith("::notice title=what debhelper made::")
+            ).to_equal(True)
+            expect("postinst:" in lines[1] and "try-restart" in lines[1]).to_equal(True)
+            expect("prerm:" in lines[1] and "postrm:" in lines[1]).to_equal(True)
+
+    def test_github_is_told_only_when_the_check_fails_there(self) -> None:
+        body = SCRIPT.read_text().split("check_scripts() {", 1)[1].split("\n}\n", 1)[0]
+        expect('[ -n "${GITHUB_ACTIONS:-}" ]' in body).to_equal(True)
+        expect(body.index('"$status" -ne 0') < body.index("tell_github")).to_equal(True)
+
+
 class MaintainerScriptTest(TestCase):
     def test_the_installation_does_not_trace_every_command(self) -> None:
         # set -x would write each command, with its values, into the
@@ -1023,3 +1357,76 @@ class MaintainerScriptTest(TestCase):
                 [*command, str(script)], capture_output=True, text=True
             )
             expect((command, done.stdout, done.returncode)).to_equal((command, "", 0))
+
+    def test_a_new_installation_enables_and_starts_nothing(self) -> None:
+        rules = (DEBIAN / "rules").read_text().splitlines()
+        expect(
+            "\tdh_installsystemd --no-enable --no-start --no-stop-on-upgrade" in rules
+        ).to_equal(True)
+        expect(
+            "\tdh_installsystemd --name mariner-usb-gadget --no-start"
+            " --no-stop-on-upgrade" in rules
+        ).to_equal(True)
+        # No other call, which would enable or start by default.
+        calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
+        expect(len(calls)).to_equal(2)
+
+    def _postinst(self) -> str:
+        return (DEBIAN / "mariner3d.postinst").read_text()
+
+    def _after_debhelper(self) -> str:
+        return self._postinst().split("#DEBHELPER#", 1)[1]
+
+    def test_an_upgrade_starts_again_only_what_was_running(self) -> None:
+        after = self._after_debhelper()
+        expect(
+            '[ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ]'
+            in after
+        ).to_equal(True)
+        reload = after.index("systemctl --system daemon-reload")
+        restart = after.index("deb-systemd-invoke try-restart mariner3d.service")
+        expect(reload < restart).to_equal(True)
+        text = self._postinst()
+        expect("deb-systemd-invoke start" in text).to_equal(False)
+        expect("deb-systemd-invoke restart" in text).to_equal(False)
+        for line in text.splitlines():
+            if "mariner3d" in line and "systemctl" in line:
+                expect(
+                    (
+                        line,
+                        any(w in line.split() for w in ("start", "restart", "enable")),
+                    )
+                ).to_equal((line, False))
+
+    def test_the_postinst_is_plain_sh(self) -> None:
+        script = DEBIAN / "mariner3d.postinst"
+        expect(self._postinst().startswith("#!/bin/sh\n")).to_equal(True)
+        expect("set -x" in self._postinst()).to_equal(False)
+        for shell in ("sh", "dash"):
+            if shutil.which(shell) is None:
+                continue
+            done = subprocess.run(
+                [shell, "-n", str(script)], capture_output=True, text=True
+            )
+            expect((shell, done.stderr, done.returncode)).to_equal((shell, "", 0))
+
+    def test_the_postinst_warns_of_an_account_someone_signs_in_with(self) -> None:
+        from mariner.config import FIRST_ORDINARY_UID
+
+        text = self._postinst()
+        expect(FIRST_ORDINARY_UID).to_equal(1000)
+        expect('[ "$uid" -ge 1000 ]' in text).to_equal(True)
+        block = text.split('[ "$uid" -ge 1000 ]', 1)[1].split("\n  fi\n", 1)[0]
+        messages = [line for line in block.splitlines() if "echo" in line]
+        expect(len(messages) > 0).to_equal(True)
+        for line in messages:
+            expect((line, line.rstrip().endswith(">&2"))).to_equal((line, True))
+        expect("exit" in block).to_equal(False)
+
+    def test_a_new_installation_says_how_to_finish(self) -> None:
+        text = self._postinst()
+        hint = text.split('if [ -z "${2:-}" ]; then', 1)[1].split("\n  fi\n", 1)[0]
+        expect("sudo mariner3d-setup-pi" in hint).to_equal(True)
+
+    def test_configure_is_given_the_arguments(self) -> None:
+        expect('configure "$@"' in self._postinst()).to_equal(True)

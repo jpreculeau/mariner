@@ -121,6 +121,126 @@ check_contents() {
   return "$missing"
 }
 
+# Each block debhelper adds to a maintainer script, one after the other and
+# each ended by a form feed. Its first line says who added it.
+debhelper_blocks() {
+  awk '
+    /^# Automatically added by dh_installsystemd/ { inside = 1 }
+    inside { print }
+    inside && /^# End automatically added section/ { inside = 0; printf "\f" }
+  ' "$1"
+}
+
+# The scripts debhelper makes from the rules are looked at, not only the
+# rules: a package that would start Mariner by itself, or stop it on an
+# upgrade, fails here. DIR holds postinst, prerm and postrm as dpkg-deb -e
+# unpacks them. A block names a unit with or without quotes.
+check_maintainer_scripts() {
+  local dir=$1 problems=0 block found=0 lines
+  local main='mariner3d\.service' gadget='mariner-usb-gadget\.service'
+  local ours='^[[:space:]]*deb-systemd-invoke try-restart mariner3d\.service([[:space:]]|$)'
+
+  # postinst: one start of anything, ours; none inside a block of debhelper's.
+  lines=$(grep -n 'deb-systemd-invoke' "$dir/postinst" 2>/dev/null || true)
+  if [ -z "$lines" ]; then
+    echo "ERROR: postinst has no deb-systemd-invoke line; expected exactly one:" >&2
+    echo "  deb-systemd-invoke try-restart mariner3d.service" >&2
+    problems=1
+  elif [ "$(grep -c . <<<"$lines")" -ne 1 ]; then
+    echo "ERROR: postinst must have exactly one deb-systemd-invoke line (try-restart" >&2
+    echo "  mariner3d.service), found:" >&2
+    echo "$lines" >&2
+    problems=1
+  elif ! grep -Eq "$ours" "$dir/postinst"; then
+    echo "ERROR: postinst has a deb-systemd-invoke line that is not" >&2
+    echo "  'deb-systemd-invoke try-restart mariner3d.service':" >&2
+    echo "$lines" >&2
+    problems=1
+  fi
+  while IFS= read -r -d $'\f' block; do
+    if grep -q 'deb-systemd-invoke' <<<"$block"; then
+      echo "ERROR: postinst has a deb-systemd-invoke inside a block debhelper added:" >&2
+      grep 'deb-systemd-invoke' <<<"$block" >&2
+      problems=1
+    fi
+    if grep -Eq "$main" <<<"$block"; then
+      if ! grep -q 'debian-installed' <<<"$block"; then
+        echo "ERROR: postinst: a block for mariner3d.service lacks debian-installed" >&2
+        problems=1
+      fi
+      if grep -q 'new installations run enable' <<<"$block"; then
+        echo "ERROR: postinst: a block for mariner3d.service says new installations run enable" >&2
+        problems=1
+      fi
+    fi
+    if grep -Eq "$gadget" <<<"$block" && grep -q 'was-enabled' <<<"$block"; then
+      found=1
+    fi
+  done < <(debhelper_blocks "$dir/postinst" 2>/dev/null)
+  if [ "$found" -ne 1 ]; then
+    echo "ERROR: postinst has no block for mariner-usb-gadget.service with was-enabled" >&2
+    problems=1
+  fi
+
+  # prerm: a stop only on removal, never an upgrade.
+  while IFS= read -r -d $'\f' block; do
+    grep -Eq "$main|$gadget" <<<"$block" || continue
+    if grep -q 'deb-systemd-invoke stop' <<<"$block" &&
+      ! grep -Eq '"?[$]1"? = "?remove"?' <<<"$block"; then
+      echo "ERROR: prerm: a block stops a unit without limiting it to remove" >&2
+      problems=1
+    fi
+    if grep -q 'upgrade' <<<"$block"; then
+      echo "ERROR: prerm: a block for one of the units mentions upgrade" >&2
+      problems=1
+    fi
+  done < <(debhelper_blocks "$dir/prerm" 2>/dev/null)
+
+  # postrm: the state debhelper keeps for mariner3d.service is purged.
+  if ! grep -Eq "deb-systemd-helper purge .*$main" "$dir/postrm" 2>/dev/null; then
+    echo "ERROR: postrm has no 'deb-systemd-helper purge' for mariner3d.service" >&2
+    problems=1
+  fi
+
+  [ "$problems" -eq 0 ] || return 1
+  echo "maintainer scripts OK"
+}
+
+# On GitHub, what was wrong and the lines debhelper made go on the page of
+# the run, each on one line: the log itself is only shown to who is signed in.
+tell_github() {
+  local dir=$1 problems=$2 script
+  printf '::error title=maintainer scripts::%s\n' \
+    "$(sed 's/$/ | /' "$problems" | tr -d '\n' | cut -c1-2000)"
+  printf '::notice title=what debhelper made::%s\n' "$(
+    for script in postinst prerm postrm; do
+      printf '%s: ' "$script"
+      grep -h 'deb-systemd' "$dir/$script" 2>/dev/null |
+        sed 's/^[[:space:]]*//; s/$/ | /' | tr -d '\n'
+    done | cut -c1-6000
+  )"
+}
+
+# The scripts of the package, printed to the log first (a build that fails
+# shows them), then looked at.
+check_scripts() {
+  local deb=$1 tmp problems script status=0
+  tmp=$(mktemp -d)
+  problems=$(mktemp)
+  dpkg-deb -e "$deb" "$tmp"
+  for script in postinst prerm postrm; do
+    echo "===== $script of $deb ====="
+    cat "$tmp/$script" 2>/dev/null || echo "(none)"
+  done
+  check_maintainer_scripts "$tmp" 2>"$problems" || status=$?
+  cat "$problems" >&2
+  if [ "$status" -ne 0 ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+    tell_github "$tmp" "$problems"
+  fi
+  rm -rf "$tmp" "$problems"
+  return "$status"
+}
+
 # What the package asks for must be installable from the file alone.
 check_dependencies() {
   local deb=$1 asked
@@ -209,6 +329,7 @@ main() {
       exit 1
     fi
     check_contents "$deb"
+    check_scripts "$deb"
     check_dependencies "$deb"
   done
 

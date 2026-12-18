@@ -18,11 +18,23 @@ configure() {
   fi
 
   adduser "$USER" dialout
+
+  uid=$(id -u "$USER")
+  if [ "$uid" -ge 1000 ]; then
+    echo "mariner3d: the account \"$USER\" (uid $uid) is an account someone signs in" >&2
+    echo "  with, not the system account this package makes. The service runs under" >&2
+    echo "  it and the mariner commands treat Mariner as run by hand under it, so" >&2
+    echo "  mariner3d-setup-pi will not set it up. Rename that account, then" >&2
+    echo "  reinstall this package." >&2
+  fi
+  if [ -z "${2:-}" ]; then
+    echo "mariner3d: to choose Mariner's password and start it, run: sudo mariner3d-setup-pi"
+  fi
 }
 
 case "$1" in
   configure)
-	  configure
+	  configure "$@"
   ;;
 
   abort-upgrade|abort-remove|abort-deconfigure)
@@ -35,5 +47,15 @@ case "$1" in
 esac
 
 #DEBHELPER#
+
+# After an upgrade, a Mariner that was running is started again on the new
+# version; one its owner stopped stays stopped. A new installation starts
+# nothing (see the rules). debhelper starts no unit here, so it does not
+# reload the units either.
+if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ]; then
+  systemctl --system daemon-reload >/dev/null || true
+  deb-systemd-invoke try-restart mariner3d.service || \
+    echo "mariner3d: Mariner did not start again; see: journalctl -u mariner3d" >&2
+fi
 
 exit 0

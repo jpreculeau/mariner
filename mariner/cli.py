@@ -128,6 +128,12 @@ def _with_sudo() -> str:
     return "" if os.geteuid() == 0 else " with sudo"
 
 
+def _say_the_setup_script_makes_it() -> None:
+    """For the service: its set-up script makes the folder and asks for the password."""
+    print(f"There is no {_folders()[0]} yet: run sudo mariner3d-setup-pi")
+    print("--only password, which makes it and asks for the password.")
+
+
 def _mariner_could_make_it() -> bool:
     """Whether Mariner could make the folder it asks for, as far as this
     command can tell: it can only where it runs under the account Mariner
@@ -437,10 +443,10 @@ def _set_password() -> int:
         _say_what_mariner_reads(None)
         return 1
     if directory is None:
-        print(f"There is no {_folders()[0]} yet: start Mariner once first, then")
         if _for_the_service():
-            print(f"run this command again{_with_sudo()}.")
+            _say_the_setup_script_makes_it()
         else:
+            print(f"There is no {_folders()[0]} yet: start Mariner once first, then")
             print(
                 f"run this command again{_with_sudo()}. If Mariner runs by hand under"
             )
@@ -639,8 +645,11 @@ def _set_code() -> int:
         print("Nothing was changed.")
         if not os.path.lexists(_folders()[0]):
             if _mariner_could_make_it():
-                print(f"There is no {_folders()[0]} yet: start Mariner once first,")
-                print(f"then run this command again{_with_sudo()}.")
+                if _for_the_service():
+                    _say_the_setup_script_makes_it()
+                else:
+                    print(f"There is no {_folders()[0]} yet: start Mariner once first,")
+                    print(f"then run this command again{_with_sudo()}.")
             else:
                 # Starting Mariner would not make it either.
                 _say_what_mariner_reads(None)

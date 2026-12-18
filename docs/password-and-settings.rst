@@ -34,10 +34,12 @@ out. It writes the password in the folder Mariner reads and says which one.
 Where Mariner is not installed as a service but run by hand under your
 own account, run it as that account (``mariner set-password``, without
 ``sudo``), so that it works on the folder that account uses. If there is no
-folder to write in yet, the command says "There is no /var/lib/mariner yet:
-start Mariner once first, then run this command again with sudo." Where
-Mariner is not installed as a service, it adds: "If Mariner runs by hand under
-an account of yours, run this command as that account."
+folder to write in yet and Mariner is installed as a service, the command
+says "There is no /var/lib/mariner yet: run sudo mariner3d-setup-pi --only
+password, which makes it and asks for the password." Where Mariner is not
+installed as a service, it says instead "There is no /var/lib/mariner yet:
+start Mariner once first, then run this command again with sudo. If Mariner
+runs by hand under an account of yours, run this command as that account."
 
 Where the package is installed, the commands act for the service: run as root
 or as the account ``mariner``, they read ``/etc/mariner/config.toml`` and no
