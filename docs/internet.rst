@@ -190,7 +190,160 @@ Its name and its certificate
   certificate's) is said in the log once, and the one in use is kept.
   Mariner's account must be able to read both files: see
   :doc:`https`, "A certificate of your own", for what the usual program
-  (certbot) leaves of that to do.
+  (certbot) leaves of that to do. The set-up script can also get and renew
+  one by itself: see `A certificate from Let's Encrypt`_.
+
+A certificate from Let's Encrypt
+--------------------------------
+
+A certificate that browsers accept without a warning, for the name you
+reach Mariner by from the Internet: that is what this is for. It is optional.
+Without it, Mariner keeps its own certificate, which works, with the warning
+the first time (see :doc:`https`).
+
+**What you need**
+
+- a name of yours (a domain, or a sub-domain such as
+  ``printer.example.org``) whose DNS is kept at BookMyName, or at another
+  provider that lego knows (see `Another DNS provider`_), with a record that
+  points to your home's public address. Keeping that record up to date when
+  your home's address changes is not something Mariner does;
+- Debian 13 (trixie), or Raspberry Pi OS based on it;
+- Mariner's password already chosen (``sudo mariner3d-setup-pi``, or
+  ``--only password``).
+
+**The command**
+
+.. code-block:: shell-session
+
+   $ sudo mariner3d-setup-pi --only certificate --domain printer.example.org
+
+This part is never done unless you ask for it. It takes a terminal (over
+SSH, an ordinary session is one; when the command is given to ``ssh``, add
+``-t``). The options:
+
+- ``--add-backports``: lets the script add Debian's ``trixie-backports``
+  source, in ``/etc/apt/sources.list.d/mariner3d-backports.sources``, and
+  install lego from it, lego alone. Without it, and where lego 4.25.2 or
+  later is not installed, the script stops, says so, and has changed
+  nothing;
+- ``--email``: an address given to Let's Encrypt with the account. It is
+  optional;
+- ``--dns-provider``: where the name is kept, as lego names it. It is
+  ``bookmyname`` when the option is left out;
+- ``--dry-run``: says what would be done, asks nothing and changes nothing.
+
+**What it does**, in this order:
+
+#. It checks everything it can before changing anything: the package, the
+   password, the name, the Debian release, lego and the files of the DNS
+   provider's login. If something is missing it says so and stops: nothing
+   was changed.
+#. It installs lego, if it was not there and ``--add-backports`` was given.
+#. For BookMyName, it asks at the terminal for the login and the password,
+   and keeps them in files that only root can read. A login and a password
+   already kept are not asked again.
+#. It makes a trial with Let's Encrypt's test service first. Proving the
+   name through the DNS can take up to ten minutes.
+#. It gets the certificate, and puts it in ``/etc/mariner/tls``.
+#. It tells Mariner to use it, and restarts Mariner.
+#. It switches the daily renewal on.
+
+If a step fails, the program says so and stops. What was done before stays
+(lego, the folders, the login and password kept, the settings), so that
+running the same command again goes on from there. A trial or a certificate
+that was not obtained puts nothing in place: Mariner keeps the certificate it
+had. If a certificate for that name, good for 30 days at least, is already in
+place, it is not asked for again. Run the command again, for another name,
+or to check that everything is in place.
+
+**Where things are kept**
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - File or folder
+     - What it holds, and who can read it
+   * - ``/etc/mariner3d-acme/renew.conf``
+     - The name, the DNS provider and the address given, if any. Root only.
+   * - ``/etc/mariner3d-acme/credentials/``
+     - The login and password of the DNS provider, one file for each. Root
+       only.
+   * - ``/var/lib/mariner3d-acme/``
+     - What lego keeps (its account, the certificate and its key), and
+       ``last.log``. Root only.
+   * - ``/etc/mariner/tls/``
+     - The copy Mariner reads: ``fullchain.pem`` and ``privkey.pem``. Root,
+       and Mariner's account.
+   * - ``/etc/mariner/config.d/50-certificate.toml``
+     - Tells Mariner to use that pair, and sets ``public_name`` to your
+       name. Everyone can read it.
+
+**Renewal**
+
+A timer looks at the certificate once a day (at a time of the day that
+varies by up to six hours), and has it renewed when it has less than 30
+days left. To see when it runs next:
+
+.. code-block:: shell-session
+
+   $ systemctl list-timers mariner3d-acme-renew.timer
+
+To renew by hand, and read what it said:
+
+.. code-block:: shell-session
+
+   $ sudo systemctl start mariner3d-acme-renew.service
+   $ journalctl -u mariner3d-acme-renew
+
+Mariner takes the renewed certificate without being restarted. A copy of
+lego's last output is kept in ``/var/lib/mariner3d-acme/last.log``. If it
+does not work, see :doc:`troubleshooting`.
+
+Another DNS provider
+~~~~~~~~~~~~~~~~~~~~
+
+Name the provider with ``--dns-provider``, as lego does, and put its values
+in ``/etc/mariner3d-acme/credentials`` first: one file for each, named as
+lego names the variable (``lego dnshelp -c NAME`` lists them, with their
+names in capitals), readable by root alone. The values are typed, not
+written in a command: that way they are not left in the history of the
+shell.
+
+.. code-block:: shell-session
+
+   $ sudo install -d -m 0700 /etc/mariner3d-acme /etc/mariner3d-acme/credentials
+   $ sudo bash -c 'umask 077; read -r -s -p "Value: " v; printf "%s" "$v" > /etc/mariner3d-acme/credentials/NAME'
+
+Replace ``NAME`` with the variable's name, type its value (it is not shown),
+and press Enter. Do it again for each variable. Then run the command
+above with ``--dns-provider`` and the provider's name.
+
+Going back
+~~~~~~~~~~
+
+To have Mariner use its own certificate again:
+
+.. code-block:: shell-session
+
+   $ sudo systemctl disable --now mariner3d-acme-renew.timer
+   $ sudo rm /etc/mariner/config.d/50-certificate.toml
+   $ sudo systemctl restart mariner3d
+
+That file also set ``public_name``: put it in ``/etc/mariner/config.toml``
+if you want to keep it. What else was made can be deleted once you do not
+need it: ``/etc/mariner/tls``, ``/etc/mariner3d-acme``,
+``/var/lib/mariner3d-acme`` and, if the script added it,
+``/etc/apt/sources.list.d/mariner3d-backports.sources``.
+
+The router, and the one-time code
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The script ends by saying what is left: forward port 443 of the router to
+port 5443 of the computer (the HTTPS port alone), and set up the one-time
+code from home. Both are explained at the top of this page and in
+`Signing in from the Internet`_.
 
 Under load
 ----------

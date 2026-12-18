@@ -119,7 +119,10 @@ sudo mariner3d-setup-pi
 ```
 
 `--only usb` does the drive and the serial port alone, `--only password` the
-password and the start alone.
+password and the start alone. `--only certificate` gets a certificate from
+Let's Encrypt for the name you reach Mariner by from the Internet; see
+[Local network and
+Internet](https://mariner.readthedocs.io/en/latest/internet.html).
 
 ## Development
 

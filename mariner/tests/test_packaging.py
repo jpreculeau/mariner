@@ -592,6 +592,19 @@ class BuildScriptTest(TestCase):
                 "mariner3d-setup-pi --dry-run --only password",
             ),
             (
+                "The units of the renewal are there and not enabled",
+                "test -x /usr/lib/mariner3d/acme-certificate",
+            ),
+            (
+                "The certificate part asks for the password first",
+                "mariner3d-setup-pi --dry-run --only certificate --domain "
+                "printer.example.org",
+            ),
+            (
+                "Nothing of the certificate was made",
+                "test ! -e /etc/apt/sources.list.d/mariner3d-backports.sources",
+            ),
+            (
                 "An installation over an enabled Mariner keeps it enabled",
                 f"ln -s /usr/lib/systemd/system/mariner3d.service {wants}",
             ),
@@ -606,12 +619,12 @@ class BuildScriptTest(TestCase):
             expect((name, names.index(name) > last)).to_equal((name, True))
             last = names.index(name)
             expect((name, command in run[name])).to_equal((name, True))
-        for name in (in_order[5][0], in_order[6][0]):
+        for name in (in_order[8][0], in_order[9][0]):
             expect(
                 (name, "apt-get install -y --reinstall ./mariner3d_*.deb" in run[name])
             ).to_equal((name, True))
-        expect(f"test -L {wants}" in run[in_order[5][0]]).to_equal(True)
-        expect(f"test ! -e {wants}" in run[in_order[6][0]]).to_equal(True)
+        expect(f"test -L {wants}" in run[in_order[8][0]]).to_equal(True)
+        expect(f"test ! -e {wants}" in run[in_order[9][0]]).to_equal(True)
         # Nothing is asked and nothing is made: no terminal in the container,
         # and the script has to say what it would do all the same.
         script = run[in_order[4][0]]
@@ -621,6 +634,40 @@ class BuildScriptTest(TestCase):
             "| grep -F '[dry-run] mariner set-password'",
         ):
             expect((text, text in script)).to_equal((text, True))
+        # The renewal: its two units are shipped and left alone, and the
+        # program is there to run.
+        units = run[in_order[5][0]]
+        for text in (
+            "test -f /usr/lib/systemd/system/mariner3d-acme-renew.service",
+            "test -f /usr/lib/systemd/system/mariner3d-acme-renew.timer",
+            "test ! -e /etc/systemd/system/timers.target.wants/"
+            "mariner3d-acme-renew.timer",
+            "test -x /usr/lib/mariner3d/acme-certificate",
+        ):
+            expect((text, text in units)).to_equal((text, True))
+        # Asked for the certificate before any password: the answer is a
+        # refusal with status 1 and its words (a different status or a missing
+        # message fails the step).
+        asks = run[in_order[6][0]]
+        for text in (
+            "set -euo pipefail",
+            "status=0",
+            "mariner3d-setup-pi --dry-run --only certificate --domain "
+            "printer.example.org >/tmp/out 2>&1 || status=$?",
+            "cat /tmp/out",
+            'test "$status" -eq 1',
+            'grep -F "Choose Mariner\'s password first" /tmp/out',
+        ):
+            expect((text, text in asks)).to_equal((text, True))
+        # Nothing was made by that.
+        none = run[in_order[7][0]]
+        for text in (
+            "test ! -e /etc/mariner3d-acme",
+            "test ! -e /var/lib/mariner3d-acme",
+            "test ! -e /etc/mariner/tls",
+            "test ! -e /etc/apt/sources.list.d/mariner3d-backports.sources",
+        ):
+            expect((text, text in none)).to_equal((text, True))
 
     def test_the_two_packages_of_a_build_on_demand_have_names_of_their_own(
         self,

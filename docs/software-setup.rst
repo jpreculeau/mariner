@@ -159,6 +159,11 @@ Useful flags:
 
 With ``--dry-run`` nothing is asked and nothing is changed.
 
+A third part, ``--only certificate``, gets a certificate from Let's Encrypt
+for the name you reach Mariner by from the Internet, on Debian 13 (trixie) or
+Raspberry Pi OS based on it, once the password is chosen. It is never done
+unless you ask for it: see :ref:`A certificate from Let's Encrypt`.
+
 Once it finishes and you have rebooted, skip ahead to :doc:`wrapping-up`. The remaining
 sections on this page document the same steps manually, in case you prefer to
 run them yourself.

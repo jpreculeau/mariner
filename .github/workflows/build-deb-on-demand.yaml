@@ -144,6 +144,35 @@ jobs:
           set -euo pipefail
           mariner3d-setup-pi --dry-run --only password | tee /dev/stderr | grep -F '[dry-run] mariner set-password'
 
+      # The renewal of the certificate: its units are shipped and not
+      # switched on by the installation.
+      - name: The units of the renewal are there and not enabled
+        run: |
+          set -euo pipefail
+          test -f /usr/lib/systemd/system/mariner3d-acme-renew.service
+          test -f /usr/lib/systemd/system/mariner3d-acme-renew.timer
+          test ! -e /etc/systemd/system/timers.target.wants/mariner3d-acme-renew.timer
+          test -x /usr/lib/mariner3d/acme-certificate
+
+      # No password is chosen in the container: the certificate part says so
+      # and stops, with status 1. Any other status, or another message, fails.
+      - name: The certificate part asks for the password first
+        run: |
+          set -euo pipefail
+          status=0
+          mariner3d-setup-pi --dry-run --only certificate --domain printer.example.org >/tmp/out 2>&1 || status=$?
+          cat /tmp/out
+          test "$status" -eq 1
+          grep -F "Choose Mariner's password first" /tmp/out
+
+      - name: Nothing of the certificate was made
+        run: |
+          set -euo pipefail
+          test ! -e /etc/mariner3d-acme
+          test ! -e /var/lib/mariner3d-acme
+          test ! -e /etc/mariner/tls
+          test ! -e /etc/apt/sources.list.d/mariner3d-backports.sources
+
       # Installed again over what its owner chose, from the folder that holds
       # the package.
       - name: An installation over an enabled Mariner keeps it enabled

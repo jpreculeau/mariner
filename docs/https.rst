@@ -115,6 +115,10 @@ then name the copies. certbot's own instructions say how to have a command
 run after each renewal. Mariner takes the renewed copy by itself, without
 being restarted.
 
+On a Debian 13 Pi, the set-up script can do all of this for you, for a name
+kept at BookMyName or at another DNS provider: see
+:ref:`A certificate from Let's Encrypt`.
+
 Both files must be readable by the account Mariner runs under (``mariner``),
 the key by nobody else, and the key must not be kept under a password:
 nobody is there to type it when Mariner starts. The certificate file holds the certificate followed

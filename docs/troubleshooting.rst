@@ -648,6 +648,38 @@ the computer from a terminal. From the Internet the buttons stay refused
 unless ``host_commands = true`` is set under ``[internet]``; see
 :doc:`internet`.
 
+The certificate from Let's Encrypt was not obtained or renewed
+---------------------------------------------------------------
+
+This is about the certificate that ``sudo mariner3d-setup-pi --only
+certificate`` gets (see :ref:`A certificate from Let's Encrypt`). Look first
+at what the program said, then at the journal of the renewal and at the copy
+of lego's last output:
+
+.. code-block:: shell-session
+
+   $ journalctl -u mariner3d-acme-renew
+   $ sudo cat /var/lib/mariner3d-acme/last.log
+
+The program ends its message with a line that says what it makes of the
+output. The lines, and what to do:
+
+- "Let's Encrypt asks to wait before trying again: see the time in the lines
+  above." Wait until then, and run the same command again.
+- "A CAA record of the domain does not allow Let's Encrypt." Change the CAA
+  record of the domain at your DNS provider so that it allows Let's Encrypt.
+- "The DNS record was not seen in time: the DNS provider can be slow. Run the
+  same command again later." Proving the name through the DNS can take up to
+  ten minutes, and a provider is sometimes slower than that.
+- "The DNS provider refused the login or password. To type them again, delete
+  the files in /etc/mariner3d-acme/credentials, then run the set-up again."
+- "The lines above say why." Read the lines before it.
+
+The set-up script makes a trial with Let's Encrypt's test service before the
+real certificate. If the trial did not work, nothing was put in place and
+Mariner keeps the certificate it had. Run the command again once the cause is
+dealt with: what was kept (lego, the login and password) is not asked again.
+
 Other Issues
 ------------
 
