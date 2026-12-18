@@ -52,8 +52,8 @@ export function PrinterOffDialog({
           <DialogTitle>{t("printerOff.title")}</DialogTitle>
           {/* All that is to be read before answering is the description:
               it is what a reader hears when the dialog opens. */}
-          <DialogDescription asChild>
-            <div className="grid gap-4 text-foreground">
+          <DialogDescription asChild className="grid gap-4 text-foreground">
+            <div>
               <p className="text-muted-foreground">{reason}</p>
               {about && (
                 <p className="break-all text-base font-medium leading-relaxed">

@@ -24,4 +24,28 @@ describe("PrinterOffDialog", () => {
     expect(dialog.getAttribute("aria-describedby")).toBeTruthy();
     expect(dialog).toHaveAccessibleDescription(/the print will be ruined/);
   });
+
+  it("keeps the warning in the colour of the text, not the grey of a reason", () => {
+    render(
+      <LanguageProvider>
+        <PrinterOffDialog
+          reason="The printer does not answer."
+          confirmLabel="Delete anyway"
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      </LanguageProvider>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const described = document.getElementById(
+      dialog.getAttribute("aria-describedby") ?? "",
+    );
+    // One colour only on what holds the lines: two classes would leave
+    // the choice to the order of the style sheet.
+    expect(described).toHaveClass("text-foreground");
+    expect(described).not.toHaveClass("text-muted-foreground");
+    expect(screen.getByText("The printer does not answer.")).toHaveClass(
+      "text-muted-foreground",
+    );
+  });
 });
