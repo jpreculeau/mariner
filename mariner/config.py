@@ -10,6 +10,9 @@ import toml
 
 
 SERVICE_ACCOUNT = "mariner"
+# The accounts people sign in with are numbered from here on Debian, on
+# Raspberry Pi OS and on the systems the rpm is made for.
+FIRST_ORDINARY_UID = 1000
 HERE_SETTINGS = "config.toml"
 HOME_SETTINGS = "~/.mariner/config.toml"
 PACKAGED_SETTINGS = "/etc/mariner/config.toml"
@@ -21,9 +24,12 @@ def service_uid(account: str = SERVICE_ACCOUNT) -> Optional[int]:
     None where it is not installed.
     """
     try:
-        return pwd.getpwnam(account).pw_uid
+        uid = pwd.getpwnam(account).pw_uid
     except KeyError:
         return None
+    # The package makes a system account. An account of that name that
+    # someone signs in with is theirs: Mariner run under it is run by hand.
+    return uid if uid < FIRST_ORDINARY_UID else None
 
 
 def runs_for_the_service(euid: int, service: Optional[int]) -> bool:

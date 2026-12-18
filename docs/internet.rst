@@ -46,9 +46,10 @@ the log has the reason; see :doc:`troubleshooting`.
 The computer then stops or restarts at once: other sessions open on it, a
 login over SSH included, are closed without being asked. To take that right
 away from Mariner, create the file
-``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` with the lines below. It
-is read before the rule the package ships, and the two buttons are refused
-again:
+``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` with the lines below
+(``sudo nano /etc/polkit-1/rules.d/10-mariner3d-refused.rules``, paste, save).
+It is read before the rule the package ships, and the two buttons are refused
+again, at once:
 
 .. code-block:: javascript
 

@@ -131,6 +131,11 @@ class RefusingRuleTest(TestCase):
         written.write_text("\n".join(lines))
         return written
 
+    def test_it_is_written_in_the_javascript_polkit_understands(self) -> None:
+        text = self._documented().read_text()
+        for newer in ("=>", "let ", "const ", "`"):
+            expect((newer, newer in text)).to_equal((newer, False))
+
     def test_it_refuses_what_the_package_s_rule_gives(self) -> None:
         rule = self._documented()
         count, answers = _ask([("mariner", action) for action in GRANTED], rule)

@@ -10,6 +10,9 @@ from pyfakefs.fake_filesystem_unittest import TestCase
 
 from mariner import config
 
+# The real one: the tests below run with another in its place.
+_REAL_SERVICE_UID = config.service_uid
+
 
 class ConfigurationTest(TestCase):
     def setUp(self) -> None:
@@ -97,6 +100,20 @@ class ConfigurationTest(TestCase):
             (1000, 999, False),
         ]:
             expect(config.runs_for_the_service(euid, service)).to_equal(reads)
+
+    def test_the_account_of_the_service_is_one_nobody_signs_in_with(self) -> None:
+        # The package makes a system account, numbered under 1000. Someone
+        # whose own account has that name, on a computer without the
+        # package, runs Mariner by hand: their folders and settings stay
+        # those of a Mariner run by hand, for the commands as for Mariner.
+        from types import SimpleNamespace
+
+        for uid, service in ((110, 110), (999, 999), (1000, None), (1001, None)):
+            found = SimpleNamespace(pw_uid=uid)
+            with patch("mariner.config.pwd.getpwnam", return_value=found):
+                expect((uid, _REAL_SERVICE_UID())).to_equal((uid, service))
+        with patch("mariner.config.pwd.getpwnam", side_effect=KeyError("mariner")):
+            expect(_REAL_SERVICE_UID()).to_equal(None)
 
     def test_the_service_has_no_spare_folder(self) -> None:
         expect(config.state_fallbacks(True)).to_equal([])
