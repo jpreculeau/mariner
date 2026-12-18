@@ -716,10 +716,12 @@ _wrong_codes_seen_of: Optional[Tuple[str, Optional[str]]] = None
 
 # Said where access keys cannot be made or used for want of a public name:
 # the one that config.get_public_name accepts (a name with a dot and a
-# letters-only ending), which an address is not.
+# letters-only ending), which neither an address with https:// or a port
+# nor a number such as 192.168.1.20 is.
 _PASSKEYS_NEED_A_NAME = (
-    "Access keys need a public name for Mariner, such as printer.example.org "
-    "(not an address): set public_name under [internet] in its configuration, "
+    "Access keys need a public name for Mariner, written like "
+    "printer.example.org: no https://, no port, and not a number such as "
+    "192.168.1.20. Set public_name under [internet] in its configuration, "
     "then restart Mariner."
 )
 

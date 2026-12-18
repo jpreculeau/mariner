@@ -488,7 +488,7 @@ export const fr: Record<TextKey, string> = {
   "error.malformed":
     "Ce qui a été envoyé n'est pas ce que Mariner attend. Rechargez la page et réessayez.",
   "error.passkeys_unavailable":
-    "Les clés d'accès exigent un nom public pour Mariner, comme printer.example.org (pas une adresse)\u202f: réglez public_name sous [internet] dans sa configuration, puis redémarrez Mariner.",
+    "Les clés d'accès exigent un nom public pour Mariner, écrit comme printer.example.org\u202f: sans https://, sans port, et pas un numéro comme 192.168.1.20. Réglez public_name sous [internet] dans sa configuration, puis redémarrez Mariner.",
   "error.passkeys_not_here":
     "Une clé d'accès se crée et s'utilise avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
   "error.passkeys_full":

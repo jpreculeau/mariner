@@ -481,7 +481,7 @@ export const en = {
   "error.malformed":
     "What was sent is not what Mariner expects. Reload the page and try again.",
   "error.passkeys_unavailable":
-    "Access keys need a public name for Mariner, such as printer.example.org (not an address): set public_name under [internet] in its configuration, then restart Mariner.",
+    "Access keys need a public name for Mariner, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Mariner.",
   "error.passkeys_not_here":
     "Access keys are made with the page opened at its public name over HTTPS, not at an address.",
   "error.passkeys_full":

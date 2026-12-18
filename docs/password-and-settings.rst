@@ -336,10 +336,11 @@ in these words:
 - "Only access keys from the Internet: turned on" and "…: turned off"
 
 The one that asks something of you is "Access key refused: it may have been
-copied". A key keeps a count that goes up each time it is used. This one
-did not go up, which can mean that the key was copied. The page says "This
-access key counts backwards: there may be a copy of it. Sign in another way,
-remove it in Settings and register it again." So do that: sign in with the
+copied". On the page this row starts with "To check:". A key keeps a count
+that goes up each time it is used. This one did not go up, which can mean
+that the key was copied. The page says "This access key counts backwards:
+there may be a copy of it. Sign in another way, remove it in Settings and
+register it again." So do that: sign in with the
 password or another key, remove the key from **Settings**, **Access keys**,
 and add it again from the device. Mariner does not remove the key by
 itself: it is for you to decide.

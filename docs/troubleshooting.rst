@@ -548,13 +548,14 @@ Internet with the password is closed, and any of these opens it again:
 
 * sign in from the local network (at home);
 * replace the password other than from the Internet: change it in the page
-  at home, or run ``mariner set-password`` (or ``mariner reset-password``,
-  then choose a new one) in a terminal;
+  at home, or run ``mariner set-password`` in a terminal (``mariner
+  reset-password`` also works, but the new password is then chosen from the
+  local network);
 * set up a new one-time code from a terminal: ``mariner reset-code``, then
   ``mariner set-code``.
 
-Meanwhile an access key still signs in from the Internet. Change the
-password in any case: whoever caused this message knew it. See also
+Meanwhile an access key still signs in from the Internet. Unless the wrong
+codes were your own, change the password: whoever sent them knew it. See also
 :doc:`internet`.
 
 .. rubric:: "This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)

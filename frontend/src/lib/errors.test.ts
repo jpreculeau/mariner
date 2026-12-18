@@ -262,13 +262,13 @@ describe("errorText", () => {
   it("tells what a public name is, in the server's words and in French", () => {
     const said = new ApiError(
       409,
-      "Access keys need a public name for Mariner, such as printer.example.org (not an address): set public_name under [internet] in its configuration, then restart Mariner.",
+      "Access keys need a public name for Mariner, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Mariner.",
       "passkeys_unavailable",
     );
     expect(errorText(said, t("en"), "en")).toBe(said.message);
     expect(t("en")("error.passkeys_unavailable")).toBe(said.message);
     expect(errorText(said, t("fr"), "fr")).toBe(
-      "Les clés d'accès exigent un nom public pour Mariner, comme printer.example.org (pas une adresse)\u202f: réglez public_name sous [internet] dans sa configuration, puis redémarrez Mariner.",
+      "Les clés d'accès exigent un nom public pour Mariner, écrit comme printer.example.org\u202f: sans https://, sans port, et pas un numéro comme 192.168.1.20. Réglez public_name sous [internet] dans sa configuration, puis redémarrez Mariner.",
     );
   });
 

@@ -132,8 +132,12 @@ export function AccessKeys() {
 
   // The form is replaced by the sentence that says it is full: focus
   // would be left on what is gone.
+  // Its refusal goes with the form: it would come back, announced, with
+  // the form once a key is removed.
   useEffect(() => {
-    if (full && focusFull.current) {
+    if (!full) return;
+    setRefused(null);
+    if (focusFull.current) {
       focusFull.current = false;
       fullSaid.current?.focus();
     }
@@ -143,6 +147,9 @@ export function AccessKeys() {
   useEffect(() => {
     const read = readAt.current !== dataUpdatedAt;
     readAt.current = dataUpdatedAt;
+    // Single use: dropped at the first reading to settle, whatever came of
+    // it (the effect above has taken it already if the list is full).
+    focusFull.current = false;
     if (!focusAfterRefresh.current) return;
     focusAfterRefresh.current = false;
     // Not read after all: a reading that succeeds later is another matter.

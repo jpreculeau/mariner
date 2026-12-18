@@ -1282,6 +1282,90 @@ describe("AccessKeys", () => {
         screen.queryByRole("button", { name: "Add an access key" }),
       ).toBeNull();
     });
+
+    it("does not bring the refusal back when a key is removed and the form returns", async () => {
+      const keys = (n: number) =>
+        Array.from({ length: n }, (_, i) => ({
+          ...phone,
+          id: `k${i}`,
+          name: `Key ${i}`,
+        }));
+      browserCan(vi.fn().mockResolvedValue(made()));
+      vi.spyOn(api, "passkeys")
+        .mockResolvedValueOnce(answer({ keys: keys(9) }))
+        .mockResolvedValue(answer({ keys: keys(10) }));
+      vi.spyOn(api, "startPasskey").mockRejectedValue(
+        new ApiError(
+          409,
+          "10 access keys are kept already, the most allowed. Remove one first.",
+          "passkeys_full",
+        ),
+      );
+      const remove = vi.spyOn(api, "removePasskey").mockResolvedValue(keys(9));
+      renderIt();
+      await screen.findByText("Key 8");
+      type("Current password", "pw");
+      add();
+      await screen.findByText(/You have 10 access keys/);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Remove the access key “Key 9”" }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("Current password"), {
+        target: { value: "pw" },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Remove the key" }),
+      );
+      await waitFor(() => expect(remove).toHaveBeenCalled());
+      await screen.findByRole("button", { name: "Add an access key" });
+      expect(
+        screen
+          .queryAllByRole("alert")
+          .filter((a) => /Remove one first/.test(a.textContent ?? "")),
+      ).toEqual([]);
+    });
+
+    it("moves focus to the full sentence only for the reading that follows the refusal", async () => {
+      const keys = (n: number) =>
+        Array.from({ length: n }, (_, i) => ({
+          ...phone,
+          id: `k${i}`,
+          name: `Key ${i}`,
+        }));
+      browserCan(vi.fn().mockResolvedValue(made()));
+      const read = vi
+        .spyOn(api, "passkeys")
+        .mockResolvedValueOnce(answer({ keys: keys(9) }))
+        .mockResolvedValueOnce(answer({ keys: keys(9) }))
+        .mockResolvedValue(answer({ keys: keys(10) }));
+      vi.spyOn(api, "startPasskey").mockRejectedValue(
+        new ApiError(409, "Full.", "passkeys_full"),
+      );
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      render(
+        <QueryClientProvider client={client}>
+          <AccessContext.Provider value={access}>
+            <AccessKeys />
+          </AccessContext.Provider>
+        </QueryClientProvider>,
+      );
+      await screen.findByText("Key 8");
+      type("Current password", "pw");
+      add();
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+      await screen.findByRole("alert");
+      // Not full after all: the user stays where they are.
+      const field = screen.getByLabelText("Current password");
+      field.focus();
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: ["passkeys"] });
+      });
+      const full = await screen.findByText(/You have 10 access keys/);
+      expect(full).not.toHaveFocus();
+    });
   });
 
   describe("errors of the add form", () => {
