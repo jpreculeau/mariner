@@ -1,0 +1,38 @@
+[Unit]
+Description=Renewal of the certificate of Mariner's public name
+Documentation=https://github.com/jpreculeau/mariner
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/mariner3d-acme/renew.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/mariner3d/acme-certificate renew
+StateDirectory=mariner3d-acme
+StateDirectoryMode=0700
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+CPUWeight=20
+MemoryMax=200M
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ReadWritePaths=-/etc/mariner/tls
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=CAP_CHOWN

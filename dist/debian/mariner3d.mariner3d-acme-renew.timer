@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily look at the certificate of Mariner's public name
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

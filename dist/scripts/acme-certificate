@@ -1,0 +1,8 @@
+#!/bin/bash
+# The program the daily renewal of Mariner's certificate runs
+# (mariner3d-acme-renew.service). Its commands come next; until then it does
+# nothing, whatever it is given.
+set -euo pipefail
+
+echo "acme-certificate: not set up yet" >&2
+exit 1

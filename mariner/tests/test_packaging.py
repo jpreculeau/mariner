@@ -851,6 +851,12 @@ class BuildScriptTest(TestCase):
 
 DEBIAN = ROOT / "dist" / "debian"
 RULE_PLACE = "usr/share/polkit-1/rules.d/50-mariner3d.rules"
+# What the renewal of the certificate adds to the package, by place.
+ACME_PLACES = {
+    "lib/systemd/system/mariner3d-acme-renew.service": "",
+    "usr/lib/systemd/system/mariner3d-acme-renew.timer": "",
+    "usr/lib/mariner3d/acme-certificate": "",
+}
 
 
 class PolkitRuleShippedTest(TestCase):
@@ -896,6 +902,7 @@ class PolkitRuleShippedTest(TestCase):
                 "opt/venvs/mariner3d/dist/index.html": "",
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
+                **ACME_PLACES,
             }
             without = _make_deb(pathlib.Path(folder) / "without", wanted, {})
             done = _check("check_contents", without)
@@ -915,6 +922,7 @@ class PolkitRuleShippedTest(TestCase):
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
                 RULE_PLACE: "",
+                **ACME_PLACES,
             }
             without = _make_deb(pathlib.Path(folder) / "without", wanted, {})
             done = _check("check_contents", without)
@@ -1071,8 +1079,10 @@ class PythonDependsTest(TestCase):
             expect(_check("check_dependencies", asked).returncode).to_equal(0)
 
 
-def _debhelper_block(body: str, unit: str, quoted: bool) -> str:
-    name = f"'{unit}'" if quoted else unit
+def _debhelper_block(body: str, unit: "str | tuple[str, ...]", quoted: bool) -> str:
+    # One unit, or several that one call of debhelper handles together.
+    units = (unit,) if isinstance(unit, str) else unit
+    name = " ".join(f"'{one}'" if quoted else one for one in units)
     return (
         "# Automatically added by dh_installsystemd/13.24.2\n"
         + body.replace("UNIT", name)
@@ -1137,23 +1147,42 @@ fi
 """
 _MAIN = "mariner3d.service"
 _GADGET = "mariner-usb-gadget.service"
+_ACME_TIMER = "mariner3d-acme-renew.timer"
+_ACME_SERVICE = "mariner3d-acme-renew.service"
 
 
-def _write_scripts(folder: pathlib.Path, quoted: bool = True, **changes: str) -> None:
+def _write_scripts(
+    folder: pathlib.Path,
+    quoted: bool = True,
+    together: bool = False,
+    **changes: str,
+) -> None:
     """What debhelper is believed to make of the rules (the first real build
-    is the judge); `changes` replaces a whole script or adds to it."""
+    is the judge); `changes` replaces a whole script or adds to it. The two
+    units of the renewal have a block each, or, `together`, one block that
+    names both, as one call of debhelper for several units would."""
     block = lambda body, unit: _debhelper_block(body, unit, quoted)  # noqa: E731
+    acme = [(_ACME_TIMER, _ACME_SERVICE)] if together else [_ACME_TIMER, _ACME_SERVICE]
     scripts = {
         "postinst": (
             "#!/bin/sh\nset -e\n"
             + block(_DONT_ENABLE, _MAIN)
             + block(_ENABLE, _GADGET)
+            + "".join(block(_DONT_ENABLE, unit) for unit in acme)
             + _OUR_RESTART
             + "exit 0\n"
         ),
-        "prerm": ("#!/bin/sh\nset -e\n" + block(_STOP, _MAIN) + block(_STOP, _GADGET)),
+        "prerm": (
+            "#!/bin/sh\nset -e\n"
+            + block(_STOP, _MAIN)
+            + block(_STOP, _GADGET)
+            + "".join(block(_STOP, unit) for unit in acme)
+        ),
         "postrm": (
-            "#!/bin/sh\nset -e\n" + block(_PURGE, _MAIN) + block(_PURGE, _GADGET)
+            "#!/bin/sh\nset -e\n"
+            + block(_PURGE, _MAIN)
+            + block(_PURGE, _GADGET)
+            + "".join(block(_PURGE, unit) for unit in acme)
         ),
     }
     folder.mkdir(parents=True, exist_ok=True)
@@ -1183,7 +1212,8 @@ class CheckMaintainerScriptsTest(TestCase):
     def _fixture(self, **changes: str) -> "subprocess.CompletedProcess[str]":
         with tempfile.TemporaryDirectory() as folder:
             quoted = changes.pop("quoted", "yes") == "yes"
-            _write_scripts(pathlib.Path(folder), quoted, **changes)
+            together = changes.pop("together", "no") == "yes"
+            _write_scripts(pathlib.Path(folder), quoted, together, **changes)
             return _check_scripts_in(pathlib.Path(folder))
 
     def _fails_saying(self, mention: str, **changes: str) -> None:
@@ -1203,14 +1233,113 @@ class CheckMaintainerScriptsTest(TestCase):
         expect((done.stderr, done.returncode)).to_equal(("", 0))
         expect(done.stdout.strip()).to_equal("maintainer scripts OK")
 
+    def test_good_scripts_pass_with_one_block_for_both_units_of_the_renewal(
+        self,
+    ) -> None:
+        for quoted in ("yes", "no"):
+            done = self._fixture(together="yes", quoted=quoted)
+            expect((quoted, done.stderr, done.returncode)).to_equal((quoted, "", 0))
+            expect(done.stdout.strip()).to_equal("maintainer scripts OK")
+
     def _postinst(self) -> str:
         return (
+            "#!/bin/sh\nset -e\n"
+            + _debhelper_block(_DONT_ENABLE, _MAIN, True)
+            + _debhelper_block(_ENABLE, _GADGET, True)
+            + _debhelper_block(_DONT_ENABLE, _ACME_TIMER, True)
+            + _debhelper_block(_DONT_ENABLE, _ACME_SERVICE, True)
+            + _OUR_RESTART
+            + "exit 0\n"
+        )
+
+    def test_it_fails_on_a_block_for_the_renewal_without_debian_installed(
+        self,
+    ) -> None:
+        for unit in (_ACME_TIMER, _ACME_SERVICE):
+            block = _debhelper_block(_DONT_ENABLE, unit, True)
+            text = self._postinst().replace(
+                block, block.replace("debian-installed", "installed")
+            )
+            self._fails_saying("renewal lacks debian-installed", postinst=text)
+
+    def test_it_fails_on_a_block_for_the_renewal_that_enables_a_new_installation(
+        self,
+    ) -> None:
+        for unit in (_ACME_TIMER, _ACME_SERVICE):
+            block = _debhelper_block(_DONT_ENABLE, unit, True)
+            text = self._postinst().replace(
+                block,
+                block.replace(
+                    f"if deb-systemd-helper debian-installed '{unit}'; then",
+                    "# was-enabled defaults to true, so new installations run enable.\n"
+                    f"\tif deb-systemd-helper debian-installed '{unit}'; then",
+                ),
+            )
+            self._fails_saying(
+                "renewal says new installations run enable", postinst=text
+            )
+
+    def test_it_fails_when_the_enabling_form_is_used_for_the_timer(self) -> None:
+        text = self._postinst().replace(
+            _debhelper_block(_DONT_ENABLE, _ACME_TIMER, True),
+            _debhelper_block(_ENABLE, _ACME_TIMER, True),
+        )
+        self._fails_saying("renewal lacks debian-installed", postinst=text)
+
+    def test_it_fails_without_a_block_for_the_timer_of_the_renewal(self) -> None:
+        text = self._postinst().replace(
+            _debhelper_block(_DONT_ENABLE, _ACME_TIMER, True), ""
+        )
+        self._fails_saying("no block for mariner3d-acme-renew.timer", postinst=text)
+
+    def test_it_fails_without_any_block_for_the_renewal(self) -> None:
+        text = (
             "#!/bin/sh\nset -e\n"
             + _debhelper_block(_DONT_ENABLE, _MAIN, True)
             + _debhelper_block(_ENABLE, _GADGET, True)
             + _OUR_RESTART
             + "exit 0\n"
         )
+        self._fails_saying("no block for mariner3d-acme-renew.timer", postinst=text)
+
+    def test_it_fails_on_a_prerm_that_stops_the_renewal_whatever_the_reason(
+        self,
+    ) -> None:
+        for unit in (_ACME_TIMER, _ACME_SERVICE):
+            stop = _debhelper_block(_STOP, unit, True)
+            wrong = stop.replace(' && [ "$1" = remove ]', "")
+            prerm = (
+                "#!/bin/sh\n"
+                + _debhelper_block(_STOP, _MAIN, True)
+                + _debhelper_block(_STOP, _GADGET, True)
+                + wrong
+            )
+            self._fails_saying("prerm: a block stops a unit", prerm=prerm)
+
+    def test_it_fails_on_a_prerm_that_stops_the_timer_on_an_upgrade(self) -> None:
+        stop = _debhelper_block(_STOP, _ACME_TIMER, True).replace(
+            '"$1" = remove', '"$1" = remove ] || [ "$1" = upgrade'
+        )
+        prerm = (
+            "#!/bin/sh\n"
+            + _debhelper_block(_STOP, _MAIN, True)
+            + _debhelper_block(_STOP, _GADGET, True)
+            + stop
+        )
+        self._fails_saying(
+            "prerm: a block for one of the units mentions upgrade", prerm=prerm
+        )
+
+    def test_it_fails_on_a_postrm_that_does_not_purge_the_timer_of_the_renewal(
+        self,
+    ) -> None:
+        postrm = (
+            "#!/bin/sh\n"
+            + _debhelper_block(_PURGE, _MAIN, True)
+            + _debhelper_block(_PURGE, _GADGET, True)
+            + _debhelper_block(_PURGE, _ACME_SERVICE, True)
+        )
+        self._fails_saying("purge' for mariner3d-acme-renew.timer", postrm=postrm)
 
     def test_it_fails_on_a_second_start_inside_a_debhelper_block(self) -> None:
         extra = _debhelper_block(
@@ -1437,7 +1566,7 @@ class MaintainerScriptTest(TestCase):
         ).to_equal(True)
         # No other call, which would enable or start by default.
         calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
-        expect(len(calls)).to_equal(2)
+        expect(len(calls)).to_equal(3)
 
     def _postinst(self) -> str:
         return (DEBIAN / "mariner3d.postinst").read_text()
@@ -1540,3 +1669,222 @@ class MaintainerScriptTest(TestCase):
 
     def test_configure_is_given_the_arguments(self) -> None:
         expect('configure "$@"' in self._postinst()).to_equal(True)
+
+
+ACME_SERVICE = DEBIAN / "mariner3d.mariner3d-acme-renew.service"
+ACME_TIMER = DEBIAN / "mariner3d.mariner3d-acme-renew.timer"
+ACME_WRAPPER = ROOT / "dist" / "scripts" / "acme-certificate"
+
+
+def _unit(path: pathlib.Path) -> configparser.ConfigParser:
+    parser = configparser.ConfigParser(strict=False, interpolation=None)
+    parser.optionxform = str  # type: ignore[assignment,method-assign]
+    parser.read(path)
+    return parser
+
+
+class CertificateRenewalUnitsTest(TestCase):
+    """The daily look at the certificate: shipped, never switched on by the
+    package, and never able to pull Mariner in."""
+
+    def test_the_service_runs_the_renewal_once_and_ends(self) -> None:
+        service = _unit(ACME_SERVICE)["Service"]
+        expect(service["Type"]).to_equal("oneshot")
+        expect(service["ExecStart"]).to_equal(
+            "/usr/lib/mariner3d/acme-certificate renew"
+        )
+
+    def test_the_service_runs_as_root_because_it_reads_what_only_root_reads(
+        self,
+    ) -> None:
+        # The login and password of the DNS provider are in files only root
+        # can read: no User= here, unlike the unit of Mariner.
+        service = _unit(ACME_SERVICE)["Service"]
+        expect("User" in service).to_equal(False)
+        expect("Group" in service).to_equal(False)
+
+    def test_the_service_is_kept_from_what_it_has_no_use_for(self) -> None:
+        service = _unit(ACME_SERVICE)["Service"]
+        for setting in (
+            "NoNewPrivileges",
+            "PrivateTmp",
+            "PrivateDevices",
+            "ProtectHome",
+            "ProtectKernelTunables",
+            "ProtectKernelModules",
+            "ProtectKernelLogs",
+            "ProtectControlGroups",
+            "ProtectClock",
+            "ProtectHostname",
+            "RestrictNamespaces",
+            "RestrictRealtime",
+            "RestrictSUIDSGID",
+            "LockPersonality",
+            "MemoryDenyWriteExecute",
+        ):
+            expect((setting, service[setting])).to_equal((setting, "true"))
+        expect(service["ProtectSystem"]).to_equal("strict")
+        expect(service["RestrictAddressFamilies"]).to_equal("AF_INET AF_INET6 AF_UNIX")
+        expect(service["SystemCallArchitectures"]).to_equal("native")
+        expect(service["SystemCallFilter"]).to_equal("@system-service")
+        expect(service["CapabilityBoundingSet"]).to_equal("CAP_CHOWN")
+
+    def test_the_service_writes_only_where_the_certificate_goes_and_its_own_folder(
+        self,
+    ) -> None:
+        service = _unit(ACME_SERVICE)["Service"]
+        # The dash: the folder may not exist yet.
+        expect(service["ReadWritePaths"]).to_equal("-/etc/mariner/tls")
+        expect(service["StateDirectory"]).to_equal("mariner3d-acme")
+        expect(service["StateDirectoryMode"]).to_equal("0700")
+        expect(service["UMask"]).to_equal("0077")
+
+    def test_the_service_gives_way_to_the_printer_and_the_page(self) -> None:
+        service = _unit(ACME_SERVICE)["Service"]
+        expect(service["Nice"]).to_equal("10")
+        expect(service["IOSchedulingClass"]).to_equal("idle")
+        expect(service["CPUWeight"]).to_equal("20")
+        expect(service["MemoryMax"]).to_equal("200M")
+
+    def test_the_service_waits_for_the_network_and_for_a_set_up_to_renew(
+        self,
+    ) -> None:
+        unit = _unit(ACME_SERVICE)["Unit"]
+        expect(unit["Wants"]).to_equal("network-online.target")
+        expect(unit["After"]).to_equal("network-online.target")
+        expect(unit["ConditionPathExists"]).to_equal("/etc/mariner3d-acme/renew.conf")
+
+    def test_the_service_has_no_install_section(self) -> None:
+        # Only the timer is ever switched on.
+        expect(_unit(ACME_SERVICE).has_section("Install")).to_equal(False)
+
+    def test_the_timer_looks_daily_at_a_random_time_and_catches_up(self) -> None:
+        parser = _unit(ACME_TIMER)
+        timer = parser["Timer"]
+        expect(timer["OnCalendar"]).to_equal("daily")
+        expect(timer["RandomizedDelaySec"]).to_equal("6h")
+        expect(timer["Persistent"]).to_equal("true")
+        expect(parser["Install"]["WantedBy"]).to_equal("timers.target")
+
+    def test_neither_unit_can_pull_mariner_in_or_hold_it_back(self) -> None:
+        for path in (ACME_SERVICE, ACME_TIMER):
+            parser = _unit(path)
+            for section in parser.sections():
+                for key in (
+                    "Wants",
+                    "Requires",
+                    "Requisite",
+                    "BindsTo",
+                    "Before",
+                    "After",
+                    "PartOf",
+                    "Also",
+                    "Upholds",
+                    "Conflicts",
+                    "OnSuccess",
+                    "OnFailure",
+                ):
+                    value = parser[section].get(key, "")
+                    expect((path.name, key, "mariner3d.service" in value)).to_equal(
+                        (path.name, key, False)
+                    )
+
+    def test_the_descriptions_say_what_they_do_and_no_more(self) -> None:
+        expect(_unit(ACME_SERVICE)["Unit"]["Description"]).to_equal(
+            "Renewal of the certificate of Mariner's public name"
+        )
+        expect(_unit(ACME_TIMER)["Unit"]["Description"]).to_equal(
+            "Daily look at the certificate of Mariner's public name"
+        )
+
+    def test_the_debian_package_does_not_install_them_by_the_list_of_files(
+        self,
+    ) -> None:
+        # dh_installsystemd puts them in place, from their names.
+        installed = (DEBIAN / "mariner3d.install").read_text()
+        expect("acme-renew" in installed).to_equal(False)
+
+
+class CertificateWrapperShippedTest(TestCase):
+    """The program the timer runs is in the package, executable, and the
+    package puts the timer's units where systemd reads them."""
+
+    def test_the_wrapper_is_a_bash_script_that_can_be_run_and_is_clean(self) -> None:
+        text = ACME_WRAPPER.read_text()
+        expect(text.startswith("#!/bin/bash\n")).to_equal(True)
+        expect("set -euo pipefail\n" in text.splitlines(keepends=True)).to_equal(True)
+        for command in (["bash", "-n"], ["shellcheck"]):
+            done = subprocess.run(
+                [*command, str(ACME_WRAPPER)], capture_output=True, text=True
+            )
+            expect((command, done.stdout, done.returncode)).to_equal((command, "", 0))
+
+    def test_the_wrapper_names_no_place_of_the_system_yet(self) -> None:
+        text = ACME_WRAPPER.read_text()
+        for place in ("/etc", "/usr", "/var", "/boot", "/root", "/run"):
+            expect((place, place in text)).to_equal((place, False))
+
+    def test_until_it_is_set_up_the_wrapper_says_so_and_does_nothing(self) -> None:
+        for arguments in ([], ["renew"], ["run", "--staging"]):
+            done = subprocess.run(
+                [str(ACME_WRAPPER), *arguments], capture_output=True, text=True
+            )
+            expect((arguments, done.stdout, done.stderr, done.returncode)).to_equal(
+                (arguments, "", "acme-certificate: not set up yet\n", 1)
+            )
+
+    def test_the_debian_package_installs_it_next_to_the_gadget_scripts(self) -> None:
+        installed = (DEBIAN / "mariner3d.install").read_text().splitlines()
+        expect("scripts/acme-certificate usr/lib/mariner3d/" in installed).to_equal(
+            True
+        )
+        expect(installed.count("scripts/gadget-start usr/lib/mariner3d/")).to_equal(1)
+
+    def test_it_is_made_executable_by_the_rules(self) -> None:
+        rules = (DEBIAN / "rules").read_text().splitlines()
+        expect(
+            "\tchmod 0755 debian/mariner3d/usr/lib/mariner3d/acme-certificate" in rules
+        ).to_equal(True)
+
+    def test_the_units_of_the_renewal_are_installed_but_never_enabled_or_started(
+        self,
+    ) -> None:
+        rules = (DEBIAN / "rules").read_text().splitlines()
+        calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
+        expect(len(calls)).to_equal(3)
+        expect(calls[2]).to_equal(
+            "\tdh_installsystemd --name mariner3d-acme-renew --no-enable --no-start"
+            " --no-stop-on-upgrade"
+        )
+
+    def test_the_check_of_the_contents_wants_the_units_and_the_wrapper(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            wanted: dict = {
+                "etc/mariner/config.toml": "",
+                "etc/mariner/config.d": None,
+                "opt/venvs/mariner3d/dist/index.html": "",
+                "lib/systemd/system/mariner3d.service": "",
+                "usr/sbin/mariner3d-setup-pi": "",
+                RULE_PLACE: "",
+            }
+            expected = {
+                "mariner3d-acme-renew.service": "lib/systemd/system/",
+                "mariner3d-acme-renew.timer": "usr/lib/systemd/system/",
+                "acme-certificate": "usr/lib/mariner3d/",
+            }
+            for index, (name, where) in enumerate(expected.items()):
+                without = {**wanted}
+                for other, other_where in expected.items():
+                    if other != name:
+                        without[other_where + other] = ""
+                deb = _make_deb(pathlib.Path(folder) / f"without{index}", without, {})
+                done = _check("check_contents", deb)
+                expect((name, done.returncode)).to_equal((name, 1))
+                expect((name, name.replace(".", "\\.") in done.stderr)).to_equal(
+                    (name, True)
+                )
+            everything = {**wanted}
+            for name, where in expected.items():
+                everything[where + name] = ""
+            deb = _make_deb(pathlib.Path(folder) / "with", everything, {})
+            expect(_check("check_contents", deb).returncode).to_equal(0)

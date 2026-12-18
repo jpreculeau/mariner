@@ -3,4 +3,5 @@
 scripts/mariner3d-setup-pi usr/sbin/
 scripts/gadget-start usr/lib/mariner3d/
 scripts/gadget-stop usr/lib/mariner3d/
+scripts/acme-certificate usr/lib/mariner3d/
 polkit/50-mariner3d.rules usr/share/polkit-1/rules.d/

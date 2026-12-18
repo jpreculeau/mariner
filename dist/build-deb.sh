@@ -111,6 +111,9 @@ check_contents() {
     ' \./etc/mariner/config\.d/$' \
     ' \./opt/venvs/mariner3d/dist/index\.html$' \
     ' \./(usr/)?lib/systemd/system/mariner3d\.service$' \
+    ' \./(usr/)?lib/systemd/system/mariner3d-acme-renew\.service$' \
+    ' \./(usr/)?lib/systemd/system/mariner3d-acme-renew\.timer$' \
+    ' \./usr/lib/mariner3d/acme-certificate$' \
     ' \./usr/sbin/mariner3d-setup-pi$' \
     ' \./usr/share/polkit-1/rules\.d/50-mariner3d\.rules$'; do
     if ! grep -Eq "$pattern" <<<"$listing"; then
@@ -136,8 +139,10 @@ debhelper_blocks() {
 # upgrade, fails here. DIR holds postinst, prerm and postrm as dpkg-deb -e
 # unpacks them. A block names a unit with or without quotes.
 check_maintainer_scripts() {
-  local dir=$1 problems=0 block found=0 lines
+  local dir=$1 problems=0 block found=0 found_timer=0 lines
   local main='mariner3d\.service' gadget='mariner-usb-gadget\.service'
+  local acme='mariner3d-acme-renew\.(service|timer)'
+  local acme_timer='mariner3d-acme-renew\.timer'
   local ours='^[[:space:]]*deb-systemd-invoke try-restart mariner3d\.service([[:space:]]|$)'
 
   # postinst: one start of anything, ours; none inside a block of debhelper's.
@@ -187,15 +192,34 @@ check_maintainer_scripts() {
     if grep -Eq "$gadget" <<<"$block" && grep -q 'was-enabled' <<<"$block"; then
       found=1
     fi
+    # The renewal of the certificate is installed and left as it is: neither
+    # enabled by a new installation nor started.
+    if grep -Eq "$acme" <<<"$block"; then
+      if ! grep -q 'debian-installed' <<<"$block"; then
+        echo "ERROR: postinst: a block for the certificate renewal lacks debian-installed" >&2
+        problems=1
+      fi
+      if grep -q 'new installations run enable' <<<"$block"; then
+        echo "ERROR: postinst: a block for the certificate renewal says new installations run enable" >&2
+        problems=1
+      fi
+      if grep -Eq "$acme_timer" <<<"$block"; then
+        found_timer=1
+      fi
+    fi
   done < <(debhelper_blocks "$dir/postinst" 2>/dev/null)
   if [ "$found" -ne 1 ]; then
     echo "ERROR: postinst has no block for mariner-usb-gadget.service with was-enabled" >&2
     problems=1
   fi
+  if [ "$found_timer" -ne 1 ]; then
+    echo "ERROR: postinst has no block for mariner3d-acme-renew.timer" >&2
+    problems=1
+  fi
 
   # prerm: a stop only on removal, never an upgrade.
   while IFS= read -r -d $'\f' block; do
-    grep -Eq "$main|$gadget" <<<"$block" || continue
+    grep -Eq "$main|$gadget|$acme" <<<"$block" || continue
     if grep -q 'deb-systemd-invoke stop' <<<"$block" &&
       ! grep -Eq '"?[$]1"? = "?remove"?' <<<"$block"; then
       echo "ERROR: prerm: a block stops a unit without limiting it to remove" >&2
@@ -207,9 +231,14 @@ check_maintainer_scripts() {
     fi
   done < <(debhelper_blocks "$dir/prerm" 2>/dev/null)
 
-  # postrm: the state debhelper keeps for mariner3d.service is purged.
+  # postrm: the state debhelper keeps for mariner3d.service and for the timer
+  # of the renewal is purged.
   if ! grep -Eq "deb-systemd-helper purge .*$main" "$dir/postrm" 2>/dev/null; then
     echo "ERROR: postrm has no 'deb-systemd-helper purge' for mariner3d.service" >&2
+    problems=1
+  fi
+  if ! grep -Eq "deb-systemd-helper purge .*$acme_timer" "$dir/postrm" 2>/dev/null; then
+    echo "ERROR: postrm has no 'deb-systemd-helper purge' for mariner3d-acme-renew.timer" >&2
     problems=1
   fi
 
