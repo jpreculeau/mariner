@@ -1819,20 +1819,6 @@ class CertificateWrapperShippedTest(TestCase):
             )
             expect((command, done.stdout, done.returncode)).to_equal((command, "", 0))
 
-    def test_the_wrapper_names_no_place_of_the_system_yet(self) -> None:
-        text = ACME_WRAPPER.read_text()
-        for place in ("/etc", "/usr", "/var", "/boot", "/root", "/run"):
-            expect((place, place in text)).to_equal((place, False))
-
-    def test_until_it_is_set_up_the_wrapper_says_so_and_does_nothing(self) -> None:
-        for arguments in ([], ["renew"], ["run", "--staging"]):
-            done = subprocess.run(
-                [str(ACME_WRAPPER), *arguments], capture_output=True, text=True
-            )
-            expect((arguments, done.stdout, done.stderr, done.returncode)).to_equal(
-                (arguments, "", "acme-certificate: not set up yet\n", 1)
-            )
-
     def test_the_debian_package_installs_it_next_to_the_gadget_scripts(self) -> None:
         installed = (DEBIAN / "mariner3d.install").read_text().splitlines()
         expect("scripts/acme-certificate usr/lib/mariner3d/" in installed).to_equal(

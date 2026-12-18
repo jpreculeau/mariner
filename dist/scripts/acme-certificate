@@ -1,8 +1,294 @@
 #!/bin/bash
-# The program the daily renewal of Mariner's certificate runs
-# (mariner3d-acme-renew.service). Its commands come next; until then it does
-# nothing, whatever it is given.
-set -euo pipefail
+# acme-certificate — gets and renews the certificate of Mariner's public name
+# from Let's Encrypt, with lego, and puts it where Mariner reads it.
+#
+#   acme-certificate run [--staging]   get a certificate (with --staging: a
+#                                      trial on Let's Encrypt's test service,
+#                                      nothing is kept nor put in place)
+#   acme-certificate renew             renew it when it has less than 30 days
+#                                      left (what the daily timer runs)
+#   acme-certificate deploy            put the certificate of the store in
+#                                      /etc/mariner/tls
+#
+# The settings are in /etc/mariner3d-acme/renew.conf, the login and password
+# of the DNS provider in the files of /etc/mariner3d-acme/credentials (kept
+# for root alone: this program never reads them, lego does). Nothing here asks
+# a question or needs a terminal.
 
-echo "acme-certificate: not set up yet" >&2
-exit 1
+set -euo pipefail
+umask 077
+
+# Empty on a real system. The tests give it a folder of their own, put in
+# front of every path of the system that is read or written here.
+ROOT="${MARINER3D_ROOT:-}"
+if [ -n "$ROOT" ]; then
+  # For the tests only: under sudo the variable would be whoever typed it.
+  if [ -n "${SUDO_USER:-}" ]; then
+    echo "MARINER3D_ROOT is for tests only" >&2
+    exit 1
+  fi
+fi
+
+STORE="$ROOT/var/lib/mariner3d-acme"
+STAGING="$STORE/staging"
+LAST_LOG="$STORE/last.log"
+CONF="$ROOT/etc/mariner3d-acme/renew.conf"
+CREDENTIALS="$ROOT/etc/mariner3d-acme/credentials"
+TLS="$ROOT/etc/mariner/tls"
+STAGING_SERVER=https://acme-staging-v02.api.letsencrypt.org/directory
+
+DOMAIN=
+DNS_PROVIDER=
+EMAIL=
+OPTIONS=()
+ARI=()
+LEGO_STATUS=0
+
+usage() {
+  echo "Usage: acme-certificate run [--staging] | renew | deploy" >&2
+  exit 2
+}
+
+refuse() {
+  echo "$*" >&2
+  exit 1
+}
+
+# renew.conf: three names are known, nothing else; it is read, never run.
+read_settings() {
+  local key value label
+  [ -f "$CONF" ] || {
+    echo "No settings in /etc/mariner3d-acme/renew.conf: run mariner3d-setup-pi first." >&2
+    exit 1
+  }
+  while IFS='=' read -r key value || [ -n "$key" ]; do
+    case "$key" in
+      '#'*) continue ;;
+      '')
+        [ -z "$value" ] && continue
+        refuse "renew.conf: unknown line"
+        ;;
+      DOMAIN) DOMAIN=$value ;;
+      DNS_PROVIDER) DNS_PROVIDER=$value ;;
+      EMAIL) EMAIL=$value ;;
+      *) refuse "renew.conf: unknown line" ;;
+    esac
+  done <"$CONF"
+
+  label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
+  if [ "${#DOMAIN}" -gt 253 ] || ! [[ $DOMAIN =~ ^${label}(\.${label})+$ ]]; then
+    refuse "renew.conf: DOMAIN must be a name such as printer.example.org, in lower case."
+  fi
+  [[ $DNS_PROVIDER =~ ^[a-z0-9]+$ ]] ||
+    refuse "renew.conf: DNS_PROVIDER must be a name of lego's list, such as bookmyname."
+  if [ -n "$EMAIL" ]; then
+    case "$EMAIL" in
+      -*) refuse "renew.conf: EMAIL must not start with a dash." ;;
+    esac
+    ! [[ $EMAIL =~ [[:space:]] ]] ||
+      refuse "renew.conf: EMAIL must not hold a space."
+  fi
+}
+
+# One file per value, named as lego names it (BOOKMYNAME_PASSWORD): lego is
+# told where the file is (BOOKMYNAME_PASSWORD_FILE) and reads it itself.
+load_credentials() {
+  local file name found=0
+  shopt -s nullglob dotglob
+  if [ ! -d "$CREDENTIALS" ]; then
+    echo "No credentials in /etc/mariner3d-acme/credentials" >&2
+    exit 1
+  fi
+  if [ "$(stat -c %a "$CREDENTIALS")" != 700 ]; then
+    echo "The folder of the credentials must be open to root alone: sudo chmod 700 /etc/mariner3d-acme/credentials" >&2
+    exit 1
+  fi
+  for file in "$CREDENTIALS"/*; do
+    name=${file##*/}
+    if [ -L "$file" ] || [ ! -f "$file" ] || ! [[ $name =~ ^[A-Z][A-Z0-9_]*$ ]]; then
+      echo "credentials: unexpected file $name" >&2
+      exit 1
+    fi
+    if [ "$(stat -c %a "$file")" != 600 ]; then
+      echo "The file $name must be open to root alone: sudo chmod 600 /etc/mariner3d-acme/credentials/$name" >&2
+      exit 1
+    fi
+    export "${name}_FILE=$file"
+    found=1
+  done
+  shopt -u nullglob dotglob
+  if [ "$found" -eq 0 ]; then
+    echo "No credentials in /etc/mariner3d-acme/credentials" >&2
+    exit 1
+  fi
+  # The DNS provider can be slow to show a new record.
+  export "${DNS_PROVIDER^^}_PROPAGATION_TIMEOUT=600"
+  export "${DNS_PROVIDER^^}_POLLING_INTERVAL=15"
+}
+
+# The lego installed: new enough, and with the options used below.
+check_lego() {
+  local found help flag new_enough=0
+  command -v lego >/dev/null 2>&1 || refuse "lego is not installed"
+  found=$(lego --version 2>&1 || true)
+  found=${found%%$'\n'*}
+  if [[ $found =~ ^lego\ version\ v?([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+    local major=$((10#${BASH_REMATCH[1]})) minor=$((10#${BASH_REMATCH[2]})) patch=$((10#${BASH_REMATCH[3]}))
+    if ((major > 4 || (major == 4 && (minor > 25 || (minor == 25 && patch >= 2))))); then
+      new_enough=1
+    fi
+  fi
+  [ "$new_enough" -eq 1 ] || refuse "lego 4.25.2 or later is needed (found: ${found:-nothing})"
+
+  help=$(lego --help 2>&1 || true)
+  for flag in --path --server --accept-tos --email '--dns ' --domains --key-type; do
+    case "$help" in
+      *"$flag"*) ;;
+      *) refuse "The lego installed lacks ${flag% }" ;;
+    esac
+  done
+  help=$(lego renew --help 2>&1 || true)
+  case "$help" in
+    *--days*) ;;
+    *) refuse "The lego installed lacks --days" ;;
+  esac
+  ARI=()
+  case "$help" in
+    *--ari-disable*) ;;
+    *--ari-enable*) ARI=(--ari-enable) ;;
+  esac
+  OPTIONS=(--accept-tos)
+  if [ -n "$EMAIL" ]; then
+    OPTIONS+=(--email "$EMAIL")
+  fi
+  OPTIONS+=(--dns "$DNS_PROVIDER" --domains "$DOMAIN" --key-type ec256)
+}
+
+hint() {
+  if grep -q 'rateLimited' "$LAST_LOG"; then
+    echo "Let's Encrypt asks to wait before trying again: see the time in the lines above." >&2
+  elif grep -q 'CAA' "$LAST_LOG"; then
+    echo "A CAA record of the domain does not allow Let's Encrypt." >&2
+  elif grep -qE 'propagation|time limit exceeded' "$LAST_LOG"; then
+    echo "The DNS record was not seen in time: the DNS provider can be slow. Run the same command again later." >&2
+  elif grep -qE '401|403|[Aa]uthent|login' "$LAST_LOG"; then
+    echo "The DNS provider refused the login or password. To type them again, delete the files in /etc/mariner3d-acme/credentials, then run the set-up again." >&2
+  else
+    echo "The lines above say why." >&2
+  fi
+}
+
+# lego, whose lines go to the terminal and to a copy kept for the owner. The
+# status is lego's. (Set in LEGO_STATUS: no `if` around the function, so that
+# `set -e` stays on inside it.)
+run_lego() {
+  mkdir -p "$STORE"
+  : >"$LAST_LOG"
+  chmod 0600 "$LAST_LOG"
+  if lego "$@" 2>&1 | tee "$LAST_LOG"; then
+    LEGO_STATUS=0
+  else
+    LEGO_STATUS=${PIPESTATUS[0]}
+    [ "$LEGO_STATUS" -ne 0 ] || LEGO_STATUS=1
+    hint
+  fi
+}
+
+remove_staging() {
+  if [ -e "$STAGING" ] || [ -L "$STAGING" ]; then
+    rm -rf "$STAGING"
+  fi
+}
+
+# Put the certificate of the store where Mariner reads it. Mariner takes a
+# renewed pair by itself; it is restarted only when it had no usable pair.
+deploy() {
+  local crt="$STORE/certificates/$DOMAIN.crt" key="$STORE/certificates/$DOMAIN.key"
+  local chain="$TLS/fullchain.pem" private="$TLS/privkey.pem" matched=0
+  [ -f "$crt" ] && [ -f "$key" ] || refuse "No certificate for $DOMAIN in the store yet"
+  [ -d "$TLS" ] || {
+    echo "The folder /etc/mariner/tls does not exist: run mariner3d-setup-pi first." >&2
+    exit 1
+  }
+  if [ -f "$chain" ] && [ -f "$private" ] && cmp -s "$crt" "$chain" && cmp -s "$key" "$private"; then
+    echo "The certificate in place is the current one."
+    return 0
+  fi
+  if pair_matches "$chain" "$private"; then
+    matched=1
+  fi
+  install -o root -g mariner -m 0640 "$key" "$TLS/.privkey.pem.new"
+  install -o root -g mariner -m 0640 "$crt" "$TLS/.fullchain.pem.new"
+  mv -f "$TLS/.privkey.pem.new" "$private"
+  mv -f "$TLS/.fullchain.pem.new" "$chain"
+  echo "The certificate for $DOMAIN is in place."
+  if [ "$matched" -eq 0 ]; then
+    systemctl try-restart mariner3d.service ||
+      echo "Restart Mariner for it to use the certificate: sudo systemctl restart mariner3d"
+  fi
+}
+
+# Do the certificate and the key in place belong together? Only the public
+# halves are looked at, and nothing is shown.
+pair_matches() {
+  local from_certificate from_key
+  [ -f "$1" ] && [ -f "$2" ] || return 1
+  from_certificate=$(openssl x509 -noout -pubkey -in "$1" 2>/dev/null) || return 1
+  from_key=$(openssl pkey -pubout -in "$2" 2>/dev/null) || return 1
+  [ -n "$from_certificate" ] && [ "$from_certificate" = "$from_key" ]
+}
+
+command_run() {
+  local staging=0
+  case "${1:-}" in
+    '') ;;
+    --staging) staging=1 ;;
+    *) usage ;;
+  esac
+  [ "$#" -le 1 ] || usage
+  read_settings
+  load_credentials
+  check_lego
+  if [ "$staging" -eq 1 ]; then
+    remove_staging
+    run_lego --path "$STAGING" --server "$STAGING_SERVER" "${OPTIONS[@]}" run
+    remove_staging
+    [ "$LEGO_STATUS" -eq 0 ] || exit 1
+    echo "The trial with Let's Encrypt's test service worked."
+    return 0
+  fi
+  run_lego --path "$STORE" "${OPTIONS[@]}" run
+  [ "$LEGO_STATUS" -eq 0 ] || exit 1
+  deploy
+}
+
+command_renew() {
+  [ "$#" -eq 0 ] || usage
+  read_settings
+  load_credentials
+  check_lego
+  run_lego --path "$STORE" "${OPTIONS[@]}" renew --days 30 "${ARI[@]}"
+  [ "$LEGO_STATUS" -eq 0 ] || exit 1
+  deploy
+}
+
+command_deploy() {
+  [ "$#" -eq 0 ] || usage
+  read_settings
+  deploy
+}
+
+main() {
+  local command="${1:-}"
+  [ "$#" -eq 0 ] || shift
+  case "$command" in
+    run) command_run "$@" ;;
+    renew) command_renew "$@" ;;
+    deploy) command_deploy "$@" ;;
+    *) usage ;;
+  esac
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main "$@"
+fi
