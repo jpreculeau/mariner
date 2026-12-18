@@ -8,7 +8,7 @@ import { PasswordForm } from "@/components/PasswordForm";
 import { SignInAlertsContext } from "@/components/signInAlerts";
 import { useAccess } from "@/lib/access";
 import { ApiError } from "@/lib/api";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { errorText, saidByThePage, waitSeconds } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { canSignIn } from "@/lib/webauthn";
@@ -350,7 +350,7 @@ function KeySignIn() {
     if (!(failure instanceof ApiError)) return null;
     if (failure.code === "sign_in_closed") return t("access.key.closed");
     if (failure.code !== "too_many_attempts") return null;
-    const seconds = /(\d+) seconds?/.exec(failure.message)?.[1];
+    const seconds = waitSeconds(failure);
     return seconds
       ? t("access.key.wait", { seconds })
       : t("access.key.wait.unknown");

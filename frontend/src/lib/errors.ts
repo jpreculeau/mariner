@@ -23,6 +23,23 @@ const NOT_WORDED_FOR_READERS = new Set([
   "passkey_malformed",
 ]);
 
+/**
+ * How many seconds to wait: what the server asked for in `Retry-After`,
+ * or, without it, what its sentence says.
+ */
+export function waitSeconds(error: ApiError): number | undefined {
+  if (error.retryAfter) return error.retryAfter;
+  const digits = /(\d+) seconds?/.exec(error.message)?.[1];
+  return digits ? Number(digits) : undefined;
+}
+
+/** How many minutes signing in stays closed: the seconds, rounded up. */
+export function waitMinutes(error: ApiError): number | undefined {
+  if (error.retryAfter) return Math.max(1, Math.ceil(error.retryAfter / 60));
+  const digits = /(\d+) minutes?/.exec(error.message)?.[1];
+  return digits ? Number(digits) : undefined;
+}
+
 function textFor(code: string | undefined): TextKey | null {
   const key = `error.${code}`;
   return code && key in en ? (key as TextKey) : null;
@@ -46,12 +63,11 @@ export function errorText(error: unknown, t: Translate, lang: Lang): string {
     if (NOT_WORDED_FOR_READERS.has(error.code)) return t(key);
     if (lang === "en") return error.message;
     if (error.code === "too_many_attempts") {
-      // How long, which the server's words say.
-      const seconds = /(\d+) seconds?/.exec(error.message)?.[1];
+      const seconds = waitSeconds(error);
       return seconds ? t(key, { seconds }) : error.message;
     }
     if (error.code === "sign_in_closed") {
-      const minutes = /(\d+) minutes?/.exec(error.message)?.[1];
+      const minutes = waitMinutes(error);
       return minutes ? t(key, { minutes }) : error.message;
     }
     if (error.code === "passkeys_full") {

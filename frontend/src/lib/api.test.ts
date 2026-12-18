@@ -606,6 +606,50 @@ describe("api client", () => {
     );
   });
 
+  describe("Retry-After", () => {
+    const refusedWith = async (header: string | null) => {
+      vi.spyOn(global, "fetch").mockResolvedValue({
+        ok: false,
+        status: 429,
+        statusText: "TOO MANY REQUESTS",
+        headers: new Headers(header === null ? {} : { "Retry-After": header }),
+        json: () =>
+          Promise.resolve({
+            code: "too_many_attempts",
+            description: "Too many failed attempts.",
+          }),
+      } as Response);
+      return api.printStatus().then(
+        () => {
+          throw new Error("should have been refused");
+        },
+        (e: unknown) => e as ApiError,
+      );
+    };
+
+    it("keeps the delay the server asked for", async () => {
+      expect((await refusedWith("7")).retryAfter).toBe(7);
+      expect((await refusedWith("86400")).retryAfter).toBe(86400);
+    });
+
+    it("has none when the header is absent", async () => {
+      expect((await refusedWith(null)).retryAfter).toBeUndefined();
+    });
+
+    it.each([
+      "abc",
+      "0",
+      "-5",
+      "7.5",
+      "1e3",
+      " ",
+      "86401",
+      "Wed, 21 Oct 2026 07:28:00 GMT",
+    ])("ignores %j", async (value) => {
+      expect((await refusedWith(value)).retryAfter).toBeUndefined();
+    });
+  });
+
   it("says when a refusal can be overridden", async () => {
     vi.spyOn(global, "fetch").mockResolvedValue({
       ok: false,

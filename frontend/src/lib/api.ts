@@ -210,10 +210,24 @@ export class ApiError extends Error {
     readonly code?: string,
     readonly title?: string,
     readonly canBeOverridden: boolean = false,
+    /** Whole seconds the server asks to wait, from `Retry-After`. */
+    readonly retryAfter?: number,
   ) {
     super(message);
     this.name = "ApiError";
   }
+}
+
+/**
+ * The `Retry-After` of an answer, in whole seconds: digits only, above
+ * zero and no more than a day. A date, zero, a negative or a fraction is
+ * not what the server sends, and is left out.
+ */
+function retryAfterOf(res: Response): number | undefined {
+  const value = res.headers?.get?.("Retry-After")?.trim();
+  if (!value || !/^\d+$/.test(value)) return undefined;
+  const seconds = Number(value);
+  return seconds > 0 && seconds <= 86_400 ? seconds : undefined;
 }
 
 /**
@@ -232,6 +246,7 @@ async function errorFrom(res: Response, fallback: string): Promise<ApiError> {
         body.code,
         body.title,
         body.can_be_overridden === true,
+        retryAfterOf(res),
       );
     }
   } catch {
@@ -246,7 +261,14 @@ async function errorFrom(res: Response, fallback: string): Promise<ApiError> {
       "file_too_large",
     );
   }
-  return new ApiError(res.status, fallback);
+  return new ApiError(
+    res.status,
+    fallback,
+    undefined,
+    undefined,
+    false,
+    retryAfterOf(res),
+  );
 }
 
 /**

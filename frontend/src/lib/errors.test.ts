@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { ApiError } from "./api";
-import { errorText, saidByThePage } from "./errors";
+import { errorText, saidByThePage, waitMinutes, waitSeconds } from "./errors";
 import { translate, type Lang, type Translate } from "./i18n";
 
 const t =
@@ -193,6 +193,58 @@ describe("errorText", () => {
     expect(t("en")("error.too_many_attempts", { seconds: 16 })).toBe(
       "Too many failed attempts. Try again in 16 s.",
     );
+  });
+
+  it("takes how long to wait from the header, not from the sentence", () => {
+    const wait = new ApiError(
+      429,
+      "Slow down.",
+      "too_many_attempts",
+      undefined,
+      false,
+      7,
+    );
+    expect(errorText(wait, t("fr"), "fr")).toBe(
+      "Trop de tentatives échouées. Réessayez dans 7\u00a0s.",
+    );
+    // In English the page shows the server's own words.
+    expect(errorText(wait, t("en"), "en")).toBe("Slow down.");
+    expect(waitSeconds(wait)).toBe(7);
+  });
+
+  it("prefers the header to the digits of the sentence", () => {
+    const wait = new ApiError(
+      429,
+      "Too many failed attempts. Try again in 3 seconds.",
+      "too_many_attempts",
+      undefined,
+      false,
+      9,
+    );
+    expect(waitSeconds(wait)).toBe(9);
+  });
+
+  it("takes how long sign-in is closed from the header, rounded up", () => {
+    const closed = (seconds: number) =>
+      new ApiError(429, "Closed.", "sign_in_closed", undefined, false, seconds);
+    const fr = (e: ApiError) => errorText(e, t("fr"), "fr");
+    expect(fr(closed(1500))).toContain("25\u00a0min");
+    expect(fr(closed(1501))).toContain("26\u00a0min");
+    expect(fr(closed(5))).toContain("1\u00a0min");
+    expect(waitMinutes(closed(1500))).toBe(25);
+  });
+
+  it("still reads the sentence when there is no header", () => {
+    const sentence = new ApiError(
+      429,
+      "Closed for 58 minutes; it works.",
+      "sign_in_closed",
+    );
+    expect(waitMinutes(sentence)).toBe(58);
+    expect(waitSeconds(sentence)).toBeUndefined();
+    expect(
+      waitSeconds(new ApiError(429, "Nothing here.", "x")),
+    ).toBeUndefined();
   });
 
   it("says for how long signing in from the Internet is closed", () => {
