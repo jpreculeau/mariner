@@ -417,46 +417,21 @@ class WhereTest(_WithState):
             expect(passkeys.usable_here(f"{RP_ID}.")).to_equal(True)
             expect(passkeys.usable_here(f"{RP_ID.upper()}.:443")).to_equal(True)
 
-    def test_a_port_that_is_not_declared_is_not_it(self) -> None:
+    def test_the_name_is_it_whatever_port_comes_with_it(self) -> None:
+        # What comes after the name is what the relay or the router in front
+        # of Mariner chose to pass on, and need not be the port the browser
+        # used: one may drop it, another put its own. Where keys are offered
+        # goes by the name alone; what a browser signs is held to
+        # ``origins()`` when a key is made or used.
         with _name(RP_ID), _ports(8443, 5443):
-            expect(passkeys.usable_here(f"{RP_ID}:8443")).to_equal(True)
-            expect(passkeys.usable_here(f"{RP_ID}:5443")).to_equal(True)
-            expect(passkeys.usable_here(f"{RP_ID.upper()}.:8443")).to_equal(True)
-            for other in (f"{RP_ID}:443", f"{RP_ID}:9000", f"{RP_ID}:abc"):
-                expect(passkeys.usable_here(other)).to_equal(False)
-
-    def test_the_name_alone_is_it_where_the_public_port_is_443(self) -> None:
-        with _name(RP_ID), _ports(443, 5443):
-            expect(passkeys.usable_here(RP_ID)).to_equal(True)
-            expect(passkeys.usable_here(f"{RP_ID}:443")).to_equal(True)
-            expect(passkeys.usable_here(f"{RP_ID}:5443")).to_equal(True)
-            expect(passkeys.usable_here(f"{RP_ID}:8443")).to_equal(False)
-
-    def test_behind_a_relay_that_drops_the_port_the_name_alone_is_it(self) -> None:
-        # A relay in front of Mariner may pass the name on without the port
-        # the browser used. Nothing has to be listed for it: what a browser
-        # signs is still held to the addresses of keys when a key is made
-        # or used.
-        listed = patch("mariner.config.get_http_allowed_origins", return_value=[])
-        with _name(RP_ID), _ports(8443, 5443), listed:
-            expect(passkeys.usable_here(RP_ID)).to_equal(True)
-            expect(passkeys.usable_here(f"{RP_ID.upper()}.")).to_equal(True)
-            # A port that is given is still taken as given.
-            expect(passkeys.usable_here(f"{RP_ID}:9000")).to_equal(False)
-            expect(passkeys.usable_here(f"{RP_ID}:443")).to_equal(False)
-            expect(passkeys.usable_here("other.example:8443")).to_equal(False)
-            expect(passkeys.usable_here("other.example")).to_equal(False)
+            for port in ("", ":", ":443", ":8443", ":5443", ":9000", ":5050"):
+                expect(passkeys.usable_here(f"{RP_ID}{port}")).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID.upper()}.:9000")).to_equal(True)
 
     def test_a_port_of_any_length_is_read_without_harm(self) -> None:
         with _name(RP_ID), _ports(8443, 5443):
-            expect(passkeys.usable_here(f"{RP_ID}:" + "1" * 5000)).to_equal(False)
-            expect(passkeys.usable_here(f"{RP_ID}:008443")).to_equal(False)
-            expect(passkeys.usable_here(f"{RP_ID}:08443")).to_equal(True)
-
-    def test_the_name_alone_is_it_where_mariner_serves_on_443(self) -> None:
-        with _name(RP_ID), _ports(8443, 443):
-            expect(passkeys.usable_here(RP_ID)).to_equal(True)
-            expect(passkeys.usable_here(f"{RP_ID}:8443")).to_equal(True)
+            expect(passkeys.usable_here(f"{RP_ID}:" + "1" * 5000)).to_equal(True)
+            expect(passkeys.usable_here("other.example:" + "1" * 5000)).to_equal(False)
 
     def test_another_name_is_not_it(self) -> None:
         with _name(RP_ID):

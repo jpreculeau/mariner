@@ -119,41 +119,25 @@ def origins() -> List[str]:
     return found
 
 
-def _origin_of(host: str) -> Optional[str]:
-    """The address a page opened at *host* is at, over HTTPS: lower case,
-    no final dot, and no port where it is the browser's own (443). None
-    where the host is not a name with a port, or an address."""
+def _name_of(host: str) -> str:
+    """The name in a ``Host`` header: no port, lower case, no final dot."""
     if host.startswith("["):
         # An IPv6 address, which holds colons of its own.
-        return None
-    name, _, port = host.partition(":")
-    name = name.lower().rstrip(".")
-    if not name:
-        return None
-    if not port:
-        return f"https://{name}"
-    # No more digits than a port has: a number of any length is not read.
-    if not port.isascii() or not port.isdigit() or len(port) > 5:
-        return None
-    if not 1 <= int(port) <= 65535:
-        return None
-    return f"https://{name}" + ("" if int(port) == 443 else f":{int(port)}")
+        return host[1:].split("]", 1)[0].lower()
+    return host.split(":", 1)[0].lower().rstrip(".")
 
 
 def usable_here(host: Optional[str]) -> bool:
-    """Whether the page is opened at an address a key may be made at: one
-    of ``origins()``, as the browser checks it, port included."""
+    """Whether the page is opened at the public name.
+
+    By the name alone. The port that comes with it is what the router or
+    the relay in front of Mariner passes on, which need not be the one the
+    browser used: held to ``origins()`` here, keys would no longer be
+    offered behind some of them. This decides only what is offered: what a
+    browser signs is held to ``origins()`` when a key is made or used.
+    """
     name = rp_id()
-    if name is None or not isinstance(host, str):
-        return False
-    if _origin_of(host) in origins():
-        return True
-    # A relay in front of Mariner may pass the name on without the port
-    # the browser used: the name that comes alone is taken to be the page
-    # at one of the addresses of keys. This decides only what is offered:
-    # what a browser signs is held to ``origins()`` when a key is made or
-    # used.
-    return host.lower().rstrip(".") == name
+    return name is not None and isinstance(host, str) and _name_of(host) == name
 
 
 def creation_options(challenge: str, user: str, name: str) -> Dict[str, Any]:

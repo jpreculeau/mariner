@@ -427,8 +427,8 @@ sign in with a key. Check each:
 * **The page is open at another address** than the public name
   (``public_name`` under ``[internet]``), an IP address for instance. Open
   the page at the public name. Where the router listens on another port
-  than 443, the address has it in (``public_port``); a port that is neither
-  that one nor the one Mariner serves on does not count.
+  than 443, the address has it in (``public_port``). Behind a relay, the
+  relay has to pass the public name on to Mariner (see :doc:`internet`).
 * **The browser cannot**: use another one.
 
 Where only access keys are accepted (see the next entry), the sign-in screen
@@ -453,7 +453,8 @@ works, and the way to go on after a lost phone is in :ref:`Lost phone`.
 
 Mariner says the same whatever the reason; the log gives it
 (``journalctl -u mariner3d``). The usual ones: the key was removed from
-Mariner's list, or it is for another Mariner. Sign in another way, look at
+Mariner's list, it is for another Mariner, or the page is open at a port
+that ``public_port`` does not name (see :doc:`internet`). Sign in another way, look at
 the list under **Settings**, **Access keys**, and add the key again if it is
 not there. The page adds a sentence to every such refusal, whatever the
 reason: "If this device holds no access key for this Mariner, use the
@@ -522,8 +523,9 @@ set up first, at home), and add the key there.
 
 When the browser made the key at an address that Mariner does not expect,
 the page says "The access key was made at another address than Mariner's
-public name. Open the page there and start again." Open the page at the
-address given in **Settings**, **Access keys**, and start again.
+public name. Open the page there and start again." The usual reason is a
+port: set ``public_port`` to the port the router listens on (see
+:doc:`internet`), restart Mariner, and start again.
 
 .. rubric:: "This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)
 

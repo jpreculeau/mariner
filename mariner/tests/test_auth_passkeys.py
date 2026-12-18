@@ -702,19 +702,6 @@ class ListTest(_Setup):
             }
         )
 
-    def test_a_port_that_is_not_declared_is_not_where_a_key_is_made(self) -> None:
-        # The router listens on a port Mariner was not told of.
-        client = self._signed_in(host=f"{RP_ID}:9443")
-        with patch("mariner.config.get_public_port", return_value=8443):
-            body = self._get(client).get_json()
-            state = client.get("/api/auth/state", headers=self._at(client))
-            started = self._start(client)
-        expect(body["usable_here"]).to_equal(False)
-        expect(body["address"]).to_equal(f"https://{RP_ID}:8443")
-        expect(state.get_json()["passkeys_here"]).to_equal(False)
-        expect(started.status_code).to_equal(409)
-        expect(started.get_json()["code"]).to_equal("passkeys_not_here")
-
     def test_keys_are_listed_from_where_none_can_be_made(self) -> None:
         self._register(self._signed_in())
         response = self._get(self._signed_in(host="192.168.1.20:5443"))

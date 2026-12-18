@@ -134,16 +134,19 @@ Its name and its certificate
   ``https://printer.example.org:8443`` to add a key. With 443, the port is
   not written. The port Mariner itself serves HTTPS on (``port`` under
   ``[https]``, 5443 unless set, which makes ``https://printer.example.org:5443``)
-  works for adding a key too, where it can be reached. A page opened at the
-  name with any other port makes no key: **Settings**, **Access keys** then
-  gives the address to open. If that address does not open, check first that
-  ``public_port`` is the port the router really listens on. Some routers do
+  works for adding a key too, where it can be reached. A key made with the
+  page open at the name with any other port is refused, and the page says
+  "The access key was made at another address than Mariner's public name.
+  Open the page there and start again.": check then that ``public_port`` is
+  the port the router really listens on. Some routers do
   not answer a computer of the house that calls the house's own public name:
   from home the address may not open even when it is right, and the key is
   then added from outside the house (a phone on mobile data, signed in with
   the password and the one-time code, which has to be set up first).
   Behind a relay that encrypts in front of Mariner, keys are made and used
-  at the address the browser shows, which is the one ``public_port`` makes.
+  at the address the browser shows, which is the one ``public_port`` makes;
+  the relay has to pass the public name on to Mariner as the browser gave it
+  (``proxy_set_header Host $http_host;`` for nginx), or keys are not offered.
 - The certificate of a public name comes from an authority (Let's Encrypt
   and the like) and is renewed every other month or so by a program of its
   own. Mariner looks at the two files every few seconds and takes a renewed

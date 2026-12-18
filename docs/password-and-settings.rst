@@ -108,7 +108,7 @@ What an access key needs
   itself, and one that Mariner's account can read: see :doc:`https`. Where
   the router listens on another port than 443, the address has the port in
   it (see :doc:`internet`); Mariner's own HTTPS port (5443 unless set) works
-  too, and any other port makes no key.
+  too, and a key made at any other port is refused.
 - **The password**, asked each time a key is added or removed, and each
   time the setting "Only access keys from the Internet" is changed.
 - **A device that keeps the key on itself and checks that it is you** (a
