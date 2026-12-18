@@ -110,11 +110,16 @@ The image is published to GitHub Container Registry as
 `ghcr.io/jpreculeau/mariner`.
 
 Once the package is installed, the helper script configures the boot partition,
-USB gadget and serial port on Raspberry Pi OS and Armbian:
+USB gadget and serial port on Raspberry Pi OS and Armbian, then asks for
+Mariner's password (at a terminal; over SSH, an ordinary session is one),
+starts Mariner and gives the address to open. Reboot after it:
 
 ```shell
 sudo mariner3d-setup-pi
 ```
+
+`--only usb` does the drive and the serial port alone, `--only password` the
+password and the start alone.
 
 ## Development
 

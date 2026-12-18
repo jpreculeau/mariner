@@ -46,8 +46,9 @@ On a Raspberry Pi you reach over SSH, the file can be fetched there with
 ``wget`` and the address the releases page gives for it.
 
 Mariner does not start yet: its password is not chosen. The next step is to
-run ``sudo mariner3d-setup-pi`` (see `Automated setup`_ below), which the
-installation reminds you of.
+run ``sudo mariner3d-setup-pi`` in a terminal (see `Automated setup`_ below),
+which the installation reminds you of. It asks for the password and starts
+Mariner.
 
 If you had the original package, installed from its own repository, install
 this one over it as above: your settings in ``/etc/mariner`` stay (if apt asks
@@ -114,15 +115,30 @@ Automated setup
 ---------------
 
 The package ships a helper script that performs all of the boot-partition,
-USB gadget, and serial port steps described in the rest of this page.
-It works on **Raspberry Pi OS** and **Armbian**:
+USB gadget, and serial port steps described in the rest of this page, then
+asks for Mariner's password and starts Mariner. It works on **Raspberry Pi
+OS** and **Armbian**:
 
 .. code-block:: shell-session
 
    $ sudo mariner3d-setup-pi
 
+In order, it:
+
+#. sets up the printer's drive and the serial port;
+#. asks for Mariner's password, twice: at least 14 characters, not shown as
+   you type;
+#. starts Mariner and gives the address to open, such as
+   ``http://<your Pi's name>.local:5050/``.
+
+Then reboot, to apply the changes made at boot. The password is typed at a
+terminal: run the script in one (over SSH, an ordinary session is one; with
+a command given to ``ssh``, add ``-t``). Without a terminal it stops before
+changing anything.
+
 The script is idempotent — safe to re-run — and backs up each file it edits
-to ``<file>.mariner.bak`` on the first run.
+to ``<file>.mariner.bak`` on the first run. A password already chosen is not
+asked again; to change it, run ``sudo mariner set-password``.
 
 On Raspberry Pi OS it auto-detects your Pi model (using ``dr_mode=peripheral``
 where needed) and the boot partition location (``/boot`` vs ``/boot/firmware``
@@ -137,9 +153,13 @@ Useful flags:
 
    $ sudo mariner3d-setup-pi --size 4096   # 4 GB container instead of 2 GB
    $ sudo mariner3d-setup-pi --dry-run     # show changes without applying
+   $ sudo mariner3d-setup-pi --only usb    # the drive and serial port only
+   $ sudo mariner3d-setup-pi --only password  # the password and start only
    $ sudo mariner3d-setup-pi --help
 
-Once it finishes, reboot and skip ahead to :doc:`wrapping-up`. The remaining
+With ``--dry-run`` nothing is asked and nothing is changed.
+
+Once it finishes and you have rebooted, skip ahead to :doc:`wrapping-up`. The remaining
 sections on this page document the same steps manually, in case you prefer to
 run them yourself.
 

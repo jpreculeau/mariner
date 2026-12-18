@@ -10,7 +10,9 @@ A new installation of the package does not start Mariner: it starts once its
 password is chosen. ``systemctl status mariner3d`` shows it ``inactive`` and
 ``disabled``, and nothing answers at port 5050, until ``sudo
 mariner3d-setup-pi`` has asked for the password. The installation ends with
-the command to run. An upgrade is different: a Mariner that was running is
+the command to run; if you already ran the script for the drive and the serial
+port, ``sudo mariner3d-setup-pi --only password`` does the rest. It needs a
+terminal (over SSH, ``ssh -t`` when a command is given). An upgrade is different: a Mariner that was running is
 started again, and one that was stopped stays stopped.
 
 .. rubric:: Slow WiFi

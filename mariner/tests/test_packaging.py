@@ -587,6 +587,10 @@ class BuildScriptTest(TestCase):
                 "ls -la /etc/systemd/system/*.wants/ 2>/dev/null || true",
             ),
             (
+                "The set-up script says what it would do for the password",
+                "mariner3d-setup-pi --dry-run --only password",
+            ),
+            (
                 "An installation over an enabled Mariner keeps it enabled",
                 f"ln -s /usr/lib/systemd/system/mariner3d.service {wants}",
             ),
@@ -601,12 +605,21 @@ class BuildScriptTest(TestCase):
             expect((name, names.index(name) > last)).to_equal((name, True))
             last = names.index(name)
             expect((name, command in run[name])).to_equal((name, True))
-        for name in (in_order[4][0], in_order[5][0]):
+        for name in (in_order[5][0], in_order[6][0]):
             expect(
                 (name, "apt-get install -y --reinstall ./mariner3d_*.deb" in run[name])
             ).to_equal((name, True))
-        expect(f"test -L {wants}" in run[in_order[4][0]]).to_equal(True)
-        expect(f"test ! -e {wants}" in run[in_order[5][0]]).to_equal(True)
+        expect(f"test -L {wants}" in run[in_order[5][0]]).to_equal(True)
+        expect(f"test ! -e {wants}" in run[in_order[6][0]]).to_equal(True)
+        # Nothing is asked and nothing is made: no terminal in the container,
+        # and the script has to say what it would do all the same.
+        script = run[in_order[4][0]]
+        for text in (
+            "set -euo pipefail",
+            "| tee /dev/stderr",
+            "| grep -F '[dry-run] mariner set-password'",
+        ):
+            expect((text, text in script)).to_equal((text, True))
 
     def test_the_two_packages_of_a_build_on_demand_have_names_of_their_own(
         self,

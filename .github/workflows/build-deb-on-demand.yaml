@@ -137,6 +137,13 @@ jobs:
       - name: The links of the units are shown
         run: ls -la /etc/systemd/system/*.wants/ 2>/dev/null || true
 
+      # No terminal in the container: the script only says what it would do,
+      # and asks nothing. The two steps before and the ones after hold.
+      - name: The set-up script says what it would do for the password
+        run: |
+          set -euo pipefail
+          mariner3d-setup-pi --dry-run --only password | tee /dev/stderr | grep -F '[dry-run] mariner set-password'
+
       # Installed again over what its owner chose, from the folder that holds
       # the package.
       - name: An installation over an enabled Mariner keeps it enabled

@@ -9,15 +9,23 @@ copies of a few harmless ones. Whatever path the script forgot to put in the
 folder would then find nothing, instead of the real file.
 """
 
+import os
 import pathlib
+import pty
 import re
+import select
 import shlex
 import shutil
+import signal
 import subprocess
 import tempfile
+import termios
+import time
 from unittest import TestCase, mock
 
 from pyexpect import expect
+
+from mariner import passwords
 
 SCRIPT = (
     pathlib.Path(__file__).parent.parent.parent
@@ -316,6 +324,52 @@ class SetupScriptTextTest(TestCase):
     def test_it_does_nothing_when_it_is_read_by_another_script(self) -> None:
         expect('[ "${BASH_SOURCE[0]}" = "$0" ]' in SCRIPT.read_text()).to_equal(True)
 
+    # The part of the script that asks for Mariner's password.
+
+    def test_the_password_file_it_looks_for_is_the_one_mariner_keeps(self) -> None:
+        expect(
+            f'"$ROOT/var/lib/mariner/{passwords.KEPT_AS}"' in SCRIPT.read_text()
+        ).to_equal(True)
+
+    def test_the_password_is_never_given_to_the_cli_as_an_argument(self) -> None:
+        # The only line that runs the command is the one with no argument but
+        # the name of what it does; the script reads nothing (the `read` of
+        # the two loops over config.txt are the only ones), so it never holds
+        # what is typed; and it runs it as itself, not as another account.
+        commands = [
+            line.strip()
+            for _, line in _code_lines()
+            if re.search(r"(?:^\s*|\brun\s+|[;&|(!]\s*)mariner\s+[\w-]", line)
+            and not re.match(r"\s*(log|echo|printf)\b", line)
+        ]
+        expect(commands).to_equal(["if ! run mariner set-password; then"])
+        reads = [
+            line.strip() for _, line in _code_lines() if re.search(r"\bread\b", line)
+        ]
+        expect(reads).to_equal(
+            ['while IFS= read -r current || [ -n "$current" ]; do'] * 2
+        )
+        for number, line in _code_lines():
+            # (A line that starts with a quote goes on with a message.)
+            if not re.match(r"\s*(log|echo|printf|\")", line):
+                expect((number, re.search(r"\b(runuser|su|sudo)\b", line))).to_equal(
+                    (number, None)
+                )
+
+    def test_the_script_has_no_way_round_the_terminal(self) -> None:
+        # No variable of the environment but the two the tests and sudo use:
+        # every other name it reads is one it gave a value to itself, or one
+        # the file of Armbian gives it.
+        text = "\n".join(line for _, line in _code_lines())
+        used = set(re.findall(r"\$\{?([A-Z][A-Z0-9_]*)", text))
+        given = set(re.findall(r"(?<![\w$])([A-Z][A-Z0-9_]*)\+?=", text))
+        outside = {"MARINER3D_ROOT", "SUDO_USER", "BASH_SOURCE"}
+        from_the_armbian_file = {"BOARD_NAME", "BOARDFAMILY"}
+        expect(sorted(used - given - outside - from_the_armbian_file)).to_equal([])
+        expect(sorted(used & outside)).to_equal(sorted(outside))
+        # Nor a name that is read, defaulted and kept: `X="${X:-}"`.
+        expect(re.findall(r"([A-Z_]+)=\"\$\{\1[:}-]", text)).to_equal([])
+
     def test_it_is_good_bash(self) -> None:
         done = subprocess.run(
             [_tool("bash"), "-n", str(SCRIPT)],
@@ -473,7 +527,47 @@ class StubAndGuardTest(TestCase):
             world.run("--dry-run")
         (command,), options = fake.call_args
         expect(options["env"]).to_equal(world.env())
+        expect(options["stdin"]).to_equal(subprocess.DEVNULL)
+        expect(options["start_new_session"]).to_equal(True)
         expect(command[-1]).to_equal("--dry-run")
+
+    def test_a_run_has_no_terminal(self) -> None:
+        # The options of a run are given to a bash that only says whether it
+        # has a terminal on its input and on its output: not the script.
+        world = self._world()
+        done = subprocess.run(
+            [
+                _tool("bash"),
+                "-c",
+                "[ -t 0 ] && echo in; [ -t 1 ] && echo out; [ -t 2 ] && echo err;"
+                " echo done",
+            ],
+            **world._options(),
+        )
+        expect((done.stdout, done.returncode)).to_equal(("done\n", 0))
+
+    def test_a_run_at_a_terminal_gives_the_script_one(self) -> None:
+        world = self._world()
+        status, output = world._at_a_terminal(
+            [
+                _tool("bash"),
+                "-c",
+                "[ -t 0 ] && echo in; [ -t 1 ] && echo out; [ -t 2 ] && echo err;"
+                ' IFS= read -r line; echo "read:${#line}"',
+            ],
+            "secret\n",
+            None,
+        )
+        expect((status, output)).to_equal((0, "in\nout\nerr\nread:6\n"))
+        # Nothing is echoed back, whatever is typed.
+        expect("secret" in output).to_equal(False)
+
+    def test_a_run_at_a_terminal_goes_through_the_guard(self) -> None:
+        world = self._world()
+        world.root = pathlib.Path("/")
+        with self.assertRaises(AssertionError):
+            world.run_at_a_terminal()
+        expect(world.calls()).to_equal([])
 
     def _stand_in(
         self, world: "_World", name: str, *arguments: str, root: str | None = None
@@ -557,12 +651,196 @@ class StubAndGuardTest(TestCase):
         expect("dd" in done.stderr).to_equal(True)
         expect((world.root / "t").read_text()).to_equal("kept")
 
+    def test_the_install_stand_in_makes_the_folder_inside_the_test_root(self) -> None:
+        world = self._world()
+        form = ("-d", "-o", "mariner", "-g", "mariner", "-m", "0700")
+        done = self._stand_in(world, "install", *form, f"{world.root}/var/lib/mariner")
+        expect((done.returncode, done.stderr)).to_equal((0, ""))
+        folder = world.root / "var" / "lib" / "mariner"
+        expect(oct(folder.stat().st_mode & 0o777)).to_equal("0o700")
+        expect(world.calls()[-1]).to_equal(f"install {' '.join(form)} {folder}")
+
+    def test_the_install_stand_in_refuses_any_other_form(self) -> None:
+        world = self._world()
+        target = f"{world.root}/x"
+        for arguments in (
+            ("-d", target),
+            ("-d", "-o", "root", "-g", "mariner", "-m", "0700", target),
+            ("-d", "-o", "mariner", "-g", "mariner", "-m", "0755", target),
+            ("-d", "-o", "mariner", "-g", "mariner", "-m", "0700", target, target),
+            ("-m", "0700", target),
+            (),
+        ):
+            done = self._stand_in(world, "install", *arguments)
+            expect((arguments, done.returncode)).to_equal((arguments, 98))
+        expect(sorted(path.name for path in world.root.iterdir())).to_equal(
+            ["boot", "proc"]
+        )
+
+    def test_the_install_stand_in_refuses_a_place_outside_the_test_root(self) -> None:
+        world = self._world()
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        self.addCleanup(shutil.rmtree, elsewhere, True)
+        (world.root / "link").symlink_to(elsewhere)
+        form = ("-d", "-o", "mariner", "-g", "mariner", "-m", "0700")
+        for target in (
+            str(elsewhere / "new"),
+            f"{world.root}/../new",
+            f"{world.root}/a/../new",
+            f"{world.root}/link",
+            "relative",
+        ):
+            done = self._stand_in(world, "install", *form, target)
+            expect((target, done.returncode)).to_equal((target, 99))
+        for root in ("", "/"):
+            done = self._stand_in(
+                world, "install", *form, str(elsewhere / "n"), root=root
+            )
+            expect((root, done.returncode)).to_equal((root, 99))
+        expect(sorted(path.name for path in elsewhere.iterdir())).to_equal([])
+
+    def _mariner(
+        self, world: "_World", *arguments: str, typed: str = ""
+    ) -> tuple[int, str]:
+        return world._at_a_terminal(
+            [str(world.bin / "mariner"), *arguments], typed, None
+        )
+
+    def test_the_mariner_stand_in_keeps_what_was_typed_twice(self) -> None:
+        world = self._world()
+        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
+        status, output = self._mariner(world, "set-password", typed="abc\nabc\n")
+        expect((status, output)).to_equal((0, ""))
+        expect(world.read("var/lib/mariner/password")).to_equal("abc\n")
+        expect(world.calls()).to_equal(["mariner set-password"])
+
+    def test_the_mariner_stand_in_writes_nothing_when_the_two_differ(self) -> None:
+        world = self._world()
+        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
+        status, output = self._mariner(world, "set-password", typed="abc\nabd\n")
+        expect((status, "do not match" in output)).to_equal((1, True))
+        expect(world.exists("var/lib/mariner/password")).to_equal(False)
+
+    def test_the_mariner_stand_in_needs_a_terminal_and_only_set_password(self) -> None:
+        world = self._world()
+        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
+        # No terminal: the run of the helper has none.
+        done = self._stand_in(world, "mariner", "set-password")
+        expect(done.returncode).to_equal(97)
+        for arguments in (("set-password", "abc"), ("status",), ()):
+            status, _ = self._mariner(world, *arguments, typed="abc\nabc\n")
+            expect((arguments, status)).to_equal((arguments, 97))
+        expect(world.exists("var/lib/mariner/password")).to_equal(False)
+
+    def test_the_mariner_stand_in_needs_its_folder_and_leaves_links_alone(self) -> None:
+        world = self._world()
+        status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
+        expect(status).to_equal(1)
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        self.addCleanup(shutil.rmtree, elsewhere, True)
+        (world.root / "var" / "lib").mkdir(parents=True)
+        # A link to a real folder, and a link to nothing.
+        for target in (elsewhere, elsewhere / "nothing"):
+            (world.root / "var" / "lib" / "mariner").symlink_to(target)
+            status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
+            expect((target, status)).to_equal((target, 1))
+            (world.root / "var" / "lib" / "mariner").unlink()
+        expect(sorted(path.name for path in elsewhere.iterdir())).to_equal([])
+
+    def test_the_mariner_stand_in_will_not_write_a_link_or_outside_the_root(
+        self,
+    ) -> None:
+        world = self._world()
+        folder = world.root / "var" / "lib" / "mariner"
+        folder.mkdir(parents=True)
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        self.addCleanup(shutil.rmtree, elsewhere, True)
+        (elsewhere / "kept").write_text("kept")
+        (folder / "password").symlink_to(elsewhere / "kept")
+        status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
+        expect(status).to_equal(99)
+        expect((elsewhere / "kept").read_text()).to_equal("kept")
+        done = self._stand_in(world, "mariner", "set-password", root="/")
+        expect(done.returncode).to_equal(97)
+
+    def test_the_mariner_stand_in_ends_as_a_test_says(self) -> None:
+        world = self._world()
+        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
+        for code in (1, 130):
+            (world.base / "mariner-exit").write_text(f"{code}\n")
+            status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
+            expect((code, status)).to_equal((code, code))
+        expect(world.exists("var/lib/mariner/password")).to_equal(False)
+
+    def test_the_other_stand_ins_answer_as_a_test_says(self) -> None:
+        world = self._world()
+        expect(self._stand_in(world, "hostname").stdout).to_equal("testpi\n")
+        passwd = self._stand_in(world, "getent", "passwd", "mariner")
+        expect(passwd.stdout).to_equal(
+            "mariner:x:993:993::/nonexistent:/usr/sbin/nologin\n"
+        )
+        other = _World(RASPBERRY, {"uid": 1001, "passwd": 0, "mariner-unit": 1})
+        self.addCleanup(shutil.rmtree, other.base, True)
+        expect(self._stand_in(other, "getent", "passwd", "mariner").stdout).to_equal(
+            "mariner:x:1001:1001::/nonexistent:/usr/sbin/nologin\n"
+        )
+        missing = _World(RASPBERRY, {"passwd": 2, "no-mariner": 1})
+        self.addCleanup(shutil.rmtree, missing.base, True)
+        expect(
+            self._stand_in(missing, "getent", "passwd", "mariner").returncode
+        ).to_equal(2)
+        expect((missing.bin / "mariner").exists()).to_equal(False)
+        # The group is still told as before.
+        expect(self._stand_in(missing, "getent", "group", "mariner").stdout).to_equal(
+            "mariner:x:993:\n"
+        )
+        for unit, world_, code in (
+            ("mariner3d.service", world, 0),
+            ("mariner3d.service", other, 1),
+            ("mariner-usb-gadget.service", other, 0),
+        ):
+            done = self._stand_in(world_, "systemctl", "list-unit-files", unit)
+            expect((unit, done.returncode)).to_equal((unit, code))
+
     def test_a_run_goes_through_the_guard(self) -> None:
         world = self._world()
         world.root = pathlib.Path("/")
         with self.assertRaises(AssertionError):
             world.run()
         expect(world.calls()).to_equal([])
+
+
+# The test of a path for a stand-in that writes: inside the root folder, not by
+# `..`, not a link, never without a root. {path} is the shell word to check.
+_INSIDE_ROOT = (
+    'case "$MARINER3D_ROOT" in ""|/) echo "{what} outside the test root: {path}"'
+    " >&2; exit 99;; esac\n"
+    'case "{path}" in\n'
+    '  */../*|*/..) echo "{what} outside the test root: {path}" >&2; exit 99;;\n'
+    '  "$MARINER3D_ROOT"/*) ;;\n'
+    '  *) echo "{what} outside the test root: {path}" >&2; exit 99;;\n'
+    "esac\n"
+    'if [ -L "{path}" ]; then echo "{what} on a link: {path}" >&2; exit 99; fi\n'
+)
+# `mariner set-password` as the tests have it: no terminal, no answer (97).
+# It reads two lines, and keeps the first in the file Mariner keeps its
+# password in, when they are the same. An exit code set by the test stands
+# for a failure or a Ctrl-C: nothing is read nor written then.
+_MARINER = (
+    '[ "$1" = set-password ] && [ "$#" -eq 1 ] || { echo "mariner: only'
+    ' set-password is allowed here: $*" >&2; exit 97; }\n'
+    '[ -t 0 ] || { echo "mariner: no terminal" >&2; exit 97; }\n'
+    "code=0\n"
+    "[ -e {exit_file} ] && code=$(cat {exit_file})\n"
+    '[ "$code" -eq 0 ] || exit "$code"\n'
+    "IFS= read -r first; IFS= read -r second\n"
+    '[ "$first" = "$second" ] || { echo "The two do not match." >&2; exit 1; }\n'
+    'dir="$MARINER3D_ROOT/var/lib/mariner"\n'
+    + _INSIDE_ROOT.format(what="mariner", path="$dir/password")
+    + '[ -L "$dir" ] && { echo "mariner: the state folder is a link" >&2; exit 1; }\n'
+    '[ -d "$dir" ] || { echo "mariner: no state folder" >&2; exit 1; }\n'
+    'printf "%s\\n" "$first" > "$dir/password"\nexit 0'
+)
 
 
 class _World:
@@ -581,6 +859,8 @@ class _World:
         self.bin = self.base / "bin"
         self.calls_log = self.base / "calls.log"
         self.home = self.base / "home"
+        # What the stand-in `mariner set-password` exits with, when it is not 0.
+        self.mariner_exit_file = shlex.quote(str(self.base / "mariner-exit"))
         self.root.mkdir()
         self.home.mkdir()
         self.bin.mkdir()
@@ -598,6 +878,14 @@ class _World:
             "enable": 0,
             "start": 0,
             "getent": 0,
+            # `systemctl list-unit-files mariner3d.service`
+            "mariner-unit": 0,
+            # The number of the account named mariner, and whether there is one
+            # (2: "no such account", as getent says it).
+            "uid": 993,
+            "passwd": 0,
+            # 1: the package is not installed, there is no `mariner` command.
+            "no-mariner": 0,
         }
         answers.update(stubs or {})
         for name in SHELL_TOOLS:
@@ -645,12 +933,13 @@ class _World:
         self._stub(
             "systemctl",
             'case "$1" in\n'
+            f'  list-unit-files) [ "$2" = mariner3d.service ] &&'
+            f' exit {answers["mariner-unit"]}; exit {answers["list-unit-files"]};;\n'
             + "".join(
                 f"  {name}) exit {answers[name]};;\n"
                 for name in (
                     "is-enabled",
                     "is-active",
-                    "list-unit-files",
                     "disable",
                     "stop",
                     "enable",
@@ -661,9 +950,30 @@ class _World:
         )
         self._stub(
             "getent",
+            f'if [ "$1 $2" = "passwd mariner" ]; then\n'
+            f'  [ {answers["passwd"]} -ne 0 ] && exit {answers["passwd"]}\n'
+            f'  echo "mariner:x:{answers["uid"]}:{answers["uid"]}::/nonexistent:'
+            '/usr/sbin/nologin"; exit 0\n'
+            "fi\n"
             f'[ {answers["getent"]} -ne 0 ] && exit {answers["getent"]}\n'
             'echo "mariner:x:993:"\nexit 0',
         )
+        self._stub("hostname", "echo testpi")
+        # Only inside the root folder of the test, as the others. The real
+        # command would also give the folder to the account named mariner:
+        # tests run as root, and there is no such account here.
+        self._stub(
+            "install",
+            '[ "$#" -eq 8 ] && [ "$1 $2 $3 $4 $5 $6 $7" = "-d -o mariner -g mariner'
+            f' -m 0700" ] || {{ echo "install: not the form allowed: $*" >&2;'
+            " exit 98; }\n"
+            f"{_INSIDE_ROOT.format(what='install', path='$8')}"
+            'mkdir -p -m 0700 "$8"\nexit 0',
+        )
+        if not answers["no-mariner"]:
+            self._stub(
+                "mariner", _MARINER.replace("{exit_file}", self.mariner_exit_file)
+            )
 
     def _stub(self, name: str, body: str) -> None:
         path = self.bin / name
@@ -692,20 +1002,97 @@ class _World:
             raise AssertionError(f"HOME {env['HOME']} is not in {self.base}")
         return env
 
+    def _options(self, extra_env: dict[str, str] | None = None) -> dict[str, object]:
+        """How every run is started: no terminal on its input, and a session
+        of its own (so none on its output or error either, nor from the one
+        the tests are run in)."""
+        return {
+            "env": self.env(extra_env),
+            "cwd": str(self.root),
+            "stdin": subprocess.DEVNULL,
+            "start_new_session": True,
+            "capture_output": True,
+            "text": True,
+            "timeout": 20,
+        }
+
     def run(
         self, *arguments: str, extra_env: dict[str, str] | None = None
     ) -> tuple[int, str, str]:
         # The guard that stands between the script and the real system.
         _check_test_root(self.root, self.base)
         done = subprocess.run(
-            [_tool("bash"), str(SCRIPT), *arguments],
-            env=self.env(extra_env),
-            cwd=str(self.root),
-            capture_output=True,
-            text=True,
-            timeout=20,
+            [_tool("bash"), str(SCRIPT), *arguments], **self._options(extra_env)
         )
         return done.returncode, done.stdout, done.stderr
+
+    def run_usb(
+        self, *arguments: str, extra_env: dict[str, str] | None = None
+    ) -> tuple[int, str, str]:
+        return self.run("--only", "usb", *arguments, extra_env=extra_env)
+
+    def run_at_a_terminal(
+        self,
+        *arguments: str,
+        typed: str = "",
+        extra_env: dict[str, str] | None = None,
+    ) -> tuple[int, str]:
+        """The script with a terminal (a pty) for input, output and error, where
+        `typed` is written before it starts and nothing is echoed back.
+        Returns the exit status and what it wrote there."""
+        return self._at_a_terminal(
+            [_tool("bash"), str(SCRIPT), *arguments], typed, extra_env
+        )
+
+    def _at_a_terminal(
+        self, command: list[str], typed: str, extra_env: dict[str, str] | None
+    ) -> tuple[int, str]:
+        _check_test_root(self.root, self.base)
+        env = self.env(extra_env)
+        master, slave = pty.openpty()
+        try:
+            attributes = termios.tcgetattr(slave)
+            attributes[3] &= ~termios.ECHO
+            termios.tcsetattr(slave, termios.TCSANOW, attributes)
+            process = subprocess.Popen(
+                command,
+                env=env,
+                cwd=str(self.root),
+                stdin=slave,
+                stdout=slave,
+                stderr=slave,
+                start_new_session=True,
+            )
+        except BaseException:
+            os.close(master)
+            os.close(slave)
+            raise
+        os.close(slave)
+        chunks: list[bytes] = []
+        try:
+            os.write(master, typed.encode())
+            deadline = time.monotonic() + 20
+            while True:
+                if time.monotonic() > deadline:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    raise AssertionError("the script did not end in 20 seconds")
+                ready, _, _ = select.select([master], [], [], 0.2)
+                if not ready:
+                    continue
+                try:
+                    data = os.read(master, 4096)
+                except OSError:  # EIO: the other end is closed.
+                    break
+                if not data:
+                    break
+                chunks.append(data)
+            status = process.wait(timeout=20)
+        finally:
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+            os.close(master)
+        return status, b"".join(chunks).decode().replace("\r\n", "\n")
 
     def calls(self) -> list[str]:
         return self.calls_log.read_text().splitlines()
@@ -740,7 +1127,8 @@ class _ScriptTest(TestCase):
     ) -> tuple[int, str, str]:
         self.world = _World(RASPBERRY if files is None else files, stubs, user)
         self.addCleanup(shutil.rmtree, self.world.base, True)
-        return self.world.run(*arguments, extra_env=env)
+        only = () if "--only" in arguments else ("--only", "usb")
+        return self.world.run(*only, *arguments, extra_env=env)
 
     def _pi_calls(self) -> list[str]:
         root = str(self.world.root)
@@ -768,7 +1156,7 @@ class RaspberryPiTest(_ScriptTest):
         expect((world.root / "mnt" / "usb_share").is_dir()).to_equal(True)
         expect(world.exists("piusb.bin")).to_equal(True)
         expect(stdout.splitlines()[-1]).to_equal(
-            "[mariner-setup] done. reboot to apply boot-time changes."
+            "Reboot to apply the boot-time changes: sudo reboot"
         )
 
     def test_it_makes_the_drive_and_starts_the_service_in_this_order(self) -> None:
@@ -801,7 +1189,7 @@ class RaspberryPiTest(_ScriptTest):
         world = self.world
         first = world.snapshot()
         world.forget_calls()
-        status, stdout, _ = world.run()
+        status, stdout, _ = world.run_usb()
         expect(status).to_equal(0)
         expect(world.snapshot()).to_equal(first)
         # The backups are still the files as they were first.
@@ -862,12 +1250,257 @@ class RaspberryPiTest(_ScriptTest):
         )
 
 
+TYPED = "correct horse battery\ncorrect horse battery\n"
+SECRET = "correct horse battery"
+FOLDER = "<root>/var/lib/mariner"
+ENABLE = "systemctl enable --now mariner3d.service"
+INSTALL = f"install -d -o mariner -g mariner -m 0700 {FOLDER}"
+
+
+class PasswordTest(_ScriptTest):
+    """The part that asks for Mariner's password and starts it."""
+
+    def _world(
+        self,
+        files: dict[str, str] | None = None,
+        stubs: dict[str, int | str] | None = None,
+    ) -> "_World":
+        self.world = _World(RASPBERRY if files is None else files, stubs)
+        self.addCleanup(shutil.rmtree, self.world.base, True)
+        return self.world
+
+    def _changes(self) -> list[str]:
+        return [
+            call
+            for call in self._pi_calls()
+            if not call.startswith(("id", "getent", "hostname", "systemctl list"))
+        ]
+
+    def _nothing_was_changed(self, world: "_World", before: dict) -> None:
+        expect(world.snapshot()).to_equal(before)
+        expect(
+            [c for c in world.calls() if not c.startswith(("id", "getent"))]
+        ).to_equal([])
+
+    def test_an_unknown_part_is_refused(self) -> None:
+        for arguments in (("--only", "frob"), ("--only",), ("--only", "")):
+            status, stdout, stderr = self._run(*arguments)
+            expect((arguments, status)).to_equal((arguments, 1))
+            expect((arguments, "unknown part" in stderr)).to_equal((arguments, True))
+            expect((arguments, "Usage:" in stdout)).to_equal((arguments, True))
+            expect((arguments, self.world.calls())).to_equal((arguments, []))
+
+    def test_only_is_given_once(self) -> None:
+        status, stdout, stderr = self._run("--only", "usb", "--only", "password")
+        expect(status).to_equal(1)
+        expect("--only is given once" in stderr).to_equal(True)
+        expect("Usage:" in stdout).to_equal(True)
+        expect(self.world.calls()).to_equal([])
+
+    def test_without_a_terminal_it_refuses_before_changing_anything(self) -> None:
+        world = self._world()
+        before = world.snapshot()
+        status, stdout, stderr = world.run()
+        expect(status).to_equal(1)
+        expect("typed at a terminal" in stderr).to_equal(True)
+        expect("ssh -t" in stderr).to_equal(True)
+        expect("Nothing was changed." in stderr).to_equal(True)
+        expect("--only usb" in stderr).to_equal(True)
+        self._nothing_was_changed(world, before)
+        expect(stdout).to_equal("")
+
+    def test_it_asks_for_the_password_then_starts_mariner(self) -> None:
+        world = self._world()
+        status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
+        expect(status).to_equal(0)
+        expect(self._changes()).to_equal([INSTALL, "mariner set-password", ENABLE])
+        expect(world.read("var/lib/mariner/password")).to_equal(SECRET + "\n")
+        expect(
+            "Choose Mariner's password: at least 14 characters, typed twice, not shown."
+            in output
+        ).to_equal(True)
+        expect(
+            "Mariner is running: open http://testpi.local:5050/ from a computer or"
+            " phone on this network (it moves on to HTTPS; the browser warns once"
+            " about the certificate) and sign in with the password you chose." in output
+        ).to_equal(True)
+        # What was typed is nowhere but in the file Mariner keeps it in.
+        expect(SECRET in output).to_equal(False)
+        expect(SECRET in world.calls_log.read_text()).to_equal(False)
+        for path in world.root.rglob("*"):
+            if path.is_file() and path != world.root / "var/lib/mariner/password":
+                expect((str(path), SECRET.encode() in path.read_bytes())).to_equal(
+                    (str(path), False)
+                )
+
+    def test_nothing_is_started_when_no_password_was_chosen(self) -> None:
+        for code in (1, 130):
+            world = self._world()
+            (world.base / "mariner-exit").write_text(f"{code}\n")
+            status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
+            expect((code, status)).to_equal((code, 1))
+            expect(
+                "No password was chosen: Mariner was not started."
+                " Run: sudo mariner3d-setup-pi --only password" in output
+            ).to_equal((code, True)[1])
+            expect(
+                [c for c in world.calls() if c.startswith("systemctl enable")]
+            ).to_equal([])
+            expect(world.exists("var/lib/mariner/password")).to_equal(False)
+
+    def test_two_different_passwords_start_nothing(self) -> None:
+        world = self._world()
+        status, output = world.run_at_a_terminal(
+            "--only", "password", typed="aaaaaaaaaaaaaaa\nbbbbbbbbbbbbbbb\n"
+        )
+        expect(status).to_equal(1)
+        expect("do not match" in output).to_equal(True)
+        expect("No password was chosen" in output).to_equal(True)
+        expect([c for c in world.calls() if c.startswith("systemctl enable")]).to_equal(
+            []
+        )
+
+    def test_a_password_already_chosen_is_not_asked_again(self) -> None:
+        world = self._world({**RASPBERRY, "var/lib/mariner/password": "kept\n"})
+        status, stdout, _ = world.run("--only", "password")
+        expect(status).to_equal(0)
+        expect(self._changes()).to_equal([ENABLE])
+        expect("To change it: sudo mariner set-password" in stdout).to_equal(True)
+        expect(world.read("var/lib/mariner/password")).to_equal("kept\n")
+        expect("Mariner is running" in stdout).to_equal(True)
+
+    def test_an_existing_folder_is_left_alone(self) -> None:
+        world = self._world({**RASPBERRY, "var/lib/mariner/other": ""})
+        status, _ = world.run_at_a_terminal("--only", "password", typed=TYPED)
+        expect(status).to_equal(0)
+        expect(self._changes()).to_equal(["mariner set-password", ENABLE])
+
+    def test_a_link_where_the_folder_goes_is_left_alone_and_nothing_starts(
+        self,
+    ) -> None:
+        world = self._world()
+        (world.root / "var" / "lib").mkdir(parents=True)
+        (world.root / "var" / "lib" / "mariner").symlink_to(world.base / "nowhere")
+        status, _ = world.run_at_a_terminal("--only", "password", typed=TYPED)
+        expect(status).to_equal(1)
+        expect(self._changes()).to_equal(["mariner set-password"])
+        expect((world.base / "nowhere").exists()).to_equal(False)
+
+    def test_a_dry_run_asks_nothing_and_needs_no_terminal(self) -> None:
+        for arguments in (("--dry-run", "--only", "password"), ("--dry-run",)):
+            world = self._world()
+            before = world.snapshot()
+            status, stdout, _ = world.run(*arguments)
+            expect((arguments, status)).to_equal((arguments, 0))
+            root = str(world.root)
+            for line in (
+                "[dry-run] install -d -o mariner -g mariner -m 0700"
+                f" {root}/var/lib/mariner",
+                "[dry-run] mariner set-password",
+                "[dry-run] systemctl enable --now mariner3d.service",
+            ):
+                expect((arguments, line in stdout.splitlines())).to_equal(
+                    (arguments, True)
+                )
+            expect((arguments, stdout.splitlines()[-1])).to_equal(
+                (arguments, "Dry run: nothing was changed.")
+            )
+            expect(world.snapshot()).to_equal(before)
+            expect(
+                [c for c in world.calls() if c.startswith(("mariner", "install", "dd"))]
+            ).to_equal([])
+            expect([c for c in world.calls() if "enable --now" in c]).to_equal([])
+            # Nor does it need the name of the machine: it is not given.
+            expect([c for c in world.calls() if c.startswith("hostname")]).to_equal([])
+
+    def test_a_dry_run_needs_no_systemd(self) -> None:
+        world = self._world(stubs={"mariner-unit": 1})
+        status, _, _ = world.run("--dry-run", "--only", "password")
+        expect(status).to_equal(0)
+        expect([c for c in world.calls() if c.startswith("systemctl list")]).to_equal(
+            []
+        )
+
+    def test_an_account_someone_signs_in_with_is_refused(self) -> None:
+        for uid in (1000, 1001):
+            world = self._world(stubs={"uid": uid})
+            before = world.snapshot()
+            status, _, stderr = world.run()
+            expect((uid, status)).to_equal((uid, 1))
+            expect((uid, "Rename that account" in stderr)).to_equal((uid, True))
+            expect((uid, "reinstall" in stderr)).to_equal((uid, True))
+            self._nothing_was_changed(world, before)
+        world = self._world(stubs={"uid": 999})
+        status, _ = world.run_at_a_terminal("--only", "password", typed=TYPED)
+        expect(status).to_equal(0)
+
+    def test_without_the_package_it_says_to_install_it(self) -> None:
+        for stubs in ({"no-mariner": 1}, {"passwd": 2}, {"no-mariner": 1, "passwd": 2}):
+            world = self._world(stubs=stubs)
+            before = world.snapshot()
+            status, _, stderr = world.run("--only", "password")
+            expect((stubs, status)).to_equal((stubs, 1))
+            expect((stubs, "Install the mariner3d package first." in stderr)).to_equal(
+                (stubs, True)
+            )
+            self._nothing_was_changed(world, before)
+
+    def test_the_usb_part_alone_needs_neither_terminal_nor_package(self) -> None:
+        world = self._world(stubs={"no-mariner": 1, "passwd": 2})
+        status, stdout, _ = world.run("--only", "usb")
+        expect(status).to_equal(0)
+        expect(world.exists("piusb.bin")).to_equal(True)
+        expect(stdout.splitlines()[-1]).to_equal(
+            "Reboot to apply the boot-time changes: sudo reboot"
+        )
+        expect(
+            [c for c in world.calls() if c.startswith(("getent passwd", "mariner"))]
+        ).to_equal([])
+
+    def test_the_password_part_alone_does_not_look_at_the_platform(self) -> None:
+        world = self._world(files={})
+        status, _ = world.run_at_a_terminal("--only", "password", typed=TYPED)
+        expect(status).to_equal(0)
+        expect(world.exists("piusb.bin")).to_equal(False)
+        expect([c for c in world.calls() if c.startswith(("dd", "mkdosfs"))]).to_equal(
+            []
+        )
+
+    def test_a_unit_that_is_missing_says_to_reinstall(self) -> None:
+        world = self._world(stubs={"mariner-unit": 1})
+        status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
+        expect(status).to_equal(1)
+        expect("reinstall mariner3d" in output).to_equal(True)
+        expect([c for c in world.calls() if c.startswith("systemctl enable")]).to_equal(
+            []
+        )
+
+    def test_a_full_run_ends_with_the_address_then_the_reboot(self) -> None:
+        world = self._world()
+        status, output = world.run_at_a_terminal(typed=TYPED)
+        expect(status).to_equal(0)
+        lines = output.splitlines()
+        address = [
+            i for i, line in enumerate(lines) if "http://testpi.local:5050/" in line
+        ]
+        expect(len(address)).to_equal(1)
+        expect(lines[-1]).to_equal("Reboot to apply the boot-time changes: sudo reboot")
+        expect(address[0] < len(lines) - 1).to_equal(True)
+        calls = self._pi_calls()
+        drive = next(i for i, c in enumerate(calls) if c.startswith("dd "))
+        expect(
+            drive < calls.index(INSTALL) < calls.index("mariner set-password")
+        ).to_equal(True)
+        expect(calls.index("mariner set-password") < calls.index(ENABLE)).to_equal(True)
+        expect(world.read("var/lib/mariner/password")).to_equal(SECRET + "\n")
+
+
 class DryRunTest(_ScriptTest):
     def test_it_changes_nothing_when_asked_to_only_say(self) -> None:
         world = _World(RASPBERRY)
         self.addCleanup(shutil.rmtree, world.base, True)
         before = world.snapshot()
-        status, stdout, _ = world.run("--dry-run")
+        status, stdout, _ = world.run_usb("--dry-run")
         expect(status).to_equal(0)
         expect(world.snapshot()).to_equal(before)
         expect(world.exists("boot/firmware/config.txt.mariner.bak")).to_equal(False)
@@ -959,7 +1592,7 @@ class ArmbianTest(_ScriptTest):
         self._armbian()
         world = self.world
         first = world.snapshot()
-        status, stdout, _ = world.run()
+        status, stdout, _ = world.run_usb()
         expect(status).to_equal(0)
         expect(world.snapshot()).to_equal(first)
         expect("fstab entry for /piusb.bin already present" in stdout).to_equal(True)
@@ -1126,7 +1759,7 @@ class ConfigSectionTest(_ScriptTest):
     def test_a_second_run_adds_nothing(self) -> None:
         self._run(files={**RASPBERRY, "boot/firmware/config.txt": CONFIG + "[cm4]\n"})
         first = self.world.snapshot()
-        status, _, _ = self.world.run()
+        status, _, _ = self.world.run_usb()
         expect(status).to_equal(0)
         expect(self.world.snapshot()).to_equal(first)
         expect(self.world.read("boot/firmware/config.txt").count("[all]")).to_equal(1)
@@ -1164,7 +1797,7 @@ class LastLineWithoutNewlineTest(_ScriptTest):
 
     def _second_run_changes_nothing(self) -> None:
         first = self.world.snapshot()
-        status, _, _ = self.world.run()
+        status, _, _ = self.world.run_usb()
         expect(status).to_equal(0)
         expect(self.world.snapshot()).to_equal(first)
 
@@ -1220,7 +1853,7 @@ class WindowsLineEndingsTest(_ScriptTest):
 
     def _second_run_changes_nothing(self) -> None:
         first = self.world.snapshot()
-        status, _, _ = self.world.run()
+        status, _, _ = self.world.run_usb()
         expect(status).to_equal(0)
         expect(self.world.snapshot()).to_equal(first)
 
