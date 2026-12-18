@@ -15,7 +15,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
-from unittest import TestCase
+from unittest import TestCase, mock
 
 from pyexpect import expect
 
@@ -57,6 +57,7 @@ SHELL_TOOLS = (
     "sed",
     "cut",
     "tr",
+    "tail",
     "cp",
     "mkdir",
     "basename",
@@ -66,10 +67,30 @@ SHELL_TOOLS = (
     "test",
     "[",
 )
-# An absolute path of the system that has not the root folder in front of it.
-PATH_WORDS = re.compile(
-    r"(?<!\$ROOT)(?<!\$\{ROOT\})"
-    r"/(boot|etc|proc|sys|dev|var|usr|opt|srv|lib|run|root|home|mnt|tmp|piusb\.bin)\b"
+# What may not be in a line of the script (once the words of messages are cut
+# out of it). Each rule is a pattern: it must be found in none of the lines.
+# Not in front of a place: the root folder of the test.
+NOT_UNDER_ROOT = r"(?<!\$ROOT)(?<!\$\{ROOT\})"
+# Any absolute path, wherever it is (/sbin, /lib64, /media... as well as /etc):
+# a list of folders would let through the one it forgot.
+# (After ${BOOT} the rule on BOOT looks at what comes before.)
+ABSOLUTE_PATH = re.compile(
+    NOT_UNDER_ROOT + r"(?<!\$\{BOOT\})(?<![\w.)\]])/(?=[A-Za-z.])"
+)
+# `~` and $HOME are the home of root, as the tests are run: not the folder of
+# the test. (`=~` is the operator of [[ ]], with a blank in front.)
+HOME_FOLDER = re.compile(r"(?<![\w$])(?<!\s=)~|\$HOME\b|\$\{HOME")
+# $BOOT is the name of the folder only: the root folder has to come first.
+BOOT_WITHOUT_ROOT = re.compile(NOT_UNDER_ROOT + r"\$\{?BOOT\b")
+# `command -p` looks for the commands in the real folders of the system.
+COMMAND_P = re.compile(r"\bcommand\s+-\w*p")
+# ROOT is given its value once, at the top, and by that line alone.
+ROOT_LINE = 'ROOT="${MARINER3D_ROOT:-}"'
+ROOT_CHANGED = re.compile(
+    r"(?<![\w$])(?:MARINER3D_)?ROOT\+?="
+    r"|\$\{ROOT:?="
+    r"|\b(?:unset|local|declare|typeset|readonly|export|read|for|mapfile|readarray"
+    r"|getopts|printf\s+-v)\b[^;&|]*(?<![\w$])(?<!\$\{)(?:MARINER3D_)?ROOT\b"
 )
 # Changing folder would make a relative path mean something else.
 FOLDER_CHANGE = re.compile(r"(?<![\w-])(cd|pushd)(?![\w-])")
@@ -99,15 +120,30 @@ def _code_lines(text: str | None = None) -> list[tuple[int, str]]:
 
 def _unprefixed_paths(text: str) -> list[tuple[int, str]]:
     """The lines of a script that name a path of the system without the root
-    folder in front of it, or that change folder."""
+    folder in front of it, that give the home or the root folder another
+    place, or that change folder."""
     found = []
+    root_line_seen = False
     for number, line in _code_lines(text):
         if line.strip() in {allowed for allowed, _ in REAL_PATH_ALLOWED}:
+            continue
+        if line.strip() == ROOT_LINE and not root_line_seen:
+            root_line_seen = True
             continue
         looked_at = line
         for exempt in NARROW_EXEMPTIONS:
             looked_at = exempt.sub("", looked_at)
-        if PATH_WORDS.search(looked_at) or FOLDER_CHANGE.search(looked_at):
+        if any(
+            rule.search(looked_at)
+            for rule in (
+                ABSOLUTE_PATH,
+                HOME_FOLDER,
+                BOOT_WITHOUT_ROOT,
+                COMMAND_P,
+                ROOT_CHANGED,
+                FOLDER_CHANGE,
+            )
+        ):
             found.append((number, line.strip()))
     return found
 
@@ -125,18 +161,110 @@ class SetupScriptTextTest(TestCase):
             'echo "see /etc/fstab"; cp a /etc/fstab',
             "cd /tmp && ls",
             "pushd /tmp",
+            # Folders that no list had.
+            "cp a /sbin/x",
+            "cp a /bin/x",
+            "cp a /lib64/x",
+            "cp a /media/x",
+            "cp a /snap/x",
+            "cp a //etc/x",
         ]
         for line in flagged:
             expect((line, _unprefixed_paths(line))).to_equal((line, [(1, line)]))
+
+    def test_the_guard_flags_each_folder_that_a_list_once_had(self) -> None:
+        # One line each: none is caught only because of another (/var/lib
+        # was caught through /lib).
+        for folder in (
+            "/var/x",
+            "/usr/x",
+            "/opt/x",
+            "/srv/x",
+            "/run/x",
+            "/home/x",
+            "/mnt/x",
+            "/tmp/x",
+            "/proc/x",
+            "/sys/x",
+            "/dev/sda",
+            "/lib/x",
+            "/root/x",
+            "/boot/x",
+            "/etc/x",
+            "/piusb.bin",
+        ):
+            line = f"cp a {folder}"
+            expect((line, _unprefixed_paths(line))).to_equal((line, [(1, line)]))
+
+    def test_the_guard_flags_the_home_of_the_user(self) -> None:
+        # Without a slash, so that the rule for paths does not catch them.
+        for line in (
+            "cp a ~",
+            "cp ~ b",
+            "ls ~root",
+            "x=~",
+            "printf x > ~/x",
+            'printf x >"$HOME/x"',
+            'cp a "$HOME"',
+            'cp a "${HOME}"',
+            "cp a ${HOME:-x}",
+        ):
+            expect((line, _unprefixed_paths(line))).to_equal((line, [(1, line)]))
+
+    def test_the_guard_flags_the_boot_folder_without_the_root_in_front(self) -> None:
+        for line in (
+            'cp a "$BOOT/config.txt"',
+            'printf x >"$BOOT/cmdline.txt"',
+            'cp a "${BOOT}/config.txt"',
+            'cfg="$BOOT"',
+            'cp a "${ROOT:-}$BOOT/x"',
+        ):
+            expect((line, _unprefixed_paths(line))).to_equal((line, [(1, line)]))
+
+    def test_the_guard_flags_command_p(self) -> None:
+        for line in ("command -p cp a b", "command  -p cp a b", "command -pv cp"):
+            expect((line, _unprefixed_paths(line))).to_equal((line, [(1, line)]))
+
+    def test_the_guard_flags_another_value_for_the_root(self) -> None:
+        for line in (
+            "ROOT=x",
+            'ROOT="$ROOT/x"',
+            "ROOT+=x",
+            "unset ROOT",
+            "local ROOT",
+            "local a ROOT",
+            "declare ROOT",
+            "declare -r ROOT=x",
+            "readonly ROOT",
+            "export ROOT",
+            "export MARINER3D_ROOT",
+            "MARINER3D_ROOT=x",
+            ': "${ROOT:=x}"',
+            "read -r ROOT",
+            "printf -v ROOT x",
+        ):
+            expect((line, _unprefixed_paths(line))).to_equal((line, [(1, line)]))
+        # The line at the top is the only one. A second one is not.
+        expect(_unprefixed_paths(ROOT_LINE)).to_equal([])
+        expect(_unprefixed_paths(f"{ROOT_LINE}\n{ROOT_LINE}")).to_equal(
+            [(2, ROOT_LINE)]
+        )
 
     def test_the_guard_lets_a_path_under_the_test_root_pass(self) -> None:
         for line in (
             'cp a "$ROOT/etc/fstab"',
             'cp a "${ROOT}/etc/fstab"',
+            'cp a "$ROOT$BOOT/config.txt"',
+            'printf x >"${ROOT}${BOOT}/cmdline.txt"',
+            'local cfg="$ROOT$BOOT/config.txt"',
             'log "creating /piusb.bin"',
             'echo "see /etc/fstab" >&2',
+            'log "boot partition: $BOOT"',
             "ls 2>/dev/null",
+            "ls >/dev/null",
             'run dd if=/dev/zero of="$ROOT/piusb.bin"',
+            "if [[ $current =~ ^\\[.*\\] ]]; then :; fi",
+            "s/a/b/; s/^ +//",
             "# cp a /etc/fstab",
         ):
             expect((line, _unprefixed_paths(line))).to_equal((line, []))
@@ -285,6 +413,122 @@ class StubAndGuardTest(TestCase):
                 _check_test_root(root, base)
         _check_test_root(world.root, world.base)
 
+    def test_a_run_has_a_home_of_its_own_in_the_test_folder(self) -> None:
+        # `~` would else be the home of the real root. Nothing of the script
+        # is run here: the environment is built, and shown to a bash that
+        # only says what `~` is.
+        world = self._world()
+        env = world.env()
+        home = pathlib.Path(env["HOME"])
+        expect((home.parent, home.is_dir())).to_equal((world.base, True))
+        expect(home.name).to_equal("home")
+        expect(env["MARINER3D_ROOT"]).to_equal(str(world.root))
+        done = subprocess.run(
+            [_tool("bash"), "-c", 'echo ~; echo "$HOME"'],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        expect(done.stdout).to_equal(f"{home}\n{home}\n")
+
+    def test_a_home_given_from_outside_is_refused(self) -> None:
+        world = self._world()
+        with self.assertRaises(AssertionError):
+            world.env({"HOME": "/root"})
+
+    def test_a_run_gives_the_script_that_environment(self) -> None:
+        # subprocess.run is replaced: the script is not run.
+        world = self._world()
+        with mock.patch.object(subprocess, "run") as fake:
+            fake.return_value = subprocess.CompletedProcess([], 0, "", "")
+            world.run("--dry-run")
+        (command,), options = fake.call_args
+        expect(options["env"]).to_equal(world.env())
+        expect(command[-1]).to_equal("--dry-run")
+
+    def _stand_in(
+        self, world: "_World", name: str, *arguments: str, root: str | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        # Only the stand-in is run, on paths of the folder of the test.
+        return subprocess.run(
+            [str(world.bin / name), *arguments],
+            env={
+                "PATH": str(world.bin),
+                "MARINER3D_ROOT": str(world.root) if root is None else root,
+            },
+            cwd=str(world.base),
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+
+    def test_the_mv_stand_in_moves_a_file_inside_the_test_root(self) -> None:
+        world = self._world()
+        (world.root / "a").write_text("one")
+        done = self._stand_in(world, "mv", "-f", f"{world.root}/a", f"{world.root}/c")
+        expect((done.returncode, done.stderr)).to_equal((0, ""))
+        expect((world.root / "c").read_text()).to_equal("one")
+        expect((world.root / "a").exists()).to_equal(False)
+
+    def test_the_mv_stand_in_refuses_to_go_up_by_dotdot(self) -> None:
+        world = self._world()
+        (world.root / "a").write_text("one")
+        for source, target in (
+            (f"{world.root}/x/../a", f"{world.root}/c"),
+            (f"{world.root}/a", f"{world.root}/.."),
+            (f"{world.root}/a", f"{world.root}/x/../c"),
+        ):
+            done = self._stand_in(world, "mv", "-f", source, target)
+            expect((source, target, done.returncode)).to_equal((source, target, 99))
+            expect("mv outside the test root" in done.stderr).to_equal(True)
+        expect((world.root / "a").read_text()).to_equal("one")
+        expect(sorted(path.name for path in world.root.iterdir())).to_equal(
+            ["a", "boot", "proc"]
+        )
+        expect(sorted(path.name for path in world.base.iterdir())).to_equal(
+            ["bin", "calls.log", "home", "root"]
+        )
+
+    def test_the_mv_stand_in_refuses_a_link(self) -> None:
+        world = self._world()
+        (world.root / "a").write_text("one")
+        (world.root / "b").write_text("two")
+        (world.root / "from").symlink_to(world.root / "a")
+        (world.root / "to").symlink_to(world.root / "b")
+        for source, target in (("from", "c"), ("a", "to")):
+            done = self._stand_in(
+                world, "mv", "-f", f"{world.root}/{source}", f"{world.root}/{target}"
+            )
+            expect((source, target, done.returncode)).to_equal((source, target, 99))
+        expect(sorted(path.name for path in world.root.iterdir())).to_equal(
+            ["a", "b", "boot", "from", "proc", "to"]
+        )
+        expect(
+            ((world.root / "a").read_text(), (world.root / "b").read_text())
+        ).to_equal(("one", "two"))
+
+    def test_the_mv_stand_in_refuses_everything_without_a_root(self) -> None:
+        world = self._world()
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        self.addCleanup(shutil.rmtree, elsewhere, True)
+        (elsewhere / "x").write_text("kept")
+        for root in ("", "/"):
+            done = self._stand_in(
+                world, "mv", "-f", str(elsewhere / "x"), str(elsewhere / "y"), root=root
+            )
+            expect((root, done.returncode)).to_equal((root, 99))
+        expect(sorted(path.name for path in elsewhere.iterdir())).to_equal(["x"])
+
+    def test_the_dd_stand_in_refuses_a_link(self) -> None:
+        world = self._world()
+        (world.root / "t").write_text("kept")
+        (world.root / "link").symlink_to(world.root / "t")
+        done = self._stand_in(world, "dd", f"of={world.root}/link")
+        expect(done.returncode).to_equal(99)
+        expect("dd" in done.stderr).to_equal(True)
+        expect((world.root / "t").read_text()).to_equal("kept")
+
     def test_a_run_goes_through_the_guard(self) -> None:
         world = self._world()
         world.root = pathlib.Path("/")
@@ -308,7 +552,9 @@ class _World:
         self.root = self.base / "root"
         self.bin = self.base / "bin"
         self.calls_log = self.base / "calls.log"
+        self.home = self.base / "home"
         self.root.mkdir()
+        self.home.mkdir()
         self.bin.mkdir()
         self.calls_log.touch()
         for name, text in files.items():
@@ -330,18 +576,27 @@ class _World:
             (self.bin / name).symlink_to(_tool(name))
         self._stub("id", f'[ "$1" = -u ] && echo {user}\nexit 0')
         self._stub("mkdosfs", "exit 0")
-        # The real mv, noted, and only for files inside the root folder.
+        # The real mv, noted, and only for files inside the root folder: not
+        # when there is no root, nor by .., nor on a link.
         self._stub(
             "mv",
             'for a in "$@"; do case "$a" in\n'
-            '  -f|"$MARINER3D_ROOT"/*) ;;\n'
-            '  *) echo "mv outside the test root: $a" >&2; exit 99;;\n'
+            "  -f) ;;\n"
+            '  *) case "$MARINER3D_ROOT" in\n'
+            '       ""|/) echo "mv outside the test root: $a" >&2; exit 99;;\n'
+            "     esac\n"
+            '     case "$a" in\n'
+            '       */../*|*/..) echo "mv outside the test root: $a" >&2; exit 99;;\n'
+            '       "$MARINER3D_ROOT"/*) ;;\n'
+            '       *) echo "mv outside the test root: $a" >&2; exit 99;;\n'
+            "     esac\n"
+            '     if [ -L "$a" ]; then echo "mv of a link: $a" >&2; exit 99; fi;;\n'
             "esac; done\n"
             f'exec {shlex.quote(_tool("mv"))} "$@"',
         )
         self._stub("sync", "exit 0")
         # It empties the file given as of=, but only inside the root folder
-        # of the test (and never when that is not given, or goes up by ..).
+        # of the test (and never when that is not given, goes up by .., or is a link).
         self._stub(
             "dd",
             'for a in "$@"; do case "$a" in of=*)\n'
@@ -352,6 +607,7 @@ class _World:
             '  case "$MARINER3D_ROOT" in\n'
             '    ""|/) echo "dd outside the test root: $a" >&2; exit 99;;\n'
             "  esac\n"
+            '  if [ -L "$f" ]; then echo "dd on a link: $a" >&2; exit 99; fi\n'
             '  case "$f" in\n'
             '    "$MARINER3D_ROOT"/*) : > "$f";;\n'
             '    *) echo "dd outside the test root: $a" >&2; exit 99;;\n'
@@ -390,21 +646,30 @@ class _World:
         )
         path.chmod(0o755)
 
+    def env(self, extra_env: dict[str, str] | None = None) -> dict[str, str]:
+        """What the script is given: no variable of the real session, and a
+        home of its own in the folder of the test, so that `~` is not the
+        real one."""
+        env = {
+            "PATH": str(self.bin),
+            "MARINER3D_ROOT": str(self.root),
+            "HOME": str(self.home),
+            "LC_ALL": "C",
+            **(extra_env or {}),
+        }
+        if pathlib.Path(env["HOME"]).resolve().parent != self.base.resolve():
+            raise AssertionError(f"HOME {env['HOME']} is not in {self.base}")
+        return env
+
     def run(
         self, *arguments: str, extra_env: dict[str, str] | None = None
     ) -> tuple[int, str, str]:
         # The guard that stands between the script and the real system.
         _check_test_root(self.root, self.base)
-        root = str(self.root)
         done = subprocess.run(
             [_tool("bash"), str(SCRIPT), *arguments],
-            env={
-                "PATH": str(self.bin),
-                "MARINER3D_ROOT": root,
-                "LC_ALL": "C",
-                **(extra_env or {}),
-            },
-            cwd=root,
+            env=self.env(extra_env),
+            cwd=str(self.root),
             capture_output=True,
             text=True,
             timeout=20,
@@ -418,7 +683,8 @@ class _World:
         self.calls_log.write_text("")
 
     def read(self, name: str) -> str:
-        return (self.root / name).read_text()
+        # Bytes, not read_text: it would turn CR LF into LF.
+        return (self.root / name).read_bytes().decode()
 
     def exists(self, name: str) -> bool:
         return (self.root / name).exists()
@@ -484,6 +750,7 @@ class RaspberryPiTest(_ScriptTest):
             ]
         ).to_equal(
             [
+                "sync -- <root>/boot/firmware/cmdline.txt.mariner.tmp",
                 "mv -f <root>/boot/firmware/cmdline.txt.mariner.tmp"
                 " <root>/boot/firmware/cmdline.txt",
                 "sync ",
@@ -713,8 +980,12 @@ class SizeOptionTest(_ScriptTest):
             world = _World(RASPBERRY)
             self.addCleanup(shutil.rmtree, world.base, True)
             before = world.snapshot()
-            status, stdout, _ = world.run(*arguments)
+            status, stdout, stderr = world.run(*arguments)
             expect((arguments, status)).to_equal((arguments, 1))
+            # Said before the usage, on stderr.
+            expect((arguments, stderr.splitlines()[-1])).to_equal(
+                (arguments, "--size takes a whole number of megabytes")
+            )
             expect((arguments, "Usage:" in stdout)).to_equal((arguments, True))
             expect((arguments, world.calls())).to_equal((arguments, []))
             expect((arguments, world.snapshot())).to_equal((arguments, before))
@@ -756,7 +1027,9 @@ class CmdlineTest(_ScriptTest):
         move = f"mv -f {cmdline}.mariner.tmp {cmdline}"
         calls = self._pi_calls()
         expect(calls.count(move)).to_equal(1)
-        # The disk is told to write what was moved.
+        # The new content is on the card before the name changes, and the
+        # disk is told again to write what was moved.
+        expect(calls[calls.index(move) - 1]).to_equal(f"sync -- {cmdline}.mariner.tmp")
         expect(calls[calls.index(move) + 1]).to_equal("sync ")
 
     def test_a_dry_run_leaves_it_and_writes_no_other_file(self) -> None:
@@ -766,14 +1039,30 @@ class CmdlineTest(_ScriptTest):
         expect(self.world.exists("boot/firmware/cmdline.txt.mariner.tmp")).to_equal(
             False
         )
-        expect("[dry-run] mv -f " in stdout).to_equal(True)
+        cmdline = f"{self.world.root}/boot/firmware/cmdline.txt"
+        steps = [
+            f"[dry-run] sync -- {cmdline}.mariner.tmp",
+            f"[dry-run] mv -f {cmdline}.mariner.tmp {cmdline}",
+            "[dry-run] sync",
+        ]
+        lines = stdout.splitlines()
+        expect([line for line in lines if line in steps]).to_equal(steps)
         expect(
             [c for c in self.world.calls() if c.startswith(("mv", "sync"))]
         ).to_equal([])
 
-    def test_no_space_is_left_where_the_first_word_was_taken_out(self) -> None:
+    def test_the_first_word_is_taken_out_and_no_space_is_left(self) -> None:
+        # Else a script that did nothing would pass: the word is gone, and
+        # what is now first starts the file.
         self._run()
-        expect(self.world.read("boot/firmware/cmdline.txt")[0]).to_equal("c")
+        text = self.world.read("boot/firmware/cmdline.txt")
+        expect("serial0" in text).to_equal(False)
+        expect(text.startswith("console=tty1 root=")).to_equal(True)
+        cmdline = "console=serial0,115200 root=/dev/sda2 rootwait quiet\n"
+        self._run(files={**RASPBERRY, "boot/firmware/cmdline.txt": cmdline})
+        expect(self.world.read("boot/firmware/cmdline.txt")).to_equal(
+            "root=/dev/sda2 rootwait modules-load=dwc2 quiet\n"
+        )
 
     def test_a_console_in_the_middle_is_taken_out_with_one_space(self) -> None:
         cmdline = "root=/dev/sda2 console=serial0,115200 rootwait quiet\n"
@@ -833,6 +1122,133 @@ class ConfigSectionTest(_ScriptTest):
         expect(stdout.count("append to ") >= 3).to_equal(True)
         expect(stdout.count("config.txt: [all]\n")).to_equal(1)
         expect(self.world.read("boot/firmware/config.txt")).to_equal(CONFIG + "[cm4]\n")
+
+
+class LastLineWithoutNewlineTest(_ScriptTest):
+    """A file saved by an editor that does not end it with a newline."""
+
+    def _config(self, text: str) -> str:
+        self._run(files={**RASPBERRY, "boot/firmware/config.txt": text})
+        return self.world.read("boot/firmware/config.txt")
+
+    def _second_run_changes_nothing(self) -> None:
+        first = self.world.snapshot()
+        status, _, _ = self.world.run()
+        expect(status).to_equal(0)
+        expect(self.world.snapshot()).to_equal(first)
+
+    def test_what_is_added_starts_a_line_after_a_section(self) -> None:
+        # [all] itself was glued to the last line of the owner: "x=1[all]".
+        expect(self._config("[cm5]\nx=1")).to_equal(
+            "[cm5]\nx=1\n[all]\ndtoverlay=dwc2\nenable_uart=1\n"
+        )
+        self._second_run_changes_nothing()
+
+    def test_what_is_added_starts_a_line_when_there_is_no_section(self) -> None:
+        expect(self._config("arm_64bit=1")).to_equal(
+            "arm_64bit=1\ndtoverlay=dwc2\nenable_uart=1\n"
+        )
+        self._second_run_changes_nothing()
+
+    def test_an_empty_file_gets_no_blank_line_in_front(self) -> None:
+        expect(self._config("")).to_equal("dtoverlay=dwc2\nenable_uart=1\n")
+        self._second_run_changes_nothing()
+
+    def test_a_file_that_ends_with_a_newline_gets_no_blank_line(self) -> None:
+        expect(self._config("arm_64bit=1\n")).to_equal(
+            "arm_64bit=1\ndtoverlay=dwc2\nenable_uart=1\n"
+        )
+
+    def test_the_owner_keeps_the_last_line_in_the_backup_as_it_was(self) -> None:
+        self._config("arm_64bit=1")
+        expect(self.world.read("boot/firmware/config.txt.mariner.bak")).to_equal(
+            "arm_64bit=1"
+        )
+
+    def test_the_fstab_entry_is_on_a_line_of_its_own(self) -> None:
+        fstab = FSTAB.rstrip("\n")
+        self._run(files={**ARMBIAN_SYSTEM, "etc/fstab": fstab})
+        expect(self.world.read("etc/fstab")).to_equal(fstab + "\n" + FSTAB_LINE)
+        self._second_run_changes_nothing()
+
+    def test_the_armbian_key_is_on_a_line_of_its_own(self) -> None:
+        self._run(files={**ARMBIAN_SYSTEM, "boot/armbianEnv.txt": "console=display"})
+        expect(self.world.read("boot/armbianEnv.txt")).to_equal(
+            "console=display\noverlays=dwc2\nextraargs=modules-load=dwc2\n"
+        )
+        self._second_run_changes_nothing()
+
+
+class WindowsLineEndingsTest(_ScriptTest):
+    """A boot partition edited from Windows: lines end with CR LF, and a
+    header may have a blank or a comment after it."""
+
+    def _config(self, text: str) -> str:
+        self._run(files={**RASPBERRY, "boot/firmware/config.txt": text})
+        return self.world.read("boot/firmware/config.txt")
+
+    def _second_run_changes_nothing(self) -> None:
+        first = self.world.snapshot()
+        status, _, _ = self.world.run()
+        expect(status).to_equal(0)
+        expect(self.world.snapshot()).to_equal(first)
+
+    def test_the_lines_it_would_add_are_found_with_a_cr_in_the_file(self) -> None:
+        text = "arm_64bit=1\r\n[all]\r\ndtoverlay=dwc2\r\nenable_uart=1\r\n"
+        expect(self._config(text)).to_equal(text)
+        expect(self.world.exists("boot/firmware/config.txt.mariner.bak")).to_equal(
+            False
+        )
+        self._second_run_changes_nothing()
+
+    def test_a_cr_before_the_end_of_the_file_does_not_hide_a_line(self) -> None:
+        text = "arm_64bit=1\r\n[all]\r\ndtoverlay=dwc2\r\nenable_uart=1"
+        expect(self._config(text)).to_equal(text)
+
+    def test_all_is_added_once_after_a_section_with_a_cr(self) -> None:
+        text = "arm_64bit=1\r\n[cm4]\r\nx=1\r\n"
+        expect(self._config(text)).to_equal(
+            text + "[all]\ndtoverlay=dwc2\nenable_uart=1\n"
+        )
+        self._second_run_changes_nothing()
+
+    def test_a_last_header_with_a_cr_is_not_followed_by_a_second_all(self) -> None:
+        text = "[pi4]\r\nx=1\r\n[all]\r\n"
+        expect(self._config(text)).to_equal(text + "dtoverlay=dwc2\nenable_uart=1\n")
+        self._second_run_changes_nothing()
+
+    def test_a_blank_after_all_is_still_all(self) -> None:
+        for header in ("[all] ", "[all]\t", "[all]  \r"):
+            text = f"[pi4]\nx=1\n{header}\n"
+            expect((header, self._config(text))).to_equal(
+                (header, text + "dtoverlay=dwc2\nenable_uart=1\n")
+            )
+
+    def test_a_comment_after_all_is_still_all(self) -> None:
+        for header in ("[all] # c", "[all]# c", "[all]\t# c\r"):
+            text = f"[pi4]\nx=1\n{header}\n"
+            expect((header, self._config(text))).to_equal(
+                (header, text + "dtoverlay=dwc2\nenable_uart=1\n")
+            )
+
+    def test_the_lines_after_such_a_header_count(self) -> None:
+        for header in ("[all] ", "[all] # c", "[all]\r"):
+            text = f"[pi4]\nx=1\n{header}\ndtoverlay=dwc2\nenable_uart=1\n"
+            expect((header, self._config(text))).to_equal((header, text))
+
+    def test_something_after_all_that_is_not_a_comment_is_another_section(self) -> None:
+        text = "arm_64bit=1\n[all]x\ny=1\n"
+        expect(self._config(text)).to_equal(
+            text + "[all]\ndtoverlay=dwc2\nenable_uart=1\n"
+        )
+
+    def test_the_file_of_the_owner_is_not_rewritten(self) -> None:
+        text = "arm_64bit=1\r\n[cm4]\r\nx=1\r\n"
+        self._config(text)
+        expect(self.world.read("boot/firmware/config.txt.mariner.bak")).to_equal(text)
+        expect(self.world.read("boot/firmware/config.txt").startswith(text)).to_equal(
+            True
+        )
 
 
 class UnitStartTest(_ScriptTest):

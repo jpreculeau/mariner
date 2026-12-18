@@ -66,7 +66,12 @@ USAGE
 parse_args() {
   while [ $# -gt 0 ]; do
     case "$1" in
-      --size) [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || usage 1; SIZE_MB=$2; shift 2 ;;
+      --size)
+        if ! [[ ${2:-} =~ ^[1-9][0-9]*$ ]]; then
+          echo "--size takes a whole number of megabytes" >&2
+          usage 1
+        fi
+        SIZE_MB=$2; shift 2 ;;
       --dry-run) DRY_RUN=1; shift ;;
       --force) FORCE=1; shift ;;
       -h|--help) usage ;;
@@ -88,12 +93,16 @@ run() {
   fi
 }
 
-# Adds a line at the end of a file.
+# Adds a line at the end of a file. When the last line of the file has no
+# newline, one is added first: the new line would be glued to it.
 append_line() {
   local file="$1" line="$2"
   if [ "$DRY_RUN" -eq 1 ]; then
     printf '[dry-run] append to %s: %s\n' "$file" "$line"
   else
+    if [ -s "$file" ] && [ -n "$(tail -c1 -- "$file")" ]; then
+      printf '\n' >>"$file"
+    fi
     printf '%s\n' "$line" >>"$file"
   fi
 }
@@ -154,15 +163,25 @@ backup_once() {
   fi
 }
 
+# True for the header of the section for every board: "[all]", with blanks
+# or a comment after it if the owner wrote them.
+is_all_header() {
+  local re='^\[all\][[:blank:]]*(#.*)?$'
+  [[ $1 =~ $re ]]
+}
+
 # True when the line is in the file where it applies to every board: before
 # any section, or after [all]. Under a section for one model ([pi4]...) it
-# applies to that model only.
+# applies to that model only. A file saved on Windows has a carriage return
+# at the end of its lines: it is not part of them. The file itself is left
+# as it is.
 line_applies_to_all() {
   local line="$1" file="$2" current applies=1
   [ -e "$file" ] || return 1
   while IFS= read -r current || [ -n "$current" ]; do
+    current=${current%$'\r'}
     if [[ $current =~ ^\[.*\] ]]; then
-      if [ "$current" = "[all]" ]; then applies=1; else applies=0; fi
+      if is_all_header "$current"; then applies=1; else applies=0; fi
     elif [ "$applies" -eq 1 ] && [ "$current" = "$line" ]; then
       return 0
     fi
@@ -179,9 +198,10 @@ ensure_all_section() {
   ALL_CHECKED=1
   [ -e "$file" ] || return 0
   while IFS= read -r current || [ -n "$current" ]; do
+    current=${current%$'\r'}
     if [[ $current =~ ^\[.*\] ]]; then last=$current; fi
   done <"$file"
-  if [ -n "$last" ] && [ "$last" != "[all]" ]; then
+  if [ -n "$last" ] && ! is_all_header "$last"; then
     append_line "$file" "[all]"
   fi
 }
@@ -333,6 +353,9 @@ configure_rpi() {
     else
       printf '%s\n' "$content" >"$cmdline.mariner.tmp"
     fi
+    # The new content is on the card before the name changes: else a power
+    # cut right after the move could leave the new name on an empty file.
+    run sync -- "$cmdline.mariner.tmp"
     run mv -f "$cmdline.mariner.tmp" "$cmdline"
     run sync
   fi

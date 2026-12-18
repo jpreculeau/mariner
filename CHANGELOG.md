@@ -229,6 +229,10 @@ Installation and what is kept
 - The set-up script writes `[all]` before the lines it adds to `config.txt` when the file ends in a section for another model, so that they apply to this board
 - When the USB gadget unit cannot be started, the set-up script says where to look (`journalctl -u mariner-usb-gadget.service`)
 - A variable meant for the tests is refused when the set-up script is run with sudo
+- The set-up script starts a new line before what it adds when a file (`config.txt`, `armbianEnv.txt` or `/etc/fstab`) does not end with one, so that the added line is not joined to the last line of the file
+- The set-up script recognises `[all]` and its own lines in a `config.txt` saved with Windows line endings, and an `[all]` followed by blanks or a comment; the file is not rewritten
+- The set-up script's `--size` says what it takes (`--size takes a whole number of megabytes`) before it shows the usage
+- The set-up script tells the disk to write the new `cmdline.txt` before it takes the place of the old one
 ## [0.6.1] - 2026-09-06
 
 ### ⚙️ Miscellaneous Tasks
