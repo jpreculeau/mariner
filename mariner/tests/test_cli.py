@@ -205,6 +205,20 @@ class CommandLineTest(TestCase):
             expect("Mariner has no folder to read" in said).to_equal(True)
             expect(self.state.exists()).to_equal(False)
 
+    def test_an_administrator_is_not_told_to_use_sudo(self) -> None:
+        # Run as root where the account Mariner runs under cannot be told.
+        for command, typed in (
+            ("set-password", ("long enough now!", "long enough now!")),
+            ("set-code", ()),
+        ):
+            with self.subTest(command=command):
+                self.out = io.StringIO()
+                with patch.object(cli, "_service_uid", return_value=None):
+                    expect(self._run(command, typed=typed, euid=0)).to_equal(1)
+                said = self.out.getvalue()
+                expect("start Mariner once" in said).to_equal(True)
+                expect("sudo" in said).to_equal(False)
+
     def test_what_this_account_cannot_make_says_nothing_of_what_the_service_can(
         self,
     ) -> None:

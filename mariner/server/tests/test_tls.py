@@ -393,6 +393,36 @@ class SecuredConnectionTest(TestCase):
             connection.sendall(piece)
         expect(self._answer(connection).endswith(b"served 6")).to_equal(True)
 
+    def test_a_farewell_the_client_never_answers_ends_when_the_time_is_up(
+        self,
+    ) -> None:
+        # Asked to close while some of the answer still waits, and the client
+        # takes none of it: kept for the farewell time, and not longer.
+        connection = self._connected()
+        connection.sendall(b"GET /first HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        self._answer(connection)
+        channel = next(
+            one for one in list(self.server._map.values()) if hasattr(one, "_broken")
+        )
+        # What waits is never sent.
+        channel._push = lambda: None
+        channel._waiting = b"the end of an answer"
+        channel._close_asked_at = time.time() - (tls._LONGEST_FAREWELL_SECS - 20)
+        self.server.pull_trigger()
+        connection.settimeout(0.3)
+        with self.assertRaises(socket.timeout):
+            connection.recv(1024)
+        expect(channel.connected).to_equal(True)
+        channel._close_asked_at = time.time() - (tls._LONGEST_FAREWELL_SECS + 1)
+        self.server.pull_trigger()
+        connection.settimeout(5)
+        try:
+            left = connection.recv(1024)
+        except (ssl.SSLError, OSError):
+            left = b""
+        expect(left).to_equal(b"")
+        expect(channel.connected).to_equal(False)
+
     def test_a_connection_that_failed_while_written_to_is_closed_at_the_next_turn(
         self,
     ) -> None:

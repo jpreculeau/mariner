@@ -114,6 +114,11 @@ def _runs_under_another_account() -> bool:
         return False
 
 
+def _with_sudo() -> str:
+    """The words that advise sudo: none for who is an administrator already."""
+    return "" if os.geteuid() == 0 else " with sudo"
+
+
 def _mariner_could_make_it() -> bool:
     """Whether Mariner could make the folder it asks for, as far as this
     command can tell: it can only where it runs under the account Mariner
@@ -424,7 +429,7 @@ def _set_password() -> int:
         return 1
     if directory is None:
         print(f"There is no {_folders()[0]} yet: start Mariner once first, then")
-        print("run this command again with sudo. If Mariner runs by hand under")
+        print(f"run this command again{_with_sudo()}. If Mariner runs by hand under")
         print("an account of yours, run this command as that account.")
         return 1
     if _refuse_a_file(directory, "The password"):
@@ -621,7 +626,7 @@ def _set_code() -> int:
         if not os.path.lexists(_folders()[0]):
             if _mariner_could_make_it():
                 print(f"There is no {_folders()[0]} yet: start Mariner once first,")
-                print("then run this command again with sudo.")
+                print(f"then run this command again{_with_sudo()}.")
             else:
                 # Starting Mariner would not make it either.
                 _say_what_mariner_reads(None)
