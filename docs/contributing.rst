@@ -165,6 +165,22 @@ repository will automatically run all backend and frontend checks that would be
 run on the GitHub Action.
 
 
+Building the Debian package
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+To try a branch on a Raspberry Pi, a ``.deb`` can be built without a release.
+Push a branch named ``build-deb/<anything>``, or use the "Run workflow" button
+of "Build .deb on demand" under *Actions* (it shows once the workflow is on the
+default branch), and pick the Debian release and the architecture: ``trixie``
+and ``arm64`` are for a Raspberry Pi on 64-bit Raspberry Pi OS. The package is
+on the page of the run, kept for 7 days, with a version such as
+``2.0.0~dev42``. Download it and install it from the folder it is in::
+
+   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+
+A release is made by the same script, ``dist/build-deb.sh``.
+
+
 Documentation
 -------------
 

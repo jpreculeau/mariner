@@ -5,7 +5,7 @@
 
 ### 🚀 Features
 
-- The packages (`.deb` and `.rpm`) are now those of this fork, installed from the file downloaded from its releases page; they no longer depend on a package of another repository. Someone who had the original from its repository installs this one over it, then removes that repository's keyring (`sudo apt purge alejandro-md-keyring`)
+- The packages (`.deb` and `.rpm`) are now those of this fork, installed from the file downloaded from its releases page; they no longer depend on a package of another repository. Someone who had the original from its repository installs this one over it, then removes that repository's keyring (`sudo apt purge alejandro-md-keyring`); a package of this fork always carries a version above the original's last
 - Add support for SDCP
 - Brought up to the original project's 1.1.0. From it: the layer shown no longer runs ahead of the print; a resume asked while the plate is still lifting after a pause is answered `409` `printer_busy`, said by the page in its own words and noted in the log as one line; the printer's serial port is kept open and shared by everything that talks to the printer, and opened again by itself after the cable was pulled and put back; ChituManager shows thumbnails, finished prints and the storage over SDCP; packages for the first Raspberry Pi models (ARMv6); the configuration file in the home directory (`~/.mariner/config.toml`) is really read. Where it had found the same remedies as this version (what is remembered of a file goes by its date and size, a refused upload is said), this version's are kept
 - The list of files can be sorted (newest or oldest first, by name, by size), with folders above files, and hidden files (names starting with a dot) left out; the choice is kept by the browser. Each file shows its size and its date. Several files can be picked at once, or dropped on the list: they are sent one after another, a refusal or a question about one does not lose the others, and the page says how many are waiting. `GET /api/list_files` gives `size_bytes` and `last_modified` for a file and `last_modified` for a folder
@@ -210,6 +210,7 @@ Installation and what is kept
 - The page is built by Vite 8 and tested by Vitest 5, with Node.js 22.13 or newer; it still runs in the same browsers as before
 - The checks now refuse a change when a package the page ships carries an advisory rated high; a styling package nothing used is gone
 - A release builds the page once, before the packages are made, with the Node.js it asks for
+- A `.deb` of a branch can be built on demand, without a tag or a release and with nothing published: the same script (`dist/build-deb.sh`) that makes a release's packages makes it, and the file is kept for a week on the run's page
 - The page moves to React Router 7: the package `react-router` takes the place of `react-router-dom`, as its notes ask
 - Fixing pyre issues
 ## [0.6.1] - 2026-09-06

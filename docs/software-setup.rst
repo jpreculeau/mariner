@@ -34,25 +34,29 @@ or a Debian-bookworm/trixie-based image (many **Raspberry Pi OS** releases
 are).
 
 The release lists each file as
-``deb-<codename>-<arch>_mariner3d_<version>-1+<codename>_<arch>.deb``. Install
+``mariner3d_<version>-1+<codename>_<arch>.deb``. Install
 the one you downloaded from the folder it is in, here for a Raspberry Pi on
 trixie:
 
 .. code-block:: shell-session
 
-   $ sudo apt install ./deb-trixie-arm64_mariner3d_<version>-1+trixie_arm64.deb
+   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
 
 On a Raspberry Pi you reach over SSH, the file can be fetched there with
 ``wget`` and the address the releases page gives for it.
 
 If you had the original package, installed from its own repository, install
-this one over it as above: your settings in ``/etc/mariner`` stay. Once this one
-is installed, remove that repository's keyring, so that a later
-``apt upgrade`` does not bring the original package back:
+this one over it as above: your settings in ``/etc/mariner`` stay (if apt asks
+what to do with ``config.toml``, press Enter to keep yours). Once this one is
+installed, remove that repository's keyring, so that a later ``apt upgrade``
+does not bring the original package back:
 
 .. code-block:: shell-session
 
    $ sudo apt purge alejandro-md-keyring
+
+apt shows what it is about to remove: the keyring only. If it also lists
+``mariner3d``, answer ``n``: this package is not installed yet.
 
 Rocky Linux / RHEL / AlmaLinux 9 (dnf)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

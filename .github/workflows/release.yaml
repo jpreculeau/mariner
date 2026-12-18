@@ -10,119 +10,55 @@ permissions:
   contents: read
 
 jobs:
-  build-deb:
+  # The version without the v of the tag, for the Debian package: the
+  # jobs that call another workflow cannot compute it themselves. Every
+  # job that builds waits for it: a version that is not above the last
+  # one of the original project stops the release before anything is made.
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Extract version from tag
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          source dist/build-deb.sh --lib
+          if ! above_the_original "$VERSION"; then
+            echo "::error::$VERSION is not above 1.1.0, the last version of the original project."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  # Made by the workflow, and the script it runs, that a build on demand
+  # also goes through (build-deb-on-demand.yaml).
+  build-deb:
+    needs: version
     strategy:
       matrix:
         include:
           - codename: bookworm
             arch: amd64
-            docker_platform: linux/amd64
           - codename: bookworm
             arch: arm64
-            docker_platform: linux/arm64
           - codename: trixie
             arch: amd64
-            docker_platform: linux/amd64
           - codename: trixie
             arch: arm64
-            docker_platform: linux/arm64
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
-
-      - name: Extract version from tag
-        id: version
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      # The page is the same in every package and needs a Node.js newer
-      # than these distributions have: it is built here, once, as the
-      # lock has its packages, and the package is made around it.
-      - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "22"
-
-      - name: Build frontend
-        run: cd frontend && npm ci && npm run build
-
-      - name: Build .deb package
-        run: |
-          docker run --rm --platform ${{ matrix.docker_platform }} \
-            -v "$PWD":/src -w /src \
-            debian:${{ matrix.codename }} bash -c '
-              set -e
-              export DEBIAN_FRONTEND=noninteractive
-
-              apt-get update
-              apt-get install -y --no-install-recommends \
-                build-essential curl debhelper dh-virtualenv dpkg-dev \
-                git libffi-dev libssl-dev libxml2-dev libxslt-dev \
-                pkg-config python3 python3-dev python3-pip \
-                python3-venv python3-virtualenv zlib1g-dev
-
-              # Install Poetry
-              curl -sSL https://install.python-poetry.org | python3 -
-              export PATH="/root/.local/bin:$PATH"
-
-              # Update version from git tag
-              VERSION='"${{ steps.version.outputs.version }}"'
-              CODENAME='"${{ matrix.codename }}"'
-              poetry version "$VERSION"
-              # Distinct Debian revisions per codename so the file names of the two
-              # builds differ (bookworm and trixie make different .deb contents).
-              sed -i "1s/([^)]*)/(${VERSION}-1+${CODENAME})/" dist/debian/changelog
-
-              # The page, built before this step
-              test -f frontend/dist/index.html
-
-              # Build Python sdist (used by dh-virtualenv)
-              poetry build
-
-              # Pin runtime dependencies to poetry.lock. dh-virtualenv resolves
-              # with pip and ignores the lock, so without this the packaged venv
-              # drifts from the tested set on any new upstream release.
-              poetry self add poetry-plugin-export
-              poetry export --only main --without-hashes \
-                --format requirements.txt --output dist/requirements.txt
-
-              # Build .deb (dpkg-buildpackage runs from dist/ where debian/ lives,
-              # and produces .deb files one directory up in /src)
-              export DEB_BUILD_OPTIONS=noautodbgsym
-              cd dist && dpkg-buildpackage -us -uc -b && cd ..
-
-              # Collect output
-              mkdir -p output
-              cp /src/*.deb output/ 2>/dev/null || cp /*.deb output/ 2>/dev/null
-              test -n "$(ls output/*.deb 2>/dev/null)" || { echo "ERROR: No .deb files produced"; exit 1; }
-              # Fail fast if .deb architecture does not match the build (avoids wrong APT metadata)
-              EXPECT_ARCH=${{ matrix.arch }}
-              for f in output/*.deb; do
-                DEB_ARCH=$(dpkg-deb -f "$f" Architecture)
-                if [ "$DEB_ARCH" != "$EXPECT_ARCH" ]; then
-                  echo "ERROR: $f has Architecture=$DEB_ARCH, expected $EXPECT_ARCH"
-                  exit 1
-                fi
-              done
-              echo "Depends/Pre-Depends (sanity check):"
-              dpkg-deb -f output/mariner3d_*.deb Pre-Depends Depends || true
-            '
-
-      - name: Upload .deb artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: deb-${{ matrix.codename }}-${{ matrix.arch }}
-          path: output/*.deb
+    uses: ./.github/workflows/build-deb.yaml
+    with:
+      codename: ${{ matrix.codename }}
+      arch: ${{ matrix.arch }}
+      version: ${{ needs.version.outputs.version }}
 
   # armhf is built separately, on Raspbian, because Debian's armhf does not run
   # on the Pi Zero W. See .github/raspbian/Dockerfile.
   build-deb-armhf:
+    needs: version
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -216,6 +152,7 @@ jobs:
           path: output/*.deb
 
   build-rpm:
+    needs: version
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -304,6 +241,7 @@ jobs:
           path: output/*.rpm
 
   build-container:
+    needs: version
     runs-on: ubuntu-latest
     # Pushes the image to ghcr.io with the workflow's own token.
     permissions:
@@ -365,28 +303,32 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: "{deb-*,rpm-*}"
+          pattern: "{mariner3d-*,deb-*,rpm-*}"
           path: packages-raw
           merge-multiple: false
 
-      - name: Flatten packages for release (unique .deb names per codename)
+      # The files keep their own names: mariner3d_<version>-1+<codename>_<arch>.deb
+      # is already different for each codename and architecture, armhf
+      # included (its architecture is in the name), and so are the rpm
+      # files. Two of one name would be one lost: that stops the release.
+      - name: Gather the packages for the release
         run: |
-          set -e
+          set -euo pipefail
           mkdir -p packages
           shopt -s nullglob
-          rpms=(packages-raw/rpm-*/*.rpm)
-          debs=(packages-raw/deb-*/*.deb)
+          files=(packages-raw/*/*.deb packages-raw/*/*.rpm)
+          debs=(packages-raw/*/*.deb)
           if [ "${#debs[@]}" -eq 0 ]; then
-            echo "ERROR: no .deb under packages-raw/deb-*" >&2
+            echo "ERROR: no .deb under packages-raw" >&2
             ls -laR packages-raw || true
             exit 1
           fi
-          for rpm in "${rpms[@]}"; do
-            [ -f "$rpm" ] && cp "$rpm" packages/
-          done
-          for deb in "${debs[@]}"; do
-            artifact_dir=$(basename "$(dirname "$deb")")
-            cp "$deb" "packages/${artifact_dir}_$(basename "$deb")"
+          for file in "${files[@]}"; do
+            if [ -e "packages/$(basename "$file")" ]; then
+              echo "ERROR: two packages are named $(basename "$file")" >&2
+              exit 1
+            fi
+            cp "$file" packages/
           done
           ls -la packages
 

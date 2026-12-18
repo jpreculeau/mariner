@@ -1,5 +1,9 @@
 import configparser
+import os
 import pathlib
+import shutil
+import subprocess
+import tempfile
 import tomllib
 from unittest import TestCase
 
@@ -179,12 +183,11 @@ class PageBuildTest(TestCase):
             f"FROM --platform=$BUILDPLATFORM node:{major}-slim AS" in dockerfile
         ).to_equal(True)
 
-    def test_a_release_builds_the_page_before_the_packages(self) -> None:
-        # Once, with that Node.js and as the lock has the packages; the
-        # distribution's own is not asked for, and each package checks
-        # the page is there before it is made.
+    def _assert_page_then_package(self, text: str, in_the_distribution: str) -> None:
+        # In this order: the Node.js asked for, by the action the checks
+        # use, then the page, then the package; and nothing of Node.js
+        # in the distribution the package is made in.
         major = self._node_asked_for()
-        release = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
         checks = (ROOT / ".github" / "workflows" / "ci.yaml").read_text()
         asked = f'node-version: "{major}"'
         uses = [
@@ -192,25 +195,47 @@ class PageBuildTest(TestCase):
             for line in checks.splitlines()
             if "uses: actions/setup-node@" in line
         ][0]
+        node = text.index(f"uses: {uses}\n        with:\n          {asked}\n")
+        page = text.index("        run: cd frontend && npm ci && npm run build\n")
+        package = text.index("docker run")
+        expect(node < page < package).to_equal(True)
+        expect("npm" in in_the_distribution).to_equal(False)
+        expect("nodejs" in in_the_distribution).to_equal(False)
+
+    def test_a_release_builds_the_page_before_the_packages(self) -> None:
+        # Once, with that Node.js and as the lock has the packages; the
+        # distribution's own is not asked for, and each package checks
+        # the page is there before it is made.
+        release = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
         for job, following in (
-            ("build-deb", "build-deb-armhf"),
             ("build-deb-armhf", "build-rpm"),
             ("build-rpm", "build-container"),
         ):
             text = release.split(f"\n  {job}:", 1)[1].split(f"\n  {following}:", 1)[0]
             in_the_distribution = text.split("docker run", 1)[1]
-            # In this order: the Node.js asked for, by the action the
-            # checks use, then the page, then the package.
-            node = text.index(f"uses: {uses}\n        with:\n          {asked}\n")
-            page = text.index("        run: cd frontend && npm ci && npm run build\n")
-            package = text.index("docker run")
-            expect(node < page < package).to_equal(True)
-            expect("npm" in in_the_distribution).to_equal(False)
-            expect("nodejs" in in_the_distribution).to_equal(False)
+            self._assert_page_then_package(text, in_the_distribution)
             expect("test -f frontend/dist/index.html" in in_the_distribution).to_equal(
                 True
             )
         expect("npm install" in release).to_equal(False)
+
+    def test_the_debian_package_is_made_after_the_page_by_the_shared_workflow(
+        self,
+    ) -> None:
+        # The .deb of a release and of a build on demand are made by one
+        # workflow, which holds this order; the script it runs in the
+        # distribution checks the page is there, as the others do.
+        workflow = (ROOT / ".github" / "workflows" / "build-deb.yaml").read_text()
+        in_the_distribution = workflow.split("docker run", 1)[1]
+        self._assert_page_then_package(workflow, in_the_distribution)
+        script = (ROOT / "dist" / "build-deb.sh").read_text()
+        expect("test -f frontend/dist/index.html" in script).to_equal(True)
+        # The release goes through it, for each codename and architecture,
+        # and no longer has a copy of the steps.
+        release = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
+        job = release.split("\n  build-deb:", 1)[1].split("\n  build-deb-armhf:", 1)[0]
+        expect("uses: ./.github/workflows/build-deb.yaml" in job).to_equal(True)
+        expect("docker run" in job).to_equal(False)
 
 
 FORK = "github.com/jpreculeau/mariner"
@@ -308,7 +333,9 @@ class PackageIdentityTest(TestCase):
         # takes the package of this fork for the newer one.
         numbers = re.match(r"(\d+)\.(\d+)\.(\d+)", header.group(1))
         assert numbers is not None
-        expect(tuple(int(n) for n in numbers.groups()) > (1, 1, 0)).to_equal(True)
+        read = header.group(1)
+        above = tuple(int(n) for n in numbers.groups()) > (1, 1, 0)
+        expect((read, above)).to_equal((read, True))
         # Nothing the rules cut the version at.
         expect("+" in header.group(1)).to_equal(False)
         signature = [line for line in lines if line.startswith(" -- ")][0]
@@ -368,7 +395,7 @@ class PackageIdentityTest(TestCase):
         # added to the computer.
         for path in (ROOT / "docs" / "software-setup.rst", ROOT / "README.md"):
             text = path.read_text()
-            expect((path.name, "sudo apt install ./deb-" in text)).to_equal(
+            expect((path.name, "sudo apt install ./mariner3d_" in text)).to_equal(
                 (path.name, True)
             )
             for gone in ("apt-key", "signed-by", "sources.list", "| sudo", "|sudo"):
@@ -382,10 +409,311 @@ class PackageIdentityTest(TestCase):
         # on the keyring any more.
         for path in (ROOT / "docs" / "software-setup.rst", ROOT / "README.md"):
             text = " ".join(path.read_text().split())
-            start = text.index("original package")
+            start = text.lower().index("had the original package")
             end = text.index("apt purge alejandro-md-keyring", start)
             told = text[start:end]
             expect((path.name, "once this one is installed" in told.lower())).to_equal(
                 (path.name, True)
             )
             expect((path.name, "first" in told.lower())).to_equal((path.name, False))
+            # What to do should the removal offer to take Mariner away
+            # too, and at the question dpkg asks about changed settings.
+            until = end + 700
+            after = text[end:until].lower()
+            expect(
+                (path.name, "lists `mariner3d`" in after.replace("``", "`"))
+            ).to_equal((path.name, True))
+            expect((path.name, "press enter" in told.lower())).to_equal(
+                (path.name, True)
+            )
+
+
+WORKFLOWS = ROOT / ".github" / "workflows"
+SCRIPT = ROOT / "dist" / "build-deb.sh"
+
+
+def _workflow(name: str) -> str:
+    return (WORKFLOWS / name).read_text()
+
+
+def _job(text: str, job: str, following: str) -> str:
+    return text.split(f"\n  {job}:", 1)[1].split(f"\n  {following}:", 1)[0]
+
+
+class BuildScriptTest(TestCase):
+    """One script makes the Debian package, for a release and for a build
+    asked for on a branch, so the two cannot come apart."""
+
+    def test_a_release_and_a_build_on_demand_both_make_the_package_by_it(self) -> None:
+        release = _workflow("release.yaml")
+        on_demand = _workflow("build-deb-on-demand.yaml")
+        shared = _workflow("build-deb.yaml")
+        expect(release.count("uses: ./.github/workflows/build-deb.yaml")).to_equal(1)
+        # Two builds on demand: the one tried on the Pi and the one that
+        # is installed in a container to see that it can be.
+        expect(on_demand.count("uses: ./.github/workflows/build-deb.yaml")).to_equal(2)
+        expect(shared.count("bash dist/build-deb.sh")).to_equal(1)
+
+    def test_no_workflow_makes_a_package_by_a_command_of_its_own(self) -> None:
+        # The armhf package is the one exception: it is made on Raspbian,
+        # in an emulated Pi Zero, which the script (made for the Debian
+        # image) does not do. Everything else goes through the script.
+        for workflow in sorted(WORKFLOWS.glob("*.y*ml")):
+            text = workflow.read_text()
+            if workflow.name == "release.yaml":
+                text = text.replace(_job(text, "build-deb-armhf", "build-rpm"), "")
+            expect((workflow.name, "dpkg-buildpackage" in text)).to_equal(
+                (workflow.name, False)
+            )
+        expect("dpkg-buildpackage" in SCRIPT.read_text()).to_equal(True)
+
+    def test_a_build_on_demand_publishes_nothing(self) -> None:
+        import yaml
+
+        text = _workflow("build-deb-on-demand.yaml")
+        document = yaml.safe_load(text)
+        # PyYAML reads the key `on` as True.
+        triggers = document.get("on", document.get(True))
+        expect(sorted(triggers)).to_equal(["push", "workflow_dispatch"])
+        expect("tags" in triggers["push"]).to_equal(False)
+        expect(triggers["push"]["branches"]).to_equal(["build-deb/**"])
+        expect(document["permissions"]).to_equal({"contents": "read"})
+        for job in document["jobs"].values():
+            expect("permissions" in job).to_equal(False)
+        for forbidden in (
+            "secrets.",
+            "gh release",
+            "action-gh-release",
+            "contents: write",
+            "packages: write",
+            "tags:",
+        ):
+            expect((forbidden, forbidden in text)).to_equal((forbidden, False))
+        # A new push to the same branch replaces the build in progress.
+        expect(document["concurrency"]["cancel-in-progress"]).to_equal(True)
+
+    def test_what_a_build_leaves_behind_is_kept_for_a_short_while(self) -> None:
+        import yaml
+
+        shared = yaml.safe_load(_workflow("build-deb.yaml"))
+        triggers = shared.get("on", shared.get(True))
+        asked = triggers["workflow_call"]["inputs"]["retention-days"]
+        expect(asked["default"] <= 14).to_equal(True)
+        uploads = [
+            step
+            for step in shared["jobs"]["build"]["steps"]
+            if str(step.get("uses", "")).startswith("actions/upload-artifact@")
+        ]
+        expect(len(uploads)).to_equal(1)
+        expect(uploads[0]["with"]["retention-days"]).to_equal(
+            "${{ inputs.retention-days }}"
+        )
+        expect(uploads[0]["with"]["if-no-files-found"]).to_equal("error")
+        on_demand = yaml.safe_load(_workflow("build-deb-on-demand.yaml"))
+        for job in on_demand["jobs"].values():
+            given = job.get("with", {}).get("retention-days", 1)
+            expect(given <= 14).to_equal(True)
+
+    def test_the_values_reach_the_script_as_variables_not_as_text(self) -> None:
+        # A branch's name or an input put into the text of a command is
+        # run by the shell; the script is also given the three by `env:`.
+        shared = _workflow("build-deb.yaml")
+        run = shared.split("docker run", 1)[1].split("- name:", 1)[0]
+        expect('bash dist/build-deb.sh "$CODENAME" "$ARCH" "$VERSION"' in run).to_equal(
+            True
+        )
+        expect("${{" in run).to_equal(False)
+        expect("env:\n          CODENAME: ${{ inputs.codename }}" in shared).to_equal(
+            True
+        )
+
+    def test_the_workflows_of_the_build_are_among_those_whose_actions_are_pinned(
+        self,
+    ) -> None:
+        # WorkflowsTest reads every file of the folder; this keeps the new
+        # ones among them, each with an action of its own to be read.
+        names = {path.name for path in WORKFLOWS.glob("*.y*ml")}
+        expect({"build-deb.yaml", "build-deb-on-demand.yaml"} <= names).to_equal(True)
+        expect("uses: actions/checkout@" in _workflow("build-deb.yaml")).to_equal(True)
+        expect(
+            "uses: actions/upload-artifact@" in _workflow("build-deb.yaml")
+        ).to_equal(True)
+
+    def test_the_package_is_installed_in_a_clean_container_to_see_it_works(
+        self,
+    ) -> None:
+        text = _workflow("build-deb-on-demand.yaml")
+        smoke = text.split("image: debian:trixie", 1)[1]
+        for command in (
+            "apt-get install -y ./mariner3d_",
+            "id mariner",
+            "test -f /etc/mariner/config.toml",
+            "test -f /opt/venvs/mariner3d/dist/index.html",
+            "/opt/venvs/mariner3d/bin/python -c",
+        ):
+            expect((command, command in smoke)).to_equal((command, True))
+
+    def test_the_script_is_a_script_that_can_be_run(self) -> None:
+        expect(os.access(SCRIPT, os.X_OK)).to_equal(True)
+        done = subprocess.run(["bash", "-n", str(SCRIPT)], capture_output=True)
+        expect(done.returncode).to_equal(0)
+        expect(SCRIPT.read_text().startswith("#!/usr/bin/env bash\n")).to_equal(True)
+        expect("set -euo pipefail" in SCRIPT.read_text()).to_equal(True)
+        # Nothing of GitHub's is in it: it must run as well by hand.
+        expect("${{" in SCRIPT.read_text()).to_equal(False)
+
+    def test_the_script_is_clean_for_shellcheck_where_that_is_installed(self) -> None:
+        checker = shutil.which("shellcheck")
+        if checker is None:
+            self.skipTest("shellcheck is not installed")
+        done = subprocess.run([checker, str(SCRIPT)], capture_output=True, text=True)
+        expect((done.stdout, done.returncode)).to_equal(("", 0))
+
+    def test_it_looks_for_what_the_package_is_made_to_install(self) -> None:
+        # The names it checks the package for are those the files that
+        # make the package give; one changed without the other would
+        # fail every build, or check nothing.
+        debian = ROOT / "dist" / "debian"
+        installed = (debian / "mariner3d.install").read_text()
+        expect("../config.toml etc/mariner/" in installed).to_equal(True)
+        expect("scripts/mariner3d-setup-pi usr/sbin/" in installed).to_equal(True)
+        expect("../frontend/dist/ opt/venvs/mariner3d" in installed).to_equal(True)
+        script = SCRIPT.read_text()
+        for name in (
+            "./etc/mariner/config.toml",
+            "./opt/venvs/mariner3d/dist/index.html",
+            "./usr/sbin/mariner3d-setup-pi",
+            "mariner3d.service",
+        ):
+            expect((name, name.replace(".", "\\.") in script)).to_equal((name, True))
+
+    def _run(self, *arguments: str) -> tuple[int, str, str]:
+        # With only stubs to run, each of which writes down that it was
+        # called: a script that did anything before it had checked its
+        # arguments would show it here, and nothing real is touched.
+        bash = shutil.which("bash")
+        assert bash is not None
+        with tempfile.TemporaryDirectory() as folder:
+            top = pathlib.Path(folder)
+            stubs = top / "stubs"
+            stubs.mkdir()
+            calls = top / "calls"
+            for name in ("apt-get", "curl", "poetry", "dpkg-buildpackage", "sed"):
+                stub = stubs / name
+                stub.write_text(f'#!/bin/sh\necho "{name} $*" >> "{calls}"\nexit 0\n')
+                stub.chmod(0o755)
+            for name in ("env", "grep", "dirname", "basename", "cat"):
+                found = shutil.which(name)
+                assert found is not None
+                (stubs / name).symlink_to(found)
+            (stubs / "bash").symlink_to(bash)
+            work = top / "work"
+            work.mkdir()
+            done = subprocess.run(
+                [bash, str(SCRIPT), *arguments],
+                cwd=work,
+                env={"PATH": str(stubs), "HOME": str(top)},
+                capture_output=True,
+                text=True,
+            )
+            recorded = calls.read_text() if calls.exists() else ""
+            return done.returncode, done.stderr, recorded
+
+    def test_it_refuses_what_it_was_not_made_for_before_doing_anything(self) -> None:
+        for arguments in (
+            ("bullseye", "arm64", "1.0"),
+            ("trixie", "mips", "1.0"),
+            ("trixie", "arm64", "1.0; rm -rf x"),
+            ("trixie", "arm64", "v1.0"),
+            # Not above the last version of the original (see below).
+            ("trixie", "arm64", "1.1.0"),
+            ("trixie", "arm64", "1.0.9"),
+            ("trixie", "arm64", "1.1.0~dev7"),
+            ("trixie", "arm64", "0.9"),
+            ("trixie", "arm64"),
+            ("trixie",),
+            (),
+        ):
+            code, error, recorded = self._run(*arguments)
+            expect((arguments, code)).to_equal((arguments, 2))
+            expect((arguments, error != "")).to_equal((arguments, True))
+            expect((arguments, recorded)).to_equal((arguments, ""))
+
+    def _above_the_original(self, version: str) -> int:
+        return subprocess.run(
+            [
+                "bash",
+                "-c",
+                f'source "{SCRIPT}" --lib; above_the_original "$1"',
+                "-",
+                version,
+            ],
+            capture_output=True,
+            cwd=ROOT,
+        ).returncode
+
+    def test_a_package_is_always_newer_than_the_original(self) -> None:
+        # Someone who has the original installs this one over it. Were the
+        # version the same or lower, apt would install nothing, and the
+        # next step they are told (removing the other repository's
+        # keyring) would take the original away with its settings.
+        for version in ("1.1.1", "1.2.0", "2.0.0", "2.0.0~dev42", "10.0.0"):
+            expect((version, self._above_the_original(version))).to_equal((version, 0))
+        for version in ("1.1.0", "1.1.0~dev1", "1.0.99", "0.3.1", "1.1", "x"):
+            expect((version, self._above_the_original(version) != 0)).to_equal(
+                (version, True)
+            )
+        # A release says so before any of its packages is made: the rpm,
+        # the first models' package and the image carry the same version.
+        import yaml
+
+        release = yaml.safe_load(
+            (ROOT / ".github" / "workflows" / "release.yaml").read_text()
+        )
+        asked = " ".join(
+            step.get("run", "") for step in release["jobs"]["version"]["steps"]
+        )
+        expect("above_the_original" in asked).to_equal(True)
+        for name, job in release["jobs"].items():
+            if name.startswith("build-"):
+                needs = job.get("needs", [])
+                needs = [needs] if isinstance(needs, str) else needs
+                expect((name, "version" in needs)).to_equal((name, True))
+
+    def test_the_package_asks_for_what_its_own_script_runs(self) -> None:
+        # The script run at installation makes the account with adduser,
+        # which a small system does not always have.
+        expect("adduser" in _control_field("Depends").split(", ")).to_equal(True)
+
+    def _python_version(self, debian_version: str) -> str:
+        done = subprocess.run(
+            [
+                "bash",
+                "-c",
+                f'source "{SCRIPT}" --lib; python_version "$1"',
+                "bash",
+                debian_version,
+            ],
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+        )
+        expect((debian_version, done.returncode)).to_equal((debian_version, 0))
+        return done.stdout.strip()
+
+    def test_a_development_version_is_spelled_as_python_wants_it(self) -> None:
+        # Debian sorts `~` below the release (2.0.0~dev42 comes before
+        # 2.0.0); Poetry takes only what PEP 440 allows, and writes the
+        # file of the sdist under that name, which the rules then unpack.
+        expect(self._python_version("2.0.0~dev42")).to_equal("2.0.0.dev42")
+        expect(self._python_version("2.0.0")).to_equal("2.0.0")
+        expect(self._python_version("1.2.3")).to_equal("1.2.3")
+
+    def test_the_rules_unpack_the_file_poetry_makes(self) -> None:
+        # Poetry's file is mariner-<python version>.tar.gz; the rules know
+        # the Debian version, and spell it the same way.
+        rules = (ROOT / "dist" / "debian" / "rules").read_text()
+        expect("$(subst ~,.,$(DEB_UPSTREAM_VERSION))" in rules).to_equal(True)
+        expect('tar xvzf "mariner-$(DEB_UPSTREAM_VERSION).tar.gz"' in rules).to_equal(
+            False
+        )

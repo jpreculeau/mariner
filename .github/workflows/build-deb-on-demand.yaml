@@ -1,0 +1,107 @@
+---
+name: "Build .deb on demand"
+
+# A .deb of a branch, to try on a Raspberry Pi, without a tag, a release
+# or anything published: the package is a file on the run's page, kept for
+# a week. Push a branch named build-deb/<anything>, or use "Run workflow"
+# (that button shows once this file is on the default branch).
+
+on:
+  workflow_dispatch:
+    inputs:
+      codename:
+        description: "Debian release"
+        type: choice
+        options: [trixie, bookworm]
+        default: trixie
+      arch:
+        description: "Architecture (arm64 for a Raspberry Pi on 64-bit Raspberry Pi OS)"
+        type: choice
+        options: [arm64, amd64]
+        default: arm64
+  push:
+    branches:
+      - 'build-deb/**'
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the build in progress.
+concurrency:
+  group: build-deb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # 2.0.0~dev<run number>: below the release that follows (Debian sorts
+      # `~` below it), above every version of the original (1.1.0). The
+      # base is the first line of the changelog, without its revision and
+      # without a ~dev part it may already have.
+      - name: Work out the version
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          first=$(head -n 1 dist/debian/changelog)
+          base=$(sed -E 's/^mariner3d \(([^)]+)\).*/\1/' <<<"$first")
+          base=${base%%-*}
+          base=${base%%~*}
+          version="${base}~dev${RUN_NUMBER}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version of the package: $version" >> "$GITHUB_STEP_SUMMARY"
+
+  for-the-pi:
+    needs: version
+    uses: ./.github/workflows/build-deb.yaml
+    with:
+      codename: ${{ inputs.codename || 'trixie' }}
+      arch: ${{ inputs.arch || 'arm64' }}
+      version: ${{ needs.version.outputs.version }}
+
+  # Installed in a clean container, to see the package installs and what it
+  # has is there. No systemd runs in it: nothing is started, and the
+  # package's own scripts only skip that.
+  install-test:
+    needs: version
+    uses: ./.github/workflows/build-deb.yaml
+    with:
+      codename: trixie
+      arch: amd64
+      version: ${{ needs.version.outputs.version }}
+
+  smoke-install:
+    needs: install-test
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - name: Download the package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mariner3d-trixie-amd64
+          path: .
+
+      - name: Install it
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y ./mariner3d_*.deb
+
+      - name: Check what it installed
+        run: |
+          set -euo pipefail
+          id mariner
+          test -f /etc/mariner/config.toml
+          test -f /opt/venvs/mariner3d/dist/index.html
+          # The command's own --help exits 2 (it takes no option); loading
+          # the program is the check, as for the armhf package.
+          /opt/venvs/mariner3d/bin/python -c \
+            "import mariner.server, lxml.etree, Crypto.Cipher.AES"

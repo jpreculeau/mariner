@@ -72,21 +72,25 @@ Take the `.deb` made for your Debian release (`bookworm` or `trixie`, see
 running 64-bit Raspberry Pi OS needs `arm64`; a 32-bit Raspberry Pi OS and the
 first models (Pi Zero W and Pi 1) need `armhf`: `dpkg --print-architecture`
 tells which. The release names the file
-`deb-<codename>-<arch>_mariner3d_<version>-1+<codename>_<arch>.deb`. Install
+`mariner3d_<version>-1+<codename>_<arch>.deb`. Install
 it from the folder it is in, here for a Raspberry Pi on trixie:
 
 ```shell
-sudo apt install ./deb-trixie-arm64_mariner3d_<version>-1+trixie_arm64.deb
+sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
 ```
 
 Had the original package, installed from its own repository? Install this one
-over it as above: your settings in `/etc/mariner` stay. Once this one is
-installed, remove that repository's keyring, so that a later `apt upgrade`
-does not bring the original package back:
+over it as above: your settings in `/etc/mariner` stay (if apt asks what to do
+with `config.toml`, press Enter to keep yours). Once this one is installed,
+remove that repository's keyring, so that a later `apt upgrade` does not bring
+the original package back:
 
 ```shell
 sudo apt purge alejandro-md-keyring
 ```
+
+apt shows what it is about to remove: the keyring only. If it also lists
+`mariner3d`, answer `n`: this package is not installed yet.
 
 **Rocky Linux / RHEL / AlmaLinux 9**
 

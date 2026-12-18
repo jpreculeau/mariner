@@ -26,15 +26,19 @@ override_dh_fixperms:
 override_dh_gencontrol:
 	dh_gencontrol -- -Vpython:Depends=
 
+# Poetry spells a development version 2.0.0.dev42 where Debian has
+# 2.0.0~dev42, and names the sdist after it.
+PYTHON_VERSION=$(subst ~,.,$(DEB_UPSTREAM_VERSION))
+
 override_dh_virtualenv:
-	tar xvzf "mariner-$(DEB_UPSTREAM_VERSION).tar.gz"
+	tar xvzf "mariner-$(PYTHON_VERSION).tar.gz"
 	# dh_virtualenv resolves dependencies with pip and never reads
 	# poetry.lock, so without this the shipped venv can differ from what CI
 	# tested. requirements.txt is exported from the lock during the build;
 	# when it is absent (local builds) pip falls back to the sdist metadata.
 	if [ -f requirements.txt ]; then \
-		cp requirements.txt "mariner-$(DEB_UPSTREAM_VERSION)/requirements.txt"; \
+		cp requirements.txt "mariner-$(PYTHON_VERSION)/requirements.txt"; \
 	fi
 	dh_virtualenv \
 		--python python3 \
-		--sourcedirectory="mariner-$(DEB_UPSTREAM_VERSION)"
+		--sourcedirectory="mariner-$(PYTHON_VERSION)"

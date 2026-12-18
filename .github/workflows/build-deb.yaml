@@ -1,0 +1,73 @@
+---
+name: "Build .deb"
+
+# The one place the Debian package is made, for a release (release.yaml)
+# and for a build asked for on a branch (build-deb-on-demand.yaml). What
+# is done in the distribution is in dist/build-deb.sh.
+
+on:
+  workflow_call:
+    inputs:
+      codename:
+        description: "Debian release the package is made for (bookworm or trixie)"
+        type: string
+        default: trixie
+      arch:
+        description: "Architecture of the package (amd64 or arm64)"
+        type: string
+        default: arm64
+      version:
+        description: "Version of the package: 2.0.0, or 2.0.0~dev42 for a development build"
+        type: string
+        required: true
+      retention-days:
+        description: "How many days the package is kept on the run's page"
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up QEMU
+        if: inputs.arch != 'amd64'
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+
+      # The page is the same in every package and needs a Node.js newer
+      # than these distributions have: it is built here, once, as the
+      # lock has its packages, and the package is made around it.
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Build frontend
+        run: cd frontend && npm ci && npm run build
+
+      # The three values are variables of the shell, never part of its text.
+      - name: Build .deb package
+        env:
+          CODENAME: ${{ inputs.codename }}
+          ARCH: ${{ inputs.arch }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          docker run --rm --platform "linux/$ARCH" \
+            -v "$PWD":/src -w /src \
+            "debian:$CODENAME" bash dist/build-deb.sh "$CODENAME" "$ARCH" "$VERSION"
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mariner3d-${{ inputs.codename }}-${{ inputs.arch }}
+          path: output/*.deb
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}
