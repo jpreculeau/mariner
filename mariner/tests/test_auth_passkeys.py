@@ -1071,3 +1071,31 @@ class TurningOnlyKeysOnReadFailsTest(_Setup):
                     expect(body["only_from_internet"]).to_equal(True)
                     expect([one["id"] for one in body["keys"]]).to_equal(["one"])
         expect(fired > 0).to_equal(True)
+
+    def test_it_is_never_answered_as_not_done_once_it_is_off(self) -> None:
+        client = self._signed_in()
+        _set_up()
+        fired = 0
+        for k in range(1, 60):
+            state.remove(webauthn.KEPT_AS)
+            passkeys.add(
+                {"id": "one", "key": "x", "alg": -7, "count": 0}, "Phone", "handle"
+            )
+            passkeys.set_only(True)
+            fault = FailingAtRead(k, under=state.directory())
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = self._post(
+                        client, "/only", {"current": PASSWORD, "on": False}
+                    )
+            if not fault.fired:
+                break
+            fired += 1
+            off = not (Path(state.directory()) / passkeys.ONLY_AS).exists()
+            with self.subTest(read=k):
+                expect(off and answered.status_code in (500, 503)).to_equal(False)
+                if off:
+                    body = answered.get_json()
+                    expect(body["only_from_internet"]).to_equal(False)
+                    expect([one["id"] for one in body["keys"]]).to_equal(["one"])
+        expect(fired > 0).to_equal(True)

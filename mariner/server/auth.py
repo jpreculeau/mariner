@@ -1863,9 +1863,9 @@ def passkey_only() -> Response:
     if not_the_owner is not None:
         return not_the_owner
     before = passkeys.only_from_internet()
-    # Read before anything is written: once it is on, it is answered as
+    # Read before anything is written: once it is set, it is answered as
     # done, with the keys as they were read here if they cannot be again.
-    known = passkeys.listed() if wanted else None
+    known = passkeys.listed()
     try:
         # Before and after the setting, so that whatever fails, the
         # sessions of the code are ended.
@@ -1893,13 +1893,12 @@ def passkey_only() -> Response:
             # It is on, which is what was asked: the first count ended the
             # sessions of the code already, and asked again, it all runs again.
             logger.warning("Could not end the sessions of the code again: %s", error)
-    if not wanted:
-        return jsonify(_passkeys_overview())
+    # What was just set is known, and is not read again.
     try:
-        return jsonify(_passkeys_overview())
+        return jsonify(_passkeys_overview(only=wanted))
     except OSError as error:
         logger.warning("What is kept cannot be read just now (%s)", error)
-        return jsonify(_passkeys_overview(keys=known, only=True))
+        return jsonify(_passkeys_overview(keys=known, only=wanted))
 
 
 @auth_api.route("/passkeys/remove", methods=["POST"])

@@ -328,7 +328,7 @@ class FirstVisitTest(_WithClient):
 
         def second_look_fails(path: Any, *args: Any, **kwargs: Any) -> Any:
             # The first look is the route's own; the second is the one
-            # made as the password is written.
+            # made under the lock, before the password is written.
             if os.path.basename(str(path)) == passwords.KEPT_AS:
                 looks.append(1)
                 if len(looks) == 2:
