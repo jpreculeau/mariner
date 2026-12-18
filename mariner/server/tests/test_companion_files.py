@@ -48,6 +48,16 @@ class MacosCompanionTest(TestCase):
 
 
 class CacheDirectoryTest(TestCase):
+    def setUp(self) -> None:
+        # The folder used instead is made in the temporary folder: a
+        # folder of the test's own, so that nothing is left in /tmp.
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.temporary = temporary.name
+        patched = patch("tempfile.gettempdir", return_value=self.temporary)
+        patched.start()
+        self.addCleanup(patched.stop)
+
     def test_parsed_files_are_kept_apart_from_what_else_is_stored_there(self) -> None:
         # Emptying what is remembered of files, at each start, must leave
         # the rest alone: the history of prints shown to slicers, for one.
@@ -110,6 +120,7 @@ class CacheDirectoryTest(TestCase):
         first = self._refused(blocked / "parsed")
         second = self._refused(blocked / "parsed")
         expect(first).to_equal(second)
+        expect(first.startswith(self.temporary + os.sep)).to_equal(True)
         status = os.stat(first)
         expect(status.st_uid).to_equal(os.geteuid())
         expect(status.st_mode & 0o077).to_equal(0)

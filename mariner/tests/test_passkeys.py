@@ -272,10 +272,15 @@ class NamesTest(_WithState):
         expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(True)
 
     def test_what_was_set_aside_is_done_away_with_at_thirty_days(self) -> None:
-        since = self._set_aside()
-        with patch("time.time", return_value=since + 30 * 86400):
-            with self.assertLogs("mariner.server.passkeys", level="INFO"):
-                passkeys.listed()
+        self._set_aside()
+        # The time of the file system has many digits: ``now - since``, for
+        # a ``now`` made by adding thirty days to it, may fall a hair short
+        # of thirty days. A round time makes the boundary exact.
+        since = 1_700_000_000.0
+        with patch.object(state, "since", return_value=since):
+            with patch("time.time", return_value=since + 30 * 86400):
+                with self.assertLogs("mariner.server.passkeys", level="INFO"):
+                    passkeys.listed()
         expect(state.exists(passkeys.SET_ASIDE_AS)).to_equal(False)
 
     def test_doing_away_with_what_was_set_aside_is_done_with_the_lock(self) -> None:

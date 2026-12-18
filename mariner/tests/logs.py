@@ -12,7 +12,13 @@ still prints. What was taken is returned, to be looked at.
 import logging
 from typing import List, Optional
 from unittest import TestCase
-from unittest._log import _CapturingHandler
+
+
+def _is_assert_logs_handler(handler: logging.Handler) -> bool:
+    """The handler ``assertLogs`` puts on a logger: the one that keeps what it
+    sees in a ``watcher`` with the records. Known by what it holds, not by
+    its class, which is private to ``unittest``."""
+    return isinstance(getattr(getattr(handler, "watcher", None), "records", None), list)
 
 
 class _Taking(logging.Filter):
@@ -28,9 +34,7 @@ class _Taking(logging.Filter):
         # it: left to it.
         logger: Optional[logging.Logger] = logging.getLogger(record.name)
         while logger is not None:
-            if any(
-                isinstance(handler, _CapturingHandler) for handler in logger.handlers
-            ):
+            if any(_is_assert_logs_handler(handler) for handler in logger.handlers):
                 return True
             logger = logger.parent if logger.propagate else None
         self.taken.append(record)

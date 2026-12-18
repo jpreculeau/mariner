@@ -9,32 +9,44 @@ the networks one of them called local.
 """
 
 import importlib
+import inspect
 import io
 import unittest
+from pathlib import Path
+from typing import List, Tuple
 from unittest import TestCase
 
+import mariner
 from mariner import config
 from mariner.server.providers.sdcp import identity
 
-# Classes whose ``setUp`` clears the cache to read a configuration of its own.
-CLEARING = [
-    ("mariner.tests.test_config", "ConfigurationTest"),
-    ("mariner.tests.test_server", "MarinerServerTest"),
-    ("mariner.server.tests.test_printer_access", "PrinterAccessTest"),
-    ("mariner.server.tests.test_files", "ResolveInFilesDirectoryTest"),
-    ("mariner.server.tests.test_files", "ResolveEntryInFilesDirectoryTest"),
-    ("mariner.server.tests.test_files", "TransferInProgressTest"),
-    ("mariner.server.tests.test_files", "PrintableRelativePathTest"),
-    ("mariner.server.tests.test_files", "ScratchFilesTest"),
-    ("mariner.server.providers.tests.test_uvtools", "UVToolsProviderTest"),
-    ("mariner.server.providers.tests.test_sdcp", "MessageEnvelopeTest"),
-    ("mariner.server.providers.tests.test_sdcp", "SDCPBridgeTest"),
-    ("mariner.server.providers.tests.test_sdcp", "UploadManagerTest"),
-    ("mariner.server.providers.tests.test_sdcp", "ThumbnailUrlTest"),
-    ("mariner.server.providers.tests.test_sdcp", "PngToBmpTest"),
-    ("mariner.server.providers.tests.test_sdcp", "RenderThumbnailTest"),
-    ("mariner.server.providers.tests.test_sdcp", "HasPreviewTest"),
-]
+_CLEARS = "_get_config.cache_clear()"
+
+
+def _clearing() -> List[Tuple[str, str]]:
+    """The test classes whose own code, or that of the classes they stand on,
+    clears the cache: found in the test modules, not listed by hand, so that
+    a module added later is looked at too."""
+    root = Path(mariner.__file__).parent
+    found = []
+    for path in sorted(root.rglob("test_*.py")):
+        name = ".".join(path.relative_to(root.parent).with_suffix("").parts)
+        if name == __name__:
+            continue
+        module = importlib.import_module(name)
+        for class_name, case in vars(module).items():
+            if (
+                isinstance(case, type)
+                and issubclass(case, TestCase)
+                and case.__module__ == name
+                and any(
+                    _CLEARS in inspect.getsource(base)
+                    for base in case.__mro__
+                    if base.__module__.startswith("mariner")
+                )
+            ):
+                found.append((name, class_name))
+    return found
 
 
 class ConfigurationIsolationTest(TestCase):
@@ -44,8 +56,12 @@ class ConfigurationIsolationTest(TestCase):
         identity._machine_seed.cache_clear()
         self.addCleanup(config._get_config.cache_clear)
         self.addCleanup(identity._machine_seed.cache_clear)
+        clearing = _clearing()
+        # The search must find what it is made to find.
+        self.assertIn(("mariner.tests.test_config", "ConfigurationTest"), clearing)
+        self.assertIn(("mariner.tests.test_settings", "SettingsTest"), clearing)
         left_behind = []
-        for module_name, class_name in CLEARING:
+        for module_name, class_name in clearing:
             case = getattr(importlib.import_module(module_name), class_name)
             suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)
             result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)

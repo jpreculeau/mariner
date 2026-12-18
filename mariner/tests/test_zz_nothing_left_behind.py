@@ -7,7 +7,9 @@ smaller run, it checks that run.
 
 import os
 import tempfile
+from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 import mariner.tests
 from mariner import config
@@ -51,3 +53,18 @@ class NothingLeftBehindTest(TestCase):
         if leftovers.TEMPDIR_AT_START == config.get_spool_directory():
             self.skipTest("temporary files went to the spool directory from the start")
         self.assertNotEqual(tempfile.gettempdir(), config.get_spool_directory())
+
+
+class StateFoldersTest(TestCase):
+    def test_the_folders_of_state_in_the_temporary_folder_are_found(self) -> None:
+        # So that the check above cannot look in the wrong place and find
+        # nothing for ever.
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        (root / "mariner-state-x").mkdir()
+        (root / "mariner-other").mkdir()
+        with patch.object(leftovers, "TEMPDIR_AT_START", str(root)):
+            with patch("tempfile.gettempdir", return_value=str(root)):
+                found = leftovers.state_folders()
+        self.assertEqual(found, [str(root / "mariner-state-x")])

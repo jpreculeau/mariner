@@ -2326,6 +2326,7 @@ def _bmp_pixel(bmp: bytes, x: int, y: int) -> Tuple[int, int, int]:
 class PngToBmpTest(TestCase):
     def setUp(self) -> None:
         png_to_bmp.cache_clear()
+        self.addCleanup(png_to_bmp.cache_clear)
         # 3x2 so rows need padding: 9 bytes of pixels pad to 12.
         self.bmp = png_to_bmp(
             _png(
@@ -2380,6 +2381,7 @@ class ThumbnailsKeptTest(TestCase):
 class RenderThumbnailTest(TestCase):
     def setUp(self) -> None:
         png_to_bmp.cache_clear()
+        self.addCleanup(png_to_bmp.cache_clear)
         self.bridge = PrinterBridge.__new__(PrinterBridge)
 
     def test_returns_a_bmp_of_the_preview(self) -> None:
