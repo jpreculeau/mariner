@@ -3182,6 +3182,94 @@ class CertificateTest(TestCase):
 
     # (The case of nothing typed is the test of the second run, above.)
 
+    # An interruption while the tool waits puts the settings back.
+
+    def test_an_interruption_while_the_tool_waits_puts_the_settings_back(self) -> None:
+        before = self._set_up_for_the_first_name()
+        self.world._stub("acme-certificate", 'kill -INT "$PPID"\nsleep 1\nexit 0')
+        status, stdout, stderr = self.go(domain="new.example.org")
+        expect(status != 0).to_equal(True)
+        expect(self.world.read(self.RENEW)).to_equal(before)
+        expect(self.world.exists(self.PREV)).to_equal(False)
+        expect((stdout + stderr).count(self.PUT_BACK)).to_equal(1)
+
+    def test_a_failed_trial_puts_the_settings_back_once_only(self) -> None:
+        self._set_up_for_the_first_name()
+        self.world.set("trial-exit", "1\n")
+        _, stdout, stderr = self.go(domain="new.example.org")
+        expect((stdout + stderr).count(self.PUT_BACK)).to_equal(1)
+
+    def test_the_interruption_is_watched_only_while_the_tool_may_wait(self) -> None:
+        text = SCRIPT.read_text()
+        body = text.split("\nget_certificate() {", 1)[1].split("\n}\n", 1)[0]
+        watch = "trap 'put_renew_conf_back; exit 130' INT TERM HUP"
+        expect(watch in text).to_equal(True)
+        expect(
+            body.index("catch_interruption") < body.index("acme-certificate")
+        ).to_equal(True)
+        phase = text.split("\nphase_certificate() {", 1)[1].split("\n}\n", 1)[0]
+        expect(
+            phase.index("drop_renew_conf_aside") < phase.index("trap - INT TERM HUP")
+        ).to_equal(True)
+
+    # What was typed in a run whose trial failed is not kept.
+
+    NOT_KEPT = (
+        "The login and password typed were not kept: "
+        "run the command again to type them."
+    )
+
+    def test_a_failed_trial_drops_only_what_was_typed_in_that_run(self) -> None:
+        before = self._set_up_for_the_first_name()
+        (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
+        self.world.set("trial-exit", "1\n")
+        status, stdout, stderr = self.typed()
+        expect(status).to_equal(1)
+        expect(self.NOT_KEPT in stdout + stderr).to_equal(True)
+        expect(self.world.exists(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(False)
+        expect(self.world.exists(f"{CRED}/BOOKMYNAME_USERNAME")).to_equal(True)
+        expect(self.world.read(self.RENEW)).to_equal(before)
+
+    def test_a_run_again_without_a_terminal_is_refused_after_a_failed_trial(
+        self,
+    ) -> None:
+        self._set_up_for_the_first_name()
+        (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
+        self.world.set("trial-exit", "1\n")
+        self.typed()
+        self.refused_before_any_change(said="typed at a terminal")
+
+    def test_a_run_again_at_a_terminal_with_a_good_trial_keeps_what_is_typed(
+        self,
+    ) -> None:
+        self._set_up_for_the_first_name()
+        (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
+        self.world.set("trial-exit", "1\n")
+        self.typed()
+        self.world.set("trial-exit", "0\n")
+        status, _, _ = self.go(typed=f"{CERT_PASSWORD}\n")
+        expect(status).to_equal(0)
+        expect(self.world.read(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(CERT_PASSWORD)
+
+    def test_a_first_run_whose_trial_fails_keeps_nothing_that_was_typed(self) -> None:
+        self.world.set("trial-exit", "1\n")
+        status, stdout, stderr = self.typed()
+        expect(status).to_equal(1)
+        expect(self.NOT_KEPT in stdout + stderr).to_equal(True)
+        for name in ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD"):
+            expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, False))
+        expect(self.world.exists(self.RENEW)).to_equal(False)
+
+    def test_a_real_run_that_fails_after_a_good_trial_keeps_what_was_typed(
+        self,
+    ) -> None:
+        self.world.set("real-exit", "1\n")
+        status, stdout, stderr = self.typed()
+        expect(status).to_equal(1)
+        expect(self.NOT_KEPT in stdout + stderr).to_equal(False)
+        for name in ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD"):
+            expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, True))
+
     # The dry run.
 
     def test_a_dry_run_says_what_it_would_do_and_changes_nothing(self) -> None:

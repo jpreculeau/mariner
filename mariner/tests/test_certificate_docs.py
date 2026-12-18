@@ -98,3 +98,8 @@ class CertificateDocumentationTest(TestCase):
             ).to_equal((name, True))
         readme = (ROOT / "README.md").read_text()
         expect("internet.html" in readme).to_equal(True)
+
+    def test_the_recipe_for_another_provider_keeps_the_value_as_typed(self) -> None:
+        section = _section("internet.rst", SECTION_TITLE)
+        expect("IFS= read -r -s" in section).to_equal(True)
+        expect("umask 077" in section).to_equal(True)

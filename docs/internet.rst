@@ -246,7 +246,7 @@ SSH, an ordinary session is one; when the command is given to ``ssh``, add
 #. It makes a trial with Let's Encrypt's test service first. Proving the
    name through the DNS can take up to ten minutes.
 #. It gets the certificate, and puts it in ``/etc/mariner/tls``.
-#. It tells Mariner to use it, and restarts Mariner.
+#. It tells Mariner to use it, and restarts Mariner when that is new.
 #. It switches the daily renewal on.
 
 If a step fails, the program says so and stops. What was done before stays
@@ -316,7 +316,7 @@ shell.
 .. code-block:: shell-session
 
    $ sudo install -d -m 0700 /etc/mariner3d-acme /etc/mariner3d-acme/credentials
-   $ sudo bash -c 'umask 077; read -r -s -p "Value: " v; printf "%s" "$v" > /etc/mariner3d-acme/credentials/NAME'
+   $ sudo bash -c 'umask 077; IFS= read -r -s -p "Value: " v; echo; printf "%s" "$v" > /etc/mariner3d-acme/credentials/NAME'
 
 Replace ``NAME`` with the variable's name, type its value (it is not shown),
 and press Enter. Do it again for each variable. Then run the command

@@ -907,6 +907,47 @@ ACME_PLACES = {
 }
 
 
+POSTRM_PURGE = [
+    "rm -rf /etc/mariner3d-acme /var/lib/mariner3d-acme /etc/mariner/tls",
+    "rm -f /etc/mariner/config.d/50-certificate.toml",
+    "if [ -f /etc/apt/sources.list.d/mariner3d-backports.sources ] &&",
+    '[ "$(head -n 1 /etc/apt/sources.list.d/mariner3d-backports.sources)" = '
+    '"Types: deb" ] &&',
+    "grep -qx 'Suites: trixie-backports' "
+    "/etc/apt/sources.list.d/mariner3d-backports.sources; then",
+    "rm -f /etc/apt/sources.list.d/mariner3d-backports.sources",
+    "fi",
+]
+POSTRM_FORBIDDEN_OUTSIDE = re.compile(
+    r"\b(rm|find|unlink|mv|eval)\b|-delete|>\s*[^&\s]"
+)
+
+
+def postrm_problems(text: str) -> list[str]:
+    """What is wrong with the text of a postrm: the code of its purge branch
+    must be exactly POSTRM_PURGE, and nothing outside that branch may remove,
+    move, evaluate or write to a path. Empty when all is as expected."""
+    code = [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    if "purge)" not in code:
+        return ["no purge branch"]
+    start = code.index("purge)")
+    if ";;" not in code[start:]:
+        return ["the purge branch is not closed"]
+    end = code.index(";;", start)
+    inside = code[slice(start + 1, end)]
+    problems = []
+    if inside != POSTRM_PURGE:
+        problems.append(f"the purge branch is not the expected one: {inside}")
+    for line in code[:start] + code[end:]:
+        if POSTRM_FORBIDDEN_OUTSIDE.search(line):
+            problems.append(f"not allowed outside the purge branch: {line}")
+    return problems
+
+
 class PostrmTextTest(TestCase):
     """The postrm is read, never run: it removes files of the real system."""
 
@@ -948,6 +989,38 @@ class PostrmTextTest(TestCase):
                 [shell, "-n", str(path)], capture_output=True, text=True
             )
             expect((shell, done.stderr, done.returncode)).to_equal((shell, "", 0))
+
+    def test_the_real_postrm_is_exactly_what_is_expected(self) -> None:
+        expect(postrm_problems(self.text())).to_equal([])
+
+    def test_a_rewritten_purge_branch_or_a_removal_elsewhere_is_reported(self) -> None:
+        real = self.text()
+        mutations = {
+            "find in purge": real.replace(
+                "    rm -f /etc/mariner/config.d/50-certificate.toml\n",
+                "    rm -f /etc/mariner/config.d/50-certificate.toml\n"
+                "    find /etc -delete\n",
+            ),
+            "variable": real.replace(
+                "    rm -f /etc/mariner/config.d/50-certificate.toml\n",
+                "    rm -f /etc/mariner/config.d/50-certificate.toml\n"
+                '    d=/var/lib/mariner; rm -r "$d"\n',
+            ),
+            "nested case": real.replace(
+                "    rm -f /etc/mariner/config.d/50-certificate.toml\n",
+                "    rm -f /etc/mariner/config.d/50-certificate.toml\n"
+                '    case "$2" in x) rm -rf /etc/mariner;;\n    esac\n',
+            ),
+            "rm outside": real.replace(
+                "  *)\n",
+                "  *)\n    rm -rf /var/lib/mariner\n",
+            ),
+            "redirection outside": real.replace("exit 0\n", "exit 0\n: > /etc/fstab\n"),
+            "eval outside": real.replace("exit 0\n", 'eval "$1"\nexit 0\n'),
+        }
+        for name, text in mutations.items():
+            expect((name, text != real)).to_equal((name, True))
+            expect((name, postrm_problems(text) != [])).to_equal((name, True))
 
     def test_every_rm_is_inside_the_purge_branch(self) -> None:
         in_rm = [line for line in self.code() if re.search(r"\brm\b", line)]

@@ -49,6 +49,7 @@ SOURCE_ADDED=0
 DROPIN_CHANGED=0
 # 1 once a login or password was typed and kept in this run.
 TYPED=0
+TYPED_FILES=()
 # 1 when a renew.conf was there before this run changed it (and was put aside).
 RENEW_HAD=0
 KEYRING_NAME=
@@ -860,6 +861,7 @@ keep_typed_value() {
   chmod 0600 "$tmp"
   mv -f "$tmp" "$file"
   TYPED=1
+  TYPED_FILES+=("$file")
   log "kept the BookMyName $what"
 }
 
@@ -885,6 +887,15 @@ restore_leftover_renew_conf() {
   fi
 }
 
+# The trial failed, with a login or a password typed in this run: they are not
+# kept, so that a second run asks again instead of finding them and skipping
+# the trial. A login or a password kept by an earlier run stays.
+drop_what_was_typed() {
+  [ "$TYPED" -eq 1 ] || return 0
+  rm -f "${TYPED_FILES[@]}"
+  echo "The login and password typed were not kept: run the command again to type them." >&2
+}
+
 # The settings in use are kept aside until the run has worked.
 keep_renew_conf_aside() {
   local file="$ROOT/etc/mariner3d-acme/renew.conf"
@@ -900,6 +911,7 @@ keep_renew_conf_aside() {
 # there at all when there were none.
 put_renew_conf_back() {
   local file="$ROOT/etc/mariner3d-acme/renew.conf"
+  trap - INT TERM HUP
   if [ "$RENEW_HAD" -eq 1 ]; then
     mv -f "$file.mariner.prev" "$file"
   else
@@ -944,23 +956,34 @@ certificate_in_place() {
   log "The certificate for $DOMAIN is in place until ${end#notAfter=}."
 }
 
+# While the tool waits for the DNS, an interruption (Ctrl-C, a dropped ssh
+# session, TERM) puts the settings back instead of leaving the new ones to the
+# daily timer. Cleared when the run has worked, or when it put them back.
+catch_interruption() {
+  [ "$DRY_RUN" -eq 1 ] || trap 'put_renew_conf_back; exit 130' INT TERM HUP
+}
+
 get_certificate() {
   if [ "$DRY_RUN" -eq 0 ] && certificate_in_place; then
     # What was typed again is tried at once, with the test service alone.
     if [ "$TYPED" -eq 1 ]; then
       log "A trial with Let's Encrypt's test service, for what was typed."
+      catch_interruption
       if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run --staging; then
         put_renew_conf_back
         echo "The trial did not work: nothing was put in place. Mariner keeps the certificate it had." >&2
+        drop_what_was_typed
         exit 1
       fi
     fi
     return
   fi
   log "First a trial with Let's Encrypt's test service. Proving the name through the DNS can take up to ten minutes."
+  catch_interruption
   if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run --staging; then
     put_renew_conf_back
     echo "The trial did not work: nothing was put in place. Mariner keeps the certificate it had." >&2
+    drop_what_was_typed
     exit 1
   fi
   if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run; then
@@ -1002,6 +1025,7 @@ phase_certificate() {
   write_renew_conf
   get_certificate
   drop_renew_conf_aside
+  trap - INT TERM HUP
   write_dropin
   if [ "$DROPIN_CHANGED" -eq 1 ]; then
     run systemctl try-restart mariner3d.service
