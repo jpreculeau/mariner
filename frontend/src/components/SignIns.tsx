@@ -105,6 +105,14 @@ export function SignIns() {
                     </time>
                   </td>
                   <td className="py-2 pr-4 align-top">
+                    {entry.what === "passkey_copied" && (
+                      // Not by colour alone: said in words too.
+                      <>
+                        <strong className="font-medium text-danger">
+                          {t("journal.check")}
+                        </strong>{" "}
+                      </>
+                    )}
                     {KNOWN[entry.what] ? t(KNOWN[entry.what]) : entry.what}
                     {(entry.count ?? 1) > 1 &&
                       t("journal.times", { count: String(entry.count) })}

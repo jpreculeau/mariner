@@ -167,6 +167,7 @@ export const fr: Record<TextKey, string> = {
     "Clés d'accès seules depuis Internet\u202f: désactivées",
   "journal.passkey_added": "Clé d'accès ajoutée",
   "journal.passkey_removed": "Clé d'accès supprimée",
+  "journal.check": "À vérifier\u202f:",
   "journal.times": ", {count}\u00a0fois",
   "signIn.tried.one":
     "{count} mot de passe erroné a été envoyé depuis votre visite précédente. Voir Réglages, Connexions récentes.",

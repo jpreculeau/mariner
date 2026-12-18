@@ -203,13 +203,9 @@ export function PasswordForm({
           </>
         )}
         {/* For who has come home, or set the code up meanwhile. */}
-        {withKey ? (
-          <AskAgain />
-        ) : (
-          <Button type="button" variant="outline" onClick={retry}>
-            {t("internet.again")}
-          </Button>
-        )}
+        {/* Another button when the screen changes between the two: focus
+            on the one pressed goes with it, to the heading. */}
+        <AskAgain key={withKey ? "with-key" : "no-key"} withWhat={withKey} />
       </div>
     );
   }

@@ -6,9 +6,9 @@ import { useI18n } from "@/lib/i18n";
 /**
  * The button that asks Mariner again where the page is opened from, with
  * what it tries said above it, and said below it when the answer changes
- * nothing.
+ * nothing. Where the screen already says why to ask, `withWhat` is false.
  */
-export function AskAgain() {
+export function AskAgain({ withWhat = true }: { withWhat?: boolean }) {
   const { t } = useI18n();
   const {
     retry,
@@ -65,13 +65,15 @@ export function AskAgain() {
 
   return (
     <div className="grid gap-2">
-      <p id="access-again-what" className="text-sm text-muted-foreground">
-        {t("access.key.again.what")}
-      </p>
+      {withWhat && (
+        <p id="access-again-what" className="text-sm text-muted-foreground">
+          {t("access.key.again.what")}
+        </p>
+      )}
       <Button
         type="button"
         variant="outline"
-        aria-describedby="access-again-what"
+        aria-describedby={withWhat ? "access-again-what" : undefined}
         onClick={() => {
           setSaid(null);
           failedSince.current = null;

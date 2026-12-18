@@ -2296,6 +2296,40 @@ describe("Gate", () => {
         expect(again()).not.toHaveAttribute("aria-describedby");
       });
 
+      describe("on the no-code screen without a key button", () => {
+        const bare = { ...noCode, passkeys_set: false };
+        const heading = () =>
+          screen.findByRole("heading", {
+            name: "Signing in from the Internet is not set up",
+          });
+
+        it("says that nothing has changed", async () => {
+          const said = state(bare);
+          renderGate();
+          await heading();
+          const before = said.mock.calls.length;
+          fireEvent.click(again());
+          await waitFor(() =>
+            expect(said.mock.calls.length).toBeGreaterThan(before),
+          );
+          await waitFor(() => expect(live()).toHaveTextContent(SAME));
+        });
+
+        it("says that Mariner could not be reached", async () => {
+          const said = state(bare);
+          renderGate();
+          await heading();
+          expect(live()).toBeEmptyDOMElement();
+          said.mockRejectedValue(new ApiError(0, "down", "network"));
+          fireEvent.click(again());
+          await waitFor(() =>
+            expect(live()).toHaveTextContent(
+              "Mariner could not be reached. Try again in a moment.",
+            ),
+          );
+        });
+      });
+
       it.each([
         ["keys-only", keysOnly],
         ["no-code, with a key button", noCode],

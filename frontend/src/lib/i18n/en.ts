@@ -160,6 +160,7 @@ export const en = {
   "journal.passkeys_only_off": "Only access keys from the Internet: turned off",
   "journal.passkey_added": "Access key added",
   "journal.passkey_removed": "Access key removed",
+  "journal.check": "To check:",
   "journal.times": ", {count} times",
   "signIn.tried.one":
     "{count} wrong password was sent since your previous visit. See Settings, Recent sign-ins.",

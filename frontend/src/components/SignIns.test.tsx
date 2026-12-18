@@ -119,12 +119,44 @@ describe("SignIns", () => {
     ).toEqual([
       "Signed in with an access key",
       "Access key refused",
-      "Access key refused: it may have been copied",
+      "To check: Access key refused: it may have been copied",
       "Only access keys from the Internet: turned on",
       "Only access keys from the Internet: turned off",
       "Access key added",
       "Access key removed",
     ]);
+  });
+
+  it("sets apart the entry that asks something of the owner, with words", async () => {
+    vi.spyOn(api, "journal").mockResolvedValue({
+      wrong_since_last_visit: 0,
+      wrong_codes_since_last_visit: 0,
+      entries: [
+        {
+          at: AT,
+          what: "passkey_copied",
+          from: "203.0.113.5",
+          internet: true,
+        },
+        {
+          at: AT - 1,
+          what: "signed_in",
+          from: "192.168.1.20",
+          internet: false,
+        },
+      ],
+    });
+    renderIt();
+    const rows = within(await screen.findByRole("table")).getAllByRole("row");
+    const cell = (row: HTMLElement) => (row as HTMLTableRowElement).cells[1];
+    // Said in words, which a screen reader gets, and in the danger colour.
+    const cue = within(cell(rows[1])).getByText("To check:");
+    expect(cue).toHaveClass("text-danger");
+    expect(cell(rows[1])).toHaveTextContent(
+      "To check: Access key refused: it may have been copied",
+    );
+    expect(within(cell(rows[2])).queryByText("To check:")).toBeNull();
+    expect(cell(rows[2]).textContent).toBe("Signed in");
   });
 
   it("says how many tried since the visit before", async () => {

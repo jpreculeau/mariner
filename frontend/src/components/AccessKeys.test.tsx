@@ -1236,6 +1236,36 @@ describe("AccessKeys", () => {
     });
   });
 
+  describe("a list that filled up elsewhere", () => {
+    it("reads the list again when adding is refused as full, and follows with the full sentence", async () => {
+      const keys = (n: number) =>
+        Array.from({ length: n }, (_, i) => ({
+          ...phone,
+          id: `k${i}`,
+          name: `Key ${i}`,
+        }));
+      browserCan(vi.fn().mockResolvedValue(made()));
+      const read = vi
+        .spyOn(api, "passkeys")
+        .mockResolvedValueOnce(answer({ keys: keys(9) }))
+        .mockResolvedValue(answer({ keys: keys(10) }));
+      vi.spyOn(api, "startPasskey").mockRejectedValue(
+        new ApiError(409, "Full.", "passkeys_full"),
+      );
+      renderIt();
+      await screen.findByText("Key 8");
+      expect(read).toHaveBeenCalledTimes(1);
+      type("Current password", "pw");
+      add();
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+      const full = await screen.findByText(/You have 10 access keys/);
+      await waitFor(() => expect(full).toHaveFocus());
+      expect(
+        screen.queryByRole("button", { name: "Add an access key" }),
+      ).toBeNull();
+    });
+  });
+
   describe("errors of the add form", () => {
     const ready = async () => {
       vi.spyOn(api, "passkeys").mockResolvedValue(answer());

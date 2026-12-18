@@ -185,6 +185,7 @@ export function AccessKeys() {
     }
     addUnderWay.current = true;
     focusAfterRefresh.current = false;
+    focusFull.current = false;
     setAdding(true);
     setRefused(null);
     try {
@@ -225,6 +226,12 @@ export function AccessKeys() {
         refuse({ words: t(key), why: null, where: "free" });
       } else if (!saidByThePage(failure)) {
         const code = failure instanceof ApiError ? failure.code : undefined;
+        if (code === "passkeys_full") {
+          // The list changed elsewhere: read again, the form gives way to
+          // the sentence that says it is full, and focus follows it.
+          focusFull.current = true;
+          queryClient.invalidateQueries({ queryKey: KEY });
+        }
         refuse({
           words: null,
           why: failure,
