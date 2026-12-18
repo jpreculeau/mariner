@@ -597,6 +597,11 @@ class BuildScriptTest(TestCase):
                 (name, True)
             )
             expect((name, "lxml" in text)).to_equal((name, False))
+        # The package for the first models is made by steps of its own:
+        # what it asks of Python is looked at there too.
+        expect('Depends | grep -F "python3 (>="' in _workflow("release.yaml")).to_equal(
+            True
+        )
 
     def test_the_script_is_a_script_that_can_be_run(self) -> None:
         expect(os.access(SCRIPT, os.X_OK)).to_equal(True)
@@ -905,7 +910,9 @@ class PythonDependsTest(TestCase):
 
     def test_it_refuses_what_is_not_a_python_3_version(self) -> None:
         # What it prints ends in the control file of the package.
-        for bad in ("3", "3.x", "2.7", "3.13; rm", "3.13\n3.14", ""):
+        bad_ones = ("3", "3.x", "2.7", "3.13; rm", "3.13\n3.14", "")
+        # Nor one the shell would count in another way, or with more in it.
+        for bad in bad_ones + ("3.08", "3.010", "3.1 ", "3.PPID", "3.1x"):
             done = self._run(bad)
             expect((bad, done.stdout, done.returncode)).to_equal((bad, "", 2))
 

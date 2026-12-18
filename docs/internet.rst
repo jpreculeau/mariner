@@ -43,6 +43,12 @@ where recommended packages were turned off). Where it is missing, or where
 the computer does not take the command, the page says "Command Refused" and
 the log has the reason; see :doc:`troubleshooting`.
 
+The computer then stops or restarts at once: other sessions open on it, a
+login over SSH included, are closed without being asked. To take that right
+away from Mariner, create an empty file
+``/etc/polkit-1/rules.d/50-mariner3d.rules``: it takes the place of the rule
+the package ships, and the two buttons are refused again.
+
 Signing in from the Internet
 ----------------------------
 

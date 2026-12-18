@@ -137,6 +137,10 @@ jobs:
               cp mariner3d_*_armhf.deb output/
               sh .github/raspbian/check-armv6 output/mariner3d_*_armhf.deb
 
+              # It asks for the Python it was built with, as the other
+              # packages do (dist/build-deb.sh checks theirs).
+              dpkg-deb -f output/mariner3d_*_armhf.deb Depends | grep -F "python3 (>="
+
               # Load the packaged app on the emulated Pi Zero W. Not from /src,
               # or Python would import the checkout instead of the package.
               # Only /opt is copied: unpacking onto / would replace the /lib
