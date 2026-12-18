@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from pyexpect import expect
 
-from mariner import cli, passwords, totp, webauthn
+from mariner import cli, config, passwords, totp, webauthn
 from mariner.server import journal, passkeys, state
 
 
@@ -36,6 +36,12 @@ class CommandLineTest(TestCase):
         service = patch.object(cli, "_runs_under_another_account", return_value=False)
         service.start()
         self.addCleanup(service.stop)
+        # The files of the temporary folder are the real user's, while
+        # the commands are run with another euid.
+        self.owner = os.stat(self.root).st_uid
+        account = patch.object(cli, "_service_uid", return_value=self.owner)
+        account.start()
+        self.addCleanup(account.stop)
         cost = patch.object(passwords, "SCRYPT_N", 2**4)
         cost.start()
         self.addCleanup(cost.stop)
@@ -793,3 +799,109 @@ class CommandLineTest(TestCase):
     def test_the_command_for_the_access_keys_is_named_in_the_usage(self) -> None:
         self._run("--frobnicate")
         expect("reset-passkeys" in self.out.getvalue()).to_equal(True)
+
+    # -- one folder for the server and the commands -------------------------
+
+    _GOOD = ("long enough now!", "long enough now!")
+
+    def _server_reads(self, name: str) -> object:
+        """What the server's own rule finds under *name*, as the server."""
+        with patch("mariner.server.state._FALLBACKS", config.STATE_FALLBACKS):
+            state.forget()
+            self.addCleanup(state.forget)
+            return state.read(name)
+
+    def _old_ones(self, *names: str) -> Path:
+        old = self.root / "own"
+        old.mkdir(mode=0o700)
+        for name in names:
+            (old / name).write_bytes(b"old")
+        return old
+
+    def test_set_password_writes_where_the_server_reads(self) -> None:
+        (self.root / "own").mkdir(mode=0o700)
+        expect(self._run("set-password", typed=self._GOOD)).to_equal(0)
+        found = self._server_reads("password")
+        expect(found is not None).to_equal(True)
+        record = json.loads(found)  # type: ignore
+        expect(passwords.matches(record, "long enough now!")).to_equal(True)
+        expect((self.root / "own" / "password").exists()).to_equal(False)
+
+    def test_set_password_refuses_a_folder_of_another_account(self) -> None:
+        self.state.mkdir(mode=0o700)
+        (self.root / "own").mkdir(mode=0o700)
+        with patch.object(cli, "_service_uid", return_value=self.owner + 1):
+            expect(self._run("set-password", typed=self._GOOD)).to_equal(1)
+        expect((self.state / "password").exists()).to_equal(False)
+        expect((self.root / "own" / "password").exists()).to_equal(False)
+        expect(str(self.state) in self.out.getvalue()).to_equal(True)
+        expect("chown" in self.out.getvalue()).to_equal(True)
+
+    def test_set_code_refuses_a_folder_of_another_account(self) -> None:
+        self.state.mkdir(mode=0o700)
+        (self.root / "own").mkdir(mode=0o700)
+        with patch.object(cli, "_service_uid", return_value=self.owner + 1):
+            expect(self._run("set-code", typed=("000000",))).to_equal(1)
+        expect((self.state / totp.KEPT_AS).exists()).to_equal(False)
+        expect((self.root / "own" / totp.KEPT_AS).exists()).to_equal(False)
+        expect(str(self.state) in self.out.getvalue()).to_equal(True)
+        expect("chown" in self.out.getvalue()).to_equal(True)
+        expect("secret=" in self.out.getvalue()).to_equal(False)
+
+    def test_set_password_clears_an_old_one_left_in_the_other_folder(self) -> None:
+        self.state.mkdir(mode=0o700)
+        old = self._old_ones("password", "session.key")
+        expect(self._run("set-password", typed=self._GOOD)).to_equal(0)
+        expect((self.state / "password").exists()).to_equal(True)
+        expect(sorted(os.listdir(old))).to_equal([])
+        expect(str(old) in self.out.getvalue()).to_equal(True)
+
+    def test_set_code_clears_an_old_one_left_in_the_other_folder(self) -> None:
+        self.state.mkdir(mode=0o700)
+        old = self._old_ones(totp.KEPT_AS, "password")
+        expect(self._run("set-code", typed=(self._code_of_the_moment,))).to_equal(0)
+        expect((self.state / totp.KEPT_AS).exists()).to_equal(True)
+        # Only what was set again.
+        expect(os.listdir(old)).to_equal(["password"])
+        expect(str(old) in self.out.getvalue()).to_equal(True)
+
+    def test_set_password_says_so_when_the_old_one_cannot_be_removed(self) -> None:
+        self.state.mkdir(mode=0o700)
+        old = self._old_ones("password")
+        real = os.unlink
+
+        def unlink(path, *arguments, **keywords):  # type: ignore
+            if str(path) == str(old / "password"):
+                raise PermissionError("no")
+            return real(path, *arguments, **keywords)
+
+        with patch("os.unlink", side_effect=unlink):
+            expect(self._run("set-password", typed=self._GOOD)).to_equal(1)
+        expect((self.state / "password").exists()).to_equal(True)
+        expect((old / "password").exists()).to_equal(True)
+        expect(str(old / "password") in self.out.getvalue()).to_equal(True)
+
+    def test_set_password_writes_nothing_when_the_other_folder_cannot_be_looked_into(
+        self,
+    ) -> None:
+        self.state.mkdir(mode=0o700)
+        old = self._old_ones("password")
+        real = os.lstat
+
+        def lstat(path, *arguments, **keywords):  # type: ignore
+            if str(path).startswith(str(old)):
+                raise PermissionError("no")
+            return real(path, *arguments, **keywords)
+
+        with patch("os.lstat", side_effect=lstat):
+            expect(self._run("set-password", typed=self._GOOD)).to_equal(1)
+        expect((self.state / "password").exists()).to_equal(False)
+        expect("sudo" in self.out.getvalue()).to_equal(True)
+
+    def test_a_second_set_password_finds_nothing_left_to_clear(self) -> None:
+        self.state.mkdir(mode=0o700)
+        old = self._old_ones("password", "session.key")
+        self._run("set-password", typed=self._GOOD)
+        self.out = io.StringIO()
+        expect(self._run("set-password", typed=self._GOOD)).to_equal(0)
+        expect(str(old) in self.out.getvalue()).to_equal(False)

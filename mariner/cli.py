@@ -111,10 +111,47 @@ def _runs_under_another_account() -> bool:
         return False
 
 
+def _service_uid() -> int:
+    """The uid of the account Mariner runs under: the service's, else this one."""
+    try:
+        return pwd.getpwnam(_SERVICE_ACCOUNT).pw_uid
+    except KeyError:
+        return os.geteuid()
+
+
+def _used_by_the_service(folder: str) -> bool:
+    """Whether the service would use *folder*, or may be given it by this command.
+
+    The same as the server's own test, without its side effects on a
+    folder that is there: not reached through a link, a folder, and the
+    service's. One that is not there is made, as this account may, and
+    is then the service's.
+    """
+    folder = os.path.expanduser(folder)
+    if os.path.lexists(folder):
+        if os.path.realpath(folder) != os.path.abspath(folder):
+            return False
+        try:
+            status = os.lstat(folder)
+        except OSError:
+            return False
+        return stat.S_ISDIR(status.st_mode) and status.st_uid == _service_uid()
+    # Made by root, or in a home the service does not read, it would be of
+    # no use to the service.
+    if os.geteuid() == 0 or _runs_under_another_account():
+        return False
+    if not config.state_directory_can_be_made(folder):
+        return False
+    return _made(folder) is not None
+
+
 def _folder_to_write() -> Optional[str]:
-    """The folder Mariner keeps things in, made if this account may."""
-    folders = _folders()
-    wanted, others = folders[0], folders[1:]
+    """The folder Mariner keeps things in, made if this account may.
+
+    The one the server reads: the first that is the service's (see
+    ``config.state_directory_to_write``).
+    """
+    wanted = _folders()[0]
     if os.path.lexists(wanted):
         if os.path.realpath(wanted) != os.path.abspath(wanted):
             # Mariner does not use it, for where a link could lead, and
@@ -123,24 +160,72 @@ def _folder_to_write() -> Optional[str]:
             print("follow: its page stays shut. Name the folder itself under")
             print("[state] in the configuration.")
             return None
-        return wanted
-    # As Mariner chooses: the folder it was told when it can be made,
-    # else the first of the others that is there or can be.
-    may_make = os.geteuid() != 0 and not _runs_under_another_account()
-    if config.state_directory_can_be_made(wanted):
-        # Made by root, or in a home the service does not read, it would
-        # be of no use to the service.
-        return _made(wanted) if may_make else None
-    for one in others:
-        if os.path.lexists(one):
-            return one
-    if not may_make:
-        return None
-    for one in others:
-        made = _made(one)
-        if made is not None:
-            return made
-    return None
+        try:
+            is_folder = stat.S_ISDIR(os.lstat(wanted).st_mode)
+        except OSError:
+            is_folder = False
+        if not is_folder:
+            # Said by what keeps things: it is not a folder.
+            return wanted
+        if not _used_by_the_service(wanted):
+            # Mariner refuses it and looks in no other while it is there.
+            account = _service_account_name()
+            print(f"{wanted} belongs to another account than the one Mariner")
+            print("runs under: Mariner does not use it, its page stays shut.")
+            print("To put it right:")
+            print(f"    sudo chown -R {account}:{account} {wanted}")
+            print(f"    sudo chmod 700 {wanted}")
+            print("then run this command again.")
+            return None
+    return config.state_directory_to_write(config.STATE_FALLBACKS, _used_by_the_service)
+
+
+def _service_account_name() -> str:
+    try:
+        return pwd.getpwuid(_service_uid()).pw_name
+    except KeyError:
+        return _SERVICE_ACCOUNT
+
+
+def _old_ones(directory: str, names: List[str]) -> List[str]:
+    """What is left under *names* in the folders other than *directory*.
+
+    Raises PermissionError where this account may not look.
+    """
+    here = os.path.abspath(directory)
+    return [
+        os.path.join(one, name)
+        for one in _folders()
+        if os.path.abspath(one) != here
+        for name in names
+        if _holds(one, name)
+    ]
+
+
+def _cannot_look() -> int:
+    print("This account may not look into the folder Mariner keeps things in.")
+    print("Nothing was changed. Run this command with sudo.")
+    return 1
+
+
+def _clear_old_ones(old: List[str], label: str) -> int:
+    """Remove what an earlier run left in the other folders; 1 if some is left."""
+    left = 0
+    for path in old:
+        what = "session key" if os.path.basename(path) == "session.key" else label
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            continue
+        except OSError as error:
+            left += 1
+            print(f"The old {what} could not be removed ({error}):")
+            print(f"{path} is still there, in {os.path.dirname(path)}.")
+            print("Mariner would use it again if the folder it uses went away.")
+            print("Remove it, or run this command with sudo.")
+            continue
+        print(f"The old {what} left in {os.path.dirname(path)} was removed.")
+    return 1 if left else 0
 
 
 def _made(folder: str) -> Optional[str]:
@@ -161,6 +246,11 @@ def _set_password() -> int:
         print("run this command again with sudo. If Mariner runs by hand under")
         print("an account of yours, run this command as that account.")
         return 1
+    old_names = [passwords.KEPT_AS, "session.key"]
+    try:
+        old = _old_ones(directory, old_names)
+    except PermissionError:
+        return _cannot_look()
     try:
         first = getpass.getpass("New password for Mariner: ")
         second = getpass.getpass("Again: ")
@@ -186,7 +276,7 @@ def _set_password() -> int:
     _end_sessions(directory)
     print(f"The password was set (in {directory}).")
     print("Every browser that was signed in has to sign in again.")
-    return 0
+    return _clear_old_ones(old, "password")
 
 
 _NOT_A_FOLDER = "it is not a folder"
@@ -242,6 +332,10 @@ def _set_code() -> int:
         print(f"This account may not write into {directory}.")
         print("Run this command with sudo. Nothing was changed.")
         return 1
+    try:
+        old = _old_ones(directory, [totp.KEPT_AS])
+    except PermissionError:
+        return _cannot_look()
     secret = totp.new_secret()
     print("In an application that gives one-time codes (Aegis, FreeOTP,")
     print("Google Authenticator...), add an account with this key:")
@@ -275,7 +369,7 @@ def _set_code() -> int:
         return 1
     print(f"The one-time code is set up (in {directory}).")
     print("It is asked, besides the password, when signing in from the Internet.")
-    return 0
+    return _clear_old_ones(old, "one-time code")
 
 
 def _reset_code() -> int:
