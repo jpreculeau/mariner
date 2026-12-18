@@ -1,15 +1,17 @@
 Source: mariner3d
 Section: python
 Priority: optional
-Maintainer: Alejandro Mora <mail@alejandro.md>
+Maintainer: jpreculeau <jpreculeau@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13), python3 (>= 3.11), dh-virtualenv (>= 1.1), python3-virtualenv, libxslt1-dev, libxml2-dev, zlib1g-dev
 Standards-Version: 4.6.0
-Homepage: https://github.com/mariner3d/mariner
+Homepage: https://github.com/jpreculeau/mariner
+Vcs-Git: https://github.com/jpreculeau/mariner.git
+Vcs-Browser: https://github.com/jpreculeau/mariner
 
 Package: mariner3d
 Architecture: any
 Pre-Depends: dpkg (>= 1.19.1), ${misc:Pre-Depends}
-Depends: ${misc:Depends}, libxslt1.1, libxml2, zlib1g, openssl, alejandro-md-keyring
+Depends: ${misc:Depends}, libxslt1.1, libxml2, zlib1g, openssl
 Description: Web application for controlling MSLA 3D Printers based on ChiTu controllers
  Mariner 2 is a web interface for remotely controlling MSLA resin 3D printers
  that use ChiTu-based controllers. It supports multiple file formats including

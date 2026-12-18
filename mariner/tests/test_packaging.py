@@ -211,3 +211,147 @@ class PageBuildTest(TestCase):
                 True
             )
         expect("npm install" in release).to_equal(False)
+
+
+FORK = "github.com/jpreculeau/mariner"
+NOREPLY = "jpreculeau <jpreculeau@users.noreply.github.com>"
+
+
+def _control_field(name: str) -> str:
+    control = (ROOT / "dist" / "debian" / "control").read_text()
+    lines = [line for line in control.splitlines() if line.startswith(f"{name}:")]
+    return lines[0].split(":", 1)[1].strip()
+
+
+class PackageIdentityTest(TestCase):
+    """The packages of this fork are its own: they are installed from the
+    file of its releases, and name nothing that is kept in the repository
+    of somebody else."""
+
+    def _text_of(self, folder: str) -> dict[pathlib.Path, str]:
+        return {
+            path: path.read_text(errors="ignore")
+            for path in (ROOT / folder).rglob("*")
+            if path.is_file()
+        }
+
+    def test_nothing_shipped_or_built_points_to_the_other_repository(self) -> None:
+        # Whoever follows the files that make the packages would install
+        # the original's package, and the keyring it asks for lives only
+        # in its repository. The one place the name stays is the sentence
+        # that tells a former user how to remove it, in the documents.
+        forbidden = (
+            "packages.alejandro.md",
+            "alejandro-md-keyring",
+            "alejandro-md-release",
+        )
+        for folder in ("dist", ".github"):
+            for path, text in self._text_of(folder).items():
+                for name in forbidden:
+                    expect((str(path), name in text)).to_equal((str(path), False))
+        documents = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.rst"))]
+        for path in documents:
+            text = path.read_text().replace("apt purge alejandro-md-keyring", "")
+            for name in forbidden:
+                expect((str(path), name in text)).to_equal((str(path), False))
+
+    def test_the_packages_ask_for_nothing_from_that_repository(self) -> None:
+        # A package that depends on one only the original's repository has
+        # cannot be installed from the file alone.
+        depends = _control_field("Depends")
+        expect("alejandro" in depends).to_equal(False)
+        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        requires = [x for x in spec.splitlines() if x.startswith("Requires:")]
+        expect(len(requires) > 3).to_equal(True)
+        expect(any("alejandro" in line for line in requires)).to_equal(False)
+
+    def test_the_packages_and_their_units_name_this_fork(self) -> None:
+        # What a user reads in `apt show`, `rpm -qi` or `systemctl status`
+        # is where to look for the program and for help.
+        expect(FORK in _control_field("Homepage")).to_equal(True)
+        expect(_control_field("Maintainer")).to_equal(NOREPLY)
+        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        urls = [x for x in spec.splitlines() if x.startswith("URL:")]
+        expect(len(urls)).to_equal(1)
+        expect(FORK in urls[0]).to_equal(True)
+        units = [
+            *(ROOT / "dist").rglob("*.service"),
+        ]
+        expect(len(units) >= 4).to_equal(True)
+        for unit in units:
+            documented = [
+                line
+                for line in unit.read_text().splitlines()
+                if line.startswith("Documentation=")
+            ]
+            expect((str(unit), len(documented))).to_equal((str(unit), 1))
+            expect((str(unit), FORK in documented[0])).to_equal((str(unit), True))
+
+    def test_the_first_entry_of_the_changelog_is_the_forks(self) -> None:
+        # The line is read by dpkg-buildpackage; the version of it is
+        # replaced when a release is built, so what counts is its shape,
+        # and who signs the entry being who the control file names.
+        import re
+
+        lines = (ROOT / "dist" / "debian" / "changelog").read_text().splitlines()
+        header = re.fullmatch(r"mariner3d \((\S+)\) (\w+); urgency=\w+", lines[0])
+        expect(header is not None).to_equal(True)
+        assert header is not None
+        expect("fork" in header.group(1)).to_equal(True)
+        signature = [line for line in lines if line.startswith(" -- ")][0]
+        maintainer = re.fullmatch(r" -- (.+?)  (.+)", signature)
+        assert maintainer is not None
+        expect(maintainer.group(1)).to_equal(_control_field("Maintainer"))
+        # A date dpkg accepts.
+        from email.utils import parsedate_to_datetime
+
+        parsedate_to_datetime(maintainer.group(2))
+        # The entries of the original's history are kept below.
+        expect("mariner3d (0.3.1-1)" in "\n".join(lines)).to_equal(True)
+
+    def test_a_workflow_can_only_read_unless_a_job_asks_for_more(self) -> None:
+        # What every job holds is what a compromised step could use. A
+        # job that writes a release or an image says so itself.
+        import yaml
+
+        workflows = sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
+        expect(len(workflows) >= 2).to_equal(True)
+        for workflow in workflows:
+            text = workflow.read_text()
+            document = yaml.safe_load(text)
+            # Said, not left to the default of the repository's settings.
+            expect((workflow.name, "permissions" in document)).to_equal(
+                (workflow.name, True)
+            )
+            granted = document.get("permissions", {})
+            expect((workflow.name, isinstance(granted, dict))).to_equal(
+                (workflow.name, True)
+            )
+            for scope, level in granted.items():
+                expect((workflow.name, scope, level in ("read", "none"))).to_equal(
+                    (workflow.name, scope, True)
+                )
+            # Nothing that asks another repository to publish.
+            expect("DISPATCH" in text).to_equal(False)
+
+    def test_a_release_pushes_the_image_under_this_repository_only(self) -> None:
+        # The registry of the place the code is in takes the workflow's
+        # own token; any other would need an account and a secret this
+        # repository does not have, and the release would stop there.
+        release = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
+        job = release.split("\n  build-container:", 1)[1].split("\n  release:", 1)[0]
+        listed = job.split("images: |\n", 1)[1].split("tags:", 1)[0]
+        images = [line.strip() for line in listed.splitlines() if line.strip()]
+        expect(images).to_equal(["ghcr.io/${{ github.repository }}"])
+        expect("DOCKERHUB" in release).to_equal(False)
+
+    def test_the_install_instructions_use_the_downloaded_file(self) -> None:
+        # Installing from a file needs no repository, key or source line
+        # added to the computer.
+        for path in (ROOT / "docs" / "software-setup.rst", ROOT / "README.md"):
+            text = path.read_text()
+            expect((path.name, "sudo apt install ./deb-" in text)).to_equal(
+                (path.name, True)
+            )
+            for gone in ("apt-key", "signed-by", "sources.list"):
+                expect((path.name, gone in text.lower())).to_equal((path.name, False))

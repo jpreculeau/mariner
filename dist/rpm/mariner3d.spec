@@ -15,7 +15,7 @@ Version:        %{_version}
 Release:        1%{?dist}
 Summary:        Web application for controlling MSLA 3D Printers
 License:        MIT
-URL:            https://github.com/mariner3d/mariner
+URL:            https://github.com/jpreculeau/mariner
 Source0:        mariner-%{version}.tar.gz
 
 BuildRequires:  python3.12-devel
@@ -35,7 +35,6 @@ Requires:       libxml2
 Requires:       libxslt
 Requires:       zlib
 Requires:       openssl
-Requires:       alejandro-md-release
 
 %description
 Mariner 2 is a web interface for remotely controlling MSLA resin 3D printers

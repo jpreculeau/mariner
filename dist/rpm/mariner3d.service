@@ -1,6 +1,6 @@
 [Unit]
 Description=mariner3d Printer Controller
-Documentation=https://github.com/mariner3d/mariner
+Documentation=https://github.com/jpreculeau/mariner
 After=network.target
 
 [Service]

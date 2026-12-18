@@ -61,28 +61,47 @@ Mariner 2 runs on a Raspberry Pi (or similar board) wired to the printer. The
 [installation guide](https://mariner.readthedocs.io/en/latest/install.html)
 covers the hardware setup, the USB gadget and the serial port end to end.
 
-**Debian / Ubuntu / Raspberry Pi OS**
+Download the package for your system from the
+[releases page](https://github.com/jpreculeau/mariner/releases) of this fork
+and install it from the file.
+
+**Debian / Raspberry Pi OS**
+
+Take the `.deb` made for your Debian release (`bookworm` or `trixie`, see
+`VERSION_CODENAME` in `/etc/os-release`) and your architecture. A Raspberry Pi
+running 64-bit Raspberry Pi OS needs `arm64`; the first models (Pi Zero W and
+Pi 1) need `armhf`. The release names the file
+`deb-<codename>-<arch>_mariner3d_<version>-1+<codename>_<arch>.deb`. Install
+it from the folder it is in, here for a Raspberry Pi on trixie:
 
 ```shell
-curl -fsSL https://packages.alejandro.md/setup.sh | sudo sh
-sudo apt install mariner3d
+sudo apt install ./deb-trixie-arm64_mariner3d_<version>-1+trixie_arm64.deb
 ```
 
-**Fedora / RHEL**
+Installed the original package from its own repository before? Remove that
+repository's keyring first, so that a later `apt upgrade` does not bring the
+original package back, then install this one:
 
 ```shell
-curl -fsSL https://packages.alejandro.md/setup.sh | sudo sh
-sudo dnf install mariner3d
+sudo apt purge alejandro-md-keyring
+```
+
+**Rocky Linux / RHEL / AlmaLinux 9**
+
+Take the `.rpm` for your architecture (`x86_64` or `aarch64`) and install it.
+
+```shell
+sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm
 ```
 
 **Docker**
 
 ```shell
-docker run -d --name mariner --device /dev/ttyUSB0 -v /mnt/usb_share:/mnt/usb_share -p 5000:5000 amd989/mariner3d
+docker run -d --name mariner --device /dev/ttyUSB0 -v /mnt/usb_share:/mnt/usb_share -p 5000:5000 -p 5443:5443 ghcr.io/jpreculeau/mariner
 ```
 
-The image is also published to GitHub Container Registry as
-`ghcr.io/mariner3d/mariner`.
+The image is published to GitHub Container Registry as
+`ghcr.io/jpreculeau/mariner`.
 
 Once the package is installed, the helper script configures the boot partition,
 USB gadget and serial port on Raspberry Pi OS and Armbian:

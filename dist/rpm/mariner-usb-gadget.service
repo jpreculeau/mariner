@@ -1,6 +1,6 @@
 [Unit]
 Description=Mariner USB Mass Storage Gadget
-Documentation=https://github.com/mariner3d/mariner
+Documentation=https://github.com/jpreculeau/mariner
 DefaultDependencies=no
 After=local-fs.target
 Before=mariner3d.service

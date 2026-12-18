@@ -16,60 +16,38 @@ Installing Mariner 2
 
 There are several ways to install Mariner 2 depending on your platform.
 
-Debian / Ubuntu / Raspberry Pi OS (apt)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Debian / Raspberry Pi OS (apt)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Published ``.deb`` packages are built per Debian release codename (currently
-**bookworm** and **trixie**). The install script selects the matching suite from
-``/etc/os-release`` (``VERSION_CODENAME``). Pure **Ubuntu** releases use their
-own codenames (for example ``noble``); those are not published here unless they
-match a supported suite—use Docker, the RPM instructions below, or a
-Debian-bookworm/trixie-based image (many **Raspberry Pi OS** releases do).
+Download the ``.deb`` for your system from the `releases page
+<https://github.com/jpreculeau/mariner/releases>`_ of this fork and install it
+from the file.
 
-The APT repository also publishes a **stable** suite that carries the same
-packages as **bookworm**, so older ``sources.list`` lines that still use
-``stable`` keep working. **Trixie** machines should use the ``trixie`` suite (or
-re-run ``setup.sh``) so they install the build that matches their Python stack.
+``.deb`` packages are built per Debian release (currently **bookworm** and
+**trixie**) and per architecture. Pick the file for your release, which
+``VERSION_CODENAME`` in ``/etc/os-release`` tells, and for your architecture
+(``amd64``, ``arm64`` or ``armhf``). A Raspberry Pi running 64-bit Raspberry Pi
+OS needs ``arm64``; the first models (Pi Zero W and Pi 1) need ``armhf``. Ubuntu
+releases have no build of their own: use Docker, the RPM instructions below,
+or a Debian-bookworm/trixie-based image (many **Raspberry Pi OS** releases
+are).
 
-Published ``.deb`` files use a Debian revision suffix such as ``+bookworm`` or
-``+trixie`` so the same upstream version can coexist in the repository without
-pool file clashes.
-
-First, enable the repository:
-
-.. code-block:: shell-session
-
-   $ curl -fsSL https://packages.alejandro.md/setup.sh | sudo sh
-
-The script installs a small ``alejandro-md-keyring`` package, which owns the
-signing key and the APT source from then on, so any future change to either
-arrives as a normal package upgrade.
-
-Then install mariner:
+The release lists each file as
+``deb-<codename>-<arch>_mariner3d_<version>-1+<codename>_<arch>.deb``. Install
+the one you downloaded from the folder it is in, here for a Raspberry Pi on
+trixie:
 
 .. code-block:: shell-session
 
-   $ sudo apt install mariner3d
+   $ sudo apt install ./deb-trixie-arm64_mariner3d_<version>-1+trixie_arm64.deb
 
-On Debian-derived systems without a supported codename, the script exits with an
-error; use Docker or install from source until a build exists for your suite.
-
-Or set up the repository manually (replace ``CODENAME`` with ``bookworm`` or
-``trixie``, matching your distro):
+If you had installed the original package from its own repository, remove that
+repository's keyring first, so that a later ``apt upgrade`` does not bring the
+original package back, and then install this one as above:
 
 .. code-block:: shell-session
 
-   $ sudo curl -fsSL https://packages.alejandro.md/gpg.key -o /usr/share/keyrings/alejandro-md.asc
-   $ CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME")
-   $ sudo tee /etc/apt/sources.list.d/alejandro-md.sources <<EOF
-   Types: deb
-   URIs: https://packages.alejandro.md/deb
-   Suites: ${CODENAME}
-   Components: main
-   Signed-By: /usr/share/keyrings/alejandro-md.asc
-   EOF
-   $ sudo apt update
-   $ sudo apt install mariner3d
+   $ sudo apt purge alejandro-md-keyring
 
 Rocky Linux / RHEL / AlmaLinux 9 (dnf)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -77,28 +55,13 @@ Rocky Linux / RHEL / AlmaLinux 9 (dnf)
 RPM packages are built for EL9 and run on the ``python3.12`` that EL9 ships,
 which dnf installs as a dependency. Fedora is not a tested target.
 
-Quick install, using the same script as Debian:
+Download the ``.rpm`` for your architecture (``x86_64`` or ``aarch64``) from
+the `releases page <https://github.com/jpreculeau/mariner/releases>`_ and
+install it:
 
 .. code-block:: shell-session
 
-   $ curl -fsSL https://packages.alejandro.md/setup.sh | sudo sh
-   $ sudo dnf install mariner3d
-
-Or set up the repository manually:
-
-.. code-block:: shell-session
-
-   $ sudo rpm --import https://packages.alejandro.md/gpg.key
-   $ sudo tee /etc/yum.repos.d/alejandro-md.repo <<EOF
-   [alejandro-md]
-   name=Alejandro Mora Packages
-   baseurl=https://packages.alejandro.md/rpm/
-   enabled=1
-   gpgcheck=1
-   repo_gpgcheck=1
-   gpgkey=https://packages.alejandro.md/gpg.key
-   EOF
-   $ sudo dnf install mariner3d
+   $ sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm
 
 Docker
 ~~~~~~
@@ -114,18 +77,19 @@ Mariner 2 is available as a multi-architecture Docker image:
        -v mariner-state:/var/lib/mariner \
        -p 5000:5000 \
        -p 5443:5443 \
-       amd989/mariner3d
+       ghcr.io/jpreculeau/mariner
 
 The ``mariner-state`` volume keeps Mariner's password, the key of its
 sessions and the settings changed from its page: without it they are lost
 each time the container is made again, and whoever opens the page first
 chooses a new password. See :doc:`password-and-settings`.
 
-The image is also available from GitHub Container Registry:
+The image is published to GitHub Container Registry. To fetch it ahead of
+running it:
 
 .. code-block:: shell-session
 
-   $ docker pull ghcr.io/mariner3d/mariner
+   $ docker pull ghcr.io/jpreculeau/mariner
 
 .. note::
    When using Docker, you still need to configure the USB Gadget and serial

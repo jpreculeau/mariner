@@ -7,8 +7,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 jobs:
   build-deb:
@@ -76,8 +75,8 @@ jobs:
               VERSION='"${{ steps.version.outputs.version }}"'
               CODENAME='"${{ matrix.codename }}"'
               poetry version "$VERSION"
-              # Distinct Debian revisions per codename so reprepro pool paths do not
-              # collide (bookworm vs trixie produce different .deb contents).
+              # Distinct Debian revisions per codename so the file names of the two
+              # builds differ (bookworm and trixie make different .deb contents).
               sed -i "1s/([^)]*)/(${VERSION}-1+${CODENAME})/" dist/debian/changelog
 
               # The page, built before this step
@@ -258,9 +257,8 @@ jobs:
               set -e
               VERSION='"${{ steps.version.outputs.version }}"'
 
-              # EL9, like every other rpm on packages.alejandro.md. One
-              # repository needs switching on first: libxslt-devel is in
-              # CRB.
+              # EL9. One repository needs switching on first: libxslt-devel
+              # is in CRB.
               dnf install -y dnf-plugins-core
               dnf config-manager --set-enabled crb
               dnf install -y \
@@ -307,6 +305,10 @@ jobs:
 
   build-container:
     runs-on: ubuntu-latest
+    # Pushes the image to ghcr.io with the workflow's own token.
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -328,19 +330,12 @@ jobs:
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
           images: |
-            amd989/mariner3d
             ghcr.io/${{ github.repository }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=raw,value=latest
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -363,6 +358,9 @@ jobs:
   release:
     needs: [build-deb, build-deb-armhf, build-rpm, build-container]
     runs-on: ubuntu-latest
+    # Creates the GitHub release the packages are downloaded from.
+    permissions:
+      contents: write
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -399,34 +397,3 @@ jobs:
             packages/*.deb
             packages/*.rpm
           generate_release_notes: true
-
-  # Packages are published centrally by amd989/packages, which serves
-  # packages.alejandro.md. This repository builds, attaches the artifacts to
-  # its own GitHub Release, and asks the publisher to pick that release up.
-  # The signing key and the storage credentials live only over there.
-  publish:
-    needs: [release]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Publish to packages.alejandro.md
-        env:
-          GH_TOKEN: ${{ secrets.PACKAGES_DISPATCH_TOKEN }}
-          REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::PACKAGES_DISPATCH_TOKEN is not set. The release exists, but packages.alejandro.md was not asked to publish it. Set the secret, then run the publish workflow in amd989/packages by hand for $REPO $TAG."
-            exit 1
-          fi
-          # -f rather than -F: -F converts values that look like numbers or
-          # booleans, and the publisher expects the tag as a string.
-          gh api repos/amd989/packages/dispatches \
-            -f event_type=publish \
-            -f "client_payload[repo]=$REPO" \
-            -f "client_payload[tag]=$TAG"
-          {
-            echo "### Asked packages.alejandro.md to publish \`$REPO\` \`$TAG\`"
-            echo
-            echo "Follow it at https://github.com/amd989/packages/actions/workflows/publish.yaml"
-          } >> "$GITHUB_STEP_SUMMARY"
