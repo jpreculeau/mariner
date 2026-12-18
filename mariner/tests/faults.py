@@ -24,18 +24,24 @@ def failing_once(
 class FailingAtRead:
     """Counts the reads (``os.open`` and ``os.lstat``) of files named in
     *names*, and fails the *k*-th of them with *err*; ``fired`` says
-    whether it came to that."""
+    whether it came to that. With *under*, every file in that folder
+    counts, whatever its name."""
 
-    def __init__(self, k: int, names: Any, err: int = errno.EIO) -> None:
+    def __init__(
+        self, k: int, names: Any = (), err: int = errno.EIO, under: Any = None
+    ) -> None:
         self.k = k
         self.names = set(names)
+        self.under = None if under is None else str(under)
         self.err = err
         self.seen = 0
         self.fired = False
 
     def around(self, real: Callable[..., Any]) -> Callable[..., Any]:
         def fake(path: Any, *args: Any, **kwargs: Any) -> Any:
-            if os.path.basename(str(path)) in self.names:
+            if os.path.basename(str(path)) in self.names or (
+                self.under is not None and os.path.dirname(str(path)) == self.under
+            ):
                 self.seen += 1
                 if self.seen == self.k:
                     self.fired = True

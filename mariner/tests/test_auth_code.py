@@ -964,3 +964,79 @@ class OnlyFromInternetUnknownTest(_FromPlaces):
         expect(answered.get_json()).to_equal(
             {"password_set": True, "signed_in": False, "unavailable": True}
         )
+
+
+class SignOutFromTheInternetReadFailsTest(_FromPlaces):
+    """Signing out from the Internet, whichever read fails: never answered
+    done while a copy of the cookie and of the page key still sign in."""
+
+    def _signed_in_from_the_internet(self, _round: int = 0) -> Any:
+        client = self._from(INTERNET)
+        secret = _set_up()
+        answer = self._sign_in(client, code=_code(secret, 30))
+        expect(answer.status_code).to_equal(200)
+        return client
+
+    def _copy_of(self, client: Any) -> Any:
+        copy = self._from(INTERNET)
+        with client.session_transaction() as held:
+            kept = dict(held)
+        with copy.session_transaction() as held:
+            held.update(kept)
+        copy.environ_base["HTTP_X_MARINER_KEY"] = client.environ_base[
+            "HTTP_X_MARINER_KEY"
+        ]
+        return copy
+
+    def _sweep(self, prepare: Any) -> None:
+        fired = 0
+        for k in range(1, 60):
+            auth.forget_attempts()
+            auth.forget_signed_out()
+            client = prepare(k)
+            copy = self._copy_of(client)
+            fault = FailingAtRead(k, under=state.directory())
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = client.post("/api/auth/logout", json={})
+            if not fault.fired:
+                break
+            fired += 1
+            still_in = self.state_of(copy)["signed_in"]
+            with self.subTest(read=k):
+                expect(answered.status_code == 200 and still_in).to_equal(False)
+        expect(fired > 0).to_equal(True)
+
+    def test_a_session_of_the_code(self) -> None:
+        self._sweep(self._signed_in_from_the_internet)
+
+    def test_with_only_the_marker_of_access_keys_failing(self) -> None:
+        client = self._signed_in_from_the_internet()
+        copy = self._copy_of(client)
+        fault = FailingAtRead(1, names=[passkeys.ONLY_AS])
+        with patch("os.lstat", side_effect=fault.around(os.lstat)):
+            answered = client.post("/api/auth/logout", json={})
+        # The marker is not looked at to sign out: done, and noted.
+        expect(answered.status_code).to_equal(200)
+        expect(self.state_of(copy)["signed_in"]).to_equal(False)
+
+
+class ChangeWithAStaleCodeMarkTest(_FromPlaces):
+    """A session that came in with a code that was replaced since keeps no
+    mark of it through a change of password."""
+
+    def test_it_holds_no_mark_afterwards(self) -> None:
+        client = self._from(INTERNET)
+        self._sign_in(client, code=_code(_set_up(), 30))
+        with client.session_transaction() as held:
+            expect(auth._WITH_CODE_AS in held).to_equal(True)
+        # The code is replaced; the session, at home, is still signed in.
+        _set_up()
+        client.environ_base["REMOTE_ADDR"] = LOCAL
+        answered = client.post(
+            "/api/auth/password",
+            json={"current": PASSWORD, "new": "another one, longer!"},
+        )
+        expect(answered.status_code).to_equal(200)
+        with client.session_transaction() as held:
+            expect(auth._WITH_CODE_AS in held).to_equal(False)

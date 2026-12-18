@@ -254,13 +254,17 @@ def _forget_what_was_set_aside_long_ago() -> None:
     )
 
 
+def _as_seen(keys: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [
+        {name: one[name] for name in ("id", "name", "created", "last_used")}
+        for one in keys
+    ]
+
+
 def listed() -> List[Dict[str, Any]]:
     """The keys, as the page may see them: nothing that checks a signature."""
     _forget_what_was_set_aside_long_ago()
-    return [
-        {name: one[name] for name in ("id", "name", "created", "last_used")}
-        for one in _keys()
-    ]
+    return _as_seen(_keys())
 
 
 def decode(text: str) -> bytes:
@@ -445,8 +449,9 @@ def _set_aside_what_cannot_be_read() -> None:
 
 def add(
     found: Dict[str, Any], name: str, user: str, now: Optional[float] = None
-) -> None:
-    """Keep a key ``webauthn.registered`` gave; OSError if it cannot be."""
+) -> List[Dict[str, Any]]:
+    """Keep a key ``webauthn.registered`` gave, and return the keys as
+    ``listed`` gives them, as they were just kept; OSError if it cannot be."""
     with _lock:
         record = _read()
         if record is None:
@@ -489,10 +494,12 @@ def add(
         # The user the keys were made for stays: a browser tells them
         # apart by it.
         _keep(user if record is None else record["user"], kept, record)
+        return _as_seen(kept)
 
 
-def remove(identifier: str) -> None:
-    """Forget a key; Refused if none has this identifier."""
+def remove(identifier: str) -> List[Dict[str, Any]]:
+    """Forget a key, and return the keys left as ``listed`` gives them, as
+    they were just kept; Refused if none has this identifier."""
     with _lock:
         record = _read()
         kept = [] if record is None else list(record["keys"])
@@ -507,6 +514,7 @@ def remove(identifier: str) -> None:
                 409,
             )
         _keep(record["user"], left, record)
+        return _as_seen(left)
 
 
 # -- only from the Internet ----------------------------------------------------
@@ -564,15 +572,18 @@ def mark_of(identifier: str) -> str:
     return hashlib.sha256(b"mariner access key " + identifier.encode()).hexdigest()[:16]
 
 
-def holds(mark: object) -> bool:
+def holds(mark: object, strict: bool = False) -> bool:
     """Whether a key kept now has this *mark*: a key removed since ends what
-    it signed in."""
+    it signed in. With *strict*, a record that cannot be read just now
+    raises its OSError instead of answering False."""
     if not isinstance(mark, str):
         return False
     try:
         with _lock:
             record = _read()
     except OSError as error:
+        if strict:
+            raise
         logger.warning("The access keys kept cannot be read just now (%s)", error)
         return False
     return record is not None and any(

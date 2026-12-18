@@ -318,6 +318,30 @@ class FirstVisitTest(_WithClient):
             200
         )
 
+    def test_a_failure_looking_for_the_password_under_the_lock_is_not_already_chosen(
+        self,
+    ) -> None:
+        # The folder is there, so that there is something to look in.
+        state.write("elsewhere", b"x")
+        looks: list = []
+        real = os.lstat
+
+        def second_look_fails(path: Any, *args: Any, **kwargs: Any) -> Any:
+            # The first look is the route's own; the second is the one
+            # made as the password is written.
+            if os.path.basename(str(path)) == passwords.KEPT_AS:
+                looks.append(1)
+                if len(looks) == 2:
+                    raise OSError(errno.EIO, os.strerror(errno.EIO))
+            return real(path, *args, **kwargs)
+
+        with patch("os.lstat", side_effect=second_look_fails):
+            response = self.post("/api/auth/setup", password=PASSWORD)
+        expect(len(looks) >= 2).to_equal(True)
+        expect(response.status_code).to_equal(503)
+        expect(response.get_json()["code"]).to_equal("state_unavailable")
+        expect(auth.has_password()).to_equal(False)
+
     def test_a_passing_failure_reading_the_password_answers_503(self) -> None:
         auth.set_password(PASSWORD)
         fault = failing_once(os.open, passwords.KEPT_AS, errno.EMFILE)
@@ -676,6 +700,42 @@ class StayingSignedOutTest(_WithClient):
         expect(auth.signed_out_list_is_usable()).to_equal(True)
         with patch("os.open", side_effect=failing_once(os.open, auth._SIGNED_OUT_AS)):
             expect(auth.signed_out_list_is_usable()).to_equal(False)
+
+    def _signed_out_when_the_write_fails(self, fails: Any) -> Any:
+        with self.client.session_transaction() as held:
+            before = dict(held)
+        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        with fails, self.assertLogs("mariner.server.auth", level="WARNING"):
+            response = self.post("/api/auth/logout")
+        # The cookie goes, and what is signed out of is held in memory.
+        expect("Set-Cookie" in response.headers).to_equal(True)
+        with self.client.session_transaction() as held:
+            expect(auth._SIGNED_IN_AS in held).to_equal(False)
+        expect(auth.let_in(before, key)).to_equal(False)
+        return response
+
+    def test_signing_out_is_not_answered_done_when_the_list_cannot_be_written(
+        self,
+    ) -> None:
+        real = os.replace
+
+        def replace(source: Any, target: Any, *args: Any, **kwargs: Any) -> Any:
+            if os.path.basename(str(target)) == auth._SIGNED_OUT_AS:
+                raise OSError(errno.EIO, os.strerror(errno.EIO))
+            return real(source, target, *args, **kwargs)
+
+        for err, fails in (
+            ("replace", patch("os.replace", side_effect=replace)),
+            (
+                "fsync",
+                patch("os.fsync", side_effect=OSError(errno.ENOSPC, "No space left")),
+            ),
+        ):
+            with self.subTest(failing=err):
+                self.post("/api/auth/login", password=PASSWORD)
+                response = self._signed_out_when_the_write_fails(fails)
+                expect(response.status_code).to_equal(500)
+                expect(response.get_json()["code"]).to_equal("state_not_written")
 
     def test_the_month_starts_again_when_the_page_is_opened(self) -> None:
         # Which is when it asks where it stands.

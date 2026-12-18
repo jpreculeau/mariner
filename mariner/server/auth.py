@@ -430,10 +430,17 @@ def _signed_out_sessions() -> Dict[str, float]:
     return _signed_out
 
 
-def _note_signed_out(number: str) -> bool:
-    """Note that the session of that number was signed out of; False when
-    what was signed out of before cannot be read just now, and nothing
-    is noted."""
+# What ``_note_signed_out`` tells: noted and kept, not noted because what
+# was signed out of cannot be read just now, or noted in memory only.
+_NOTED = "noted"
+_NOT_READ = "not read"
+_IN_MEMORY_ONLY = "in memory only"
+
+
+def _note_signed_out(number: str) -> str:
+    """Note that the session of that number was signed out of; says which
+    of ``_NOTED``, ``_NOT_READ`` (nothing is noted) or ``_IN_MEMORY_ONLY``
+    (until Mariner restarts) it came to."""
     now = time.time()
     with _signed_out_lock:
         try:
@@ -442,7 +449,7 @@ def _note_signed_out(number: str) -> bool:
             # What was signed out of cannot be read just now: writing it
             # as it is known would lose the rest.
             logger.warning("Could not look at what was signed out of: %s", error)
-            return False
+            return _NOT_READ
         # Twice as long as a session lasts: the clock of a small board
         # can be behind when this is noted.
         sessions_out[number] = now + 2 * _SESSION_DAYS * 86400
@@ -459,7 +466,8 @@ def _note_signed_out(number: str) -> bool:
         except OSError as error:
             # Kept in memory all the same, until Mariner restarts.
             logger.warning("Could not keep what was signed out of: %s", error)
-    return True
+            return _IN_MEMORY_ONLY
+    return _NOTED
 
 
 _SESSION_DAYS = 30
@@ -528,12 +536,12 @@ def _came_in_with_the_code(held: Mapping[str, Any], strict: bool = False) -> boo
     return which is not None and held.get(_WITH_CODE_AS) == which
 
 
-def _came_in_with_a_key(held: Mapping[str, Any]) -> bool:
+def _came_in_with_a_key(held: Mapping[str, Any], strict: bool = False) -> bool:
     """Whether a session is one the Internet is answered because it signed
     in with an access key that is still kept: a key put out ends what it
     opened from outside, as a code done away with does."""
     mark = held.get(_WITH_KEY_AS)
-    return isinstance(mark, str) and passkeys.holds(mark)
+    return isinstance(mark, str) and passkeys.holds(mark, strict)
 
 
 def _answered_from_internet(held: Mapping[str, Any], strict: bool = False) -> bool:
@@ -1350,17 +1358,19 @@ def login() -> Response:
 @auth_api.route("/logout", methods=["POST"])
 def logout() -> Response:
     number = session.get(_SESSION_AS)
-    noted = True
+    noted = _NOTED
     try:
         # Only with the key of the page: the cookie alone, which other
         # programs on the same computer are sent, signs nobody out.
         if isinstance(number, str):
             # Looked at here: where it cannot be, the sign-out is not noted.
             generation()
+            # Not asked where it comes from: the sign-out is noted wherever
+            # it is asked, and the Internet check reads more than it needs.
             if let_in(
                 session,
                 request.headers.get(KEY_HEADER, ""),
-                _from_internet(),
+                from_internet=False,
                 strict=True,
             ):
                 noted = _note_signed_out(number)
@@ -1368,11 +1378,15 @@ def logout() -> Response:
         if error.errno == errno.ENOSPC:
             raise
         logger.warning("Could not sign the session out for the record: %s", error)
-        noted = False
+        noted = _NOT_READ
     # The cookie goes in any case.
     session.clear()
-    if not noted:
+    if noted == _NOT_READ:
         return make_response(jsonify(_unavailable()), 503)
+    if noted == _IN_MEMORY_ONLY:
+        # Held until a restart, which is not what was asked.
+        # (the cause is in the log, where it was met)
+        return _not_kept(OSError("What was signed out of could not be written"))
     # With a token for what comes next, which is signing in again.
     return jsonify({"success": True, "csrf_token": generate_csrf()})
 
@@ -1406,6 +1420,10 @@ def change_password() -> Response:
     # What is needed of the record of the code is read once, before the
     # password is written: where it cannot be read, nothing is changed.
     from_internet = _from_internet()
+    # Likewise what it came in with: read here, and kept as read.
+    with_key = (
+        session.get(_WITH_KEY_AS) if _came_in_with_a_key(session, strict=True) else None
+    )
     record = _code_record()
     wrong_before = _wrong_codes_of(record)
     code_secret = _secret_in_force(record)
@@ -1439,7 +1457,7 @@ def change_password() -> Response:
     return _sign_in(
         changed,
         with_code=with_code,
-        with_key=session.get(_WITH_KEY_AS) if _came_in_with_a_key(session) else None,
+        with_key=with_key,
     )
 
 
@@ -1608,8 +1626,10 @@ def _passkey_malformed() -> Response:
     )
 
 
-def _passkeys_listed() -> Dict[str, Any]:
-    return {"success": True, "keys": passkeys.listed()}
+def _passkeys_listed(keys: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """The answer with the keys: those just kept, where the route has them
+    (there is nothing to read again after a write), else as kept now."""
+    return {"success": True, "keys": passkeys.listed() if keys is None else keys}
 
 
 @auth_api.route("/passkeys/start", methods=["POST"])
@@ -1706,7 +1726,7 @@ def passkey_finish() -> Response:
             f"passkey_{error.code}", "Access Key Refused", error.description, 400
         )
     try:
-        passkeys.add(found, name, user)
+        kept = passkeys.add(found, name, user)
     except passkeys.Refused as error:
         return _refuse(
             error.code, "Access Key Not Kept", error.description, error.status
@@ -1715,7 +1735,7 @@ def passkey_finish() -> Response:
         return _not_kept(error)
     logger.warning("An access key was added from %s", request.remote_addr)
     journal.note("passkey_added", request.remote_addr)
-    return jsonify(_passkeys_listed())
+    return jsonify(_passkeys_listed(kept))
 
 
 def _passkeys_overview() -> Dict[str, Any]:
@@ -1836,7 +1856,7 @@ def passkey_remove() -> Response:
     if given is None:
         return _passkey_malformed()
     try:
-        passkeys.remove(given[0])
+        left = passkeys.remove(given[0])
     except passkeys.Refused as error:
         return _refuse(
             error.code,
@@ -1852,7 +1872,7 @@ def passkey_remove() -> Response:
         return _not_kept(error)
     logger.warning("An access key was removed from %s", request.remote_addr)
     journal.note("passkey_removed", request.remote_addr)
-    return jsonify(_passkeys_listed())
+    return jsonify(_passkeys_listed(left))
 
 
 def _for_signing_in_with_a_key() -> Optional[Response]:

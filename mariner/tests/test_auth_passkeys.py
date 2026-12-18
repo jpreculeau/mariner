@@ -1,5 +1,6 @@
 """Making, listing and removing access keys, from the page."""
 
+import errno
 import json
 import os
 from typing import Any, Dict, Optional
@@ -84,6 +85,20 @@ class _Setup(_WithClient):
 
 
 class RegistrationTest(_Setup):
+    def test_a_key_added_is_answered_so_when_the_list_cannot_be_read_after(
+        self,
+    ) -> None:
+        client = self._signed_in()
+        options = self._start(client, name="First").get_json()
+        made = Authenticator().create(options["challenge"], origin=ORIGIN)
+        with patch.object(
+            passkeys, "listed", side_effect=OSError(errno.EIO, "I/O error")
+        ):
+            answered = self._finish(client, made)
+        expect(answered.status_code).to_equal(200)
+        expect([one["name"] for one in answered.get_json()["keys"]]).to_equal(["First"])
+        expect(len(passkeys.listed())).to_equal(1)
+
     def test_registration_answers_unavailable_on_a_passing_failure_of_a_read(
         self,
     ) -> None:
@@ -986,6 +1001,34 @@ class ReadFailsAtEachStepTest(_Setup):
             prepare,
             lambda: self._post(client, "/remove", {"current": PASSWORD, "id": "one"}),
         )
+
+    def test_a_key_removed_is_answered_so_whichever_read_fails(self) -> None:
+        client = self._signed_in()
+        fired = 0
+        for k in range(1, 40):
+            state.remove(webauthn.KEPT_AS)
+            for name in ("one", "two"):
+                passkeys.add(
+                    {"id": name, "key": "x", "alg": -7, "count": 0}, name, "handle"
+                )
+            fault = FailingAtRead(k, [webauthn.KEPT_AS])
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = self._post(
+                        client, "/remove", {"current": PASSWORD, "id": "one"}
+                    )
+            if not fault.fired:
+                break
+            fired += 1
+            ids = [one["id"] for one in passkeys.listed()]
+            with self.subTest(read=k):
+                if "one" not in ids:
+                    # Removed: said so, with the keys that are left.
+                    expect(answered.status_code).to_equal(200)
+                    expect([one["id"] for one in answered.get_json()["keys"]]).to_equal(
+                        ["two"]
+                    )
+        expect(fired > 0).to_equal(True)
 
     def test_asking_what_to_sign_to_sign_in(self) -> None:
         client = self._from(LOCAL)

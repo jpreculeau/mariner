@@ -12,7 +12,7 @@ from pyexpect import expect
 
 from mariner import totp, webauthn
 from mariner.server import auth, journal, passkeys, state
-from mariner.tests.faults import failing_once
+from mariner.tests.faults import FailingAtRead, failing_once
 from mariner.tests.authenticator import (
     ORIGIN,
     PRESENT,
@@ -1970,3 +1970,97 @@ class OnlyFromInternetRouteTest(_Keyed):
         expect(response.get_json()["code"]).to_equal("state_not_written")
         expect(passkeys.only_from_internet()).to_equal(True)
         expect(self._whats()).to_equal(before)
+
+
+class SignOutWithAKeyReadFailsTest(_Setup):
+    """Signing out from the Internet of a session that came in with an
+    access key, whichever read fails: never answered done while a copy of
+    the cookie and of the page key still sign in."""
+
+    def _key_session(self) -> Any:
+        mark = _keep()
+        client = self._signed_in(LOCAL)
+        with self._held(client) as held:
+            held["with_key"] = mark
+        client.environ_base["REMOTE_ADDR"] = INTERNET
+        return client
+
+    def _copy_of(self, client: Any) -> Any:
+        copy = self._from(INTERNET)
+        copy.page_host = RP_ID  # type: ignore[attr-defined]
+        with self._held(client) as held:
+            kept = dict(held)
+        with self._held(copy) as held:
+            held.update(kept)
+        copy.environ_base["HTTP_X_MARINER_KEY"] = client.environ_base[
+            "HTTP_X_MARINER_KEY"
+        ]
+        return copy
+
+    def _still_in(self, copy: Any) -> bool:
+        return bool(
+            copy.get("/api/auth/state", headers=self._at(copy)).get_json()["signed_in"]
+        )
+
+    def test_whichever_read_fails(self) -> None:
+        fired = 0
+        for k in range(1, 60):
+            auth.forget_attempts()
+            auth.forget_signed_out()
+            state.remove(webauthn.KEPT_AS)
+            client = self._key_session()
+            copy = self._copy_of(client)
+            fault = FailingAtRead(k, under=state.directory())
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = client.post(
+                        "/api/auth/logout", json={}, headers=self._at(client)
+                    )
+            if not fault.fired:
+                break
+            fired += 1
+            with self.subTest(read=k):
+                expect(answered.status_code == 200 and self._still_in(copy)).to_equal(
+                    False
+                )
+        expect(fired > 0).to_equal(True)
+
+
+class ChangePasswordWithAKeyReadFailsTest(_Setup):
+    """Changing the password in a session that came in with an access key,
+    whichever read of the keys fails: unchanged and 503, or changed and
+    still signed in from the Internet."""
+
+    NEW = "a new passphrase, long enough"
+
+    def test_whichever_read_of_the_keys_fails(self) -> None:
+        fired = 0
+        for k in range(1, 30):
+            auth.set_password(PASSWORD)
+            auth.forget_attempts()
+            state.remove(webauthn.KEPT_AS)
+            mark = _keep()
+            client = self._signed_in(LOCAL)
+            with self._held(client) as held:
+                held["with_key"] = mark
+            client.environ_base["REMOTE_ADDR"] = INTERNET
+            fault = FailingAtRead(k, names=[webauthn.KEPT_AS])
+            with patch("os.open", side_effect=fault.around(os.open)):
+                with patch("os.lstat", side_effect=fault.around(os.lstat)):
+                    answered = client.post(
+                        "/api/auth/password",
+                        json={"current": PASSWORD, "new": self.NEW},
+                        headers=self._at(client),
+                    )
+            if not fault.fired:
+                break
+            fired += 1
+            with self.subTest(read=k):
+                if answered.status_code == 200:
+                    with self._held(client) as held:
+                        expect(held.get("with_key")).to_equal(mark)
+                else:
+                    # Refused at the gate (401) or not readable (503).
+                    expect(answered.status_code in (401, 503)).to_equal(True)
+                    expect(auth.check_password(PASSWORD)).to_equal(True)
+        expect(fired > 0).to_equal(True)
