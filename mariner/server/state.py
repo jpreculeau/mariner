@@ -31,6 +31,9 @@ _directory: Optional[Path] = None
 _makeshift = False
 # The key of sessions, while it could not be written.
 _unkept_key: Optional[bytes] = None
+# Whether that one was made because the key kept could not be read: it is
+# looked at again, and the one kept is used once it can be read.
+_unkept_for_a_read = False
 
 # What is answered when something could not be written here.
 NOT_WRITTEN = {
@@ -44,10 +47,11 @@ NOT_WRITTEN = {
 
 def forget() -> None:
     """Look for the folder again at the next use. For tests."""
-    global _directory, _makeshift, _unkept_key
+    global _directory, _makeshift, _unkept_key, _unkept_for_a_read
     _directory = None
     _makeshift = False
     _unkept_key = None
+    _unkept_for_a_read = False
 
 
 def is_makeshift() -> bool:
@@ -429,19 +433,23 @@ def session_key() -> bytes:
     Made the first time. A page left open then goes on working after
     Mariner restarts, and whoever is signed in stays so.
     """
-    global _unkept_key
-    if _unkept_key is not None:
+    global _unkept_key, _unkept_for_a_read
+    if _unkept_key is not None and not _unkept_for_a_read:
         return _unkept_key
     try:
         kept = read("session.key")
         if kept is not None and len(kept) == SESSION_KEY_BYTES:
+            _unkept_key = None
+            _unkept_for_a_read = False
             return kept
         there = kept is not None or exists("session.key")
     except OSError as error:
         # The key kept cannot be read just now: it is left as it is, and
-        # sessions are signed with one that lasts until Mariner stops.
+        # sessions are signed with another until it can be read.
         logger.warning("The key of sessions cannot be read just now: %s", error)
-        _unkept_key = secrets.token_bytes(SESSION_KEY_BYTES)
+        if _unkept_key is None:
+            _unkept_key = secrets.token_bytes(SESSION_KEY_BYTES)
+        _unkept_for_a_read = True
         return _unkept_key
     if there:
         logger.warning("The key of sessions could not be used; making a new one")
@@ -450,8 +458,9 @@ def session_key() -> bytes:
 
 def new_session_key() -> bytes:
     """Make and keep a new key: every session signed with the old ends."""
-    global _unkept_key
+    global _unkept_key, _unkept_for_a_read
     key = secrets.token_bytes(SESSION_KEY_BYTES)
+    _unkept_for_a_read = False
     try:
         write("session.key", key)
         _unkept_key = None

@@ -100,7 +100,7 @@ _RELIED_ON = (
 _NOT_IN_THE_CLEAR_TEXT = (
     "This port of Mariner speaks HTTPS: the address begins with "
     "https://, not http://.\r\n"
-    "Ce port de Mariner parle HTTPS : l'adresse commence par "
+    "Ce port de Mariner parle HTTPS\u202f: l'adresse commence par "
     "https://, et non par http://.\r\n"
 ).encode("utf-8")
 _NOT_IN_THE_CLEAR = (

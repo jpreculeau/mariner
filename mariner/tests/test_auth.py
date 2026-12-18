@@ -1452,3 +1452,105 @@ class FromTheInternetTest(_WithClient):
             "/api/auth/login", json={"password": PASSWORD, "code": code}
         )
         expect(response.status_code).to_equal(200)
+
+
+class ReadFailsDuringTheCheckTest(_WithClient):
+    """The record of the password, or the list of sessions signed out of,
+    cannot be read while a request is being checked."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        auth.set_password(PASSWORD)
+        self.post("/api/auth/login", password=PASSWORD)
+
+    def _fails_after_the_gate(self, name: str, function: str) -> None:
+        """Once the page is known not to be shut, the first call of
+        *function* on the file *name* fails."""
+        real_gate = auth.out_of_reach
+
+        def gate() -> bool:
+            answer = real_gate()
+            real = getattr(os, function[3:])
+            patcher = patch(function, side_effect=failing_once(real, name))
+            patcher.start()
+            self.addCleanup(patcher.stop)
+            return answer
+
+        patcher = patch.object(auth, "out_of_reach", side_effect=gate)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_a_session_is_not_signed_in_while_the_password_cannot_be_read(
+        self,
+    ) -> None:
+        with self.client.session_transaction() as held:
+            before = dict(held)
+        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        with patch("os.open", side_effect=failing_once(os.open, passwords.KEPT_AS)):
+            expect(auth.signed_in_with(before)).to_equal(False)
+        with patch("os.open", side_effect=failing_once(os.open, passwords.KEPT_AS)):
+            expect(auth.let_in(before, key)).to_equal(False)
+        expect(auth.let_in(before, key)).to_equal(True)
+
+    def test_the_state_is_unavailable_when_the_password_cannot_be_read(self) -> None:
+        self._fails_after_the_gate(passwords.KEPT_AS, "os.open")
+        response = self.client.get("/api/auth/state")
+        expect(response.status_code).to_equal(200)
+        expect(response.get_json()).to_equal(
+            {"password_set": True, "signed_in": False, "unavailable": True}
+        )
+
+    def test_the_state_is_unavailable_when_the_password_cannot_be_looked_at(
+        self,
+    ) -> None:
+        self._fails_after_the_gate(passwords.KEPT_AS, "os.lstat")
+        response = self.client.get("/api/auth/state")
+        expect(response.status_code).to_equal(200)
+        expect(response.get_json()).to_equal(
+            {"password_set": True, "signed_in": False, "unavailable": True}
+        )
+
+    def test_the_state_is_answered_when_the_signed_out_list_cannot_be_read(
+        self,
+    ) -> None:
+        self.post("/api/auth/logout")
+        self.post("/api/auth/login", password=PASSWORD)
+        auth.forget_signed_out()
+        with patch("os.open", side_effect=failing_once(os.open, auth._SIGNED_OUT_AS)):
+            response = self.client.get("/api/auth/state")
+        expect(response.status_code).to_equal(200)
+
+    def test_signing_out_clears_the_session_when_the_password_cannot_be_read(
+        self,
+    ) -> None:
+        real_open = os.open
+        reads: list = []
+
+        def second_read_fails(path: Any, *args: Any, **kwargs: Any) -> Any:
+            # The first read is the one that picks the session of the
+            # request; the second is the route's own.
+            if os.path.basename(str(path)) == passwords.KEPT_AS:
+                reads.append(1)
+                if len(reads) == 2:
+                    raise OSError(errno.EMFILE, os.strerror(errno.EMFILE))
+            return real_open(path, *args, **kwargs)
+
+        with patch("os.open", side_effect=second_read_fails):
+            response = self.post("/api/auth/logout")
+        expect(response.status_code).to_equal(503)
+        expect(response.get_json()["code"]).to_equal("state_unavailable")
+        expect("Set-Cookie" in response.headers).to_equal(True)
+        with self.client.session_transaction() as held:
+            expect(auth._SIGNED_IN_AS in held).to_equal(False)
+
+    def test_signing_out_is_answered_when_the_signed_out_list_cannot_be_read(
+        self,
+    ) -> None:
+        self.post("/api/auth/logout")
+        self.post("/api/auth/login", password=PASSWORD)
+        auth.forget_signed_out()
+        with patch("os.open", side_effect=failing_once(os.open, auth._SIGNED_OUT_AS)):
+            response = self.post("/api/auth/logout")
+        expect(response.status_code).to_equal(200)
+        with self.client.session_transaction() as held:
+            expect(auth._SIGNED_IN_AS in held).to_equal(False)

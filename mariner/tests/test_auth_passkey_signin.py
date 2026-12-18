@@ -1693,8 +1693,11 @@ class OnlyFromInternetRouteTest(_Keyed):
         secret = _set_up()
         client = self._from(INTERNET)
         # Off at the top of the sign-in, on by the time it is done.
+        # (Looked at three times: at the top, before the code serves, at the end.)
         with patch.object(
-            passkeys, "only_from_internet", side_effect=[False, True, True, True]
+            passkeys,
+            "only_from_internet_if_told",
+            side_effect=[False, False, True, True],
         ):
             response = client.post(
                 "/api/auth/login",

@@ -429,7 +429,10 @@ def _signed_out_sessions() -> Dict[str, float]:
     return _signed_out
 
 
-def _note_signed_out(number: str) -> None:
+def _note_signed_out(number: str) -> bool:
+    """Note that the session of that number was signed out of; False when
+    what was signed out of before cannot be read just now, and nothing
+    is noted."""
     now = time.time()
     with _signed_out_lock:
         try:
@@ -438,7 +441,7 @@ def _note_signed_out(number: str) -> None:
             # What was signed out of cannot be read just now: writing it
             # as it is known would lose the rest.
             logger.warning("Could not look at what was signed out of: %s", error)
-            return
+            return False
         # Twice as long as a session lasts: the clock of a small board
         # can be behind when this is noted.
         sessions_out[number] = now + 2 * _SESSION_DAYS * 86400
@@ -455,6 +458,7 @@ def _note_signed_out(number: str) -> None:
         except OSError as error:
             # Kept in memory all the same, until Mariner restarts.
             logger.warning("Could not keep what was signed out of: %s", error)
+    return True
 
 
 _SESSION_DAYS = 30
@@ -463,7 +467,12 @@ _SESSION_DAYS = 30
 def signed_in_with(held: Mapping[str, Any]) -> bool:
     """Whether a session holding *held* is signed in under the password
     in place, and was not signed out of."""
-    current = generation()
+    try:
+        current = generation()
+    except OSError as error:
+        # Not told just now: not signed in, for this request.
+        logger.warning("Could not look at the password kept: %s", error)
+        return False
     if current is None or held.get(_SIGNED_IN_AS) != current:
         return False
     number = held.get(_SESSION_AS)
@@ -834,15 +843,23 @@ def _count_wrong_codes(to: Optional[int] = None) -> int:
     """One more wrong code with the right password; or *to* that many."""
     global _wrong_codes_seen, _wrong_codes_seen_of
     with _code_lock:
-        record = _code_record()
-        secret = _secret_in_force(record)
-        if secret is None:
-            _wrong_codes_seen = None
-            return 0
-        under = generation()
-        kept = record.get("wrong")
-        kept_count = kept if isinstance(kept, int) else 0
-        was = _wrong_codes_of(record)
+        try:
+            record = _code_record()
+            secret = _secret_in_force(record)
+            if secret is None:
+                _wrong_codes_seen = None
+                return 0
+            under = generation()
+            kept = record.get("wrong")
+            kept_count = kept if isinstance(kept, int) else 0
+            was = _wrong_codes_of(record)
+        except OSError as error:
+            # What is kept cannot be read just now: the count is held in
+            # memory, on what was counted so far, and the caller goes on.
+            logger.warning("The count of wrong codes could not be read (%s)", error)
+            now = (_wrong_codes_seen or 0) + 1 if to is None else to
+            _wrong_codes_seen = now
+            return now
         now = was + 1 if to is None else to
         _wrong_codes_seen = now
         _wrong_codes_seen_of = (_identity_of(secret), under)
@@ -997,21 +1014,36 @@ def _not_a_password() -> Response:
 
 @auth_api.route("/state", methods=["GET"])
 def auth_state() -> Response:
+    try:
+        return _state_answer()
+    except OSError as error:
+        if error.errno == errno.ENOSPC:
+            raise
+        logger.warning("What is kept cannot be read just now (%s)", error)
+        return _state_unavailable()
+
+
+def _state_unavailable() -> Response:
+    return jsonify({"password_set": True, "signed_in": False, "unavailable": True})
+
+
+def _state_answer() -> Response:
     if out_of_reach():
         # Shut, and not for want of a password.
-        return jsonify({"password_set": True, "signed_in": False, "unavailable": True})
+        return _state_unavailable()
+    # Looked at here, where a failure is told, and not as "not signed in".
+    generation()
     signed_in = is_signed_in()
     from_internet = _from_internet()
     if signed_in:
         # The month starts again here: when the page is opened, not with
         # every answer (see SESSION_REFRESH_EACH_REQUEST).
         session.modified = True
-    try:
-        code_set = code_is_set()
-        keys_set = passkeys.count() > 0
-    except OSError as error:
-        logger.warning("What is kept cannot be read just now (%s)", error)
-        return jsonify({"password_set": True, "signed_in": False, "unavailable": True})
+    code_set = code_is_set()
+    keys_set = passkeys.count() > 0
+    only_keys = passkeys.only_from_internet_if_told()
+    if only_keys is None:
+        return _state_unavailable()
     return jsonify(
         {
             "password_set": has_password(),
@@ -1022,7 +1054,7 @@ def auth_state() -> Response:
             "passkeys_set": keys_set,
             "passkeys_here": passkeys.usable_here(request.host),
             # For the page not to offer a password that would be refused.
-            "password_here": not (from_internet and passkeys.only_from_internet()),
+            "password_here": not (from_internet and only_keys),
             # For the page not to offer what would be refused.
             "host_commands": provenance.refusal("/api/host/reboot", request.remote_addr)
             is None,
@@ -1052,6 +1084,16 @@ def _shut() -> Optional[Response]:
     if out_of_reach():
         return make_response(jsonify(_unavailable()), 503)
     return None
+
+
+def _only_keys_answer() -> Response:
+    return _refuse(
+        "passkeys_only",
+        "Access Keys Only From The Internet",
+        "From the Internet, you can sign in to Mariner only with an "
+        "access key. Use one, or sign in from the local network.",
+        403,
+    )
 
 
 def _closed_answer(wait: int) -> Response:
@@ -1158,16 +1200,16 @@ def login() -> Response:
         return make_response(jsonify(body), status_of(body))
     from_internet = _from_internet()
     claimed_at = time.monotonic()
-    if from_internet and passkeys.only_from_internet():
+    if from_internet:
+        only_keys = passkeys.only_from_internet_if_told()
+        if only_keys is None:
+            # Said before the password or the code is looked at: nothing
+            # is used up.
+            return make_response(jsonify(_unavailable()), 503)
+    if from_internet and only_keys:
         # Before the password is looked at, and not counted: nothing is
         # told of it, and a flood of these closes nothing.
-        return _refuse(
-            "passkeys_only",
-            "Access Keys Only From The Internet",
-            "From the Internet, you can sign in to Mariner only with an "
-            "access key. Use one, or sign in from the local network.",
-            403,
-        )
+        return _only_keys_answer()
     if from_internet and not code_is_set():
         # Before the password is looked at: nothing is told of it.
         return _refuse(
@@ -1210,6 +1252,15 @@ def login() -> Response:
         body = request.get_json(silent=True)
         code = body.get("code") if isinstance(body, dict) else None
         step = code_step(code if isinstance(code, str) else "")
+        right = right and step is not None
+        if right:
+            # Looked at again before the code serves: it is not used up
+            # for a sign-in that is then refused.
+            only_keys = passkeys.only_from_internet_if_told()
+            if only_keys is None:
+                return make_response(jsonify(_unavailable()), 503)
+            if only_keys:
+                return _only_keys_answer()
         right = right and step is not None and use_code_step(step)
     if knows_the_password and not right:
         # Told as a wrong password is, and noted for what it is: its
@@ -1244,18 +1295,17 @@ def login() -> Response:
     # The owner's own slips, or a guesser sent away by the owner's return.
     _count_wrong_codes(to=0)
     with_code = _code_mark(_code_record()) if from_internet else None
-    if from_internet and passkeys.only_from_internet():
-        # Turned on since the check at the top: no session of the code
-        # is left behind it, or it would be one the setting ends only
-        # by the count that may have been put up already.
-        session.clear()
-        return _refuse(
-            "passkeys_only",
-            "Access Keys Only From The Internet",
-            "From the Internet, you can sign in to Mariner only with an "
-            "access key. Use one, or sign in from the local network.",
-            403,
-        )
+    if from_internet:
+        only_keys = passkeys.only_from_internet_if_told()
+        if only_keys is None:
+            session.clear()
+            return make_response(jsonify(_unavailable()), 503)
+        if only_keys:
+            # Turned on since the check at the top: no session of the code
+            # is left behind it, or it would be one the setting ends only
+            # by the count that may have been put up already.
+            session.clear()
+            return _only_keys_answer()
     journal.note("signed_in", request.remote_addr)
     return _sign_in(
         current,
@@ -1267,11 +1317,24 @@ def login() -> Response:
 @auth_api.route("/logout", methods=["POST"])
 def logout() -> Response:
     number = session.get(_SESSION_AS)
-    # Only with the key of the page: the cookie alone, which other
-    # programs on the same computer are sent, signs nobody out.
-    if isinstance(number, str) and is_signed_in():
-        _note_signed_out(number)
+    noted = True
+    try:
+        # Only with the key of the page: the cookie alone, which other
+        # programs on the same computer are sent, signs nobody out.
+        if isinstance(number, str):
+            # Looked at here: where it cannot be, the sign-out is not noted.
+            generation()
+            if is_signed_in():
+                noted = _note_signed_out(number)
+    except OSError as error:
+        if error.errno == errno.ENOSPC:
+            raise
+        logger.warning("Could not sign the session out for the record: %s", error)
+        noted = False
+    # The cookie goes in any case.
     session.clear()
+    if not noted:
+        return make_response(jsonify(_unavailable()), 503)
     # With a token for what comes next, which is signing in again.
     return jsonify({"success": True, "csrf_token": generate_csrf()})
 

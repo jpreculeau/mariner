@@ -1,5 +1,6 @@
 """The one-time code asked of who signs in from the Internet."""
 
+import contextlib
 import json
 import os
 import time
@@ -9,7 +10,7 @@ from unittest.mock import patch
 from pyexpect import expect
 
 from mariner import passwords, totp
-from mariner.server import auth, journal, state
+from mariner.server import auth, journal, passkeys, state
 from mariner.tests.faults import failing_once
 from mariner.tests.test_auth import PASSWORD, _WithClient, _WithState
 
@@ -121,7 +122,7 @@ class CodeKeptTest(_WithState):
         auth._count_wrong_codes()
         before = self._kept()
         with self._fails_once():
-            with self.assertRaises(OSError):
+            with self.assertLogs("mariner.server.auth", level="WARNING"):
                 auth._count_wrong_codes()
         expect(self._kept()).to_equal(before)
         expect(auth.code_is_set()).to_equal(True)
@@ -689,3 +690,136 @@ class CodeUnreadableRoutesTest(_FromPlaces):
             answered = self._sign_in(client, code=_code(secret, 30))
         expect(answered.status_code).to_equal(503)
         expect(answered.get_json()["code"]).to_equal("state_unavailable")
+
+
+class CountUnreadableTest(_FromPlaces):
+    """What is kept of the code cannot be read at the moment a count is
+    made: the count is kept in memory, and what was done goes on."""
+
+    def _read_fails_after(self, noted: str) -> None:
+        """The first read of the code's record fails once *noted* has been
+        written in the journal."""
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        real_note = journal.note
+
+        def note(what: str, *more: Any, **named: Any) -> Any:
+            answer = real_note(what, *more, **named)
+            if what == noted:
+                stack.enter_context(
+                    patch("os.open", side_effect=failing_once(os.open, totp.KEPT_AS))
+                )
+            return answer
+
+        stack.enter_context(patch.object(journal, "note", side_effect=note))
+
+    def test_a_change_of_password_is_not_undone_by_a_passing_failure(self) -> None:
+        _set_up()
+        client = self._from(LOCAL)
+        expect(self._sign_in(client).status_code).to_equal(200)
+        self._read_fails_after("password_changed")
+        with self.assertLogs("mariner.server.auth", level="WARNING"):
+            answered = client.post(
+                "/api/auth/password",
+                json={"current": PASSWORD, "new": "a new passphrase!"},
+            )
+        expect(answered.status_code).to_equal(200)
+        expect(auth.check_password("a new passphrase!")).to_equal(True)
+        expect(self.state_of(client)["signed_in"]).to_equal(True)
+
+    def test_a_wrong_code_is_counted_though_the_record_cannot_be_read(self) -> None:
+        _set_up()
+        for _ in range(auth.WRONG_CODES_BEFORE_CLOSING - 1):
+            auth._count_wrong_codes()
+        self._read_fails_after("wrong_code")
+        with self.assertLogs("mariner.server.auth", level="WARNING"):
+            answered = self._sign_in(self._from(INTERNET), code="000000")
+        expect(answered.status_code).to_equal(401)
+        expect(answered.get_json()["code"]).to_equal("wrong_password")
+        expect(auth.wrong_codes()).to_equal(auth.WRONG_CODES_BEFORE_CLOSING)
+        with auth._attempts_lock:
+            auth._attempts.clear()
+            auth._internet_attempts.clear()
+        closed = self._sign_in(self._from("198.51.100.9"), code="000000")
+        expect(closed.status_code).to_equal(403)
+        expect(closed.get_json()["code"]).to_equal("code_locked")
+
+
+class OnlyFromInternetUnknownTest(_FromPlaces):
+    """Whether only access keys sign in from the Internet cannot be told
+    just now: said as it is, and nothing is used up or let in."""
+
+    def _kept(self) -> bytes:
+        return (self.root / "s" / totp.KEPT_AS).read_bytes()
+
+    def _fails_once(self) -> Any:
+        return patch("os.lstat", side_effect=failing_once(os.lstat, passkeys.ONLY_AS))
+
+    def _fails_after(self, owner: Any, name: str) -> None:
+        """The first look at the setting fails once *owner.name* was called."""
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        real = getattr(owner, name)
+
+        def wrapped(*args: Any, **named: Any) -> Any:
+            answer = real(*args, **named)
+            stack.enter_context(self._fails_once())
+            return answer
+
+        stack.enter_context(patch.object(owner, name, side_effect=wrapped))
+
+    def test_with_it_off_the_first_look_failing_is_not_a_refusal_of_the_kind(
+        self,
+    ) -> None:
+        secret = _set_up()
+        before = self._kept()
+        code = _code(secret, 30)
+        client = self._from(INTERNET)
+        with self._fails_once():
+            answered = self._sign_in(client, code=code)
+        expect(answered.status_code).to_equal(503)
+        expect(answered.get_json()["code"]).to_equal("state_unavailable")
+        expect(self._kept()).to_equal(before)
+        # The same code, the next time: it was not used.
+        expect(self._sign_in(client, code=code).status_code).to_equal(200)
+
+    def test_with_it_off_a_failing_look_before_the_code_serves_does_not_use_it(
+        self,
+    ) -> None:
+        secret = _set_up()
+        before = self._kept()
+        code = _code(secret, 30)
+        client = self._from(INTERNET)
+        self._fails_after(auth, "code_step")
+        answered = self._sign_in(client, code=code)
+        expect(answered.status_code).to_equal(503)
+        expect(answered.get_json()["code"]).to_equal("state_unavailable")
+        expect(self._kept()).to_equal(before)
+        expect(self.state_of(client)["signed_in"]).to_equal(False)
+
+    def test_with_it_off_a_failing_look_at_the_end_signs_nobody_in(self) -> None:
+        secret = _set_up()
+        client = self._from(INTERNET)
+        self._fails_after(auth, "_use_the_key_that_is_kept")
+        answered = self._sign_in(client, code=_code(secret, 30))
+        expect(answered.status_code).to_equal(503)
+        expect(self.state_of(client)["signed_in"]).to_equal(False)
+
+    def test_with_it_on_a_failing_look_still_signs_nobody_in(self) -> None:
+        secret = _set_up()
+        state.write(passkeys.ONLY_AS, b"on\n")
+        client = self._from(INTERNET)
+        with self._fails_once():
+            answered = self._sign_in(client, code=_code(secret, 30))
+        expect(answered.status_code in (403, 503)).to_equal(True)
+        expect(self.state_of(client)["signed_in"]).to_equal(False)
+
+    def test_the_state_is_unavailable_from_the_internet(self) -> None:
+        _set_up()
+        client = self._from(INTERNET)
+        self._fails_after(auth, "out_of_reach")
+        answered = client.get("/api/auth/state")
+        expect(answered.status_code).to_equal(200)
+        expect(answered.get_json()).to_equal(
+            {"password_set": True, "signed_in": False, "unavailable": True}
+        )

@@ -160,6 +160,17 @@ class KeptSecretTest(TestCase):
         state.forget()
         expect(state.session_key()).to_equal(kept_key)
 
+    def test_the_kept_session_key_is_used_again_once_it_can_be_read(self) -> None:
+        kept_key = state.session_key()
+        kept = self.root / "s" / "session.key"
+        with patch("os.open", side_effect=failing_once(os.open, "session.key")):
+            makeshift = state.session_key()
+        expect(makeshift == kept_key).to_equal(False)
+        # No looking at the folder again in between.
+        expect(state.session_key()).to_equal(kept_key)
+        expect(state.session_key()).to_equal(kept_key)
+        expect(kept.read_bytes()).to_equal(kept_key)
+
     def test_the_session_key_can_be_read_by_this_account_alone(self) -> None:
         state.session_key()
         kept = self.root / "s" / "session.key"

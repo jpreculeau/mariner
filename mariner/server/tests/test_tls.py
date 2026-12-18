@@ -256,7 +256,7 @@ class SecuredConnectionTest(TestCase):
         head, _, body = answer.partition(b"\r\n\r\n")
         text = body.decode("utf-8")
         english = text.index("This port of Mariner speaks HTTPS")
-        french = text.index("Ce port de Mariner parle HTTPS : l'adresse")
+        french = text.index("Ce port de Mariner parle HTTPS\u202f: l'adresse")
         expect(english < french).to_equal(True)
         expect(b"charset=utf-8" in head).to_equal(True)
         expect(f"Content-Length: {len(body)}".encode() in head).to_equal(True)

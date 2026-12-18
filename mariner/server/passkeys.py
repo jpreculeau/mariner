@@ -510,23 +510,29 @@ def remove(identifier: str) -> None:
 # -- only from the Internet ----------------------------------------------------
 
 
+def only_from_internet_if_told() -> Optional[bool]:
+    """Whether from the Internet only an access key signs in: True when it
+    does, False when it does not, None when that cannot be told just now."""
+    try:
+        return state.exists(ONLY_AS)
+    except OSError as error:
+        logger.warning(
+            "Whether only access keys sign in from the Internet cannot be "
+            "told just now (%s)",
+            error,
+        )
+        return None
+
+
 def only_from_internet() -> bool:
     """Whether from the Internet only an access key signs in.
 
     Whether the file is there, whatever the keys are: where they cannot be
     read, nobody signs in from the Internet, and the password still works
-    at home.
+    at home. Where it cannot be told, it is taken as on, as it is where it
+    was set.
     """
-    try:
-        return state.exists(ONLY_AS)
-    except OSError as error:
-        # Cannot be told just now: taken as on, as it is where it was set.
-        logger.warning(
-            "Whether only access keys sign in from the Internet cannot be "
-            "told just now (%s); it is taken as on",
-            error,
-        )
-        return True
+    return only_from_internet_if_told() is not False
 
 
 def set_only(on: bool) -> None:
