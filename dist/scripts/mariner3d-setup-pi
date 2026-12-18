@@ -7,6 +7,9 @@
 #             mainboard;
 #   password  asks for Mariner's password at the terminal, then starts
 #             Mariner and gives the address to open.
+# A third part is run on its own, once the password is chosen:
+#   certificate  gets a certificate from Let's Encrypt for the Internet name
+#             of the board, renewed by itself (--only certificate).
 # Mariner starts once its password is chosen. Idempotent: safe to re-run
 # (a password already chosen is not asked again). All edited files are backed
 # up to *.mariner.bak on first run.
@@ -36,6 +39,19 @@ PI_MODEL=
 ONLY=
 ONLY_GIVEN=0
 ADDRESS=
+# The part that gets the certificate: what is asked for it, and what was done.
+DOMAIN=
+DNS_PROVIDER=bookmyname
+EMAIL=
+ADD_BACKPORTS=0
+CERT_FLAGS=
+SOURCE_ADDED=0
+DROPIN_CHANGED=0
+KEYRING_NAME=
+# Written in the files that the system and Mariner read: the real places.
+KEYRING_FOLDER=/usr/share/keyrings
+APT_SOURCE_URI=http://deb.debian.org/debian
+TLS_FOLDER=/etc/mariner/tls
 
 usage() {
   cat <<'USAGE'
@@ -43,6 +59,8 @@ mariner3d-setup-pi — configure a Raspberry Pi or Armbian board for mariner3d.
 
 Usage:
   sudo mariner3d-setup-pi [--size MB] [--dry-run] [--force] [--only PART]
+  sudo mariner3d-setup-pi --only certificate --domain NAME [--email ADDRESS]
+                          [--dns-provider NAME] [--add-backports] [--dry-run]
 
 Without --only, it does the USB drive and serial port, then asks for
 Mariner's password (at least 14 characters, typed twice, not shown) and
@@ -50,12 +68,29 @@ starts Mariner. That needs a terminal
 (when the command is given to ssh, add -t).
 
 Options:
-  --only PART  Do one part only: usb (the drive and the serial port) or
-               password (the password, then start Mariner)
+  --only PART  Do one part only: usb (the drive and the serial port),
+               password (the password, then start Mariner) or
+               certificate (see below; never done without it)
   --size MB    Size of /piusb.bin in MB (default: 2048)
   --dry-run    Print what would be done without changing anything
   --force      Skip platform detection (use at your own risk)
   -h, --help   Show this help
+
+The certificate part (--only certificate; Debian 13 or Raspberry Pi OS based
+on it; after the password is chosen) gets a certificate from Let's Encrypt for
+the name given, puts it in Mariner's page and renews it by itself:
+  --domain NAME        The Internet name of the board, in lower case
+  --dns-provider NAME  Where the name is kept (default: bookmyname). Its
+                       login and password are asked at the terminal and kept
+                       for the renewals. Another provider: put its values in
+                       /etc/mariner3d-acme/credentials first, one file per
+                       variable (see the documentation)
+  --email ADDRESS      Where Let's Encrypt writes about the certificate
+                       (optional)
+  --add-backports      Let this script add Debian's trixie-backports source
+                       and install lego from it, when lego 4.25.2 or later
+                       is not there yet
+Run it again for another name, or to check that everything is in place.
 
 Raspberry Pi — what it does (all steps idempotent):
   - Adds dtoverlay=dwc2 and enable_uart=1 to config.txt
@@ -95,13 +130,35 @@ parse_args() {
           usage 1
         fi
         case "${2:-}" in
-          usb|password) ONLY=$2; ONLY_GIVEN=1; shift 2 ;;
-          *) echo "unknown part: ${2:-} (usb or password)" >&2; usage 1 ;;
+          usb|password|certificate) ONLY=$2; ONLY_GIVEN=1; shift 2 ;;
+          *) echo "unknown part: ${2:-} (usb, password or certificate)" >&2; usage 1 ;;
         esac ;;
+      --domain)
+        CERT_FLAGS="$CERT_FLAGS --domain"
+        DOMAIN=${2:-}; shift $(($# > 1 ? 2 : 1)) ;;
+      --dns-provider)
+        CERT_FLAGS="$CERT_FLAGS --dns-provider"
+        if ! [[ ${2:-} =~ ^[a-z0-9]+$ ]]; then
+          echo "--dns-provider takes a name in lower case, such as bookmyname" >&2
+          usage 1
+        fi
+        DNS_PROVIDER=$2; shift 2 ;;
+      --email)
+        CERT_FLAGS="$CERT_FLAGS --email"
+        if [ -z "${2:-}" ] || [[ $2 =~ [[:space:]] ]] || [[ $2 == -* ]]; then
+          echo "--email takes an address, without spaces" >&2
+          usage 1
+        fi
+        EMAIL=$2; shift 2 ;;
+      --add-backports) CERT_FLAGS="$CERT_FLAGS --add-backports"; ADD_BACKPORTS=1; shift ;;
       -h|--help) usage ;;
       *) echo "unknown option: $1" >&2; usage 1 ;;
     esac
   done
+  if [ -n "$CERT_FLAGS" ] && [ "$ONLY" != certificate ]; then
+    echo "Only with --only certificate:$CERT_FLAGS" >&2
+    usage 1
+  fi
 }
 
 log() { printf '[mariner-setup] %s\n' "$*"; }
@@ -458,7 +515,12 @@ configure_armbian() {
 # ---------------------------------------------------------------------------
 
 # True when this part is to be done: no --only, or this one.
+# The certificate is never part of the default run.
 wants() {
+  if [ "$1" = certificate ]; then
+    [ "$ONLY" = certificate ]
+    return
+  fi
   [ -z "$ONLY" ] || [ "$ONLY" = "$1" ]
 }
 
@@ -485,11 +547,9 @@ password_is_set() {
   { [ -e "$ROOT/var/lib/mariner/password" ] || [ -L "$ROOT/var/lib/mariner/password" ]; }
 }
 
-# Everything that can stop the password part, said before anything is
-# changed (the drive and the serial port included).
-check_before_changing() {
+# The package and the account it makes: said before anything is changed.
+check_account() {
   local uid
-  wants password || return 0
   uid=$(getent passwd mariner 2>/dev/null | cut -d: -f3) || uid=
   if ! command -v mariner >/dev/null 2>&1 || [[ ! $uid =~ ^[0-9]+$ ]]; then
     echo "Install the mariner3d package first." >&2
@@ -500,6 +560,17 @@ check_before_changing() {
     echo "Rename that account, then reinstall the package: sudo apt install --reinstall mariner3d" >&2
     exit 1
   fi
+}
+
+# Everything that can stop the password part, said before anything is
+# changed (the drive and the serial port included).
+check_before_changing() {
+  if wants certificate; then
+    check_certificate_part
+    return
+  fi
+  wants password || return 0
+  check_account
   if [ "$DRY_RUN" -eq 0 ] && ! password_is_set \
       && ! { [ -t 0 ] && [ -t 1 ]; }; then
     echo "Mariner's password is typed at a terminal: run this command in one," \
@@ -554,6 +625,331 @@ phase_password() {
   fi
 }
 
+# ---------------------------------------------------------------------------
+# The certificate from Let's Encrypt
+# ---------------------------------------------------------------------------
+
+# Said to the owner, and the script stops: nothing was changed yet.
+refuse() {
+  echo "$* Nothing was changed." >&2
+  exit 1
+}
+
+# True when the text is a lego version, or a package version, of 4.25.2 or
+# later: "lego version 4.35.2 linux/arm64", "4.35.2-3~bpo13+1".
+is_new_enough() {
+  local text=${1#lego version } re='^[0-9]+\.[0-9]+\.[0-9]+($|[^0-9.])'
+  local major minor patch
+  text=${text#v}
+  [[ $text =~ $re ]] || return 1
+  text=${text%%[!0-9.]*}
+  major=$((10#${text%%.*}))
+  minor=${text#*.}
+  patch=$((10#${minor#*.}))
+  minor=$((10#${minor%%.*}))
+  ((major > 4 || (major == 4 && (minor > 25 || (minor == 25 && patch >= 2)))))
+}
+
+lego_is_ready() {
+  local found
+  command -v lego >/dev/null 2>&1 || return 1
+  found=$(lego --version 2>&1 || true)
+  found=${found%%$'\n'*}
+  is_new_enough "$found"
+}
+
+# The name of the keyring file that Debian's sources are signed with.
+find_keyring() {
+  local name
+  KEYRING_NAME=
+  for name in debian-archive-keyring.pgp debian-archive-keyring.gpg; do
+    if [ -f "$ROOT$KEYRING_FOLDER/$name" ]; then
+      KEYRING_NAME=$name
+      return 0
+    fi
+  done
+  return 1
+}
+
+# A name such as printer.example.org, in lower case.
+is_a_name() {
+  local label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
+  [ "${#1}" -le 253 ] && [[ $1 =~ ^${label}(\.${label})+$ ]]
+}
+
+# True when something at that place is owned by root: the tests run as root,
+# and say another owner through a stand-in of stat.
+owned_by_root() {
+  [ "$(stat -c %u "$1" 2>/dev/null)" = 0 ]
+}
+
+# The commands that make a file readable by root alone, for the message.
+check_root_only() {
+  local path="$1" mode="$2" shown
+  shown=${path#"$ROOT"}
+  if ! owned_by_root "$path"; then
+    echo "$shown must belong to root: sudo chown root:root $shown. Nothing was changed." >&2
+    exit 1
+  fi
+  if [ "$(stat -c %a "$path" 2>/dev/null)" != "$mode" ]; then
+    echo "$shown must be readable by root alone: sudo chmod $mode $shown. Nothing was changed." >&2
+    exit 1
+  fi
+}
+
+check_credentials() {
+  local folder="$ROOT/etc/mariner3d-acme/credentials" name file missing=0 count=0
+  for file in "$folder"/*; do
+    [ -f "$file" ] || continue
+    count=$((count + 1))
+  done
+  if [ "$DNS_PROVIDER" = bookmyname ]; then
+    for name in BOOKMYNAME_USERNAME BOOKMYNAME_PASSWORD; do
+      [ -s "$folder/$name" ] || missing=1
+    done
+    if [ "$missing" -eq 1 ] && [ "$DRY_RUN" -eq 0 ] && ! { [ -t 0 ] && [ -t 1 ]; }; then
+      refuse "The BookMyName login and password are typed at a terminal: run" \
+             "this command in one, with its output not sent elsewhere (when" \
+             "the command is given to ssh, add -t)."
+    fi
+  elif [ "$count" -eq 0 ]; then
+    echo "Put the provider's values in /etc/mariner3d-acme/credentials first, one file per variable (see the documentation). Nothing was changed." >&2
+    exit 1
+  fi
+  if [ -d "$folder" ]; then
+    check_root_only "$folder" 700
+    for file in "$folder"/*; do
+      [ -f "$file" ] || continue
+      check_root_only "$file" 600
+    done
+  fi
+}
+
+check_certificate_part() {
+  local codename=
+  check_account
+  if ! password_is_set; then
+    echo "Choose Mariner's password first: sudo mariner3d-setup-pi --only password. Nothing was changed." >&2
+    exit 1
+  fi
+  if [ -z "$DOMAIN" ] || ! is_a_name "$DOMAIN"; then
+    refuse "--domain takes a name such as printer.example.org, in lower case."
+  fi
+  if [ -f "$ROOT/etc/os-release" ]; then
+    codename=$(grep '^VERSION_CODENAME=' "$ROOT/etc/os-release" | cut -d= -f2 | tr -d '"' || true)
+  fi
+  if [ "$codename" != trixie ]; then
+    refuse "The certificate part needs Debian 13 (trixie) or Raspberry Pi OS based on it."
+  fi
+  if [ ! -x "$ROOT/usr/lib/mariner3d/acme-certificate" ] \
+      || [ ! -d "$ROOT/etc/mariner/config.d" ]; then
+    refuse "The package is not complete: reinstall mariner3d."
+  fi
+  if ! lego_is_ready; then
+    if [ "$ADD_BACKPORTS" -eq 0 ]; then
+      refuse "lego 4.25.2 or later is needed, from Debian's trixie-backports." \
+             "Run again with --add-backports to let this script add that" \
+             "source and install it."
+    fi
+    find_keyring || refuse "The keyring of Debian's sources was not found:" \
+                           "lego cannot be installed by this script."
+  fi
+  check_credentials
+}
+
+# Written aside and moved over, so that a file is never half written.
+source_names_backports() {
+  grep -qs 'trixie-backports' "$ROOT/etc/apt/sources.list" "$ROOT/etc/apt/sources.list.d/"*
+}
+
+add_backports_source() {
+  local file="$ROOT/etc/apt/sources.list.d/mariner3d-backports.sources"
+  if source_names_backports; then
+    log "a source for trixie-backports is already there"
+    return
+  fi
+  find_keyring
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] would add the source trixie-backports in /etc/apt/sources.list.d/mariner3d-backports.sources"
+  else
+    printf 'Types: deb\nURIs: %s\nSuites: trixie-backports\nComponents: main\nSigned-By: %s\n' \
+      "$APT_SOURCE_URI" "$KEYRING_FOLDER/$KEYRING_NAME" >"$file.mariner.tmp"
+    chmod 0644 "$file.mariner.tmp"
+    mv -f "$file.mariner.tmp" "$file"
+    SOURCE_ADDED=1
+    log "added the source trixie-backports"
+  fi
+}
+
+# The version that apt would install from trixie-backports.
+backports_candidate() {
+  local line
+  line=$(apt-cache -o APT::Default-Release=trixie-backports policy lego 2>/dev/null \
+    | sed -n 's#^ *Candidate: *##p' || true)
+  line=${line%%$'\n'*}
+  echo "${line//[[:space:]]/}"
+}
+
+get_lego() {
+  local file="$ROOT/etc/apt/sources.list.d/mariner3d-backports.sources"
+  add_backports_source
+  run apt-get update
+  if [ "$DRY_RUN" -eq 1 ]; then
+    run apt-cache -o APT::Default-Release=trixie-backports policy lego
+  elif ! is_new_enough "$(backports_candidate)"; then
+    if [ "$SOURCE_ADDED" -eq 1 ]; then
+      rm -f "$file"
+      apt-get update || true
+    fi
+    echo "trixie-backports has no lego 4.25.2 or later at the moment." \
+         "The source added was taken away again." >&2
+    exit 1
+  fi
+  run apt-get install -y -t trixie-backports lego
+  if [ "$DRY_RUN" -eq 0 ] && ! lego_is_ready; then
+    echo "lego 4.25.2 or later could not be installed." >&2
+    exit 1
+  fi
+}
+
+make_certificate_folders() {
+  local folder
+  for folder in "$ROOT/etc/mariner3d-acme" "$ROOT/etc/mariner3d-acme/credentials"; do
+    if [ ! -d "$folder" ]; then run install -d -m 0700 "$folder"; fi
+  done
+  if [ ! -d "$ROOT/etc/mariner/tls" ]; then
+    run install -d -o root -g mariner -m 0750 "$ROOT/etc/mariner/tls"
+  fi
+}
+
+# What is typed goes straight from the tool to the file: this script never
+# holds it, and it is in no argument of any command.
+keep_typed_value() {
+  local name="$1" what="$2" visible="$3" prompt="$4"
+  local file="$ROOT/etc/mariner3d-acme/credentials/$name" tmp
+  tmp="$file.mariner.tmp"
+  local flags=(--emoji=no --timeout=0)
+  [ ! -s "$file" ] || return 0
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] would ask for the BookMyName $what and keep it in /etc/mariner3d-acme/credentials/$name"
+    return
+  fi
+  if [ "$visible" -eq 1 ] && ask_can_show; then flags+=(--echo=yes); fi
+  rm -f "$tmp"
+  if ! ( umask 077; systemd-ask-password "${flags[@]}" "$prompt" | tr -d '\n' >"$tmp" ); then
+    rm -f "$tmp"
+    echo "The BookMyName $what was not kept. Nothing more was done." >&2
+    exit 1
+  fi
+  if [ ! -s "$tmp" ]; then
+    rm -f "$tmp"
+    echo "Nothing was typed. Run the command again." >&2
+    exit 1
+  fi
+  chmod 0600 "$tmp"
+  mv -f "$tmp" "$file"
+  log "kept the BookMyName $what"
+}
+
+# Not every systemd can show what is typed.
+ask_can_show() {
+  systemd-ask-password --help 2>&1 | grep -c -e '--echo' >/dev/null
+}
+
+keep_credentials() {
+  [ "$DNS_PROVIDER" = bookmyname ] || return 0
+  keep_typed_value BOOKMYNAME_USERNAME login 1 "BookMyName login:"
+  keep_typed_value BOOKMYNAME_PASSWORD password 0 "BookMyName password:"
+}
+
+write_renew_conf() {
+  local file="$ROOT/etc/mariner3d-acme/renew.conf"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] would write /etc/mariner3d-acme/renew.conf"
+    return
+  fi
+  (
+    umask 077
+    printf 'DOMAIN=%s\nDNS_PROVIDER=%s\n' "$DOMAIN" "$DNS_PROVIDER"
+    if [ -n "$EMAIL" ]; then printf 'EMAIL=%s\n' "$EMAIL"; fi
+  ) >"$file.mariner.tmp"
+  chmod 0600 "$file.mariner.tmp"
+  mv -f "$file.mariner.tmp" "$file"
+}
+
+# True when the certificate in place is for this name and good for 30 days
+# more. Says until when.
+certificate_in_place() {
+  local pem="$ROOT/etc/mariner/tls/fullchain.pem" names end
+  [ -f "$pem" ] || return 1
+  openssl x509 -noout -checkend 2592000 -in "$pem" >/dev/null 2>&1 || return 1
+  names=$(openssl x509 -noout -ext subjectAltName -in "$pem" 2>/dev/null || true)
+  names="${names//[[:space:]]/},"
+  [[ $names == *"DNS:$DOMAIN,"* ]] || return 1
+  end=$(openssl x509 -noout -enddate -in "$pem" 2>/dev/null || true)
+  log "The certificate for $DOMAIN is in place until ${end#notAfter=}."
+}
+
+get_certificate() {
+  if [ "$DRY_RUN" -eq 0 ] && certificate_in_place; then
+    return
+  fi
+  log "First a trial with Let's Encrypt's test service. Proving the name through the DNS can take up to ten minutes."
+  if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run --staging; then
+    echo "The trial did not work: nothing was put in place. Mariner keeps the certificate it had." >&2
+    exit 1
+  fi
+  if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run; then
+    echo "The certificate could not be made: nothing was put in place. Mariner keeps the certificate it had." >&2
+    exit 1
+  fi
+}
+
+# The file that tells Mariner to use the pair. Rewritten only when it differs.
+write_dropin() {
+  local file="$ROOT/etc/mariner/config.d/50-certificate.toml" tmp
+  tmp="$file.mariner.tmp"
+  DROPIN_CHANGED=0
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] would write /etc/mariner/config.d/50-certificate.toml"
+    DROPIN_CHANGED=1
+    return
+  fi
+  {
+    printf '%s\n' "# Written by mariner3d-setup-pi --only certificate. Delete it to go back to Mariner's own certificate."
+    printf '[https]\ncertificate = "%s/fullchain.pem"\nkey = "%s/privkey.pem"\n\n' "$TLS_FOLDER" "$TLS_FOLDER"
+    printf '[internet]\npublic_name = "%s"\n' "$DOMAIN"
+  } >"$tmp"
+  if cmp -s "$tmp" "$file"; then
+    rm -f "$tmp"
+    return
+  fi
+  chmod 0644 "$tmp"
+  mv -f "$tmp" "$file"
+  DROPIN_CHANGED=1
+}
+
+phase_certificate() {
+  if ! lego_is_ready; then get_lego; fi
+  make_certificate_folders
+  keep_credentials
+  write_renew_conf
+  get_certificate
+  write_dropin
+  if [ "$DROPIN_CHANGED" -eq 1 ]; then
+    run systemctl try-restart mariner3d.service
+  fi
+  run systemctl enable --now mariner3d-acme-renew.timer
+}
+
+say_certificate_next() {
+  echo "Mariner's page has a certificate from Let's Encrypt for $DOMAIN, renewed by itself (sudo systemctl list-timers mariner3d-acme-renew.timer)."
+  echo "For the Internet: on the router, forward port 443 (TCP) to this computer's port 5443 — the HTTPS port alone. Then open https://$DOMAIN/."
+  if [ ! -e "$ROOT/var/lib/mariner/one-time-code" ] && [ ! -L "$ROOT/var/lib/mariner/one-time-code" ]; then
+    echo "Set up the one-time code first, from home: sudo mariner set-code. Until then nobody signs in from the Internet with the password."
+  fi
+}
+
 say_what_next() {
   if [ "$DRY_RUN" -eq 1 ]; then
     echo "Dry run: nothing was changed."
@@ -570,6 +966,7 @@ say_what_next() {
            "about the certificate) and sign in with the password you chose."
     fi
   fi
+  if wants certificate; then say_certificate_next; fi
   if wants usb; then
     echo "Reboot to apply the boot-time changes: sudo reboot"
   fi
@@ -581,6 +978,7 @@ main() {
   check_before_changing
   if wants usb; then phase_usb; fi
   if wants password; then phase_password; fi
+  if wants certificate; then phase_certificate; fi
   say_what_next
 }
 

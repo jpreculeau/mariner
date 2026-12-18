@@ -50,6 +50,21 @@ REAL_PATH_ALLOWED = (
         'line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002 0 2"',
         "the line put in fstab",
     ),
+    # The text of the APT source that the certificate part writes, and of
+    # the file it gives Mariner: read by the system, they name the real
+    # places. Each is one constant, and everything else goes through $ROOT.
+    (
+        "KEYRING_FOLDER=/usr/share/keyrings",
+        "the place of the keyring, written in the source",
+    ),
+    (
+        "APT_SOURCE_URI=http://deb.debian.org/debian",
+        "the address written in the source",
+    ),
+    (
+        "TLS_FOLDER=/etc/mariner/tls",
+        "the place of the pair, written in the file for Mariner",
+    ),
     # What to look for in the lines of fstab: the same real paths.
     (
         "if grep -qE '^[[:space:]]*/piusb\\.bin[[:space:]]+/mnt/usb_share'"
@@ -2071,3 +2086,1026 @@ def _tool(name: str) -> str:
     found = shutil.which(name)
     expect((name, found is not None)).to_equal((name, True))
     return str(found)
+
+
+# ---------------------------------------------------------------------------
+# The part that gets a certificate from Let's Encrypt (--only certificate).
+# ---------------------------------------------------------------------------
+
+CERT_DOMAIN = "printer.example.org"
+CERT_EMAIL = "owner@example.org"
+CERT_LOGIN = "mylogin"
+CERT_PASSWORD = "pass@word 1"
+TRIXIE = 'PRETTY_NAME="Debian GNU/Linux 13 (trixie)"\nVERSION_CODENAME=trixie\n'
+BOOKWORM = 'PRETTY_NAME="Debian GNU/Linux 12"\nVERSION_CODENAME=bookworm\n'
+LEGO_NEW = "lego version 4.35.2 linux/arm64\n"
+LEGO_OLD = "lego version 4.9.1 linux/arm64\n"
+ASK_HELP_ECHO = "systemd-ask-password [OPTIONS...] MESSAGE\n  --echo=yes  Show it\n"
+ASK_HELP_PLAIN = "systemd-ask-password [OPTIONS...] MESSAGE\n  --timeout=SEC  Wait\n"
+POLICY_GOOD = "lego:\n  Installed: (none)\n  Candidate: 4.35.2-3~bpo13+1\n"
+POLICY_OLD = "lego:\n  Installed: (none)\n  Candidate: 4.9.1-4\n"
+POLICY_NONE = "lego:\n  Installed: (none)\n  Candidate: (none)\n"
+SAN = "X509v3 Subject Alternative Name: \n    DNS:{}\n"
+SOURCE_FILE = "etc/apt/sources.list.d/mariner3d-backports.sources"
+SOURCE_TEXT = (
+    "Types: deb\nURIs: http://deb.debian.org/debian\nSuites: trixie-backports\n"
+    "Components: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.pgp\n"
+)
+KEYRING = "usr/share/keyrings/debian-archive-keyring.pgp"
+CRED = "etc/mariner3d-acme/credentials"
+DROPIN = "etc/mariner/config.d/50-certificate.toml"
+DROPIN_TEXT = (
+    "# Written by mariner3d-setup-pi --only certificate. Delete it to go back"
+    " to Mariner's own certificate.\n"
+    '[https]\ncertificate = "/etc/mariner/tls/fullchain.pem"\n'
+    'key = "/etc/mariner/tls/privkey.pem"\n\n'
+    f'[internet]\npublic_name = "{CERT_DOMAIN}"\n'
+)
+CERT_FILES = {
+    **RASPBERRY,
+    "etc/os-release": TRIXIE,
+    "var/lib/mariner/password": "x\n",
+    "etc/mariner/config.d/10-other.toml": "# the owner's\n",
+    KEYRING: "keyring",
+    "etc/apt/sources.list.d/debian.sources": "Types: deb\nSuites: trixie\n",
+}
+CERT_CHECKED = (
+    "systemd-ask-password",
+    "apt-get",
+    "apt-cache",
+    "lego",
+    "acme-certificate",
+)
+NOT_ASKED = "Choose Mariner's password first: sudo mariner3d-setup-pi --only password"
+
+
+class _CertWorld(_World):
+    """The world of the script's tests with the stand-ins the certificate
+    part needs. None of them runs the real tool: each logs its arguments (the
+    values typed are never among them) and answers as a test says."""
+
+    def __init__(
+        self,
+        files: dict[str, str] | None = None,
+        lego: str | None = LEGO_NEW,
+        ask_help: str = ASK_HELP_ECHO,
+        policy: str = POLICY_GOOD,
+    ) -> None:
+        from mariner.tests import test_acme_certificate as acme
+
+        super().__init__(CERT_FILES if files is None else files)
+        self.control = self.base / "control"
+        self.control.mkdir()
+        (self.bin / "cmp").symlink_to(_tool("cmp"))
+        acme._AcmeWorld._checked(self, "rm", "-f", real="rm")
+        acme._AcmeWorld._checked(self, "chmod", "", real="chmod", modes=True)
+        control = shlex.quote(str(self.control))
+        self._stub(
+            "install",
+            'case "$*" in\n'
+            '  "-d -m 0700 "*) [ "$#" -eq 4 ] || exit 98; dir=$4; mode=0700;;\n'
+            '  "-d -o root -g mariner -m 0750 "*) [ "$#" -eq 8 ] || exit 98;'
+            " dir=$8; mode=0750;;\n"
+            '  *) echo "install: not the form allowed: $*" >&2; exit 98;;\n'
+            "esac\n"
+            f"{_INSIDE_ROOT.format(what='install', path='$dir')}"
+            'mkdir -p -m "$mode" "$dir"\nexit 0',
+        )
+        # The real stat, unless a test says another owner.
+        self._stub(
+            "stat",
+            f'if [ "$1 $2" = "-c %u" ] && [ -e {control}/stat-uid ]; then'
+            f" cat {control}/stat-uid; exit 0; fi\n"
+            f'exec {shlex.quote(_tool("stat"))} "$@"',
+        )
+        self._stub(
+            "systemd-ask-password",
+            f'case "$*" in *--help*) cat {control}/ask-help; exit 0;; esac\n'
+            f'[ -e {control}/ask-exit ] && exit "$(cat {control}/ask-exit)"\n'
+            'IFS= read -r line || exit 1\nprintf "%s\\n" "$line"\nexit 0',
+        )
+        (self.control / "ask-help").write_text(ask_help)
+        (self.control / "apt-policy").write_text(policy)
+        self._stub(
+            "apt-get",
+            f'[ -e {control}/apt-exit ] && exit "$(cat {control}/apt-exit)"\n'
+            'case "$*" in\n  update) exit 0;;\n'
+            '  "install -y -t trixie-backports lego")'
+            f" {shlex.quote(_tool('cp'))} {control}/lego-after"
+            f" {shlex.quote(str(self.bin))}/lego &&"
+            f" {shlex.quote(_tool('chmod'))} 755 {shlex.quote(str(self.bin))}/lego;"
+            " exit 0;;\n"
+            '  *) echo "apt-get: not the form allowed: $*" >&2; exit 98;;\nesac',
+        )
+        self._stub(
+            "apt-cache",
+            'case "$*" in *"policy lego") cat '
+            f"{control}/apt-policy; exit 0;;\n"
+            '  *) echo "apt-cache: not the form allowed: $*" >&2; exit 98;;\nesac',
+        )
+        self.after_install(LEGO_NEW)
+        self.set_lego(lego)
+        (self.control / "openssl-san").write_text(SAN.format(CERT_DOMAIN))
+        self._stub(
+            "openssl",
+            'case "$*" in\n'
+            f'  "x509 -noout -checkend 2592000 -in "*) exit "$(cat '
+            f'{control}/checkend)";;\n'
+            f'  "x509 -noout -ext subjectAltName -in "*) cat {control}/openssl-san;'
+            " exit 0;;\n"
+            '  "x509 -noout -enddate -in "*) echo "notAfter=Mar 10 12:00:00 2027 GMT";'
+            " exit 0;;\n"
+            '  *) echo "openssl: not the form allowed: $*" >&2; exit 98;;\nesac',
+        )
+        (self.control / "checkend").write_text("0\n")
+        (self.control / "trial-exit").write_text("0\n")
+        (self.control / "real-exit").write_text("0\n")
+        tls = '"$MARINER3D_ROOT/etc/mariner/tls"'
+        self._stub(
+            "acme-certificate",
+            'case "$*" in\n'
+            f'  "run --staging") exit "$(cat {control}/trial-exit)";;\n'
+            f"  run) code=$(cat {control}/real-exit)\n"
+            f'    if [ "$code" -eq 0 ]; then mkdir -p {tls};'
+            f" echo FAKE-CHAIN > {tls}/fullchain.pem; echo FAKE-KEY > "
+            f"{tls}/privkey.pem; fi\n"
+            '    exit "$code";;\n'
+            '  *) echo "acme-certificate: not the form allowed: $*" >&2; exit '
+            "98;;\nesac",
+        )
+        program = self.root / "usr/lib/mariner3d/acme-certificate"
+        program.parent.mkdir(parents=True, exist_ok=True)
+        program.write_text(
+            f'#!/bin/sh\nexec {shlex.quote(str(self.bin))}/acme-certificate "$@"\n'
+        )
+        program.chmod(0o755)
+
+    def _lego_text(self, version: str) -> str:
+        control = shlex.quote(str(self.control))
+        return (
+            "#!/bin/sh\n"
+            f'echo "lego $*" >> {shlex.quote(str(self.calls_log))}\n'
+            f'[ "$1" = --version ] && {{ printf %s {shlex.quote(version)}; exit 0; }}\n'
+            "exit 0\n"
+        ).replace("{control}", control)
+
+    def set_lego(self, version: str | None) -> None:
+        path = self.bin / "lego"
+        path.unlink(missing_ok=True)
+        if version is not None:
+            path.write_text(self._lego_text(version))
+            path.chmod(0o755)
+
+    def after_install(self, version: str) -> None:
+        (self.control / "lego-after").write_text(self._lego_text(version))
+
+    def set(self, name: str, text: str) -> None:
+        (self.control / name).write_text(text)
+
+    def credentials(
+        self, login: str = CERT_LOGIN, password: str = CERT_PASSWORD
+    ) -> None:
+        folder = self.root / CRED
+        folder.mkdir(parents=True, exist_ok=True)
+        for folder_ in (folder.parent, folder):
+            folder_.chmod(0o700)
+        for name, value in (
+            ("BOOKMYNAME_USERNAME", login),
+            ("BOOKMYNAME_PASSWORD", password),
+        ):
+            (folder / name).write_text(value)
+            (folder / name).chmod(0o600)
+
+    def put(self, name: str, text: str, mode: int = 0o644) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        path.chmod(mode)
+
+    def secrets_found_in(self, secret: str) -> list[str]:
+        """The files under the folder of the test, but the credential that is
+        meant to hold it, where the secret is."""
+        return sorted(
+            str(path.relative_to(self.base))
+            for path in self.base.rglob("*")
+            if path.is_file()
+            and not path.is_symlink()
+            and secret.encode() in path.read_bytes()
+        )
+
+    def shown(self) -> list[str]:
+        return [call.replace(str(self.root), "<root>") for call in self.calls()]
+
+
+class CertificateStandInsTest(TestCase):
+    def setUp(self) -> None:
+        self.world = _CertWorld()
+        self.addCleanup(shutil.rmtree, self.world.base, True)
+
+    def stand_in(self, name: str, *arguments: str, typed: str = "") -> tuple[int, str]:
+        return self.world._at_a_terminal(
+            [str(self.world.bin / name), *arguments], typed, None
+        )
+
+    def test_the_ask_password_stand_in_reads_one_line_and_logs_no_value(self) -> None:
+        status, output = self.stand_in(
+            "systemd-ask-password", "--emoji=no", "Login:", typed="abc\ndef\n"
+        )
+        expect(status).to_equal(0)
+        expect(self.world.calls()).to_equal(["systemd-ask-password --emoji=no Login:"])
+        expect("abc" in "".join(self.world.calls())).to_equal(False)
+
+    def test_the_ask_password_stand_in_says_its_help_and_can_be_cancelled(self) -> None:
+        _, output = self.stand_in("systemd-ask-password", "--help")
+        expect("--echo" in output).to_equal(True)
+        self.world.set("ask-exit", "1\n")
+        status, _ = self.stand_in("systemd-ask-password", "Login:", typed="abc\n")
+        expect(status).to_equal(1)
+
+    def test_the_apt_stand_ins_refuse_what_the_script_may_not_run(self) -> None:
+        for name, arguments in (
+            ("apt-get", ("remove", "lego")),
+            ("apt-get", ("install", "lego")),
+            ("apt-cache", ("search", "lego")),
+            ("openssl", ("x509", "-in", "x")),
+            ("acme-certificate", ("renew",)),
+            ("install", ("-d", "-m", "0755", f"{self.world.root}/x")),
+        ):
+            done = subprocess.run(
+                [str(self.world.bin / name), *arguments],
+                env={
+                    "PATH": str(self.world.bin),
+                    "MARINER3D_ROOT": str(self.world.root),
+                },
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            expect((name, arguments, done.returncode)).to_equal((name, arguments, 98))
+
+    def test_the_apt_install_stand_in_makes_lego_appear(self) -> None:
+        self.world.set_lego(None)
+        self.world.after_install(LEGO_OLD)
+        done = subprocess.run(
+            [
+                str(self.world.bin / "apt-get"),
+                "install",
+                "-y",
+                "-t",
+                "trixie-backports",
+                "lego",
+            ],
+            env={"PATH": str(self.world.bin)},
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        expect(done.returncode).to_equal(0)
+        done = subprocess.run(
+            [str(self.world.bin / "lego"), "--version"],
+            env={"PATH": str(self.world.bin)},
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        expect(done.stdout).to_equal(LEGO_OLD)
+
+    def test_the_rm_and_chmod_stand_ins_stay_in_the_test_root(self) -> None:
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        self.addCleanup(shutil.rmtree, elsewhere, True)
+        (elsewhere / "x").write_text("kept")
+        for name, arguments in (
+            ("rm", ("-f", str(elsewhere / "x"))),
+            ("chmod", ("0600", str(elsewhere / "x"))),
+            ("rm", ("-rf", str(elsewhere / "x"))),
+        ):
+            done = subprocess.run(
+                [str(self.world.bin / name), *arguments],
+                env={
+                    "PATH": str(self.world.bin),
+                    "MARINER3D_ROOT": str(self.world.root),
+                },
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            expect((name, arguments, done.returncode)).to_equal((name, arguments, 99))
+        expect((elsewhere / "x").read_text()).to_equal("kept")
+
+    def test_the_stat_stand_in_says_another_owner_when_a_test_does(self) -> None:
+        # Tests run as root: the real owner of what they make is 0.
+        target = self.world.root / "f"
+        target.write_text("x")
+        env = {"PATH": str(self.world.bin)}
+        done = subprocess.run(
+            [str(self.world.bin / "stat"), "-c", "%u", str(target)],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        expect(done.stdout).to_equal(f"{os.getuid()}\n")
+        self.world.set("stat-uid", "1000\n")
+        done = subprocess.run(
+            [str(self.world.bin / "stat"), "-c", "%u", str(target)],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        expect(done.stdout).to_equal("1000\n")
+
+
+class CertificateTest(TestCase):
+    def setUp(self) -> None:
+        self.world = _CertWorld()
+        self.addCleanup(shutil.rmtree, self.world.base, True)
+
+    def go(
+        self,
+        *arguments: str,
+        typed: str | None = None,
+        only: bool = True,
+        domain: str | None = CERT_DOMAIN,
+        world: "_CertWorld | None" = None,
+    ) -> tuple[int, str, str]:
+        world = world or self.world
+        base = ("--only", "certificate") if only else ()
+        if domain is not None and only:
+            base += ("--domain", domain)
+        if typed is None:
+            return world.run(*base, *arguments)
+        status, output = world.run_at_a_terminal(*base, *arguments, typed=typed)
+        return status, output, output
+
+    def typed(self, *arguments: str) -> tuple[int, str, str]:
+        return self.go(*arguments, typed=f"{CERT_LOGIN}\n{CERT_PASSWORD}\n")
+
+    def calls(self) -> list[str]:
+        return [c for c in self.world.shown() if not c.startswith(("id", "getent"))]
+
+    def refused_before_any_change(
+        self,
+        *arguments: str,
+        said: str,
+        domain: str | None = CERT_DOMAIN,
+        typed: str | None = None,
+    ) -> str:
+        before = self.world.snapshot()
+        self.world.forget_calls()
+        status, stdout, stderr = self.go(*arguments, domain=domain, typed=typed)
+        expect((status, said in stderr + stdout)).to_equal((1, True))
+        expect(self.world.snapshot()).to_equal(before)
+        expect(
+            [
+                c
+                for c in self.calls()
+                if c.split()[0]
+                in CERT_CHECKED[:3]
+                + ("acme-certificate", "rm", "install", "mv", "chmod", "systemctl")
+            ]
+        ).to_equal([])
+        return stderr + stdout
+
+    # The part is not in the default run.
+
+    def test_the_certificate_is_never_part_of_the_default_run(self) -> None:
+        for arguments in ((), ("--only", "usb"), ("--only", "password")):
+            self.world.forget_calls()
+            status, stdout, stderr = self.world.run(*arguments)
+            expect((arguments, "--domain" in stdout + stderr)).to_equal(
+                (arguments, False)
+            )
+            names = {c.split()[0] for c in self.world.calls()}
+            expect((arguments, names & set(CERT_CHECKED))).to_equal((arguments, set()))
+
+    # Flags.
+
+    def test_the_flags_of_the_part_are_refused_without_it(self) -> None:
+        for flag in (
+            ("--domain", CERT_DOMAIN),
+            ("--dns-provider", "bookmyname"),
+            ("--email", CERT_EMAIL),
+            ("--add-backports",),
+        ):
+            for only in (("--only", "usb"), ("--only", "password"), ()):
+                self.world.forget_calls()
+                before = self.world.snapshot()
+                status, stdout, stderr = self.world.run(*only, *flag)
+                expect((flag, only, status)).to_equal((flag, only, 1))
+                expect((flag, "Usage:" in stdout, flag[0] in stderr)).to_equal(
+                    (flag, True, True)
+                )
+                expect(self.world.snapshot()).to_equal(before)
+                expect(CERT_EMAIL in stdout + stderr).to_equal(False)
+                expect(
+                    [c for c in self.world.calls() if not c.startswith("id")]
+                ).to_equal([])
+
+    def test_the_part_needs_a_domain(self) -> None:
+        self.refused_before_any_change(said="--domain", domain=None)
+
+    def test_a_bad_domain_is_refused(self) -> None:
+        for domain in (
+            "Printer.example.org",
+            "printer",
+            "-a.example.org",
+            "a.-b.example.org",
+            "a.example-.org",
+            "a" * 60 + "." + ("b" * 60 + ".") * 4 + "org",
+            "a..b.org",
+            "a b.org",
+        ):
+            self.refused_before_any_change(said="--domain", domain=domain)
+
+    def test_a_bad_provider_or_email_is_refused(self) -> None:
+        for flag in (
+            ("--dns-provider", "Book-My"),
+            ("--dns-provider", ""),
+            ("--dns-provider",),
+            ("--email", "a b@example.org"),
+            ("--email", "-x@example.org"),
+            ("--email", ""),
+            ("--email",),
+        ):
+            before = self.world.snapshot()
+            status, stdout, stderr = self.go(*flag)
+            expect((flag, status)).to_equal((flag, 1))
+            expect((flag, "Usage:" in stdout)).to_equal((flag, True))
+            expect("b@example.org" in stdout + stderr).to_equal(False)
+            expect(self.world.snapshot()).to_equal(before)
+
+    # What is refused before anything is changed.
+
+    def test_it_is_refused_until_the_password_is_chosen(self) -> None:
+        (self.world.root / "var/lib/mariner/password").unlink()
+        self.refused_before_any_change(said=NOT_ASKED)
+
+    def test_it_is_refused_on_bookworm(self) -> None:
+        self.world.put("etc/os-release", BOOKWORM)
+        self.refused_before_any_change(
+            said=(
+                "The certificate part needs Debian 13 (trixie) or Raspberry Pi OS "
+                "based on it. Nothing was changed."
+            )
+        )
+        self.world.put("etc/os-release", "ID=debian\n")
+        self.refused_before_any_change(said="Debian 13 (trixie)")
+
+    def test_it_is_refused_when_the_program_is_missing(self) -> None:
+        (self.world.root / "usr/lib/mariner3d/acme-certificate").unlink()
+        self.refused_before_any_change(said="reinstall mariner3d")
+
+    def test_it_is_refused_without_the_package(self) -> None:
+        (self.world.bin / "mariner").unlink()
+        self.refused_before_any_change(said="Install the mariner3d package first.")
+
+    def test_an_old_or_missing_lego_is_refused_without_the_flag(self) -> None:
+        said = (
+            "lego 4.25.2 or later is needed, from Debian's trixie-backports. Run "
+            "again with --add-backports to let this script add that source and "
+            "install it. Nothing was changed."
+        )
+        for version in (
+            LEGO_OLD,
+            "lego version 4.25.1 linux/arm64\n",
+            "lego version 3.99.9\n",
+            "garbage\n",
+            None,
+        ):
+            self.world.set_lego(version)
+            self.refused_before_any_change(said=said)
+
+    def test_a_lego_that_is_new_enough_is_taken(self) -> None:
+        for version in (
+            "lego version 4.25.2 linux/arm64\n",
+            "lego version 4.100.0\n",
+            "lego version 5.0.0\n",
+            "lego version v4.30.0\n",
+        ):
+            world = _CertWorld(lego=version)
+            self.addCleanup(shutil.rmtree, world.base, True)
+            world.credentials()
+            status, _, _ = self.go(world=world)
+            expect((version, status)).to_equal((version, 0))
+
+    def test_the_keyring_must_exist_to_add_the_source(self) -> None:
+        self.world.set_lego(None)
+        (self.world.root / KEYRING).unlink()
+        self.refused_before_any_change("--add-backports", said="keyring")
+        self.world.put("usr/share/keyrings/debian-archive-keyring.gpg", "k")
+        self.world.credentials()
+        status, _, _ = self.go("--add-backports")
+        expect(status).to_equal(0)
+        expect(self.world.read(SOURCE_FILE)).to_equal(
+            SOURCE_TEXT.replace(".pgp", ".gpg")
+        )
+
+    def test_without_a_terminal_and_without_credentials_it_is_refused(self) -> None:
+        self.refused_before_any_change(said="typed at a terminal")
+
+    def test_another_provider_needs_its_files(self) -> None:
+        said = (
+            "Put the provider's values in /etc/mariner3d-acme/credentials first, "
+            "one file per variable (see the documentation)."
+        )
+        self.refused_before_any_change("--dns-provider", "ovh", said=said)
+        (self.world.root / CRED).mkdir(parents=True)
+        (self.world.root / CRED).chmod(0o700)
+        self.refused_before_any_change("--dns-provider", "ovh", said=said)
+
+    def test_another_provider_with_a_file_is_never_asked(self) -> None:
+        self.world.put(f"{CRED}/OVH_APPLICATION_KEY", "k", 0o600)
+        (self.world.root / "etc/mariner3d-acme").chmod(0o700)
+        (self.world.root / CRED).chmod(0o700)
+        status, _, _ = self.go("--dns-provider", "ovh")
+        expect(status).to_equal(0)
+        expect(
+            [c for c in self.calls() if c.startswith("systemd-ask-password")]
+        ).to_equal([])
+        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+            f"DOMAIN={CERT_DOMAIN}\nDNS_PROVIDER=ovh\n"
+        )
+
+    def test_a_file_with_the_wrong_mode_or_owner_is_refused_with_the_command(
+        self,
+    ) -> None:
+        self.world.credentials()
+        file = self.world.root / CRED / "BOOKMYNAME_PASSWORD"
+        file.chmod(0o644)
+        out = self.refused_before_any_change(said="chmod 600")
+        expect("/etc/mariner3d-acme/credentials/BOOKMYNAME_PASSWORD" in out).to_equal(
+            True
+        )
+        file.chmod(0o600)
+        (self.world.root / CRED).chmod(0o755)
+        out = self.refused_before_any_change(said="chmod 700")
+        (self.world.root / CRED).chmod(0o700)
+        self.world.set("stat-uid", "1000\n")
+        self.refused_before_any_change(said="chown root:root")
+
+    def test_force_gets_past_none_of_the_refusals(self) -> None:
+        (self.world.root / "var/lib/mariner/password").unlink()
+        self.refused_before_any_change("--force", said=NOT_ASKED)
+        self.world.put("var/lib/mariner/password", "x\n")
+        self.world.put("etc/os-release", BOOKWORM)
+        self.refused_before_any_change("--force", said="Debian 13 (trixie)")
+
+    # Getting lego.
+
+    def test_the_backports_source_is_added_then_lego_installed_in_this_order(
+        self,
+    ) -> None:
+        self.world.set_lego(None)
+        self.world.credentials()
+        status, stdout, _ = self.go("--add-backports")
+        expect(status).to_equal(0)
+        expect(self.world.read(SOURCE_FILE)).to_equal(SOURCE_TEXT)
+        expect(oct((self.world.root / SOURCE_FILE).stat().st_mode & 0o777)).to_equal(
+            "0o644"
+        )
+        apt = [c for c in self.calls() if c.startswith("apt")]
+        expect(apt).to_equal(
+            [
+                "apt-get update",
+                "apt-cache -o APT::Default-Release=trixie-backports policy lego",
+                "apt-get install -y -t trixie-backports lego",
+            ]
+        )
+        expect(self.world.exists(SOURCE_FILE + ".mariner.tmp")).to_equal(False)
+
+    def test_no_source_is_written_when_one_already_names_the_backports(self) -> None:
+        self.world.set_lego(None)
+        self.world.credentials()
+        self.world.put(
+            "etc/apt/sources.list.d/other.sources", "Suites: trixie-backports\n"
+        )
+        status, _, _ = self.go("--add-backports")
+        expect(status).to_equal(0)
+        expect(self.world.exists(SOURCE_FILE)).to_equal(False)
+        expect("apt-get install -y -t trixie-backports lego" in self.calls()).to_equal(
+            True
+        )
+
+    def test_a_too_old_candidate_takes_the_source_away_again(self) -> None:
+        for policy in (POLICY_OLD, POLICY_NONE):
+            world = _CertWorld(lego=None, policy=policy)
+            self.addCleanup(shutil.rmtree, world.base, True)
+            world.credentials()
+            before = world.snapshot()
+            status, stdout, stderr = self.go("--add-backports", world=world)
+            expect(
+                (
+                    status,
+                    "trixie-backports has no lego 4.25.2 or later at the "
+                    "moment. The source added was taken away again." in stderr + stdout,
+                )
+            ).to_equal((1, True))
+            expect(world.snapshot()).to_equal(before)
+            expect([c for c in world.shown() if c.startswith("apt-get")]).to_equal(
+                ["apt-get update", "apt-get update"]
+            )
+            expect(
+                [c for c in world.shown() if c.startswith(("acme", "systemctl"))]
+            ).to_equal([])
+
+    def test_a_source_that_was_there_before_is_never_removed(self) -> None:
+        world = _CertWorld(lego=None, policy=POLICY_OLD)
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.credentials()
+        world.put(SOURCE_FILE, "mine\n")
+        world.put("etc/apt/sources.list", "deb http://x trixie-backports main\n")
+        self.go("--add-backports", world=world)
+        expect(world.read(SOURCE_FILE)).to_equal("mine\n")
+        world2 = _CertWorld(lego=None, policy=POLICY_OLD)
+        self.addCleanup(shutil.rmtree, world2.base, True)
+        world2.credentials()
+        world2.put(
+            "etc/apt/sources.list.d/theirs.sources", "Suites: trixie-backports\n"
+        )
+        self.go("--add-backports", world=world2)
+        expect(world2.read("etc/apt/sources.list.d/theirs.sources")).to_equal(
+            "Suites: trixie-backports\n"
+        )
+
+    def test_a_lego_that_is_still_old_after_the_install_stops_it(self) -> None:
+        world = _CertWorld(lego=None)
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.after_install(LEGO_OLD)
+        world.credentials()
+        status, stdout, stderr = self.go("--add-backports", world=world)
+        expect(status).to_equal(1)
+        expect([c for c in world.shown() if c.startswith("acme")]).to_equal([])
+
+    # The credentials.
+
+    def test_the_login_and_password_are_asked_at_a_terminal_and_kept_in_files(
+        self,
+    ) -> None:
+        status, output, _ = self.typed()
+        expect(status).to_equal(0)
+        folder = self.world.root / CRED
+        expect(self.world.read(f"{CRED}/BOOKMYNAME_USERNAME")).to_equal(CERT_LOGIN)
+        expect(self.world.read(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(CERT_PASSWORD)
+        for name in ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD"):
+            expect(oct((folder / name).stat().st_mode & 0o777)).to_equal("0o600")
+        for place in (folder, folder.parent):
+            expect(oct(place.stat().st_mode & 0o777)).to_equal("0o700")
+        expect(sorted(p.name for p in folder.iterdir())).to_equal(
+            ["BOOKMYNAME_PASSWORD", "BOOKMYNAME_USERNAME"]
+        )
+        # The password is in no other file, in no line of the log, nor on the terminal.
+        expect(self.world.secrets_found_in(CERT_PASSWORD)).to_equal(
+            ["root/" + CRED + "/BOOKMYNAME_PASSWORD"]
+        )
+        expect(CERT_PASSWORD in output).to_equal(False)
+        asks = [
+            c
+            for c in self.calls()
+            if c.startswith("systemd-ask-password") and "--help" not in c
+        ]
+        expect(asks).to_equal(
+            [
+                "systemd-ask-password --emoji=no --timeout=0 --echo=yes "
+                "BookMyName login:",
+                "systemd-ask-password --emoji=no --timeout=0 BookMyName password:",
+            ]
+        )
+
+    def test_the_login_is_not_shown_while_typed_only_when_the_tool_cannot_show_it(
+        self,
+    ) -> None:
+        world = _CertWorld(ask_help=ASK_HELP_PLAIN)
+        self.addCleanup(shutil.rmtree, world.base, True)
+        status, _, _ = self.go(typed=f"{CERT_LOGIN}\n{CERT_PASSWORD}\n", world=world)
+        expect(status).to_equal(0)
+        expect(
+            [
+                c
+                for c in world.shown()
+                if c.startswith("systemd-ask-password") and "--help" not in c
+            ]
+        ).to_equal(
+            [
+                "systemd-ask-password --emoji=no --timeout=0 BookMyName login:",
+                "systemd-ask-password --emoji=no --timeout=0 BookMyName password:",
+            ]
+        )
+
+    def test_a_cancelled_prompt_leaves_nothing_and_stops(self) -> None:
+        self.world.set("ask-exit", "1\n")
+        status, output, _ = self.typed()
+        expect(status).to_equal(1)
+        folder = self.world.root / CRED
+        expect(sorted(p.name for p in folder.iterdir())).to_equal([])
+        expect(
+            [c for c in self.calls() if c.startswith(("acme", "systemctl", "openssl"))]
+        ).to_equal([])
+        expect(self.world.exists("etc/mariner3d-acme/renew.conf")).to_equal(False)
+
+    def test_an_empty_answer_is_refused_and_leaves_nothing(self) -> None:
+        status, output, _ = self.go(typed="\n\n")
+        expect((status, "Nothing was typed." in output)).to_equal((1, True))
+        expect(sorted(p.name for p in (self.world.root / CRED).iterdir())).to_equal([])
+        expect(
+            [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
+        ).to_equal([])
+
+    def test_credentials_that_are_there_need_no_prompt_and_no_terminal(self) -> None:
+        self.world.credentials()
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        expect(
+            [c for c in self.calls() if c.startswith("systemd-ask-password")]
+        ).to_equal([])
+        expect(self.world.read(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(CERT_PASSWORD)
+
+    # What is written, and the calls.
+
+    def test_renew_conf_has_the_settings_and_the_email_goes_nowhere_else(self) -> None:
+        self.world.credentials()
+        status, stdout, stderr = self.go("--email", CERT_EMAIL)
+        expect(status).to_equal(0)
+        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+            f"DOMAIN={CERT_DOMAIN}\nDNS_PROVIDER=bookmyname\nEMAIL={CERT_EMAIL}\n"
+        )
+        expect(
+            oct(
+                (self.world.root / "etc/mariner3d-acme/renew.conf").stat().st_mode
+                & 0o777
+            )
+        ).to_equal("0o600")
+        expect(CERT_EMAIL in stdout + stderr).to_equal(False)
+        expect(self.world.secrets_found_in(CERT_EMAIL)).to_equal(
+            ["root/etc/mariner3d-acme/renew.conf"]
+        )
+
+    def test_renew_conf_without_an_email(self) -> None:
+        self.world.credentials()
+        self.go()
+        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+            f"DOMAIN={CERT_DOMAIN}\nDNS_PROVIDER=bookmyname\n"
+        )
+
+    def test_the_trial_comes_before_the_real_run_and_the_timer_is_last(self) -> None:
+        self.world.credentials()
+        status, stdout, _ = self.go()
+        expect(status).to_equal(0)
+        expect(
+            [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
+        ).to_equal(
+            [
+                "acme-certificate run --staging",
+                "acme-certificate run",
+                "systemctl try-restart mariner3d.service",
+                "systemctl enable --now mariner3d-acme-renew.timer",
+            ]
+        )
+        expect(
+            "First a trial with Let's Encrypt's test service. Proving the name "
+            "through the DNS can take up to ten minutes." in stdout
+        ).to_equal(True)
+        expect(self.world.read(DROPIN)).to_equal(DROPIN_TEXT)
+        expect(oct((self.world.root / DROPIN).stat().st_mode & 0o777)).to_equal("0o644")
+        expect(
+            oct((self.world.root / "etc/mariner/tls").stat().st_mode & 0o777)
+        ).to_equal("0o750")
+        expect(
+            [
+                p.name
+                for p in (self.world.root / "etc/mariner/config.d").iterdir()
+                if "tmp" in p.name
+            ]
+        ).to_equal([])
+
+    def test_the_closing_messages(self) -> None:
+        self.world.credentials()
+        _, stdout, _ = self.go()
+        for line in (
+            f"Mariner's page has a certificate from Let's Encrypt for "
+            f"{CERT_DOMAIN}, renewed by itself (sudo systemctl list-timers "
+            f"mariner3d-acme-renew.timer).",
+            "For the Internet: on the router, forward port 443 (TCP) to this "
+            "computer's port 5443 — the HTTPS port alone. Then open "
+            "https://printer.example.org/.",
+            "Set up the one-time code first, from home: sudo mariner set-code. "
+            "Until then nobody signs in from the Internet with the password.",
+        ):
+            expect((line, line in stdout)).to_equal((line, True))
+        expect("Reboot" in stdout).to_equal(False)
+
+    def test_the_one_time_code_reminder_goes_when_the_code_is_there(self) -> None:
+        self.world.credentials()
+        self.world.put("var/lib/mariner/one-time-code", "x")
+        _, stdout, _ = self.go()
+        expect("one-time code" in stdout).to_equal(False)
+        world = _CertWorld()
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.credentials()
+        (world.root / "var/lib/mariner/one-time-code").symlink_to("nowhere")
+        _, stdout, _ = self.go(world=world)
+        expect("one-time code" in stdout).to_equal(False)
+
+    def test_a_failed_trial_stops_before_the_real_run_and_changes_nothing_more(
+        self,
+    ) -> None:
+        self.world.credentials()
+        self.world.set("trial-exit", "1\n")
+        status, stdout, stderr = self.go("--email", CERT_EMAIL)
+        expect(status).to_equal(1)
+        expect(
+            "The trial did not work: nothing was put in place. Mariner keeps "
+            "the certificate it had." in stdout + stderr
+        ).to_equal(True)
+        expect(
+            [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
+        ).to_equal(["acme-certificate run --staging"])
+        expect(self.world.exists(DROPIN)).to_equal(False)
+        expect(self.world.exists("etc/mariner/tls/fullchain.pem")).to_equal(False)
+        expect(self.world.exists("etc/mariner3d-acme/renew.conf")).to_equal(True)
+        expect(self.world.exists(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(True)
+
+    def test_a_failed_real_run_after_a_good_trial_changes_nothing_more(self) -> None:
+        self.world.credentials()
+        self.world.set("real-exit", "1\n")
+        status, stdout, stderr = self.go()
+        expect(status).to_equal(1)
+        expect("nothing was put in place" in stdout + stderr).to_equal(True)
+        expect(
+            [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
+        ).to_equal(["acme-certificate run --staging", "acme-certificate run"])
+        expect(self.world.exists(DROPIN)).to_equal(False)
+
+    def test_a_second_run_with_a_valid_certificate_only_enables_the_timer(
+        self,
+    ) -> None:
+        self.world.credentials()
+        self.go()
+        self.world.forget_calls()
+        status, stdout, _ = self.go()
+        expect(status).to_equal(0)
+        expect(
+            f"The certificate for {CERT_DOMAIN} is in place until Mar 10 "
+            f"12:00:00 2027 GMT." in stdout
+        ).to_equal(True)
+        expect(
+            [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
+        ).to_equal(["systemctl enable --now mariner3d-acme-renew.timer"])
+        expect(self.world.read(DROPIN)).to_equal(DROPIN_TEXT)
+
+    def test_a_certificate_that_ends_soon_or_is_for_another_name_is_made_again(
+        self,
+    ) -> None:
+        self.world.credentials()
+        self.go()
+        self.world.set("checkend", "1\n")
+        self.world.forget_calls()
+        self.go()
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging", "acme-certificate run"]
+        )
+        self.world.set("checkend", "0\n")
+        self.world.set(
+            "openssl-san",
+            SAN.format("other.example.org, DNS:" + CERT_DOMAIN + ".evil.org"),
+        )
+        self.world.forget_calls()
+        self.go()
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging", "acme-certificate run"]
+        )
+
+    def test_a_new_domain_rewrites_the_settings_and_the_drop_in_and_restarts(
+        self,
+    ) -> None:
+        self.world.credentials()
+        self.go()
+        self.world.forget_calls()
+        status, _, _ = self.go(domain="new.example.org")
+        expect(status).to_equal(0)
+        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+            "DOMAIN=new.example.org\nDNS_PROVIDER=bookmyname\n"
+        )
+        expect('public_name = "new.example.org"' in self.world.read(DROPIN)).to_equal(
+            True
+        )
+        expect(
+            [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
+        ).to_equal(
+            [
+                "acme-certificate run --staging",
+                "acme-certificate run",
+                "systemctl try-restart mariner3d.service",
+                "systemctl enable --now mariner3d-acme-renew.timer",
+            ]
+        )
+
+    # The dry run.
+
+    def test_a_dry_run_says_what_it_would_do_and_changes_nothing(self) -> None:
+        world = _CertWorld(lego=None)
+        self.addCleanup(shutil.rmtree, world.base, True)
+        before = world.snapshot()
+        status, stdout, stderr = self.go(
+            "--add-backports", "--email", CERT_EMAIL, "--dry-run", world=world
+        )
+        expect(status).to_equal(0)
+        expect(world.snapshot()).to_equal(before)
+        for line in (
+            "[dry-run] apt-get update",
+            "[dry-run] apt-get install -y -t trixie-backports lego",
+            "[dry-run] would ask for the BookMyName login and keep it in "
+            "/etc/mariner3d-acme/credentials/BOOKMYNAME_USERNAME",
+            "[dry-run] would ask for the BookMyName password and keep it in "
+            "/etc/mariner3d-acme/credentials/BOOKMYNAME_PASSWORD",
+            "[dry-run] systemctl try-restart mariner3d.service",
+            "[dry-run] systemctl enable --now mariner3d-acme-renew.timer",
+        ):
+            expect((line, line in stdout)).to_equal((line, True))
+        expect(
+            len(
+                [
+                    line
+                    for line in stdout.splitlines()
+                    if "acme-certificate" in line and line.startswith("[dry-run]")
+                ]
+            )
+        ).to_equal(2)
+        expect(stdout.splitlines()[-1]).to_equal("Dry run: nothing was changed.")
+        expect(CERT_EMAIL in stdout + stderr).to_equal(False)
+        expect(
+            [
+                c
+                for c in world.shown()
+                if c.split()[0]
+                in (
+                    "systemd-ask-password",
+                    "apt-get",
+                    "apt-cache",
+                    "acme-certificate",
+                    "systemctl",
+                    "install",
+                    "rm",
+                    "mv",
+                )
+            ]
+        ).to_equal([])
+
+
+class CertificateTextTest(TestCase):
+    def test_the_password_the_script_is_given_is_never_in_a_command_substitution(
+        self,
+    ) -> None:
+        for number, line in _code_lines():
+            expect(
+                (
+                    number,
+                    bool(
+                        re.search(
+                            r"\$\([^)]*systemd-ask-password|`[^`]*systemd-ask-password",
+                            line,
+                        )
+                    ),
+                )
+            ).to_equal((number, False))
+        text = SCRIPT.read_text()
+        expect("systemd-ask-password" in text).to_equal(True)
+        # What is typed goes straight to a file: the line has the pipe and the file.
+        lines = [
+            line
+            for _, line in _code_lines()
+            if "systemd-ask-password" in line and "--help" not in line
+        ]
+        expect(all("| tr -d '\\n' >" in line for line in lines)).to_equal(True)
+
+    def test_what_the_certificate_part_adds_to_usage_fits_in_80_columns(self) -> None:
+        world = _World(RASPBERRY)
+        self.addCleanup(shutil.rmtree, world.base, True)
+        status, stdout, _ = world.run("--help")
+        expect(status).to_equal(0)
+        done = subprocess.CompletedProcess([], 0, stdout, "")
+        # (--help runs nothing else: it ends at the usage.)
+        lines = done.stdout.splitlines()
+        first = lines.index("Usage:") + 2
+        added = lines[first:][:2]
+        start = [
+            i for i, line in enumerate(lines) if line.startswith("The certificate part")
+        ][0]
+        end = [i for i, line in enumerate(lines) if line.startswith("Raspberry Pi")][0]
+        for line in added + lines[start:end]:
+            expect((line, len(line) <= 80)).to_equal((line, True))
+        for word in (
+            "--domain",
+            "--dns-provider",
+            "--email",
+            "--add-backports",
+            "certificate",
+        ):
+            expect((word, word in done.stdout)).to_equal((word, True))
+
+    def test_the_email_is_not_put_in_a_message(self) -> None:
+        for number, line in _code_lines():
+            if re.match(r"\s*(log|echo)\b", line):
+                expect((number, "$EMAIL" in line or "${EMAIL" in line)).to_equal(
+                    (number, False)
+                )

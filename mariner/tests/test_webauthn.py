@@ -27,6 +27,22 @@ def _refused(test: TestCase, code: str, call: Any, *given: Any, **named: Any) ->
     expect(raised.exception.code).to_equal(code)
 
 
+def _last_byte_changed(given: bytes) -> bytes:
+    """*given* with its last byte turned into another one, whatever it was:
+    a byte put there by name would, once in 256 signatures, be the one that
+    was there already, and nothing would have been changed."""
+    return given[:-1] + bytes([given[-1] ^ 0xFF])
+
+
+class LastByteChangedTest(TestCase):
+    def test_every_byte_becomes_another(self) -> None:
+        for byte in range(256):
+            changed = _last_byte_changed(b"ab" + bytes([byte]))
+            expect((byte, changed[:2], changed[2] != byte)).to_equal(
+                (byte, b"ab", True)
+            )
+
+
 class CborTest(TestCase):
     def test_what_the_standard_gives_as_examples_is_read(self) -> None:
         # RFC 8949, appendix A.
@@ -284,8 +300,11 @@ class AssertedTest(TestCase):
     def test_what_was_signed_cannot_be_changed(self) -> None:
         sent = self.phone.get(self.challenge)
         for name, changed in (
-            ("the data", {**sent, "data": sent["data"][:-1] + b"\x09"}),
-            ("the signature", {**sent, "signature": sent["signature"][:-1] + b"\x00"}),
+            ("the data", {**sent, "data": _last_byte_changed(sent["data"])}),
+            (
+                "the signature",
+                {**sent, "signature": _last_byte_changed(sent["signature"])},
+            ),
             ("no signature", {**sent, "signature": b""}),
             ("what the page said", {**sent, "client": sent["client"] + b" "}),
         ):
