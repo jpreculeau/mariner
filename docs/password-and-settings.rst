@@ -591,12 +591,13 @@ command leaves a folder alone, it ends as failed (status 1, which matters only
 to scripts), even though everything else was done. Look in that folder. If
 Mariner's files are there (``password``, ``one-time-code``, ``access-keys``,
 ``access-keys.unreadable``, ``access-keys-only``, ``session.key``), remove
-them by hand. Other files there (``sign-ins``, ``settings.json``) do no harm
-and may be removed too. If it is a link you made to keep Mariner's things
-elsewhere, name the real folder under ``[state]`` in ``config.toml`` instead:
-Mariner does not follow links. Otherwise remove the link itself (``rm``
-followed by its name, with no ``/`` at the end), not what it leads to (for
-instance ``rm /home/you/.mariner/state``, with no ``/`` at the end).
+them by hand. Other files there (``sign-ins``, ``signed-out.json``,
+``settings.json``, ``sdcp_history.json``) do no harm and may be removed
+too. If it is a link you made to keep Mariner's things elsewhere, name the
+real folder under ``[state]`` in ``config.toml`` instead: Mariner does not
+follow links. Otherwise remove the link itself, not what it
+leads to: ``rm`` followed by its name, with no ``/`` at the end (for instance
+``rm /home/you/.mariner/state``).
 
 A command that cannot look into the folder at all (this account may not)
 says "This account may not look into the folder Mariner keeps things in."
@@ -653,10 +654,10 @@ In the *state directory*, ``/var/lib/mariner`` unless ``directory`` under
 ``[state]`` in ``config.toml`` names another. It belongs to the account
 Mariner runs under and no other account can read it.
 
-Mariner uses **one** folder only: the folder Mariner reads, which is this
-state directory. When the state directory is not there and cannot be made
-(Mariner run by hand, with no right on ``/var/lib``), Mariner uses the spare
-folder, ``~/.mariner/state``, in the home of the account it runs under. The
+Mariner uses **one** folder only, the folder Mariner reads: this state
+directory or, when the state directory is not there and cannot be made
+(Mariner run by hand, with no right on ``/var/lib``), the spare folder,
+``~/.mariner/state``, in the home of the account it runs under. The
 spare folder is used only then: a folder that is there but that Mariner
 cannot use is not given up for it (see below). A folder reached through a
 link, or one that belongs to another account, is not used either: Mariner

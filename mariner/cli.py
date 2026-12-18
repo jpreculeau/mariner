@@ -249,12 +249,6 @@ def _used_by_the_service(folder: str) -> bool:
 
 
 def _say_how_to_put_it_right(wanted: str) -> None:
-    if _service_uid() is None:
-        # Root, and no account of the service: there is no name to give.
-        print(f"Give {wanted} to the account Mariner runs under")
-        print(f"(sudo chown -R ACCOUNT:ACCOUNT {wanted}, with the name of that")
-        print("account), then run this command again.")
-        return
     account = _service_account_name()
     print(f"{wanted} belongs to another account than the one Mariner")
     print("runs under: Mariner does not use it, its page stays shut.")
@@ -341,6 +335,25 @@ def _what_to_do(error: BaseException) -> str:
     return "Remove it by hand."
 
 
+def _refuse_a_file(directory: str, what: str) -> bool:
+    """Say, if *directory* is a file, that *what* cannot be kept there."""
+    if not _is_not_a_folder(directory):
+        return False
+    print(f"{what} could not be kept in {directory} ({_NOT_A_FOLDER}).")
+    _say_not_kept(_NOT_A_FOLDER)
+    return True
+
+
+def _say_not_kept(problem: str) -> None:
+    """What to do when nothing could be kept: the record is put in place by the
+    last step of ``_keep``, so nothing was changed."""
+    if problem == _NOT_A_FOLDER:
+        print("Remove it, or name a folder under [state] in the configuration.")
+    elif _sudo_may_help():
+        print("Run this command with sudo.")
+    print("Nothing was changed.")
+
+
 def _cannot_look() -> int:
     print("This account may not look into the folder Mariner keeps things in.")
     print("Nothing was changed. Run this command with sudo.")
@@ -390,6 +403,8 @@ def _set_password() -> int:
         print("run this command again with sudo. If Mariner runs by hand under")
         print("an account of yours, run this command as that account.")
         return 1
+    if _refuse_a_file(directory, "The password"):
+        return 1
     old_names = [passwords.KEPT_AS, "session.key"]
     try:
         old = _old_ones(directory, old_names)
@@ -415,8 +430,7 @@ def _set_password() -> int:
     problem = _keep(directory, passwords.KEPT_AS, record)
     if problem is not None:
         print(f"The password could not be kept in {directory} ({problem}).")
-        if problem != _NOT_A_FOLDER and _sudo_may_help():
-            print("Run this command with sudo.")
+        _say_not_kept(problem)
         return 1
     _end_sessions(directory)
     print(f"The password was set (in {directory}).")
@@ -583,6 +597,8 @@ def _set_code() -> int:
             print(f"There is no {_folders()[0]} yet: start Mariner once first,")
             print("then run this command again with sudo.")
         return 1
+    if _refuse_a_file(directory, "The code"):
+        return 1
     if not os.access(directory, os.W_OK):
         # Said before the phone is given a key that would open nothing.
         print(f"This account may not write into {directory}.")
@@ -622,8 +638,7 @@ def _set_code() -> int:
     problem = _keep(directory, totp.KEPT_AS, {"secret": secret, "last": step})
     if problem is not None:
         print(f"The code could not be kept in {directory} ({problem}).")
-        if problem != _NOT_A_FOLDER and _sudo_may_help():
-            print("Run this command with sudo.")
+        _say_not_kept(problem)
         return 1
     print(f"The one-time code is set up (in {directory}).")
     print("It is asked, besides the password, when signing in from the Internet.")
@@ -637,6 +652,9 @@ def _reset_code() -> int:
         print(f"No one-time code was set up (looked in {' and '.join(folders)}).")
 
     def finish(removed: Dict[str, List[str]], read: Optional[str]) -> None:
+        if read is None and os.path.lexists(_folders()[0]):
+            # Its page stays shut: said already.
+            return
         print("Until another is set up, nobody signs in from the Internet.")
 
     return _reset(
@@ -683,6 +701,10 @@ def _reset_passkeys() -> int:
             says = [read] if _ONLY_AS in removed.get(read, []) else []
         else:
             says = [one for one, gone in removed.items() if _ONLY_AS in gone]
+        if read is None and os.path.lexists(_folders()[0]):
+            # Its page stays shut, said already: nobody signs in from the
+            # Internet there, whatever was removed elsewhere.
+            says = []
         if says:
             # Said only of what was changed: with the setting never turned on,
             # the Internet was never kept from the password.
@@ -775,6 +797,7 @@ def _reset(
             one
             for one in _folders()
             if os.path.abspath(one) not in [os.path.abspath(old) for old, _ in left]
+            and not _is_not_a_folder(one)
         ]
         wanted = os.path.abspath(_folders()[0])
         shut = _is_not_a_folder(wanted) or any(

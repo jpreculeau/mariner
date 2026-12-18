@@ -1692,6 +1692,71 @@ class CommandLineTest(TestCase):
             expect(self._run(command)).to_equal(1)
             self._says_it_is_not_a_folder(self.out.getvalue())
 
+    def _says_a_file_cannot_keep_it(self, said: str) -> None:
+        expect(f"{self.state} (it is not a folder)" in said).to_equal(True)
+        expect("Remove it, or name a folder under [state]" in said).to_equal(True)
+        expect("Nothing was changed." in said).to_equal(True)
+        expect("sudo" in said).to_equal(False)
+
+    def test_set_password_with_a_file_for_folder_says_what_to_do(self) -> None:
+        self.state.write_bytes(b"not a folder")
+        expect(self._run("set-password", typed=self._GOOD)).to_equal(1)
+        self._says_a_file_cannot_keep_it(self.out.getvalue())
+        expect(self.state.read_bytes()).to_equal(b"not a folder")
+
+    def test_set_password_with_a_file_for_folder_asks_nothing(self) -> None:
+        self.state.write_bytes(b"not a folder")
+        expect(self._run("set-password")).to_equal(1)
+        self._says_a_file_cannot_keep_it(self.out.getvalue())
+
+    def test_set_code_with_a_file_for_folder_shows_no_key(self) -> None:
+        self.state.write_bytes(b"not a folder")
+        expect(self._run("set-code")).to_equal(1)
+        said = self.out.getvalue()
+        self._says_a_file_cannot_keep_it(said)
+        expect("add an account with this key" in said).to_equal(False)
+        expect("otpauth" in said).to_equal(False)
+        expect(self.state.read_bytes()).to_equal(b"not a folder")
+
+    def _spare_with_every_record(self) -> Path:
+        return self._old_ones("access-keys", "access-keys-only", "one-time-code")
+
+    def test_reset_passkeys_does_not_say_that_signing_in_works_where_the_page_is_shut(  # noqa: E501
+        self,
+    ) -> None:
+        self.state.write_bytes(b"not a folder")
+        own = self._spare_with_every_record()
+        for name in os.listdir(own):
+            os.chmod(own / name, 0o600)
+        expect(self._run("reset-passkeys")).to_equal(1)
+        said = self.out.getvalue()
+        expect("its page stays shut" in said).to_equal(True)
+        expect("delete it there" in said).to_equal(True)
+        expect("sign in from the Internet again" in said).to_equal(False)
+        expect("until it is, nobody signs in" in said).to_equal(False)
+
+    def test_reset_code_does_not_speak_of_signing_in_where_the_page_is_shut(
+        self,
+    ) -> None:
+        self.state.write_bytes(b"not a folder")
+        own = self._spare_with_every_record()
+        for name in os.listdir(own):
+            os.chmod(own / name, 0o600)
+        expect(self._run("reset-code")).to_equal(1)
+        said = self.out.getvalue()
+        expect("its page stays shut" in said).to_equal(True)
+        expect("nobody signs in from the Internet" in said).to_equal(False)
+
+    def test_a_reset_that_finds_nothing_does_not_look_in_a_file(self) -> None:
+        self.state.write_bytes(b"not a folder")
+        expect(self._run("reset-password")).to_equal(1)
+        said = self.out.getvalue()
+        expect("looked in" in said).to_equal(True)
+        expect(f"looked in {self.root / 'own'})" in said).to_equal(True)
+        expect(str(self.state) in said.split("looked in")[1].split(")")[0]).to_equal(
+            False
+        )
+
     # -- "Run this command with sudo." only to an account that is not root ------
 
     def test_set_password_that_cannot_keep_it_does_not_say_sudo_to_root(self) -> None:
