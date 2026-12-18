@@ -50,19 +50,27 @@ export function PrinterOffDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("printerOff.title")}</DialogTitle>
-          <DialogDescription>{reason}</DialogDescription>
+          {/* All that is to be read before answering is the description:
+              it is what a reader hears when the dialog opens. */}
+          <DialogDescription asChild>
+            <div className="grid gap-4 text-foreground">
+              <p className="text-muted-foreground">{reason}</p>
+              {about && (
+                <p className="break-all text-base font-medium leading-relaxed">
+                  {t("printerOff.file", { name: about })}
+                </p>
+              )}
+              <p className="text-base leading-relaxed">
+                {t("printerOff.text")}
+              </p>
+              {more && (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {more}
+                </p>
+              )}
+            </div>
+          </DialogDescription>
         </DialogHeader>
-        {about && (
-          <p className="break-all text-base font-medium leading-relaxed">
-            {t("printerOff.file", { name: about })}
-          </p>
-        )}
-        <p className="text-base leading-relaxed">{t("printerOff.text")}</p>
-        {more && (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {more}
-          </p>
-        )}
         <DialogFooter className="gap-2 sm:gap-0">
           <Button type="button" variant="ghost" onClick={onCancel}>
             {t("common.cancel")}

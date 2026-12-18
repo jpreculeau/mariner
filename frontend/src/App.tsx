@@ -30,9 +30,32 @@ function useFocusOnNavigation() {
   }, [pathname]);
 }
 
+/**
+ * A file dropped on a page that is no drop zone would be opened by the
+ * browser in place of the page, and whatever is being sent lost: it is
+ * left where it was. Only a drag that carries files is held back, so a
+ * text dragged into a field still works; a drop zone still gets its drop.
+ */
+function useKeepThePage() {
+  useEffect(() => {
+    const keep = (event: DragEvent) => {
+      if (Array.from(event.dataTransfer?.types ?? []).includes("Files")) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener("dragover", keep);
+    window.addEventListener("drop", keep);
+    return () => {
+      window.removeEventListener("dragover", keep);
+      window.removeEventListener("drop", keep);
+    };
+  }, []);
+}
+
 function Page() {
   const { t } = useI18n();
   useFocusOnNavigation();
+  useKeepThePage();
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* First of the page: lets a keyboard go past the menu. Shown only

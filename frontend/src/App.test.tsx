@@ -47,6 +47,19 @@ describe("App", () => {
     }
   });
 
+  it("keeps the page when a file is dropped beside any drop zone", async () => {
+    await shown();
+    const drop = (types: string[]) => {
+      const event = new Event("drop", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "dataTransfer", { value: { types } });
+      document.body.dispatchEvent(event);
+      return event;
+    };
+    expect(drop(["Files"]).defaultPrevented).toBe(true);
+    // A text dragged into a field keeps working.
+    expect(drop(["text/plain"]).defaultPrevented).toBe(false);
+  });
+
   it("lets a keyboard go straight to the content, past the menu", async () => {
     await shown();
     const skip = screen.getByRole("link", { name: "Skip to content" });

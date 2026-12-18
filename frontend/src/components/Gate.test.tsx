@@ -2296,6 +2296,15 @@ describe("Gate", () => {
         expect(again()).not.toHaveAttribute("aria-describedby");
       });
 
+      it("ties the sentence to the button on the not-set-up screen", async () => {
+        state({ password_set: false, from_internet: true, code_set: false });
+        renderGate();
+        await screen.findByRole("heading", {
+          name: "Mariner is not set up yet",
+        });
+        expect(again()).toHaveAccessibleDescription(WHAT);
+      });
+
       describe("on the no-code screen without a key button", () => {
         const bare = { ...noCode, passkeys_set: false };
         const heading = () =>
