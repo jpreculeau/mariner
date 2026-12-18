@@ -95,13 +95,25 @@ jobs:
           apt-get update
           apt-get install -y ./mariner3d_*.deb
 
-      - name: Check what it installed
+      # One step for each thing looked at: the name of the step that
+      # fails says what is missing.
+      - name: The account of the service is there
+        run: id mariner
+
+      - name: The settings and the page are there
         run: |
-          set -euo pipefail
-          id mariner
           test -f /etc/mariner/config.toml
           test -f /opt/venvs/mariner3d/dist/index.html
-          # The command's own --help exits 2 (it takes no option); loading
-          # the program is the check, as for the armhf package.
+
+      - name: The program has a Python to run on
+        run: |
+          ls -l /opt/venvs/mariner3d/bin/
+          /opt/venvs/mariner3d/bin/python --version
+
+      # The command's own --help exits 2 (it takes no option); loading
+      # the program is the check, as for the armhf package.
+      - name: The program loads
+        run: |
+          cd /
           /opt/venvs/mariner3d/bin/python -c \
             "import mariner.server, lxml.etree, Crypto.Cipher.AES"

@@ -684,6 +684,9 @@ class BuildScriptTest(TestCase):
         # The script run at installation makes the account with adduser,
         # which a small system does not always have.
         expect("adduser" in _control_field("Depends").split(", ")).to_equal(True)
+        # And the program runs on the system's Python: the folder the
+        # package installs only links to it.
+        expect("python3" in _control_field("Depends").split(", ")).to_equal(True)
 
     def _python_version(self, debian_version: str) -> str:
         done = subprocess.run(
