@@ -1,7 +1,7 @@
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, MutableMapping, Optional, Tuple
+from typing import Any, Callable, Dict, List, MutableMapping, Optional, Tuple
 
 import ipaddress
 import re
@@ -415,6 +415,48 @@ def state_directory_can_be_made(wanted: str) -> bool:
             return False
         above = parent
     return os.path.isdir(above) and os.access(above, os.W_OK | os.X_OK)
+
+
+def state_directories(fallbacks: List[str]) -> List[str]:
+    """The folders the state may be kept in, the one asked for first, `~` expanded."""
+    return [
+        os.path.expanduser(one) for one in [get_state_directory()] + list(fallbacks)
+    ]
+
+
+def state_directory_to_read(
+    fallbacks: List[str], usable: Callable[[str], bool]
+) -> Optional[str]:
+    """The folder to look in for what was kept, or None. None is made.
+
+    The one asked for if it is there: if *usable* says no, nothing is read
+    and no other is looked in. If it is not there but can be made, nothing
+    is read yet, as it will be made at the first thing kept. Otherwise the
+    first other folder that is there and that *usable* accepts.
+    """
+    wanted = state_directories(fallbacks)[0]
+    if os.path.lexists(wanted):
+        return wanted if usable(wanted) else None
+    if state_directory_can_be_made(wanted):
+        return None
+    for fallback in state_directories(fallbacks)[1:]:
+        if os.path.isdir(fallback) and usable(fallback):
+            return fallback
+    return None
+
+
+def state_directory_to_write(
+    fallbacks: List[str], usable: Callable[[str], bool]
+) -> Optional[str]:
+    """The folder to keep things in: the first one that *usable* accepts, or None.
+
+    *usable* may make the folder, so it is asked of each in turn and no
+    further than the first that is accepted.
+    """
+    for folder in state_directories(fallbacks):
+        if usable(folder):
+            return folder
+    return None
 
 
 DEFAULT_CACHE_DIRECTORY = "/var/cache/mariner"

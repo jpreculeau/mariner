@@ -127,27 +127,32 @@ def directory() -> Path:
     wanted = config.get_state_directory()
     # Looked at before anything is made: was something kept there?
     was_there = os.path.lexists(os.path.expanduser(wanted))
-    if _usable(wanted):
-        _directory = Path(os.path.expanduser(wanted))
-        _makeshift = False
-        return _directory
-    for fallback in _FALLBACKS:
-        if _usable(fallback):
-            _directory = Path(os.path.expanduser(fallback))
-            _makeshift = was_there
-            logger.warning(
-                "Not keeping settings in %r; using %r%s",
-                wanted,
-                str(_directory),
-                (
-                    ". What was kept there cannot be read: Mariner's page "
-                    "stays shut until that folder belongs to the account "
-                    "Mariner runs under and can be written"
-                    if was_there
-                    else ""
-                ),
-            )
+    asked: List[str] = []
+
+    def usable(folder: str) -> bool:
+        asked.append(folder)
+        return _usable(folder)
+
+    chosen = config.state_directory_to_write(_FALLBACKS, usable)
+    if chosen is not None:
+        _directory = Path(chosen)
+        if len(asked) == 1:
+            _makeshift = False
             return _directory
+        _makeshift = was_there
+        logger.warning(
+            "Not keeping settings in %r; using %r%s",
+            wanted,
+            str(_directory),
+            (
+                ". What was kept there cannot be read: Mariner's page "
+                "stays shut until that folder belongs to the account "
+                "Mariner runs under and can be written"
+                if was_there
+                else ""
+            ),
+        )
+        return _directory
     _directory = Path(tempfile.mkdtemp(prefix="mariner-state-"))
     _makeshift = True
     logger.warning(
@@ -182,24 +187,10 @@ def _existing() -> Optional[Path]:
     if _directory is not None:
         return _directory
     wanted = os.path.expanduser(config.get_state_directory())
-    found: Optional[Path] = None
-    if os.path.lexists(wanted):
-        # The one asked for, or nothing: if it cannot be used, what it
-        # holds is out of reach, and no other is looked in for it.
-        found = Path(wanted) if _usable(wanted) else None
-    elif _can_be_made(wanted):
-        # It will be made at the first thing kept, and read from then
-        # on: nothing is read elsewhere until then, to be lost sight of.
-        return None
-    else:
-        for fallback in _FALLBACKS:
-            fallback = os.path.expanduser(fallback)
-            if os.path.isdir(fallback) and _usable(fallback):
-                found = Path(fallback)
-                logger.warning(
-                    "Not keeping settings in %r; using %r", wanted, str(found)
-                )
-                break
+    chosen = config.state_directory_to_read(_FALLBACKS, _usable)
+    found: Optional[Path] = Path(chosen) if chosen is not None else None
+    if found is not None and chosen != wanted:
+        logger.warning("Not keeping settings in %r; using %r", wanted, str(found))
     if found is not None:
         _directory, _makeshift = found, False
     return found

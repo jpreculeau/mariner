@@ -1,4 +1,8 @@
+import os
+import tempfile
+import unittest
 from pathlib import Path
+from typing import List
 from unittest.mock import patch
 
 from pyexpect import expect
@@ -332,3 +336,109 @@ directory = "/dev/shm/mariner/"
             """,
         )
         expect(config.get_cache_directory()).to_equal("/dev/shm/mariner/")
+
+
+class StateDirectoriesTest(unittest.TestCase):
+    """Which folder the state is read from, and written to."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = os.path.realpath(temporary.name)
+        self.wanted = os.path.join(self.root, "wanted")
+        self.own = os.path.join(self.root, "own")
+        self.asked: List[str] = []
+        patcher = patch.object(config, "get_state_directory", return_value=self.wanted)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _usable_when(self, answer: bool):
+        def usable(folder: str) -> bool:
+            self.asked.append(folder)
+            return answer
+
+        return usable
+
+    def test_the_folders_are_the_one_asked_for_then_the_fallbacks(self) -> None:
+        expect(config.state_directories([self.own])).to_equal([self.wanted, self.own])
+        with patch.dict(os.environ, {"HOME": self.root}):
+            expect(config.state_directories(["~/x"])).to_equal(
+                [self.wanted, os.path.join(self.root, "x")]
+            )
+
+    def test_the_folder_read_is_the_one_asked_for_when_it_is_there(self) -> None:
+        os.mkdir(self.wanted)
+        os.mkdir(self.own)
+
+        found = config.state_directory_to_read([self.own], self._usable_when(True))
+
+        expect(found).to_equal(self.wanted)
+        expect(self.asked).to_equal([self.wanted])
+
+    def test_no_folder_is_read_when_the_one_asked_for_is_there_and_not_usable(
+        self,
+    ) -> None:
+        os.mkdir(self.wanted)
+        os.mkdir(self.own)
+
+        found = config.state_directory_to_read([self.own], self._usable_when(False))
+
+        expect(found).to_equal(None)
+        # No fallback is tried.
+        expect(self.asked).to_equal([self.wanted])
+
+    def test_no_folder_is_read_while_the_one_asked_for_can_still_be_made(
+        self,
+    ) -> None:
+        os.mkdir(self.own)
+
+        with patch.object(
+            config, "state_directory_can_be_made", return_value=True
+        ) as can_be_made:
+            found = config.state_directory_to_read([self.own], self._usable_when(True))
+
+        expect(found).to_equal(None)
+        expect(self.asked).to_equal([])
+        can_be_made.assert_called_once_with(self.wanted)
+
+    def test_the_fallback_is_read_when_the_one_asked_for_cannot_be_made(
+        self,
+    ) -> None:
+        os.mkdir(self.own)
+
+        with patch.object(config, "state_directory_can_be_made", return_value=False):
+            found = config.state_directory_to_read([self.own], self._usable_when(True))
+
+        expect(found).to_equal(self.own)
+        expect(self.asked).to_equal([self.own])
+
+    def test_a_fallback_that_is_not_a_folder_is_not_read(self) -> None:
+        with open(self.own, "w") as file:
+            file.write("")
+
+        with patch.object(config, "state_directory_can_be_made", return_value=False):
+            found = config.state_directory_to_read(
+                [self.own, os.path.join(self.root, "missing")],
+                self._usable_when(True),
+            )
+
+        expect(found).to_equal(None)
+        expect(self.asked).to_equal([])
+
+    def test_the_folder_written_is_the_first_usable_one(self) -> None:
+        other = os.path.join(self.root, "other")
+
+        def usable(folder: str) -> bool:
+            self.asked.append(folder)
+            return folder == self.own
+
+        found = config.state_directory_to_write([self.own, other], usable)
+
+        expect(found).to_equal(self.own)
+        expect(self.asked).to_equal([self.wanted, self.own])
+
+    def test_no_folder_is_written_when_none_is_usable(self) -> None:
+        found = config.state_directory_to_write([self.own], self._usable_when(False))
+
+        expect(found).to_equal(None)
+        expect(self.asked).to_equal([self.wanted, self.own])
