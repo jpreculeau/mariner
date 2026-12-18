@@ -507,6 +507,8 @@ export const fr: Record<TextKey, string> = {
     "Cette clé d'accès n'est plus en cours de création\u202f: cela a pris trop de temps, ou quelque chose a changé entre-temps. Recommencez.",
   "error.passkey_name_invalid":
     "Ce nom ne peut pas être utilisé\u202f: {count} caractères au plus, sur une seule ligne, sans caractère invisible ni trop récent (certains émojis).",
+  "error.signed_out_not_kept":
+    "Ce navigateur est déconnecté, mais Mariner n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule.",
   "error.passkey_already_there": "Cette clé d'accès est déjà enregistrée.",
   "error.passkey_not_found": "Cette clé d'accès n'est plus enregistrée.",
   "error.passkey_wrong_origin":

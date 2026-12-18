@@ -500,6 +500,8 @@ export const en = {
     "This access key is no longer being made: it took too long, or something changed meanwhile. Start again.",
   "error.passkey_name_invalid":
     "This name cannot be used: {count} characters at most, on one line, with no invisible or very recent character (some emoji).",
+  "error.signed_out_not_kept":
+    "This browser is signed out, but Mariner could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.",
   "error.passkey_already_there": "This access key is kept already.",
   "error.passkey_not_found": "This access key is no longer kept.",
   "error.passkey_wrong_origin":

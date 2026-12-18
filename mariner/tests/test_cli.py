@@ -186,6 +186,24 @@ class CommandLineTest(TestCase):
         expect(self.state.exists()).to_equal(False)
         expect("start Mariner once" in self.out.getvalue()).to_equal(True)
 
+    def test_set_password_and_set_code_do_not_say_start_mariner_where_no_folder_can_be_made(  # noqa: E501
+        self,
+    ) -> None:
+        # Starting Mariner would not make the folder either.
+        for command, typed in (
+            ("set-password", ("long enough now!", "long enough now!")),
+            ("set-code", ()),
+        ):
+            self.out = io.StringIO()
+            with patch(
+                "mariner.config.state_directory_can_be_made", return_value=False
+            ):
+                expect(self._run(command, typed=typed, euid=0)).to_equal(1)
+            said = self.out.getvalue()
+            expect("start Mariner once" in said).to_equal(False)
+            expect("Mariner has no folder to read" in said).to_equal(True)
+            expect(self.state.exists()).to_equal(False)
+
     def test_setting_or_clearing_ends_what_was_signed_with_the_old_key(self) -> None:
         # At the next start of Mariner: a copy of the folder made before
         # is then of no use.
@@ -1007,6 +1025,39 @@ class CommandLineTest(TestCase):
         expect(passwords.matches(record, "long enough now!")).to_equal(True)
         expect(chown.call_args[0][1]).to_equal(1000)
         expect("chown -R" in self.out.getvalue()).to_equal(False)
+
+    def test_as_root_the_file_goes_to_the_owner_of_the_folder_opened(self) -> None:
+        # The folder as its name shows it and the folder as it was opened
+        # may differ (a swap in between): the file goes to the owner of
+        # the one opened.
+        self.state.mkdir(mode=0o700)
+        real = os.lstat
+        real_fstat = os.fstat
+        opened = os.lstat(self.state)
+
+        def as_named(found: os.stat_result, uid: int) -> os.stat_result:
+            values = list(found)
+            values[stat.ST_UID] = uid
+            return os.stat_result(values)
+
+        def lstat(path, *arguments, **keywords):  # type: ignore
+            found = real(path, *arguments, **keywords)
+            if str(path) == str(self.state):
+                return as_named(found, 1111)
+            return found
+
+        def fstat(descriptor):  # type: ignore
+            found = real_fstat(descriptor)
+            if (found.st_dev, found.st_ino) == (opened.st_dev, opened.st_ino):
+                return as_named(found, 2222)
+            return found
+
+        with patch("os.geteuid", return_value=0), patch(
+            "os.lstat", side_effect=lstat
+        ), patch("os.fstat", side_effect=fstat), patch("os.fchown") as chown:
+            kept = cli._keep(str(self.state), "password", {"kept": True})
+        expect(kept).to_equal(None)
+        expect(chown.call_args[0][1]).to_equal(2222)
 
     def test_set_code_as_root_without_a_service_account_writes_in_the_folder_as_it_is(
         self,

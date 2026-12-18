@@ -599,7 +599,18 @@ export const api = {
 
   async signOut(): Promise<void> {
     // The answer carries a token for what comes next: signing in again.
-    await signedInBy("/api/auth/logout", undefined);
+    try {
+      await signedInBy("/api/auth/logout", undefined);
+    } catch (failure) {
+      // Signed out all the same: the cookie is gone, only keeping it failed.
+      if (
+        failure instanceof ApiError &&
+        failure.code === "signed_out_not_kept"
+      ) {
+        forgetPageKey();
+      }
+      throw failure;
+    }
     forgetPageKey();
   },
 

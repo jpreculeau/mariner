@@ -407,6 +407,11 @@ def _set_password() -> int:
     if directory is None and os.path.lexists(_folders()[0]):
         print("Nothing was changed.")
         return 1
+    if directory is None and not config.state_directory_can_be_made(_folders()[0]):
+        # Starting Mariner would not make it either.
+        print("Nothing was changed.")
+        _say_what_mariner_reads(None)
+        return 1
     if directory is None:
         print(f"There is no {_folders()[0]} yet: start Mariner once first, then")
         print("run this command again with sudo. If Mariner runs by hand under")
@@ -604,8 +609,12 @@ def _set_code() -> int:
     if directory is None:
         print("Nothing was changed.")
         if not os.path.lexists(_folders()[0]):
-            print(f"There is no {_folders()[0]} yet: start Mariner once first,")
-            print("then run this command again with sudo.")
+            if config.state_directory_can_be_made(_folders()[0]):
+                print(f"There is no {_folders()[0]} yet: start Mariner once first,")
+                print("then run this command again with sudo.")
+            else:
+                # Starting Mariner would not make it either.
+                _say_what_mariner_reads(None)
         return 1
     if _refuse_a_file(directory, "The code"):
         return 1

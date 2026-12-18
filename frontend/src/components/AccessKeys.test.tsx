@@ -228,7 +228,7 @@ describe("AccessKeys", () => {
       renderIt();
       await screen.findByText("No access key yet.");
       const name = screen.getByLabelText("Name of the key (optional)");
-      expect(name).toHaveAttribute("maxlength", "40");
+      expect(name).not.toHaveAttribute("maxlength");
       expect(name).toHaveAttribute("placeholder", "My phone");
       type("Name of the key (optional)", "  My phone ");
       type("Current password", "correct horse battery");
@@ -1203,18 +1203,59 @@ describe("AccessKeys", () => {
       ).toBeNull();
     });
 
-    it("limits the name field to the length the server gives", async () => {
+    it("the server's refusal of a long name is shown under the name field", async () => {
+      // The page does not count characters: the server does, and says.
+      const long = "n".repeat(13);
       vi.spyOn(api, "passkeys").mockResolvedValue(answer({ name_at_most: 12 }));
+      vi.spyOn(api, "startPasskey").mockRejectedValue(
+        new ApiError(
+          400,
+          "Give a name of at most 12 characters, on one line.",
+          "passkey_name_invalid",
+        ),
+      );
       renderIt();
       const field = await screen.findByLabelText(/Name of the key/);
-      expect(field).toHaveAttribute("maxlength", "12");
+      expect(field).not.toHaveAttribute("maxlength");
+      type("Name of the key (optional)", long);
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("at most 12 characters");
+      expect(field.getAttribute("aria-describedby")).toContain(alert.id);
+      expect(field).toHaveValue(long);
     });
 
-    it("keeps 10 and 40 when the server says nothing", async () => {
+    it("the server's refusal is shown under the name field when it says no length", async () => {
       vi.spyOn(api, "passkeys").mockResolvedValue(answer());
+      vi.spyOn(api, "startPasskey").mockRejectedValue(
+        new ApiError(400, "This name is not accepted.", "passkey_name_invalid"),
+      );
       renderIt();
       const field = await screen.findByLabelText(/Name of the key/);
-      expect(field).toHaveAttribute("maxlength", "40");
+      type("Name of the key (optional)", "n".repeat(41));
+      type("Current password", "pw");
+      add();
+      const alert = await screen.findByRole("alert");
+      expect(field.getAttribute("aria-describedby")).toContain(alert.id);
+      expect(field).toHaveValue("n".repeat(41));
+    });
+
+    it("sends a name of 40 characters that ends with an emoji whole", async () => {
+      // 41 units for the browser, 40 characters for the server.
+      const name = "n".repeat(39) + "\u{1F600}";
+      browserCan(vi.fn().mockResolvedValue(made()));
+      vi.spyOn(api, "passkeys").mockResolvedValue(answer());
+      const start = vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
+      vi.spyOn(api, "finishPasskey").mockResolvedValue([phone]);
+      renderIt();
+      const field = await screen.findByLabelText(/Name of the key/);
+      expect(field).not.toHaveAttribute("maxlength");
+      type("Name of the key (optional)", name);
+      type("Current password", "pw");
+      add();
+      await waitFor(() => expect(start).toHaveBeenCalled());
+      expect(start).toHaveBeenCalledWith("pw", name);
     });
   });
 

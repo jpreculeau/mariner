@@ -489,6 +489,29 @@ class JournalTest(_WithState):
         )
         expect([one["n"] for one in written]).to_equal([1, 2, 3, 4])
 
+    def test_a_repeated_wrong_password_is_not_folded_while_lines_wait(self) -> None:
+        real = os.replace
+
+        def not_written(source: Any, target: Any, *more: Any, **named: Any) -> Any:
+            if os.path.basename(str(target)) == journal.KEPT_AS:
+                raise OSError(errno.EIO, "disk")
+            return real(source, target, *more, **named)
+
+        journal.note("signed_in", LOCAL, now=100.0)
+        # The first one is noted while the file cannot be looked at.
+        with patch("os.lstat", side_effect=failing_once(os.lstat, journal.KEPT_AS)):
+            journal.note("wrong_password", INTERNET, now=200.0)
+        # The same one again, twice, while the list cannot be written.
+        with patch("os.replace", side_effect=not_written):
+            with self.assertLogs("mariner.server.journal", level="WARNING"):
+                journal.note("wrong_password", INTERNET, now=300.0)
+            journal.note("wrong_password", INTERNET, now=400.0)
+        journal.note("signed_in", LOCAL, now=500.0)
+        state.forget()
+        journal.forget()
+        wrong = [one for one in journal.entries() if one["what"] == "wrong_password"]
+        expect([one.get("count", 1) for one in wrong]).to_equal([1, 1, 1])
+
     def test_what_waited_is_written_once(self) -> None:
         journal.note("signed_in", LOCAL, now=100.0)
         with patch("os.lstat", side_effect=failing_once(os.lstat, journal.KEPT_AS)):

@@ -29,6 +29,16 @@ from mariner.tests.test_auth_passkeys import INTERNET, LOCAL, _Setup
 NEW_PASSWORD = "another one, longer!"
 
 
+def _only_keys_from_the_internet(on: bool) -> None:
+    """Choose whether from the Internet only an access key signs in: turned
+    on, the sessions of the code are ended before and after the setting."""
+    if on:
+        auth.end_code_sessions()
+    passkeys.set_only(on)
+    if on:
+        auth.end_code_sessions()
+
+
 def _keep(identifier: str = "one") -> str:
     """Keep a key that is not real, and give its mark."""
     passkeys.add(
@@ -270,7 +280,7 @@ class LetInTest(_Setup):
         # Signed in before it is on: from the Internet, the password is
         # no longer taken once it is.
         coded = self._signed_in(INTERNET)
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         expect(self._opens(coded)).to_equal(401)
         # At home it holds.
         coded.environ_base["REMOTE_ADDR"] = LOCAL
@@ -283,7 +293,7 @@ class LetInTest(_Setup):
     ) -> None:
         _keep()
         coded = self._signed_in(INTERNET)
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         passkeys.set_only(False)
         expect(self._opens(coded)).to_equal(401)
 
@@ -294,7 +304,7 @@ class LetInTest(_Setup):
         coded = self._signed_in(INTERNET)
         coded.environ_base.pop("HTTP_X_MARINER_KEY")
         expect(self._preview(coded) == 401).to_equal(False)
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         expect(self._preview(coded)).to_equal(401)
 
     def _coded_at_home_too(self) -> Any:
@@ -304,7 +314,7 @@ class LetInTest(_Setup):
 
     def test_turning_it_on_ends_a_session_of_the_code_for_good(self) -> None:
         coded = self._coded_at_home_too()
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         expect(self._opens(coded)).to_equal(401)
         passkeys.set_only(False)
         expect(self._opens(coded)).to_equal(401)
@@ -314,7 +324,7 @@ class LetInTest(_Setup):
 
     def test_it_stays_ended_after_a_restart(self) -> None:
         coded = self._coded_at_home_too()
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         passkeys.set_only(False)
         state.forget()
         auth.forget_code_seen()
@@ -323,7 +333,7 @@ class LetInTest(_Setup):
 
     def test_removing_the_setting_file_brings_none_back(self) -> None:
         coded = self._coded_at_home_too()
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         state.remove(passkeys.ONLY_AS)
         expect(passkeys.only_from_internet()).to_equal(False)
         expect(self._opens(coded)).to_equal(401)
@@ -334,7 +344,7 @@ class LetInTest(_Setup):
         expect(self._opens(old)).to_equal(200)
         record = json.loads(state.read(totp.KEPT_AS))
         secret = record["secret"]
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         passkeys.set_only(False)
         # The code that served is not taken twice: let it be another one.
         record = json.loads(state.read(totp.KEPT_AS))
@@ -356,7 +366,7 @@ class LetInTest(_Setup):
         mark = _keep()
         keyed = self._key_session(mark, INTERNET)
         home = self._signed_in(LOCAL)
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         expect(self._opens(keyed)).to_equal(200)
         expect(self._opens(home)).to_equal(200)
         passkeys.set_only(False)
@@ -385,7 +395,7 @@ class LetInTest(_Setup):
     ) -> None:
         _keep()
         self._signed_in(INTERNET)
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         passkeys.set_only(False)
         # The code signs in again, and the session carries a count above 0.
         record = json.loads(state.read(totp.KEPT_AS))
@@ -406,7 +416,7 @@ class LetInTest(_Setup):
         expect(record["ended"] >= 1).to_equal(True)
         record["ended"] = "x"
         state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
-        auth.only_keys_from_the_internet(True)
+        _only_keys_from_the_internet(True)
         passkeys.set_only(False)
         expect(self._opens(stamped)).to_equal(401)
 
@@ -1706,6 +1716,36 @@ class OnlyFromInternetRouteTest(_Keyed):
         expect(self._only(home, False).status_code).to_equal(200)
         expect(self._opens(coded)).to_equal(401)
 
+    def test_a_code_sign_in_between_the_first_count_and_the_setting_is_ended(
+        self,
+    ) -> None:
+        home = self._signed_in(LOCAL)
+        secret = _set_up()
+        late: Dict[str, Any] = {}
+        real = passkeys.set_only
+
+        def sign_in_then_set(wanted: bool) -> None:
+            # A sign-in with the code lands after the first count.
+            record = json.loads(state.read(totp.KEPT_AS))
+            record["last"] -= 1
+            state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
+            auth.forget_code_seen()
+            client = self._from(INTERNET)
+            response = client.post(
+                "/api/auth/login",
+                json={"password": PASSWORD, "code": _code(secret, 30)},
+                headers=self._at(client),
+            )
+            expect(response.status_code).to_equal(200)
+            late["client"] = client
+            real(wanted)
+
+        with patch.object(passkeys, "set_only", side_effect=sign_in_then_set):
+            expect(self._only(home, True).status_code).to_equal(200)
+        expect(self._opens(late["client"])).to_equal(401)
+        passkeys.set_only(False)
+        expect(self._opens(late["client"])).to_equal(401)
+
     def test_the_page_that_turns_it_on_from_the_internet_with_a_key_stays_signed_in(
         self,
     ) -> None:
@@ -1786,7 +1826,7 @@ class OnlyFromInternetRouteTest(_Keyed):
         expect(passkeys.only_from_internet()).to_equal(True)
         expect(self._opens(coded)).to_equal(401)
         # Turned off without asking again, they are not answered again.
-        auth.only_keys_from_the_internet(False)
+        _only_keys_from_the_internet(False)
         expect(passkeys.only_from_internet()).to_equal(False)
         expect(self._opens(coded)).to_equal(401)
         expect(len(self._whats()) > len(before)).to_equal(True)

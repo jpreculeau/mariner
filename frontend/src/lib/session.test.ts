@@ -238,6 +238,21 @@ describe("the key of the page", () => {
     expect(sent(1)["X-Mariner-Key"]).toBe("newer-key");
   });
 
+  it("is forgotten when signing out was not kept", async () => {
+    // The browser is signed out all the same.
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(signedIn())
+      .mockResolvedValueOnce(
+        json(500, { code: "signed_out_not_kept", description: "Not kept." }),
+      );
+    await api.signIn("secret words");
+    await expect(api.signOut()).rejects.toMatchObject({
+      code: "signed_out_not_kept",
+    });
+    expect(localStorage.getItem("mariner-page-key")).toBeNull();
+  });
+
   it("is forgotten on signing out", async () => {
     globalThis.fetch = vi
       .fn()

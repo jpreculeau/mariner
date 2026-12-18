@@ -855,17 +855,6 @@ def end_code_sessions() -> None:
         state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
 
 
-def only_keys_from_the_internet(on: bool) -> None:
-    """Choose whether from the Internet only an access key signs in.
-    Turned on, it ends the sessions of the code, every time: before and
-    after, so that no failure leaves them answered."""
-    if on:
-        end_code_sessions()
-    passkeys.set_only(on)
-    if on:
-        end_code_sessions()
-
-
 def _identity_of(secret: str) -> str:
     return hashlib.sha256(b"mariner one-time code " + secret.encode()).hexdigest()[:16]
 
@@ -1130,6 +1119,17 @@ def _not_kept(error: OSError) -> Response:
     return make_response(jsonify(state.NOT_WRITTEN), 500)
 
 
+def _signed_out_not_kept() -> Response:
+    return _refuse(
+        "signed_out_not_kept",
+        "Signed Out, Not Kept",
+        "This browser is signed out, but Mariner could not keep it: the "
+        "folder it keeps its password and settings in cannot be written. "
+        "The drive may be full or read-only.",
+        500,
+    )
+
+
 _key_lock = threading.Lock()
 
 
@@ -1202,8 +1202,12 @@ def _state_answer() -> Response:
         return _state_unavailable()
     # Looked at here, where a failure is told, and not as "not signed in".
     generation()
-    signed_in = is_signed_in()
     from_internet = _from_internet()
+    # Strict: what says whether the session is in force, if it cannot be
+    # read just now, is told as unavailable and not as signed out.
+    signed_in = let_in(
+        session, request.headers.get(KEY_HEADER, ""), from_internet, strict=True
+    )
     if signed_in:
         # The month starts again here: when the page is opened, not with
         # every answer (see SESSION_REFRESH_EACH_REQUEST).
@@ -1515,8 +1519,8 @@ def logout() -> Response:
         return make_response(jsonify(_unavailable()), 503)
     if noted == _IN_MEMORY_ONLY:
         # Held until a restart, which is not what was asked.
-        # (the cause is in the log, where it was met)
-        return _not_kept(OSError("What was signed out of could not be written"))
+        logger.error("Could not write to the state directory: sign-out held in memory")
+        return _signed_out_not_kept()
     # With a token for what comes next, which is signing in again.
     return jsonify({"success": True, "csrf_token": generate_csrf()})
 

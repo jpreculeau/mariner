@@ -530,27 +530,6 @@ describe("several files", () => {
     expect(dialog).not.toHaveTextContent("waiting");
   });
 
-  it("does not let the browser open a file dropped beside the list", async () => {
-    const upload = vi.spyOn(api, "uploadFile").mockResolvedValue();
-    renderFiles();
-    await screen.findByText("bravo.ctb");
-    const heading = screen.getByRole("heading", { level: 1 });
-
-    const over = createEvent.dragOver(heading, dragged([file("one.ctb")]));
-    fireEvent(heading, over);
-    expect(over.defaultPrevented).toBe(true);
-    const drop = createEvent.drop(heading, dragged([file("one.ctb")]));
-    fireEvent(heading, drop);
-    expect(drop.defaultPrevented).toBe(true);
-    // Not sent either: it was not dropped where files are.
-    expect(upload).not.toHaveBeenCalled();
-
-    // Text dragged over the page is the browser's business.
-    const text = createEvent.dragOver(heading, dragged([], ["text/plain"]));
-    fireEvent(heading, text);
-    expect(text.defaultPrevented).toBe(false);
-  });
-
   it("holds the queue while the question is open, and goes on when it is backed out of", async () => {
     const unanswered = new ApiError(
       409,

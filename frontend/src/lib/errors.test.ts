@@ -307,6 +307,14 @@ describe("the limits in the texts about access keys", () => {
     expect(errorText(long, t("fr"), "fr")).toContain("12 caractères au plus");
   });
 
+  it("tells a French reader that a sign-out was not kept", () => {
+    const failure = new ApiError(500, "In English.", "signed_out_not_kept");
+    expect(errorText(failure, t("fr"), "fr")).toBe(
+      "Ce navigateur est déconnecté, mais Mariner n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule.",
+    );
+    expect(errorText(failure, t("en"), "en")).toBe("In English.");
+  });
+
   it("keeps to the server's words when they carry no number", () => {
     const full = new ApiError(409, "Full.", "passkeys_full");
     expect(errorText(full, t("fr"), "fr")).toBe("Full.");

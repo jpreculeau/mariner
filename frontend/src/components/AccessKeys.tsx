@@ -567,7 +567,6 @@ export function AccessKeys() {
               ref={nameField}
               id="access-key-name"
               type="text"
-              maxLength={data?.name_at_most ?? 40}
               autoComplete="off"
               placeholder={t("settings.keys.name.placeholder")}
               value={name}

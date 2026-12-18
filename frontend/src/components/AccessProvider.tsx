@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, onSignedOut, type AuthState, type Tried } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  onSignedOut,
+  type AuthState,
+  type Tried,
+} from "@/lib/api";
 import { AccessContext, type Access, type AccessState } from "@/lib/access";
 import { toast } from "@/components/ui/sonner";
 import { useI18n } from "@/lib/i18n";
 import { assertionBody, forGet } from "@/lib/webauthn";
 
 const KEY = ["auth"];
+// What the server says when the sign-out could only be held in memory.
+const NOT_KEPT = "signed_out_not_kept";
 const RETRY_EVERY_MS = 5000;
 const RENEW_EVERY_MS = 12 * 60 * 60 * 1000;
 
@@ -228,7 +236,17 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         await signedIn();
       },
       signOut: async () => {
-        await api.signOut();
+        // The browser is signed out even where this could not be kept:
+        // the page shows it, and the reader is told what failed.
+        let notKept: unknown = null;
+        try {
+          await api.signOut();
+        } catch (failure) {
+          if (!(failure instanceof ApiError) || failure.code !== NOT_KEPT) {
+            throw failure;
+          }
+          notKept = failure;
+        }
         await queryClient.cancelQueries({ queryKey: KEY });
         leftByItself.current = true;
         queryClient.setQueryData<AuthState>(KEY, (was) => ({
@@ -260,6 +278,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
             ),
           )
           .catch(() => {});
+        if (notKept) throw notKept;
       },
     };
   }, [

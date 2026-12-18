@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  createEvent,
+} from "@testing-library/react";
 import type { QueryClient } from "@tanstack/react-query";
 import App from "./App";
 import { api, shouldRetry } from "@/lib/api";
@@ -58,6 +64,34 @@ describe("App", () => {
     expect(drop(["Files"]).defaultPrevented).toBe(true);
     // A text dragged into a field keeps working.
     expect(drop(["text/plain"]).defaultPrevented).toBe(false);
+  });
+
+  it("on the files page a file dropped beside the list is held", async () => {
+    // Kept for the page whole: the browser would open it in place of Mariner.
+    vi.mocked(api.listFiles).mockResolvedValue({ directories: [], files: [] });
+    const upload = vi.spyOn(api, "uploadFile").mockResolvedValue();
+    window.history.pushState({}, "", "/files");
+    await shown();
+    await screen.findByText("This folder is empty.");
+    const heading = screen.getByRole("heading", { level: 1 });
+    const dragged = (types: string[]) => ({
+      dataTransfer: {
+        types,
+        files: types.includes("Files") ? [new File(["x"], "one.ctb")] : [],
+      },
+    });
+    const over = createEvent.dragOver(heading, dragged(["Files"]));
+    fireEvent(heading, over);
+    expect(over.defaultPrevented).toBe(true);
+    const drop = createEvent.drop(heading, dragged(["Files"]));
+    fireEvent(heading, drop);
+    expect(drop.defaultPrevented).toBe(true);
+    // Not sent either: it was not dropped where files are.
+    expect(upload).not.toHaveBeenCalled();
+    // Text dragged over the page is the browser's business.
+    const text = createEvent.dragOver(heading, dragged(["text/plain"]));
+    fireEvent(heading, text);
+    expect(text.defaultPrevented).toBe(false);
   });
 
   it("lets a keyboard go straight to the content, past the menu", async () => {

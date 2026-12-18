@@ -736,7 +736,23 @@ class StayingSignedOutTest(_WithClient):
                 self.post("/api/auth/login", password=PASSWORD)
                 response = self._signed_out_when_the_write_fails(fails)
                 expect(response.status_code).to_equal(500)
-                expect(response.get_json()["code"]).to_equal("state_not_written")
+                expect(response.get_json()["code"]).to_equal("signed_out_not_kept")
+
+    def test_a_sign_out_held_in_memory_says_this_browser_is_signed_out(self) -> None:
+        with patch.object(
+            auth, "_note_signed_out", return_value=auth._IN_MEMORY_ONLY
+        ), self.assertLogs("mariner.server.auth", level="ERROR"):
+            response = self.post("/api/auth/logout")
+        expect(response.status_code).to_equal(500)
+        body = response.get_json()
+        expect(body["code"]).to_equal("signed_out_not_kept")
+        expect(body["description"]).to_equal(
+            "This browser is signed out, but Mariner could not keep it: the "
+            "folder it keeps its password and settings in cannot be written. "
+            "The drive may be full or read-only."
+        )
+        expect("Nothing was changed" in body["description"]).to_equal(False)
+        expect(self.state_of()["signed_in"]).to_equal(False)
 
     def test_the_month_starts_again_when_the_page_is_opened(self) -> None:
         # Which is when it asks where it stands.
@@ -1682,6 +1698,29 @@ class ReadFailsDuringTheCheckTest(_WithClient):
         with patch("os.open", side_effect=failing_once(os.open, auth._SIGNED_OUT_AS)):
             response = self.client.get("/api/auth/state")
         expect(response.status_code).to_equal(200)
+
+    def test_the_state_says_unavailable_when_the_signed_out_list_cannot_be_read(
+        self,
+    ) -> None:
+        self.post("/api/auth/logout")
+        self.post("/api/auth/login", password=PASSWORD)
+        auth.forget_signed_out()
+        real_open = os.open
+
+        def cannot_read_the_list(path: Any, *args: Any, **kwargs: Any) -> Any:
+            if os.path.basename(str(path)) == auth._SIGNED_OUT_AS:
+                raise OSError(errno.EMFILE, os.strerror(errno.EMFILE))
+            return real_open(path, *args, **kwargs)
+
+        with patch("os.open", side_effect=cannot_read_the_list):
+            response = self.client.get("/api/auth/state")
+        expect(response.status_code).to_equal(200)
+        expect(response.get_json()["unavailable"]).to_equal(True)
+        expect(response.get_json()["signed_in"]).to_equal(False)
+        # Read again, the session is in force.
+        again = self.client.get("/api/auth/state")
+        expect(again.get_json()["signed_in"]).to_equal(True)
+        expect("unavailable" in again.get_json()).to_equal(False)
 
     def test_signing_out_clears_the_session_when_the_password_cannot_be_read(
         self,

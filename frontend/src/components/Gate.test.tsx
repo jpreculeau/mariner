@@ -533,6 +533,51 @@ describe("Gate", () => {
     expect(client.getQueryData(["files", "."])).toBeUndefined();
   });
 
+  it("a sign-out that is not kept still leaves the page signed out and says why", async () => {
+    // The browser is signed out at once; only keeping it failed.
+    const sentence =
+      "This browser is signed out, but Mariner could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.";
+    vi.spyOn(api, "authState").mockResolvedValue({
+      password_set: true,
+      signed_in: true,
+    });
+    vi.spyOn(api, "signOut").mockRejectedValue(
+      new ApiError(500, sentence, "signed_out_not_kept"),
+    );
+    let leave: () => Promise<void> = async () => {};
+    function Leave() {
+      leave = useAccess().signOut;
+      return null;
+    }
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <LanguageProvider>
+          <AccessProvider>
+            <Leave />
+            <Gate>
+              <p>the printer's page</p>
+            </Gate>
+          </AccessProvider>
+        </LanguageProvider>
+      </QueryClientProvider>,
+    );
+    await screen.findByText("the printer's page");
+    let said: unknown;
+    await act(() =>
+      leave().catch((failure) => {
+        said = failure;
+      }),
+    );
+    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    expect(said).toBeInstanceOf(ApiError);
+    expect((said as ApiError).code).toBe("signed_out_not_kept");
+    expect((said as ApiError).message).toBe(sentence);
+  });
+
   it("asks again where it stands when a password was chosen meanwhile", async () => {
     // From another tab or device: the form to choose one would stay,
     // with nothing to do but reload.
