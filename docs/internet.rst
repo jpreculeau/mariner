@@ -278,7 +278,8 @@ check that everything is in place.
      - The login and password of the DNS provider, one file for each. Root
        only.
    * - ``/etc/mariner3d-acme/credentials.verified``
-     - Says that a trial passed with what the folder holds. Root only.
+     - Says that a trial passed with what the folder holds, for that DNS
+       provider. Root only.
    * - ``/var/lib/mariner3d-acme/``
      - What lego keeps (its account, the certificate and its key), and
        ``last.log``. Root only.

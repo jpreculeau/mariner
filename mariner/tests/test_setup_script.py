@@ -3017,7 +3017,7 @@ class CertificateTest(TestCase):
         expect(status).to_equal(0)
         marker = self.world.root / MARKER
         expect(oct(marker.stat().st_mode & 0o777)).to_equal("0o600")
-        expect(marker.read_bytes()).to_equal(b"")
+        expect(marker.read_bytes()).to_equal(b"bookmyname\n")
         for name in ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD"):
             path = self.world.root / CRED / name
             expect(
@@ -3062,6 +3062,42 @@ class CertificateTest(TestCase):
         marker = self.world.root / MARKER
         newest = (self.world.root / CRED / "BOOKMYNAME_PASSWORD").stat().st_mtime_ns
         expect(marker.stat().st_mtime_ns > newest).to_equal(True)
+
+    def test_another_provider_with_the_same_files_gets_the_trial(self) -> None:
+        self.world.credentials()
+        self.go()
+        self.world.forget_calls()
+        status, _, _ = self.go("--dns-provider", "ovh")
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging"]
+        )
+        expect((self.world.root / MARKER).read_bytes()).to_equal(b"ovh\n")
+
+    def test_another_provider_whose_trial_fails_changes_nothing(self) -> None:
+        self.world.credentials()
+        self.go()
+        before = self.world.read("etc/mariner3d-acme/renew.conf")
+        self.world.set("trial-exit", "1\n")
+        status, stdout, stderr = self.go("--dns-provider", "ovh")
+        expect(status).to_equal(1)
+        expect(self.CHECK in stdout + stderr).to_equal(True)
+        for name in self.BOTH:
+            expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, True))
+        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(before)
+        expect((self.world.root / MARKER).read_bytes()).to_equal(b"bookmyname\n")
+
+    def test_a_value_typed_while_the_clock_is_behind_the_marker_is_tried(self) -> None:
+        self.world.credentials()
+        self.go()
+        self._later(MARKER, 3600)
+        (self.world.root / CRED / "BOOKMYNAME_PASSWORD").unlink()
+        self.world.forget_calls()
+        status, _, _ = self.go(typed=f"{CERT_PASSWORD}\n")
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging"]
+        )
 
     def test_without_a_valid_certificate_the_marker_comes_after_the_trial(self) -> None:
         self.world.credentials()
@@ -3308,8 +3344,8 @@ class CertificateTest(TestCase):
     # Credentials that no trial has passed with are not kept when a trial fails.
 
     NOT_KEPT = (
-        "The BookMyName login and password were not kept: "
-        "run the command again to type them."
+        "The BookMyName login and password were not kept, since the trial "
+        "did not pass with them: run the command again to type them."
     )
     CHECK = (
         "Check the values in /etc/mariner3d-acme/credentials, "

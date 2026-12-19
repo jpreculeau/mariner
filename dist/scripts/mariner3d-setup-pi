@@ -857,6 +857,8 @@ keep_typed_value() {
   fi
   chmod 0600 "$tmp"
   mv -f "$tmp" "$file"
+  # No trial has passed with a value just typed.
+  rm -f "$ROOT/etc/mariner3d-acme/credentials.verified"
   log "kept the BookMyName $what"
 }
 
@@ -884,11 +886,13 @@ restore_leftover_renew_conf() {
 
 # The credentials are trusted only when a trial has passed with them: the
 # marker is made right after such a trial. It is beside the folder, not in it.
-# True when it is there and no file of the folder is newer than it.
+# It holds the DNS provider's name. True when it is there, for this provider,
+# and no file of the folder is newer than it.
 credentials_verified() {
   local folder="$ROOT/etc/mariner3d-acme/credentials" file count=0
   local marker="$ROOT/etc/mariner3d-acme/credentials.verified"
   [ -f "$marker" ] || return 1
+  [ "$(cat "$marker")" = "$DNS_PROVIDER" ] || return 1
   for file in "$folder"/*; do
     [ -f "$file" ] || continue
     if [ "$file" -nt "$marker" ]; then return 1; fi
@@ -900,7 +904,7 @@ credentials_verified() {
 mark_credentials_verified() {
   local marker="$ROOT/etc/mariner3d-acme/credentials.verified"
   [ "$DRY_RUN" -eq 0 ] || return 0
-  ( umask 077; : >"$marker" )
+  ( umask 077; printf '%s\n' "$DNS_PROVIDER" >"$marker" )
   chmod 0600 "$marker"
 }
 
@@ -915,7 +919,7 @@ stop_after_failed_trial() {
     if [ "$DNS_PROVIDER" = bookmyname ]; then
       rm -f "$folder/credentials/BOOKMYNAME_USERNAME" \
             "$folder/credentials/BOOKMYNAME_PASSWORD" "$folder/credentials.verified"
-      echo "The BookMyName login and password were not kept: run the command again to type them." >&2
+      echo "The BookMyName login and password were not kept, since the trial did not pass with them: run the command again to type them." >&2
     else
       echo "Check the values in /etc/mariner3d-acme/credentials, then run the command again." >&2
     fi
