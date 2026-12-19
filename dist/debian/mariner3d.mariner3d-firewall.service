@@ -1,0 +1,22 @@
+[Unit]
+Description=Mariner's firewall: from outside the home network, Mariner's HTTPS port alone
+Documentation=https://github.com/jpreculeau/mariner
+# No Conflicts=shutdown.target: with DefaultDependencies=no it is not there,
+# so the table is not dropped when the computer shuts down or restarts, and
+# nothing is open between the stop of the network and the end of the shutdown.
+DefaultDependencies=no
+After=local-fs.target nftables.service
+Before=network-pre.target
+Wants=network-pre.target
+PartOf=nftables.service
+ReloadPropagatedFrom=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/mariner3d/firewall-load
+ExecReload=/usr/lib/mariner3d/firewall-load
+ExecStop=/usr/lib/mariner3d/firewall-load off
+
+[Install]
+WantedBy=multi-user.target

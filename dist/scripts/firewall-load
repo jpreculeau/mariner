@@ -1,0 +1,118 @@
+#!/bin/bash
+# firewall-load — puts the kernel in line with one rule: outside a 5-minute
+# trial, the table `inet mariner3d` exists if and only if
+# mariner3d-firewall.service is enabled, and what it holds is always made
+# again from Mariner's settings. No state file of our own.
+#
+#   firewall-load         follow the service: loaded when it is enabled,
+#                         taken away when it is not (what the unit runs at
+#                         boot, on a reload, and what the undo unit runs)
+#   firewall-load try     load it, whatever the service is (the trial)
+#   firewall-load off     take it away (what the unit runs when it stops)
+#
+# Only the table `inet mariner3d` is ever named here. The rules are text made
+# by `python -m mariner.firewall rules`, given to nft on its input and
+# nowhere else: not in an argument, not in a file. Nothing here asks a
+# question or needs a terminal.
+
+set -euo pipefail
+umask 077
+
+# Empty on a real system. The tests give it a folder of their own, put in
+# front of every path of the system that is read or written here.
+ROOT="${MARINER3D_ROOT:-}"
+if [ -n "$ROOT" ]; then
+  # For the tests only: under sudo the variable would be whoever typed it.
+  if [ -n "${SUDO_USER:-}" ]; then
+    echo "MARINER3D_ROOT is for tests only" >&2
+    exit 1
+  fi
+fi
+
+# The Python of the package's virtualenv (dh-virtualenv: /opt/venvs/mariner3d).
+PYTHON="$ROOT/opt/venvs/mariner3d/bin/python"
+
+usage() {
+  echo "Usage: firewall-load [try | off]" >&2
+  exit 2
+}
+
+require_root() {
+  if [ "$(id -u)" -ne 0 ]; then
+    echo "this script must be run as root (try: sudo $0)" >&2
+    exit 1
+  fi
+}
+
+# Make the rules, check them, then load them. The table that may already be
+# there is left as it is whenever a step fails: a failed reload must not open
+# what was closed. (The text itself replaces the table in one go, so nft
+# never leaves it half done.)
+load() {
+  local rules
+  command -v nft >/dev/null 2>&1 || {
+    echo "nft is not installed" >&2
+    exit 1
+  }
+  if ! rules=$("$PYTHON" -I -m mariner.firewall rules); then
+    echo "Mariner's firewall rules could not be made: nothing was loaded." >&2
+    exit 1
+  fi
+  if [ -z "${rules//[[:space:]]/}" ]; then
+    echo "Mariner's firewall rules could not be made: nothing was loaded." >&2
+    exit 1
+  fi
+  if ! printf '%s\n' "$rules" | nft -c -f -; then
+    echo "nft refused Mariner's firewall rules: nothing was loaded." >&2
+    exit 1
+  fi
+  if ! printf '%s\n' "$rules" | nft -f -; then
+    echo "nft could not load Mariner's firewall rules." >&2
+    exit 1
+  fi
+}
+
+# A table that is not there is not an error; no nft at all is nothing to do.
+remove() {
+  command -v nft >/dev/null 2>&1 || return 0
+  if nft list table inet mariner3d >/dev/null 2>&1; then
+    if ! nft delete table inet mariner3d; then
+      echo "nft could not remove the table of Mariner's firewall." >&2
+      exit 1
+    fi
+  fi
+}
+
+main() {
+  local mode=follow
+  case "$#" in
+    0) ;;
+    1)
+      case "$1" in
+        try | off) mode=$1 ;;
+        *) usage ;;
+      esac
+      ;;
+    *) usage ;;
+  esac
+  require_root
+  # One at a time, for the whole run: the lock is let go when the program
+  # ends, with the descriptor.
+  exec 9>"$ROOT/run/mariner3d-firewall.lock"
+  flock 9
+  case "$mode" in
+    try) load ;;
+    off) remove ;;
+    follow)
+      if systemctl is-enabled --quiet mariner3d-firewall.service; then
+        load
+      else
+        remove
+      fi
+      ;;
+  esac
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main "$@"
+fi

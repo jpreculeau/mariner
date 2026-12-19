@@ -1,0 +1,10 @@
+[Unit]
+Description=Mariner's firewall: taken away when its trial was not confirmed
+Documentation=https://github.com/jpreculeau/mariner
+
+[Service]
+# Follow, not off: the unit is not enabled during a trial, so this takes the
+# table away; if the owner confirmed in the meantime (the unit is enabled),
+# it loads the same rules again.
+Type=oneshot
+ExecStart=/usr/lib/mariner3d/firewall-load
