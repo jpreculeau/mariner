@@ -17,5 +17,6 @@ If you are ready to begin, head on to :ref:`Requirements` to get started!
 
    requirements
    hardware-setup
+   flash-the-card
    software-setup
    wrapping-up

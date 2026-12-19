@@ -1,41 +1,100 @@
-Requirements
-============
+.. _requirements:
 
-Before you get started, make sure you have the following:
+What you need
+=============
 
-* **A supported printer.** Most MSLA 3D printers with a ChiTu board should work. We keep a list of `tested 3D Printers <supported-printers.rst>`_ on our documentation.
+By the end of this page you will know what to gather before you start: a
+printer, a small computer board, a microSD card, a power supply, two
+connections between the board and the printer, and a computer on the same
+network. Nothing is connected or installed yet.
 
-Raspberry Pi Setup
-------------------
+The printer
+-----------
 
-If you are running Mariner 2 on a Raspberry Pi (the most common setup):
+Mariner controls resin (MSLA) 3D printers whose controller board is a ChiTu
+board. Most printers of that kind should work. The :doc:`list of tested
+printers <supported-printers>` shows the ones that have been confirmed.
 
-* **Raspberry Pi Zero W, Zero WH, 3A+ or 4B**. See Wikipedia's article about the `Raspberry Pi specifications <https://en.wikipedia.org/wiki/Raspberry_Pi#Specifications>`_ for a list of which models support USB OTG.
-* **A USB cable** to connect between Pi and printer mainboard, please use:
+The board
+---------
 
-  * Micro-USB to USB-A male *if using a Pi Zero W*
-  * USB-C to USB-A male *if using a Pi 4B*
-  * USB-A male to USB-A male *if using a Pi 3A+*
+Mariner runs on a small computer board that you wire to the printer. The
+set-up script that comes with the package (``mariner3d-setup-pi``, used on
+the :doc:`install` page) accepts two kinds of board:
 
-* **Power Supply for the Pi**, or a 12V to 5V converter to power it from
-  printer's power supply. Some users have also have had success with using 5V
-  pins from the printer mainboard itself. However, that sometimes creates issues
-  with poor WiFi signal, making uploading files too slow or it can also cause serial connection drops.
-* **Micro-SD card** faster is better and size is depending on how much space you want to have for the printed files. 2GB would likely work but 4GB or 8GB would probably me a better start.
-* **An hour or two** and some basic linux knowledge :-)
+* a **Raspberry Pi**, running Raspberry Pi OS;
+* a board running **Armbian**.
 
-Docker Setup
-------------
+On any other system the script stops and says the platform is not supported.
+``--force`` makes it go on anyway, at your own risk. This guide follows a
+Raspberry Pi with Raspberry Pi OS.
 
-Alternatively, you can run Mariner 2 as a Docker container on any Linux machine
-with a USB connection to the printer. This requires:
+Whichever board you choose, it must be able to act as a USB drive when it is
+plugged into another device. This is called USB OTG, and not every board can
+do it: look for yours in the `list of Raspberry Pi specifications
+<https://en.wikipedia.org/wiki/Raspberry_Pi#Specifications>`_, or in the
+documentation of your board. The board also needs a way onto your network
+(this guide uses Wi-Fi) and a serial port to talk to the printer.
 
-* **Docker** installed on the host machine
-* **A USB serial connection** to the printer (typically ``/dev/ttyUSB0``)
-* **USB Gadget support** on the host (if using USB mass storage emulation)
+The Mariner package is built for 64-bit systems (``arm64``, which a Raspberry
+Pi running 64-bit Raspberry Pi OS needs) and also for 32-bit ones
+(``armhf``). This guide uses the 64-bit one: see :doc:`flash-the-card`.
 
-Supported architectures: ``amd64``, ``arm64``, ``armhf`` (ARMv7). The image does
-not run on the ARMv6 Raspberry Pi Zero W and Zero WH; install the ``.deb``
-package on those instead.
+The microSD card
+----------------
 
-See the :ref:`Docker <Docker>` section of the software setup for details.
+The card holds the system of the board, Mariner, and the files you will print.
+The files to print are kept in one large file, ``/piusb.bin``, that the board
+shows to the printer as a USB drive. The set-up script creates it at the
+size of 2048 MB (2 GB), and writes all of it at once, so the card loses that
+much room as soon as the script has run. The card therefore needs room for:
+
+#. the system and Mariner (the size of the system image is given where you
+   download it);
+#. plus 2048 MB for the drive shown to the printer;
+#. plus a margin.
+
+If you want a larger drive, the script takes ``--size`` followed by a number
+of megabytes: the card then needs that number instead of 2048 MB.
+
+Power
+-----
+
+The board needs power of its own. Either a power supply plugged into the
+board's power port, or a 12 V to 5 V converter fed from the printer's own
+power supply. :doc:`hardware-setup` shows where it goes.
+
+The two connections
+-------------------
+
+The board is joined to the printer twice:
+
+* a **USB cable** from the board's USB OTG port to a USB socket of the
+  printer's controller board. It must be a cable that carries data: some cables
+  only carry power. This is how the printer sees the files to print;
+* a **serial connection** (a few wires) between the board's serial port and
+  the serial port of the printer's controller board. This is how Mariner sends
+  commands to the printer.
+
+:doc:`hardware-setup` explains both.
+
+A computer on the same network
+------------------------------
+
+You need a computer, tablet or phone on the same network as the board, for two
+things:
+
+* to open Mariner's page in a browser, once it runs;
+* to reach the board with ``ssh``, so as to type the commands of the next
+  pages from your own computer: no screen or keyboard has to be plugged into
+  the board.
+
+What you need to know
+---------------------
+
+Nothing more than typing a few commands over ``ssh``. The next pages give them
+one by one, and say what each one does. The set-up script asks you to choose
+a password for Mariner (at least 14 characters) and tells you what to do
+next.
+
+Next: :doc:`hardware-setup`.
