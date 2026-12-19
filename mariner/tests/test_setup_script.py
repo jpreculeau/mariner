@@ -2276,6 +2276,22 @@ class _CertWorld(_World):
     def set(self, name: str, text: str) -> None:
         (self.control / name).write_text(text)
 
+    def undo_systemctl(self) -> None:
+        """The stand-in of `systemctl` for the undo of the certificate: the two
+        forms it uses, each answering as `undo-disable-exit` and
+        `undo-restart-exit` say; any other is refused (98)."""
+        c = shlex.quote(str(self.control))
+        for name in ("undo-disable-exit", "undo-restart-exit"):
+            self.set(name, "0")
+        self._stub(
+            "systemctl",
+            'case "$*" in\n'
+            f'  "disable --now {RENEW_TIMER}") exit "$(cat {c}/undo-disable-exit)";;\n'
+            '  "try-restart mariner3d.service")'
+            f' exit "$(cat {c}/undo-restart-exit)";;\n'
+            '  *) echo "systemctl: not the form allowed: $*" >&2; exit 98;;\nesac',
+        )
+
     def credentials(
         self, login: str = CERT_LOGIN, password: str = CERT_PASSWORD
     ) -> None:
@@ -2428,6 +2444,38 @@ class CertificateStandInsTest(TestCase):
             timeout=20,
         )
         expect(done.stdout).to_equal("1000\n")
+
+
+class CertificateUndoStandInsTest(TestCase):
+    def test_the_systemctl_stand_in_of_the_undo_knows_two_forms_only(self) -> None:
+        world = _CertWorld()
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.undo_systemctl()
+        systemctl = str(world.bin / "systemctl")
+
+        def call(*arguments: str) -> int:
+            return subprocess.run(
+                [systemctl, *arguments], env={"PATH": str(world.bin)}
+            ).returncode
+
+        for name, arguments in (
+            ("undo-disable-exit", ("disable", "--now", RENEW_TIMER)),
+            ("undo-restart-exit", ("try-restart", "mariner3d.service")),
+        ):
+            expect((name, call(*arguments))).to_equal((name, 0))
+            world.set(name, "4")
+            expect((name, call(*arguments))).to_equal((name, 4))
+        for arguments in (
+            ("enable", "--now", RENEW_TIMER),
+            ("disable", RENEW_TIMER),
+            ("disable", "--now", "mariner3d.service"),
+            ("restart", "mariner3d.service"),
+            ("stop", "mariner3d-acme-renew.timer"),
+        ):
+            expect((arguments, call(*arguments))).to_equal((arguments, 98))
+        expect(world.calls()[:2]).to_equal(
+            [f"systemctl disable --now {RENEW_TIMER}"] * 2
+        )
 
 
 class CertificateTest(TestCase):
@@ -3759,7 +3807,53 @@ FW_SAID_AT_THE_END = (
     "Without that, the firewall is taken away by itself after the 5 minutes.\n"
 )
 # What changes the system, as the log of the stand-ins names it.
-FW_CHANGING = ("systemd-run", "systemctl disable", "systemctl stop", "firewall-load")
+FW_CHANGING = (
+    "systemd-run",
+    "systemctl disable",
+    "systemctl stop",
+    "systemctl enable",
+    "systemctl start",
+    "firewall-load",
+)
+FW_UNIT = "mariner3d-firewall.service"
+FW_UNDO_TIMER = "mariner3d-firewall-undo.timer"
+FW_IS_WAITING = f"systemctl is-active --quiet {FW_UNDO_TIMER}"
+FW_CONFIRM_CALLS = [
+    f"systemctl enable {FW_UNIT}",
+    f"systemctl stop {FW_UNDO_TIMER}",
+    f"systemctl start {FW_UNIT}",
+]
+FW_KEPT = (
+    "The firewall is kept: from outside the home network, only Mariner's page"
+    " answers.\n"
+    "To take it away: sudo mariner3d-setup-pi --only firewall --undo\n"
+)
+FW_NOTHING_WAITS = (
+    "Nothing is waiting to be confirmed: the 5 minutes were over, and the"
+    " firewall was taken away. Run the firewall part again:"
+    " sudo mariner3d-setup-pi --only firewall."
+)
+FW_UNDO_CALLS = [
+    FW_IS_WAITING,
+    f"systemctl stop {FW_UNDO_TIMER}",
+    f"systemctl disable --now {FW_UNIT}",
+    "firewall-load ",
+]
+FW_UNDONE = "Mariner's firewall was taken away.\n"
+RENEW_TIMER = "mariner3d-acme-renew.timer"
+CERT_UNDO_CALLS = [
+    f"systemctl disable --now {RENEW_TIMER}",
+    f"rm -f <root>/{DROPIN}",
+    "systemctl try-restart mariner3d.service",
+]
+CERT_UNDONE = (
+    "Mariner no longer uses the Let's Encrypt certificate, and it is no longer"
+    " renewed. What was kept: the login and password of the DNS provider, the"
+    " settings and the certificates (in /etc/mariner3d-acme,"
+    " /var/lib/mariner3d-acme and /etc/mariner/tls). Running the certificate"
+    " part again takes them up. To remove them for good: sudo apt purge"
+    " mariner3d removes them with the package.\n"
+)
 
 
 class _FirewallWorld(_World):
@@ -3793,6 +3887,9 @@ class _FirewallWorld(_World):
             "ss-exit": "0",
             "load-try-exit": "0",
             "load-follow-exit": "0",
+            "enable-exit": "0",
+            "start-exit": "0",
+            "disable-now-exit": "0",
         }.items():
             self.set(name, text)
         self.set("local", "192.168.1.34\n")
@@ -3816,6 +3913,12 @@ class _FirewallWorld(_World):
             '  "disable mariner3d-firewall.service")'
             f' exit "$(cat {c}/disable-exit)";;\n'
             f'  "stop mariner3d-firewall-undo.timer") exit "$(cat {c}/stop-exit)";;\n'
+            '  "enable mariner3d-firewall.service")'
+            f' exit "$(cat {c}/enable-exit)";;\n'
+            '  "start mariner3d-firewall.service")'
+            f' exit "$(cat {c}/start-exit)";;\n'
+            '  "disable --now mariner3d-firewall.service")'
+            f' exit "$(cat {c}/disable-now-exit)";;\n'
             f"  *) {refuse.format(n='systemctl')};;\nesac",
         )
         self._stub(
@@ -3910,7 +4013,12 @@ class FirewallStandInsTest(TestCase):
             (self.bin("nft"), ("flush", "ruleset")),
             (self.bin("nft"), ("delete", "table", "inet", "mariner3d")),
             (self.bin("nft"), ("-f", "-")),
-            (self.bin("systemctl"), ("enable", "mariner3d-firewall.service")),
+            (self.bin("systemctl"), ("enable", "ufw.service")),
+            (self.bin("systemctl"), ("start", "ufw.service")),
+            (self.bin("systemctl"), ("disable", "--now", "ufw.service")),
+            (self.bin("systemctl"), ("disable", "--now")),
+            (self.bin("systemctl"), ("enable", "--now", "mariner3d-firewall.service")),
+            (self.bin("systemctl"), ("stop", "mariner3d-firewall.service")),
             (self.bin("systemctl"), ("stop", "ufw")),
             (self.bin("systemctl"), ("disable", "ufw")),
             (self.bin("systemctl"), ("is-active", "ssh")),
@@ -3956,6 +4064,21 @@ class FirewallStandInsTest(TestCase):
         self.world.set("load-try-exit", "3")
         expect(self.call(load, "try")[0]).to_equal(3)
         expect(self.call(load)[0]).to_equal(0)
+
+    def test_the_stand_ins_answer_the_forms_of_confirm_and_undo(self) -> None:
+        systemctl = self.bin("systemctl")
+        for name, arguments in (
+            ("enable-exit", ("enable", FW_UNIT)),
+            ("start-exit", ("start", FW_UNIT)),
+            ("disable-now-exit", ("disable", "--now", FW_UNIT)),
+            ("stop-exit", ("stop", FW_UNDO_TIMER)),
+        ):
+            expect((name, self.call(systemctl, *arguments)[0])).to_equal((name, 0))
+            self.world.set(name, "3")
+            expect((name, self.call(systemctl, *arguments)[0])).to_equal((name, 3))
+        expect(self.world.shown()[:2]).to_equal(
+            [f"systemctl enable {FW_UNIT}", f"systemctl enable {FW_UNIT}"]
+        )
 
     def test_the_stand_ins_log_what_they_were_given(self) -> None:
         self.call(self.bin("systemd-run"), *FW_TIMER.split()[1:])
@@ -4736,3 +4859,572 @@ class FirewallTextTest(TestCase):
                     ),
                 )
             ).to_equal((line, None))
+
+
+# ---------------------------------------------------------------------------
+# --confirm and --undo.
+# ---------------------------------------------------------------------------
+
+
+def _said(stderr: str) -> str:
+    # (What the script says of the root folder of the test is not its.)
+    return "".join(
+        line
+        for line in stderr.splitlines(True)
+        if not line.startswith("[mariner-setup] working under")
+    )
+
+
+def _seed_the_state_of_mariner(world: _World) -> dict[str, bytes]:
+    """Mariner's own state and settings, which no undo touches."""
+    world.put("var/lib/mariner/password", "the hash\n")
+    world.put("var/lib/mariner/one-time-code", "the code\n")
+    world.put(
+        "etc/mariner/config.toml", "[internet]\nlocal_networks = ['10.0.0.0/8']\n"
+    )
+    names = (
+        "var/lib/mariner/password",
+        "var/lib/mariner/one-time-code",
+        "etc/mariner/config.toml",
+    )
+    return {name: (world.root / name).read_bytes() for name in names}
+
+
+class FirewallConfirmTest(TestCase):
+    def setUp(self) -> None:
+        self.world = _FirewallWorld()
+        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.world.set("timer-active", "0")  # A trial is waiting.
+
+    def go(
+        self, *arguments: str, world: "_FirewallWorld | None" = None
+    ) -> tuple[int, str, str]:
+        status, stdout, stderr = (world or self.world).run(
+            "--only", "firewall", "--confirm", *arguments
+        )
+        return status, stdout, _said(stderr)
+
+    def test_confirm_is_refused_when_nothing_waits(self) -> None:
+        self.world.set("timer-active", "1")
+        before = self.world.snapshot()
+        status, stdout, stderr = self.go()
+        expect((status, stdout)).to_equal((1, ""))
+        expect(stderr).to_equal(FW_NOTHING_WAITS + " Nothing was changed.\n")
+        expect(self.world.snapshot()).to_equal(before)
+        expect(self.world.shown()).to_equal([FW_IS_WAITING])
+        expect([c for c in self.world.shown() if "enable" in c]).to_equal([])
+
+    def test_confirm_enables_then_stops_the_timer_then_starts(self) -> None:
+        status, stdout, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.world.shown()).to_equal([FW_IS_WAITING, *FW_CONFIRM_CALLS])
+        expect(self.world.changes()).to_equal(FW_CONFIRM_CALLS)
+
+    def test_confirm_that_cannot_enable_leaves_the_timer_running(self) -> None:
+        self.world.set("enable-exit", "1")
+        status, stdout, stderr = self.go()
+        expect((status, stdout)).to_equal((1, ""))
+        expect(stderr).to_equal(
+            "The firewall could not be kept: it will be taken away when the 5"
+            " minutes are over.\n"
+        )
+        expect(self.world.changes()).to_equal([FW_CONFIRM_CALLS[0]])
+        expect([c for c in self.world.shown() if "stop" in c]).to_equal([])
+
+    def test_confirm_whose_timer_cannot_be_stopped_still_starts_the_service(
+        self,
+    ) -> None:
+        self.world.set("stop-exit", "1")
+        status, stdout, stderr = self.go()
+        expect(status).to_equal(0)
+        expect(stderr).to_equal(
+            "The timer of the trial could not be stopped; when it ends it loads"
+            " the same rules again.\n"
+        )
+        expect(self.world.changes()).to_equal(FW_CONFIRM_CALLS)
+        expect(stdout).to_equal(FW_KEPT)
+
+    def test_confirm_whose_start_fails_exits_1(self) -> None:
+        self.world.set("start-exit", "1")
+        status, stdout, stderr = self.go()
+        expect((status, stdout)).to_equal((1, ""))
+        expect(stderr).to_equal(
+            "The firewall is kept, but could not be loaded again now: see"
+            " journalctl -u mariner3d-firewall.service.\n"
+        )
+        expect(self.world.changes()).to_equal(FW_CONFIRM_CALLS)
+
+    def test_confirm_does_not_run_the_checks_of_the_trial_again(self) -> None:
+        # Everything the trial refuses on is wrong, and none of it is looked at.
+        w = self.world
+        w.put("etc/os-release", BOOKWORM)
+        w.put("etc/ufw/ufw.conf", "ENABLED=yes\n")
+        w.set("firewalld", "0")
+        w.set("check-exit", "1")
+        w.set("nft-check-exit", "1")
+        w.set("ss-established", "0 0 192.168.1.20:22 203.0.113.9:40000\n")
+        w.remove("nft")
+        w.remove("ss")
+        w.remove("systemd-run")
+        (w.root / FW_PYTHON).unlink()
+        status, stdout, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        names = {c.split()[0] for c in w.shown()}
+        expect(names).to_equal({"systemctl"})
+        expect(w.shown()).to_equal([FW_IS_WAITING, *FW_CONFIRM_CALLS])
+
+    def test_confirm_needs_the_firewall_part(self) -> None:
+        for name in ("no program", "no account"):
+            with self.subTest(name=name):
+                world = _FirewallWorld()
+                self.addCleanup(shutil.rmtree, world.base, True)
+                world.set("timer-active", "0")
+                if name == "no program":
+                    (world.root / FW_PROGRAM).unlink()
+                    said = "The package is not complete: reinstall mariner3d."
+                else:
+                    world.remove("mariner")
+                    said = "Install the mariner3d package first."
+                before = world.snapshot()
+                status, stdout, stderr = self.go(world=world)
+                expect((status, said in stderr)).to_equal((1, True))
+                expect(world.snapshot()).to_equal(before)
+                expect(world.changes()).to_equal([])
+        world = _FirewallWorld()
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world._stub("id", "echo 1000; exit 0")
+        status, _, stderr = self.go(world=world)
+        expect((status, "must be run as root" in stderr)).to_equal((1, True))
+        expect(world.shown()).to_equal([])
+
+    def test_the_program_is_checked_before_the_timer_is_asked_about(self) -> None:
+        self.world.set("timer-active", "1")
+        (self.world.root / FW_PROGRAM).unlink()
+        status, _, stderr = self.go()
+        expect((status, "reinstall mariner3d" in stderr)).to_equal((1, True))
+        expect(self.world.shown()).to_equal([])
+
+    def test_confirm_in_a_dry_run_changes_nothing(self) -> None:
+        before = self.world.snapshot()
+        status, stdout, stderr = self.go("--dry-run")
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.world.snapshot()).to_equal(before)
+        expect(self.world.changes()).to_equal([])
+        lines = stdout.splitlines()
+        expect([line for line in lines if line.startswith("[dry-run]")]).to_equal(
+            ["[dry-run] " + call for call in FW_CONFIRM_CALLS]
+        )
+        expect(lines[-1]).to_equal("Dry run: nothing was changed.")
+        expect("is kept" in stdout).to_equal(False)
+
+    def test_a_dry_run_still_refuses_when_nothing_waits(self) -> None:
+        self.world.set("timer-active", "1")
+        status, stdout, stderr = self.go("--dry-run")
+        expect((status, FW_NOTHING_WAITS in stderr)).to_equal((1, True))
+
+    def test_what_confirm_says(self) -> None:
+        status, stdout, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(stdout).to_equal(FW_KEPT)
+        # The trial's own closing message is as it was.
+        self.world.set("timer-active", "1")
+        self.world.forget_calls()
+        _, trial, _ = self.world.run("--only", "firewall")
+        expect(trial.endswith(FW_SAID_AT_THE_END)).to_equal(True)
+
+    def test_confirm_is_only_with_the_firewall_part(self) -> None:
+        for only in (
+            (),
+            ("--only", "usb"),
+            ("--only", "password"),
+            ("--only", "certificate"),
+        ):
+            with self.subTest(only=only):
+                self.world.forget_calls()
+                before = self.world.snapshot()
+                status, stdout, stderr = self.world.run(*only, "--confirm")
+                expect((status, "Usage:" in stdout)).to_equal((1, True))
+                expect("Not without --only firewall: --confirm" in stderr).to_equal(
+                    True
+                )
+                expect(self.world.snapshot()).to_equal(before)
+                expect(self.world.shown()).to_equal([])
+
+    def test_confirm_does_not_take_the_options_of_the_other_parts(self) -> None:
+        for flag in (("--size", "100"), ("--force",), ("--domain", CERT_DOMAIN)):
+            with self.subTest(flag=flag):
+                status, stdout, stderr = self.go(*flag)
+                expect((status, "Usage:" in stdout)).to_equal((1, True))
+                expect(self.world.shown()).to_equal([])
+
+
+class UndoTest(TestCase):
+    def setUp(self) -> None:
+        self.fw = _FirewallWorld()
+        self.addCleanup(shutil.rmtree, self.fw.base, True)
+        self.cert = _CertWorld()
+        self.addCleanup(shutil.rmtree, self.cert.base, True)
+        self.cert.undo_systemctl()
+        self.cert.put(DROPIN, DROPIN_TEXT)
+        self.cert.put("etc/mariner3d-acme/credentials/BOOKMYNAME_USERNAME", "me", 0o600)
+        self.cert.put("etc/mariner3d-acme/credentials/BOOKMYNAME_PASSWORD", "pw", 0o600)
+        self.cert.put("etc/mariner3d-acme/renew.conf", "settings\n", 0o600)
+        self.cert.put("var/lib/mariner3d-acme/accounts/key", "the account\n")
+        self.cert.put("etc/mariner/tls/fullchain.pem", "FAKE-CHAIN\n")
+        self.cert.put("etc/mariner/tls/privkey.pem", "FAKE-KEY\n", 0o600)
+        self.cert.put(SOURCE_FILE, SOURCE_TEXT)
+
+    def firewall(self, *arguments: str, world: "_FirewallWorld | None" = None):
+        status, stdout, stderr = (world or self.fw).run(
+            "--only", "firewall", "--undo", *arguments
+        )
+        return status, stdout, _said(stderr)
+
+    def certificate(self, *arguments: str, world: "_CertWorld | None" = None):
+        status, stdout, stderr = (world or self.cert).run(
+            "--only", "certificate", "--undo", *arguments
+        )
+        return status, stdout, _said(stderr)
+
+    def cert_calls(self) -> list[str]:
+        return [c for c in self.cert.shown() if not c.startswith(("id", "getent"))]
+
+    def kept(self) -> dict[str, bytes | None]:
+        return {
+            name: value
+            for name, value in self.cert.snapshot().items()
+            if name.startswith(
+                (
+                    "etc/mariner3d-acme",
+                    "var/lib/mariner3d-acme",
+                    "etc/mariner/tls",
+                    "etc/apt",
+                )
+            )
+        }
+
+    # The firewall.
+
+    def test_undo_firewall_takes_everything_away(self) -> None:
+        self.fw.set("timer-active", "0")  # A trial is waiting.
+        status, stdout, stderr = self.firewall()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(stdout).to_equal(FW_UNDONE)
+        expect(self.fw.shown()).to_equal(FW_UNDO_CALLS)
+        # The service is enabled, and nothing is waiting.
+        self.fw.forget_calls()
+        self.fw.set("timer-active", "1")
+        self.fw.set("enabled", "0")
+        status, stdout, stderr = self.firewall()
+        expect((status, stderr, stdout)).to_equal((0, "", FW_UNDONE))
+        expect(self.fw.shown()).to_equal([FW_IS_WAITING, *FW_UNDO_CALLS[2:]])
+
+    def test_undo_firewall_twice_is_fine(self) -> None:
+        self.fw.set("timer-active", "0")
+        first = self.firewall()
+        self.fw.set("timer-active", "1")
+        self.fw.forget_calls()
+        second = self.firewall()
+        expect((first[0], second[0])).to_equal((0, 0))
+        expect(second[1:]).to_equal((FW_UNDONE, ""))
+        expect(self.fw.shown()).to_equal([FW_IS_WAITING, *FW_UNDO_CALLS[2:]])
+
+    def test_undo_firewall_goes_on_after_a_step_that_fails(self) -> None:
+        for control, said in (
+            ("stop-exit", "The timer of the trial could not be stopped."),
+            (
+                "disable-now-exit",
+                "mariner3d-firewall.service could not be disabled.",
+            ),
+            (
+                "load-follow-exit",
+                "The table of Mariner's firewall could not be taken away.",
+            ),
+        ):
+            with self.subTest(control=control):
+                world = _FirewallWorld()
+                self.addCleanup(shutil.rmtree, world.base, True)
+                world.set("timer-active", "0")
+                world.set(control, "1")
+                status, stdout, stderr = self.firewall(world=world)
+                expect((control, status)).to_equal((control, 1))
+                expect((control, said in stderr)).to_equal((control, True))
+                expect((control, world.shown())).to_equal((control, FW_UNDO_CALLS))
+                expect(FW_UNDONE in stdout).to_equal(False)
+
+    def test_undo_firewall_works_where_the_trial_would_be_refused(self) -> None:
+        w = self.fw
+        w.put("etc/os-release", BOOKWORM)
+        w.put("etc/ufw/ufw.conf", "ENABLED=yes\n")
+        w.set("firewalld", "0")
+        w.set("check-exit", "1")
+        w.set("ss-established", "0 0 192.168.1.20:22 203.0.113.9:40000\n")
+        w.remove("nft")
+        w.remove("ss")
+        w.remove("systemd-run")
+        (w.root / FW_PYTHON).unlink()
+        w.set("timer-active", "0")
+        status, stdout, stderr = self.firewall()
+        expect((status, stderr, stdout)).to_equal((0, "", FW_UNDONE))
+        expect(w.shown()).to_equal(FW_UNDO_CALLS)
+
+    def test_undo_firewall_needs_the_package_and_root(self) -> None:
+        for name in ("no program", "no account"):
+            with self.subTest(name=name):
+                world = _FirewallWorld()
+                self.addCleanup(shutil.rmtree, world.base, True)
+                if name == "no program":
+                    (world.root / FW_PROGRAM).unlink()
+                    said = "The package is not complete: reinstall mariner3d."
+                else:
+                    world.remove("mariner")
+                    said = "Install the mariner3d package first."
+                before = world.snapshot()
+                status, stdout, stderr = self.firewall(world=world)
+                expect((status, said in stderr)).to_equal((1, True))
+                expect((world.snapshot(), world.shown())).to_equal((before, []))
+        world = _FirewallWorld()
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world._stub("id", "echo 1000; exit 0")
+        status, _, stderr = self.firewall(world=world)
+        expect((status, "must be run as root" in stderr)).to_equal((1, True))
+        expect(world.shown()).to_equal([])
+
+    # The certificate.
+
+    def test_undo_certificate_stops_the_renewal_and_the_use(self) -> None:
+        status, stdout, stderr = self.certificate()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(stdout).to_equal(CERT_UNDONE)
+        expect(self.cert_calls()).to_equal(CERT_UNDO_CALLS)
+        expect(self.cert.exists(DROPIN)).to_equal(False)
+        expect(self.cert.exists("etc/mariner/config.d/10-other.toml")).to_equal(True)
+        # No drop-in: no restart.
+        self.cert.forget_calls()
+        status, stdout, stderr = self.certificate()
+        expect((status, stderr, stdout)).to_equal((0, "", CERT_UNDONE))
+        expect(self.cert_calls()).to_equal(CERT_UNDO_CALLS[:1])
+
+    def test_undo_certificate_keeps_the_login_the_settings_and_the_certificates(
+        self,
+    ) -> None:
+        before = self.kept()
+        expect(len(before) > 6).to_equal(True)
+        status, _, stderr = self.certificate()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.kept()).to_equal(before)
+        expect(self.cert.exists(SOURCE_FILE)).to_equal(True)
+        expect(DROPIN in self.cert.snapshot()).to_equal(False)
+
+    def test_undo_certificate_twice_is_fine(self) -> None:
+        first = self.certificate()
+        self.cert.forget_calls()
+        after_the_first = self.cert.snapshot()
+        second = self.certificate()
+        expect((first[0], second[0], second[2])).to_equal((0, 0, ""))
+        expect(self.cert.snapshot()).to_equal(after_the_first)
+        expect(self.cert_calls()).to_equal(CERT_UNDO_CALLS[:1])
+
+    def test_undo_certificate_goes_on_after_a_step_that_fails(self) -> None:
+        for control, said in (
+            ("undo-disable-exit", "mariner3d-acme-renew.timer could not be disabled."),
+            ("undo-restart-exit", "Mariner could not be restarted:"),
+        ):
+            with self.subTest(control=control):
+                world = _CertWorld()
+                self.addCleanup(shutil.rmtree, world.base, True)
+                world.undo_systemctl()
+                world.put(DROPIN, DROPIN_TEXT)
+                world.set(control, "1")
+                status, stdout, stderr = self.certificate(world=world)
+                expect((control, status)).to_equal((control, 1))
+                expect((control, said in stderr)).to_equal((control, True))
+                expect(world.exists(DROPIN)).to_equal(False)
+                expect(
+                    [c for c in world.shown() if not c.startswith(("id", "getent"))]
+                ).to_equal(CERT_UNDO_CALLS)
+                expect(CERT_UNDONE in stdout).to_equal(False)
+        world = _CertWorld()
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.undo_systemctl()
+        world.put(DROPIN, DROPIN_TEXT)
+        world._stub("rm", "exit 1")
+        status, stdout, stderr = self.certificate(world=world)
+        expect((status, "could not be removed" in stderr)).to_equal((1, True))
+        # The drop-in is still there: Mariner is not restarted for nothing.
+        expect(
+            [c for c in world.shown() if not c.startswith(("id", "getent"))]
+        ).to_equal(CERT_UNDO_CALLS[:2])
+
+    def test_undo_certificate_needs_no_name_and_refuses_one(self) -> None:
+        status, _, stderr = self.certificate()
+        expect((status, "--domain" in stderr)).to_equal((0, False))
+        for flag in (
+            ("--domain", CERT_DOMAIN),
+            ("--dns-provider", "bookmyname"),
+            ("--email", CERT_EMAIL),
+            ("--add-backports",),
+        ):
+            with self.subTest(flag=flag):
+                world = _CertWorld()
+                self.addCleanup(shutil.rmtree, world.base, True)
+                world.put(DROPIN, DROPIN_TEXT)
+                before = world.snapshot()
+                status, stdout, stderr = self.certificate(*flag, world=world)
+                expect((status, "Usage:" in stdout)).to_equal((1, True))
+                expect(f"Not with --undo: {flag[0]}" in stderr).to_equal(True)
+                expect((world.snapshot(), world.shown())).to_equal((before, []))
+
+    def test_undo_certificate_needs_the_account_and_root(self) -> None:
+        world = _CertWorld()
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.put(DROPIN, DROPIN_TEXT)
+        (world.bin / "mariner").unlink()
+        before = world.snapshot()
+        status, _, stderr = self.certificate(world=world)
+        expect((status, "Install the mariner3d package first." in stderr)).to_equal(
+            (1, True)
+        )
+        expect(world.snapshot()).to_equal(before)
+        expect(
+            [c for c in world.shown() if not c.startswith(("id", "getent"))]
+        ).to_equal([])
+        world._stub("id", "echo 1000; exit 0")
+        status, _, stderr = self.certificate(world=world)
+        expect((status, "must be run as root" in stderr)).to_equal((1, True))
+
+    def test_undo_certificate_asks_for_nothing_of_the_trial_part(self) -> None:
+        # Not trixie, no password chosen, no lego: it still works.
+        world = _CertWorld()
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.undo_systemctl()
+        world.put(DROPIN, DROPIN_TEXT)
+        world.put("etc/os-release", BOOKWORM)
+        (world.root / "var/lib/mariner/password").unlink()
+        world.set_lego(None)
+        status, stdout, stderr = self.certificate(world=world)
+        expect((status, stderr, stdout)).to_equal((0, "", CERT_UNDONE))
+
+    # Both.
+
+    def test_undo_is_refused_for_usb_password_and_without_a_part(self) -> None:
+        for only in (("--only", "usb"), ("--only", "password"), ()):
+            with self.subTest(only=only):
+                world = _CertWorld()
+                self.addCleanup(shutil.rmtree, world.base, True)
+                before = world.snapshot()
+                status, stdout, stderr = world.run(*only, "--undo")
+                expect((status, "Usage:" in stdout)).to_equal((1, True))
+                expect(
+                    "Nothing to take back for this part: --undo is for --only"
+                    " firewall or --only certificate." in stderr
+                ).to_equal(True)
+                expect(world.snapshot()).to_equal(before)
+                expect([c for c in world.shown() if not c.startswith("id")]).to_equal(
+                    []
+                )
+
+    def test_undo_and_confirm_together_are_refused(self) -> None:
+        for arguments in (
+            ("--only", "firewall", "--undo", "--confirm"),
+            ("--only", "firewall", "--confirm", "--undo"),
+            ("--undo", "--confirm", "--only", "firewall"),
+        ):
+            with self.subTest(arguments=arguments):
+                self.fw.set("timer-active", "0")
+                self.fw.forget_calls()
+                before = self.fw.snapshot()
+                status, stdout, stderr = self.fw.run(*arguments)
+                expect((status, "Usage:" in stdout)).to_equal((1, True))
+                expect(
+                    "--undo and --confirm are not given together" in stderr
+                ).to_equal(True)
+                expect((self.fw.snapshot(), self.fw.shown())).to_equal((before, []))
+
+    def test_an_undo_never_touches_the_state_or_the_settings_of_mariner(self) -> None:
+        seeded = _seed_the_state_of_mariner(self.fw)
+        self.fw.set("timer-active", "0")
+        for _ in range(2):
+            expect(self.firewall()[0]).to_equal(0)
+            expect(
+                {name: (self.fw.root / name).read_bytes() for name in seeded}
+            ).to_equal(seeded)
+        seeded = _seed_the_state_of_mariner(self.cert)
+        for _ in range(2):
+            expect(self.certificate()[0]).to_equal(0)
+            expect(
+                {name: (self.cert.root / name).read_bytes() for name in seeded}
+            ).to_equal(seeded)
+        # The folders themselves are there too.
+        expect(self.cert.exists("var/lib/mariner")).to_equal(True)
+
+    def test_undo_in_a_dry_run_changes_nothing(self) -> None:
+        self.fw.set("timer-active", "0")
+        before = self.fw.snapshot()
+        status, stdout, stderr = self.firewall("--dry-run")
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.fw.snapshot()).to_equal(before)
+        expect(self.fw.changes()).to_equal([])
+        expect([c for c in stdout.splitlines() if c.startswith("[dry-run]")]).to_equal(
+            [
+                f"[dry-run] systemctl stop {FW_UNDO_TIMER}",
+                f"[dry-run] systemctl disable --now {FW_UNIT}",
+                f"[dry-run] {self.fw.root}/{FW_PROGRAM}",
+            ]
+        )
+        expect(stdout.splitlines()[-1]).to_equal("Dry run: nothing was changed.")
+        expect("taken away" in stdout).to_equal(False)
+        before = self.cert.snapshot()
+        status, stdout, stderr = self.certificate("--dry-run")
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.cert.snapshot()).to_equal(before)
+        expect(self.cert_calls()).to_equal([])
+        expect([c for c in stdout.splitlines() if c.startswith("[dry-run]")]).to_equal(
+            [
+                f"[dry-run] systemctl disable --now {RENEW_TIMER}",
+                f"[dry-run] rm -f {self.cert.root}/{DROPIN}",
+                "[dry-run] systemctl try-restart mariner3d.service",
+            ]
+        )
+        expect(stdout.splitlines()[-1]).to_equal("Dry run: nothing was changed.")
+
+    def test_the_undo_is_not_part_of_the_default_run(self) -> None:
+        for arguments in ((), ("--only", "usb"), ("--only", "password")):
+            self.cert.forget_calls()
+            self.cert.run(*arguments)
+            expect(
+                (
+                    arguments,
+                    [
+                        c
+                        for c in self.cert.calls()
+                        if c.startswith(("rm", "systemctl disable"))
+                    ],
+                )
+            ).to_equal((arguments, []))
+        expect(self.cert.exists(DROPIN)).to_equal(True)
+
+
+class UndoTextTest(TestCase):
+    def test_usage_has_the_three_forms_and_fits_in_80_columns(self) -> None:
+        world = _World(RASPBERRY)
+        self.addCleanup(shutil.rmtree, world.base, True)
+        status, stdout, _ = world.run("--help")
+        expect(status).to_equal(0)
+        lines = stdout.splitlines()
+        end = [i for i, line in enumerate(lines) if line.startswith("Raspberry Pi")][0]
+        for line in lines[:end]:
+            expect((line, len(line) <= 80)).to_equal((line, True))
+        for form in (
+            "  sudo mariner3d-setup-pi --only firewall --confirm [--dry-run]",
+            "  sudo mariner3d-setup-pi --only firewall --undo [--dry-run]",
+            "  sudo mariner3d-setup-pi --only certificate --undo [--dry-run]",
+        ):
+            expect((form, form in lines)).to_equal((form, True))
+        text = "\n".join(lines[:end])
+        expect("--confirm" in text and "--undo" in text).to_equal(True)
+
+    def test_the_new_code_has_no_trap_and_no_new_read(self) -> None:
+        reads = [line for _, line in _code_lines() if re.search(r"\bread\b", line)]
+        expect(len(reads)).to_equal(3)
+        expect(SCRIPT.read_text().count("trap '")).to_equal(1)
