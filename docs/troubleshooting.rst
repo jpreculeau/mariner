@@ -688,8 +688,8 @@ Mariner keeps the certificate it had, and the settings of the renewal are put
 back as they were. Run the command again once the cause is dealt with: what
 was kept (lego) is not asked again. A login and a password that no trial has
 passed with yet are not kept when the trial fails: the command asks for them
-again. A login or a password that is new is tried at once with the test
-service, even when a certificate is already in place.
+again. A login or a password that is new, or another DNS provider, is tried at
+once with the test service, even when a certificate is already in place.
 
 Other Issues
 ------------

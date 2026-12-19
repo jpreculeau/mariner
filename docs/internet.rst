@@ -251,7 +251,8 @@ SSH, an ordinary session is one; when the command is given to ``ssh``, add
 
 If a step fails, the program says so and stops. What was done before stays
 (lego, the folders), so that running the same command again goes on from
-there. The login and password stay once a trial has passed with them. When the
+there. The login and password stay once a trial has passed with them, for the
+DNS provider of that trial. When the
 trial fails with values that no trial has passed with yet, they are not kept
 and are asked again (for another provider, the files are left as they are).
 To type them again later, delete the two files in
@@ -260,9 +261,11 @@ again at once. A trial or a certificate that was not obtained puts nothing in
 place: Mariner keeps the certificate it had, and the settings of the renewal
 are put back as they were (or not left at all, when there were none). If a
 certificate for that name, good for 30 days at least, is already in place, it
-is not asked for again, unless the login or the password is new: that is tried
-at once with the test service. Run the command again, for another name, or to
-check that everything is in place.
+is not asked for again, unless the login or the password is new, or the DNS
+provider is another one: that is tried at once with the test service. An
+address left out of a later run stays the one given before; with another
+address, the certificate is asked for again. Run the command again, for
+another name, or to check that everything is in place.
 
 **Where things are kept**
 

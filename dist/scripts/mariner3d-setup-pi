@@ -43,6 +43,9 @@ ADDRESS=
 DOMAIN=
 DNS_PROVIDER=bookmyname
 EMAIL=
+# 1 when the address given is not the one of the settings in place: lego keeps
+# its account by address, so the certificate is asked for again with it.
+EMAIL_CHANGED=0
 ADD_BACKPORTS=0
 CERT_FLAGS=
 SOURCE_ADDED=0
@@ -962,6 +965,18 @@ write_renew_conf() {
     echo "[dry-run] would write /etc/mariner3d-acme/renew.conf"
     return
   fi
+  # An address left out stays the one in place.
+  local line old=""
+  if [ -f "$file" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      case $line in EMAIL=*) old=${line#EMAIL=} ;; esac
+    done <"$file"
+    if [ -z "$EMAIL" ]; then
+      EMAIL=$old
+    elif [ "$EMAIL" != "$old" ]; then
+      EMAIL_CHANGED=1
+    fi
+  fi
   keep_renew_conf_aside
   (
     umask 077
@@ -997,7 +1012,7 @@ catch_interruption() {
 get_certificate() {
   local in_place=0 verified=0
   if [ "$DRY_RUN" -eq 0 ]; then
-    if certificate_in_place; then in_place=1; fi
+    if [ "$EMAIL_CHANGED" -eq 0 ] && certificate_in_place; then in_place=1; fi
     if credentials_verified; then verified=1; fi
   fi
   # A certificate in place and credentials that a trial has passed with: done.

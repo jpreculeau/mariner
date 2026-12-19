@@ -110,7 +110,10 @@ class CertificateDocumentationTest(TestCase):
     ) -> None:
         section = _flat(_section("internet.rst", SECTION_TITLE))
         for sentence in (
-            "The login and password stay once a trial has passed with them.",
+            "The login and password stay once a trial has passed with them, for "
+            "the DNS provider of that trial.",
+            "An address left out of a later run stays the one given before; with "
+            "another address, the certificate is asked for again.",
             "When the trial fails with values that no trial has passed with yet, "
             "they are not kept and are asked again (for another provider, the "
             "files are left as they are).",

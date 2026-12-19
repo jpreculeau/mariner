@@ -353,9 +353,10 @@ class SetupScriptTextTest(TestCase):
 
     def test_the_password_is_never_given_to_the_cli_as_an_argument(self) -> None:
         # The only line that runs the command is the one with no argument but
-        # the name of what it does; the script reads nothing (the `read` of
-        # the two loops over config.txt are the only ones), so it never holds
-        # what is typed; and it runs it as itself, not as another account.
+        # the name of what it does; the script reads nothing typed (the `read`
+        # of the two loops over config.txt and of the one over renew.conf are
+        # the only ones), so it never holds what is typed; and it runs it as
+        # itself, not as another account.
         commands = [
             line.strip()
             for _, line in _code_lines()
@@ -368,6 +369,7 @@ class SetupScriptTextTest(TestCase):
         ]
         expect(reads).to_equal(
             ['while IFS= read -r current || [ -n "$current" ]; do'] * 2
+            + ['while IFS= read -r line || [ -n "$line" ]; do']
         )
         for number, line in _code_lines():
             # (A line that starts with a quote goes on with a message.)
@@ -2888,6 +2890,57 @@ class CertificateTest(TestCase):
         expect(self.world.secrets_found_in(CERT_EMAIL)).to_equal(
             ["root/etc/mariner3d-acme/renew.conf"]
         )
+
+    def test_leaving_out_the_email_keeps_the_one_in_place(self) -> None:
+        self.world.credentials()
+        self.go("--email", CERT_EMAIL)
+        before = self.world.read("etc/mariner3d-acme/renew.conf")
+        self.world.forget_calls()
+        status, stdout, stderr = self.go()
+        expect(status).to_equal(0)
+        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(before)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal([])
+        expect(CERT_EMAIL in stdout + stderr).to_equal(False)
+
+    def test_the_same_email_again_asks_for_nothing(self) -> None:
+        self.world.credentials()
+        self.go("--email", CERT_EMAIL)
+        self.world.forget_calls()
+        status, _, _ = self.go("--email", CERT_EMAIL)
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal([])
+
+    def test_another_email_with_a_certificate_in_place_gets_the_real_run(self) -> None:
+        self.world.credentials()
+        self.go("--email", CERT_EMAIL)
+        self.world.forget_calls()
+        status, _, _ = self.go("--email", "other@example.org")
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging", "acme-certificate run"]
+        )
+        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+            f"DOMAIN={CERT_DOMAIN}\nDNS_PROVIDER=bookmyname\nEMAIL=other@example.org\n"
+        )
+
+    def test_a_first_email_with_a_certificate_in_place_gets_the_real_run(self) -> None:
+        self.world.credentials()
+        self.go()
+        self.world.forget_calls()
+        status, _, _ = self.go("--email", CERT_EMAIL)
+        expect(status).to_equal(0)
+        expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
+            ["acme-certificate run --staging", "acme-certificate run"]
+        )
+
+    def test_another_email_whose_run_fails_puts_the_first_back(self) -> None:
+        self.world.credentials()
+        self.go("--email", CERT_EMAIL)
+        before = self.world.read("etc/mariner3d-acme/renew.conf")
+        self.world.set("trial-exit", "1\n")
+        status, _, _ = self.go("--email", "other@example.org")
+        expect(status).to_equal(1)
+        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(before)
 
     def test_renew_conf_without_an_email(self) -> None:
         self.world.credentials()
