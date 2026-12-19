@@ -1781,17 +1781,107 @@ class CheckMaintainerScriptsTest(TestCase):
                     **{script: good[script] + f"{line}\n"},
                 )
 
-    def test_it_passes_a_comment_and_a_stop_that_name_the_firewall(self) -> None:
+    def test_it_passes_a_comment_that_names_the_firewall(self) -> None:
+        # (A stop written by hand outside a block is refused: see below.)
         text = self._postinst().replace(
             "exit 0\n",
             "# systemctl start mariner3d-firewall.service is for the owner\n"
             "exit 0\n",
         )
-        done = self._fixture(
-            postinst=text,
-            prerm=_scripts()["prerm"] + "systemctl stop mariner3d-firewall.service\n",
-        )
+        done = self._fixture(postinst=text)
         expect((done.stderr, done.returncode)).to_equal(("", 0))
+
+    # What is written by hand, outside the blocks debhelper added: the
+    # installation or the upgrade never enables, starts or stops the firewall.
+
+    def _by_hand(self, script: str, line: str, undo: bool = True) -> str:
+        good = _scripts(undo=undo)[script]
+        return (
+            good.replace("exit 0\n", f"{line}\nexit 0\n")
+            if ("exit 0\n" in good)
+            else good + f"{line}\n"
+        )
+
+    def test_it_fails_on_a_postinst_that_enables_the_firewall_by_hand(self) -> None:
+        for unit in (_FIREWALL, _FIREWALL_UNDO):
+            for line in (
+                f"deb-systemd-helper enable {unit}",
+                f"deb-systemd-helper enable '{unit}' >/dev/null || true",
+                "if deb-systemd-helper --quiet was-enabled "
+                f"{unit}; then deb-systemd-helper enable {unit}; fi",
+            ):
+                self._fails_saying(
+                    "enables a unit of the firewall by deb-systemd-helper",
+                    postinst=self._by_hand("postinst", line),
+                    undo="yes",
+                )
+
+    def test_it_passes_the_enable_that_debhelper_writes_in_its_own_block(
+        self,
+    ) -> None:
+        for quoted in ("yes", "no"):
+            text = _scripts(quoted=quoted == "yes", undo=True)["postinst"]
+            expect(
+                "deb-systemd-helper enable" in text and "was-enabled" in text
+            ).to_equal(True)
+            done = self._fixture(undo="yes", quoted=quoted)
+            expect((quoted, done.stderr, done.returncode)).to_equal((quoted, "", 0))
+
+    def test_it_fails_on_a_link_under_a_wants_folder_for_the_firewall(self) -> None:
+        for script in ("postinst", "prerm", "postrm"):
+            for unit in (_FIREWALL, _FIREWALL_UNDO):
+                for line in (
+                    f"ln -sf /usr/lib/systemd/system/{unit} "
+                    "/etc/systemd/system/multi-user.target.wants/",
+                    f"ln -s ../{unit} "
+                    f"/etc/systemd/system/multi-user.target.wants/{unit}",
+                ):
+                    self._fails_saying(
+                        f"{script} makes a link under a .wants folder for a unit"
+                        " of the firewall",
+                        **{script: self._by_hand(script, line)},
+                        undo="yes",
+                    )
+
+    def test_it_fails_on_a_stop_of_the_firewall_by_hand_in_any_script(self) -> None:
+        for script in ("postinst", "prerm", "postrm"):
+            for unit in (_FIREWALL, _FIREWALL_UNDO):
+                for line in (
+                    'case "$1" in upgrade) deb-systemd-invoke stop ' f"{unit} ;; esac",
+                    f"systemctl stop {unit}",
+                    f"service {unit.removesuffix('.service')} stop",
+                    f"invoke-rc.d {unit.removesuffix('.service')} stop",
+                ):
+                    self._fails_saying(
+                        f"{script} stops a unit of the firewall outside a block",
+                        **{script: self._by_hand(script, line)},
+                        undo="yes",
+                    )
+
+    def test_it_passes_a_comment_that_has_one_of_the_three_shapes(self) -> None:
+        for script in ("postinst", "prerm", "postrm"):
+            lines = "".join(
+                f"# {line}\n\t# {line}\n"
+                for unit in (_FIREWALL, _FIREWALL_UNDO)
+                for line in (
+                    f"deb-systemd-helper enable {unit}",
+                    f"ln -sf /usr/lib/systemd/system/{unit} "
+                    "/etc/systemd/system/multi-user.target.wants/",
+                    f"systemctl stop {unit}",
+                    f"service {unit.removesuffix('.service')} stop",
+                )
+            )
+            if script != "postinst":
+                # (A comment with deb-systemd-invoke in it is one more line
+                # for the check that postinst has only one of them.)
+                lines += (
+                    '# case "$1" in upgrade) deb-systemd-invoke stop '
+                    f"{_FIREWALL} ;; esac\n"
+                )
+            done = self._fixture(
+                **{script: self._by_hand(script, lines.rstrip("\n"))}, undo="yes"
+            )
+            expect((script, done.stderr, done.returncode)).to_equal((script, "", 0))
 
     def test_it_fails_on_a_prerm_that_stops_the_firewall_whatever_the_reason(
         self,

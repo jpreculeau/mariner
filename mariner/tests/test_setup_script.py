@@ -9,6 +9,7 @@ copies of a few harmless ones. Whatever path the script forgot to put in the
 folder would then find nothing, instead of the real file.
 """
 
+import itertools
 import os
 import pathlib
 import pty
@@ -363,7 +364,13 @@ class SetupScriptTextTest(TestCase):
             if re.search(r"(?:^\s*|\brun\s+|[;&|(!]\s*)mariner\s+[\w-]", line)
             and not re.match(r"\s*(log|echo|printf)\b", line)
         ]
-        expect(commands).to_equal(["if ! run mariner set-password; then"])
+        # The other is --check: the sub-command's name, nothing after it.
+        expect(commands).to_equal(
+            [
+                "if ! run mariner set-password; then",
+                "mariner check-internet || status=$?",
+            ]
+        )
         reads = [
             line.strip() for _, line in _code_lines() if re.search(r"\bread\b", line)
         ]
@@ -5668,3 +5675,132 @@ class UndoTextTest(TestCase):
         reads = [line for _, line in _code_lines() if re.search(r"\bread\b", line)]
         expect(len(reads)).to_equal(3)
         expect(SCRIPT.read_text().count("trap '")).to_equal(1)
+
+
+CHECK_LINES = "ok: the page is not open\nto do: forward port 443\n"
+CHECK_SUMMARY = "1 thing is left to do.\n"
+
+
+class _CheckWorld(_FirewallWorld):
+    """The firewall world, with a `mariner` that knows `check-internet` alone:
+    it logs its arguments, prints what a test sets in `control` and exits with
+    the status a test sets."""
+
+    def __init__(self, files: dict[str, str] | None = None, user: int = 0) -> None:
+        super().__init__(files)
+        self.set("check-out", CHECK_LINES + CHECK_SUMMARY)
+        self.set("check-said", "")
+        self.set("check-status", "1")
+        c = shlex.quote(str(self.control))
+        self._stub(
+            "id",
+            f'[ "$1" = -u ] && echo {user}\nexit 0',
+        )
+        self._stub(
+            "mariner",
+            '[ "$*" = check-internet ] || { echo "mariner: only check-internet'
+            ' is allowed here: $*" >&2; exit 98; }\n'
+            f"cat {c}/check-out; cat {c}/check-said >&2\n"
+            f'exit "$(cat {c}/check-status)"',
+        )
+
+
+class CheckTest(TestCase):
+    def setUp(self) -> None:
+        self.world = _CheckWorld()
+        self.addCleanup(shutil.rmtree, self.world.base, True)
+
+    def test_check_runs_the_command_and_gives_its_status(self) -> None:
+        for status in (0, 1, 3):
+            with self.subTest(status=status):
+                self.world.set("check-status", str(status))
+                self.world.forget_calls()
+                got, _, _ = self.world.run("--check")
+                expect(got).to_equal(status)
+                expect(self.world.calls()).to_equal(["id -u", "mariner check-internet"])
+
+    def test_check_lets_its_lines_through_and_adds_nothing(self) -> None:
+        self.world.set("check-said", "cannot tell from here: the log\n")
+        status, stdout, stderr = self.world.run("--check")
+        expect(status).to_equal(1)
+        expect(stdout).to_equal(CHECK_LINES + CHECK_SUMMARY)
+        expect(_said(stderr)).to_equal("cannot tell from here: the log\n")
+
+    def test_check_changes_nothing(self) -> None:
+        before = self.world.snapshot()
+        self.world.run("--check")
+        expect(self.world.snapshot()).to_equal(before)
+        expect(self.world.calls()).to_equal(["id -u", "mariner check-internet"])
+        expect(self.world.changes()).to_equal([])
+
+    def test_check_is_given_alone(self) -> None:
+        for others in (
+            ("--only", "usb"),
+            ("--only", "firewall"),
+            ("--only", "certificate"),
+            ("--confirm",),
+            ("--undo",),
+            ("--dry-run",),
+            ("--size", "10"),
+            ("--force",),
+            ("--domain", "a.example.org"),
+            ("--dns-provider", "ovh"),
+            ("--email", "me@example.org"),
+            ("--add-backports",),
+        ):
+            for arguments in (("--check", *others), (*others, "--check")):
+                with self.subTest(arguments=arguments):
+                    self.world.forget_calls()
+                    status, stdout, stderr = self.world.run(*arguments)
+                    expect(status).to_equal(1)
+                    expect("--check is given alone\n" in stderr).to_equal(True)
+                    expect("Usage:" in stdout).to_equal(True)
+                    expect(self.world.calls()).to_equal([])
+
+    def test_check_needs_root(self) -> None:
+        world = _CheckWorld(user=1000)
+        self.addCleanup(shutil.rmtree, world.base, True)
+        status, stdout, stderr = world.run("--check")
+        expect((status, stdout)).to_equal((1, ""))
+        expect("this script must be run as root" in stderr).to_equal(True)
+        expect("mariner check-internet" in world.calls()).to_equal(False)
+
+    def test_check_without_the_package(self) -> None:
+        self.world.remove("mariner")
+        status, stdout, stderr = self.world.run("--check")
+        expect((status, stdout)).to_equal((1, ""))
+        expect(_said(stderr)).to_equal("Install the mariner3d package first.\n")
+        expect(self.world.calls()).to_equal(["id -u"])
+
+    def test_check_is_not_stopped_by_what_stops_the_other_parts(self) -> None:
+        # Not Debian 13, no nft, no program for the firewall, and an account
+        # named mariner that is a login account.
+        world = _CheckWorld({**RASPBERRY, "etc/os-release": "ID=debian\n"})
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.remove("nft")
+        (world.root / FW_PROGRAM).unlink()
+        world._stub(
+            "getent",
+            'echo "mariner:x:1001:1001::/home/mariner:/bin/bash"; exit 0',
+        )
+        world.set("check-status", "0")
+        status, stdout, stderr = world.run("--check")
+        expect((status, stdout)).to_equal((0, CHECK_LINES + CHECK_SUMMARY))
+        expect(_said(stderr)).to_equal("")
+        expect(world.calls()).to_equal(["id -u", "mariner check-internet"])
+
+    def test_usage_has_the_form_and_the_option_and_fits_in_80_columns(self) -> None:
+        status, stdout, _ = self.world.run("--help")
+        expect(status).to_equal(0)
+        lines = stdout.splitlines()
+        end = [i for i, line in enumerate(lines) if line.startswith("Raspberry Pi")][0]
+        for line in lines[:end]:
+            expect((line, len(line) <= 80)).to_equal((line, True))
+        expect("  sudo mariner3d-setup-pi --check" in lines).to_equal(True)
+        option = [i for i, line in enumerate(lines) if line.startswith("  --check ")]
+        expect(len(option)).to_equal(1)
+        text = " ".join(
+            line.strip() for line in itertools.islice(lines, option[0], option[0] + 3)
+        )
+        expect("without changing anything" in text).to_equal(True)
+        expect("(mariner check-internet)" in text).to_equal(True)

@@ -137,6 +137,15 @@ debhelper_blocks() {
   ' "$1"
 }
 
+# A script without the blocks debhelper added: what was written by hand.
+without_debhelper_blocks() {
+  awk '
+    /^# Automatically added by dh_installsystemd/ { inside = 1 }
+    !inside { print }
+    inside && /^# End automatically added section/ { inside = 0 }
+  ' "$1"
+}
+
 # The scripts debhelper makes from the rules are looked at, not only the
 # rules: a package that would start Mariner by itself, or stop it on an
 # upgrade, fails here. DIR holds postinst, prerm and postrm as dpkg-deb -e
@@ -189,6 +198,33 @@ check_maintainer_scripts() {
       grep -vE '^[0-9]+:[[:space:]]*#' | grep 'mariner3d-firewall' || true)
     if [ -n "$lines" ]; then
       echo "ERROR: $script starts or enables a unit of the firewall:" >&2
+      echo "$lines" >&2
+      problems=1
+    fi
+  done
+  # What is written by hand, outside the blocks debhelper added (its own
+  # blocks hold an enable, guarded by debian-installed and was-enabled): no
+  # unit of the firewall is enabled by deb-systemd-helper, linked under a
+  # .wants folder, or stopped (comment lines are skipped).
+  local by_hand
+  for script in postinst prerm postrm; do
+    by_hand=$(without_debhelper_blocks "$dir/$script" 2>/dev/null |
+      grep -vE '^[[:space:]]*#' | grep -E 'mariner3d-firewall' || true)
+    lines=$(grep -E '(^|[^-[:alnum:]])deb-systemd-helper[[:space:]].*enable([[:space:]]|$)' <<<"$by_hand" || true)
+    if [ -n "$lines" ]; then
+      echo "ERROR: $script enables a unit of the firewall by deb-systemd-helper outside a block debhelper added:" >&2
+      echo "$lines" >&2
+      problems=1
+    fi
+    lines=$(grep -E '\.wants/' <<<"$by_hand" || true)
+    if [ -n "$lines" ]; then
+      echo "ERROR: $script makes a link under a .wants folder for a unit of the firewall:" >&2
+      echo "$lines" >&2
+      problems=1
+    fi
+    lines=$(grep -E '(^|[^-[:alnum:]])(systemctl|service|invoke-rc\.d|deb-systemd-invoke)[[:space:]].*stop([[:space:]]|$)' <<<"$by_hand" || true)
+    if [ -n "$lines" ]; then
+      echo "ERROR: $script stops a unit of the firewall outside a block debhelper added:" >&2
       echo "$lines" >&2
       problems=1
     fi

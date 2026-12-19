@@ -60,6 +60,8 @@ ADD_BACKPORTS=0
 # --confirm keeps the firewall of the trial; --undo takes a part back.
 CONFIRM=0
 UNDO=0
+# --check: look at what is left to do to be reached from the Internet.
+CHECK=0
 CERT_FLAGS=
 SOURCE_ADDED=0
 DROPIN_CHANGED=0
@@ -83,6 +85,7 @@ Usage:
   sudo mariner3d-setup-pi --only firewall --confirm [--dry-run]
   sudo mariner3d-setup-pi --only firewall --undo [--dry-run]
   sudo mariner3d-setup-pi --only certificate --undo [--dry-run]
+  sudo mariner3d-setup-pi --check
 
 Without --only, it does the USB drive and serial port, then asks for
 Mariner's password (at least 14 characters, typed twice, not shown) and
@@ -99,6 +102,8 @@ Options:
   --force      Skip platform detection (use at your own risk)
   --confirm    With --only firewall: keep the firewall that is on trial
   --undo       With --only firewall or certificate: take it back (see below)
+  --check      Look, without changing anything, at what is left to do to be
+               reached from the Internet (mariner check-internet); given alone
   -h, --help   Show this help
 
 The certificate part (--only certificate; Debian 13 or Raspberry Pi OS based
@@ -191,10 +196,17 @@ parse_args() {
       --add-backports) CERT_FLAGS="$CERT_FLAGS --add-backports"; ADD_BACKPORTS=1; shift ;;
       --confirm) CONFIRM=1; shift ;;
       --undo) UNDO=1; shift ;;
+      --check) CHECK=1; shift ;;
       -h|--help) usage ;;
       *) echo "unknown option: $1" >&2; usage 1 ;;
     esac
   done
+  if [ "$CHECK" -eq 1 ] && { [ "$ONLY_GIVEN" -eq 1 ] || [ "$DRY_RUN" -eq 1 ] \
+      || [ "$CONFIRM" -eq 1 ] || [ "$UNDO" -eq 1 ] \
+      || [ -n "$CERT_FLAGS$USB_FLAGS" ]; }; then
+    echo "--check is given alone" >&2
+    usage 1
+  fi
   if [ "$CONFIRM" -eq 1 ] && [ "$ONLY" != firewall ]; then
     echo "Not without --only firewall: --confirm" >&2
     usage 1
@@ -1543,9 +1555,22 @@ say_what_next() {
   fi
 }
 
+# --check: the read-only command of the package, and nothing else. Its lines
+# and its status are the ones of this command: nothing is added after it.
+phase_check() {
+  local status=0
+  if ! command -v mariner >/dev/null 2>&1; then
+    echo "Install the mariner3d package first." >&2
+    exit 1
+  fi
+  mariner check-internet || status=$?
+  exit "$status"
+}
+
 main() {
   parse_args "$@"
   require_root
+  if [ "$CHECK" -eq 1 ]; then phase_check; fi
   check_before_changing
   if [ "$CONFIRM" -eq 1 ]; then
     phase_confirm
