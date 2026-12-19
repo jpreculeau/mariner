@@ -1,0 +1,314 @@
+import pathlib
+import re
+from unittest import TestCase
+
+from pyexpect import expect
+
+from mariner import internet_check
+from mariner.tests.test_certificate_docs import _flat, _section, _usage
+
+ROOT = pathlib.Path(__file__).parent.parent.parent
+SETUP = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+LOAD = (ROOT / "dist" / "scripts" / "firewall-load").read_text()
+CHECK = (ROOT / "mariner" / "internet_check.py").read_text()
+POSTRM = (ROOT / "dist" / "debian" / "mariner3d.postrm").read_text()
+CERTIFICATE = "A certificate from Let's Encrypt"
+FIREWALL = "A firewall for the Internet"
+CHECKING = "Checking from this computer"
+TROUBLE = "The firewall part of the set-up script was refused or does not hold"
+BEFORE = "Before the firewall is put on"
+NOT_COVERED = "What the firewall does not cover"
+# What the script prints, said again in the pages (one line of the script
+# each, its echo and its quotes taken out).
+SAID_BY_THE_SCRIPT = (
+    "Another firewall manager (",
+    "is in charge on this computer",
+    "nftables is not installed",
+    "sudo apt install nftables, then run this again.",
+    "Nothing is waiting to be confirmed",
+    "The firewall is already kept: nothing waits to be confirmed.",
+    "The 5-minute timer could not be started: the firewall was not loaded.",
+    "sudo systemctl reset-failed mariner3d-firewall-undo.timer",
+    "A connection is open from",
+    "new connections from there would be refused",
+    "ssh -4 pi@192.168.1.20",
+    "nft refused Mariner's firewall rules.",
+    "Mariner's settings cannot be used as they are",
+    "The firewall is kept: from outside the home network, only Mariner's page "
+    "answers.",
+    "The firewall you had kept is on trial again, with the settings as they "
+    "are now.",
+    "Without that, the firewall is taken away by itself after the 5 minutes.",
+    "A VPN interface (",
+    "Ports published by containers (Docker) are not covered by this firewall.",
+    "browsers warn about it once more",
+    "is off until the certificate part is run again",
+)
+SAID_BY_THE_CHECK = (
+    "the firewall is kept but not loaded",
+    "sudo systemctl restart",
+    "journalctl -u",
+)
+
+
+def _script() -> str:
+    """The script's text with each echo and its quotes taken out."""
+    return _flat(re.sub(r'"\s*(?:>&2)?\s*\n\s*echo "', " ", SETUP))
+
+
+def _page() -> str:
+    return (ROOT / "docs" / "internet.rst").read_text()
+
+
+def _new_sections() -> str:
+    return "\n".join(
+        (
+            _section("internet.rst", FIREWALL),
+            _section("internet.rst", CHECKING),
+            _section("troubleshooting.rst", TROUBLE),
+        )
+    )
+
+
+class FirewallDocumentationTest(TestCase):
+    def test_the_two_sections_stand_after_the_certificate_before_the_load(
+        self,
+    ) -> None:
+        lines = _page().splitlines()
+        at = {
+            title: lines.index(title)
+            for title in (
+                CERTIFICATE,
+                "The router, and the one-time code",
+                FIREWALL,
+                CHECKING,
+                "Under load",
+                "When the Internet looks local",
+            )
+        }
+        expect(at[CERTIFICATE] < at["The router, and the one-time code"]).to_equal(True)
+        expect(at["The router, and the one-time code"] < at[FIREWALL]).to_equal(True)
+        expect(at[FIREWALL] < at[CHECKING] < at["Under load"]).to_equal(True)
+        for title in (FIREWALL, CHECKING):
+            expect(lines[at[title] + 1]).to_equal("-" * len(title))
+
+    def test_the_commands_are_written_exactly(self) -> None:
+        section = _section("internet.rst", FIREWALL)
+        for command in (
+            "sudo mariner3d-setup-pi --only firewall",
+            "sudo mariner3d-setup-pi --only firewall --confirm",
+            "sudo mariner3d-setup-pi --only firewall --undo",
+            "sudo apt install nftables",
+            "sudo nft list table inet mariner3d",
+            "ssh -4 pi@192.168.1.20",
+        ):
+            expect((command, command in section)).to_equal((command, True))
+        checking = _section("internet.rst", CHECKING)
+        for command in ("mariner check-internet", "sudo mariner3d-setup-pi --check"):
+            expect((command, command in checking)).to_equal((command, True))
+        going_back = _section("internet.rst", "Going back")
+        expect(
+            "sudo mariner3d-setup-pi --only certificate --undo" in going_back
+        ).to_equal(True)
+
+    def test_every_form_of_the_usage_is_in_the_page(self) -> None:
+        forms = [
+            re.sub(r"\s*\[--dry-run\]", "", line.strip())
+            for line in _usage().splitlines()
+            if line.strip().startswith("sudo mariner3d-setup-pi")
+            and (
+                "--only firewall" in line
+                or "--only certificate --undo" in line
+                or line.strip().endswith("--check")
+            )
+        ]
+        expect(len(forms)).to_equal(5)  # the form with --check counts too
+        text = _flat(_page())
+        for form in forms:
+            expect((form, form in text)).to_equal((form, True))
+
+    def test_what_the_pages_quote_is_what_the_script_prints(self) -> None:
+        said = _script()
+        pages = _flat(_new_sections() + _section("internet.rst", "Going back"))
+        for quote in SAID_BY_THE_SCRIPT:
+            expect((quote, quote in said)).to_equal((quote, True))
+            expect((quote, quote in pages)).to_equal((quote, True))
+        for quote in SAID_BY_THE_CHECK:
+            expect((quote, quote in _flat(CHECK))).to_equal((quote, True))
+            expect((quote, quote in pages)).to_equal((quote, True))
+        trouble = _flat(_section("troubleshooting.rst", TROUBLE))
+        for quote in SAID_BY_THE_SCRIPT[:11]:
+            expect((quote, quote in trouble)).to_equal((quote, True))
+
+    def test_the_checks_before_anything_is_changed_are_told(self) -> None:
+        section = _flat(_section("internet.rst", BEFORE))
+        for sentence in (
+            "ufw",
+            "firewalld",
+            "own session",
+            "``[internet] local_networks``",
+            "a VPN",
+            "A visit of Mariner's own page from outside does not stop it.",
+            "Nothing was changed.",
+        ):
+            expect((sentence, sentence in section)).to_equal((sentence, True))
+        expect("A connection is open from" in _script()).to_equal(True)
+        expect("Nothing was changed." in _script()).to_equal(True)
+
+    def test_the_difference_with_what_is_local_is_stated(self) -> None:
+        section = _flat(_section("internet.rst", FIREWALL))
+        for sentence in (
+            "``local_networks``",
+            "``not_local``",
+            "by its IPv6 Internet address",
+            "are treated as the Internet by the firewall",
+            "refused at once",
+        ):
+            expect((sentence, sentence in section)).to_equal((sentence, True))
+
+    def test_the_trial_is_told_in_the_order_of_the_script(self) -> None:
+        section = _flat(_section("internet.rst", "The trial of the firewall"))
+        timer = section.index("5 minutes")
+        table = section.index("table")
+        expect(timer < table).to_equal(True)
+        for sentence in (
+            "open a NEW ssh session",
+            "mariner3d-setup-pi --only firewall --confirm",
+            "taken away by itself",
+            "restart of the computer",
+        ):
+            expect((sentence, sentence in section)).to_equal((sentence, True))
+        expect(LOAD.index("try") > 0 and SETUP.index("--on-active=5min") > 0).to_equal(
+            True
+        )
+
+    def test_the_table_of_what_is_put_in_place_lists_the_four_things(self) -> None:
+        section = _section("internet.rst", FIREWALL)
+        for thing in (
+            "/usr/lib/mariner3d/firewall-load",
+            "mariner3d-firewall.service",
+            "mariner3d-firewall-undo.service",
+            "inet mariner3d",
+        ):
+            expect((thing, f"``{thing}``" in section)).to_equal((thing, True))
+        expect("list-table" in section).to_equal(True)
+        expect("/usr/lib/mariner3d/firewall-load" in SETUP).to_equal(True)
+        expect("inet mariner3d" in LOAD).to_equal(True)
+        for unit in ("mariner3d-firewall", "mariner3d-firewall-undo"):
+            path = ROOT / "dist" / "debian" / f"mariner3d.{unit}.service"
+            expect((unit, path.exists())).to_equal((unit, True))
+
+    def test_what_it_does_not_cover_is_what_the_code_does(self) -> None:
+        section = _flat(_section("internet.rst", NOT_COVERED))
+        for sentence in (
+            "Ports published by containers",
+            "a VPN",
+            "other tables are left as they are",
+            "systemctl stop mariner3d-firewall",
+            "sudo apt remove mariner3d",
+            "sudo apt purge mariner3d",
+        ):
+            expect((sentence, sentence in section)).to_equal((sentence, True))
+        expect("nft delete table inet mariner3d" in POSTRM).to_equal(True)
+        expect(
+            "ExecStop=/usr/lib/mariner3d/firewall-load off"
+            in (ROOT / "dist/debian/mariner3d.mariner3d-firewall.service").read_text()
+        ).to_equal(True)
+
+    def test_the_check_names_its_three_words_and_its_end(self) -> None:
+        section = _flat(_section("internet.rst", CHECKING))
+        expect(internet_check.WORDS).to_equal(
+            ("ok:", "to do:", "cannot tell from here:")
+        )
+        for word in internet_check.WORDS:
+            expect((word, f"``{word}``" in section)).to_equal((word, True))
+        for sentence in (
+            "It only looks.",
+            "ends with 1",
+            "Nothing is sent to any service",
+            "mobile data",
+            "whether the router forwards",
+        ):
+            expect((sentence, sentence in section)).to_equal((sentence, True))
+        looked_at = _section("internet.rst", "What the check looks at")
+        expect(
+            len(re.findall(r"^\d\. ", looked_at, re.M)) or looked_at.count("#.")
+        ).to_equal(9)
+        expect("Nothing is sent to anyone" in CHECK).to_equal(True)
+
+    def test_the_page_about_local_points_to_the_check(self) -> None:
+        section = _section("internet.rst", "When the Internet looks local")
+        expect(f":ref:`{CHECKING}`" in section).to_equal(True)
+
+    def test_the_certificate_way_back_leads_with_the_command(self) -> None:
+        section = _flat(_section("internet.rst", "Going back"))
+        command = "sudo mariner3d-setup-pi --only certificate --undo"
+        expect(section.index(command) < section.lower().index("by hand")).to_equal(True)
+        for sentence in (
+            "browsers warn about it once more",
+            "signing in with an access key",
+            "``public_name``",
+            "``/etc/mariner/config.toml``",
+            "forwarding rule",
+        ):
+            expect((sentence, sentence in section)).to_equal((sentence, True))
+
+    def test_the_troubleshooting_page_has_its_entries(self) -> None:
+        section = _section("troubleshooting.rst", TROUBLE)
+        for entry in (
+            "A connection is open from",
+            "Another firewall manager",
+            "nftables is not installed",
+            "Nothing is waiting to be confirmed",
+            "The 5-minute timer could not be started",
+            "The firewall is kept but not loaded",
+            "A program at home hangs or is refused when it uses the computer's name",
+        ):
+            expect((entry, ".. rubric:: " in section and entry in section)).to_equal(
+                (entry, True)
+            )
+        expect(":ref:`A firewall for the Internet`" in section).to_equal(True)
+        expect("sudo systemctl restart mariner3d-firewall.service" in section).to_equal(
+            True
+        )
+
+    def test_the_other_pages_mention_the_part(self) -> None:
+        readme = (ROOT / "README.md").read_text()
+        setup = (ROOT / "docs" / "software-setup.rst").read_text()
+        for name, text in (("README.md", readme), ("software-setup", setup)):
+            expect((name, "--only firewall" in text)).to_equal((name, True))
+            expect((name, "--check" in text)).to_equal((name, True))
+        expect(f":ref:`{FIREWALL}`" in setup).to_equal(True)
+        expect("internet.html" in readme).to_equal(True)
+
+    def test_the_changelog_has_the_bullets_under_the_heading_of_the_certificate(
+        self,
+    ) -> None:
+        lines = (ROOT / "CHANGELOG.md").read_text().splitlines()
+
+        def heading_of(needle: str) -> str:
+            found = [
+                n
+                for n, line in enumerate(lines)
+                if line.startswith("- ") and needle in line
+            ]
+            expect((needle, len(found) >= 1)).to_equal((needle, True))
+            above = [line for line in lines[: found[0]] if line.startswith("### ")]
+            return above[-1]
+
+        certificate = heading_of("--only certificate --domain")
+        for needle in (
+            "--only firewall",
+            "--only firewall --confirm",
+            "mariner check-internet",
+            "--only certificate --undo",
+        ):
+            expect((needle, heading_of(needle))).to_equal((needle, certificate))
+
+    def test_the_new_texts_keep_to_the_wording_of_the_project(self) -> None:
+        text = _new_sections().lower()
+        for word in ("drop", "vulnerab", "exploit", "attack"):
+            expect((word, word in text)).to_equal((word, False))
+        expect(re.search(r"\bbox\b", text.replace("the box forwards", ""))).to_equal(
+            None
+        )

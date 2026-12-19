@@ -340,6 +340,23 @@ To have Mariner use its own certificate again:
 
 .. code-block:: shell-session
 
+   $ sudo mariner3d-setup-pi --only certificate --undo
+
+It takes no name or other option. Mariner's page uses its own certificate
+again: browsers warn about it once more. The certificate is no longer
+renewed. The public name that the certificate part had set is gone with
+the file, so signing in with an access key, and from the Internet by that
+name, is off until the certificate part is run again, or until
+``public_name`` is written in ``/etc/mariner/config.toml``. If the router
+forwards a port to this computer for Mariner and Mariner is no longer to be
+reached, remove the forwarding rule. The login and password of the DNS provider, the
+settings and the certificates are kept, so that running the certificate part
+again takes them up.
+
+By hand, the same is:
+
+.. code-block:: shell-session
+
    $ sudo systemctl disable --now mariner3d-acme-renew.timer
    $ sudo rm /etc/mariner/config.d/50-certificate.toml
    $ sudo systemctl restart mariner3d
@@ -358,6 +375,200 @@ The script ends by saying what is left: forward port 443 of the router to
 port 5443 of the computer (the HTTPS port alone), and set up the one-time
 code from home. Both are explained at the top of this page and in
 `Signing in from the Internet`_.
+
+A firewall for the Internet
+---------------------------
+
+Mariner can put a firewall of its own on this computer. It is a table of the
+system's firewall (nftables): from the home network, everything goes as
+before; from anywhere else, Mariner's HTTPS page alone answers. So a rule of
+the router that forwards more than was meant, or an address of this computer
+that can be reached without the router (over IPv6), shows nothing else of
+it. It is optional.
+
+It uses the list under `What is local`_: the same networks, with
+``[internet] local_networks`` and ``not_local`` as they are. There is one
+difference. Computers at home that reach this computer by its IPv6 Internet
+address are treated as the Internet by the firewall: they get Mariner's page,
+and anything else is refused at once, so that programs fall back on the local
+address.
+
+**The command**
+
+.. code-block:: shell-session
+
+   $ sudo mariner3d-setup-pi --only firewall
+
+It needs Debian 13 (trixie), or Raspberry Pi OS based on it, and nftables
+(``sudo apt install nftables``). This part is never done unless you ask for
+it: the default run of the script does not touch the firewall. With
+``--dry-run`` it prints the rules and changes nothing.
+
+Before the firewall is put on
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The script checks everything it can before it changes anything. When it
+refuses, it says so. Nothing was changed.
+
+- **Another firewall manager.** If ufw is turned on, or firewalld is running,
+  it says "Another firewall manager (ufw) is in charge on this computer" and
+  asks you to add Mariner's rule there instead. Two programs writing the
+  rules would work against each other.
+- **Settings that cannot be read.** An entry of ``[internet]
+  local_networks`` or ``not_local`` that is neither an address nor a network
+  is listed under "Mariner's settings cannot be used as they are", and the
+  script stops: the firewall would leave it out. Write
+  each as an address or a network, such as ``192.168.1.0/24``, in
+  ``/etc/mariner/config.toml``.
+- **Rules that nft refuses.** It says "nft refused Mariner's firewall
+  rules."
+- **A connection open now that the firewall would limit.** It says "A
+  connection is open from" an address, and that new connections from there
+  would be refused. Two cases are named. If it is your own session from
+  home, it came by the IPv6 Internet address of this computer: open a new
+  session by the local address (for example ``ssh -4 pi@192.168.1.20``) and
+  run the command again from there. If it is another network of yours (a
+  VPN), add it under ``[internet] local_networks`` in
+  ``/etc/mariner/config.toml``. A visit of Mariner's own page from outside
+  does not stop it.
+
+Two things it only says. One is "A VPN interface (tailscale0) is here", with the
+name of the interface: connections that come through it are limited to Mariner's page unless its
+network is under ``[internet] local_networks``. The other is "Ports published
+by containers (Docker) are not covered by this firewall."; see `What the
+firewall does not cover`_.
+
+The trial of the firewall
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The firewall is not kept at once. It is put on for 5 minutes, as a trial, so
+that a mistake cannot shut you out for good. In this order:
+
+#. A firewall you had kept, and the timer and the table of an earlier trial,
+   are put aside.
+#. A timer of 5 minutes is started. It takes the firewall away by itself
+   when it ends.
+#. The table is loaded.
+#. The script prints what to do next: open a NEW ssh session to this
+   computer (by its local address), and in it run:
+
+   .. code-block:: shell-session
+
+      $ sudo mariner3d-setup-pi --only firewall --confirm
+
+If the new session opens and the command runs, the firewall is kept, and the
+script says "The firewall is kept: from outside the home network, only
+Mariner's page answers." The trial is told to you in these words: "Without that,
+the firewall is taken away by itself after the 5 minutes." If you do
+nothing, that is what happens. A restart of the computer during the trial
+leaves no firewall: only a kept one comes back.
+
+Once the firewall is kept
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+It is loaded at each start of the computer, before the network is up, and
+made again from Mariner's settings each time. After changing ``[https]
+port``, ``local_networks`` or ``not_local``, run ``sudo mariner3d-setup-pi
+--only firewall`` again. The script says "The firewall you had kept is on
+trial again, with the settings as they are now.": it has to be confirmed
+again, and without that it is taken away after the 5 minutes, and stays
+away.
+
+Taking the firewall away
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: shell-session
+
+   $ sudo mariner3d-setup-pi --only firewall --undo
+
+It takes the firewall away whether it is kept or on trial.
+
+What the firewall puts in place
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Name
+     - What it is
+   * - ``/usr/lib/mariner3d/firewall-load``
+     - The program that makes the rules from Mariner's settings, loads them
+       and takes them away. It comes with the package.
+   * - ``mariner3d-firewall.service``
+     - The service that loads the table at each start. It is enabled when the
+       firewall is kept.
+   * - ``mariner3d-firewall-undo.service``
+     - What the timer of a trial (``mariner3d-firewall-undo.timer``, there
+       during a trial only) starts after 5 minutes: it takes away a firewall
+       that was not confirmed.
+   * - ``inet mariner3d``
+     - The table itself, in the kernel. To see it:
+       ``sudo nft list table inet mariner3d``.
+
+Nothing of it is kept in a file of its own: the table exists if the service
+is enabled, and it is made again from the settings each time.
+
+What the firewall does not cover
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- Ports published by containers, and traffic that only passes through this
+  computer.
+- Connections that come through a VPN interface, unless its network is
+  declared local.
+- Only Mariner's table is Mariner's: other tables are left as they are, and
+  another firewall manager is refused.
+- Stopping the service by hand (``sudo systemctl stop mariner3d-firewall``,
+  or the same for ``nftables``) takes the table away until the next start.
+- After ``sudo apt remove mariner3d`` the table is taken away.
+  ``sudo apt purge mariner3d`` also forgets that the firewall was kept.
+
+Checking from this computer
+---------------------------
+
+.. code-block:: shell-session
+
+   $ mariner check-internet
+
+The same is done by ``sudo mariner3d-setup-pi --check``. It only looks. It
+changes nothing. Each line begins with one of three words:
+
+- ``ok:`` this is in place;
+- ``to do:`` something is left to do, and the line says what;
+- ``cannot tell from here:`` this computer cannot see it.
+
+It ends with 1 when something is to do, with 0 otherwise. Run with ``sudo``
+where it says that it may not look.
+
+What the check looks at
+~~~~~~~~~~~~~~~~~~~~~~~
+
+#. The settings: that a public name is set, and that HTTPS is on.
+#. That Mariner answers on this computer, on its HTTPS port.
+#. The certificate: that it is one a browser trusts for the public name, and
+   how many days it has left.
+#. The renewal: that its timer is enabled, where the certificate part was
+   used.
+#. Signing in: that a password is chosen, and a one-time code or an access
+   key.
+#. The name: what the public name leads to, and that it is a public address.
+#. The firewall: whether a trial waits to be confirmed, whether it is kept,
+   whether it is loaded.
+#. Whether a recent wrong password typed from outside was seen as coming
+   from the Internet.
+#. The router, for which it can only say what the rule to have is.
+
+Nothing is sent to any service. The name goes through the system's
+resolver; the only connection is to this computer itself.
+
+What the check cannot see
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+It cannot tell whether the router forwards the port, nor whether the name
+leads to the router. The test it proposes: from a phone on mobile data (not
+the house's Wi-Fi), open ``https://`` and the public name, type a wrong
+password once, then run the check again. See also `When the Internet looks
+local`_.
 
 Under load
 ----------
@@ -434,7 +645,8 @@ If the page asks for the one-time code (or says that none is set up), all
 is well. If it asks for the password alone, the phone was taken for a
 computer of the house. Type a wrong password on the phone, on purpose; then
 sign in from the local network, open **Settings**, **Recent sign-ins**, and
-read the address that wrong password came from.
+read the address that wrong password came from. The check described in
+:ref:`Checking from this computer` proposes the same test.
 
 - **A router that passes connections on under its own address.** Most keep
   the visitor's address; some replace it with their own (``192.168.1.1``,

@@ -120,8 +120,11 @@ sudo mariner3d-setup-pi
 
 `--only usb` does the drive and the serial port alone, `--only password` the
 password and the start alone. `--only certificate` gets a certificate from
-Let's Encrypt for the name you reach Mariner by from the Internet; see
-[Local network and
+Let's Encrypt for the name you reach Mariner by from the Internet.
+`--only firewall` puts a firewall on for 5 minutes as a trial (kept with
+`--only firewall --confirm`, taken away with `--only firewall --undo`): from
+outside the home network, only Mariner's page answers. `--check` only looks
+at what is left to do to be reached from the Internet. See [Local network and
 Internet](https://mariner.readthedocs.io/en/latest/internet.html).
 
 ## Development

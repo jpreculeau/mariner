@@ -691,6 +691,89 @@ passed with yet are not kept when the trial fails: the command asks for them
 again. A login or a password that is new, or another DNS provider, is tried at
 once with the test service, even when a certificate is already in place.
 
+The firewall part of the set-up script was refused or does not hold
+--------------------------------------------------------------------
+
+This is about ``sudo mariner3d-setup-pi --only firewall``, described under
+:ref:`A firewall for the Internet`. When the script refuses before it has
+changed anything, it says so, and nothing was changed.
+
+.. rubric:: "A connection is open from…"
+
+The whole message names an address, and says that the firewall would limit
+it to Mariner's page: new connections from there would be refused. There are
+two cases:
+
+- It is your own session from home, and it came by the IPv6 Internet address
+  of this computer. Open a new session by the local address, for example
+  ``ssh -4 pi@192.168.1.20``, and run the command again from there.
+- It is another network of yours, such as a VPN. Add it under ``[internet]
+  local_networks`` in ``/etc/mariner/config.toml``, and run the command again.
+
+.. rubric:: "Another firewall manager (…) is in charge on this computer"
+
+ufw is turned on, or firewalld is running. The script asks you to add
+Mariner's rule there instead: it does not put a second firewall beside it.
+
+.. rubric:: "nftables is not installed"
+
+The script says "nftables is not installed: sudo apt install nftables, then
+run this again." Do that:
+
+.. code-block:: shell-session
+
+   $ sudo apt install nftables
+
+.. rubric:: "Nothing is waiting to be confirmed"
+
+You ran ``sudo mariner3d-setup-pi --only firewall --confirm`` after the 5
+minutes of the trial were over, and the firewall was taken away. Run the
+firewall part again, and confirm it from a new session before the 5 minutes
+end:
+
+.. code-block:: shell-session
+
+   $ sudo mariner3d-setup-pi --only firewall
+
+Where the script says "The firewall is already kept: nothing waits to be
+confirmed.", the firewall was confirmed before: there is nothing more to do.
+
+.. rubric:: "The 5-minute timer could not be started"
+
+The whole message is "The 5-minute timer could not be started: the firewall
+was not loaded." Without that timer no trial is made. If a timer of an
+earlier trial is in the way, the script gives the command to clear it:
+
+.. code-block:: shell-session
+
+   $ sudo systemctl reset-failed mariner3d-firewall-undo.timer
+
+Then run the firewall part again.
+
+.. rubric:: The firewall is kept but not loaded
+
+``mariner check-internet`` says "to do: the firewall is kept but not loaded:
+sudo systemctl restart mariner3d-firewall.service and see: journalctl -u
+mariner3d-firewall.service". Do both:
+
+.. code-block:: shell-session
+
+   $ sudo systemctl restart mariner3d-firewall.service
+   $ journalctl -u mariner3d-firewall.service
+
+The journal gives the reason. Check also the entries under ``[internet]``
+in ``/etc/mariner/config.toml``: each is an address or a network.
+
+.. rubric:: A program at home hangs or is refused when it uses the computer's name
+
+The program reached this computer by its IPv6 Internet address, which the
+firewall treats as the Internet: only Mariner's page answers there, and
+anything else is refused at once. Most programs then try the local address
+by themselves. For one that does not, use the local address (for instance
+``192.168.1.20``), or declare the home's IPv6 network under ``[internet]
+local_networks`` and run ``sudo mariner3d-setup-pi --only firewall`` again,
+then confirm it. See :doc:`internet`.
+
 Other Issues
 ------------
 
