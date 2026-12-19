@@ -1,5 +1,5 @@
 [Unit]
-Description=Mariner's firewall: from outside the home network, Mariner's HTTPS port alone
+Description=Mariner's firewall: from addresses that are not local, Mariner's HTTPS port alone
 Documentation=https://github.com/jpreculeau/mariner
 # No Conflicts=shutdown.target: with DefaultDependencies=no it is not there,
 # so the table is not dropped when the computer shuts down or restarts, and

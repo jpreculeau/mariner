@@ -353,7 +353,7 @@ reached, remove the forwarding rule. The login and password of the DNS provider,
 settings and the certificates are kept, so that running the certificate part
 again takes them up.
 
-By hand, nearly the same is:
+By hand, the same is (the script restarts Mariner only when it is running):
 
 .. code-block:: shell-session
 
@@ -387,7 +387,9 @@ the address a connection comes from, not by the way it comes: a VPN that
 gives private addresses (a WireGuard network in ``10.x``, or the IPv6
 addresses of Tailscale) gets everything, as at home; one that gives other
 addresses (such as the ``100.x`` of Tailscale) gets Mariner's page alone,
-unless its network is under ``[internet] local_networks``. So a rule of the
+unless its network is under ``[internet] local_networks``. To give a network
+of private addresses Mariner's page alone (for Tailscale's IPv6 addresses:
+``fd7a:115c:a1e0::/48``), put it under ``not_local``. So a rule of the
 router that forwards more than was meant, or an address of this computer that
 can be reached without the router (over IPv6), shows nothing else of it. It
 is optional.
@@ -449,7 +451,7 @@ connections.
 
 Two things it only says. One is "A VPN interface (tailscale0) is here. The
 firewall goes by the address a connection comes from: from a private address
-(10.x, 192.168.x, fd...) everything is open, as at home; from another one
+(10.x, 192.168.x, fd…) everything is open, as at home; from another one
 (such as 100.x), Mariner's page alone, unless its network is under
 [internet] local_networks." (with the name of the interface). The other is
 "Ports published by containers (Docker) are not covered by this firewall.";
@@ -480,8 +482,10 @@ that a mistake cannot shut you out for good. In this order:
 
    When the trial is of a firewall you had kept, the script first says "The
    firewall you had kept is on trial again, with the settings as they are
-   now.", and ends with one more line: "The firewall you had kept is then away
-   too: run this again."
+   now.", and its last lines are: "If the new session does not open, do
+   nothing: after the 5 minutes the firewall is taken away by itself, the one
+   you had kept too: there is then no firewall of Mariner's. Find why the
+   session did not open, then run this again."
 
 If the new session opens and the command runs, the firewall is kept, and the
 script says "The firewall is kept: from addresses that are not local, only
@@ -551,8 +555,8 @@ What the firewall does not cover
 - After ``sudo apt remove mariner3d`` the table is taken away. The firewall
   may stay marked as kept, and a later installation of the package would then
   load it again at the next start: run ``--undo`` before removing if you do
-  not want that. ``sudo apt purge mariner3d`` (which removes Mariner's files
-  too) forgets it.
+  not want that. ``sudo apt purge mariner3d`` (which removes Mariner
+  itself too) forgets it.
 
 Checking from this computer
 ---------------------------

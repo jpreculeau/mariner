@@ -60,8 +60,8 @@ DELETE = "nft delete table inet mariner3d"
 EXEMPTED: tuple[str, ...] = ()
 UNIT_LINES = [
     "[Unit]",
-    "Description=Mariner's firewall: from outside the home network, Mariner's"
-    " HTTPS port alone",
+    "Description=Mariner's firewall: from addresses that are not local,"
+    " Mariner's HTTPS port alone",
     "Documentation=https://github.com/jpreculeau/mariner",
     "DefaultDependencies=no",
     "After=local-fs.target nftables.service",

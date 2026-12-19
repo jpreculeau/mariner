@@ -731,7 +731,7 @@ run this again." Do that:
 
 You ran ``sudo mariner3d-setup-pi --only firewall --confirm`` when no trial
 was waiting: the 5 minutes are over, the computer was restarted, or none was
-started. The script says "the firewall is not on". Run the firewall part
+started. The script says "the firewall is not kept". Run the firewall part
 again, and confirm it from a new session before the 5 minutes end:
 
 .. code-block:: shell-session

@@ -1429,7 +1429,7 @@ check_before_taking_back() {
       exit 0
     fi
     refuse "No trial is waiting to be confirmed (the 5 minutes are over, the computer" \
-           "was restarted, or none was started): the firewall is not on. Run the" \
+           "was restarted, or none was started): the firewall is not kept. Run the" \
            "firewall part again: sudo mariner3d-setup-pi --only firewall."
   fi
 }
@@ -1460,11 +1460,10 @@ phase_undo_firewall() {
       failed=1
     }
   fi
-  run systemctl disable --now mariner3d-firewall.service || {
+  if ! run systemctl disable --now mariner3d-firewall.service; then
     echo "mariner3d-firewall.service could not be disabled." >&2
     failed=1
-  }
-  if [ "$DRY_RUN" -eq 0 ] && systemctl is-enabled --quiet mariner3d-firewall.service; then
+  elif [ "$DRY_RUN" -eq 0 ] && systemctl is-enabled --quiet mariner3d-firewall.service; then
     echo "mariner3d-firewall.service is still enabled (by another way than this script's): the firewall was not taken away. See systemctl is-enabled mariner3d-firewall.service." >&2
     failed=1
   fi
@@ -1536,9 +1535,12 @@ say_firewall_next() {
   echo "Open it by this computer's local address (not its Internet one), and do not"
   echo "confirm from this session: it stays open whatever the firewall does."
   echo "If the new session does not open, do nothing: after the 5 minutes the"
-  echo "firewall is taken away by itself, and everything is as before."
   if [ "$FW_WAS_KEPT" -eq 1 ]; then
-    echo "The firewall you had kept is then away too: run this again."
+    echo "firewall is taken away by itself, the one you had kept too: there is then"
+    echo "no firewall of Mariner's. Find why the session did not open, then run this"
+    echo "again."
+  else
+    echo "firewall is taken away by itself, and everything is as before."
   fi
 }
 

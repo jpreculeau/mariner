@@ -41,9 +41,11 @@ SAID_BY_THE_SCRIPT = (
     "Open a NEW ssh session to this computer, and in it run:",
     "Open it by this computer's local address (not its Internet one), and do not "
     "confirm from this session: it stays open whatever the firewall does.",
-    "If the new session does not open, do nothing: after the 5 minutes the "
+    "If the new session does not open, do nothing: after the 5 minutes the",
     "firewall is taken away by itself, and everything is as before.",
-    "The firewall you had kept is then away too: run this again.",
+    "firewall is taken away by itself, the one you had kept too: there is then",
+    "no firewall of Mariner's. Find why the session did not open, then run this",
+    "comes from: from a private address (10.x, 192.168.x, fd…) everything is",
     "A VPN interface (",
     "The firewall goes by the address a connection comes from",
     "Ports published by containers (Docker) are not covered by this firewall.",
@@ -227,7 +229,8 @@ class FirewallDocumentationTest(TestCase):
             "firewall does.",
             "If the new session does not open, do nothing: after the 5 minutes "
             "the firewall is taken away by itself, and everything is as before.",
-            "The firewall you had kept is then away too: run this again.",
+            "the firewall is taken away by itself, the one you had kept too: "
+            "there is then no firewall of Mariner's.",
             "also when the trial was of a firewall you had kept",
             "run the firewall part again and confirm it",
         ):
@@ -282,14 +285,17 @@ class FirewallDocumentationTest(TestCase):
             "The firewall may stay marked as kept, and a later installation of "
             "the package would then load it again at the next start: run "
             "``--undo`` before removing if you do not want that.",
-            "(which removes Mariner's files too) forgets it.",
+            "(which removes Mariner itself too) forgets it.",
         ):
             expect((sentence, sentence in firewall)).to_equal((sentence, True))
         expect("The script checks everything it can" in firewall).to_equal(False)
         expect("**The command**" in _section("internet.rst", FIREWALL)).to_equal(False)
         expect("The command of the firewall\n" in _page()).to_equal(True)
         going_back = _flat(_section("internet.rst", "Going back"))
-        expect("By hand, nearly the same is:" in going_back).to_equal(True)
+        expect(
+            "By hand, the same is (the script restarts Mariner only when it is "
+            "running):" in _flat(going_back)
+        ).to_equal(True)
 
     def test_the_table_of_what_is_put_in_place_lists_the_four_things(self) -> None:
         section = _section("internet.rst", FIREWALL)

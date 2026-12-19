@@ -3829,8 +3829,9 @@ FW_SAID_WHEN_KEPT = (
     "Open it by this computer's local address (not its Internet one), and do not\n"
     "confirm from this session: it stays open whatever the firewall does.\n"
     "If the new session does not open, do nothing: after the 5 minutes the\n"
-    "firewall is taken away by itself, and everything is as before.\n"
-    "The firewall you had kept is then away too: run this again.\n"
+    "firewall is taken away by itself, the one you had kept too: there is then\n"
+    "no firewall of Mariner's. Find why the session did not open, then run this\n"
+    "again.\n"
 )
 FW_VPN_WARNING = (
     "A VPN interface ({name}) is here. The firewall goes by the address a"
@@ -3894,7 +3895,7 @@ FW_KEPT = (
 )
 FW_NOTHING_WAITS = (
     "No trial is waiting to be confirmed (the 5 minutes are over, the computer"
-    " was restarted, or none was started): the firewall is not on. Run the"
+    " was restarted, or none was started): the firewall is not kept. Run the"
     " firewall part again: sudo mariner3d-setup-pi --only firewall."
 )
 FW_UNDO_CALLS = [
@@ -4980,7 +4981,8 @@ class FirewallTest(TestCase):
         expect((status, stderr)).to_equal((0, ""))
         expect(stdout.endswith(FW_SAID_WHEN_KEPT)).to_equal(True)
         expect(stdout.count("you had kept is on trial")).to_equal(1)
-        expect(stdout.count("you had kept is then away")).to_equal(1)
+        expect(stdout.count("the one you had kept too")).to_equal(1)
+        expect("everything is as before" in stdout).to_equal(False)
         for line in FW_SAID_WHEN_KEPT.splitlines():
             expect((line, len(line) <= 80)).to_equal((line, True))
         self.world.set("enabled", "1")
@@ -5476,7 +5478,14 @@ class UndoTest(TestCase):
                 status, stdout, stderr = self.firewall(world=world)
                 expect((control, status)).to_equal((control, 1))
                 expect((control, said in stderr)).to_equal((control, True))
-                expect((control, world.shown())).to_equal((control, FW_UNDO_CALLS))
+                # A service that could not be disabled is not asked whether
+                # it is still enabled: the reason is already said.
+                calls = [
+                    call
+                    for call in FW_UNDO_CALLS
+                    if control != "disable-now-exit" or call != FW_IS_KEPT
+                ]
+                expect((control, world.shown())).to_equal((control, calls))
                 expect(FW_UNDONE in stdout).to_equal(False)
 
     def test_undo_firewall_says_when_the_service_is_still_enabled(self) -> None:
@@ -5492,6 +5501,24 @@ class UndoTest(TestCase):
         expect(FW_UNDONE in stdout).to_equal(False)
         # The later steps still run.
         expect(self.fw.shown()).to_equal(FW_UNDO_CALLS)
+
+    def test_undo_firewall_whose_disable_fails_gives_that_reason_alone(self) -> None:
+        self.fw.set("timer-active", "0")
+        self.fw.set("enabled", "0")
+        self.fw.set("disable-now-exit", "1")
+        status, stdout, stderr = self.firewall()
+        expect(status).to_equal(1)
+        expect("could not be disabled" in stderr).to_equal(True)
+        expect("by another way" in stderr).to_equal(False)
+        expect(FW_UNDONE in stdout).to_equal(False)
+
+    def test_undo_of_a_kept_firewall_in_a_dry_run_says_nothing_is_wrong(self) -> None:
+        self.fw.set("enabled", "0")
+        before = self.fw.snapshot()
+        status, stdout, stderr = self.firewall("--dry-run")
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.fw.snapshot()).to_equal(before)
+        expect(self.fw.changes()).to_equal([])
 
     def test_undo_firewall_works_where_the_trial_would_be_refused(self) -> None:
         w = self.fw
