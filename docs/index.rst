@@ -40,6 +40,7 @@ Mariner 2 provides the following features:
    sdcp-clients
    configuration
    commands
+   errors
    troubleshooting
    contributing
 

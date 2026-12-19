@@ -1,0 +1,420 @@
+What the page says when something goes wrong
+============================================
+
+When a request does not go through, Mariner's page says why in a few words,
+beside what you were doing: in a small message that goes away by itself, or
+under the form you were filling in. This page lists those words, with what to
+do next.
+
+The words are in English here. When the interface is set to French, it says
+the same things in French, in its own words. Most English messages are the
+ones Mariner itself gives, so they can be a little fuller than the French ones:
+they name the file, or give a number. The few that the page words itself, in
+every language, are shown here as the page shows them.
+
+To find a message, search this page (in the browser, with Ctrl+F or Cmd+F) for
+its first words. A part of a message that changes from one time to the next,
+such as the name of a file or a number, is written in *italics* here. The code
+beside each message is what a script or a log shows for it; the code tells you
+what the message is about even where its words differ a little.
+
+Signing in
+~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 18 32
+
+   * - Words
+     - Code
+     - What to do
+
+   * - This is not the password in place.
+
+       This is not the password, or not the code of the moment.
+
+       This is not the password.
+     - ``wrong_password``
+     - Type the password again. From the Internet the one-time code is asked too. If the password is lost, see :ref:`A password that is lost`.
+
+   * - Too many failed attempts. Try again in *a number of seconds*.
+     - ``too_many_attempts``
+     - Wait for the time the words give, then try again. See :ref:`Signing in and out`.
+
+   * - Signing in from the Internet takes a one-time code besides the password, and none is set up. Set it up from the local network, in Mariner's settings.
+     - ``code_not_set``
+     - Sign in from the local network and set up the one-time code in the settings, or run ``sudo mariner set-code`` on the computer. See :ref:`The one-time code`.
+
+   * - Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.
+     - ``code_locked``
+     - Sign in from the local network: signing in from the Internet with the password then opens again. Meanwhile an access key still signs in. See :ref:`The one-time code`.
+
+   * - This is not the code of the moment. Check that the phone took the key in, and that its clock is right.
+     - ``wrong_code``
+     - Check that the phone's clock is right, then type the code it shows now. See :ref:`The one-time code`.
+
+   * - Too many sign-in attempts failed from the Internet. Signing in from there is closed for *a number of minutes*; it works from the local network.
+     - ``sign_in_closed``
+     - Wait for the time the words give, or sign in from the local network. See :ref:`Signing in from the Internet`.
+
+   * - Sign in with Mariner's password first.
+     - ``login_required``
+     - Sign in with the password, then do it again. See :ref:`Signing in and out`.
+
+   * - No password has been chosen yet.
+     - ``password_not_set``
+     - Open Mariner's page in a browser and choose a password there, or run ``sudo mariner set-password`` on the computer. See :ref:`Choosing the password`.
+
+   * - A password has already been chosen. Sign in with it; if it is lost, Mariner's documentation says how to start over.
+     - ``password_already_set``
+     - Sign in with the password. If it is lost, see :ref:`A password that is lost`.
+
+   * - Send the password as text, in a JSON object.
+     - ``password_missing``
+     - Type the password and try again. A script sends it as text in a JSON object. See :ref:`Choosing the password`.
+
+   * - This password holds what is not text.
+     - ``password_not_text``
+     - Choose a password made of ordinary typed characters. See :ref:`Choosing the password`.
+
+   * - This password is among the first anyone would try. Choose another.
+     - ``password_too_common``
+     - Choose a password that is less easy to guess. See :ref:`Choosing the password`.
+
+   * - A password has at most 1024 characters.
+     - ``password_too_long``
+     - Choose a password of at most 1024 characters. See :ref:`Choosing the password`.
+
+   * - A password has at least 14 characters.
+     - ``password_too_short``
+     - Choose a longer password: at least 14 characters. See :ref:`Choosing the password`.
+
+   * - This browser is signed out, but Mariner could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.
+     - ``signed_out_not_kept``
+     - Free room on the drive where Mariner keeps its password and settings, or make that folder writable, then sign out again. See :doc:`password-and-settings`.
+
+   * - Mariner cannot use the folder it keeps its password in, or the password kept there, so its page stays shut. On the computer it runs on, Mariner's log says which folder: give it and what it holds to the account Mariner runs under and make sure it can be written, then restart Mariner.
+     - ``state_unavailable``
+     - The words say what to do, on the computer Mariner runs on. See :doc:`password-and-settings`.
+
+   * - This page was opened before Mariner last restarted, or its session ended. Reload the page and try again. (A script first asks /api/csrf_token for a token, and sends it as X-CSRFToken with the cookie that came with it.)
+     - ``token_refused``
+     - Reload the page and try again. A script first asks for a token, as the words say. See :doc:`troubleshooting`.
+
+   * - This access key is already kept.
+     - ``passkey_already_there``
+     - Nothing to do: the key is in the list under Settings. See :ref:`Adding an access key`.
+
+   * - This access key counts backwards: there may be a copy of it.
+
+       This access key counts backwards: there may be a copy of it. Sign in another way, remove it in Settings and register it again.
+     - ``passkey_copied``
+     - Sign in another way, remove the key in Settings and add it again. See :ref:`Access keys in the journal`.
+
+   * - Give a name of at most 40 characters, on one line, with no character that cannot be seen or that this Mariner does not know.
+     - ``passkey_name_invalid``
+     - Give a shorter name, on one line, with ordinary characters. See :ref:`Adding an access key`.
+
+   * - No access key has this name.
+     - ``passkey_not_found``
+     - Look at the list of keys under Settings: the key may be removed already. See :ref:`Removing an access key`.
+
+   * - This access key is no longer being made: it took more than *a number* minutes, or something changed meanwhile. Start again.
+
+       This access key was started before the others were kept anew. Start again.
+     - ``passkey_not_started``
+     - Press the button to add the access key again. See :ref:`Adding an access key`.
+
+   * - This access key was not accepted.
+     - ``passkey_refused``
+     - Sign in another way, look at the list of keys under Settings, and add the key again if it is not there. See :ref:`Access keys and signing in`.
+
+   * - From the Internet, this would sign this page out: sign in with an access key first, or turn it on from the local network.
+     - ``passkey_session_needed``
+     - Sign in with an access key first, or turn the setting on from the local network. See :ref:`Only access keys from the Internet`.
+
+   * - This sign-in took too long, or was already used. Start again.
+     - ``passkey_sign_in_expired``
+     - Press the sign-in button again. See :ref:`Access keys and signing in`.
+
+   * - *a number* access keys are kept, which is the most. Remove one first.
+     - ``passkeys_full``
+     - Remove a key you no longer use, then add the new one. See :ref:`Removing an access key`.
+
+   * - Add an access key first: with none, nobody could sign in from the Internet.
+     - ``passkeys_none``
+     - Add an access key first, then turn the setting on. See :ref:`Only access keys from the Internet`.
+
+   * - Access keys are used with the page opened at its public name over HTTPS, *the public name*, and not at an IP address or another name.
+     - ``passkeys_not_here``
+     - Open the page at Mariner's public name over HTTPS, then use or add the key. See :ref:`What an access key needs`.
+
+   * - From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.
+     - ``passkeys_only``
+     - Sign in with an access key, or from the local network with the password. See :ref:`Access keys and signing in`.
+
+   * - This is the last access key, and from the Internet only access keys sign in. Turn that off first, or add another key.
+     - ``passkeys_only_last_key``
+     - Turn "only access keys from the Internet" off first, or add another key. See :ref:`Only access keys from the Internet`.
+
+   * - Access keys need a public name for Mariner, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Mariner.
+     - ``passkeys_unavailable``
+     - Set ``public_name`` under ``[internet]`` in the configuration file, then restart Mariner. See :ref:`The [internet] section`.
+
+   * - The access key was made at another address than the one Mariner expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Mariner's configuration to the port the router listens on, restart Mariner, and start again.
+     - ``passkey_wrong_origin``
+     - Open the page at the public name, or set ``public_port``, restart Mariner and start again. See :ref:`What an access key needs`.
+
+   * - The access key was made for another name than Mariner's. Start again from its public name.
+     - ``passkey_wrong_site``
+     - Start again from Mariner's public name. See :ref:`What an access key needs`.
+
+   * - The access key does not answer what was asked. Start again.
+     - ``passkey_wrong_challenge``
+     - Start again. See :ref:`Adding an access key`.
+
+   * - What the browser sent was made for something else. Start again.
+     - ``passkey_wrong_type``
+     - Start again. See :ref:`Adding an access key`.
+
+   * - What the browser sent for the access key cannot be read. Start again.
+     - ``passkey_malformed``
+     - Start again. See :ref:`Adding an access key`.
+
+   * - The device did not check who was there (a finger, a face or its code). Use one that does, or set up its lock.
+     - ``passkey_user_not_verified``
+     - Use a device that checks who is there with a finger, a face or its code, or set up the lock of this one. See :ref:`What an access key needs`.
+
+   * - This device makes a kind of key Mariner does not take. Try another device.
+     - ``passkey_key_not_supported``
+     - Try another device. See :ref:`What an access key needs`.
+
+Files and uploads
+~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 18 32
+
+   * - Words
+     - Code
+     - What to do
+
+   * - Files can be *a size* MB at most.
+
+       This file is larger than Mariner accepts.
+     - ``file_too_large``
+     - Send a smaller file. The largest size is set by ``max_upload_size_mb`` under ``[http]``. See :doc:`configuration`.
+
+   * - Only a file being sent may be this large, or of no size said beforehand.
+     - ``request_too_large``
+     - See :doc:`troubleshooting`.
+
+   * - *the file's name* could not be stored. Check that the drive has room for it.
+
+       There is not enough room where Mariner keeps a file while it arrives\ *: how much room is free there*. A file sent from the web page needs twice its size there, one sent by a slicer its size.
+     - ``upload_not_stored``
+     - Free room on the drive Mariner stores files on, then send the file again. See :doc:`troubleshooting`.
+
+   * - Folders can be *a number* deep at most. Make this one higher up.
+     - ``folder_too_deep``
+     - Make the folder higher up. See :ref:`File Names`.
+
+   * - A folder or a file of this name is already there. Give the folder another name.
+     - ``folder_exists``
+     - Give the folder another name. See :ref:`File Names`.
+
+   * - This name cannot be used. Leave out apostrophes, slashes and the characters \\ : \* ? " < > \|, do not end it with a dot, and keep it under 255 characters.
+     - ``name_not_allowed``
+     - Rename the file or folder and send it again. See :ref:`File Names`.
+
+   * - A folder has this name, not a file.
+     - ``name_is_a_folder``
+     - Give the file another name. See :ref:`File Names`.
+
+   * - Mariner did not answer after the file was sent. Look at the list: the file may be there.
+     - ``upload_unanswered``
+     - Look at the list of files: the file may be there. If it is not, send it again. See :ref:`File Names`.
+
+   * - This is not a file the printer can print. Mariner takes: *the kinds of file taken*.
+     - ``type_not_supported``
+     - Send a file in one of the kinds the words list. See :ref:`File Names`.
+
+   * - This folder is no longer there: it was removed or renamed since the list was shown.
+     - ``folder_gone``
+     - Reload the list of files and try again. See :ref:`File Names`.
+
+   * - This file is no longer there: it was removed or renamed since the list was shown.
+     - ``file_gone``
+     - Reload the list of files and try again. See :ref:`File Names`.
+
+   * - The folder could not be made: its name may be too long, or the drive full. Mariner's log says more.
+     - ``folder_not_created``
+     - Use a shorter name, or free room on the drive, then try again. Mariner's log says more. See :ref:`Other Issues`.
+
+   * - *the file's name* cannot be read: it is incomplete, damaged, or of a kind Mariner does not know. Transfer it again from the slicer.
+     - ``file_unreadable``
+     - Transfer the file again from the slicer. See :ref:`Other Issues`.
+
+   * - Mariner failed to read *the file's name*. Try again; if it keeps failing, the logs say why.
+     - ``file_read_failed``
+     - Try again. If it keeps failing, Mariner's log says why: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
+
+Printing and the printer
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 18 32
+
+   * - Words
+     - Code
+     - What to do
+
+   * - The printer did not answer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Check that the printer is on and connected, then try again, or store the file under another name.
+
+       The printer did not answer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Check that the printer is on and connected, then try again.
+     - ``printer_not_answering``
+     - Check that the printer is on and its cable is plugged in, then try again. See :doc:`troubleshooting`.
+
+   * - Mariner could not get a clear answer from the printer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Try again in a moment, or store the file under another name.
+
+       Mariner could not get a clear answer from the printer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Try again in a moment.
+     - ``printer_answer_unclear``
+     - Try again in a moment. If it lasts, see :ref:`Other Issues`.
+
+   * - The printer is already printing. Wait for the print to finish or cancel it first.
+     - ``print_in_progress``
+     - Wait for the print to finish, or cancel it, then try again. See :doc:`troubleshooting`.
+
+   * - *the file's name* is in use by a print that was started a moment ago. It stays protected for half a minute, even if that print was cancelled. Try again then, or store the file under another name.
+
+       *the file's name* is in use by a print that was started a moment ago. It stays protected for half a minute, even if that print was cancelled. Try again then.
+
+       A print was started a moment ago and the printer has yet to report it. Try again in half a minute.
+     - ``print_just_started``
+     - Try again half a minute later. See :doc:`troubleshooting`.
+
+   * - *the file's name* is in use by the print in progress. Wait for the print to finish or cancel it first, or store the file under another name.
+
+       *the file's name* is in use by the print in progress. Wait for the print to finish or cancel it first.
+     - ``file_in_use``
+     - Wait for the print to finish, or cancel it. A file can also be stored under another name. See :doc:`troubleshooting`.
+
+   * - A print is in progress and the printer did not say from which file, so *the file's name* was left untouched. Wait for the print to finish or cancel it first, or store the file under another name.
+
+       A print is in progress and the printer did not say from which file, so *the file's name* was left untouched. Wait for the print to finish or cancel it first.
+     - ``print_file_unknown``
+     - Wait for the print to finish, or cancel it. A file can also be stored under another name. See :doc:`troubleshooting`.
+
+   * - The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.
+     - ``printer_busy``
+     - Wait a few seconds, then try again. See :doc:`troubleshooting`.
+
+   * - The printer did not accept the command. Check that it is switched on and that its cable is plugged in.
+     - ``printer_error``
+     - Check that the printer is switched on and its cable is plugged in, then try again. See :ref:`Other Issues`.
+
+Changing settings
+~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 18 32
+
+   * - Words
+     - Code
+     - What to do
+
+   * - Nothing was changed: *the reason*.
+     - ``setting_not_valid``
+     - Choose a value the setting takes, then save again. Nothing was changed. See :doc:`password-and-settings`.
+
+   * - Mariner is not run as a service here, so nothing would start it again: restart it the way it was started.
+     - ``restart_not_available``
+     - Restart Mariner yourself, the way it was started. See :ref:`Taking a change into account`.
+
+   * - Mariner could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.
+     - ``state_not_written``
+     - Free room on the drive, or make the folder writable, then do it again: nothing was changed. See :doc:`password-and-settings`.
+
+The computer
+~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 18 32
+
+   * - Words
+     - Code
+     - What to do
+
+   * - The computer Mariner runs on did not accept the command. Mariner may not have the right to stop or restart it.
+     - ``host_command_refused``
+     - Mariner's log has the reason: ``sudo journalctl -u mariner3d``. With the package, the right to stop and restart the computer comes through ``polkit``: check that ``polkitd`` is installed. See :doc:`internet`.
+
+Printing from a slicer
+~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 18 32
+
+   * - Words
+     - Code
+     - What to do
+
+   * - These addresses are for slicers, and are not served to a web browser or to a program that says what browsers say. A script must give itself a name of its own (User-Agent) and leave out the headers Accept-Language, Range, Icy-MetaData, Purpose and Sec-Purpose.
+     - ``browser_not_served``
+     - Use a slicer or UVtools at this address, not a web browser. See :ref:`Network Printing`.
+
+Other
+~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 18 32
+
+   * - Words
+     - Code
+     - What to do
+
+   * - Mariner's page is served over HTTPS, and answers nothing of its own in the clear: use *the address to use* instead.
+
+       Mariner's page is served over HTTPS, and answers nothing of its own in the clear.
+     - ``https_required``
+     - Open Mariner's page at its https:// address. See :doc:`https`.
+
+   * - Stopping or restarting the computer is answered on the local network alone, not from the Internet.
+
+       The one-time code is set up from the local network, not from the Internet.
+
+       The password is chosen from the local network, or with the command mariner set-password, not from the Internet.
+
+       What serves slicers is answered on the local network alone, not from the Internet.
+     - ``local_network_only``
+     - Do it from a computer on the local network. See :ref:`What is local`.
+
+   * - This request comes from a page that is not Mariner's and was not served.
+     - ``cross_site_request``
+     - Open Mariner's own page and do it from there. See :doc:`https`.
+
+   * - Mariner answers to its address and to names of the local network. To reach it under another name, add that name to allowed_hosts under [http] in its configuration.
+     - ``host_not_allowed``
+     - Open the page by Mariner's address or a name of the local network, or add the name to ``allowed_hosts`` under ``[http]``. See :ref:`The [http] section`.
+
+   * - Send what the browser gave as text, in a JSON object.
+     - ``malformed``
+     - Reload the page and try again. See :doc:`troubleshooting`.
+
+   * - Mariner ran into an error. Its log says more.
+     - ``internal_error``
+     - Mariner's log says more: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
+
+   * - Mariner cannot be reached. Check that the computer running it is switched on and on the network.
+     - ``network``
+     - Check that the computer running Mariner is switched on and on the network. See :doc:`troubleshooting`.
+
+   * - Something went wrong (error *a number*).
+     - ``unknown``
+     - Reload the page and try again. If it lasts, see :ref:`Other Issues`.
