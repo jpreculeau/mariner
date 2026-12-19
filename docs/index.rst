@@ -38,6 +38,7 @@ Mariner 2 provides the following features:
    internet
    network-printing
    sdcp-clients
+   configuration
    troubleshooting
    contributing
 
