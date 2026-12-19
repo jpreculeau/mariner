@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 from contextlib import redirect_stderr, redirect_stdout
-from typing import Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -337,6 +337,83 @@ class CommandTest(TestCase):
                 status, out, err = _run(["rules"])
             expect((getter, status, out)).to_equal((getter, 1, ""))
             expect(len(err.strip().splitlines())).to_equal(1)
+
+
+def _written(internet: object) -> Any:
+    return patch.object(config, "_get_config", return_value={"internet": internet})
+
+
+class CheckCommandTest(TestCase):
+    """`check`: every network written in the settings is read, or it says
+    which is not (the getters drop such entries without a word)."""
+
+    def test_no_setting_at_all_is_fine(self) -> None:
+        with _written({}):
+            expect(_run(["check"])).to_equal((0, "", ""))
+        with patch.object(config, "_get_config", return_value={}):
+            expect(_run(["check"])).to_equal((0, "", ""))
+
+    def test_readable_entries_are_fine(self) -> None:
+        given = {
+            "local_networks": ["192.168.1.0/24", "100.64.0.0/10", "2001:db8::/32"],
+            "not_local": ["192.168.1.1", "fd00::5", "10.1.2.3/8"],
+        }
+        with _written(given):
+            expect(_run(["check"])).to_equal((0, "", ""))
+
+    def test_each_unreadable_entry_is_named_on_its_own_line(self) -> None:
+        given = {
+            "local_networks": ["192.168.1.0/24", "everything", "10.0.0.0/33"],
+            "not_local": ["8.8.8.8", "a b", 5, True],
+        }
+        with _written(given):
+            status, out, err = _run(["check"])
+        expect((status, out)).to_equal((1, ""))
+        expect(err.splitlines()).to_equal(
+            [
+                "[internet] local_networks: 'everything'",
+                "[internet] local_networks: '10.0.0.0/33'",
+                "[internet] not_local: 'a b'",
+                "[internet] not_local: 5",
+                "[internet] not_local: True",
+            ]
+        )
+
+    def test_a_value_that_is_not_a_list_is_named_whole(self) -> None:
+        with _written({"local_networks": "192.168.1.0/24", "not_local": {"a": 1}}):
+            status, _, err = _run(["check"])
+        expect(status).to_equal(1)
+        expect(err.splitlines()).to_equal(
+            [
+                "[internet] local_networks: '192.168.1.0/24' (a list is needed)",
+                "[internet] not_local: {'a': 1} (a list is needed)",
+            ]
+        )
+
+    def test_what_is_printed_is_one_safe_line_per_entry(self) -> None:
+        nasty = "x\n\x1b[31mred\r\ny"
+        with _written({"local_networks": [nasty, "10.0.0.0/8"], "not_local": []}):
+            _, _, err = _run(["check"])
+        expect(len(err.splitlines())).to_equal(1)
+        expect("\\x1b" in err).to_equal(True)
+        expect(set(err) & {"\x1b", "\r"}).to_equal(set())
+
+    def test_the_other_settings_are_not_its_business(self) -> None:
+        with _written({"public_name": 5, "host_commands": "yes"}):
+            expect(_run(["check"])).to_equal((0, "", ""))
+
+    def test_settings_that_cannot_be_read_are_said_in_one_line(self) -> None:
+        with patch.object(config, "_get_config", side_effect=ValueError("bad toml")):
+            status, out, err = _run(["check"])
+        expect((status, out)).to_equal((1, ""))
+        expect(len(err.strip().splitlines())).to_equal(1)
+        expect("bad toml" in err).to_equal(True)
+
+    def test_check_takes_no_argument(self) -> None:
+        with _written({}):
+            status, out, err = _run(["check", "extra"])
+        expect((status, out)).to_equal((2, ""))
+        expect("usage" in err.lower()).to_equal(True)
 
 
 class WithoutTheWebApplicationTest(TestCase):

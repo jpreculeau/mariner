@@ -12,6 +12,11 @@ for local, is left out.
 
     python -m mariner.firewall rules
     python -m mariner.firewall local ADDRESS [ADDRESS ...]
+    python -m mariner.firewall check
+
+``check`` exits 0 when every entry of ``[internet] local_networks`` and
+``not_local`` is read as an address or a network, and otherwise 1, naming
+each one that is not (the getters leave such entries out without a word).
 """
 
 import ipaddress
@@ -24,7 +29,9 @@ _Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
 _Address = Union[ipaddress.IPv4Address, ipaddress.IPv6Address]
 _Sets = Tuple[List[_Network], List[_Network], List[_Network], List[_Network]]
 
-_USAGE = "usage: python -m mariner.firewall (rules | local ADDRESS [ADDRESS ...])"
+_USAGE = (
+    "usage: python -m mariner.firewall " "(rules | check | local ADDRESS [ADDRESS ...])"
+)
 
 _HEADER = (
     "# Mariner's firewall, made from Mariner's settings by",
@@ -144,6 +151,29 @@ def opens(address: str) -> bool:
     return any(read in network for network in local)  # type: ignore
 
 
+def unreadable() -> List[str]:
+    """The entries of the two lists as written that are not read, as text.
+
+    One line each, from ``repr``: what the owner wrote cannot add a line,
+    nor a control character, to what is printed.
+    """
+    found: List[str] = []
+    internet = config._internet()
+    for name in ("local_networks", "not_local"):
+        if name not in internet:
+            continue
+        given = internet[name]
+        if not isinstance(given, list):
+            found.append(f"[internet] {name}: {given!r} (a list is needed)")
+            continue
+        found += [
+            f"[internet] {name}: {one!r}"
+            for one in given
+            if not config._is_a_network(one)
+        ]
+    return found
+
+
 def main(argv: Sequence[str]) -> int:
     args = list(argv)
     if args == ["rules"]:
@@ -154,6 +184,15 @@ def main(argv: Sequence[str]) -> int:
             return 1
         sys.stdout.write(text)
         return 0
+    if args == ["check"]:
+        try:
+            found = unreadable()
+        except Exception as problem:
+            print(f"Mariner's settings cannot be read: {problem}", file=sys.stderr)
+            return 1
+        for line in found:
+            print(line, file=sys.stderr)
+        return 1 if found else 0
     if args[:1] == ["local"]:
         try:
             return 0 if args[1:] and all(opens(one) for one in args[1:]) else 1

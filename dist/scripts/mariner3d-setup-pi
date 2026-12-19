@@ -10,6 +10,9 @@
 # A third part is run on its own, once the password is chosen:
 #   certificate  gets a certificate from Let's Encrypt for the Internet name
 #             of the board, renewed by itself (--only certificate).
+#   firewall  checks that Mariner's firewall can be put on without cutting
+#             anyone off, then puts it on for a 5-minute trial that takes
+#             itself away (--only firewall).
 # Mariner starts once its password is chosen. Idempotent: safe to re-run
 # (a password already chosen is not asked again). All edited files are backed
 # up to *.mariner.bak on first run.
@@ -39,6 +42,12 @@ PI_MODEL=
 ONLY=
 ONLY_GIVEN=0
 ADDRESS=
+# The Python of the package's virtualenv (dh-virtualenv: /opt/venvs/mariner3d).
+PYTHON="$ROOT/opt/venvs/mariner3d/bin/python"
+# What the firewall part is given and cannot use: the options of the USB part.
+USB_FLAGS=
+# The rules of the firewall, as the package makes them.
+FW_RULES=
 # The part that gets the certificate: what is asked for it, and what was done.
 DOMAIN=
 DNS_PROVIDER=bookmyname
@@ -66,6 +75,7 @@ Usage:
   sudo mariner3d-setup-pi [--size MB] [--dry-run] [--force] [--only PART]
   sudo mariner3d-setup-pi --only certificate --domain NAME [--email ADDRESS]
                           [--dns-provider NAME] [--add-backports] [--dry-run]
+  sudo mariner3d-setup-pi --only firewall [--dry-run]
 
 Without --only, it does the USB drive and serial port, then asks for
 Mariner's password (at least 14 characters, typed twice, not shown) and
@@ -75,7 +85,8 @@ starts Mariner. That needs a terminal
 Options:
   --only PART  Do one part only: usb (the drive and the serial port),
                password (the password, then start Mariner) or
-               certificate (see below; never done without it)
+               certificate or firewall (see below; each is done only
+               when asked for)
   --size MB    Size of /piusb.bin in MB (default: 2048)
   --dry-run    Print what would be done without changing anything
   --force      Skip platform detection (use at your own risk)
@@ -96,6 +107,12 @@ the name given, puts it in Mariner's page and renews it by itself:
                        and install lego from it, when lego 4.25.2 or later
                        is not there yet
 Run it again for another name, or to check that everything is in place.
+
+The firewall part (--only firewall; Debian 13 or Raspberry Pi OS based on it)
+limits the computers that are not at home to Mariner's page. It checks that
+no connection open now would be cut, then puts the firewall on for 5 minutes
+as a trial: it is taken away by itself unless it is confirmed from a new ssh
+session. It needs nftables (sudo apt install nftables).
 
 Raspberry Pi — what it does (all steps idempotent):
   - Adds dtoverlay=dwc2 and enable_uart=1 to config.txt
@@ -126,17 +143,18 @@ parse_args() {
           echo "--size takes a whole number of megabytes" >&2
           usage 1
         fi
+        USB_FLAGS="$USB_FLAGS --size"
         SIZE_MB=$2; shift 2 ;;
       --dry-run) DRY_RUN=1; shift ;;
-      --force) FORCE=1; shift ;;
+      --force) USB_FLAGS="$USB_FLAGS --force"; FORCE=1; shift ;;
       --only)
         if [ "$ONLY_GIVEN" -eq 1 ]; then
           echo "--only is given once" >&2
           usage 1
         fi
         case "${2:-}" in
-          usb|password|certificate) ONLY=$2; ONLY_GIVEN=1; shift 2 ;;
-          *) echo "unknown part: ${2:-} (usb, password or certificate)" >&2; usage 1 ;;
+          usb|password|certificate|firewall) ONLY=$2; ONLY_GIVEN=1; shift 2 ;;
+          *) echo "unknown part: ${2:-} (usb, password, certificate or firewall)" >&2; usage 1 ;;
         esac ;;
       --domain)
         CERT_FLAGS="$CERT_FLAGS --domain"
@@ -162,6 +180,10 @@ parse_args() {
   done
   if [ -n "$CERT_FLAGS" ] && [ "$ONLY" != certificate ]; then
     echo "Only with --only certificate:$CERT_FLAGS" >&2
+    usage 1
+  fi
+  if [ -n "$USB_FLAGS" ] && [ "$ONLY" = firewall ]; then
+    echo "Not with --only firewall:$USB_FLAGS" >&2
     usage 1
   fi
 }
@@ -520,12 +542,11 @@ configure_armbian() {
 # ---------------------------------------------------------------------------
 
 # True when this part is to be done: no --only, or this one.
-# The certificate is never part of the default run.
+# The certificate and the firewall are never part of the default run.
 wants() {
-  if [ "$1" = certificate ]; then
-    [ "$ONLY" = certificate ]
-    return
-  fi
+  case "$1" in
+    certificate|firewall) [ "$ONLY" = "$1" ]; return ;;
+  esac
   [ -z "$ONLY" ] || [ "$ONLY" = "$1" ]
 }
 
@@ -572,6 +593,10 @@ check_account() {
 check_before_changing() {
   if wants certificate; then
     check_certificate_part
+    return
+  fi
+  if wants firewall; then
+    check_firewall_part
     return
   fi
   wants password || return 0
@@ -737,8 +762,16 @@ check_credentials() {
   fi
 }
 
-check_certificate_part() {
+# True on Debian 13 (trixie) and what is based on it.
+is_trixie() {
   local codename=
+  if [ -f "$ROOT/etc/os-release" ]; then
+    codename=$(grep '^VERSION_CODENAME=' "$ROOT/etc/os-release" | cut -d= -f2 | tr -d '"' || true)
+  fi
+  [ "$codename" = trixie ]
+}
+
+check_certificate_part() {
   check_account
   if ! password_is_set; then
     echo "Choose Mariner's password first: sudo mariner3d-setup-pi --only password. Nothing was changed." >&2
@@ -747,10 +780,7 @@ check_certificate_part() {
   if [ -z "$DOMAIN" ] || ! is_a_name "$DOMAIN"; then
     refuse "--domain takes a name such as printer.example.org, in lower case."
   fi
-  if [ -f "$ROOT/etc/os-release" ]; then
-    codename=$(grep '^VERSION_CODENAME=' "$ROOT/etc/os-release" | cut -d= -f2 | tr -d '"' || true)
-  fi
-  if [ "$codename" != trixie ]; then
+  if ! is_trixie; then
     refuse "The certificate part needs Debian 13 (trixie) or Raspberry Pi OS based on it."
   fi
   if [ ! -x "$ROOT/usr/lib/mariner3d/acme-certificate" ] \
@@ -1075,6 +1105,205 @@ phase_certificate() {
   run systemctl enable --now mariner3d-acme-renew.timer
 }
 
+# ---------------------------------------------------------------------------
+# The firewall: the checks, and the trial
+# ---------------------------------------------------------------------------
+
+# Outside a trial, the table exists if and only if mariner3d-firewall.service
+# is enabled: the state is in systemd and in the kernel, and this script keeps
+# none of its own. The trial is a transient timer that starts
+# mariner3d-firewall-undo.service after 5 minutes; it is started before the
+# table is loaded, and it is the only clean-up there is.
+
+# The address of "ADDRESS:PORT" as ss writes it: no port, no brackets, no zone
+# (fe80::1%eth0), and an IPv4 address that came over IPv6 as the IPv4 address.
+ss_address() {
+  local text=${1%:*}
+  text=${text#\[}
+  text=${text%\]}
+  text=${text%%\%*}
+  printf '%s\n' "${text#::ffff:}"
+}
+
+# The field of a line of ss, counted from 1 (no read, and no glob: the peer
+# of a listening socket is written 0.0.0.0:*).
+ss_field() {
+  local rest=$2 count=$1 i
+  for ((i = 1; i < count; i++)); do
+    rest=${rest#"${rest%%[![:space:]]*}"}
+    rest=${rest#"${rest%%[[:space:]]*}"}
+  done
+  rest=${rest#"${rest%%[![:space:]]*}"}
+  printf '%s\n' "${rest%%[[:space:]]*}"
+}
+
+is_loopback() {
+  [[ $1 == 127.* || $1 == ::1 ]]
+}
+
+# The ports something listens on, from `ss -Htnl` (State Recv-Q Send-Q Local
+# Peer): " 22 5443 ", to look a port up as " 22 ".
+listening_ports() {
+  local line local_part ports=" "
+  local -a lines
+  mapfile -t lines <<<"$1"
+  for line in "${lines[@]}"; do
+    local_part=$(ss_field 4 "$line")
+    [ -n "$local_part" ] || continue
+    ports="$ports${local_part##*:} "
+  done
+  printf '%s\n' "$ports"
+}
+
+# The addresses that computers are connected to this one from, one by line,
+# each once, from `ss -Htn state established` (Recv-Q Send-Q Local Peer): the
+# connections to a port that something listens on here, other than from this
+# computer itself. What this computer called out for is not one of them.
+incoming_peers() {
+  local ports line mine peer
+  local -a lines
+  local seen=" "
+  ports=$(listening_ports "$1")
+  mapfile -t lines <<<"$2"
+  for line in "${lines[@]}"; do
+    mine=$(ss_field 3 "$line")
+    peer=$(ss_field 4 "$line")
+    [ -n "$mine" ] && [ -n "$peer" ] || continue
+    [[ $ports == *" ${mine##*:} "* ]] || continue
+    mine=$(ss_address "$mine")
+    peer=$(ss_address "$peer")
+    if is_loopback "$mine" || [ -z "$peer" ] || [[ $seen == *" $peer "* ]]; then
+      continue
+    fi
+    seen="$seen$peer "
+    printf '%s\n' "$peer"
+  done
+}
+
+# No connection open now would be cut: every computer that is connected to
+# this one must be one that the firewall leaves alone.
+check_no_connection_is_cut() {
+  local listening established peer
+  local -a peers
+  command -v ss >/dev/null 2>&1 || refuse "ss is not installed (package iproute2)."
+  listening=$(ss -Htnl) || refuse "ss could not list the listening ports."
+  established=$(ss -Htn state established) || refuse "ss could not list the open connections."
+  mapfile -t peers < <(incoming_peers "$listening" "$established")
+  for peer in ${peers[@]+"${peers[@]}"}; do
+    if ! "$PYTHON" -I -m mariner.firewall local "$peer" >/dev/null 2>&1; then
+      echo "A connection is open from $peer, which the firewall would limit to Mariner's page: new connections from there would be refused. Add its network under [internet] local_networks in /etc/mariner/config.toml, or run this from the home network. Nothing was changed." >&2
+      exit 1
+    fi
+  done
+}
+
+# Another program that makes the rules of the firewall: Mariner's would work
+# against it.
+check_no_other_firewall_manager() {
+  local found=
+  if grep -Eiqs '^[[:space:]]*ENABLED=yes[[:space:]]*$' "$ROOT/etc/ufw/ufw.conf"; then
+    found=ufw
+  elif systemctl is-active --quiet firewalld; then
+    found=firewalld
+  fi
+  if [ -n "$found" ]; then
+    refuse "Another firewall manager ($found) is in charge on this computer:" \
+           "add Mariner's rule there instead."
+  fi
+}
+
+check_settings_and_rules() {
+  local unreadable
+  if ! unreadable=$("$PYTHON" -I -m mariner.firewall check 2>&1); then
+    echo "Mariner's settings cannot be used as they are, and the firewall would leave out what it does not understand:" >&2
+    printf '%s\n' "$unreadable" >&2
+    echo "Write each network as an address or a network, such as 192.168.1.0/24, in /etc/mariner/config.toml. Nothing was changed." >&2
+    exit 1
+  fi
+  if ! FW_RULES=$("$PYTHON" -I -m mariner.firewall rules) \
+      || [ -z "${FW_RULES//[[:space:]]/}" ]; then
+    refuse "Mariner's firewall rules could not be made."
+  fi
+  if ! printf '%s\n' "$FW_RULES" | nft -c -f - >/dev/null 2>&1; then
+    refuse "nft refused Mariner's firewall rules."
+  fi
+}
+
+# Said, not refused: what the firewall does not cover or may not suit.
+warn_about_the_firewall() {
+  local link name tables=$1
+  for link in "$ROOT/sys/class/net"/*; do
+    name=${link##*/}
+    case "$name" in
+      tailscale*|wg*|tun*|zt*)
+        echo "A VPN interface ($name) is here: connections that come through it are limited to Mariner's page unless its network is under [internet] local_networks." >&2 ;;
+    esac
+  done
+  if grep -Eq '^table ip6? nat$' <<<"$tables"; then
+    echo "Ports published by containers (Docker) are not covered by this firewall." >&2
+  fi
+}
+
+check_firewall_part() {
+  local tables
+  check_account
+  if [ ! -x "$ROOT/usr/lib/mariner3d/firewall-load" ] || [ ! -x "$PYTHON" ]; then
+    refuse "The package is not complete: reinstall mariner3d."
+  fi
+  if ! is_trixie; then
+    refuse "The firewall part needs Debian 13 (trixie) or Raspberry Pi OS based on it."
+  fi
+  if ! command -v nft >/dev/null 2>&1 || ! tables=$(nft list tables 2>/dev/null); then
+    refuse "nftables is not installed:" \
+           "sudo apt install nftables, then run this again."
+  fi
+  command -v systemd-run >/dev/null 2>&1 || refuse "systemd-run is not installed: this part needs systemd."
+  check_no_other_firewall_manager
+  check_settings_and_rules
+  check_no_connection_is_cut
+  warn_about_the_firewall "$tables"
+}
+
+# The trial. The timer comes first: whatever happens after, the firewall is
+# taken away by itself in 5 minutes unless it is confirmed.
+phase_firewall() {
+  local load="$ROOT/usr/lib/mariner3d/firewall-load"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] the rules that would be loaded:"
+    printf '%s\n' "$FW_RULES"
+  fi
+  if systemctl is-enabled --quiet mariner3d-firewall.service; then
+    run systemctl disable mariner3d-firewall.service || {
+      echo "mariner3d-firewall.service could not be disabled: the firewall was not loaded." >&2
+      exit 1
+    }
+  fi
+  if systemctl is-active --quiet mariner3d-firewall-undo.timer; then
+    run systemctl stop mariner3d-firewall-undo.timer || {
+      echo "The timer of an earlier trial could not be stopped: the firewall was not loaded." >&2
+      exit 1
+    }
+  fi
+  if ! run systemd-run --unit=mariner3d-firewall-undo --on-active=5min \
+      --timer-property=AccuracySec=1s --timer-property=RemainAfterElapse=no; then
+    echo "The 5-minute timer could not be started: the firewall was not loaded." >&2
+    exit 1
+  fi
+  if ! run "$load" try; then
+    run "$load" || true
+    run systemctl stop mariner3d-firewall-undo.timer || true
+    echo "The firewall could not be loaded: nothing was kept." >&2
+    exit 1
+  fi
+}
+
+say_firewall_next() {
+  echo "The firewall is on for 5 minutes, as a trial."
+  echo "Open a NEW ssh session to this computer, and in it run:"
+  echo "  sudo mariner3d-setup-pi --only firewall --confirm"
+  echo "Without that, the firewall is taken away by itself after the 5 minutes."
+}
+
 say_certificate_next() {
   echo "Mariner's page has a certificate from Let's Encrypt for $DOMAIN, renewed by itself (sudo systemctl list-timers mariner3d-acme-renew.timer)."
   echo "For the Internet: on the router, forward port 443 (TCP) to this computer's port 5443 (Mariner's HTTPS port unless you changed it) — that port alone. Then open https://$DOMAIN/."
@@ -1100,6 +1329,7 @@ say_what_next() {
     fi
   fi
   if wants certificate; then say_certificate_next; fi
+  if wants firewall; then say_firewall_next; fi
   if wants usb; then
     echo "Reboot to apply the boot-time changes: sudo reboot"
   fi
@@ -1112,6 +1342,7 @@ main() {
   if wants usb; then phase_usb; fi
   if wants password; then phase_password; fi
   if wants certificate; then phase_certificate; fi
+  if wants firewall; then phase_firewall; fi
   say_what_next
 }
 

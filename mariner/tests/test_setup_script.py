@@ -3732,3 +3732,1007 @@ class CertificateTextTest(TestCase):
                 expect((number, "$EMAIL" in line or "${EMAIL" in line)).to_equal(
                     (number, False)
                 )
+
+
+# ---------------------------------------------------------------------------
+# The firewall part (--only firewall): the checks, and the 5-minute trial.
+# ---------------------------------------------------------------------------
+
+FW_PROGRAM = "usr/lib/mariner3d/firewall-load"
+FW_PYTHON = "opt/venvs/mariner3d/bin/python"
+FW_TIMER = (
+    "systemd-run --unit=mariner3d-firewall-undo --on-active=5min"
+    " --timer-property=AccuracySec=1s --timer-property=RemainAfterElapse=no"
+)
+FW_RULES = "table inet mariner3d {\n\t# the rules, as the stand-in says them\n}\n"
+FW_LISTEN = (
+    "LISTEN 0      128          0.0.0.0:22         0.0.0.0:*\n"
+    "LISTEN 0      4096               *:5443             *:*\n"
+    "LISTEN 0      128             [::]:22            [::]:*\n"
+    "LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*\n"
+)
+FW_HOME = "0      0      192.168.1.20:22      192.168.1.34:51514\n"
+FW_SAID_AT_THE_END = (
+    "The firewall is on for 5 minutes, as a trial.\n"
+    "Open a NEW ssh session to this computer, and in it run:\n"
+    "  sudo mariner3d-setup-pi --only firewall --confirm\n"
+    "Without that, the firewall is taken away by itself after the 5 minutes.\n"
+)
+# What changes the system, as the log of the stand-ins names it.
+FW_CHANGING = ("systemd-run", "systemctl disable", "systemctl stop", "firewall-load")
+
+
+class _FirewallWorld(_World):
+    """The world of the script's tests with the stand-ins the firewall part
+    needs. Each logs its arguments and answers as a test says, from files in
+    `control`; each refuses (98) a form the script may not use."""
+
+    def __init__(self, files: dict[str, str] | None = None) -> None:
+        super().__init__(
+            {**RASPBERRY, "etc/os-release": TRIXIE} if files is None else files
+        )
+        self.control = self.base / "control"
+        self.control.mkdir()
+        for name, text in {
+            "nft-tables": "table inet filter\n",
+            "nft-list-exit": "0",
+            "nft-check-exit": "0",
+            "rules": FW_RULES,
+            "rules-exit": "0",
+            "check-err": "",
+            "check-exit": "0",
+            "local": "",
+            "enabled": "1",
+            "timer-active": "1",
+            "firewalld": "1",
+            "disable-exit": "0",
+            "stop-exit": "0",
+            "systemd-run-exit": "0",
+            "ss-established": FW_HOME,
+            "ss-listen": FW_LISTEN,
+            "ss-exit": "0",
+            "load-try-exit": "0",
+            "load-follow-exit": "0",
+        }.items():
+            self.set(name, text)
+        self.set("local", "192.168.1.34\n")
+        c = shlex.quote(str(self.control))
+        refuse = 'echo "{n}: not the form allowed: $*" >&2; exit 98'
+        self._stub(
+            "nft",
+            'case "$*" in\n'
+            f'  "list tables") cat {c}/nft-tables; exit "$(cat {c}/nft-list-exit)";;\n'
+            f'  "-c -f -") cat > {c}/nft-stdin; exit "$(cat {c}/nft-check-exit)";;\n'
+            f"  *) {refuse.format(n='nft')};;\nesac",
+        )
+        self._stub(
+            "systemctl",
+            'case "$*" in\n'
+            '  "is-enabled --quiet mariner3d-firewall.service")'
+            f' exit "$(cat {c}/enabled)";;\n'
+            '  "is-active --quiet mariner3d-firewall-undo.timer")'
+            f' exit "$(cat {c}/timer-active)";;\n'
+            f'  "is-active --quiet firewalld") exit "$(cat {c}/firewalld)";;\n'
+            '  "disable mariner3d-firewall.service")'
+            f' exit "$(cat {c}/disable-exit)";;\n'
+            f'  "stop mariner3d-firewall-undo.timer") exit "$(cat {c}/stop-exit)";;\n'
+            f"  *) {refuse.format(n='systemctl')};;\nesac",
+        )
+        self._stub(
+            "systemd-run",
+            f'[ "$*" = "{FW_TIMER[len("systemd-run "):]}" ] || {{ '
+            f"{refuse.format(n='systemd-run')}; }}\n"
+            f'exit "$(cat {c}/systemd-run-exit)"',
+        )
+        self._stub(
+            "ss",
+            'case "$*" in\n'
+            f'  "-Htn state established") cat {c}/ss-established;;\n'
+            f'  "-Htnl") cat {c}/ss-listen;;\n'
+            f"  *) {refuse.format(n='ss')};;\nesac\n"
+            f'exit "$(cat {c}/ss-exit)"',
+        )
+        self._program(
+            FW_PYTHON,
+            "python",
+            'case "$*" in\n'
+            '  "-I -m mariner.firewall rules")'
+            f' cat {c}/rules; exit "$(cat {c}/rules-exit)";;\n'
+            f'  "-I -m mariner.firewall check") cat {c}/check-err >&2;'
+            f' exit "$(cat {c}/check-exit)";;\n'
+            '  "-I -m mariner.firewall local "*) [ "$#" -eq 5 ] || exit 98;'
+            f' grep -qxF -- "$5" {c}/local; exit $?;;\n'
+            f"  *) {refuse.format(n='python')};;\nesac",
+        )
+        self._program(
+            FW_PROGRAM,
+            "firewall-load",
+            'case "$*" in\n'
+            f'  try) exit "$(cat {c}/load-try-exit)";;\n'
+            f'  "") exit "$(cat {c}/load-follow-exit)";;\n'
+            f"  *) {refuse.format(n='firewall-load')};;\nesac",
+        )
+
+    def _program(self, name: str, shown: str, body: str) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "#!/bin/sh\n"
+            f'echo "{shown} $*" >> {shlex.quote(str(self.calls_log))}\n{body}\n'
+        )
+        path.chmod(0o755)
+
+    def set(self, name: str, text: str) -> None:
+        (self.control / name).write_text(text)
+
+    def put(self, name: str, text: str) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def remove(self, name: str) -> None:
+        (self.bin / name).unlink()
+
+    def shown(self) -> list[str]:
+        return [
+            call.replace(str(self.root), "<root>")
+            for call in self.calls()
+            if not call.startswith(("id", "getent"))
+        ]
+
+    def changes(self) -> list[str]:
+        return [c for c in self.shown() if c.startswith(FW_CHANGING)]
+
+
+class FirewallStandInsTest(TestCase):
+    def setUp(self) -> None:
+        self.world = _FirewallWorld()
+        self.addCleanup(shutil.rmtree, self.world.base, True)
+
+    def call(self, program: str, *arguments: str, stdin: str = "") -> tuple[int, str]:
+        done = subprocess.run(
+            [program, *arguments],
+            env={"PATH": str(self.world.bin)},
+            input=stdin,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        return done.returncode, done.stdout
+
+    def bin(self, name: str) -> str:
+        return str(self.world.bin / name)
+
+    def test_each_stand_in_refuses_a_form_the_script_may_not_use(self) -> None:
+        python = str(self.world.root / FW_PYTHON)
+        load = str(self.world.root / FW_PROGRAM)
+        for program, arguments in (
+            (self.bin("nft"), ("flush", "ruleset")),
+            (self.bin("nft"), ("delete", "table", "inet", "mariner3d")),
+            (self.bin("nft"), ("-f", "-")),
+            (self.bin("systemctl"), ("enable", "mariner3d-firewall.service")),
+            (self.bin("systemctl"), ("stop", "ufw")),
+            (self.bin("systemctl"), ("disable", "ufw")),
+            (self.bin("systemctl"), ("is-active", "ssh")),
+            (self.bin("systemd-run"), ("--on-active=5min", "nft", "flush")),
+            (self.bin("systemd-run"), ("--unit=other",)),
+            (self.bin("ss"), ("-tn",)),
+            (python, ("-m", "mariner.firewall", "rules")),
+            (python, ("-I", "-m", "mariner.firewall", "off")),
+            (python, ("-I", "-m", "mariner.firewall", "local")),
+            (load, ("off",)),
+            (load, ("try", "now")),
+        ):
+            status, _ = self.call(program, *arguments)
+            expect((program, arguments, status)).to_equal((program, arguments, 98))
+
+    def test_the_stand_ins_answer_as_they_are_set(self) -> None:
+        expect(self.call(self.bin("nft"), "list", "tables")).to_equal(
+            (0, "table inet filter\n")
+        )
+        self.world.set("nft-list-exit", "1")
+        expect(self.call(self.bin("nft"), "list", "tables")[0]).to_equal(1)
+        status, _ = self.call(self.bin("nft"), "-c", "-f", "-", stdin="the rules")
+        expect(status).to_equal(0)
+        expect((self.world.control / "nft-stdin").read_text()).to_equal("the rules")
+        self.world.set("nft-check-exit", "1")
+        expect(self.call(self.bin("nft"), "-c", "-f", "-")[0]).to_equal(1)
+        self.world.set("enabled", "0")
+        status, _ = self.call(
+            self.bin("systemctl"), "is-enabled", "--quiet", "mariner3d-firewall.service"
+        )
+        expect(status).to_equal(0)
+        expect(self.call(self.bin("ss"), "-Htnl")).to_equal((0, FW_LISTEN))
+        python = str(self.world.root / FW_PYTHON)
+        expect(self.call(python, "-I", "-m", "mariner.firewall", "rules")).to_equal(
+            (0, FW_RULES)
+        )
+        base = (python, "-I", "-m", "mariner.firewall", "local")
+        expect(self.call(*base, "192.168.1.34")[0]).to_equal(0)
+        expect(self.call(*base, "8.8.8.8")[0]).to_equal(1)
+        # One address at a time: the script is to name the first one refused.
+        expect(self.call(*base, "192.168.1.34", "8.8.8.8")[0]).to_equal(98)
+        load = str(self.world.root / FW_PROGRAM)
+        self.world.set("load-try-exit", "3")
+        expect(self.call(load, "try")[0]).to_equal(3)
+        expect(self.call(load)[0]).to_equal(0)
+
+    def test_the_stand_ins_log_what_they_were_given(self) -> None:
+        self.call(self.bin("systemd-run"), *FW_TIMER.split()[1:])
+        self.call(str(self.world.root / FW_PROGRAM), "try")
+        expect(self.world.shown()).to_equal([FW_TIMER, "firewall-load try"])
+
+
+class FirewallTest(TestCase):
+    def setUp(self) -> None:
+        self.world = _FirewallWorld()
+        self.addCleanup(shutil.rmtree, self.world.base, True)
+
+    def go(
+        self, *arguments: str, world: "_FirewallWorld | None" = None, only: bool = True
+    ) -> tuple[int, str, str]:
+        world = world or self.world
+        status, stdout, stderr = world.run(
+            *(("--only", "firewall") if only else ()), *arguments
+        )
+        # (What the script says of the root folder of the test is not its.)
+        said = [
+            line
+            for line in stderr.splitlines(True)
+            if not line.startswith("[mariner-setup] working under")
+        ]
+        return status, stdout, "".join(said)
+
+    def refused(self, said: str, *arguments: str) -> str:
+        """Run, and expect the script to refuse as said, with nothing changed."""
+        before = self.world.snapshot()
+        self.world.forget_calls()
+        status, stdout, stderr = self.go(*arguments)
+        expect((status, said in stderr, stdout.count(said))).to_equal((1, True, 0))
+        if "Install the mariner3d package" not in said:
+            expect(stderr.rstrip().endswith("Nothing was changed.")).to_equal(True)
+        expect(self.world.snapshot()).to_equal(before)
+        expect(self.world.changes()).to_equal([])
+        return stderr
+
+    def changes(self) -> list[str]:
+        return self.world.changes()
+
+    def established(self, text: str, listen: str = FW_LISTEN) -> None:
+        self.world.set("ss-established", text)
+        self.world.set("ss-listen", listen)
+
+    # What is refused, before anything is changed. Each is a way to be
+    # refused: (what is done to the world, what is said).
+
+    def scenarios(self) -> dict[str, tuple]:
+        w = self.world
+        return {
+            "no program": (
+                lambda: (w.root / FW_PROGRAM).unlink(),
+                "The package is not complete: reinstall mariner3d.",
+            ),
+            "no python": (
+                lambda: (w.root / FW_PYTHON).unlink(),
+                "The package is not complete: reinstall mariner3d.",
+            ),
+            "no account": (
+                lambda: w.remove("mariner"),
+                "Install the mariner3d package first.",
+            ),
+            "bookworm": (
+                lambda: w.put("etc/os-release", BOOKWORM),
+                "The firewall part needs Debian 13 (trixie) or Raspberry Pi OS"
+                " based on it.",
+            ),
+            "no os-release": (
+                lambda: (w.root / "etc/os-release").unlink(),
+                "Debian 13 (trixie)",
+            ),
+            "no nft": (
+                lambda: w.remove("nft"),
+                "nftables is not installed: sudo apt install nftables, then run"
+                " this again.",
+            ),
+            "nft cannot list": (
+                lambda: w.set("nft-list-exit", "1"),
+                "nftables is not installed: sudo apt install nftables, then run"
+                " this again.",
+            ),
+            "no systemd-run": (
+                lambda: w.remove("systemd-run"),
+                "systemd-run is not installed",
+            ),
+            "ufw": (
+                lambda: w.put("etc/ufw/ufw.conf", "# x\nENABLED=yes\nLOGLEVEL=low\n"),
+                "Another firewall manager (ufw) is in charge on this computer:"
+                " add Mariner's rule there instead.",
+            ),
+            "firewalld": (
+                lambda: w.set("firewalld", "0"),
+                "Another firewall manager (firewalld) is in charge on this"
+                " computer: add Mariner's rule there instead.",
+            ),
+            "settings": (
+                lambda: (
+                    w.set("check-exit", "1"),
+                    w.set(
+                        "check-err",
+                        "[internet] local_networks: 'everything'\n"
+                        "[internet] not_local: 5\n",
+                    ),
+                ),
+                "[internet] local_networks: 'everything'\n[internet] not_local: 5\n",
+            ),
+            "no rules": (
+                lambda: w.set("rules-exit", "1"),
+                "Mariner's firewall rules could not be made.",
+            ),
+            "blank rules": (
+                lambda: w.set("rules", " \n\t\n"),
+                "Mariner's firewall rules could not be made.",
+            ),
+            "nft refuses": (
+                lambda: w.set("nft-check-exit", "1"),
+                "nft refused Mariner's firewall rules.",
+            ),
+            "open connection": (
+                lambda: self.established(
+                    "0 0 192.168.1.20:22 203.0.113.9:40000\n" + FW_HOME
+                ),
+                "A connection is open from 203.0.113.9, which the firewall would"
+                " limit to Mariner's page: new connections from there would be"
+                " refused. Add its network under [internet] local_networks in"
+                " /etc/mariner/config.toml, or run this from the home network.",
+            ),
+            "no ss": (
+                lambda: w.remove("ss"),
+                "ss is not installed (package iproute2).",
+            ),
+            "ss fails": (lambda: w.set("ss-exit", "1"), "ss could not list"),
+        }
+
+    def refuse(self, name: str) -> None:
+        change, said = self.scenarios()[name]
+        change()
+        self.refused(said)
+
+    def test_refused_without_the_package(self) -> None:
+        self.refuse("no program")
+
+    def test_refused_without_the_python_of_the_package(self) -> None:
+        self.refuse("no python")
+
+    def test_refused_without_the_account(self) -> None:
+        self.refuse("no account")
+
+    def test_refused_when_not_root(self) -> None:
+        world = _FirewallWorld()
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world._stub("id", "echo 1000; exit 0")
+        status, _, stderr = self.go(world=world)
+        expect((status, "must be run as root" in stderr)).to_equal((1, True))
+        expect(world.changes()).to_equal([])
+
+    def test_refused_off_trixie(self) -> None:
+        self.refuse("bookworm")
+
+    def test_refused_without_an_os_release(self) -> None:
+        self.refuse("no os-release")
+
+    def test_the_certificate_part_still_checks_trixie(self) -> None:
+        world = _CertWorld()
+        self.addCleanup(shutil.rmtree, world.base, True)
+        world.put("etc/os-release", BOOKWORM)
+        status, _, stderr = world.run("--only", "certificate", "--domain", CERT_DOMAIN)
+        expect(status).to_equal(1)
+        expect(
+            "The certificate part needs Debian 13 (trixie) or Raspberry Pi OS "
+            "based on it. Nothing was changed." in stderr
+        ).to_equal(True)
+        # One test of Debian 13 for both parts.
+        text = SCRIPT.read_text()
+        expect(text.count("\nis_trixie() {")).to_equal(1)
+        expect(text.count("if ! is_trixie; then")).to_equal(2)
+        expect(
+            "codename" in text.split("\nis_trixie() {", 1)[1].split("\n}\n")[0]
+        ).to_equal(True)
+
+    def test_refused_without_nft(self) -> None:
+        self.refuse("no nft")
+
+    def test_refused_when_nft_cannot_list(self) -> None:
+        self.refuse("nft cannot list")
+
+    def test_refused_without_systemd_run(self) -> None:
+        self.refuse("no systemd-run")
+
+    def test_refused_when_ufw_is_enabled(self) -> None:
+        self.refuse("ufw")
+
+    def test_ufw_installed_but_not_enabled_is_fine(self) -> None:
+        for text in ("ENABLED=no\n", "# ENABLED=yes\n", "", "XENABLED=yes\n"):
+            self.world.put("etc/ufw/ufw.conf", text)
+            status, _, stderr = self.go()
+            expect((text, status, stderr)).to_equal((text, 0, ""))
+
+    def test_refused_when_firewalld_is_active(self) -> None:
+        self.refuse("firewalld")
+
+    def test_refused_when_a_network_of_the_settings_cannot_be_read(self) -> None:
+        self.refuse("settings")
+        expect(
+            self.world.shown()[-1:] == ["python -I -m mariner.firewall check"]
+            or "python -I -m mariner.firewall check" in self.world.shown()
+        ).to_equal(True)
+
+    def test_refused_when_the_rules_cannot_be_made(self) -> None:
+        self.refuse("no rules")
+        self.refuse("blank rules")
+
+    def test_refused_when_nft_refuses_the_rules(self) -> None:
+        self.refuse("nft refuses")
+        expect((self.world.control / "nft-stdin").read_text()).to_equal(FW_RULES)
+
+    def test_the_checks_are_made_in_this_order(self) -> None:
+        # Everything is wrong at once: each refusal is said in its turn as the
+        # one before it is put right.
+        w = self.world
+        for name in (
+            "no account",
+            "no program",
+            "bookworm",
+            "no nft",
+            "no systemd-run",
+            "ufw",
+            "firewalld",
+            "settings",
+            "no rules",
+            "nft refuses",
+            "no ss",
+            "open connection",
+        ):
+            self.scenarios()[name][0]()
+        order = []
+        undo = {
+            "no account": lambda: w._stub("mariner", "exit 0"),
+            "no program": lambda: w._program(FW_PROGRAM, "firewall-load", "exit 0"),
+            "bookworm": lambda: w.put("etc/os-release", TRIXIE),
+            "no nft": lambda: w._stub("nft", self._nft_body()),
+            "no systemd-run": lambda: w._stub("systemd-run", "exit 0"),
+            "ufw": lambda: w.put("etc/ufw/ufw.conf", "ENABLED=no\n"),
+            "firewalld": lambda: w.set("firewalld", "1"),
+            "settings": lambda: w.set("check-exit", "0"),
+            "no rules": lambda: w.set("rules-exit", "0"),
+            "nft refuses": lambda: w.set("nft-check-exit", "0"),
+            "no ss": lambda: w._stub("ss", self._ss_body()),
+            "open connection": lambda: w.set("local", "203.0.113.9\n192.168.1.34\n"),
+        }
+        for name, put_right in undo.items():
+            status, _, stderr = self.go()
+            said = self.scenarios()[name][1]
+            order.append((name, status, said in stderr))
+            put_right()
+        expect(order).to_equal([(name, 1, True) for name in undo])
+
+    def _nft_body(self) -> str:
+        c = shlex.quote(str(self.world.control))
+        return (
+            'case "$*" in\n'
+            f'  "list tables") cat {c}/nft-tables; exit 0;;\n'
+            f'  "-c -f -") cat > {c}/nft-stdin; exit "$(cat {c}/nft-check-exit)";;\n'
+            "  *) exit 98;;\nesac"
+        )
+
+    def _ss_body(self) -> str:
+        c = shlex.quote(str(self.world.control))
+        return (
+            'case "$*" in\n'
+            f'  "-Htn state established") cat {c}/ss-established;;\n'
+            f'  "-Htnl") cat {c}/ss-listen;;\n'
+            "  *) exit 98;;\nesac"
+        )
+
+    # What is open now (ss).
+
+    def peers_asked(self) -> list[str]:
+        prefix = "python -I -m mariner.firewall local "
+        return [
+            c.removeprefix(prefix) for c in self.world.shown() if c.startswith(prefix)
+        ]
+
+    def test_refused_when_a_connection_is_open_from_an_address_that_is_not_local(
+        self,
+    ) -> None:
+        self.refuse("open connection")
+
+    def test_a_connection_is_judged_by_its_peer_in_each_notation(self) -> None:
+        listen = FW_LISTEN
+        for established, local, peer in (
+            # IPv4, a public address: refused, named.
+            ("0 0 192.168.1.20:22 203.0.113.9:51514", "", "203.0.113.9"),
+            # IPv6, between brackets.
+            (
+                "0 0 [2a01:e0a:1:2::5]:22 [2a01:e0a:1:2::9]:40222",
+                "",
+                "2a01:e0a:1:2::9",
+            ),
+            # Mapped: named as the IPv4 address it is.
+            (
+                "0 0 [::ffff:192.168.1.20]:22 [::ffff:203.0.113.9]:51514",
+                "",
+                "203.0.113.9",
+            ),
+            # Link-local, with its zone: named without it.
+            ("0 0 [fe80::5%eth0]:22 [fe80::1%eth0]:40222", "", "fe80::1"),
+            # 100.64.0.0/10 is not local to Mariner unless said.
+            ("0 0 192.168.1.20:22 100.64.1.2:51514", "", "100.64.1.2"),
+        ):
+            with self.subTest(established=established):
+                self.world.set("local", local)
+                self.established(established + "\n", listen)
+                self.refused(f"A connection is open from {peer}, which")
+                expect(self.peers_asked()).to_equal([peer])
+                self.world.forget_calls()
+
+    def test_what_is_local_is_the_python_of_the_package_to_say(self) -> None:
+        for established, local, peer in (
+            (
+                "0 0 192.168.1.20:22 192.168.1.34:51514",
+                "192.168.1.34\n",
+                "192.168.1.34",
+            ),
+            (
+                "0 0 [2a01:e0a:1:2::5]:22 [2a01:e0a:1:2::9]:40222",
+                "2a01:e0a:1:2::9\n",
+                "2a01:e0a:1:2::9",
+            ),
+            (
+                "0 0 [::ffff:192.168.1.20]:22 [::ffff:192.168.1.34]:51514",
+                "192.168.1.34\n",
+                "192.168.1.34",
+            ),
+            ("0 0 [fe80::5%eth0]:22 [fe80::1%eth0]:40222", "fe80::1\n", "fe80::1"),
+            ("0 0 192.168.1.20:22 10.1.2.3:51514", "10.1.2.3\n", "10.1.2.3"),
+        ):
+            with self.subTest(established=established):
+                self.world.set("local", local)
+                self.established(established + "\n")
+                self.world.forget_calls()
+                status, _, stderr = self.go()
+                expect((status, stderr)).to_equal((0, ""))
+                expect(self.peers_asked()).to_equal([peer])
+
+    def test_no_connection_at_all_is_fine(self) -> None:
+        self.established("")
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.peers_asked()).to_equal([])
+
+    def test_a_connection_from_this_computer_to_itself_is_not_asked_about(self) -> None:
+        self.established(
+            "0 0 127.0.0.1:5050 127.0.0.1:40000\n"
+            "0 0 [::1]:22 [::1]:50000\n"
+            "0 0 [::ffff:127.0.0.1]:22 [::ffff:127.0.0.1]:50001\n"
+        )
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        expect(self.peers_asked()).to_equal([])
+
+    def test_an_outgoing_connection_is_not_counted(self) -> None:
+        # The local port is one nothing listens on: this computer called out.
+        self.established(
+            "0 0 192.168.1.20:40000 8.8.8.8:443\n"
+            "0 0 [2a01:e0a:1:2::5]:40001 [2606:4700::1111]:443\n"
+        )
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.peers_asked()).to_equal([])
+
+    def test_an_incoming_connection_from_a_public_address_is_refused(self) -> None:
+        self.established("0 0 192.168.1.20:22 8.8.8.8:41000\n")
+        self.refused("A connection is open from 8.8.8.8, which")
+
+    def test_the_ports_that_are_listened_on_are_read_in_each_notation(self) -> None:
+        for port, local in (
+            (22, "0.0.0.0:22"),
+            (5443, "*:5443"),
+            (2222, "[::]:2222"),
+            (53, "127.0.0.53%lo:53"),
+            (8080, "[2a01:e0a:1:2::5]:8080"),
+        ):
+            with self.subTest(port=port):
+                self.world.set("ss-listen", f"LISTEN 0 128 {local} 0.0.0.0:*\n")
+                self.established(
+                    f"0 0 192.168.1.20:{port} 203.0.113.9:41000\n",
+                    f"LISTEN 0 128 {local} 0.0.0.0:*\n",
+                )
+                self.refused("A connection is open from 203.0.113.9")
+                self.world.forget_calls()
+
+    def test_every_peer_is_asked_once_and_the_first_refused_is_named(self) -> None:
+        self.world.set("local", "192.168.1.34\n192.168.1.35\n")
+        self.established(
+            "0 0 192.168.1.20:22 192.168.1.34:51514\n"
+            "0 0 192.168.1.20:22 192.168.1.34:51515\n"
+            "0 0 192.168.1.20:22 192.168.1.35:51516\n"
+            "0 0 192.168.1.20:22 203.0.113.9:51517\n"
+            "0 0 192.168.1.20:22 198.51.100.4:51518\n"
+        )
+        self.refused("A connection is open from 203.0.113.9, which")
+        expect(self.peers_asked()).to_equal(
+            ["192.168.1.34", "192.168.1.35", "203.0.113.9"]
+        )
+
+    def test_a_line_that_is_not_a_connection_is_passed_over(self) -> None:
+        self.established("\n   \nnonsense\n" + FW_HOME)
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.peers_asked()).to_equal(["192.168.1.34"])
+
+    def test_refused_without_ss(self) -> None:
+        self.refuse("no ss")
+
+    def test_refused_when_ss_fails(self) -> None:
+        self.refuse("ss fails")
+
+    def test_every_refusal_changes_nothing(self) -> None:
+        reads = {
+            "nft list tables",
+            "nft -c -f -",
+            "ss -Htnl",
+            "ss -Htn state established",
+        }
+        for name in self.scenarios():
+            with self.subTest(name=name):
+                world = _FirewallWorld()
+                self.addCleanup(shutil.rmtree, world.base, True)
+                self.world = world
+                change, said = self.scenarios()[name]
+                change()
+                before = world.snapshot()
+                world.forget_calls()
+                status, stdout, stderr = self.go()
+                expect((name, status)).to_equal((name, 1))
+                expect((name, said in stderr)).to_equal((name, True))
+                expect(world.snapshot()).to_equal(before)
+                expect((name, world.changes())).to_equal((name, []))
+                done = {
+                    c
+                    for c in world.shown()
+                    if c.split()[0] in ("nft", "ss", "systemd-run", "systemctl")
+                }
+                expect(
+                    (
+                        name,
+                        sorted(
+                            c
+                            for c in done
+                            if c.startswith("systemctl") and "is-" not in c
+                        ),
+                    )
+                ).to_equal((name, []))
+                expect(
+                    (
+                        name,
+                        sorted(
+                            c
+                            for c in done
+                            if c.startswith(("nft", "ss")) and c not in reads
+                        ),
+                    )
+                ).to_equal((name, []))
+
+    # Warnings: said, and the run goes on.
+
+    def test_a_vpn_interface_is_a_warning(self) -> None:
+        for name in ("tailscale0", "wg0", "tun1", "zt5u4abcde"):
+            with self.subTest(name=name):
+                self.world.forget_calls()
+                (self.world.root / "sys/class/net" / name).mkdir(parents=True)
+                status, _, stderr = self.go()
+                expect(status).to_equal(0)
+                expect(
+                    f"A VPN interface ({name}) is here: connections that come"
+                    " through it are limited to Mariner's page unless its"
+                    " network is under [internet] local_networks." in stderr
+                ).to_equal(True)
+                expect(FW_TIMER in self.world.shown()).to_equal(True)
+                (self.world.root / "sys/class/net" / name).rmdir()
+
+    def test_other_interfaces_are_not_a_warning(self) -> None:
+        for name in ("eth0", "wlan0", "lo", "docker0", "br0"):
+            (self.world.root / "sys/class/net" / name).mkdir(parents=True)
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+
+    def test_container_tables_are_a_warning(self) -> None:
+        for tables in ("table ip nat\n", "table inet filter\ntable ip6 nat\n"):
+            with self.subTest(tables=tables):
+                self.world.set("nft-tables", tables)
+                self.world.forget_calls()
+                status, _, stderr = self.go()
+                expect(status).to_equal(0)
+                expect(
+                    "Ports published by containers (Docker) are not covered by"
+                    " this firewall." in stderr
+                ).to_equal(True)
+                expect(FW_TIMER in self.world.shown()).to_equal(True)
+        self.world.set("nft-tables", "table ip filter\ntable inet natural\n")
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+
+    def test_a_warning_is_said_only_when_every_check_passed(self) -> None:
+        (self.world.root / "sys/class/net/wg0").mkdir(parents=True)
+        self.world.set("nft-tables", "table ip nat\n")
+        for name in ("nft refuses", "open connection"):
+            with self.subTest(name=name):
+                world = _FirewallWorld()
+                self.addCleanup(shutil.rmtree, world.base, True)
+                self.world = world
+                (world.root / "sys/class/net/wg0").mkdir(parents=True)
+                world.set("nft-tables", "table ip nat\n")
+                self.scenarios()[name][0]()
+                status, _, stderr = self.go()
+                expect((status, "VPN" in stderr, "Docker" in stderr)).to_equal(
+                    (1, False, False)
+                )
+
+    # The trial.
+
+    def test_the_timer_is_started_before_the_table_is_loaded(self) -> None:
+        status, stdout, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.changes()).to_equal([FW_TIMER, "firewall-load try"])
+
+    def test_a_second_run_disables_then_starts_a_fresh_trial(self) -> None:
+        self.world.set("enabled", "0")
+        self.world.set("timer-active", "0")
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        expect(self.changes()).to_equal(
+            [
+                "systemctl disable mariner3d-firewall.service",
+                "systemctl stop mariner3d-firewall-undo.timer",
+                FW_TIMER,
+                "firewall-load try",
+            ]
+        )
+
+    def test_a_timer_still_running_is_stopped_and_a_disabled_service_is_left(
+        self,
+    ) -> None:
+        self.world.set("timer-active", "0")
+        self.go()
+        expect(self.changes()).to_equal(
+            [
+                "systemctl stop mariner3d-firewall-undo.timer",
+                FW_TIMER,
+                "firewall-load try",
+            ]
+        )
+        self.world.forget_calls()
+        self.world.set("timer-active", "1")
+        self.world.set("enabled", "0")
+        self.go()
+        expect(self.changes()).to_equal(
+            [
+                "systemctl disable mariner3d-firewall.service",
+                FW_TIMER,
+                "firewall-load try",
+            ]
+        )
+
+    def test_nothing_is_loaded_when_the_service_or_the_timer_cannot_be_put_aside(
+        self,
+    ) -> None:
+        for answer, command in (
+            ("enabled", "systemctl disable mariner3d-firewall.service"),
+            ("timer-active", "systemctl stop mariner3d-firewall-undo.timer"),
+        ):
+            with self.subTest(command=command):
+                self.world.set(
+                    "enabled" if answer == "enabled" else "timer-active", "0"
+                )
+                self.world.set(
+                    "disable-exit" if answer == "enabled" else "stop-exit", "1"
+                )
+                self.world.forget_calls()
+                status, _, stderr = self.go()
+                expect(status).to_equal(1)
+                expect("the firewall was not loaded." in stderr).to_equal(True)
+                expect(self.changes()[-1]).to_equal(command)
+                expect(FW_TIMER in self.world.shown()).to_equal(False)
+                self.world.set("enabled", "1")
+                self.world.set("timer-active", "1")
+                self.world.set("disable-exit", "0")
+                self.world.set("stop-exit", "0")
+
+    def test_a_timer_that_cannot_be_started_loads_nothing(self) -> None:
+        self.world.set("systemd-run-exit", "1")
+        status, stdout, stderr = self.go()
+        expect(status).to_equal(1)
+        expect(
+            "The 5-minute timer could not be started: the firewall was not loaded."
+            in stderr
+        ).to_equal(True)
+        expect(self.changes()).to_equal([FW_TIMER])
+        expect("5 minutes" in stdout).to_equal(False)
+
+    def test_a_failed_load_takes_the_table_away_and_stops_the_timer(self) -> None:
+        self.world.set("load-try-exit", "1")
+        status, stdout, stderr = self.go()
+        expect(status).to_equal(1)
+        expect(
+            "The firewall could not be loaded: nothing was kept." in stderr
+        ).to_equal(True)
+        expect(self.changes()).to_equal(
+            [
+                FW_TIMER,
+                "firewall-load try",
+                "firewall-load ",
+                "systemctl stop mariner3d-firewall-undo.timer",
+            ]
+        )
+        expect("5 minutes" in stdout).to_equal(False)
+
+    def test_what_it_says_at_the_end(self) -> None:
+        status, stdout, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(stdout.endswith(FW_SAID_AT_THE_END)).to_equal(True)
+        for line in FW_SAID_AT_THE_END.splitlines():
+            expect((line, len(line) <= 80)).to_equal((line, True))
+
+    def test_the_rules_are_given_to_nft_as_it_gets_them_from_the_package(self) -> None:
+        self.go()
+        expect((self.world.control / "nft-stdin").read_text()).to_equal(FW_RULES)
+
+    def test_dry_run_prints_the_rules_and_changes_nothing(self) -> None:
+        self.world.set("enabled", "0")
+        self.world.set("timer-active", "0")
+        before = self.world.snapshot()
+        status, stdout, stderr = self.go("--dry-run")
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.world.snapshot()).to_equal(before)
+        expect(self.changes()).to_equal([])
+        lines = stdout.splitlines()
+        expect(FW_RULES.rstrip("\n").splitlines()[1] in lines).to_equal(True)
+        for line in (
+            "[dry-run] systemctl disable mariner3d-firewall.service",
+            "[dry-run] systemctl stop mariner3d-firewall-undo.timer",
+            "[dry-run] " + FW_TIMER.replace(" --", " --"),
+            f"[dry-run] {self.world.root}/{FW_PROGRAM} try",
+        ):
+            expect((line, line in lines)).to_equal((line, True))
+        expect(lines[-1]).to_equal("Dry run: nothing was changed.")
+        expect("5 minutes" in stdout).to_equal(False)
+
+    def test_dry_run_still_makes_every_check(self) -> None:
+        self.world.set("nft-check-exit", "1")
+        before = self.world.snapshot()
+        status, stdout, stderr = self.go("--dry-run")
+        expect((status, "nft refused" in stderr)).to_equal((1, True))
+        expect(self.world.snapshot()).to_equal(before)
+
+    def test_the_default_run_does_not_touch_the_firewall(self) -> None:
+        for arguments in ((), ("--only", "usb"), ("--only", "password")):
+            self.world.forget_calls()
+            self.world.run(*arguments)
+            names = {c.split()[0] for c in self.world.calls()}
+            expect(
+                (
+                    arguments,
+                    names & {"nft", "ss", "systemd-run", "python", "firewall-load"},
+                )
+            ).to_equal((arguments, set()))
+            expect(
+                (
+                    arguments,
+                    [
+                        c
+                        for c in self.world.calls()
+                        if c.startswith(
+                            (
+                                "systemctl is-enabled --quiet mariner3d-firewall",
+                                "systemctl disable mariner3d-firewall",
+                            )
+                        )
+                    ],
+                )
+            ).to_equal((arguments, []))
+
+    def test_options_of_other_parts_are_refused_with_it(self) -> None:
+        for flag in (
+            ("--domain", CERT_DOMAIN),
+            ("--dns-provider", "bookmyname"),
+            ("--email", CERT_EMAIL),
+            ("--add-backports",),
+            ("--size", "100"),
+            ("--force",),
+        ):
+            with self.subTest(flag=flag):
+                before = self.world.snapshot()
+                self.world.forget_calls()
+                status, stdout, stderr = self.go(*flag)
+                expect((status, "Usage:" in stdout, flag[0] in stderr)).to_equal(
+                    (1, True, True)
+                )
+                expect(self.world.snapshot()).to_equal(before)
+                expect(CERT_EMAIL in stdout + stderr).to_equal(False)
+                expect([c for c in self.world.shown()]).to_equal([])
+
+    def test_the_part_is_known_to_the_command_line(self) -> None:
+        status, stdout, stderr = self.world.run("--only", "frobnicate")
+        expect((status, "firewall" in stderr)).to_equal((1, True))
+
+
+class FirewallTextTest(TestCase):
+    def test_usage_has_the_part_and_fits_in_80_columns(self) -> None:
+        world = _World(RASPBERRY)
+        self.addCleanup(shutil.rmtree, world.base, True)
+        status, stdout, _ = world.run("--help")
+        expect(status).to_equal(0)
+        lines = stdout.splitlines()
+        end = [i for i, line in enumerate(lines) if line.startswith("Raspberry Pi")][0]
+        for line in lines[:end]:
+            expect((line, len(line) <= 80)).to_equal((line, True))
+        expect(
+            "  sudo mariner3d-setup-pi --only firewall [--dry-run]" in lines
+        ).to_equal(True)
+        expect("firewall" in " ".join(lines[:end])).to_equal(True)
+        expect(
+            [line for line in lines if line.startswith("The firewall part")]
+        ).to_equal(
+            [
+                "The firewall part (--only firewall; Debian 13 or Raspberry Pi OS "
+                "based on it)"
+            ]
+        )
+
+    def test_no_new_read_and_no_trap(self) -> None:
+        reads = [
+            line.strip() for _, line in _code_lines() if re.search(r"\bread\b", line)
+        ]
+        expect(len(reads)).to_equal(3)
+        text = SCRIPT.read_text()
+        expect(text.count("trap '")).to_equal(1)
+        expect(
+            len([1 for _, line in _code_lines() if re.search(r"\btrap\b", line)])
+        ).to_equal(3)
+
+    def test_the_part_runs_no_command_that_it_is_not_meant_to(self) -> None:
+        body = SCRIPT.read_text().split("# The firewall: the checks, and the trial", 1)[
+            1
+        ]
+        text = "\n".join(line for _, line in _code_lines(body))
+        for line in text.splitlines():
+            expect(
+                (
+                    line,
+                    re.search(
+                        r"(^\s*|\brun\s+|[;&|(!]\s*)(iptables|ufw)\b"
+                        r"|\bfirewall-cmd\b|\bnft\s+(add|delete|flush)\b",
+                        line,
+                    ),
+                )
+            ).to_equal((line, None))
+        # nft is asked two things only, and loads nothing.
+        unquoted = re.sub(r'"[^"]*"', '""', text)
+        used = re.findall(r"(?<!-v )\bnft\b[^|;)&>]*", unquoted)
+        expect(sorted(u.strip()[:14] for u in used)).to_equal(
+            ["nft -c -f -", "nft list table"]
+        )
+
+    def test_the_part_has_no_state_file(self) -> None:
+        body = SCRIPT.read_text().split("# The firewall: the checks, and the trial", 1)[
+            1
+        ]
+        for _, line in _code_lines(body):
+            expect(
+                (
+                    line,
+                    re.search(
+                        r">>?\s*\"?\$ROOT|\bmv\b|\btouch\b|\.prev\b|\bmktemp\b", line
+                    ),
+                )
+            ).to_equal((line, None))
