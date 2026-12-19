@@ -13,6 +13,11 @@ for local, is left out.
     python -m mariner.firewall rules
     python -m mariner.firewall local ADDRESS [ADDRESS ...]
     python -m mariner.firewall check
+    python -m mariner.firewall page
+
+``page`` prints one line, the scheme and the port a browser on the local
+network is given: ``https PORT`` when Mariner serves its page over HTTPS,
+``http PORT`` when it does not, from the getters the server itself uses.
 
 ``check`` exits 0 when every entry of ``[internet] local_networks`` and
 ``not_local`` is read as an address or a network, and otherwise 1, naming
@@ -30,7 +35,8 @@ _Address = Union[ipaddress.IPv4Address, ipaddress.IPv6Address]
 _Sets = Tuple[List[_Network], List[_Network], List[_Network], List[_Network]]
 
 _USAGE = (
-    "usage: python -m mariner.firewall " "(rules | check | local ADDRESS [ADDRESS ...])"
+    "usage: python -m mariner.firewall "
+    "(rules | check | page | local ADDRESS [ADDRESS ...])"
 )
 
 _HEADER = (
@@ -174,8 +180,24 @@ def unreadable() -> List[str]:
     return found
 
 
+def page() -> str:
+    """``https PORT`` or ``http PORT``: how a browser on the network is
+    given the page. Raises what the settings raise."""
+    if config.get_https_enabled():
+        return f"https {int(config.get_https_port())}"
+    return f"http {int(config.get_http_port())}"
+
+
 def main(argv: Sequence[str]) -> int:
     args = list(argv)
+    if args == ["page"]:
+        try:
+            line = page()
+        except Exception as problem:
+            print(f"Mariner's settings cannot be read: {problem}", file=sys.stderr)
+            return 1
+        print(line)
+        return 0
     if args == ["rules"]:
         try:
             text = rules()

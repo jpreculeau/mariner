@@ -129,7 +129,10 @@ In order, it:
 #. asks for Mariner's password, twice: at least 14 characters, not shown as
    you type;
 #. starts Mariner and gives the address to open, such as
-   ``http://<your Pi's name>.local:5050/``.
+   ``https://<your Pi's name>.local:5443/``. The address with ``http`` and
+   port 5000 (``http://<your Pi's name>.local:5000/``) sends the browser on to
+   it. The script takes the port from Mariner's own settings, so it says the
+   one you set.
 
 Then reboot, to apply the changes made at boot. The password is typed at a
 terminal: run the script in one (over SSH, an ordinary session is one; with

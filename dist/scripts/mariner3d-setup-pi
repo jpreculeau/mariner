@@ -42,6 +42,9 @@ PI_MODEL=
 ONLY=
 ONLY_GIVEN=0
 ADDRESS=
+# The scheme and the port of the page, as Mariner says them: empty if unknown.
+PAGE_SCHEME=
+PAGE_PORT=
 # The Python of the package's virtualenv (dh-virtualenv: /opt/venvs/mariner3d).
 PYTHON="$ROOT/opt/venvs/mariner3d/bin/python"
 # What the firewall part is given and cannot use: the options of the USB part.
@@ -692,6 +695,19 @@ start_mariner() {
   run systemctl enable --now mariner3d.service
 }
 
+# Sets PAGE_SCHEME and PAGE_PORT from "https 5443" or "http 5000", and leaves
+# them empty for anything else: they go into a sentence, and into an address.
+read_the_page() {
+  local scheme=${1%% *} port=${1#* }
+  PAGE_SCHEME=
+  PAGE_PORT=
+  case "$scheme" in https|http) ;; *) return 0;; esac
+  case "$port" in ""|*[!0-9]*|0*) return 0;; esac
+  if [ "${#port}" -gt 5 ] || [ "$port" -gt 65535 ]; then return 0; fi
+  PAGE_SCHEME=$scheme
+  PAGE_PORT=$port
+}
+
 phase_password() {
   make_state_folder
   choose_password
@@ -701,7 +717,16 @@ phase_password() {
     local name
     name=$(hostname 2>/dev/null) || name=
     name=${name%%.*}
-    if [ -n "$name" ]; then ADDRESS="http://$name.local:5050/"; fi
+    # The scheme and the port Mariner itself gives its page, from the settings
+    # it reads: "https 5443". Only read: a failure here changes nothing, and
+    # the set-up is done all the same. What it says goes into a sentence, so
+    # nothing but that form is taken.
+    local page
+    page=$("$PYTHON" -I -m mariner.firewall page 2>/dev/null) || page=
+    read_the_page "$page"
+    if [ -n "$PAGE_SCHEME" ] && [ -n "$name" ]; then
+      ADDRESS="$PAGE_SCHEME://$name.local:$PAGE_PORT/"
+    fi
   fi
 }
 
@@ -1560,14 +1585,27 @@ say_what_next() {
   if [ "$CONFIRM" -eq 1 ]; then say_firewall_kept; return; fi
   if [ "$UNDO" -eq 1 ]; then say_undone; return; fi
   if wants password; then
+    local warns=
+    if [ "$PAGE_SCHEME" = https ]; then
+      warns="the browser warns once about the certificate"
+    fi
     if [ -n "$ADDRESS" ]; then
+      if [ -n "$warns" ]; then warns=" ($warns)"; fi
       echo "Mariner is running: open $ADDRESS from a computer or phone on this" \
-           "network (it moves on to HTTPS; the browser warns once about the" \
-           "certificate) and sign in with the password you chose."
+           "network$warns and sign in with the password you chose."
+    elif [ -n "$PAGE_SCHEME" ]; then
+      if [ "$PAGE_SCHEME" = https ]; then
+        warns=" (port $PAGE_PORT, over HTTPS; $warns)"
+      else
+        warns=" (port $PAGE_PORT)"
+      fi
+      echo "Mariner is running: open its page from a computer or phone on this" \
+           "network$warns and sign in with the password you chose."
     else
       echo "Mariner is running: open its page from a computer or phone on this" \
-           "network (port 5050; it moves on to HTTPS; the browser warns once" \
-           "about the certificate) and sign in with the password you chose."
+           "network (its address is given under \"Where the page is\" in the" \
+           "HTTPS page of the documentation) and sign in with the password" \
+           "you chose."
     fi
   fi
   if wants certificate; then say_certificate_next; fi

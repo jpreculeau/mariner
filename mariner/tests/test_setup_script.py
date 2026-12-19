@@ -1019,6 +1019,27 @@ class _World:
                 "mariner", _MARINER.replace("{exit_file}", self.mariner_exit_file)
             )
 
+    def page_says(self, page: str | int = "https 5443\n") -> None:
+        """The stand-in for `python -I -m mariner.firewall page` (the word
+        that says the scheme and the port of the page): it prints the text,
+        or, given a number, prints nothing and fails with it. Not there
+        unless a test puts it: no other form of it is allowed."""
+        shown = self.base / "page-output"
+        shown.write_text(page if isinstance(page, str) else "")
+        path = self.root / "opt/venvs/mariner3d/bin/python"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "#!/bin/sh\n"
+            f'echo "python $*" >> {shlex.quote(str(self.calls_log))}\n'
+            'case "$*" in\n'
+            '  "-I -m mariner.firewall page")'
+            f" cat {shlex.quote(str(shown))};"
+            f" exit {page if isinstance(page, int) else 0};;\n"
+            '  *) echo "python: not the form allowed: $*" >&2; exit 98;;\n'
+            "esac\n"
+        )
+        path.chmod(0o755)
+
     def _stub(self, name: str, body: str) -> None:
         path = self.bin / name
         path.write_text(
@@ -1311,13 +1332,16 @@ class PasswordTest(_ScriptTest):
     ) -> "_World":
         self.world = _World(RASPBERRY if files is None else files, stubs)
         self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.world.page_says()
         return self.world
 
     def _changes(self) -> list[str]:
         return [
             call
             for call in self._pi_calls()
-            if not call.startswith(("id", "getent", "hostname", "systemctl list"))
+            if not call.startswith(
+                ("id", "getent", "hostname", "python", "systemctl list")
+            )
         ]
 
     def _nothing_was_changed(self, world: "_World", before: dict) -> None:
@@ -1403,9 +1427,9 @@ class PasswordTest(_ScriptTest):
             in output
         ).to_equal(True)
         expect(
-            "Mariner is running: open http://testpi.local:5050/ from a computer or"
-            " phone on this network (it moves on to HTTPS; the browser warns once"
-            " about the certificate) and sign in with the password you chose." in output
+            "Mariner is running: open https://testpi.local:5443/ from a computer or"
+            " phone on this network (the browser warns once about the"
+            " certificate) and sign in with the password you chose." in output
         ).to_equal(True)
         # What was typed is nowhere but in the file Mariner keeps it in.
         expect(SECRET in output).to_equal(False)
@@ -1495,6 +1519,9 @@ class PasswordTest(_ScriptTest):
             expect([c for c in world.calls() if "enable --now" in c]).to_equal([])
             # Nor does it need the name of the machine: it is not given.
             expect([c for c in world.calls() if c.startswith("hostname")]).to_equal([])
+            # Nor the word that says the port of the page: nothing was started.
+            expect([c for c in world.calls() if c.startswith("python")]).to_equal([])
+            expect("5443" in stdout or "5050" in stdout).to_equal(False)
 
     def test_a_dry_run_needs_no_systemd(self) -> None:
         world = self._world(stubs={"mariner-unit": 1})
@@ -1573,9 +1600,9 @@ class PasswordTest(_ScriptTest):
                     stubs,
                     " ".join(output.split()).count(
                         "Mariner is running: open its page from a computer or phone"
-                        " on this network (port 5050; it moves on to HTTPS; the"
-                        " browser warns once about the certificate) and sign in"
-                        " with the password you chose."
+                        " on this network (port 5443, over HTTPS; the browser"
+                        " warns once about the certificate) and sign in with the"
+                        " password you chose."
                     ),
                 )
             ).to_equal((stubs, 1))
@@ -1587,7 +1614,7 @@ class PasswordTest(_ScriptTest):
         world = self._world(stubs={"hostname": "fqdn"})
         status, output = world.run_at_a_terminal(typed=TYPED)
         expect(status).to_equal(0)
-        expect("http://testpi.local:5050/" in output).to_equal(True)
+        expect("https://testpi.local:5443/" in output).to_equal(True)
         expect("example.org" in output).to_equal(False)
 
     def test_a_full_run_ends_with_the_address_then_the_reboot(self) -> None:
@@ -1596,7 +1623,7 @@ class PasswordTest(_ScriptTest):
         expect(status).to_equal(0)
         lines = output.splitlines()
         address = [
-            i for i, line in enumerate(lines) if "http://testpi.local:5050/" in line
+            i for i, line in enumerate(lines) if "https://testpi.local:5443/" in line
         ]
         expect(len(address)).to_equal(1)
         expect(lines[-1]).to_equal("Reboot to apply the boot-time changes: sudo reboot")
@@ -1608,6 +1635,107 @@ class PasswordTest(_ScriptTest):
         ).to_equal(True)
         expect(calls.index("mariner set-password") < calls.index(ENABLE)).to_equal(True)
         expect(world.read("var/lib/mariner/password")).to_equal(SECRET + "\n")
+
+    def _says(self, page: "str | int", stubs: dict | None = None) -> tuple:
+        world = self._world(stubs=stubs)
+        world.page_says(page)
+        status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
+        lines = output.splitlines()
+        running = [line for line in lines if line.startswith("Mariner is running")]
+        expect(len(running)).to_equal(1)
+        return status, running[0], output
+
+    def test_the_address_is_the_one_the_settings_give(self) -> None:
+        for page, said in (
+            (
+                "https 5443\n",
+                "Mariner is running: open https://testpi.local:5443/ from a"
+                " computer or phone on this network (the browser warns once"
+                " about the certificate) and sign in with the password you chose.",
+            ),
+            (
+                "https 8443\n",
+                "Mariner is running: open https://testpi.local:8443/ from a"
+                " computer or phone on this network (the browser warns once"
+                " about the certificate) and sign in with the password you chose.",
+            ),
+            (
+                "http 5000\n",
+                "Mariner is running: open http://testpi.local:5000/ from a"
+                " computer or phone on this network and sign in with the"
+                " password you chose.",
+            ),
+        ):
+            status, running, output = self._says(page)
+            expect((page, status, running)).to_equal((page, 0, said))
+            expect(("5050" in output, "5050")).to_equal((False, "5050"))
+            expect(
+                self.world.calls().count("python -I -m mariner.firewall page")
+            ).to_equal(1)
+
+    def test_without_a_name_the_port_and_the_scheme_are_still_said(self) -> None:
+        for page, said in (
+            (
+                "https 5443\n",
+                "Mariner is running: open its page from a computer or phone on"
+                " this network (port 5443, over HTTPS; the browser warns once"
+                " about the certificate) and sign in with the password you chose.",
+            ),
+            (
+                "http 5000\n",
+                "Mariner is running: open its page from a computer or phone on"
+                " this network (port 5000) and sign in with the password you"
+                " chose.",
+            ),
+        ):
+            status, running, _ = self._says(page, {"hostname": 1})
+            expect((page, status, running)).to_equal((page, 0, said))
+
+    def test_when_the_port_cannot_be_learnt_none_is_said_and_it_still_succeeds(
+        self,
+    ) -> None:
+        said = (
+            "Mariner is running: open its page from a computer or phone on this"
+            ' network (its address is given under "Where the page is" in the'
+            " HTTPS page of the documentation) and sign in with the password"
+            " you chose."
+        )
+        for page in (
+            1,
+            "",
+            "\n",
+            "https 5443; rm -rf /\n",
+            "https 5443\nhttp 5000\n",
+            "ftp 21\n",
+            "https\n",
+            "https 0x1F\n",
+            "https 5443 \n",
+            "https 0\n",
+            "https 65536\n",
+            "https 05443\n",
+            "https 99999999999999999999\n",
+            "$(touch /tmp/mariner-setup-test-pwned) 80\n",
+        ):
+            for stubs in (None, {"hostname": 1}):
+                status, running, output = self._says(page, stubs)
+                expect((page, status)).to_equal((page, 0))
+                expect((page, running)).to_equal((page, said))
+                for part in ("5443", "5000", "http://", "https://", "rm -rf"):
+                    expect((page, part, part in output)).to_equal((page, part, False))
+                expect(
+                    self.world.calls().count("python -I -m mariner.firewall page")
+                ).to_equal(1)
+                expect(self.world.calls()[-1].startswith("rm ")).to_equal(False)
+                expect((self.world.base / "pwned").exists()).to_equal(False)
+                expect(output.splitlines()[-1]).to_equal(running)
+
+    def test_without_the_stand_in_at_all_none_is_said_either(self) -> None:
+        world = self._world()
+        (world.root / "opt/venvs/mariner3d/bin/python").unlink()
+        status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
+        expect(status).to_equal(0)
+        expect("Where the page is" in output).to_equal(True)
+        expect("http://" in output).to_equal(False)
 
 
 class DryRunTest(_ScriptTest):

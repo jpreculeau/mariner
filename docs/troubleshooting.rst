@@ -8,7 +8,7 @@ Common Issues
 
 A new installation of the package does not start Mariner: it starts once its
 password is chosen. ``systemctl status mariner3d`` shows it ``inactive`` and
-``disabled``, and nothing answers at port 5050, until ``sudo
+``disabled``, and nothing answers at port 5443 (or 5000), until ``sudo
 mariner3d-setup-pi`` has asked for the password. The installation ends with
 the command to run; if you already ran the script for the drive and the serial
 port, ``sudo mariner3d-setup-pi --only password`` does the rest. The password

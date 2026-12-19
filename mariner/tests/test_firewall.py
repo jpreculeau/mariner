@@ -339,6 +339,65 @@ class CommandTest(TestCase):
             expect(len(err.strip().splitlines())).to_equal(1)
 
 
+class PageCommandTest(TestCase):
+    """`page`: the scheme and the port a browser on the local network is
+    given, from the getters the server itself uses."""
+
+    def _page(
+        self, https: bool, https_port: int, http_port: int
+    ) -> Tuple[int, str, str]:
+        with patch.object(
+            config, "get_https_enabled", return_value=https
+        ), patch.object(
+            config, "get_https_port", return_value=https_port
+        ), patch.object(
+            config, "get_http_port", return_value=http_port
+        ):
+            return _run(["page"])
+
+    def test_https_on_gives_the_https_port(self) -> None:
+        expect(self._page(True, 5443, 5000)).to_equal((0, "https 5443\n", ""))
+
+    def test_https_on_with_another_port(self) -> None:
+        expect(self._page(True, 8443, 5000)).to_equal((0, "https 8443\n", ""))
+
+    def test_https_off_gives_the_http_port(self) -> None:
+        expect(self._page(False, 5443, 5000)).to_equal((0, "http 5000\n", ""))
+
+    def test_the_port_of_the_settings_as_packaged(self) -> None:
+        # The settings the package installs: [http] port = 5000, HTTPS on.
+        packaged = {"http": {"port": 5000}}
+        with patch.object(config, "_get_config", return_value=packaged):
+            expect(_run(["page"])).to_equal((0, "https 5443\n", ""))
+        off = {"http": {"port": 5000}, "https": {"enabled": False}}
+        with patch.object(config, "_get_config", return_value=off):
+            expect(_run(["page"])).to_equal((0, "http 5000\n", ""))
+        with patch.object(config, "_get_config", return_value={}):
+            expect(_run(["page"])).to_equal((0, "https 5443\n", ""))
+        bare = {"https": {"enabled": False}}
+        with patch.object(config, "_get_config", return_value=bare):
+            expect(_run(["page"])).to_equal((0, "http 5050\n", ""))
+
+    def test_it_takes_no_argument(self) -> None:
+        status, out, err = _run(["page", "extra"])
+        expect((status, out)).to_equal((2, ""))
+        expect("usage" in err.lower()).to_equal(True)
+
+    def test_unreadable_settings_print_nothing_and_exit_1(self) -> None:
+        # (the HTTP port is read only when HTTPS is off)
+        for getter, https in (
+            ("get_https_enabled", True),
+            ("get_https_port", True),
+            ("get_http_port", False),
+        ):
+            with patch.object(
+                config, "get_https_enabled", return_value=https
+            ), patch.object(config, getter, side_effect=ValueError("bad toml")):
+                status, out, err = _run(["page"])
+            expect((getter, status, out)).to_equal((getter, 1, ""))
+            expect(len(err.strip().splitlines())).to_equal(1)
+
+
 def _written(internet: object) -> Any:
     return patch.object(config, "_get_config", return_value={"internet": internet})
 
