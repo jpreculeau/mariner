@@ -1270,6 +1270,9 @@ check_no_connection_is_cut() {
       echo "ssh -4 pi@192.168.1.20) and run this again from there." >&2
       echo "If it is another network of yours (a VPN), add it under" >&2
       echo "[internet] local_networks in /etc/mariner/config.toml." >&2
+      echo "If it is not yours (a visitor from the Internet), do not add it: wait until" >&2
+      echo "it has closed, or close the router's forwarding of that port, then run this" >&2
+      echo "again." >&2
       echo "Nothing was changed." >&2
       exit 1
     fi
@@ -1374,6 +1377,11 @@ phase_firewall() {
       echo "mariner3d-firewall.service could not be disabled and stopped: no trial was started, and the firewall may be as it was or half undone (see systemctl status mariner3d-firewall.service)." >&2
       exit 1
     }
+    if [ "$DRY_RUN" -eq 0 ] && systemctl is-enabled --quiet mariner3d-firewall.service; then
+      echo "mariner3d-firewall.service is still enabled after being disabled (it was enabled by another way than this script's): no trial was started. See systemctl is-enabled mariner3d-firewall.service." >&2
+      say_kept_is_off
+      exit 1
+    fi
   fi
   if systemctl is-active --quiet mariner3d-firewall-undo.timer; then
     run systemctl stop mariner3d-firewall-undo.timer || {
@@ -1498,9 +1506,11 @@ say_undone() {
   else
     echo "Mariner's page uses its own certificate again: browsers warn about it once"
     echo "more. The Let's Encrypt certificate is no longer renewed."
-    echo "The public name is no longer set: signing in with an access key, and from"
-    echo "the Internet by that name, is off until the certificate part is run again."
-    echo "If the box forwards a port to this computer for Mariner, remove that rule."
+    echo "The public name that the certificate part had set is gone with it: unless"
+    echo "public_name is written in /etc/mariner/config.toml, signing in with an"
+    echo "access key, and from the Internet by that name, is off until the certificate"
+    echo "part is run again."
+    echo "If the router forwards a port to this computer for Mariner, remove that rule."
     echo "Kept: the login and password of the DNS provider, the settings and the"
     echo "certificates (in /etc/mariner3d-acme, /var/lib/mariner3d-acme and"
     echo "/etc/mariner/tls). Running the certificate part again takes them up."

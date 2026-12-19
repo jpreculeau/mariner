@@ -5,7 +5,9 @@ module is given functions, and the tests give it fakes (some of which raise
 on anything they were not told to expect).
 """
 
+import inspect
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -309,33 +311,75 @@ class NameTest(TestCase):
         self.assertIn("mobile data", says(results[0]))
         self.assertFalse(own)
 
-    def test_a_private_ipv4_address_is_to_do(self) -> None:
-        fakes = Fakes()
-        fakes.resolves = ["192.168.1.20"]
-        results, _ = self.check(fakes)
-        self.assertEqual(results[0].status, TODO)
-        self.assertIn("public address", says(results[0]))
-
-    def test_a_loopback_address_is_to_do(self) -> None:
-        fakes = Fakes()
-        fakes.resolves = ["127.0.0.1"]
-        self.assertEqual(self.statuses(fakes)[0], TODO)
-
-    def test_a_link_local_address_is_to_do(self) -> None:
-        fakes = Fakes()
-        fakes.resolves = ["169.254.3.3"]
-        self.assertEqual(self.statuses(fakes)[0], TODO)
+    def test_a_private_address_is_cannot_tell_for_a_local_dns_may_answer_so(
+        self,
+    ) -> None:
+        for address in (
+            "192.168.1.20",
+            "127.0.1.1",
+            "169.254.3.3",
+            "fe80::1",
+            "fd00::5",
+        ):
+            fakes = Fakes()
+            fakes.resolves = [address]
+            results, _ = self.check(fakes)
+            self.assertEqual([r.status for r in results], [UNKNOWN], address)
+            text = says(results[0])
+            for needle in (
+                f"{NAME} leads to {address} as seen from this computer",
+                "a local DNS",
+                "/etc/hosts",
+                "mobile data",
+                "your router's public address",
+            ):
+                self.assertIn(needle, text.replace("  ", " "), address)
 
     def test_a_shared_address_of_a_provider_is_to_do(self) -> None:
-        # 100.64.0.0/10: no public address at all behind such a box.
         fakes = Fakes()
         fakes.resolves = ["100.64.1.2"]
-        self.assertEqual(self.statuses(fakes)[0], TODO)
+        results, _ = self.check(fakes)
+        self.assertEqual([r.status for r in results], [TODO])
+        text = says(results[0])
+        self.assertIn(f"{NAME} leads to 100.64.1.2, an address a provider", text)
+        self.assertIn("a provider shares among its customers", text)
+        self.assertIn("cannot be reached from the Internet", text)
+        self.assertIn("It must lead to your router's public address.", text)
 
-    def test_a_local_ipv6_address_is_to_do(self) -> None:
+    def test_a_private_and_a_public_address_give_both_lines_and_no_to_do(self) -> None:
+        fakes = Fakes()
+        fakes.resolves = ["192.168.1.20", "93.184.216.34"]
+        results, _ = self.check(fakes)
+        self.assertEqual([r.status for r in results], [UNKNOWN, UNKNOWN])
+        self.assertIn("192.168.1.20", says(results[0]))
+        self.assertIn("93.184.216.34", says(results[1]))
+
+    def test_a_private_address_does_not_make_the_exit_code_1(self) -> None:
+        fakes = Fakes()
+        fakes.resolves = ["192.168.1.20"]
+        lines: List[str] = []
+        code = internet_check.run(fakes.surroundings(), lines.append)
+        self.assertEqual(code, 0)
+        self.assertFalse(any(line.startswith(TODO) for line in lines))
+
+    def test_a_shared_address_makes_the_exit_code_1(self) -> None:
+        fakes = Fakes()
+        fakes.resolves = ["100.64.1.2"]
+        self.assertEqual(internet_check.run(fakes.surroundings(), lambda _: None), 1)
+
+    def test_a_long_name_with_a_private_address_keeps_to_80_columns(self) -> None:
+        fakes = Fakes()
+        fakes.name = "a-rather-long-name-for-a-printer.at-home.example.org"
+        fakes.resolves = ["fd12:3456:789a::1"]
+        results, _ = self.check(fakes)
+        for line in results[0].render():
+            self.assertLessEqual(len(line), 80, line)
+        self.assertIn(fakes.name, says(results[0]))
+
+    def test_a_local_ipv6_address_is_noted_not_blamed(self) -> None:
         fakes = Fakes()
         fakes.resolves = ["93.184.216.34", "fd00::5"]
-        self.assertIn(TODO, self.statuses(fakes))
+        self.assertNotIn(TODO, self.statuses(fakes))
 
     def test_a_global_ipv6_address_that_is_not_this_computers_is_to_do(self) -> None:
         fakes = Fakes()
@@ -390,6 +434,16 @@ class FirewallTest(TestCase):
 
     def test_enabled_with_its_table_is_ok(self) -> None:
         self.assertEqual(self.check(Fakes()).status, OK)
+
+    def test_ok_says_what_to_run_after_changing_the_settings(self) -> None:
+        self.assertEqual(
+            self.check(Fakes()).lines,
+            (
+                "Mariner's firewall is on and loaded.",
+                "After changing Mariner's settings: "
+                "sudo mariner3d-setup-pi --only firewall",
+            ),
+        )
 
     def test_enabled_without_its_table_is_to_do_with_restart_and_journal(self) -> None:
         fakes = Fakes()
@@ -471,12 +525,16 @@ class FirewallTest(TestCase):
 
 class SeenFromTheInternetTest(TestCase):
     def entry(
-        self, ago: float, internet: bool, what: str = "wrong_password"
+        self,
+        ago: float,
+        internet: bool,
+        what: str = "wrong_password",
+        address: str = "198.51.100.9",
     ) -> Dict[str, Any]:
         return {
             "at": int(NOW - ago),
             "what": what,
-            "from": "198.51.100.9",
+            "from": address,
             "internet": internet,
             "n": 1,
         }
@@ -491,22 +549,61 @@ class SeenFromTheInternetTest(TestCase):
         self.assertEqual(result.status, OK)
         self.assertIn("198.51.100.9", says(result))
 
-    def test_a_recent_wrong_password_taken_for_local_is_to_do_with_not_local(
+    def test_a_recent_wrong_password_taken_for_local_is_cannot_tell_with_not_local(
         self,
     ) -> None:
         fakes = Fakes()
         fakes.journal = [self.entry(60, False)]
         result = self.check(fakes)
-        self.assertEqual(result.status, TODO)
-        for needle in ("198.51.100.9", "not_local", "When the Internet looks local"):
+        self.assertEqual(result.status, UNKNOWN)
+        for needle in (
+            "a sign-in from 198.51.100.9 was taken for local. If that was your",
+            "the router passes connections on under its own",
+            "not_local",
+            "When the Internet looks local",
+        ):
             self.assertIn(needle, says(result))
 
-    def test_only_the_most_recent_one_counts(self) -> None:
+    def test_one_from_the_internet_wins_over_a_newer_local_one(self) -> None:
         fakes = Fakes()
-        fakes.journal = [self.entry(600, True), self.entry(30, False)]
-        self.assertEqual(self.check(fakes).status, TODO)
-        fakes.journal = [self.entry(30, True), self.entry(600, False)]
+        fakes.journal = [
+            self.entry(600, True, address="203.0.113.7"),
+            self.entry(300, True, address="198.51.100.8"),
+            self.entry(30, False, address="192.168.1.9"),
+        ]
+        result = self.check(fakes)
+        self.assertEqual(result.status, OK)
+        self.assertIn("198.51.100.8", says(result))
+        self.assertNotIn("192.168.1.9", says(result))
+        fakes.journal.reverse()
         self.assertEqual(self.check(fakes).status, OK)
+
+    def test_a_wrong_password_typed_at_home_alone_does_not_make_the_exit_code_1(
+        self,
+    ) -> None:
+        fakes = Fakes()
+        fakes.journal = [self.entry(60, False)]
+        lines: List[str] = []
+        code = internet_check.run(fakes.surroundings(), lines.append)
+        self.assertEqual(code, 0)
+        self.assertFalse(any(line.startswith(TODO) for line in lines))
+
+    def test_an_entry_dated_in_the_future_is_passed_over(self) -> None:
+        fakes = Fakes()
+        fakes.journal = [self.entry(-60, True)]
+        result = self.check(fakes)
+        self.assertEqual(result.status, UNKNOWN)
+        self.assertIn("mobile data", says(result))
+        fakes.journal = [self.entry(-60, True), self.entry(600, False)]
+        self.assertIn("taken for local", says(self.check(fakes)))
+
+    def test_an_address_holding_an_escape_character_is_shown_without_it(self) -> None:
+        fakes = Fakes()
+        fakes.journal = [self.entry(60, True, address="1.2.3.4\x1b[31m")]
+        result = self.check(fakes)
+        self.assertEqual(result.status, OK)
+        self.assertNotIn("\x1b", says(result))
+        self.assertIn("1.2.3.4[31m", says(result))
 
     def test_one_older_than_30_minutes_does_not_count(self) -> None:
         fakes = Fakes()
@@ -566,9 +663,14 @@ class SeenFromTheInternetTest(TestCase):
         self.assertIn(internet_check.WRONG_PASSWORD, journal.WHATS)
 
 
-class TheBoxTest(TestCase):
+class TheRouterTest(TestCase):
+    def test_the_module_says_router_and_never_box(self) -> None:
+        self.assertEqual(
+            re.findall(r".*\bbox\b.*", inspect.getsource(internet_check)), []
+        )
+
     def test_it_is_always_cannot_tell_and_gives_the_rule_to_have(self) -> None:
-        result = first(internet_check.check_the_box(Fakes().surroundings()))
+        result = first(internet_check.check_the_router(Fakes().surroundings()))
         self.assertEqual(result.status, UNKNOWN)
         text = says(result)
         for needle in ("TCP", "443", "5443"):
@@ -641,7 +743,7 @@ class RunTest(TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(lines[-1], "1 thing to do.")
         fakes = Fakes()
-        fakes.resolves = ["10.0.0.1"]
+        fakes.resolves = ["100.64.0.1"]
         fakes.listening = False
         code, lines = self.lines(fakes)
         self.assertEqual(code, 1)
@@ -668,7 +770,7 @@ class RunTest(TestCase):
             "name",
             "firewall",
             "Internet",
-            "box",
+            "router",
         ]
         at = -1
         for word in order:

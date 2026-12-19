@@ -155,6 +155,30 @@ class FirewallDocumentationTest(TestCase):
         expect("A connection is open from" in _script()).to_equal(True)
         expect("Nothing was changed." in _script()).to_equal(True)
 
+    def test_the_three_cases_of_an_open_connection_are_told_as_the_script_says(
+        self,
+    ) -> None:
+        advice = (
+            "If it is not yours (a visitor from the Internet), do not add it: wait "
+            "until it has closed, or close the router's forwarding of that port, "
+            "then run this again."
+        )
+        expect(advice in _script()).to_equal(True)
+        before = _flat(_section("internet.rst", BEFORE))
+        trouble = _flat(_section("troubleshooting.rst", TROUBLE))
+        for name, text in (("internet", before), ("troubleshooting", trouble)):
+            expect(
+                (name, "Three cases are named" in text or "three cases" in text)
+            ).to_equal((name, True))
+            for sentence in (
+                "a visitor from the Internet",
+                "wait until it has closed",
+                "the router's forwarding of that port",
+            ):
+                expect((name, sentence, sentence in text)).to_equal(
+                    (name, sentence, True)
+                )
+
     def test_the_difference_with_what_is_local_is_stated(self) -> None:
         section = _flat(_section("internet.rst", FIREWALL))
         for sentence in (
@@ -206,7 +230,10 @@ class FirewallDocumentationTest(TestCase):
             "other tables are left as they are",
             "systemctl stop mariner3d-firewall",
             "sudo apt remove mariner3d",
-            "sudo apt purge mariner3d",
+            "the firewall stays marked as kept: a later installation of the "
+            "package loads it again at the next start.",
+            "``sudo apt purge mariner3d``, or ``--undo`` before removing, forgets "
+            "it.",
         ):
             expect((sentence, sentence in section)).to_equal((sentence, True))
         expect("nft delete table inet mariner3d" in POSTRM).to_equal(True)
@@ -235,6 +262,22 @@ class FirewallDocumentationTest(TestCase):
             len(re.findall(r"^\d\. ", looked_at, re.M)) or looked_at.count("#.")
         ).to_equal(9)
         expect("Nothing is sent to anyone" in CHECK).to_equal(True)
+
+    def test_what_the_check_looks_at_says_what_the_check_says(self) -> None:
+        section = _flat(_section("internet.rst", "What the check looks at"))
+        for sentence in (
+            "a local DNS, or a line of ``/etc/hosts``, may answer so inside the home",
+            "``cannot tell from here:``",
+            "An address that a provider shares among its customers is to do",
+            "if any wrong password of the last 30 minutes was seen as coming from "
+            "the Internet",
+            "typed at home alone is not to do",
+            "After changing Mariner's settings",
+        ):
+            expect((sentence, sentence in section)).to_equal((sentence, True))
+        expect("sudo mariner3d-setup-pi --only firewall" in section).to_equal(True)
+        expect("After changing Mariner's settings: " in CHECK).to_equal(True)
+        expect("a provider shares among " in CHECK).to_equal(True)
 
     def test_the_page_about_local_points_to_the_check(self) -> None:
         section = _section("internet.rst", "When the Internet looks local")
@@ -281,10 +324,13 @@ class FirewallDocumentationTest(TestCase):
         expect(f":ref:`{FIREWALL}`" in setup).to_equal(True)
         expect("internet.html" in readme).to_equal(True)
 
-    def test_the_changelog_has_the_bullets_under_the_heading_of_the_certificate(
+    def test_the_changelog_has_the_bullets_among_the_features_of_the_unreleased(
         self,
     ) -> None:
         lines = (ROOT / "CHANGELOG.md").read_text().splitlines()
+        unreleased_ends = [
+            n for n, line in enumerate(lines) if line.startswith("## ") and n > 0
+        ][0]
 
         def heading_of(needle: str) -> str:
             found = [
@@ -293,22 +339,34 @@ class FirewallDocumentationTest(TestCase):
                 if line.startswith("- ") and needle in line
             ]
             expect((needle, len(found) >= 1)).to_equal((needle, True))
+            expect((needle, found[0] < unreleased_ends)).to_equal((needle, True))
             above = [line for line in lines[: found[0]] if line.startswith("### ")]
             return above[-1]
 
-        certificate = heading_of("--only certificate --domain")
-        for needle in (
+        features = "### \U0001f680 Features"
+        needles = (
             "--only firewall",
-            "--only firewall --confirm",
             "mariner check-internet",
             "--only certificate --undo",
-        ):
-            expect((needle, heading_of(needle))).to_equal((needle, certificate))
+        )
+        for needle in needles:
+            expect((needle, heading_of(needle))).to_equal((needle, features))
+        # The certificate's own bullet stays where it was.
+        expect(heading_of("--only certificate --domain")).to_equal(
+            "### \U0001f41b Bug Fixes"
+        )
+        # After the last bullet of the features, in the order they were written.
+        heading = lines.index(features)
+        end = next(
+            n for n in range(heading + 1, len(lines)) if lines[n].startswith("### ")
+        )
+        bullets = [line for line in lines[heading:end] if line.startswith("- ")]
+        expect(len(bullets) > 3).to_equal(True)
+        for bullet, needle in zip(bullets[-3:], needles):
+            expect((needle, needle in bullet)).to_equal((needle, True))
 
     def test_the_new_texts_keep_to_the_wording_of_the_project(self) -> None:
         text = _new_sections().lower()
         for word in ("drop", "vulnerab", "exploit", "attack"):
             expect((word, word in text)).to_equal((word, False))
-        expect(re.search(r"\bbox\b", text.replace("the box forwards", ""))).to_equal(
-            None
-        )
+        expect(re.search(r"\bbox\b", text)).to_equal(None)

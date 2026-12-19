@@ -702,13 +702,16 @@ changed anything, it says so, and nothing was changed.
 
 The whole message names an address, and says that the firewall would limit
 it to Mariner's page: new connections from there would be refused. There are
-two cases:
+three cases:
 
 - It is your own session from home, and it came by the IPv6 Internet address
   of this computer. Open a new session by the local address, for example
   ``ssh -4 pi@192.168.1.20``, and run the command again from there.
 - It is another network of yours, such as a VPN. Add it under ``[internet]
   local_networks`` in ``/etc/mariner/config.toml``, and run the command again.
+- It is not yours: a visitor from the Internet. Do not add it: wait until it
+  has closed, or close the router's forwarding of that port, then run the
+  command again.
 
 .. rubric:: "Another firewall manager (…) is in charge on this computer"
 

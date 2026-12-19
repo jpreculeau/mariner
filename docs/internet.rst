@@ -390,8 +390,9 @@ It uses the list under `What is local`_: the same networks, with
 ``[internet] local_networks`` and ``not_local`` as they are. There is one
 difference. Computers at home that reach this computer by its IPv6 Internet
 address are treated as the Internet by the firewall: they get Mariner's page,
-and anything else is refused at once, so that programs fall back on the local
-address.
+and anything else is refused at once (a TCP connection is reset, anything
+else is answered "administratively prohibited"), so that programs fall back on
+the local address.
 
 **The command**
 
@@ -424,13 +425,15 @@ refuses, it says so. Nothing was changed.
   rules."
 - **A connection open now that the firewall would limit.** It says "A
   connection is open from" an address, and that new connections from there
-  would be refused. Two cases are named. If it is your own session from
+  would be refused. Three cases are named. If it is your own session from
   home, it came by the IPv6 Internet address of this computer: open a new
   session by the local address (for example ``ssh -4 pi@192.168.1.20``) and
   run the command again from there. If it is another network of yours (a
   VPN), add it under ``[internet] local_networks`` in
-  ``/etc/mariner/config.toml``. A visit of Mariner's own page from outside
-  does not stop it.
+  ``/etc/mariner/config.toml``. If it is not yours (a visitor from the
+  Internet), do not add it: wait until it has closed, or close the router's
+  forwarding of that port, then run the command again. A visit of Mariner's
+  own page from outside does not stop it.
 
 Two things it only says. One is "A VPN interface (tailscale0) is here", with the
 name of the interface: connections that come through it are limited to Mariner's page unless its
@@ -520,8 +523,10 @@ What the firewall does not cover
   another firewall manager is refused.
 - Stopping the service by hand (``sudo systemctl stop mariner3d-firewall``,
   or the same for ``nftables``) takes the table away until the next start.
-- After ``sudo apt remove mariner3d`` the table is taken away.
-  ``sudo apt purge mariner3d`` also forgets that the firewall was kept.
+- After ``sudo apt remove mariner3d`` the table is taken away, and the
+  firewall stays marked as kept: a later installation of the package loads it
+  again at the next start. ``sudo apt purge mariner3d``, or ``--undo`` before
+  removing, forgets it.
 
 Checking from this computer
 ---------------------------
@@ -551,11 +556,22 @@ What the check looks at
    used.
 #. Signing in: that a password is chosen, and a one-time code or an access
    key.
-#. The name: what the public name leads to, and that it is a public address.
+#. The name: what the public name leads to. A private, loopback or
+   link-local address is ``cannot tell from here:``, not to do: a local DNS,
+   or a line of ``/etc/hosts``, may answer so inside the home while the
+   public record is right; check from a phone on mobile data that it leads to
+   the router's public address. An address that a provider shares among its
+   customers is to do: it cannot be reached from the Internet.
 #. The firewall: whether a trial waits to be confirmed, whether it is kept,
-   whether it is loaded.
-#. Whether a recent wrong password typed from outside was seen as coming
-   from the Internet.
+   whether it is loaded. Where it is, the check adds: "After changing
+   Mariner's settings: ``sudo mariner3d-setup-pi --only firewall``"
+#. Whether a recent wrong password was seen as coming from the Internet:
+   ``ok:`` if any wrong password of the last 30 minutes was seen as coming
+   from the Internet, whatever came after it. One typed at home alone is not
+   to do: it is ``cannot tell from here:``, for it may have been your phone on
+   mobile data behind a router that passes connections on under its own
+   address (see `When the Internet looks local`_). An entry dated in the
+   future is passed over.
 #. The router, for which it can only say what the rule to have is.
 
 Nothing is sent to any service. The name goes through the system's

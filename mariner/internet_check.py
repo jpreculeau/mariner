@@ -23,6 +23,7 @@ import ipaddress
 import socket
 import ssl
 import subprocess
+import textwrap
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 OK = "ok:"
@@ -31,6 +32,7 @@ UNKNOWN = "cannot tell from here:"
 WORDS = (OK, TODO, UNKNOWN)
 
 LOCAL_HOST = "127.0.0.1"
+_SHARED_BY_PROVIDERS = ipaddress.ip_network("100.64.0.0/10")
 # What mariner.server.journal calls KEPT_AS and _WRONG, said again here (a test
 # keeps them equal): this module does not load the application. The journal is
 # a JSON list of entries with "at" (seconds), "what", "from" (an address) and
@@ -102,6 +104,22 @@ class Surroundings(NamedTuple):
 
 def _result(status: str, *lines: str) -> Result:
     return Result(status, tuple(lines))
+
+
+def _wrapped(status: str, text: str) -> Result:
+    """One sentence in lines that fit 80 columns once rendered (the word on the
+    first, four spaces on the others)."""
+    first = " " * (len(status) + 1)
+    lines = textwrap.wrap(
+        text,
+        width=80,
+        initial_indent=first,
+        subsequent_indent="    ",
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
+    rest = [line[4:] for line in lines[1:]]
+    return Result(status, (lines[0].lstrip(), *rest))
 
 
 # -- 1. the settings ----------------------------------------------------------
@@ -302,7 +320,7 @@ def check_the_name(env: Surroundings) -> Tuple[List[Result], bool]:
                 _result(
                     TODO,
                     f"{name} does not lead anywhere: make an A record (and no",
-                    "other) with the public address of your box, at your registrar.",
+                    "other) with the public address of your router, at your registrar.",
                 )
             ],
             False,
@@ -312,12 +330,31 @@ def check_the_name(env: Surroundings) -> Tuple[List[Result], bool]:
     own_ipv6 = False
     public_v4: List[str] = []
     for one in found:
-        if not one.is_global:
+        if one in _SHARED_BY_PROVIDERS:
+            results.append(
+                _wrapped(
+                    TODO,
+                    f"{name} leads to {one}, an address a provider shares among "
+                    "its customers: it cannot be reached from the Internet. It "
+                    "must lead to your router's public address.",
+                )
+            )
+        elif one.is_private or one.is_loopback or one.is_link_local:
+            results.append(
+                _wrapped(
+                    UNKNOWN,
+                    f"{name} leads to {one} as seen from this computer: a local "
+                    "DNS, or /etc/hosts, may answer so inside the home. Check "
+                    "from a phone on mobile data that it leads to your router's "
+                    "public address.",
+                )
+            )
+        elif not one.is_global:
             results.append(
                 _result(
                     TODO,
                     f"{name} leads to {one}, which is not a public address:",
-                    "it must lead to the public address of your box.",
+                    "it must lead to the public address of your router.",
                 )
             )
         elif one.version == 4:
@@ -337,8 +374,8 @@ def check_the_name(env: Surroundings) -> Tuple[List[Result], bool]:
         results.append(
             _result(
                 UNKNOWN,
-                f"whether {name} leads to your box.",
-                f"It leads to {', '.join(public_v4)}: see the box's page, or open",
+                f"whether {name} leads to your router.",
+                f"It leads to {', '.join(public_v4)}: see the router's page, or open",
                 "the name from a phone on mobile data.",
             )
         )
@@ -370,7 +407,7 @@ def check_firewall(env: Surroundings, own_ipv6: bool = False) -> List[Result]:
             return [
                 _result(
                     TODO,
-                    "this computer is reachable over IPv6 without the box in",
+                    "this computer is reachable over IPv6 without the router in",
                     "between, with all it serves: put the firewall on:",
                     "sudo mariner3d-setup-pi --only firewall",
                 )
@@ -378,7 +415,7 @@ def check_firewall(env: Surroundings, own_ipv6: bool = False) -> List[Result]:
         return [
             _result(
                 UNKNOWN,
-                "whether the box forwards more than Mariner's port (a firewall",
+                "whether the router forwards more than Mariner's port (a firewall",
                 "guards against that: sudo mariner3d-setup-pi --only firewall)",
             )
         ]
@@ -387,7 +424,14 @@ def check_firewall(env: Surroundings, own_ipv6: bool = False) -> List[Result]:
     except OSError:
         return [_result(UNKNOWN, "whether the firewall is loaded: no nft here.")]
     if code == 0:
-        return [_result(OK, "Mariner's firewall is on and loaded.")]
+        return [
+            _result(
+                OK,
+                "Mariner's firewall is on and loaded.",
+                "After changing Mariner's settings: "
+                "sudo mariner3d-setup-pi --only firewall",
+            )
+        ]
     if any(one in said.lower() for one in _REFUSED):
         return [
             _result(
@@ -412,9 +456,11 @@ def _printable(address: str) -> str:
     return "".join(c for c in address if c.isprintable())[:_LONGEST_ADDRESS]
 
 
-def _recent_wrong_password(
+def _recent_wrong_passwords(
     entries: List[Dict[str, Any]], now: float
-) -> Optional[Dict[str, Any]]:
+) -> List[Dict[str, Any]]:
+    """The wrong passwords of the last 30 minutes (one dated in the future
+    never counts), oldest first."""
     wrong = [
         one
         for one in entries
@@ -426,7 +472,7 @@ def _recent_wrong_password(
         and isinstance(one.get("internet"), bool)
         and 0 <= now - one["at"] <= RECENT_SECS
     ]
-    return max(wrong, key=lambda one: one["at"]) if wrong else None
+    return sorted(wrong, key=lambda one: one["at"])
 
 
 def check_seen_from_outside(env: Surroundings) -> List[Result]:
@@ -442,8 +488,8 @@ def check_seen_from_outside(env: Surroundings) -> List[Result]:
                 "Run this command with sudo.",
             )
         ]
-    latest = _recent_wrong_password(entries, env.now())
-    if latest is None:
+    recent = _recent_wrong_passwords(entries, env.now())
+    if not recent:
         where = f"https://{env.public_name}/" if env.public_name else "the public name"
         return [
             _result(
@@ -454,33 +500,35 @@ def check_seen_from_outside(env: Surroundings) -> List[Result]:
                 "then run this again.",
             )
         ]
-    address = _printable(latest["from"])
-    if latest["internet"]:
+    from_outside = [one for one in recent if one["internet"]]
+    if from_outside:
+        address = _printable(from_outside[-1]["from"])
         return [
             _result(
                 OK,
                 f"Mariner saw a sign-in from {address} as coming from the Internet.",
             )
         ]
+    address = _printable(recent[-1]["from"])
     return [
-        _result(
-            TODO,
-            f"a sign-in from {address} was taken for local. If that was your",
-            "phone on mobile data, the box passes connections on under its own "
-            "address:",
-            'see "When the Internet looks local" in the docs ([internet] not_local).',
+        _wrapped(
+            UNKNOWN,
+            f"a sign-in from {address} was taken for local. If that was your "
+            "phone on mobile data, the router passes connections on under its "
+            'own address: see "When the Internet looks local" in the docs '
+            "([internet] not_local).",
         )
     ]
 
 
-# -- 9. the box ------------------------------------------------------------------
+# -- 9. the router ------------------------------------------------------------
 
 
-def check_the_box(env: Surroundings) -> List[Result]:
+def check_the_router(env: Surroundings) -> List[Result]:
     return [
         _result(
             UNKNOWN,
-            "whether your box forwards the port. The rule to have:",
+            "whether your router forwards the port. The rule to have:",
             f"TCP {env.public_port} -> this computer, port {env.https_port}, "
             "that port alone.",
         )
@@ -514,7 +562,7 @@ def run(env: Surroundings, say: Callable[[str], Any] = print) -> int:
     results += name[0]
     results += _safely(lambda: check_firewall(env, name[1]), "the firewall")
     results += _safely(lambda: check_seen_from_outside(env), "the sign-ins")
-    results += _safely(lambda: check_the_box(env), "the box")
+    results += _safely(lambda: check_the_router(env), "the router")
     for one in results:
         for line in one.render():
             say(line)

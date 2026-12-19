@@ -3847,6 +3847,9 @@ def fw_open(peer: str) -> str:
         "ssh -4 pi@192.168.1.20) and run this again from there.\n"
         "If it is another network of yours (a VPN), add it under\n"
         "[internet] local_networks in /etc/mariner/config.toml.\n"
+        "If it is not yours (a visitor from the Internet), do not add it: wait until\n"
+        "it has closed, or close the router's forwarding of that port, then run this\n"
+        "again.\n"
         "Nothing was changed.\n"
     )
 
@@ -3897,9 +3900,11 @@ CERT_UNDO_CALLS = [
 CERT_UNDONE = (
     "Mariner's page uses its own certificate again: browsers warn about it once\n"
     "more. The Let's Encrypt certificate is no longer renewed.\n"
-    "The public name is no longer set: signing in with an access key, and from\n"
-    "the Internet by that name, is off until the certificate part is run again.\n"
-    "If the box forwards a port to this computer for Mariner, remove that rule.\n"
+    "The public name that the certificate part had set is gone with it: unless\n"
+    "public_name is written in /etc/mariner/config.toml, signing in with an\n"
+    "access key, and from the Internet by that name, is off until the certificate\n"
+    "part is run again.\n"
+    "If the router forwards a port to this computer for Mariner, remove that rule.\n"
     "Kept: the login and password of the DNS provider, the settings and the\n"
     "certificates (in /etc/mariner3d-acme, /var/lib/mariner3d-acme and\n"
     "/etc/mariner/tls). Running the certificate part again takes them up.\n"
@@ -3941,6 +3946,9 @@ class _FirewallWorld(_World):
             "enable-exit": "0",
             "start-exit": "0",
             "disable-now-exit": "0",
+            # What `is-enabled` answers once `disable --now` has succeeded in
+            # the run (1: it is no longer enabled); and the flag of it.
+            "enabled-after-disable": "1",
         }.items():
             self.set(name, text)
         self.set("local", "192.168.1.34\n")
@@ -3957,6 +3965,7 @@ class _FirewallWorld(_World):
             "systemctl",
             'case "$*" in\n'
             '  "is-enabled --quiet mariner3d-firewall.service")'
+            f' [ -e {c}/disabled-now ] && exit "$(cat {c}/enabled-after-disable)";'
             f' exit "$(cat {c}/enabled)";;\n'
             '  "is-active --quiet mariner3d-firewall-undo.timer")'
             f' exit "$(cat {c}/timer-active)";;\n'
@@ -3969,7 +3978,8 @@ class _FirewallWorld(_World):
             '  "start mariner3d-firewall.service")'
             f' exit "$(cat {c}/start-exit)";;\n'
             '  "disable --now mariner3d-firewall.service")'
-            f' exit "$(cat {c}/disable-now-exit)";;\n'
+            f" code=$(cat {c}/disable-now-exit);"
+            f' [ "$code" = 0 ] && : > {c}/disabled-now; exit "$code";;\n'
             f"  *) {refuse.format(n='systemctl')};;\nesac",
         )
         self._stub(
@@ -4026,6 +4036,13 @@ class _FirewallWorld(_World):
 
     def remove(self, name: str) -> None:
         (self.bin / name).unlink()
+
+    def run(
+        self, *arguments: str, extra_env: dict[str, str] | None = None
+    ) -> tuple[int, str, str]:
+        # `disable --now` is remembered for one run only.
+        (self.control / "disabled-now").unlink(missing_ok=True)
+        return super().run(*arguments, extra_env=extra_env)
 
     def shown(self) -> list[str]:
         return [
@@ -4570,6 +4587,18 @@ class FirewallTest(TestCase):
         self.established("0 0 192.168.1.20:22 203.0.113.9:40000\n")
         self.refused("A connection is open from 203.0.113.9, which")
 
+    def test_a_visitor_on_another_port_is_told_to_wait_or_close_the_forwarding(
+        self,
+    ) -> None:
+        self.established("0 0 192.168.1.20:22 203.0.113.9:40000\n")
+        status, _, stderr = self.go()
+        expect(status).to_equal(1)
+        expect(
+            "If it is not yours (a visitor from the Internet), do not add it: wait"
+            " until\nit has closed, or close the router's forwarding of that port,"
+            " then run this\nagain.\nNothing was changed.\n" in stderr
+        ).to_equal(True)
+
     def test_a_visitor_that_is_also_connected_elsewhere_is_named(self) -> None:
         self.established(
             "0 0 192.168.1.20:5443 203.0.113.9:40000\n"
@@ -4757,6 +4786,31 @@ class FirewallTest(TestCase):
                 "firewall-load try",
             ]
         )
+
+    def test_a_service_still_enabled_after_being_disabled_is_not_put_on_trial(
+        self,
+    ) -> None:
+        self.world.set("enabled", "0")
+        self.world.set("enabled-after-disable", "0")
+        self.world.set("timer-active", "0")
+        status, stdout, stderr = self.go()
+        expect((status, stdout)).to_equal((1, ""))
+        expect(stderr).to_equal(
+            f"{FW_UNIT} is still enabled after being disabled (it was enabled by"
+            " another way than this script's): no trial was started. See"
+            f" systemctl is-enabled {FW_UNIT}.\n"
+            "The firewall you had kept is off now: run this again to put it back.\n"
+        )
+        expect(self.changes()).to_equal([f"systemctl disable --now {FW_UNIT}"])
+        expect(self.world.shown().count(FW_IS_KEPT)).to_equal(2)
+        expect(FW_TIMER in self.world.shown()).to_equal(False)
+        expect(FW_FOLLOW in self.world.shown()).to_equal(False)
+
+    def test_an_ordinary_kept_firewall_is_asked_twice_and_goes_on(self) -> None:
+        self.world.set("enabled", "0")
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.world.shown().count(FW_IS_KEPT)).to_equal(2)
 
     def test_a_timer_still_running_is_stopped_and_the_service_is_left(self) -> None:
         self.world.set("timer-active", "0")
@@ -5025,6 +5079,9 @@ class FirewallTextTest(TestCase):
                 "based on it)"
             ]
         )
+
+    def test_the_script_says_router_and_never_box(self) -> None:
+        expect(re.findall(r".*\bbox\b.*", SCRIPT.read_text())).to_equal([])
 
     def test_no_new_read_and_no_trap(self) -> None:
         reads = [
