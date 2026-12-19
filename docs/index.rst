@@ -39,6 +39,7 @@ Mariner 2 provides the following features:
    network-printing
    sdcp-clients
    configuration
+   commands
    troubleshooting
    contributing
 
