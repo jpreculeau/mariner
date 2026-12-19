@@ -72,7 +72,7 @@ UNIT_LINES = [
     "[Service]",
     "Type=oneshot",
     "RemainAfterExit=yes",
-    "ExecStart=/usr/lib/mariner3d/firewall-load",
+    "ExecStart=/usr/lib/mariner3d/firewall-load try",
     "ExecReload=/usr/lib/mariner3d/firewall-load",
     "ExecStop=/usr/lib/mariner3d/firewall-load off",
     "[Install]",
@@ -314,6 +314,21 @@ class RemoveTest(_FirewallTest):
         status, stdout, stderr = self.run_it()
         expect((status, stdout, stderr)).to_equal((0, "", ""))
         expect(self.world.seen()).to_equal(["flock 9", IS_ENABLED, LIST])
+
+    def test_follow_takes_the_table_away_when_the_service_cannot_be_asked(
+        self,
+    ) -> None:
+        # systemctl says 3 (inactive, disabled...) or 4 (no such unit): only
+        # "enabled" keeps the table.
+        for answer in (3, 4):
+            self.world.set_exit("enabled", answer)
+            self.world.table_there()
+            self.world.forget_calls()
+            status, stdout, stderr = self.run_it()
+            expect((answer, status, stdout, stderr)).to_equal((answer, 0, "", ""))
+            expect((answer, self.world.seen())).to_equal(
+                (answer, ["flock 9", IS_ENABLED, LIST, DELETE])
+            )
 
     def test_off_deletes(self) -> None:
         self.world.enabled(True)
@@ -639,6 +654,15 @@ def _lines(unit: pathlib.Path) -> list[str]:
         for line in unit.read_text().splitlines()
         if line.strip() and not line.startswith("#")
     ]
+
+
+class TheHeaderTest(TestCase):
+    def test_the_header_says_who_runs_which_form(self) -> None:
+        head = "\n".join(SCRIPT.read_text().split("\n\n", 1)[0].splitlines())
+        flat = " ".join(line.lstrip("# ") for line in head.splitlines())
+        expect("at boot, on a reload" in flat).to_equal(False)
+        expect("on a reload and by the undo unit)" in flat).to_equal(True)
+        expect("what the unit runs at boot)" in flat).to_equal(True)
 
 
 class TheUnitsTest(TestCase):

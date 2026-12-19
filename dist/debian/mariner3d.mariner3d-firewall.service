@@ -14,7 +14,9 @@ ReloadPropagatedFrom=nftables.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/lib/mariner3d/firewall-load
+# Started, the unit loads the table: it does not ask whether it is enabled.
+# A reload and the undo unit follow the service instead.
+ExecStart=/usr/lib/mariner3d/firewall-load try
 ExecReload=/usr/lib/mariner3d/firewall-load
 ExecStop=/usr/lib/mariner3d/firewall-load off
 

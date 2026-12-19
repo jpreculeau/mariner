@@ -5,9 +5,10 @@
 # again from Mariner's settings. No state file of our own.
 #
 #   firewall-load         follow the service: loaded when it is enabled,
-#                         taken away when it is not (what the unit runs at
-#                         boot, on a reload, and what the undo unit runs)
-#   firewall-load try     load it, whatever the service is (the trial)
+#                         taken away when it is not (what the unit runs on
+#                         a reload and by the undo unit)
+#   firewall-load try     load it, whatever the service is (the trial, and
+#                         what the unit runs at boot)
 #   firewall-load off     take it away (what the unit runs when it stops)
 #
 # Only the table `inet mariner3d` is ever named here. The rules are text made

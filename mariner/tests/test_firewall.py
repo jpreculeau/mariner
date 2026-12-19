@@ -1,6 +1,10 @@
 """Mariner's firewall: what the nftables table says, from the settings."""
 
 import io
+import os
+import subprocess
+import sys
+import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from typing import Dict, Iterator, List, Optional, Tuple
 from unittest import TestCase
@@ -63,6 +67,8 @@ def _table(
         "\t\t# IPv6 needs these from the router, even from a global address;",
         "\t\t# hop limit 255 means they come from this very link.",
         _ICMPV6,
+        "\t\t# A computer asking for its address has none yet.",
+        "\t\tip saddr 0.0.0.0 udp dport 67 accept",
         "\t\tip saddr @not_local_v4 goto from_outside",
         "\t\tip6 saddr @not_local_v6 goto from_outside",
         "\t\tip saddr @local_v4 accept",
@@ -72,7 +78,10 @@ def _table(
         "\tchain from_outside {",
         "\t\t# [https] port",
         f"\t\ttcp dport {port} accept",
-        "\t\tcounter drop",
+        "\t\t# Refused with an answer, so that a computer at home that came by",
+        "\t\t# another address than its local one tries that one at once.",
+        "\t\tmeta l4proto tcp counter reject with tcp reset",
+        "\t\tcounter reject with icmpx admin-prohibited",
         "\t}",
         "}",
     ]
@@ -127,6 +136,39 @@ class RulesTest(TestCase):
         expect("tcp dport 8443 accept" in text).to_equal(True)
         expect("5443" in text).to_equal(False)
 
+    def test_what_is_refused_gets_an_answer(self) -> None:
+        with _Settings():
+            text = firewall.rules()
+        lines = text.splitlines()
+        # The accept, its two comment lines, the two refusals, the two braces.
+        expect(lines.index("\t\ttcp dport 5443 accept")).to_equal(len(lines) - 7)
+        expect(lines[-4:]).to_equal(
+            [
+                "\t\tmeta l4proto tcp counter reject with tcp reset",
+                "\t\tcounter reject with icmpx admin-prohibited",
+                "\t}",
+                "}",
+            ]
+        )
+        expect(text.index("with tcp reset") < text.index("icmpx admin")).to_equal(True)
+        expect("drop" in text).to_equal(False)
+
+    def test_a_computer_without_an_address_reaches_the_dhcp_port_alone(self) -> None:
+        with _Settings():
+            lines = firewall.rules().splitlines()
+            expect(firewall.opens("0.0.0.0")).to_equal(False)
+        dhcp = lines.index("\t\tip saddr 0.0.0.0 udp dport 67 accept")
+        expect(lines[dhcp - 1]).to_equal(
+            "\t\t# A computer asking for its address has none yet."
+        )
+        expect(dhcp > lines.index(_ICMPV6)).to_equal(True)
+        expect(
+            dhcp < lines.index("\t\tip saddr @not_local_v4 goto from_outside")
+        ).to_equal(True)
+        expect(
+            dhcp < lines.index("\t\tip6 saddr @not_local_v6 goto from_outside")
+        ).to_equal(True)
+
     def test_local_networks_added_and_collapsed(self) -> None:
         with _Settings(
             local_networks=["192.168.1.0/24", "100.64.0.0/10", "2001:db8:1::/48"]
@@ -176,7 +218,7 @@ class RulesTest(TestCase):
             with patch.object(provenance, "_own_ipv6", return_value=[]):
                 text = firewall.rules()
         expect(text).to_equal(_table())
-        for word in ("flush", "ip saddr 0.0.0.0", "8.8.8.8", "1.2.3.0"):
+        for word in ("flush", "0.0.0.0/0", "8.8.8.8", "1.2.3.0"):
             expect(word in text).to_equal(False)
         # And were one to get through, only what ipaddress reads is written.
         with _Settings(local_networks=["1.2.3.0/24; flush ruleset", "5.6.7.0/24"]):
@@ -295,3 +337,28 @@ class CommandTest(TestCase):
                 status, out, err = _run(["rules"])
             expect((getter, status, out)).to_equal((getter, 1, ""))
             expect(len(err.strip().splitlines())).to_equal(1)
+
+
+class WithoutTheWebApplicationTest(TestCase):
+    def test_the_rules_are_made_without_the_web_application(self) -> None:
+        # At boot, as root, before the network: an error anywhere in the web
+        # application must not leave the computer without its table. `-I`
+        # keeps the working folder and the environment out of it; the package
+        # is found as it is in any virtualenv, by the project's own path file.
+        code = (
+            "import sys, mariner.firewall; "
+            "bad = [m for m in sys.modules "
+            "if m == 'flask' or m.startswith('mariner.server')]; "
+            "print(bad); sys.exit(1 if bad else 0)"
+        )
+        with tempfile.TemporaryDirectory() as home:
+            done = subprocess.run(
+                [sys.executable, "-I", "-c", code],
+                env={"HOME": home},
+                cwd=home,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            expect((done.returncode, done.stdout.strip())).to_equal((0, "[]"))
+            expect(os.listdir(home)).to_equal([])

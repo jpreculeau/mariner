@@ -1,7 +1,7 @@
 """Mariner's firewall: the text of the nftables table, from the settings.
 
 Only this table is Mariner's. From the addresses Mariner takes for local
-(see mariner.server.provenance) everything is accepted, as before; from any
+(see mariner.local_networks) everything is accepted, as before; from any
 other address, Mariner's HTTPS port alone.
 
 What is written into the table is read by ``ipaddress`` or is an ``int``,
@@ -18,8 +18,7 @@ import ipaddress
 import sys
 from typing import Iterable, List, Optional, Sequence, Tuple, Union
 
-from mariner import config
-from mariner.server import provenance
+from mariner import config, local_networks
 
 _Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
 _Address = Union[ipaddress.IPv4Address, ipaddress.IPv6Address]
@@ -49,6 +48,8 @@ _CHAINS = (
     "\t\t# IPv6 needs these from the router, even from a global address;",
     "\t\t# hop limit 255 means they come from this very link.",
     _ICMPV6,
+    "\t\t# A computer asking for its address has none yet.",
+    "\t\tip saddr 0.0.0.0 udp dport 67 accept",
     "\t\tip saddr @not_local_v4 goto from_outside",
     "\t\tip6 saddr @not_local_v6 goto from_outside",
     "\t\tip saddr @local_v4 accept",
@@ -57,6 +58,12 @@ _CHAINS = (
     "\t}",
     "\tchain from_outside {",
     "\t\t# [https] port",
+)
+_REFUSED = (
+    "\t\t# Refused with an answer, so that a computer at home that came by",
+    "\t\t# another address than its local one tries that one at once.",
+    "\t\tmeta l4proto tcp counter reject with tcp reset",
+    "\t\tcounter reject with icmpx admin-prohibited",
 )
 
 
@@ -77,7 +84,7 @@ def _collapsed(networks: Iterable[_Network], version: int) -> List[_Network]:
 
 def _sets() -> _Sets:
     """local_v4, local_v6, not_local_v4, not_local_v6, as networks."""
-    local = list(provenance.LOCAL) + _read(config.get_local_networks())
+    local = list(local_networks.LOCAL) + _read(config.get_local_networks())
     not_local = _read(config.get_not_local())
     return (
         _collapsed(local, 4),
@@ -109,7 +116,7 @@ def rules() -> str:
     lines += _set("not_local_v4", "ipv4_addr", not_local_v4)
     lines += _set("not_local_v6", "ipv6_addr", not_local_v6)
     lines += _CHAINS
-    lines += [f"\t\ttcp dport {port} accept", "\t\tcounter drop", "\t}", "}"]
+    lines += [f"\t\ttcp dport {port} accept", *_REFUSED, "\t}", "}"]
     return "\n".join(lines) + "\n"
 
 

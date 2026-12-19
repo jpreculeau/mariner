@@ -23,25 +23,13 @@ import socket
 import time
 from typing import Dict, List, Optional, Tuple, Union
 
-from mariner import config
+from mariner import config, local_networks
 from mariner.server import origin
 
 _Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
 _Address = Union[ipaddress.IPv4Address, ipaddress.IPv6Address]
 
-LOCAL: Tuple[_Network, ...] = tuple(
-    ipaddress.ip_network(network)
-    for network in (
-        "127.0.0.0/8",
-        "10.0.0.0/8",
-        "172.16.0.0/12",
-        "192.168.0.0/16",
-        "169.254.0.0/16",
-        "::1/128",
-        "fe80::/10",
-        "fc00::/7",
-    )
-)
+LOCAL: Tuple[_Network, ...] = local_networks.LOCAL
 
 # What serves slicers: see mariner.server.providers.
 _FOR_SLICERS = origin.SLICER_PREFIX.rstrip("/")
