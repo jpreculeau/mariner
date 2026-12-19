@@ -566,6 +566,10 @@ class DropInsTest(TestCase):
         no_service = patch("mariner.config.service_uid", return_value=None)
         no_service.start()
         self.addCleanup(no_service.stop)
+        # Not left to the umask of whoever runs the tests: the pretend system
+        # takes the real one, so that what it makes is not open to a group.
+        # (Put back after the pretend system is gone.)
+        self.addCleanup(os.umask, os.umask(0o022))
         self.setUpPyfakefs()
         # What the tests make belongs to root, as what the package ships.
         set_uid(0)

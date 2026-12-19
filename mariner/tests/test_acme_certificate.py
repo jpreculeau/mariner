@@ -758,14 +758,17 @@ class CredentialsTest(_AcmeTest):
         expect(self.world.lego_runs()).to_equal([])
 
     def test_a_file_that_others_can_read_is_refused_with_the_chmod_to_run(self) -> None:
-        for mode in (0o644, 0o640, 0o660, 0o400, 0o700):
-            self.cred("BOOKMYNAME_PASSWORD").chmod(mode)
-            status, stdout, stderr = self.run_it("renew")
-            expect((mode, status, stdout)).to_equal((mode, 1, ""))
-            expect(stderr).to_equal(
-                "The file BOOKMYNAME_PASSWORD must be open to root alone: sudo chmod"
-                " 600 /etc/mariner3d-acme/credentials/BOOKMYNAME_PASSWORD\n"
-            )
+        # Each file is looked at, the last in the order of the glob too.
+        for name in ("BOOKMYNAME_PASSWORD", "BOOKMYNAME_USERNAME"):
+            for mode in (0o644, 0o640, 0o660, 0o400, 0o700):
+                self.cred(name).chmod(mode)
+                status, stdout, stderr = self.run_it("renew")
+                expect((name, mode, status, stdout)).to_equal((name, mode, 1, ""))
+                expect(stderr).to_equal(
+                    f"The file {name} must be open to root alone: sudo chmod"
+                    f" 600 /etc/mariner3d-acme/credentials/{name}\n"
+                )
+            self.cred(name).chmod(0o600)
         expect(self.world.lego_runs()).to_equal([])
 
     def test_a_folder_that_others_can_enter_is_refused_with_the_chmod_to_run(

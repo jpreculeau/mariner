@@ -609,6 +609,8 @@ class StubAndGuardTest(TestCase):
                 "MARINER3D_ROOT": str(world.root) if root is None else root,
             },
             cwd=str(world.base),
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
             capture_output=True,
             text=True,
             timeout=20,
@@ -2309,11 +2311,20 @@ class _CertWorld(_World):
             f"{_INSIDE_ROOT.format(what='install', path='$dir')}"
             'mkdir -p -m "$mode" "$dir"\nexit 0',
         )
-        # The real stat, unless a test says another owner.
+        # The real stat, except for the owner: what a test makes belongs to
+        # root, as it does when the tests run as root, unless a test says
+        # another owner: for all (stat-uid) or for one name (stat-uid-<name>,
+        # which wins). (A missing file still fails, as with the real one.)
         self._stub(
             "stat",
-            f'if [ "$1 $2" = "-c %u" ] && [ -e {control}/stat-uid ]; then'
-            f" cat {control}/stat-uid; exit 0; fi\n"
+            f'if [ "$1 $2" = "-c %u" ]; then\n'
+            f'  {shlex.quote(_tool("stat"))} "$@" > /dev/null || exit $?\n'
+            f'  name=$(basename -- "$3")\n'
+            f"  if [ -e {control}/stat-uid-$name ]; then\n"
+            f"    cat {control}/stat-uid-$name; exit 0; fi\n"
+            f"  if [ -e {control}/stat-uid ]; then cat {control}/stat-uid; exit 0; fi\n"
+            "  echo 0; exit 0\n"
+            "fi\n"
             f'exec {shlex.quote(_tool("stat"))} "$@"',
         )
         self._stub(
@@ -2558,7 +2569,7 @@ class CertificateStandInsTest(TestCase):
         expect((elsewhere / "x").read_text()).to_equal("kept")
 
     def test_the_stat_stand_in_says_another_owner_when_a_test_does(self) -> None:
-        # Tests run as root: the real owner of what they make is 0.
+        # What a test makes belongs to root, whoever runs the tests.
         target = self.world.root / "f"
         target.write_text("x")
         env = {"PATH": str(self.world.bin)}
@@ -2569,7 +2580,7 @@ class CertificateStandInsTest(TestCase):
             text=True,
             timeout=20,
         )
-        expect(done.stdout).to_equal(f"{os.getuid()}\n")
+        expect(done.stdout).to_equal("0\n")
         self.world.set("stat-uid", "1000\n")
         done = subprocess.run(
             [str(self.world.bin / "stat"), "-c", "%u", str(target)],
@@ -2579,6 +2590,39 @@ class CertificateStandInsTest(TestCase):
             timeout=20,
         )
         expect(done.stdout).to_equal("1000\n")
+        # An owner given for one name is for that name only, and wins.
+        self.world.set("stat-uid-f", "2000\n")
+        other = self.world.root / "g"
+        other.write_text("x")
+        for file, owner in ((target, "2000\n"), (other, "1000\n")):
+            done = subprocess.run(
+                [str(self.world.bin / "stat"), "-c", "%u", str(file)],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            expect(done.stdout).to_equal(owner)
+        # A missing file still fails.
+        done = subprocess.run(
+            [str(self.world.bin / "stat"), "-c", "%u", str(self.world.root / "none")],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        expect(done.returncode != 0).to_equal(True)
+        # Nor does an owner given for that name make the missing file exist.
+        self.world.set("stat-uid-none", "1000\n")
+        done = subprocess.run(
+            [str(self.world.bin / "stat"), "-c", "%u", str(self.world.root / "none")],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        expect(done.returncode != 0).to_equal(True)
+        expect(done.stdout).to_equal("")
 
 
 class CertificateUndoStandInsTest(TestCase):
@@ -2859,18 +2903,29 @@ class CertificateTest(TestCase):
         self,
     ) -> None:
         self.world.credentials()
-        file = self.world.root / CRED / "BOOKMYNAME_PASSWORD"
-        file.chmod(0o644)
-        out = self.refused_before_any_change(said="chmod 600")
-        expect("/etc/mariner3d-acme/credentials/BOOKMYNAME_PASSWORD" in out).to_equal(
-            True
-        )
-        file.chmod(0o600)
+        # Each file is looked at, the last in the order of the glob too.
+        for name in ("BOOKMYNAME_PASSWORD", "BOOKMYNAME_USERNAME"):
+            file = self.world.root / CRED / name
+            file.chmod(0o644)
+            out = self.refused_before_any_change(said="chmod 600")
+            expect(f"/etc/mariner3d-acme/credentials/{name}" in out).to_equal(True)
+            file.chmod(0o600)
         (self.world.root / CRED).chmod(0o755)
         out = self.refused_before_any_change(said="chmod 700")
         (self.world.root / CRED).chmod(0o700)
         self.world.set("stat-uid", "1000\n")
         self.refused_before_any_change(said="chown root:root")
+
+    def test_a_credentials_file_of_another_owner_is_refused_in_a_folder_of_root(
+        self,
+    ) -> None:
+        self.world.credentials()
+        # Each file is looked at, the last in the order of the glob too.
+        for name in ("BOOKMYNAME_PASSWORD", "BOOKMYNAME_USERNAME"):
+            self.world.set(f"stat-uid-{name}", "1000\n")
+            out = self.refused_before_any_change(said="chown root:root")
+            expect(name in out).to_equal(True)
+            (self.world.control / f"stat-uid-{name}").unlink()
 
     def test_force_gets_past_none_of_the_refusals(self) -> None:
         (self.world.root / "var/lib/mariner/password").unlink()

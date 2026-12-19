@@ -3,8 +3,9 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import png
 from pyexpect import expect
@@ -325,11 +326,29 @@ class CachedReadsTest(TestCase):
     def test_small_entries_count_for_the_room_they_take(self) -> None:
         # A few bytes written take a whole block of the drive, or of memory.
         paths = [self.path.with_name(f"{number}.ctb") for number in range(12)]
-        with patch.object(utils, "MAX_CACHE_BYTES", 3 * 4096):
+        path = self.path.with_name("measured.ctb")
+        path.write_bytes(b"x")
+        utils.read_cached_sliced_model_file(path)
+        room = self._room()
+        utils.empty_cache()
+        with patch.object(utils, "MAX_CACHE_BYTES", 3 * room):
             for path in paths:
                 path.write_bytes(b"x")
                 utils.read_cached_sliced_model_file(path)
                 expect(self._count() <= 3).to_equal(True)
+
+    def test_an_entry_of_no_block_counts_for_a_whole_one(self) -> None:
+        # Some drives say 0 blocks for what is small: at least 4096 bytes.
+        status = SimpleNamespace(st_mtime_ns=1, st_blocks=0, st_size=3)
+        entry = SimpleNamespace(
+            path="/cache/a",
+            is_file=lambda follow_symlinks=True: True,
+            stat=lambda follow_symlinks=True: status,
+        )
+        scan = MagicMock()
+        scan.return_value.__enter__.return_value = [entry]
+        with patch.object(utils.os, "scandir", scan):
+            expect(utils._entries()).to_equal([(1, 4096, "/cache/a")])
 
     def test_the_number_of_entries_is_limited(self) -> None:
         paths = [self.path.with_name(f"{number}.ctb") for number in range(12)]
@@ -350,6 +369,14 @@ class CachedReadsTest(TestCase):
                 utils.read_cached_sliced_model_file(path)
         expect(scans.call_count).to_equal(32 // utils._WRITES_PER_SCAN)
 
+    def _room(self) -> int:
+        # What the only entry takes, measured without the code under test
+        # (which must say the same), at least a block of 4096 bytes.
+        ((_, counted, entry),) = utils._entries()
+        room = max(os.stat(entry).st_blocks * 512, 4096)
+        expect(counted).to_equal(room)
+        return room
+
     def _count(self) -> int:
         return len(os.listdir(utils.cache.cache._path))
 
@@ -360,14 +387,25 @@ class CachedReadsTest(TestCase):
     def test_what_is_remembered_is_limited_in_size(self) -> None:
         # Whatever leaves entries behind: files deleted since, or sent only
         # to fill the place, which by default is in memory.
+        base = int(time.time()) - 100
         paths = [self.path.with_name(f"{number}.ctb") for number in range(12)]
-        with patch.object(utils, "MAX_CACHE_BYTES", 4 * 4096):
-            for path in paths:
-                path.write_bytes(b"x" * 500)
+        # The room an entry takes is that of the drive's blocks or pages
+        # (4096 bytes, 16384 on a Pi 5 tmpfs): measured, not assumed.
+        paths[0].write_bytes(b"x" * 5000)
+        utils.read_cached_sliced_model_file(paths[0])
+        room = self._room()
+        utils.empty_cache()
+        with patch.object(utils, "MAX_CACHE_BYTES", 4 * room):
+            for number, path in enumerate(paths):
+                path.write_bytes(b"x" * 5000)
                 utils.read_cached_sliced_model_file(path)
                 expect(self._count() <= 4).to_equal(True)
-                # So that one entry is plainly older than the next.
-                time.sleep(0.002)
+                # So that one entry is plainly older than the next, whatever
+                # the clock of the drive: its date is set, not waited for.
+                for _, _, entry in utils._entries():
+                    date = base + 2 * number
+                    if os.stat(entry).st_mtime_ns > 10**9 * (date + 1):
+                        os.utime(entry, (date, date))
             # The latest are those kept.
             _CountingFormat.reads = 0
             for path in paths[-3:]:
@@ -441,7 +479,7 @@ class CachedReadsTest(TestCase):
         for name in os.listdir(folder):
             os.utime(os.path.join(folder, name), ns=(ahead, ahead))
         other = self.path.with_name("other.ctb")
-        other.write_bytes(b"x" * 500)
+        other.write_bytes(b"x" * 5000)
         with patch.object(utils, "MAX_CACHE_BYTES", self._size() + 10):
             utils.read_cached_sliced_model_file(other)
             _CountingFormat.reads = 0

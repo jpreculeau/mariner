@@ -8,11 +8,12 @@ from typing import Any
 
 from flask.testing import FlaskClient
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from pyexpect import expect
 
 from mariner import passwords, totp
+from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server import app as application, auth, state
 from mariner.tests.faults import FailingAtRead, failing_once
 from mariner.tests.logs import expect_warnings
@@ -295,6 +296,19 @@ class _WithClient(_WithState):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.client = self.application.test_client()
+        # The printer is a stand-in: no request here reaches a serial port.
+        printer = Mock(spec=ChiTuPrinter)
+        printer.__enter__ = Mock(return_value=printer)
+        printer.__exit__ = Mock(return_value=None)
+        printer.get_print_status.return_value = PrintStatus(
+            state=PrinterState.IDLE, counters_seen=True
+        )
+        printer.get_selected_file.return_value = ""
+        no_port = patch(
+            "mariner.server.printer_access.ChiTuPrinter", return_value=printer
+        )
+        no_port.start()
+        self.addCleanup(no_port.stop)
 
     def post(self, path: str, **body: Any) -> Any:
         return self.client.post(path, json=body)

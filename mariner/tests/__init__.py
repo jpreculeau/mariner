@@ -7,6 +7,7 @@ the commands would clear them.
 
 # First: what is there before the tests run is what they are compared with.
 from mariner.tests import leftovers  # noqa: F401
+from mariner.tests import serial_guard  # noqa: F401
 
 import atexit
 import os

@@ -789,8 +789,8 @@ is_a_name() {
   [ "${#1}" -le 253 ] && [[ $1 =~ ^${label}(\.${label})+$ ]]
 }
 
-# True when something at that place is owned by root: the tests run as root,
-# and say another owner through a stand-in of stat.
+# True when something at that place is owned by root. The tests say the owner
+# through a stand-in of stat, which answers 0 unless a test says otherwise.
 owned_by_root() {
   [ "$(stat -c %u "$1" 2>/dev/null)" = 0 ]
 }
