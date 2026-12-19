@@ -114,6 +114,9 @@ check_contents() {
     ' \./(usr/)?lib/systemd/system/mariner3d-acme-renew\.service$' \
     ' \./(usr/)?lib/systemd/system/mariner3d-acme-renew\.timer$' \
     ' \./usr/lib/mariner3d/acme-certificate$' \
+    ' \./(usr/)?lib/systemd/system/mariner3d-firewall\.service$' \
+    ' \./(usr/)?lib/systemd/system/mariner3d-firewall-undo\.service$' \
+    ' \./usr/lib/mariner3d/firewall-load$' \
     ' \./usr/sbin/mariner3d-setup-pi$' \
     ' \./usr/share/polkit-1/rules\.d/50-mariner3d\.rules$'; do
     if ! grep -Eq "$pattern" <<<"$listing"; then
@@ -139,10 +142,15 @@ debhelper_blocks() {
 # upgrade, fails here. DIR holds postinst, prerm and postrm as dpkg-deb -e
 # unpacks them. A block names a unit with or without quotes.
 check_maintainer_scripts() {
-  local dir=$1 problems=0 block found=0 found_timer=0 lines
+  local dir=$1 problems=0 block found=0 found_timer=0 found_firewall=0 lines
   local main='mariner3d\.service' gadget='mariner-usb-gadget\.service'
   local acme='mariner3d-acme-renew\.(service|timer)'
   local acme_timer='mariner3d-acme-renew\.timer'
+  # The firewall: the service, and the static unit that takes its table away.
+  local firewall='mariner3d-firewall(-undo)?\.service'
+  local firewall_service='mariner3d-firewall\.service'
+  local nft_line='^[[:space:]]*if command -v nft >/dev/null 2>&1; then nft delete table inet mariner3d 2>/dev/null \|\| true; fi[[:space:]]*$'
+  local script
   local ours='^[[:space:]]*deb-systemd-invoke try-restart mariner3d\.service([[:space:]]|$)'
 
   # postinst: one start of anything, ours; none inside a block of debhelper's.
@@ -173,6 +181,18 @@ check_maintainer_scripts() {
     echo "$lines" >&2
     problems=1
   fi
+  # No unit of the firewall is started or enabled by a command, in any of the
+  # three scripts (a stop is not a start; comment lines are skipped).
+  for script in postinst prerm postrm; do
+    lines=$(grep -nE '(^|[^-[:alnum:]])(systemctl|service|invoke-rc\.d|deb-systemd-invoke)[[:space:]].*(start|restart|enable)([[:space:]]|$)' \
+      "$dir/$script" 2>/dev/null |
+      grep -vE '^[0-9]+:[[:space:]]*#' | grep 'mariner3d-firewall' || true)
+    if [ -n "$lines" ]; then
+      echo "ERROR: $script starts or enables a unit of the firewall:" >&2
+      echo "$lines" >&2
+      problems=1
+    fi
+  done
   while IFS= read -r -d $'\f' block; do
     if grep -q 'deb-systemd-invoke' <<<"$block"; then
       echo "ERROR: postinst has a deb-systemd-invoke inside a block debhelper added:" >&2
@@ -207,6 +227,21 @@ check_maintainer_scripts() {
         found_timer=1
       fi
     fi
+    # The firewall is installed and left as it is, and so is the static unit
+    # that takes its table away (if debhelper makes a block for it at all).
+    if grep -Eq "$firewall" <<<"$block"; then
+      if ! grep -q 'debian-installed' <<<"$block"; then
+        echo "ERROR: postinst: a block for the firewall lacks debian-installed" >&2
+        problems=1
+      fi
+      if grep -q 'new installations run enable' <<<"$block"; then
+        echo "ERROR: postinst: a block for the firewall says new installations run enable" >&2
+        problems=1
+      fi
+      if grep -Eq "$firewall_service" <<<"$block"; then
+        found_firewall=1
+      fi
+    fi
   done < <(debhelper_blocks "$dir/postinst" 2>/dev/null)
   if [ "$found" -ne 1 ]; then
     echo "ERROR: postinst has no block for mariner-usb-gadget.service with was-enabled" >&2
@@ -216,10 +251,14 @@ check_maintainer_scripts() {
     echo "ERROR: postinst has no block for mariner3d-acme-renew.timer" >&2
     problems=1
   fi
+  if [ "$found_firewall" -ne 1 ]; then
+    echo "ERROR: postinst has no block for mariner3d-firewall.service" >&2
+    problems=1
+  fi
 
   # prerm: a stop only on removal, never an upgrade.
   while IFS= read -r -d $'\f' block; do
-    grep -Eq "$main|$gadget|$acme" <<<"$block" || continue
+    grep -Eq "$main|$gadget|$acme|$firewall" <<<"$block" || continue
     if grep -q 'deb-systemd-invoke stop' <<<"$block" &&
       ! grep -Eq '"?[$]1"? = "?remove"?' <<<"$block"; then
       echo "ERROR: prerm: a block stops a unit without limiting it to remove" >&2
@@ -231,8 +270,8 @@ check_maintainer_scripts() {
     fi
   done < <(debhelper_blocks "$dir/prerm" 2>/dev/null)
 
-  # postrm: the state debhelper keeps for mariner3d.service and for the timer
-  # of the renewal is purged.
+  # postrm: the state debhelper keeps for mariner3d.service, for the timer
+  # of the renewal and for the firewall is purged.
   if ! grep -Eq "deb-systemd-helper purge .*$main" "$dir/postrm" 2>/dev/null; then
     echo "ERROR: postrm has no 'deb-systemd-helper purge' for mariner3d.service" >&2
     problems=1
@@ -241,10 +280,20 @@ check_maintainer_scripts() {
     echo "ERROR: postrm has no 'deb-systemd-helper purge' for mariner3d-acme-renew.timer" >&2
     problems=1
   fi
+  if ! grep -Eq "deb-systemd-helper purge .*$firewall_service" "$dir/postrm" 2>/dev/null; then
+    echo "ERROR: postrm has no 'deb-systemd-helper purge' for mariner3d-firewall.service" >&2
+    problems=1
+  fi
 
   # Our own part of postrm: the files of the certificate part go on a purge.
   if ! grep -Eq '^[[:space:]]*rm -rf /etc/mariner3d-acme([[:space:]]|$)' "$dir/postrm" 2>/dev/null; then
     echo "ERROR: postrm does not remove /etc/mariner3d-acme on a purge (is dist/debian/mariner3d.postrm used?)" >&2
+    problems=1
+  fi
+  # A trial of the firewall may be waiting when the package goes, and the
+  # program that would end it goes too: the postrm takes the table away.
+  if ! grep -Eq "$nft_line" "$dir/postrm" 2>/dev/null; then
+    echo "ERROR: postrm does not take Mariner's firewall table away on a removal (is dist/debian/mariner3d.postrm used?)" >&2
     problems=1
   fi
 

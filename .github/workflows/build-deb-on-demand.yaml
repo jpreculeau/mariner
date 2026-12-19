@@ -173,6 +173,35 @@ jobs:
           test ! -e /etc/mariner/tls
           test ! -e /etc/apt/sources.list.d/mariner3d-backports.sources
 
+      # The firewall: its program and its two units are shipped, and the
+      # installation switches none of them on. The undo unit is static, so it
+      # has no link anywhere.
+      - name: The program and the units of the firewall are there
+        run: |
+          set -euo pipefail
+          test -x /usr/lib/mariner3d/firewall-load
+          test -f /usr/lib/systemd/system/mariner3d-firewall.service
+          test -f /usr/lib/systemd/system/mariner3d-firewall-undo.service
+
+      - name: The firewall is not enabled by a new installation
+        run: |
+          set -euo pipefail
+          test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d-firewall.service
+          test -z "$(find /etc/systemd/system -name 'mariner3d-firewall*' 2>/dev/null)"
+
+      # The text of the rules, made by the interpreter and the module of the
+      # package from its settings. If it cannot be made, the step shows what
+      # was said.
+      - name: The rules of the firewall are made by the program of the package
+        run: |
+          set -euo pipefail
+          cd /
+          status=0
+          /opt/venvs/mariner3d/bin/python -I -m mariner.firewall rules >/tmp/firewall-rules 2>&1 || status=$?
+          cat /tmp/firewall-rules
+          test "$status" -eq 0
+          grep -F 'table inet mariner3d' /tmp/firewall-rules
+
       # Installed again over what its owner chose, from the folder that holds
       # the package.
       - name: An installation over an enabled Mariner keeps it enabled

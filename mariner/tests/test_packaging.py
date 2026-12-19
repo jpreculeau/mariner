@@ -606,6 +606,19 @@ class BuildScriptTest(TestCase):
                 "test ! -e /etc/apt/sources.list.d/mariner3d-backports.sources",
             ),
             (
+                "The program and the units of the firewall are there",
+                "test -x /usr/lib/mariner3d/firewall-load",
+            ),
+            (
+                "The firewall is not enabled by a new installation",
+                "test ! -e /etc/systemd/system/multi-user.target.wants/"
+                "mariner3d-firewall.service",
+            ),
+            (
+                "The rules of the firewall are made by the program of the package",
+                "/opt/venvs/mariner3d/bin/python -I -m mariner.firewall rules",
+            ),
+            (
                 "An installation over an enabled Mariner keeps it enabled",
                 f"ln -s /usr/lib/systemd/system/mariner3d.service {wants}",
             ),
@@ -620,12 +633,12 @@ class BuildScriptTest(TestCase):
             expect((name, names.index(name) > last)).to_equal((name, True))
             last = names.index(name)
             expect((name, command in run[name])).to_equal((name, True))
-        for name in (in_order[8][0], in_order[9][0]):
+        for name in (in_order[11][0], in_order[12][0]):
             expect(
                 (name, "apt-get install -y --reinstall ./mariner3d_*.deb" in run[name])
             ).to_equal((name, True))
-        expect(f"test -L {wants}" in run[in_order[8][0]]).to_equal(True)
-        expect(f"test ! -e {wants}" in run[in_order[9][0]]).to_equal(True)
+        expect(f"test -L {wants}" in run[in_order[11][0]]).to_equal(True)
+        expect(f"test ! -e {wants}" in run[in_order[12][0]]).to_equal(True)
         # Nothing is asked and nothing is made: no terminal in the container,
         # and the script has to say what it would do all the same.
         script = run[in_order[4][0]]
@@ -660,6 +673,43 @@ class BuildScriptTest(TestCase):
             'grep -F "Choose Mariner\'s password first" /tmp/out',
         ):
             expect((text, text in asks)).to_equal((text, True))
+        # The firewall: its program and its two units are shipped (the undo
+        # unit is static: it has no link anywhere), and no unit is switched on
+        # by the installation.
+        shipped = run[in_order[8][0]]
+        for text in (
+            "set -euo pipefail",
+            "test -x /usr/lib/mariner3d/firewall-load",
+            "test -f /usr/lib/systemd/system/mariner3d-firewall.service",
+            "test -f /usr/lib/systemd/system/mariner3d-firewall-undo.service",
+        ):
+            expect((text, text in shipped)).to_equal((text, True))
+        left = run[in_order[9][0]]
+        for text in (
+            "set -euo pipefail",
+            "test ! -e /etc/systemd/system/multi-user.target.wants/"
+            "mariner3d-firewall.service",
+            "test -z \"$(find /etc/systemd/system -name 'mariner3d-firewall*' "
+            '2>/dev/null)"',
+        ):
+            expect((text, text in left)).to_equal((text, True))
+        # The rules are made by the interpreter and the module of the package;
+        # when it cannot, the step shows what it said and fails.
+        made = run[in_order[10][0]]
+        for text in (
+            "set -euo pipefail",
+            "cd /",
+            "status=0",
+            "/opt/venvs/mariner3d/bin/python -I -m mariner.firewall rules "
+            ">/tmp/firewall-rules 2>&1 || status=$?",
+            "cat /tmp/firewall-rules",
+            'test "$status" -eq 0',
+            "grep -F 'table inet mariner3d' /tmp/firewall-rules",
+        ):
+            expect((text, text in made)).to_equal((text, True))
+        expect(
+            made.index("cat /tmp/firewall-rules") < made.index('test "$status" -eq 0')
+        ).to_equal(True)
         # Nothing was made by that.
         none = run[in_order[7][0]]
         for text in (
@@ -905,6 +955,17 @@ ACME_PLACES = {
     "usr/lib/systemd/system/mariner3d-acme-renew.timer": "",
     "usr/lib/mariner3d/acme-certificate": "",
 }
+# What the firewall adds to the package, by place.
+FIREWALL_PLACES = {
+    "lib/systemd/system/mariner3d-firewall.service": "",
+    "usr/lib/systemd/system/mariner3d-firewall-undo.service": "",
+    "usr/lib/mariner3d/firewall-load": "",
+}
+# The line of the postrm that takes the firewall's table away on a removal.
+NFT_LINE = (
+    "if command -v nft >/dev/null 2>&1; then "
+    "nft delete table inet mariner3d 2>/dev/null || true; fi"
+)
 
 
 POSTRM_PURGE = [
@@ -927,7 +988,10 @@ POSTRM_CODE = [
     "purge)",
     *POSTRM_PURGE,
     ";;",
-    "remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)",
+    "remove)",
+    NFT_LINE,
+    ";;",
+    "upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)",
     ";;",
     "*)",
     'echo "postrm called with unknown argument \\`$1\'" >&2',
@@ -1046,6 +1110,9 @@ class PostrmTextTest(TestCase):
             ),
             "chmod outside": real.replace("exit 0\n", "chmod 777 /etc\nexit 0\n"),
             "sh -c outside": real.replace("exit 0\n", "sh -c 'rm -rf /etc'\nexit 0\n"),
+            "no table taken away": real.replace(NFT_LINE, ":"),
+            "another table": real.replace("inet mariner3d", "inet filter"),
+            "flush outside": real.replace("exit 0\n", "nft flush ruleset\nexit 0\n"),
         }
         for name, text in mutations.items():
             expect((name, text != real)).to_equal((name, True))
@@ -1081,10 +1148,36 @@ class PostrmTextTest(TestCase):
         expect('= "Types: deb"' in text).to_equal(True)
         expect(text.index("grep -qx") < text.index("rm -f /etc/apt")).to_equal(True)
 
+    def test_a_removal_takes_the_table_of_the_firewall_away_and_does_no_more(
+        self,
+    ) -> None:
+        lines = self.code()
+        start = lines.index("remove)")
+        end = next(i for i in range(start, len(lines)) if lines[i] == ";;")
+        first = start + 1
+        expect(lines[first:end]).to_equal([NFT_LINE])
+        # The one place nft is named, and only the table of Mariner.
+        named = [line for line in lines if re.search(r"\bnft\b", line)]
+        expect(named).to_equal([NFT_LINE])
+        expect(NFT_LINE).to_equal(
+            "if command -v nft >/dev/null 2>&1; then "
+            "nft delete table inet mariner3d 2>/dev/null || true; fi"
+        )
+
+    def test_the_postrm_is_clean_for_shellcheck_where_that_is_installed(self) -> None:
+        if shutil.which("shellcheck") is None:
+            self.skipTest("shellcheck is not installed")
+        done = subprocess.run(
+            ["shellcheck", "-s", "sh", str(DEBIAN / "mariner3d.postrm")],
+            capture_output=True,
+            text=True,
+        )
+        expect((done.stdout, done.returncode)).to_equal(("", 0))
+
     def test_the_other_arguments_do_nothing_of_ours(self) -> None:
         lines = self.code()
         start = lines.index(
-            "remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)"
+            "upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)"
         )
         expect(lines[start + 1]).to_equal(";;")
 
@@ -1133,6 +1226,7 @@ class PolkitRuleShippedTest(TestCase):
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
                 **ACME_PLACES,
+                **FIREWALL_PLACES,
             }
             without = _make_deb(pathlib.Path(folder) / "without", wanted, {})
             done = _check("check_contents", without)
@@ -1153,6 +1247,7 @@ class PolkitRuleShippedTest(TestCase):
                 "usr/sbin/mariner3d-setup-pi": "",
                 RULE_PLACE: "",
                 **ACME_PLACES,
+                **FIREWALL_PLACES,
             }
             without = _make_deb(pathlib.Path(folder) / "without", wanted, {})
             done = _check("check_contents", without)
@@ -1383,30 +1478,39 @@ case "$1" in
   ;;
 esac
 """
+_OUR_REMOVE = f"""\
+case "$1" in
+  remove)
+    {NFT_LINE}
+  ;;
+esac
+"""
 _MAIN = "mariner3d.service"
 _GADGET = "mariner-usb-gadget.service"
 _ACME_TIMER = "mariner3d-acme-renew.timer"
 _ACME_SERVICE = "mariner3d-acme-renew.service"
+_FIREWALL = "mariner3d-firewall.service"
+_FIREWALL_UNDO = "mariner3d-firewall-undo.service"
 
 
-def _write_scripts(
-    folder: pathlib.Path,
-    quoted: bool = True,
-    together: bool = False,
-    **changes: str,
-) -> None:
+def _scripts(
+    quoted: bool = True, together: bool = False, undo: bool = False
+) -> "dict[str, str]":
     """What debhelper is believed to make of the rules (the first real build
-    is the judge); `changes` replaces a whole script or adds to it. The two
-    units of the renewal have a block each, or, `together`, one block that
-    names both, as one call of debhelper for several units would."""
+    is the judge). The two units of the renewal have a block each, or,
+    `together`, one block that names both, as one call of debhelper for
+    several units would. The firewall has a block; the static undo unit has
+    none, or, `undo`, one in each script as for the others."""
     block = lambda body, unit: _debhelper_block(body, unit, quoted)  # noqa: E731
     acme = [(_ACME_TIMER, _ACME_SERVICE)] if together else [_ACME_TIMER, _ACME_SERVICE]
-    scripts = {
+    units = [_FIREWALL, *([_FIREWALL_UNDO] if undo else [])]
+    return {
         "postinst": (
             "#!/bin/sh\nset -e\n"
             + block(_DONT_ENABLE, _MAIN)
             + block(_ENABLE, _GADGET)
             + "".join(block(_DONT_ENABLE, unit) for unit in acme)
+            + "".join(block(_DONT_ENABLE, unit) for unit in units)
             + _OUR_RESTART
             + "exit 0\n"
         ),
@@ -1415,15 +1519,30 @@ def _write_scripts(
             + block(_STOP, _MAIN)
             + block(_STOP, _GADGET)
             + "".join(block(_STOP, unit) for unit in acme)
+            + "".join(block(_STOP, unit) for unit in units)
         ),
         "postrm": (
             "#!/bin/sh\nset -e\n"
             + _OUR_PURGE
+            + _OUR_REMOVE
             + block(_PURGE, _MAIN)
             + block(_PURGE, _GADGET)
             + "".join(block(_PURGE, unit) for unit in acme)
+            + "".join(block(_PURGE, unit) for unit in units)
         ),
     }
+
+
+def _write_scripts(
+    folder: pathlib.Path,
+    quoted: bool = True,
+    together: bool = False,
+    undo: bool = False,
+    **changes: str,
+) -> None:
+    """The scripts of `_scripts`; `changes` replaces a whole script or adds
+    to it."""
+    scripts = _scripts(quoted, together, undo)
     folder.mkdir(parents=True, exist_ok=True)
     for name, text in {**scripts, **changes}.items():
         (folder / name).write_text(text)
@@ -1452,7 +1571,8 @@ class CheckMaintainerScriptsTest(TestCase):
         with tempfile.TemporaryDirectory() as folder:
             quoted = changes.pop("quoted", "yes") == "yes"
             together = changes.pop("together", "no") == "yes"
-            _write_scripts(pathlib.Path(folder), quoted, together, **changes)
+            undo = changes.pop("undo", "no") == "yes"
+            _write_scripts(pathlib.Path(folder), quoted, together, undo, **changes)
             return _check_scripts_in(pathlib.Path(folder))
 
     def _fails_saying(self, mention: str, **changes: str) -> None:
@@ -1487,6 +1607,7 @@ class CheckMaintainerScriptsTest(TestCase):
             + _debhelper_block(_ENABLE, _GADGET, True)
             + _debhelper_block(_DONT_ENABLE, _ACME_TIMER, True)
             + _debhelper_block(_DONT_ENABLE, _ACME_SERVICE, True)
+            + _debhelper_block(_DONT_ENABLE, _FIREWALL, True)
             + _OUR_RESTART
             + "exit 0\n"
         )
@@ -1591,6 +1712,135 @@ class CheckMaintainerScriptsTest(TestCase):
             + _debhelper_block(_PURGE, _ACME_SERVICE, True)
         )
         self._fails_saying("postrm does not remove /etc/mariner3d-acme", postrm=postrm)
+
+    def test_good_scripts_pass_with_blocks_for_the_static_undo_unit_too(self) -> None:
+        for quoted in ("yes", "no"):
+            done = self._fixture(undo="yes", quoted=quoted)
+            expect((quoted, done.stderr, done.returncode)).to_equal((quoted, "", 0))
+
+    def test_it_fails_on_a_postinst_that_enables_the_firewall(self) -> None:
+        for unit in (_FIREWALL, _FIREWALL_UNDO):
+            # The enabling form: a new installation enables it.
+            text = _scripts(undo=True)["postinst"]
+            block = _debhelper_block(_DONT_ENABLE, unit, True)
+            text = text.replace(block, _debhelper_block(_ENABLE, unit, True))
+            self._fails_saying("firewall lacks debian-installed", postinst=text)
+            # The words that tell a new installation runs enable.
+            text = _scripts(undo=True)["postinst"].replace(
+                f"if deb-systemd-helper debian-installed '{unit}'; then",
+                "# was-enabled defaults to true, so new installations run enable.\n"
+                f"\tif deb-systemd-helper debian-installed '{unit}'; then",
+            )
+            self._fails_saying(
+                "firewall says new installations run enable", postinst=text
+            )
+
+    def test_it_fails_without_a_block_for_the_firewall(self) -> None:
+        text = self._postinst().replace(
+            _debhelper_block(_DONT_ENABLE, _FIREWALL, True), ""
+        )
+        self._fails_saying("no block for mariner3d-firewall.service", postinst=text)
+
+    def test_it_fails_on_a_postinst_that_starts_a_unit_of_the_firewall(self) -> None:
+        for line in (
+            "deb-systemd-invoke start 'mariner3d-firewall.service'",
+            "deb-systemd-invoke try-restart mariner3d-firewall.service",
+            "systemctl start mariner3d-firewall.service",
+            "service mariner3d-firewall restart",
+            "invoke-rc.d mariner3d-firewall start",
+            "systemctl enable --now mariner3d-firewall-undo.service",
+        ):
+            text = self._postinst().replace("exit 0\n", f"{line}\nexit 0\n")
+            self._fails_saying(
+                "starts or enables a unit of the firewall", postinst=text
+            )
+
+    def test_it_fails_on_a_start_of_the_firewall_inside_a_debhelper_block(self) -> None:
+        extra = _debhelper_block(
+            "deb-systemd-invoke start 'mariner3d-firewall.service' "
+            ">/dev/null || true\n",
+            _FIREWALL,
+            True,
+        )
+        self._fails_saying(
+            "starts or enables a unit of the firewall",
+            postinst=self._postinst() + extra,
+        )
+
+    def test_it_fails_on_a_start_of_the_firewall_in_the_prerm_or_the_postrm(
+        self,
+    ) -> None:
+        good = _scripts()
+        for script in ("prerm", "postrm"):
+            for line in (
+                "deb-systemd-invoke start mariner3d-firewall.service",
+                "systemctl restart mariner3d-firewall-undo.service",
+            ):
+                self._fails_saying(
+                    f"{script} starts or enables a unit of the firewall",
+                    **{script: good[script] + f"{line}\n"},
+                )
+
+    def test_it_passes_a_comment_and_a_stop_that_name_the_firewall(self) -> None:
+        text = self._postinst().replace(
+            "exit 0\n",
+            "# systemctl start mariner3d-firewall.service is for the owner\n"
+            "exit 0\n",
+        )
+        done = self._fixture(
+            postinst=text,
+            prerm=_scripts()["prerm"] + "systemctl stop mariner3d-firewall.service\n",
+        )
+        expect((done.stderr, done.returncode)).to_equal(("", 0))
+
+    def test_it_fails_on_a_prerm_that_stops_the_firewall_whatever_the_reason(
+        self,
+    ) -> None:
+        for unit in (_FIREWALL, _FIREWALL_UNDO):
+            good = _scripts(undo=True)["prerm"]
+            stop = _debhelper_block(_STOP, unit, True)
+            wrong = stop.replace(' && [ "$1" = remove ]', "")
+            expect((unit, wrong != stop)).to_equal((unit, True))
+            self._fails_saying(
+                "prerm: a block stops a unit", prerm=good.replace(stop, wrong)
+            )
+
+    def test_it_fails_on_a_prerm_that_stops_the_firewall_on_an_upgrade(self) -> None:
+        for unit in (_FIREWALL, _FIREWALL_UNDO):
+            good = _scripts(undo=True)["prerm"]
+            stop = _debhelper_block(_STOP, unit, True)
+            wrong = stop.replace('"$1" = remove', '"$1" = remove ] || [ "$1" = upgrade')
+            expect((unit, wrong != stop)).to_equal((unit, True))
+            self._fails_saying(
+                "prerm: a block for one of the units mentions upgrade",
+                prerm=good.replace(stop, wrong),
+            )
+
+    def test_it_fails_on_a_postrm_that_does_not_purge_the_firewall(self) -> None:
+        good = _scripts(undo=True)["postrm"]
+        purge = _debhelper_block(_PURGE, _FIREWALL, True)
+        expect(purge in good).to_equal(True)
+        # Without it, and with only the undo unit's purge in its place.
+        for postrm in (
+            good.replace(purge, ""),
+            good.replace(_FIREWALL, "other.service"),
+        ):
+            self._fails_saying("purge' for mariner3d-firewall.service", postrm=postrm)
+
+    def test_it_fails_on_a_postrm_without_the_line_that_takes_the_table_away(
+        self,
+    ) -> None:
+        good = _scripts()["postrm"]
+        expect(NFT_LINE in good).to_equal(True)
+        for name, postrm in {
+            "without": good.replace(NFT_LINE, ":"),
+            "not an nft delete": good.replace("nft delete table", "nft list table"),
+            "another table": good.replace("inet mariner3d", "inet filter"),
+        }.items():
+            expect((name, postrm != good)).to_equal((name, True))
+            self._fails_saying(
+                "postrm does not take Mariner's firewall table away", postrm=postrm
+            )
 
     def test_it_fails_on_a_second_start_inside_a_debhelper_block(self) -> None:
         extra = _debhelper_block(
@@ -1817,7 +2067,7 @@ class MaintainerScriptTest(TestCase):
         ).to_equal(True)
         # No other call, which would enable or start by default.
         calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
-        expect(len(calls)).to_equal(3)
+        expect(len(calls)).to_equal(5)
 
     def _postinst(self) -> str:
         return (DEBIAN / "mariner3d.postinst").read_text()
@@ -2088,7 +2338,7 @@ class CertificateWrapperShippedTest(TestCase):
     ) -> None:
         rules = (DEBIAN / "rules").read_text().splitlines()
         calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
-        expect(len(calls)).to_equal(3)
+        expect(len(calls)).to_equal(5)
         expect(calls[2]).to_equal(
             "\tdh_installsystemd --name mariner3d-acme-renew --no-enable --no-start"
             " --no-stop-on-upgrade"
@@ -2103,6 +2353,7 @@ class CertificateWrapperShippedTest(TestCase):
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
                 RULE_PLACE: "",
+                **FIREWALL_PLACES,
             }
             expected = {
                 "mariner3d-acme-renew.service": "lib/systemd/system/",
@@ -2125,3 +2376,114 @@ class CertificateWrapperShippedTest(TestCase):
                 everything[where + name] = ""
             deb = _make_deb(pathlib.Path(folder) / "with", everything, {})
             expect(_check("check_contents", deb).returncode).to_equal(0)
+
+
+FIREWALL_LOAD = ROOT / "dist" / "scripts" / "firewall-load"
+FIREWALL_UNIT = DEBIAN / "mariner3d.mariner3d-firewall.service"
+FIREWALL_UNDO = DEBIAN / "mariner3d.mariner3d-firewall-undo.service"
+
+
+class FirewallShippedTest(TestCase):
+    """The program that loads Mariner's firewall and its two units come with
+    the package, and nothing in it enables or starts them: only the owner's
+    set-up command will."""
+
+    def test_the_debian_package_installs_the_program_next_to_the_others(
+        self,
+    ) -> None:
+        installed = (DEBIAN / "mariner3d.install").read_text().splitlines()
+        expect(installed.count("scripts/firewall-load usr/lib/mariner3d/")).to_equal(1)
+        expect(FIREWALL_LOAD.is_file()).to_equal(True)
+
+    def test_the_debian_package_does_not_install_the_units_by_the_list_of_files(
+        self,
+    ) -> None:
+        installed = (DEBIAN / "mariner3d.install").read_text()
+        expect("mariner3d-firewall" in installed).to_equal(False)
+
+    def test_it_is_made_executable_by_the_rules(self) -> None:
+        rules = (DEBIAN / "rules").read_text().splitlines()
+        expect(
+            "\tchmod 0755 debian/mariner3d/usr/lib/mariner3d/firewall-load" in rules
+        ).to_equal(True)
+        # Inside the rule that follows dh_fixperms, which would reset it.
+        text = (DEBIAN / "rules").read_text()
+        rule = text.split("override_dh_fixperms:", 1)[1].split("\n\n", 1)[0]
+        expect("firewall-load" in rule).to_equal(True)
+
+    def test_each_unit_has_its_own_call_of_debhelper_that_neither_enables_nor_starts(
+        self,
+    ) -> None:
+        # One --name covers the files of one base name (the timer and the
+        # service of the renewal); the undo unit has another, so it has a
+        # call of its own.
+        rules = (DEBIAN / "rules").read_text().splitlines()
+        calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
+        for name in ("mariner3d-firewall", "mariner3d-firewall-undo"):
+            expect(
+                (
+                    name,
+                    f"\tdh_installsystemd --name {name} --no-enable --no-start"
+                    " --no-stop-on-upgrade" in calls,
+                )
+            ).to_equal((name, True))
+        expect(len(calls)).to_equal(5)
+        for line in calls[2:]:
+            for flag in ("--no-enable", "--no-start", "--no-stop-on-upgrade"):
+                expect((line, flag in line)).to_equal((line, True))
+
+    def test_the_package_recommends_nftables_without_requiring_it(self) -> None:
+        expect("nftables" in _control_field("Recommends").split(", ")).to_equal(True)
+        expect("polkitd" in _control_field("Recommends").split(", ")).to_equal(True)
+        expect("nftables" in _control_field("Depends")).to_equal(False)
+
+    def test_the_check_of_the_contents_wants_the_program_and_both_units(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            wanted: dict = {
+                "etc/mariner/config.toml": "",
+                "etc/mariner/config.d": None,
+                "opt/venvs/mariner3d/dist/index.html": "",
+                "lib/systemd/system/mariner3d.service": "",
+                "usr/sbin/mariner3d-setup-pi": "",
+                RULE_PLACE: "",
+                **ACME_PLACES,
+            }
+            for index, (place, _) in enumerate(FIREWALL_PLACES.items()):
+                without = {**wanted}
+                without.update(
+                    {other: "" for other in FIREWALL_PLACES if other != place}
+                )
+                deb = _make_deb(pathlib.Path(folder) / f"without{index}", without, {})
+                done = _check("check_contents", deb)
+                name = place.rsplit("/", 1)[1]
+                expect((name, done.returncode)).to_equal((name, 1))
+                expect((name, name.replace(".", "\\.") in done.stderr)).to_equal(
+                    (name, True)
+                )
+            # The service is not the undo unit, nor the other way round.
+            confused = {**wanted, **FIREWALL_PLACES}
+            del confused["usr/lib/systemd/system/mariner3d-firewall-undo.service"]
+            confused["usr/lib/systemd/system/mariner3d-firewall.service"] = ""
+            del confused["lib/systemd/system/mariner3d-firewall.service"]
+            deb = _make_deb(pathlib.Path(folder) / "confused", confused, {})
+            done = _check("check_contents", deb)
+            expect(done.returncode).to_equal(1)
+            expect("mariner3d-firewall-undo" in done.stderr).to_equal(True)
+            deb = _make_deb(
+                pathlib.Path(folder) / "with", {**wanted, **FIREWALL_PLACES}, {}
+            )
+            expect(_check("check_contents", deb).returncode).to_equal(0)
+
+    def test_the_units_are_the_two_the_helper_and_the_packaging_speak_of(
+        self,
+    ) -> None:
+        unit = _unit(FIREWALL_UNIT)
+        undo = _unit(FIREWALL_UNDO)
+        expect(unit["Install"]["WantedBy"]).to_equal("multi-user.target")
+        expect(undo.has_section("Install")).to_equal(False)
+        for parser in (unit, undo):
+            expect(
+                parser["Service"]["ExecStart"].startswith(
+                    "/usr/lib/mariner3d/firewall-load"
+                )
+            ).to_equal(True)

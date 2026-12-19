@@ -19,7 +19,14 @@ case "$1" in
     fi
   ;;
 
-  remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+  remove)
+    # A trial of the firewall may be waiting when the package goes, and the
+    # program that would take its table away goes with the package. Only the
+    # table of Mariner is named, and only when nft is there.
+    if command -v nft >/dev/null 2>&1; then nft delete table inet mariner3d 2>/dev/null || true; fi
+  ;;
+
+  upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
   ;;
 
   *)

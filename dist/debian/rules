@@ -22,16 +22,25 @@ DEB_UPSTREAM_VERSION=$(shell dpkg-parsechangelog -l$(DEB_DEBIAN_DIR)/changelog \
 # timer. The package neither enables nor starts them: mariner3d-setup-pi
 # does, once there is a certificate to renew. An upgrade does not stop the
 # timer either, so that one that was switched on keeps running.
+# The firewall is a service and the unit that takes its table away when a
+# trial was not confirmed. The package enables and starts neither: only the
+# owner's set-up command does. One call for each, because a call names the
+# files of one base name (the service and the timer of the renewal share one;
+# the undo unit has a name of its own), and the undo unit is static: it has
+# no [Install] and debhelper has nothing to enable for it.
 override_dh_installsystemd:
 	dh_installsystemd --no-enable --no-start --no-stop-on-upgrade
 	dh_installsystemd --name mariner-usb-gadget --no-start --no-stop-on-upgrade
 	dh_installsystemd --name mariner3d-acme-renew --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name mariner3d-firewall --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name mariner3d-firewall-undo --no-enable --no-start --no-stop-on-upgrade
 
 override_dh_fixperms:
 	dh_fixperms
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/gadget-start
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/gadget-stop
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/acme-certificate
+	chmod 0755 debian/mariner3d/usr/lib/mariner3d/firewall-load
 
 # The virtualenv only works with the Python it was made with, so the
 # package asks for that minor version (see python-depends). Python module
