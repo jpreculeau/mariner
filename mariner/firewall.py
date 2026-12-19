@@ -1,0 +1,161 @@
+"""Mariner's firewall: the text of the nftables table, from the settings.
+
+Only this table is Mariner's. From the addresses Mariner takes for local
+(see mariner.server.provenance) everything is accepted, as before; from any
+other address, Mariner's HTTPS port alone.
+
+What is written into the table is read by ``ipaddress`` or is an ``int``,
+never a settings string as it stands: nothing the settings hold can add to
+the syntax of nft. The firewall may be stricter than Mariner, never looser:
+the network this computer has an address in over IPv6, which Mariner takes
+for local, is left out.
+
+    python -m mariner.firewall rules
+    python -m mariner.firewall local ADDRESS [ADDRESS ...]
+"""
+
+import ipaddress
+import sys
+from typing import Iterable, List, Optional, Sequence, Tuple, Union
+
+from mariner import config
+from mariner.server import provenance
+
+_Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
+_Address = Union[ipaddress.IPv4Address, ipaddress.IPv6Address]
+_Sets = Tuple[List[_Network], List[_Network], List[_Network], List[_Network]]
+
+_USAGE = "usage: python -m mariner.firewall (rules | local ADDRESS [ADDRESS ...])"
+
+_HEADER = (
+    "# Mariner's firewall, made from Mariner's settings by",
+    "# /usr/lib/mariner3d/firewall-load. Only this table is Mariner's.",
+    "# From addresses Mariner takes for local: everything, as before.",
+    "# From any other address: Mariner's HTTPS port alone.",
+    "table inet mariner3d",
+    "delete table inet mariner3d",
+    "table inet mariner3d {",
+)
+_ICMPV6 = (
+    "\t\ticmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, "
+    "nd-router-advert } ip6 hoplimit 255 accept"
+)
+_CHAINS = (
+    "",
+    "\tchain input {",
+    "\t\ttype filter hook input priority filter; policy accept;",
+    '\t\tiif "lo" accept',
+    "\t\tct state established,related accept",
+    "\t\t# IPv6 needs these from the router, even from a global address;",
+    "\t\t# hop limit 255 means they come from this very link.",
+    _ICMPV6,
+    "\t\tip saddr @not_local_v4 goto from_outside",
+    "\t\tip6 saddr @not_local_v6 goto from_outside",
+    "\t\tip saddr @local_v4 accept",
+    "\t\tip6 saddr @local_v6 accept",
+    "\t\tgoto from_outside",
+    "\t}",
+    "\tchain from_outside {",
+    "\t\t# [https] port",
+)
+
+
+def _read(given: Iterable[str]) -> List[_Network]:
+    found: List[_Network] = []
+    for one in given:
+        try:
+            found.append(ipaddress.ip_network(one, strict=False))
+        except ValueError:
+            continue
+    return found
+
+
+def _collapsed(networks: Iterable[_Network], version: int) -> List[_Network]:
+    these = [network for network in networks if network.version == version]
+    return sorted(ipaddress.collapse_addresses(these))  # type: ignore
+
+
+def _sets() -> _Sets:
+    """local_v4, local_v6, not_local_v4, not_local_v6, as networks."""
+    local = list(provenance.LOCAL) + _read(config.get_local_networks())
+    not_local = _read(config.get_not_local())
+    return (
+        _collapsed(local, 4),
+        _collapsed(local, 6),
+        _collapsed(not_local, 4),
+        _collapsed(not_local, 6),
+    )
+
+
+def _set(name: str, kind: str, networks: Sequence[_Network]) -> List[str]:
+    lines = [
+        f"\tset {name} {{",
+        f"\t\ttype {kind}; flags interval; auto-merge;",
+    ]
+    if networks:
+        lines.append(f"\t\telements = {{ {', '.join(map(str, networks))} }}")
+    return lines + ["\t}"]
+
+
+def rules() -> str:
+    """The table, as nft reads it. Raises what the settings raise."""
+    port = int(config.get_https_port())
+    local_v4, local_v6, not_local_v4, not_local_v6 = _sets()
+    lines = list(_HEADER)
+    lines.append("\t# Always local, plus [internet] local_networks.")
+    lines += _set("local_v4", "ipv4_addr", local_v4)
+    lines += _set("local_v6", "ipv6_addr", local_v6)
+    lines.append("\t# [internet] not_local: never local, whatever they look like.")
+    lines += _set("not_local_v4", "ipv4_addr", not_local_v4)
+    lines += _set("not_local_v6", "ipv6_addr", not_local_v6)
+    lines += _CHAINS
+    lines += [f"\t\ttcp dport {port} accept", "\t\tcounter drop", "\t}", "}"]
+    return "\n".join(lines) + "\n"
+
+
+def _address(given: str) -> Optional[_Address]:
+    try:
+        read = ipaddress.ip_address(given.split("%", 1)[0])
+    except (ValueError, AttributeError):
+        return None
+    if isinstance(read, ipaddress.IPv6Address) and read.ipv4_mapped is not None:
+        return read.ipv4_mapped
+    return read
+
+
+def opens(address: str) -> bool:
+    """Whether the table accepts everything from *address*."""
+    read = _address(address)
+    if read is None:
+        return False
+    local_v4, local_v6, not_local_v4, not_local_v6 = _sets()
+    not_local, local = (
+        (not_local_v4, local_v4) if read.version == 4 else (not_local_v6, local_v6)
+    )
+    if any(read in network for network in not_local):  # type: ignore
+        return False
+    return any(read in network for network in local)  # type: ignore
+
+
+def main(argv: Sequence[str]) -> int:
+    args = list(argv)
+    if args == ["rules"]:
+        try:
+            text = rules()
+        except Exception as problem:
+            print(f"Mariner's settings cannot be read: {problem}", file=sys.stderr)
+            return 1
+        sys.stdout.write(text)
+        return 0
+    if args[:1] == ["local"]:
+        try:
+            return 0 if args[1:] and all(opens(one) for one in args[1:]) else 1
+        except Exception as problem:
+            print(f"Mariner's settings cannot be read: {problem}", file=sys.stderr)
+            return 1
+    print(_USAGE, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

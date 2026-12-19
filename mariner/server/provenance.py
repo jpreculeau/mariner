@@ -29,7 +29,7 @@ from mariner.server import origin
 _Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
 _Address = Union[ipaddress.IPv4Address, ipaddress.IPv6Address]
 
-_LOCAL: Tuple[_Network, ...] = tuple(
+LOCAL: Tuple[_Network, ...] = tuple(
     ipaddress.ip_network(network)
     for network in (
         "127.0.0.0/8",
@@ -127,7 +127,7 @@ def is_local(address: object) -> bool:
         return False
     if _within(read, _networks(config.get_not_local())):
         return False
-    if _within(read, list(_LOCAL) + _networks(config.get_local_networks())):
+    if _within(read, list(LOCAL) + _networks(config.get_local_networks())):
         return True
     if read.version == 6:
         own = _networks([f"{mine.split('%', 1)[0]}/64" for mine in _own_ipv6()])
