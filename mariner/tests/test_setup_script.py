@@ -3814,7 +3814,10 @@ FW_SAID_AT_THE_END = (
     "The firewall is on for 5 minutes, as a trial.\n"
     "Open a NEW ssh session to this computer, and in it run:\n"
     "  sudo mariner3d-setup-pi --only firewall --confirm\n"
-    "Without that, the firewall is taken away by itself after the 5 minutes.\n"
+    "Open it by this computer's local address (not its Internet one), and do not\n"
+    "confirm from this session: it stays open whatever the firewall does.\n"
+    "If the new session does not open, do nothing: after the 5 minutes the\n"
+    "firewall is taken away by itself, and everything is as before.\n"
 )
 # The same, when the firewall that was on trial had been kept.
 FW_SAID_WHEN_KEPT = (
@@ -3823,8 +3826,18 @@ FW_SAID_WHEN_KEPT = (
     "The firewall is on for 5 minutes, as a trial.\n"
     "Open a NEW ssh session to this computer, and in it run:\n"
     "  sudo mariner3d-setup-pi --only firewall --confirm\n"
-    "Without that, the firewall is taken away after the 5 minutes, and stays"
-    " away.\n"
+    "Open it by this computer's local address (not its Internet one), and do not\n"
+    "confirm from this session: it stays open whatever the firewall does.\n"
+    "If the new session does not open, do nothing: after the 5 minutes the\n"
+    "firewall is taken away by itself, and everything is as before.\n"
+    "The firewall you had kept is then away too: run this again.\n"
+)
+FW_VPN_WARNING = (
+    "A VPN interface ({name}) is here. The firewall goes by the address a"
+    " connection\n"
+    "comes from: from a private address (10.x, 192.168.x, fd\u2026) everything is\n"
+    "open, as at home; from another one (such as 100.x), Mariner's page alone,\n"
+    "unless its network is under [internet] local_networks.\n"
 )
 FW_NO_PORT = (
     "Mariner's firewall rules have no HTTPS port: the open connections cannot"
@@ -3875,19 +3888,20 @@ FW_CONFIRM_CALLS = [
     f"systemctl start {FW_UNIT}",
 ]
 FW_KEPT = (
-    "The firewall is kept: from outside the home network, only Mariner's page"
-    " answers.\n"
+    "The firewall is kept: from addresses that are not local, only Mariner's"
+    " page answers.\n"
     "To take it away: sudo mariner3d-setup-pi --only firewall --undo\n"
 )
 FW_NOTHING_WAITS = (
-    "Nothing is waiting to be confirmed: the 5 minutes were over, and the"
-    " firewall was taken away. Run the firewall part again:"
-    " sudo mariner3d-setup-pi --only firewall."
+    "No trial is waiting to be confirmed (the 5 minutes are over, the computer"
+    " was restarted, or none was started): the firewall is not on. Run the"
+    " firewall part again: sudo mariner3d-setup-pi --only firewall."
 )
 FW_UNDO_CALLS = [
     FW_IS_WAITING,
     f"systemctl stop {FW_UNDO_TIMER}",
     f"systemctl disable --now {FW_UNIT}",
+    FW_IS_KEPT,
     "firewall-load ",
 ]
 FW_UNDONE = "Mariner's firewall was taken away.\n"
@@ -4717,13 +4731,16 @@ class FirewallTest(TestCase):
                 (self.world.root / "sys/class/net" / name).mkdir(parents=True)
                 status, _, stderr = self.go()
                 expect(status).to_equal(0)
-                expect(
-                    f"A VPN interface ({name}) is here: connections that come"
-                    " through it are limited to Mariner's page unless its"
-                    " network is under [internet] local_networks." in stderr
-                ).to_equal(True)
+                expect(FW_VPN_WARNING.format(name=name) in stderr).to_equal(True)
                 expect(FW_TIMER in self.world.shown()).to_equal(True)
                 (self.world.root / "sys/class/net" / name).rmdir()
+
+    def test_the_vpn_warning_fits_in_80_columns(self) -> None:
+        (self.world.root / "sys/class/net/wg0").mkdir(parents=True)
+        _, _, stderr = self.go()
+        for line in FW_VPN_WARNING.format(name="wg0").splitlines():
+            expect((line, len(line) <= 80)).to_equal((line, True))
+        expect(stderr.count("A VPN interface")).to_equal(1)
 
     def test_other_interfaces_are_not_a_warning(self) -> None:
         for name in ("eth0", "wlan0", "lo", "docker0", "br0"):
@@ -4799,7 +4816,8 @@ class FirewallTest(TestCase):
             f"{FW_UNIT} is still enabled after being disabled (it was enabled by"
             " another way than this script's): no trial was started. See"
             f" systemctl is-enabled {FW_UNIT}.\n"
-            "The firewall you had kept is off now: run this again to put it back.\n"
+            "The firewall you had kept is off now: sudo systemctl start"
+            f" {FW_UNIT} puts it back.\n"
         )
         expect(self.changes()).to_equal([f"systemctl disable --now {FW_UNIT}"])
         expect(self.world.shown().count(FW_IS_KEPT)).to_equal(2)
@@ -4961,7 +4979,8 @@ class FirewallTest(TestCase):
         status, stdout, stderr = self.go()
         expect((status, stderr)).to_equal((0, ""))
         expect(stdout.endswith(FW_SAID_WHEN_KEPT)).to_equal(True)
-        expect(stdout.count("you had kept")).to_equal(1)
+        expect(stdout.count("you had kept is on trial")).to_equal(1)
+        expect(stdout.count("you had kept is then away")).to_equal(1)
         for line in FW_SAID_WHEN_KEPT.splitlines():
             expect((line, len(line) <= 80)).to_equal((line, True))
         self.world.set("enabled", "1")
@@ -5069,6 +5088,10 @@ class FirewallTextTest(TestCase):
             expect((line, len(line) <= 80)).to_equal((line, True))
         expect(
             "  sudo mariner3d-setup-pi --only firewall [--dry-run]" in lines
+        ).to_equal(True)
+        expect(
+            "confirmed from a new ssh session opened by the computer's local"
+            " address." in " ".join(lines[:end])
         ).to_equal(True)
         expect("firewall" in " ".join(lines[:end])).to_equal(True)
         expect(
@@ -5455,6 +5478,20 @@ class UndoTest(TestCase):
                 expect((control, said in stderr)).to_equal((control, True))
                 expect((control, world.shown())).to_equal((control, FW_UNDO_CALLS))
                 expect(FW_UNDONE in stdout).to_equal(False)
+
+    def test_undo_firewall_says_when_the_service_is_still_enabled(self) -> None:
+        self.fw.set("timer-active", "0")
+        self.fw.set("enabled-after-disable", "0")
+        status, stdout, stderr = self.firewall()
+        expect(status).to_equal(1)
+        expect(stderr).to_equal(
+            f"{FW_UNIT} is still enabled (by another way than this script's):"
+            " the firewall was not taken away. See systemctl is-enabled"
+            f" {FW_UNIT}.\n"
+        )
+        expect(FW_UNDONE in stdout).to_equal(False)
+        # The later steps still run.
+        expect(self.fw.shown()).to_equal(FW_UNDO_CALLS)
 
     def test_undo_firewall_works_where_the_trial_would_be_refused(self) -> None:
         w = self.fw

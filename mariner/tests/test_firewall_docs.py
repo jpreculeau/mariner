@@ -25,7 +25,7 @@ SAID_BY_THE_SCRIPT = (
     "is in charge on this computer",
     "nftables is not installed",
     "sudo apt install nftables, then run this again.",
-    "Nothing is waiting to be confirmed",
+    "No trial is waiting to be confirmed",
     "The firewall is already kept: nothing waits to be confirmed.",
     "The 5-minute timer could not be started: the firewall was not loaded.",
     "sudo systemctl reset-failed mariner3d-firewall-undo.timer",
@@ -34,12 +34,18 @@ SAID_BY_THE_SCRIPT = (
     "ssh -4 pi@192.168.1.20",
     "nft refused Mariner's firewall rules.",
     "Mariner's settings cannot be used as they are",
-    "The firewall is kept: from outside the home network, only Mariner's page "
-    "answers.",
+    "The firewall is kept: from addresses that are not local, only Mariner's "
+    "page answers.",
     "The firewall you had kept is on trial again, with the settings as they "
     "are now.",
-    "Without that, the firewall is taken away by itself after the 5 minutes.",
+    "Open a NEW ssh session to this computer, and in it run:",
+    "Open it by this computer's local address (not its Internet one), and do not "
+    "confirm from this session: it stays open whatever the firewall does.",
+    "If the new session does not open, do nothing: after the 5 minutes the "
+    "firewall is taken away by itself, and everything is as before.",
+    "The firewall you had kept is then away too: run this again.",
     "A VPN interface (",
+    "The firewall goes by the address a connection comes from",
     "Ports published by containers (Docker) are not covered by this firewall.",
     "browsers warn about it once more",
     "is off until the certificate part is run again",
@@ -48,6 +54,7 @@ SAID_BY_THE_CHECK = (
     "the firewall is kept but not loaded",
     "sudo systemctl restart",
     "journalctl -u",
+    "After changing Mariner's settings:",
 )
 
 
@@ -191,20 +198,98 @@ class FirewallDocumentationTest(TestCase):
             expect((sentence, sentence in section)).to_equal((sentence, True))
 
     def test_the_trial_is_told_in_the_order_of_the_script(self) -> None:
-        section = _flat(_section("internet.rst", "The trial of the firewall"))
-        timer = section.index("5 minutes")
-        table = section.index("table")
-        expect(timer < table).to_equal(True)
-        for sentence in (
-            "open a NEW ssh session",
-            "mariner3d-setup-pi --only firewall --confirm",
-            "taken away by itself",
-            "restart of the computer",
+        section = _section("internet.rst", "The trial of the firewall")
+        steps = [_flat(step) for step in re.split(r"^#\. ", section, flags=re.M)[1:]]
+        expect(len(steps)).to_equal(4)
+        for step, word in zip(
+            steps, ("put aside", "timer", "table is loaded", "what to do next")
         ):
-            expect((sentence, sentence in section)).to_equal((sentence, True))
+            expect((word, word in step)).to_equal((word, True))
+        body = SETUP.split("phase_firewall() {", 1)[1].split("\n}\n", 1)[0]
+        at = [
+            body.index(marker)
+            for marker in (
+                "disable --now mariner3d-firewall.service",
+                "systemd-run --unit=mariner3d-firewall-undo",
+                'run "$load" try',
+            )
+        ]
+        expect(at).to_equal(sorted(at))
+        main = SETUP.split("main() {", 1)[1]
+        expect(main.index("phase_firewall; fi") < main.index("say_what_next")).to_equal(
+            True
+        )
+        text = _flat(section)
+        for sentence in (
+            "Open a NEW ssh session to this computer, and in it run:",
+            "Open it by this computer's local address (not its Internet one), "
+            "and do not confirm from this session: it stays open whatever the "
+            "firewall does.",
+            "If the new session does not open, do nothing: after the 5 minutes "
+            "the firewall is taken away by itself, and everything is as before.",
+            "The firewall you had kept is then away too: run this again.",
+            "also when the trial was of a firewall you had kept",
+            "run the firewall part again and confirm it",
+        ):
+            expect((sentence, sentence in text)).to_equal((sentence, True))
+        expect("only a kept one comes back" in text).to_equal(False)
+        expect("Without that" in text).to_equal(False)
         expect(LOAD.index("try") > 0 and SETUP.index("--on-active=5min") > 0).to_equal(
             True
         )
+
+    def test_the_vpn_is_told_by_the_address_as_the_script_says(self) -> None:
+        for name in (_flat(_section("internet.rst", FIREWALL)),):
+            for sentence in (
+                "goes by the address",
+                "from a private address",
+                "(such as 100.x)",
+                "Mariner's page alone",
+            ):
+                expect((sentence, sentence in name)).to_equal((sentence, True))
+        expect("goes by the address" in _script()).to_equal(True)
+        local = _flat(_section("internet.rst", "What is local"))
+        expect("Left as it is, the VPN is treated as the Internet" in local).to_equal(
+            False
+        )
+        expect("100.x" in local or "Tailscale" in local).to_equal(True)
+
+    def test_the_other_pages_say_where_the_confirmation_is_made(self) -> None:
+        readme = _flat((ROOT / "README.md").read_text())
+        setup = _flat((ROOT / "docs" / "software-setup.rst").read_text())
+        expect(
+            "kept with `--only firewall --confirm` from a new ssh session" in readme
+        ).to_equal(True)
+        expect(
+            "kept with ``--only firewall --confirm`` from a new ssh session" in setup
+        ).to_equal(True)
+        expect("from addresses that are not local" in readme + setup).to_equal(True)
+
+    def test_the_sentences_made_exact_in_the_page(self) -> None:
+        firewall = _flat(_section("internet.rst", FIREWALL))
+        for sentence in (
+            "from the local addresses (see `What is local`_), except those under "
+            "``not_local``, everything goes as before",
+            "so that most programs try the local address at once",
+            "Among what it checks, and what to do when it refuses:",
+            "It also checks that the package is complete, that the system is "
+            "Debian 13, that nftables and systemd-run are installed, and that it "
+            "can read the open connections.",
+            "(or the file under ``/etc/mariner/config.d`` that holds it)",
+            "``nft flush ruleset``",
+            "``mariner check-internet`` then says that the firewall is kept but "
+            "not loaded.",
+            "The firewall may stay marked as kept, and a later installation of "
+            "the package would then load it again at the next start: run "
+            "``--undo`` before removing if you do not want that.",
+            "(which removes Mariner's files too) forgets it.",
+        ):
+            expect((sentence, sentence in firewall)).to_equal((sentence, True))
+        expect("The script checks everything it can" in firewall).to_equal(False)
+        expect("**The command**" in _section("internet.rst", FIREWALL)).to_equal(False)
+        expect("The command of the firewall\n" in _page()).to_equal(True)
+        going_back = _flat(_section("internet.rst", "Going back"))
+        expect("By hand, nearly the same is:" in going_back).to_equal(True)
 
     def test_the_table_of_what_is_put_in_place_lists_the_four_things(self) -> None:
         section = _section("internet.rst", FIREWALL)
@@ -226,16 +311,13 @@ class FirewallDocumentationTest(TestCase):
         section = _flat(_section("internet.rst", NOT_COVERED))
         for sentence in (
             "Ports published by containers",
-            "a VPN",
             "other tables are left as they are",
             "systemctl stop mariner3d-firewall",
             "sudo apt remove mariner3d",
-            "the firewall stays marked as kept: a later installation of the "
-            "package loads it again at the next start.",
-            "``sudo apt purge mariner3d``, or ``--undo`` before removing, forgets "
-            "it.",
+            "``sudo apt purge mariner3d``",
         ):
             expect((sentence, sentence in section)).to_equal((sentence, True))
+        expect("Connections that come through a VPN" in section).to_equal(False)
         expect("nft delete table inet mariner3d" in POSTRM).to_equal(True)
         expect(
             "ExecStop=/usr/lib/mariner3d/firewall-load off"
@@ -251,8 +333,11 @@ class FirewallDocumentationTest(TestCase):
             expect((word, f"``{word}``" in section)).to_equal((word, True))
         for sentence in (
             "It only looks.",
-            "ends with 1",
-            "Nothing is sent to any service",
+            "ends with 1 when something is to do, or when it cannot run, with 0 "
+            "otherwise.",
+            "Nothing is sent but the look-up of the public name, which the system "
+            "makes as for any name; the only connection is to this computer "
+            "itself.",
             "mobile data",
             "whether the router forwards",
         ):
@@ -271,7 +356,10 @@ class FirewallDocumentationTest(TestCase):
             "An address that a provider shares among its customers is to do",
             "if any wrong password of the last 30 minutes was seen as coming from "
             "the Internet",
-            "typed at home alone is not to do",
+            "If every recent wrong password was taken for local, it is ``cannot "
+            "tell from here:``",
+            "If the name leads to this computer's own IPv6 address and no "
+            "firewall is kept, that is to do.",
             "After changing Mariner's settings",
         ):
             expect((sentence, sentence in section)).to_equal((sentence, True))
@@ -302,7 +390,7 @@ class FirewallDocumentationTest(TestCase):
             "A connection is open from",
             "Another firewall manager",
             "nftables is not installed",
-            "Nothing is waiting to be confirmed",
+            "No trial is waiting to be confirmed",
             "The 5-minute timer could not be started",
             "The firewall is kept but not loaded",
             "A program at home hangs or is refused when it uses the computer's name",
@@ -310,6 +398,14 @@ class FirewallDocumentationTest(TestCase):
             expect((entry, ".. rubric:: " in section and entry in section)).to_equal(
                 (entry, True)
             )
+        flat = _flat(section)
+        for sentence in (
+            "the computer was restarted, or none was started",
+            "only if your provider gives you a prefix that never changes",
+            "only your own /64",
+            "ssh -4 pi@192.168.1.20",
+        ):
+            expect((sentence, sentence in flat)).to_equal((sentence, True))
         expect(":ref:`A firewall for the Internet`" in section).to_equal(True)
         expect("sudo systemctl restart mariner3d-firewall.service" in section).to_equal(
             True

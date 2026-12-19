@@ -165,9 +165,9 @@ Raspberry Pi OS based on it, once the password is chosen. It is never done
 unless you ask for it: see :ref:`A certificate from Let's Encrypt`.
 
 A fourth part, ``--only firewall``, puts a firewall on this computer for
-the Internet: from outside the home network, Mariner's page alone answers. It
-is put on for 5 minutes as a trial, and kept with ``--only firewall
---confirm``; see :ref:`A firewall for the Internet`. ``sudo
+the Internet: from addresses that are not local, Mariner's page alone answers.
+It is put on for 5 minutes as a trial, and kept with ``--only firewall
+--confirm`` from a new ssh session; see :ref:`A firewall for the Internet`. ``sudo
 mariner3d-setup-pi --check`` only looks at what is left to do to be reached
 from the Internet: see :ref:`Checking from this computer`.
 

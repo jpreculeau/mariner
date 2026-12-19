@@ -353,7 +353,7 @@ reached, remove the forwarding rule. The login and password of the DNS provider,
 settings and the certificates are kept, so that running the certificate part
 again takes them up.
 
-By hand, the same is:
+By hand, nearly the same is:
 
 .. code-block:: shell-session
 
@@ -380,21 +380,28 @@ A firewall for the Internet
 ---------------------------
 
 Mariner can put a firewall of its own on this computer. It is a table of the
-system's firewall (nftables): from the home network, everything goes as
-before; from anywhere else, Mariner's HTTPS page alone answers. So a rule of
-the router that forwards more than was meant, or an address of this computer
-that can be reached without the router (over IPv6), shows nothing else of
-it. It is optional.
+system's firewall (nftables): from the local addresses (see `What is
+local`_), except those under ``not_local``, everything goes as before; from
+any other address, Mariner's HTTPS page alone answers. The firewall goes by
+the address a connection comes from, not by the way it comes: a VPN that
+gives private addresses (a WireGuard network in ``10.x``, or the IPv6
+addresses of Tailscale) gets everything, as at home; one that gives other
+addresses (such as the ``100.x`` of Tailscale) gets Mariner's page alone,
+unless its network is under ``[internet] local_networks``. So a rule of the
+router that forwards more than was meant, or an address of this computer that
+can be reached without the router (over IPv6), shows nothing else of it. It
+is optional.
 
 It uses the list under `What is local`_: the same networks, with
 ``[internet] local_networks`` and ``not_local`` as they are. There is one
 difference. Computers at home that reach this computer by its IPv6 Internet
 address are treated as the Internet by the firewall: they get Mariner's page,
 and anything else is refused at once (a TCP connection is reset, anything
-else is answered "administratively prohibited"), so that programs fall back on
-the local address.
+else is answered "administratively prohibited"), so that most programs try the
+local address at once.
 
-**The command**
+The command of the firewall
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: shell-session
 
@@ -408,8 +415,8 @@ it: the default run of the script does not touch the firewall. With
 Before the firewall is put on
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The script checks everything it can before it changes anything. When it
-refuses, it says so. Nothing was changed.
+The script checks before it changes anything. When it refuses, it says so.
+Nothing was changed. Among what it checks, and what to do when it refuses:
 
 - **Another firewall manager.** If ufw is turned on, or firewalld is running,
   it says "Another firewall manager (ufw) is in charge on this computer" and
@@ -420,7 +427,8 @@ refuses, it says so. Nothing was changed.
   is listed under "Mariner's settings cannot be used as they are", and the
   script stops: the firewall would leave it out. Write
   each as an address or a network, such as ``192.168.1.0/24``, in
-  ``/etc/mariner/config.toml``.
+  ``/etc/mariner/config.toml`` (or the file under ``/etc/mariner/config.d``
+  that holds it).
 - **Rules that nft refuses.** It says "nft refused Mariner's firewall
   rules."
 - **A connection open now that the firewall would limit.** It says "A
@@ -435,11 +443,17 @@ refuses, it says so. Nothing was changed.
   forwarding of that port, then run the command again. A visit of Mariner's
   own page from outside does not stop it.
 
-Two things it only says. One is "A VPN interface (tailscale0) is here", with the
-name of the interface: connections that come through it are limited to Mariner's page unless its
-network is under ``[internet] local_networks``. The other is "Ports published
-by containers (Docker) are not covered by this firewall."; see `What the
-firewall does not cover`_.
+It also checks that the package is complete, that the system is Debian 13,
+that nftables and systemd-run are installed, and that it can read the open
+connections.
+
+Two things it only says. One is "A VPN interface (tailscale0) is here. The
+firewall goes by the address a connection comes from: from a private address
+(10.x, 192.168.x, fd...) everything is open, as at home; from another one
+(such as 100.x), Mariner's page alone, unless its network is under
+[internet] local_networks." (with the name of the interface). The other is
+"Ports published by containers (Docker) are not covered by this firewall.";
+see `What the firewall does not cover`_.
 
 The trial of the firewall
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -452,19 +466,29 @@ that a mistake cannot shut you out for good. In this order:
 #. A timer of 5 minutes is started. It takes the firewall away by itself
    when it ends.
 #. The table is loaded.
-#. The script prints what to do next: open a NEW ssh session to this
-   computer (by its local address), and in it run:
+#. The script prints what to do next. This is what it prints:
 
-   .. code-block:: shell-session
+   .. code-block:: text
 
-      $ sudo mariner3d-setup-pi --only firewall --confirm
+      The firewall is on for 5 minutes, as a trial.
+      Open a NEW ssh session to this computer, and in it run:
+        sudo mariner3d-setup-pi --only firewall --confirm
+      Open it by this computer's local address (not its Internet one), and do not
+      confirm from this session: it stays open whatever the firewall does.
+      If the new session does not open, do nothing: after the 5 minutes the
+      firewall is taken away by itself, and everything is as before.
+
+   When the trial is of a firewall you had kept, the script first says "The
+   firewall you had kept is on trial again, with the settings as they are
+   now.", and ends with one more line: "The firewall you had kept is then away
+   too: run this again."
 
 If the new session opens and the command runs, the firewall is kept, and the
-script says "The firewall is kept: from outside the home network, only
-Mariner's page answers." The trial is told to you in these words: "Without that,
-the firewall is taken away by itself after the 5 minutes." If you do
-nothing, that is what happens. A restart of the computer during the trial
-leaves no firewall: only a kept one comes back.
+script says "The firewall is kept: from addresses that are not local, only
+Mariner's page answers." If you do nothing, the firewall is taken away by
+itself after the 5 minutes. A restart of the computer during a trial leaves
+no firewall, also when the trial was of a firewall you had kept: run the
+firewall part again and confirm it.
 
 Once the firewall is kept
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -474,8 +498,7 @@ made again from Mariner's settings each time. After changing ``[https]
 port``, ``local_networks`` or ``not_local``, run ``sudo mariner3d-setup-pi
 --only firewall`` again. The script says "The firewall you had kept is on
 trial again, with the settings as they are now.": it has to be confirmed
-again, and without that it is taken away after the 5 minutes, and stays
-away.
+again; if it is not, it is taken away after the 5 minutes, and stays away.
 
 Taking the firewall away
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -517,16 +540,19 @@ What the firewall does not cover
 
 - Ports published by containers, and traffic that only passes through this
   computer.
-- Connections that come through a VPN interface, unless its network is
-  declared local.
 - Only Mariner's table is Mariner's: other tables are left as they are, and
   another firewall manager is refused.
 - Stopping the service by hand (``sudo systemctl stop mariner3d-firewall``,
-  or the same for ``nftables``) takes the table away until the next start.
-- After ``sudo apt remove mariner3d`` the table is taken away, and the
-  firewall stays marked as kept: a later installation of the package loads it
-  again at the next start. ``sudo apt purge mariner3d``, or ``--undo`` before
-  removing, forgets it.
+  or the same for ``nftables``) takes the table away until the computer is
+  started again. So does anything that clears every table of the firewall,
+  such as starting ``nftables`` while it was not running, or ``nft flush
+  ruleset``. ``mariner check-internet`` then says that the firewall is kept but
+  not loaded.
+- After ``sudo apt remove mariner3d`` the table is taken away. The firewall
+  may stay marked as kept, and a later installation of the package would then
+  load it again at the next start: run ``--undo`` before removing if you do
+  not want that. ``sudo apt purge mariner3d`` (which removes Mariner's files
+  too) forgets it.
 
 Checking from this computer
 ---------------------------
@@ -542,7 +568,8 @@ changes nothing. Each line begins with one of three words:
 - ``to do:`` something is left to do, and the line says what;
 - ``cannot tell from here:`` this computer cannot see it.
 
-It ends with 1 when something is to do, with 0 otherwise. Run with ``sudo``
+It ends with 1 when something is to do, or when it cannot run, with 0
+otherwise. Run with ``sudo``
 where it says that it may not look.
 
 What the check looks at
@@ -564,18 +591,20 @@ What the check looks at
    customers is to do: it cannot be reached from the Internet.
 #. The firewall: whether a trial waits to be confirmed, whether it is kept,
    whether it is loaded. Where it is, the check adds: "After changing
-   Mariner's settings: ``sudo mariner3d-setup-pi --only firewall``"
+   Mariner's settings: ``sudo mariner3d-setup-pi --only firewall``". If the
+   name leads to this computer's own IPv6 address and no firewall is kept,
+   that is to do.
 #. Whether a recent wrong password was seen as coming from the Internet:
    ``ok:`` if any wrong password of the last 30 minutes was seen as coming
-   from the Internet, whatever came after it. One typed at home alone is not
-   to do: it is ``cannot tell from here:``, for it may have been your phone on
+   from the Internet, whatever came after it. If every recent wrong password was
+   taken for local, it is ``cannot tell from here:``, for it may have been your phone on
    mobile data behind a router that passes connections on under its own
    address (see `When the Internet looks local`_). An entry dated in the
    future is passed over.
 #. The router, for which it can only say what the rule to have is.
 
-Nothing is sent to any service. The name goes through the system's
-resolver; the only connection is to this computer itself.
+Nothing is sent but the look-up of the public name, which the system makes
+as for any name; the only connection is to this computer itself.
 
 What the check cannot see
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -635,8 +664,11 @@ An address that cannot be read is not local.
 such addresses, but so do providers that share one public address among
 their customers, and those customers would be at home here. If you reach
 Mariner through such a VPN and want it treated as the local network, say
-so: ``local_networks = ["100.64.0.0/10"]``. Left as it is, the VPN is
-treated as the Internet: the one-time code is asked, which does no harm.
+so: ``local_networks = ["100.64.0.0/10"]``. Left as it is, a VPN that gives
+such addresses (the ``100.x`` of Tailscale) is treated as the Internet: the
+one-time code is asked, which does no harm, and the firewall, if you use it,
+lets only Mariner's page through. A VPN that gives private addresses is
+local, as at home.
 
 .. code-block:: toml
 

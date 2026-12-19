@@ -727,12 +727,12 @@ run this again." Do that:
 
    $ sudo apt install nftables
 
-.. rubric:: "Nothing is waiting to be confirmed"
+.. rubric:: "No trial is waiting to be confirmed"
 
-You ran ``sudo mariner3d-setup-pi --only firewall --confirm`` after the 5
-minutes of the trial were over, and the firewall was taken away. Run the
-firewall part again, and confirm it from a new session before the 5 minutes
-end:
+You ran ``sudo mariner3d-setup-pi --only firewall --confirm`` when no trial
+was waiting: the 5 minutes are over, the computer was restarted, or none was
+started. The script says "the firewall is not on". Run the firewall part
+again, and confirm it from a new session before the 5 minutes end:
 
 .. code-block:: shell-session
 
@@ -773,9 +773,11 @@ The program reached this computer by its IPv6 Internet address, which the
 firewall treats as the Internet: only Mariner's page answers there, and
 anything else is refused at once. Most programs then try the local address
 by themselves. For one that does not, use the local address (for instance
-``192.168.1.20``), or declare the home's IPv6 network under ``[internet]
-local_networks`` and run ``sudo mariner3d-setup-pi --only firewall`` again,
-then confirm it. See :doc:`internet`.
+``ssh -4 pi@192.168.1.20``). Declare the home's IPv6 network under
+``[internet] local_networks`` only if your provider gives you a prefix that
+never changes, and then only your own /64: a prefix that changes would later
+be someone else's. Then run ``sudo mariner3d-setup-pi --only firewall``
+again, and confirm it. See :doc:`internet`.
 
 Other Issues
 ------------
