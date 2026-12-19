@@ -48,6 +48,7 @@ PYTHON="$ROOT/opt/venvs/mariner3d/bin/python"
 USB_FLAGS=
 # The rules of the firewall, as the package makes them.
 FW_RULES=
+FW_WAS_KEPT=0
 # The part that gets the certificate: what is asked for it, and what was done.
 DOMAIN=
 DNS_PROVIDER=bookmyname
@@ -1177,15 +1178,27 @@ is_loopback() {
   [[ $1 == 127.* || $1 == ::1 ]]
 }
 
+# Mariner's HTTPS port, from the rules already made ("tcp dport 5443 accept"):
+# the port that stays open to everyone. Nothing if the rules do not have it.
+fw_https_port() {
+  local line
+  line=$(grep -m1 -oE '^[[:space:]]*tcp dport [0-9]+ accept' <<<"$FW_RULES") || return 1
+  line=${line#"${line%%[![:space:]]*}"}
+  line=${line#tcp dport }
+  printf '%s\n' "${line% accept}"
+}
+
 # The ports something listens on, from `ss -Htnl` (State Recv-Q Send-Q Local
-# Peer): " 22 5443 ", to look a port up as " 22 ".
+# Peer): " 22 5443 ", to look a port up as " 22 ". A line whose local address
+# has no ":" is not what was expected: it fails (1).
 listening_ports() {
   local line local_part ports=" "
   local -a lines
   mapfile -t lines <<<"$1"
   for line in "${lines[@]}"; do
+    [[ $line == *[![:space:]]* ]] || continue
     local_part=$(ss_field 4 "$line")
-    [ -n "$local_part" ] || continue
+    [[ $local_part == *:* ]] || return 1
     ports="$ports${local_part##*:} "
   done
   printf '%s\n' "$ports"
@@ -1194,18 +1207,24 @@ listening_ports() {
 # The addresses that computers are connected to this one from, one by line,
 # each once, from `ss -Htn state established` (Recv-Q Send-Q Local Peer): the
 # connections to a port that something listens on here, other than from this
-# computer itself. What this computer called out for is not one of them.
+# computer itself, and other than to the port given as the third argument
+# (Mariner's page, which the firewall leaves open to everyone). What this
+# computer called out for is not one of them. A line that is not in the columns
+# expected fails (1).
 incoming_peers() {
   local ports line mine peer
   local -a lines
   local seen=" "
-  ports=$(listening_ports "$1")
+  ports=$(listening_ports "$1") || return 1
   mapfile -t lines <<<"$2"
   for line in "${lines[@]}"; do
+    [[ $line == *[![:space:]]* ]] || continue
     mine=$(ss_field 3 "$line")
     peer=$(ss_field 4 "$line")
-    [ -n "$mine" ] && [ -n "$peer" ] || continue
+    [[ $mine == *:* ]] || return 1
+    [ -n "$peer" ] || continue
     [[ $ports == *" ${mine##*:} "* ]] || continue
+    [ "${mine##*:}" != "$3" ] || continue
     mine=$(ss_address "$mine")
     peer=$(ss_address "$peer")
     if is_loopback "$mine" || [ -z "$peer" ] || [[ $seen == *" $peer "* ]]; then
@@ -1219,15 +1238,27 @@ incoming_peers() {
 # No connection open now would be cut: every computer that is connected to
 # this one must be one that the firewall leaves alone.
 check_no_connection_is_cut() {
-  local listening established peer
+  local listening established peer port found
   local -a peers
+  port=$(fw_https_port) \
+    || refuse "Mariner's firewall rules have no HTTPS port: the open connections cannot be told from visits of Mariner's page."
   command -v ss >/dev/null 2>&1 || refuse "ss is not installed (package iproute2)."
   listening=$(ss -Htnl) || refuse "ss could not list the listening ports."
   established=$(ss -Htn state established) || refuse "ss could not list the open connections."
-  mapfile -t peers < <(incoming_peers "$listening" "$established")
-  for peer in ${peers[@]+"${peers[@]}"}; do
+  found=$(incoming_peers "$listening" "$established" "$port") \
+    || refuse "ss gave lines this program does not understand: the open connections could not be checked."
+  [ -n "$found" ] || return 0
+  mapfile -t peers <<<"$found"
+  for peer in "${peers[@]}"; do
     if ! "$PYTHON" -I -m mariner.firewall local "$peer" >/dev/null 2>&1; then
-      echo "A connection is open from $peer, which the firewall would limit to Mariner's page: new connections from there would be refused. Add its network under [internet] local_networks in /etc/mariner/config.toml, or run this from the home network. Nothing was changed." >&2
+      echo "A connection is open from $peer, which the firewall would limit to" >&2
+      echo "Mariner's page: new connections from there would be refused." >&2
+      echo "If it is your own session from home, it came by the Internet (IPv6) address" >&2
+      echo "of this computer: open a new session by its local address (for example" >&2
+      echo "ssh -4 pi@192.168.1.20) and run this again from there." >&2
+      echo "If it is another network of yours (a VPN), add it under" >&2
+      echo "[internet] local_networks in /etc/mariner/config.toml." >&2
+      echo "Nothing was changed." >&2
       exit 1
     fi
   done
@@ -1307,8 +1338,18 @@ check_firewall_part() {
   warn_about_the_firewall "$tables"
 }
 
-# The trial. The timer comes first: whatever happens after, the firewall is
-# taken away by itself in 5 minutes unless it is confirmed.
+# Said when a firewall that was kept has been put aside and the run stops.
+say_kept_is_off() {
+  if [ "$FW_WAS_KEPT" -eq 1 ]; then
+    echo "The firewall you had kept is off now: run this again to put it back." >&2
+  fi
+}
+
+# The trial. A firewall that was kept is stopped first (its ExecStop takes the
+# table away), then the timer of an earlier trial; then the table of an earlier
+# trial is taken away (the service is not enabled now, so the loader removes
+# it). The timer comes before the table: whatever happens after, the firewall
+# is taken away by itself in 5 minutes unless it is confirmed.
 phase_firewall() {
   local load="$ROOT/usr/lib/mariner3d/firewall-load"
   if [ "$DRY_RUN" -eq 1 ]; then
@@ -1316,20 +1357,29 @@ phase_firewall() {
     printf '%s\n' "$FW_RULES"
   fi
   if systemctl is-enabled --quiet mariner3d-firewall.service; then
-    run systemctl disable mariner3d-firewall.service || {
-      echo "mariner3d-firewall.service could not be disabled: the firewall was not loaded." >&2
+    FW_WAS_KEPT=1
+    run systemctl disable --now mariner3d-firewall.service || {
+      echo "mariner3d-firewall.service could not be disabled and stopped: no trial was started, and the firewall may be as it was or half undone (see systemctl status mariner3d-firewall.service)." >&2
       exit 1
     }
   fi
   if systemctl is-active --quiet mariner3d-firewall-undo.timer; then
     run systemctl stop mariner3d-firewall-undo.timer || {
       echo "The timer of an earlier trial could not be stopped: the firewall was not loaded." >&2
+      say_kept_is_off
       exit 1
     }
   fi
+  run "$load" || {
+    echo "The table of an earlier trial could not be taken away: the firewall was not loaded." >&2
+    say_kept_is_off
+    exit 1
+  }
   if ! run systemd-run --unit=mariner3d-firewall-undo --on-active=5min \
       --timer-property=AccuracySec=1s --timer-property=RemainAfterElapse=no; then
     echo "The 5-minute timer could not be started: the firewall was not loaded." >&2
+    say_kept_is_off
+    echo "If a timer of an earlier trial is in the way: sudo systemctl reset-failed mariner3d-firewall-undo.timer" >&2
     exit 1
   fi
   if ! run "$load" try; then
@@ -1350,6 +1400,10 @@ check_before_taking_back() {
     check_firewall_program
   fi
   if [ "$CONFIRM" -eq 1 ] && ! systemctl is-active --quiet mariner3d-firewall-undo.timer; then
+    if systemctl is-enabled --quiet mariner3d-firewall.service; then
+      echo "The firewall is already kept: nothing waits to be confirmed."
+      exit 0
+    fi
     refuse "Nothing is waiting to be confirmed: the 5 minutes were over, and the" \
            "firewall was taken away. Run the firewall part again:" \
            "sudo mariner3d-setup-pi --only firewall."
@@ -1364,7 +1418,7 @@ phase_confirm() {
     exit 1
   }
   run systemctl stop mariner3d-firewall-undo.timer || {
-    echo "The timer of the trial could not be stopped; when it ends it loads the same rules again." >&2
+    echo "The timer of the trial could not be stopped (it may just have ended): the firewall is kept either way." >&2
   }
   run systemctl start mariner3d-firewall.service || {
     echo "The firewall is kept, but could not be loaded again now: see journalctl -u mariner3d-firewall.service." >&2
@@ -1430,15 +1484,30 @@ say_undone() {
   if wants firewall; then
     echo "Mariner's firewall was taken away."
   else
-    echo "Mariner no longer uses the Let's Encrypt certificate, and it is no longer renewed. What was kept: the login and password of the DNS provider, the settings and the certificates (in /etc/mariner3d-acme, /var/lib/mariner3d-acme and /etc/mariner/tls). Running the certificate part again takes them up. To remove them for good: sudo apt purge mariner3d removes them with the package."
+    echo "Mariner's page uses its own certificate again: browsers warn about it once"
+    echo "more. The Let's Encrypt certificate is no longer renewed."
+    echo "The public name is no longer set: signing in with an access key, and from"
+    echo "the Internet by that name, is off until the certificate part is run again."
+    echo "If the box forwards a port to this computer for Mariner, remove that rule."
+    echo "Kept: the login and password of the DNS provider, the settings and the"
+    echo "certificates (in /etc/mariner3d-acme, /var/lib/mariner3d-acme and"
+    echo "/etc/mariner/tls). Running the certificate part again takes them up."
+    echo "sudo apt purge mariner3d removes them, and Mariner with them."
   fi
 }
 
 say_firewall_next() {
+  if [ "$FW_WAS_KEPT" -eq 1 ]; then
+    echo "The firewall you had kept is on trial again, with the settings as they are now."
+  fi
   echo "The firewall is on for 5 minutes, as a trial."
   echo "Open a NEW ssh session to this computer, and in it run:"
   echo "  sudo mariner3d-setup-pi --only firewall --confirm"
-  echo "Without that, the firewall is taken away by itself after the 5 minutes."
+  if [ "$FW_WAS_KEPT" -eq 1 ]; then
+    echo "Without that, the firewall is taken away after the 5 minutes, and stays away."
+  else
+    echo "Without that, the firewall is taken away by itself after the 5 minutes."
+  fi
 }
 
 say_certificate_next() {

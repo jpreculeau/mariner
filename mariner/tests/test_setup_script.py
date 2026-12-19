@@ -3792,7 +3792,10 @@ FW_TIMER = (
     "systemd-run --unit=mariner3d-firewall-undo --on-active=5min"
     " --timer-property=AccuracySec=1s --timer-property=RemainAfterElapse=no"
 )
-FW_RULES = "table inet mariner3d {\n\t# the rules, as the stand-in says them\n}\n"
+FW_RULES = (
+    "table inet mariner3d {\n\t# the rules, as the stand-in says them\n"
+    "\ttcp dport 5443 accept\n}\n"
+)
 FW_LISTEN = (
     "LISTEN 0      128          0.0.0.0:22         0.0.0.0:*\n"
     "LISTEN 0      4096               *:5443             *:*\n"
@@ -3806,6 +3809,42 @@ FW_SAID_AT_THE_END = (
     "  sudo mariner3d-setup-pi --only firewall --confirm\n"
     "Without that, the firewall is taken away by itself after the 5 minutes.\n"
 )
+# The same, when the firewall that was on trial had been kept.
+FW_SAID_WHEN_KEPT = (
+    "The firewall you had kept is on trial again, with the settings as they are"
+    " now.\n"
+    "The firewall is on for 5 minutes, as a trial.\n"
+    "Open a NEW ssh session to this computer, and in it run:\n"
+    "  sudo mariner3d-setup-pi --only firewall --confirm\n"
+    "Without that, the firewall is taken away after the 5 minutes, and stays"
+    " away.\n"
+)
+FW_NO_PORT = (
+    "Mariner's firewall rules have no HTTPS port: the open connections cannot"
+    " be told from visits of Mariner's page."
+)
+FW_SS_LOST = (
+    "ss gave lines this program does not understand: the open connections"
+    " could not be checked."
+)
+
+
+def fw_open(peer: str) -> str:
+    """What is said of a connection that the firewall would cut."""
+    return (
+        f"A connection is open from {peer}, which the firewall would limit to\n"
+        "Mariner's page: new connections from there would be refused.\n"
+        "If it is your own session from home, it came by the Internet (IPv6)"
+        " address\n"
+        "of this computer: open a new session by its local address (for example\n"
+        "ssh -4 pi@192.168.1.20) and run this again from there.\n"
+        "If it is another network of yours (a VPN), add it under\n"
+        "[internet] local_networks in /etc/mariner/config.toml.\n"
+        "Nothing was changed.\n"
+    )
+
+
+FW_FOLLOW = "firewall-load "  # The log of the stand-in: no argument.
 # What changes the system, as the log of the stand-ins names it.
 FW_CHANGING = (
     "systemd-run",
@@ -3818,6 +3857,8 @@ FW_CHANGING = (
 FW_UNIT = "mariner3d-firewall.service"
 FW_UNDO_TIMER = "mariner3d-firewall-undo.timer"
 FW_IS_WAITING = f"systemctl is-active --quiet {FW_UNDO_TIMER}"
+FW_IS_KEPT = f"systemctl is-enabled --quiet {FW_UNIT}"
+FW_ALREADY_KEPT = "The firewall is already kept: nothing waits to be confirmed.\n"
 FW_CONFIRM_CALLS = [
     f"systemctl enable {FW_UNIT}",
     f"systemctl stop {FW_UNDO_TIMER}",
@@ -3847,12 +3888,15 @@ CERT_UNDO_CALLS = [
     "systemctl try-restart mariner3d.service",
 ]
 CERT_UNDONE = (
-    "Mariner no longer uses the Let's Encrypt certificate, and it is no longer"
-    " renewed. What was kept: the login and password of the DNS provider, the"
-    " settings and the certificates (in /etc/mariner3d-acme,"
-    " /var/lib/mariner3d-acme and /etc/mariner/tls). Running the certificate"
-    " part again takes them up. To remove them for good: sudo apt purge"
-    " mariner3d removes them with the package.\n"
+    "Mariner's page uses its own certificate again: browsers warn about it once\n"
+    "more. The Let's Encrypt certificate is no longer renewed.\n"
+    "The public name is no longer set: signing in with an access key, and from\n"
+    "the Internet by that name, is off until the certificate part is run again.\n"
+    "If the box forwards a port to this computer for Mariner, remove that rule.\n"
+    "Kept: the login and password of the DNS provider, the settings and the\n"
+    "certificates (in /etc/mariner3d-acme, /var/lib/mariner3d-acme and\n"
+    "/etc/mariner/tls). Running the certificate part again takes them up.\n"
+    "sudo apt purge mariner3d removes them, and Mariner with them.\n"
 )
 
 
@@ -4203,10 +4247,17 @@ class FirewallTest(TestCase):
                 lambda: self.established(
                     "0 0 192.168.1.20:22 203.0.113.9:40000\n" + FW_HOME
                 ),
-                "A connection is open from 203.0.113.9, which the firewall would"
-                " limit to Mariner's page: new connections from there would be"
-                " refused. Add its network under [internet] local_networks in"
-                " /etc/mariner/config.toml, or run this from the home network.",
+                fw_open("203.0.113.9").removesuffix("Nothing was changed.\n"),
+            ),
+            "no https port": (
+                lambda: w.set("rules", "table inet mariner3d {\n}\n"),
+                FW_NO_PORT,
+            ),
+            "ss lines not understood": (
+                lambda: self.established(
+                    "ESTAB 0 0 192.168.1.20:22 192.168.1.34:51514\n"
+                ),
+                FW_SS_LOST,
             ),
             "no ss": (
                 lambda: w.remove("ss"),
@@ -4459,7 +4510,7 @@ class FirewallTest(TestCase):
     def test_the_ports_that_are_listened_on_are_read_in_each_notation(self) -> None:
         for port, local in (
             (22, "0.0.0.0:22"),
-            (5443, "*:5443"),
+            (6000, "*:6000"),
             (2222, "[::]:2222"),
             (53, "127.0.0.53%lo:53"),
             (8080, "[2a01:e0a:1:2::5]:8080"),
@@ -4487,11 +4538,86 @@ class FirewallTest(TestCase):
             ["192.168.1.34", "192.168.1.35", "203.0.113.9"]
         )
 
-    def test_a_line_that_is_not_a_connection_is_passed_over(self) -> None:
-        self.established("\n   \nnonsense\n" + FW_HOME)
+    def test_blank_lines_are_passed_over(self) -> None:
+        self.established("\n   \n" + FW_HOME + "\n")
         status, _, stderr = self.go()
         expect((status, stderr)).to_equal((0, ""))
         expect(self.peers_asked()).to_equal(["192.168.1.34"])
+
+    def test_the_refusal_for_an_open_connection_is_the_whole_advice(self) -> None:
+        self.established("0 0 192.168.1.20:22 203.0.113.9:40000\n")
+        status, stdout, stderr = self.go()
+        expect((status, stdout)).to_equal((1, ""))
+        expect(stderr).to_equal(fw_open("203.0.113.9"))
+        for line in stderr.splitlines():
+            expect((line, len(line) <= 80)).to_equal((line, True))
+
+    def test_a_visit_of_the_page_of_mariner_does_not_stop_the_trial(self) -> None:
+        self.established("0 0 192.168.1.20:5443 203.0.113.9:40000\n")
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.peers_asked()).to_equal([])
+        expect(FW_TIMER in self.world.shown()).to_equal(True)
+
+    def test_the_same_address_on_another_port_is_still_refused(self) -> None:
+        self.established("0 0 192.168.1.20:22 203.0.113.9:40000\n")
+        self.refused("A connection is open from 203.0.113.9, which")
+
+    def test_a_visitor_that_is_also_connected_elsewhere_is_named(self) -> None:
+        self.established(
+            "0 0 192.168.1.20:5443 203.0.113.9:40000\n"
+            "0 0 192.168.1.20:22 203.0.113.9:40001\n"
+        )
+        self.refused("A connection is open from 203.0.113.9, which")
+        expect(self.peers_asked()).to_equal(["203.0.113.9"])
+
+    def test_the_port_that_is_skipped_follows_the_rules(self) -> None:
+        self.world.set("rules", FW_RULES.replace("5443", "8443"))
+        listen = FW_LISTEN + "LISTEN 0 4096 *:8443 *:*\n"
+        self.established("0 0 192.168.1.20:8443 203.0.113.9:40000\n", listen)
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.peers_asked()).to_equal([])
+        # 5443 is no longer Mariner's port: someone listening there is cut.
+        self.established("0 0 192.168.1.20:5443 203.0.113.9:40000\n", listen)
+        self.refused("A connection is open from 203.0.113.9, which")
+
+    def test_the_port_is_read_from_the_accept_line_of_tcp_only(self) -> None:
+        # (udp dport 67 is the router's, and a comment is not a rule.)
+        rules = (
+            "table inet mariner3d {\n\t# tcp dport 1 accept\n"
+            "\tip saddr 0.0.0.0 udp dport 67 accept\n"
+            "\ttcp dport 8443 accept\n}\n"
+        )
+        self.world.set("rules", rules)
+        listen = FW_LISTEN + "LISTEN 0 4096 *:8443 *:*\n"
+        self.established("0 0 192.168.1.20:8443 203.0.113.9:40000\n", listen)
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+
+    def test_refused_when_the_rules_have_no_https_port(self) -> None:
+        self.refuse("no https port")
+
+    def test_refused_when_ss_gives_lines_that_are_not_the_columns_expected(
+        self,
+    ) -> None:
+        for text in (
+            "ESTAB 0 0 192.168.1.20:22 192.168.1.34:51514\n",
+            "\n" + FW_HOME + "nonsense\n",
+            "0 0 192.168.1.20 192.168.1.34:51514\n",
+        ):
+            with self.subTest(text=text):
+                self.established(text)
+                self.refused(FW_SS_LOST)
+        self.established(FW_HOME, "LISTEN 0 128 0.0.0.0 0.0.0.0:*\n")
+        self.refused(FW_SS_LOST)
+        self.established(FW_HOME, "State Recv-Q Send-Q Local Peer\n")
+        self.refused(FW_SS_LOST)
+
+    def test_empty_ss_output_is_fine(self) -> None:
+        self.established("", "")
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
 
     def test_refused_without_ss(self) -> None:
         self.refuse("no ss")
@@ -4597,50 +4723,58 @@ class FirewallTest(TestCase):
                 world.set("nft-tables", "table ip nat\n")
                 self.scenarios()[name][0]()
                 status, _, stderr = self.go()
-                expect((status, "VPN" in stderr, "Docker" in stderr)).to_equal(
-                    (1, False, False)
-                )
+                expect(
+                    (status, "A VPN interface" in stderr, "Docker" in stderr)
+                ).to_equal((1, False, False))
 
     # The trial.
 
-    def test_the_timer_is_started_before_the_table_is_loaded(self) -> None:
+    def test_the_table_of_an_earlier_trial_is_taken_away_then_the_timer_then_the_load(
+        self,
+    ) -> None:
+        # Neither kept nor on trial: the follow load (no argument) comes first.
         status, stdout, stderr = self.go()
         expect((status, stderr)).to_equal((0, ""))
-        expect(self.changes()).to_equal([FW_TIMER, "firewall-load try"])
+        expect(self.changes()).to_equal([FW_FOLLOW, FW_TIMER, "firewall-load try"])
 
-    def test_a_second_run_disables_then_starts_a_fresh_trial(self) -> None:
+    def test_a_kept_firewall_is_stopped_before_anything_else(self) -> None:
+        self.world.set("enabled", "0")
+        self.world.set("timer-active", "1")
+        status, _, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(self.changes()).to_equal(
+            [
+                f"systemctl disable --now {FW_UNIT}",
+                FW_FOLLOW,
+                FW_TIMER,
+                "firewall-load try",
+            ]
+        )
+
+    def test_a_timer_still_running_is_stopped_and_the_service_is_left(self) -> None:
+        self.world.set("timer-active", "0")
+        self.go()
+        expect(self.changes()).to_equal(
+            [
+                f"systemctl stop {FW_UNDO_TIMER}",
+                FW_FOLLOW,
+                FW_TIMER,
+                "firewall-load try",
+            ]
+        )
+
+    def test_a_kept_firewall_and_a_timer_are_both_put_aside_in_that_order(
+        self,
+    ) -> None:
         self.world.set("enabled", "0")
         self.world.set("timer-active", "0")
         status, _, _ = self.go()
         expect(status).to_equal(0)
         expect(self.changes()).to_equal(
             [
-                "systemctl disable mariner3d-firewall.service",
-                "systemctl stop mariner3d-firewall-undo.timer",
-                FW_TIMER,
-                "firewall-load try",
-            ]
-        )
-
-    def test_a_timer_still_running_is_stopped_and_a_disabled_service_is_left(
-        self,
-    ) -> None:
-        self.world.set("timer-active", "0")
-        self.go()
-        expect(self.changes()).to_equal(
-            [
-                "systemctl stop mariner3d-firewall-undo.timer",
-                FW_TIMER,
-                "firewall-load try",
-            ]
-        )
-        self.world.forget_calls()
-        self.world.set("timer-active", "1")
-        self.world.set("enabled", "0")
-        self.go()
-        expect(self.changes()).to_equal(
-            [
-                "systemctl disable mariner3d-firewall.service",
+                f"systemctl disable --now {FW_UNIT}",
+                f"systemctl stop {FW_UNDO_TIMER}",
+                FW_FOLLOW,
                 FW_TIMER,
                 "firewall-load try",
             ]
@@ -4649,37 +4783,91 @@ class FirewallTest(TestCase):
     def test_nothing_is_loaded_when_the_service_or_the_timer_cannot_be_put_aside(
         self,
     ) -> None:
-        for answer, command in (
-            ("enabled", "systemctl disable mariner3d-firewall.service"),
-            ("timer-active", "systemctl stop mariner3d-firewall-undo.timer"),
+        for answer, command, said in (
+            (
+                "enabled",
+                f"systemctl disable --now {FW_UNIT}",
+                f"{FW_UNIT} could not be disabled and stopped: no trial was"
+                " started, and the firewall may be as it was or half undone"
+                f" (see systemctl status {FW_UNIT}).\n",
+            ),
+            (
+                "timer-active",
+                f"systemctl stop {FW_UNDO_TIMER}",
+                "The timer of an earlier trial could not be stopped: the"
+                " firewall was not loaded.\n",
+            ),
         ):
             with self.subTest(command=command):
                 self.world.set(
                     "enabled" if answer == "enabled" else "timer-active", "0"
                 )
                 self.world.set(
-                    "disable-exit" if answer == "enabled" else "stop-exit", "1"
+                    "disable-now-exit" if answer == "enabled" else "stop-exit", "1"
                 )
                 self.world.forget_calls()
                 status, _, stderr = self.go()
                 expect(status).to_equal(1)
-                expect("the firewall was not loaded." in stderr).to_equal(True)
+                expect(stderr.startswith(said)).to_equal(True)
                 expect(self.changes()[-1]).to_equal(command)
                 expect(FW_TIMER in self.world.shown()).to_equal(False)
+                expect(FW_FOLLOW in self.world.shown()).to_equal(False)
                 self.world.set("enabled", "1")
                 self.world.set("timer-active", "1")
-                self.world.set("disable-exit", "0")
+                self.world.set("disable-now-exit", "0")
                 self.world.set("stop-exit", "0")
+
+    def test_a_timer_of_an_earlier_trial_that_stays_says_the_kept_firewall_is_off(
+        self,
+    ) -> None:
+        self.world.set("enabled", "0")
+        self.world.set("timer-active", "0")
+        self.world.set("stop-exit", "1")
+        status, _, stderr = self.go()
+        expect(status).to_equal(1)
+        expect(stderr).to_equal(
+            "The timer of an earlier trial could not be stopped: the firewall was"
+            " not loaded.\n"
+            "The firewall you had kept is off now: run this again to put it back.\n"
+        )
+
+    def test_the_table_of_an_earlier_trial_that_stays_stops_the_run(self) -> None:
+        self.world.set("load-follow-exit", "1")
+        status, stdout, stderr = self.go()
+        expect(status).to_equal(1)
+        expect(stderr).to_equal(
+            "The table of an earlier trial could not be taken away: the firewall"
+            " was not loaded.\n"
+        )
+        expect(self.changes()).to_equal([FW_FOLLOW])
+        expect("5 minutes" in stdout).to_equal(False)
 
     def test_a_timer_that_cannot_be_started_loads_nothing(self) -> None:
         self.world.set("systemd-run-exit", "1")
         status, stdout, stderr = self.go()
         expect(status).to_equal(1)
-        expect(
-            "The 5-minute timer could not be started: the firewall was not loaded."
-            in stderr
-        ).to_equal(True)
-        expect(self.changes()).to_equal([FW_TIMER])
+        expect(stderr).to_equal(
+            "The 5-minute timer could not be started: the firewall was not loaded.\n"
+            "If a timer of an earlier trial is in the way:"
+            f" sudo systemctl reset-failed {FW_UNDO_TIMER}\n"
+        )
+        expect(self.changes()).to_equal([FW_FOLLOW, FW_TIMER])
+        expect("5 minutes" in stdout).to_equal(False)
+
+    def test_a_timer_that_cannot_be_started_when_the_firewall_was_kept(self) -> None:
+        self.world.set("enabled", "0")
+        self.world.set("systemd-run-exit", "1")
+        status, stdout, stderr = self.go()
+        expect(status).to_equal(1)
+        expect(stderr).to_equal(
+            "The 5-minute timer could not be started: the firewall was not loaded.\n"
+            "The firewall you had kept is off now: run this again to put it back.\n"
+            "If a timer of an earlier trial is in the way:"
+            f" sudo systemctl reset-failed {FW_UNDO_TIMER}\n"
+        )
+        expect(self.changes()).to_equal(
+            [f"systemctl disable --now {FW_UNIT}", FW_FOLLOW, FW_TIMER]
+        )
         expect("5 minutes" in stdout).to_equal(False)
 
     def test_a_failed_load_takes_the_table_away_and_stops_the_timer(self) -> None:
@@ -4691,10 +4879,11 @@ class FirewallTest(TestCase):
         ).to_equal(True)
         expect(self.changes()).to_equal(
             [
+                FW_FOLLOW,
                 FW_TIMER,
                 "firewall-load try",
-                "firewall-load ",
-                "systemctl stop mariner3d-firewall-undo.timer",
+                FW_FOLLOW,
+                f"systemctl stop {FW_UNDO_TIMER}",
             ]
         )
         expect("5 minutes" in stdout).to_equal(False)
@@ -4705,6 +4894,20 @@ class FirewallTest(TestCase):
         expect(stdout.endswith(FW_SAID_AT_THE_END)).to_equal(True)
         for line in FW_SAID_AT_THE_END.splitlines():
             expect((line, len(line) <= 80)).to_equal((line, True))
+
+    def test_what_it_says_at_the_end_when_the_firewall_was_kept(self) -> None:
+        self.world.set("enabled", "0")
+        status, stdout, stderr = self.go()
+        expect((status, stderr)).to_equal((0, ""))
+        expect(stdout.endswith(FW_SAID_WHEN_KEPT)).to_equal(True)
+        expect(stdout.count("you had kept")).to_equal(1)
+        for line in FW_SAID_WHEN_KEPT.splitlines():
+            expect((line, len(line) <= 80)).to_equal((line, True))
+        self.world.set("enabled", "1")
+        _, stdout, _ = self.go()
+        expect(
+            ("you had kept" in stdout, stdout.endswith(FW_SAID_AT_THE_END))
+        ).to_equal((False, True))
 
     def test_the_rules_are_given_to_nft_as_it_gets_them_from_the_package(self) -> None:
         self.go()
@@ -4721,12 +4924,16 @@ class FirewallTest(TestCase):
         lines = stdout.splitlines()
         expect(FW_RULES.rstrip("\n").splitlines()[1] in lines).to_equal(True)
         for line in (
-            "[dry-run] systemctl disable mariner3d-firewall.service",
-            "[dry-run] systemctl stop mariner3d-firewall-undo.timer",
-            "[dry-run] " + FW_TIMER.replace(" --", " --"),
+            f"[dry-run] systemctl disable --now {FW_UNIT}",
+            f"[dry-run] systemctl stop {FW_UNDO_TIMER}",
+            f"[dry-run] {self.world.root}/{FW_PROGRAM}",
+            "[dry-run] " + FW_TIMER,
             f"[dry-run] {self.world.root}/{FW_PROGRAM} try",
         ):
             expect((line, line in lines)).to_equal((line, True))
+        expect([i for i, l in enumerate(lines) if l.startswith("[dry-run]")]).to_equal(
+            sorted(i for i, l in enumerate(lines) if l.startswith("[dry-run]"))
+        )
         expect(lines[-1]).to_equal("Dry run: nothing was changed.")
         expect("5 minutes" in stdout).to_equal(False)
 
@@ -4911,8 +5118,31 @@ class FirewallConfirmTest(TestCase):
         expect((status, stdout)).to_equal((1, ""))
         expect(stderr).to_equal(FW_NOTHING_WAITS + " Nothing was changed.\n")
         expect(self.world.snapshot()).to_equal(before)
-        expect(self.world.shown()).to_equal([FW_IS_WAITING])
-        expect([c for c in self.world.shown() if "enable" in c]).to_equal([])
+        expect(self.world.shown()).to_equal([FW_IS_WAITING, FW_IS_KEPT])
+        expect(self.world.changes()).to_equal([])
+
+    def test_confirm_when_the_firewall_is_already_kept_says_so_and_changes_nothing(
+        self,
+    ) -> None:
+        self.world.set("timer-active", "1")
+        self.world.set("enabled", "0")
+        for arguments in ((), ("--dry-run",)):
+            with self.subTest(arguments=arguments):
+                self.world.forget_calls()
+                before = self.world.snapshot()
+                status, stdout, stderr = self.go(*arguments)
+                expect((status, stdout, stderr)).to_equal((0, FW_ALREADY_KEPT, ""))
+                expect(self.world.snapshot()).to_equal(before)
+                expect(self.world.shown()).to_equal([FW_IS_WAITING, FW_IS_KEPT])
+                expect(self.world.changes()).to_equal([])
+
+    def test_a_waiting_trial_is_confirmed_even_when_the_service_is_enabled(
+        self,
+    ) -> None:
+        self.world.set("enabled", "0")
+        status, stdout, stderr = self.go()
+        expect((status, stderr, stdout)).to_equal((0, "", FW_KEPT))
+        expect(self.world.changes()).to_equal(FW_CONFIRM_CALLS)
 
     def test_confirm_enables_then_stops_the_timer_then_starts(self) -> None:
         status, stdout, stderr = self.go()
@@ -4938,8 +5168,8 @@ class FirewallConfirmTest(TestCase):
         status, stdout, stderr = self.go()
         expect(status).to_equal(0)
         expect(stderr).to_equal(
-            "The timer of the trial could not be stopped; when it ends it loads"
-            " the same rules again.\n"
+            "The timer of the trial could not be stopped (it may just have ended):"
+            " the firewall is kept either way.\n"
         )
         expect(self.world.changes()).to_equal(FW_CONFIRM_CALLS)
         expect(stdout).to_equal(FW_KEPT)
@@ -5016,6 +5246,16 @@ class FirewallConfirmTest(TestCase):
         )
         expect(lines[-1]).to_equal("Dry run: nothing was changed.")
         expect("is kept" in stdout).to_equal(False)
+
+    def test_the_undone_text_fits_in_80_columns_and_says_what_the_drop_in_held(
+        self,
+    ) -> None:
+        for line in CERT_UNDONE.splitlines():
+            expect((line, len(line) <= 80)).to_equal((line, True))
+        # The drop-in the certificate part writes holds the pair and the name.
+        expect(('public_name = "' in DROPIN_TEXT, "[https]" in DROPIN_TEXT)).to_equal(
+            (True, True)
+        )
 
     def test_a_dry_run_still_refuses_when_nothing_waits(self) -> None:
         self.world.set("timer-active", "1")
