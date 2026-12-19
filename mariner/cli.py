@@ -17,7 +17,7 @@ import sys
 import time
 from typing import Callable, Dict, List, Optional, Tuple, Union
 
-from mariner import config, passwords, totp, webauthn
+from mariner import config, internet_check, passwords, totp, webauthn
 
 _USAGE = """usage: mariner                  start Mariner
        mariner set-password     choose Mariner's password, typed here
@@ -28,7 +28,9 @@ _USAGE = """usage: mariner                  start Mariner
        mariner reset-code       do away with it: nobody then signs in
                                 from the Internet
        mariner reset-passkeys   remove every access key, and the setting that
-                                accepts only them from the Internet"""
+                                accepts only them from the Internet
+       mariner check-internet   look, without changing anything, at what is left
+                                to do to be reached from the Internet"""
 
 
 def _serve() -> None:
@@ -990,6 +992,35 @@ def _end_sessions(directory: str) -> None:
         pass
 
 
+def _internet_surroundings() -> internet_check.Surroundings:
+    """The real settings and the real ways out, for ``check-internet``.
+
+    Only put together here: nothing is asked of the network, the commands or
+    the folders until a check runs, and no check makes anything.
+    """
+    return internet_check.Surroundings(
+        public_name=config.get_public_name(),
+        public_port=config.get_public_port(),
+        https_port=config.get_https_port(),
+        https_enabled=config.get_https_enabled(),
+        drop_ins=config.DROP_INS,
+        state_folder=config.state_directory_to_read(_fallbacks(), _service_owns),
+        exists=os.path.lexists,
+        connect=internet_check.real_connect,
+        handshake=internet_check.real_handshake,
+        resolve=internet_check.real_resolve,
+        own_addresses=internet_check.own_addresses_from,
+        run=internet_check.real_run,
+        now=time.time,
+        holds=_holds,
+        read_journal=_journal_entries,
+    )
+
+
+def _check_internet() -> int:
+    return internet_check.run(_internet_surroundings())
+
+
 def _say_what_the_settings_passed_over() -> None:
     """Say, before a command, which settings files are not read.
 
@@ -1016,5 +1047,7 @@ def main() -> None:
         sys.exit(_reset_code())
     if arguments == ["reset-passkeys"]:
         sys.exit(_reset_passkeys())
+    if arguments == ["check-internet"]:
+        sys.exit(_check_internet())
     print(_USAGE, file=sys.stderr)
     sys.exit(2)

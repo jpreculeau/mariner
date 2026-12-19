@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import stat
 import sys
 import tempfile
@@ -2169,3 +2170,60 @@ class CommandLineTest(TestCase):
 
         for place, existed in leftovers.EXISTED_AT_START.items():
             expect(os.path.lexists(place)).to_equal(existed)
+
+    # -- check-internet --------------------------------------------------------
+
+    def _fake_surroundings(self, **changes: object) -> object:
+        from mariner.tests.test_internet_check import Fakes
+
+        fakes = Fakes()
+        for key, value in changes.items():
+            setattr(fakes, key, value)
+        return fakes.surroundings()
+
+    def test_check_internet_is_listed_in_the_usage(self) -> None:
+        expect(self._run("--frobnicate")).to_equal(2)
+        expect("check-internet" in self.out.getvalue()).to_equal(True)
+
+    def test_check_internet_prints_the_lines_and_the_summary(self) -> None:
+        with patch.object(
+            cli, "_internet_surroundings", return_value=self._fake_surroundings()
+        ):
+            status = self._run("check-internet")
+        lines = self.out.getvalue().splitlines()
+        expect(status).to_equal(0)
+        expect(lines[0].startswith("ok:")).to_equal(True)
+        expect(lines[-1]).to_equal("Nothing left to do that can be seen from here.")
+
+    def test_check_internet_returns_1_when_something_is_to_do(self) -> None:
+        with patch.object(
+            cli,
+            "_internet_surroundings",
+            return_value=self._fake_surroundings(name=None),
+        ):
+            status = self._run("check-internet")
+        expect(status).to_equal(1)
+        expect(self.out.getvalue().splitlines()[-1].endswith("to do.")).to_equal(True)
+
+    def test_check_internet_does_not_load_the_server(self) -> None:
+        code = (
+            "import sys, mariner.cli; "
+            "bad = [m for m in sys.modules "
+            "if m == 'flask' or m.startswith('mariner.server')]; "
+            "sys.exit(1 if bad else 0)"
+        )
+        done = subprocess.run(
+            [sys.executable, "-I", "-c", code],
+            env={"HOME": str(self.root)},
+            cwd=str(self.root),
+            capture_output=True,
+            timeout=60,
+        )
+        expect(done.returncode).to_equal(0)
+
+    def test_building_the_real_surroundings_makes_nothing(self) -> None:
+        before = sorted(os.walk(self.root))
+        surroundings = cli._internet_surroundings()
+        expect(sorted(os.walk(self.root))).to_equal(before)
+        expect(surroundings.https_port).to_equal(config.get_https_port())
+        expect(surroundings.state_folder is None).to_equal(True)  # nothing there yet
