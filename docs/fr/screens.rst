@@ -1,0 +1,218 @@
+Visite des écrans
+==================
+
+À la fin de cette page, vous connaîtrez chaque écran de la page de Mariner : ce
+qu'il montre, ce que fait chaque bouton, ce qu'il demande avant d'agir et ce qui ne
+peut pas être annulé. Elle s'adresse à quelqu'un qui ouvre la page pour la première
+fois, sur un téléphone. La connexion est décrite dans :doc:`la première visite et
+la première impression <first-visit-and-first-print>`. Le mot de passe, le code à usage unique et les
+clés d'accès sont décrits dans :doc:`password-and-settings`.
+Les messages que la page affiche quand quelque chose ne va pas sont dans :doc:`errors`.
+
+La barre de navigation
+----------------------
+
+La barre reste en haut de chaque page. Elle a trois liens : **Tableau de bord**,
+**Fichiers** et **Réglages**. Sur un ordinateur, chacun affiche son nom. Sur un
+téléphone, chacun n'affiche que son icône : une imprimante, un dossier, un
+pignon. La page où vous êtes est signalée. À droite, deux boutons à icône : une
+palette pour :ref:`l'apparence <Le menu d'apparence>`, et un symbole de
+marche/arrêt pour :ref:`éteindre ou redémarrer <Éteindre et redémarrer>`.
+
+Le tableau de bord
+------------------
+
+La page a pour titre **Tableau de bord de l'imprimante**, avec le nom de l'imprimante
+dessous si un nom est défini. En haut à droite, un mot indique ce que fait
+l'imprimante : **Prête**, **Impression en cours**, **En pause** ou **Hors ligne**. La
+page interroge de nouveau l'imprimante toutes les 5 secondes. Jusqu'à la première
+réponse, elle affiche **Connexion à l'imprimante…**.
+
+* **Prête** : la page affiche **Prête à imprimer**. Le bouton **Voir les fichiers**
+  ouvre la liste des fichiers.
+* **Impression en cours** : une barre de progression, le nom du fichier, et les
+  chiffres **Couche en cours**, **Nombre de couches**, **Écoulé (estimation)** et
+  **Restant (estimation)**. Deux boutons : **Mettre en pause** et, à part,
+  **Annuler l'impression**. **Mettre en pause** agit tout de suite, sans demander ;
+  la page affiche **Impression en pause**.
+* **En pause** : les mêmes chiffres, et **Reprendre** à la place de **Mettre en
+  pause**. La page affiche **Impression reprise**.
+* **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
+  l'imprimante est allumée et que son câble est branché.
+* Si Mariner lui-même ne répond pas, la page affiche **Mariner est injoignable** et
+  réessaie toute seule. Aucun mot d'état n'est alors affiché.
+
+**Annuler l'impression** demande d'abord : **Annuler cette impression ?**, avec le
+nom du fichier et l'avancement. **Ne pas annuler** garde l'impression.
+**Annuler l'impression** l'arrête, et la page affiche **Impression annulée**. Cela ne
+peut pas être défait : une impression annulée est relancée depuis la première
+couche.
+
+Les fichiers
+------------
+
+La page a pour titre **Fichiers**, avec le dossier où vous êtes dessous (``/`` est le
+dossier de départ). À droite se trouvent **Nouveau dossier** et **Envoyer un
+fichier** ; sur un téléphone, ils n'affichent que leur icône. Dessous, le menu
+**Trier par** propose six choix : **Plus récents d'abord** (par défaut), **Plus
+anciens d'abord**, **Nom, de A à Z**, **Nom, de Z à A**, **Plus gros d'abord** et
+**Plus petits d'abord**. Le bouton **Afficher les fichiers cachés** (sur un
+téléphone, un œil) est enfoncé au départ, et les fichiers dont le nom commence par
+un point sont listés ; appuyez dessus pour les masquer. Si vous les masquez et qu'il
+ne reste que des fichiers cachés, la page affiche **Il n'y a ici que des fichiers
+cachés. Affichez-les pour les voir.** Le navigateur garde ces deux choix pour la
+visite suivante.
+
+Les dossiers viennent en premier, puis les fichiers. Un dossier affiche son nom et sa
+date ; appuyez dessus pour l'ouvrir, et sur la première ligne, marquée ``..``, pour
+remonter. Un fichier affiche son nom, sa durée d'impression, sa taille et sa date ; la
+durée d'impression et la date sont masquées sur un téléphone. **Imprimable** signale
+un fichier que l'imprimante peut imprimer. Un dossier vide affiche **Ce dossier est
+vide.** Pendant le chargement de la liste, la page affiche **Chargement des
+fichiers…**. Si la liste ne peut pas être lue, la page affiche **Impossible d'afficher
+les fichiers**, avec le bouton **Réessayer**.
+
+**Nouveau dossier** ouvre une fenêtre avec le champ **Nom du dossier**, les boutons
+**Créer** (**Création…** pendant le travail) et **Annuler**, puis la page affiche
+**Dossier créé**.
+
+**Envoyer un fichier** ouvre le sélecteur de votre appareil : vous pouvez choisir
+plusieurs fichiers. Vous pouvez aussi déposer des fichiers sur la liste ; pendant
+qu'ils la survolent, la liste affiche **Déposez des fichiers ici pour les envoyer**.
+Les fichiers vont dans le dossier où vous êtes, l'un après l'autre. Une barre en haut,
+sur n'importe quelle page, montre le fichier en cours d'envoi, avec le bouton
+**Annuler l'envoi** et une ligne comme **1 autre fichier en attente**. Quand un
+fichier est arrivé, la page affiche **benchy.ctb envoyé** ; si vous avez abandonné
+l'envoi, **Envoi annulé**. **Envoyer un fichier** ne fait rien pendant qu'un fichier
+est envoyé. Fermer la page ou la recharger interrompt le fichier en cours d'envoi et
+ceux qui attendent. Un navigateur demande en général confirmation avant ; sur un
+téléphone, il peut ne pas le faire.
+
+Un fichier portant le nom d'un fichier déjà présent remplace celui-ci sans demander,
+et l'ancien est perdu pour de bon. Un fichier en cours d'impression n'est pas
+remplacé : la page dit pourquoi. Si l'imprimante ne répond pas, la page ne peut pas
+savoir si elle imprime ce fichier, et demande d'abord (**L'imprimante ne répond
+pas**) : **Remplacer quand même** continue, **Annuler** garde le fichier en place.
+Ne continuez que si l'imprimante est éteinte : si elle imprime le fichier, l'impression
+est ratée.
+
+Un fichier
+----------
+
+Appuyez sur un fichier de la liste. Une fenêtre s'ouvre avec son nom. Pour un fichier
+que l'imprimante peut imprimer, elle montre un aperçu de l'impression et trois
+chiffres : **Couches**, **Durée d'impression** et **Hauteur**. En bas, deux boutons :
+**Supprimer**, et, pour un fichier imprimable, **Lancer l'impression**.
+
+**Lancer l'impression** ne demande rien. La page affiche **Impression lancée** et vous
+mène au tableau de bord. Si l'imprimante ne peut pas démarrer, par exemple parce
+qu'elle imprime déjà, la fenêtre reste ouverte et la page dit pourquoi.
+
+**Supprimer** demande d'abord : **Supprimer ce fichier ?** Le fichier est supprimé
+pour de bon. **Supprimer le fichier** le fait, et la page affiche **benchy.ctb
+supprimé** ; **Annuler** le garde. La suppression d'un fichier en cours d'impression est refusée. Si
+l'imprimante ne répond pas, la page redemande (**L'imprimante ne répond pas**) et
+**Supprimer quand même** continue : le même avertissement que plus haut, ne
+continuez que si l'imprimante est éteinte.
+
+La page Réglages
+----------------
+
+La page a pour titre **Réglages** et compte sept parties. Dans les trois premières, une
+modification est conservée quand vous appuyez sur son bouton ou cochez sa case, et la
+page affiche **Enregistré**.
+
+Réglages : Imprimante
+~~~~~~~~~~~~~~~~~~~~~
+
+Le champ **Nom affiché pour l'imprimante** (64 caractères au plus) et le bouton
+**Enregistrer le nom**. Le nom s'affiche sur le tableau de bord. S'il est vide, c'est
+le nom du fichier de configuration qui est utilisé.
+
+Réglages : Trancheurs
+~~~~~~~~~~~~~~~~~~~~~
+
+Deux cases, **UVtools** et **ChiTuBox (SDCP)** : chacune permet à ce trancheur
+d'envoyer des fichiers et des commandes sans mot de passe. Décochez celles que vous
+n'utilisez pas ; voir `Network Printing
+<https://jpreculeau.github.io/mariner/network-printing.html>`__ (en anglais). Une modification attend un redémarrage :
+un avis en haut affiche **Ce changement prendra effet au prochain démarrage de
+Mariner.** Il s'accompagne du bouton **Redémarrer Mariner**, qui ne demande rien ; le
+bouton affiche alors **Redémarrage…**, la page affiche **Mariner redémarre. Cette page
+revient toute seule.** et, quand il est de nouveau là, **Mariner est de retour.** Une
+impression en cours continue ; un fichier en cours d'envoi est perdu. Quand Mariner
+n'est pas lancé comme un service, la page demande de le redémarrer de la façon dont il
+a été lancé.
+
+Réglages : Fichiers
+~~~~~~~~~~~~~~~~~~~
+
+Une seule case, **Ne pas demander quand l'imprimante ne répond pas**. Cochée, remplacer
+ou supprimer un fichier se fait quand l'imprimante est muette, sans la question
+ci-dessus. Un fichier en cours d'impression reste protégé quand l'imprimante répond.
+
+Réglages : Code à usage unique
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Indique si un code à usage unique est configuré ; il est demandé, en plus du mot de
+passe, depuis Internet (voir `Local network and Internet
+<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais)). **Configurer un code à usage unique** vous
+guide à travers l'application de votre téléphone. Une fois le code configuré, les
+boutons sont **Changer de téléphone** et **Retirer le code à usage unique**. Chacun
+demande le mot de passe. Retirer le code ne peut pas être défait, et personne ne se
+connecte alors depuis Internet avec le seul mot de passe. Depuis Internet, il n'y a
+pas de boutons : la page affiche **Il se configure et se retire uniquement depuis le
+réseau local.**
+
+Réglages : Clés d'accès
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Liste vos clés d'accès, chacune avec son bouton **Supprimer**. Le bouton **Ajouter une
+clé d'accès**, avec le champ **Nom de la clé (facultatif)**, n'apparaît que sur la page
+ouverte au nom public de Mariner, en HTTPS ; ailleurs, cette partie indique ce
+qu'il faut pour ajouter une clé, ou où ouvrir la page. La case **Clés d'accès seules
+depuis Internet** refuse le mot de passe à cet endroit ; elle n'apparaît qu'une fois
+que Mariner a un nom public. Ajouter, supprimer et cette case demandent le mot
+de passe. Voir :doc:`password-and-settings`, et
+`Local network and Internet <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais) pour le nom public.
+
+Réglages : Connexions récentes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Un tableau avec **Quand**, **Quoi** et **D'où**, ou **Rien pour l'instant.** C'est là
+qu'il faut regarder si vous pensez que quelqu'un d'autre a essayé votre mot de passe.
+
+Réglages : Mot de passe
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Trois champs, **Mot de passe actuel**, **Nouveau mot de passe** et **Répéter le nouveau
+mot de passe**, et le bouton **Changer le mot de passe**. Une fois changé, la page
+affiche **Mot de passe changé. Les autres navigateurs ont été déconnectés.** Ces
+navigateurs se reconnectent avec le nouveau. **Se déconnecter** met fin tout de suite à
+la session de ce navigateur, sans demander.
+
+Éteindre et redémarrer
+----------------------
+
+Le symbole de marche/arrêt ouvre un petit menu, **Ordinateur qui fait tourner
+Mariner** (c'est le Raspberry Pi), avec **Redémarrer** et **Éteindre**. Un premier appui change le bouton en
+**Confirmer le redémarrage ?** ou **Confirmer l'arrêt ?** ; un second appui
+exécute l'action. Fermer le menu annule. La page affiche **L'ordinateur redémarre. Cette
+page revient toute seule.** ou **L'ordinateur s'éteint.** Un Raspberry Pi éteint ne peut
+pas être relancé depuis cette page. Depuis Internet, le menu n'a pas de boutons et
+affiche **L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.**, sauf
+si ``host_commands`` est activé dans le fichier de configuration (voir `Local network and Internet
+<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais)).
+
+Le menu d'apparence
+-------------------
+
+La palette ouvre un menu à trois choix, chacun appliqué tout de suite, marqué d'une
+coche, et conservé par le navigateur. **Thème de couleurs** : *ChiTu Cyan*, *Elegoo
+Mars*, *Elegoo Saturn* ou *Anycubic Photon*. **Police de caractères** : *Atkinson
+Hyperlegible* (**Des lettres dessinées pour ne pas se confondre**) ou *OpenDyslexic*
+(**Des lettres lestées, pour les lecteurs dyslexiques**). **Langue** : *English* ou
+*Français* ; la première fois, la page utilise la langue de votre navigateur si elle
+la propose.
+
+Page suivante : :doc:`password-and-settings`.

@@ -22,6 +22,27 @@ ROOT = pathlib.Path(__file__).parent.parent.parent
 CLI = (ROOT / "mariner" / "cli.py").read_text()
 SCRIPT = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
 PAGE = ROOT / "docs" / "commands.rst"
+# The page in each language, and the titles of its sections (the French page
+# has the headings of the English one, level for level).
+PAGES = {"commands.rst": "en", "fr/commands.rst": "fr"}
+TITLES = {
+    "en": {
+        "commands": "The commands",
+        "keeps": "What the commands keep",
+        "exits": "Exit statuses of mariner",
+        "options": "The options",
+        "parts": "The parts",
+        "refuses": "What the script refuses",
+    },
+    "fr": {
+        "commands": "Les commandes",
+        "keeps": "Ce que les commandes gardent",
+        "exits": "Codes de sortie de mariner",
+        "options": "Les options",
+        "parts": "Les parties",
+        "refuses": "Ce que le script refuse",
+    },
+}
 INDEX = ROOT / "docs" / "index.rst"
 
 # As in test_config_reference.py: at the start of a word.
@@ -164,31 +185,35 @@ def literals(text: str) -> List[str]:
     return re.findall(r"``([^`]+)``", text)
 
 
-def page_commands() -> Set[str]:
+def section_of(page: str, name: str) -> str:
+    return _section(page, TITLES[PAGES[page]][name])
+
+
+def page_commands(page: str = "commands.rst") -> Set[str]:
     found = set()
-    for row in rows(_section("commands.rst", "The commands")):
+    for row in rows(section_of(page, "commands")):
         found.update(literals(row["first"]))
     return found
 
 
-def page_options() -> Set[str]:
+def page_options(page: str = "commands.rst") -> Set[str]:
     found: Set[str] = set()
-    for row in rows(_section("commands.rst", "The options")):
+    for row in rows(section_of(page, "options")):
         for one in literals(row["first"]):
             found.update(re.findall(r"(?<![\w-])--?[a-z][\w-]*", one))
     return found
 
 
-def page_parts() -> Set[str]:
+def page_parts(page: str = "commands.rst") -> Set[str]:
     found = set()
-    for row in rows(_section("commands.rst", "The parts")):
+    for row in rows(section_of(page, "parts")):
         found.update(literals(row["first"]))
     return found
 
 
-def page_refusal_quotes() -> Set[str]:
+def page_refusal_quotes(page: str = "commands.rst") -> Set[str]:
     found = set()
-    for row in rows(_section("commands.rst", "What the script refuses")):
+    for row in rows(section_of(page, "refuses")):
         found.update(literals(row["second"]))
     return found
 
@@ -213,16 +238,18 @@ class CommandReferenceTest(TestCase):
         expect(exit_of_the_unknown_command()).to_equal(True)
 
     def test_every_command_main_answers_is_on_the_page(self) -> None:
-        missing = sorted(dispatched() - page_commands())
-        expect(("missing from the page", missing)).to_equal(
-            ("missing from the page", [])
-        )
+        for page in PAGES:
+            missing = sorted(dispatched() - page_commands(page))
+            expect((page, "missing from the page", missing)).to_equal(
+                (page, "missing from the page", [])
+            )
 
     def test_the_page_lists_no_command_main_does_not_answer(self) -> None:
-        extra = sorted(page_commands() - dispatched() - {"mariner"})
-        expect(("not answered by main()", extra)).to_equal(
-            ("not answered by main()", [])
-        )
+        for page in PAGES:
+            extra = sorted(page_commands(page) - dispatched() - {"mariner"})
+            expect((page, "not answered by main()", extra)).to_equal(
+                (page, "not answered by main()", [])
+            )
 
     def test_every_command_is_in_the_usage_text_and_back(self) -> None:
         usage = usage_of_cli()
@@ -234,23 +261,26 @@ class CommandReferenceTest(TestCase):
         )
 
     def test_the_bare_command_starts_mariner_and_is_on_the_page(self) -> None:
-        expect("mariner" in page_commands()).to_equal(True)
+        for page in PAGES:
+            expect((page, "mariner" in page_commands(page))).to_equal((page, True))
         expect("mariner" in usage_of_cli()).to_equal(True)
 
     def test_the_page_says_what_an_unknown_word_gives(self) -> None:
-        section = _flat(_section("commands.rst", "Exit statuses of mariner"))
+        section = _flat(section_of("commands.rst", "exits"))
         expect("status 2" in section).to_equal(True)
+        section = _flat(section_of("fr/commands.rst", "exits"))
+        expect("code 2" in section).to_equal(True)
 
     def test_the_files_named_are_those_of_the_modules(self) -> None:
-        section = _section("commands.rst", "What the commands keep")
-        names = literals(section)
-        for module in ("passwords", "totp", "webauthn"):
-            name = kept_as((ROOT / "mariner" / f"{module}.py").read_text())
-            expect((name, name in names)).to_equal((name, True))
-        # the journal and the key of sessions, as the command line names them
-        expect("sign-ins" in names).to_equal(True)
+        for page in PAGES:
+            names = literals(section_of(page, "keeps"))
+            for module in ("passwords", "totp", "webauthn"):
+                name = kept_as((ROOT / "mariner" / f"{module}.py").read_text())
+                expect((page, name, name in names)).to_equal((page, name, True))
+            # the journal and the key of sessions, as the command line names them
+            expect((page, "sign-ins" in names)).to_equal((page, True))
+            expect((page, "session.key" in names)).to_equal((page, True))
         expect('_JOURNAL = "sign-ins"' in CLI).to_equal(True)
-        expect("session.key" in names).to_equal(True)
         expect('"session.key"' in CLI).to_equal(True)
 
     # -- mariner3d-setup-pi --------------------------------------------------
@@ -261,16 +291,18 @@ class CommandReferenceTest(TestCase):
         expect(len(script_refusals()) >= 10).to_equal(True)
 
     def test_every_option_the_parser_matches_is_on_the_page(self) -> None:
-        missing = sorted(script_options() - page_options())
-        expect(("missing from the page", missing)).to_equal(
-            ("missing from the page", [])
-        )
+        for page in PAGES:
+            missing = sorted(script_options() - page_options(page))
+            expect((page, "missing from the page", missing)).to_equal(
+                (page, "missing from the page", [])
+            )
 
     def test_the_page_lists_no_option_the_parser_does_not_match(self) -> None:
-        extra = sorted(page_options() - script_options())
-        expect(("not matched by the parser", extra)).to_equal(
-            ("not matched by the parser", [])
-        )
+        for page in PAGES:
+            extra = sorted(page_options(page) - script_options())
+            expect((page, "not matched by the parser", extra)).to_equal(
+                (page, "not matched by the parser", [])
+            )
 
     def test_every_option_the_parser_matches_is_in_the_usage_text(self) -> None:
         usage = script_usage()
@@ -279,9 +311,10 @@ class CommandReferenceTest(TestCase):
             expect((option, found is not None)).to_equal((option, True))
 
     def test_the_parts_are_those_of_the_parser_and_of_the_usage_text(self) -> None:
-        expect(("parts", sorted(page_parts()))).to_equal(
-            ("parts", sorted(script_parts()))
-        )
+        for page in PAGES:
+            expect((page, "parts", sorted(page_parts(page)))).to_equal(
+                (page, "parts", sorted(script_parts()))
+            )
         flat = _flat(script_usage())
         for part in sorted(script_parts()):
             expect(
@@ -292,18 +325,22 @@ class CommandReferenceTest(TestCase):
             ).to_equal((part, True))
 
     def test_every_refusal_of_the_parser_is_on_the_page(self) -> None:
-        missing = sorted(script_refusals() - page_refusal_quotes())
-        expect(("missing from the page", missing)).to_equal(
-            ("missing from the page", [])
-        )
+        for page in PAGES:
+            missing = sorted(script_refusals() - page_refusal_quotes(page))
+            expect((page, "missing from the page", missing)).to_equal(
+                (page, "missing from the page", [])
+            )
 
     def test_every_refusal_quoted_is_in_the_text_of_the_script(self) -> None:
+        # The script speaks English: the French page quotes it as it is.
         source = _flat(SCRIPT)
-        for quote in sorted(page_refusal_quotes()):
-            expect((quote, _flat(quote) in source)).to_equal((quote, True))
-        expect(
-            ("not refused", sorted(page_refusal_quotes() - script_refusals()))
-        ).to_equal(("not refused", []))
+        for page in PAGES:
+            for quote in sorted(page_refusal_quotes(page)):
+                expect((page, quote, _flat(quote) in source)).to_equal(
+                    (page, quote, True)
+                )
+            extra = sorted(page_refusal_quotes(page) - script_refusals())
+            expect((page, "not refused", extra)).to_equal((page, "not refused", []))
 
     def test_the_conditions_of_the_refusals_are_those_of_the_parser(self) -> None:
         # What the page says of each combination, held to the test that the

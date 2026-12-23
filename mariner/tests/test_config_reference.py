@@ -26,6 +26,7 @@ ROOT = pathlib.Path(__file__).parent.parent.parent
 CONFIG_SOURCE = (ROOT / "mariner" / "config.py").read_text()
 SETTINGS_SOURCE = (ROOT / "mariner" / "server" / "settings.py").read_text()
 PAGE = ROOT / "docs" / "configuration.rst"
+PAGE_FR = ROOT / "docs" / "fr" / "configuration.rst"
 INDEX = ROOT / "docs" / "index.rst"
 SHIPPED = ROOT / "config.toml"
 
@@ -92,6 +93,21 @@ DEFAULT_IN_WORDS: Dict[Setting, Tuple[str, str]] = {
         "not set: kept in the state folder",
         "None: the service keeps it in the state directory",
     ),
+}
+# The same words on the French page (the setting and the value are not
+# translated: only what says there is no value).
+DEFAULT_IN_WORDS_FR: Dict[Setting, str] = {
+    ("printer", "display_name"): "non défini",
+    ("https", "certificate"): "non défini",
+    ("https", "key"): "non défini",
+    ("internet", "public_name"): "non défini",
+    ("sdcp", "machine_name"): "le nom de l'imprimante, ou Mariner",
+    ("sdcp", "firmware_version"): "vide\u00a0: lue sur l'imprimante",
+    ("sdcp", "resolution"): "vide\u00a0: tirée d'un fichier tranché",
+    ("sdcp", "xyz_size"): "vide\u00a0: tiré d'un fichier tranché",
+    ("sdcp", "internal_machine_name"): "vide\u00a0: non envoyé",
+    ("sdcp", "mainboard_id"): "non défini\u00a0: fabriqué à partir du Raspberry Pi",
+    ("sdcp", "history_path"): "non défini\u00a0: gardé dans le dossier d'état",
 }
 # Getters that give a unit other than the one the file is written in: what
 # the page shows is the file's.
@@ -480,8 +496,8 @@ class Entry:
         self.section, self.key, self.default, self.text = section, key, default, text
 
 
-def _rows(text: str) -> List[List[str]]:
-    """The rows of the ``list-table`` whose first header is Setting."""
+def _rows(text: str, header: str = "Setting") -> List[List[str]]:
+    """The rows of the ``list-table`` whose first header is *header*."""
     rows: List[List[str]] = []
     inside = False
     current: Optional[List[str]] = None
@@ -491,7 +507,7 @@ def _rows(text: str) -> List[List[str]]:
             current = None
         if line.startswith("   * - "):
             cells = [line.removeprefix("   * - ")]
-            if cells[0] == "Setting":
+            if cells[0] == header:
                 inside = True
             if inside:
                 current = cells
@@ -505,12 +521,12 @@ def _rows(text: str) -> List[List[str]]:
         elif line.strip() and not line.startswith(" "):
             current = None
             inside = False
-    return [row for row in rows if row[0] != "Setting"]
+    return [row for row in rows if row[0] != header]
 
 
-def _entries(text: str) -> List[Entry]:
+def _entries(text: str, header: str = "Setting") -> List[Entry]:
     found = []
-    for row in _rows(text):
+    for row in _rows(text, header):
         assert len(row) == 3, f"an entry is Setting, Default, What it does: {row}"
         match = NAME.match(row[0])
         assert match, f"cannot read the name of an entry: {row[0]!r}"
@@ -644,10 +660,19 @@ class DefaultsTest(TestCase):
                 expect((setting, setting in DEFAULT_IN_WORDS)).to_equal((setting, True))
 
 
-class PageTest(TestCase):
+class PageChecks:
+    """What holds of the page in each language; a subclass says which page."""
+
+    path = PAGE
+    header = "Setting"
+    shipped_says = "The file Mariner installs sets"
+
+    def in_words(self, setting: Setting) -> str:
+        return DEFAULT_IN_WORDS[setting][0]
+
     def setUp(self) -> None:
-        self.text = PAGE.read_text()
-        self.entries = _entries(self.text)
+        self.text = self.path.read_text()
+        self.entries = _entries(self.text, self.header)
         self.found = _all_settings(COLLECTED)
         self.defaults = _defaults(self.found)
 
@@ -673,9 +698,7 @@ class PageTest(TestCase):
         for setting, value in self.defaults.items():
             shown = _plain(by[setting].default)
             if setting in DEFAULT_IN_WORDS:
-                expect((setting, shown)).to_equal(
-                    (setting, DEFAULT_IN_WORDS[setting][0])
-                )
+                expect((setting, shown)).to_equal((setting, self.in_words(setting)))
             else:
                 expect((setting, shown)).to_equal((setting, _render(value)))
 
@@ -717,7 +740,7 @@ class PageTest(TestCase):
             differs = _render(value) != (
                 _render(default) if default is not None else None
             )
-            says = "The file Mariner installs sets" in by[setting].text
+            says = self.shipped_says in by[setting].text
             expect((_name(setting), says)).to_equal((_name(setting), differs))
             if differs:
                 expect(
@@ -737,10 +760,10 @@ class PageTest(TestCase):
         expect(commented & set_by_the_file).to_equal(set())
         by = self._by_setting()
         for setting in commented:
-            expect(("The file Mariner installs sets" in by[setting].text)).to_equal(
-                False
-            )
+            expect((self.shipped_says in by[setting].text)).to_equal(False)
 
+
+class PageTest(PageChecks, TestCase):
     def test_the_page_says_where_the_files_are_and_how_they_are_merged(self) -> None:
         flat = _flat(self.text)
         for path in (
@@ -757,7 +780,7 @@ class PageTest(TestCase):
 
     def test_no_page_advises_a_port_under_1024(self) -> None:
         # Mariner is given no right to listen below 1024: it stops, code 75.
-        for page in sorted((ROOT / "docs").glob("*.rst")):
+        for page in sorted((ROOT / "docs").glob("**/*.rst")):
             ports = re.findall(r"^\s*port = (\d+)", page.read_text(), re.MULTILINE)
             expect((page.name, [one for one in ports if int(one) < 1024])).to_equal(
                 (page.name, [])
@@ -792,4 +815,40 @@ class PageTest(TestCase):
             # at the start of a word: "debug" is a value of log_level
             expect((word, re.search(r"\b" + word, lowered) is not None)).to_equal(
                 (word, False)
+            )
+
+
+class FrenchPageTest(PageChecks, TestCase):
+    path = PAGE_FR
+    header = "Réglage"
+    shipped_says = "Le fichier qu'installe Mariner règle"
+
+    def in_words(self, setting: Setting) -> str:
+        return DEFAULT_IN_WORDS_FR[setting]
+
+    def test_the_french_page_has_the_entries_of_the_english_one_in_its_order(
+        self,
+    ) -> None:
+        english = _entries(PAGE.read_text())
+        expect(len(english) > 30).to_equal(True)
+        expect([(e.section, e.key) for e in self.entries]).to_equal(
+            [(e.section, e.key) for e in english]
+        )
+
+    def test_a_default_that_is_a_value_is_the_same_as_in_english(self) -> None:
+        for french, english in zip(self.entries, _entries(PAGE.read_text())):
+            if (french.section, french.key) not in DEFAULT_IN_WORDS:
+                expect((french.key, french.default)).to_equal(
+                    (english.key, english.default)
+                )
+
+    def test_what_the_entry_names_in_literals_is_the_same_as_in_english(
+        self,
+    ) -> None:
+        def literals(cell: str) -> List[str]:
+            return re.findall(r"``([^`]+)``", cell)
+
+        for french, english in zip(self.entries, _entries(PAGE.read_text())):
+            expect((french.key, literals(french.text))).to_equal(
+                (english.key, literals(english.text))
             )

@@ -71,6 +71,8 @@ DOCKERFILE = (ROOT / "Dockerfile").read_text()
 SPEC = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
 PASSWORDS = (ROOT / "mariner" / "passwords.py").read_text()
 LABELS = (ROOT / "frontend" / "src" / "lib" / "i18n" / "en.ts").read_text()
+LABELS_FR = (ROOT / "frontend" / "src" / "lib" / "i18n" / "fr.ts").read_text()
+FIRST_FR = "fr/first-visit-and-first-print.rst"
 # The units of the package: dh_installsystemd drops the package's name from
 # the front of the file's name (mariner3d.mariner3d-acme-renew.timer), and
 # keeps the unit of the service itself as mariner3d.service.
@@ -178,10 +180,10 @@ def script_commands(*functions: str) -> List[str]:
     return found
 
 
-def labels() -> Set[str]:
-    """Every text of the page in English (en.ts): ``"key": "text"``."""
+def labels(catalogue: str = LABELS) -> Set[str]:
+    """Every text of the page in the catalogue (en.ts): ``"key": "text"``."""
     return set(
-        re.findall(r'^\s+"[\w.]+":\s*"((?:[^"\\]|\\.)*)",?$', LABELS, re.MULTILINE)
+        re.findall(r'^\s+"[\w.]+":\s*"((?:[^"\\]|\\.)*)",?$', catalogue, re.MULTILINE)
     )
 
 
@@ -553,6 +555,16 @@ class InstallDocumentationTest(TestCase):
         for one in quoted:
             expect((one, one in known)).to_equal((one, True))
 
+    def test_every_label_quoted_on_the_french_page_is_a_text_of_fr_ts(self) -> None:
+        known = labels(LABELS_FR)
+        quoted = [
+            re.sub(r"[ \t]*\n[ \t]*", " ", one)
+            for one in re.findall(r"\*\*([^*]+)\*\*", text_of(FIRST_FR))
+        ]
+        expect(len(quoted) >= 25).to_equal(True)
+        for one in quoted:
+            expect((one, one in known)).to_equal((one, True))
+
     def test_the_screens_come_in_the_order_the_page_shows_them(self) -> None:
         text = text_of(FIRST)
         order = [
@@ -565,6 +577,22 @@ class InstallDocumentationTest(TestCase):
             "**Resume**",
             "**Cancel print**",
             "**Cancel the print**",
+        ]
+        at = [text.index(one) for one in order]
+        expect(at).to_equal(sorted(at))
+
+    def test_the_french_screens_come_in_the_order_the_page_shows_them(self) -> None:
+        text = text_of(FIRST_FR)
+        order = [
+            "**Se connecter**",
+            "**Tableau de bord de l'imprimante**",
+            "**Fichiers**",
+            "**Envoyer un fichier**",
+            "**Lancer l'impression**",
+            "**Mettre en pause**",
+            "**Reprendre**",
+            "**Annuler l'impression**",
+            "**Annuler cette impression\u202f?**",
         ]
         at = [text.index(one) for one in order]
         expect(at).to_equal(sorted(at))

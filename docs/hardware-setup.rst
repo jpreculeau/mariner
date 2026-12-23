@@ -69,7 +69,8 @@ printer's port works at 3.3 V too: 5 V on the board's RX damages it.
    Do not connect the 5 V line of the serial connection, unless you want the
    printer's board to power your Raspberry Pi (this might work with a Pi Zero
    W; other boards probably will not manage). The same goes for the 5 V line
-   of the USB cable: put some tape on the connector to isolate it. If the
+   of the USB cable: put a small piece of tape over the 5 V contact alone of
+   the USB plug, and leave the other contacts bare: they carry the data. If the
    board is powered from the printer's controller board, do not also plug in
    its power port.
 
@@ -86,9 +87,10 @@ Order of work
    its header instead: a 5 V supply of 3 A, or a 12 V to 5 V converter that gives
    3 A, never the 5 V line of
    the serial connection. Tape over the 5 V line of the USB cable, as the
-   warning above says: two supplies must not be joined. The + goes to pin 2 or
-   4, the - to pin 9 or another ground (pin 6 holds the ground of the serial
-   connection). Check it twice before you switch on: these pins
+   warning above says: two supplies must not be joined. The + of that supply (or
+   of the converter) goes to pin 2 or 4, its - to pin 9 or another ground (pin
+   6 holds the ground of the serial connection). Check it twice before you
+   switch on: these pins
    have no protection, and wires the wrong way round destroy the board.
 #. Make the serial connection between the board's serial port and the serial
    port of the printer's controller board.

@@ -53,6 +53,8 @@ from mariner.tests.test_certificate_docs import _flat
 
 ROOT = pathlib.Path(__file__).parent.parent.parent
 PAGE = ROOT / "docs" / "errors.rst"
+PAGE_FR = ROOT / "docs" / "fr" / "errors.rst"
+SITE = "https://jpreculeau.github.io/mariner/"
 INDEX = ROOT / "docs" / "index.rst"
 I18N = ROOT / "frontend" / "src" / "lib" / "i18n"
 ERRORS_TS = ROOT / "frontend" / "src" / "lib" / "errors.ts"
@@ -87,6 +89,9 @@ FROM_EXCEPTION = {
     "print_in_progress": "PrintAlreadyRunning",
     "print_just_started": "PrintJustStarted",
 }
+# Other words of fr.ts the page shows for a code, besides ``error.<code>``:
+# (prefix, key).
+ALSO_SHOWN = {"wrong_password": [("signIn", "wrongEither")]}
 # Said by the page with no code of the server's.
 BY_THE_PAGE = {"network", "unknown"}
 
@@ -345,11 +350,24 @@ def codes_by_pattern() -> Set[str]:
 # -- what the page says itself ------------------------------------------------
 
 
-def catalogue(name: str) -> Dict[str, str]:
+def _unescape_ts(text: str) -> str:
+    """A TypeScript string as it reads: ``\\u00a0`` is a no-break space."""
+    return re.sub(
+        r"\\(u[0-9a-fA-F]{4}|.)",
+        lambda found: (
+            chr(int(found.group(1)[1:], 16))
+            if len(found.group(1)) == 5
+            else found.group(1)
+        ),
+        text,
+    )
+
+
+def catalogue(name: str, prefix: str = "error") -> Dict[str, str]:
     text = (I18N / name).read_text()
     found = {}
     for match in re.finditer(
-        r"^  \"error\.(\w+)\":\s*"
+        rf"^  \"{prefix}\.(\w+)\":\s*"
         r"((?:(?:\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*')\s*)+),?$",
         text,
         re.MULTILINE,
@@ -358,7 +376,7 @@ def catalogue(name: str) -> Dict[str, str]:
             r"\"((?:[^\"\\]|\\.)*)\"|'((?:[^'\\]|\\.)*)'", match.group(2)
         )
         found[match.group(1)] = "".join(
-            re.sub(r"\\(.)", r"\1", double or single) for double, single in pieces
+            _unescape_ts(double or single) for double, single in pieces
         )
     return found
 
@@ -396,15 +414,27 @@ def words_of_the_reader(code: str) -> Set[str]:
     return words
 
 
+def words_of_the_french_reader(code: str) -> Set[str]:
+    """What a French reader sees for *code*: the text of fr.ts, VAR for a
+    blank. The page words every code itself in French (``errorText`` shows
+    the server's own words in English only), so there is no other source.
+    From the Internet a wrong password is worded ``signIn.wrongEither``
+    (``PasswordForm.tsx``), a second sentence the reader may meet."""
+    words = {with_blanks(catalogue("fr.ts")[code])}
+    for prefix, key in ALSO_SHOWN.get(code, []):
+        words.add(with_blanks(catalogue("fr.ts", prefix)[key]))
+    return words
+
+
 # -- the page ------------------------------------------------------------------
 
 _ITALIC = re.compile(r"(?<![\\*])\*(?=\S)(.+?)(?<=[^\s\\])\*(?!\*)")
 
 
-def page_rows() -> Dict[str, List[str]]:
+def page_rows(page: pathlib.Path = PAGE) -> Dict[str, List[str]]:
     """code -> the paragraphs of its words, as written (italics kept)."""
     found: Dict[str, List[str]] = {}
-    for block in re.split(r"^   \* - ", PAGE.read_text(), flags=re.MULTILINE)[1:]:
+    for block in re.split(r"^   \* - ", page.read_text(), flags=re.MULTILINE)[1:]:
         cells = block.split("\n     - ")
         if len(cells) >= 2 and re.fullmatch(r"``[a-z_]+``", cells[1].strip()):
             lines = [
@@ -412,7 +442,7 @@ def page_rows() -> Dict[str, List[str]]:
                 for line in cells[0].split("\n")
             ]
             paragraphs = [
-                " ".join(one.split())
+                _squash(one)
                 for one in re.split(r"\n\s*\n", "\n".join(lines))
                 if one.strip()
             ]
@@ -420,9 +450,9 @@ def page_rows() -> Dict[str, List[str]]:
     return found
 
 
-def page_what_to_do() -> Dict[str, str]:
+def page_what_to_do(page: pathlib.Path = PAGE) -> Dict[str, str]:
     found = {}
-    for block in re.split(r"^   \* - ", PAGE.read_text(), flags=re.MULTILINE)[1:]:
+    for block in re.split(r"^   \* - ", page.read_text(), flags=re.MULTILINE)[1:]:
         cells = block.split("\n     - ")
         if len(cells) >= 3 and re.fullmatch(r"``[a-z_]+``", cells[1].strip()):
             found[cells[1].strip().strip("`")] = _flat(cells[2])
@@ -433,22 +463,31 @@ def _unescape(text: str) -> str:
     return re.sub(r"\\(.)", r"\1", text)
 
 
+def _squash(text: str) -> str:
+    """The line breaks and runs of spaces of the source made one space. The
+    no-break spaces of French typography stay: they are part of the words."""
+    return re.sub(r"[ \t\r\n]+", " ", text).strip()
+
+
 def _matches(paragraph: str, sentence: str) -> bool:
     """Whether the page's paragraph says *sentence*: word for word but for the
     italics, which stand for what changes."""
     pieces = _ITALIC.split(paragraph)
     # split() with one group alternates fixed text and italics
     fixed = pieces[0::2]
-    pattern = ".+?".join(re.escape(" ".join(_unescape(one).split())) for one in fixed)
-    return re.fullmatch(pattern, " ".join(sentence.split()), re.DOTALL) is not None
+    pattern = ".+?".join(re.escape(_squash(_unescape(one))) for one in fixed)
+    return re.fullmatch(pattern, _squash(sentence), re.DOTALL) is not None
 
 
 def _italics(paragraph: str) -> int:
     return len(_ITALIC.split(paragraph)) // 2
 
 
-def _problems_of(code: str, paragraphs: List[str]) -> List[str]:
-    sentences = words_of_the_reader(code)
+def _problems_of(
+    code: str, paragraphs: List[str], sentences: Optional[Set[str]] = None
+) -> List[str]:
+    if sentences is None:
+        sentences = words_of_the_reader(code)
     problems = []
     for paragraph in paragraphs:
         same = [one for one in sentences if _matches(paragraph, one)]
@@ -538,6 +577,32 @@ class ErrorReferenceTest(TestCase):
         for code, what in sorted(page_what_to_do().items()):
             expect((code, len(what) > 12)).to_equal((code, True))
             expect((code, ":doc:`" in what or ":ref:`" in what)).to_equal((code, True))
+
+    def test_the_french_page_has_the_codes_of_the_english_page_in_its_order(
+        self,
+    ) -> None:
+        expect(len(page_rows()) > 60).to_equal(True)
+        expect(list(page_rows(PAGE_FR))).to_equal(list(page_rows()))
+
+    def test_a_french_row_says_the_words_of_fr_ts(self) -> None:
+        for code, paragraphs in sorted(page_rows(PAGE_FR).items()):
+            problems = _problems_of(code, paragraphs, words_of_the_french_reader(code))
+            expect((code, problems)).to_equal((code, []))
+
+    def test_a_french_row_says_what_to_do_and_names_what_the_english_one_names(
+        self,
+    ) -> None:
+        english, french = page_what_to_do(), page_what_to_do(PAGE_FR)
+        expect(sorted(french)).to_equal(sorted(english))
+        for code, what in sorted(french.items()):
+            expect((code, len(what) > 12)).to_equal((code, True))
+            expect(
+                (code, ":doc:`" in what or ":ref:`" in what or SITE in what)
+            ).to_equal((code, True))
+            # the commands, settings and files are written as they are
+            expect((code, re.findall(r"``([^`]+)``", what))).to_equal(
+                (code, re.findall(r"``([^`]+)``", english[code]))
+            )
 
     def test_the_page_is_in_the_index_after_commands(self) -> None:
         index = INDEX.read_text()

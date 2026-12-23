@@ -18,7 +18,7 @@ name off. Nothing is run and no page is built here; the text is read.
 """
 
 import re
-from typing import List, Set
+from typing import List, Set, Tuple
 from unittest import TestCase
 
 from pyexpect import expect
@@ -29,26 +29,11 @@ FRENCH = DOCS / "fr"
 SITE = "https://jpreculeau.github.io/mariner/"
 
 NOT_YET_IN_FRENCH = {
-    "commands",
-    "configuration",
     "contributing",
-    "errors",
-    "first-visit-and-first-print",
-    "flash-the-card",
-    "glossary",
-    "hardware-setup",
-    "https",
-    "install",
     "internet",
     "network-printing",
-    "password-and-settings",
-    "requirements",
-    "screens",
     "sdcp-clients",
-    "setup-script",
-    "supported-printers",
     "troubleshooting",
-    "upgrading-and-uninstalling",
 }
 
 UNDERLINE = re.compile(r"([=\-~^\"'`#*+._:])\1{2,}")
@@ -72,6 +57,19 @@ def french(name: str) -> str:
     return (FRENCH / f"{name}.rst").read_text()
 
 
+def is_heading_underline(lines: List[str], number: int) -> bool:
+    """Whether ``lines[number]`` underlines the title on the line before."""
+    line = lines[number]
+    title = lines[number - 1] if number else ""
+    return bool(
+        UNDERLINE.fullmatch(line)
+        and title.strip()
+        and not title.startswith(" ")
+        and not UNDERLINE.fullmatch(title)
+        and len(line) >= len(title)
+    )
+
+
 def heading_levels(text: str) -> List[int]:
     """The level of each heading, in order; a level is the order in which
     the page first uses its underline."""
@@ -79,15 +77,8 @@ def heading_levels(text: str) -> List[int]:
     seen: List[str] = []
     levels = []
     for number in range(1, len(lines)):
-        line = lines[number]
-        title = lines[number - 1]
-        if (
-            UNDERLINE.fullmatch(line)
-            and title.strip()
-            and not title.startswith(" ")
-            and not UNDERLINE.fullmatch(title)
-            and len(line) >= len(title)
-        ):
+        if is_heading_underline(lines, number):
+            line = lines[number]
             if line[0] not in seen:
                 seen.append(line[0])
             levels.append(seen.index(line[0]))
@@ -96,7 +87,12 @@ def heading_levels(text: str) -> List[int]:
 
 def literal_blocks(text: str) -> List[str]:
     """The text of each block that follows ``::`` or ``.. code-block::``."""
-    lines = text.splitlines()
+    return [body for _, _, body in literal_spans(text.splitlines())]
+
+
+def literal_spans(lines: List[str]) -> List[Tuple[int, int, str]]:
+    """Where each such block is (its lines are ``lines[first:stop]``), and
+    its text."""
     blocks = []
     number = 0
     while number < len(lines):
@@ -114,6 +110,7 @@ def literal_blocks(text: str) -> List[str]:
             continue
         indent = len(line) - len(line.lstrip())
         block = []
+        first = number
         while number < len(lines) and (
             not lines[number].strip()
             or len(lines[number]) - len(lines[number].lstrip()) > indent
@@ -122,7 +119,7 @@ def literal_blocks(text: str) -> List[str]:
             number += 1
         # What is left of the directive's options and of the blank lines.
         body = [one for one in block if not one.lstrip().startswith(":")]
-        blocks.append("\n".join(body).strip())
+        blocks.append((first, number, "\n".join(body).strip()))
     return blocks
 
 
@@ -152,6 +149,71 @@ def literals_of(pattern: "re.Pattern[str]", text: str) -> Set[str]:
 
 def pictures(text: str) -> List[str]:
     return [one.lstrip("/.") for one in IMAGE.findall(text)]
+
+
+# A line of a directive's options (``:widths: 50 18 32``), not a role.
+OPTION = re.compile(r"^[ \t]*:[\w-]+:(?:[ \t].*)?$", re.MULTILINE)
+# What is not worded: the address a link goes to, a picture's file, the
+# number of a numbered list.
+TARGET = re.compile(r"<[^<>`]*>")
+PICTURE_LINE = re.compile(r"^\s*\.\. (?:\|[^|]+\| )?(?:image|figure):: .*$", re.M)
+ITEM_NUMBER = re.compile(r"^\s*\d+\.\s", re.MULTILINE)
+THOUSANDS = re.compile(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))")
+DECIMAL_COMMA = re.compile(r"(?<=\d),(?=\d)")
+# Not the 3 of a name such as mariner3d.
+NUMBER = re.compile(r"(?<![^\W\d])\d+(?:\.\d+)*")
+
+
+# Where the French legitimately has other numbers than the English, said once
+# per (page, English title): (numbers only the French has, numbers only the
+# English has).
+# - https: the comments of a block stay in English (blocks are the same to the
+#   letter), so the French says in a sentence under the block what they say,
+#   1024 included.
+# - password-and-settings: the English quotes the page's message with "3
+#   minutes"; the French quotes the French message, which does not give the
+#   delay (the page says "trois minutes" a few lines further).
+# - setup-script: as for https, the 4 GB and 2 GB of the commented commands.
+DIFFERENT_NUMBERS = {
+    ("https", "Another port, or no HTTPS"): (["1024"], []),
+    ("setup-script", "The options you need"): (["2", "4"], []),
+    ("password-and-settings", "Adding an access key"): ([], ["3"]),
+}
+
+
+def prose_sections(text: str) -> List[Tuple[str, str]]:
+    """(title, text) of each section: the text before the first heading,
+    then each heading with what follows it, without the commands and blocks,
+    the names in literals, the links' addresses and the pictures' files."""
+    lines = text.splitlines()
+    for first, stop, _ in literal_spans(lines):
+        lines[first:stop] = [""] * (stop - first)
+    sections = [("", [])]
+    for number, line in enumerate(lines):
+        if is_heading_underline(lines, number):
+            sections[-1][1].pop()
+            sections.append((lines[number - 1], [lines[number - 1]]))
+        else:
+            sections[-1][1].append(line)
+    found = []
+    for title, body in sections:
+        prose = "\n".join(body)
+        for pattern in (OPTION, PICTURE_LINE, ITEM_NUMBER):
+            prose = pattern.sub("", prose)
+        for pattern in (INLINE, URL, TARGET):
+            prose = pattern.sub(" ", prose)
+        found.append((title, prose))
+    return found
+
+
+def numbers_by_section(text: str) -> List[Tuple[str, List[str]]]:
+    """The numbers written in digits in each section, in a form that does
+    not depend on the language: 2 048 is 2048 and 3,3 is 3.3."""
+    found = []
+    for title, prose in prose_sections(text):
+        prose = DECIMAL_COMMA.sub(".", THOUSANDS.sub("", prose))
+        found.append((title, sorted(NUMBER.findall(prose))))
+    return found
 
 
 class DocsParityTest(TestCase):
@@ -191,6 +253,26 @@ class DocsParityTest(TestCase):
             expect((name, literal_blocks(french(name)))).to_equal(
                 (name, literal_blocks(english(name)))
             )
+
+    def test_each_french_page_has_the_same_numbers_in_each_section(self) -> None:
+        # The digits of the prose are the facts: a count, a size, a delay,
+        # a port. A changed number is a changed fact.
+        for name in sorted(stems(FRENCH)):
+            # By section, said with the English title: the French one differs.
+            wanted, found = [], []
+            for (title, said), (_, numbers) in zip(
+                numbers_by_section(english(name)), numbers_by_section(french(name))
+            ):
+                only_french, only_english = DIFFERENT_NUMBERS.get(
+                    (name, title), ([], [])
+                )
+                for number in only_french:
+                    numbers.remove(number)  # an error when the French omits it
+                for number in only_english:
+                    said.remove(number)
+                wanted.append((title, said))
+                found.append((title, numbers))
+            expect((name, found)).to_equal((name, wanted))
 
     def test_each_french_page_has_the_same_names_in_literals(self) -> None:
         for name in sorted(stems(FRENCH)):

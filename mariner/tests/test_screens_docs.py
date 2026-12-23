@@ -18,8 +18,13 @@ from mariner.tests.test_certificate_docs import _flat
 from mariner.tests.test_first_steps_docs import DOCS, ROOT, text_of
 
 PAGE = "screens.rst"
+FR_PAGE = "fr/screens.rst"
 SRC = ROOT / "frontend" / "src"
-EN = (SRC / "lib" / "i18n" / "en.ts").read_text()
+CATALOGUES = {
+    "en": (SRC / "lib" / "i18n" / "en.ts").read_text(),
+    "fr": (SRC / "lib" / "i18n" / "fr.ts").read_text(),
+}
+EN = CATALOGUES["en"]
 SETTINGS = (SRC / "pages" / "Settings.tsx").read_text()
 NAV = (SRC / "components" / "AppNav.tsx").read_text()
 STATUS = (SRC / "components" / "StatusIndicator.tsx").read_text()
@@ -39,14 +44,14 @@ ASKS_FIRST = (
 )
 
 
-def texts() -> Dict[str, str]:
-    """key -> the English text, as a reader sees it (quotes unescaped)."""
+def texts(lang: str = "en") -> Dict[str, str]:
+    """key -> the text in *lang*, as a reader sees it (quotes unescaped)."""
     found = {}
     pattern = (
         r"^  \"([\w.-]+)\":\s*"
         r"((?:(?:\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*')\s*)+),?$"
     )
-    for match in re.finditer(pattern, EN, re.MULTILINE):
+    for match in re.finditer(pattern, CATALOGUES[lang], re.MULTILINE):
         pieces = re.findall(
             r"\"((?:[^\"\\]|\\.)*)\"|'((?:[^'\\]|\\.)*)'", match.group(2)
         )
@@ -84,20 +89,34 @@ def bold(page: str = PAGE) -> List[str]:
     return [_flat(one) for one in re.findall(r"\*\*([^*]+)\*\*", text_of(page))]
 
 
-def keys_of(text: str) -> Set[str]:
-    return {key for key, shown in texts().items() if says(text, shown)}
+def bold_exact(page: str) -> List[str]:
+    """The bold texts as written: only the line breaks of the source are joined.
 
-
-def settings_sections() -> List[str]:
+    _flat also turns the no-break spaces of French typography into plain ones,
+    which would hide the text the catalogue holds.
+    """
     return [
-        texts()[key]
+        re.sub(r"[ \t]*\n[ \t]*", " ", one)
+        for one in re.findall(r"\*\*([^*]+)\*\*", text_of(page))
+    ]
+
+
+def keys_of(text: str, lang: str = "en") -> Set[str]:
+    return {key for key, shown in texts(lang).items() if says(text, shown)}
+
+
+def settings_sections(lang: str = "en") -> List[str]:
+    return [
+        texts(lang)[key]
         for key in re.findall(r"<Part\s[^>]*?title=\{t\(\"([\w.-]+)\"\)\}", SETTINGS)
     ]
 
 
-def section_of_the_settings() -> str:
-    text = text_of(PAGE)
-    return text.split("\nThe Settings page\n--", 1)[1].split("\nShutting down", 1)[0]
+def section_of_the_settings(
+    page: str = PAGE, heading: str = "The Settings page", end: str = "Shutting down"
+) -> str:
+    text = text_of(page)
+    return text.split(f"\n{heading}\n--", 1)[1].split(f"\n{end}", 1)[0]
 
 
 class ScreensDocumentationTest(TestCase):
@@ -208,6 +227,35 @@ class ScreensDocumentationTest(TestCase):
         expect(titles).to_equal(settings_sections())
         expect(len(re.findall(r"\n~{3,}\n", part))).to_equal(len(titles))
 
+    # -- the same page in French -----------------------------------------------
+
+    def test_every_bold_text_of_the_french_page_is_a_text_of_fr_ts(self) -> None:
+        found = bold_exact(FR_PAGE)
+        expect(len(found) >= 80).to_equal(True)
+        for one in found:
+            expect((one, bool(keys_of(one, "fr")))).to_equal((one, True))
+
+    def test_the_french_page_names_the_same_keys_as_the_english_one(self) -> None:
+        english = {key for one in bold() for key in keys_of(one)}
+        french = {key for one in bold_exact(FR_PAGE) for key in keys_of(one, "fr")}
+        expect(sorted(french - english)).to_equal([])
+        expect(sorted(english - french)).to_equal([])
+
+    def test_every_section_of_the_french_settings_is_a_heading_of_its_part(
+        self,
+    ) -> None:
+        sections = settings_sections("fr")
+        expect(len(sections)).to_equal(7)
+        part = section_of_the_settings(
+            FR_PAGE, "La page Réglages", "Éteindre et redémarrer"
+        )
+        for title in sections:
+            expect((title, f"\nRéglages\u00a0: {title}\n~~" in part)).to_equal(
+                (title, True)
+            )
+        titles = re.findall(r"^Réglages\u00a0: (.+)\n~{3,}$", part, re.MULTILINE)
+        expect(titles).to_equal(sections)
+
     # -- the names that are not in en.ts ---------------------------------------
 
     def test_the_themes_the_typefaces_and_the_languages_are_the_ones_of_the_code(
@@ -219,14 +267,15 @@ class ScreensDocumentationTest(TestCase):
             + re.findall(r"name: \"([^\"]+)\"", LANGUAGES)
         )
         expect(len(names)).to_equal(8)
-        text = _flat(text_of(PAGE))
-        for name in names:
-            expect((name, f"*{name}*" in text)).to_equal((name, True))
-        # and no other name in italics that looks like one of them
-        italics = set(re.findall(r"(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])", text))
-        expect(("unknown names", sorted(italics - set(names)))).to_equal(
-            ("unknown names", [])
-        )
+        for page in (PAGE, FR_PAGE):
+            text = _flat(text_of(page))
+            for name in names:
+                expect((page, name, f"*{name}*" in text)).to_equal((page, name, True))
+            # and no other name in italics that looks like one of them
+            italics = set(re.findall(r"(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])", text))
+            expect(("unknown names", page, sorted(italics - set(names)))).to_equal(
+                ("unknown names", page, [])
+            )
 
     # -- what is done from the local network alone -----------------------------
 

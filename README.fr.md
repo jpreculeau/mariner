@@ -14,8 +14,8 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 [![Licence MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
 
 [Documentation](https://jpreculeau.github.io/mariner/fr/) ·
-[Installation (en anglais)](https://jpreculeau.github.io/mariner/install.html) ·
-[Imprimantes prises en charge (en anglais)](https://jpreculeau.github.io/mariner/supported-printers.html) ·
+[Installation](https://jpreculeau.github.io/mariner/fr/install.html) ·
+[Imprimantes prises en charge](https://jpreculeau.github.io/mariner/fr/supported-printers.html) ·
 [Dépannage (en anglais)](https://jpreculeau.github.io/mariner/troubleshooting.html) ·
 [English](README.md)
 
@@ -37,8 +37,8 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 - Aperçu des fichiers `.ctb` chiffrés.
 - Impression en réseau : vos fichiers partent directement du trancheur.
   Mariner parle SDCP v3.0.0 : ChiTuBox le découvre et le pilote comme si
-  l'imprimante avait le réseau intégré, et UVtools envoie ses fichiers sans
-  autre réglage.
+  l'imprimante avait le réseau intégré, et UVtools est pris en charge
+  directement.
 
 Pour en savoir plus sur les fonctionnalités, lisez la
 [documentation](https://jpreculeau.github.io/mariner/fr/).
@@ -55,17 +55,16 @@ de ces marques :
 | Voxelab | | |
 
 La [liste des imprimantes prises en
-charge](https://jpreculeau.github.io/mariner/supported-printers.html) (en
-anglais) donne les modèles qui ont été essayés. Vous avez accès à d'autres
+charge](https://jpreculeau.github.io/mariner/fr/supported-printers.html) donne les modèles qui ont été essayés. Vous avez accès à d'autres
 imprimantes et vous voulez contribuer ? Ouvrez un ticket. Nous serons ravis
 d'en prendre en charge davantage !
 
 ## Installation
 
-Mariner 2 tourne sur un Raspberry Pi (ou une carte semblable) relié à
-l'imprimante. Le [guide](https://jpreculeau.github.io/mariner/requirements.html)
-(en anglais) vous conduit de ce qu'il faut acheter jusqu'à la première
-impression : la carte et les câbles, le branchement, la carte microSD, le
+Mariner 2 tourne sur un Raspberry Pi (ou un ordinateur monocarte semblable) relié à
+l'imprimante. Le [guide](https://jpreculeau.github.io/mariner/fr/requirements.html)
+vous conduit de ce qu'il faut acheter jusqu'à la première
+impression : le Raspberry Pi et les câbles, le branchement, la carte microSD, le
 paquet, le disque USB et le port série, puis la première visite.
 
 Téléchargez le paquet de votre système sur la
@@ -125,11 +124,11 @@ L'image est publiée sur GitHub Container Registry sous le nom
 `ghcr.io/jpreculeau/mariner`. Le volume `mariner-state` garde le mot de passe et
 les réglages de Mariner ; remplacez `/dev/ttyUSB0` par votre port série.
 
-Une fois le paquet installé, le script d'aide configure la partition de
+Une fois le paquet installé, le script d'installation configure la partition de
 démarrage, le disque USB et le port série sous Raspberry Pi OS et Armbian, puis
 demande le mot de passe de Mariner (il faut un terminal ;
-une session SSH ordinaire convient), démarre Mariner et donne l'adresse à ouvrir. Redémarrez
-ensuite :
+une session SSH ordinaire convient), démarre Mariner et donne l'adresse à ouvrir.
+Lancez-le ainsi, puis redémarrez le Raspberry Pi :
 
 ```shell
 sudo mariner3d-setup-pi
