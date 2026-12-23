@@ -93,11 +93,11 @@ script ends with these two:
 
 .. code-block:: console
 
-   Mariner is running: open <address> from a computer or phone on this network
+   Mariner is running: open <address> from a computer or phone on this network (the browser warns once about the certificate) and sign in with the password you chose.
    Reboot to apply the boot-time changes: sudo reboot
 
-The first one goes on with a reminder of the browser's warning, and of the
-password to sign in with. ``<address>`` is the address of the page:
+The first one is a single line: it reminds you of the browser's warning, and of
+the password to sign in with. ``<address>`` is the address of the page:
 ``https://<name>.local:5443/``, with the name of the board you gave in the
 Imager. The script takes the port from Mariner's own settings, so it says the
 one you set. The same address with ``http`` and port 5000
@@ -152,8 +152,8 @@ The options you need
   takes in mind (see :doc:`requirements`).
 * ``--only`` does one part. ``usb`` is the drive and the serial port,
   ``password`` is the password and the start; both run when ``--only`` is left
-  out. ``certificate`` and ``firewall`` run only when asked for, as the next
-  section says.
+  out. ``certificate`` and ``firewall`` run only when asked for, as the section
+  `Parts for the Internet`_ below says.
 * ``--dry-run`` is above, ``--force`` is in `Before you run it`_, and ``--help``
   shows the usage. :doc:`commands` lists every option.
 

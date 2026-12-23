@@ -16,8 +16,7 @@ de passe que tout le monde essaie en premier sont refusés). Un mot de passe plu
 court, choisi avec une version antérieure, ouvre toujours la page ; le prochain
 mot de passe choisi devra être plus long. On le choisit depuis le réseau local
 ou avec ``sudo mariner set-password``, jamais depuis Internet (voir
-`Local network and Internet
-<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais)). La
+:doc:`internet`). La
 première personne qui ouvre la page le choisit : faites-le donc juste après
 avoir installé Mariner, avant de laisser l'imprimante branchée sur le réseau.
 
@@ -112,8 +111,7 @@ Le code à usage unique
 Depuis Internet, le mot de passe ne suffit pas : Mariner demande aussi un *code
 à usage unique*, six chiffres qu'une application de votre téléphone donne et qui
 changent toutes les trente secondes. Sur le réseau local, le mot de passe seul
-suffit pour se connecter. Voir `Local network and Internet
-<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais) pour ce qui
+suffit pour se connecter. Voir :doc:`internet` pour ce qui
 change d'autre depuis l'extérieur. Une :ref:`clé d'accès <Clés d'accès>` tient
 lieu du mot de passe et du code à la fois, depuis l'extérieur aussi.
 
@@ -178,8 +176,7 @@ Ce qu'il faut pour une clé d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - **Un nom public pour Mariner** : ``public_name`` sous ``[internet]`` dans
-  ``config.toml`` (voir `Local network and Internet
-  <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais)). C'est le
+  ``config.toml`` (voir :doc:`internet`). C'est le
   nom par lequel votre Mariner est joint depuis Internet : un nom de domaine qui
   vous appartient (``printer.example.org``) ou un nom qu'un service vous donne
   pour suivre une connexion domestique dont l'adresse change. Il mène à votre
@@ -190,8 +187,7 @@ Ce qu'il faut pour une clé d'accès
   autorité pour ce nom (Let's Encrypt et ses semblables), pas celui que Mariner
   fabrique pour lui-même, et un certificat que le compte de Mariner peut lire :
   voir :doc:`la page HTTPS <https>`. Là où la box écoute sur un autre port que
-  443, l'adresse contient le port (voir `Local network and Internet
-  <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais)) ; le port
+  443, l'adresse contient le port (voir :doc:`internet`) ; le port
   HTTPS propre à Mariner (5443 sauf réglage) convient aussi, et une clé créée sur tout autre port est refusée.
 - **Le mot de passe**, demandé à chaque ajout ou suppression d'une clé, et à
   chaque changement du réglage « Clés d'accès seules depuis Internet ».
@@ -207,8 +203,7 @@ Quand il n'y a pas de nom public, que la page n'est pas ouverte à ce nom, ou qu
 le navigateur ne sait pas se servir des clés d'accès, **Réglages**, **Clés
 d'accès** le dit, à la place du formulaire d'ajout d'une clé. Un certificat dont
 le navigateur avertit, ou un appareil sans verrou, ne se voit qu'à l'essai :
-voir `Troubleshooting
-<https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+voir :doc:`troubleshooting`.
 
 Certaines box ne répondent pas à un ordinateur de la maison qui appelle, depuis
 l'intérieur, le nom public de la maison. Si la page ne s'ouvre pas au nom public
@@ -272,8 +267,7 @@ n'est configuré.
 
 Le bouton n'apparaît que lorsqu'un mot de passe est choisi, que Mariner garde au
 moins une clé, que la page est ouverte au nom public et que le navigateur peut se
-connecter avec une clé. S'il n'apparaît pas, voir `Troubleshooting
-<https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+connecter avec une clé. S'il n'apparaît pas, voir :doc:`troubleshooting`.
 
 Si l'appareil n'a pas de clé pour ce Mariner, le navigateur le dit lui-même, ou la
 page dit « Connexion non effectuée : annulée, refusée par le navigateur, ou l'appareil a mis trop de temps. » S'il propose une clé que Mariner ne garde pas
@@ -540,8 +534,7 @@ passe. Ce qui a été tapé n'est jamais gardé.
 
 Quelques mots de passe erronés depuis Internet sont le lot de tout ce qui est
 joignable de là. Beaucoup, ou un seul depuis le réseau local qui n'est pas le
-vôtre, méritent un coup d'œil : voir `Local network and Internet
-<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais).
+vôtre, méritent un coup d'œil : voir :doc:`internet`.
 
 Se connecter et se déconnecter
 ------------------------------
@@ -589,9 +582,7 @@ faire), ou dans ``config.toml`` :
    [sdcp]
    enabled = false
 
-Voir `Network Printing
-<https://jpreculeau.github.io/mariner/network-printing.html>`__ (en anglais) pour
-ce à quoi sert chaque interface.
+Voir :ref:`Impression en réseau` pour ce à quoi sert chaque interface.
 
 Les autres programmes du même Raspberry Pi
 ------------------------------------------

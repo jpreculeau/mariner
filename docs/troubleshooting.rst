@@ -180,15 +180,18 @@ A printer that is switched off cannot say that it is not printing, so the
 last refusal above also applies when the printer is off on purpose. That
 refusal, and no other, can be lifted:
 
-* In the **web interface**, Mariner asks *Printer not answering: delete
-  anyway?* (or *replace anyway?*). Confirm only if the printer really is
+* In the **web interface**, Mariner shows *Printer not answering* and offers
+  *Delete anyway* (or *Replace anyway*). Confirm only if the printer really is
   switched off. A printer that is printing with its cable unplugged looks
-  exactly the same to Mariner, and its print would be ruined. The question
-  is asked each time.
+  exactly the same to Mariner, and its print would be ruined. The question is
+  asked each time, unless the setting *Do not ask when the printer does not
+  answer* is on: Mariner then replaces or deletes without asking.
 
 * A client of the **web API** repeats the request with
   ``ignore_unreachable_printer=1``. Mariner then asks the printer again
-  and goes ahead only if it stays silent.
+  and goes ahead only if it stays silent. With the setting *Do not ask when
+  the printer does not answer* on, the first request already goes ahead
+  when the printer stays silent.
 
 * **UVtools and slicers sending over the network** have no way to confirm,
   so for them the refusal stands. Use the web interface, or store the file
@@ -289,8 +292,8 @@ A name in ``allowed_hosts`` is one Mariner may be asked for. It does not
 make a page served under that name one of Mariner's: on the same computer,
 another port is another program.
 
-Mariner can no longer be shown inside another page, a dashboard for
-instance: a page able to do that could lay its own buttons over Mariner's.
+Mariner is not shown inside another page, a dashboard for instance: a page able
+to do that could lay its own buttons over Mariner's.
 
 .. rubric:: A slicer address is refused to a browser or a script (error 403, ``browser_not_served``)
 
@@ -737,15 +740,20 @@ confirmed.", the firewall was confirmed before: there is nothing more to do.
 
 .. rubric:: "The 5-minute timer could not be started"
 
-The whole message is "The 5-minute timer could not be started: the firewall
-was not loaded." Without that timer no trial is made. If a timer of an
-earlier trial is in the way, the script gives the command to clear it:
+The whole message is "The 5-minute timer could not be started: the firewall was
+not loaded." Without that timer no trial is made. If you had already kept a
+firewall, the script took it away before this step, and says so: "The firewall
+you had kept is off now: run this again to put it back." Running it again only
+starts a new trial: until you confirm it from a new session, no firewall of
+Mariner's protects this computer. If a timer of an earlier trial is in the way,
+the script gives the command to clear it:
 
 .. code-block:: shell-session
 
    $ sudo systemctl reset-failed mariner3d-firewall-undo.timer
 
-Then run the firewall part again.
+Then run the firewall part again, and confirm it from a new session before the 5
+minutes are over.
 
 .. rubric:: The firewall is kept but not loaded
 

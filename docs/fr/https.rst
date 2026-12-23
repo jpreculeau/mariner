@@ -16,8 +16,8 @@ navigateur vers celle en HTTPS.
 Plus rien de ce qui est propre à la page ne reçoit de réponse en clair : ni ses
 adresses (elles répondent ``403`` avec le code ``https_required``), ni une
 session. Seuls les trancheurs en reçoivent : UVtools et ChiTuBox ne parlent que
-cela, et continuent donc d'utiliser les adresses données dans `Network Printing
-<https://jpreculeau.github.io/mariner/network-printing.html>`__ (en anglais).
+cela, et continuent donc d'utiliser les adresses données dans
+:doc:`la page sur l'impression en réseau <network-printing>`.
 
 L'avertissement du navigateur
 -----------------------------
@@ -106,8 +106,7 @@ dans ``/etc/mariner/config.toml`` et redémarrez Mariner :
    key = "/etc/mariner/printer.key"
 
 C'est aussi ce qu'il faut pour les clés d'accès (voir :ref:`Clés d'accès`) : la page ouverte au nom du certificat, qui est le ``public_name``
-de Mariner (voir `Local network and Internet
-<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais)).
+de Mariner (voir :doc:`internet`).
 
 Un nom public est un nom qui mène d'Internet à votre box Internet (le routeur) :
 un nom de domaine à vous, ou un nom qu'un service vous donne pour suivre une
@@ -124,9 +123,7 @@ après chaque renouvellement. Mariner prend lui-même la copie renouvelée, sans
 
 Sur un Raspberry Pi sous Debian 13, le script d'installation peut tout faire à
 votre place, pour un nom tenu chez BookMyName ou chez un autre fournisseur DNS :
-voir `A certificate from Let's Encrypt
-<https://jpreculeau.github.io/mariner/internet.html#a-certificate-from-let-s-encrypt>`__
-(en anglais).
+voir :ref:`Un certificat de Let's Encrypt`.
 
 Les deux fichiers doivent être lisibles par le compte sous lequel Mariner tourne
 (``mariner``), la clé par personne d'autre, et la clé ne doit pas être protégée

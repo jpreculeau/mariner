@@ -16,7 +16,7 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 [Documentation](https://jpreculeau.github.io/mariner/fr/) ·
 [Installation](https://jpreculeau.github.io/mariner/fr/install.html) ·
 [Imprimantes prises en charge](https://jpreculeau.github.io/mariner/fr/supported-printers.html) ·
-[Dépannage (en anglais)](https://jpreculeau.github.io/mariner/troubleshooting.html) ·
+[Dépannage](https://jpreculeau.github.io/mariner/fr/troubleshooting.html) ·
 [English](README.md)
 
 <img src="docs/_static/screenshot.png" alt="Interface web de Mariner 2" width="860">
@@ -75,8 +75,8 @@ puis installez-le depuis le fichier.
 
 Prenez le `.deb` fait pour votre version de Debian (`bookworm` ou `trixie`,
 voir `VERSION_CODENAME` dans `/etc/os-release`) et pour votre architecture. Un
-Raspberry Pi sous Raspberry Pi OS 64 bits demande `arm64` ; un Raspberry Pi OS
-32 bits et les premiers modèles (Pi Zero W et Pi 1) demandent `armhf` :
+Raspberry Pi sous Raspberry Pi OS 64 bits demande `arm64` ; un Raspberry Pi OS
+32 bits et les premiers modèles (Pi Zero W et Pi 1) demandent `armhf` :
 `dpkg --print-architecture` le dit. Le fichier s'appelle
 `mariner3d_<version>-1+<codename>_<arch>.deb`. Installez-le depuis le dossier où
 il se trouve, ici pour un Raspberry Pi sous trixie :
@@ -137,18 +137,19 @@ sudo mariner3d-setup-pi
 `--only usb` ne fait que le disque et le port série, `--only password` que le
 mot de passe et le démarrage. `--only certificate` obtient auprès de Let's
 Encrypt un certificat pour le nom par lequel vous joignez Mariner depuis
-Internet. `--only firewall` met un pare-feu en route pour 5 minutes, à l'essai
+Internet. `--only firewall` met un pare-feu en route pour 5 minutes, à l'essai
 (rendu définitif par
 `--only firewall --confirm` depuis une nouvelle session ssh, retiré
 par `--only firewall --undo`) : depuis les adresses qui ne sont pas locales,
 seule la page de Mariner répond. `--check` regarde seulement ce qui reste à
 faire pour que Mariner soit joignable depuis Internet. Voir [Réseau local et
-Internet](https://jpreculeau.github.io/mariner/internet.html) (en anglais).
+Internet](https://jpreculeau.github.io/mariner/fr/internet.html).
 
 ## Développement
 
-Installez les dépendances Python et lancez le serveur, qui écoute sur le port
-5050 :
+Installez les dépendances Python et lancez le serveur. Depuis la racine du dépôt,
+il lit le `config.toml` qui s'y trouve ; pour l'interface de développement, mettez-y
+le port 5050 et désactivez HTTPS, comme le dit le guide de contribution :
 
 ```shell
 poetry install
@@ -169,15 +170,14 @@ Tests, vérification du style et des types :
 poetry run green && poetry run black . && poetry run flake8 && poetry run pyre check
 ```
 
-Le [guide de contribution](https://jpreculeau.github.io/mariner/contributing.html)
-(en anglais) décrit tout le travail de développement.
+Le [guide de contribution](https://jpreculeau.github.io/mariner/fr/contributing.html)
+décrit tout le travail de développement.
 
 ## Documentation
 
 La documentation est publiée sur [GitHub
 Pages](https://jpreculeau.github.io/mariner/fr/) et couvre le matériel,
-l'installation, le dépannage et la contribution. Les pages pas encore traduites
-sont en anglais.
+l'installation, le dépannage et la contribution.
 
 [Cet article de
 blog](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) (en

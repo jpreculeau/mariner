@@ -104,6 +104,6 @@ for a password, nothing shows as you type it: type it and press Enter.
 Nothing more than typing a few commands over ``ssh``. The next pages give them
 one by one, and say what each one does. The set-up script asks you to choose
 a password for Mariner (at least 14 characters) and tells you what to do
-next.
+next. The words that may be new to you are in the :doc:`glossary`.
 
 Next: :doc:`hardware-setup`.

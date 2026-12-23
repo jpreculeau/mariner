@@ -48,9 +48,7 @@ Les commandes
        les clés d'accès depuis Internet. Voir :ref:`Clés d'accès`.
    * - ``mariner check-internet``
      - Regarde, sans rien modifier, ce qu'il reste à faire pour être joint
-       depuis Internet. Voir `Checking from this computer
-       <https://jpreculeau.github.io/mariner/internet.html#checking-from-this-computer>`__
-       (en anglais).
+       depuis Internet. Voir :ref:`Vérifier depuis le Raspberry Pi`.
 
 Qui les lance
 ~~~~~~~~~~~~~
@@ -202,17 +200,12 @@ Les options
        Armbian. La partie USB est alors faite comme pour un Raspberry Pi.
    * - ``--domain NAME``
      - Avec ``--only certificate`` : le nom du Raspberry Pi sur Internet, en
-       minuscules. Il est obligatoire pour la partie certificat. Voir `A
-       certificate from Let's Encrypt
-       <https://jpreculeau.github.io/mariner/internet.html#a-certificate-from-let-s-encrypt>`__
-       (en anglais).
+       minuscules. Il est obligatoire pour la partie certificat. Voir :ref:`Un certificat de Let's Encrypt`.
    * - ``--dns-provider NAME``
      - Avec ``--only certificate`` : le fournisseur DNS chez qui le nom est tenu
        (``bookmyname`` quand l'option est omise), en minuscules. Votre
        identifiant et votre mot de passe chez ce fournisseur sont demandés dans le
-       terminal et gardés pour les renouvellements. Voir `Another DNS provider
-       <https://jpreculeau.github.io/mariner/internet.html#another-dns-provider>`__
-       (en anglais).
+       terminal et gardés pour les renouvellements. Voir :ref:`Un autre fournisseur DNS`.
    * - ``--email ADDRESS``
      - Avec ``--only certificate`` : une adresse donnée à Let's Encrypt avec le
        compte. Facultative ; sans espaces.
@@ -223,22 +216,14 @@ Les options
    * - ``--confirm``
      - Avec ``--only firewall`` : garde le pare-feu qui est à l'essai, pour qu'il
        reste en place après un redémarrage. À lancer dans la nouvelle session
-       ssh. Voir `The trial of the firewall
-       <https://jpreculeau.github.io/mariner/internet.html#the-trial-of-the-firewall>`__
-       (en anglais).
+       ssh. Voir :ref:`L'essai du pare-feu`.
    * - ``--undo``
      - Avec ``--only firewall`` ou ``--only certificate`` : retire cette partie.
-       Voir `Taking the firewall away
-       <https://jpreculeau.github.io/mariner/internet.html#taking-the-firewall-away>`__
-       (en anglais) et `Going back
-       <https://jpreculeau.github.io/mariner/internet.html#going-back>`__ (en
-       anglais).
+       Voir :ref:`Retirer le pare-feu` et :ref:`Revenir en arrière`.
    * - ``--check``
      - Regarde, sans rien modifier, ce qu'il reste à faire pour être joint depuis
        Internet : il lance ``mariner check-internet``. À donner seule. Voir
-       `Checking from this computer
-       <https://jpreculeau.github.io/mariner/internet.html#checking-from-this-computer>`__
-       (en anglais).
+       :ref:`Vérifier depuis le Raspberry Pi`.
    * - ``-h``, ``--help``
      - Affiche l'aide, et se termine par le code 0.
 
@@ -260,16 +245,11 @@ Les parties
    * - ``certificate``
      - Obtient un certificat de Let's Encrypt pour le nom donné avec
        ``--domain``, le met dans la page de Mariner et le renouvelle tout seul.
-       Fait seulement sur demande, une fois le mot de passe choisi. Voir `A
-       certificate from Let's Encrypt
-       <https://jpreculeau.github.io/mariner/internet.html#a-certificate-from-let-s-encrypt>`__
-       (en anglais).
+       Fait seulement sur demande, une fois le mot de passe choisi. Voir :ref:`Un certificat de Let's Encrypt`.
    * - ``firewall``
-     - Met en place un pare-feu pour Internet, à l'essai pendant 5 minutes : il se
+     - Met en place un pare-feu pour Internet, à l'essai pendant 5 minutes : il se
        retire tout seul, sauf s'il est gardé avec ``--confirm``. Fait seulement
-       sur demande. Voir `A firewall for the Internet
-       <https://jpreculeau.github.io/mariner/internet.html#a-firewall-for-the-internet>`__
-       (en anglais).
+       sur demande. Voir :ref:`Un pare-feu pour Internet`.
 
 Ce que le script refuse
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -343,7 +323,5 @@ de ``mariner check-internet`` : 0 quand il ne reste rien à faire, 1 quand il
 reste quelque chose.
 
 Pour les mêmes sujets dans le contexte de toute l'installation, voir
-:doc:`le script d'installation <setup-script>`, `Local network and Internet
-<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais) et
-`Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__
-(en anglais) ; pour ce que la page demande du mot de passe, :doc:`la page du mot de passe et des réglages <password-and-settings>` ; et pour le certificat que la page utilise, :doc:`HTTPS <https>`.
+:doc:`le script d'installation <setup-script>`, :doc:`internet` et
+:doc:`troubleshooting` ; pour ce que la page demande du mot de passe, :doc:`la page du mot de passe et des réglages <password-and-settings>` ; et pour le certificat que la page utilise, :doc:`HTTPS <https>`.

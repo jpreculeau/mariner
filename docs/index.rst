@@ -21,7 +21,7 @@ Mariner 2 provides the following features:
 - :ref:`Network printing <Network Printing>`: send files straight from your
   slicer over the network. Speaks SDCP v3.0.0, so ChiTuBox discovers and
   drives Mariner as if the printer had network support built in, plus
-  native support for UVTools.
+  native support for UVtools.
 - Remotely check print status: progress, current layer, time left.
 - Remotely control the printer: start prints, pause/resume and stop.
 - Browse files available for printing.

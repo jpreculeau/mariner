@@ -35,7 +35,7 @@ Monitor, upload and print over WiFi, from any browser.
 - Inspect encrypted `.ctb` files.
 - Network printing: send files straight from your slicer. Mariner speaks
   SDCP v3.0.0, so ChiTuBox discovers and drives it as if the printer had
-  network support built in, plus native support for UVTools transfers.
+  network support built in, plus native support for UVtools transfers.
 
 For more details on the feature set, refer to the
 [documentation](https://jpreculeau.github.io/mariner/).
@@ -140,8 +140,9 @@ Internet](https://jpreculeau.github.io/mariner/internet.html).
 
 ## Development
 
-Install the Python dependencies and run the backend, which listens on port
-5050:
+Install the Python dependencies and run the backend. From the repository root,
+it reads the `config.toml` found there; for the development interface, set it
+to port 5050 and turn HTTPS off, as the contributing guide says:
 
 ```shell
 poetry install

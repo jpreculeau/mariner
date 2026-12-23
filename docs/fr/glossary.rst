@@ -79,8 +79,7 @@ encore.
      Un ensemble de règles du système qui décide quelles connexions réseau sont
      acceptées et lesquelles sont refusées. Mariner peut en mettre un en place
      sur le Raspberry Pi qui le fait tourner, pour que, depuis l'extérieur du réseau local, seule sa
-     page HTTPS réponde. Voir `Local network and Internet
-     <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais).
+     page HTTPS réponde. Voir :doc:`internet`.
 
    port
      Un numéro qui dit à un ordinateur à quel programme une connexion est
@@ -99,8 +98,7 @@ encore.
 
    réseau local
      Le réseau de votre maison ou de votre atelier : les appareils qui partagent
-     la même box Internet. Voir `Local network and Internet
-     <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais).
+     la même box Internet. Voir :doc:`internet`.
 
    ssh
      Un moyen de taper des commandes sur un autre ordinateur par le réseau,

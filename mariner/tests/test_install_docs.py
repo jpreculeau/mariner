@@ -393,6 +393,9 @@ class InstallDocumentationTest(TestCase):
                     continue
                 shown += 1
                 line = line.removeprefix("[mariner-setup] ")
+                # The script puts this part in through a variable ($warns).
+                warns = "the browser warns once about the certificate"
+                line = line.replace("(%s)" % warns, "<>" if warns in PRINTED else "")
                 for part in re.split(r"<[^>]*>", line):
                     expect((page, part, part.strip() in PRINTED)).to_equal(
                         (page, part, True)

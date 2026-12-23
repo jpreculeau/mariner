@@ -81,8 +81,8 @@ l'endommage.
    Ne branchez pas la ligne 5 V de la liaison série, sauf si vous voulez que la
    carte contrôleur de l'imprimante alimente votre Raspberry Pi (cela peut
    marcher avec un Pi Zero W ; les autres modèles n'y arriveront probablement
-   pas). Il en va de même pour la ligne 5 V du câble USB : mettez un petit
-   morceau de ruban adhésif sur le seul contact 5 V de la fiche USB pour
+   pas). Il en va de même pour la ligne 5 V du câble USB : mettez un petit
+   morceau de ruban adhésif sur le seul contact 5 V de la fiche USB pour
    l'isoler, et laissez les autres contacts à nu : ils transportent les données.
    Si le Raspberry Pi est alimenté par la carte contrôleur de l'imprimante, ne
    branchez pas en plus son port d'alimentation.
@@ -100,7 +100,7 @@ Ordre des opérations
    OTG ; une fois celle-ci reliée à l'imprimante, le Raspberry Pi prend donc
    son courant par son connecteur à broches : une alimentation 5 V de 3 A,
    ou un convertisseur de 12 V en 5 V qui donne 3 A, jamais la ligne 5 V de la
-   liaison série. Mettez du ruban adhésif sur le seul contact 5 V de la fiche USB, comme
+   liaison série. Mettez du ruban adhésif sur le seul contact 5 V de la fiche USB, comme
    le dit l'avertissement ci-dessus : deux alimentations ne doivent pas être
    reliées. Le + de cette alimentation (ou du convertisseur) va à la broche 2
    ou 4, son - à la broche 9 ou à une autre masse (la broche 6 porte la masse de

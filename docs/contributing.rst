@@ -232,8 +232,7 @@ To build the documentation locally, just run the following commands::
    $ sphinx-build -b html fr _build/html/fr
 
 Then just open ``docs/_build/html/index.html`` on your browser; the link at the
-top of each page goes to the other language: to the same page once it is
-translated, to the index until then.
+top of each page goes to the same page in the other language.
 
 If you are building the documentation on Windows, there is a ``make.bat`` file
 which you can run instead of ``make html``.

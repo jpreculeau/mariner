@@ -54,9 +54,9 @@ haut à droite du tableau de bord, un mot indique ce que fait l'imprimante :
   imprimer** et propose un bouton, **Voir les fichiers**. C'est ce que vous voulez
   voir.
 * **Hors ligne** : l'imprimante ne répond pas. La page affiche **L'imprimante ne
-  répond pas** : vérifiez que l'imprimante est allumée et que son câble vers le
-  Raspberry Pi est branché. Si cela dure, voir `Troubleshooting
-  <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+  répond pas** : vérifiez que l'imprimante est allumée et que le câble de la
+  liaison série, entre elle et le Raspberry Pi, est branché. Si cela dure, voir
+  :doc:`troubleshooting`.
 * **Impression en cours** et **En pause** désignent une impression en cours.
 
 Si la page affiche **Mariner est injoignable**, le Raspberry Pi n'est pas allumé ou
@@ -76,7 +76,8 @@ fichiers ici pour les envoyer**). La page montre l'avancement de l'envoi.
 
 Mariner accepte quatre sortes de fichiers : ``.ctb``, ``.cbddlp``, ``.fdg`` et
 ``.photon``. Une imprimante ne lit pourtant qu'une seule de ces sortes. Dans votre
-trancheur, choisissez le modèle de votre imprimante : le trancheur produit alors la
+trancheur (le logiciel, comme ChiTuBox ou Lychee Slicer, qui découpe le modèle en
+couches), choisissez le modèle de votre imprimante : le trancheur produit alors la
 sorte de fichier que cette imprimante lit. Tranchez votre modèle, puis envoyez le
 fichier obtenu. Pour toute autre sorte, la page dit que ce n'est pas un fichier que
 l'imprimante peut imprimer.
@@ -100,7 +101,7 @@ Suivre l'impression
 Le tableau de bord affiche l'état **Impression en cours**, une barre de progression
 et les chiffres **Couche en cours**, **Nombre de couches**, **Écoulé (estimation)**
 et **Restant (estimation)**, avec le nom du fichier imprimé. Il se met à jour tout
-seul toutes les 5 secondes, sur un téléphone comme sur un ordinateur.
+seul toutes les 5 secondes, sur un téléphone comme sur un ordinateur.
 
 Mettre en pause et reprendre
 ----------------------------
@@ -124,8 +125,7 @@ Si quelque chose ne se passe pas comme prévu
 * La page dit en quelques mots ce qui a mal tourné, à côté de ce que vous faisiez.
   :doc:`errors` liste ces messages, avec ce qu'il faut faire pour chacun.
 * Pour une imprimante qui ne répond pas, un disque USB que l'imprimante ne voit pas,
-  ou une impression qui s'arrête, voir `Troubleshooting
-  <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+  ou une impression qui s'arrête, voir :doc:`troubleshooting`.
 * Si la page ne s'ouvre pas, vérifiez que Mariner fonctionne. Dans la session
   ``ssh`` :
 

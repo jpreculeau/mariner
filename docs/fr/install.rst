@@ -23,7 +23,7 @@ Debian et une architecture, et le nom du fichier dit lesquelles :
 
    mariner3d_<version>-1+<codename>_<arch>.deb
 
-Le cas que suit ce guide est un Raspberry Pi sous Raspberry Pi OS 64 bits, basé
+Le cas que suit ce guide est un Raspberry Pi sous Raspberry Pi OS 64 bits, basé
 sur Debian 13 : son fichier est ``mariner3d_<version>-1+trixie_arm64.deb``. Pour
 savoir ce que fait tourner votre Raspberry Pi, tapez ces deux commandes dans la
 session ``ssh``. Elles affichent le nom de code de la version et l'architecture :
@@ -39,9 +39,9 @@ Si les vôtres affichent d'autres mots, prenez le fichier qui les a dans son nom
 Les paquets sont faits pour :
 
 * la version : ``trixie`` (Debian 13) ou ``bookworm`` (Debian 12) ;
-* l'architecture : ``arm64`` (un Raspberry Pi sous Raspberry Pi OS 64 bits, et
-  d'autres ordinateurs monocartes ARM 64 bits), ``amd64`` (un ordinateur 64 bits
-  ordinaire) ou ``armhf`` (Raspberry Pi OS 32 bits, et les premiers modèles : Pi
+* l'architecture : ``arm64`` (un Raspberry Pi sous Raspberry Pi OS 64 bits, et
+  d'autres ordinateurs monocartes ARM 64 bits), ``amd64`` (un ordinateur 64 bits
+  ordinaire) ou ``armhf`` (Raspberry Pi OS 32 bits, et les premiers modèles : Pi
   Zero W et Pi 1).
 
 Les versions d'Ubuntu n'ont pas de paquet à elles. Utilisez Docker (voir
@@ -70,7 +70,7 @@ Ouvrez l'exécution qu'on vous a dit d'essayer. Vers le bas de sa page, les
 fichiers qu'elle a faits sont listés sous *Artifacts* :
 
 * ``mariner3d-trixie-arm64`` est celui d'un Raspberry Pi sous Raspberry Pi OS
-  64 bits. Le nom est ``mariner3d-<codename>-<arch>`` : une exécution démarrée à
+  64 bits. Le nom est ``mariner3d-<codename>-<arch>`` : une exécution démarrée à
   la main peut demander ``bookworm`` ou ``amd64``, et le nom le dit alors ;
 * ``mariner3d-trixie-amd64-tried`` n'est pas celui du Raspberry Pi. C'est la
   copie que l'exécution installe dans un conteneur propre pour vérifier que le
@@ -78,7 +78,7 @@ fichiers qu'elle a faits sont listés sous *Artifacts* :
 
 Un artefact se télécharge sous la forme d'un fichier ``.zip``. Ouvrez le
 ``.zip`` sur votre ordinateur : le ``.deb`` est dedans. L'exécution garde ses
-fichiers 7 jours. La version dans le nom d'un paquet de ce genre contient
+fichiers 7 jours. La version dans le nom d'un paquet de ce genre contient
 ``~dev`` et un nombre, comme ``<version>~dev<number>`` ; elle est plus petite
 que celle de la version publiée qui suit.
 
@@ -157,8 +157,7 @@ Sur la ligne ``Loaded:``, le texte dit ``disabled`` (désactivé ; le ``enabled
 qui vient après ``preset:`` ne compte pas), et sur la ligne ``Active:``,
 ``inactive (dead)`` (arrêté). C'est normal pour le moment.
 
-Si l'installation affiche aussi, avant cette ligne, que le compte « mariner »
-n'est pas le compte système que ce paquet crée, c'est qu'un compte de ce nom
+Si l'installation affiche aussi, avant cette ligne, « mariner3d: the account "mariner" (uid <n>) is not the system account this package makes. » (le compte « mariner » n'est pas le compte système que crée ce paquet ; <n> est un numéro), c'est qu'un compte de ce nom
 existait déjà : c'est celui que vous avez créé dans Raspberry Pi Imager. Le
 script ne mettra pas Mariner en place sous ce compte, et ce compte ne peut pas
 être renommé depuis sa propre session, qui est celle où vous êtes. Préparez de

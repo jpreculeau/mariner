@@ -8,11 +8,6 @@ et Phrozen : Mariner convient donc à un grand nombre de modèles.
 
 |Screenshot|
 
-Cette documentation est en cours de traduction en français. Les pages encore en
-anglais se trouvent sur `le site de la documentation anglaise
-<https://jpreculeau.github.io/mariner/>`_ : le lien « English » en haut de
-chaque page y mène.
-
 
 Fonctionnalités
 ---------------
@@ -24,9 +19,8 @@ Mariner 2 offre les fonctionnalités suivantes :
 - Interface web pour ordinateur et pour téléphone, protégée par un
   :doc:`mot de passe <password-and-settings>`.
 - Envoi des fichiers à imprimer par le navigateur, en Wi-Fi.
-- `Impression en réseau
-  <https://jpreculeau.github.io/mariner/network-printing.html>`_ : vos fichiers partent directement du trancheur, par
-  le réseau. Mariner parle SDCP v3.0.0 : ChiTuBox le découvre et le pilote
+- :ref:`Impression en réseau` : vos fichiers partent directement du trancheur,
+  par le réseau. Mariner parle SDCP v3.0.0 : ChiTuBox le découvre et le pilote
   comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge
   directement.
 - Suivi à distance de l'impression : avancement, couche en cours, temps
@@ -52,11 +46,16 @@ Pour installer Mariner, commencez par :doc:`requirements`.
    screens
    password-and-settings
    https
+   internet
+   network-printing
+   sdcp-clients
    configuration
    commands
    errors
+   troubleshooting
    upgrading-and-uninstalling
    glossary
+   contributing
 
 .. |Screenshot| image:: ../_static/screenshot.png
    :alt: L'interface web de Mariner 2

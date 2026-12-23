@@ -135,3 +135,18 @@ class CertificateDocumentationTest(TestCase):
         )
         expect("(lego, the login and password)" in text).to_equal(False)
         expect("that no trial has passed with yet are not kept" in text).to_equal(True)
+
+
+FRENCH_TROUBLE_TITLE = "Le certificat de Let's Encrypt n'a pas été obtenu ou renouvelé"
+
+
+class FrenchCertificateDocumentationTest(TestCase):
+    def test_the_hints_of_the_program_are_quoted_as_they_are(self) -> None:
+        # The French page quotes what the program prints, in English. The
+        # commands, the paths and the options are held by the parity test.
+        hints = _flat(ACME.split("hint() {", 1)[1].split("\n}\n", 1)[0])
+        lines = re.findall(r'echo "([^"]+)" >&2', hints)
+        section = _flat(_section("fr/troubleshooting.rst", FRENCH_TROUBLE_TITLE))
+        expect(len(lines) >= 5).to_equal(True)
+        for line in lines:
+            expect((line, line in section)).to_equal((line, True))

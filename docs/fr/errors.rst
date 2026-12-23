@@ -43,7 +43,7 @@ La connexion
      - ``code_not_set``
      - Connectez-vous depuis le réseau local et configurez le code à usage unique dans les réglages, ou lancez ``sudo mariner set-code`` sur le Raspberry Pi. Voir :ref:`Le code à usage unique`.
 
-   * - Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe : quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter ; les autres moyens d'en sortir sont dans la documentation, rubrique Troubleshooting (dépannage).
+   * - Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe : quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter ; les autres moyens d'en sortir sont dans la documentation, rubrique Dépannage.
      - ``code_locked``
      - Connectez-vous depuis le réseau local : la connexion depuis Internet avec le mot de passe se rouvre alors. Entre-temps, une clé d'accès permet toujours de se connecter. Voir :ref:`Le code à usage unique`.
 
@@ -53,7 +53,7 @@ La connexion
 
    * - Trop de tentatives de connexion ont échoué depuis Internet. La connexion depuis Internet est fermée pendant *un nombre* min ; elle reste possible depuis le réseau local.
      - ``sign_in_closed``
-     - Attendez le temps indiqué, ou connectez-vous depuis le réseau local. Voir `Signing in from the Internet <https://jpreculeau.github.io/mariner/internet.html#signing-in-from-the-internet>`__ (en anglais).
+     - Attendez le temps indiqué, ou connectez-vous depuis le réseau local. Voir :ref:`Se connecter depuis Internet`.
 
    * - Connectez-vous d'abord.
      - ``login_required``
@@ -97,7 +97,7 @@ La connexion
 
    * - Cette page n'est plus à jour. Rechargez-la et réessayez.
      - ``token_refused``
-     - Rechargez la page et réessayez. Un script demande d'abord un jeton à /api/csrf_token, et l'envoie dans X-CSRFToken avec le cookie qui l'accompagne. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Rechargez la page et réessayez. Un script demande d'abord un jeton à /api/csrf_token, et l'envoie dans X-CSRFToken avec le cookie qui l'accompagne. Voir :doc:`troubleshooting`.
 
    * - Cette clé d'accès est déjà enregistrée.
      - ``passkey_already_there``
@@ -121,7 +121,7 @@ La connexion
 
    * - Cette clé d'accès n'a pas été acceptée.
      - ``passkey_refused``
-     - Connectez-vous autrement, regardez la liste des clés sous Réglages, et ajoutez de nouveau la clé si elle n'y est pas. Voir `Access keys and signing in <https://jpreculeau.github.io/mariner/troubleshooting.html#access-keys-and-signing-in>`__ (en anglais).
+     - Connectez-vous autrement, regardez la liste des clés sous Réglages, et ajoutez de nouveau la clé si elle n'y est pas. Voir :ref:`Clés d'accès et connexion`.
 
    * - Depuis Internet, cela vous déconnecterait de cette page : connectez-vous d'abord avec une clé d'accès, ou activez cette option depuis le réseau local.
      - ``passkey_session_needed``
@@ -129,7 +129,7 @@ La connexion
 
    * - Cette connexion a pris trop de temps, ou a déjà servi. Recommencez.
      - ``passkey_sign_in_expired``
-     - Appuyez de nouveau sur « Se connecter avec une clé d'accès ». Voir `Access keys and signing in <https://jpreculeau.github.io/mariner/troubleshooting.html#access-keys-and-signing-in>`__ (en anglais).
+     - Appuyez de nouveau sur « Se connecter avec une clé d'accès ». Voir :ref:`Clés d'accès et connexion`.
 
    * - *un nombre* clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.
      - ``passkeys_full``
@@ -145,7 +145,7 @@ La connexion
 
    * - Depuis Internet, vous ne pouvez vous connecter à Mariner qu'avec une clé d'accès. Utilisez-en une, ou connectez-vous depuis le réseau local.
      - ``passkeys_only``
-     - Connectez-vous avec une clé d'accès, ou depuis le réseau local avec le mot de passe. Voir `Access keys and signing in <https://jpreculeau.github.io/mariner/troubleshooting.html#access-keys-and-signing-in>`__ (en anglais).
+     - Connectez-vous avec une clé d'accès, ou depuis le réseau local avec le mot de passe. Voir :ref:`Clés d'accès et connexion`.
 
    * - C'est la dernière clé d'accès, et depuis Internet seules les clés d'accès permettent de se connecter. Désactivez d'abord cette option, ou ajoutez une autre clé.
      - ``passkeys_only_last_key``
@@ -201,55 +201,55 @@ Fichiers et envois
 
    * - Cette demande dépasse la taille que Mariner accepte.
      - ``request_too_large``
-     - Envoyez les fichiers uniquement aux adresses prévues pour les envois ; un script doit indiquer à l'avance la taille de ce qu'il envoie. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Envoyez les fichiers uniquement aux adresses prévues pour les envois ; un script doit indiquer à l'avance la taille de ce qu'il envoie. Voir :doc:`troubleshooting`.
 
    * - Il n'y a pas assez de place pour enregistrer ce fichier. Libérez de la place et envoyez-le de nouveau.
      - ``upload_not_stored``
-     - Libérez de la place à deux endroits, puis envoyez de nouveau le fichier : sur le disque où sont gardés les fichiers à imprimer, et sur le disque du Raspberry Pi qui fait tourner Mariner, où le fichier attend pendant son arrivée (``/var/tmp`` sauf si ``spool_directory`` sous ``[http]`` désigne un autre endroit). À cet endroit, un fichier envoyé depuis la page web demande deux fois sa taille, un fichier envoyé par un trancheur, sa taille. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Libérez de la place à deux endroits, puis envoyez de nouveau le fichier : sur le disque où sont gardés les fichiers à imprimer, et sur le disque du Raspberry Pi qui fait tourner Mariner, où le fichier attend pendant son arrivée (``/var/tmp`` sauf si ``spool_directory`` sous ``[http]`` désigne un autre endroit). À cet endroit, un fichier envoyé depuis la page web demande deux fois sa taille, un fichier envoyé par un trancheur, sa taille. Voir :doc:`troubleshooting`.
 
    * - Les dossiers ne peuvent pas être imbriqués plus profondément.
      - ``folder_too_deep``
-     - Créez le dossier moins profondément, c'est-à-dire dans un dossier plus proche de la liste principale des fichiers. Voir `File Names <https://jpreculeau.github.io/mariner/troubleshooting.html#file-names>`__ (en anglais).
+     - Créez le dossier moins profondément, c'est-à-dire dans un dossier plus proche de la liste principale des fichiers. Voir :ref:`Noms de fichiers`.
 
    * - Un dossier ou un fichier porte déjà ce nom.
      - ``folder_exists``
-     - Donnez un autre nom au dossier. Voir `File Names <https://jpreculeau.github.io/mariner/troubleshooting.html#file-names>`__ (en anglais).
+     - Donnez un autre nom au dossier. Voir :ref:`Noms de fichiers`.
 
    * - Ce nom ne peut pas être utilisé. Évitez les apostrophes, les barres obliques et ces caractères : \\ : \* ? \" < > \| ; ne le terminez pas par un point, et restez sous 255 caractères.
      - ``name_not_allowed``
-     - Renommez le fichier ou le dossier, puis envoyez-le de nouveau. Voir `File Names <https://jpreculeau.github.io/mariner/troubleshooting.html#file-names>`__ (en anglais).
+     - Renommez le fichier ou le dossier, puis envoyez-le de nouveau. Voir :ref:`Noms de fichiers`.
 
    * - Ce nom est celui d'un dossier, pas d'un fichier.
      - ``name_is_a_folder``
-     - Donnez un autre nom au fichier. Voir `File Names <https://jpreculeau.github.io/mariner/troubleshooting.html#file-names>`__ (en anglais).
+     - Donnez un autre nom au fichier. Voir :ref:`Noms de fichiers`.
 
    * - Mariner n'a pas répondu après l'envoi du fichier. Regardez la liste : le fichier y est peut-être.
      - ``upload_unanswered``
-     - Regardez la liste des fichiers : le fichier y est peut-être. S'il n'y est pas, envoyez-le de nouveau. Voir `File Names <https://jpreculeau.github.io/mariner/troubleshooting.html#file-names>`__ (en anglais).
+     - Regardez la liste des fichiers : le fichier y est peut-être. S'il n'y est pas, envoyez-le de nouveau. Voir :ref:`Noms de fichiers`.
 
    * - Ce n'est pas un fichier que l'imprimante sait imprimer. Mariner accepte : *les types de fichiers acceptés*.
      - ``type_not_supported``
-     - Envoyez un fichier d'un des types que le message énumère. Voir `File Names <https://jpreculeau.github.io/mariner/troubleshooting.html#file-names>`__ (en anglais).
+     - Envoyez un fichier d'un des types que le message énumère. Voir :ref:`Noms de fichiers`.
 
    * - Ce dossier n'est plus là : il a été supprimé ou renommé depuis l'affichage de la liste.
      - ``folder_gone``
-     - Rechargez la liste des fichiers et réessayez. Voir `File Names <https://jpreculeau.github.io/mariner/troubleshooting.html#file-names>`__ (en anglais).
+     - Rechargez la liste des fichiers et réessayez. Voir :ref:`Noms de fichiers`.
 
    * - Ce fichier n'est plus là : il a été supprimé ou renommé depuis l'affichage de la liste.
      - ``file_gone``
-     - Rechargez la liste des fichiers et réessayez. Voir `File Names <https://jpreculeau.github.io/mariner/troubleshooting.html#file-names>`__ (en anglais).
+     - Rechargez la liste des fichiers et réessayez. Voir :ref:`Noms de fichiers`.
 
    * - Le dossier n'a pas pu être créé : son nom est peut-être trop long, ou le disque plein.
      - ``folder_not_created``
-     - Utilisez un nom plus court, ou libérez de la place sur le disque, puis réessayez. Le journal de Mariner en dit plus. Voir `Other Issues <https://jpreculeau.github.io/mariner/troubleshooting.html#other-issues>`__ (en anglais).
+     - Utilisez un nom plus court, ou libérez de la place sur le disque, puis réessayez. Le journal de Mariner en dit plus. Voir :ref:`Autres problèmes`.
 
    * - Ce fichier ne peut pas être lu comme un fichier à imprimer.
      - ``file_unreadable``
-     - Transférez de nouveau le fichier depuis le trancheur. Voir `Other Issues <https://jpreculeau.github.io/mariner/troubleshooting.html#other-issues>`__ (en anglais).
+     - Transférez de nouveau le fichier depuis le trancheur. Voir :ref:`Autres problèmes`.
 
    * - Ce fichier n'a pas pu être lu sur le disque.
      - ``file_read_failed``
-     - Réessayez. Si cela échoue encore, le journal de Mariner dit pourquoi : ``sudo journalctl -u mariner3d``. Voir `Other Issues <https://jpreculeau.github.io/mariner/troubleshooting.html#other-issues>`__ (en anglais).
+     - Réessayez. Si cela échoue encore, le journal de Mariner dit pourquoi : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
 
 
 L'impression et l'imprimante
@@ -265,35 +265,35 @@ L'impression et l'imprimante
 
    * - L'imprimante n'a pas répondu : impossible de savoir si ce fichier est en cours d'impression. Il n'a pas été modifié.
      - ``printer_not_answering``
-     - Vérifiez que l'imprimante est allumée et que son câble est branché, puis réessayez. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Vérifiez que l'imprimante est allumée et que son câble est branché, puis réessayez. Voir :doc:`troubleshooting`.
 
    * - Mariner n'a pas obtenu de réponse claire de l'imprimante : ce fichier n'a pas été modifié. Réessayez dans un instant.
      - ``printer_answer_unclear``
-     - Réessayez dans un instant. Si cela dure, voir `Other Issues <https://jpreculeau.github.io/mariner/troubleshooting.html#other-issues>`__ (en anglais).
+     - Réessayez dans un instant. Si cela dure, voir :ref:`Autres problèmes`.
 
    * - L'imprimante imprime déjà. Attendez la fin de l'impression ou annulez-la d'abord.
      - ``print_in_progress``
-     - Attendez la fin de l'impression, ou annulez-la, puis réessayez. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Attendez la fin de l'impression, ou annulez-la, puis réessayez. Voir :doc:`troubleshooting`.
 
    * - Une impression vient d'être lancée. Les fichiers sont protégés pendant une demi-minute après un lancement, même si l'impression a été annulée. Réessayez dans un instant.
      - ``print_just_started``
-     - Réessayez une demi-minute plus tard. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Réessayez une demi-minute plus tard. Voir :doc:`troubleshooting`.
 
    * - Ce fichier est en cours d'impression : il ne peut pas être modifié avant la fin de l'impression.
      - ``file_in_use``
-     - Attendez la fin de l'impression, ou annulez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Attendez la fin de l'impression, ou annulez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir :doc:`troubleshooting`.
 
    * - L'imprimante imprime mais n'indique pas quel fichier : celui-ci n'a pas été modifié. Réessayez dans un instant.
      - ``print_file_unknown``
-     - Attendez la fin de l'impression, ou annulez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Attendez la fin de l'impression, ou annulez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir :doc:`troubleshooting`.
 
    * - L'imprimante n'est pas encore prête : après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.
      - ``printer_busy``
-     - Attendez quelques secondes, puis réessayez. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Attendez quelques secondes, puis réessayez. Voir :doc:`troubleshooting`.
 
    * - L'imprimante n'a pas accepté la commande. Vérifiez qu'elle est allumée et que son câble est branché.
      - ``printer_error``
-     - Vérifiez que l'imprimante est allumée et que son câble est branché, puis réessayez. Si cela arrive au lancement d'une impression, voir « The log says » sous Printing dans `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais) ; sinon, voir `Other Issues <https://jpreculeau.github.io/mariner/troubleshooting.html#other-issues>`__ (en anglais).
+     - Vérifiez que l'imprimante est allumée et que son câble est branché, puis réessayez. Si cela arrive au lancement d'une impression, voir « Le journal dit “File is not existed or empty” » sous Impression dans :doc:`troubleshooting` ; sinon, voir :ref:`Autres problèmes`.
 
 
 Changer les réglages
@@ -333,7 +333,7 @@ Le Raspberry Pi qui fait tourner Mariner
 
    * - L'ordinateur qui fait tourner Mariner n'a pas accepté la commande.
      - ``host_command_refused``
-     - Le journal de Mariner donne la raison : ``sudo journalctl -u mariner3d``. Avec le paquet, le droit d'arrêter et de redémarrer le Raspberry Pi passe par ``polkit`` : vérifiez que ``polkitd`` est installé. Voir `Local network and Internet <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais).
+     - Le journal de Mariner donne la raison : ``sudo journalctl -u mariner3d``. Avec le paquet, le droit d'arrêter et de redémarrer le Raspberry Pi passe par ``polkit`` : vérifiez que ``polkitd`` est installé. Voir :doc:`internet`.
 
 
 Imprimer depuis un trancheur
@@ -349,7 +349,7 @@ Imprimer depuis un trancheur
 
    * - Cette adresse est réservée aux logiciels de découpe (slicers), pas à un navigateur web.
      - ``browser_not_served``
-     - Utilisez un trancheur (logiciel de découpe) ou UVtools à cette adresse, pas un navigateur web. Un script doit se donner un nom bien à lui (User-Agent) et omettre les en-têtes Accept-Language, Range, Icy-MetaData, Purpose et Sec-Purpose. Voir `Network Printing <https://jpreculeau.github.io/mariner/network-printing.html#network-printing>`__ (en anglais).
+     - Utilisez un trancheur (logiciel de découpe) ou UVtools à cette adresse, pas un navigateur web. Un script doit se donner un nom bien à lui (User-Agent) et omettre les en-têtes Accept-Language, Range, Icy-MetaData, Purpose et Sec-Purpose. Voir :ref:`Impression en réseau`.
 
 
 Autres
@@ -369,7 +369,7 @@ Autres
 
    * - Cela se fait uniquement depuis le réseau local, pas depuis Internet.
      - ``local_network_only``
-     - Faites-le depuis un ordinateur du réseau local. Voir `What is local <https://jpreculeau.github.io/mariner/internet.html#what-is-local>`__ (en anglais).
+     - Faites-le depuis un ordinateur du réseau local. Voir :ref:`Ce qui est local`.
 
    * - Mariner a refusé cette demande car elle semble venir d'un autre site.
      - ``cross_site_request``
@@ -381,16 +381,16 @@ Autres
 
    * - Ce qui a été envoyé n'est pas ce que Mariner attend. Rechargez la page et réessayez.
      - ``malformed``
-     - Rechargez la page et réessayez. Un script envoie ce qu'il donne sous forme de texte, dans un objet JSON. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Rechargez la page et réessayez. Un script envoie ce qu'il donne sous forme de texte, dans un objet JSON. Voir :doc:`troubleshooting`.
 
    * - Mariner a rencontré une erreur. Son journal en dit plus.
      - ``internal_error``
-     - Le journal de Mariner en dit plus : ``sudo journalctl -u mariner3d``. Voir `Other Issues <https://jpreculeau.github.io/mariner/troubleshooting.html#other-issues>`__ (en anglais).
+     - Le journal de Mariner en dit plus : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
 
    * - Mariner est injoignable. Vérifiez que l'ordinateur qui le fait tourner est allumé et relié au réseau.
      - ``network``
-     - Vérifiez que le Raspberry Pi qui fait tourner Mariner est allumé et relié au réseau. Voir `Troubleshooting <https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais).
+     - Vérifiez que le Raspberry Pi qui fait tourner Mariner est allumé et relié au réseau. Voir :doc:`troubleshooting`.
 
    * - Une erreur s'est produite (erreur *un nombre*).
      - ``unknown``
-     - Rechargez la page et réessayez. Si cela dure, voir `Other Issues <https://jpreculeau.github.io/mariner/troubleshooting.html#other-issues>`__ (en anglais).
+     - Rechargez la page et réessayez. Si cela dure, voir :ref:`Autres problèmes`.

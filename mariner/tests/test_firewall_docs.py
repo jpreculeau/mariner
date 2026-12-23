@@ -36,8 +36,7 @@ SAID_BY_THE_SCRIPT = (
     "Mariner's settings cannot be used as they are",
     "The firewall is kept: from addresses that are not local, only Mariner's "
     "page answers.",
-    "The firewall you had kept is on trial again, with the settings as they "
-    "are now.",
+    "The firewall you had kept is on trial again, with the settings as they are now.",
     "Open a NEW ssh session to this computer, and in it run:",
     "Open it by this computer's local address (not its Internet one), and do not "
     "confirm from this session: it stays open whatever the firewall does.",
@@ -51,6 +50,7 @@ SAID_BY_THE_SCRIPT = (
     "Ports published by containers (Docker) are not covered by this firewall.",
     "browsers warn about it once more",
     "is off until the certificate part is run again",
+    "The firewall you had kept is off now: run this again to put it back.",
 )
 SAID_BY_THE_CHECK = (
     "the firewall is kept but not loaded",
@@ -472,3 +472,38 @@ class FirewallDocumentationTest(TestCase):
         for word in ("drop", "vulnerab", "exploit", "attack"):
             expect((word, word in text)).to_equal((word, False))
         expect(re.search(r"\bbox\b", text)).to_equal(None)
+
+
+FRENCH_TROUBLE = (
+    "La partie pare-feu du script d'installation a été refusée ou ne tient pas"
+)
+# The two the script prints and the English page says in its own words about
+# going back: the French page does not quote them.
+NOT_QUOTED_IN_FRENCH = (
+    "browsers warn about it once more",
+    "is off until the certificate part is run again",
+)
+
+
+class FrenchFirewallDocumentationTest(TestCase):
+    """The French pages quote what the script and the check print, in English.
+    The commands, the names and the blocks are held by the parity test."""
+
+    def test_what_the_pages_quote_is_what_the_script_prints(self) -> None:
+        pages = _flat(
+            "\n".join(
+                (
+                    _section("fr/internet.rst", "Un pare-feu pour Internet"),
+                    _section("fr/internet.rst", "Vérifier depuis le Raspberry Pi"),
+                    _section("fr/troubleshooting.rst", FRENCH_TROUBLE),
+                )
+            )
+        )
+        for quote in SAID_BY_THE_SCRIPT:
+            if quote not in NOT_QUOTED_IN_FRENCH:
+                expect((quote, quote in pages)).to_equal((quote, True))
+        for quote in SAID_BY_THE_CHECK:
+            expect((quote, quote in pages)).to_equal((quote, True))
+        trouble = _flat(_section("fr/troubleshooting.rst", FRENCH_TROUBLE))
+        for quote in SAID_BY_THE_SCRIPT[:11]:
+            expect((quote, quote in trouble)).to_equal((quote, True))

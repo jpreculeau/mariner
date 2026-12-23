@@ -5,10 +5,9 @@ Tout ce qu'on peut dire à Mariner s'écrit dans un seul petit fichier texte, et
 chaque réglage a une valeur à lui quand le fichier n'en dit rien. Cette page les
 liste tous : le nom de chaque réglage, la valeur que Mariner utilise quand il est
 omis, ce qu'il fait, et les valeurs qu'il accepte. La plupart des gens n'ont
-jamais besoin d'en changer : les pages sur :doc:`HTTPS <https>`, sur `Internet
-<https://jpreculeau.github.io/mariner/internet.html>`__, sur `l'impression en
-réseau <https://jpreculeau.github.io/mariner/network-printing.html>`__ (ces deux
-pages sont en anglais) et sur :doc:`le mot de passe et les réglages de la page
+jamais besoin d'en changer : les pages sur :doc:`HTTPS <https>`, sur :doc:`Internet <internet>`, sur
+:doc:`l'impression en réseau <network-printing>` et
+sur :doc:`le mot de passe et les réglages de la page
 <password-and-settings>` disent lesquels utiliser, et quand.
 
 Comment le fichier s'écrit
@@ -55,8 +54,7 @@ fichiers précédents l'ont laissé. Une liste ou un texte qu'un fichier ultéri
 règle remplace le précédent en entier. Le dossier et chaque fichier qu'il contient
 doivent appartenir à root, et personne d'autre ne doit pouvoir y écrire ; un nom
 qui commence par un point, ou qui ne se termine pas par ``.toml``, n'est pas lu.
-La partie certificat de `Local network and Internet
-<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais) laisse ses
+La partie certificat de :doc:`internet` laisse ses
 réglages dans un fichier de ce dossier.
 
 Là où Mariner est lancé à la main, et non comme un service, il lit le premier de
@@ -73,8 +71,7 @@ Un fichier qui n'est pas correct
 Un fichier de ``config.d`` que Mariner ne peut pas utiliser (il appartient à
 quelqu'un d'autre, tout le monde peut y écrire, c'est un lien, ou ce n'est pas du
 TOML valide) est écarté, et Mariner démarre avec le reste. Le journal le dit au
-démarrage, dans une ligne qui commence par « Configuration: », et `Troubleshooting
-<https://jpreculeau.github.io/mariner/troubleshooting.html>`__ (en anglais) montre
+démarrage, dans une ligne qui commence par « Configuration: », et :doc:`troubleshooting` montre
 comment le lire. ``/etc/mariner/config.toml`` lui-même doit être du TOML valide :
 s'il ne l'est pas, Mariner s'arrête aussitôt, et le service le relance au bout de
 quelques secondes, et il s'arrête de nouveau, encore et encore. Son journal (``journalctl -u
@@ -169,7 +166,7 @@ Comment Mariner parle à l'imprimante. Voir :doc:`la page sur le branchement <ha
 La section [http]
 ~~~~~~~~~~~~~~~~~
 
-Où la page de Mariner est servie, et ce qu'elle accepte. Les noms et les adresses sont expliqués dans `Local network and Internet <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais) et dans :doc:`HTTPS <https>`.
+Où la page de Mariner est servie, et ce qu'elle accepte. Les noms et les adresses sont expliqués dans :doc:`internet` et dans :doc:`HTTPS <https>`.
 
 .. list-table::
    :header-rows: 1
@@ -241,7 +238,7 @@ Mariner sert sa page en HTTPS tout seul. :doc:`La page HTTPS <https>` montre ce 
 La section [internet]
 ~~~~~~~~~~~~~~~~~~~~~
 
-Ce qui est gardé pour le réseau local, et comment Mariner est joint depuis Internet. `Local network and Internet <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais) explique tout, et ce qui est local.
+Ce qui est gardé pour le réseau local, et comment Mariner est joint depuis Internet. :doc:`internet` explique tout, et ce qui est local.
 
 .. list-table::
    :header-rows: 1
@@ -285,7 +282,7 @@ Ce que Mariner garde pour lui d'un démarrage au suivant.
 La section [uvtools]
 ~~~~~~~~~~~~~~~~~~~~
 
-L'interface à laquelle UVtools envoie des fichiers et des commandes. Elle n'est pas derrière le mot de passe de Mariner, parce que les trancheurs ne peuvent pas en donner un : désactivez ce que vous n'utilisez pas. Voir `Network Printing <https://jpreculeau.github.io/mariner/network-printing.html>`__ (en anglais).
+L'interface à laquelle UVtools envoie des fichiers et des commandes. Elle n'est pas derrière le mot de passe de Mariner, parce que les trancheurs ne peuvent pas en donner un : désactivez ce que vous n'utilisez pas. Voir :doc:`la page sur l'impression en réseau <network-printing>`.
 
 .. list-table::
    :header-rows: 1
@@ -301,7 +298,7 @@ L'interface à laquelle UVtools envoie des fichiers et des commandes. Elle n'est
 La section [sdcp]
 ~~~~~~~~~~~~~~~~~
 
-Le protocole que parle ChiTuBox. `Network Printing <https://jpreculeau.github.io/mariner/network-printing.html>`__ (en anglais) le décrit, et `Printing over SDCP <https://jpreculeau.github.io/mariner/sdcp-clients.html>`__ (en anglais) montre les clients. Rien ici n'est nécessaire pour qu'il fonctionne : chaque valeur ne fait que fixer ce qu'un client affiche.
+Le protocole que parle ChiTuBox. :doc:`La page sur l'impression en réseau <network-printing>` le décrit, et :doc:`la page sur l'impression par SDCP <sdcp-clients>` montre les clients. Rien ici n'est nécessaire pour qu'il fonctionne : chaque valeur ne fait que fixer ce qu'un client affiche.
 
 .. list-table::
    :header-rows: 1

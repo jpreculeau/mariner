@@ -1,0 +1,274 @@
+Contribuer
+==========
+
+.. highlight:: bash
+
+Les contributions à Mariner 2 sont les bienvenues ! Le code comme la
+documentation sont hébergés dans notre `dépôt GitHub
+<https://github.com/jpreculeau/mariner>`_. Si vous ne connaissez pas GitHub ni
+les Pull Requests (les demandes de fusion), nous vous conseillons de lire `la
+documentation de GitHub
+<https://docs.github.com/en/github/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests>`_
+(en anglais).
+
+Ce document vous guide dans la mise en place de votre environnement de
+développement, pour :ref:`développer Mariner lui-même <Développement>` et pour
+:ref:`écrire de la documentation <Documentation>`.
+
+Avant de passer aux sections ci-dessous, assurez-vous d'avoir une copie du
+`dépôt git de mariner <https://github.com/jpreculeau/mariner>`_ :
+
+::
+
+   $ git clone https://github.com/jpreculeau/mariner.git
+
+
+Développement
+-------------
+
+Mariner 2 est développé en grande partie avec `Python
+<https://www.python.org/>`_, `TypeScript <https://www.typescriptlang.org/>`_ et
+`React <https://reactjs.org/>`_.
+
+Si vous voulez aider au développement, assurez-vous d'abord que `Python 3.11 (ou
+plus récent) <https://www.python.org/downloads/>`_ est installé. Nous utilisons
+aussi `Poetry <https://python-poetry.org/>`_ pour gérer les dépendances : il
+doit donc être installé lui aussi.
+
+Pour développer le frontend, installez aussi `node.js <https://nodejs.org/en/>`_
+22.13 ou plus récent (qui inclut ``npm``).
+
+Une fois ces outils installés, créez votre environnement virtuel avec toutes les
+dépendances Python requises, grâce à ``poetry`` :
+
+::
+
+   $ poetry install
+
+
+Backend
+~~~~~~~
+
+Le code du backend de mariner répond aux requêtes HTTP du frontend et
+communique avec l'imprimante. C'est le cœur de tout, et il est écrit en Python.
+Tout le code se trouve dans le dossier ``mariner`` du dépôt Git.
+
+Pour lancer mariner en local, utilisez la commande suivante :
+
+::
+
+   $ poetry run mariner
+
+.. note::
+   Avant de lancer mariner en local, il faut d'abord construire les ressources
+   statiques du frontend. Suivez les instructions de la section :ref:`Frontend
+   <Frontend>` ci-dessous.
+
+Le Pi Zero est un peu trop lent pour le développement : nous vous conseillons de
+développer depuis une autre machine, ou d'utiliser un Raspberry Pi 4 sur votre
+imprimante, ce qui aide beaucoup, puisque ces modèles prennent en charge OTG.
+
+Nous utilisons `green <https://github.com/CleanCut/green>`_ pour lancer les
+tests du backend. Poetry l'installe avec les dépendances de développement : vous
+lancez donc les tests du backend simplement avec cette commande :
+
+::
+
+   $ poetry run green
+
+En plus des tests, vérifiez que votre code :
+
+* passe tous les contrôles de `Flake8 <https://flake8.pycqa.org/en/latest/>`_ :
+  ``poetry run flake8``
+* est mis en forme automatiquement par `Black
+  <https://black.readthedocs.io/en/stable/>`_ : ``poetry run black --check .``
+* est vérifié en types par `pyre <https://pyre-check.org/>`_ : ``poetry run
+  pyre``
+
+Si vous ne connaissez pas le typage de Python, il est recommandé de vous y
+familiariser d'abord, car le code de mariner est `strictement typé
+<https://pyre-check.org/docs/types-in-python/#strict-mode>`_ (en anglais). La
+`PEP 484 <https://www.python.org/dev/peps/pep-0484/>`_ (en anglais) donne un bon
+aperçu des bases, et la `documentation du module
+<https://docs.python.org/3/library/typing.html>`_ ``typing`` (en anglais) est
+elle aussi une excellente ressource.
+
+
+Frontend
+~~~~~~~~
+
+Le code du frontend de mariner est surtout écrit en `TypeScript
+<https://www.typescriptlang.org/>`_ avec `React <https://reactjs.org/>`_.
+L'interface est construite avec `Tailwind CSS <https://tailwindcss.com/>`_ et
+les composants `shadcn/ui <https://ui.shadcn.com/>`_. Les données sont
+récupérées par `React Query <https://tanstack.com/query>`_. Nous utilisons
+`Vite <https://vitejs.dev/>`_ comme outil de construction et ``npm`` pour gérer
+les dépendances du frontend.
+
+Tout le code source du frontend se trouve dans le dossier ``frontend``.
+Placez-vous donc dans ce dossier avec ``cd`` et installez les dépendances JS
+avec :
+
+::
+
+   $ npm install
+
+Pour lancer ``mariner`` en local, il faut empaqueter le code du frontend en une
+ressource statique que le backend peut servir. Faites-le avec :
+
+::
+
+   $ npm run build
+
+Si tout se passe bien, les fichiers construits sont produits sous
+``frontend/dist``. Vous pouvez alors lancer mariner en local avec ``poetry run
+mariner``, comme le décrit la section :ref:`Backend <Backend>`.
+
+Pour le développement, vous pouvez lancer le serveur de développement de Vite,
+qui fait passer les requêtes d'API au backend Flask :
+
+::
+
+   $ npm run dev
+
+Le serveur de développement parle à Mariner en clair, ce que Mariner refuse dès
+qu'il sert sa page en HTTPS, et il envoie ses requêtes au port 5050. Le
+``config.toml`` à la racine du dépôt, d'où vous lancez Mariner, est celui
+qu'installe le paquet : port 5000, en HTTPS. (Mariner lancé à la main lit le
+premier fichier trouvé parmi ``./config.toml``, ``~/.mariner/config.toml`` et
+``/etc/mariner/config.toml`` ; sur un ordinateur où le paquet est installé, un
+lancement en root lit ``/etc/mariner/config.toml`` seul, comme le fait le
+service. Le paquet est considéré comme installé là où il existe un compte
+système nommé ``mariner``, celui qu'il crée ; un compte de ce nom avec lequel
+quelqu'un se connecte ne change rien.) Pour le développement, réglez le port
+sous ``[http]`` sur 5050, et sous ``[https]`` mettez ``enabled = false`` à la
+place de la ligne ``#enabled = true`` (sans le ``#``). N'ajoutez pas ces tables
+une seconde fois : une table écrite deux fois est refusée. Ne commitez pas ce
+changement. Les deux tables contiennent alors :
+
+::
+
+   [http]
+   port = 5050
+   [https]
+   enabled = false
+
+Chaque texte de la page est dans ``frontend/src/lib/i18n/en.ts``, et en français
+dans ``fr.ts`` ; un test échoue quand les deux ne contiennent pas les mêmes
+textes. Pour ajouter une langue, ajoutez son fichier à côté d'eux et listez-le
+dans ``core.ts``. Un refus du serveur est mis dans la langue de la page grâce à
+son code (``error.<code>``) : un test lit le source du serveur et échoue quand
+un code n'a pas de texte.
+
+La page ne charge rien depuis un autre site. Ses polices viennent des paquets
+``@fontsource`` et sont listées dans ``frontend/src/lib/fonts.ts`` ; la
+construction les copie à côté de la page. Celles dont la graisse varie sont
+importées dans ``frontend/src/main.tsx`` ; OpenDyslexic est déclarée dans
+``frontend/src/index.css``, avec un ``@font-face`` par graisse, pour que seuls
+ses fichiers ``woff2`` soient embarqués. Pour en ajouter une, ajoutez son
+paquet, importez ou déclarez les graisses utilisées (un test échoue si un
+ancien fichier ``.woff`` vient avec), listez-la, et copiez sa licence dans
+``frontend/public/licenses/`` : la SIL Open Font License demande qu'elle
+accompagne la police.
+
+Vous pouvez lancer les tests du frontend avec la commande suivante :
+
+::
+
+   $ npm test
+
+Comme pour le backend, nous utilisons quelques outils pour tenir les règles de
+style et les bonnes pratiques du code. Faites donc ces vérifications sur votre
+code :
+
+* les problèmes relevés par `ESLint <https://eslint.org/>`_ : ``npm run lint``
+
+
+Hooks pre-commit
+~~~~~~~~~~~~~~~~
+
+Nous lançons automatiquement les tests et les vérifications de style et de
+typage sur tous les commits et toutes les pull requests, avec une `GitHub
+Action <https://docs.github.com/en/actions>`_. Vous pouvez aussi les lancer en
+local avant chaque commit, avec `pre-commit <https://pre-commit.com/>`_. Pour en
+savoir plus, voir les `instructions d'installation
+<https://pre-commit.com/#installation>`_ de pre-commit (en anglais). Une fois
+``pre-commit`` installé, mettez en place le hook de mariner en lançant ceci
+depuis votre dépôt local :
+
+::
+
+   $ pre-commit install
+
+Une fois le hook installé, chaque commit dans votre dépôt mariner local lance
+les vérifications de style, ESLint, Prettier et tsc ;
+``pre-commit install --hook-type pre-push`` ajoute les vérifications plus lentes
+avant chaque push. pyre et green ne tournent que dans la GitHub Action.
+
+
+Construire le paquet Debian
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Pour essayer une branche sur un Raspberry Pi, on peut construire un ``.deb`` sans
+publier de version. Poussez une branche nommée ``build-deb/<anything>``, ou
+utilisez le bouton « Run workflow » de « Build .deb on demand » sous *Actions*
+(il apparaît une fois le workflow sur la branche par défaut), puis choisissez la
+version de Debian et l'architecture : ``trixie`` et ``arm64`` conviennent à un
+Raspberry Pi sous Raspberry Pi OS 64 bits. Le paquet se trouve sur la page de
+l'exécution, gardé 7 jours, avec une version telle que ``2.0.0~dev42``. Le
+télécharger demande d'être connecté à GitHub ; il arrive sous forme de ``.zip``
+à décompresser. Installez le paquet depuis le dossier où il se trouve :
+
+::
+
+   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+
+Une version publiée est faite par le même script, ``dist/build-deb.sh``.
+
+
+Documentation
+-------------
+
+Toute la documentation de mariner (ce document compris !) est hébergée dans le
+dépôt de mariner lui-même, sous le dossier ``docs/``, au format
+`reStructuredText
+<https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html>`_
+(en anglais). Elle est en deux langues : l'anglais dans ``docs/``, le français
+dans ``docs/fr/``, avec les mêmes noms de fichiers. Une page en français dit ce
+que dit la page anglaise : les tests vérifient que les titres, les commandes et
+les liens sont les mêmes. La documentation est publiée sur GitHub Pages, en
+anglais à la racine de https://jpreculeau.github.io/mariner/ et en français sous
+``/fr/``, par le workflow ``.github/workflows/docs-pages.yaml``, chaque fois
+qu'un changement de ``docs/`` arrive sur ``master``.
+
+Si vous voulez modifier la documentation, vous pouvez le faire depuis
+l'interface de GitHub elle-même et proposer vos changements en Pull Requests,
+sans aucun développement local.
+
+Vous pouvez aussi modifier la documentation et la prévisualiser en local. Il
+vous faut seulement une copie locale du dépôt ``mariner`` de GitHub et `Python
+3.11 (ou plus récent) <https://www.python.org/downloads/>`_. Installez les outils
+qui construisent la documentation, depuis la racine du dépôt, dans un
+environnement virtuel (sous Windows, activez-le avec
+``.venv\Scripts\activate``) :
+
+::
+
+   $ python3 -m venv .venv
+   $ . .venv/bin/activate
+   $ pip install -r docs/requirements.txt
+
+Pour construire la documentation en local, lancez simplement les commandes
+suivantes :
+
+::
+
+   $ cd docs
+   $ make html
+   $ sphinx-build -b html fr _build/html/fr
+
+Ouvrez ensuite ``docs/_build/html/index.html`` dans votre navigateur ; le lien
+en haut de chaque page mène à la même page dans l'autre langue.
+
+Sous Windows, un fichier ``make.bat`` existe : vous pouvez le lancer à la place
+de ``make html``.

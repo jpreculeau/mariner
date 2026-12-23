@@ -129,12 +129,7 @@ retire ``/etc/mariner/config.d/50-certificate.toml`` : la page de Mariner
 utilise de nouveau son propre certificat, et les navigateurs avertissent de
 nouveau. Si votre box Internet (le routeur) redirige un port vers ce
 Raspberry Pi pour Mariner, retirez vous-même cette règle. Ajoutez ``--dry-run`` à
-l'une ou l'autre commande pour voir ce qu'elle ferait, sans le faire. Voir `A
-firewall for the Internet
-<https://jpreculeau.github.io/mariner/internet.html#a-firewall-for-the-internet>`__
-(en anglais) et `A certificate from Let's Encrypt
-<https://jpreculeau.github.io/mariner/internet.html#a-certificate-from-let-s-encrypt>`__
-(en anglais).
+l'une ou l'autre commande pour voir ce qu'elle ferait, sans le faire. Voir :ref:`Un pare-feu pour Internet` et :ref:`Un certificat de Let's Encrypt`.
 
 Désinstaller le paquet
 ----------------------

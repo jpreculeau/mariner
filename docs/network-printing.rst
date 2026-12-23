@@ -31,17 +31,17 @@ switch off the one you do not use.
 Supported Providers
 -------------------
 
-UVTools
+UVtools
 ~~~~~~~
 
-`UVTools <https://github.com/sn4k3/UVtools>`_ is a popular MSLA/DLP slicer
+`UVtools <https://github.com/sn4k3/UVtools>`_ is a popular MSLA/DLP slicer
 utility with built-in support for sending files to remote printers. Mariner
-exposes a set of endpoints that UVTools can talk to natively.
+exposes a set of endpoints that UVtools can talk to natively.
 
-Configuring UVTools
+Configuring UVtools
 ^^^^^^^^^^^^^^^^^^^
 
-1. Open **UVTools > Settings > Network**.
+1. Open **UVtools > Settings > Network**.
 2. Click the **+** button to add a new remote printer.
 3. Fill in the fields:
 
@@ -55,7 +55,7 @@ Configuring UVTools
 4. Configure each operation as shown in the table below.
 5. Toggle **Status** to **Enabled** and click **Save**.
 
-.. list-table:: UVTools operation mapping
+.. list-table:: UVtools operation mapping
    :header-rows: 1
    :widths: 20 10 30
 
@@ -90,7 +90,7 @@ Configuring UVTools
      - ``GET``
      - ``uvtools/info``
 
-``{0}`` is a placeholder that UVTools replaces with the filename at request
+``{0}`` is a placeholder that UVtools replaces with the filename at request
 time.
 
 .. note::
@@ -102,8 +102,8 @@ time.
 Using it
 ^^^^^^^^
 
-Once configured, open a sliced file in UVTools and use **File > Send To >
-<your printer name>**. UVTools uploads the file directly to Mariner's file
+Once configured, open a sliced file in UVtools and use **File > Send To >
+<your printer name>**. UVtools uploads the file directly to Mariner's file
 storage. Hold **Shift** while clicking the menu item to upload *and*
 immediately start printing.
 

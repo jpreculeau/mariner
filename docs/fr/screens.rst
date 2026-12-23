@@ -25,7 +25,7 @@ Le tableau de bord
 La page a pour titre **Tableau de bord de l'imprimante**, avec le nom de l'imprimante
 dessous si un nom est défini. En haut à droite, un mot indique ce que fait
 l'imprimante : **Prête**, **Impression en cours**, **En pause** ou **Hors ligne**. La
-page interroge de nouveau l'imprimante toutes les 5 secondes. Jusqu'à la première
+page interroge de nouveau l'imprimante toutes les 5 secondes. Jusqu'à la première
 réponse, elle affiche **Connexion à l'imprimante…**.
 
 * **Prête** : la page affiche **Prête à imprimer**. Le bouton **Voir les fichiers**
@@ -38,7 +38,7 @@ réponse, elle affiche **Connexion à l'imprimante…**.
 * **En pause** : les mêmes chiffres, et **Reprendre** à la place de **Mettre en
   pause**. La page affiche **Impression reprise**.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
-  l'imprimante est allumée et que son câble est branché.
+  l'imprimante est allumée et que le câble de la liaison série est branché.
 * Si Mariner lui-même ne répond pas, la page affiche **Mariner est injoignable** et
   réessaie toute seule. Aucun mot d'état n'est alors affiché.
 
@@ -127,15 +127,14 @@ Réglages : Imprimante
 
 Le champ **Nom affiché pour l'imprimante** (64 caractères au plus) et le bouton
 **Enregistrer le nom**. Le nom s'affiche sur le tableau de bord. S'il est vide, c'est
-le nom du fichier de configuration qui est utilisé.
+le nom indiqué dans le fichier de configuration qui est utilisé.
 
 Réglages : Trancheurs
 ~~~~~~~~~~~~~~~~~~~~~
 
 Deux cases, **UVtools** et **ChiTuBox (SDCP)** : chacune permet à ce trancheur
 d'envoyer des fichiers et des commandes sans mot de passe. Décochez celles que vous
-n'utilisez pas ; voir `Network Printing
-<https://jpreculeau.github.io/mariner/network-printing.html>`__ (en anglais). Une modification attend un redémarrage :
+n'utilisez pas ; voir :doc:`la page sur l'impression en réseau <network-printing>`. Une modification attend un redémarrage :
 un avis en haut affiche **Ce changement prendra effet au prochain démarrage de
 Mariner.** Il s'accompagne du bouton **Redémarrer Mariner**, qui ne demande rien ; le
 bouton affiche alors **Redémarrage…**, la page affiche **Mariner redémarre. Cette page
@@ -155,8 +154,7 @@ Réglages : Code à usage unique
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Indique si un code à usage unique est configuré ; il est demandé, en plus du mot de
-passe, depuis Internet (voir `Local network and Internet
-<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais)). **Configurer un code à usage unique** vous
+passe, depuis Internet (voir :doc:`internet`). **Configurer un code à usage unique** vous
 guide à travers l'application de votre téléphone. Une fois le code configuré, les
 boutons sont **Changer de téléphone** et **Retirer le code à usage unique**. Chacun
 demande le mot de passe. Retirer le code ne peut pas être défait, et personne ne se
@@ -174,7 +172,7 @@ qu'il faut pour ajouter une clé, ou où ouvrir la page. La case **Clés d'accè
 depuis Internet** refuse le mot de passe à cet endroit ; elle n'apparaît qu'une fois
 que Mariner a un nom public. Ajouter, supprimer et cette case demandent le mot
 de passe. Voir :doc:`password-and-settings`, et
-`Local network and Internet <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais) pour le nom public.
+:doc:`internet` pour le nom public.
 
 Réglages : Connexions récentes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -201,8 +199,7 @@ exécute l'action. Fermer le menu annule. La page affiche **L'ordinateur redéma
 page revient toute seule.** ou **L'ordinateur s'éteint.** Un Raspberry Pi éteint ne peut
 pas être relancé depuis cette page. Depuis Internet, le menu n'a pas de boutons et
 affiche **L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.**, sauf
-si ``host_commands`` est activé dans le fichier de configuration (voir `Local network and Internet
-<https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais)).
+si ``host_commands`` est activé dans le fichier de configuration (voir :doc:`internet`).
 
 Le menu d'apparence
 -------------------

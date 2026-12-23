@@ -46,7 +46,7 @@ cet ordre :
 #. **Le disque et le port série.** Il ajoute aux fichiers de démarrage les lignes
    qui activent le gadget USB (le mode où le Raspberry Pi se présente à
    l'imprimante comme un disque USB) et le port série, crée le fichier ``/piusb.bin``
-   (2048 Mo, le disque que voit l'imprimante) et le dossier ``/mnt/usb_share``,
+   (2048 Mo, le disque que voit l'imprimante) et le dossier ``/mnt/usb_share``,
    active le service ``mariner-usb-gadget.service`` (une « unité » systemd : un
    programme que le système lance au démarrage), et empêche le Raspberry Pi
    d'utiliser son port série comme console. Il choisit les bons fichiers pour un
@@ -100,11 +100,11 @@ avant la fin. Le script se termine par ces deux lignes :
 
 .. code-block:: console
 
-   Mariner is running: open <address> from a computer or phone on this network
+   Mariner is running: open <address> from a computer or phone on this network (the browser warns once about the certificate) and sign in with the password you chose.
    Reboot to apply the boot-time changes: sudo reboot
 
-La première continue par un rappel de l'avertissement du navigateur, et du mot de
-passe avec lequel se connecter. ``<address>`` est l'adresse de la page :
+La première tient sur une seule ligne : elle rappelle l'avertissement du navigateur,
+et le mot de passe avec lequel se connecter. ``<address>`` est l'adresse de la page :
 ``https://<name>.local:5443/``, avec le nom d'hôte du Raspberry Pi, celui que vous avez donné
 dans Raspberry Pi Imager. Le script prend le port dans les réglages de Mariner :
 il affiche donc celui que vous avez réglé. La même adresse en ``http``, avec le
@@ -147,7 +147,7 @@ La dernière ligne dit ``Dry run: nothing was changed.``
 Les options utiles
 ~~~~~~~~~~~~~~~~~~
 
-Les trois exemples ci-dessous, dans l'ordre : un disque de 4 Go au lieu de 2 Go ;
+Les trois exemples ci-dessous, dans l'ordre : un disque de 4 Go au lieu de 2 Go ;
 le disque et le port série seulement ; le mot de passe et le démarrage seulement.
 
 .. code-block:: console
@@ -164,7 +164,7 @@ le disque et le port série seulement ; le mot de passe et le démarrage seulem
 * ``--only`` ne fait qu'une partie. ``usb`` fait le disque et le port série,
   ``password`` fait le mot de passe et le démarrage ; les deux tournent quand
   ``--only`` est omis. ``certificate`` et ``firewall`` ne tournent que si on les
-  demande, comme la section suivante le dit.
+  demande, comme le dit la section `Les parties pour Internet`_ plus bas.
 * ``--dry-run`` est décrit ci-dessus, ``--force`` est dans `Avant de le lancer`_,
   et ``--help`` affiche l'aide. :doc:`commands` liste toutes les options.
 
@@ -195,24 +195,20 @@ encore fait.
 Les parties pour Internet
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Deux autres parties ne sont jamais faites sans être demandées avec ``--only``, une
-fois le mot de passe choisi. Aucune n'est nécessaire pour utiliser Mariner chez
+Deux autres parties ne sont faites que si vous les demandez avec ``--only``, et
+seulement une fois le mot de passe choisi. Aucune n'est nécessaire pour utiliser Mariner chez
 vous.
 
 * ``--only certificate`` obtient un certificat de Let's Encrypt pour le nom par
   lequel vous joignez Mariner depuis Internet, sur Debian 13 (trixie) ou sur
-  une version de Raspberry Pi OS qui en est issue. Voir `A certificate from
-  Let's Encrypt <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais).
+  une version de Raspberry Pi OS qui en est issue. Voir :ref:`Un certificat de Let's Encrypt`.
 * ``--only firewall`` met un pare-feu sur ce Raspberry Pi pour Internet : depuis
   les adresses qui ne sont pas locales, seule la page de Mariner répond. Il est mis
-  en place pendant 5 minutes, à titre d'essai, puis gardé avec
-  ``--only firewall --confirm`` depuis une nouvelle session ssh. Voir `A firewall
-  for the Internet <https://jpreculeau.github.io/mariner/internet.html>`__ (en
-  anglais).
+  en place pendant 5 minutes, à titre d'essai, puis gardé avec
+  ``--only firewall --confirm`` depuis une nouvelle session ssh. Voir :ref:`Un pare-feu pour Internet`.
 
 ``--check`` ne modifie rien : ``sudo mariner3d-setup-pi --check`` regarde seulement
-ce qu'il reste à faire pour être joint depuis Internet. Voir `Checking from this
-computer <https://jpreculeau.github.io/mariner/internet.html>`__ (en anglais). Ce
+ce qu'il reste à faire pour être joint depuis Internet. Voir :ref:`Vérifier depuis le Raspberry Pi`. Ce
 que le script refuse, et pourquoi, est décrit dans :ref:`Ce que le script refuse`.
 
 Faire la même chose à la main
@@ -334,7 +330,7 @@ Activer le service
 
 Le paquet contient un service ``mariner-usb-gadget.service`` qui tourne au
 démarrage pour mettre en place le périphérique de bouclage (*loop device*), monter
-``/piusb.bin`` et charger ``g_mass_storage``. Activez-la une fois :
+``/piusb.bin`` et charger ``g_mass_storage``. Activez-le une fois :
 
 .. code-block:: console
 

@@ -188,7 +188,7 @@ export const fr: Record<TextKey, string> = {
   "access.key.again.failed":
     "Mariner n'a pas pu être joint. Réessayez dans un instant.",
   "error.code_locked":
-    "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter\u202f; les autres moyens d'en sortir sont dans la documentation, rubrique Troubleshooting (dépannage).",
+    "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter\u202f; les autres moyens d'en sortir sont dans la documentation, rubrique Dépannage.",
   "settings.code.key": "Clé à saisir",
   "settings.code.open.hint":
     "Le lien fonctionne si cette page est ouverte sur le téléphone lui-même.",

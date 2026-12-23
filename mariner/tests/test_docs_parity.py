@@ -11,10 +11,10 @@ the index the same entries in the table of contents.
 The two READMEs are held to the same: the same headings, the same blocks of
 commands and the same links, the language links aside.
 
-While the translation goes on, the pages that are only in English are named
-in NOT_YET_IN_FRENCH. The list has to be exactly them: it shrinks with each
-page that is translated, and no page can be translated without taking its
-name off. Nothing is run and no page is built here; the text is read.
+Every page is in both languages. A page added in English before its translation
+is named in NOT_YET_IN_FRENCH, which has to be exactly the pages without a
+French page, and which is empty again once it is translated. Nothing is run and
+no page is built here; the text is read.
 """
 
 import re
@@ -28,13 +28,7 @@ from mariner.tests.test_first_steps_docs import DOCS, ROOT
 FRENCH = DOCS / "fr"
 SITE = "https://jpreculeau.github.io/mariner/"
 
-NOT_YET_IN_FRENCH = {
-    "contributing",
-    "internet",
-    "network-printing",
-    "sdcp-clients",
-    "troubleshooting",
-}
+NOT_YET_IN_FRENCH: Set[str] = set()
 
 UNDERLINE = re.compile(r"([=\-~^\"'`#*+._:])\1{2,}")
 URL = re.compile(r"https?://[^\s<>`)\]]+")
@@ -170,14 +164,15 @@ NUMBER = re.compile(r"(?<![^\W\d])\d+(?:\.\d+)*")
 # - https: the comments of a block stay in English (blocks are the same to the
 #   letter), so the French says in a sentence under the block what they say,
 #   1024 included.
-# - password-and-settings: the English quotes the page's message with "3
-#   minutes"; the French quotes the French message, which does not give the
-#   delay (the page says "trois minutes" a few lines further).
+# - password-and-settings, troubleshooting: the English quotes the page's
+#   message with "3 minutes"; the French quotes the French message, which does
+#   not give the delay (the page says "trois minutes" a few lines further).
 # - setup-script: as for https, the 4 GB and 2 GB of the commented commands.
 DIFFERENT_NUMBERS = {
     ("https", "Another port, or no HTTPS"): (["1024"], []),
     ("setup-script", "The options you need"): (["2", "4"], []),
     ("password-and-settings", "Adding an access key"): ([], ["3"]),
+    ("troubleshooting", "Access keys and signing in"): ([], ["3"]),
 }
 
 

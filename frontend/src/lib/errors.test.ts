@@ -281,7 +281,7 @@ describe("errorText", () => {
     expect(errorText(locked, t("en"), "en")).toBe(locked.message);
     expect(t("en")("error.code_locked")).toBe(locked.message);
     expect(errorText(locked, t("fr"), "fr")).toBe(
-      "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter\u202f; les autres moyens d'en sortir sont dans la documentation, rubrique Troubleshooting (dépannage).",
+      "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter\u202f; les autres moyens d'en sortir sont dans la documentation, rubrique Dépannage.",
     );
   });
 });
