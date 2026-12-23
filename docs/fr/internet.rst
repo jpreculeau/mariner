@@ -43,7 +43,7 @@ Sur une installation faite avec le paquet ``.deb`` ou ``.rpm``, les boutons
 « Éteindre » et « Redémarrer » s'appuient sur ``polkit``, qui donne au compte
 sous lequel Mariner tourne le droit d'arrêter et de redémarrer le Raspberry Pi,
 et rien d'autre. Il est installé avec le paquet (le paquet de Mariner recommande
-``polkitd``, au sens d'apt : il est installé avec lui, sauf si l'installation des
+``polkitd``, au sens d'apt : il est installé avec lui, sauf si l'installation des
 paquets recommandés a été désactivée). Là où il
 manque, ou quand le Raspberry Pi n'accepte pas la commande, la page dit
 « L'ordinateur qui fait tourner Mariner n'a pas accepté la commande. » (Mariner
@@ -241,7 +241,7 @@ terminal (par ssh, une session ordinaire en est un ; quand la commande est donn
   de Debian, dans ``/etc/apt/sources.list.d/mariner3d-backports.sources``, et
   d'y installer lego, lego seul. Sans elle, et là où lego 4.25.2 ou plus récent
   n'est pas installé, le script s'arrête, le dit, et n'a rien changé ;
-- ``--email`` : une adresse e-mail donnée à Let's Encrypt avec le compte. Elle est
+- ``--email`` : une adresse e-mail donnée à Let's Encrypt avec le compte. Elle est
   facultative ;
 - ``--dns-provider`` : l'endroit où le nom est tenu, comme lego le nomme. C'est
   ``bookmyname`` quand l'option est omise ;
@@ -369,13 +369,18 @@ redirige un port vers ce Raspberry Pi pour Mariner et que Mariner ne doit plus
 fournisseur DNS, les réglages et les certificats sont gardés : relancer la partie
 certificat les reprend.
 
-À la main, cela donne (le script ne redémarre Mariner que s'il tourne) :
+À la main, cela donne :
 
 .. code-block:: shell-session
 
    $ sudo systemctl disable --now mariner3d-acme-renew.timer
    $ sudo rm /etc/mariner/config.d/50-certificate.toml
-   $ sudo systemctl restart mariner3d
+   $ sudo systemctl try-restart mariner3d
+
+Le script ne redémarre Mariner que si ce fichier était là, et seulement s'il
+tourne. À la main, le redémarrage n'est nécessaire que si le fichier était là ;
+``try-restart`` laisse Mariner tranquille quand il est arrêté, comme le fait le
+script.
 
 Ce fichier réglait aussi ``public_name`` : mettez-le dans
 ``/etc/mariner/config.toml`` si vous voulez le garder. Le reste de ce qui a été
@@ -401,9 +406,10 @@ qui est local`_), sauf celles qui sont sous ``not_local``, tout se passe comme
 avant ; depuis toute autre adresse, seule la page HTTPS de Mariner répond. Le
 pare-feu se règle sur l'adresse d'où vient une connexion, non sur le chemin
 qu'elle emprunte : un VPN qui donne des adresses privées (un réseau WireGuard en
-``10.x``, ou les adresses IPv6 de Tailscale) obtient tout, comme chez soi ; un
-VPN qui donne d'autres adresses (comme les ``100.x`` de Tailscale) n'obtient que
-la page de Mariner, sauf si son réseau est sous ``[internet] local_networks``.
+``10.x``, ou les adresses IPv6 de Tailscale) obtient tout, comme chez soi, sauf
+si son réseau est sous ``[internet] not_local`` ; un VPN qui donne d'autres
+adresses (comme les ``100.x`` de Tailscale) n'obtient que la page de Mariner,
+sauf si son réseau est sous ``[internet] local_networks``.
 Pour ne donner que la page de Mariner à un réseau d'adresses privées (pour les
 adresses IPv6 de Tailscale : ``fd7a:115c:a1e0::/48``), mettez-le sous
 ``not_local``. Ainsi, une règle de la box qui redirige plus que prévu, ou une
@@ -460,7 +466,7 @@ refuse :
   l'adresse locale (par exemple ``ssh -4 pi@192.168.1.20``) et relancez la
   commande depuis là. Si c'est un autre réseau à vous (un VPN), ajoutez-le sous
   ``[internet] local_networks`` dans ``/etc/mariner/config.toml``. Si ce n'est
-  pas le vôtre (un visiteur venu d'Internet), ne l'ajoutez pas : attendez que la
+  pas le vôtre (un visiteur venu d'Internet), ne l'ajoutez pas : attendez que la
   connexion se soit fermée, ou fermez la redirection de ce port sur la box, puis
   relancez la commande. Une simple visite de la page de Mariner depuis
   l'extérieur n'empêche pas le script de continuer.
@@ -471,15 +477,18 @@ ouvertes.
 
 Deux choses qu'il se contente de dire. La première est « A VPN interface
 (tailscale0) is here. The firewall goes by the address a connection comes from:
-from a private address (10.x, 192.168.x, fd…) everything is open, as at home;
-from another one (such as 100.x), Mariner's page alone, unless its network is
-under [internet] local_networks. » (avec le nom de l'interface), c'est-à-dire :
-une interface de VPN est là ; le pare-feu se règle sur l'adresse d'où vient une
-connexion ; depuis une adresse privée, tout est ouvert, comme chez soi ; depuis
-une autre, la page de Mariner seulement, sauf si son réseau est sous [internet]
-local_networks. La seconde est « Ports published by containers (Docker) are not
-covered by this firewall. » (les ports publiés par des conteneurs (Docker) ne
-sont pas couverts par ce pare-feu) ; voir `Ce que le pare-feu ne couvre pas`_.
+from a private address (10.x, 192.168.x, fd…) not under [internet] not_local,
+nothing is limited, as at home; from another one (such as 100.x), Mariner's page
+alone, unless its network is under [internet] local_networks. » (avec le nom de
+l'interface), c'est-à-dire : une interface de VPN est là ; le pare-feu se règle
+sur l'adresse d'où vient une connexion ; depuis une adresse privée qui n'est pas
+sous [internet] not_local, rien n'est limité, comme chez soi ; depuis une
+autre, la page de Mariner seulement, sauf si son réseau est sous
+[internet] local_networks. La seconde est
+« Ports published by containers
+(Docker) are not covered by this firewall. » (les ports publiés par des
+conteneurs (Docker) ne sont pas couverts par ce pare-feu) ; voir `Ce que le
+pare-feu ne couvre pas`_.
 
 L'essai du pare-feu
 ~~~~~~~~~~~~~~~~~~~
@@ -509,7 +518,7 @@ bon. Dans cet ordre :
    ouvrez une NOUVELLE session ssh vers ce Raspberry Pi, et lancez-y la commande
    donnée ; ouvrez-la par l'adresse locale du Raspberry Pi (pas par celle
    d'Internet), et ne confirmez pas depuis la session où vous venez de lancer le
-   script : celle-là reste ouverte quoi que fasse le pare-feu, elle ne prouve donc
+   script : celle-là reste ouverte quoi que fasse le pare-feu, elle ne prouve donc
    pas que vous pourrez encore entrer ; si la nouvelle session ne s'ouvre pas, ne faites
    rien : après les cinq minutes, le pare-feu est retiré tout seul, et tout est
    comme avant.
@@ -666,7 +675,7 @@ Sous charge
 -----------
 
 Mariner ne peut pas empêcher des inconnus de peser sur sa porte. Il les empêche
-de vous fermer l'accès chez vous, et de faire tomber Mariner :
+de vous fermer l'accès chez vous, et de faire tomber Mariner :
 
 - sur les 64 connexions qu'il accepte à la fois, Internet en occupe 24 au plus,
   et une adresse 8 : le réseau local trouve toujours de la place ;
@@ -718,7 +727,8 @@ dites-le : ``local_networks = ["100.64.0.0/10"]``. Laissé tel quel, un VPN qui
 donne de telles adresses (les ``100.x`` de Tailscale) est traité comme Internet :
 le code à usage unique est demandé, ce qui ne fait pas de mal, et le pare-feu, si
 vous l'utilisez, ne laisse passer que la page de Mariner. Un VPN qui donne des
-adresses privées est local, comme chez soi.
+adresses privées est local, comme chez soi, sauf si son réseau est sous
+``[internet] not_local``.
 
 .. code-block:: toml
 

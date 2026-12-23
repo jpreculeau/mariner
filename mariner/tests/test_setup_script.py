@@ -78,6 +78,11 @@ REFUSED_WITHOUT_A_TERMINAL = (
     " its output not sent elsewhere (when the command is given to ssh, add -t)."
     " Nothing was changed. For the rest alone: --only usb"
 )
+MOVE_THE_ACCOUNT = (
+    "This account cannot be renamed from its own session. The simplest is to"
+    " install the system again with another account name (on a Raspberry Pi:"
+    " prepare the card again), then go through the installation again."
+)
 SHELL_TOOLS = (
     "bash",
     "sh",
@@ -1388,6 +1393,15 @@ class PasswordTest(_ScriptTest):
             if "terminal" in line or "add -t" in line:
                 expect((line, len(line) <= 80)).to_equal((line, True))
 
+    def test_the_whole_usage_fits_in_80_columns_and_keeps_raspberry_pi_whole(
+        self,
+    ) -> None:
+        status, stdout, _ = self._run("--help")
+        expect(status).to_equal(0)
+        for line in stdout.splitlines():
+            expect((line, len(line) <= 80)).to_equal((line, True))
+        expect("Raspberry\nPi" in stdout).to_equal(False)
+
     def test_a_link_named_password_counts_as_a_password(self) -> None:
         # What the server sees is anything of that name, a dangling link too.
         world = self._world()
@@ -1415,7 +1429,7 @@ class PasswordTest(_ScriptTest):
         before = world.snapshot()
         status, _, stderr = world.run("--force")
         expect(status).to_equal(1)
-        expect("Rename that account" in stderr).to_equal(True)
+        expect(MOVE_THE_ACCOUNT in " ".join(stderr.split())).to_equal(True)
         self._nothing_was_changed(world, before)
 
     def test_it_asks_for_the_password_then_starts_mariner(self) -> None:
@@ -1539,11 +1553,20 @@ class PasswordTest(_ScriptTest):
             before = world.snapshot()
             status, _, stderr = world.run()
             expect((uid, status)).to_equal((uid, 1))
-            expect((uid, "Rename that account and its group" in stderr)).to_equal(
-                (uid, True)
-            )
-            expect((uid, "apt install --reinstall ./" in stderr)).to_equal((uid, True))
-            expect((uid, "--reinstall mariner3d" in stderr)).to_equal((uid, False))
+            said = " ".join(stderr.split())
+            expect(
+                (
+                    uid,
+                    MOVE_THE_ACCOUNT in said,
+                )
+            ).to_equal((uid, True))
+            for word in ("usermod", "groupmod", "sudoers", "--reinstall"):
+                expect((uid, word in stderr)).to_equal((uid, False))
+            # The message's own lines: the one saying where the script works
+            # is as long as the temporary folder is.
+            for line in stderr.splitlines():
+                if not line.startswith("[mariner-setup] "):
+                    expect((uid, line, len(line) <= 80)).to_equal((uid, line, True))
             self._nothing_was_changed(world, before)
         for uid in (1, 999):
             world = self._world(stubs={"uid": uid})
@@ -1737,8 +1760,8 @@ class PasswordTest(_ScriptTest):
             "https 5443\t\n",
             "https 5443\r\n",
             "HTTPS 5443\n",
-            "$(: > @BASE@/pwned) 80\n",
-            "https $(: > @BASE@/pwned)\n",
+            "$(:>@BASE@/pwned) 80\n",
+            "https $(:>@BASE@/pwned)\n",
         ):
             for stubs in (None, {"hostname": 1}):
                 status, running, output = self._says(page, stubs)
@@ -2341,8 +2364,8 @@ class _CertWorld(_World):
             f'if [ "$1 $2" = "-c %u" ]; then\n'
             f'  {shlex.quote(_tool("stat"))} "$@" > /dev/null || exit $?\n'
             f'  name=$(basename -- "$3")\n'
-            f"  if [ -e {control}/stat-uid-$name ]; then\n"
-            f"    cat {control}/stat-uid-$name; exit 0; fi\n"
+            f'  if [ -e {control}/stat-uid-"$name" ]; then\n'
+            f'    cat {control}/stat-uid-"$name"; exit 0; fi\n'
             f"  if [ -e {control}/stat-uid ]; then cat {control}/stat-uid; exit 0; fi\n"
             "  echo 0; exit 0\n"
             "fi\n"
@@ -4038,11 +4061,11 @@ FW_SAID_WHEN_KEPT = (
     "again.\n"
 )
 FW_VPN_WARNING = (
-    "A VPN interface ({name}) is here. The firewall goes by the address a"
-    " connection\n"
-    "comes from: from a private address (10.x, 192.168.x, fd\u2026) everything is\n"
-    "open, as at home; from another one (such as 100.x), Mariner's page alone,\n"
-    "unless its network is under [internet] local_networks.\n"
+    "A VPN interface ({name}) is here. The firewall goes by the address a\n"
+    "connection comes from: from a private address (10.x, 192.168.x, fd\u2026) not\n"
+    "under [internet] not_local, nothing is limited, as at home; from another\n"
+    "one (such as 100.x), Mariner's page alone, unless its network is under\n"
+    "[internet] local_networks.\n"
 )
 FW_NO_PORT = (
     "Mariner's firewall rules have no HTTPS port: the open connections cannot"
@@ -4941,9 +4964,12 @@ class FirewallTest(TestCase):
                 (self.world.root / "sys/class/net" / name).rmdir()
 
     def test_the_vpn_warning_fits_in_80_columns(self) -> None:
-        (self.world.root / "sys/class/net/wg0").mkdir(parents=True)
+        # The longest name Linux gives an interface is 15 characters.
+        name = "tailscale012345"
+        (self.world.root / "sys/class/net" / name).mkdir(parents=True)
         _, _, stderr = self.go()
-        for line in FW_VPN_WARNING.format(name="wg0").splitlines():
+        expect(FW_VPN_WARNING.format(name=name) in stderr).to_equal(True)
+        for line in FW_VPN_WARNING.format(name=name).splitlines():
             expect((line, len(line) <= 80)).to_equal((line, True))
         expect(stderr.count("A VPN interface")).to_equal(1)
 

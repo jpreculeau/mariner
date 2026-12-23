@@ -192,9 +192,9 @@ def page() -> str:
     """``https PORT`` or ``http PORT``: how a browser on the network is
     given the page. Raises what the settings raise.
 
-    Known limit: with HTTPS on, but Mariner able neither to make nor to keep a
-    certificate, the server serves the page without HTTPS while this gives the
-    https address; the log of the service says so.
+    Known limit: with HTTPS on, but no certificate Mariner can make and keep,
+    the server serves the page without HTTPS while this gives the https
+    address; the log of the service says so.
     """
     if config.get_https_enabled() and not https_port_clashes():
         return f"https {int(config.get_https_port())}"

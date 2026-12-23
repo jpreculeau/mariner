@@ -10,7 +10,7 @@ ses propres adresses, qui parlent le protocole que cet outil attend. Un
 fournisseur ajoute soit des adresses au port web de Mariner lui-même, soit ses
 propres points d'écoute quand le protocole impose ses ports. Les deux
 fournisseurs sont activés par défaut. Vous pouvez désactiver l'un ou l'autre
-dans ``/etc/mariner/config.toml`` ; Mariner doit ensuite être redémarré :
+dans ``/etc/mariner/config.toml`` ; Mariner doit ensuite être redémarré :
 
 .. code-block:: toml
 
@@ -204,7 +204,7 @@ Configuration
 ^^^^^^^^^^^^^
 
 SDCP n'a besoin d'aucune configuration, mais chaque valeur peut être fixée dans
-``config.toml`` :
+``config.toml`` :
 
 .. code-block:: toml
 

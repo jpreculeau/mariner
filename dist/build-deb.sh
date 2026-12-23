@@ -137,6 +137,24 @@ debhelper_blocks() {
   ' "$1"
 }
 
+# The lines of a script as the shell reads them: a line that ends in a
+# backslash goes on with the next one, a comment line does not. Reads the
+# files given, or the standard input.
+logical_lines() {
+  awk '
+    {
+      line = buf $0
+      buf = ""
+      if (line !~ /^[[:space:]]*#/ && line ~ /\\$/) {
+        buf = substr(line, 1, length(line) - 1)
+        next
+      }
+      print line
+    }
+    END { if (buf != "") print buf }
+  ' "$@"
+}
+
 # A script without the blocks debhelper added: what was written by hand.
 without_debhelper_blocks() {
   awk '
@@ -163,27 +181,30 @@ check_maintainer_scripts() {
   local ours='^[[:space:]]*deb-systemd-invoke try-restart mariner3d\.service([[:space:]]|$)'
 
   # postinst: one start of anything, ours; none inside a block of debhelper's.
-  lines=$(grep -n 'deb-systemd-invoke' "$dir/postinst" 2>/dev/null || true)
+  # Counted as many times as it is written, so a second one after a || or a ;
+  # on our own line is found too.
+  lines=$(logical_lines "$dir/postinst" 2>/dev/null | grep 'deb-systemd-invoke' || true)
   if [ -z "$lines" ]; then
     echo "ERROR: postinst has no deb-systemd-invoke line; expected exactly one:" >&2
     echo "  deb-systemd-invoke try-restart mariner3d.service" >&2
     problems=1
-  elif [ "$(grep -c . <<<"$lines")" -ne 1 ]; then
-    echo "ERROR: postinst must have exactly one deb-systemd-invoke line (try-restart" >&2
+  elif [ "$(grep -o 'deb-systemd-invoke' <<<"$lines" | wc -l)" -ne 1 ]; then
+    echo "ERROR: postinst must have exactly one deb-systemd-invoke (try-restart" >&2
     echo "  mariner3d.service), found:" >&2
     echo "$lines" >&2
     problems=1
-  elif ! grep -Eq "$ours" "$dir/postinst"; then
+  elif ! grep -Eq "$ours" <<<"$lines"; then
     echo "ERROR: postinst has a deb-systemd-invoke line that is not" >&2
     echo "  'deb-systemd-invoke try-restart mariner3d.service':" >&2
     echo "$lines" >&2
     problems=1
   fi
   # No start, restart or enable by another command than deb-systemd-invoke
-  # (the reload of the units does not match; comment lines are skipped).
-  lines=$(grep -nE '(^|[^-[:alnum:]])(systemctl|service|invoke-rc\.d)[[:space:]].*(start|restart|enable)([[:space:]]|$)' \
-    "$dir/postinst" 2>/dev/null |
-    grep -vE '^[0-9]+:[[:space:]]*#' || true)
+  # (the reload of the units does not match; the .service of a unit name is
+  # not the service command; comment lines are skipped).
+  lines=$(logical_lines "$dir/postinst" 2>/dev/null |
+    grep -E '(^|[^-.[:alnum:]])(systemctl|service|invoke-rc\.d)[[:space:]].*(start|restart|enable)([[:space:]]|$)' |
+    grep -vE '^[[:space:]]*#' || true)
   if [ -n "$lines" ]; then
     echo "ERROR: postinst starts, restarts or enables something by systemctl, service" >&2
     echo "  or invoke-rc.d, not by our deb-systemd-invoke line:" >&2
@@ -193,9 +214,9 @@ check_maintainer_scripts() {
   # No unit of the firewall is started or enabled by a command, in any of the
   # three scripts (a stop is not a start; comment lines are skipped).
   for script in postinst prerm postrm; do
-    lines=$(grep -nE '(^|[^-[:alnum:]])(systemctl|service|invoke-rc\.d|deb-systemd-invoke)[[:space:]].*(start|restart|enable)([[:space:]]|$)' \
-      "$dir/$script" 2>/dev/null |
-      grep -vE '^[0-9]+:[[:space:]]*#' | grep 'mariner3d-firewall' || true)
+    lines=$(logical_lines "$dir/$script" 2>/dev/null |
+      grep -E '(^|[^-.[:alnum:]])(systemctl|service|invoke-rc\.d|deb-systemd-invoke)[[:space:]].*(start|restart|enable)([[:space:]]|$)' |
+      grep -vE '^[[:space:]]*#' | grep 'mariner3d-firewall' || true)
     if [ -n "$lines" ]; then
       echo "ERROR: $script starts or enables a unit of the firewall:" >&2
       echo "$lines" >&2
@@ -203,30 +224,40 @@ check_maintainer_scripts() {
     fi
   done
   # What is written by hand, outside the blocks debhelper added (its own
-  # blocks hold an enable, guarded by debian-installed and was-enabled): no
-  # unit of the firewall is enabled by deb-systemd-helper, linked under a
-  # .wants folder, or stopped (comment lines are skipped).
+  # blocks hold an enable, guarded by debian-installed and was-enabled, and
+  # the stop of an upgrade): no unit, whatever its name is written as, is
+  # enabled by deb-systemd-helper, linked under a .wants folder, or stopped
+  # (a stop is also a disable or a mask with --now), and prerm and postrm
+  # start nothing (comment lines are skipped).
   local by_hand
   for script in postinst prerm postrm; do
     by_hand=$(without_debhelper_blocks "$dir/$script" 2>/dev/null |
-      grep -vE '^[[:space:]]*#' | grep -E 'mariner3d-firewall' || true)
-    lines=$(grep -E '(^|[^-[:alnum:]])deb-systemd-helper[[:space:]].*enable([[:space:]]|$)' <<<"$by_hand" || true)
+      logical_lines | grep -vE '^[[:space:]]*#' || true)
+    lines=$(grep -E '(^|[^-.[:alnum:]])deb-systemd-helper[[:space:]].*enable([[:space:]]|$)' <<<"$by_hand" || true)
     if [ -n "$lines" ]; then
-      echo "ERROR: $script enables a unit of the firewall by deb-systemd-helper outside a block debhelper added:" >&2
+      echo "ERROR: $script enables a unit by deb-systemd-helper outside a block debhelper added:" >&2
       echo "$lines" >&2
       problems=1
     fi
     lines=$(grep -E '\.wants/' <<<"$by_hand" || true)
     if [ -n "$lines" ]; then
-      echo "ERROR: $script makes a link under a .wants folder for a unit of the firewall:" >&2
+      echo "ERROR: $script makes a link under a .wants folder:" >&2
       echo "$lines" >&2
       problems=1
     fi
-    lines=$(grep -E '(^|[^-[:alnum:]])(systemctl|service|invoke-rc\.d|deb-systemd-invoke)[[:space:]].*stop([[:space:]]|$)' <<<"$by_hand" || true)
+    lines=$(grep -E '(^|[^-.[:alnum:]])(systemctl|service|invoke-rc\.d|deb-systemd-invoke)[[:space:]].*(stop|--now)([[:space:]]|$)' <<<"$by_hand" || true)
     if [ -n "$lines" ]; then
-      echo "ERROR: $script stops a unit of the firewall outside a block debhelper added:" >&2
+      echo "ERROR: $script stops a unit outside a block debhelper added:" >&2
       echo "$lines" >&2
       problems=1
+    fi
+    if [ "$script" != postinst ]; then
+      lines=$(grep -E '(^|[^-.[:alnum:]])(systemctl|service|invoke-rc\.d|deb-systemd-invoke)[[:space:]].*(start|restart)([[:space:]]|$)' <<<"$by_hand" || true)
+      if [ -n "$lines" ]; then
+        echo "ERROR: $script starts a unit by hand:" >&2
+        echo "$lines" >&2
+        problems=1
+      fi
     fi
   done
   while IFS= read -r -d $'\f' block; do

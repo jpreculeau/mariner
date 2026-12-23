@@ -133,7 +133,7 @@ step:
 
 .. code-block:: console
 
-   mariner3d: to choose Mariner's password and start it, run: sudo mariner3d-setup-pi
+   mariner3d: to choose Mariner's password and start it: sudo mariner3d-setup-pi
 
 The installation made an account for Mariner to run under. It did not start
 Mariner, and did not switch it on for the start of the board: Mariner does not
@@ -148,14 +148,12 @@ after ``preset:`` does not count), and on the ``Active:`` line ``inactive
 (dead)``. That is right for now.
 
 If the installation also prints, before that line, that the account "mariner"
-is not the system account this package makes, an account of that name already
-existed: it is the one you made in Raspberry Pi Imager. The script will not set
-Mariner up under it, and that account cannot be renamed from its own session,
-which is the one you are in. Prepare the card again with another account name
-(see :doc:`flash-the-card`), then go through this page again.
-
-The message also speaks of renaming that account. Leave that to someone who
-knows Linux well: preparing the card again is shorter and safer.
+(uid <n>) is not the system account this package makes, an account of that
+name already existed: it is the one you made in Raspberry Pi Imager. The
+script will not set Mariner up under it, and that account cannot be renamed
+from its own session, which is the one you are in. Prepare the card again
+with another account name (see :doc:`flash-the-card`), then go through this
+page again.
 
 Installing a newer file
 -----------------------

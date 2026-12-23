@@ -14,7 +14,7 @@ from pyexpect import expect
 
 from mariner import passwords, totp
 from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
-from mariner.server import app as application, auth, state
+from mariner.server import app as application, auth, printer_access, state
 from mariner.tests.faults import FailingAtRead, failing_once
 from mariner.tests.logs import expect_warnings
 
@@ -288,6 +288,10 @@ class _Page(FlaskClient):
 class _WithClient(_WithState):
     def setUp(self) -> None:
         super().setUp()
+        # What the printer was last seen doing is not carried from one test
+        # to the next.
+        printer_access.forget_everything()
+        self.addCleanup(printer_access.forget_everything)
         self.application = application.app
         as_the_page = patch.object(self.application, "test_client_class", _Page)
         as_the_page.start()
@@ -839,6 +843,23 @@ class StayingSignedOutTest(_WithClient):
             other = self.application.test_client()
             response = other.post("/api/upload_file", data={"file": "x"})
         expect(response.status_code).to_equal(401)
+
+
+class PrinterMemoryTest(_WithClient):
+    # The two tests run in this order (by name, in one class): the second
+    # sees what the first left behind, if anything.
+    def test_a_print_seen_by_a_read_is_remembered(self) -> None:
+        printer = printer_access.ChiTuPrinter.return_value
+        printer.get_print_status.return_value = PrintStatus(
+            state=PrinterState.PRINTING, counters_seen=True
+        )
+        printer_access.read_status()
+
+    def test_b_the_next_test_starts_without_it(self) -> None:
+        # Idle now: a file that is not being printed may be replaced.
+        path = self.root / "model.ctb"
+        path.write_bytes(b"x")
+        expect(printer_access.usage_of(path)).to_equal(printer_access.Usage.FREE)
 
 
 class ChangeTest(_WithClient):

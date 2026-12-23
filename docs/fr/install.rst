@@ -140,10 +140,10 @@ suivante :
 
 .. code-block:: console
 
-   mariner3d: to choose Mariner's password and start it, run: sudo mariner3d-setup-pi
+   mariner3d: to choose Mariner's password and start it: sudo mariner3d-setup-pi
 
 Cette ligne dit, en anglais : « pour choisir le mot de passe de Mariner et le
-démarrer, lancez : sudo mariner3d-setup-pi ». C'est la commande de la page suivante.
+démarrer : sudo mariner3d-setup-pi ». C'est la commande de la page suivante.
 
 L'installation a créé un compte sous lequel Mariner tourne. Elle n'a pas démarré
 Mariner, et ne l'a pas activé au démarrage du Raspberry Pi : Mariner ne tourne
@@ -157,15 +157,15 @@ Sur la ligne ``Loaded:``, le texte dit ``disabled`` (désactivé ; le ``enabled
 qui vient après ``preset:`` ne compte pas), et sur la ligne ``Active:``,
 ``inactive (dead)`` (arrêté). C'est normal pour le moment.
 
-Si l'installation affiche aussi, avant cette ligne, « mariner3d: the account "mariner" (uid <n>) is not the system account this package makes. » (le compte « mariner » n'est pas le compte système que crée ce paquet ; <n> est un numéro), c'est qu'un compte de ce nom
-existait déjà : c'est celui que vous avez créé dans Raspberry Pi Imager. Le
-script ne mettra pas Mariner en place sous ce compte, et ce compte ne peut pas
-être renommé depuis sa propre session, qui est celle où vous êtes. Préparez de
-nouveau la carte microSD avec un autre nom de compte (voir
-:doc:`flash-the-card`), puis refaites cette page depuis le début.
-
-Le message parle aussi de renommer ce compte. Laissez cela à quelqu'un qui
-connaît bien Linux : préparer de nouveau la carte est plus court et plus sûr.
+Si l'installation affiche aussi, avant cette ligne,
+« mariner3d: the account "mariner" (uid <n>) is not the system account this
+package makes. » (le compte « mariner » n'est pas le compte système
+que crée ce paquet ; <n> est un numéro),
+c'est qu'un compte de ce nom existait déjà : c'est celui que vous avez créé dans
+Raspberry Pi Imager. Le script ne mettra pas Mariner en place sous ce compte, et
+ce compte ne peut pas être renommé depuis sa propre session, qui est celle où
+vous êtes. Préparez de nouveau la carte microSD avec un autre nom de compte
+(voir :doc:`flash-the-card`), puis refaites cette page depuis le début.
 
 Installer un fichier plus récent
 --------------------------------

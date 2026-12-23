@@ -39,7 +39,7 @@ Pour développer le frontend, installez aussi `node.js <https://nodejs.org/en/>`
 22.13 ou plus récent (qui inclut ``npm``).
 
 Une fois ces outils installés, créez votre environnement virtuel avec toutes les
-dépendances Python requises, grâce à ``poetry`` :
+dépendances Python requises, grâce à ``poetry`` :
 
 ::
 
@@ -136,7 +136,7 @@ qu'il sert sa page en HTTPS, et il envoie ses requêtes au port 5050. Le
 ``config.toml`` à la racine du dépôt, d'où vous lancez Mariner, est celui
 qu'installe le paquet : port 5000, en HTTPS. (Mariner lancé à la main lit le
 premier fichier trouvé parmi ``./config.toml``, ``~/.mariner/config.toml`` et
-``/etc/mariner/config.toml`` ; sur un ordinateur où le paquet est installé, un
+``/etc/mariner/config.toml`` ; sur un ordinateur où le paquet est installé, un
 lancement en root lit ``/etc/mariner/config.toml`` seul, comme le fait le
 service. Le paquet est considéré comme installé là où il existe un compte
 système nommé ``mariner``, celui qu'il crée ; un compte de ce nom avec lequel
@@ -154,21 +154,21 @@ changement. Les deux tables contiennent alors :
    enabled = false
 
 Chaque texte de la page est dans ``frontend/src/lib/i18n/en.ts``, et en français
-dans ``fr.ts`` ; un test échoue quand les deux ne contiennent pas les mêmes
+dans ``fr.ts`` ; un test échoue quand les deux ne contiennent pas les mêmes
 textes. Pour ajouter une langue, ajoutez son fichier à côté d'eux et listez-le
 dans ``core.ts``. Un refus du serveur est mis dans la langue de la page grâce à
 son code (``error.<code>``) : un test lit le source du serveur et échoue quand
 un code n'a pas de texte.
 
 La page ne charge rien depuis un autre site. Ses polices viennent des paquets
-``@fontsource`` et sont listées dans ``frontend/src/lib/fonts.ts`` ; la
+``@fontsource`` et sont listées dans ``frontend/src/lib/fonts.ts`` ; la
 construction les copie à côté de la page. Celles dont la graisse varie sont
-importées dans ``frontend/src/main.tsx`` ; OpenDyslexic est déclarée dans
+importées dans ``frontend/src/main.tsx`` ; OpenDyslexic est déclarée dans
 ``frontend/src/index.css``, avec un ``@font-face`` par graisse, pour que seuls
 ses fichiers ``woff2`` soient embarqués. Pour en ajouter une, ajoutez son
 paquet, importez ou déclarez les graisses utilisées (un test échoue si un
 ancien fichier ``.woff`` vient avec), listez-la, et copiez sa licence dans
-``frontend/public/licenses/`` : la SIL Open Font License demande qu'elle
+``frontend/public/licenses/`` : la SIL Open Font License demande qu'elle
 accompagne la police.
 
 Vous pouvez lancer les tests du frontend avec la commande suivante :

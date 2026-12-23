@@ -92,8 +92,8 @@ Usage:
 
 Without --only, it does the USB drive and serial port, then asks for
 Mariner's password (at least 14 characters, typed twice, not shown) and
-starts Mariner. That needs a terminal
-(when the command is given to ssh, add -t).
+starts Mariner. That needs a terminal (when the command is given to ssh,
+add -t).
 
 Options:
   --only PART  Do one part only: usb (the drive and the serial port),
@@ -144,14 +144,16 @@ Raspberry Pi — what it does (all steps idempotent):
   - Removes console=serial0,115200 from cmdline.txt
   - Disables serial-getty@ttyS0
   - Creates /piusb.bin (FAT32) and /mnt/usb_share
-  - Enables mariner-usb-gadget.service (handles losetup + mount + modprobe at boot)
+  - Enables mariner-usb-gadget.service (handles losetup + mount + modprobe
+    at boot)
 
 Armbian — what it does:
   - Adds overlays=dwc2 and modules-load=dwc2 to /boot/armbianEnv.txt
   - Switches console=serial → console=display in armbianEnv.txt
   - Disables serial-getty@ttyS0 (see note below for non-ttyS0 boards)
   - Creates /piusb.bin (FAT32), /mnt/usb_share, and an /etc/fstab entry
-  - Enables mariner-usb-gadget.service (fstab handles the mount; unit handles modprobe)
+  - Enables mariner-usb-gadget.service (fstab handles the mount; the unit
+    handles modprobe)
 
 Note: USB gadget support requires OTG-capable hardware. Not all Armbian
 boards support dwc2 gadget mode. Check your board's documentation.
@@ -632,7 +634,9 @@ check_account() {
   fi
   if [ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ]; then
     echo "An account named mariner exists, and it is not the one the package makes." >&2
-    echo "Rename that account and its group (usermod -l, groupmod -n), then install the package again from its file: sudo apt install --reinstall ./mariner3d_*.deb" >&2
+    echo "This account cannot be renamed from its own session. The simplest is to" >&2
+    echo "install the system again with another account name (on a Raspberry Pi:" >&2
+    echo "prepare the card again), then go through the installation again." >&2
     exit 1
   fi
 }
@@ -1344,10 +1348,11 @@ warn_about_the_firewall() {
     name=${link##*/}
     case "$name" in
       tailscale*|wg*|tun*|zt*)
-        echo "A VPN interface ($name) is here. The firewall goes by the address a connection" >&2
-        echo "comes from: from a private address (10.x, 192.168.x, fd…) everything is" >&2
-        echo "open, as at home; from another one (such as 100.x), Mariner's page alone," >&2
-        echo "unless its network is under [internet] local_networks." >&2 ;;
+        echo "A VPN interface ($name) is here. The firewall goes by the address a" >&2
+        echo "connection comes from: from a private address (10.x, 192.168.x, fd…) not" >&2
+        echo "under [internet] not_local, nothing is limited, as at home; from another" >&2
+        echo "one (such as 100.x), Mariner's page alone, unless its network is under" >&2
+        echo "[internet] local_networks." >&2 ;;
     esac
   done
   if grep -Eq '^table ip6? nat$' <<<"$tables"; then

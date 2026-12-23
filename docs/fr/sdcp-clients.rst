@@ -40,7 +40,7 @@ nulles :
    :alt: Détails de l'imprimante avec une marque vide et un écran d'exposition de 0x0
    :align: center
 
-   Rien n'est encore fixé dans ``config.toml`` : la marque est vide et l'écran
+   Rien n'est encore fixé dans ``config.toml`` : la marque est vide et l'écran
    annonce 0x0.
 
 Fixez ces valeurs une fois, et chaque client affiche les bonnes :

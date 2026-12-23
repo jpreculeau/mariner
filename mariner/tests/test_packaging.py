@@ -1817,7 +1817,7 @@ class CheckMaintainerScriptsTest(TestCase):
                 f"{unit}; then deb-systemd-helper enable {unit}; fi",
             ):
                 self._fails_saying(
-                    "enables a unit of the firewall by deb-systemd-helper",
+                    "enables a unit by deb-systemd-helper",
                     postinst=self._by_hand("postinst", line),
                     undo="yes",
                 )
@@ -1843,8 +1843,7 @@ class CheckMaintainerScriptsTest(TestCase):
                     f"/etc/systemd/system/multi-user.target.wants/{unit}",
                 ):
                     self._fails_saying(
-                        f"{script} makes a link under a .wants folder for a unit"
-                        " of the firewall",
+                        f"{script} makes a link under a .wants folder",
                         **{script: self._by_hand(script, line)},
                         undo="yes",
                     )
@@ -1859,7 +1858,7 @@ class CheckMaintainerScriptsTest(TestCase):
                     f"invoke-rc.d {unit.removesuffix('.service')} stop",
                 ):
                     self._fails_saying(
-                        f"{script} stops a unit of the firewall outside a block",
+                        f"{script} stops a unit outside a block",
                         **{script: self._by_hand(script, line)},
                         undo="yes",
                     )
@@ -1977,9 +1976,125 @@ class CheckMaintainerScriptsTest(TestCase):
         text = self._postinst().replace(
             "exit 0\n",
             "# the service will restart\n"
+            "# systemctl start mariner3d.service is for the owner\n"
             "\tsystemctl --system daemon-reload >/dev/null || true\n"
             "exit 0\n",
         )
+        done = self._fixture(postinst=text)
+        expect((done.stderr, done.returncode)).to_equal(("", 0))
+
+    def test_it_fails_on_a_start_the_line_after_a_comment_with_a_backslash(
+        self,
+    ) -> None:
+        # A comment does not go on over its backslash.
+        text = self._postinst().replace(
+            "exit 0\n",
+            "# start it again: \\\nsystemctl start mariner3d.service\nexit 0\n",
+        )
+        self._fails_saying("starts, restarts or enables something", postinst=text)
+
+    def test_it_fails_on_a_start_cut_over_two_lines(self) -> None:
+        for line in (
+            "systemctl \\\n    start mariner3d.service",
+            "service mariner3d \\\n    restart",
+            "systemctl --system daemon-reload >/dev/null || true; \\\n"
+            "  systemctl start mariner3d.service",
+        ):
+            text = self._postinst().replace("exit 0\n", f"{line}\nexit 0\n")
+            self._fails_saying("starts, restarts or enables something", postinst=text)
+
+    def test_it_fails_on_a_disable_or_a_mask_that_stops_it_now(self) -> None:
+        for line in (
+            "systemctl disable --now mariner3d.service",
+            "systemctl mask --now mariner3d.service",
+        ):
+            for script in ("postinst", "prerm", "postrm"):
+                self._fails_saying(
+                    f"{script} stops a unit outside a block",
+                    **{script: self._by_hand(script, line)},
+                    undo="yes",
+                )
+
+    def test_it_fails_on_a_wants_link_or_an_enable_or_a_stop_named_by_a_variable(
+        self,
+    ) -> None:
+        for script, mention, line in [
+            (script, mention, line)
+            for script in ("postinst", "prerm", "postrm")
+            for mention, line in (
+                (
+                    "makes a link under a .wants folder",
+                    'ln -s "../$unit" '
+                    '"/etc/systemd/system/multi-user.target.wants/$unit"',
+                ),
+                (
+                    "enables a unit by deb-systemd-helper",
+                    'deb-systemd-helper enable "$unit"',
+                ),
+                ("stops a unit outside a block", 'systemctl stop "$unit"'),
+            )
+        ]:
+            self._fails_saying(
+                f"{script} {mention}",
+                **{script: self._by_hand(script, line)},
+                undo="yes",
+            )
+
+    def test_it_fails_on_a_second_start_after_ours_on_the_same_line(self) -> None:
+        for more in (
+            "|| deb-systemd-invoke start mariner3d.service",
+            "; deb-systemd-invoke restart mariner3d-firewall.service",
+            "&& deb-systemd-invoke try-restart mariner3d.service",
+        ):
+            text = self._postinst().replace(
+                "deb-systemd-invoke try-restart mariner3d.service ||",
+                f"deb-systemd-invoke try-restart mariner3d.service {more}\n  true ||",
+            )
+            expect(text != self._postinst()).to_equal(True)
+            self._fails_saying("exactly one", postinst=text)
+
+    def test_it_fails_on_a_start_written_by_hand_in_prerm_or_postrm(self) -> None:
+        for script in ("prerm", "postrm"):
+            for line in (
+                "systemctl restart mariner3d.service",
+                "systemctl start mariner3d.service",
+                "deb-systemd-invoke start mariner3d.service",
+                "service mariner3d restart",
+            ):
+                self._fails_saying(
+                    f"{script} starts a unit by hand",
+                    **{script: self._by_hand(script, line)},
+                    undo="yes",
+                )
+
+    def test_it_fails_when_our_line_that_starts_it_again_carries_more(self) -> None:
+        for more in (
+            "systemctl start mariner3d.service",
+            'echo "$(systemctl start mariner3d.service)" >&2',
+            'echo "`systemctl start mariner3d.service`" >&2',
+            'echo "did not start again" >&2; systemctl start mariner3d.service',
+        ):
+            text = self._postinst().replace(
+                'echo "mariner3d: Mariner did not start again" >&2', more
+            )
+            expect(text != self._postinst()).to_equal(True)
+            self._fails_saying("starts, restarts or enables something", postinst=text)
+
+    def test_it_passes_the_postinst_that_is_shipped(self) -> None:
+        # The line that starts it again ends in a message that says "start".
+        blocks = "".join(
+            _debhelper_block(body, unit, True)
+            for body, unit in (
+                (_DONT_ENABLE, _MAIN),
+                (_ENABLE, _GADGET),
+                (_DONT_ENABLE, _ACME_TIMER),
+                (_DONT_ENABLE, _ACME_SERVICE),
+                (_DONT_ENABLE, _FIREWALL),
+            )
+        )
+        shipped = (DEBIAN / "mariner3d.postinst").read_text()
+        text = shipped.replace("#DEBHELPER#", blocks)
+        expect(text != shipped).to_equal(True)
         done = self._fixture(postinst=text)
         expect((done.stderr, done.returncode)).to_equal(("", 0))
 
@@ -2122,6 +2237,16 @@ class CheckMaintainerScriptsTest(TestCase):
         expect(body.index('"$status" -ne 0') < body.index("tell_github")).to_equal(True)
 
 
+def _printed(text: str) -> list[str]:
+    """What each echo of a maintainer script prints: the quotes around $USER
+    and the uid get a plausible value."""
+    lines = re.findall(r'^\s*echo "(.*?)"(?: >&2)?$', text, re.M)
+    return [
+        line.replace('\\"$USER\\"', '"mariner"').replace("$uid", "1001")
+        for line in lines
+    ]
+
+
 # What starts, restarts or enables something by systemctl, service or
 # invoke-rc.d (deb-systemd-helper and deb-systemd-invoke are other commands).
 _STARTS_BY_ANOTHER_WAY = re.compile(
@@ -2234,12 +2359,28 @@ class MaintainerScriptTest(TestCase):
         block = text.split(condition, 1)[1].split("\n  fi\n", 1)[0]
         messages = [line for line in block.splitlines() if "echo" in line]
         expect(len(messages) > 0).to_equal(True)
-        expect("is not the system account this package makes." in messages[0]).to_equal(
-            True
-        )
+        said = " ".join(" ".join(_printed(block)).split())
+        expect(
+            'the account "mariner" (uid 1001) is not the system account this package'
+            " makes." in said
+        ).to_equal(True)
+        expect(
+            "This account cannot be renamed from its own session. The simplest is"
+            " to install the system again with another account name (on a"
+            " Raspberry Pi: prepare the card again), then go through the"
+            " installation again." in said
+        ).to_equal(True)
+        for word in ("usermod", "groupmod", "sudoers", "Rename", "reinstall"):
+            expect((word, word in said)).to_equal((word, False))
         for line in messages:
             expect((line, line.rstrip().endswith(">&2"))).to_equal((line, True))
         expect("exit" in block).to_equal(False)
+
+    def test_every_line_the_postinst_prints_fits_in_80_columns(self) -> None:
+        printed = _printed(self._postinst())
+        expect(len(printed) >= 5).to_equal(True)
+        for text in printed:
+            expect((text, len(text) <= 80)).to_equal((text, True))
 
     def test_a_new_installation_says_how_to_finish(self) -> None:
         text = self._postinst()

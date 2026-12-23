@@ -95,7 +95,7 @@ le Raspberry Pi, pour deux choses :
 * joindre le Raspberry Pi avec ``ssh`` (un programme, déjà présent sur la plupart
   des ordinateurs, qui ouvre depuis votre ordinateur un terminal sur le
   Raspberry Pi), afin de taper les commandes des pages suivantes depuis votre
-  propre ordinateur : il n'y a ni écran ni clavier à brancher sur le Raspberry Pi.
+  propre ordinateur : il n'y a ni écran ni clavier à brancher sur le Raspberry Pi.
 
 Cet ordinateur écrit aussi le système sur la carte microSD : il lui faut un
 emplacement pour carte SD ou microSD, ou un lecteur de cartes USB, et `Raspberry Pi

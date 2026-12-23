@@ -703,6 +703,19 @@ class InstallDocumentationTest(TestCase):
         text = _flat(text_of(INSTALL))
         expect("cannot be renamed from its own session" in text).to_equal(True)
         expect("Prepare the card again" in text).to_equal(True)
+        # Neither the messages nor the pages send anyone to rename the account.
+        for page in (INSTALL, "fr/install.rst"):
+            expect((page, "usermod" in text_of(page))).to_equal((page, False))
+            expect((page, "renaming that account" in _flat(text_of(page)))).to_equal(
+                (page, False)
+            )
+        expect(
+            "Préparez de nouveau la carte microSD" in _flat(text_of("fr/install.rst"))
+        ).to_equal(True)
+        expect(
+            'the account "mariner" (uid <n>) is not the system account this package'
+            " makes." in _flat(text_of("fr/install.rst"))
+        ).to_equal(True)
 
     def test_the_seconds_are_the_dashboards(self) -> None:
         every = re.search(r"refetchInterval: (\d+),", DASHBOARD)

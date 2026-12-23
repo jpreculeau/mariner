@@ -271,7 +271,9 @@ modèle.
 
 Activez le module noyau dwc2 en ajoutant ce qui suit à
 ``/boot/firmware/cmdline.txt`` (ou ``/boot/cmdline.txt`` avant Bookworm), juste
-après ``rootwait``. Le fichier tient sur une seule ligne : gardez-la ainsi.
+après ``rootwait``. Le fichier tient sur une seule ligne : gardez-la ainsi. Si
+la ligne n'a pas de ``rootwait``, le module va à la fin de la ligne, comme le
+fait le script.
 
 .. code-block:: text
 
@@ -330,7 +332,7 @@ Activer le service
 
 Le paquet contient un service ``mariner-usb-gadget.service`` qui tourne au
 démarrage pour mettre en place le périphérique de bouclage (*loop device*), monter
-``/piusb.bin`` et charger ``g_mass_storage``. Activez-le une fois :
+``/piusb.bin`` et charger ``g_mass_storage``. Activez-le une fois :
 
 .. code-block:: console
 

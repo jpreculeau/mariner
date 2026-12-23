@@ -10,8 +10,9 @@ folder and the reading of the journal of sign-ins. The real ones are made
 here, but only the command line puts them together (``mariner.cli``): the
 tests give fakes.
 
-Nothing is sent to anyone: names go through the system's resolver, the TLS
-connection goes to 127.0.0.1, and no request is made to any service.
+Nothing is sent but the look-up of the public name, which the system's
+resolver makes as for any name. The TLS connection goes to 127.0.0.1, and no
+request is made to any service, the resolver aside.
 Nothing is made or written, and the owner's e-mail address (kept with the
 certificate) is never read.
 
@@ -108,7 +109,8 @@ def _result(status: str, *lines: str) -> Result:
 
 def _wrapped(status: str, text: str) -> Result:
     """One sentence in lines that fit 80 columns once rendered (the word on the
-    first, four spaces on the others)."""
+    first, four spaces on the others). A no-break space in the text keeps the
+    two words either side of it on one line; it is printed as a plain space."""
     first = " " * (len(status) + 1)
     lines = textwrap.wrap(
         text,
@@ -119,7 +121,8 @@ def _wrapped(status: str, text: str) -> Result:
         break_on_hyphens=False,
     )
     rest = [line[4:] for line in lines[1:]]
-    return Result(status, (lines[0].lstrip(), *rest))
+    shown = (lines[0].lstrip(), *rest)
+    return Result(status, tuple(line.replace("\u00a0", " ") for line in shown))
 
 
 # -- 1. the settings ----------------------------------------------------------
@@ -516,7 +519,7 @@ def check_seen_from_outside(env: Surroundings) -> List[Result]:
             f"a sign-in from {address} was taken for local. If that was your "
             "phone on mobile data, the router passes connections on under its "
             'own address: see "When the Internet looks local" in the docs '
-            "([internet] not_local).",
+            "([internet]\u00a0not_local).",
         )
     ]
 

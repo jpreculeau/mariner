@@ -258,7 +258,8 @@ Put the line before any section header of the file such as ``[pi4]``, or under
 
 Enable the dwc2 kernel module by adding the following to
 ``/boot/firmware/cmdline.txt`` (or ``/boot/cmdline.txt`` before Bookworm) just
-after ``rootwait``. The file is one line: keep it so.
+after ``rootwait``. The file is one line: keep it so. If the line has no
+``rootwait``, the module goes at the end of the line, as the script does.
 
 .. code-block:: text
 

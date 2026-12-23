@@ -398,15 +398,22 @@ class SecuredConnectionTest(TestCase):
         # values in that thread, under the lock of the channel, so that
         # nothing it does can cross them; wait until it has done so.
         done = threading.Event()
+        errors: List[BaseException] = []
 
         def apply() -> None:
-            with channel._tls_lock:
-                for name, value in values.items():
-                    setattr(channel, name, value)
-            done.set()
+            # Waitress drops what a trigger raises: keep it, to fail here.
+            try:
+                with channel._tls_lock:
+                    for name, value in values.items():
+                        setattr(channel, name, value)
+            except BaseException as error:
+                errors.append(error)
+            finally:
+                done.set()
 
         self.server.trigger.pull_trigger(apply)
         expect(done.wait(5)).to_equal(True)
+        expect(errors).to_equal([])
 
     def test_a_farewell_the_client_never_answers_ends_when_the_time_is_up(
         self,
@@ -441,7 +448,7 @@ class SecuredConnectionTest(TestCase):
         connection.settimeout(5)
         try:
             left = connection.recv(1024)
-        except (ssl.SSLError, OSError):
+        except (ssl.SSLError, ConnectionError):
             left = b""
         expect(left).to_equal(b"")
         expect(channel.connected).to_equal(False)

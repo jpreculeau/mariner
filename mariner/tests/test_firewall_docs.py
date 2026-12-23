@@ -1,5 +1,6 @@
 import pathlib
 import re
+from types import SimpleNamespace
 from unittest import TestCase
 
 from pyexpect import expect
@@ -44,7 +45,8 @@ SAID_BY_THE_SCRIPT = (
     "firewall is taken away by itself, and everything is as before.",
     "firewall is taken away by itself, the one you had kept too: there is then",
     "no firewall of Mariner's. Find why the session did not open, then run this",
-    "comes from: from a private address (10.x, 192.168.x, fd…) everything is",
+    "connection comes from: from a private address (10.x, 192.168.x, fd…) not",
+    "under [internet] not_local, nothing is limited, as at home; from another",
     "A VPN interface (",
     "The firewall goes by the address a connection comes from",
     "Ports published by containers (Docker) are not covered by this firewall.",
@@ -149,6 +151,74 @@ class FirewallDocumentationTest(TestCase):
         for quote in SAID_BY_THE_SCRIPT[:11]:
             expect((quote, quote in trouble)).to_equal((quote, True))
 
+    def test_the_block_the_pages_show_is_what_the_script_prints_line_by_line(
+        self,
+    ) -> None:
+        body = SETUP.split("say_firewall_next() {", 1)[1].split("\n}\n", 1)[0]
+        printed = re.findall(r'^  echo "(.*)"$', body, re.M)
+        printed.append(re.search(r'else\n    echo "(.*)"\n', body).group(1))
+        expect(len(printed)).to_equal(7)
+        for page in ("internet.rst", "fr/internet.rst"):
+            lines = (ROOT / "docs" / page).read_text().splitlines()
+            first = next(n for n, line in enumerate(lines) if printed[0] in line)
+            shown = []
+            for line in lines[first:]:
+                if not line.strip():
+                    break
+                shown.append(line)
+            indent = len(shown[0]) - len(shown[0].lstrip())
+            expect((page, [line[indent:] for line in shown])).to_equal((page, printed))
+        # The VPN message is quoted in a sentence, not in a block: the same lines,
+        # joined, with the name of the interface the script shows.
+        vpn_block = SETUP.split("tailscale*|wg*|tun*|zt*)", 1)[1].split(";;", 1)[0]
+        vpn = _flat(" ".join(re.findall(r'echo "(.*?)" >&2', vpn_block)))
+        vpn = vpn.replace("$name", "tailscale0")
+        for page in ("internet.rst", "fr/internet.rst"):
+            expect((page, vpn in _flat((ROOT / "docs" / page).read_text()))).to_equal(
+                (page, True)
+            )
+
+    def test_the_phrase_the_troubleshooting_quotes_is_one_the_script_prints(
+        self,
+    ) -> None:
+        phrase = "the firewall is not kept"
+        expect(phrase in _script()).to_equal(True)
+        english = _flat(_section("troubleshooting.rst", TROUBLE))
+        expect(f'The script says "{phrase}".' in english).to_equal(True)
+        french = _flat(_section("fr/troubleshooting.rst", FRENCH_TROUBLE))
+        expect(f"Le script dit « {phrase} »" in french).to_equal(True)
+
+    def test_what_the_pages_and_the_changelog_say_of_the_check_is_what_it_prints(
+        self,
+    ) -> None:
+        changelog = (ROOT / "CHANGELOG.md").read_text()
+        bullet = next(
+            line
+            for line in changelog.splitlines()
+            if "`mariner check-internet`" in line
+        )
+        pages = _flat(
+            _page()
+            + (ROOT / "docs" / "commands.rst").read_text()
+            + (ROOT / "docs" / "fr" / "internet.rst").read_text()
+        )
+        for word in internet_check.WORDS:
+            expect((word, f"`{word}`" in bullet)).to_equal((word, True))
+            expect((word, f"``{word}``" in pages)).to_equal((word, True))
+
+        def run(command: list) -> tuple:
+            return (
+                (3, "")
+                if "is-active" in command
+                else (1 if "nft" in command else 0, "")
+            )
+
+        env = SimpleNamespace(run=run)
+        shown = _flat(" ".join(internet_check.check_firewall(env)[0].render()))
+        expect(
+            f'"{shown}"' in _flat(_section("troubleshooting.rst", TROUBLE))
+        ).to_equal(True)
+
     def test_the_checks_before_anything_is_changed_are_told(self) -> None:
         section = _flat(_section("internet.rst", BEFORE))
         for sentence in (
@@ -245,12 +315,21 @@ class FirewallDocumentationTest(TestCase):
         for name in (_flat(_section("internet.rst", FIREWALL)),):
             for sentence in (
                 "goes by the address",
-                "from a private address",
+                "not under [internet] not_local, nothing is limited, as at home",
                 "(such as 100.x)",
                 "Mariner's page alone",
             ):
                 expect((sentence, sentence in name)).to_equal((sentence, True))
         expect("goes by the address" in _script()).to_equal(True)
+        message = re.search(
+            r"A VPN interface \(\$name\).*? local_networks\.", _script()
+        )
+        said = message.group(0).replace("$name", "tailscale0")
+        for page, title in (
+            ("internet.rst", FIREWALL),
+            ("fr/internet.rst", "Un pare-feu pour Internet"),
+        ):
+            expect((page, said in _flat(_section(page, title)))).to_equal((page, True))
         local = _flat(_section("internet.rst", "What is local"))
         expect("Left as it is, the VPN is treated as the Internet" in local).to_equal(
             False
@@ -292,10 +371,14 @@ class FirewallDocumentationTest(TestCase):
         expect("**The command**" in _section("internet.rst", FIREWALL)).to_equal(False)
         expect("The command of the firewall\n" in _page()).to_equal(True)
         going_back = _flat(_section("internet.rst", "Going back"))
-        expect(
-            "By hand, the same is (the script restarts Mariner only when it is "
-            "running):" in _flat(going_back)
-        ).to_equal(True)
+        for sentence in (
+            "sudo systemctl try-restart mariner3d",
+            "The script restarts Mariner only if that file was there, and only "
+            "when Mariner is running.",
+            "the restart is needed only if the file was there",
+        ):
+            expect((sentence, sentence in going_back)).to_equal((sentence, True))
+        expect("run systemctl try-restart mariner3d.service" in SETUP).to_equal(True)
 
     def test_the_table_of_what_is_put_in_place_lists_the_four_things(self) -> None:
         section = _section("internet.rst", FIREWALL)
@@ -352,7 +435,9 @@ class FirewallDocumentationTest(TestCase):
         expect(
             len(re.findall(r"^\d\. ", looked_at, re.M)) or looked_at.count("#.")
         ).to_equal(9)
-        expect("Nothing is sent to anyone" in CHECK).to_equal(True)
+        expect("Nothing is sent but the look-up of the public name" in CHECK).to_equal(
+            True
+        )
 
     def test_what_the_check_looks_at_says_what_the_check_says(self) -> None:
         section = _flat(_section("internet.rst", "What the check looks at"))

@@ -13,8 +13,8 @@ tant que ``sudo mariner3d-setup-pi`` n'a pas demandé le mot de passe.
 L'installation se termine par la commande à lancer ; si vous avez déjà lancé le
 script pour le disque USB et le port série, ``sudo mariner3d-setup-pi --only
 password`` fait le reste. Le mot de passe se tape dans un terminal : lancez la
-commande dans un terminal (par ssh, une session ordinaire en est un ; avec une
-commande donnée à ``ssh``, ajoutez ``-t``). Une mise à jour est différente : un
+commande dans un terminal (par ssh, une session ordinaire en est un ; quand la
+commande est donnée à ``ssh``, ajoutez ``-t``). Une mise à jour est différente : un
 Mariner qui tournait est redémarré, et un Mariner qui était arrêté reste arrêté.
 Après une mise à jour, l'installation dit comment choisir un mot de passe quand
 aucun n'a encore été choisi (``sudo mariner set-password``).
@@ -202,7 +202,7 @@ et aucun autre, peut être levé :
   l'imprimante est vraiment éteinte. Une imprimante qui imprime avec son câble
   débranché a exactement la même apparence pour Mariner, et son impression serait
   perdue. La question est posée à chaque fois, sauf si le réglage « Ne pas
-  demander quand l'imprimante ne répond pas » est activé : Mariner remplace ou
+  demander quand l'imprimante ne répond pas » est activé : Mariner remplace ou
   supprime alors sans demander.
 
 * Un client de l'**API web** répète la demande avec
@@ -815,7 +815,7 @@ back. » (le pare-feu que vous aviez gardé est maintenant retiré : relancez 
 commande pour le remettre). Relancer la commande ne fait qu'un nouvel essai : tant que vous ne
 l'avez pas confirmé depuis une nouvelle session, aucun pare-feu de Mariner ne
 vous protège. Si le minuteur d'un essai précédent est en travers, le script
-donne la commande pour l'effacer :
+donne la commande pour l'effacer :
 
 .. code-block:: shell-session
 

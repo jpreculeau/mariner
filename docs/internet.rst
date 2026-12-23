@@ -350,17 +350,22 @@ the file, so signing in with an access key, and from the Internet by that
 name, is off until the certificate part is run again, or until
 ``public_name`` is written in ``/etc/mariner/config.toml``. If the router
 forwards a port to this computer for Mariner and Mariner is no longer to be
-reached, remove the forwarding rule. The login and password of the DNS provider, the
-settings and the certificates are kept, so that running the certificate part
-again takes them up.
+reached, remove the forwarding rule. The login and password of the DNS
+provider, the settings and the certificates are kept, so that running the
+certificate part again takes them up.
 
-By hand, the same is (the script restarts Mariner only when it is running):
+By hand, the same is:
 
 .. code-block:: shell-session
 
    $ sudo systemctl disable --now mariner3d-acme-renew.timer
    $ sudo rm /etc/mariner/config.d/50-certificate.toml
-   $ sudo systemctl restart mariner3d
+   $ sudo systemctl try-restart mariner3d
+
+The script restarts Mariner only if that file was there, and only when
+Mariner is running. By hand, the restart is needed only if the file was
+there; ``try-restart`` leaves Mariner alone when it is stopped, as the
+script does.
 
 That file also set ``public_name``: put it in ``/etc/mariner/config.toml``
 if you want to keep it. What else was made can be deleted once you do not
@@ -386,9 +391,10 @@ local`_), except those under ``not_local``, everything goes as before; from
 any other address, Mariner's HTTPS page alone answers. The firewall goes by
 the address a connection comes from, not by the way it comes: a VPN that
 gives private addresses (a WireGuard network in ``10.x``, or the IPv6
-addresses of Tailscale) gets everything, as at home; one that gives other
-addresses (such as the ``100.x`` of Tailscale) gets Mariner's page alone,
-unless its network is under ``[internet] local_networks``. To give a network
+addresses of Tailscale) gets everything, as at home, unless its network is
+under ``[internet] not_local``; one that gives other addresses (such as the
+``100.x`` of Tailscale) gets Mariner's page alone, unless its network is
+under ``[internet] local_networks``. To give a network
 of private addresses Mariner's page alone (for Tailscale's IPv6 addresses:
 ``fd7a:115c:a1e0::/48``), put it under ``not_local``. So a rule of the
 router that forwards more than was meant, or an address of this computer that
@@ -452,11 +458,11 @@ connections.
 
 Two things it only says. One is "A VPN interface (tailscale0) is here. The
 firewall goes by the address a connection comes from: from a private address
-(10.x, 192.168.x, fd…) everything is open, as at home; from another one
-(such as 100.x), Mariner's page alone, unless its network is under
-[internet] local_networks." (with the name of the interface). The other is
-"Ports published by containers (Docker) are not covered by this firewall.";
-see `What the firewall does not cover`_.
+(10.x, 192.168.x, fd…) not under [internet] not_local, nothing is limited,
+as at home; from another one (such as 100.x), Mariner's page alone, unless its
+network is under [internet] local_networks." (with the name of the interface).
+The other is "Ports published by containers (Docker) are not covered by this
+firewall."; see `What the firewall does not cover`_.
 
 The trial of the firewall
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -673,7 +679,7 @@ so: ``local_networks = ["100.64.0.0/10"]``. Left as it is, a VPN that gives
 such addresses (the ``100.x`` of Tailscale) is treated as the Internet: the
 one-time code is asked, which does no harm, and the firewall, if you use it,
 lets only Mariner's page through. A VPN that gives private addresses is
-local, as at home.
+local, as at home, unless its network is under ``[internet] not_local``.
 
 .. code-block:: toml
 

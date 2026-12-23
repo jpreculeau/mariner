@@ -8,9 +8,12 @@ on anything they were not told to expect).
 import inspect
 import os
 import re
+import socket
+import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 from typing import Any, Dict, List, Optional, Tuple
 from unittest import TestCase
 from unittest.mock import patch
@@ -335,6 +338,21 @@ class NameTest(TestCase):
             ):
                 self.assertIn(needle, text.replace("  ", " "), address)
 
+    def test_a_reserved_range_is_cannot_tell(self) -> None:
+        # A local DNS may answer with these, so the check cannot tell.
+        for address in ("192.0.0.1", "192.0.0.9", "198.18.0.1", "198.19.255.254"):
+            fakes = Fakes()
+            fakes.resolves = [address]
+            results, _ = self.check(fakes)
+            self.assertEqual([r.status for r in results], [UNKNOWN], address)
+
+    def test_an_answer_that_is_not_an_address_is_skipped(self) -> None:
+        fakes = Fakes()
+        fakes.resolves = ["not-an-address", "93.184.216.34"]
+        results, _ = self.check(fakes)
+        self.assertEqual([r.status for r in results], [UNKNOWN])
+        self.assertIn("93.184.216.34", says(results[0]))
+
     def test_a_shared_address_of_a_provider_is_to_do(self) -> None:
         fakes = Fakes()
         fakes.resolves = ["100.64.1.2"]
@@ -548,6 +566,18 @@ class SeenFromTheInternetTest(TestCase):
         result = self.check(fakes)
         self.assertEqual(result.status, OK)
         self.assertIn("198.51.100.9", says(result))
+
+    def test_the_pair_not_local_is_never_split_by_the_wrapping(self) -> None:
+        # Whatever the length of the address, the wrapped lines keep the
+        # pair together and print plain spaces only.
+        for length in range(1, 51):
+            fakes = Fakes()
+            fakes.journal = [self.entry(60, False, address="2001:db8:" + "a" * length)]
+            lines = self.check(fakes).render()
+            self.assertTrue(
+                any("[internet] not_local" in line for line in lines), (length, lines)
+            )
+            self.assertFalse(any("\u00a0" in line for line in lines), length)
 
     def test_a_recent_wrong_password_taken_for_local_is_cannot_tell_with_not_local(
         self,
@@ -948,6 +978,82 @@ class SafetyTest(TestCase):
             )
             self.assertEqual((done.returncode, done.stdout.strip()), (0, "[]"))
             self.assertEqual(os.listdir(home), [])
+
+
+class HandshakeWithLocalServerTest(TestCase):
+    """A real handshake with a server on this computer. Its certificate is made
+    here and is the only one trusted, so the name asked for is the only thing
+    that can make the handshake fail."""
+
+    SERVED = "served.example.net"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.cert = os.path.join(folder.name, "cert.pem")
+        key = os.path.join(folder.name, "key.pem")
+        subprocess.run(
+            [
+                "openssl",
+                "req",
+                "-x509",
+                "-newkey",
+                "ec",
+                "-pkeyopt",
+                "ec_paramgen_curve:prime256v1",
+                "-nodes",
+                "-days",
+                "3650",
+                "-subj",
+                f"/CN={cls.SERVED}",
+                "-addext",
+                f"subjectAltName=DNS:{cls.SERVED}",
+                "-keyout",
+                key,
+                "-out",
+                cls.cert,
+            ],
+            check=True,
+            capture_output=True,
+        )
+        cls.server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        cls.server_context.load_cert_chain(cls.cert, key)
+
+    def serve_once(self) -> int:
+        listener = socket.create_server(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+
+        def answer() -> None:
+            with listener:
+                conn, _ = listener.accept()
+                with conn:
+                    try:
+                        self.server_context.wrap_socket(conn, server_side=True).close()
+                    except OSError:
+                        pass
+
+        threading.Thread(target=answer, daemon=True).start()
+        return port
+
+    def handshake(self, port: int, name: str) -> Handshake:
+        real = ssl.create_default_context
+
+        def trusting_only_the_served_certificate() -> ssl.SSLContext:
+            context = real()
+            context.load_verify_locations(self.cert)
+            return context
+
+        with patch("ssl.create_default_context", trusting_only_the_served_certificate):
+            return internet_check.real_handshake("127.0.0.1", port, name)
+
+    def test_a_name_the_certificate_carries_is_trusted(self) -> None:
+        answer = self.handshake(self.serve_once(), self.SERVED)
+        self.assertEqual(answer.state, "trusted")
+
+    def test_a_name_the_certificate_does_not_carry_does_not_match(self) -> None:
+        answer = self.handshake(self.serve_once(), NAME)
+        self.assertEqual(answer.state, "untrusted")
 
 
 class OwnAddressesTest(TestCase):

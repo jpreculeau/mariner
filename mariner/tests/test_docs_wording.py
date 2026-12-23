@@ -4,9 +4,15 @@ Both READMEs and every page of docs/ and of docs/fr/ are held to one rule of
 wording: no talk of weaknesses or of what used to be wrong, and no link to the
 tickets of the projects Mariner comes from. CHANGELOG.md is not held to it: it
 is the place that tells what changed.
+
+The French pages follow one more rule of typography: a no-break space (not an
+ordinary one, and not the end of a line) stands before ``: ; ? ! »`` and after
+``«``.
 """
 
 import re
+from pathlib import Path
+from typing import Iterator, List, Optional
 from unittest import TestCase
 
 from pyexpect import expect
@@ -42,6 +48,45 @@ BANNED = (
 TICKET_LINK = re.compile(r"github\.com/(mariner3d|luizribeiro)/[\w.-]+/(issues|pull)")
 TICKET_NUMBER = re.compile(r"issue #\d+")
 
+FRENCH_PAGES = [ROOT / "README.fr.md"] + sorted((DOCS / "fr").glob("*.rst"))
+LITERAL_DIRECTIVE = re.compile(r"\.\. (code-block|code|sourcecode|parsed-literal)::")
+# What is written as is: ``a``, `a <url>`_, `a`, and the roles :doc:`a`.
+INLINE_LITERAL = re.compile(r"(:[\w:-]+:)?``.+?``|(:[\w:-]+:)?`[^`]+`_{0,2}", re.S)
+# An ordinary space or a line break where a no-break space belongs.
+BREAKABLE = re.compile(r"[ \n][»:;?!]|«[ \n]")
+
+
+def prose_paragraphs(page: Path) -> Iterator[str]:
+    """The paragraphs of a page, without the blocks and literals."""
+    text = page.read_text()
+    markdown = page.suffix == ".md"
+    paragraph: List[str] = []
+    literal_of: Optional[int] = None  # indent of what opened the block
+    for line in text.splitlines() + [""]:
+        indent = len(line) - len(line.lstrip())
+        blank = not line.strip()
+        if markdown and line.lstrip().startswith("```"):
+            literal_of = None if literal_of is not None else indent
+            line = ""
+        elif markdown and literal_of is not None:
+            line = ""
+        elif not markdown and literal_of is not None:
+            if blank or indent > literal_of:
+                line = ""
+            else:
+                literal_of = None
+        if literal_of is None and not markdown:
+            stripped = line.strip()
+            if LITERAL_DIRECTIVE.match(stripped) or stripped.endswith("::"):
+                literal_of = indent
+            if stripped.startswith(".. ") or re.match(r":[\w-]+:( |$)", stripped):
+                line = ""  # a directive or an option: not a sentence
+        if line.strip():
+            paragraph.append(line.strip())
+        elif paragraph:
+            yield INLINE_LITERAL.sub("X", "\n".join(paragraph))
+            paragraph = []
+
 
 class DocsWordingTest(TestCase):
     def test_there_are_pages_to_check(self) -> None:
@@ -62,4 +107,16 @@ class DocsWordingTest(TestCase):
         for page in PAGES:
             text = page.read_text()
             found = TICKET_LINK.findall(text) + TICKET_NUMBER.findall(text.lower())
+            expect((page.name, found)).to_equal((page.name, []))
+
+    def test_the_french_pages_keep_a_no_break_space_before_marks_and_in_quotes(
+        self,
+    ) -> None:
+        # English quotes between French quotation marks are held to it too.
+        for page in FRENCH_PAGES:
+            found = [
+                paragraph[: hit.end()].splitlines()[-1]
+                for paragraph in prose_paragraphs(page)
+                for hit in BREAKABLE.finditer(paragraph)
+            ]
             expect((page.name, found)).to_equal((page.name, []))
