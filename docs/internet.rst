@@ -40,8 +40,9 @@ On an installation from the ``.deb`` or ``.rpm`` package, the "Shut down" and
 under the right to stop and restart the computer, and nothing else. It is
 installed with the package (``polkitd`` is recommended, so it is missing only
 where recommended packages were turned off). Where it is missing, or where
-the computer does not take the command, the page says "Command Refused" and
-the log has the reason; see :doc:`troubleshooting`.
+the computer does not take the command, the page says "The computer Mariner
+runs on did not accept the command. Mariner may not have the right to stop or
+restart it." and the log has the reason; see :doc:`troubleshooting`.
 
 The computer then stops or restarts at once: other sessions open on it, a
 login over SSH included, are closed without being asked. To take that right

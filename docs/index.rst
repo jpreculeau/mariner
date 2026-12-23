@@ -47,6 +47,8 @@ Mariner 2 provides the following features:
    commands
    errors
    troubleshooting
+   upgrading-and-uninstalling
+   glossary
    contributing
 
 .. |Screenshot| image:: /_static/screenshot.png

@@ -47,44 +47,22 @@ Often, this can be one of these issues:
   data. There are a lot of USB cables out there that don't have the D+/D- data
   lines connected and only have the 5V and GND pins connected. Check that your
   USB cable works with other devices!
-* Your ``/etc/rc.local`` isn't setup correctly with the ``modprobe
-  g_mass_storage`` line (see `Issue #412
-  <https://github.com/mariner3d/mariner/issues/412>`_ for an example).
+* If you once followed the manual instructions and used ``/etc/rc.local``,
+  delete the ``modprobe g_mass_storage`` line from it: the
+  ``mariner-usb-gadget.service`` unit, installed by the package, loads it now
+  (see the note at the top of "Doing the same by hand" in
+  :doc:`setup-script`).
 * Make sure ``dtoverlay=dwc2`` is under the ``[all]`` section of your
-  ``/boot/config.txt``.
+  ``/boot/firmware/config.txt`` (``/boot/config.txt`` before Bookworm).
 * Make sure your Raspberry Pi `supports USB OTG
   <https://en.wikipedia.org/wiki/Raspberry_Pi#Specifications>`_.
 
-
-.. rubric:: Unexpected Printer Response
-
-If you are seeing the "Unexpected Printer Response" while printing from the web
-interface (but printing is working fine), then you are running into `Issue #180
-<https://github.com/mariner3d/mariner/issues/180>`_, which is being worked on.
-
-This has no performance effect and won't cause issues with your prints. It
-should cause nothing but cosmetic issues on the user interface and can safely
-be ignored. Just refresh the page if you run into it.
 
 .. rubric:: No such file or directory: /dev/serial0
 
 If you are seeing this on the logs for the ``mariner3d`` service on
 ``journalctl``, this means your serial port is not setup properly. Please refer
 to the :ref:`Setting up the serial port` section of the installation guide.
-
-.. rubric:: Error: File is not existed or empty
-
-If your printer is returning responses such as ``Error: File is not existed or
-empty``, make sure to upgrade to the latest version of mariner. This is an old
-issue which was fixed on ``v0.2.0``. See `Issue #311
-<https://github.com/mariner3d/mariner/issues/311>`_.
-
-.. rubric:: Printer stops during print
-
-If your printer is stopping during the print process, make sure to upgrade to
-the latest version of mariner. This is an old issue which was fixed on
-``v0.2.0``. See `Issue #311
-<https://github.com/mariner3d/mariner/issues/311>`_.
 
 .. rubric:: Mariner does not start: a port is in use
 
@@ -445,6 +423,21 @@ is about to begin. The web API answers 409 with the code
 In both cases UVtools receives a 409, and a slicer using SDCP is told that
 the printer is busy.
 
+.. rubric:: The log says "File is not existed or empty"
+
+When you start a print, the page says "The printer did not accept the command.
+Check that it is switched on and that its cable is plugged in.", and the log
+(``sudo journalctl -u mariner3d.service``) has "File is not existed or empty":
+the printer did not find the file on its drive, or found nothing in it. Check
+that the file is in the list, send it again from the slicer, then start the
+print again. If the printer finds none of the files, see "Disk init fail" above.
+
+.. rubric:: A print stops before its end
+
+The usual cause is a file whose transfer stopped part of the way: see "A file is
+listed but cannot be printed" above, and send the file again. If the same file
+stops again, look at the log (see `Other Issues`_).
+
 .. rubric:: The dashboard shows progress but no layer count
 
 When a print was started from the printer's own screen with a file Mariner
@@ -630,11 +623,12 @@ only access keys sign in. Turn that off first, or add another key." While
 nobody could sign in from the Internet afterwards. Add another key first, or
 turn the setting off, then remove it.
 
-.. rubric:: "Command Refused" when shutting down or restarting the computer from the page
+.. rubric:: "The computer Mariner runs on did not accept the command. Mariner may not have the right to stop or restart it." (error 503, ``host_command_refused``)
 
-The computer did not take the command. On an installation from the package,
-the account Mariner runs under is given the right to stop and restart the
-computer by a rule of ``polkit``, so check that it is there and running:
+This appears when shutting down or restarting the computer from the page. On
+an installation from the package, the account Mariner runs under is given the
+right to stop and restart the computer by a rule of ``polkit``, so check that
+it is there and running:
 
 .. code-block:: shell-session
 
@@ -786,7 +780,7 @@ If your issue isn't listed above, check the ``mariner3d`` logs for clues:
 
 .. code-block:: shell-session
 
-   $ sudo journalctl -ub mariner3d.service
+   $ sudo journalctl -u mariner3d.service
 
 Also check the message buffer of the Linux kernel for errors:
 

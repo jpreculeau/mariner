@@ -161,7 +161,8 @@ A newer file is installed with the same command. Your settings in
 ``/etc/mariner`` stay. If you changed ``/etc/mariner/config.toml`` and the new
 package carries another one, ``dpkg`` asks what to do with it: press Enter to
 keep yours. A Mariner that was running is started again on the new version;
-one you had stopped stays stopped.
+one you had stopped stays stopped. :doc:`upgrading-and-uninstalling` says what to
+keep first, how to go back, and how to remove Mariner.
 
 Coming from the original package
 --------------------------------

@@ -313,7 +313,7 @@ Printing and the printer
 
    * - The printer did not accept the command. Check that it is switched on and that its cable is plugged in.
      - ``printer_error``
-     - Check that the printer is switched on and its cable is plugged in, then try again. See :ref:`Other Issues`.
+     - Check that the printer is switched on and its cable is plugged in, then try again. If it happens when you start a print, see "The log says" under Printing in :doc:`troubleshooting`; otherwise see :ref:`Other Issues`.
 
 Changing settings
 ~~~~~~~~~~~~~~~~~
