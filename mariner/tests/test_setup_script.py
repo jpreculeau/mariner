@@ -1640,8 +1640,16 @@ class PasswordTest(_ScriptTest):
 
     def _says(self, page: "str | int", stubs: dict | None = None) -> tuple:
         world = self._world(stubs=stubs)
-        world.page_says(page)
+        # "@BASE@" stands for this test's own folder: a payload that is run
+        # writes there, where the check below looks.
+        world.page_says(
+            page.replace("@BASE@", shlex.quote(str(world.base)))
+            if isinstance(page, str)
+            else page
+        )
         status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
+        # Fresh folder, so absent before: a payload the script ran leaves it here.
+        expect((world.base / "pwned").exists()).to_equal(False)
         lines = output.splitlines()
         running = [line for line in lines if line.startswith("Mariner is running")]
         expect(len(running)).to_equal(1)
@@ -1652,6 +1660,12 @@ class PasswordTest(_ScriptTest):
             (
                 "https 5443\n",
                 "Mariner is running: open https://testpi.local:5443/ from a"
+                " computer or phone on this network (the browser warns once"
+                " about the certificate) and sign in with the password you chose.",
+            ),
+            (
+                "https 65535\n",
+                "Mariner is running: open https://testpi.local:65535/ from a"
                 " computer or phone on this network (the browser warns once"
                 " about the certificate) and sign in with the password you chose.",
             ),
@@ -1716,7 +1730,12 @@ class PasswordTest(_ScriptTest):
             "https 65536\n",
             "https 05443\n",
             "https 99999999999999999999\n",
-            "$(touch /tmp/mariner-setup-test-pwned) 80\n",
+            "https\t5443\n",
+            "https 5443\t\n",
+            "https 5443\r\n",
+            "HTTPS 5443\n",
+            "$(: > @BASE@/pwned) 80\n",
+            "https $(: > @BASE@/pwned)\n",
         ):
             for stubs in (None, {"hostname": 1}):
                 status, running, output = self._says(page, stubs)
@@ -1728,7 +1747,6 @@ class PasswordTest(_ScriptTest):
                     self.world.calls().count("python -I -m mariner.firewall page")
                 ).to_equal(1)
                 expect(self.world.calls()[-1].startswith("rm ")).to_equal(False)
-                expect((self.world.base / "pwned").exists()).to_equal(False)
                 expect(output.splitlines()[-1]).to_equal(running)
 
     def test_without_the_stand_in_at_all_none_is_said_either(self) -> None:

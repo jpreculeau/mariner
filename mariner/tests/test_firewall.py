@@ -364,6 +364,26 @@ class PageCommandTest(TestCase):
     def test_https_off_gives_the_http_port(self) -> None:
         expect(self._page(False, 5443, 5000)).to_equal((0, "http 5000\n", ""))
 
+    def test_equal_ports_give_the_page_in_the_clear_as_the_server_does(self) -> None:
+        # The server serves the page without HTTPS on the [http] port when
+        # [https] port is the same: the address given must be that one.
+        expect(self._page(True, 5000, 5000)).to_equal((0, "http 5000\n", ""))
+
+    def test_https_port_clashes_only_when_https_is_on(self) -> None:
+        for https, same, clash in (
+            (False, True, False),
+            (True, True, True),
+            (True, False, False),
+        ):
+            with patch.object(
+                config, "get_https_enabled", return_value=https
+            ), patch.object(config, "get_https_port", return_value=5000), patch.object(
+                config, "get_http_port", return_value=5000 if same else 5001
+            ):
+                expect((https, same, firewall.https_port_clashes())).to_equal(
+                    (https, same, clash)
+                )
+
     def test_the_port_of_the_settings_as_packaged(self) -> None:
         # The settings the package installs: [http] port = 5000, HTTPS on.
         packaged = {"http": {"port": 5000}}

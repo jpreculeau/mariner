@@ -393,6 +393,21 @@ class SecuredConnectionTest(TestCase):
             connection.sendall(piece)
         expect(self._answer(connection).endswith(b"served 6")).to_equal(True)
 
+    def _set_in_server_thread(self, channel: Any, **values: Any) -> None:
+        # The server thread may still be finishing the last answer. Set the
+        # values in that thread, under the lock of the channel, so that
+        # nothing it does can cross them; wait until it has done so.
+        done = threading.Event()
+
+        def apply() -> None:
+            with channel._tls_lock:
+                for name, value in values.items():
+                    setattr(channel, name, value)
+            done.set()
+
+        self.server.trigger.pull_trigger(apply)
+        expect(done.wait(5)).to_equal(True)
+
     def test_a_farewell_the_client_never_answers_ends_when_the_time_is_up(
         self,
     ) -> None:
@@ -404,17 +419,25 @@ class SecuredConnectionTest(TestCase):
         channel = next(
             one for one in list(self.server._map.values()) if hasattr(one, "_broken")
         )
+
         # What waits is never sent.
-        channel._push = lambda: None
-        channel._waiting = b"the end of an answer"
-        channel._close_asked_at = time.time() - (tls._LONGEST_FAREWELL_SECS - 20)
-        self.server.pull_trigger()
+        def never_send() -> None:
+            return None
+
+        self._set_in_server_thread(
+            channel,
+            _push=never_send,
+            _waiting=b"the end of an answer",
+            _close_asked_at=time.time() - (tls._LONGEST_FAREWELL_SECS - 20),
+        )
         connection.settimeout(0.3)
         with self.assertRaises(socket.timeout):
             connection.recv(1024)
         expect(channel.connected).to_equal(True)
-        channel._close_asked_at = time.time() - (tls._LONGEST_FAREWELL_SECS + 1)
-        self.server.pull_trigger()
+        self._set_in_server_thread(
+            channel,
+            _close_asked_at=time.time() - (tls._LONGEST_FAREWELL_SECS + 1),
+        )
         connection.settimeout(5)
         try:
             left = connection.recv(1024)

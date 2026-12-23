@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Tuple
 from flask import Response, abort, make_response, render_template
 from jinja2 import TemplateNotFound
 
-from mariner import config
+from mariner import config, firewall
 from mariner.file_formats.reading import MalformedFile
 from mariner.file_formats.utils import get_supported_extensions
 from mariner.server.api import api as api_blueprint
@@ -247,7 +247,7 @@ def _listening() -> Dict[str, Any]:
     early.plain_refusal = None
     secured_port = config.get_https_port()
     # Before the certificate is made: nothing is made for a refusal.
-    if config.get_https_enabled() and secured_port == port:
+    if firewall.https_port_clashes():
         logger.error(
             "Configuration: [https] port and [http] port are both %d. "
             "Mariner's page is served without HTTPS until they differ",

@@ -180,10 +180,23 @@ def unreadable() -> List[str]:
     return found
 
 
+def https_port_clashes() -> bool:
+    """Whether HTTPS is on but its port is the [http] port: the page is then
+    served in the clear on that port, and no HTTPS at all."""
+    return (
+        config.get_https_enabled() and config.get_https_port() == config.get_http_port()
+    )
+
+
 def page() -> str:
     """``https PORT`` or ``http PORT``: how a browser on the network is
-    given the page. Raises what the settings raise."""
-    if config.get_https_enabled():
+    given the page. Raises what the settings raise.
+
+    Known limit: with HTTPS on, but Mariner able neither to make nor to keep a
+    certificate, the server serves the page without HTTPS while this gives the
+    https address; the log of the service says so.
+    """
+    if config.get_https_enabled() and not https_port_clashes():
         return f"https {int(config.get_https_port())}"
     return f"http {int(config.get_http_port())}"
 
