@@ -1539,8 +1539,11 @@ class PasswordTest(_ScriptTest):
             before = world.snapshot()
             status, _, stderr = world.run()
             expect((uid, status)).to_equal((uid, 1))
-            expect((uid, "Rename that account" in stderr)).to_equal((uid, True))
-            expect((uid, "reinstall" in stderr)).to_equal((uid, True))
+            expect((uid, "Rename that account and its group" in stderr)).to_equal(
+                (uid, True)
+            )
+            expect((uid, "apt install --reinstall ./" in stderr)).to_equal((uid, True))
+            expect((uid, "--reinstall mariner3d" in stderr)).to_equal((uid, False))
             self._nothing_was_changed(world, before)
         for uid in (1, 999):
             world = self._world(stubs={"uid": uid})

@@ -15,7 +15,7 @@ What the two links are for
   pause, stop and so on) and reads what the printer answers. On the board it
   is the port the software calls ``/dev/serial0``, used at ``115200``.
 
-The set-up script, on the :doc:`install` page, prepares both on the board
+The set-up script, on the :doc:`setup-script` page, prepares both on the board
 side. What it cannot do is the wiring, which is yours.
 
 The connections

@@ -361,7 +361,7 @@ class CommandReferenceTest(TestCase):
             ":doc:`password-and-settings`",
             ":doc:`internet`",
             ":doc:`https`",
-            ":doc:`software-setup`",
+            ":doc:`setup-script`",
             ":doc:`troubleshooting`",
         ):
             expect((target, target in self.text)).to_equal((target, True))

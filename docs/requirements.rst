@@ -1,5 +1,3 @@
-.. _requirements:
-
 What you need
 =============
 
@@ -20,7 +18,7 @@ The board
 
 Mariner runs on a small computer board that you wire to the printer. The
 set-up script that comes with the package (``mariner3d-setup-pi``, used on
-the :doc:`install` page) accepts two kinds of board:
+the :doc:`setup-script` page) accepts two kinds of board:
 
 * a **Raspberry Pi**, running Raspberry Pi OS;
 * a board running **Armbian**.

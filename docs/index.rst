@@ -32,7 +32,12 @@ Mariner 2 provides the following features:
    :hidden:
 
    supported-printers
+   requirements
+   hardware-setup
+   flash-the-card
    install
+   setup-script
+   first-visit-and-first-print
    password-and-settings
    https
    internet

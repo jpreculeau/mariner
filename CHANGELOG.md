@@ -219,6 +219,7 @@ Installation and what is kept
 
 ### 📚 Documentation
 
+- The installation guide is one path of six pages, in reading order: what to gather, the wiring, the card, the package, the set-up script (with the same steps by hand) and the first visit and first print
 - Add "Password and Settings": choosing the password, what it does not cover, what to do when it is lost, the settings changed from the page, where all of it is kept, signing in from a script
 - Update changelog
 - Update readme

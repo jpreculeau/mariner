@@ -794,6 +794,6 @@ Also check the message buffer of the Linux kernel for errors:
 
    $ sudo dmesg
 
-Carefully read the :ref:`Installation Guide` once again and, if none of that
+Carefully read the :doc:`installation guide <requirements>` once again and, if none of that
 helps, `file an issue on GitHub
-<https://github.com/mariner3d/mariner/issues/new/choose>`_!
+<https://github.com/jpreculeau/mariner/issues/new/choose>`_!

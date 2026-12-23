@@ -632,7 +632,7 @@ check_account() {
   fi
   if [ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ]; then
     echo "An account named mariner exists, and it is not the one the package makes." >&2
-    echo "Rename that account, then reinstall the package: sudo apt install --reinstall mariner3d" >&2
+    echo "Rename that account and its group (usermod -l, groupmod -n), then install the package again from its file: sudo apt install --reinstall ./mariner3d_*.deb" >&2
     exit 1
   fi
 }

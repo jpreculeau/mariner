@@ -405,7 +405,7 @@ class PackageIdentityTest(TestCase):
     def test_the_install_instructions_use_the_downloaded_file(self) -> None:
         # Installing from a file needs no repository, key or source line
         # added to the computer.
-        for path in (ROOT / "docs" / "software-setup.rst", ROOT / "README.md"):
+        for path in (ROOT / "docs" / "install.rst", ROOT / "README.md"):
             text = path.read_text()
             expect((path.name, "sudo apt install ./mariner3d_" in text)).to_equal(
                 (path.name, True)
@@ -419,7 +419,7 @@ class PackageIdentityTest(TestCase):
         # with it, and a purge takes the settings in /etc/mariner along.
         # Once this fork's package has taken its place, nothing depends
         # on the keyring any more.
-        for path in (ROOT / "docs" / "software-setup.rst", ROOT / "README.md"):
+        for path in (ROOT / "docs" / "install.rst", ROOT / "README.md"):
             text = " ".join(path.read_text().split())
             start = text.lower().index("had the original package")
             end = text.index("apt purge alejandro-md-keyring", start)

@@ -259,7 +259,7 @@ class FirewallDocumentationTest(TestCase):
 
     def test_the_other_pages_say_where_the_confirmation_is_made(self) -> None:
         readme = _flat((ROOT / "README.md").read_text())
-        setup = _flat((ROOT / "docs" / "software-setup.rst").read_text())
+        setup = _flat((ROOT / "docs" / "setup-script.rst").read_text())
         expect(
             "kept with `--only firewall --confirm` from a new ssh session" in readme
         ).to_equal(True)
@@ -419,8 +419,8 @@ class FirewallDocumentationTest(TestCase):
 
     def test_the_other_pages_mention_the_part(self) -> None:
         readme = (ROOT / "README.md").read_text()
-        setup = (ROOT / "docs" / "software-setup.rst").read_text()
-        for name, text in (("README.md", readme), ("software-setup", setup)):
+        setup = (ROOT / "docs" / "setup-script.rst").read_text()
+        for name, text in (("README.md", readme), ("setup-script", setup)):
             expect((name, "--only firewall" in text)).to_equal((name, True))
             expect((name, "--check" in text)).to_equal((name, True))
         expect(f":ref:`{FIREWALL}`" in setup).to_equal(True)

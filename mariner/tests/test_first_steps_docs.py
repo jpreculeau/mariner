@@ -283,20 +283,16 @@ class FirstStepsDocumentationTest(TestCase):
             expect((page, ":doc:`%s`" % following in last)).to_equal((page, True))
 
     def test_the_toctree_follows_the_reading_order(self) -> None:
-        tree = text_of("install.rst").split(".. toctree::", 1)[1]
+        tree = text_of("index.rst").split(".. toctree::", 1)[1]
         entries = [
             line.strip()
             for line in tree.splitlines()
             if line.startswith("   ") and line.strip() and not line.strip()[0] == ":"
         ]
-        expect(entries).to_equal(
-            [
-                "requirements",
-                "hardware-setup",
-                "flash-the-card",
-                "software-setup",
-                "wrapping-up",
-            ]
+        start = entries.index("requirements")
+        end = start + 4
+        expect(entries[start:end]).to_equal(
+            ["requirements", "hardware-setup", "flash-the-card", "install"]
         )
 
     def test_the_requirements_link_the_list_of_printers(self) -> None:

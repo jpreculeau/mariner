@@ -301,6 +301,6 @@ changing anything, with the reason said. ``--check`` ends with the status of
 ``mariner check-internet``: 0 when nothing is left to do, 1 when something is.
 
 For the same subjects in the context of the whole installation, see
-:doc:`software-setup`, :doc:`internet` and :doc:`troubleshooting`; for what the
+:doc:`setup-script`, :doc:`internet` and :doc:`troubleshooting`; for what the
 page asks of the password, :doc:`password-and-settings`; and for the
 certificate the page uses, :doc:`https`.

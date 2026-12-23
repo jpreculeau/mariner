@@ -88,7 +88,7 @@ class CertificateDocumentationTest(TestCase):
             expect((line, line in section)).to_equal((line, True))
 
     def test_the_pages_point_to_the_section(self) -> None:
-        for name in ("https.rst", "software-setup.rst", "troubleshooting.rst"):
+        for name in ("https.rst", "setup-script.rst", "troubleshooting.rst"):
             text = (ROOT / "docs" / name).read_text()
             expect(
                 (

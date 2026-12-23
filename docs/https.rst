@@ -66,7 +66,7 @@ Once Mariner has HTTPS, the address in the clear only sends browsers on to
 port 5443: if that port cannot be reached, the page cannot be opened at
 all, and the browser says only that the site cannot be reached. This is the
 case of a container made before this version, with ``-p 5000:5000`` alone:
-make it again with ``-p 5443:5443`` as well (see :doc:`software-setup`).
+make it again with ``-p 5443:5443`` as well (see :doc:`install`).
 Publish the port under its own number, or set ``port`` under ``[https]`` to
 the number it is published under: Mariner sends browsers to the port it is
 told. The same goes for a firewall, or a relay, that lets through port 5000
