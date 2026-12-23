@@ -755,6 +755,17 @@ class PageTest(TestCase):
         for word in ("order of their names", "belong to root", "valid TOML"):
             expect((word, word in flat)).to_equal((word, True))
 
+    def test_no_page_advises_a_port_under_1024(self) -> None:
+        # Mariner is given no right to listen below 1024: it stops, code 75.
+        for page in sorted((ROOT / "docs").glob("*.rst")):
+            ports = re.findall(r"^\s*port = (\d+)", page.read_text(), re.MULTILINE)
+            expect((page.name, [one for one in ports if int(one) < 1024])).to_equal(
+                (page.name, [])
+            )
+        expect(
+            "1024 or above" in _flat((ROOT / "docs" / "https.rst").read_text())
+        ).to_equal(True)
+
     def test_the_page_says_which_changes_wait_for_a_restart(self) -> None:
         tree = ast.parse(SETTINGS_SOURCE)
         waiting: List[str] = []

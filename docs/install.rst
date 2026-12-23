@@ -92,7 +92,9 @@ Either way, the file ends in the home folder of your account on the board.
      $ scp mariner3d_<version>-1+trixie_arm64.deb <account>@<name>.local:
 
   ``<account>`` and ``<name>`` are the ones you gave when you prepared the
-  card. It asks for the password of the account.
+  card; put the full name of your file in place of the one above (type its
+  first letters and press Tab). If the file is in your *Downloads* folder,
+  type ``cd Downloads`` first. It asks for the password of the account.
 * **From the board**, with ``wget``, in the ``ssh`` session. Copy the address of
   the file on the releases page (the link of its name), and type it after
   ``wget``:
@@ -147,12 +149,13 @@ after ``preset:`` does not count), and on the ``Active:`` line ``inactive
 
 If the installation also prints, before that line, that the account "mariner"
 is not the system account this package makes, an account of that name already
-existed, and the script will not set Mariner up under it. Rename that account
-and its group (``sudo usermod -l <new name> mariner``, then ``sudo groupmod -n
-<new name> mariner``), then install the package again from the file, with
-``sudo apt install --reinstall ./mariner3d_<version>-1+trixie_arm64.deb``. The
-name alone does not work: no repository holds the package.
-Then go on to the next page, whatever this second installation prints.
+existed: it is the one you made in Raspberry Pi Imager. The script will not set
+Mariner up under it, and that account cannot be renamed from its own session,
+which is the one you are in. Prepare the card again with another account name
+(see :doc:`flash-the-card`), then go through this page again.
+
+The message also speaks of renaming that account. Leave that to someone who
+knows Linux well: preparing the card again is shorter and safer.
 
 Installing a newer file
 -----------------------

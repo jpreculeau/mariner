@@ -38,7 +38,7 @@ The connections
      - The serial port of the controller board
      - The commands to the printer, and its answers
    * - Power
-     - The USB power port
+     - The power port (a Raspberry Pi 4B is the exception: see step 1 below)
      - A power supply, or a 12 V to 5 V converter fed from the printer's own
        power supply
      - The power the board runs on
@@ -58,20 +58,11 @@ documentation, or in the pin layout of its controller board:
 The board's own documentation gives the position of its USB OTG port, its
 power port and its serial pins.
 
-Order of work
--------------
-
-#. Choose the cable for the USB link. It must carry data: a cable that
-   carries only power gives a printer that sees no drive. With a Raspberry Pi
-   3A+, both ends are the large rectangular USB plug (USB-A male to USB-A
-   male). With a Raspberry Pi Zero W, the board's end is Micro-USB; with a
-   Raspberry Pi 4B, it is USB-C.
-#. Make the serial connection between the board's serial port and the serial
-   port of the printer's controller board.
-#. Make the USB connection from the board's USB OTG port to the USB port of
-   the controller board.
-#. Decide where the power comes from, and connect it to the board's power
-   port only once the next page's card is ready.
+On a Raspberry Pi, the serial port ``/dev/serial0`` is on pin 8 (TX) and pin 10
+(RX) of the 40-pin header, and pin 6 is a ground (GND). The wires cross: the
+board's TX goes to the printer's RX, the board's RX to the printer's TX, and the
+two grounds are joined. The Raspberry Pi's pins work at 3.3 V. Check that the
+printer's port works at 3.3 V too: 5 V on the board's RX damages it.
 
 .. warning::
 
@@ -81,6 +72,30 @@ Order of work
    of the USB cable: put some tape on the connector to isolate it. If the
    board is powered from the printer's controller board, do not also plug in
    its power port.
+
+Order of work
+-------------
+
+#. Choose the cable for the USB link. It must carry data: a cable that
+   carries only power gives a printer that sees no drive. With a Raspberry Pi
+   3A+, both ends are the large rectangular USB plug (USB-A male to USB-A
+   male). With a Raspberry Pi Zero W or Zero 2 W, the board's end is
+   Micro-USB, in the socket marked ``USB``, not the one marked ``PWR IN``. With
+   a Raspberry Pi 4B, it is USB-C: that socket is both its power port and its
+   USB OTG port, so with it joined to the printer, the board takes its power by
+   its header instead: a 5 V supply of 3 A, or a 12 V to 5 V converter that gives
+   3 A, never the 5 V line of
+   the serial connection. Tape over the 5 V line of the USB cable, as the
+   warning above says: two supplies must not be joined. The + goes to pin 2 or
+   4, the - to pin 9 or another ground (pin 6 holds the ground of the serial
+   connection). Check it twice before you switch on: these pins
+   have no protection, and wires the wrong way round destroy the board.
+#. Make the serial connection between the board's serial port and the serial
+   port of the printer's controller board.
+#. Make the USB connection from the board's USB OTG port to the USB port of
+   the controller board. Read the warning above first.
+#. Decide where the power comes from, and connect it to the board's power
+   port (on a Raspberry Pi 4B, the pins of step 1) only once the next page's card is ready.
 
 An outside guide
 ----------------

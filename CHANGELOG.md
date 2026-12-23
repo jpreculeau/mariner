@@ -220,7 +220,7 @@ Installation and what is kept
 
 ### 📚 Documentation
 
-- The installation guide is one path of six pages, in reading order: what to gather, the wiring, the card, the package, the set-up script (with the same steps by hand) and the first visit and first print; two more pages say how to upgrade, go back and uninstall (what to keep, what a removal and a purge take away and leave, undoing the firewall and the certificate first, what to take away by hand) and give a glossary of the words a beginner does not know
+- The installation guide is one path of six pages, in reading order: what to gather, the wiring, the card, the package, the set-up script (with the same steps by hand) and the first visit and first print, followed by a tour of the screens (each screen, button by button, in the words of the page, with what each asks first and what cannot be undone); two more pages say how to upgrade, go back and uninstall (what to keep, what a removal and a purge take away and leave, undoing the firewall and the certificate first, what to take away by hand) and give a glossary of the words a beginner does not know
 - Add "Password and Settings": choosing the password, what it does not cover, what to do when it is lost, the settings changed from the page, where all of it is kept, signing in from a script
 - Update changelog
 - Update readme

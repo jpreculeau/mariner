@@ -132,7 +132,7 @@ Another port, or no HTTPS
 .. code-block:: toml
 
    [https]
-   # The port of the page over HTTPS. 443 if nothing else on the Pi uses it.
+   # The port of the page over HTTPS, 1024 or above: Mariner may not use a lower one.
    port = 5443
    # Set to false to have Mariner serve its page in the clear only.
    enabled = true
@@ -150,9 +150,9 @@ A port that is not one (not a whole number from 1 to 65535) is passed over
 for 5443, which the log says too.
 
 If another program already uses one of the two ports, Mariner does not
-start at all, slicers' interfaces included: its log says so and names both
-ports (``journalctl -u mariner3d``). Give Mariner another one under ``[http]`` or
-``[https]``.
+start at all, slicers' interfaces included: its log says so and names the
+port (``journalctl -u mariner3d``). Give Mariner another one under ``[http]``
+or ``[https]``.
 
 Where Mariner cannot use its state directory (see
 :doc:`password-and-settings`), the certificate is kept with what else it

@@ -8,11 +8,13 @@ with ``ssh``. The next page installs Mariner there.
 The system to put on the card
 -----------------------------
 
-Use **Raspberry Pi OS, 64-bit**, based on Debian 13 (``trixie``). The Mariner
-package is made for ``trixie`` and for ``bookworm``, and the parts of Mariner
-that get a certificate and put a firewall on need Debian 13 or a system based
-on it: ``trixie`` is the choice that leaves nothing out. The 64-bit system is
-the one that takes the ``arm64`` package.
+Use **Raspberry Pi OS Lite (64-bit)**, based on Debian 13 (``trixie``): the
+board runs without a screen, so the Lite version is enough, and the full
+version suits too. In Raspberry Pi Imager, it is under *Raspberry Pi OS
+(other)*. The Mariner package is made for ``trixie`` and for ``bookworm``, and
+the parts of Mariner that get a certificate and put a firewall on need Debian
+13 or a system based on it: ``trixie`` is the choice that leaves nothing out.
+The 64-bit system is the one that takes the ``arm64`` package.
 
 Raspberry Pi Imager writes the system onto the card. Its settings let you
 fill in a few things before the card is written, so that the board is ready
@@ -32,10 +34,12 @@ next pages rely on them:
        name in ``ssh``.
    * - The account (a user name and a password)
      - It is the account you sign in with over ``ssh``, and the one whose
-       password ``sudo`` asks for in the commands of the next pages.
-   * - The Wi-Fi network
+       password ``sudo`` asks for in the commands of the next pages. Do not
+       call it ``mariner``: the Mariner package makes an account of that name
+       for itself, and will not run under one you made.
+   * - The Wi-Fi network (its name, its password and its country)
      - It is how the board reaches your network, and so how you reach it,
-       with no cable.
+       with no cable. A Raspberry Pi Zero 2 W joins only a 2.4 GHz network.
    * - ``ssh`` turned on
      - Every command of the next pages is typed in a session opened with
        ``ssh``.
@@ -59,9 +63,13 @@ host name you set:
 
    $ ssh <account>@<name>.local
 
+The first time, ``ssh`` asks whether you are sure you want to continue
+connecting: type ``yes`` and press Enter. It then asks for the password of the
+account.
+
 For a board called ``printer`` the name is ``printer.local``. If that name
 gets no answer, use the board's numeric address in its place, as in
-``ssh -4 pi@192.168.1.20``: your router's page, or any tool that lists the
+``ssh <account>@192.168.1.20``: your router's page, or any tool that lists the
 devices of your network, shows it.
 
 When the session opens, you are on the board, and the commands you type run

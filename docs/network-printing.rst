@@ -206,7 +206,7 @@ SDCP needs no configuration, but every value can be pinned in
    enabled = true            # set false to turn the provider off entirely
    brand_name = "CBD"
    machine_name = "Mars 3"   # defaults to printer.display_name
-   firmware_version = "V1.0.0"
+   firmware_version = ""     # read from the printer when empty
    resolution = "1440x2560"  # derived from a sliced file when unset
    xyz_size = "68.04x120.96x150"
    mainboard_id = ""         # 16 hex chars; derived from the host when unset

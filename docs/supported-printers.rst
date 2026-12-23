@@ -21,3 +21,5 @@ community:
 
 More printers probably work with mariner without any changes to the software.
 Let us know if you succeed on using mariner with any other printers!
+
+Next: :doc:`requirements`.

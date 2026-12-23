@@ -104,7 +104,7 @@ into a static resource that can be served by the backend. Do this with::
 
    $ npm run build
 
-If successful, the built assets will be generated under the ``dist`` directory.
+If successful, the built assets will be generated under ``frontend/dist``.
 Now you should be able to run mariner locally with ``poetry run mariner`` as
 described on the :ref:`Backend <Backend>` section.
 
@@ -114,15 +114,22 @@ the Flask backend::
    $ npm run dev
 
 The dev server speaks to Mariner in the clear, which Mariner refuses once it
-serves its page over HTTPS: for development, switch that off in the
-``config.toml`` of the directory you run it from (Mariner run by hand reads
+serves its page over HTTPS, and it sends its requests to port 5050. The
+``config.toml`` at the root of the repository, where you run Mariner from, is
+the one the package installs: port 5000, over HTTPS. (Mariner run by hand reads
 the first found of ``./config.toml``, ``~/.mariner/config.toml`` and
 ``/etc/mariner/config.toml``; on a computer where the package is installed, a
 run as root reads ``/etc/mariner/config.toml`` alone, as the service does.
 The package is taken to be installed where there is a system account named
 ``mariner``, the one it makes; an account of that name that someone signs in
-with changes nothing)::
+with changes nothing.) For development, set the port under
+``[http]`` to 5050, and under ``[https]`` put ``enabled = false`` in place of
+the line ``#enabled = true`` (without the ``#``). Do not add these tables a
+second time: a table written twice is refused. Do not commit that change. The
+two tables then hold::
 
+   [http]
+   port = 5050
    [https]
    enabled = false
 
@@ -166,9 +173,10 @@ repository::
 
    $ pre-commit install
 
-Once the pre-commit hook is installed, any commits to your local mariner
-repository will automatically run all backend and frontend checks that would be
-run on the GitHub Action.
+Once the pre-commit hook is installed, each commit to your local mariner
+repository runs the style checks, ESLint, Prettier and tsc;
+``pre-commit install --hook-type pre-push`` adds the slower checks before each
+push. pyre and green run only on the GitHub Action.
 
 
 Building the Debian package
@@ -208,10 +216,14 @@ the GitHub UI itself and submit those as Pull Requests without requiring any
 local development.
 
 You can also make changes to the documentation and preview them locally. All you
-need is a local checkout of the ``mariner`` repository from GitHub, `Python 3.7
-(or newer) <https://www.python.org/downloads/>`_, and `Poetry
-<https://python-poetry.org/>`_ installed. For more information on that setup,
-refer to the :ref:`Backend` section as the instructions are the same.
+need is a local checkout of the ``mariner`` repository from GitHub and `Python
+3.11 (or newer) <https://www.python.org/downloads/>`_. Install what the
+documentation is built with, from the root of the repository, in a virtual
+environment (on Windows, activate it with ``.venv\Scripts\activate``)::
+
+   $ python3 -m venv .venv
+   $ . .venv/bin/activate
+   $ pip install -r docs/requirements.txt
 
 To build the documentation locally, just run the following commands::
 

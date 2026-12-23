@@ -87,8 +87,19 @@ things:
   pages from your own computer: no screen or keyboard has to be plugged into
   the board.
 
+That computer also writes the system onto the microSD card: it needs a card
+slot, or a USB card reader, and `Raspberry Pi Imager
+<https://www.raspberrypi.com/software/>`_, a free program you install on it.
+
 What you need to know
 ---------------------
+
+Commands are typed in a terminal. On Windows, open *PowerShell* from the Start
+menu; on macOS, open *Terminal*; on Linux, open a terminal. In the commands of
+these pages, ``$`` stands for the terminal's prompt: do not type it, and the
+lines without it are what the command prints. A word between ``<`` and ``>``,
+such as ``<name>``, is to be replaced, brackets included. When a terminal asks
+for a password, nothing shows as you type it: type it and press Enter.
 
 Nothing more than typing a few commands over ``ssh``. The next pages give them
 one by one, and say what each one does. The set-up script asks you to choose

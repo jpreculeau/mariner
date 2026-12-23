@@ -43,6 +43,7 @@ NOT_YET_IN_FRENCH = {
     "network-printing",
     "password-and-settings",
     "requirements",
+    "screens",
     "sdcp-clients",
     "setup-script",
     "supported-printers",

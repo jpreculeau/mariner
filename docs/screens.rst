@@ -1,0 +1,206 @@
+A tour of the screens
+=====================
+
+By the end of this page you will know every screen of Mariner's page: what it
+shows, what each button does, what it asks before it acts, and what cannot be
+undone. It is written for someone who opens the page for the first time, on a
+phone. Signing in is in :doc:`first-visit-and-first-print`. The password, the
+one-time code and the access keys are in :doc:`password-and-settings`. The
+messages the page gives when something goes wrong are in :doc:`errors`.
+
+The navigation bar
+------------------
+
+The bar stays at the top of every page. It has three links: **Dashboard**,
+**Files** and **Settings**. On a computer each shows its name. On a phone each
+shows only its icon: a printer, a folder, a cog. The page you are on is
+marked. At the right are two icon buttons: a palette for the
+:ref:`appearance <The appearance menu>`, and a power symbol for
+:ref:`shutting down and restarting <Shutting down and restarting>`.
+
+The dashboard
+-------------
+
+The page is headed **Printer dashboard**, with the name of the printer under
+it if one is set. At the top right a word says what the
+printer is doing: **Ready**, **Printing**, **Paused** or **Offline**. The page
+asks the printer again every 5 seconds. Until the first answer it says
+**Connecting to the printer…**.
+
+* **Ready**: the page says **Ready to print**. The button **See the files**
+  opens the list of files.
+* **Printing**: a progress bar, the name of the file, and the figures
+  **Current layer**, **Total layers**, **Elapsed (estimate)** and **Remaining
+  (estimate)**. Two buttons: **Pause** and, set apart from it, **Cancel
+  print**. **Pause** acts at once, without asking; the page says **Print
+  paused**.
+* **Paused**: the same figures, and **Resume** where **Pause** was. The page
+  says **Print resumed**.
+* **Offline**: the page says **Printer not answering**. Check that the printer
+  is switched on and that its cable is plugged in.
+* If Mariner itself does not answer, the page says **Mariner cannot be
+  reached** and tries again by itself. No state word is shown then.
+
+**Cancel print** asks first: **Cancel this print?**, with the name of the file
+and how far it is. **Do not cancel** keeps the print. **Cancel the print**
+stops it, and the page says **Print cancelled**. This cannot be taken back: a
+cancelled print is started again from the first layer.
+
+The files
+---------
+
+The page is headed **Files**, with the folder you are in under it (``/`` is
+the top). At the right are **New folder** and **Upload a file**; on a phone
+they show only their icons. Under them, the menu **Sort by** has six choices:
+**Newest first** (the first time), **Oldest first**, **Name, A to Z**, **Name,
+Z to A**, **Largest first** and **Smallest first**. The button **Show hidden
+files** (on a phone, an eye) is
+pressed at first, and the files whose names start with a dot are listed; press
+it to leave them out. If you leave them out and only hidden files are there,
+the page says **Only hidden files are here. Show them to see them.** The
+browser keeps both choices for the next visit.
+
+Folders come first, then files. A folder shows its name and its date; press it
+to open it, and press the first row, marked ``..``, to go up. A file shows its
+name, its print time, its size and its date; the print time and the date are
+left out on a phone. **Printable** marks a file the printer can print. A folder
+with nothing in it says **This folder is empty.** While the list loads the page
+says **Loading files…**. If it cannot be read, the page says **The files could
+not be listed**, with the button **Try again**.
+
+**New folder** opens a window with the field **Folder name**, the buttons
+**Create** (**Creating…** while it works) and **Cancel**, and then the page
+says **Folder created**.
+
+**Upload a file** opens the chooser of your device: you may pick several
+files. You may instead drop files on the list; while they are over it, the
+list says **Drop files here to upload them**. The files go to the folder you
+are in, one after another. A bar at the top, on whichever page you are, shows
+the one being sent, with the button **Cancel the upload** and a line such as
+**1 more file waiting**. When a file is in, the page says **benchy.ctb
+uploaded**; if you gave the upload up, **Upload cancelled**. **Upload a
+file** does nothing while a file is being sent. Closing or
+reloading the page drops the file being sent and the ones waiting. A browser
+usually asks first; on a phone it may not.
+
+A file with the name of one already there replaces it without asking, and the
+old one is gone for good. A file being printed is not replaced: the page says
+why. If the printer does not answer, the page cannot tell whether it is
+printing that file, and asks first (**Printer not answering**): **Replace
+anyway** goes on, **Cancel** keeps the file in place. Go on only if the printer
+is switched off: if it is printing the file, the print is ruined.
+
+One file
+--------
+
+Press a file in the list. A window opens with its name. For a file the printer
+can print it shows a preview of the print and three figures: **Layers**,
+**Print time** and **Height**. At the bottom are two buttons: **Delete**, and
+for a printable file **Start print**.
+
+**Start print** asks nothing. The page says **Print started** and takes you
+to the dashboard. If the printer cannot start, for instance because it is
+already printing, the window stays open and the page says why.
+
+**Delete** asks first: **Delete this file?** The file is deleted for good.
+**Delete the file** does it, and the page says **benchy.ctb deleted**;
+**Cancel** keeps it. A file being printed is refused. If the printer does not
+answer, the page asks again (**Printer not answering**) and **Delete anyway**
+goes on: the same warning as above, go on only if the printer is off.
+
+The Settings page
+-----------------
+
+The page is headed **Settings** and has seven parts. In the first three, a
+change is kept when you press its button or tick its box, and the page says
+**Saved**.
+
+Settings: Printer
+~~~~~~~~~~~~~~~~~
+
+The field **Name shown for the printer** (64 characters at most) and the
+button **Save the name**. The name is shown on the dashboard. Left empty, the
+name in the configuration file is used.
+
+Settings: Slicers
+~~~~~~~~~~~~~~~~~
+
+Two boxes, **UVtools** and **ChiTuBox (SDCP)**: each lets that slicer send
+files and commands without the password. Untick what you do not use; see
+:doc:`network-printing`. A change waits for a restart: a notice at the top
+says **This change takes effect when Mariner is started again.** With it comes
+the button **Restart Mariner**, which asks nothing; the button then says
+**Restarting…**, the page says **Mariner is restarting. This page comes back
+by itself.** and, when it is up, **Mariner is back.** A print under way goes
+on; a file being sent is lost. Where Mariner is not run as a service, the page
+asks you to restart it the way it was started.
+
+Settings: Files
+~~~~~~~~~~~~~~~
+
+One box, **Do not ask when the printer does not answer**. Ticked, replacing or
+deleting a file goes ahead when the printer is silent, without the question
+above. A file being printed is still protected when the printer does answer.
+
+Settings: One-time code
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Says whether a one-time code is set up; it is asked, besides the password,
+from the Internet (:doc:`internet`). **Set up a one-time code** takes you
+through the application of your phone. Once one is set, the buttons are
+**Replace the phone** and **Remove the one-time code**. Each asks for the
+password. Removing it cannot be taken back, and nobody then signs in from the
+Internet with the password. From the Internet there are no buttons: the page
+says **It is set up and removed from the local network alone.**
+
+Settings: Access keys
+~~~~~~~~~~~~~~~~~~~~~
+
+Lists your access keys, each with its button **Remove**. The button **Add an
+access key**, with the field **Name of the key (optional)**, shows only on the
+page opened at Mariner's public name, over HTTPS; elsewhere this part says what
+adding a key needs, or where to open the page. The box **Only access keys from
+the Internet** refuses the password there; it shows once Mariner has a public
+name. Adding, removing and that box ask for the password. See
+:doc:`password-and-settings`, and :doc:`internet` for the public name.
+
+Settings: Recent sign-ins
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A table with **When**, **What** and **Where from**, or **Nothing yet.** It is
+where to look if you think someone else tried your password.
+
+Settings: Password
+~~~~~~~~~~~~~~~~~~
+
+Three fields, **Current password**, **New password** and **Repeat the new
+password**, and the button **Change the password**. Once changed, the page
+says **Password changed. Other browsers were signed out.** Those browsers sign
+in again with the new one. **Sign out** ends the session of this browser at
+once, without asking.
+
+Shutting down and restarting
+----------------------------
+
+The power symbol opens a small menu, **Computer running Mariner**, with
+**Restart** and **Shut down**. A first press changes the button to **Confirm
+restart?** or **Confirm shutdown?**; a second press does it. Closing the menu
+cancels. The page says **The computer is restarting. This page comes back by
+itself.** or **The computer is shutting down.** A computer that is shut down
+cannot be started again from this page. From the Internet the menu has no
+buttons and says **The computer is shut down or restarted from the local network
+alone.**, unless ``host_commands`` is turned on in the configuration file
+(:doc:`internet`).
+
+The appearance menu
+-------------------
+
+The palette opens a menu with three choices, each made at once, marked with a
+check, and kept by the browser. **Printer theme**: *ChiTu Cyan*, *Elegoo
+Mars*, *Elegoo Saturn* or *Anycubic Photon*. **Typeface**: *Atkinson
+Hyperlegible* (**Letters drawn to be told apart**) or *OpenDyslexic*
+(**Weighted letters, for dyslexic readers**). **Language**: *English* or
+*Français*; the first time, the page uses the language of your browser if it
+has it.
+
+Next: :doc:`password-and-settings`.

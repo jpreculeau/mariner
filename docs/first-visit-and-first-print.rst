@@ -59,6 +59,8 @@ dashboard a word says what the printer is doing:
 If the page says **Mariner cannot be reached**, the board is not switched on or
 not on the network. The page tries again by itself every few seconds.
 
+Every screen of the page, button by button, is described in :doc:`screens`.
+
 Send a file
 -----------
 
@@ -123,10 +125,11 @@ If something does not go as expected
      $ systemctl status mariner3d
 
   The text says ``active (running)`` when it runs. If it says ``inactive`` or
-  ``failed``, the log tells why: ``journalctl -u mariner3d``. A browser that
-  cannot reach the page while Mariner runs is the case of :doc:`https`, in
-  :ref:`The port of HTTPS must be reachable`.
+  ``failed``, the log tells why: ``journalctl -u mariner3d -e`` shows its last
+  lines; press ``q`` to leave it. A browser that cannot reach the page while
+  Mariner runs is the case of :doc:`https`, in :ref:`The port of HTTPS must be
+  reachable`.
 * The password is lost: :doc:`password-and-settings` says how to choose
   another.
 
-Next: :doc:`password-and-settings`.
+Next: :doc:`screens`.

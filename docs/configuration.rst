@@ -64,15 +64,23 @@ anyone can write to it, it is a link, or it is not valid TOML) is passed over
 and Mariner starts with the rest. The log says so at the start, in a line
 that begins with "Configuration:", and :doc:`troubleshooting` shows how to
 read it. ``/etc/mariner/config.toml`` itself has to be valid TOML: if it is
-not, Mariner cannot read its settings and stops with the reader's message
-instead of starting.
+not, Mariner stops at once, and the service starts it again every few seconds
+to stop again. Its log (``journalctl -u mariner3d -e``; press ``q`` to
+leave it) then shows each time, just above systemd's lines about the stop, a
+line saying what is wrong: most often ``TomlDecodeError``, with the line and
+column of the mistake. Put
+it right, then run ``sudo systemctl restart mariner3d``.
 
 A value of the wrong kind is dealt with setting by setting. For the ones
 below that say it is passed over or that another value is used, Mariner takes
 the value it has when the setting is left out, and says so in the log at the
-start, so that a mistake does not pass unseen. Write numbers as numbers (no
-quotes) and true or false without quotes: the settings that are not checked
-as closely may stop Mariner when their value cannot be read.
+start, so that a mistake does not pass unseen. The others are not checked as
+closely: write numbers as numbers and true or false without quotes, and a list
+in square brackets. Otherwise the value may be misread without a word:
+``history_enabled = "false"``, in quotes, keeps the history on. An unreadable
+``[printer] baudrate`` leaves the printer out of reach. An unreadable number
+under ``[sdcp]`` keeps the SDCP interface from starting. An unreadable
+``[http] port`` keeps Mariner from starting.
 
 Taking a change into account
 ----------------------------
@@ -311,7 +319,7 @@ The protocol ChiTuBox speaks. :doc:`network-printing` describes it, and :doc:`sd
      - The build volume in millimetres, written ``"XxYxZ"`` as in ``"143.43x89.6x175"``. Left empty, it is taken from a sliced file.
    * - ``[sdcp] mainboard_id``
      - not set: made from the computer
-     - The mainboard ID clients show as the serial number: 16 characters, 0 to 9 and a to f. Left out, Mariner makes one from the computer, which stays the same from one start to the next.
+     - The mainboard ID clients show as the serial number: 16 characters, 0 to 9 and a to f. It is sent as written: Mariner does not check it. Left out, Mariner makes one from the computer, which stays the same from one start to the next.
    * - ``[sdcp] optional_devices``
      - ``[]``
      - The hardware fitted to this machine that clients are told about: ``"x_motor"`` and ``"rotate_motor"`` are the ones Mariner knows. What is not listed is left out of the report altogether.

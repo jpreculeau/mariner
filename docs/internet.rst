@@ -103,7 +103,7 @@ Signing in from the Internet
   Internet, its power menu says that the computer is stopped and restarted
   from the local network alone.
 - **Wrong passwords from the Internet are counted together**, whatever
-  addresses they come from, and so are access keys that are refused. Past
+  addresses they come from, and so are access keys that are refused. At
   20 within the hour, signing in from the Internet is closed until the
   oldest is an hour old (``429`` ``sign_in_closed``, and a line in the log),
   with an access key as with a password. The button **Sign in with an access

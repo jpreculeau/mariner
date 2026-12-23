@@ -208,13 +208,13 @@ Files and uploads
 
    * - Only a file being sent may be this large, or of no size said beforehand.
      - ``request_too_large``
-     - See :doc:`troubleshooting`.
+     - Send files to the upload addresses only, and have a script say the length of what it sends. See :doc:`troubleshooting`.
 
    * - *the file's name* could not be stored. Check that the drive has room for it.
 
        There is not enough room where Mariner keeps a file while it arrives\ *: how much room is free there*. A file sent from the web page needs twice its size there, one sent by a slicer its size.
      - ``upload_not_stored``
-     - Free room on the drive Mariner stores files on, then send the file again. See :doc:`troubleshooting`.
+     - For the first words, free room on the drive the files are kept on. For the second, free room on the drive of the computer Mariner runs on (``/var/tmp`` unless ``spool_directory`` under ``[http]`` names another place). Then send the file again. See :doc:`troubleshooting`.
 
    * - Folders can be *a number* deep at most. Make this one higher up.
      - ``folder_too_deep``

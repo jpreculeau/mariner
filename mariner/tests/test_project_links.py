@@ -114,6 +114,33 @@ class DocsBuildTest(TestCase):
         )
 
 
+class ContributingPageTest(TestCase):
+    text = " ".join((DOCS / "contributing.rst").read_text().split())
+
+    def test_the_development_server_finds_mariner_at_the_port_the_page_sets(
+        self,
+    ) -> None:
+        vite = (ROOT / "frontend" / "vite.config.ts").read_text()
+        proxied = re.search(r'target: "http://localhost:(\d+)"', vite)
+        assert proxied is not None
+        expect(
+            f"[http] port = {proxied.group(1)} [https] enabled = false" in self.text
+        ).to_equal(True)
+
+    def test_the_documentation_is_built_from_the_file_the_workflows_install(
+        self,
+    ) -> None:
+        expect((ROOT / "docs" / "requirements.txt").is_file()).to_equal(True)
+        expect("pip install -r docs/requirements.txt" in self.text).to_equal(True)
+        python = re.search(
+            r'^python = ">=(\d+\.\d+)',
+            (ROOT / "pyproject.toml").read_text(),
+            re.MULTILINE,
+        )
+        assert python is not None
+        expect(f"Python {python.group(1)} (or newer)" in self.text).to_equal(True)
+
+
 def without_the_credit(readme: pathlib.Path) -> str:
     """A README without its last section, which is the credit."""
     return readme.read_text().rsplit("\n## ", 1)[0]

@@ -58,6 +58,7 @@ GUIDE = (
     "install",
     "setup-script",
     "first-visit-and-first-print",
+    "screens",
     "password-and-settings",
 )
 
@@ -110,7 +111,12 @@ BY_HAND = (
 )
 # Files of the system the repository does not hold: nothing here can be
 # checked against it, so each is named once, here.
-SYSTEM_PATHS = {"/etc/os-release", "/dev/ttyUSB0", "/etc/fstab", "/etc/rc.local"}
+SYSTEM_PATHS = {
+    "/etc/os-release",
+    "/dev/ttyUSB0",
+    "/etc/fstab",
+    "/etc/rc.local",
+}
 
 
 def console_lines(page: str) -> Iterator[Tuple[str, bool]]:
@@ -650,11 +656,22 @@ class InstallDocumentationTest(TestCase):
             and "on the ``Active:`` line ``inactive (dead)``" in text
         ).to_equal(True)
         # a package installed from a file has no repository to be fetched from
-        expect(
-            "``sudo apt install --reinstall ./mariner3d_<version>-1+trixie_arm64.deb``"
-            in text
-        ).to_equal(True)
         expect("--reinstall mariner3d" in text).to_equal(False)
+
+    def test_the_card_page_warns_against_the_account_name_the_package_refuses(
+        self,
+    ) -> None:
+        user = re.search(r'^\s*USER="(\w+)"', POSTINST, re.MULTILINE)
+        assert user is not None
+        expect(
+            f"Do not call it ``{user.group(1)}``"
+            in _flat(text_of("flash-the-card.rst"))
+        ).to_equal(True)
+        # that account cannot be renamed from its own session: the page says
+        # how to get out of it by another way
+        text = _flat(text_of(INSTALL))
+        expect("cannot be renamed from its own session" in text).to_equal(True)
+        expect("Prepare the card again" in text).to_equal(True)
 
     def test_the_seconds_are_the_dashboards(self) -> None:
         every = re.search(r"refetchInterval: (\d+),", DASHBOARD)
