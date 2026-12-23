@@ -5,6 +5,7 @@
 
 ### 🚀 Features
 
+- The documentation is published on GitHub Pages (https://jpreculeau.github.io/mariner/) from `docs/` (English) and `docs/fr/` (French, the index so far), each page linking to the other language (to the same page once it is translated, to the index until then); the README is also in French (`README.fr.md`); the badges, links and project metadata point to this fork and to its site.
 - On an installation from the package, the files named `*.toml` in `/etc/mariner/config.d` are read after `/etc/mariner/config.toml`, in the order of their names, each changing only what it sets (a table key by key, a list replaced), so that a script can set a few settings without editing the file the package ships and an upgrade never asks about them. A file is read only if it is a regular file of root's that no other account can write to, in a folder of the same kind; one that is not, or that is not valid TOML, is passed over and said in the log at start ("Configuration: ... is not read: ...") and before the output of each `mariner` command, without stopping Mariner. Both packages make the folder.
 - The packages (`.deb` and `.rpm`) are now those of this fork, installed from the file downloaded from its releases page; they no longer depend on a package of another repository. Someone who had the original from its repository installs this one over it, then removes that repository's keyring (`sudo apt purge alejandro-md-keyring`); a package of this fork always carries a version above the original's last
 - Add support for SDCP

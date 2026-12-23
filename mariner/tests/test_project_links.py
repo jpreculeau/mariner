@@ -1,0 +1,175 @@
+"""The guide is in two languages, and what points to it points to this fork.
+
+``docs/conf.py`` builds the English tree and ``docs/fr/conf.py`` the French
+one; each fixes its language, and both share one template that puts a link to
+the other language at the top of a page. The conf files are run (they only
+read the folder); no page is built here.
+
+The READMEs, the pages, the templates of issues, the workflows and the
+metadata of the project give the addresses of this fork and of its site, not
+those of the project it comes from or of services that are not used. The
+original's name stays where it is owed: the credit of the READMEs, the
+licence, the Debian and RPM files that record who wrote what.
+"""
+
+import pathlib
+import re
+import runpy
+import tomllib
+from typing import Any, Dict
+from unittest import TestCase
+
+from pyexpect import expect
+
+from mariner.tests.test_first_steps_docs import DOCS, ROOT
+
+TEMPLATE = DOCS / "_templates" / "breadcrumbs.html"
+SITE = "https://jpreculeau.github.io/mariner/"
+READMES = [ROOT / "README.md", ROOT / "README.fr.md"]
+FILES_OF_THE_FORK = (
+    READMES
+    + sorted(DOCS.rglob("*.rst"))
+    + [ROOT / "pyproject.toml"]
+    + sorted(path for path in (ROOT / ".github").rglob("*") if path.is_file())
+)
+# Services the project does not use, and the original's badges.
+NOT_USED = (
+    "mariner.readthedocs.io",
+    "readthedocs.org/projects/mariner",
+    "codecov.io/gh/mariner3d",
+    "amd.mit-license.org",
+)
+# The original's name: only in the last section of each README (the credit),
+# and in the files below it is owed (LICENSE.txt, dist/debian/copyright and
+# changelog, the changelog of dist/rpm, the author in pyproject.toml, the
+# changelog of the project) none of which is among FILES_OF_THE_FORK but
+# pyproject.toml.
+THE_ORIGINAL = ("mariner3d/mariner", "luizribeiro")
+
+
+def conf_of(folder: pathlib.Path) -> Dict[str, Any]:
+    return runpy.run_path(str(folder / "conf.py"))
+
+
+def stems(folder: pathlib.Path) -> list:
+    return sorted(page.stem for page in folder.glob("*.rst"))
+
+
+class LanguageOfTheTreesTest(TestCase):
+    def test_each_tree_says_its_language(self) -> None:
+        expect(conf_of(DOCS)["language"]).to_equal("en")
+        expect(conf_of(DOCS / "fr")["language"]).to_equal("fr")
+
+    def test_the_english_tree_leaves_the_french_one_out(self) -> None:
+        expect("fr" in conf_of(DOCS)["exclude_patterns"]).to_equal(True)
+
+    def test_the_french_tree_reads_what_it_shares_from_the_folder_above(self) -> None:
+        french = conf_of(DOCS / "fr")
+        expect("fr" in french["exclude_patterns"]).to_equal(False)
+        expect(french["html_static_path"]).to_equal(["../_static"])
+        expect(french["templates_path"]).to_equal(["../_templates"])
+        # What is not said again is the English tree's.
+        expect(french["project"]).to_equal(conf_of(DOCS)["project"])
+        expect(french["extensions"]).to_equal(conf_of(DOCS)["extensions"])
+
+    def test_each_tree_tells_the_template_which_pages_the_other_has(self) -> None:
+        english = conf_of(DOCS)
+        french = conf_of(DOCS / "fr")
+        expect(sorted(english["html_context"]["other_language_pages"])).to_equal(
+            stems(DOCS / "fr")
+        )
+        expect(sorted(french["html_context"]["other_language_pages"])).to_equal(
+            stems(DOCS)
+        )
+        # Beside the page: in English the other tree is under fr/, in
+        # French the other tree is the folder above.
+        expect(english["html_context"]["other_language_dir"]).to_equal("fr/")
+        expect(french["html_context"]["other_language_dir"]).to_equal("../")
+        expect(english["html_context"]["other_language_name"]).to_equal("Français")
+        expect(french["html_context"]["other_language_name"]).to_equal("English")
+
+    def test_the_template_never_links_to_a_page_the_other_tree_lacks(self) -> None:
+        text = TEMPLATE.read_text()
+        expect(text.startswith('{% extends "!breadcrumbs.html" %}')).to_equal(True)
+        # The theme hides this class on a phone, and the link with it.
+        expect('class="wy-breadcrumbs-aside"' in text).to_equal(False)
+        # The page's own name when the other tree has it, its index when it
+        # has not, and a path from the page, never from the site's root.
+        expect("pagename in other_language_pages" in text).to_equal(True)
+        expect("index.html" in text).to_equal(True)
+        expect("pagename.count('/')" in text).to_equal(True)
+        expect('href="/' in text).to_equal(False)
+
+
+class DocsBuildTest(TestCase):
+    def test_the_checks_build_both_trees_with_every_warning_an_error(self) -> None:
+        lines = (ROOT / ".github" / "workflows" / "ci.yaml").read_text().splitlines()
+        build = "sphinx-build -b html -n -W --keep-going"
+        builds = [one.strip() for one in lines if "sphinx-build" in one]
+        expect(builds).to_equal(
+            [
+                f"run: {build} docs docs/_build/html",
+                f"run: {build} docs/fr docs/_build/html/fr",
+            ]
+        )
+
+
+def without_the_credit(readme: pathlib.Path) -> str:
+    """A README without its last section, which is the credit."""
+    return readme.read_text().rsplit("\n## ", 1)[0]
+
+
+class ProjectLinksTest(TestCase):
+    def test_nothing_points_to_a_service_that_is_not_used(self) -> None:
+        for path in FILES_OF_THE_FORK:
+            text = path.read_text()
+            found = [one for one in NOT_USED if one in text]
+            expect((str(path), found)).to_equal((str(path), []))
+
+    def test_the_original_is_named_in_the_credit_of_the_readmes_only(self) -> None:
+        for path in FILES_OF_THE_FORK:
+            if path.name == "pyproject.toml":
+                continue
+            text = without_the_credit(path) if path in READMES else path.read_text()
+            found = [one for one in THE_ORIGINAL if one in text]
+            expect((str(path), found)).to_equal((str(path), []))
+        for readme in READMES:
+            credit = readme.read_text().rsplit("\n## ", 1)[1]
+            expect("https://github.com/jpreculeau" in credit).to_equal(True)
+            expect("https://github.com/mariner3d/mariner" in credit).to_equal(True)
+            expect("https://github.com/luizribeiro" in credit).to_equal(True)
+
+    def test_the_readmes_link_to_pages_that_exist(self) -> None:
+        found = 0
+        for readme in READMES:
+            for language, page in re.findall(
+                re.escape(SITE) + r"(fr/)?([\w-]*)", readme.read_text()
+            ):
+                found += 1
+                folder = DOCS / "fr" if language else DOCS
+                source = folder / f"{page or 'index'}.rst"
+                expect((readme.name, str(source), source.is_file())).to_equal(
+                    (readme.name, str(source), True)
+                )
+        expect(found > 10).to_equal(True)
+
+    def test_the_readmes_point_to_each_other(self) -> None:
+        expect("(README.fr.md)" in READMES[0].read_text()).to_equal(True)
+        expect("(README.md)" in READMES[1].read_text()).to_equal(True)
+
+    def test_the_project_gives_the_address_of_the_fork_and_of_its_site(self) -> None:
+        with open(ROOT / "pyproject.toml", "rb") as handle:
+            poetry = tomllib.load(handle)["tool"]["poetry"]
+        expect(poetry["homepage"]).to_equal(SITE)
+        expect(poetry["documentation"]).to_equal(SITE)
+        expect(poetry["repository"]).to_equal("https://github.com/jpreculeau/mariner")
+
+    def test_a_person_who_files_an_issue_is_sent_to_the_fork_and_its_site(self) -> None:
+        config = (ROOT / ".github" / "ISSUE_TEMPLATE" / "config.yml").read_text()
+        expect("mariner3d/mariner" in config).to_equal(False)
+        # The fork has no discussions: a link to them would lead nowhere.
+        expect("/discussions" in config).to_equal(False)
+        expect(SITE + "troubleshooting.html" in config).to_equal(True)
+
+    def test_there_is_no_file_for_a_host_the_project_does_not_use(self) -> None:
+        expect((ROOT / ".readthedocs.yaml").exists()).to_equal(False)

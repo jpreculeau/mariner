@@ -1,0 +1,193 @@
+<div align="center">
+
+<img src="docs/_static/logo.png" alt="Logo de mariner 2" width="140">
+
+# mariner 2
+
+**Commande à distance des imprimantes 3D à résine MSLA équipées de contrôleurs ChiTu.**
+
+Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel navigateur.
+
+[![CI](https://github.com/jpreculeau/mariner/actions/workflows/ci.yaml/badge.svg)](https://github.com/jpreculeau/mariner/actions/workflows/ci.yaml)
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jpreculeau.github.io/mariner/)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/downloads/)
+[![Licence MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
+
+[Documentation](https://jpreculeau.github.io/mariner/fr/) ·
+[Installation (en anglais)](https://jpreculeau.github.io/mariner/install.html) ·
+[Imprimantes prises en charge (en anglais)](https://jpreculeau.github.io/mariner/supported-printers.html) ·
+[Dépannage (en anglais)](https://jpreculeau.github.io/mariner/troubleshooting.html) ·
+[English](README.md)
+
+<img src="docs/_static/screenshot.png" alt="Interface web de Mariner 2" width="860">
+
+</div>
+
+## Fonctionnalités
+
+- Interface web pour l'ordinateur comme pour le téléphone.
+- Envoi des fichiers à imprimer par l'interface web, en Wi-Fi.
+- Suivi à distance de l'impression : avancement, couche en cours, temps
+  restant.
+- Commande à distance de l'imprimante : lancer une impression, la mettre en
+  pause, la reprendre ou l'annuler.
+- Liste des fichiers prêts à être imprimés.
+- Aperçu des fichiers `.ctb`, `.cbddlp`, `.fdg` et `.photon` : image, durée
+  d'impression et réglages de tranchage.
+- Aperçu des fichiers `.ctb` chiffrés.
+- Impression en réseau : vos fichiers partent directement du trancheur.
+  Mariner parle SDCP v3.0.0 : ChiTuBox le découvre et le pilote comme si
+  l'imprimante avait le réseau intégré, et UVtools envoie ses fichiers sans
+  autre réglage.
+
+Pour en savoir plus sur les fonctionnalités, lisez la
+[documentation](https://jpreculeau.github.io/mariner/fr/).
+
+## Imprimantes prises en charge
+
+Mariner 2 fonctionne avec un grand nombre d'imprimantes MSLA, dont des modèles
+de ces marques :
+
+| | | |
+| --- | --- | --- |
+| Anycubic | Creality | EPAX |
+| Elegoo | Peopoly | Phrozen |
+| Voxelab | | |
+
+La [liste des imprimantes prises en
+charge](https://jpreculeau.github.io/mariner/supported-printers.html) (en
+anglais) donne les modèles qui ont été essayés. Vous avez accès à d'autres
+imprimantes et vous voulez contribuer ? Ouvrez un ticket. Nous serons ravis
+d'en prendre en charge davantage !
+
+## Installation
+
+Mariner 2 tourne sur un Raspberry Pi (ou une carte semblable) relié à
+l'imprimante. Le [guide](https://jpreculeau.github.io/mariner/requirements.html)
+(en anglais) vous conduit de ce qu'il faut acheter jusqu'à la première
+impression : la carte et les câbles, le branchement, la carte microSD, le
+paquet, le disque USB et le port série, puis la première visite.
+
+Téléchargez le paquet de votre système sur la
+[page des versions](https://github.com/jpreculeau/mariner/releases) de ce fork,
+puis installez-le depuis le fichier.
+
+**Debian / Raspberry Pi OS**
+
+Prenez le `.deb` fait pour votre version de Debian (`bookworm` ou `trixie`,
+voir `VERSION_CODENAME` dans `/etc/os-release`) et pour votre architecture. Un
+Raspberry Pi sous Raspberry Pi OS 64 bits demande `arm64` ; un Raspberry Pi OS
+32 bits et les premiers modèles (Pi Zero W et Pi 1) demandent `armhf` :
+`dpkg --print-architecture` le dit. Le fichier s'appelle
+`mariner3d_<version>-1+<codename>_<arch>.deb`. Installez-le depuis le dossier où
+il se trouve, ici pour un Raspberry Pi sous trixie :
+
+```shell
+sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+```
+
+Vous aviez le paquet d'origine, installé depuis son propre dépôt ? Installez
+celui-ci par-dessus, comme ci-dessus : vos réglages dans `/etc/mariner`
+restent (si apt demande quoi faire de `config.toml`, appuyez sur Entrée pour
+garder le vôtre). Une fois celui-ci installé, retirez le trousseau de clés de ce
+dépôt, pour qu'un prochain `apt upgrade` ne ramène pas le paquet d'origine :
+
+```shell
+sudo apt purge alejandro-md-keyring
+```
+
+apt montre ce qu'il va retirer : le trousseau seul. S'il liste aussi
+`mariner3d`, répondez `n` : le `mariner3d` installé est encore celui d'origine,
+installez donc d'abord ce paquet-ci.
+
+**Rocky Linux / RHEL / AlmaLinux 9**
+
+Prenez le `.rpm` de votre architecture (`x86_64` ou `aarch64`) et installez-le.
+
+```shell
+sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm
+```
+
+**Docker**
+
+```shell
+docker run -d \
+    --name mariner \
+    --device /dev/ttyUSB0:/dev/serial0 \
+    -v /mnt/usb_share:/mnt/usb_share \
+    -v mariner-state:/var/lib/mariner \
+    -p 5000:5000 \
+    -p 5443:5443 \
+    ghcr.io/jpreculeau/mariner
+```
+
+L'image est publiée sur GitHub Container Registry sous le nom
+`ghcr.io/jpreculeau/mariner`. Le volume `mariner-state` garde le mot de passe et
+les réglages de Mariner ; remplacez `/dev/ttyUSB0` par votre port série.
+
+Une fois le paquet installé, le script d'aide configure la partition de
+démarrage, le disque USB et le port série sous Raspberry Pi OS et Armbian, puis
+demande le mot de passe de Mariner (il faut un terminal ;
+une session SSH ordinaire convient), démarre Mariner et donne l'adresse à ouvrir. Redémarrez
+ensuite :
+
+```shell
+sudo mariner3d-setup-pi
+```
+
+`--only usb` ne fait que le disque et le port série, `--only password` que le
+mot de passe et le démarrage. `--only certificate` obtient auprès de Let's
+Encrypt un certificat pour le nom par lequel vous joignez Mariner depuis
+Internet. `--only firewall` met un pare-feu en route pour 5 minutes, à l'essai
+(rendu définitif par
+`--only firewall --confirm` depuis une nouvelle session ssh, retiré
+par `--only firewall --undo`) : depuis les adresses qui ne sont pas locales,
+seule la page de Mariner répond. `--check` regarde seulement ce qui reste à
+faire pour que Mariner soit joignable depuis Internet. Voir [Réseau local et
+Internet](https://jpreculeau.github.io/mariner/internet.html) (en anglais).
+
+## Développement
+
+Installez les dépendances Python et lancez le serveur, qui écoute sur le port
+5050 :
+
+```shell
+poetry install
+poetry run mariner
+```
+
+Lancez l'interface, sur le port 3000 ; elle renvoie `/api` vers le port 5050 :
+
+```shell
+cd frontend/
+npm install
+npm run dev
+```
+
+Tests, vérification du style et des types :
+
+```shell
+poetry run green && poetry run black . && poetry run flake8 && poetry run pyre check
+```
+
+Le [guide de contribution](https://jpreculeau.github.io/mariner/contributing.html)
+(en anglais) décrit tout le travail de développement.
+
+## Documentation
+
+La documentation est publiée sur [GitHub
+Pages](https://jpreculeau.github.io/mariner/fr/) et couvre le matériel,
+l'installation, le dépannage et la contribution. Les pages pas encore traduites
+sont en anglais.
+
+[Cet article de
+blog](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) (en
+anglais) explique l'installation de bout en bout, avec des photos des
+modifications faites à une Elegoo Mars Pro.
+
+## Licence
+
+MIT. Mariner 2, développé par [jpreculeau](https://github.com/jpreculeau), est un fork de
+[mariner3d/mariner](https://github.com/mariner3d/mariner). Mariner a été lancé
+par [Luiz Ribeiro](https://github.com/luizribeiro) en 2020 ; Mariner 2
+continue le projet. Voir [LICENSE.txt](LICENSE.txt).

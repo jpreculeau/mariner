@@ -18,6 +18,7 @@
 # -- Project information -----------------------------------------------------
 
 import datetime
+import pathlib
 
 project = "Mariner 2"
 # Luiz Ribeiro started this project and its documentation in 2020;
@@ -42,13 +43,27 @@ extensions = [
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
 
+# The language of this tree. The French one, in fr/, has its own conf.py.
+language = "en"
+
 # The root document.
 root_doc = "index"
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path.
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "fr"]
+
+# What the template of the breadcrumbs (_templates/breadcrumbs.html) needs to
+# link a page to the same page of the other language: the pages the other tree
+# has, and where it is from the page. A page it does not have sends to its index.
+html_context = {
+    "other_language_name": "Français",
+    "other_language_dir": "fr/",
+    "other_language_pages": sorted(
+        page.stem for page in (pathlib.Path(__file__).parent / "fr").glob("*.rst")
+    ),
+}
 
 
 # -- Options for HTML output -------------------------------------------------

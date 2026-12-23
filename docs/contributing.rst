@@ -4,7 +4,7 @@ Contributing
 .. highlight:: bash
 
 Contributions to Mariner 2 are welcome! Both code and documentation are hosted on
-our `GitHub repository <https://github.com/mariner3d/mariner>`_.  If you
+our `GitHub repository <https://github.com/jpreculeau/mariner>`_.  If you
 are not familiar with GitHub and Pull Requests, we recommend for you to read
 `GitHub's documentation
 <https://docs.github.com/en/github/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests>`_.
@@ -14,9 +14,9 @@ This document will guide you through setting up your development environment to
 :ref:`write documentation <Documentation>`.
 
 Before diving into the sections below, make sure you have a checkout of the
-`mariner git repository <https://github.com/mariner3d/mariner>`_::
+`mariner git repository <https://github.com/jpreculeau/mariner>`_::
 
-   $ git clone https://github.com/mariner3d/mariner.git
+   $ git clone https://github.com/jpreculeau/mariner.git
 
 
 Development
@@ -192,10 +192,16 @@ Documentation
 -------------
 
 All of mariner's documentation (including this document!) is hosted on the
-mariner repository itself under the ``docs/`` directory. We use `Read the Docs
-<https://readthedocs.org/>`_ to host our documentation, which is formatted with
+mariner repository itself under the ``docs/`` directory, formatted with
 `reStructuredText
 <https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html>`_.
+It is in two languages: English in ``docs/``, French in ``docs/fr/``, with the
+same file names. A page that is in French says what the English page says: the
+tests check that the headings, the commands and the links are the same. The
+documentation is published on GitHub Pages, English at the root of
+https://jpreculeau.github.io/mariner/ and French under ``/fr/``, by the workflow
+``.github/workflows/docs-pages.yaml``, each time a change to ``docs/`` reaches
+``master``.
 
 If you would like to make changes to the documentation, you can make those from
 the GitHub UI itself and submit those as Pull Requests without requiring any
@@ -211,8 +217,11 @@ To build the documentation locally, just run the following commands::
 
    $ cd docs
    $ make html
+   $ sphinx-build -b html fr _build/html/fr
 
-Then just open ``docs/_build/html/index.html`` on your browser.
+Then just open ``docs/_build/html/index.html`` on your browser; the link at the
+top of each page goes to the other language: to the same page once it is
+translated, to the index until then.
 
 If you are building the documentation on Windows, there is a ``make.bat`` file
 which you can run instead of ``make html``.

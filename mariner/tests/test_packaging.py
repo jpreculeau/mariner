@@ -264,6 +264,12 @@ def _control_field(name: str) -> str:
 _JOBS_THAT_WRITE = {
     "build-container": {"contents": "read", "packages": "write"},
     "release": {"contents": "write"},
+    # Publishes the documentation: the page, and the token that proves to
+    # the host of the pages whose workflow asks.
+    "deploy-pages": {"pages": "write", "id-token": "write"},
+    # The one that builds it reads the repository, which the workflow's own
+    # permissions, empty, no longer give.
+    "build-pages": {"contents": "read"},
 }
 
 
@@ -2577,3 +2583,80 @@ class FirewallShippedTest(TestCase):
                     "/usr/lib/mariner3d/firewall-load"
                 )
             ).to_equal(True)
+
+
+class DocsPagesWorkflowTest(TestCase):
+    """The guide is published to GitHub Pages by a workflow that does
+    nothing else: from the default branch alone, with the right to publish
+    held by the one job that does."""
+
+    def _document(self) -> dict:
+        import yaml
+
+        return yaml.safe_load(_workflow("docs-pages.yaml"))
+
+    def test_it_runs_for_a_change_to_the_guide_on_master_or_by_hand(self) -> None:
+        document = self._document()
+        triggers = document.get("on", document.get(True))
+        expect(sorted(triggers)).to_equal(["push", "workflow_dispatch"])
+        expect(triggers["push"]["branches"]).to_equal(["master"])
+        expect(triggers["push"]["paths"]).to_equal(
+            ["docs/**", ".github/workflows/docs-pages.yaml"]
+        )
+
+    def test_by_hand_it_runs_from_master_alone(self) -> None:
+        # "Run workflow" offers any branch: the jobs refuse all but master.
+        for name, job in self._document()["jobs"].items():
+            expect((name, job["if"])).to_equal(
+                (name, "github.ref == 'refs/heads/master'")
+            )
+
+    def test_only_the_job_that_publishes_may_publish(self) -> None:
+        document = self._document()
+        expect(document["permissions"]).to_equal({})
+        expect(sorted(document["jobs"])).to_equal(["build-pages", "deploy-pages"])
+        expect(document["jobs"]["build-pages"]["permissions"]).to_equal(
+            {"contents": "read"}
+        )
+        expect(document["jobs"]["deploy-pages"]["permissions"]).to_equal(
+            {"pages": "write", "id-token": "write"}
+        )
+        expect(document["jobs"]["deploy-pages"]["needs"]).to_equal("build-pages")
+        expect(document["jobs"]["deploy-pages"]["environment"]["name"]).to_equal(
+            "github-pages"
+        )
+
+    def test_it_builds_both_trees_as_the_checks_do_and_publishes_them(self) -> None:
+        steps = self._document()["jobs"]["build-pages"]["steps"]
+        commands = [one["run"] for one in steps if "run" in one]
+        expect(commands).to_equal(
+            [
+                "python -m pip install -r docs/requirements.txt",
+                "sphinx-build -b html -n -W --keep-going docs _site",
+                "sphinx-build -b html -n -W --keep-going docs/fr _site/fr",
+            ]
+        )
+        uploads = [
+            one for one in steps if "upload-pages-artifact" in one.get("uses", "")
+        ]
+        expect(len(uploads)).to_equal(1)
+        expect(uploads[0]["with"]["path"]).to_equal("_site")
+
+    def test_nothing_of_a_run_is_taken_from_an_expression(self) -> None:
+        # What a run line contains is a command; an expression there is a
+        # value somebody else chose, read as part of it.
+        for job in self._document()["jobs"].values():
+            for step in job["steps"]:
+                expect(("${{" in step.get("run", ""), step.get("run"))).to_equal(
+                    (False, step.get("run"))
+                )
+
+    def test_the_actions_it_uses_are_those_that_publish_pages(self) -> None:
+        text = _workflow("docs-pages.yaml")
+        for action in (
+            "actions/checkout@",
+            "actions/setup-python@",
+            "actions/upload-pages-artifact@",
+            "actions/deploy-pages@",
+        ):
+            expect((action, f"uses: {action}" in text)).to_equal((action, True))

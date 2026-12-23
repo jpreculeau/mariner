@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Suggest an idea for a new feature
+about: Say what does not work as expected
 title: Concise description here
 labels: bug report
 ---

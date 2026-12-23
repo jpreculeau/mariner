@@ -52,3 +52,4 @@ Mariner 2 provides the following features:
    contributing
 
 .. |Screenshot| image:: /_static/screenshot.png
+   :alt: The web interface of Mariner 2
