@@ -12,7 +12,7 @@ from typing import Callable, Match, Optional, Tuple, Type
 
 import serial
 
-from mariner import config
+from mariner import config, exchanges
 from mariner.exceptions import (
     CommandNotSent,
     FileNotSelected,
@@ -147,6 +147,13 @@ class SerialConnection:
         self._open_failed = False
         # Whether the last attempt to open the port found no device there.
         self.device_is_missing = False
+        # What the last attempt to open the port failed with, as the class
+        # of the error and its number, never its message (which has the
+        # path of the device). None while the port is open.
+        self.last_open_error: Optional[str] = None
+        # What the board last said its firmware is. Forgotten by
+        # ``forget_firmware_version`` when the board turns out closed.
+        self.firmware_version: Optional[str] = None
 
     def acquire(self) -> None:
         self._lock.acquire()
@@ -178,8 +185,10 @@ class SerialConnection:
                         exception,
                     )
                 self._open_failed = True
-                self.device_is_missing = (
-                    getattr(exception, "errno", None) in _NO_SUCH_DEVICE
+                code = getattr(exception, "errno", None)
+                self.device_is_missing = code in _NO_SUCH_DEVICE
+                self.last_open_error = type(exception).__name__ + (
+                    "" if code is None else f", errno {code}"
                 )
                 return None
             self._port = port
@@ -187,6 +196,7 @@ class SerialConnection:
             self._port_identity = _device_identity(path)
             self._open_failed = False
             self.device_is_missing = False
+            self.last_open_error = None
             logger.info("Opened printer serial port %s", path)
         return self._port
 
@@ -217,6 +227,33 @@ class SerialConnection:
 
 
 _shared_connection = SerialConnection()
+
+
+def retained_firmware_version() -> Optional[str]:
+    """What the board last said its firmware is, without asking it."""
+    return _shared_connection.firmware_version
+
+
+def forget_firmware_version() -> None:
+    """Forget it: the board may come back with another one."""
+    _shared_connection.firmware_version = None
+
+
+def port_state() -> Tuple[str, Optional[str]]:
+    """How the port stands, and what the last attempt to open it failed with.
+
+    The port is not touched: this says what the last session found. One of
+    "open", "missing" (no device there), "failed" (there, but not opened)
+    and "not_opened" (not tried yet, or let go of after an error).
+    """
+    connection = _shared_connection
+    if connection._port is not None:
+        return ("open", None)
+    if connection.device_is_missing:
+        return ("missing", connection.last_open_error)
+    if connection._open_failed:
+        return ("failed", connection.last_open_error)
+    return ("not_opened", None)
 
 
 class ChiTuPrinter:
@@ -306,9 +343,11 @@ class ChiTuPrinter:
 
     def get_firmware_version(self) -> str:
         data = self._send_and_read(b"M4002")
-        return self._extract_response_with_regex(
+        version = self._extract_response_with_regex(
             "^ok ([a-zA-Z0-9_.]+)\r?\n$", data
         ).group(1)
+        self._connection.firmware_version = version
+        return version
 
     def get_print_status(self) -> PrintStatus:
         current_byte = 0
@@ -469,11 +508,15 @@ class ChiTuPrinter:
     def reboot(self, delay_in_ms: int = 0) -> None:
         # No answer is waited for: the printer restarts. A write that fails
         # is reported as not sent; nothing depends on the difference here.
+        command = (f"M6040 I{delay_in_ms}").encode()
+        started = time.monotonic()
         try:
-            self._send((f"M6040 I{delay_in_ms}").encode())
+            self._send(command)
         except _PORT_ERRORS as exception:
+            exchanges.record(command, None, started, exception)
             self._drop_connection()
             raise CommandNotSent("") from exception
+        exchanges.record(command, None, started)
 
     def _send_and_read(self, data: bytes, timeout_secs: Optional[float] = None) -> str:
         """Send *data* as one command line and give the first line of the answer.
@@ -482,10 +525,12 @@ class ChiTuPrinter:
         written, and UnexpectedPrinterResponse if it failed from then on:
         the printer may then have received the command.
         """
+        started = time.monotonic()
         try:
             self._serial_port.reset_input_buffer()
             self._serial_port.reset_output_buffer()
         except _PORT_ERRORS as exception:
+            exchanges.record(data, "", started, exception)
             logger.warning(
                 "Serial exception before sending %r; "
                 "treating printer as disconnected. error=%s",
@@ -511,6 +556,7 @@ class ChiTuPrinter:
                 if line:
                     response = line
                     break
+            exchanges.record(data, response, started)
             if timeout_secs is not None:
                 self._serial_port.timeout = original_timeout
             # TODO actually read the rest of the response instead of just
@@ -521,6 +567,7 @@ class ChiTuPrinter:
             # Cable unplugged / kernel closed the tty mid-read. Drop the port
             # so subsequent calls short-circuit and the next session reopens
             # it, and surface a typed error so callers (and retry()) can react.
+            exchanges.record(data, "", started, exception)
             logger.warning(
                 "Serial exception during _send_and_read(%r); "
                 "treating printer as disconnected. error=%s",
@@ -538,32 +585,38 @@ class ChiTuPrinter:
         max_readline_attempts: int = 20,
         read_timeout_secs: float = 2.0,
     ) -> str:
-        if self._serial_port.in_waiting:
-            # About to be discarded: the late answer to an earlier question.
-            # (Bytes arriving in the instant between this look and the
-            # discard below are missed. Nothing short of reading them one
-            # by one would close that.)
-            self._heard = True
-        self._serial_port.reset_input_buffer()
-        self._serial_port.reset_output_buffer()
-        self._send(data + b"\r\n")
-
-        original_timeout = self._serial_port.timeout
-        self._serial_port.timeout = 0.1
-
-        deadline = time.monotonic() + read_timeout_secs
-        response = ""
-        attempts = 0
-        while attempts < max_readline_attempts and time.monotonic() < deadline:
-            line = self._serial_port.readline().decode("utf-8", errors="replace")
-            attempts += 1
-            if line:
+        started = time.monotonic()
+        try:
+            if self._serial_port.in_waiting:
+                # About to be discarded: the late answer to an earlier question.
+                # (Bytes arriving in the instant between this look and the
+                # discard below are missed. Nothing short of reading them one
+                # by one would close that.)
                 self._heard = True
-            if expected_substring in line:
-                response = line
-                break
-            if line:
-                response = line
+            self._serial_port.reset_input_buffer()
+            self._serial_port.reset_output_buffer()
+            self._send(data + b"\r\n")
+
+            original_timeout = self._serial_port.timeout
+            self._serial_port.timeout = 0.1
+
+            deadline = time.monotonic() + read_timeout_secs
+            response = ""
+            attempts = 0
+            while attempts < max_readline_attempts and time.monotonic() < deadline:
+                line = self._serial_port.readline().decode("utf-8", errors="replace")
+                attempts += 1
+                if line:
+                    self._heard = True
+                if expected_substring in line:
+                    response = line
+                    break
+                if line:
+                    response = line
+        except _PORT_ERRORS as exception:
+            exchanges.record(data, "", started, exception)
+            raise
+        exchanges.record(data, response, started)
 
         self._serial_port.timeout = original_timeout
         if self._serial_port.read(size=1024):

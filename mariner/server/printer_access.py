@@ -53,7 +53,13 @@ from mariner.exceptions import (
     PrintJustStarted,
     UnexpectedPrinterResponse,
 )
-from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
+from mariner.printer import (
+    ChiTuPrinter,
+    PrinterState,
+    PrintStatus,
+    forget_firmware_version,
+    retained_firmware_version,
+)
 from mariner.server.files import printable_relative_path, resolve_in_files_directory
 from mariner.server.utils import retry
 
@@ -83,6 +89,14 @@ _STATUS_MAX_AGE_SECS = 1.0
 # answer, however unclear, is kept no longer than a clear one, so that
 # trying again a moment later does ask again.
 _SILENCE_MAX_AGE_SECS = 30.0
+
+# How old a status may be for the printer to be asked its firmware version
+# on the strength of it (see ``firmware_version``). The dashboard reads the
+# status every 5 seconds, so what it left behind is still good when the
+# diagnostics are opened from it. Short, because a print may be started
+# from the printer's own screen at any time. The diagnostics part of the
+# page (``FIRMWARE_ASKED_WITHIN_SECS``) says when it is not asked.
+_FIRMWARE_STATUS_MAX_AGE_SECS = 10.0
 
 # For a moment after being told to print, the printer still reports that it
 # is idle. A file Mariner has just started printing is treated as in use for
@@ -150,6 +164,7 @@ def forget_everything() -> None:
     with _memory_lock:
         _last_status = None
         _just_started = None
+    forget_firmware_version()
 
 
 def _forget_last_status() -> None:
@@ -288,6 +303,9 @@ def read_status() -> Tuple[PrintStatus, str]:
                 # file. What Mariner assumed since it started one is no
                 # longer needed, whoever asked.
                 _just_started = None
+        if status.state == PrinterState.CLOSED:
+            # Switched off, maybe to come back with another firmware.
+            forget_firmware_version()
         return (status, selected_file)
 
 
@@ -301,6 +319,56 @@ def _remembered_status() -> Optional[Tuple[PrintStatus, str]]:
     if time.monotonic() - read_at >= max_age:
         return None
     return (status, selected_file)
+
+
+def last_known() -> Optional[Tuple[PrintStatus, float]]:
+    """What the printer was last known to be doing, and how many seconds ago.
+
+    From memory: the printer is not asked. None if nothing is remembered, as
+    after a command, which may have changed it.
+    """
+    with _memory_lock:
+        if _last_status is None:
+            return None
+        read_at, status, _ = _last_status
+    return (status, time.monotonic() - read_at)
+
+
+def _may_ask_firmware() -> bool:
+    """Whether a command that is no part of a print may go to the printer.
+
+    Only when the printer positively said a short while ago that it is idle,
+    and Mariner has not told it to print since.
+    """
+    known = last_known()
+    return (
+        known is not None
+        and known[1] < _FIRMWARE_STATUS_MAX_AGE_SECS
+        and _is_confirmed_idle(known[0])
+        and _file_just_started() is None
+    )
+
+
+def firmware_version() -> Optional[str]:
+    """The printer's firmware version, if it is known or may be asked for.
+
+    What the printer already said (the SDCP service asks when it starts) is
+    given without a word on the line. Otherwise it is asked once, and only
+    if ``_may_ask_firmware``, checked again with file changes and print
+    starts held off: the print that is about to begin goes through there
+    too. None if it may not be asked, or the printer does not say.
+    """
+    retained = retained_firmware_version()
+    if retained is not None or not _may_ask_firmware():
+        return retained
+    with _change_lock:
+        if not _may_ask_firmware():
+            return None
+        try:
+            with _open_printer() as printer:
+                return printer.get_firmware_version()
+        except TRANSIENT_ERRORS + (OSError,):
+            return None
 
 
 def _recent_status() -> Tuple[PrintStatus, str]:

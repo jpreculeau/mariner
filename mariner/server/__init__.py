@@ -23,6 +23,7 @@ from mariner.server.app import (
 from mariner.server import (
     auth,
     certificate,
+    diagnostics,
     early,
     https,
     origin,
@@ -358,6 +359,7 @@ def main() -> None:
     logging.getLogger("mariner").setLevel(log_level)
     logging.getLogger("waitress").setLevel(log_level)
     keep_requests_on_one_line()
+    diagnostics.note_problems()
 
     # Before any work is done: a port in use ends Mariner here, not after
     # the cache was emptied and read again.

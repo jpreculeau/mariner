@@ -1,6 +1,8 @@
 import threading
+import time
+import unittest
 from pathlib import Path
-from typing import Any
+from typing import Any, Dict, Optional
 from unittest.mock import Mock, patch
 
 from pyexpect import expect
@@ -18,6 +20,8 @@ from mariner.exceptions import (
 from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server import printer_access
 from mariner.server.files import NotPrintable
+from mariner.tests.logs import expect_warnings
+from mariner.tests.wire import ScriptedBoard
 
 
 class PrinterAccessTest(TestCase):
@@ -963,3 +967,155 @@ class SameFileTest(TestCase):
         expect(
             printer_access.same_file(Path("/nowhere/a.ctb"), Path("/nowhere/b.ctb"))
         ).to_equal(False)
+
+
+IDLE = "ok B:0/0 X:0.000 Y:0.000 Z:0.000 F:0/0 D:0/0/0"
+PRINTING = "ok B:0/0 X:0.000 Y:0.000 Z:5.000 F:0/0 D:10/100/0"
+PAUSED = "ok B:0/0 X:0.000 Y:0.000 Z:5.000 F:0/0 D:10/100/1"
+STARTING = "ok B:0/0 X:0.000 Y:0.000 Z:5.000 F:0/0 D:0/100/0"
+
+
+class FirmwareVersionTest(unittest.TestCase):
+    """What Mariner may ask of the printer for the diagnostics, and when.
+
+    The real printer class talks to a scripted board here: what counts is
+    what goes over the wire, and that nothing does when a print may be on.
+    """
+
+    def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.printer")
+        self.says: Dict[str, Optional[str]] = {
+            "M4000": IDLE,
+            "M4006": "ok '/model.ctb'",
+            "M4002": "ok V4.5.0_1.0",
+        }
+        self.board = ScriptedBoard(lambda command: self.says.get(command, "ok"))
+        patcher = patch("mariner.printer._shared_connection", self.board.connection())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        sleeping = patch("mariner.server.utils.time.sleep")
+        sleeping.start()
+        self.addCleanup(sleeping.stop)
+        printer_access.forget_everything()
+        self.addCleanup(printer_access.forget_everything)
+
+    def _asked_for_firmware(self) -> int:
+        return self.board.written.count("M4002")
+
+    def _nothing_goes_over_the_wire(self) -> Optional[str]:
+        before = len(self.board.calls)
+        version = printer_access.firmware_version()
+        expect(self.board.calls[before:]).to_equal([])
+        return version
+
+    def test_nothing_is_known_of_the_printer_before_it_is_read(self) -> None:
+        expect(printer_access.last_known()).to_equal(None)
+
+    def test_what_was_last_read_is_known_with_its_age(self) -> None:
+        printer_access.read_status()
+        before = len(self.board.calls)
+
+        known = printer_access.last_known()
+
+        assert known is not None
+        status, age = known
+        expect(status.state).to_equal(PrinterState.IDLE)
+        expect(0 <= age < 5).to_equal(True)
+        expect(len(self.board.calls)).to_equal(before)
+
+    def test_a_printer_known_to_be_idle_is_asked_once_and_the_answer_kept(
+        self,
+    ) -> None:
+        printer_access.read_status()
+
+        expect(printer_access.firmware_version()).to_equal("V4.5.0_1.0")
+        expect(printer_access.firmware_version()).to_equal("V4.5.0_1.0")
+
+        expect(self._asked_for_firmware()).to_equal(1)
+
+    def test_what_another_part_of_mariner_learned_is_not_asked_again(self) -> None:
+        with printer_access.printer_session() as printer:
+            printer.get_firmware_version()
+
+        # A print may well be on: asking is out, but nothing is needed.
+        self.says["M4000"] = PRINTING
+        printer_access.read_status()
+        expect(self._nothing_goes_over_the_wire()).to_equal("V4.5.0_1.0")
+
+    def test_a_printer_that_may_be_printing_is_not_asked_anything(self) -> None:
+        for state in (PRINTING, PAUSED, STARTING):
+            with self.subTest(state=state):
+                self.says["M4000"] = state
+                printer_access.read_status()
+
+                expect(self._nothing_goes_over_the_wire()).to_equal(None)
+
+        expect(self._asked_for_firmware()).to_equal(0)
+
+    def test_a_print_just_started_by_mariner_is_not_asked_anything(self) -> None:
+        printer_access.read_status()
+        printer_access._just_started = (Path("/mnt/usb_share/a.ctb"), time.monotonic())
+
+        expect(self._nothing_goes_over_the_wire()).to_equal(None)
+
+    def test_an_idle_that_is_a_bare_ok_is_not_enough(self) -> None:
+        self.says["M4000"] = "ok"
+        printer_access.read_status()
+
+        expect(self._nothing_goes_over_the_wire()).to_equal(None)
+
+    def test_a_printer_that_does_not_answer_is_not_asked_anything(self) -> None:
+        self.says["M4000"] = None
+        printer_access.read_status()
+
+        expect(self._nothing_goes_over_the_wire()).to_equal(None)
+
+    def test_a_status_never_read_is_not_enough(self) -> None:
+        expect(self._nothing_goes_over_the_wire()).to_equal(None)
+
+    def test_a_command_sent_since_the_status_was_read_makes_it_unknown(self) -> None:
+        printer_access.read_status()
+        with printer_access.printer_session() as printer:
+            printer.pause_printing()
+
+        expect(self._nothing_goes_over_the_wire()).to_equal(None)
+
+    def test_a_status_ten_seconds_old_is_not_enough(self) -> None:
+        printer_access.read_status()
+        later = time.monotonic() + 11
+
+        with patch("mariner.server.printer_access.time.monotonic", return_value=later):
+            expect(self._nothing_goes_over_the_wire()).to_equal(None)
+
+    def test_a_status_just_under_ten_seconds_old_will_do(self) -> None:
+        printer_access.read_status()
+        later = time.monotonic() + 9
+
+        with patch("mariner.server.printer_access.time.monotonic", return_value=later):
+            expect(printer_access.firmware_version()).to_equal("V4.5.0_1.0")
+
+    def test_an_answer_that_is_not_a_version_is_not_kept(self) -> None:
+        self.says["M4002"] = "error"
+        printer_access.read_status()
+        expect(printer_access.firmware_version()).to_equal(None)
+
+        self.says["M4002"] = "ok V4.5.0_1.0"
+        expect(printer_access.firmware_version()).to_equal("V4.5.0_1.0")
+
+        expect(self._asked_for_firmware()).to_equal(2)
+
+    def test_what_was_kept_is_forgotten_when_the_printer_is_found_closed(
+        self,
+    ) -> None:
+        printer_access.read_status()
+        expect(printer_access.firmware_version()).to_equal("V4.5.0_1.0")
+
+        # Switched off, perhaps reprogrammed before it comes back.
+        self.says["M4000"] = None
+        printer_access.read_status()
+        expect(self._nothing_goes_over_the_wire()).to_equal(None)
+
+        self.says["M4000"] = IDLE
+        self.says["M4002"] = "ok V4.6.1_2.0"
+        printer_access.read_status()
+        expect(printer_access.firmware_version()).to_equal("V4.6.1_2.0")

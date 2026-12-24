@@ -72,6 +72,8 @@ class StartupTest(TestCase):
         ), patch.object(server.logging.getLogger(), "handlers", []), patch.object(
             server, "keep_requests_on_one_line", side_effect=record("log filter")
         ), patch.object(
+            server.diagnostics, "note_problems"
+        ), patch.object(
             server, "empty_cache", side_effect=record("cache emptied")
         ), patch.object(
             server, "remove_stale_scratch_files", side_effect=record("cleanup")

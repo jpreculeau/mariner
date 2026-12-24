@@ -163,6 +163,90 @@ describe("App", () => {
     expect(document.title).toBe("Files · Mariner");
   });
 
+  describe("the way to the diagnostics, from the dashboard", () => {
+    const settings = {
+      settings: {
+        printer_display_name: "Saturn",
+        uvtools_enabled: true,
+        sdcp_enabled: true,
+        assume_printer_off: false,
+      },
+      restart_needed: false,
+      can_restart: true,
+    };
+    const nothingYet = {
+      mariner: null,
+      computer: null,
+      printer: null,
+      room: { files: null, spool: null },
+      exchanges: [],
+      problems: [],
+      problems_since_start: 0,
+    };
+    let scrolled: Element[] = [];
+
+    beforeEach(() => {
+      scrolled = [];
+      Element.prototype.scrollIntoView = function (this: Element) {
+        scrolled.push(this);
+      };
+      vi.spyOn(api, "settings").mockResolvedValue(settings);
+      vi.spyOn(api, "diagnostics").mockResolvedValue(nothingYet);
+      vi.spyOn(api, "passkeys").mockResolvedValue({
+        possible: false,
+        usable_here: false,
+        public_name: null,
+        address: null,
+        keys: [],
+        only_from_internet: false,
+        most: 10,
+        name_at_most: 40,
+      });
+      vi.mocked(api.printStatus).mockResolvedValue({
+        state: "CLOSED",
+        selected_file: "",
+        progress: 0,
+        current_layer: 0,
+        layer_count: 0,
+        print_time_secs: 0,
+        time_left_secs: 0,
+      });
+    });
+    afterEach(() => {
+      window.location.hash = "";
+    });
+
+    const followTheLink = async () => {
+      fireEvent.click(
+        await screen.findByRole("link", { name: "See the diagnostics" }),
+      );
+      const title = await screen.findByRole("heading", {
+        level: 2,
+        name: "Diagnostics",
+      });
+      // Settled: what the page does when it has been shown is done.
+      await waitFor(() => expect(title).toHaveFocus());
+      expect(screen.getByRole("main")).not.toHaveFocus();
+      expect(scrolled).toContain(document.getElementById("diagnostics"));
+    };
+
+    it("lands on the diagnostics when the settings are not yet known", async () => {
+      await shown();
+      await followTheLink();
+    });
+
+    it("lands on the diagnostics when the settings are already known", async () => {
+      window.history.pushState({}, "", "/settings");
+      await shown();
+      await screen.findByRole("heading", { level: 2, name: "Diagnostics" });
+      fireEvent.click(screen.getByRole("link", { name: "Dashboard" }));
+      await screen.findByRole("heading", { name: "Printer not answering" });
+      scrolled = [];
+
+      await followTheLink();
+    });
+  });
+
   it("does not take focus when the page is first shown", async () => {
     await shown();
     expect(screen.getByRole("main")).not.toHaveFocus();

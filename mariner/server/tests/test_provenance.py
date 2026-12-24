@@ -98,6 +98,17 @@ class RefusalTest(TestCase):
             expect(refused["code"]).to_equal("local_network_only")
             expect(provenance.refusal(path, "10.0.0.7")).to_equal(None)
 
+    def test_the_diagnostics_are_answered_on_the_local_network_alone(self) -> None:
+        refused = provenance.refusal("/api/diagnostics", "203.0.113.5")
+        assert refused is not None
+        expect(refused["code"]).to_equal("local_network_only")
+        expect(provenance.refusal("/api/diagnostics", "10.0.0.7")).to_equal(None)
+        # Not even if the computer may be stopped from the Internet.
+        with patch.object(config, "get_host_commands_from_internet", return_value=True):
+            expect(
+                provenance.refusal("/api/diagnostics", "203.0.113.5") is None
+            ).to_equal(False)
+
     def test_unless_the_owner_allows_it(self) -> None:
         with patch.object(config, "get_host_commands_from_internet", return_value=True):
             expect(provenance.refusal("/api/host/reboot", "203.0.113.5")).to_equal(None)

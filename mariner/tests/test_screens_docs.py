@@ -45,7 +45,7 @@ ASKS_FIRST = (
 
 
 def texts(lang: str = "en") -> Dict[str, str]:
-    """key -> the text in *lang*, as a reader sees it (quotes unescaped)."""
+    """key -> the text in *lang*, as a reader sees it (quotes and \\uXXXX unescaped)."""
     found = {}
     pattern = (
         r"^  \"([\w.-]+)\":\s*"
@@ -56,7 +56,16 @@ def texts(lang: str = "en") -> Dict[str, str]:
             r"\"((?:[^\"\\]|\\.)*)\"|'((?:[^'\\]|\\.)*)'", match.group(2)
         )
         found[match.group(1)] = "".join(
-            re.sub(r"\\(.)", r"\1", double or single) for double, single in pieces
+            re.sub(
+                r"\\u([0-9a-fA-F]{4})|\\(.)",
+                lambda escaped: (
+                    chr(int(escaped.group(1), 16))
+                    if escaped.group(1)
+                    else escaped.group(2)
+                ),
+                double or single,
+            )
+            for double, single in pieces
         )
     return found
 
@@ -216,7 +225,7 @@ class ScreensDocumentationTest(TestCase):
 
     def test_every_section_of_the_settings_is_a_heading_of_its_part(self) -> None:
         sections = settings_sections()
-        expect(len(sections)).to_equal(7)
+        expect(len(sections)).to_equal(8)
         part = section_of_the_settings()
         for title in sections:
             expect((title, f"\nSettings: {title}\n~~" in part)).to_equal((title, True))
@@ -245,7 +254,7 @@ class ScreensDocumentationTest(TestCase):
         self,
     ) -> None:
         sections = settings_sections("fr")
-        expect(len(sections)).to_equal(7)
+        expect(len(sections)).to_equal(8)
         part = section_of_the_settings(
             FR_PAGE, "La page Réglages", "Éteindre et redémarrer"
         )

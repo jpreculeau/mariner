@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, LogOut, RotateCcw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessKeys } from "@/components/AccessKeys";
+import { Diagnostics } from "@/components/Diagnostics";
 import { OneTimeCode } from "@/components/OneTimeCode";
 import { SignIns } from "@/components/SignIns";
 import { PasswordField } from "@/components/PasswordField";
@@ -27,10 +28,28 @@ const BACK_WITHIN_TRIES = 40;
 
 type Switch = "uvtools_enabled" | "sdcp_enabled" | "assume_printer_off";
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
+function Part({
+  title,
+  id,
+  children,
+}: {
+  title: string;
+  id?: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="grid gap-4 rounded-lg border bg-card p-5">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <section
+      id={id}
+      className="grid scroll-mt-4 gap-4 rounded-lg border bg-card p-5"
+    >
+      {/* A link that leads to the part puts focus on its title. */}
+      <h2
+        id={id && `${id}-title`}
+        tabIndex={id ? -1 : undefined}
+        className="text-lg font-semibold focus:outline-none"
+      >
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -49,6 +68,22 @@ export default function Settings() {
   const [saving, setSaving] = useState<keyof Kept | null>(null);
   const underWay = useRef(false);
   const [restarting, setRestarting] = useState(false);
+
+  // A link from the dashboard leads to the diagnostics, once there is a
+  // page: to see, and, for a keyboard or a reader, to read from. Done a
+  // moment later: otherwise the page takes focus for itself (see App), when
+  // the settings are already known, and that scrolls back to its top.
+  const loaded = data !== undefined;
+  useEffect(() => {
+    if (!loaded || window.location.hash !== "#diagnostics") return;
+    const later = setTimeout(() => {
+      document.getElementById("diagnostics")?.scrollIntoView();
+      document
+        .getElementById("diagnostics-title")
+        ?.focus({ preventScroll: true });
+    });
+    return () => clearTimeout(later);
+  }, [loaded]);
 
   const [name, setName] = useState("");
   const shownName = data?.settings.printer_display_name ?? "";
@@ -324,6 +359,10 @@ export default function Settings() {
               {t("settings.signOut")}
             </Button>
           </div>
+        </Part>
+
+        <Part id="diagnostics" title={t("settings.diagnostics")}>
+          <Diagnostics />
         </Part>
       </div>
     </div>

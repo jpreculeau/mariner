@@ -386,7 +386,12 @@ class FirstVisitTest(_WithClient):
         )
 
     def test_nothing_else_is_answered_until_one_is(self) -> None:
-        for path in ("/api/print_status", "/api/list_files", "/api/settings"):
+        for path in (
+            "/api/print_status",
+            "/api/list_files",
+            "/api/settings",
+            "/api/diagnostics",
+        ):
             response = self.client.get(path)
             expect(response.status_code).to_equal(401)
             expect(response.get_json()["code"]).to_equal("password_not_set")
@@ -578,7 +583,12 @@ class SignInTest(_WithClient):
         expect(response.get_json()["code"]).to_equal("state_unavailable")
 
     def test_without_signing_in_nothing_is_answered(self) -> None:
-        for path in ("/api/print_status", "/api/list_files", "/api/settings"):
+        for path in (
+            "/api/print_status",
+            "/api/list_files",
+            "/api/settings",
+            "/api/diagnostics",
+        ):
             response = self.client.get(path)
             expect(response.status_code).to_equal(401)
             expect(response.get_json()["code"]).to_equal("login_required")

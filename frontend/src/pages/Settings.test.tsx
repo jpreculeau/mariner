@@ -2,7 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Settings from "./Settings";
-import { api, ApiError, type SettingsResponse } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type Diagnostics,
+  type SettingsResponse,
+} from "@/lib/api";
 import { AccessContext, type AccessState } from "@/lib/access";
 import { toast } from "@/components/ui/sonner";
 
@@ -19,6 +24,16 @@ const shown: SettingsResponse = {
   },
   restart_needed: false,
   can_restart: true,
+};
+
+const nothingYet: Diagnostics = {
+  mariner: null,
+  computer: null,
+  printer: null,
+  room: { files: null, spool: null },
+  exchanges: [],
+  problems: [],
+  problems_since_start: 0,
 };
 
 const access: AccessState = {
@@ -62,6 +77,8 @@ describe("Settings", () => {
     vi.mocked(toast.success).mockClear();
     vi.mocked(access.signOut).mockReset().mockResolvedValue(undefined);
     vi.spyOn(api, "settings").mockResolvedValue(shown);
+    // As for the access keys: the diagnostics part reads its own.
+    vi.spyOn(api, "diagnostics").mockResolvedValue(nothingYet);
     // The access keys part reads its own list: an answer, so that it
     // says nothing of its own to the tests of the other parts.
     vi.spyOn(api, "passkeys").mockResolvedValue({
@@ -97,6 +114,36 @@ describe("Settings", () => {
     expect(await screen.findByText("No access key yet.")).toBeInTheDocument();
   });
 
+  it("ends with a part for the diagnostics, which a link can lead to", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    window.location.hash = "#diagnostics";
+    renderSettings();
+
+    const headings = (await screen.findAllByRole("heading", { level: 2 })).map(
+      (heading) => heading.textContent,
+    );
+
+    expect(headings[headings.length - 1]).toBe("Diagnostics");
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    expect(scroll.mock.contexts[0]).toBe(
+      document.getElementById("diagnostics"),
+    );
+    // And a keyboard goes on from there.
+    expect(screen.getByRole("heading", { name: "Diagnostics" })).toHaveFocus();
+    window.location.hash = "";
+  });
+
+  it("does not move the page when no link led to the diagnostics", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    window.location.hash = "";
+    renderSettings();
+    await screen.findByText("Diagnostics");
+
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it("shows them as they stand, each with what it does", async () => {
     renderSettings();
     expect(
@@ -116,7 +163,7 @@ describe("Settings", () => {
     expect(screen.getByText(/without the password/)).toBeInTheDocument();
     // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(7);
+    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(8);
   });
 
   it("keeps a switch as soon as it is changed, and says so", async () => {
@@ -609,8 +656,10 @@ describe("Settings", () => {
     });
     renderSettings();
     await screen.findByRole("button", { name: "Restart Mariner" });
-    expect(screen.getByText(/started again/)).toBeInTheDocument();
-    expect(screen.queryByRole("status")).toBeNull();
+    // The diagnostics have a status of their own: not the notice.
+    expect(
+      screen.getByText(/started again/).closest('[role="status"]'),
+    ).toBeNull();
   });
 
   it("leaves it to the form to say that the session is over, on restarting", async () => {

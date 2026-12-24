@@ -118,7 +118,7 @@ continuez que si l'imprimante est éteinte.
 La page Réglages
 ----------------
 
-La page a pour titre **Réglages** et compte sept parties. Dans les trois premières, une
+La page a pour titre **Réglages** et compte huit parties. Dans les trois premières, une
 modification est conservée quand vous appuyez sur son bouton ou cochez sa case, et la
 page affiche **Enregistré**.
 
@@ -188,6 +188,34 @@ mot de passe**, et le bouton **Changer le mot de passe**. Une fois changé, la p
 affiche **Mot de passe changé. Les autres navigateurs ont été déconnectés.** Ces
 navigateurs se reconnectent avec le nouveau. **Se déconnecter** met fin tout de suite à
 la session de ce navigateur, sans demander.
+
+Réglages : Diagnostic
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Ce que Mariner sait de l'imprimante et de l'ordinateur qui le fait tourner, pour voir
+pourquoi l'imprimante ne répond pas ou refuse un fichier : la version de Mariner ; le
+modèle, le système et l'alimentation de l'ordinateur (**Sous-tension : utilisez une
+alimentation prévue pour le Raspberry Pi.** quand elle est en sous-tension à cet
+instant, **Pas de sous-tension en ce moment** sinon : la valeur est celle de
+l'instant, et une baisse passée n'est pas gardée) ; le port série et
+s'il s'est ouvert ; ce que l'imprimante a été vue faire en dernier et son micrologiciel ;
+la place libre du disque des fichiers et du dossier où attendent les envois. Elle se
+termine par deux tableaux, **Derniers échanges avec l'imprimante** et **Derniers
+problèmes notés par Mariner**, ou **Aucun depuis le démarrage de Mariner.** Une
+commande envoyée sans attendre de réponse, comme le redémarrage de l'imprimante,
+s'affiche **(envoyée ; pas de réponse attendue)**.
+
+Elle est lue à l'ouverture de la page, et de nouveau quand vous appuyez sur **Relire** ; la
+page dit à quel moment. Rien n'est demandé à l'imprimante pour cela tant que Mariner
+sait qu'une impression est en cours, ou sans état récent de l'imprimante (vue prête il y
+a moins de 10 secondes). Quand le micrologiciel manque, **Non demandé : l'imprimante
+n'a pas été vue ces derniers instants. Ouvrez le tableau de bord, puis revenez aussitôt
+sur cette page.** dit ce qui le remplit ; **Inconnu** dit qu'il n'y a rien à faire :
+une impression est en cours, l'imprimante est éteinte, ou elle ne l'a pas donné.
+**Télécharger le rapport** enregistre la même chose dans un fichier texte, en anglais,
+à joindre à une demande d'aide ; voir :ref:`Demander de l'aide`. Le
+tableau de bord y renvoie (**Voir le diagnostic**) quand l'imprimante ne répond pas.
+Depuis Internet, cette partie est refusée ; voir :doc:`internet`.
 
 Éteindre et redémarrer
 ----------------------

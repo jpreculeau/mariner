@@ -32,6 +32,8 @@ Ce qui est réservé au réseau local
 - **Éteindre ou redémarrer le Raspberry Pi** (``/api/host/shutdown`` et
   ``/api/host/reboot``), même une fois connecté. ``host_commands = true`` sous
   ``[internet]`` l'autorise.
+- **Le rapport de diagnostic** (``/api/diagnostics``), même une fois connecté : il
+  dit ce que sont l'imprimante et l'ordinateur.
 
 Depuis une adresse qui n'est pas locale, ces demandes reçoivent pour réponse
 ``403`` avec le code ``local_network_only`` (pour un fichier, avant que la

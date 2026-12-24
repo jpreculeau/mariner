@@ -550,6 +550,61 @@ function passkeysRead(answer: PasskeysAnswer | undefined): PasskeysAnswer {
   };
 }
 
+/** What is left of a drive: bytes. */
+export interface Room {
+  free_bytes: number;
+  total_bytes: number;
+}
+
+/**
+ * What Mariner knows of the printer and the computer, as the server gives
+ * it. A part that could not be read is null.
+ */
+export interface Diagnostics {
+  mariner: { version: string | null } | null;
+  computer: {
+    model: string | null;
+    system: string | null;
+    kernel: string | null;
+    python: string;
+    /** Null where the computer does not say. */
+    under_voltage: boolean | null;
+  } | null;
+  printer: {
+    port: string;
+    baudrate: number;
+    port_state: "open" | "missing" | "failed" | "not_opened";
+    /** The class and number of what stopped the port from opening. */
+    port_error: string | null;
+    /** What the printer was last seen doing; null if not known. */
+    state: string | null;
+    state_age_secs: number | null;
+    /** True when the last answer showed, with the print counters, that nothing is printing. */
+    idle_confirmed: boolean;
+    firmware: string | null;
+  } | null;
+  room: { files: Room | null; spool: Room | null };
+  /** The latest first. */
+  exchanges: {
+    /** Seconds since 1970. */
+    at: number;
+    command: string;
+    answer: string;
+    ms: number;
+    /** "answered", "silent", "sent" or "port_error:<Class>". */
+    outcome: string;
+  }[];
+  /** The latest first. */
+  problems: {
+    at: number;
+    level: string;
+    where: string;
+    what: string;
+    error: string | null;
+  }[];
+  problems_since_start: number;
+}
+
 export interface SignInJournal {
   /** The latest first. */
   entries: {
@@ -628,6 +683,21 @@ export const api = {
       wrong_codes_since_last_visit: count(answer?.wrong_codes_since_last_visit),
       wrong_since_last_visit_or_more:
         answer?.wrong_since_last_visit_or_more === true,
+    };
+  },
+
+  /** What Mariner knows of the printer and the computer. */
+  async diagnostics(): Promise<Diagnostics> {
+    const answer = await apiFetch<Partial<Diagnostics>>("/api/diagnostics");
+    const room = answer?.room;
+    return {
+      mariner: answer?.mariner ?? null,
+      computer: answer?.computer ?? null,
+      printer: answer?.printer ?? null,
+      room: { files: room?.files ?? null, spool: room?.spool ?? null },
+      exchanges: Array.isArray(answer?.exchanges) ? answer.exchanges : [],
+      problems: Array.isArray(answer?.problems) ? answer.problems : [],
+      problems_since_start: count(answer?.problems_since_start),
     };
   },
 

@@ -781,6 +781,37 @@ never changes, and then only your own /64: a prefix that changes would later
 be someone else's. Then run ``sudo mariner3d-setup-pi --only firewall``
 again, and confirm it. See :doc:`internet`.
 
+Asking for help
+---------------
+
+When the printer does not answer or refuses a file, open **Settings** and go to
+its last part, **Diagnostics** (the dashboard links to it when the printer does
+not answer; see :doc:`screens`). It shows whether the serial port opened, what
+the printer last said, whether the power supply is under voltage at that
+moment (a drop in the past is not kept), and the free space.
+
+**Download the report** saves the same as a text file, in English whatever the
+language of the page, to attach when asking for help. It holds the version of
+Mariner; the model, the system and the kernel of the computer, and the version
+of Python; the serial port, its speed and how opening it went; what the
+printer was last seen doing and its firmware, when they are known; the free
+space; the last commands sent to the printer, with its answers; and the last
+problems Mariner noted.
+
+It never holds the password, a one-time code or an access key; the name Mariner
+has on the Internet, the name shown for the printer or the names allowed under
+``[http]``; any address, the name of the computer or the folders of the files;
+or the name of a file: for a command, the report gives only the kind and the
+length of the name, as in ``M23 <file .ctb, 37 chars, in a folder>``; for an
+answer that is not one of the printer's usual answers, only its beginning, if
+that is known, and its length, as in ``ok ... (37 chars)``.
+
+The report is given on the local network alone: from the Internet it is
+refused (``local_network_only``). Reading it sends the printer nothing while
+Mariner knows that a print is on, or without a recent state of the printer.
+Where the report does not help, see :ref:`Other Issues` to ask on GitHub, and
+attach it.
+
 Other Issues
 ------------
 
@@ -798,4 +829,5 @@ Also check the message buffer of the Linux kernel for errors:
 
 Carefully read the :doc:`installation guide <requirements>` once again and, if none of that
 helps, `file an issue on GitHub
-<https://github.com/jpreculeau/mariner/issues/new/choose>`_!
+<https://github.com/jpreculeau/mariner/issues/new/choose>`_, and attach the
+report described under :ref:`Asking for help`!

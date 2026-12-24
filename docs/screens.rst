@@ -111,7 +111,7 @@ goes on: the same warning as above, go on only if the printer is off.
 The Settings page
 -----------------
 
-The page is headed **Settings** and has seven parts. In the first three, a
+The page is headed **Settings** and has eight parts. In the first three, a
 change is kept when you press its button or tick its box, and the page says
 **Saved**.
 
@@ -178,6 +178,34 @@ password**, and the button **Change the password**. Once changed, the page
 says **Password changed. Other browsers were signed out.** Those browsers sign
 in again with the new one. **Sign out** ends the session of this browser at
 once, without asking.
+
+Settings: Diagnostics
+~~~~~~~~~~~~~~~~~~~~~
+
+What Mariner knows of the printer and of the computer it runs on, to see why
+the printer does not answer or refuses a file: the version of Mariner; the
+model, the system and the power supply of the computer (**Under-voltage: use a
+power supply made for the Raspberry Pi.** when it is under voltage at that
+moment, **No under-voltage right now** when it is not: the value is the one of
+the moment, and a drop in the past is not kept); the serial port
+and whether it opened; what the printer was last seen doing and its firmware;
+the free space of the drive of the files and of the folder uploads wait in. It
+ends with two tables, **Last exchanges with the printer** and **Last problems
+Mariner noted**, or **None since Mariner started.** A command sent without
+waiting for an answer, such as a restart of the printer, shows as **(sent;
+none expected)**.
+
+It is read when the page opens, and again when you press **Read again**; the
+page says when. Nothing is asked of the printer for it while Mariner knows that
+a print is on, or without a recent state of the printer (seen ready less than
+10 seconds ago). Where the firmware is missing, **Not asked: the printer has
+not been seen lately. Open the dashboard, then come straight back to this
+page.** says what fills it in; **Not known** says that there is nothing to
+do: a print is on, the printer is off, or it did not give it. **Download the
+report** saves the same as a text file, in English, to attach when asking for
+help; see :ref:`Asking for help`. The
+dashboard links here (**See the diagnostics**) when the printer does not
+answer. From the Internet this part is refused; see :doc:`internet`.
 
 Shutting down and restarting
 ----------------------------

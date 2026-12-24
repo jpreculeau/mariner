@@ -121,6 +121,10 @@ describe("Index", () => {
       await screen.findByRole("heading", { name: "Printer not answering" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/its cable/)).toBeInTheDocument();
+    // Where to look further.
+    expect(
+      screen.getByRole("link", { name: "See the diagnostics" }),
+    ).toHaveAttribute("href", "/settings#diagnostics");
   });
 
   it("announces the state of the printer", async () => {

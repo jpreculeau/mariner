@@ -47,6 +47,7 @@ from mariner.file_formats.utils import (
     get_supported_extensions,
 )
 from mariner.printer import PrinterState
+from mariner.server import diagnostics
 from mariner.server.files import (
     NotPrintable,
     is_directory,
@@ -888,6 +889,15 @@ def _run_host_command(command: List[str]) -> None:
         "command. Mariner may not have the right to stop or restart it.",
     }
     abort(make_response(jsonify(body), 503))
+
+
+@api.route("/diagnostics", methods=["GET"])
+def diagnostic_report() -> Response:
+    """What the printer and the computer are, for the diagnostics page.
+
+    Answered on the local network alone (see ``provenance``).
+    """
+    return jsonify(diagnostics.report())
 
 
 @api.route("/host/shutdown", methods=["POST"])

@@ -29,6 +29,8 @@ What is kept for the local network
 - **Stopping or restarting the computer** (``/api/host/shutdown`` and
   ``/api/host/reboot``), even signed in. ``host_commands = true`` under
   ``[internet]`` allows it.
+- **The diagnostic report** (``/api/diagnostics``), even signed in: it says
+  what the printer and the computer are.
 
 From an address that is not local these are answered ``403`` with the code
 ``local_network_only``, a file before any of it is taken in, and the log

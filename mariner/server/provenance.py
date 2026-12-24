@@ -5,7 +5,8 @@ anyone. Some of what it does is then kept for the local network:
 
 - slicers (UVtools, SDCP) give no password and never will: what serves
   them is answered on the local network alone;
-- stopping or restarting the computer, unless the owner allows it.
+- stopping or restarting the computer, unless the owner allows it;
+- the diagnostic report, which says what the printer and the computer are.
 
 What is local: this computer itself, the private ranges of a home or an
 office, and over IPv6 the network this computer has an address in. Not
@@ -34,6 +35,7 @@ LOCAL: Tuple[_Network, ...] = local_networks.LOCAL
 # What serves slicers: see mariner.server.providers.
 _FOR_SLICERS = origin.SLICER_PREFIX.rstrip("/")
 _HOST_COMMANDS = "/api/host/"
+_DIAGNOSTICS = "/api/diagnostics"
 
 # A home's prefix changes now and then: asked again after this long.
 _OWN_KEPT_SECS = 60.0
@@ -134,6 +136,8 @@ def _body(what: str) -> Dict[str, str]:
 
 def refusal(path: str, address: object) -> Optional[Dict[str, str]]:
     """What is answered to a request for *path* from *address*, if refused."""
+    if path == _DIAGNOSTICS:
+        return None if is_local(address) else _body("The diagnostic report")
     for_slicers = path == _FOR_SLICERS or path.startswith(_FOR_SLICERS + "/")
     host_command = path.startswith(_HOST_COMMANDS)
     if not (for_slicers or host_command) or is_local(address):

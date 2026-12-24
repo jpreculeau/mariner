@@ -392,6 +392,8 @@ Other
        The password is chosen from the local network, or with the command mariner set-password, not from the Internet.
 
        What serves slicers is answered on the local network alone, not from the Internet.
+
+       The diagnostic report is answered on the local network alone, not from the Internet.
      - ``local_network_only``
      - Do it from a computer on the local network. See :ref:`What is local`.
 

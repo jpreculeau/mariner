@@ -184,6 +184,11 @@ export default function Index() {
           <p className="mt-1 max-w-prose text-center text-base leading-relaxed text-muted-foreground">
             {t("dashboard.offline.text")}
           </p>
+          <Button asChild variant="outline" className="mt-4">
+            <Link to="/settings#diagnostics">
+              {t("dashboard.offline.diagnostics")}
+            </Link>
+          </Button>
         </div>
       )}
     </div>

@@ -852,6 +852,36 @@ qui ne change jamais, et alors seulement votre propre /64 : un préfixe qui cha
 serait plus tard celui de quelqu'un d'autre. Relancez ensuite ``sudo
 mariner3d-setup-pi --only firewall``, et confirmez-le. Voir :doc:`internet`.
 
+Demander de l'aide
+------------------
+
+Quand l'imprimante ne répond pas ou refuse un fichier, ouvrez **Réglages** et allez à
+sa dernière partie, **Diagnostic** (le tableau de bord y renvoie quand l'imprimante ne
+répond pas ; voir :doc:`screens`). Elle montre si le port série s'est ouvert, ce que
+l'imprimante a dit en dernier, si l'alimentation est en sous-tension à cet instant (une
+baisse passée n'est pas gardée), et la place libre.
+
+**Télécharger le rapport** enregistre la même chose dans un fichier texte, en anglais
+quelle que soit la langue de la page, à joindre à une demande d'aide. Il contient la
+version de Mariner ; le modèle, le système et le noyau de l'ordinateur, et la version de
+Python ; le port série, sa vitesse et la façon dont son ouverture s'est passée ; ce que
+l'imprimante a été vue faire en dernier et son micrologiciel, quand ils sont connus ; la
+place libre ; les dernières commandes envoyées à l'imprimante, avec ses réponses ; et les
+derniers problèmes notés par Mariner.
+
+Il ne contient jamais le mot de passe, un code à usage unique ou une clé d'accès ; le nom
+que Mariner a sur Internet, le nom affiché pour l'imprimante ou les noms autorisés sous
+``[http]`` ; une adresse quelle qu'elle soit, le nom de l'ordinateur ou les dossiers des
+fichiers ; ni le nom d'un fichier : pour une commande, le rapport n'en donne que le
+genre et la longueur, comme dans ``M23 <file .ctb, 37 chars, in a folder>`` ; pour une
+réponse qui n'est pas une des réponses habituelles de l'imprimante, que son début, s'il
+est connu, et sa longueur, comme dans ``ok ... (37 chars)``.
+
+Le rapport n'est donné que sur le réseau local : depuis Internet, il est refusé
+(``local_network_only``). Le lire n'envoie rien à l'imprimante tant que Mariner sait
+qu'une impression est en cours, ou sans état récent de l'imprimante. Si le rapport ne
+suffit pas, voir :ref:`Autres problèmes` pour demander sur GitHub, en le joignant.
+
 Autres problèmes
 ----------------
 
@@ -870,4 +900,5 @@ Regardez aussi s'il y a des erreurs dans les messages du noyau Linux :
 
 Relisez attentivement le :doc:`guide d'installation <requirements>` et, si rien
 de tout cela n'aide, `ouvrez un ticket sur GitHub
-<https://github.com/jpreculeau/mariner/issues/new/choose>`_ !
+<https://github.com/jpreculeau/mariner/issues/new/choose>`_ en joignant le rapport décrit
+sous :ref:`Demander de l'aide` !
