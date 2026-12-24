@@ -10,14 +10,25 @@ from unittest import TestCase
 from pyexpect import expect
 
 from mariner.file_formats import ctb_encrypted
-from mariner.file_formats.ctb import CTBFile, CTBHeader, CTBPreview, CTBSlicer
+from mariner.file_formats.ctb import (
+    CTBFile,
+    CTBHeader,
+    CTBParam,
+    CTBPreview,
+    CTBSlicer,
+)
 from mariner.file_formats.ctb_encrypted import (
     CTBEncryptedFile,
     CTBEncryptedHeader,
     CTBEncryptedSlicer,
 )
 from mariner.file_formats.fdg import FDGFile, FDGHeader, FDGPreview
-from mariner.file_formats.photon import PhotonFile, PhotonHeader, PhotonPreview
+from mariner.file_formats.photon import (
+    PhotonFile,
+    PhotonHeader,
+    PhotonParam,
+    PhotonPreview,
+)
 from mariner.file_formats.reading import MalformedFile
 from mariner.file_formats.utils import UnsupportedFileFormat, get_file_format
 
@@ -97,6 +108,46 @@ class MalformedFileTest(TestCase):
             for missing in (1, 4096, end // 3):
                 with self.assertRaises(MalformedFile):
                     parser.read(self._copy(sample, whole[: end - missing]))
+
+    # ---- the resin estimate ----
+
+    def test_a_resin_estimate_that_is_no_quantity_reads_as_none(self) -> None:
+        nan, inf = float("nan"), float("inf")
+        for sample, parser, header, param, where in (
+            ("stairs.ctb", CTBFile, CTBHeader, CTBParam, None),
+            ("pyramid.cbddlp", CTBFile, CTBHeader, CTBParam, None),
+            ("stairs.photon", PhotonFile, PhotonHeader, PhotonParam, None),
+            ("stairs.fdg", FDGFile, FDGHeader, None, "volume_milliliters"),
+        ):
+            for value in (nan, inf, -inf, -1.0):
+                contents = bytearray((SAMPLES / sample).read_bytes())
+                if param is None:
+                    start = _offset_of(header, where)
+                    weight = _offset_of(header, "weight_grams")
+                else:
+                    base = struct.unpack_from(
+                        "<I", contents, _offset_of(header, "param_offset")
+                    )[0]
+                    start = base + _offset_of(param, "volume_ml")
+                    weight = base + _offset_of(param, "weight_gr")
+                struct.pack_into("<f", contents, start, value)
+                struct.pack_into("<f", contents, weight, value)
+                read = parser.read(self._copy(sample, bytes(contents)))
+                expect((read.volume_ml, read.weight_g)).to_equal((0.0, 0.0))
+
+    def test_print_parameters_outside_the_file_do_not_refuse_it(self) -> None:
+        for sample, parser, header, _ in PLAIN:
+            if "param_offset" not in [f.name for f in dataclasses.fields(header)]:
+                continue
+            for offset in (0xFFFFFFF0, len((SAMPLES / sample).read_bytes()) - 4):
+                path = self._with(
+                    sample,
+                    _offset_of(header, "param_offset"),
+                    struct.pack("<I", offset),
+                )
+                read = parser.read(path)
+                expect((read.volume_ml, read.weight_g)).to_equal((0.0, 0.0))
+                expect(read.layer_count > 0).to_equal(True)
 
     def test_a_printer_name_of_absurd_length_is_refused(self) -> None:
         path = self._with(

@@ -260,3 +260,15 @@ Troubleshooting SDCP
    time it starts, and it does not download them again. After a restart of
    ChituManager, entries it already knew go back to the placeholder. This is
    how the client behaves; Mariner keeps serving the thumbnails.
+
+**Material shows "-" and some weights read 0 g.**
+   Weights come from the resin volume and weight the slicer wrote into the
+   file. No supported format records the resin's name, so the material stays
+   empty, and a file without an estimate reads 0 g. The weight of a print that
+   did not finish is estimated from the share of layers it reached.
+
+**The printer shows "Stopped" or "Completed" after a print.**
+   For a minute after a print ends, Mariner reports how it ended, which is when
+   ChituManager adds it to its history. After that the printer reads idle again.
+   A client that was not connected at the time still adds the print the next
+   time it connects.

@@ -8,6 +8,7 @@ import re
 import shutil
 import struct
 import tempfile
+import time
 from contextlib import contextmanager
 from typing import Any, Dict, Iterator, List, Tuple, cast
 from unittest import IsolatedAsyncioTestCase
@@ -29,7 +30,10 @@ from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge, strip_storage_prefix
 from mariner.server.providers.sdcp.history import HistoryStore, TaskStatus
 from mariner.tests.logs import expect_warnings
-from mariner.server.providers.sdcp.service import SDCPService
+from mariner.server.providers.sdcp.service import (
+    FINISHED_TASK_SECONDS,
+    SDCPService,
+)
 from mariner.server import printer_access
 from mariner.server.printer_access import FileInUse
 from mariner.server.providers.sdcp import uploads
@@ -580,6 +584,13 @@ class SDCPBridgeTest(TestCase):
     def test_opening_the_storage_lists_its_files(self) -> None:
         names = [entry["name"] for entry in self.bridge.list_files("/local")]
         expect("/local/foobar.ctb" in names).to_equal(True)
+
+    def test_resin_estimate_reads_the_file(self) -> None:
+        volume, weight = self.bridge.resin_estimate("foobar.ctb") or (0.0, 0.0)
+        expect((round(volume, 3), round(weight, 3))).to_equal((7.768, 8.545))
+
+    def test_resin_estimate_of_a_missing_file(self) -> None:
+        expect(self.bridge.resin_estimate("missing.ctb")).to_equal(None)
 
     def test_list_files_rejects_escape(self) -> None:
         expect(self.bridge.list_files("/local/../../etc")).to_equal([])
@@ -1758,6 +1769,21 @@ class ServiceOddMessagesTest(IsolatedAsyncioTestCase):
             ):
                 await service._handle_text(cast(Any, socket), text)
 
+    async def test_inner_data_that_is_not_an_object_counts_as_empty(self) -> None:
+        service = SDCPService.__new__(SDCPService)
+
+        async def noop(*args: Any) -> None:
+            service._seen.append(args[2])
+
+        service._seen = []  # type: ignore[attr-defined]
+        service._dispatch = noop  # type: ignore[method-assign]
+        for inner in ([1], "text", 5):
+            await service._handle_text(
+                cast(Any, Mock()),
+                json.dumps({"Data": {"Cmd": 386, "Data": inner}}),
+            )
+        expect(service._seen).to_equal([{}, {}, {}])  # type: ignore[attr-defined]
+
 
 class ServiceCrossSiteTest(IsolatedAsyncioTestCase):
     def setUp(self) -> None:
@@ -2121,6 +2147,64 @@ class StatusTaskIdTest(TestCase):
             int(constants.PrintStatus.STOPPED)
         )
 
+    def test_a_finished_print_reads_idle_after_a_minute(self) -> None:
+        # Otherwise the card shows "Stopped" until the next print. By then
+        # the client has filed the task, or files it from cmd 320 later.
+        self.history.start_task("model.ctb")
+        self.history.finish_task(TaskStatus.STOPPED)
+        task = self.history.latest_task()
+        assert task is not None
+        later = task.end_time + FINISHED_TASK_SECONDS + 1
+        clock = "mariner.server.providers.sdcp.service.time.time"
+        with patch(clock, return_value=later):
+            payload = self._idle("")
+        expect(payload["PrintInfo"]["TaskId"]).to_equal("")
+        expect(payload["PrintInfo"]["Status"]).to_equal(int(constants.PrintStatus.IDLE))
+
+    def test_a_finished_print_is_reported_up_to_the_last_second_of_the_minute(
+        self,
+    ) -> None:
+        self.history.start_task("model.ctb")
+        self.history.finish_task(TaskStatus.STOPPED)
+        task = self.history.latest_task()
+        assert task is not None
+        clock = "mariner.server.providers.sdcp.service.time.time"
+        with patch(clock, return_value=task.end_time + FINISHED_TASK_SECONDS):
+            payload = self._idle("")
+        expect(payload["PrintInfo"]["TaskId"]).to_equal(task.task_id)
+
+    def test_a_clock_set_back_reads_idle(self) -> None:
+        self.history.start_task("model.ctb")
+        self.history.finish_task(TaskStatus.STOPPED)
+        task = self.history.latest_task()
+        assert task is not None
+        clock = "mariner.server.providers.sdcp.service.time.time"
+        with patch(clock, return_value=task.end_time - 1):
+            payload = self._idle("")
+        expect(payload["PrintInfo"]["TaskId"]).to_equal("")
+
+    def test_a_finished_print_is_reported_from_the_second_it_ends(self) -> None:
+        self.history.start_task("model.ctb")
+        self.history.finish_task(TaskStatus.STOPPED)
+        task = self.history.latest_task()
+        assert task is not None
+        clock = "mariner.server.providers.sdcp.service.time.time"
+        with patch(clock, return_value=task.end_time):
+            payload = self._idle("")
+        expect(payload["PrintInfo"]["TaskId"]).to_equal(task.task_id)
+
+    def test_a_print_that_has_not_finished_is_never_read_as_idle(self) -> None:
+        # The minute counts from the end of a print, which an open one has
+        # not reached however long it has been going.
+        task_id = self._printing("model.ctb")["PrintInfo"]["TaskId"]
+        clock = "mariner.server.providers.sdcp.service.time.time"
+        with patch(clock, return_value=time.time() + 10 * FINISHED_TASK_SECONDS):
+            payload = self._printing("model.ctb")
+        expect(payload["PrintInfo"]["TaskId"]).to_equal(task_id)
+        expect(payload["PrintInfo"]["Status"]).to_equal(
+            int(constants.PrintStatus.EXPOSURING)
+        )
+
     def test_a_finished_print_reports_the_layers_it_reached(self) -> None:
         # The card divides CurrentLayer by TotalLayer; idle reports 0 / 0,
         # which showed as "NaN %".
@@ -2247,6 +2331,41 @@ class HistoryCommandTest(IsolatedAsyncioTestCase):
         )
         reply = json.loads(ws.sent[-1])
         expect(reply["Data"]["Data"]["HistoryData"]).to_equal(["done"])
+
+    async def test_task_details_carry_the_resin_estimate(self) -> None:
+        history = Mock(spec=HistoryStore)
+        history.details.return_value = [{"TaskId": "t1"}]
+        bridge = Mock(spec=PrinterBridge)
+        service = SDCPService.__new__(SDCPService)
+        service._history = history
+        service._bridge = bridge
+        service._loop = asyncio.get_running_loop()
+        in_executor = Mock(wraps=service._in_executor)
+        service._in_executor = in_executor
+        ws = _OpenWebSocket()
+        await service._handle_text(
+            cast(Any, ws),
+            json.dumps(
+                {
+                    "Id": "client",
+                    "Data": {
+                        "Cmd": int(constants.Cmd.TASK_DETAILS),
+                        "Data": {"Id": ["t1"]},
+                        "RequestID": "r2",
+                        "MainboardID": "m",
+                        "TimeStamp": 0,
+                        "From": 0,
+                    },
+                }
+            ),
+        )
+        # In a thread: the estimate reads each task's file.
+        expect(in_executor.call_args.args[0]).to_equal(history.details)
+        args = history.details.call_args.args
+        expect(args[0]).to_equal(["t1"])
+        expect(args[2]).to_equal(bridge.resin_estimate)
+        reply = json.loads(ws.sent[-1])
+        expect(reply["Data"]["Data"]["HistoryDetailList"]).to_equal([{"TaskId": "t1"}])
 
 
 class ThumbnailUrlTest(TestCase):

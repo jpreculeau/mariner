@@ -9,6 +9,7 @@ from mariner.file_formats.reading import (
     read_layer_ends,
     passes_stored,
     read_preview,
+    read_resin_estimate,
     read_struct,
     read_text,
 )
@@ -144,6 +145,10 @@ class CTBFile(SlicedModelFile):
                     ]
                 )
 
+            volume_ml, weight_g = read_resin_estimate(
+                file, CTBParam, ctb_header.param_offset, ctb_header.param_size
+            )
+
             # The passes after the first are not needed to follow a print,
             # but a file that lacks part of them is as incomplete.
             end_byte_offset_by_layer = read_layer_ends(
@@ -171,6 +176,8 @@ class CTBFile(SlicedModelFile):
                 end_byte_offset_by_layer=end_byte_offset_by_layer,
                 slicer_version=slicer_version,
                 printer_name=printer_name,
+                volume_ml=volume_ml,
+                weight_g=weight_g,
             )
 
     @classmethod

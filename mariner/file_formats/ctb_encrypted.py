@@ -335,6 +335,9 @@ class CTBEncryptedFile(SlicedModelFile):
                 # This format does not carry the version of the slicer.
                 slicer_version="1.1.9.1",
                 printer_name=printer_name,
+                # Named material_mm in the struct, but it holds millilitres.
+                volume_ml=ctb_slicer.material_mm,
+                weight_g=ctb_slicer.material_grams,
             )
 
     @classmethod

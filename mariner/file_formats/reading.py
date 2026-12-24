@@ -12,7 +12,7 @@ as for the preview, against a ceiling set from what real files hold.
 import dataclasses
 import os
 import struct
-from typing import BinaryIO, List, Sequence, Type, TypeVar
+from typing import Any, BinaryIO, List, Sequence, Tuple, Type, TypeVar
 
 import png
 from typedstruct import Struct
@@ -71,6 +71,25 @@ def read_struct(
         return struct_type.unpack(data)
     except struct.error as error:
         raise MalformedFile(f"{what} cannot be read") from error
+
+
+def read_resin_estimate(
+    file: BinaryIO, param_type: Type[Any], offset: int, size: int
+) -> Tuple[float, float]:
+    """The slicer's (volume in ml, weight in g) of resin, or zeros.
+
+    The block of print parameters is optional and says of itself where it is.
+    One that is absent, too small for what is read of it, or outside the
+    file is no reason to refuse a file that can be printed: the estimate is
+    then 0.
+    """
+    if not offset or size < param_type.get_size():
+        return 0.0, 0.0
+    try:
+        param = read_struct(file, param_type, offset, "print parameters")
+    except MalformedFile:
+        return 0.0, 0.0
+    return param.volume_ml, param.weight_gr
 
 
 def read_text(file: BinaryIO, offset: int, length: int, what: str) -> str:

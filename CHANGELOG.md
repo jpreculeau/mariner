@@ -112,6 +112,8 @@ Printer and prints
 - Pass over an SDCP message that is valid JSON but not an object, instead of dropping the client
 - Read the firmware version from boards that end lines with CRLF, and treat undecodable bytes from the printer as a bad answer instead of crashing
 - Answer the SDCP discovery broadcast without waiting on the printer, with the firmware version read when the service starts
+- Over SDCP, send the resin figures of each print (the slicer's volume and weight read from the file, the density they give, the layer count, and the volume used so far, estimated from the share of layers reached when the print did not finish), with zeros where a file has no estimate, so that ChituManager shows grams instead of "NaN g"; a figure in a file that is missing, negative or not a number reads as 0 and does not stop the file from being listed or printed
+- Over SDCP, report how a print ended (stopped or completed) for a minute, then read idle again, instead of keeping it in the status until the next print; a client connecting later still adds the print to its history
 
 Requests from the web
 

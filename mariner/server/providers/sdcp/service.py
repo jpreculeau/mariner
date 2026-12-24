@@ -9,6 +9,7 @@ import json
 import logging
 import socket
 import threading
+import time
 import warnings
 from typing import Any, Dict, List, Optional, Set, cast
 
@@ -32,6 +33,11 @@ MAX_UPLOAD_BODY: int = 16 * 1024 * 1024
 # Consecutive non-printing status samples required before a history task is
 # closed. Guards against a transient serial failure, which reads as idle.
 IDLE_SAMPLES_BEFORE_CLOSE: int = 2
+
+# How long a finished print stays in the status as STOPPED or COMPLETE. The
+# client asks for its details on every status push (a few seconds apart) and
+# files it from the first answer, so a minute is plenty.
+FINISHED_TASK_SECONDS: int = 60
 
 
 class _DiscoveryProtocol(asyncio.DatagramProtocol):
@@ -342,7 +348,9 @@ class SDCPService:
             return
 
         request_id = inner.get("RequestID")
-        data = inner.get("Data") or {}
+        data = inner.get("Data")
+        if not isinstance(data, dict):
+            data = {}
         await self._dispatch(ws, cmd, data, request_id)
 
     async def _dispatch(
@@ -450,8 +458,13 @@ class SDCPService:
                 requested = data.get("Id") or []
                 if not isinstance(requested, list):
                     requested = [requested]
-                details = history.details(
-                    [str(t) for t in requested], self._thumbnail_url
+                # In a thread: each task has its file read for its resin
+                # estimate, which takes seconds for one not read before.
+                details = await self._in_executor(
+                    history.details,
+                    [str(t) for t in requested],
+                    self._thumbnail_url,
+                    self._bridge.resin_estimate,
                 )
             await self._reply(
                 ws, cmd, {"Ack": 0, "HistoryDetailList": details}, request_id
@@ -558,8 +571,12 @@ class SDCPService:
         that history does not know is asked for again on every status and
         never answered, so nothing is shown and nothing is filed.
 
-        Like the printers the client was written for, the last task stays
-        in the status after it ends, with its outcome, until the next print.
+        The finished task stays in the status for FINISHED_TASK_SECONDS,
+        long enough for a connected client to file it, and then the printer
+        reads idle again. Left there, the card would show "Stopped" until
+        the next print. A client that connects later still files it: cmd
+        320 lists it, and a reply that is not about the status's own task
+        goes into history whatever the status says.
         """
         history = self._history
         if history is None:
@@ -581,7 +598,7 @@ class SDCPService:
             if task.filename == info.get("Filename") or not printing:
                 info["TaskId"] = task.task_id
             return
-        if printing:
+        if printing or not 0 <= time.time() - task.end_time <= FINISHED_TASK_SECONDS:
             return
         info["TaskId"] = task.task_id
         info["Status"] = int(

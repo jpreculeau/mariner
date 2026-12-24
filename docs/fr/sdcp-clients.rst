@@ -284,3 +284,17 @@ Dépannage de SDCP
    redémarrage de ChituManager, les entrées qu'il connaissait déjà retrouvent
    l'espace réservé. C'est le comportement du client ; Mariner continue de
    servir les vignettes.
+
+**Le champ « Material » affiche « - » et certains poids valent 0 g.**
+   Les poids viennent du volume et du poids de résine que le trancheur a écrits
+   dans le fichier. Aucun format pris en charge n'enregistre le nom de la
+   résine : le matériau (*material*) reste donc vide, et un fichier sans
+   estimation donne 0 g. Le poids d'une impression qui n'est pas allée au bout
+   est estimé d'après la part des couches atteintes.
+
+**L'imprimante affiche « Stopped » ou « Completed » après une impression.**
+   Pendant une minute après la fin d'une impression, Mariner annonce comment
+   elle s'est terminée (« Stopped » : arrêtée, « Completed » : terminée),
+   et c'est à ce moment que ChituManager l'ajoute à son historique. Ensuite,
+   l'imprimante est de nouveau au repos. Un client qui n'était pas connecté à
+   ce moment ajoute l'impression à sa prochaine connexion.

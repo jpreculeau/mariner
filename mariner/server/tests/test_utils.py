@@ -504,6 +504,16 @@ class CachedReadsTest(TestCase):
         utils.empty_cache()
         expect(os.listdir(folder)).to_equal([])
 
+    def test_a_file_parsed_before_a_start_is_parsed_again(self) -> None:
+        # What a parse holds depends on the Mariner that made it: one made
+        # before an upgrade may lack what the new one reads, resin figures
+        # say, and would be answered as 0 ml. The cache lives on disk, so
+        # the start leaves none of what an earlier Mariner kept.
+        utils.read_cached_sliced_model_file(self.path)
+        utils.empty_cache()
+        utils.read_cached_sliced_model_file(self.path)
+        expect(_CountingFormat.reads).to_equal(2)
+
     def test_what_is_remembered_does_not_expire(self) -> None:
         with patch.object(utils.cache, "set", wraps=utils.cache.set) as stored:
             utils.read_cached_sliced_model_file(self.path)
