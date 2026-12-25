@@ -219,6 +219,7 @@ class ExchangesTest(TestCase):
             (b"M4000", "ok B:0/0 X:0.000 Y:0.000 Z:-1.5 F:0/0 D:1234/56789/1"),
             (b"M4002", "ok V4.5.0_1.0"),
             (b"M4002", "ok V4.3.4_LCDC"),
+            (b"M4002", "ok V4.5.1_1.1_e25_LCDE1"),
             (b"M114", "ok X:0.000 Y:0.000 Z:1.500 E:0.000"),
             (b"M27", "SD printing byte 12/340"),
             (b"M27", "Not SD printing"),

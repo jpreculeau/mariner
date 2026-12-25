@@ -147,6 +147,16 @@ class NoCommandTest(TestCase):
         # What the board said after the question is its state before.
         expect(found["state"]).to_equal("IDLE")
 
+    def test_a_firmware_with_parts_in_lower_case_is_given(self) -> None:
+        # As a Saturn's board says it.
+        printer_access.forget_everything()
+        self.says["M4002"] = "ok V4.5.1_1.1_e25_LCDE1"
+        printer_access.read_status()
+
+        expect(diagnostics.report()["printer"]["firmware"]).to_equal(
+            "V4.5.1_1.1_e25_LCDE1"
+        )
+
 
 class _WithReport(_WithClient):
     def setUp(self) -> None:

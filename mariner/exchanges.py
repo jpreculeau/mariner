@@ -41,10 +41,11 @@ _OPENINGS = re.compile(r"(?:File selected|File opened|ErrN|Error|Er|ok)(?![A-Za-
 # The whole answers that cannot carry a file name: each is matched in full,
 # and a name cannot take any of these shapes.
 _NUMBER = r"-?\d+(?:\.\d+)?"
-# As "V4.5.0_1.0" or "V4.3.4_LCDC": numbers, then short words in capitals,
-# with no dot after a word, so that no name with an extension fits.
+# As "V4.5.0_1.0", "V4.3.4_LCDC" or "V4.5.1_1.1_e25_LCDE1": numbers, then
+# short words with a few digits, with no dot after a word, so that no name
+# with an extension fits.
 FIRMWARE_VERSION = re.compile(
-    r"V\d+(?:\.\d+)*(?:_(?:\d+(?:\.\d+)*|[A-Z]{2,5}\d{0,3}))*"
+    r"V\d+(?:\.\d+)*(?:_(?:\d+(?:\.\d+)*|[A-Za-z]{1,5}\d{0,3}))*"
 )
 _KNOWN_ANSWERS = re.compile(
     # "ok", alone or with fields such as "B:0/0", "Z:1.500", "N:0".

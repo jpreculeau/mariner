@@ -5,7 +5,7 @@ set -e
 configure() {
   USER="mariner"
 
-  if ! id -u "$USER" >/dev/null ; then
+  if ! id -u "$USER" >/dev/null 2>&1; then
     adduser \
       --quiet \
       --system \
