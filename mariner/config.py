@@ -603,7 +603,17 @@ def ignored_settings() -> List[str]:
             f"[sdcp] history_limit = {_sdcp_config()['history_limit']!r} is "
             f"not a whole number from 1: {DEFAULT_HISTORY_LIMIT} is used"
         )
-    for section in ("uvtools", "sdcp"):
+    for name, longest, default in (
+        ("printing_secs", MAX_FOLLOW_PRINTING_SECS, DEFAULT_FOLLOW_PRINTING_SECS),
+        ("idle_secs", MAX_FOLLOW_IDLE_SECS, DEFAULT_FOLLOW_IDLE_SECS),
+    ):
+        given = _follow_config().get(name, default)
+        if not _valid_follow_secs(given, longest):
+            found.append(
+                f"[follow] {name} = {given!r} is not a number from "
+                f"{MIN_FOLLOW_SECS:g} to {longest:g}: {default} is used"
+            )
+    for section in ("uvtools", "sdcp", "follow"):
         section_config = _get_config().get(section)
         if isinstance(section_config, dict) and "enabled" in section_config:
             value = section_config["enabled"]
@@ -860,6 +870,52 @@ def get_sdcp_history_path() -> Optional[Path]:
     if configured:
         return Path(str(configured))
     return None
+
+
+def _follow_config() -> Dict[str, Any]:
+    follow_config = _get_config().get("follow")
+    return follow_config if isinstance(follow_config, dict) else {}
+
+
+def get_follow_enabled() -> bool:
+    """Whether prints are followed while no page or slicer looks at them."""
+    return _switch(_follow_config().get("enabled", True))
+
+
+# As often as an open page: the layers go by at that pace.
+DEFAULT_FOLLOW_PRINTING_SECS = 5.0
+DEFAULT_FOLLOW_IDLE_SECS = 15.0
+# A reading serves whoever looks within two seconds and a half: looking more
+# often than this would bring nothing.
+MIN_FOLLOW_SECS = 3.0
+# Any longer, and the last layers go by between two looks: how the print ended
+# could not be told.
+MAX_FOLLOW_PRINTING_SECS = 10.0
+MAX_FOLLOW_IDLE_SECS = 60.0
+
+
+def _valid_follow_secs(value: object, longest: float) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and MIN_FOLLOW_SECS <= value <= longest
+    )
+
+
+def get_follow_printing_secs() -> float:
+    """Seconds between two looks at a print under way: 3 to 10, else 5."""
+    value = _follow_config().get("printing_secs", DEFAULT_FOLLOW_PRINTING_SECS)
+    if not _valid_follow_secs(value, MAX_FOLLOW_PRINTING_SECS):
+        return DEFAULT_FOLLOW_PRINTING_SECS
+    return float(value)
+
+
+def get_follow_idle_secs() -> float:
+    """Seconds between two looks at a printer at rest: 3 to 60, else 15."""
+    value = _follow_config().get("idle_secs", DEFAULT_FOLLOW_IDLE_SECS)
+    if not _valid_follow_secs(value, MAX_FOLLOW_IDLE_SECS):
+        return DEFAULT_FOLLOW_IDLE_SECS
+    return float(value)
 
 
 def _resin_price(key: str) -> Optional[float]:

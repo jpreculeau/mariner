@@ -184,14 +184,17 @@ récentes : il survit donc à un redémarrage sans grossir sans limite.
 
 Deux choses découlent d'un historique fondé sur l'observation :
 
-* Une impression est enregistrée dès que quelque chose la suit : un client
-  connecté, ou le tableau de bord de Mariner ouvert et visible dans un navigateur.
-  Celle qui s'est déroulée sans l'un ni l'autre n'est pas enregistrée.
-* Mariner ne sait pas distinguer, par la liaison série, une impression terminée
-  d'une impression annulée : une tâche qui a atteint sa dernière couche est
-  enregistrée comme terminée, et toute tâche arrêtée plus tôt comme arrêtée. Si
-  cela ne peut pas se savoir, par exemple parce que rien ne suivait l'impression
-  quand elle a fini, la tâche ne dit ni l'un ni l'autre.
+* Mariner regarde l'imprimante toutes les quelques secondes, qu'un client soit
+  connecté ou non, que la page soit ouverte ou non (voir ``[follow]`` dans
+  :doc:`configuration`) : une impression est donc enregistrée du début à la fin.
+  Celle qui s'est déroulée pendant que Mariner était éteint ne l'est pas.
+* Une impression annulée depuis Mariner ou depuis un client est enregistrée
+  comme arrêtée. Celle qui est annulée sur l'écran de l'imprimante ne se
+  distingue pas, par la liaison série, d'une impression terminée : une tâche qui a
+  atteint ses toutes dernières couches est enregistrée comme terminée, et toute
+  tâche finie plus tôt comme arrêtée. Si cela ne peut pas se savoir, par exemple
+  parce que l'imprimante n'a pas répondu pendant longtemps, la tâche ne dit ni
+  l'un ni l'autre.
 
 La vignette d'une tâche est laissée vide une fois son fichier supprimé, plutôt
 que de pointer vers une adresse qui ne se chargerait pas.
@@ -253,8 +256,9 @@ si vous avez besoin d'une valeur précise.
    continue de servir normalement l'interface web.
 
 .. note::
-   L'interrogation de l'état ne tourne que pendant qu'un client est connecté,
-   parce qu'elle partage la liaison série avec l'interface web.
+   L'interrogation de l'état propre à SDCP ne tourne que pendant qu'un client est
+   connecté. Elle partage la liaison série, et ce qui y est lu, avec l'interface
+   web.
 
 
 Comment cela fonctionne

@@ -179,14 +179,16 @@ it survives a restart without growing without limit.
 
 Two things follow from history being observation driven:
 
-* A print is recorded from the moment something follows it: a connected
-  client, or Mariner's dashboard open and in view in a browser. One that ran
-  with neither is not recorded.
-* Mariner cannot tell a finished print from a cancelled one over the serial
-  link, so a task that reached its final layer is recorded as completed and
-  anything that stopped earlier is recorded as stopped. Where it
-  cannot be told, as when nothing was following the print when it ended, the
-  task says neither.
+* Mariner looks at the printer every few seconds, whether or not a client is
+  connected or the page is open (see ``[follow]`` in :doc:`configuration`), so
+  a print is recorded from its beginning to its end. One that ran while
+  Mariner was off is not recorded.
+* A print cancelled from Mariner or from a client is recorded as stopped. One
+  cancelled on the printer's own screen cannot be told from a finished one over
+  the serial link: a task that reached its last few layers is
+  recorded as completed and anything that ended earlier as stopped. Where it
+  cannot be told, as when the printer did not answer for a long time, the task
+  says neither.
 
 A task's thumbnail is left empty once its file is deleted, rather than
 pointing at an address that would fail to load.
@@ -235,8 +237,8 @@ across restarts, which is what lets clients remember the printer. Pin
    Mariner logs an error and continues serving the web interface normally.
 
 .. note::
-   Status polling only runs while a client is connected, because it shares the
-   serial link with the web interface.
+   SDCP's own status polling only runs while a client is connected. It shares
+   the serial link, and what is read on it, with the web interface.
 
 
 How it works

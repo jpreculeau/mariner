@@ -313,6 +313,18 @@ class ChiTuPrinterTest(TestCase):
         # Asked three times before giving up.
         expect(self.serial_port_mock.write.call_count).to_equal(3)
 
+    def test_a_printer_that_gives_no_answer_is_said_once(self) -> None:
+        # It may be off for the whole day, and is asked all the same.
+        def ask(line: bytes) -> None:
+            self.serial_port_mock.readline.return_value = line
+            self.printer.open()
+            self.printer.get_print_status()
+            self.printer.close()
+
+        for line, said in ((b"", 1), (b"", 1), (b"ok\r\n", 1), (b"", 2), (b"", 2)):
+            ask(line)
+            expect(len(self.warned)).to_equal(said)
+
     def test_an_answer_to_an_earlier_attempt_is_not_silence(self) -> None:
         # Three attempts are made. The printer said something to the first
         # one only: it is switched on all the same.

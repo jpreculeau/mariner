@@ -82,6 +82,8 @@ class StartupTest(TestCase):
         ), patch.object(
             server, "start_providers", side_effect=record("providers")
         ), patch.object(
+            server.following, "start", side_effect=record("following")
+        ), patch.object(
             server, "serve", side_effect=record("serve")
         ), patch.object(
             server.state, "session_key", return_value=b"k" * 32
@@ -107,6 +109,7 @@ class StartupTest(TestCase):
                 "cache emptied",
                 "cache warm-up",
                 "providers",
+                "following",
                 "serve",
             ],
         )
@@ -134,6 +137,8 @@ class StartupTest(TestCase):
             server, "CacheBootstrapper"
         ), patch.object(
             server, "start_providers"
+        ), patch.object(
+            server.following, "start"
         ), patch.object(
             server.state, "session_key", return_value=b"k" * 32
         ), patch.object(
@@ -366,6 +371,8 @@ class StartupTest(TestCase):
         ), patch.object(
             server, "start_providers"
         ), patch.object(
+            server.following, "start"
+        ), patch.object(
             server.state, "session_key", return_value=b"k" * 32
         ), patch.object(
             server.auth, "clear_if_asked_on_the_boot_drive"
@@ -529,6 +536,8 @@ class StartupTest(TestCase):
         ), patch.object(
             server, "start_providers"
         ), patch.object(
+            server.following, "start"
+        ), patch.object(
             server.state, "session_key", return_value=b"k" * 32
         ), patch.object(
             server.auth, "clear_if_asked_on_the_boot_drive"
@@ -564,6 +573,8 @@ class StartupTest(TestCase):
             server, "CacheBootstrapper"
         ), patch.object(
             server, "start_providers"
+        ), patch.object(
+            server.following, "start"
         ), patch.object(
             server.state, "session_key", return_value=b"k" * 32
         ), patch.object(

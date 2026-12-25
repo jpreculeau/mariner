@@ -331,10 +331,10 @@ The protocol ChiTuBox speaks. :doc:`network-printing` describes it, and :doc:`sd
      - The TCP port of the WebSocket and of uploads, a whole number. Clients assume 3030: change it only if you know yours do not.
    * - ``[sdcp] poll_interval_secs``
      - ``3.0``
-     - How often Mariner asks the printer for its state to report, in seconds (a decimal number is accepted).
+     - How often Mariner asks the printer for its state to report, in seconds (a decimal number is accepted). A state read less than two and a half seconds ago, for the page for instance, is reported without asking again.
    * - ``[sdcp] history_enabled``
      - ``true``
-     - Whether Mariner keeps the history of prints, which it shows to clients as past tasks and on the page as the last print. The history is kept, and fed by the page's own status reads, even with ``[sdcp] enabled = false``. Write ``false`` to keep none.
+     - Whether Mariner keeps the history of prints, which it shows to clients as past tasks and on the page as the last print. The history is kept, and fed by Mariner's own look at the printer, even with ``[sdcp] enabled = false``. Write ``false`` to keep none.
    * - ``[sdcp] history_limit``
      - ``50``
      - How many of the most recent tasks the history keeps, as a whole number.
@@ -363,3 +363,25 @@ What the resin costs, so that the page can show what a print costs where its fil
    * - ``[resin] currency``
      - not set: taken from the system locale
      - The money the cost is shown in, as an ISO 4217 code such as ``"EUR"`` or ``"GBP"``. Left out, it follows the place the system locale names (``fr_FR`` gives euros); where the money of that place is not known, the cost is shown as a bare number. If the page shows another money than yours, such as pounds on a system left in ``en_GB``, write yours here.
+
+The [follow] section
+~~~~~~~~~~~~~~~~~~~~
+
+How Mariner follows a print when nobody looks at it. While the page is open or a slicer is connected, what they read is enough, and nothing more is asked of the printer. With no history (``[sdcp] history_enabled = false``), nothing is followed.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Setting
+     - Default
+     - What it does
+   * - ``[follow] enabled``
+     - ``true``
+     - Whether Mariner looks at the printer on its own. Write ``false`` for it to be asked its state only while the page is open or a slicer is connected: a print that ends while neither is there then has an unknown outcome, and one that ran with neither is not recorded.
+   * - ``[follow] printing_secs``
+     - ``5.0``
+     - The seconds between two looks while a print is under way, from 3 to 10. The shorter it is, the closer to its end a print cancelled on the printer's own screen can be told from one that completed. Anything else is passed over, and the log says so.
+   * - ``[follow] idle_secs``
+     - ``15.0``
+     - The seconds between two looks while the printer is at rest, from 3 to 60, and never less than ``printing_secs``: a print started on the printer's own screen is noticed that much later. A printer that does not answer is asked less and less often, down to every 40 seconds. Anything else is passed over, and the log says so.

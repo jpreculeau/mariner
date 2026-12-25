@@ -90,6 +90,12 @@ _STATUS_MAX_AGE_SECS = 1.0
 # trying again a moment later does ask again.
 _SILENCE_MAX_AGE_SECS = 30.0
 
+# How old a status may be to be shown or recorded without asking the printer
+# again. The page, a slicer's connection and ``following`` each look every few
+# seconds: when they do so at about the same time, one reading serves them all.
+# Shorter than the intervals they come with, so that each look brings news.
+_SHARED_STATUS_SECS = 2.5
+
 # How old a status may be for the printer to be asked its firmware version
 # on the strength of it (see ``firmware_version``). The dashboard reads the
 # status every 5 seconds, so what it left behind is still good when the
@@ -195,6 +201,25 @@ def printer_session() -> Iterator[ChiTuPrinter]:
             _forget_last_status()
 
 
+def stop_print() -> None:
+    """Tell the printer to stop the print under way.
+
+    Every interface stops a print through here: a print that was told to
+    stop is recorded as stopped, however close to its end. Raises whatever
+    ``ChiTuPrinter.stop_printing`` raises, and then nothing is recorded: the
+    print may be going on.
+    """
+    # Here, not at the top: the providers import this module.
+    from mariner.server.providers.sdcp.history import recorder
+
+    with printer_session() as printer:
+        printer.stop_printing()
+        # Before anybody can read the status the command led to.
+        history = recorder()
+        if history is not None:
+            history.stop_asked()
+
+
 def start_print(name: str) -> str:
     """Tell the printer to print the file a client calls *name*.
 
@@ -229,6 +254,9 @@ def start_print(name: str) -> str:
 
     Otherwise raises whatever ``ChiTuPrinter.start_printing`` raises.
     """
+    # Here, not at the top: the providers import this module.
+    from mariner.server.providers.sdcp.history import recorder
+
     with _change_lock:
         relative_path = printable_relative_path(name)
         status, _ = read_status()
@@ -243,21 +271,19 @@ def start_print(name: str) -> str:
                 # The print command never reached the printer.
                 raise
             except BaseException:
-                # It may have: only its answer is known to be missing.
+                # It may have: only its answer is known to be missing. The
+                # print being recorded, if any, may be going on.
                 _remember_started(relative_path)
                 raise
             _remember_started(relative_path)
+            history = recorder()
+            if history is not None:
+                history.print_started()
     return relative_path
 
 
 def _remember_started(relative_path: str) -> None:
-    # Here, not at the top: the providers import this module.
-    from mariner.server.providers.sdcp.history import recorder
-
     global _just_started
-    history = recorder()
-    if history is not None:
-        history.print_started()
     started = resolve_in_files_directory(relative_path)
     if started is not None:
         with _memory_lock:
@@ -325,6 +351,29 @@ def _remembered_status() -> Optional[Tuple[PrintStatus, str]]:
     if time.monotonic() - read_at >= max_age:
         return None
     return (status, selected_file)
+
+
+def shared_status() -> Tuple[PrintStatus, str]:
+    """The status to show or record: read by whoever looked a moment ago, or now.
+
+    A command forgets what was read, so what follows one is always news. That
+    the printer did not answer is only taken from who was asking when this
+    was called: whoever looks again, to try again, has it asked again.
+    """
+    called_at = time.monotonic()
+    with _serial_lock:
+        # Looked at once the line is free: whoever held it may have read it.
+        with _memory_lock:
+            if _last_status is not None:
+                read_at, status, selected_file = _last_status
+                good_since = (
+                    called_at
+                    if status.state == PrinterState.CLOSED
+                    else time.monotonic() - _SHARED_STATUS_SECS
+                )
+                if read_at > good_since:
+                    return (status, selected_file)
+        return read_status()
 
 
 def last_known() -> Optional[Tuple[PrintStatus, float]]:

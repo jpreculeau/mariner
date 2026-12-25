@@ -46,7 +46,7 @@ from mariner.file_formats.utils import (
     get_file_extension,
     get_supported_extensions,
 )
-from mariner.printer import PrinterState
+from mariner.printer import PrinterState, PrintStatus
 from mariner.server import diagnostics
 from mariner.server.files import (
     NotPrintable,
@@ -67,8 +67,9 @@ from mariner.server.printer_access import (
     FileInUse,
     Usage,
     printer_session,
-    read_status,
+    shared_status,
     start_print,
+    stop_print,
     unless_in_use,
 )
 from mariner.server.pace import LayerPace
@@ -420,9 +421,14 @@ def _seconds_per_layer(state: PrinterState, layer: int) -> Optional[float]:
         return None
 
 
-@api.route("/print_status", methods=["GET"])
-def print_status() -> Union[str, Response]:
-    print_status, selected_file = read_status()
+def note_status(
+    print_status: PrintStatus, selected_file: str
+) -> Tuple[float, Dict[str, Any]]:
+    """Take in what the printer said: the progress, and the print's details.
+
+    What is remembered of the print (its layer, its pace, its place in the
+    history) moves on with it. The printer is not asked anything more.
+    """
     sliced_model_file: Optional[SlicedModelFile] = None
     if print_status.state not in (PrinterState.IDLE, PrinterState.CLOSED):
         sliced_model_file = _read_selected_file(selected_file)
@@ -517,14 +523,23 @@ def print_status() -> Union[str, Response]:
 
     history = recorder()
     if history is not None:
-        # What was already read: the printer is not asked anything more.
         history.observe(
+            answered=print_status.state != PrinterState.CLOSED,
+            rest_told=(
+                print_status.state == PrinterState.IDLE and print_status.counters_seen
+            ),
             printing=print_status.state not in (PrinterState.IDLE, PrinterState.CLOSED),
             filename=selected_file,
             layer=print_details.get("current_layer", 0),
             total=print_details.get("layer_count", 0),
         )
+    return (progress, print_details)
 
+
+@api.route("/print_status", methods=["GET"])
+def print_status() -> Union[str, Response]:
+    print_status, selected_file = shared_status()
+    progress, print_details = note_status(print_status, selected_file)
     return jsonify(
         {
             "state": print_status.state.value,
@@ -949,13 +964,15 @@ def printer_command(command: str) -> Union[str, Response]:
             abort(make_response(jsonify(body), 409))
         return jsonify({"success": True})
 
+    if printer_command == PrinterCommand.CANCEL_PRINT:
+        stop_print()
+        return jsonify({"success": True})
+
     with printer_session() as printer:
         if printer_command == PrinterCommand.PAUSE_PRINT:
             printer.pause_printing()
         elif printer_command == PrinterCommand.RESUME_PRINT:
             printer.resume_printing()
-        elif printer_command == PrinterCommand.CANCEL_PRINT:
-            printer.stop_printing()
         elif printer_command == PrinterCommand.REBOOT:
             printer.reboot()
         return jsonify({"success": True})

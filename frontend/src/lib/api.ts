@@ -24,7 +24,8 @@ export interface PrintStatusResponse {
   time_left_source?: "file" | "observed";
 }
 
-/** The newest print the history saw end, as the dashboard shows it. */
+/** The newest print of the history, once it has ended, as the dashboard
+ * shows it. */
 export interface LastPrint {
   filename: string;
   /** Unknown: Mariner could not tell how it ended. */
@@ -813,7 +814,7 @@ export const api = {
     return apiFetch<PrintStatusResponse>("/api/print_status");
   },
 
-  /** The last print that ended, or null when none has. */
+  /** The last print, or null when there is none or it has not ended yet. */
   async lastPrint(): Promise<LastPrint | null> {
     const answer = await apiFetch<LastPrintResponse>("/api/last_print");
     return answer?.last_print ?? null;

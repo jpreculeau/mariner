@@ -476,6 +476,114 @@ class PrintRecorderTest(TestCase):
     def test_an_end_seen_a_little_too_late_is_not_called_a_stop(self) -> None:
         expect(self._end_after(61).status).to_equal(TaskStatus.OTHER)
 
+    def test_a_printer_that_was_off_meanwhile_stopped_when_last_seen(self) -> None:
+        # Asked all along, it gave no answer. 95 layers were left, and no
+        # printer does more than one a second.
+        for off, looked_away, status in (
+            (90, False, TaskStatus.STOPPED),
+            (90, True, TaskStatus.OTHER),
+            (120, False, TaskStatus.OTHER),
+        ):
+            with self.subTest(off=off, looked_away=looked_away):
+                with freeze_time("2026-01-01 12:00:00") as clock:
+                    self.recorder.observe(True, "a.ctb", 5, 100)
+                    for _ in range(0 if looked_away else off // 30):
+                        clock.tick(30)
+                        self.recorder.observe(False, "", 0, 0, answered=False)
+                    if looked_away:
+                        clock.tick(off)
+                    for _ in range(3):
+                        self._idle()
+                        clock.tick(10)
+                task = none_throws(self.store.latest_task())
+                expect((task.finished, task.status)).to_equal((True, status))
+                expect(task.end_time).to_equal(task.begin_time)
+
+    def test_the_same_file_started_again_at_once_is_another_print(self) -> None:
+        # Cancelled and started again on the printer's own screen.
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 50, 100)
+            clock.tick(5)
+            self._idle()
+            clock.tick(5)
+            self.recorder.observe(True, "a.ctb", 1, 100)
+        expect(len(self.store.task_ids())).to_equal(2)
+        first = self.store._tasks[1]
+        expect((first.status, first.end_time - first.begin_time)).to_equal(
+            (TaskStatus.STOPPED, 5)
+        )
+
+    def test_a_print_started_right_after_another_is_told_from_it(self) -> None:
+        for stopped_at, rest_told, then_file, then_layer in (
+            (50, False, "b.ctb", 1),
+            (8, False, "b.ctb", 9),
+            (8, True, "a.ctb", 1),
+            (8, True, "a.ctb", 0),
+        ):
+            with self.subTest(at=stopped_at, file=then_file, layer=then_layer):
+                recorder = PrintRecorder(
+                    HistoryStore(pathlib.Path(tempfile.mkdtemp()) / "history.json")
+                )
+                with freeze_time("2026-01-01 12:00:00") as clock:
+                    recorder.observe(True, "a.ctb", stopped_at, 100)
+                    clock.tick(5)
+                    recorder.observe(False, "", 0, 0, rest_told=rest_told)
+                    clock.tick(5)
+                    recorder.observe(True, then_file, then_layer, 100)
+                expect(len(recorder.store.task_ids())).to_equal(2)
+                first = recorder.store._tasks[1]
+                expect((first.status, first.end_time - first.begin_time)).to_equal(
+                    (TaskStatus.STOPPED, 5)
+                )
+
+    def test_silence_after_an_answer_cut_short_does_not_end_a_print(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            # What it said before this print says nothing of it.
+            self.recorder.observe(False, "", 0, 0, rest_told=True)
+            clock.tick(5)
+            self.recorder.observe(True, "a.ctb", 50, 100)
+            clock.tick(5)
+            self._idle()
+            for _ in range(4):
+                clock.tick(10)
+                self.recorder.observe(False, "", 0, 0, answered=False)
+            self.recorder.observe(True, "a.ctb", 51, 100)
+        expect(len(self.store.task_ids())).to_equal(1)
+        expect(none_throws(self.store.latest_task()).finished).to_equal(False)
+
+    def test_time_looked_away_from_a_print_seen_again_no_longer_counts(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 5, 100)
+            clock.tick(300)
+            self.recorder.observe(True, "a.ctb", 6, 100)
+            for _ in range(3):
+                clock.tick(30)
+                self.recorder.observe(False, "", 0, 0, answered=False)
+            for _ in range(3):
+                self._idle()
+                clock.tick(10)
+        expect(none_throws(self.store.latest_task()).status).to_equal(
+            TaskStatus.STOPPED
+        )
+
+    def test_a_print_started_long_after_the_last_look_leaves_the_other_unknown(
+        self,
+    ) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 5, 400)
+            clock.tick(300)
+            self.recorder.print_started()
+        expect(none_throws(self.store.latest_task()).status).to_equal(TaskStatus.OTHER)
+
+    def test_one_answer_cut_short_does_not_cut_a_print_in_two(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            for layer in (50, 45, 51):
+                self.recorder.observe(True, "a.ctb", layer, 100)
+                clock.tick(5)
+                self._idle()
+                clock.tick(5)
+        expect(len(self.store.task_ids())).to_equal(1)
+
     def test_layers_that_may_have_gone_by_unseen_are_not_a_stop(self) -> None:
         # The page hidden for the last forty layers of a hundred.
         expect(self._end_after(55, layer=60).status).to_equal(TaskStatus.OTHER)
@@ -611,6 +719,33 @@ class PrintRecorderTest(TestCase):
             clock.tick(5)
             self.recorder.observe(True, "a.ctb", 1, 100)
         expect(len(self.store.task_ids())).to_equal(2)
+
+    def test_a_print_followed_by_another_before_it_was_seen_at_rest(self) -> None:
+        # Starting one takes a printer at rest: the one before had ended.
+        for layer, status in ((40, TaskStatus.STOPPED), (99, TaskStatus.COMPLETED)):
+            with self.subTest(layer=layer), freeze_time("2026-01-01") as clock:
+                self.recorder.observe(True, "a.ctb", layer, 100)
+                clock.tick(4)
+                self.recorder.print_started()
+                task = none_throws(self.store.latest_task())
+                expect((task.finished, task.status)).to_equal((True, status))
+
+    def test_a_stop_asked_for_outlasts_a_restart(self) -> None:
+        path = pathlib.Path(tempfile.gettempdir()) / "asked.json"
+        recorder = PrintRecorder(HistoryStore(path))
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            recorder.observe(True, "a.ctb", 100, 100)
+            recorder.stop_asked()
+            recorder = PrintRecorder(HistoryStore(path))
+            for _ in range(3):
+                clock.tick(10)
+                recorder.observe(False, "", 0, 0)
+        task = none_throws(recorder.store.latest_task())
+        expect((task.finished, task.status)).to_equal((True, TaskStatus.STOPPED))
+
+    def test_a_stop_asked_for_with_no_print_recorded_is_of_no_effect(self) -> None:
+        self.recorder.stop_asked()
+        expect(self.store.task_ids()).to_equal([])
 
     def test_a_cancel_followed_at_once_by_another_print_is_a_stop(self) -> None:
         with freeze_time("2026-01-01 12:00:00") as clock:

@@ -33,10 +33,12 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   passée la dernière impression finie : son fichier, **Terminée** ou
   **Interrompue**, sa durée, ses couches, et la résine utilisée quand le fichier dit
   combien, avec son coût si un prix est défini (voir :doc:`configuration`).
-  Mariner suit une impression tant que cette page est ouverte et visible, ou qu'un
-  trancheur est connecté. S'il ne sait pas dire comment elle a fini, parce que rien
-  ne la suivait à ce moment-là ou parce qu'il ne sait pas lire le fichier, la page
-  affiche **Issue inconnue**, avec le fichier seul.
+  Mariner suit une impression jusqu'à sa fin, même cette page fermée. Une impression
+  annulée depuis cette page ou depuis un trancheur est **Interrompue** ; celle qui est
+  annulée sur l'écran de l'imprimante dans ses toutes dernières couches est dite
+  **Terminée**. Si Mariner ne sait pas dire comment elle a fini, parce qu'il était
+  éteint ou que l'imprimante ne répondait pas à ce moment-là, ou parce qu'il ne sait
+  pas lire le fichier, la page affiche **Issue inconnue**, avec le fichier seul.
 * **Impression en cours** : une barre de progression, le nom du fichier, et les
   chiffres **Couche en cours**, **Nombre de couches**, **Écoulé (estimation)** et
   **Restant (estimation)**. Dessous, l'heure de fin prévue, calculée

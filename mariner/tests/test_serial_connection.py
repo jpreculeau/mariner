@@ -507,6 +507,8 @@ class SharedConnectionTest(TestCase):
         expect(self._api_status()).to_equal(("IDLE", "none.ctb"))
 
         self.board.unplug()
+        # The page looks again a few seconds later.
+        printer_access.forget_everything()
         expect(self._api_status()).to_equal(("CLOSED", ""))
         expect(self._api_status()).to_equal(("CLOSED", ""))
 

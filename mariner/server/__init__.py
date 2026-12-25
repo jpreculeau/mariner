@@ -25,6 +25,7 @@ from mariner.server import (
     certificate,
     diagnostics,
     early,
+    following,
     https,
     origin,
     refusals,
@@ -376,6 +377,7 @@ def main() -> None:
     empty_cache()
     CacheBootstrapper().start()
     start_providers()
+    following.start()
 
     # A password that is lost is cleared by a file on the boot drive.
     auth.clear_if_asked_on_the_boot_drive()

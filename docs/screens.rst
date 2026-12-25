@@ -31,9 +31,11 @@ asks the printer again every 5 seconds. Until the first answer it says
   opens the list of files. Below, **Last print** tells how the last print that
   ended went: its file, **Completed** or **Stopped**, its duration, its layers,
   and the resin it used where the file says how much, with its cost if a price
-  is set (see :doc:`configuration`). Mariner follows a print while this page is
-  open and in view, or a slicer is connected. Where it cannot tell how
-  the print ended, because nothing was following it then or because it cannot
+  is set (see :doc:`configuration`). Mariner follows a print to its end with
+  this page closed too. A print cancelled from this page or from a slicer is
+  **Stopped**; one cancelled on the printer's own screen within its last few
+  layers reads **Completed**. Where Mariner cannot tell how the print ended,
+  because it was off or the printer did not answer then, or because it cannot
   read the file, the page says **Outcome unknown**, with the file alone.
 * **Printing**: a progress bar, the name of the file, and the figures
   **Current layer**, **Total layers**, **Elapsed (estimate)** and **Remaining

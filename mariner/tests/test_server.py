@@ -276,8 +276,10 @@ class MarinerServerTest(TestCase):
 
     def test_print_status_ignores_a_lift_on_the_first_poll(self) -> None:
         # The file has only been read up to layer 130, so this can't be 170.
-        expect(self._poll_layer(8.50)).to_equal(130)
-        expect(self._poll_layer(0.50)).to_equal(10)
+        with freeze_time("2026-01-01") as clock:
+            expect(self._poll_layer(8.50)).to_equal(130)
+            clock.tick(5)
+            expect(self._poll_layer(0.50)).to_equal(10)
 
     def test_print_status_recovers_from_a_layer_that_was_too_high(self) -> None:
         with freeze_time("2026-01-01") as clock:
@@ -2569,6 +2571,57 @@ class MarinerServerTest(TestCase):
         expect((last["layers_printed"], last["layer_count"])).to_equal((16, 400))
         # 16 of 400 layers of a file of 7.77 ml.
         expect(last["resin_volume_ml"]).to_equal(0.31)
+
+    def test_how_often_to_follow_is_a_number_within_bounds(self) -> None:
+        getters = (
+            ("printing_secs", config.get_follow_printing_secs, 5.0, 10),
+            ("idle_secs", config.get_follow_idle_secs, 15.0, 60),
+        )
+        for name, getter, default, longest in getters:
+            for given, used in (
+                (3, 3.0),
+                (4.5, 4.5),
+                (longest, float(longest)),
+                (2.9, default),
+                (longest + 1, default),
+                (float("nan"), default),
+                ("5", default),
+                (True, default),
+            ):
+                with self.subTest(name=name, given=given), patch(
+                    "mariner.config._get_config",
+                    return_value={"follow": {name: given}},
+                ):
+                    expect(getter()).to_equal(used)
+                    said = f"[follow] {name}" in " ".join(config.ignored_settings())
+                    expect(said).to_equal(given != used)
+
+    def test_following_is_switched_off_by_false_alone(self) -> None:
+        for section, enabled, said in (
+            ({}, True, False),
+            ({"enabled": False}, False, False),
+            ({"enabled": "yes"}, False, True),
+            ("text", True, False),
+        ):
+            with self.subTest(section=section), patch(
+                "mariner.config._get_config", return_value={"follow": section}
+            ):
+                expect(config.get_follow_enabled()).to_equal(enabled)
+                expect(
+                    "[follow] enabled" in " ".join(config.ignored_settings())
+                ).to_equal(said)
+
+    def test_a_start_whose_answer_was_lost_leaves_the_print_recorded(self) -> None:
+        # The state could not be read: a print may be going on, and the
+        # printer have turned the new one down.
+        store = none_throws(recorder()).store
+        store.start_task("other.ctb", 400)
+        self.printer_mock.get_print_status.return_value = PrintStatus(
+            state=PrinterState.CLOSED
+        )
+        self.printer_mock.start_printing.side_effect = UnexpectedPrinterResponse("")
+        self.client.post("/api/printer/command/start_print?filename=foobar.ctb")
+        expect(store.open_task_id() is not None).to_equal(True)
 
     def test_a_bad_history_limit_does_not_break_the_page(self) -> None:
         for bad in ("abc", [1], float("inf"), 0, True):

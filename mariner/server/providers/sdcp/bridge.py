@@ -32,8 +32,9 @@ from mariner.server.printer_access import (
     TRANSIENT_ERRORS as _TRANSIENT_ERRORS,
     FileInUse,
     printer_session,
-    read_status,
+    shared_status,
     start_print,
+    stop_print,
     unless_in_use,
 )
 from mariner.server.providers.sdcp import constants, identity
@@ -120,11 +121,17 @@ class PrinterBridge:
         # Read once from the board and kept: it cannot change while running,
         # and every attribute report would otherwise cost a serial round trip.
         self._firmware_version: Optional[str] = None
+        # Whether the last status read was an answer of the printer.
+        self.printer_answered: bool = True
+        # Whether it said, counters included, that it is printing nothing.
+        self.rest_told: bool = False
 
     # -- printer reads -------------------------------------------------
 
     def _read_printer(self) -> Tuple[PrinterState, str, int, int, Optional[float]]:
-        status, selected = read_status()
+        status, selected = shared_status()
+        self.printer_answered = status.state != PrinterState.CLOSED
+        self.rest_told = status.state == PrinterState.IDLE and status.counters_seen
         return (
             status.state,
             selected or "",
@@ -446,16 +453,11 @@ class PrinterBridge:
         with printer_session() as printer:
             printer.resume_printing()
 
-    @staticmethod
-    def _stop() -> None:
-        with printer_session() as printer:
-            printer.stop_printing()
-
     def pause_print(self) -> int:
         return self._acknowledged("pause", self._pause)
 
     def stop_print(self) -> int:
-        return self._acknowledged("stop", self._stop)
+        return self._acknowledged("stop", stop_print)
 
     def resume_print(self) -> int:
         return self._acknowledged("resume", self._resume)

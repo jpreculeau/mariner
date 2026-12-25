@@ -151,6 +151,10 @@ class SerialConnection:
         # of the error and its number, never its message (which has the
         # path of the device). None while the port is open.
         self.last_open_error: Optional[str] = None
+        # Whether it was said that the printer gives no answer that can be
+        # read. Said once until it does: it may be off for the whole day,
+        # and is asked all the same.
+        self.no_answer_said = False
         # What the board last said its firmware is. Forgotten by
         # ``forget_firmware_version`` when the board turns out closed.
         self.firmware_version: Optional[str] = None
@@ -380,10 +384,13 @@ class ChiTuPrinter:
                 self._drop_connection()
                 # The line failed: that is not the same as hearing nothing.
                 return PrintStatus(state=PrinterState.CLOSED)
+            no_answer_said = self._connection.no_answer_said
+            self._connection.no_answer_said = match is None and "ok" not in data
             if match is None:
                 if "ok" in data:
                     return PrintStatus(state=PrinterState.IDLE)
-                logger.warning(
+                logger.log(
+                    logging.DEBUG if no_answer_said else logging.WARNING,
                     "M4000 returned no parseable status payload; "
                     "treating printer as CLOSED. last_response=%r",
                     data,

@@ -522,15 +522,26 @@ class SDCPService:
         payload = await self._in_executor(
             lambda: self._bridge.snapshot_status(transferring=transferring)
         )
-        self._record_history(payload)
+        # SDCP has no word for a printer that does not answer: the payload
+        # gives it as idle.
+        self._record_history(
+            payload,
+            answered=self._bridge.printer_answered,
+            rest_told=self._bridge.rest_told,
+        )
         self._attach_history_task(payload)
         return payload
 
-    def _record_history(self, payload: Dict[str, Any]) -> None:
+    def _record_history(
+        self,
+        payload: Dict[str, Any],
+        answered: bool = True,
+        rest_told: bool = False,
+    ) -> None:
         """Open, advance, and close history tasks from an observed status.
 
         The page's own status reads tell the same recorder what they see,
-        so a print is recorded whichever of the two follows it.
+        and ``following`` does when neither is there.
         """
         if self._recorder is None:
             return
@@ -544,6 +555,8 @@ class SDCPService:
             filename=str(info.get("Filename") or ""),
             layer=int(info.get("CurrentLayer") or 0),
             total=int(info.get("TotalLayer") or 0),
+            answered=answered,
+            rest_told=rest_told,
         )
 
     def _attach_history_task(self, payload: Dict[str, Any]) -> None:

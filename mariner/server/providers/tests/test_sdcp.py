@@ -20,6 +20,7 @@ from aiohttp import web
 from aiohttp.client_exceptions import ClientConnectionResetError
 from aiohttp.test_utils import make_mocked_request
 from pyexpect import expect
+from pyre_extensions import none_throws
 from pyfakefs.fake_filesystem import FakeFilesystem
 from pyfakefs.fake_filesystem_unittest import TestCase
 
@@ -268,6 +269,21 @@ class SDCPBridgeTest(TestCase):
         status = self.bridge.snapshot_status()
         expect(status["CurrentStatus"]).to_equal([int(constants.MachineStatus.IDLE)])
         expect(status["PrintInfo"]["Status"]).to_equal(int(constants.PrintStatus.IDLE))
+
+    def test_only_an_answer_with_counters_tells_that_nothing_is_printed(self) -> None:
+        self.printer_mock.get_selected_file.return_value = ""
+        for state, counters_seen, told in (
+            (PrinterState.IDLE, True, True),
+            (PrinterState.IDLE, False, False),
+            (PrinterState.PRINTING, True, False),
+        ):
+            with self.subTest(state=state, counters_seen=counters_seen):
+                printer_access.forget_everything()
+                self.printer_mock.get_print_status.return_value = PrintStatus(
+                    state=state, counters_seen=counters_seen
+                )
+                self.bridge.snapshot_status()
+                expect(self.bridge.rest_told).to_equal(told)
 
     def test_status_while_printing_reports_layers(self) -> None:
         self.printer_mock.get_selected_file.return_value = "foobar.ctb"
@@ -2183,6 +2199,22 @@ class StatusTaskIdTest(TestCase):
                 self.service._record_history(payload)
         expect(self.history.open_task_id()).to_equal(open_id)
 
+    def test_a_print_that_ends_during_an_upload_is_closed_then(self) -> None:
+        # Read by the page as at rest, by SDCP as busy with the file.
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._printing("model.ctb")
+            for _ in range(4):
+                clock.tick(5)
+                none_throws(self.service._recorder).observe(False, "", 0, 0)
+                self.service._record_history(
+                    self._status(
+                        int(constants.MachineStatus.FILE_TRANSFERRING),
+                        int(constants.PrintStatus.IDLE),
+                        "",
+                    )
+                )
+        expect(self.history.open_task_id()).to_equal(None)
+
     def test_a_finished_print_reads_idle_after_a_minute(self) -> None:
         # Otherwise the card shows "Stopped" until the next print. By then
         # the client has filed the task, or files it from cmd 320 later.
@@ -2328,6 +2360,8 @@ class StatusPayloadTest(IsolatedAsyncioTestCase):
                     "TaskId": "derived-from-filename",
                 },
             }
+            bridge.printer_answered = True
+            bridge.rest_told = False
             uploads = Mock(spec=UploadManager)
             uploads.is_transferring.return_value = False
             service = SDCPService.__new__(SDCPService)
@@ -2339,6 +2373,31 @@ class StatusPayloadTest(IsolatedAsyncioTestCase):
             payload = await service._status_payload()
 
             expect(payload["PrintInfo"]["TaskId"]).to_equal(history.open_task_id())
+
+            # A printer that does not answer is given as idle, and is not
+            # taken for one at rest.
+            bridge.printer_answered = False
+            bridge.snapshot_status.return_value = {
+                "CurrentStatus": [int(constants.MachineStatus.IDLE)],
+                "PrintInfo": {"Status": int(constants.PrintStatus.IDLE)},
+            }
+            with freeze_time("2026-01-01 12:00:00") as clock:
+                for _ in range(5):
+                    clock.tick(10)
+                    await service._status_payload()
+            expect(history.open_task_id() is not None).to_equal(True)
+
+            # Once it said that it prints nothing, silence is no print.
+            bridge.printer_answered = True
+            bridge.rest_told = True
+            with freeze_time("2026-01-01 12:01:00") as clock:
+                await service._status_payload()
+                bridge.printer_answered = False
+                bridge.rest_told = False
+                for _ in range(3):
+                    clock.tick(10)
+                    await service._status_payload()
+            expect(history.open_task_id()).to_equal(None)
 
 
 class HistoryCommandTest(IsolatedAsyncioTestCase):

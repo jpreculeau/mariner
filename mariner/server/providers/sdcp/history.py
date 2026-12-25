@@ -39,6 +39,15 @@ def default_path() -> Path:
 
 # In a task's ``extra``: when it was last seen printing (seconds since 1970).
 SEEN_AT: str = "seen_at"
+# And when Mariner told the printer to stop it. The print is over then,
+# unless it is still seen printing after this many seconds: the plate has to
+# go up first.
+STOP_ASKED_AT: str = "stop_asked_at"
+STOP_TAKES_SECONDS: int = 120
+
+# How long the progress of a print may go without being written to the disk:
+# one writing for each layer would wear the card.
+UNSAVED_PROGRESS_SECONDS: float = 60.0
 
 # How much lower a layer may read than it did, for one and the same print. After
 # this many seconds unwatched, a print seen at its first layers only is allowed
@@ -87,6 +96,7 @@ class HistoryStore:
         self._lock = threading.Lock()
         self._tasks = []
         self.last_closed_at = 0
+        self._saved_at = time.monotonic()
         self._load()
 
     def _trim(self) -> None:
@@ -131,6 +141,7 @@ class HistoryStore:
         self._trim()
 
     def _save_locked(self) -> None:
+        self._saved_at = time.monotonic()
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self._path.with_suffix(self._path.suffix + ".tmp")
@@ -176,16 +187,29 @@ class HistoryStore:
             task = self._open_task_locked()
             if task is None or task.filename != filename:
                 return
-            # Written to the disk with the next layer, not at every reading.
-            task.extra[SEEN_AT] = int(time.time())
-            changed = False
+            now = int(time.time())
+            task.extra[SEEN_AT] = now
+            asked = task.extra.get(STOP_ASKED_AT)
+            if type(asked) is int and abs(now - asked) > STOP_TAKES_SECONDS:
+                del task.extra[STOP_ASKED_AT]
+            # Written to the disk at once if it says where the print is for
+            # the first time, or that it is at its last layer.
+            at_once = False
             if layer > task.already_print_layer:
+                at_once = not task.already_print_layer or layer >= total_layer
                 task.already_print_layer = layer
-                changed = True
             if total_layer and total_layer != task.total_layer:
                 task.total_layer = total_layer
-                changed = True
-            if changed:
+                at_once = True
+            if at_once or time.monotonic() - self._saved_at >= UNSAVED_PROGRESS_SECONDS:
+                self._save_locked()
+
+    def stop_asked(self) -> None:
+        """The printer has taken the command to stop the open task."""
+        with self._lock:
+            task = self._open_task_locked()
+            if task is not None:
+                task.extra[STOP_ASKED_AT] = int(time.time())
                 self._save_locked()
 
     def finish_task(self, status: int, end_time: Optional[int] = None) -> None:
@@ -224,6 +248,14 @@ class HistoryStore:
             if 0 < layer < task.already_print_layer - misread:
                 self._close_locked(task, TaskStatus.OTHER)
 
+    def open_print(self) -> Tuple[str, int]:
+        """The open task's file and the furthest layer seen, or ``("", 0)``."""
+        with self._lock:
+            task = self._open_task_locked()
+            if task is None:
+                return ("", 0)
+            return (task.filename, task.already_print_layer)
+
     def layers_left(self) -> Optional[int]:
         """How many layers of the open task have not been seen, if known."""
         with self._lock:
@@ -242,9 +274,12 @@ class HistoryStore:
                 end_time = _seen_at(task, end_time)
         # The clock may have been set back since the print began.
         task.end_time = max(end_time, task.begin_time)
-        # A print that reached its last layer completed; anything else that
-        # stopped early is recorded as stopped rather than completed.
-        if status == TaskStatus.COMPLETED or (
+        # A print that reached its last layer completed, unless it was told to
+        # stop; anything else that stopped early is recorded as stopped rather
+        # than completed.
+        if STOP_ASKED_AT in task.extra:
+            task.status = TaskStatus.STOPPED
+        elif status == TaskStatus.COMPLETED or (
             task.total_layer and task.already_print_layer >= task.total_layer
         ):
             task.status = TaskStatus.COMPLETED
@@ -336,15 +371,15 @@ class HistoryStore:
 
 
 # Idle observations in a row, and at least this many seconds of them (or twice
-# the poll interval, if longer), before a history task is closed. A serial
-# read that fails reads as idle, and the page and SDCP both observe, so a
-# count alone would close a print on one blip seen by both.
+# the poll interval, if longer), before a history task is closed. An answer
+# cut short reads as idle, and one reading can be observed by several, so a
+# count alone would close a print on one blip seen by all.
 IDLE_SAMPLES_BEFORE_CLOSE: int = 2
 MIN_IDLE_SECONDS: float = 10.0
 
 # How long (or twice the poll interval, if longer) a print may go unseen
-# before the printer is found at rest, and still be said to have stopped
-# early. Beyond, nobody was watching when it ended: it may have completed.
+# before the printer is found at rest, and still be said to have ended then.
+# Beyond, it is said to have lasted until it was last seen.
 MAX_UNWATCHED_SECONDS: float = 60.0
 
 # Faster than any printer exposes, lifts and lowers: a print whose last layers
@@ -360,7 +395,8 @@ class PrintRecorder:
     """Opens, advances and closes history tasks from the statuses observed.
 
     Whatever reads the printer's status (the page, an SDCP client's
-    connection) tells it what it saw: there is no reading of its own. One
+    connection, ``following``) tells it what it saw: there is no reading of
+    its own. One
     recorder serves the whole process (see ``recorder``), so that the same
     print is not recorded twice.
     """
@@ -370,12 +406,35 @@ class PrintRecorder:
         self._lock = threading.Lock()
         self._idle_observations = 0
         self._idle_since: Optional[float] = None
+        # Whether the printer itself said, since then, that it prints nothing.
+        self._rest_told = False
         # When the printer was last seen printing; None since Mariner started.
         self._printing_seen: Optional[float] = None
+        # When a status was last recorded, whatever it said.
+        self.observed_at: Optional[float] = None
+        # Whether nobody looked for a while since the print was last seen.
+        self._looked_away = False
 
     def _reset_idle(self) -> None:
         self._idle_observations = 0
         self._idle_since = None
+        self._rest_told = False
+
+    def _is_another_print(self, filename: str, layer: int) -> bool:
+        """Whether a print seen just after a rest is not the open task's.
+
+        An answer cut short reads as a rest too, so the same file must then
+        be seen well below the layer it had reached, unless the printer did
+        say that it was printing nothing.
+        """
+        open_file, reached = self.store.open_print()
+        if self._idle_since is None or not open_file or not filename:
+            return False
+        if filename != open_file:
+            return True
+        if self._rest_told:
+            return layer < reached
+        return 0 < layer < reached - LAYER_MISREAD
 
     def observe(
         self,
@@ -384,15 +443,30 @@ class PrintRecorder:
         layer: int,
         total: int,
         busy: bool = False,
+        answered: bool = True,
+        rest_told: bool = False,
     ) -> None:
-        """Record one status. *busy*: the printer is doing something else
-        than printing (a file transfer), so it is not at rest."""
+        """Record one status.
+
+        *busy*: a file is being sent, so it is not taken for a printer at
+        rest. *answered*: whether the printer said anything that can be
+        read. If not, a print may well be going on, unless the printer had
+        said it was at rest. *rest_told*: whether it says so now, with
+        counters at zero: an answer cut short to "ok" only looks like it.
+        """
         with self._lock:
             two_polls = 2 * config.get_sdcp_poll_interval_secs()
             longest_gap = max(two_polls, MAX_UNWATCHED_SECONDS)
             now = time.monotonic()
+            if self.observed_at is not None and now - self.observed_at > longest_gap:
+                self._looked_away = True
+            self.observed_at = now
             if printing:
+                if self._is_another_print(filename, layer):
+                    # Started before the end of the other was settled.
+                    self._close(now - self._idle_since, longest_gap)
                 self._printing_seen = now
+                self._looked_away = False
                 if not filename:
                     # Printing but the name read failed: still a sign the
                     # printer is working, so it breaks the idle streak.
@@ -403,14 +477,14 @@ class PrintRecorder:
                 self.store.start_task(filename, total)
                 self.store.update_progress(filename, layer, total)
                 return
-            if busy:
-                self._reset_idle()
+            if busy or (not answered and not self._rest_told):
                 return
+            self._rest_told = self._rest_told or rest_told
 
             # Close only on several idle observations spread over enough
             # time. Mariner cannot see the difference between a finished
-            # print and a cancelled one, so the store infers it from layers
-            # reached.
+            # print and one cancelled on the printer, so it infers it from
+            # the layers reached.
             if self._idle_since is None:
                 self._idle_since = now
             self._idle_observations += 1
@@ -425,25 +499,39 @@ class PrintRecorder:
         """Mariner has started a print: whatever task is open was another."""
         with self._lock:
             two_polls = 2 * config.get_sdcp_poll_interval_secs()
-            if self._idle_since is None:
-                self.store.finish_task(TaskStatus.OTHER)
-            else:
-                idle_secs = time.monotonic() - self._idle_since
-                self._close(idle_secs, max(two_polls, MAX_UNWATCHED_SECONDS))
+            now = time.monotonic()
+            # The printer took the new print: the other one is over by now.
+            idle_secs = 0.0 if self._idle_since is None else now - self._idle_since
+            self._close(idle_secs, max(two_polls, MAX_UNWATCHED_SECONDS))
             self._reset_idle()
+
+    def stop_asked(self) -> None:
+        """The printer has taken Mariner's command to stop the print."""
+        with self._lock:
+            if self._idle_since is None:
+                self.store.stop_asked()
 
     def _close(self, idle_secs: float, longest_gap: float) -> None:
         """End the open task, at rest for *idle_secs*.
 
-        It is said to have stopped only if its end was watched, and if the
-        layers left were too many to go by in between.
+        It is said to have stopped if the layers left were too many to go by
+        since it was last seen, and to have completed if it was watched to
+        its end. Unseen for longer than *longest_gap*, it is said to have
+        stopped only if the printer was asked all along and did not answer:
+        it was off, and the print lasted until it was last seen.
         """
+        now = time.monotonic()
+        looked_away = self._looked_away or (
+            self.observed_at is not None and now - self.observed_at > longest_gap
+        )
         left = self.store.layers_left()
         if self._printing_seen is not None and left is not None:
-            gap = time.monotonic() - idle_secs - self._printing_seen
+            gap = now - idle_secs - self._printing_seen
             ended = int(time.time() - idle_secs)
-            unseen = max(gap * MAX_LAYERS_PER_SECOND, LAYERS_READ_LATE)
-            if gap <= longest_gap and left > unseen:
+            too_many = left > max(gap * MAX_LAYERS_PER_SECOND, LAYERS_READ_LATE)
+            if too_many and (gap <= longest_gap or not looked_away):
+                if gap > longest_gap:
+                    ended = int(ended - gap)
                 self.store.finish_task(TaskStatus.STOPPED, ended)
                 return
             if gap <= CLOSELY_WATCHED_SECONDS:

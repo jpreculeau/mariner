@@ -342,10 +342,10 @@ Le protocole que parle ChiTuBox. :doc:`La page sur l'impression en réseau <netw
      - Le port TCP du WebSocket et des envois, un nombre entier. Les clients supposent 3030 : ne le changez que si vous savez que les vôtres ne le font pas.
    * - ``[sdcp] poll_interval_secs``
      - ``3.0``
-     - L'intervalle, en secondes, entre deux demandes d'état que Mariner fait à l'imprimante pour le signaler (un nombre décimal est accepté).
+     - L'intervalle, en secondes, entre deux demandes d'état que Mariner fait à l'imprimante pour le signaler (un nombre décimal est accepté). Un état lu il y a moins de deux secondes et demie, pour la page par exemple, est signalé sans rien redemander.
    * - ``[sdcp] history_enabled``
      - ``true``
-     - Indique si Mariner garde l'historique des impressions, qu'il montre aux clients comme des tâches passées et sur la page comme la dernière impression. L'historique est tenu, et alimenté par les lectures d'état de la page elle-même, même avec ``[sdcp] enabled = false``. Écrivez ``false`` pour n'en garder aucune.
+     - Indique si Mariner garde l'historique des impressions, qu'il montre aux clients comme des tâches passées et sur la page comme la dernière impression. L'historique est tenu, et alimenté par ce que Mariner lit lui-même sur l'imprimante, même avec ``[sdcp] enabled = false``. Écrivez ``false`` pour n'en garder aucune.
    * - ``[sdcp] history_limit``
      - ``50``
      - Le nombre de tâches les plus récentes que l'historique garde, en nombre entier.
@@ -374,3 +374,25 @@ Ce que coûte la résine, pour que la page montre ce que coûte une impression d
    * - ``[resin] currency``
      - non défini : pris dans la locale du système
      - La monnaie dans laquelle le coût est montré, en code ISO 4217 comme ``"EUR"`` ou ``"GBP"``. Omis, elle suit le lieu que nomme la locale du système (``fr_FR`` donne des euros) ; si la monnaie de ce lieu n'est pas connue, le coût est montré en nombre seul. Si la page montre une autre monnaie que la vôtre, par exemple des livres sur un système resté en ``en_GB``, écrivez la vôtre ici.
+
+La section [follow]
+~~~~~~~~~~~~~~~~~~~
+
+Comment Mariner suit une impression que personne ne regarde. Tant que la page est ouverte ou qu'un trancheur est connecté, ce qu'ils lisent suffit, et rien de plus n'est demandé à l'imprimante. Sans historique (``[sdcp] history_enabled = false``), rien n'est suivi.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Réglage
+     - Défaut
+     - Ce qu'il fait
+   * - ``[follow] enabled``
+     - ``true``
+     - Indique si Mariner regarde l'imprimante de lui-même. Écrivez ``false`` pour que son état ne lui soit demandé que lorsque la page est ouverte ou qu'un trancheur est connecté : une impression qui finit sans l'un ni l'autre a alors une issue inconnue, et celle qui s'est déroulée sans eux n'est pas enregistrée.
+   * - ``[follow] printing_secs``
+     - ``5.0``
+     - Les secondes entre deux regards pendant une impression, de 3 à 10. Plus ce temps est court, plus une impression annulée sur l'écran de l'imprimante près de sa fin se distingue d'une impression terminée. Toute autre valeur est ignorée, et le journal le dit.
+   * - ``[follow] idle_secs``
+     - ``15.0``
+     - Les secondes entre deux regards quand l'imprimante est au repos, de 3 à 60, et jamais moins que ``printing_secs`` : une impression lancée sur l'écran de l'imprimante est remarquée d'autant plus tard. Une imprimante qui ne répond pas est interrogée de moins en moins souvent, jusqu'à toutes les 40 secondes. Toute autre valeur est ignorée, et le journal le dit.

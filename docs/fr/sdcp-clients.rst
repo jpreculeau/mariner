@@ -265,9 +265,10 @@ Dépannage de SDCP
    exactement comme le fait l'interface web.
 
 **Il manque des impressions dans l'historique.**
-   L'historique se construit en surveillant l'imprimante, tant qu'un client est
-   connecté ou que le tableau de bord de Mariner est ouvert et visible. Une impression qui s'est
-   déroulée sans l'un ni l'autre n'est pas enregistrée. Ce qui est enregistré est
+   L'historique se construit en surveillant l'imprimante, tant que Mariner tourne.
+   Une impression qui s'est déroulée pendant que Mariner était éteint n'est pas
+   enregistrée ; avec ``[follow] enabled = false``, celle qui s'est déroulée sans
+   client connecté et tableau de bord fermé ne l'est pas non plus. Ce qui est enregistré est
    gardé dans le dossier d'état de Mariner et survit à un redémarrage ;
    ``history_path`` le garde ailleurs.
 

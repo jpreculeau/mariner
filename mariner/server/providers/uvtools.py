@@ -54,8 +54,9 @@ from mariner.server.files import (
 from mariner.server.printer_access import (
     FileInUse,
     printer_session,
-    read_status,
+    shared_status,
     start_print,
+    stop_print,
     unless_in_use,
 )
 from mariner.server.utils import read_cached_sliced_model_file
@@ -296,8 +297,7 @@ class UVToolsProvider(NetworkPrintProvider):
         return jsonify({"success": True})
 
     def _stop_print(self, filename: str = "") -> Union[str, Response]:
-        with printer_session() as printer:
-            printer.stop_printing()
+        stop_print()
         logger.info("UVTools stop")
         return jsonify({"success": True})
 
@@ -323,7 +323,7 @@ class UVToolsProvider(NetworkPrintProvider):
         return jsonify({"files": file_list})
 
     def _print_status(self) -> Union[str, Response]:
-        status, selected_file = read_status()
+        status, selected_file = shared_status()
         if status.state == PrinterState.CLOSED:
             return jsonify({"state": PrinterState.CLOSED.value})
 

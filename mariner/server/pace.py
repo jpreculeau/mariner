@@ -2,7 +2,7 @@
 
 The time a sliced file says a print takes is the slicer's guess. Once a few
 layers have gone by, the time they took says more. This only looks at the
-layers the page's own status reads show: it asks the printer nothing.
+layers shown by the status reads there are: it asks the printer nothing.
 """
 
 from collections import deque
