@@ -17,6 +17,9 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from mariner import config
+from mariner.server import state
+
 logger: logging.Logger = logging.getLogger(__name__)
 
 
@@ -27,6 +30,11 @@ class TaskStatus:
     COMPLETED = 1
     EXCEPTION = 2
     STOPPED = 3
+
+
+def default_path() -> Path:
+    """Where the history is kept: the service writes it, the page reads it."""
+    return config.get_sdcp_history_path() or state.directory() / "sdcp_history.json"
 
 
 class TimeLapseStatus:
@@ -97,6 +105,10 @@ class HistoryStore:
                 # throw the whole history away.
                 continue
             if not _has_integer_counters(record):
+                continue
+            if not (
+                isinstance(record.filename, str) and isinstance(record.task_id, str)
+            ):
                 continue
             loaded.append(record)
         self._tasks = loaded
@@ -213,6 +225,11 @@ class HistoryStore:
         with self._lock:
             return replace(self._tasks[0]) if self._tasks else None
 
+    def latest_finished(self) -> Optional[TaskRecord]:
+        """A copy of the newest task that has ended, if there is one."""
+        with self._lock:
+            return next((replace(t) for t in self._tasks if t.finished), None)
+
     def filename_for(self, task_id: str) -> Optional[str]:
         with self._lock:
             for task in self._tasks:
@@ -264,6 +281,97 @@ class HistoryStore:
         return entries
 
 
+# Idle observations in a row, and at least this many seconds of them (or twice
+# the poll interval, if longer), before a history task is closed. A serial
+# read that fails reads as idle, and the page and SDCP both observe, so a
+# count alone would close a print on one blip seen by both.
+IDLE_SAMPLES_BEFORE_CLOSE: int = 2
+MIN_IDLE_SECONDS: float = 10.0
+
+
+class PrintRecorder:
+    """Opens, advances and closes history tasks from the statuses observed.
+
+    Whatever reads the printer's status (the page, an SDCP client's
+    connection) tells it what it saw: there is no reading of its own. One
+    recorder serves the whole process (see ``recorder``), so that the same
+    print is not recorded twice.
+    """
+
+    def __init__(self, store: HistoryStore) -> None:
+        self.store = store
+        self._lock = threading.Lock()
+        self._idle_observations = 0
+        self._idle_since: Optional[float] = None
+
+    def _reset_idle(self) -> None:
+        self._idle_observations = 0
+        self._idle_since = None
+
+    def observe(
+        self,
+        printing: bool,
+        filename: str,
+        layer: int,
+        total: int,
+        busy: bool = False,
+    ) -> None:
+        """Record one status. *busy*: the printer is doing something else
+        than printing (a file transfer), so it is not at rest."""
+        with self._lock:
+            if printing:
+                if not filename:
+                    # Printing but the name read failed: still a sign the
+                    # printer is working, so it breaks the idle streak.
+                    self._reset_idle()
+                    return
+                self._reset_idle()
+                self.store.start_task(filename, total)
+                self.store.update_progress(filename, layer, total)
+                return
+            if busy:
+                self._reset_idle()
+                return
+
+            # Close only on several idle observations spread over enough
+            # time. Mariner cannot see the difference between a finished
+            # print and a cancelled one, so the store infers it from layers
+            # reached.
+            now = time.monotonic()
+            if self._idle_since is None:
+                self._idle_since = now
+            self._idle_observations += 1
+            wait = max(2 * config.get_sdcp_poll_interval_secs(), MIN_IDLE_SECONDS)
+            if (
+                self._idle_observations >= IDLE_SAMPLES_BEFORE_CLOSE
+                and now - self._idle_since >= wait
+            ):
+                self.store.finish_task(TaskStatus.STOPPED)
+
+
+_recorder_lock = threading.Lock()
+_recorder: Optional[Tuple[Tuple[Path, int], PrintRecorder]] = None
+
+
+def recorder() -> Optional[PrintRecorder]:
+    """The recorder of this process, or None where no history is kept."""
+    global _recorder
+    if not config.get_sdcp_history_enabled():
+        return None
+    where = (default_path(), config.get_sdcp_history_limit())
+    with _recorder_lock:
+        if _recorder is None or _recorder[0] != where:
+            _recorder = (where, PrintRecorder(HistoryStore(*where)))
+        return _recorder[1]
+
+
+def forget_recorder() -> None:
+    """Make the next ``recorder`` read the history again. For tests."""
+    global _recorder
+    with _recorder_lock:
+        _recorder = None
+
+
 def _slice_information(
     task: TaskRecord, estimate: Optional[Tuple[float, float]]
 ) -> Dict[str, Any]:
@@ -285,19 +393,23 @@ def _slice_information(
     }
 
 
-def _printed_volume(task: TaskRecord, estimate: Optional[Tuple[float, float]]) -> float:
-    """Resin used so far, in ml.
+def printed_share(task: TaskRecord) -> float:
+    """The share of the file's resin a task used, from 0 to 1.
 
     Files give only the total, so a print that has not finished is
     estimated by the share of layers it reached.
     """
-    volume = (estimate or (0.0, 0.0))[0]
     if task.status == TaskStatus.COMPLETED:
-        return _finite(round(volume, 3))
-    if not task.total_layer:
+        return 1.0
+    if task.total_layer <= 0:
         return 0.0
-    share = min(task.already_print_layer, task.total_layer) / task.total_layer
-    return _finite(round(volume * share, 3))
+    return max(0, min(task.already_print_layer, task.total_layer)) / task.total_layer
+
+
+def _printed_volume(task: TaskRecord, estimate: Optional[Tuple[float, float]]) -> float:
+    """Resin used so far, in ml."""
+    volume = (estimate or (0.0, 0.0))[0]
+    return _finite(round(volume * printed_share(task), 3))
 
 
 def _has_integer_counters(record: TaskRecord) -> bool:

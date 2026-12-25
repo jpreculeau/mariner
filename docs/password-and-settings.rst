@@ -752,7 +752,7 @@ resets everything they clear). The folder Mariner reads holds:
 - ``access-keys-only``: there when "Only access keys from the Internet" is
   on, and no longer when it is off;
 - ``sign-ins``: the journal of sign-ins and attempts;
-- ``sdcp_history.json``: the prints shown to ChiTuBox as past tasks.
+- ``sdcp_history.json``: the prints shown to ChiTuBox as past tasks and on the page.
 
 Keep this directory when you move an installation; in Docker it is a volume.
 

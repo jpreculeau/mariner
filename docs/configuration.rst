@@ -266,7 +266,7 @@ What Mariner keeps for itself from one start to the next.
      - What it does
    * - ``[state] directory``
      - ``"/var/lib/mariner"``
-     - The folder where Mariner keeps what must outlast a restart, for itself alone: the key that signs sessions, the password's hash, the settings changed from the page, the history of prints shown to slicers. The service is given the default folder. To run several instances on one computer, give each a folder of its own. :doc:`password-and-settings` says what is kept there.
+     - The folder where Mariner keeps what must outlast a restart, for itself alone: the key that signs sessions, the password's hash, the settings changed from the page, the history of prints shown to slicers and on the page. The service is given the default folder. To run several instances on one computer, give each a folder of its own. :doc:`password-and-settings` says what is kept there.
 
 The [uvtools] section
 ~~~~~~~~~~~~~~~~~~~~~
@@ -334,10 +334,29 @@ The protocol ChiTuBox speaks. :doc:`network-printing` describes it, and :doc:`sd
      - How often Mariner asks the printer for its state to report, in seconds (a decimal number is accepted).
    * - ``[sdcp] history_enabled``
      - ``true``
-     - Whether Mariner keeps the history of prints it shows to clients as past tasks. Write ``false`` to keep none.
+     - Whether Mariner keeps the history of prints, which it shows to clients as past tasks and on the page as the last print. The history is kept, and fed by the page's own status reads, even with ``[sdcp] enabled = false``. Write ``false`` to keep none.
    * - ``[sdcp] history_limit``
      - ``50``
      - How many of the most recent tasks the history keeps, as a whole number.
    * - ``[sdcp] history_path``
      - not set: kept in the state folder
      - The file the history is kept in, where you want it elsewhere. Left out, it is kept with what Mariner keeps from one start to the next (see ``[state] directory``).
+
+The [resin] section
+~~~~~~~~~~~~~~~~~~~
+
+What the resin costs, so that the page can show what a print costs where its file says how much resin it uses. Mariner shows a number: the unit of money is yours. Without a price, no cost is shown.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Setting
+     - Default
+     - What it does
+   * - ``[resin] price_per_litre``
+     - not set: no cost is shown
+     - The price of a litre of resin, as a number above zero. The cost of a print is then its volume of resin times this price. Anything else is passed over, and the log says so.
+   * - ``[resin] price_per_kg``
+     - not set: no cost is shown
+     - The price of a kilogram of resin, as a number above zero. The cost of a print is then its weight of resin times this price, and comes before the price per litre when both are set. Anything else is passed over, and the log says so.

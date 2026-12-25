@@ -1,0 +1,33 @@
+"""The resin a print uses, and what it costs at the price in the settings."""
+
+import math
+from typing import Dict, Optional
+
+from mariner import config
+
+
+def _known(amount: float) -> Optional[float]:
+    return round(amount, 2) if amount > 0 else None
+
+
+def resin_figures(volume_ml: float, weight_g: float) -> Dict[str, Optional[float]]:
+    """Volume, weight and cost of an amount of resin, None where unknown.
+
+    The cost comes from the price per kilogram when the weight is known,
+    else from the price per litre. Without a price for what is known, it is
+    None: no cost is made up.
+    """
+    cost: Optional[float] = None
+    per_kg = config.get_resin_price_per_kg()
+    per_litre = config.get_resin_price_per_litre()
+    if per_kg is not None and weight_g > 0:
+        cost = weight_g / 1000 * per_kg
+    elif per_litre is not None and volume_ml > 0:
+        cost = volume_ml / 1000 * per_litre
+    if cost is not None and not math.isfinite(cost):
+        cost = None
+    return {
+        "resin_volume_ml": _known(volume_ml),
+        "resin_weight_g": _known(weight_g),
+        "resin_cost": round(cost, 2) if cost is not None else None,
+    }

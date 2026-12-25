@@ -93,6 +93,14 @@ DEFAULT_IN_WORDS: Dict[Setting, Tuple[str, str]] = {
         "not set: kept in the state folder",
         "None: the service keeps it in the state directory",
     ),
+    ("resin", "price_per_litre"): (
+        "not set: no cost is shown",
+        "None: without a price no cost is made up",
+    ),
+    ("resin", "price_per_kg"): (
+        "not set: no cost is shown",
+        "None: without a price no cost is made up",
+    ),
 }
 # The same words on the French page (the setting and the value are not
 # translated: only what says there is no value).
@@ -108,6 +116,8 @@ DEFAULT_IN_WORDS_FR: Dict[Setting, str] = {
     ("sdcp", "internal_machine_name"): "vide\u00a0: non envoyé",
     ("sdcp", "mainboard_id"): "non défini\u00a0: fabriqué à partir du Raspberry Pi",
     ("sdcp", "history_path"): "non défini\u00a0: gardé dans le dossier d'état",
+    ("resin", "price_per_litre"): "non défini\u00a0: aucun coût n'est montré",
+    ("resin", "price_per_kg"): "non défini\u00a0: aucun coût n'est montré",
 }
 # Getters that give a unit other than the one the file is written in: what
 # the page shows is the file's.

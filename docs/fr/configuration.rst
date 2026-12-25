@@ -277,7 +277,7 @@ Ce que Mariner garde pour lui d'un démarrage au suivant.
      - Ce qu'il fait
    * - ``[state] directory``
      - ``"/var/lib/mariner"``
-     - Le dossier où Mariner garde ce qui doit survivre à un redémarrage, pour lui seul : la clé qui signe les sessions, le condensat du mot de passe (une empreinte qui ne permet pas de retrouver le mot de passe), les réglages changés depuis la page, l'historique des impressions montré aux trancheurs. Le service reçoit le dossier par défaut. Pour faire tourner plusieurs instances sur un même Raspberry Pi, donnez à chacune un dossier à elle. Pour le détail, :doc:`la page du mot de passe et des réglages <password-and-settings>` dit ce qui y est gardé.
+     - Le dossier où Mariner garde ce qui doit survivre à un redémarrage, pour lui seul : la clé qui signe les sessions, le condensat du mot de passe (une empreinte qui ne permet pas de retrouver le mot de passe), les réglages changés depuis la page, l'historique des impressions montré aux trancheurs et sur la page. Le service reçoit le dossier par défaut. Pour faire tourner plusieurs instances sur un même Raspberry Pi, donnez à chacune un dossier à elle. Pour le détail, :doc:`la page du mot de passe et des réglages <password-and-settings>` dit ce qui y est gardé.
 
 La section [uvtools]
 ~~~~~~~~~~~~~~~~~~~~
@@ -345,10 +345,29 @@ Le protocole que parle ChiTuBox. :doc:`La page sur l'impression en réseau <netw
      - L'intervalle, en secondes, entre deux demandes d'état que Mariner fait à l'imprimante pour le signaler (un nombre décimal est accepté).
    * - ``[sdcp] history_enabled``
      - ``true``
-     - Indique si Mariner garde l'historique des impressions qu'il montre aux clients comme des tâches passées. Écrivez ``false`` pour n'en garder aucune.
+     - Indique si Mariner garde l'historique des impressions, qu'il montre aux clients comme des tâches passées et sur la page comme la dernière impression. L'historique est tenu, et alimenté par les lectures d'état de la page elle-même, même avec ``[sdcp] enabled = false``. Écrivez ``false`` pour n'en garder aucune.
    * - ``[sdcp] history_limit``
      - ``50``
      - Le nombre de tâches les plus récentes que l'historique garde, en nombre entier.
    * - ``[sdcp] history_path``
      - non défini : gardé dans le dossier d'état
      - Le fichier où l'historique est gardé, si vous le voulez ailleurs. Omis, il est gardé avec ce que Mariner garde d'un démarrage au suivant (voir ``[state] directory``).
+
+La section [resin]
+~~~~~~~~~~~~~~~~~~
+
+Ce que coûte la résine, pour que la page montre ce que coûte une impression dont le fichier dit combien de résine elle utilise. Mariner montre un nombre : l'unité de monnaie est la vôtre. Sans prix, aucun coût n'est montré.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Réglage
+     - Défaut
+     - Ce qu'il fait
+   * - ``[resin] price_per_litre``
+     - non défini : aucun coût n'est montré
+     - Le prix d'un litre de résine, en nombre supérieur à zéro. Le coût d'une impression est alors son volume de résine multiplié par ce prix. Toute autre valeur est ignorée, et le journal le dit.
+   * - ``[resin] price_per_kg``
+     - non défini : aucun coût n'est montré
+     - Le prix d'un kilogramme de résine, en nombre supérieur à zéro. Le coût d'une impression est alors son poids de résine multiplié par ce prix, et passe avant le prix au litre quand les deux sont donnés. Toute autre valeur est ignorée, et le journal le dit.

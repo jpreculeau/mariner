@@ -17,11 +17,15 @@ from aiohttp import WSMsgType, multipart, web
 from pyre_extensions import none_throws
 
 from mariner import config
-from mariner.server import state
 from mariner.server import origin, provenance, refusals
 from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge
-from mariner.server.providers.sdcp.history import HistoryStore, TaskStatus
+from mariner.server.providers.sdcp.history import (
+    HistoryStore,
+    PrintRecorder,
+    TaskStatus,
+    recorder,
+)
 from mariner.server.providers.sdcp.uploads import UploadManager
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -29,10 +33,6 @@ logger: logging.Logger = logging.getLogger(__name__)
 # aiohttp rejects bodies over client_max_size. Chunks are ~1MB plus multipart
 # overhead; allow generous headroom for clients that use a larger packet size.
 MAX_UPLOAD_BODY: int = 16 * 1024 * 1024
-
-# Consecutive non-printing status samples required before a history task is
-# closed. Guards against a transient serial failure, which reads as idle.
-IDLE_SAMPLES_BEFORE_CLOSE: int = 2
 
 # How long a finished print stays in the status as STOPPED or COMPLETE. The
 # client asks for its details on every status push (a few seconds apart) and
@@ -148,14 +148,11 @@ class SDCPService:
         self._thread: Optional[threading.Thread] = None
         self._last_status: Optional[Dict[str, Any]] = None
         self._name_override: Optional[str] = None
-        self._idle_observations: int = 0
-        self._history: Optional[HistoryStore] = None
-        if config.get_sdcp_history_enabled():
-            self._history = HistoryStore(
-                config.get_sdcp_history_path()
-                or state.directory() / "sdcp_history.json",
-                limit=config.get_sdcp_history_limit(),
-            )
+        self._recorder: Optional[PrintRecorder] = recorder()
+
+    @property
+    def _history(self) -> Optional[HistoryStore]:
+        return self._recorder.store if self._recorder else None
 
     # -- lifecycle ------------------------------------------------------
 
@@ -532,34 +529,22 @@ class SDCPService:
     def _record_history(self, payload: Dict[str, Any]) -> None:
         """Open, advance, and close history tasks from an observed status.
 
-        This is the only place prints are noticed, and it runs on the same
-        cadence as status polling, so prints started while no client is
-        connected are not recorded.
+        The page's own status reads tell the same recorder what they see,
+        so a print is recorded whichever of the two follows it.
         """
-        history = self._history
-        if history is None:
+        if self._recorder is None:
             return
         info = payload.get("PrintInfo") or {}
-        filename = str(info.get("Filename") or "")
-        printing = int(constants.MachineStatus.PRINTING) in (
-            payload.get("CurrentStatus") or []
+        self._recorder.observe(
+            # The print's own state, not the displayed machine status: that
+            # reads "transferring" during an upload mid-print.
+            printing=int(info.get("Status") or 0) != int(constants.PrintStatus.IDLE),
+            busy=int(constants.MachineStatus.FILE_TRANSFERRING)
+            in (payload.get("CurrentStatus") or []),
+            filename=str(info.get("Filename") or ""),
+            layer=int(info.get("CurrentLayer") or 0),
+            total=int(info.get("TotalLayer") or 0),
         )
-
-        if printing and filename:
-            self._idle_observations = 0
-            total = int(info.get("TotalLayer") or 0)
-            history.start_task(filename, total)
-            history.update_progress(filename, int(info.get("CurrentLayer") or 0), total)
-            return
-
-        # A serial read that fails is reported as idle, so closing on the
-        # first non-printing sample would split one print into several tasks
-        # whenever the link blips. Require a couple in a row.
-        self._idle_observations += 1
-        if self._idle_observations >= IDLE_SAMPLES_BEFORE_CLOSE:
-            # Mariner cannot see the difference between a finished print and
-            # a cancelled one, so the store infers it from layers reached.
-            history.finish_task(TaskStatus.STOPPED)
 
     def _attach_history_task(self, payload: Dict[str, Any]) -> None:
         """Make the status name the history task it describes.

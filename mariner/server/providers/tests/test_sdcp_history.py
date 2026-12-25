@@ -3,11 +3,22 @@ import pathlib
 import tempfile
 from typing import List
 
+from freezegun import freeze_time
 from pyexpect import expect
+from unittest import TestCase as PlainTestCase
+from unittest.mock import patch
+
 from pyfakefs.fake_filesystem_unittest import TestCase
 from pyre_extensions import none_throws
 
-from mariner.server.providers.sdcp.history import HistoryStore, TaskStatus
+from mariner.server.providers.sdcp.history import (
+    HistoryStore,
+    PrintRecorder,
+    TaskRecord,
+    TaskStatus,
+    printed_share,
+)
+from mariner.tests import REAL_DEFAULT_PATH
 from mariner.tests.logs import expect_warnings
 
 
@@ -329,3 +340,157 @@ class HistoryStoreTest(TestCase):
         self.path.write_text(json.dumps(bad + [good, open_task]), encoding="utf-8")
         store = HistoryStore(self.path)
         expect(store.task_ids()).to_equal(["ok", "open"])
+
+
+class LatestFinishedTest(TestCase):
+    def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.server.providers.sdcp.history")
+        self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
+        self.store = HistoryStore(pathlib.Path(tempfile.gettempdir()) / "h.json")
+
+    def test_nothing_finished_gives_nothing(self) -> None:
+        expect(self.store.latest_finished()).to_equal(None)
+        self.store.start_task("open.ctb", 10)
+        expect(self.store.latest_finished()).to_equal(None)
+
+    def test_the_newest_finished_task_is_given_not_the_open_one(self) -> None:
+        self.store.start_task("old.ctb", 10)
+        self.store.finish_task(TaskStatus.STOPPED)
+        self.store.start_task("new.ctb", 10)
+        self.store.finish_task(TaskStatus.STOPPED)
+        self.store.start_task("running.ctb", 10)
+        expect(none_throws(self.store.latest_finished()).filename).to_equal("new.ctb")
+
+
+class PrintedShareTest(TestCase):
+    def test_a_completed_task_used_everything(self) -> None:
+        task = TaskRecord("a", "a.ctb", 0, 1, TaskStatus.COMPLETED, 100, 100)
+        expect(printed_share(task)).to_equal(1.0)
+
+    def test_a_stopped_task_used_the_share_of_layers_it_reached(self) -> None:
+        task = TaskRecord("a", "a.ctb", 0, 1, TaskStatus.STOPPED, 400, 100)
+        expect(printed_share(task)).to_equal(0.25)
+
+    def test_a_task_without_layer_count_used_nothing_known(self) -> None:
+        task = TaskRecord("a", "a.ctb", 0, 1, TaskStatus.STOPPED, 0, 100)
+        expect(printed_share(task)).to_equal(0.0)
+
+
+class PrintRecorderTest(TestCase):
+    def setUp(self) -> None:
+        self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
+        self.store = HistoryStore(pathlib.Path(tempfile.gettempdir()) / "r.json")
+        self.recorder = PrintRecorder(self.store)
+
+    def _print(self) -> None:
+        self.recorder.observe(True, "a.ctb", 5, 100)
+
+    def _idle(self) -> None:
+        self.recorder.observe(False, "", 0, 0)
+
+    def test_idle_samples_of_the_same_instant_do_not_close(self) -> None:
+        # The page and SDCP both seeing one blip of the line.
+        with freeze_time("2026-01-01 12:00:00"):
+            self._print()
+            self._idle()
+            self._idle()
+        expect(self.store.open_task_id() is not None).to_equal(True)
+
+    def test_ten_seconds_of_idle_close(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print()
+            self._idle()
+            clock.tick(9)
+            self._idle()
+            expect(self.store.open_task_id() is not None).to_equal(True)
+            clock.tick(1)
+            self._idle()
+        expect(self.store.open_task_id()).to_equal(None)
+
+    def test_a_print_seen_again_restarts_the_idle_count(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print()
+            self._idle()
+            clock.tick(1)
+            self._print()
+            clock.tick(1)
+            # Without the reset this would be the second idle in a row.
+            self._idle()
+            clock.tick(20)
+            expect(self.store.open_task_id() is not None).to_equal(True)
+            self._idle()
+        expect(self.store.open_task_id()).to_equal(None)
+
+    def test_a_print_seen_again_zeroes_the_idle_counter(self) -> None:
+        with freeze_time("2026-01-01 12:00:00"):
+            self._print()
+            self._idle()
+            expect(self.recorder._idle_observations).to_equal(1)
+            self._print()
+            expect(self.recorder._idle_observations).to_equal(0)
+
+    def test_an_unnamed_print_keeps_the_printer_from_resting(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print()
+            self._idle()
+            clock.tick(20)
+            # The name read failed, but the printer is still working, so the
+            # idle streak is broken rather than carried on to a close.
+            self.recorder.observe(True, "", 0, 0)
+            expect(self.recorder._idle_observations).to_equal(0)
+            self._idle()
+        expect(self.store.open_task_id() is not None).to_equal(True)
+
+    def test_the_idle_clock_restarts_with_each_print(self) -> None:
+        # A print between two idles restarts the idle clock, not just the
+        # count: two idles long after it must not reach back to the first.
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print()
+            self._idle()
+            clock.tick(5)
+            self._print()
+            clock.tick(6)
+            self._idle()
+            clock.tick(0.5)
+            self._idle()
+        expect(self.store.open_task_id() is not None).to_equal(True)
+
+    def test_a_transfer_during_a_print_does_not_close(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print()
+            for _ in range(10):
+                clock.tick(5)
+                self.recorder.observe(False, "a.ctb", 0, 0, busy=True)
+        expect(self.store.open_task_id() is not None).to_equal(True)
+
+    def test_a_print_without_a_name_does_not_close(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print()
+            for _ in range(10):
+                clock.tick(5)
+                self.recorder.observe(True, "", 0, 0)
+        expect(self.store.open_task_id() is not None).to_equal(True)
+
+
+class SuspectShareTest(PlainTestCase):
+    def test_negative_counters_give_no_share(self) -> None:
+        task = TaskRecord("a", "a.ctb", 0, 1, TaskStatus.STOPPED, -1, -100)
+        expect(printed_share(task)).to_equal(0.0)
+        task = TaskRecord("a", "a.ctb", 0, 1, TaskStatus.STOPPED, 10, -5)
+        expect(printed_share(task)).to_equal(0.0)
+
+
+class DefaultPathTest(PlainTestCase):
+    def test_a_configured_path_wins(self) -> None:
+        with patch(
+            "mariner.config.get_sdcp_history_path",
+            return_value=pathlib.Path("/srv/h.json"),
+        ), patch("mariner.server.state.directory") as directory:
+            expect(REAL_DEFAULT_PATH()).to_equal(pathlib.Path("/srv/h.json"))
+        directory.assert_not_called()
+
+    def test_otherwise_it_is_kept_in_the_state_folder(self) -> None:
+        with patch("mariner.config.get_sdcp_history_path", return_value=None), patch(
+            "mariner.server.state.directory", return_value=pathlib.Path("/st")
+        ):
+            expect(REAL_DEFAULT_PATH()).to_equal(pathlib.Path("/st/sdcp_history.json"))

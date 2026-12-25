@@ -71,6 +71,13 @@ from mariner.server.printer_access import (
     start_print,
     unless_in_use,
 )
+from mariner.server.pace import LayerPace
+from mariner.server.providers.sdcp.history import (
+    TaskStatus,
+    printed_share,
+    recorder,
+)
+from mariner.server.resin import resin_figures
 from mariner.server.utils import read_cached_preview, read_cached_sliced_model_file
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -85,6 +92,9 @@ _last_z_layer_at: float = 0.0
 _last_z_total_bytes: Optional[int] = None
 # Requests are served by several threads, and each poll updates the estimate.
 _progress_lock = threading.Lock()
+# How fast the layers of this print have gone by, for the time left.
+# Guarded by _progress_lock.
+_pace = LayerPace()
 
 # How close Z must be to a whole number of layers, as a fraction of a layer.
 _Z_LAYER_TOLERANCE = 0.1
@@ -107,6 +117,7 @@ def _reset_progress_tracking_locked() -> None:
     _last_z_layer = None
     _last_z_layer_at = 0.0
     _last_z_total_bytes = None
+    _pace.clear()
 
 
 def _layer_from_z_position(
@@ -395,6 +406,20 @@ def csrf_token() -> Response:
     return jsonify({"csrf_token": generate_csrf()})
 
 
+def _seconds_per_layer(state: PrinterState, layer: int) -> Optional[float]:
+    """The pace of the layers so far, once enough of them have been seen.
+
+    Only a print that is under way counts: a pause would pass for slow
+    layers, so it starts the pace over, and so does a print not yet begun.
+    """
+    with _progress_lock:
+        if state == PrinterState.PRINTING:
+            _pace.observe(layer, time.monotonic())
+            return _pace.seconds_per_layer()
+        _pace.clear()
+        return None
+
+
 @api.route("/print_status", methods=["GET"])
 def print_status() -> Union[str, Response]:
     print_status, selected_file = read_status()
@@ -449,12 +474,30 @@ def print_status() -> Union[str, Response]:
 
         progress = 100.0 * (current_layer - 1) / layer_count
 
+        # Layers to go, the current one included, as progress counts them.
+        layers_left = layer_count - current_layer + 1
+        secs_per_layer = _seconds_per_layer(print_status.state, current_layer)
+        if secs_per_layer is None:
+            time_left = round(
+                sliced_model_file.print_time_secs * (100.0 - progress) / 100.0
+            )
+        else:
+            time_left = round(secs_per_layer * layers_left)
+
         print_details = {
             "current_layer": current_layer,
             "layer_count": sliced_model_file.layer_count,
             "print_time_secs": sliced_model_file.print_time_secs,
-            "time_left_secs": round(
-                sliced_model_file.print_time_secs * (100.0 - progress) / 100.0
+            "time_left_secs": time_left,
+            # Where the time left comes from: the layers seen so far, or
+            # the slicer's estimate while there are too few.
+            "time_left_source": "file" if secs_per_layer is None else "observed",
+            # When the print ends, as seconds since 1970; None while it
+            # is paused, which puts it off by the length of the pause.
+            "ends_at": (
+                None
+                if print_status.state == PrinterState.PAUSED
+                else int(time.time()) + time_left
             ),
         }
 
@@ -470,6 +513,16 @@ def print_status() -> Union[str, Response]:
             progress,
             current_layer,
             layer_count,
+        )
+
+    history = recorder()
+    if history is not None:
+        # What was already read: the printer is not asked anything more.
+        history.observe(
+            printing=print_status.state not in (PrinterState.IDLE, PrinterState.CLOSED),
+            filename=selected_file,
+            layer=print_details.get("current_layer", 0),
+            total=print_details.get("layer_count", 0),
         )
 
     return jsonify(
@@ -599,8 +652,38 @@ def file_details() -> Union[str, Response]:
             "layer_height_mm": round(sliced_model_file.layer_height_mm, 4),
             "resolution": list(sliced_model_file.resolution),
             "print_time_secs": sliced_model_file.print_time_secs,
+            **resin_figures(sliced_model_file.volume_ml, sliced_model_file.weight_g),
         }
     )
+
+
+def _last_print() -> Optional[Dict[str, Any]]:
+    """The newest print the history has seen end, as the page shows it."""
+    history = recorder()
+    task = history.store.latest_finished() if history else None
+    if task is None:
+        return None
+    # What the file says of the whole print, taken for the share used.
+    sliced_model_file = _read_selected_file(task.filename)
+    share = printed_share(task)
+    volume = sliced_model_file.volume_ml * share if sliced_model_file else 0.0
+    weight = sliced_model_file.weight_g * share if sliced_model_file else 0.0
+    return {
+        "filename": task.filename,
+        "outcome": "completed" if task.status == TaskStatus.COMPLETED else "stopped",
+        "begin_time": task.begin_time,
+        "end_time": task.end_time,
+        "duration_secs": max(0, task.end_time - task.begin_time),
+        "layers_printed": task.already_print_layer,
+        "layer_count": task.total_layer,
+        **resin_figures(volume, weight),
+    }
+
+
+@api.route("/last_print", methods=["GET"])
+def last_print() -> Response:
+    """The last print that ended: its file, how it ended, how long, its resin."""
+    return jsonify({"last_print": _last_print()})
 
 
 @api.route("/upload_file", methods=["POST"])

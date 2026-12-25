@@ -241,6 +241,33 @@ spool_directory = "/srv/spool"
         for setting in ("max_upload_size_mb", "[uvtools] enabled", "[sdcp] enabled"):
             expect(setting in named).to_equal(True)
 
+    def test_resin_prices_are_read_and_none_by_default(self) -> None:
+        expect(config.get_resin_price_per_litre()).to_equal(None)
+        expect(config.get_resin_price_per_kg()).to_equal(None)
+        config._get_config.cache_clear()
+        self.fs.create_file(
+            "/etc/mariner/config.toml",
+            contents="[resin]\nprice_per_litre = 55\nprice_per_kg = 49.5\n",
+        )
+        expect(config.get_resin_price_per_litre()).to_equal(55.0)
+        expect(config.get_resin_price_per_kg()).to_equal(49.5)
+        expect(config.ignored_settings()).to_equal([])
+
+    def test_a_resin_price_that_is_not_a_price_is_passed_over_and_named(self) -> None:
+        for value in ('"40"', "true", "0", "-3", "inf", "nan"):
+            config._get_config.cache_clear()
+            self.fs.create_file(
+                "/etc/mariner/config.toml",
+                contents=f"[resin]\nprice_per_litre = {value}\n"
+                f"price_per_kg = {value}\n",
+            )
+            expect((value, config.get_resin_price_per_litre())).to_equal((value, None))
+            expect((value, config.get_resin_price_per_kg())).to_equal((value, None))
+            named = " ".join(config.ignored_settings())
+            for setting in ("[resin] price_per_litre", "[resin] price_per_kg"):
+                expect((value, setting in named)).to_equal((value, True))
+            self.fs.remove("/etc/mariner/config.toml")
+
     def test_can_customize_files_directory(self) -> None:
         self.fs.create_file(
             "/etc/mariner/config.toml",

@@ -15,6 +15,7 @@ from unittest import IsolatedAsyncioTestCase
 from unittest.mock import Mock, patch
 
 import png
+from freezegun import freeze_time
 from aiohttp import web
 from aiohttp.client_exceptions import ClientConnectionResetError
 from aiohttp.test_utils import make_mocked_request
@@ -28,7 +29,11 @@ from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
 from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge, strip_storage_prefix
-from mariner.server.providers.sdcp.history import HistoryStore, TaskStatus
+from mariner.server.providers.sdcp.history import (
+    HistoryStore,
+    PrintRecorder,
+    TaskStatus,
+)
 from mariner.tests.logs import expect_warnings
 from mariner.server.providers.sdcp.service import (
     FINISHED_TASK_SECONDS,
@@ -2092,8 +2097,7 @@ class StatusTaskIdTest(TestCase):
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.history = HistoryStore(pathlib.Path("/tmp/sdcp_history.json"))
         self.service = SDCPService.__new__(SDCPService)
-        self.service._history = self.history
-        self.service._idle_observations = 0
+        self.service._recorder = PrintRecorder(self.history)
 
     def _status(self, machine: int, print_status: int, filename: str) -> Dict[str, Any]:
         return {
@@ -2138,14 +2142,30 @@ class StatusTaskIdTest(TestCase):
         # Seeing STOPPED or COMPLETE with the task's id is what makes the
         # client file the task and download its thumbnail.
         task_id = self._printing("model.ctb")["PrintInfo"]["TaskId"]
-        payload = self._idle("model.ctb")
-        for _ in range(5):
-            payload = self._idle("")
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            payload = self._idle("model.ctb")
+            for _ in range(5):
+                clock.tick(5)
+                payload = self._idle("")
         expect(self.history.open_task_id()).to_equal(None)
         expect(payload["PrintInfo"]["TaskId"]).to_equal(task_id)
         expect(payload["PrintInfo"]["Status"]).to_equal(
             int(constants.PrintStatus.STOPPED)
         )
+
+    def test_an_upload_during_a_print_does_not_close_the_task(self) -> None:
+        self._printing("model.ctb")
+        open_id = self.history.open_task_id()
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            for _ in range(10):
+                clock.tick(5)
+                payload = self._status(
+                    int(constants.MachineStatus.FILE_TRANSFERRING),
+                    int(constants.PrintStatus.EXPOSURING),
+                    "model.ctb",
+                )
+                self.service._record_history(payload)
+        expect(self.history.open_task_id()).to_equal(open_id)
 
     def test_a_finished_print_reads_idle_after_a_minute(self) -> None:
         # Otherwise the card shows "Stopped" until the next print. By then
@@ -2250,7 +2270,7 @@ class StatusTaskIdTest(TestCase):
         expect(payload["PrintInfo"]["Status"]).to_equal(int(constants.PrintStatus.IDLE))
 
     def test_history_disabled_leaves_the_status_alone(self) -> None:
-        self.service._history = None
+        self.service._recorder = None
         payload = self._idle("model.ctb")
         expect(payload["PrintInfo"]["TaskId"]).to_equal("derived-from-filename")
 
@@ -2297,8 +2317,7 @@ class StatusPayloadTest(IsolatedAsyncioTestCase):
             service = SDCPService.__new__(SDCPService)
             service._bridge = bridge
             service._uploads = uploads
-            service._history = history
-            service._idle_observations = 0
+            service._recorder = PrintRecorder(history)
             service._loop = asyncio.get_running_loop()
 
             payload = await service._status_payload()
@@ -2311,7 +2330,7 @@ class HistoryCommandTest(IsolatedAsyncioTestCase):
         history = Mock(spec=HistoryStore)
         history.finished_task_ids.return_value = ["done"]
         service = SDCPService.__new__(SDCPService)
-        service._history = history
+        service._recorder = PrintRecorder(history)
         ws = _OpenWebSocket()
         await service._handle_text(
             cast(Any, ws),
@@ -2337,7 +2356,7 @@ class HistoryCommandTest(IsolatedAsyncioTestCase):
         history.details.return_value = [{"TaskId": "t1"}]
         bridge = Mock(spec=PrinterBridge)
         service = SDCPService.__new__(SDCPService)
-        service._history = history
+        service._recorder = PrintRecorder(history)
         service._bridge = bridge
         service._loop = asyncio.get_running_loop()
         in_executor = Mock(wraps=service._in_executor)
@@ -2527,10 +2546,11 @@ class ThumbnailHandlerTest(IsolatedAsyncioTestCase):
         self.service._bridge = Mock(spec=PrinterBridge)
         self.service._bridge.render_thumbnail.return_value = b"BMdata"
         self.service._bridge.render_preview.return_value = b"PNGdata"
-        self.service._history = Mock()
-        self.service._history.filename_for.side_effect = lambda task_id: (
+        history = Mock(spec=HistoryStore)
+        history.filename_for.side_effect = lambda task_id: (
             "my model.v2.ctb" if task_id == "abc123" else None
         )
+        self.service._recorder = PrintRecorder(history)
 
     async def _get(self, name: str) -> Any:
         self.service._loop = asyncio.get_running_loop()

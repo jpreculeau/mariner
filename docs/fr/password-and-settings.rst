@@ -823,7 +823,7 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
   et absent quand il est désactivé ;
 - ``sign-ins`` : le journal des connexions et des tentatives ;
 - ``sdcp_history.json`` : les impressions montrées à ChiTuBox comme tâches
-  passées.
+  passées et sur la page.
 
 Gardez ce dossier quand vous déplacez une installation ; dans Docker, c'est un
 volume.

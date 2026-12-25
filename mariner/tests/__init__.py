@@ -14,6 +14,7 @@ import os
 import shutil
 import tempfile
 import warnings
+from pathlib import Path
 from unittest.mock import patch
 
 from mariner import config
@@ -46,3 +47,13 @@ if not str(_application.config["CACHE_DIR"]).startswith(_apart + os.sep):
     _application.config["CACHE_DIR"] = os.path.join(_apart, "cache", "parsed")
     os.makedirs(_application.config["CACHE_DIR"], mode=0o700, exist_ok=True)
     _utils.cache.init_app(_application)
+
+# The history of prints is kept in the folder Mariner keeps its state in,
+# and finding it fixes it for the rest of the process: a test that reads the
+# printer's status must not do that, nor write there. The tests' own folder
+# takes its place.
+from mariner.server.providers.sdcp import history as _history  # noqa: E402
+
+# Kept for the tests of the real one (test_sdcp_history).
+REAL_DEFAULT_PATH = _history.default_path
+_history.default_path = lambda: Path(_apart) / "sdcp_history.json"

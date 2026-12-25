@@ -123,3 +123,11 @@ enabled = true
 # The protocol ChiTuBox speaks: discovery on UDP port 3000, WebSocket and
 # uploads on TCP port 3030.
 enabled = true
+
+[resin]
+# What resin costs, to show what a print costs where its file says how much
+# resin it uses. Give a price per kilogram, per litre, or both (the one per
+# kilogram comes first). Without one, no cost is shown. The unit of money is
+# yours: the page shows a number.
+#price_per_litre = 40.0
+#price_per_kg = 38.0

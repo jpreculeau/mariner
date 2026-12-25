@@ -1,4 +1,5 @@
 import errno
+import math
 import os
 import pwd
 import stat
@@ -582,6 +583,21 @@ def ignored_settings() -> List[str]:
             f"[internet] host_commands = {_internet()['host_commands']!r} is "
             "neither true nor false: it is taken for false"
         )
+    resin_config = _get_config().get("resin")
+    if isinstance(resin_config, dict):
+        for name in ("price_per_litre", "price_per_kg"):
+            if name in resin_config and _resin_price(name) is None:
+                found.append(
+                    f"[resin] {name} = {resin_config[name]!r} is not a number "
+                    "above zero: no cost is shown for it"
+                )
+    if "history_limit" in _sdcp_config() and not _valid_history_limit(
+        _sdcp_config()["history_limit"]
+    ):
+        found.append(
+            f"[sdcp] history_limit = {_sdcp_config()['history_limit']!r} is "
+            f"not a whole number from 1: {DEFAULT_HISTORY_LIMIT} is used"
+        )
     for section in ("uvtools", "sdcp"):
         section_config = _get_config().get(section)
         if isinstance(section_config, dict) and "enabled" in section_config:
@@ -816,8 +832,17 @@ def get_sdcp_history_enabled() -> bool:
     return bool(_sdcp_config().get("history_enabled", True))
 
 
+DEFAULT_HISTORY_LIMIT = 50
+
+
+def _valid_history_limit(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
 def get_sdcp_history_limit() -> int:
-    return int(_sdcp_config().get("history_limit", 50))
+    """Tasks kept in the history: a whole number from 1, else 50."""
+    value = _sdcp_config().get("history_limit", DEFAULT_HISTORY_LIMIT)
+    return value if _valid_history_limit(value) else DEFAULT_HISTORY_LIMIT
 
 
 def get_sdcp_history_path() -> Optional[Path]:
@@ -830,3 +855,24 @@ def get_sdcp_history_path() -> Optional[Path]:
     if configured:
         return Path(str(configured))
     return None
+
+
+def _resin_price(key: str) -> Optional[float]:
+    """A price in the ``[resin]`` section: a number above zero, else None."""
+    resin_config = _get_config().get("resin")
+    if not isinstance(resin_config, dict):
+        return None
+    price = resin_config.get(key)
+    if isinstance(price, bool) or not isinstance(price, (int, float)):
+        return None
+    return float(price) if math.isfinite(price) and price > 0 else None
+
+
+def get_resin_price_per_litre() -> Optional[float]:
+    """What a litre of resin costs. None when no price is given."""
+    return _resin_price("price_per_litre")
+
+
+def get_resin_price_per_kg() -> Optional[float]:
+    """What a kilogram of resin costs. None when no price is given."""
+    return _resin_price("price_per_kg")

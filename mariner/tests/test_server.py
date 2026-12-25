@@ -1,3 +1,4 @@
+import json
 import errno
 import io
 import contextlib
@@ -6,6 +7,7 @@ import subprocess
 import pathlib
 import shutil
 import tempfile
+import time
 import unittest
 from typing import Any
 from unittest.mock import patch, ANY, Mock
@@ -15,6 +17,7 @@ from freezegun import freeze_time
 from pyfakefs.fake_filesystem import FakeFilesystem
 from pyexpect import expect
 from pyfakefs.fake_filesystem_unittest import TestCase
+from pyre_extensions import none_throws
 from jinja2 import TemplateNotFound
 from werkzeug.datastructures import FileStorage
 
@@ -30,6 +33,11 @@ from mariner.printer import (
 from mariner.server.api import reset_progress_tracking
 from mariner.server import printer_access, refusals
 from mariner.server.app import app
+from mariner.server.providers.sdcp.history import (
+    TaskStatus,
+    forget_recorder,
+    recorder,
+)
 from mariner.server.utils import (
     read_cached_preview,
     read_cached_sliced_model_file,
@@ -145,6 +153,16 @@ class MarinerServerTest(TestCase):
         )
         self._read_ctb_file_patcher.start()
         reset_progress_tracking()
+        # Where the history of prints is kept, for /api/last_print.
+        forget_recorder()
+        self.addCleanup(forget_recorder)
+        self.history_path = pathlib.Path("/srv/history/sdcp_history.json")
+        self.enterContext(
+            patch(
+                "mariner.server.providers.sdcp.history.default_path",
+                return_value=self.history_path,
+            )
+        )
 
     def tearDown(self) -> None:
         self.printer_patcher.stop()
@@ -157,7 +175,9 @@ class MarinerServerTest(TestCase):
             current_byte=256537,
             total_bytes=832745,
         )
-        response = self.client.get("/api/print_status")
+        with freeze_time("2026-01-01"):
+            response = self.client.get("/api/print_status")
+            ends_at = int(time.time()) + 3808
         expect(response.get_json()).to_equal(
             {
                 "state": "PRINTING",
@@ -167,6 +187,8 @@ class MarinerServerTest(TestCase):
                 "current_layer": 130,
                 "print_time_secs": 5621,
                 "time_left_secs": 3808,
+                "time_left_source": "file",
+                "ends_at": ends_at,
             }
         )
 
@@ -187,6 +209,8 @@ class MarinerServerTest(TestCase):
                 "current_layer": 130,
                 "print_time_secs": 5621,
                 "time_left_secs": 3808,
+                "time_left_source": "file",
+                "ends_at": None,
             }
         )
 
@@ -197,7 +221,9 @@ class MarinerServerTest(TestCase):
             current_byte=0,
             total_bytes=832745,
         )
-        response = self.client.get("/api/print_status")
+        with freeze_time("2026-01-01"):
+            response = self.client.get("/api/print_status")
+            ends_at = int(time.time()) + 5621
         expect(response.get_json()).to_equal(
             {
                 "state": "STARTING_PRINT",
@@ -207,6 +233,8 @@ class MarinerServerTest(TestCase):
                 "current_layer": 1,
                 "print_time_secs": 5621,
                 "time_left_secs": 5621,
+                "time_left_source": "file",
+                "ends_at": ends_at,
             }
         )
 
@@ -324,6 +352,67 @@ class MarinerServerTest(TestCase):
                 "progress": 0.0,
             }
         )
+
+    def _poll(self, layer: int, state: PrinterState = PrinterState.PRINTING) -> Any:
+        """Poll once with the plate at *layer* (foobar.ctb: 0.05 mm layers)."""
+        self.printer_mock.get_selected_file.return_value = "foobar.ctb"
+        self.printer_mock.get_print_status.return_value = PrintStatus(
+            state=state,
+            current_byte=256537,
+            total_bytes=832745,
+            z_pos_mm=round(layer * 0.05, 2),
+        )
+        return self.client.get("/api/print_status").get_json()
+
+    def _print_for(self, clock: Any, layers: range, secs_per_layer: int = 10) -> Any:
+        body = None
+        for layer in layers:
+            if body is not None:
+                clock.tick(secs_per_layer)
+            body = self._poll(layer)
+        return body
+
+    def test_time_left_follows_the_pace_of_the_layers(self) -> None:
+        with freeze_time("2026-01-01") as clock:
+            body = self._print_for(clock, range(10, 17))
+            # Seven polls, one layer each ten seconds: 385 layers to go.
+            expect(body["current_layer"]).to_equal(16)
+            expect(body["time_left_secs"]).to_equal(3850)
+            expect(body["time_left_source"]).to_equal("observed")
+            expect(body["ends_at"]).to_equal(int(time.time()) + 3850)
+            # The file is still reported as it says it.
+            expect(body["print_time_secs"]).to_equal(5621)
+            # One reading of the printer per poll, none added for this.
+            expect(self.printer_mock.get_print_status.call_count).to_equal(7)
+
+    def test_time_left_falls_back_on_the_file_with_too_few_layers(self) -> None:
+        with freeze_time("2026-01-01") as clock:
+            body = self._print_for(clock, range(10, 13))
+            expect(body["time_left_source"]).to_equal("file")
+            expect(body["time_left_secs"]).to_equal(round(5621 * (400 - 12 + 1) / 400))
+
+    def test_a_pause_starts_the_pace_over(self) -> None:
+        with freeze_time("2026-01-01") as clock:
+            self._print_for(clock, range(10, 17))
+            clock.tick(10)
+            paused = self._poll(17, PrinterState.PAUSED)
+            expect(paused["ends_at"]).to_equal(None)
+            expect(paused["time_left_source"]).to_equal("file")
+            clock.tick(600)
+            resumed = self._poll(17)
+            expect(resumed["time_left_source"]).to_equal("file")
+            expect(resumed["ends_at"] is not None).to_equal(True)
+
+    def test_a_finished_print_leaves_no_pace_for_the_next(self) -> None:
+        with freeze_time("2026-01-01") as clock:
+            self._print_for(clock, range(10, 17))
+            self.printer_mock.get_print_status.return_value = PrintStatus(
+                state=PrinterState.IDLE, counters_seen=True
+            )
+            self.client.get("/api/print_status")
+            clock.tick(60)
+            body = self._poll(10)
+            expect(body["time_left_source"]).to_equal("file")
 
     def test_list_files(self) -> None:
         self.fs.create_dir("/mnt/usb_share/subdir/")
@@ -844,8 +933,31 @@ class MarinerServerTest(TestCase):
                 "layer_height_mm": 0.05,
                 "resolution": [1440, 2560],
                 "print_time_secs": 5621,
+                "resin_volume_ml": 7.77,
+                "resin_weight_g": 8.54,
+                "resin_cost": None,
             }
         )
+
+    def test_file_details_with_a_resin_price(self) -> None:
+        with patch("mariner.config.get_resin_price_per_kg", return_value=50.0):
+            body = self.client.get("/api/file_details?filename=foobar.ctb").get_json()
+        expect(body["resin_cost"]).to_equal(0.43)
+
+    def test_file_details_when_the_file_gives_no_resin(self) -> None:
+        sliced = read_sliced_model_file(pathlib.Path("/mnt/usb_share/foobar.ctb"))
+        object.__setattr__(sliced, "volume_ml", 0.0)
+        object.__setattr__(sliced, "weight_g", 0.0)
+        with patch(
+            "mariner.server.api.read_cached_sliced_model_file", return_value=sliced
+        ):
+            with patch("mariner.config.get_resin_price_per_kg", return_value=50.0):
+                response = self.client.get("/api/file_details?filename=foobar.ctb")
+        expect(response.status_code).to_equal(200)
+        body = response.get_json()
+        expect(
+            (body["resin_volume_ml"], body["resin_weight_g"], body["resin_cost"])
+        ).to_equal((None, None, None))
 
     def test_file_details_in_subdirectory(self) -> None:
         self.fs.create_file(
@@ -863,6 +975,9 @@ class MarinerServerTest(TestCase):
                 "layer_height_mm": 0.05,
                 "resolution": [1440, 2560],
                 "print_time_secs": 5621,
+                "resin_volume_ml": 7.77,
+                "resin_weight_g": 8.54,
+                "resin_cost": None,
             }
         )
 
@@ -2301,3 +2416,156 @@ class MarinerServerTest(TestCase):
                 supported_extensions=ANY,
             )
         expect(response.status_code).to_equal(200)
+
+    def _record(self, filename: str, layers: int, total: int = 400) -> int:
+        """A print of *filename* that took an hour; returns its end time."""
+        store = none_throws(recorder()).store
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            store.start_task(filename, total)
+            store.update_progress(filename, layers, total)
+            clock.tick(3600)
+            store.finish_task(TaskStatus.STOPPED)
+            return int(time.time())
+
+    def _last_print(self) -> Any:
+        response = self.client.get("/api/last_print")
+        expect(response.status_code).to_equal(200)
+        return response.get_json()["last_print"]
+
+    def test_without_history_there_is_no_last_print(self) -> None:
+        expect(self._last_print()).to_equal(None)
+
+    def test_a_completed_print(self) -> None:
+        ended = self._record("foobar.ctb", 400)
+        expect(self._last_print()).to_equal(
+            {
+                "filename": "foobar.ctb",
+                "outcome": "completed",
+                "begin_time": ended - 3600,
+                "end_time": ended,
+                "duration_secs": 3600,
+                "layers_printed": 400,
+                "layer_count": 400,
+                "resin_volume_ml": 7.77,
+                "resin_weight_g": 8.54,
+                "resin_cost": None,
+            }
+        )
+
+    def test_a_stopped_print_used_the_share_of_resin_it_reached(self) -> None:
+        self._record("foobar.ctb", 100)
+        last = self._last_print()
+        expect(last["outcome"]).to_equal("stopped")
+        expect((last["resin_volume_ml"], last["resin_weight_g"])).to_equal((1.94, 2.14))
+
+    def test_the_cost_comes_from_the_configured_price(self) -> None:
+        self._record("foobar.ctb", 400)
+        with patch("mariner.config.get_resin_price_per_litre", return_value=60.0):
+            expect(self._last_print()["resin_cost"]).to_equal(0.47)
+
+    def test_only_the_newest_finished_print_is_given(self) -> None:
+        self._record("old.ctb", 400)
+        self._record("foobar.ctb", 400)
+        none_throws(recorder()).store.start_task("running.ctb", 10)
+        last = self._last_print()
+        expect(last["filename"]).to_equal("foobar.ctb")
+
+    def test_a_file_that_is_gone_gives_no_resin_and_no_error(self) -> None:
+        self._record("removed.ctb", 400)
+        last = self._last_print()
+        expect(last["filename"]).to_equal("removed.ctb")
+        expect(
+            (last["resin_volume_ml"], last["resin_weight_g"], last["resin_cost"])
+        ).to_equal((None, None, None))
+
+    def test_a_pause_over_several_polls_is_one_print(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print_for(clock, range(10, 14))
+            for _ in range(4):
+                clock.tick(5)
+                self._poll(14, PrinterState.PAUSED)
+            clock.tick(5)
+            self._poll(14)
+        store = none_throws(recorder()).store
+        expect(len(store.task_ids())).to_equal(1)
+        expect(store.latest_finished()).to_equal(None)
+
+    def test_the_page_and_an_sdcp_client_following_one_print_make_one_task(
+        self,
+    ) -> None:
+        sdcp = none_throws(recorder())
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            for layer in range(10, 16):
+                self._poll(layer)
+                clock.tick(3)
+                # What SDCP's own status read says of the same print.
+                sdcp.observe(
+                    printing=True, filename="foobar.ctb", layer=layer, total=400
+                )
+                clock.tick(2)
+        store = none_throws(recorder()).store
+        expect(len(store.task_ids())).to_equal(1)
+        expect(none_throws(store.latest_task()).already_print_layer).to_equal(15)
+
+    def test_a_history_that_is_not_kept_gives_no_last_print(self) -> None:
+        self._record("foobar.ctb", 400)
+        with patch("mariner.config.get_sdcp_history_enabled", return_value=False):
+            expect(self._last_print()).to_equal(None)
+
+    def test_a_print_followed_only_through_the_page_is_the_last_print(self) -> None:
+        # No SDCP service, no client: the page's own status reads record it.
+        with patch("mariner.config.get_sdcp_enabled", return_value=False):
+            with freeze_time("2026-01-01 12:00:00") as clock:
+                begun = int(time.time())
+                self._print_for(clock, range(10, 17))
+                expect(self._last_print()).to_equal(None)
+                clock.tick(10)
+                self.printer_mock.get_print_status.return_value = PrintStatus(
+                    state=PrinterState.IDLE, counters_seen=True
+                )
+                self.client.get("/api/print_status")
+                # One idle read may be a blip of the line: not yet over.
+                expect(self._last_print()).to_equal(None)
+                clock.tick(10)
+                self.client.get("/api/print_status")
+                last = self._last_print()
+        expect(last["filename"]).to_equal("foobar.ctb")
+        expect(last["outcome"]).to_equal("stopped")
+        expect(last["begin_time"]).to_equal(begun)
+        expect(last["duration_secs"]).to_equal(80)
+        expect((last["layers_printed"], last["layer_count"])).to_equal((16, 400))
+        # 16 of 400 layers of a file of 7.77 ml.
+        expect(last["resin_volume_ml"]).to_equal(0.31)
+
+    def test_a_bad_history_limit_does_not_break_the_page(self) -> None:
+        for bad in ("abc", [1], float("inf"), 0, True):
+            with self.subTest(bad=bad):
+                forget_recorder()
+                with patch(
+                    "mariner.config._sdcp_config", return_value={"history_limit": bad}
+                ):
+                    expect(self._poll(10)["current_layer"]).to_equal(10)
+                    expect(self.client.get("/api/last_print").status_code).to_equal(200)
+                    expect(config.get_sdcp_history_limit()).to_equal(50)
+                    expect(
+                        "[sdcp] history_limit" in " ".join(config.ignored_settings())
+                    ).to_equal(True)
+
+    def test_an_entry_with_a_filename_that_is_no_string_gives_no_500(self) -> None:
+        entry = {
+            "task_id": "t",
+            "filename": 7,
+            "begin_time": 1,
+            "end_time": 2,
+            "status": 9,
+            "total_layer": 1,
+            "already_print_layer": 1,
+        }
+        self.fs.create_file(str(self.history_path), contents=json.dumps([entry]))
+        expect(self._last_print()).to_equal(None)
+
+    def test_an_unreadable_history_gives_no_last_print(self) -> None:
+        taken = expect_warnings(self, "mariner.server.providers.sdcp.history")
+        self.fs.create_file(str(self.history_path), contents="{not json")
+        expect(self._last_print()).to_equal(None)
+        expect(len(taken)).to_equal(1)
