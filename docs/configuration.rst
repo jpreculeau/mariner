@@ -313,10 +313,10 @@ The protocol ChiTuBox speaks. :doc:`network-printing` describes it, and :doc:`sd
      - The firmware version to report. Left empty, Mariner reads it from the printer.
    * - ``[sdcp] resolution``
      - empty: taken from a sliced file
-     - The resolution of the screen, written ``"WIDTHxHEIGHT"`` as in ``"4098x2560"``. Left empty, it is taken from a sliced file in the files folder.
+     - The resolution of the screen, written ``"WIDTHxHEIGHT"`` as in ``"4098x2560"``. Left empty, it is taken from a sliced file in the files folder. Set, it also tells the page which files are for another printer.
    * - ``[sdcp] xyz_size``
      - empty: taken from a sliced file
-     - The build volume in millimetres, written ``"XxYxZ"`` as in ``"143.43x89.6x175"``. Left empty, it is taken from a sliced file.
+     - The build volume in millimetres, written ``"XxYxZ"`` as in ``"143.43x89.6x175"``. Left empty, it is taken from a sliced file. Set, its width and depth also tell the page which files are for another printer.
    * - ``[sdcp] mainboard_id``
      - not set: made from the computer
      - The mainboard ID clients show as the serial number: 16 characters, 0 to 9 and a to f. It is sent as written: Mariner does not check it. Left out, Mariner makes one from the computer, which stays the same from one start to the next.

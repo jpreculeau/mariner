@@ -31,6 +31,7 @@ from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge, strip_storage_prefix
 from mariner.server.providers.sdcp.history import (
+    SCREEN,
     HistoryStore,
     PrintRecorder,
     TaskStatus,
@@ -303,6 +304,41 @@ class SDCPBridgeTest(TestCase):
         expect(status["PrintInfo"]["CurrentLayer"]).to_equal(130)
         expect(status["PrintInfo"]["Filename"]).to_equal("foobar.ctb")
         expect(status["PrintInfo"]["TotalTicks"]).to_equal(5621 * 1000)
+
+    def test_the_screen_is_learnt_from_what_a_slicer_watches(self) -> None:
+        self.fs.create_file("/mnt/usb_share/spoilt.ctb", contents=b"not a print")
+        store = HistoryStore(pathlib.Path(tempfile.gettempdir()) / "watched.json")
+        uploads = Mock(spec=UploadManager)
+        uploads.is_transferring.return_value = False
+        service = SDCPService.__new__(SDCPService)
+        service._bridge = self.bridge
+        service._uploads = uploads
+        service._recorder = PrintRecorder(store)
+
+        async def look() -> None:
+            service._loop = asyncio.get_running_loop()
+            printer_access.forget_everything()
+            await service._status_payload()
+
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            # The second cannot be read: it is not taken for the first.
+            for filename in ("foobar.ctb", "spoilt.ctb"):
+                self.printer_mock.get_selected_file.return_value = filename
+                self.printer_mock.get_print_status.return_value = PrintStatus(
+                    state=PrinterState.PRINTING,
+                    current_byte=832745,
+                    total_bytes=832745,
+                    counters_seen=True,
+                )
+                asyncio.run(look())
+                self.printer_mock.get_print_status.return_value = PrintStatus(
+                    state=PrinterState.IDLE, counters_seen=True
+                )
+                for _ in range(4):
+                    clock.tick(5)
+                    asyncio.run(look())
+        expect(store.screens_printed_on()).to_equal([((1440, 2560), (68.04, 120.96))])
+        expect([SCREEN in task.extra for task in store._tasks]).to_equal([False, True])
 
     def test_status_while_paused(self) -> None:
         self.printer_mock.get_selected_file.return_value = "foobar.ctb"
@@ -2362,6 +2398,7 @@ class StatusPayloadTest(IsolatedAsyncioTestCase):
             }
             bridge.printer_answered = True
             bridge.rest_told = False
+            bridge.screen = None
             uploads = Mock(spec=UploadManager)
             uploads.is_transferring.return_value = False
             service = SDCPService.__new__(SDCPService)

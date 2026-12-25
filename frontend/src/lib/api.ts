@@ -81,6 +81,23 @@ export interface FileDetailsResponse {
   layer_height_mm: number;
   resolution: number[];
   print_time_secs: number;
+  /** Null where the file does not say. */
+  resin_volume_ml: number | null;
+  resin_weight_g: number | null;
+  resin_cost: number | null;
+  /** ISO 4217 code for the cost, or null when it could not be told. */
+  resin_currency: string | null;
+  /** Set where the file was sliced for another printer than this one. */
+  misfit: Misfit | null;
+}
+
+export interface Misfit {
+  /** What tells: the pixels of the screen, or its size in millimetres. */
+  differs: "resolution" | "size";
+  file: number[];
+  printer: number[];
+  /** The printer the file names, if it names one. */
+  sliced_for: string | null;
 }
 
 /** Whether a password is set, and whether this page is signed in. */

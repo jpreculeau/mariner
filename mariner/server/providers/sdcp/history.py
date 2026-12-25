@@ -56,6 +56,13 @@ LAYER_MISREAD: int = 10
 LAYER_MISREAD_SECONDS: float = 600.0
 
 
+# A screen as a file gives it: its pixels, and its size in millimetres.
+Screen = Tuple[Tuple[int, int], Tuple[float, float]]
+
+# Where a task keeps the screen its file was made for: four numbers.
+SCREEN: str = "Screen"
+
+
 class TimeLapseStatus:
     NOT_SHOT = 0
 
@@ -108,11 +115,11 @@ class HistoryStore:
 
     def _load(self) -> None:
         try:
-            raw = self._path.read_text(encoding="utf-8")
+            raw = self._path.read_bytes()
         except OSError:
             return
         try:
-            data = json.loads(raw)
+            data = json.loads(raw.decode("utf-8"))
         except ValueError:
             logger.warning("SDCP: discarding unreadable history at %s", self._path)
             return
@@ -182,7 +189,13 @@ class HistoryStore:
             logger.info("SDCP: opened history task for %s", filename)
             return record.task_id
 
-    def update_progress(self, filename: str, layer: int, total_layer: int) -> None:
+    def update_progress(
+        self,
+        filename: str,
+        layer: int,
+        total_layer: int,
+        screen: Optional[Screen] = None,
+    ) -> None:
         with self._lock:
             task = self._open_task_locked()
             if task is None or task.filename != filename:
@@ -198,6 +211,8 @@ class HistoryStore:
             if layer > task.already_print_layer:
                 at_once = not task.already_print_layer or layer >= total_layer
                 task.already_print_layer = layer
+            if screen is not None:
+                task.extra[SCREEN] = [*screen[0], *screen[1]]
             if total_layer and total_layer != task.total_layer:
                 task.total_layer = total_layer
                 at_once = True
@@ -318,6 +333,27 @@ class HistoryStore:
         """A copy of the newest task, open or finished, if there is one."""
         with self._lock:
             return replace(self._tasks[0]) if self._tasks else None
+
+    def screens_printed_on(self) -> List[Screen]:
+        """The screens that files whose print completed were made for."""
+        with self._lock:
+            kept = [
+                task.extra.get(SCREEN)
+                for task in self._tasks
+                if task.finished and task.status == TaskStatus.COMPLETED
+            ]
+        screens: List[Screen] = []
+        for numbers in kept:
+            if (
+                isinstance(numbers, list)
+                and len(numbers) == 4
+                and all(type(n) in (int, float) and 0 <= n < 1e6 for n in numbers)
+            ):
+                x, y, width, height = numbers
+                screen: Screen = ((int(x), int(y)), (width, height))
+                if screen not in screens:
+                    screens.append(screen)
+        return screens
 
     def filename_for(self, task_id: str) -> Optional[str]:
         with self._lock:
@@ -445,6 +481,7 @@ class PrintRecorder:
         busy: bool = False,
         answered: bool = True,
         rest_told: bool = False,
+        screen: Optional[Screen] = None,
     ) -> None:
         """Record one status.
 
@@ -453,6 +490,7 @@ class PrintRecorder:
         read. If not, a print may well be going on, unless the printer had
         said it was at rest. *rest_told*: whether it says so now, with
         counters at zero: an answer cut short to "ok" only looks like it.
+        *screen*: the one the file being printed was made for.
         """
         with self._lock:
             two_polls = 2 * config.get_sdcp_poll_interval_secs()
@@ -475,7 +513,7 @@ class PrintRecorder:
                 self._reset_idle()
                 self.store.close_if_started_over(filename, layer, longest_gap)
                 self.store.start_task(filename, total)
-                self.store.update_progress(filename, layer, total)
+                self.store.update_progress(filename, layer, total, screen)
                 return
             if busy or (not answered and not self._rest_told):
                 return

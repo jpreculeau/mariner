@@ -28,6 +28,7 @@ from mariner.server.files import (
     resolve_in_files_directory,
     stays_in_files_directory,
 )
+from mariner.server.fit import screen_of
 from mariner.server.printer_access import (
     TRANSIENT_ERRORS as _TRANSIENT_ERRORS,
     FileInUse,
@@ -38,6 +39,7 @@ from mariner.server.printer_access import (
     unless_in_use,
 )
 from mariner.server.providers.sdcp import constants, identity
+from mariner.server.providers.sdcp.history import Screen
 from mariner.server.providers.sdcp.thumbnails import png_to_bmp
 from mariner.server.utils import (
     read_cached_preview,
@@ -125,6 +127,8 @@ class PrinterBridge:
         self.printer_answered: bool = True
         # Whether it said, counters included, that it is printing nothing.
         self.rest_told: bool = False
+        # The screen that the file being printed was made for, if known.
+        self.screen: Optional[Screen] = None
 
     # -- printer reads -------------------------------------------------
 
@@ -150,6 +154,7 @@ class PrinterBridge:
         if transferring:
             machine_status = constants.MachineStatus.FILE_TRANSFERRING
 
+        self.screen = None
         current_layer = 0
         total_layer = 0
         total_ticks = 0
@@ -158,6 +163,7 @@ class PrinterBridge:
         if selected and state not in (PrinterState.IDLE, PrinterState.CLOSED):
             sliced = self._read_sliced(selected)
             if sliced is not None:
+                self.screen = screen_of(sliced)
                 total_layer = sliced.layer_count or 0
                 current_layer = _layer_from_byte_offset(
                     current_byte, sliced.end_byte_offset_by_layer

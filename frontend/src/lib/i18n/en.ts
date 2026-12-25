@@ -466,7 +466,18 @@ export const en = {
   "file.height": "Height",
   "file.delete": "Delete",
   "file.deleting": "Deleting…",
+  "file.endsAt": "Would end around",
+  "file.resin": "Resin needed",
+  "file.cost": "Resin cost",
+  "file.misfit": "This file seems to be for another printer",
+  "file.misfit.for":
+    "This file seems to be for another printer: it was sliced for {printer}",
+  "file.misfit.resolution":
+    "It is made for a screen of {file} pixels; this printer's has {printer}, from what was printed or set here. If you agree, slice the model again with this printer chosen in the slicer.",
+  "file.misfit.size":
+    "It is made for a screen of {file}; this printer's measures {printer}, from what was printed or set here. If you agree, slice the model again with this printer chosen in the slicer.",
   "file.print": "Start print",
+  "file.print.anyway": "Start print anyway",
   "file.starting": "Starting…",
   "file.delete.title": "Delete this file?",
   "file.delete.text": "{file} will be deleted for good.",

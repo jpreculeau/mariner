@@ -161,6 +161,36 @@ class FollowerTest(TestCase):
         # Newest first.
         expect(store._tasks[1].status).to_equal(TaskStatus.STOPPED)
 
+    def test_an_answer_cut_short_then_silence_is_no_end(self) -> None:
+        self._print_layers(1, 50)
+        self.printer_mock.get_print_status.return_value = PrintStatus(
+            state=PrinterState.IDLE, counters_seen=False
+        )
+        self._pass(5)
+        self._silent()
+        self._pass(60)
+        self._print_layers(51, 52)
+        store = none_throws(recorder()).store
+        expect((len(store.task_ids()), self._task().finished)).to_equal((1, False))
+
+    def test_the_screen_is_learnt_from_the_prints_that_completed(self) -> None:
+        store = none_throws(recorder()).store
+        self._print_layers(1, 400)
+        expect(store.screens_printed_on()).to_equal([])
+        self._idle()
+        self._pass(30)
+        learnt = [((1440, 2560), (68.04, 120.96))]
+        expect(store.screens_printed_on()).to_equal(learnt)
+        # Kept: Mariner starts again, and the file may be gone by then.
+        forget_recorder()
+        expect(none_throws(recorder()).store.screens_printed_on()).to_equal(learnt)
+
+    def test_nothing_is_learnt_from_a_print_that_was_stopped(self) -> None:
+        self._print_layers(1, 5)
+        self._idle()
+        self._pass(30)
+        expect(none_throws(recorder()).store.screens_printed_on()).to_equal([])
+
     def test_a_print_stopped_early_nobody_watches_is_a_stop(self) -> None:
         self._print_layers(1, 50)
         self._idle()

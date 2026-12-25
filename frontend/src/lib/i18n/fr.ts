@@ -476,7 +476,18 @@ export const fr: Record<TextKey, string> = {
   "file.height": "Hauteur",
   "file.delete": "Supprimer",
   "file.deleting": "Suppression…",
+  "file.endsAt": "Finirait vers",
+  "file.resin": "Résine nécessaire",
+  "file.cost": "Coût de la résine",
+  "file.misfit": "Ce fichier semble prévu pour une autre imprimante",
+  "file.misfit.for":
+    "Ce fichier semble prévu pour une autre imprimante\u00a0: il a été tranché pour {printer}",
+  "file.misfit.resolution":
+    "Il est fait pour un écran de {file} pixels\u00a0; celui de cette imprimante en a {printer}, d'après ce qui a été imprimé ou réglé ici. Si c'est exact, tranchez à nouveau le modèle en choisissant cette imprimante dans le trancheur.",
+  "file.misfit.size":
+    "Il est fait pour un écran de {file}\u00a0; celui de cette imprimante mesure {printer}, d'après ce qui a été imprimé ou réglé ici. Si c'est exact, tranchez à nouveau le modèle en choisissant cette imprimante dans le trancheur.",
   "file.print": "Lancer l'impression",
+  "file.print.anyway": "Lancer quand même",
   "file.starting": "Lancement…",
   "file.delete.title": "Supprimer ce fichier ?",
   "file.delete.text": "{file} sera supprimé définitivement.",

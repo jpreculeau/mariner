@@ -10,8 +10,19 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Play, Layers, Clock, Ruler, Trash2, Loader2 } from "lucide-react";
-import { api, ApiError, type FileEntry } from "@/lib/api";
+import {
+  Coins,
+  Droplets,
+  Flag,
+  Play,
+  Layers,
+  Clock,
+  Ruler,
+  Trash2,
+  TriangleAlert,
+  Loader2,
+} from "lucide-react";
+import { api, ApiError, type FileEntry, type Misfit } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
@@ -30,7 +41,7 @@ export function FileDetailDialog({
 }: FileDetailDialogProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { t, lang, duration, number } = useI18n();
+  const { t, lang, duration, number, money, clock } = useI18n();
   // Why the server refused a deletion that the user may still confirm. It
   // is always about the file on screen: it is set only for that file, and
   // withdrawn as soon as another one is shown or the dialog is closed.
@@ -62,6 +73,15 @@ export function FileDetailDialog({
     queryFn: () => api.fileDetails(file!.path),
     enabled: !!file?.can_be_printed && open,
   });
+
+  // The time it would end if started now moves on while the dialog is open.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!open) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, [open]);
 
   if (!file) return null;
 
@@ -145,6 +165,13 @@ export function FileDetailDialog({
     }
   };
 
+  const resin =
+    details?.resin_volume_ml != null
+      ? `${number(details.resin_volume_ml, 1)}\u00a0ml`
+      : details?.resin_weight_g != null
+        ? `${number(details.resin_weight_g, 1)}\u00a0g`
+        : null;
+
   const spinner = <Loader2 className="h-4 w-4 animate-spin" aria-hidden />;
 
   return (
@@ -171,7 +198,11 @@ export function FileDetailDialog({
 
         {file.can_be_printed && (
           <>
-            <div className="mx-auto flex aspect-square max-h-[40vh] w-full max-w-full items-center justify-center overflow-hidden rounded-md border bg-muted">
+            {/* There before it has anything to say, so that it is read out. */}
+            <div role="status" className="empty:absolute">
+              {details?.misfit && <MisfitWarning misfit={details.misfit} />}
+            </div>
+            <div className="mx-auto flex h-[min(28vh,18rem)] w-full items-center justify-center overflow-hidden rounded-md border bg-muted">
               {/* Asked for once the details are known, under an address
                   of its own: a file replaced under the same name does not
                   show the picture of the one before. */}
@@ -190,7 +221,7 @@ export function FileDetailDialog({
             </div>
 
             {details && (
-              <dl className="grid grid-cols-3 gap-3">
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <MetaItem
                   icon={Layers}
                   label={t("file.layers")}
@@ -206,6 +237,33 @@ export function FileDetailDialog({
                   label={t("file.height")}
                   value={`${number(details.height_mm || details.layer_height_mm * details.layer_count, 1)}\u00a0mm`}
                 />
+                {details.print_time_secs > 0 && (
+                  <MetaItem
+                    icon={Flag}
+                    label={t("file.endsAt")}
+                    value={clock(
+                      Math.round(now / 1000) + details.print_time_secs,
+                    )}
+                  />
+                )}
+                {resin && (
+                  <MetaItem
+                    icon={Droplets}
+                    label={t("file.resin")}
+                    value={resin}
+                  />
+                )}
+                {details.resin_cost != null && (
+                  <MetaItem
+                    icon={Coins}
+                    label={t("file.cost")}
+                    value={
+                      details.resin_currency
+                        ? money(details.resin_cost, details.resin_currency)
+                        : number(details.resin_cost, 2)
+                    }
+                  />
+                )}
               </dl>
             )}
           </>
@@ -239,7 +297,11 @@ export function FileDetailDialog({
               ) : (
                 <Play className="h-4 w-4" aria-hidden />
               )}
-              {busy === "print" ? t("file.starting") : t("file.print")}
+              {busy === "print"
+                ? t("file.starting")
+                : details?.misfit
+                  ? t("file.print.anyway")
+                  : t("file.print")}
             </Button>
           )}
         </DialogFooter>
@@ -283,6 +345,32 @@ export function FileDetailDialog({
         onCancel={() => setPrinterOffReason(null)}
       />
     </Dialog>
+  );
+}
+
+function MisfitWarning({ misfit }: { misfit: Misfit }) {
+  const { t, number } = useI18n();
+  const size = misfit.differs === "size";
+  const sides = (values: number[]) =>
+    values.map((v) => (size ? number(v, 1) : `${v}`)).join("\u00a0×\u00a0") +
+    (size ? "\u00a0mm" : "");
+  return (
+    <div className="flex gap-3 rounded-md border border-danger p-3 text-sm">
+      <TriangleAlert className="h-5 w-5 shrink-0 text-danger" aria-hidden />
+      <div className="min-w-0 break-words">
+        <p className="font-semibold">
+          {misfit.sliced_for
+            ? t("file.misfit.for", { printer: misfit.sliced_for })
+            : t("file.misfit")}
+        </p>
+        <p className="mt-1 text-muted-foreground">
+          {t(size ? "file.misfit.size" : "file.misfit.resolution", {
+            file: sides(misfit.file),
+            printer: sides(misfit.printer),
+          })}
+        </p>
+      </div>
+    </div>
   );
 }
 

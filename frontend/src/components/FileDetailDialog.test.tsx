@@ -9,7 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { FileDetailDialog } from "./FileDetailDialog";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, type FileDetailsResponse } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
 
 vi.mock("@/components/ui/sonner", () => ({
@@ -67,8 +67,18 @@ const printable = {
   can_be_printed: true,
 };
 
+/** What a file that says nothing of its resin, and fits, is given with. */
+const plain = {
+  resin_volume_ml: null,
+  resin_weight_g: null,
+  resin_cost: null,
+  resin_currency: null,
+  misfit: null,
+};
+
 describe("FileDetailDialog", () => {
   beforeEach(() => {
+    queryClient.clear();
     vi.restoreAllMocks();
     vi.mocked(toast.error).mockClear();
     vi.mocked(toast.success).mockClear();
@@ -342,7 +352,10 @@ describe("FileDetailDialog", () => {
   });
 
   describe("starting a print", () => {
-    function renderPrintable(onOpenChange = vi.fn()) {
+    function renderPrintable(
+      onOpenChange = vi.fn(),
+      more: Partial<FileDetailsResponse> = {},
+    ) {
       vi.spyOn(api, "fileDetails").mockResolvedValue({
         filename: "dragon.ctb",
         path: "dragon.ctb",
@@ -352,6 +365,8 @@ describe("FileDetailDialog", () => {
         layer_height_mm: 0.05,
         resolution: [1440, 2560],
         print_time_secs: 7200,
+        ...plain,
+        ...more,
       });
       render(dialogFor(printable, onOpenChange));
       return onOpenChange;
@@ -369,6 +384,130 @@ describe("FileDetailDialog", () => {
         "dragon.ctb",
       );
       expect(toast.success).toHaveBeenCalledWith("Print started");
+    });
+
+    /** What the window shows under *label*. */
+    const figure = (label: string) =>
+      screen.queryByText(label)?.nextElementSibling?.textContent;
+
+    it("says when it would end, and the resin it needs", async () => {
+      vi.spyOn(Date, "now").mockReturnValue(
+        new Date(2026, 0, 1, 12, 0).getTime(),
+      );
+      renderPrintable(vi.fn(), {
+        resin_volume_ml: 42.5,
+        resin_weight_g: 46.8,
+        resin_cost: 1.8,
+        resin_currency: "EUR",
+      });
+
+      await screen.findByText("Resin needed");
+      expect(figure("Resin needed")).toBe("42.5\u00a0ml");
+      expect(figure("Resin cost")).toBe("€1.80");
+      expect(figure("Would end around")).toMatch(/^2:00\sPM/);
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+
+    it("moves the time it would end on while it is open", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        vi.setSystemTime(new Date(2026, 0, 1, 12, 0));
+        vi.spyOn(api, "fileDetails").mockResolvedValue({
+          filename: "dragon.ctb",
+          path: "dragon.ctb",
+          bed_size_mm: [68, 120, 150],
+          height_mm: 42.5,
+          layer_count: 850,
+          layer_height_mm: 0.05,
+          resolution: [1440, 2560],
+          print_time_secs: 7200,
+          ...plain,
+        });
+        const dialog = (open: boolean) => (
+          <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+              <FileDetailDialog
+                file={printable}
+                open={open}
+                onOpenChange={vi.fn()}
+              />
+            </MemoryRouter>
+          </QueryClientProvider>
+        );
+        const { rerender } = render(dialog(true));
+        await screen.findByText("Would end around");
+        expect(figure("Would end around")).toMatch(/^2:00\sPM/);
+
+        await act(() => vi.advanceTimersByTimeAsync(5 * 60_000));
+        expect(figure("Would end around")).toMatch(/^2:05\sPM/);
+
+        // Opened again an hour later: at once, not at the next half minute.
+        rerender(dialog(false));
+        vi.setSystemTime(new Date(2026, 0, 1, 13, 0));
+        rerender(dialog(true));
+        await screen.findByText("Would end around");
+        expect(figure("Would end around")).toMatch(/^3:00\sPM/);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("says nothing of what the file does not tell", async () => {
+      renderPrintable(vi.fn(), { print_time_secs: 0 });
+
+      await screen.findByText("850");
+      expect(figure("Resin needed")).toBeUndefined();
+      expect(figure("Resin cost")).toBeUndefined();
+      expect(figure("Would end around")).toBeUndefined();
+    });
+
+    it("gives the weight where the volume is not known", async () => {
+      renderPrintable(vi.fn(), { resin_weight_g: 46.8, resin_cost: 1.8 });
+
+      await screen.findByText("Resin needed");
+      expect(figure("Resin needed")).toBe("46.8\u00a0g");
+      expect(figure("Resin cost")).toBe("1.80");
+    });
+
+    it("warns of a file for another printer, and still prints it", async () => {
+      vi.spyOn(api, "printerCommand").mockResolvedValue();
+      const onOpenChange = renderPrintable(vi.fn(), {
+        misfit: {
+          differs: "resolution",
+          file: [4098, 2560],
+          printer: [3840, 2400],
+          sliced_for: "ELEGOO Mars 3",
+        },
+      });
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Start print anyway" }),
+      );
+
+      const warning = screen.getByRole("status");
+      expect(warning).toHaveTextContent("it was sliced for ELEGOO Mars 3");
+      expect(warning).toHaveTextContent(
+        "a screen of 4098 × 2560 pixels; this printer's has 3840 × 2400,",
+      );
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    });
+
+    it("warns of a screen of another size", async () => {
+      renderPrintable(vi.fn(), {
+        misfit: {
+          differs: "size",
+          file: [68.04, 120.96],
+          printer: [74, 131],
+          sliced_for: null,
+        },
+      });
+
+      expect(
+        await screen.findByText("This file seems to be for another printer"),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "a screen of 68.0 × 121.0 mm; this printer's measures 74.0 × 131.0 mm,",
+      );
     });
 
     it("says why the print was not started, and stays open", async () => {
@@ -541,6 +680,7 @@ describe("FileDetailDialog preview", () => {
       layer_height_mm: 0.05,
       resolution: [4098, 2560] as [number, number],
       print_time_secs: 872,
+      ...plain,
     };
   }
 

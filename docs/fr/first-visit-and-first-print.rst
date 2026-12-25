@@ -91,8 +91,9 @@ Lancer une impression
 
 Préparez l'imprimante comme le dit son manuel (la résine et le plateau compris).
 Appuyez sur le fichier dans la liste. Une fenêtre s'ouvre avec le nom du fichier,
-un aperçu de l'impression et trois chiffres : **Couches**, **Durée d'impression** et
-**Hauteur**. Appuyez sur **Lancer l'impression**. La page affiche **Impression
+un aperçu de l'impression et ses chiffres : **Couches**, **Durée d'impression**,
+**Hauteur**, l'heure à laquelle elle **Finirait vers** si vous la lanciez maintenant
+et, si le fichier l'indique, la **Résine nécessaire**. Appuyez sur **Lancer l'impression**. La page affiche **Impression
 lancée** et vous ramène au tableau de bord.
 
 Suivre l'impression

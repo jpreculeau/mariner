@@ -63,6 +63,7 @@ from mariner.server.files import (
     safe_filename,
     stays_in_files_directory,
 )
+from mariner.server.fit import misfit, screen_of
 from mariner.server.printer_access import (
     FileInUse,
     Usage,
@@ -532,6 +533,7 @@ def note_status(
             filename=selected_file,
             layer=print_details.get("current_layer", 0),
             total=print_details.get("layer_count", 0),
+            screen=screen_of(sliced_model_file) if sliced_model_file else None,
         )
     return (progress, print_details)
 
@@ -668,6 +670,7 @@ def file_details() -> Union[str, Response]:
             "resolution": list(sliced_model_file.resolution),
             "print_time_secs": sliced_model_file.print_time_secs,
             **resin_figures(sliced_model_file.volume_ml, sliced_model_file.weight_g),
+            "misfit": misfit(sliced_model_file),
         }
     )
 

@@ -111,13 +111,26 @@ Un fichier
 ----------
 
 Appuyez sur un fichier de la liste. Une fenêtre s'ouvre avec son nom. Pour un fichier
-que l'imprimante peut imprimer, elle montre un aperçu de l'impression et trois
-chiffres : **Couches**, **Durée d'impression** et **Hauteur**. En bas, deux boutons :
+que l'imprimante peut imprimer, elle montre un aperçu de l'impression et ses
+chiffres : **Couches**, **Durée d'impression**, **Hauteur**, l'heure à
+laquelle elle **Finirait vers** si vous la lanciez maintenant et, si le fichier l'indique, la **Résine
+nécessaire**, avec le **Coût de la résine** si un prix est réglé (voir
+:doc:`configuration`). En bas, deux boutons :
 **Supprimer**, et, pour un fichier imprimable, **Lancer l'impression**.
 
 **Lancer l'impression** ne demande rien. La page affiche **Impression lancée** et vous
 mène au tableau de bord. Si l'imprimante ne peut pas démarrer, par exemple parce
 qu'elle imprime déjà, la fenêtre reste ouverte et la page dit pourquoi.
+
+Si le fichier a été tranché pour une imprimante dont l'écran est différent, la
+fenêtre affiche **Ce fichier semble prévu pour une autre imprimante**, avec ce qui
+diffère, et le bouton devient **Lancer quand même**. Vous n'avez rien à indiquer à
+Mariner : il apprend l'écran de votre imprimante grâce aux impressions qui s'y sont
+terminées. Avant la première, il ne dit rien, sauf si ``[sdcp] resolution`` ou
+``xyz_size`` est réglé. Si vous branchez Mariner sur une imprimante dont l'écran est
+différent, il peut avertir à tort jusqu'à ce qu'une première impression s'y termine : lancez-la
+quand même. L'avertissement n'apparaît que dans cette fenêtre, pas pour
+une impression lancée depuis un trancheur ou sur l'écran de l'imprimante.
 
 **Supprimer** demande d'abord : **Supprimer ce fichier ?** Le fichier est supprimé
 pour de bon. **Supprimer le fichier** le fait, et la page affiche **benchy.ctb

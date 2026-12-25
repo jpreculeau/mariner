@@ -84,8 +84,9 @@ Start a print
 
 Get the printer ready as its manual says (the resin and the build plate
 included). Press the file in the list. A window opens with the name of the
-file, a preview of the print, and three figures: **Layers**, **Print time** and
-**Height**. Press **Start print**. The page says **Print started** and takes
+file, a preview of the print, and its figures: **Layers**, **Print time**,
+**Height**, when it **Would end around** if started now and, where the file says
+how much, the **Resin needed**. Press **Start print**. The page says **Print started** and takes
 you back to the dashboard.
 
 Follow the print

@@ -324,10 +324,10 @@ Le protocole que parle ChiTuBox. :doc:`La page sur l'impression en réseau <netw
      - La version du micrologiciel à signaler. Laissée vide, Mariner la lit sur l'imprimante.
    * - ``[sdcp] resolution``
      - vide : tirée d'un fichier tranché
-     - La résolution de l'écran, écrite ``"WIDTHxHEIGHT"`` comme dans ``"4098x2560"``. Laissée vide, elle est tirée d'un fichier tranché du dossier des fichiers.
+     - La résolution de l'écran, écrite ``"WIDTHxHEIGHT"`` comme dans ``"4098x2560"``. Laissée vide, elle est tirée d'un fichier tranché du dossier des fichiers. Renseignée, elle sert aussi à la page pour reconnaître un fichier prévu pour une autre imprimante.
    * - ``[sdcp] xyz_size``
      - vide : tiré d'un fichier tranché
-     - Le volume d'impression en millimètres, écrit ``"XxYxZ"`` comme dans ``"143.43x89.6x175"``. Laissé vide, il est tiré d'un fichier tranché.
+     - Le volume d'impression en millimètres, écrit ``"XxYxZ"`` comme dans ``"143.43x89.6x175"``. Laissé vide, il est tiré d'un fichier tranché. Renseigné, sa largeur et sa profondeur servent aussi à la page pour reconnaître un fichier prévu pour une autre imprimante.
    * - ``[sdcp] mainboard_id``
      - non défini : fabriqué à partir du Raspberry Pi
      - L'identifiant de la carte contrôleur que les clients affichent comme numéro de série : 16 caractères, de 0 à 9 et de a à f. Il est envoyé tel qu'il est écrit : Mariner ne le vérifie pas. Omis, Mariner en fabrique un à partir du Raspberry Pi, qui reste le même d'un démarrage au suivant.

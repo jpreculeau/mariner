@@ -103,13 +103,24 @@ One file
 --------
 
 Press a file in the list. A window opens with its name. For a file the printer
-can print it shows a preview of the print and three figures: **Layers**,
-**Print time** and **Height**. At the bottom are two buttons: **Delete**, and
+can print it shows a preview of the print and its figures: **Layers**,
+**Print time**, **Height**, the time it **Would end around** if started now and,
+where the file says how much, the **Resin needed**, with the **Resin cost** if
+a price is set (see :doc:`configuration`). At the bottom are two buttons: **Delete**, and
 for a printable file **Start print**.
 
 **Start print** asks nothing. The page says **Print started** and takes you
 to the dashboard. If the printer cannot start, for instance because it is
 already printing, the window stays open and the page says why.
+
+If the file was sliced for a printer with another screen, the window says
+**This file seems to be for another printer**, with what differs, and the
+button reads **Start print anyway**. Mariner has nothing to be told for this:
+it learns the screen of your printer from the prints that completed on it.
+Before the first one it says nothing, unless ``[sdcp] resolution`` or
+``xyz_size`` is set. If you put Mariner on a printer with another screen, it may
+warn wrongly until a first print completes there: start the print anyway. It warns in this window alone, not for a print started
+from a slicer or on the printer's own screen.
 
 **Delete** asks first: **Delete this file?** The file is deleted for good.
 **Delete the file** does it, and the page says **benchy.ctb deleted**;

@@ -939,6 +939,19 @@ class MarinerServerTest(TestCase):
                 "resin_weight_g": 8.54,
                 "resin_cost": None,
                 "resin_currency": None,
+                "misfit": None,
+            }
+        )
+
+    def test_file_details_of_a_file_for_another_printer(self) -> None:
+        with patch("mariner.config.get_sdcp_resolution", return_value="3840x2400"):
+            body = self.client.get("/api/file_details?filename=foobar.ctb").get_json()
+        expect(body["misfit"]).to_equal(
+            {
+                "differs": "resolution",
+                "file": [1440, 2560],
+                "printer": [3840, 2400],
+                "sliced_for": "ELEGOO MARS Pro",
             }
         )
 
@@ -982,6 +995,7 @@ class MarinerServerTest(TestCase):
                 "resin_weight_g": 8.54,
                 "resin_cost": None,
                 "resin_currency": None,
+                "misfit": None,
             }
         )
 
