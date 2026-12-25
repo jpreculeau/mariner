@@ -403,7 +403,7 @@ configure_fstab() {
     log "mariner group not found — install mariner3d first, then re-run"
     return
   fi
-  line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002 0 2"
+  line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002,utf8 0 2"
   if grep -qE '^[[:space:]]*/piusb\.bin[[:space:]]+/mnt/usb_share' "$ROOT/etc/fstab" 2>/dev/null; then
     log "fstab entry for /piusb.bin already present"
     return

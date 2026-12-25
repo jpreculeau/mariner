@@ -322,7 +322,7 @@ soit monté au démarrage (remplacez ``<gid>`` par le GID numérique du groupe
 
 .. code-block:: text
 
-   /piusb.bin /mnt/usb_share vfat users,gid=<gid>,umask=002 0 2
+   /piusb.bin /mnt/usb_share vfat users,gid=<gid>,umask=002,utf8 0 2
 
 Sur Raspberry Pi OS, le service ``mariner-usb-gadget.service`` monte le fichier
 directement avec ``losetup`` : aucune entrée fstab n'est nécessaire.

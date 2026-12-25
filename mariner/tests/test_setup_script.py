@@ -48,7 +48,7 @@ REAL_PATH_ALLOWED = (
     # What is written in /etc/fstab is read by the system at its boot, where
     # there is no root folder: it has to be the real paths.
     (
-        'line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002 0 2"',
+        'line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002,utf8 0 2"',
         "the line put in fstab",
     ),
     # The text of the APT source that the certificate part writes, and of
@@ -434,7 +434,7 @@ CMDLINE = (
 ARMBIAN = 'BOARD_NAME="Orange Pi Zero"\nBOARDFAMILY=sun8i\n'
 ARMBIAN_ENV = "overlays=usbhost2\nextraargs=quiet\nconsole=serial\n"
 FSTAB = "proc /proc proc defaults 0 0\nUUID=1234 / ext4 defaults 0 1\n"
-FSTAB_LINE = "/piusb.bin /mnt/usb_share vfat users,gid=993,umask=002 0 2\n"
+FSTAB_LINE = "/piusb.bin /mnt/usb_share vfat users,gid=993,umask=002,utf8 0 2\n"
 RASPBERRY = {
     "proc/device-tree/model": PI_ZERO,
     "boot/firmware/config.txt": CONFIG,

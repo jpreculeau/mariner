@@ -107,7 +107,7 @@ BY_HAND = (
     "modules-load=dwc2",
     "overlays=dwc2",
     "extraargs=modules-load=dwc2",
-    "/piusb.bin /mnt/usb_share vfat users,gid=<gid>,umask=002 0 2",
+    "/piusb.bin /mnt/usb_share vfat users,gid=<gid>,umask=002,utf8 0 2",
     "enable_uart=1",
     "console=serial0,115200",
 )
@@ -510,7 +510,7 @@ class InstallDocumentationTest(TestCase):
         expect('bs=1M count="$SIZE_MB"' in SCRIPT).to_equal(True)
         expect("-F 32 -I" in SCRIPT).to_equal(True)
         expect(
-            'line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002 0 2"'
+            'line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002,utf8 0 2"'
             in SCRIPT
         ).to_equal(True)
         for one in (

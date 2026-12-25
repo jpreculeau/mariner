@@ -2543,6 +2543,40 @@ class CertificateRenewalUnitsTest(TestCase):
         expect("acme-renew" in installed).to_equal(False)
 
 
+class GadgetMountTest(TestCase):
+    """How the script of the USB drive mounts it. Every program it calls is a
+    stand-in: the folder of these is the whole of its PATH."""
+
+    def test_the_drive_takes_names_with_accents(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            programs = pathlib.Path(folder)
+            for name, body in {
+                "mountpoint": "exit 1",
+                "losetup": 'if [ "$1" = -j ]; then echo "/dev/loop9: []"; fi',
+                "cut": "echo /dev/loop9",
+                "id": "echo 993",
+                "mount": f'printf "%s\\n" "$@" > {folder}/mounted',
+                "modprobe": "exit 0",
+            }.items():
+                program = programs / name
+                program.write_text(f"#!/bin/bash\n{body}\n")
+                program.chmod(0o755)
+            done = subprocess.run(
+                ["/bin/bash", str(DEBIAN.parent / "scripts" / "gadget-start")],
+                env={"PATH": folder},
+                capture_output=True,
+                text=True,
+            )
+            expect((done.returncode, done.stderr)).to_equal((0, ""))
+            asked = (programs / "mounted").read_text().splitlines()
+        expect(asked[:2] + asked[-2:]).to_equal(
+            ["-t", "vfat", "/dev/loop9", "/mnt/usb_share"]
+        )
+        options = asked[asked.index("-o") + 1].split(",")
+        expect("utf8" in options).to_equal(True)
+        expect("uid=993" in options and "gid=993" in options).to_equal(True)
+
+
 class CertificateWrapperShippedTest(TestCase):
     """The program the timer runs is in the package, executable, and the
     package puts the timer's units where systemd reads them."""

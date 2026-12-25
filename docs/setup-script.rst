@@ -307,7 +307,7 @@ you can find with ``getent group mariner | cut -d: -f3``):
 
 .. code-block:: text
 
-   /piusb.bin /mnt/usb_share vfat users,gid=<gid>,umask=002 0 2
+   /piusb.bin /mnt/usb_share vfat users,gid=<gid>,umask=002,utf8 0 2
 
 On Raspberry Pi OS the ``mariner-usb-gadget.service`` unit handles the mount
 via ``losetup`` directly; no fstab entry is needed.
