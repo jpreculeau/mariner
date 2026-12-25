@@ -251,7 +251,13 @@ def start_print(name: str) -> str:
 
 
 def _remember_started(relative_path: str) -> None:
+    # Here, not at the top: the providers import this module.
+    from mariner.server.providers.sdcp.history import recorder
+
     global _just_started
+    history = recorder()
+    if history is not None:
+        history.print_started()
     started = resolve_in_files_directory(relative_path)
     if started is not None:
         with _memory_lock:

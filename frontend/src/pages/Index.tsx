@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrintProgress } from "@/components/PrintProgress";
 import { PrintControls } from "@/components/PrintControls";
+import { LastPrintCard } from "@/components/LastPrintCard";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { api, mapPrinterState, type PrinterStatus } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
@@ -32,6 +33,16 @@ export default function Index() {
   const status: PrinterStatus = data ? mapPrinterState(data.state) : "offline";
   // Mariner itself did not answer.
   const unanswered = Boolean(error || !data);
+
+  // The last finished print, shown only when nothing is printing now.
+  // Asked again and again: Mariner writes a print down some seconds after
+  // the printer is seen ready, so the first answer may miss it.
+  const { data: lastPrint } = useQuery({
+    queryKey: ["lastPrint"],
+    queryFn: () => api.lastPrint(),
+    refetchInterval: 5000,
+    enabled: status === "idle",
+  });
 
   // The buttons of a print go when it is over, and with them the one
   // that may have focus.
@@ -134,6 +145,8 @@ export default function Index() {
       : 0,
     remainingTime: data.time_left_secs ?? 0,
     status,
+    endsAt: data.ends_at ?? null,
+    timeLeftSource: data.time_left_source,
   };
 
   return (
@@ -191,6 +204,8 @@ export default function Index() {
           </Button>
         </div>
       )}
+
+      {status === "idle" && lastPrint && <LastPrintCard print={lastPrint} />}
     </div>
   );
 }

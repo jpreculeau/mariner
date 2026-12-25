@@ -2153,6 +2153,22 @@ class StatusTaskIdTest(TestCase):
             int(constants.PrintStatus.STOPPED)
         )
 
+    def test_an_end_nobody_saw_is_told_to_the_client_that_comes_next(self) -> None:
+        # The print ended hours ago, as far as is known; the client learns it
+        # now, and files the task only if a status says so.
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            task_id = self._printing("model.ctb")["PrintInfo"]["TaskId"]
+            clock.tick(36000)
+            self._idle("")
+            clock.tick(10)
+            payload = self._idle("")
+            expect(payload["PrintInfo"]["TaskId"]).to_equal(task_id)
+            expect(payload["PrintInfo"]["Status"]).to_equal(
+                int(constants.PrintStatus.STOPPED)
+            )
+            clock.tick(61)
+            expect(self._idle("")["PrintInfo"]["TaskId"]).to_equal("")
+
     def test_an_upload_during_a_print_does_not_close_the_task(self) -> None:
         self._printing("model.ctb")
         open_id = self.history.open_task_id()

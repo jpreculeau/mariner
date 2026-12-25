@@ -29,13 +29,22 @@ page interroge de nouveau l'imprimante toutes les 5 secondes. Jusqu'à la premi
 réponse, elle affiche **Connexion à l'imprimante…**.
 
 * **Prête** : la page affiche **Prête à imprimer**. Le bouton **Voir les fichiers**
-  ouvre la liste des fichiers.
+  ouvre la liste des fichiers. Dessous, **Dernière impression** dit comment s'est
+  passée la dernière impression finie : son fichier, **Terminée** ou
+  **Interrompue**, sa durée, ses couches, et la résine utilisée quand le fichier dit
+  combien, avec son coût si un prix est défini (voir :doc:`configuration`).
+  Mariner suit une impression tant que cette page est ouverte et visible, ou qu'un
+  trancheur est connecté. S'il ne sait pas dire comment elle a fini, parce que rien
+  ne la suivait à ce moment-là ou parce qu'il ne sait pas lire le fichier, la page
+  affiche **Issue inconnue**, avec le fichier seul.
 * **Impression en cours** : une barre de progression, le nom du fichier, et les
   chiffres **Couche en cours**, **Nombre de couches**, **Écoulé (estimation)** et
-  **Restant (estimation)**. Deux boutons : **Mettre en pause** et, à part,
+  **Restant (estimation)**. Dessous, l'heure de fin prévue, calculée
+  **d'après la cadence observée** ou **d'après l'estimation du trancheur**. Deux
+  boutons : **Mettre en pause** et, à part,
   **Annuler l'impression**. **Mettre en pause** agit tout de suite, sans demander ;
   la page affiche **Impression en pause**.
-* **En pause** : les mêmes chiffres, et **Reprendre** à la place de **Mettre en
+* **En pause** : les mêmes chiffres sans l'heure de fin, et **Reprendre** à la place de **Mettre en
   pause**. La page affiche **Impression reprise**.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
   l'imprimante est allumée et que le câble de la liaison série est branché.

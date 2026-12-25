@@ -28,13 +28,20 @@ asks the printer again every 5 seconds. Until the first answer it says
 **Connecting to the printer…**.
 
 * **Ready**: the page says **Ready to print**. The button **See the files**
-  opens the list of files.
+  opens the list of files. Below, **Last print** tells how the last print that
+  ended went: its file, **Completed** or **Stopped**, its duration, its layers,
+  and the resin it used where the file says how much, with its cost if a price
+  is set (see :doc:`configuration`). Mariner follows a print while this page is
+  open and in view, or a slicer is connected. Where it cannot tell how
+  the print ended, because nothing was following it then or because it cannot
+  read the file, the page says **Outcome unknown**, with the file alone.
 * **Printing**: a progress bar, the name of the file, and the figures
   **Current layer**, **Total layers**, **Elapsed (estimate)** and **Remaining
-  (estimate)**. Two buttons: **Pause** and, set apart from it, **Cancel
+  (estimate)**. Below them, the time the print should end, and whether it comes
+  **from the pace so far** or **from the slicer's estimate**. Two buttons: **Pause** and, set apart from it, **Cancel
   print**. **Pause** acts at once, without asking; the page says **Print
   paused**.
-* **Paused**: the same figures, and **Resume** where **Pause** was. The page
+* **Paused**: the same figures without the time of the end, and **Resume** where **Pause** was. The page
   says **Print resumed**.
 * **Offline**: the page says **Printer not answering**. Check that the printer
   is switched on and that its cable is plugged in.

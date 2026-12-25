@@ -71,7 +71,7 @@ export function formatDuration(lang: Lang, seconds: number): string {
   const minutes = Math.floor((seconds % 3600) / 60);
   if (lang === "fr") {
     const min = `${minutes}\u00a0min`;
-    return hours > 0 ? `${hours}\u00a0h\u00a0${min}` : min;
+    return hours > 0 ? `${hours}\u00a0h ${min}` : min;
   }
   return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
@@ -100,6 +100,47 @@ export function formatDate(lang: Lang, seconds: number): string {
   );
 }
 
+/**
+ * A moment (seconds since the epoch) as a time of day: "14:32". When it
+ * does not fall on the same day as `now`, the day is added, so the time
+ * cannot be read as today: "14:32, 27 Dec".
+ */
+export function formatClock(
+  lang: Lang,
+  seconds: number,
+  now: Date = new Date(),
+): string {
+  const when = new Date(seconds * 1000);
+  const time = new Intl.DateTimeFormat(lang, { timeStyle: "short" }).format(
+    when,
+  );
+  const sameDay =
+    when.getFullYear() === now.getFullYear() &&
+    when.getMonth() === now.getMonth() &&
+    when.getDate() === now.getDate();
+  if (sameDay) return time;
+  const day = new Intl.DateTimeFormat(lang, {
+    day: "numeric",
+    month: "short",
+  }).format(when);
+  return `${time}, ${day}`;
+}
+
+/**
+ * An amount of money in a currency, as the language writes it: "1,80 €"
+ * in French, "€1.80" in English. The currency is an ISO 4217 code.
+ */
+export function formatMoney(
+  lang: Lang,
+  value: number,
+  currency: string,
+): string {
+  return new Intl.NumberFormat(lang, {
+    style: "currency",
+    currency,
+  }).format(value);
+}
+
 export type Translate = (
   key: TextKey,
   values?: Record<string, string | number>,
@@ -115,6 +156,10 @@ export interface I18n {
   number: (value: number, digits?: number) => string;
   fileSize: (bytes: number) => string;
   date: (seconds: number) => string;
+  /** A moment (seconds since the epoch) as a time of day. */
+  clock: (seconds: number) => string;
+  /** An amount in an ISO 4217 currency, as the language writes it. */
+  money: (value: number, currency: string) => string;
 }
 
 /** What the page is given for a language. */
@@ -128,6 +173,8 @@ export function i18nFor(lang: Lang, setLang: (lang: Lang) => void): I18n {
     number: (value, digits) => formatNumber(lang, value, digits),
     fileSize: (bytes) => formatFileSize(lang, bytes),
     date: (seconds) => formatDate(lang, seconds),
+    clock: (seconds) => formatClock(lang, seconds),
+    money: (value, currency) => formatMoney(lang, value, currency),
   };
 }
 

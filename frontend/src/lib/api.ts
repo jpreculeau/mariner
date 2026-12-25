@@ -16,6 +16,38 @@ export interface PrintStatusResponse {
   layer_count?: number;
   print_time_secs?: number;
   time_left_secs?: number;
+  /** When the print is expected to end, seconds since the epoch; null
+   * while paused, a pause putting it off by its own length. */
+  ends_at?: number | null;
+  /** Where the time left comes from: "observed" from the layers seen so
+   * far, "file" from the slicer's estimate while too few are in. */
+  time_left_source?: "file" | "observed";
+}
+
+/** The newest print the history saw end, as the dashboard shows it. */
+export interface LastPrint {
+  filename: string;
+  /** Unknown: Mariner could not tell how it ended. */
+  outcome: "completed" | "stopped" | "unknown";
+  /** Seconds since the epoch. */
+  begin_time: number;
+  /** Seconds since the epoch. */
+  end_time: number;
+  /** Null where the outcome is unknown. */
+  duration_secs: number | null;
+  layers_printed: number;
+  layer_count: number;
+  /** Null where the file did not say. */
+  resin_volume_ml: number | null;
+  resin_weight_g: number | null;
+  resin_cost: number | null;
+  /** ISO 4217 code for the cost, or null when it could not be told. */
+  resin_currency: string | null;
+}
+
+export interface LastPrintResponse {
+  /** Null when no print has ended yet. */
+  last_print: LastPrint | null;
 }
 
 export interface FileEntry {
@@ -779,6 +811,12 @@ export const api = {
 
   async printStatus(): Promise<PrintStatusResponse> {
     return apiFetch<PrintStatusResponse>("/api/print_status");
+  },
+
+  /** The last print that ended, or null when none has. */
+  async lastPrint(): Promise<LastPrint | null> {
+    const answer = await apiFetch<LastPrintResponse>("/api/last_print");
+    return answer?.last_print ?? null;
   },
 
   async listFiles(path: string = "."): Promise<FileListResponse> {

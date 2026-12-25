@@ -179,11 +179,14 @@ it survives a restart without growing without limit.
 
 Two things follow from history being observation driven:
 
-* Prints started while no client is connected are not recorded, because
-  status polling only runs when somebody is listening.
+* A print is recorded from the moment something follows it: a connected
+  client, or Mariner's dashboard open and in view in a browser. One that ran
+  with neither is not recorded.
 * Mariner cannot tell a finished print from a cancelled one over the serial
   link, so a task that reached its final layer is recorded as completed and
-  anything that stopped earlier is recorded as stopped.
+  anything that stopped earlier is recorded as stopped. Where it
+  cannot be told, as when nothing was following the print when it ended, the
+  task says neither.
 
 A task's thumbnail is left empty once its file is deleted, rather than
 pointing at an address that would fail to load.

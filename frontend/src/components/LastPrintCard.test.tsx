@@ -1,0 +1,78 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { LastPrintCard } from "./LastPrintCard";
+import type { LastPrint } from "@/lib/api";
+
+const completed: LastPrint = {
+  filename: "dragon.ctb",
+  outcome: "completed",
+  begin_time: 1_700_000_000,
+  end_time: 1_700_003_600,
+  duration_secs: 3600,
+  layers_printed: 2140,
+  layer_count: 2140,
+  resin_volume_ml: 42.5,
+  resin_weight_g: 51,
+  resin_cost: 1.8,
+  resin_currency: "EUR",
+};
+
+describe("LastPrintCard", () => {
+  it("shows the file, the outcome and how long it took", () => {
+    render(<LastPrintCard print={completed} />);
+    expect(screen.getByText("dragon.ctb")).toBeInTheDocument();
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+    expect(screen.getByText("1h 0m")).toBeInTheDocument();
+  });
+
+  it("shows the layers printed over the total", () => {
+    render(<LastPrintCard print={completed} />);
+    expect(screen.getByText("2140 / 2140")).toBeInTheDocument();
+  });
+
+  it("shows the cost in the currency it was given", () => {
+    render(<LastPrintCard print={completed} />);
+    const cost = screen.getByText(/€/);
+    expect(cost.textContent).toContain("1.80");
+  });
+
+  it("gives no figure of a print whose outcome is not known", () => {
+    render(
+      <LastPrintCard
+        print={{
+          ...completed,
+          outcome: "unknown",
+          layers_printed: 12,
+          duration_secs: null,
+          resin_volume_ml: null,
+          resin_weight_g: null,
+          resin_cost: null,
+          resin_currency: null,
+        }}
+      />,
+    );
+    expect(screen.getByText("Outcome unknown")).toBeInTheDocument();
+    expect(screen.getByText("dragon.ctb")).toBeInTheDocument();
+    for (const absent of ["Stopped", "Completed", "Duration", "Layers"])
+      expect(screen.queryByText(absent)).toBeNull();
+  });
+
+  it("stands a stopped print that has no resin figures", () => {
+    render(
+      <LastPrintCard
+        print={{
+          ...completed,
+          outcome: "stopped",
+          layers_printed: 800,
+          resin_volume_ml: null,
+          resin_weight_g: null,
+          resin_cost: null,
+          resin_currency: null,
+        }}
+      />,
+    );
+    expect(screen.getByText("Stopped")).toBeInTheDocument();
+    expect(screen.getByText("800 / 2140")).toBeInTheDocument();
+    expect(screen.queryByText("Volume")).toBeNull();
+  });
+});

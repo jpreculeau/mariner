@@ -1,6 +1,7 @@
 import json
 import pathlib
 import tempfile
+import time
 from typing import List
 
 from freezegun import freeze_time
@@ -342,26 +343,6 @@ class HistoryStoreTest(TestCase):
         expect(store.task_ids()).to_equal(["ok", "open"])
 
 
-class LatestFinishedTest(TestCase):
-    def setUp(self) -> None:
-        self.warned = expect_warnings(self, "mariner.server.providers.sdcp.history")
-        self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
-        self.store = HistoryStore(pathlib.Path(tempfile.gettempdir()) / "h.json")
-
-    def test_nothing_finished_gives_nothing(self) -> None:
-        expect(self.store.latest_finished()).to_equal(None)
-        self.store.start_task("open.ctb", 10)
-        expect(self.store.latest_finished()).to_equal(None)
-
-    def test_the_newest_finished_task_is_given_not_the_open_one(self) -> None:
-        self.store.start_task("old.ctb", 10)
-        self.store.finish_task(TaskStatus.STOPPED)
-        self.store.start_task("new.ctb", 10)
-        self.store.finish_task(TaskStatus.STOPPED)
-        self.store.start_task("running.ctb", 10)
-        expect(none_throws(self.store.latest_finished()).filename).to_equal("new.ctb")
-
-
 class PrintedShareTest(TestCase):
     def test_a_completed_task_used_everything(self) -> None:
         task = TaskRecord("a", "a.ctb", 0, 1, TaskStatus.COMPLETED, 100, 100)
@@ -462,6 +443,222 @@ class PrintRecorderTest(TestCase):
                 clock.tick(5)
                 self.recorder.observe(False, "a.ctb", 0, 0, busy=True)
         expect(self.store.open_task_id() is not None).to_equal(True)
+
+    def _end_after(self, unwatched_secs: float, layer: int = 5) -> TaskRecord:
+        """A print seen at *layer*, then no more until the printer is ready."""
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 1, 100)
+            clock.tick(20)
+            self.recorder.observe(True, "a.ctb", layer, 100)
+            clock.tick(unwatched_secs)
+            self._idle()
+            clock.tick(10)
+            self._idle()
+        task = none_throws(self.store.latest_task())
+        expect(task.finished).to_equal(True)
+        return task
+
+    def test_an_end_seen_early_is_a_stop(self) -> None:
+        expect(self._end_after(60).status).to_equal(TaskStatus.STOPPED)
+
+    def test_an_end_nobody_saw_is_not_called_a_stop(self) -> None:
+        # The page closed for the night: the print may well have completed.
+        task = self._end_after(36000)
+        expect(task.status).to_equal(TaskStatus.OTHER)
+        # Known to have lasted until it was last seen, and no more.
+        expect(task.end_time - task.begin_time).to_equal(20)
+
+    def test_the_last_layer_seen_is_a_print_completed_then(self) -> None:
+        task = self._end_after(36000, layer=100)
+        expect(task.status).to_equal(TaskStatus.COMPLETED)
+        expect(task.end_time - task.begin_time).to_equal(20)
+
+    def test_an_end_seen_a_little_too_late_is_not_called_a_stop(self) -> None:
+        expect(self._end_after(61).status).to_equal(TaskStatus.OTHER)
+
+    def test_layers_that_may_have_gone_by_unseen_are_not_a_stop(self) -> None:
+        # The page hidden for the last forty layers of a hundred.
+        expect(self._end_after(55, layer=60).status).to_equal(TaskStatus.OTHER)
+
+    def test_a_cancel_seen_at_once_is_a_stop(self) -> None:
+        expect(self._end_after(5, layer=90).status).to_equal(TaskStatus.STOPPED)
+
+    def test_a_print_ends_when_first_seen_at_rest_not_when_confirmed(self) -> None:
+        # The phone is locked right after the end, and opened hours later.
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print()
+            clock.tick(5)
+            self._idle()
+            clock.tick(36000)
+            self._idle()
+        task = none_throws(self.store.latest_task())
+        expect(task.status).to_equal(TaskStatus.STOPPED)
+        expect(task.end_time - task.begin_time).to_equal(5)
+
+    def test_a_print_completed_before_mariner_was_off_ended_then(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print()
+            clock.tick(1000)
+            self.recorder.observe(True, "a.ctb", 100, 100)
+            clock.tick(36000)
+            store = HistoryStore(pathlib.Path(tempfile.gettempdir()) / "r.json")
+            self.recorder = PrintRecorder(store)
+            self._idle()
+            clock.tick(10)
+            self._idle()
+        task = none_throws(store.latest_task())
+        expect(task.status).to_equal(TaskStatus.COMPLETED)
+        expect(task.end_time - task.begin_time).to_equal(1000)
+
+    def test_the_same_file_printed_again_is_another_print(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 50, 100)
+            clock.tick(36000)
+            self._idle()
+            clock.tick(300)
+            self.recorder.observe(True, "a.ctb", 1, 100)
+            begun = int(time.time())
+        expect(len(self.store.task_ids())).to_equal(2)
+        task = none_throws(self.store.latest_task())
+        expect((task.begin_time, task.already_print_layer)).to_equal((begun, 1))
+
+    def test_a_print_followed_again_is_the_same_one(self) -> None:
+        # The layer may read a little lower than before: read from the bytes,
+        # it runs ahead of the plate.
+        for secs, layer in ((300, 45), (3600, 0), (3600, 50), (3600, 80)):
+            with self.subTest(secs=secs, layer=layer):
+                path = pathlib.Path(tempfile.gettempdir()) / f"{secs}-{layer}.json"
+                store = HistoryStore(path)
+                recorder = PrintRecorder(store)
+                with freeze_time("2026-01-01 12:00:00") as clock:
+                    recorder.observe(True, "a.ctb", 50, 100)
+                    clock.tick(secs)
+                    recorder.observe(True, "a.ctb", layer, 100)
+                expect(len(store.task_ids())).to_equal(1)
+
+    def test_a_print_followed_without_a_break_is_never_cut(self) -> None:
+        # For longer than any time unwatched that counts.
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            for layer in [50] * 150 + [1, 51]:
+                self.recorder.observe(True, "a.ctb", layer, 100)
+                clock.tick(5)
+        expect(len(self.store.task_ids())).to_equal(1)
+
+    def test_a_long_pause_does_not_cut_a_print_in_two(self) -> None:
+        # Read from the bytes before the pause, from the plate after it.
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 53, 100)
+            clock.tick(3600)
+            self.recorder.observe(True, "a.ctb", 50, 100)
+        expect(len(self.store.task_ids())).to_equal(1)
+
+    def test_the_last_layers_may_read_late_with_two_pages_open(self) -> None:
+        # Two pages read more often than the layer they show moves on.
+        for left in (1, 3, 5):
+            with self.subTest(left=left):
+                task = self._end_after(1, layer=100 - left)
+                expect(task.status).to_equal(TaskStatus.COMPLETED)
+        expect(self._end_after(1, layer=94).status).to_equal(TaskStatus.STOPPED)
+
+    def test_a_short_look_at_the_first_print_does_not_hide_the_second(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 2, 100)
+            clock.tick(43200)
+            self.recorder.observe(True, "a.ctb", 1, 100)
+        expect(len(self.store.task_ids())).to_equal(2)
+
+    def test_a_new_print_is_told_apart_after_a_restart_or_a_missed_name(self) -> None:
+        for restarted in (True, False):
+            with self.subTest(restarted=restarted):
+                path = pathlib.Path(tempfile.gettempdir()) / f"n{restarted}.json"
+                recorder = PrintRecorder(HistoryStore(path))
+                with freeze_time("2026-01-01 12:00:00") as clock:
+                    recorder.observe(True, "a.ctb", 50, 100)
+                    clock.tick(36000)
+                    if restarted:
+                        recorder = PrintRecorder(HistoryStore(path))
+                    else:
+                        recorder.observe(True, "", 0, 0)
+                        clock.tick(5)
+                    recorder.observe(True, "a.ctb", 1, 100)
+                expect(len(recorder.store.task_ids())).to_equal(2)
+
+    def test_a_print_watched_to_its_end_completed(self) -> None:
+        # Its last layers went by between two readings five seconds apart.
+        task = self._end_after(5, layer=98)
+        expect(task.status).to_equal(TaskStatus.COMPLETED)
+        expect(task.already_print_layer).to_equal(100)
+        expect(task.end_time - task.begin_time).to_equal(25)
+
+    def test_a_watched_print_of_unknown_layers_is_not_said_completed(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 0, 0)
+            for _ in range(3):
+                clock.tick(5)
+                self._idle()
+        task = none_throws(self.store.latest_task())
+        expect((task.finished, task.status)).to_equal((True, TaskStatus.OTHER))
+
+    def test_a_print_started_from_here_closes_the_one_before(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 1, 100)
+            clock.tick(36000)
+            self._idle()
+            self.recorder.print_started()
+            task = none_throws(self.store.latest_task())
+            expect((task.finished, task.status)).to_equal((True, TaskStatus.OTHER))
+            expect(task.end_time).to_equal(task.begin_time)
+            clock.tick(5)
+            self.recorder.observe(True, "a.ctb", 1, 100)
+        expect(len(self.store.task_ids())).to_equal(2)
+
+    def test_a_cancel_followed_at_once_by_another_print_is_a_stop(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self.recorder.observe(True, "a.ctb", 50, 1000)
+            clock.tick(3)
+            self._idle()
+            clock.tick(2)
+            self.recorder.print_started()
+        task = none_throws(self.store.latest_task())
+        expect(task.status).to_equal(TaskStatus.STOPPED)
+        expect(task.end_time - task.begin_time).to_equal(3)
+
+    def test_a_clock_set_back_gives_no_end_before_the_beginning(self) -> None:
+        with freeze_time("2026-01-01 12:00:00"):
+            self._print()
+        with freeze_time("2026-01-01 11:00:00"):
+            self.store.finish_task(TaskStatus.STOPPED)
+        task = none_throws(self.store.latest_task())
+        expect(task.end_time).to_equal(task.begin_time)
+
+    def test_a_task_whose_extra_is_no_object_is_left_out(self) -> None:
+        path = pathlib.Path(tempfile.gettempdir()) / "x.json"
+        entry = {"task_id": "t", "filename": "a.ctb", "begin_time": 1, "extra": 7}
+        path.write_text(json.dumps([entry]), encoding="utf-8")
+        expect(HistoryStore(path).task_ids()).to_equal([])
+
+    def test_a_slow_poll_is_not_taken_for_an_absence(self) -> None:
+        with patch("mariner.config.get_sdcp_poll_interval_secs", return_value=100.0):
+            with freeze_time("2026-01-01 12:00:00") as clock:
+                self.recorder.observe(True, "a.ctb", 5, 1000)
+                clock.tick(100)
+                self._idle()
+                clock.tick(200)
+                self._idle()
+        task = none_throws(self.store.latest_task())
+        expect(task.status).to_equal(TaskStatus.STOPPED)
+
+    def test_a_print_that_ended_while_mariner_was_off_is_not_called_a_stop(
+        self,
+    ) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print()
+            self.recorder = PrintRecorder(self.store)
+            self._idle()
+            clock.tick(10)
+            self._idle()
+        task = none_throws(self.store.latest_task())
+        expect((task.finished, task.status)).to_equal((True, TaskStatus.OTHER))
 
     def test_a_print_without_a_name_does_not_close(self) -> None:
         with freeze_time("2026-01-01 12:00:00") as clock:

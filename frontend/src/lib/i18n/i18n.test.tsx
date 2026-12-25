@@ -10,6 +10,8 @@ import {
   formatFileSize,
   formatNumber,
   formatPercent,
+  formatClock,
+  formatMoney,
 } from "./index";
 import { en } from "./en";
 import { fr } from "./fr";
@@ -137,8 +139,9 @@ describe("languages", () => {
     expect(formatDuration("en", 5580)).toBe("1h 33m");
     expect(formatDuration("en", 300)).toBe("5m");
     expect(formatDuration("en", 0)).toBe("0m");
+    // On two lines where there is no room: "12 h 45 min" in a narrow box.
     // "m" alone is read as metres by a French voice.
-    expect(formatDuration("fr", 5580)).toBe("1\u00a0h\u00a033\u00a0min");
+    expect(formatDuration("fr", 5580)).toBe("1\u00a0h 33\u00a0min");
     expect(formatDuration("fr", 840)).toBe("14\u00a0min");
     expect(formatDuration("fr", 0)).toBe("0\u00a0min");
   });
@@ -171,6 +174,33 @@ describe("languages", () => {
     expect(screen.getByText("1h 33m / 39.6% / 5.5")).toBeInTheDocument();
     fireEvent.click(screen.getByText("fr"));
     expect(screen.getByText("1 h 33 min / 39,6 % / 5,5")).toBeInTheDocument();
+  });
+});
+
+describe("formatClock", () => {
+  // The comma is our own: a day is added only when it is not "today".
+  // Local times, as the days compared are: the same in every time zone.
+  const noon = new Date(2026, 5, 15, 12).getTime() / 1000;
+  const sameDay = new Date(2026, 5, 15, 20);
+  const otherDay = new Date(2026, 5, 16, 8);
+
+  it("gives a time of day alone when the moment falls today", () => {
+    expect(formatClock("en", noon, sameDay)).not.toContain(",");
+    expect(formatClock("fr", noon, sameDay)).not.toContain(",");
+  });
+
+  it("adds the day when the moment is not today", () => {
+    expect(formatClock("en", noon, otherDay)).toContain(",");
+    expect(formatClock("fr", noon, otherDay)).toContain(",");
+  });
+});
+
+describe("formatMoney", () => {
+  it("writes an amount in its currency as each language does", () => {
+    expect(formatMoney("fr", 1.8, "EUR")).toContain("€");
+    expect(formatMoney("fr", 1.8, "EUR")).toContain("1,80");
+    expect(formatMoney("en", 1.8, "USD")).toContain("$");
+    expect(formatMoney("en", 1.8, "USD")).toContain("1.80");
   });
 });
 

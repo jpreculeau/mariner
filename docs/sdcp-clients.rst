@@ -244,8 +244,8 @@ Troubleshooting SDCP
    it.
 
 **Print history is missing jobs.**
-   History is built by watching the printer, and status polling only runs while
-   a client is connected. A print started with no client connected is not
+   History is built by watching the printer, while a client is connected or
+   Mariner's dashboard is open and in view. A print that ran with neither is not
    recorded. What is recorded is kept in Mariner's state directory and
    outlasts a restart; ``history_path`` keeps it elsewhere.
 

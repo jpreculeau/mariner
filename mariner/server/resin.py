@@ -1,7 +1,7 @@
 """The resin a print uses, and what it costs at the price in the settings."""
 
 import math
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 from mariner import config
 
@@ -10,7 +10,7 @@ def _known(amount: float) -> Optional[float]:
     return round(amount, 2) if amount > 0 else None
 
 
-def resin_figures(volume_ml: float, weight_g: float) -> Dict[str, Optional[float]]:
+def resin_figures(volume_ml: float, weight_g: float) -> Dict[str, Any]:
     """Volume, weight and cost of an amount of resin, None where unknown.
 
     The cost comes from the price per kilogram when the weight is known,
@@ -30,4 +30,7 @@ def resin_figures(volume_ml: float, weight_g: float) -> Dict[str, Optional[float
         "resin_volume_ml": _known(volume_ml),
         "resin_weight_g": _known(weight_g),
         "resin_cost": round(cost, 2) if cost is not None else None,
+        # The money the cost is in, from the configured place; None when it
+        # cannot be told, so the page shows the number without a symbol.
+        "resin_currency": config.get_resin_currency() if cost is not None else None,
     }

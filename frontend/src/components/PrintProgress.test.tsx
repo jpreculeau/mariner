@@ -63,6 +63,34 @@ describe("PrintProgress", () => {
     expect(screen.getByText("File being printed")).toBeInTheDocument();
   });
 
+  it("shows the expected end time and where it comes from", () => {
+    const endsAt = Math.floor(Date.now() / 1000) + 3600;
+    render(
+      <PrintProgress
+        job={{ ...mockJob, endsAt, timeLeftSource: "observed" }}
+      />,
+    );
+    const line = screen.getByText(
+      (_, element) =>
+        element?.tagName === "P" &&
+        /Expected to finish around/.test(element.textContent ?? ""),
+    );
+    expect(line).toBeInTheDocument();
+    expect(screen.getByText("from the pace so far")).toBeInTheDocument();
+  });
+
+  it("shows no end time when none is given", () => {
+    render(<PrintProgress job={mockJob} />);
+    expect(screen.queryByText("from the pace so far")).toBeNull();
+    expect(
+      screen.queryByText(
+        (_, element) =>
+          element?.tagName === "P" &&
+          /Expected to finish around/.test(element.textContent ?? ""),
+      ),
+    ).toBeNull();
+  });
+
   it("keeps its bar within its ends whatever figure it is given", () => {
     // Out of them, the bar would say nothing at all of how far it is.
     const { rerender } = render(

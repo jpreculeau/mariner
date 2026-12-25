@@ -583,7 +583,9 @@ class SDCPService:
             if task.filename == info.get("Filename") or not printing:
                 info["TaskId"] = task.task_id
             return
-        if printing or not 0 <= time.time() - task.end_time <= FINISHED_TASK_SECONDS:
+        # From when it was closed: its end may have been seen long after.
+        closed = history.last_closed_at or task.end_time
+        if printing or not 0 <= time.time() - closed <= FINISHED_TASK_SECONDS:
             return
         info["TaskId"] = task.task_id
         info["Status"] = int(

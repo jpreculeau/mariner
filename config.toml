@@ -127,7 +127,9 @@ enabled = true
 [resin]
 # What resin costs, to show what a print costs where its file says how much
 # resin it uses. Give a price per kilogram, per litre, or both (the one per
-# kilogram comes first). Without one, no cost is shown. The unit of money is
-# yours: the page shows a number.
+# kilogram comes first). Without one, no cost is shown. The currency is
+# that of the country in the system's language settings (fr_FR: euro,
+# en_GB: pound), unless named here by its three letters.
 #price_per_litre = 40.0
 #price_per_kg = 38.0
+#currency = "EUR"

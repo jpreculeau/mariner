@@ -268,6 +268,73 @@ spool_directory = "/srv/spool"
                 expect((value, setting in named)).to_equal((value, True))
             self.fs.remove("/etc/mariner/config.toml")
 
+    def test_resin_currency_follows_an_explicit_setting(self) -> None:
+        config._get_config.cache_clear()
+        self.fs.create_file(
+            "/etc/mariner/config.toml",
+            contents='[resin]\nprice_per_kg = 40\ncurrency = "gbp"\n',
+        )
+        # Written lower case, read as the ISO code.
+        expect(config.get_resin_currency()).to_equal("GBP")
+
+    def test_resin_currency_follows_the_system_locale_when_unset(self) -> None:
+        # Only the locale variables are set, so /etc/default/locale (absent
+        # here) and the rest of the environment do not sway the result.
+        quiet = {"LC_ALL": "", "LC_MONETARY": ""}
+        with patch.dict(os.environ, {**quiet, "LANG": "fr_FR.UTF-8"}):
+            expect(config.get_resin_currency()).to_equal("EUR")
+        with patch.dict(os.environ, {**quiet, "LANG": "en_GB.UTF-8"}):
+            expect(config.get_resin_currency()).to_equal("GBP")
+
+    def test_a_currency_that_is_not_one_is_passed_over_and_named(self) -> None:
+        quiet = {"LC_ALL": "", "LC_MONETARY": "", "LANG": "fr_FR.UTF-8"}
+        for value in ('"euros"', '"E1R"', '""', "12", "true"):
+            config._get_config.cache_clear()
+            self.fs.create_file(
+                "/etc/mariner/config.toml", contents=f"[resin]\ncurrency = {value}\n"
+            )
+            with patch.dict(os.environ, quiet):
+                expect((value, config.get_resin_currency())).to_equal((value, "EUR"))
+            named = " ".join(config.ignored_settings())
+            expect((value, "[resin] currency" in named)).to_equal((value, True))
+            self.fs.remove("/etc/mariner/config.toml")
+
+    def test_resin_currency_is_read_where_a_service_has_no_locale(self) -> None:
+        self.fs.create_file(
+            "/etc/default/locale", contents='# written by hand\nLANG="fr_FR.UTF-8"\n'
+        )
+        with patch.dict(os.environ, {"LC_ALL": "", "LC_MONETARY": "", "LANG": "C"}):
+            expect(config.get_resin_currency()).to_equal("EUR")
+
+    def test_a_locale_file_that_is_not_utf_8_does_no_harm(self) -> None:
+        self.fs.create_file(
+            "/etc/default/locale", contents=b"# \xe9\nLANG=fr_FR.ISO-8859-1\n"
+        )
+        with patch.dict(os.environ, {"LC_ALL": "", "LC_MONETARY": "", "LANG": ""}):
+            expect(config.get_resin_currency()).to_equal("EUR")
+
+    def test_the_locale_variables_are_ranked_as_the_system_ranks_them(self) -> None:
+        self.fs.create_file("/etc/default/locale", contents="LC_ALL=pl_PL.UTF-8\n")
+        ranked = [("LC_ALL", "en_GB", "GBP"), ("LC_MONETARY", "de_CH", "CHF")]
+        ranked.append(("LANG", "fr_FR", "EUR"))
+        for first in range(3):
+            values = {name: "" for name, _, _ in ranked}
+            values.update({name: place for name, place, _ in ranked[first:]})
+            with patch.dict(os.environ, values):
+                expect(config.get_resin_currency()).to_equal(ranked[first][2])
+
+    def test_a_locale_with_no_place_leaves_it_to_the_next(self) -> None:
+        values = {"LC_ALL": "C.UTF-8", "LC_MONETARY": "", "LANG": "ast_ES.UTF-8"}
+        with patch.dict(os.environ, values):
+            expect(config.get_resin_currency()).to_equal("EUR")
+
+    def test_resin_currency_is_none_for_an_unknown_place(self) -> None:
+        quiet = {"LC_ALL": "", "LC_MONETARY": ""}
+        with patch.dict(os.environ, {**quiet, "LANG": "xx_ZZ.UTF-8"}):
+            expect(config.get_resin_currency()).to_equal(None)
+        with patch.dict(os.environ, {**quiet, "LANG": "C"}):
+            expect(config.get_resin_currency()).to_equal(None)
+
     def test_can_customize_files_directory(self) -> None:
         self.fs.create_file(
             "/etc/mariner/config.toml",

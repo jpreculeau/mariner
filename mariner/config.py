@@ -591,6 +591,11 @@ def ignored_settings() -> List[str]:
                     f"[resin] {name} = {resin_config[name]!r} is not a number "
                     "above zero: no cost is shown for it"
                 )
+        if "currency" in resin_config and _configured_currency() is None:
+            found.append(
+                f"[resin] currency = {resin_config['currency']!r} is not the three "
+                "letters of a currency: the country of the system's locale decides"
+            )
     if "history_limit" in _sdcp_config() and not _valid_history_limit(
         _sdcp_config()["history_limit"]
     ):
@@ -876,3 +881,74 @@ def get_resin_price_per_litre() -> Optional[float]:
 def get_resin_price_per_kg() -> Optional[float]:
     """What a kilogram of resin costs. None when no price is given."""
     return _resin_price("price_per_kg")
+
+
+# Territories (the part after "_" in a locale such as fr_FR) and the ISO 4217
+# currency used there: the euro zone, then a few common others. Enough to turn
+# the place the Pi's locale names into the money its owner uses. An unknown
+# place gives no currency rather than a wrong one.
+_CURRENCY_BY_TERRITORY: Dict[str, str] = {
+    **{
+        territory: "EUR"
+        for territory in (
+            "AD AT BE BG CY DE EE ES FI FR GR HR IE "
+            "IT LT LU LV MC MT NL PT SI SK SM VA"
+        ).split()
+    },
+    "GB": "GBP",
+    "US": "USD",
+    "CH": "CHF",
+    "CA": "CAD",
+    "AU": "AUD",
+    "JP": "JPY",
+    "CN": "CNY",
+    "SE": "SEK",
+    "NO": "NOK",
+    "DK": "DKK",
+    "PL": "PLN",
+    "CZ": "CZK",
+}
+
+
+def _locale_territory() -> Optional[str]:
+    """The territory of the system locale, e.g. ``FR`` from ``fr_FR.UTF-8``.
+
+    The environment is read first, then ``/etc/default/locale``, since a
+    service may start with neither. In each, ``LC_ALL`` comes before
+    ``LC_MONETARY`` and ``LANG``, as in the C library; but a locale that names
+    no territory, such as ``C``, says nothing of the money and is passed over.
+    """
+    try:
+        # Whatever its encoding: a byte that is not text is no reason to fail.
+        text = Path("/etc/default/locale").read_text("utf-8", errors="replace")
+    except OSError:
+        text = ""
+    file = dict(re.findall(r"^\s*(\w+)=[\"']?([^\s\"']*)", text, re.MULTILINE))
+    for source in (os.environ, file):
+        for name in ("LC_ALL", "LC_MONETARY", "LANG"):
+            found = re.match(r"[a-z]{2,3}_([A-Z]{2})\b", source.get(name, ""))
+            if found:
+                return found.group(1)
+    return None
+
+
+def _configured_currency() -> Optional[str]:
+    """The currency named under ``[resin]``, None when it is not a code."""
+    resin_config = _get_config().get("resin")
+    code = resin_config.get("currency") if isinstance(resin_config, dict) else None
+    if isinstance(code, str) and re.fullmatch(r"[A-Za-z]{3}", code):
+        return code.upper()
+    return None
+
+
+def get_resin_currency() -> Optional[str]:
+    """The ISO 4217 currency for the resin cost, or None when unknown.
+
+    An explicit ``[resin] currency`` wins; failing that, the currency follows
+    the place the system locale names (``fr_FR`` -> ``EUR``). Nothing is
+    guessed when neither says, so the cost is then shown as a bare number.
+    """
+    configured = _configured_currency()
+    if configured is not None:
+        return configured
+    return _CURRENCY_BY_TERRITORY.get(_locale_territory() or "")

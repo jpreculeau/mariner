@@ -345,7 +345,7 @@ The protocol ChiTuBox speaks. :doc:`network-printing` describes it, and :doc:`sd
 The [resin] section
 ~~~~~~~~~~~~~~~~~~~
 
-What the resin costs, so that the page can show what a print costs where its file says how much resin it uses. Mariner shows a number: the unit of money is yours. Without a price, no cost is shown.
+What the resin costs, so that the page can show what a print costs where its file says how much resin it uses. The cost is shown in the currency of the place the system locale names, or as a bare number where that is not known. Without a price, no cost is shown.
 
 .. list-table::
    :header-rows: 1
@@ -360,3 +360,6 @@ What the resin costs, so that the page can show what a print costs where its fil
    * - ``[resin] price_per_kg``
      - not set: no cost is shown
      - The price of a kilogram of resin, as a number above zero. The cost of a print is then its weight of resin times this price, and comes before the price per litre when both are set. Anything else is passed over, and the log says so.
+   * - ``[resin] currency``
+     - not set: taken from the system locale
+     - The money the cost is shown in, as an ISO 4217 code such as ``"EUR"`` or ``"GBP"``. Left out, it follows the place the system locale names (``fr_FR`` gives euros); where the money of that place is not known, the cost is shown as a bare number. If the page shows another money than yours, such as pounds on a system left in ``en_GB``, write yours here.

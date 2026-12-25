@@ -9,7 +9,12 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import Index from "./Index";
-import { api, ApiError, type PrintStatusResponse } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type LastPrint,
+  type PrintStatusResponse,
+} from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
 import { LanguageProvider, useI18n } from "@/lib/i18n";
 
@@ -125,6 +130,116 @@ describe("Index", () => {
     expect(
       screen.getByRole("link", { name: "See the diagnostics" }),
     ).toHaveAttribute("href", "/settings#diagnostics");
+  });
+
+  it("shows the last print between two prints, in the local currency", async () => {
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      state: "IDLE",
+      selected_file: "",
+      progress: 0,
+    });
+    vi.spyOn(api, "lastPrint").mockResolvedValue({
+      filename: "dragon.ctb",
+      outcome: "completed",
+      begin_time: 1_700_000_000,
+      end_time: 1_700_003_600,
+      duration_secs: 3600,
+      layers_printed: 2140,
+      layer_count: 2140,
+      resin_volume_ml: 42.5,
+      resin_weight_g: null,
+      resin_cost: 1.8,
+      resin_currency: "EUR",
+    });
+    renderIndex();
+    expect(
+      await screen.findByRole("region", { name: "Last print" }),
+    ).toHaveTextContent("€1.80");
+  });
+
+  it("does not ask for the last print while one is under way", async () => {
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      ...printing,
+      ends_at: Math.floor(Date.now() / 1000) + 7340,
+      time_left_source: "file",
+    });
+    const lastPrint = vi.spyOn(api, "lastPrint");
+    renderIndex();
+    expect(
+      await screen.findByText("from the slicer's estimate"),
+    ).toBeInTheDocument();
+    expect(lastPrint).not.toHaveBeenCalled();
+  });
+
+  it("asks for the last print again when another one is over", async () => {
+    const idle = { state: "IDLE", selected_file: "", progress: 0 };
+    const status = vi.spyOn(api, "printStatus").mockResolvedValue(idle);
+    const print: LastPrint = {
+      filename: "first.ctb",
+      outcome: "completed",
+      begin_time: 1_700_000_000,
+      end_time: 1_700_003_600,
+      duration_secs: 3600,
+      layers_printed: 10,
+      layer_count: 10,
+      resin_volume_ml: null,
+      resin_weight_g: null,
+      resin_cost: null,
+      resin_currency: null,
+    };
+    const last = vi.spyOn(api, "lastPrint").mockResolvedValue(print);
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <Index />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByText("first.ctb");
+    status.mockResolvedValue(printing);
+    await act(() => client.invalidateQueries({ queryKey: ["printStatus"] }));
+    await screen.findByText("39.6%");
+    expect(screen.queryByText("first.ctb")).toBeNull();
+    status.mockResolvedValue(idle);
+    last.mockResolvedValue({ ...print, filename: "second.ctb" });
+    await act(() => client.invalidateQueries({ queryKey: ["printStatus"] }));
+    expect(await screen.findByText("second.ctb")).toBeInTheDocument();
+  });
+
+  it("keeps asking for the last print while the printer is ready", async () => {
+    // Mariner writes a print down some seconds after the printer is seen
+    // ready again: the first answer is still about the print before it.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.spyOn(api, "printStatus").mockResolvedValue({
+        state: "IDLE",
+        selected_file: "",
+        progress: 0,
+      });
+      const print: LastPrint = {
+        filename: "before.ctb",
+        outcome: "completed",
+        begin_time: 1_700_000_000,
+        end_time: 1_700_003_600,
+        duration_secs: 3600,
+        layers_printed: 10,
+        layer_count: 10,
+        resin_volume_ml: null,
+        resin_weight_g: null,
+        resin_cost: null,
+        resin_currency: null,
+      };
+      const last = vi.spyOn(api, "lastPrint").mockResolvedValue(print);
+      renderIndex();
+      await screen.findByText("before.ctb");
+      last.mockResolvedValue({ ...print, filename: "just-ended.ctb" });
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      expect(screen.getByText("just-ended.ctb")).toBeInTheDocument();
+      expect(screen.queryByText("before.ctb")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("announces the state of the printer", async () => {

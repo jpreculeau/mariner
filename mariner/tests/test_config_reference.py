@@ -101,6 +101,10 @@ DEFAULT_IN_WORDS: Dict[Setting, Tuple[str, str]] = {
         "not set: no cost is shown",
         "None: without a price no cost is made up",
     ),
+    ("resin", "currency"): (
+        "not set: taken from the system locale",
+        "it depends on the computer: none where its locale names no country",
+    ),
 }
 # The same words on the French page (the setting and the value are not
 # translated: only what says there is no value).
@@ -118,6 +122,7 @@ DEFAULT_IN_WORDS_FR: Dict[Setting, str] = {
     ("sdcp", "history_path"): "non défini\u00a0: gardé dans le dossier d'état",
     ("resin", "price_per_litre"): "non défini\u00a0: aucun coût n'est montré",
     ("resin", "price_per_kg"): "non défini\u00a0: aucun coût n'est montré",
+    ("resin", "currency"): "non défini\u00a0: pris dans la locale du système",
 }
 # Getters that give a unit other than the one the file is written in: what
 # the page shows is the file's.
@@ -482,7 +487,12 @@ def _defaults(
     home = tempfile.mkdtemp()
     with patch.dict(os.environ, {"HOME": home}), patch.object(
         config, "_get_config", return_value={}
-    ), patch.object(config, "overrides", {}):
+    ), patch.object(config, "overrides", {}), patch.object(
+        # Not that of the computer the tests run on.
+        config,
+        "_locale_territory",
+        return_value=None,
+    ):
         out: Dict[Setting, Any] = {}
         for setting, getters in settings.items():
             given = [getattr(config, getter)() for getter in getters]

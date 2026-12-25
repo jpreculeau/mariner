@@ -21,8 +21,19 @@ class ResinFiguresTest(TestCase):
 
     def test_no_price_means_no_cost(self) -> None:
         expect(self._figures(7.77, 8.54)).to_equal(
-            {"resin_volume_ml": 7.77, "resin_weight_g": 8.54, "resin_cost": None}
+            {
+                "resin_volume_ml": 7.77,
+                "resin_weight_g": 8.54,
+                "resin_cost": None,
+                "resin_currency": None,
+            }
         )
+
+    def test_a_currency_goes_with_a_cost_and_only_with_one(self) -> None:
+        with patch("mariner.config.get_resin_currency", return_value="EUR"):
+            paid = self._figures(7.77, 8.54, per_kg=50.0)
+            free = self._figures(7.77, 8.54)
+        expect((paid["resin_currency"], free["resin_currency"])).to_equal(("EUR", None))
 
     def test_cost_by_weight(self) -> None:
         figures = self._figures(7.77, 8.54, per_kg=50.0)
@@ -43,7 +54,12 @@ class ResinFiguresTest(TestCase):
 
     def test_nothing_known_gives_nothing(self) -> None:
         expect(self._figures(0.0, 0.0, per_litre=60.0, per_kg=50.0)).to_equal(
-            {"resin_volume_ml": None, "resin_weight_g": None, "resin_cost": None}
+            {
+                "resin_volume_ml": None,
+                "resin_weight_g": None,
+                "resin_cost": None,
+                "resin_currency": None,
+            }
         )
 
 

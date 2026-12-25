@@ -936,6 +936,7 @@ class MarinerServerTest(TestCase):
                 "resin_volume_ml": 7.77,
                 "resin_weight_g": 8.54,
                 "resin_cost": None,
+                "resin_currency": None,
             }
         )
 
@@ -978,6 +979,7 @@ class MarinerServerTest(TestCase):
                 "resin_volume_ml": 7.77,
                 "resin_weight_g": 8.54,
                 "resin_cost": None,
+                "resin_currency": None,
             }
         )
 
@@ -2449,6 +2451,7 @@ class MarinerServerTest(TestCase):
                 "resin_volume_ml": 7.77,
                 "resin_weight_g": 8.54,
                 "resin_cost": None,
+                "resin_currency": None,
             }
         )
 
@@ -2463,12 +2466,42 @@ class MarinerServerTest(TestCase):
         with patch("mariner.config.get_resin_price_per_litre", return_value=60.0):
             expect(self._last_print()["resin_cost"]).to_equal(0.47)
 
-    def test_only_the_newest_finished_print_is_given(self) -> None:
+    def test_only_the_newest_print_is_given_and_once_it_has_ended(self) -> None:
         self._record("old.ctb", 400)
         self._record("foobar.ctb", 400)
+        expect(self._last_print()["filename"]).to_equal("foobar.ctb")
+        # Another one is not known to be over yet: the one before it is no
+        # longer the last.
         none_throws(recorder()).store.start_task("running.ctb", 10)
-        last = self._last_print()
-        expect(last["filename"]).to_equal("foobar.ctb")
+        expect(self._last_print()).to_equal(None)
+
+    def test_a_print_whose_end_was_not_seen_gives_no_figures(self) -> None:
+        store = none_throws(recorder()).store
+        store.start_task("foobar.ctb", 400)
+        store.update_progress("foobar.ctb", 12, 400)
+        store.finish_task(TaskStatus.OTHER)
+        with patch("mariner.config.get_resin_price_per_litre", return_value=60.0):
+            last = self._last_print()
+        expect(last["outcome"]).to_equal("unknown")
+        names = ("duration_secs", "resin_volume_ml", "resin_weight_g", "resin_cost")
+        expect([last[name] for name in names]).to_equal([None] * 4)
+
+    def test_a_print_of_unknown_layers_is_not_called_stopped(self) -> None:
+        # A file Mariner cannot read: it could not see the last layer.
+        self._record("removed.ctb", 0, total=0)
+        expect(self._last_print()["outcome"]).to_equal("unknown")
+
+    def test_starting_a_print_closes_the_one_before(self) -> None:
+        store = none_throws(recorder()).store
+        store.start_task("foobar.ctb", 400)
+        self.printer_mock.get_print_status.return_value = PrintStatus(
+            state=PrinterState.IDLE, counters_seen=True
+        )
+        response = self.client.post(
+            "/api/printer/command/start_print?filename=foobar.ctb"
+        )
+        expect(response.status_code).to_equal(200)
+        expect(store.open_task_id()).to_equal(None)
 
     def test_a_file_that_is_gone_gives_no_resin_and_no_error(self) -> None:
         self._record("removed.ctb", 400)
@@ -2488,7 +2521,7 @@ class MarinerServerTest(TestCase):
             self._poll(14)
         store = none_throws(recorder()).store
         expect(len(store.task_ids())).to_equal(1)
-        expect(store.latest_finished()).to_equal(None)
+        expect(none_throws(store.latest_task()).finished).to_equal(False)
 
     def test_the_page_and_an_sdcp_client_following_one_print_make_one_task(
         self,
@@ -2532,7 +2565,7 @@ class MarinerServerTest(TestCase):
         expect(last["filename"]).to_equal("foobar.ctb")
         expect(last["outcome"]).to_equal("stopped")
         expect(last["begin_time"]).to_equal(begun)
-        expect(last["duration_secs"]).to_equal(80)
+        expect(last["duration_secs"]).to_equal(70)
         expect((last["layers_printed"], last["layer_count"])).to_equal((16, 400))
         # 16 of 400 layers of a file of 7.77 ml.
         expect(last["resin_volume_ml"]).to_equal(0.31)

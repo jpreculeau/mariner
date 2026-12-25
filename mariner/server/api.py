@@ -658,11 +658,28 @@ def file_details() -> Union[str, Response]:
 
 
 def _last_print() -> Optional[Dict[str, Any]]:
-    """The newest print the history has seen end, as the page shows it."""
+    """The newest print, once it has ended, as the page shows it."""
     history = recorder()
-    task = history.store.latest_finished() if history else None
-    if task is None:
+    task = history.store.latest_task() if history else None
+    if task is None or not task.finished:
         return None
+    if task.status == TaskStatus.COMPLETED:
+        outcome = "completed"
+    elif task.status == TaskStatus.STOPPED and task.total_layer:
+        outcome = "stopped"
+    else:
+        # Its end was not watched, its last layers may have gone by unseen,
+        # or its file cannot be read: what it took and used cannot be told.
+        return {
+            "filename": task.filename,
+            "outcome": "unknown",
+            "begin_time": task.begin_time,
+            "end_time": task.end_time,
+            "duration_secs": None,
+            "layers_printed": task.already_print_layer,
+            "layer_count": task.total_layer,
+            **resin_figures(0.0, 0.0),
+        }
     # What the file says of the whole print, taken for the share used.
     sliced_model_file = _read_selected_file(task.filename)
     share = printed_share(task)
@@ -670,7 +687,7 @@ def _last_print() -> Optional[Dict[str, Any]]:
     weight = sliced_model_file.weight_g * share if sliced_model_file else 0.0
     return {
         "filename": task.filename,
-        "outcome": "completed" if task.status == TaskStatus.COMPLETED else "stopped",
+        "outcome": outcome,
         "begin_time": task.begin_time,
         "end_time": task.end_time,
         "duration_secs": max(0, task.end_time - task.begin_time),

@@ -9,6 +9,11 @@ export interface PrintJob {
   elapsedTime: number;
   remainingTime: number;
   status: string;
+  /** When the print is expected to end (seconds since the epoch), or
+   * null while paused or not yet known. */
+  endsAt?: number | null;
+  /** Where the remaining time comes from, when it is known. */
+  timeLeftSource?: "file" | "observed";
 }
 
 interface PrintProgressProps {
@@ -16,7 +21,7 @@ interface PrintProgressProps {
 }
 
 export function PrintProgress({ job }: PrintProgressProps) {
-  const { t, duration, percent: asPercent } = useI18n();
+  const { t, duration, percent: asPercent, clock } = useI18n();
   // Within the bar's ends, whatever the printer says.
   const progress = Math.min(100, Math.max(0, job.progress));
   const percent = asPercent(progress, 1);
@@ -56,6 +61,22 @@ export function PrintProgress({ job }: PrintProgressProps) {
           value={duration(job.remainingTime)}
         />
       </dl>
+
+      {/* An absolute end time, clearer than "2h left" on a long print. */}
+      {job.endsAt ? (
+        <p className="text-center text-sm text-muted-foreground">
+          {t("print.endsAt", { time: clock(job.endsAt) })}
+          {job.timeLeftSource ? (
+            <span className="block text-xs">
+              {t(
+                job.timeLeftSource === "observed"
+                  ? "print.endsAt.observed"
+                  : "print.endsAt.file",
+              )}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
 
       <div className="rounded-md bg-muted px-3 py-2 text-center">
         <span className="sr-only">{t("print.file")}</span>{" "}

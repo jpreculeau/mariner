@@ -356,7 +356,7 @@ Le protocole que parle ChiTuBox. :doc:`La page sur l'impression en réseau <netw
 La section [resin]
 ~~~~~~~~~~~~~~~~~~
 
-Ce que coûte la résine, pour que la page montre ce que coûte une impression dont le fichier dit combien de résine elle utilise. Mariner montre un nombre : l'unité de monnaie est la vôtre. Sans prix, aucun coût n'est montré.
+Ce que coûte la résine, pour que la page montre ce que coûte une impression dont le fichier dit combien de résine elle utilise. Le coût est montré dans la monnaie du lieu que nomme la locale du système, ou en nombre seul quand ce lieu n'est pas connu. Sans prix, aucun coût n'est montré.
 
 .. list-table::
    :header-rows: 1
@@ -371,3 +371,6 @@ Ce que coûte la résine, pour que la page montre ce que coûte une impression d
    * - ``[resin] price_per_kg``
      - non défini : aucun coût n'est montré
      - Le prix d'un kilogramme de résine, en nombre supérieur à zéro. Le coût d'une impression est alors son poids de résine multiplié par ce prix, et passe avant le prix au litre quand les deux sont donnés. Toute autre valeur est ignorée, et le journal le dit.
+   * - ``[resin] currency``
+     - non défini : pris dans la locale du système
+     - La monnaie dans laquelle le coût est montré, en code ISO 4217 comme ``"EUR"`` ou ``"GBP"``. Omis, elle suit le lieu que nomme la locale du système (``fr_FR`` donne des euros) ; si la monnaie de ce lieu n'est pas connue, le coût est montré en nombre seul. Si la page montre une autre monnaie que la vôtre, par exemple des livres sur un système resté en ``en_GB``, écrivez la vôtre ici.

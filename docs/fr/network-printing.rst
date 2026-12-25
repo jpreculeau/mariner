@@ -184,12 +184,14 @@ récentes : il survit donc à un redémarrage sans grossir sans limite.
 
 Deux choses découlent d'un historique fondé sur l'observation :
 
-* Les impressions lancées quand aucun client n'est connecté ne sont pas
-  enregistrées, parce que l'interrogation de l'état ne tourne que lorsque
-  quelqu'un écoute.
+* Une impression est enregistrée dès que quelque chose la suit : un client
+  connecté, ou le tableau de bord de Mariner ouvert et visible dans un navigateur.
+  Celle qui s'est déroulée sans l'un ni l'autre n'est pas enregistrée.
 * Mariner ne sait pas distinguer, par la liaison série, une impression terminée
   d'une impression annulée : une tâche qui a atteint sa dernière couche est
-  enregistrée comme terminée, et toute tâche arrêtée plus tôt comme arrêtée.
+  enregistrée comme terminée, et toute tâche arrêtée plus tôt comme arrêtée. Si
+  cela ne peut pas se savoir, par exemple parce que rien ne suivait l'impression
+  quand elle a fini, la tâche ne dit ni l'un ni l'autre.
 
 La vignette d'une tâche est laissée vide une fois son fichier supprimé, plutôt
 que de pointer vers une adresse qui ne se chargerait pas.
