@@ -10,6 +10,7 @@ import { LanguageProvider, useI18n } from "@/lib/i18n";
 import { shouldRetry } from "@/lib/api";
 import Index from "./pages/Index";
 import Files from "./pages/Files";
+import History from "./pages/History";
 import NotFound from "./pages/NotFound";
 import Settings from "./pages/Settings";
 import { AccessProvider } from "@/components/AccessProvider";
@@ -71,6 +72,7 @@ function Page() {
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/files" element={<Files />} />
+          <Route path="/history" element={<History />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -202,7 +202,7 @@ class ScreensDocumentationTest(TestCase):
 
     def test_every_entry_of_the_navigation_is_named(self) -> None:
         keys = re.findall(r"label: \"(nav\.\w+)\"", NAV)
-        expect(len(keys)).to_equal(3)
+        expect(len(keys)).to_equal(4)
         for key in keys:
             expect((key, texts()[key] in bold())).to_equal((key, True))
 

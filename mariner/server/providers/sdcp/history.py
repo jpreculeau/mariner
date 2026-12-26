@@ -62,6 +62,14 @@ Screen = Tuple[Tuple[int, int], Tuple[float, float]]
 # Where a task keeps the screen its file was made for: four numbers.
 SCREEN: str = "Screen"
 
+# What a whole print takes of resin, as its file gives it: millilitres, then
+# grams, 0 for what the file does not say.
+Resin = Tuple[float, float]
+
+# Where a task keeps the resin of its file, which may be gone or replaced by
+# the time the history is read.
+RESIN: str = "Resin"
+
 
 class TimeLapseStatus:
     NOT_SHOT = 0
@@ -195,6 +203,7 @@ class HistoryStore:
         layer: int,
         total_layer: int,
         screen: Optional[Screen] = None,
+        resin: Optional[Resin] = None,
     ) -> None:
         with self._lock:
             task = self._open_task_locked()
@@ -213,6 +222,8 @@ class HistoryStore:
                 task.already_print_layer = layer
             if screen is not None:
                 task.extra[SCREEN] = [*screen[0], *screen[1]]
+            if resin is not None:
+                task.extra[RESIN] = [*resin]
             if total_layer and total_layer != task.total_layer:
                 task.total_layer = total_layer
                 at_once = True
@@ -334,6 +345,11 @@ class HistoryStore:
         with self._lock:
             return replace(self._tasks[0]) if self._tasks else None
 
+    def finished_tasks(self) -> List[TaskRecord]:
+        """Copies of the tasks that have ended, newest first."""
+        with self._lock:
+            return [replace(task) for task in self._tasks if task.finished]
+
     def screens_printed_on(self) -> List[Screen]:
         """The screens that files whose print completed were made for."""
         with self._lock:
@@ -373,7 +389,8 @@ class HistoryStore:
         *thumbnail_url* takes ``(task_id, filename)`` and returns an address,
         or "" when no preview can be produced. *resin_estimate* takes a
         filename and returns the slicer's ``(volume_ml, weight_g)``, or None
-        when the file cannot be read. Both are deliberately called outside
+        when the file cannot be read; it is asked only for a task that has
+        not kept its own. Both are deliberately called outside
         the lock: they touch the filesystem, and a callback that re-entered
         this store would deadlock on the non-reentrant lock.
         """
@@ -385,7 +402,9 @@ class HistoryStore:
 
         entries: List[Dict[str, Any]] = []
         for task in selected:
-            estimate = resin_estimate(task.filename) if resin_estimate else None
+            estimate = kept_resin(task)
+            if estimate is None and resin_estimate:
+                estimate = resin_estimate(task.filename)
             entries.append(
                 {
                     "Thumbnail": thumbnail_url(task.task_id, task.filename),
@@ -482,6 +501,7 @@ class PrintRecorder:
         answered: bool = True,
         rest_told: bool = False,
         screen: Optional[Screen] = None,
+        resin: Optional[Resin] = None,
     ) -> None:
         """Record one status.
 
@@ -490,7 +510,8 @@ class PrintRecorder:
         read. If not, a print may well be going on, unless the printer had
         said it was at rest. *rest_told*: whether it says so now, with
         counters at zero: an answer cut short to "ok" only looks like it.
-        *screen*: the one the file being printed was made for.
+        *screen*: the one the file being printed was made for. *resin*:
+        what that file says the whole print takes.
         """
         with self._lock:
             two_polls = 2 * config.get_sdcp_poll_interval_secs()
@@ -513,7 +534,7 @@ class PrintRecorder:
                 self._reset_idle()
                 self.store.close_if_started_over(filename, layer, longest_gap)
                 self.store.start_task(filename, total)
-                self.store.update_progress(filename, layer, total, screen)
+                self.store.update_progress(filename, layer, total, screen, resin)
                 return
             if busy or (not answered and not self._rest_told):
                 return
@@ -620,6 +641,18 @@ def _slice_information(
         "resin_name": "",
         "total_layer_numbers": task.total_layer,
     }
+
+
+def kept_resin(task: TaskRecord) -> Optional[Resin]:
+    """The resin of the whole print *task* has kept, or None if it has not."""
+    kept = task.extra.get(RESIN)
+    if (
+        isinstance(kept, list)
+        and len(kept) == 2
+        and all(type(n) in (int, float) and 0 <= n < 1e6 for n in kept)
+    ):
+        return (kept[0], kept[1])
+    return None
 
 
 def printed_share(task: TaskRecord) -> float:

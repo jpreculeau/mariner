@@ -11,9 +11,9 @@ messages the page gives when something goes wrong are in :doc:`errors`.
 The navigation bar
 ------------------
 
-The bar stays at the top of every page. It has three links: **Dashboard**,
-**Files** and **Settings**. On a computer each shows its name. On a phone each
-shows only its icon: a printer, a folder, a cog. The page you are on is
+The bar stays at the top of every page. It has four links: **Dashboard**,
+**Files**, **History** and **Settings**. On a computer each shows its name. On a
+phone each shows only its icon: a printer, a folder, a clock, a cog. The page you are on is
 marked. At the right are two icon buttons: a palette for the
 :ref:`appearance <The appearance menu>`, and a power symbol for
 :ref:`shutting down and restarting <Shutting down and restarting>`.
@@ -163,6 +163,29 @@ setting on, from a slicer. A print started on the printer's own screen is not
 paused. Files other than ``.ctb`` are not either, and nothing is paused if
 Mariner restarts in between, if the printer stops answering for half a minute
 or more before the pause, or if ``[follow] enabled`` is ``false``.
+
+The history
+-----------
+
+The page is headed **Print history**. It lists the prints that have ended,
+newest first, whoever started them, and there is nothing to fill in: Mariner
+writes each one down by itself. The one under way is on the dashboard.
+
+* Each print gives its file, **Completed**, **Stopped** or **Outcome unknown**
+  as on the dashboard, the day and time it started, its duration, its layers,
+  and the volume, the weight and the cost of the resin it used.
+* The resin is an estimate: what the slicer wrote in the file, or, for a print
+  that was stopped, the share of the layers it reached. It is noted during the
+  print and stays when the file is deleted. Where the file does not say, or for
+  a print older than this page, it is left out.
+* **Totals** adds up what is known of the prints listed, and says how many
+  have no known resin.
+* The costs, those of older prints included, are worked out from the price set
+  now (see :doc:`configuration`): change the price and they all change.
+
+The latest 50 prints are kept, and older ones go by themselves, from the totals
+too. ``[sdcp] history_limit`` changes that number. If ``[sdcp] history_enabled``
+is ``false``, the page says **No history is kept**.
 
 The Settings page
 -----------------

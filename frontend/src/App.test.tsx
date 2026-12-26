@@ -111,6 +111,15 @@ describe("App", () => {
     expect(text.defaultPrevented).toBe(false);
   });
 
+  it("opens the history of the prints at its own address", async () => {
+    vi.spyOn(api, "printHistory").mockReturnValue(new Promise(() => {}));
+    window.history.pushState({}, "", "/history");
+    await shown();
+    expect(
+      await screen.findByRole("heading", { name: "Print history" }),
+    ).toBeVisible();
+  });
+
   it("lets a keyboard go straight to the content, past the menu", async () => {
     await shown();
     const skip = screen.getByRole("link", { name: "Skip to content" });

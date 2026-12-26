@@ -9,7 +9,7 @@ import shutil
 import tempfile
 import time
 import unittest
-from typing import Any
+from typing import Any, Optional, Tuple
 from unittest.mock import patch, ANY, Mock
 
 from flask.testing import FlaskClient
@@ -2538,6 +2538,138 @@ class MarinerServerTest(TestCase):
         expect(
             (last["resin_volume_ml"], last["resin_weight_g"], last["resin_cost"])
         ).to_equal((None, None, None))
+
+    def test_the_last_print_keeps_its_resin_once_its_file_is_gone(self) -> None:
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            self._print_for(clock, range(391, 401))
+            none_throws(recorder()).store.finish_task(TaskStatus.COMPLETED)
+        os.unlink("/mnt/usb_share/foobar.ctb")
+        last = self._last_print()
+        expect((last["resin_volume_ml"], last["resin_weight_g"])).to_equal((7.77, 8.54))
+
+    def _history(self) -> Any:
+        response = self.client.get("/api/history")
+        expect(response.status_code).to_equal(200)
+        return response.get_json()
+
+    def _kept(
+        self, filename: str, layers: int, resin: Optional[Tuple[float, float]]
+    ) -> None:
+        """A print of 400 layers that took an hour, with the resin of its file."""
+        store = none_throws(recorder()).store
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            store.start_task(filename, 400)
+            store.update_progress(filename, layers, 400, resin=resin)
+            clock.tick(3600)
+            store.finish_task(TaskStatus.STOPPED)
+
+    def test_a_history_with_no_print_yet(self) -> None:
+        expect(self._history()).to_equal(
+            {
+                "kept_at_most": 50,
+                "prints": [],
+                "totals": {
+                    "completed": 0,
+                    "stopped": 0,
+                    "unknown": 0,
+                    "duration_secs": None,
+                    "resin_volume_ml": None,
+                    "resin_weight_g": None,
+                    "resin_cost": None,
+                    "resin_currency": None,
+                },
+            }
+        )
+
+    def test_the_history_lists_the_prints_that_ended_newest_first(self) -> None:
+        self._kept("first.ctb", 400, (10.0, 11.0))
+        self._kept("second.ctb", 100, (20.0, 22.0))
+        store = none_throws(recorder()).store
+        store.start_task("lost.ctb", 400)
+        store.update_progress("lost.ctb", 12, 400, resin=(30.0, 33.0))
+        store.finish_task(TaskStatus.OTHER)
+        store.start_task("running.ctb", 400)
+        with patch(
+            "mariner.config.get_resin_price_per_litre", return_value=60.0
+        ), patch("mariner.config.get_resin_currency", return_value="EUR"):
+            found = self._history()
+        names = ("filename", "outcome", "duration_secs", "resin_volume_ml")
+        expect([tuple(p[n] for n in names) for p in found["prints"]]).to_equal(
+            [
+                ("lost.ctb", "unknown", None, None),
+                ("second.ctb", "stopped", 3600, 5.0),
+                ("first.ctb", "completed", 3600, 10.0),
+            ]
+        )
+        expect(found["prints"][2]["resin_cost"]).to_equal(0.6)
+        expect(found["totals"]).to_equal(
+            {
+                "completed": 1,
+                "stopped": 1,
+                "unknown": 1,
+                "duration_secs": 7200,
+                "resin_volume_ml": 15.0,
+                "resin_weight_g": 16.5,
+                "resin_cost": 0.9,
+                "resin_currency": "EUR",
+            }
+        )
+
+    def test_nothing_is_an_amount_like_another(self) -> None:
+        # A print over at once, of a resin that costs less than a cent.
+        store = none_throws(recorder()).store
+        with freeze_time("2026-01-01 12:00:00"):
+            store.start_task("short.ctb", 1)
+            store.update_progress("short.ctb", 1, 1, resin=(0.01, 0.0))
+            store.finish_task(TaskStatus.COMPLETED)
+        with patch("mariner.config.get_resin_price_per_litre", return_value=60.0):
+            totals = self._history()["totals"]
+        expect((totals["duration_secs"], totals["resin_cost"])).to_equal((0, 0.0))
+
+    def test_the_history_reads_no_file_and_asks_the_printer_nothing(self) -> None:
+        self._kept("foobar.ctb", 400, None)
+        self.printer_mock.reset_mock()
+        with patch("mariner.server.api.read_cached_sliced_model_file") as read:
+            found = self._history()
+        expect(read.called).to_equal(False)
+        expect(self.printer_mock.mock_calls).to_equal([])
+        # Recorded without it: not known, and not made up.
+        expect(found["prints"][0]["resin_volume_ml"]).to_equal(None)
+        expect(found["totals"]["resin_volume_ml"]).to_equal(None)
+
+    def test_a_resin_that_is_no_amount_is_not_known(self) -> None:
+        for resin in ([1], [1, "2"], [-1, 2], [True, 2], [1, 1e400], "ab", None):
+            with self.subTest(resin=resin):
+                entry = {
+                    "task_id": "t",
+                    "filename": "gone.ctb",
+                    "begin_time": 1,
+                    "end_time": 2,
+                    "status": TaskStatus.COMPLETED,
+                    "total_layer": 1,
+                    "already_print_layer": 1,
+                    "extra": {"Resin": resin},
+                }
+                self.history_path.parent.mkdir(parents=True, exist_ok=True)
+                self.history_path.write_text(json.dumps([entry]))
+                forget_recorder()
+                expect(self._history()["prints"][0]["resin_volume_ml"]).to_equal(None)
+
+    def test_the_history_says_how_many_prints_are_kept(self) -> None:
+        with patch("mariner.config.get_sdcp_history_limit", return_value=2):
+            for filename in ("one.ctb", "two.ctb", "three.ctb"):
+                self._kept(filename, 400, None)
+            found = self._history()
+        expect(found["kept_at_most"]).to_equal(2)
+        expect([ended["filename"] for ended in found["prints"]]).to_equal(
+            ["three.ctb", "two.ctb"]
+        )
+
+    def test_a_history_that_is_not_kept_is_said_as_that(self) -> None:
+        self._kept("foobar.ctb", 400, (10.0, 11.0))
+        with patch("mariner.config.get_sdcp_history_enabled", return_value=False):
+            found = self._history()
+        expect((found["kept_at_most"], found["prints"])).to_equal((0, []))
 
     def test_a_pause_over_several_polls_is_one_print(self) -> None:
         with freeze_time("2026-01-01 12:00:00") as clock:

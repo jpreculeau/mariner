@@ -23,6 +23,7 @@ from mariner.server.providers.sdcp.bridge import PrinterBridge
 from mariner.server.providers.sdcp.history import (
     HistoryStore,
     PrintRecorder,
+    Resin,
     Screen,
     TaskStatus,
     recorder,
@@ -530,6 +531,7 @@ class SDCPService:
             answered=self._bridge.printer_answered,
             rest_told=self._bridge.rest_told,
             screen=self._bridge.screen,
+            resin=self._bridge.resin,
         )
         self._attach_history_task(payload)
         return payload
@@ -540,6 +542,7 @@ class SDCPService:
         answered: bool = True,
         rest_told: bool = False,
         screen: Optional[Screen] = None,
+        resin: Optional[Resin] = None,
     ) -> None:
         """Open, advance, and close history tasks from an observed status.
 
@@ -561,6 +564,7 @@ class SDCPService:
             answered=answered,
             rest_told=rest_told,
             screen=screen,
+            resin=resin,
         )
 
     def _attach_history_task(self, payload: Dict[str, Any]) -> None:

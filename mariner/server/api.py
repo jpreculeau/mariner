@@ -75,11 +75,14 @@ from mariner.server.printer_access import (
 )
 from mariner.server.pace import LayerPace
 from mariner.server.providers.sdcp.history import (
+    Resin,
+    TaskRecord,
     TaskStatus,
+    kept_resin,
     printed_share,
     recorder,
 )
-from mariner.server.resin import resin_figures
+from mariner.server.resin import resin_figures, resin_of
 from mariner.server.utils import read_cached_preview, read_cached_sliced_model_file
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -534,6 +537,7 @@ def note_status(
             layer=print_details.get("current_layer", 0),
             total=print_details.get("layer_count", 0),
             screen=screen_of(sliced_model_file) if sliced_model_file else None,
+            resin=resin_of(sliced_model_file) if sliced_model_file else None,
         )
     return (progress, print_details)
 
@@ -683,50 +687,100 @@ def file_details() -> Union[str, Response]:
     )
 
 
+def _outcome(task: TaskRecord) -> str:
+    """How a print that ended went, as the page is told."""
+    if task.status == TaskStatus.COMPLETED:
+        return "completed"
+    if task.status == TaskStatus.STOPPED and task.total_layer:
+        return "stopped"
+    # Its end was not watched, its last layers may have gone by unseen, or
+    # its file cannot be read.
+    return "unknown"
+
+
+def _ended_print(task: TaskRecord, whole: Optional[Resin]) -> Dict[str, Any]:
+    """A print that has ended, as the page shows it.
+
+    *whole* is the resin its file gives for all of it, None if not known.
+    """
+    outcome = _outcome(task)
+    # What it took and used cannot be told where its end is not known.
+    told = outcome != "unknown"
+    volume, weight = whole if told and whole is not None else (0.0, 0.0)
+    share = printed_share(task)
+    return {
+        "filename": task.filename,
+        "outcome": outcome,
+        "begin_time": task.begin_time,
+        "end_time": task.end_time,
+        "duration_secs": max(0, task.end_time - task.begin_time) if told else None,
+        "layers_printed": task.already_print_layer,
+        "layer_count": task.total_layer,
+        **resin_figures(volume * share, weight * share),
+    }
+
+
 def _last_print() -> Optional[Dict[str, Any]]:
     """The newest print, once it has ended, as the page shows it."""
     history = recorder()
     task = history.store.latest_task() if history else None
     if task is None or not task.finished:
         return None
-    if task.status == TaskStatus.COMPLETED:
-        outcome = "completed"
-    elif task.status == TaskStatus.STOPPED and task.total_layer:
-        outcome = "stopped"
-    else:
-        # Its end was not watched, its last layers may have gone by unseen,
-        # or its file cannot be read: what it took and used cannot be told.
-        return {
-            "filename": task.filename,
-            "outcome": "unknown",
-            "begin_time": task.begin_time,
-            "end_time": task.end_time,
-            "duration_secs": None,
-            "layers_printed": task.already_print_layer,
-            "layer_count": task.total_layer,
-            **resin_figures(0.0, 0.0),
-        }
-    # What the file says of the whole print, taken for the share used.
-    sliced_model_file = _read_selected_file(task.filename)
-    share = printed_share(task)
-    volume = sliced_model_file.volume_ml * share if sliced_model_file else 0.0
-    weight = sliced_model_file.weight_g * share if sliced_model_file else 0.0
-    return {
-        "filename": task.filename,
-        "outcome": outcome,
-        "begin_time": task.begin_time,
-        "end_time": task.end_time,
-        "duration_secs": max(0, task.end_time - task.begin_time),
-        "layers_printed": task.already_print_layer,
-        "layer_count": task.total_layer,
-        **resin_figures(volume, weight),
-    }
+    whole = kept_resin(task)
+    if whole is None and _outcome(task) != "unknown":
+        sliced_model_file = _read_selected_file(task.filename)
+        whole = resin_of(sliced_model_file) if sliced_model_file else None
+    return _ended_print(task, whole)
 
 
 @api.route("/last_print", methods=["GET"])
 def last_print() -> Response:
     """The last print that ended: its file, how it ended, how long, its resin."""
     return jsonify({"last_print": _last_print()})
+
+
+# The figures of a print that add up from one print to the next.
+_ADDED_UP: Tuple[str, ...] = (
+    "duration_secs",
+    "resin_volume_ml",
+    "resin_weight_g",
+    "resin_cost",
+)
+
+
+def _totals(prints: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """How many *prints* went which way, and the sum of what is known of them."""
+    totals: Dict[str, Any] = {
+        outcome: sum(ended["outcome"] == outcome for ended in prints)
+        for outcome in ("completed", "stopped", "unknown")
+    }
+    for name in _ADDED_UP:
+        known = [ended[name] for ended in prints if ended[name] is not None]
+        totals[name] = round(sum(known), 2) if known else None
+    # One for all: the costs are worked out from the settings of the moment.
+    currencies = (ended["resin_currency"] for ended in prints)
+    totals["resin_currency"] = next(filter(None, currencies), None)
+    return totals
+
+
+@api.route("/history", methods=["GET"])
+def print_history() -> Response:
+    """The prints that ended, newest first, and what they add up to.
+
+    From what was noted during each print alone: no file is read, however
+    many prints there are, and the printer is asked nothing.
+    """
+    history = recorder()
+    tasks = history.store.finished_tasks() if history else []
+    prints = [_ended_print(task, kept_resin(task)) for task in tasks]
+    return jsonify(
+        {
+            # 0 where the settings say to keep no history.
+            "kept_at_most": config.get_sdcp_history_limit() if history else 0,
+            "prints": prints,
+            "totals": _totals(prints),
+        }
+    )
 
 
 @api.route("/upload_file", methods=["POST"])

@@ -100,6 +100,14 @@ export function formatDate(lang: Lang, seconds: number): string {
   );
 }
 
+/** A day and its time (seconds since the epoch): "27 déc. 2026, 14:32". */
+export function formatMoment(lang: Lang, seconds: number): string {
+  return new Intl.DateTimeFormat(lang, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(seconds * 1000));
+}
+
 /**
  * A moment (seconds since the epoch) as a time of day: "14:32". When it
  * does not fall on the same day as `now`, the day is added, so the time
@@ -156,6 +164,8 @@ export interface I18n {
   number: (value: number, digits?: number) => string;
   fileSize: (bytes: number) => string;
   date: (seconds: number) => string;
+  /** A moment (seconds since the epoch) as a day and its time. */
+  moment: (seconds: number) => string;
   /** A moment (seconds since the epoch) as a time of day. */
   clock: (seconds: number) => string;
   /** An amount in an ISO 4217 currency, as the language writes it. */
@@ -173,6 +183,7 @@ export function i18nFor(lang: Lang, setLang: (lang: Lang) => void): I18n {
     number: (value, digits) => formatNumber(lang, value, digits),
     fileSize: (bytes) => formatFileSize(lang, bytes),
     date: (seconds) => formatDate(lang, seconds),
+    moment: (seconds) => formatMoment(lang, seconds),
     clock: (seconds) => formatClock(lang, seconds),
     money: (value, currency) => formatMoney(lang, value, currency),
   };

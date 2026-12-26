@@ -345,10 +345,10 @@ Le protocole que parle ChiTuBox. :doc:`La page sur l'impression en réseau <netw
      - L'intervalle, en secondes, entre deux demandes d'état que Mariner fait à l'imprimante pour le signaler (un nombre décimal est accepté). Un état lu il y a moins de deux secondes et demie, pour la page par exemple, est signalé sans rien redemander.
    * - ``[sdcp] history_enabled``
      - ``true``
-     - Indique si Mariner garde l'historique des impressions, qu'il montre aux clients comme des tâches passées et sur la page comme la dernière impression. L'historique est tenu, et alimenté par ce que Mariner lit lui-même sur l'imprimante, même avec ``[sdcp] enabled = false``. Écrivez ``false`` pour n'en garder aucune.
+     - Indique si Mariner garde l'historique des impressions, qu'il montre aux clients comme des tâches passées et sur la page, dans Historique et comme la dernière impression. L'historique est tenu, et alimenté par ce que Mariner lit lui-même sur l'imprimante, même avec ``[sdcp] enabled = false``. Écrivez ``false`` pour n'en garder aucune.
    * - ``[sdcp] history_limit``
      - ``50``
-     - Le nombre de tâches les plus récentes que l'historique garde, en nombre entier.
+     - Le nombre d'impressions les plus récentes que l'historique garde, en nombre entier : celles que la page liste et additionne.
    * - ``[sdcp] history_path``
      - non défini : gardé dans le dossier d'état
      - Le fichier où l'historique est gardé, si vous le voulez ailleurs. Omis, il est gardé avec ce que Mariner garde d'un démarrage au suivant (voir ``[state] directory``).

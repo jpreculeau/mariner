@@ -39,7 +39,8 @@ from mariner.server.printer_access import (
     unless_in_use,
 )
 from mariner.server.providers.sdcp import constants, identity
-from mariner.server.providers.sdcp.history import Screen
+from mariner.server.providers.sdcp.history import Resin, Screen
+from mariner.server.resin import resin_of
 from mariner.server.providers.sdcp.thumbnails import png_to_bmp
 from mariner.server.utils import (
     read_cached_preview,
@@ -129,6 +130,8 @@ class PrinterBridge:
         self.rest_told: bool = False
         # The screen that the file being printed was made for, if known.
         self.screen: Optional[Screen] = None
+        # And what it says the whole print takes of resin.
+        self.resin: Optional[Resin] = None
 
     # -- printer reads -------------------------------------------------
 
@@ -155,6 +158,7 @@ class PrinterBridge:
             machine_status = constants.MachineStatus.FILE_TRANSFERRING
 
         self.screen = None
+        self.resin = None
         current_layer = 0
         total_layer = 0
         total_ticks = 0
@@ -164,6 +168,7 @@ class PrinterBridge:
             sliced = self._read_sliced(selected)
             if sliced is not None:
                 self.screen = screen_of(sliced)
+                self.resin = resin_of(sliced)
                 total_layer = sliced.layer_count or 0
                 current_layer = _layer_from_byte_offset(
                     current_byte, sliced.end_byte_offset_by_layer
@@ -368,9 +373,7 @@ class PrinterBridge:
     def resin_estimate(self, filename: str) -> Optional[Tuple[float, float]]:
         """The slicer's (volume in ml, weight in g) for *filename*, if known."""
         sliced = self._read_sliced(filename)
-        if sliced is None:
-            return None
-        return (float(sliced.volume_ml or 0.0), float(sliced.weight_g or 0.0))
+        return resin_of(sliced) if sliced is not None else None
 
     def has_preview(self, filename: str) -> bool:
         """Whether a preview for *filename* can actually be produced.

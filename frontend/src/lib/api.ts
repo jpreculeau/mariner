@@ -39,8 +39,7 @@ export interface AdhesionCheck {
   pause_at: number | null;
 }
 
-/** The newest print of the history, once it has ended, as the dashboard
- * shows it. */
+/** A print that has ended. */
 export interface LastPrint {
   filename: string;
   /** Unknown: Mariner could not tell how it ended. */
@@ -64,6 +63,26 @@ export interface LastPrint {
 export interface LastPrintResponse {
   /** Null when no print has ended yet. */
   last_print: LastPrint | null;
+}
+
+/** What the prints of the history add up to; null where none of them says. */
+export interface PrintTotals {
+  completed: number;
+  stopped: number;
+  unknown: number;
+  duration_secs: number | null;
+  resin_volume_ml: number | null;
+  resin_weight_g: number | null;
+  resin_cost: number | null;
+  resin_currency: string | null;
+}
+
+export interface PrintHistory {
+  /** How many prints are kept; 0 where the settings say to keep none. */
+  kept_at_most: number;
+  /** Newest first. */
+  prints: LastPrint[];
+  totals: PrintTotals;
 }
 
 export interface FileEntry {
@@ -854,6 +873,11 @@ export const api = {
   async lastPrint(): Promise<LastPrint | null> {
     const answer = await apiFetch<LastPrintResponse>("/api/last_print");
     return answer?.last_print ?? null;
+  },
+
+  /** The prints that have ended, and what they add up to. */
+  async printHistory(): Promise<PrintHistory> {
+    return apiFetch<PrintHistory>("/api/history");
   },
 
   async listFiles(path: string = "."): Promise<FileListResponse> {

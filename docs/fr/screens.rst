@@ -12,10 +12,10 @@ Les messages que la page affiche quand quelque chose ne va pas sont dans :doc:`e
 La barre de navigation
 ----------------------
 
-La barre reste en haut de chaque page. Elle a trois liens : **Tableau de bord**,
-**Fichiers** et **Réglages**. Sur un ordinateur, chacun affiche son nom. Sur un
-téléphone, chacun n'affiche que son icône : une imprimante, un dossier, un
-pignon. La page où vous êtes est signalée. À droite, deux boutons à icône : une
+La barre reste en haut de chaque page. Elle a quatre liens : **Tableau de bord**,
+**Fichiers**, **Historique** et **Réglages**. Sur un ordinateur, chacun affiche son
+nom. Sur un téléphone, chacun n'affiche que son icône : une imprimante, un dossier,
+une horloge, un pignon. La page où vous êtes est signalée. À droite, deux boutons à icône : une
 palette pour :ref:`l'apparence <Le menu d'apparence>`, et un symbole de
 marche/arrêt pour :ref:`éteindre ou redémarrer <Éteindre et redémarrer>`.
 
@@ -176,6 +176,31 @@ est activé, depuis un trancheur. Une impression lancée sur l'écran de l'impri
 pas mise en pause. Les fichiers autres que ``.ctb`` non plus, et rien n'est mis en pause
 si Mariner redémarre entre-temps, si l'imprimante cesse de répondre une demi-minute ou
 plus avant la pause, ou si ``[follow] enabled`` vaut ``false``.
+
+L'historique
+------------
+
+La page a pour titre **Historique des impressions**. Elle liste les impressions finies,
+la plus récente d'abord, quel que soit l'endroit d'où elles ont été lancées, et il n'y
+a rien à remplir : Mariner note chacune tout seul. Celle qui est en cours est sur le
+tableau de bord.
+
+* Chaque impression donne son fichier, **Terminée**, **Interrompue** ou **Issue
+  inconnue** comme sur le tableau de bord, le jour et l'heure de son début, sa durée,
+  ses couches, et le volume, le poids et le coût de la résine utilisée.
+* La résine est une estimation : ce que le trancheur a écrit dans le fichier ou, pour
+  une impression interrompue, la part des couches atteinte. Elle est notée pendant
+  l'impression et reste quand le fichier est supprimé. Si le fichier ne dit rien, ou
+  pour une impression plus ancienne que cette page, elle n'est pas affichée.
+* **Totaux** additionne ce qui est connu des impressions listées, et dit pour combien
+  la résine n'est pas connue.
+* Les coûts, y compris ceux des anciennes impressions, sont calculés avec le prix réglé
+  aujourd'hui (voir :doc:`configuration`) : si vous changez le prix, ils changent tous.
+
+Les 50 dernières impressions sont gardées, et les plus anciennes disparaissent toutes
+seules, des totaux aussi. ``[sdcp] history_limit`` change ce nombre. Si
+``[sdcp] history_enabled`` vaut ``false``, la page affiche **Aucun historique n'est
+gardé**.
 
 La page Réglages
 ----------------

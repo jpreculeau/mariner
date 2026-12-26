@@ -334,10 +334,10 @@ The protocol ChiTuBox speaks. :doc:`network-printing` describes it, and :doc:`sd
      - How often Mariner asks the printer for its state to report, in seconds (a decimal number is accepted). A state read less than two and a half seconds ago, for the page for instance, is reported without asking again.
    * - ``[sdcp] history_enabled``
      - ``true``
-     - Whether Mariner keeps the history of prints, which it shows to clients as past tasks and on the page as the last print. The history is kept, and fed by Mariner's own look at the printer, even with ``[sdcp] enabled = false``. Write ``false`` to keep none.
+     - Whether Mariner keeps the history of prints, which it shows to clients as past tasks and on the page, under History and as the last print. The history is kept, and fed by Mariner's own look at the printer, even with ``[sdcp] enabled = false``. Write ``false`` to keep none.
    * - ``[sdcp] history_limit``
      - ``50``
-     - How many of the most recent tasks the history keeps, as a whole number.
+     - How many of the most recent prints the history keeps, as a whole number: those the page lists and adds up.
    * - ``[sdcp] history_path``
      - not set: kept in the state folder
      - The file the history is kept in, where you want it elsewhere. Left out, it is kept with what Mariner keeps from one start to the next (see ``[state] directory``).

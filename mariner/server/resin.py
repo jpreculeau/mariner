@@ -1,9 +1,15 @@
 """The resin a print uses, and what it costs at the price in the settings."""
 
 import math
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from mariner import config
+from mariner.file_formats import SlicedModelFile
+
+
+def resin_of(sliced: SlicedModelFile) -> Tuple[float, float]:
+    """What *sliced* says its whole print takes: ml, then g; 0 if not said."""
+    return (float(sliced.volume_ml or 0.0), float(sliced.weight_g or 0.0))
 
 
 def _known(amount: float) -> Optional[float]:

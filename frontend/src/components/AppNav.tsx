@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router";
-import { Printer, FolderOpen, Settings } from "lucide-react";
+import { Printer, FolderOpen, History, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PowerMenu } from "@/components/PowerMenu";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
@@ -8,6 +8,7 @@ import { useI18n, type TextKey } from "@/lib/i18n";
 const navItems: { to: string; label: TextKey; icon: typeof Printer }[] = [
   { to: "/", label: "nav.dashboard", icon: Printer },
   { to: "/files", label: "nav.files", icon: FolderOpen },
+  { to: "/history", label: "nav.history", icon: History },
   { to: "/settings", label: "nav.settings", icon: Settings },
 ];
 
@@ -51,7 +52,7 @@ export function AppNav() {
                   <item.icon className="h-4 w-4 shrink-0" aria-hidden />
                   {/* On a phone only the icon shows: the word stays for
                       those who cannot see it. */}
-                  <span className="sr-only sm:not-sr-only">
+                  <span className="sr-only md:not-sr-only">
                     {t(item.label)}
                   </span>
                 </Link>

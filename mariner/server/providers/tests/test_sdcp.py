@@ -35,6 +35,7 @@ from mariner.server.providers.sdcp.history import (
     HistoryStore,
     PrintRecorder,
     TaskStatus,
+    kept_resin,
 )
 from mariner.tests.logs import expect_warnings
 from mariner.server.providers.sdcp.service import (
@@ -339,6 +340,20 @@ class SDCPBridgeTest(TestCase):
                     asyncio.run(look())
         expect(store.screens_printed_on()).to_equal([((1440, 2560), (68.04, 120.96))])
         expect([SCREEN in task.extra for task in store._tasks]).to_equal([False, True])
+        # So is the resin of the whole print, for when the file is gone.
+        resin = [kept_resin(task) for task in store._tasks]
+        expect(resin[0]).to_equal(None)
+        expect([round(amount, 2) for amount in resin[1] or ()]).to_equal([7.77, 8.54])
+
+    def test_details_give_the_resin_noted_during_the_print(self) -> None:
+        store = HistoryStore(pathlib.Path(tempfile.gettempdir()) / "resin.json")
+        store.start_task("replaced.ctb", 10)
+        store.update_progress("replaced.ctb", 10, 10, resin=(5.0, 6.0))
+        store.finish_task(TaskStatus.COMPLETED)
+        read = Mock(return_value=(70.0, 80.0))
+        details = store.details([], lambda *_: "", read)
+        expect(details[0]["CurrentLayerTalVolume"]).to_equal(5.0)
+        expect(read.called).to_equal(False)
 
     def test_status_while_paused(self) -> None:
         self.printer_mock.get_selected_file.return_value = "foobar.ctb"
@@ -2399,6 +2414,7 @@ class StatusPayloadTest(IsolatedAsyncioTestCase):
             bridge.printer_answered = True
             bridge.rest_told = False
             bridge.screen = None
+            bridge.resin = None
             uploads = Mock(spec=UploadManager)
             uploads.is_transferring.return_value = False
             service = SDCPService.__new__(SDCPService)

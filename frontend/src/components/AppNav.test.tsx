@@ -19,6 +19,10 @@ describe("AppNav", () => {
     renderNav("/");
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Files" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+      "href",
+      "/history",
+    );
   });
 
   it("says which page is the one shown, not by colour alone", () => {
