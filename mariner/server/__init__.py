@@ -33,6 +33,7 @@ from mariner.server import (
     sessions,
     settings,
     state,
+    thermometer,
     tls,
 )
 from mariner.server.early import serve
@@ -381,6 +382,7 @@ def main() -> None:
     start_providers()
     home_assistant.start()
     following.start()
+    thermometer.start()
 
     # A password that is lost is cleared by a file on the boot drive.
     auth.clear_if_asked_on_the_boot_drive()

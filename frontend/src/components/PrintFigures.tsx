@@ -27,13 +27,14 @@ interface PrintFiguresProps {
     | "resin_weight_g"
     | "resin_cost"
     | "resin_currency"
-  >;
+  > &
+    Partial<Pick<LastPrint, "temperature">>;
   layers?: string;
   /** On a line, for a list of many, rather than in boxes. */
   compact?: boolean;
 }
 
-/** How long, how many layers, how much resin and at what cost. */
+/** How long, how many layers, how much resin, at what cost, and how warm. */
 export function PrintFigures({ figures, layers, compact }: PrintFiguresProps) {
   const { t, duration, number, money } = useI18n();
 
@@ -66,6 +67,19 @@ export function PrintFigures({ figures, layers, compact }: PrintFiguresProps) {
       value: figures.resin_currency
         ? money(figures.resin_cost, figures.resin_currency)
         : number(figures.resin_cost, 2),
+    });
+  }
+  if (figures.temperature) {
+    const { low, high, unit } = figures.temperature;
+    stats.push({
+      label: t("lastPrint.temperature"),
+      value:
+        low === high
+          ? `${number(low, 1)}\u00a0${unit}`
+          : t("lastPrint.temperature.range", {
+              low: number(low, 1),
+              high: `${number(high, 1)}\u00a0${unit}`,
+            }),
     });
   }
   if (stats.length === 0) return null;

@@ -178,6 +178,8 @@ writes each one down by itself. The one under way is on the dashboard.
   that was stopped, the share of the layers it reached. It is noted during the
   print and stays when the file is deleted. Where the file does not say, or for
   a print older than this page, it is left out.
+* The lowest and the highest temperature during the print, where Home Assistant
+  has a sensor for it (see :doc:`home-assistant`).
 * **Totals** adds up what is known of the prints listed, and says how many
   have no known resin.
 * The costs, those of older prints included, are worked out from the price set
@@ -230,9 +232,9 @@ above. A file being printed is still protected when the printer does answer.
 Settings: Home Assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-The link to Home Assistant, for a message when a print needs you: four fields,
+The link to Home Assistant, for a message when a print needs you: five fields,
 **Address of Home Assistant**, **Long-lived access token**, **Notification to
-use (optional)** and **Script to run at each event (optional)**. **Save and
+use (optional)**, **Temperature sensor (optional)** and **Script to run at each event (optional)**. **Save and
 try** keeps them, sends a trial message and says how it went. Once linked,
 **Remove the link and its token** undoes it. From the Internet there are no
 fields. See :doc:`home-assistant`.

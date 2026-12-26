@@ -58,6 +58,8 @@ export interface LastPrint {
   resin_cost: number | null;
   /** ISO 4217 code for the cost, or null when it could not be told. */
   resin_currency: string | null;
+  /** Null where no sensor said how warm it was. */
+  temperature: { low: number; high: number; unit: string } | null;
 }
 
 export interface LastPrintResponse {
@@ -183,6 +185,7 @@ export type HomeAssistantProblem =
   | "not_secured"
   | "token_refused"
   | "unknown_target"
+  | "no_temperature"
   | "failed";
 
 /** The link to Home Assistant, but for its token, which is never told. */
@@ -192,10 +195,17 @@ export interface HomeAssistantLink {
   token_set: boolean;
   notify: string;
   script: string;
+  sensor: string;
   /** Without that, Mariner does not know how prints go. */
   prints_followed: boolean;
   /** How the last thing sent went, in seconds since 1970. */
   last: { at: number; problem: HomeAssistantProblem | null } | null;
+}
+
+export interface HomeAssistantTrial {
+  problem: HomeAssistantProblem | null;
+  /** What the sensor said, where one is named. */
+  temperature: { degrees: number; unit: string } | null;
 }
 
 export interface HomeAssistantChanges {
@@ -204,6 +214,7 @@ export interface HomeAssistantChanges {
   token: string;
   notify: string;
   script: string;
+  sensor: string;
   language: string;
 }
 
@@ -903,7 +914,7 @@ export const api = {
     return post<HomeAssistantLink>("/api/home_assistant", changes);
   },
 
-  async tryHomeAssistant(): Promise<{ problem: HomeAssistantProblem | null }> {
+  async tryHomeAssistant(): Promise<HomeAssistantTrial> {
     return post("/api/home_assistant/test");
   },
 

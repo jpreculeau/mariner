@@ -150,6 +150,10 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.notify": "Notification à utiliser (facultatif)",
   "homeAssistant.notify.hint":
     "Son nom dans Home Assistant, par exemple notify.mon_telephone",
+  "homeAssistant.sensor": "Capteur de température (facultatif)",
+  "homeAssistant.sensor.hint":
+    "Relevée pendant chaque impression et montrée dans l'historique, par exemple sensor.temperature_atelier",
+  "homeAssistant.warmth": "Le capteur indique {degrees}.",
   "homeAssistant.script": "Script à lancer à chaque événement (facultatif)",
   "homeAssistant.script.hint":
     "Pour vos propres automatisations, par exemple script.imprimante",
@@ -173,7 +177,9 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.problem.token_refused":
     "Home Assistant refuse ce jeton. Créez-en un nouveau et collez-le en entier.",
   "homeAssistant.problem.unknown_target":
-    "Home Assistant ne connaît pas cette notification ou ce script. Vérifiez le nom.",
+    "Home Assistant ne connaît pas un de ces noms. Vérifiez-les.",
+  "homeAssistant.problem.no_temperature":
+    "Ce capteur ne donne pas de température, ou pas en ce moment. Vérifiez son nom et sa pile.",
   "homeAssistant.problem.failed":
     "Home Assistant a répondu par une erreur. Son journal en dit plus.",
   "settings.code": "Code à usage unique",
@@ -474,6 +480,8 @@ export const fr: Record<TextKey, string> = {
   "lastPrint.volume": "Volume",
   "lastPrint.weight": "Poids",
   "lastPrint.cost": "Coût",
+  "lastPrint.temperature": "Température",
+  "lastPrint.temperature.range": "{low} à {high}",
   "history.heading": "Historique des impressions",
   "history.kept": "Les dernières impressions, {count} au plus.",
   "history.loading": "Chargement de l'historique…",

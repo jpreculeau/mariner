@@ -192,6 +192,8 @@ tableau de bord.
   une impression interrompue, la part des couches atteinte. Elle est notée pendant
   l'impression et reste quand le fichier est supprimé. Si le fichier ne dit rien, ou
   pour une impression plus ancienne que cette page, elle n'est pas affichée.
+* La température la plus basse et la plus haute pendant l'impression, si Home Assistant
+  a un capteur pour cela (voir :doc:`home-assistant`).
 * **Totaux** additionne ce qui est connu des impressions listées, et dit pour combien
   la résine n'est pas connue.
 * Les coûts, y compris ceux des anciennes impressions, sont calculés avec le prix réglé
@@ -247,8 +249,9 @@ Réglages : Home Assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le lien avec Home Assistant, pour un message quand une impression a besoin de vous :
-quatre champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
-**Notification à utiliser (facultatif)** et **Script à lancer à chaque événement
+cinq champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
+**Notification à utiliser (facultatif)**, **Capteur de température (facultatif)** et
+**Script à lancer à chaque événement
 (facultatif)**. **Enregistrer et essayer** les garde, envoie un message d'essai et dit
 comment cela s'est passé. Une fois relié, **Retirer le lien et son jeton** l'annule.
 Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.

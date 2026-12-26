@@ -7,6 +7,7 @@ import {
   api,
   type HomeAssistantLink,
   type HomeAssistantProblem,
+  type HomeAssistantTrial,
 } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 import { errorText, saidByThePage } from "@/lib/errors";
@@ -21,15 +22,17 @@ const PROBLEMS: Record<HomeAssistantProblem, TextKey> = {
   not_secured: "homeAssistant.problem.not_secured",
   token_refused: "homeAssistant.problem.token_refused",
   unknown_target: "homeAssistant.problem.unknown_target",
+  no_temperature: "homeAssistant.problem.no_temperature",
   failed: "homeAssistant.problem.failed",
 };
 
-type Field = "address" | "token" | "notify" | "script";
-const FIELDS: Field[] = ["address", "token", "notify", "script"];
+type Field = "address" | "token" | "notify" | "sensor" | "script";
+const FIELDS: Field[] = ["address", "token", "notify", "sensor", "script"];
 const EMPTY: Record<Field, string> = {
   address: "",
   token: "",
   notify: "",
+  sensor: "",
   script: "",
 };
 
@@ -38,7 +41,7 @@ const EMPTY: Record<Field, string> = {
  * the local network alone. The token goes one way: it is never shown again.
  */
 export function HomeAssistant() {
-  const { t, lang } = useI18n();
+  const { t, lang, number } = useI18n();
   const { fromInternet } = useAccess();
   const queryClient = useQueryClient();
   const { data, error, refetch } = useQuery({
@@ -60,11 +63,13 @@ export function HomeAssistant() {
     said: number;
   } | null>(null);
   const said = useRef(0);
+  const [warmth, setWarmth] = useState<HomeAssistantTrial["temperature"]>(null);
 
-  const { address, notify, script } = data ?? EMPTY;
+  const { address, notify, sensor, script } = data ?? EMPTY;
   useEffect(
-    () => setTyped((before) => ({ ...before, address, notify, script })),
-    [address, notify, script],
+    () =>
+      setTyped((before) => ({ ...before, address, notify, sensor, script })),
+    [address, notify, sensor, script],
   );
 
   const tell = (text: TextKey | { failure: unknown }, wrong: boolean) =>
@@ -78,6 +83,7 @@ export function HomeAssistant() {
     underWay.current = true;
     setDoing(what);
     setOutcome(null);
+    setWarmth(null);
     try {
       await act();
     } catch (failure) {
@@ -106,7 +112,8 @@ export function HomeAssistant() {
         ...others,
         ...(token.trim() ? { token } : {}),
       });
-      const { problem } = await api.tryHomeAssistant();
+      const { problem, temperature } = await api.tryHomeAssistant();
+      setWarmth(temperature);
       if (problem) tell(PROBLEMS[problem] ?? PROBLEMS.failed, true);
       else
         tell(
@@ -224,6 +231,10 @@ export function HomeAssistant() {
           {typeof outcome.text === "string"
             ? t(outcome.text)
             : errorText(outcome.text.failure, t, lang)}
+          {warmth &&
+            ` ${t("homeAssistant.warmth", {
+              degrees: `${number(warmth.degrees, 1)}\u00a0${warmth.unit}`,
+            })}`}
         </p>
       )}
       {data.enabled && last && !outcome && (

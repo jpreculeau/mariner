@@ -70,6 +70,10 @@ Resin = Tuple[float, float]
 # the time the history is read.
 RESIN: str = "Resin"
 
+# Where a task keeps how warm it was meanwhile, where a sensor says so: the
+# lowest, the highest, and their unit.
+TEMPERATURE: str = "Temperature"
+
 
 class TimeLapseStatus:
     NOT_SHOT = 0
@@ -239,6 +243,18 @@ class HistoryStore:
             if at_once or time.monotonic() - self._saved_at >= UNSAVED_PROGRESS_SECONDS:
                 self._save_locked()
 
+    def note_temperature(self, degrees: float, unit: str) -> None:
+        """Note how warm it is during the open task. Goes to the disk with its
+        progress, not by itself."""
+        with self._lock:
+            task = self._open_task_locked()
+            if task is None:
+                return
+            low, high, kept_unit = kept_temperature(task) or (degrees, degrees, unit)
+            if kept_unit != unit:
+                low = high = degrees
+            task.extra[TEMPERATURE] = [min(low, degrees), max(high, degrees), unit]
+
     def stop_asked(self) -> None:
         """The printer has taken the command to stop the open task."""
         with self._lock:
@@ -339,6 +355,15 @@ class HistoryStore:
         with self._lock:
             task = self._open_task_locked()
             return task.task_id if task else None
+
+    def seen_printing_within(self, seconds: float) -> bool:
+        """Whether a print is under way, and was seen so lately. An open task
+        alone does not say so: it stays open while the printer is off."""
+        with self._lock:
+            task = self._open_task_locked()
+            if task is None:
+                return False
+            return abs(time.time() - _seen_at(task, task.begin_time)) <= seconds
 
     def task_ids(self) -> List[str]:
         with self._lock:
@@ -674,6 +699,19 @@ def kept_resin(task: TaskRecord) -> Optional[Resin]:
         and all(type(n) in (int, float) and 0 <= n < 1e6 for n in kept)
     ):
         return (kept[0], kept[1])
+    return None
+
+
+def kept_temperature(task: TaskRecord) -> Optional[Tuple[float, float, str]]:
+    """The lowest and the highest during *task*, and their unit, if noted."""
+    kept = task.extra.get(TEMPERATURE)
+    if (
+        isinstance(kept, list)
+        and len(kept) == 3
+        and all(type(n) in (int, float) and abs(n) <= 1000 for n in kept[:2])
+        and kept[2] in ("°C", "°F")
+    ):
+        return (kept[0], kept[1], kept[2])
     return None
 
 

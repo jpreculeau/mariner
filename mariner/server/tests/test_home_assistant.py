@@ -68,6 +68,7 @@ class SettingsTest(_Linked):
                 "token_set": False,
                 "notify": "",
                 "script": "",
+                "sensor": "",
                 "prints_followed": True,
                 "last": None,
             }
@@ -142,6 +143,7 @@ class SettingsTest(_Linked):
             {"notify": "light.kitchen"},
             {"notify": "notify.phone/../../x"},
             {"script": "notify.phone"},
+            {"sensor": "switch.heater"},
             {"enabled": "yes"},
             {"enabled": True},
             {"language": "xx"},
@@ -418,6 +420,7 @@ class TryingTest(_Linked):
     def _try(self) -> Any:
         answer = self.client.post("/api/home_assistant/test")
         expect(answer.status_code).to_equal(200)
+        self.temperature = answer.get_json()["temperature"]
         return answer.get_json()["problem"]
 
     def test_it_sends_a_message_and_runs_no_script(self) -> None:
@@ -438,6 +441,21 @@ class TryingTest(_Linked):
         expect(self._try()).to_equal("unreachable")
         expect(self.slept).to_equal([])
 
+    def test_it_tells_the_temperature_it_read(self) -> None:
+        self.there.warm("21.46")
+        self._link(sensor="sensor.shed")
+        expect(self._try()).to_equal(None)
+        expect(self.temperature).to_equal({"degrees": 21.5, "unit": "°C"})
+        self._save(sensor="sensor.gone")
+        expect(self._try()).to_equal("unknown_target")
+        expect(self.temperature).to_equal(None)
+        self.there.warm("unavailable")
+        self._save(sensor="sensor.shed")
+        self.there.asked.clear()
+        expect(self._try()).to_equal("no_temperature")
+        # The message came all the same.
+        expect(len(self.there.told())).to_equal(1)
+
     def test_something_else_at_the_address_is_said(self) -> None:
         self._link(notify="")
         self.there.instead = (404, {})
@@ -451,6 +469,51 @@ class TryingTest(_Linked):
     def test_there_is_nothing_to_try_without_an_address_and_a_token(self) -> None:
         answer = self.client.post("/api/home_assistant/test")
         expect(answer.status_code).to_equal(400)
+
+
+class TemperatureTest(_Linked):
+    def test_it_is_read_from_the_sensor_that_was_named(self) -> None:
+        self.there.warm("70.2", "°F")
+        self._link(sensor="sensor.shed")
+        expect(home_assistant.temperature()).to_equal((70.2, "°F"))
+        expect(self.there.asked).to_equal([("GET", "/api/states/sensor.shed", None)])
+
+    def test_zero_has_no_sign(self) -> None:
+        self.there.warm("-0.04")
+        self._link(sensor="sensor.shed")
+        expect(str(home_assistant.temperature())).to_equal("(0.0, '°C')")
+
+    def test_nothing_is_asked_without_a_sensor_or_once_it_is_off(self) -> None:
+        self._link()
+        expect(home_assistant.temperature()).to_equal(None)
+        self._save(sensor="sensor.shed", enabled=False)
+        expect(home_assistant.temperature()).to_equal(None)
+        expect(self.there.asked).to_equal([])
+
+    def test_what_is_no_temperature_is_not_taken_for_one(self) -> None:
+        self._link(sensor="sensor.shed")
+        self.there.warm("55", "%")
+        expect(home_assistant.temperature()).to_equal(None)
+        for no_number in ("unavailable", "unknown", "", "nan", "inf", "-5000"):
+            self.there.warm(no_number)
+            expect(home_assistant.temperature()).to_equal(None)
+        for said in ([], {}, {"state": None}, {"state": "20"}, "x" * 100_000):
+            self.there.states["sensor.shed"] = said
+            expect(home_assistant.temperature()).to_equal(None)
+
+    def test_an_answer_without_end_is_not_read_whole(self) -> None:
+        self._link(sensor="sensor.shed")
+        self.there.warm("20")
+        expect(home_assistant.temperature()).to_equal((20.0, "°C"))
+        self.there.states["sensor.shed"]["more"] = "x" * 100_000
+        expect(home_assistant.temperature()).to_equal(None)
+
+    def test_home_assistant_out_of_reach_is_not_insisted_upon(self) -> None:
+        self._link(sensor="sensor.shed")
+        self.there.instead = (503, {})
+        expect(home_assistant.temperature()).to_equal(None)
+        expect(self.slept).to_equal([])
+        expect(self._shown()["last"]).to_equal(None)
 
 
 class TellingTest(_Linked):

@@ -16,6 +16,8 @@ class HomeAssistant:
         # What there is: entities, and the older kind of notify actions.
         self.entities: Set[str] = {"notify.phone", "script.printer"}
         self.actions: Set[str] = {"mobile_app_old"}
+        # What the sensors among them say, and what goes with it.
+        self.states: Dict[str, Any] = {}
         # An answer to give to everything instead.
         self.instead: Optional[Tuple[int, Dict[str, str]]] = None
         self.asked: List[Tuple[str, str, Any]] = []
@@ -37,9 +39,11 @@ class HomeAssistant:
                 self.send_response(status)
                 for name, value in headers.items():
                     self.send_header(name, value)
-                self.send_header("Content-Length", "2")
+                said = stand_in.states.get(self.path.split("/")[-1], {})
+                answer = json.dumps(said).encode("utf-8")
+                self.send_header("Content-Length", str(len(answer)))
                 self.end_headers()
-                self.wfile.write(b"{}")
+                self.wfile.write(answer)
 
             do_GET = do_POST = _serve
 
@@ -66,11 +70,19 @@ class HomeAssistant:
         if token != f"Bearer {TOKEN}":
             return 401, {}
         if path.startswith("/api/states/"):
-            return (200 if path.split("/")[-1] in self.entities else 404), {}
+            known = self.entities | set(self.states)
+            return (200 if path.split("/")[-1] in known else 404), {}
         if path.startswith("/api/services/notify/"):
             known = self.actions | {"send_message"}
             return (200 if path.split("/")[-1] in known else 400), {}
         return (200 if path in ("/api/", "/api/services/script/turn_on") else 404), {}
+
+    def warm(self, state: str, unit: str = "°C") -> None:
+        """Have sensor.shed say that it is *state*."""
+        self.states["sensor.shed"] = {
+            "state": state,
+            "attributes": {"unit_of_measurement": unit},
+        }
 
     def told(self) -> List[Tuple[str, Any]]:
         """What it was told to do: the path and the body of each."""

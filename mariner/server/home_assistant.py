@@ -20,6 +20,7 @@ import http.client
 import ipaddress
 import json
 import logging
+import math
 import queue
 import re
 import ssl
@@ -88,6 +89,7 @@ _NOTHING: Dict[str, Any] = {
     "token": "",
     "notify": "",
     "script": "",
+    "sensor": "",
     "language": "en",
 }
 _USUAL_PORT = 8123
@@ -98,6 +100,7 @@ _TOKEN = re.compile(r"[A-Za-z0-9._~+/=-]{1,2000}")
 _TARGETS = {
     "notify": re.compile(r"notify\.[a-z0-9_]{1,200}"),
     "script": re.compile(r"script\.[a-z0-9_]{1,200}"),
+    "sensor": re.compile(r"sensor\.[a-z0-9_]{1,200}"),
 }
 
 # For each step of a request: connecting, sending, being answered.
@@ -105,6 +108,8 @@ _TIMEOUT_SECS = 10.0
 # Waits before trying again, when nothing can have been done.
 AGAIN_AFTER_SECS: Tuple[float, ...] = (10.0, 60.0)
 HELD_AT_MOST = 50
+# Of an answer that is read: what a sensor says takes a few hundred bytes.
+_LONGEST_ANSWER = 64 * 1024
 
 
 class NotValid(ValueError):
@@ -244,11 +249,13 @@ def _ask(
     path: str,
     body: Optional[Dict[str, Any]] = None,
     may_be_missing: bool = False,
-) -> bool:
-    """Ask for *path*, or tell it *body*. Whether it is there.
+    wanted: bool = False,
+) -> Optional[bytes]:
+    """Ask for *path*, or tell it *body*. None if it is not there.
 
-    Of the answer, only the status is read. No proxy is gone through, and no
-    redirection is followed: either would be told the token.
+    Of the answer, only the status is read, unless it is *wanted*. No proxy is
+    gone through, and no redirection is followed: either would be told the
+    token.
     """
     parts = urlsplit(held["address"])
     host = parts.hostname or ""
@@ -282,16 +289,18 @@ def _ask(
                 "Content-Type": "application/json",
             },
         )
-        status = connection.getresponse().status
+        response = connection.getresponse()
+        status = response.status
+        said = response.read(_LONGEST_ANSWER) if wanted else b""
     except (OSError, http.client.HTTPException):
         # It may have been done all the same: not asked again.
         raise Problem("no_answer") from None
     finally:
         connection.close()
     if status in (200, 201):
-        return True
+        return said
     if status == 404 and may_be_missing:
-        return False
+        return None
     if status in (401, 403):
         raise Problem("token_refused")
     if status in (400, 404):
@@ -302,7 +311,40 @@ def _ask(
 
 
 def _exists(held: Mapping[str, Any], entity: str) -> bool:
-    return _ask(held, f"/api/states/{entity}", may_be_missing=True)
+    return _ask(held, f"/api/states/{entity}", may_be_missing=True) is not None
+
+
+# A temperature, and its unit.
+Reading = Tuple[float, str]
+
+
+def _read_sensor(held: Mapping[str, Any]) -> Reading:
+    said = _ask(held, f"/api/states/{held['sensor']}", may_be_missing=True, wanted=True)
+    if said is None:
+        raise Problem("unknown_target")
+    try:
+        entity = json.loads(said)
+        degrees = float(entity["state"])
+        unit = entity["attributes"]["unit_of_measurement"]
+    except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
+        # "unavailable", for one: the sensor may be out of battery.
+        raise Problem("no_temperature") from None
+    if unit not in ("°C", "°F") or not math.isfinite(degrees) or abs(degrees) > 1000:
+        raise Problem("no_temperature")
+    # Not "-0.0".
+    return (round(degrees, 1) + 0.0, unit)
+
+
+def temperature() -> Optional[Reading]:
+    """What the sensor says now; None if there is none, or it says nothing."""
+    held = _held()
+    if not (held["enabled"] and held["sensor"]):
+        return None
+    try:
+        return _read_sensor(held)
+    except Problem as problem:
+        logger.info("The temperature was not read: %s", problem.code)
+        return None
 
 
 def _plain(text: str) -> str:
@@ -464,6 +506,7 @@ def _shown() -> Response:
             "token_set": bool(held["token"]),
             "notify": held["notify"],
             "script": held["script"],
+            "sensor": held["sensor"],
             # Without that, nothing is known of how prints go.
             "prints_followed": config.get_follow_enabled()
             and config.get_sdcp_history_enabled(),
@@ -504,15 +547,19 @@ def try_it() -> Response:
     held = _held()
     if not (held["address"] and held["token"]):
         return _not_valid("the address and the token are both needed")
-    problem = None
+    problem, reading = None, None
     try:
-        if not _ask(held, "/api/", may_be_missing=True):
+        if _ask(held, "/api/", may_be_missing=True) is None:
             # Something else answers there.
             raise Problem("unreachable")
         if held["script"] and not _exists(held, held["script"]):
             raise Problem("unknown_target")
         if held["notify"]:
             _notify(held, _TRIAL[held["language"]])
+        # Last: a sensor out of battery does not keep the message from coming.
+        if held["sensor"]:
+            reading = _read_sensor(held)
     except Problem as found:
         problem = found.code
-    return jsonify({"problem": problem})
+    read = None if reading is None else {"degrees": reading[0], "unit": reading[1]}
+    return jsonify({"problem": problem, "temperature": read})

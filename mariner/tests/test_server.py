@@ -2488,6 +2488,7 @@ class MarinerServerTest(TestCase):
                 "resin_weight_g": 8.54,
                 "resin_cost": None,
                 "resin_currency": None,
+                "temperature": None,
             }
         )
 
@@ -2644,6 +2645,33 @@ class MarinerServerTest(TestCase):
         # Recorded without it: not known, and not made up.
         expect(found["prints"][0]["resin_volume_ml"]).to_equal(None)
         expect(found["totals"]["resin_volume_ml"]).to_equal(None)
+
+    def test_how_warm_it_was_is_given_where_it_was_noted(self) -> None:
+        self._kept("before.ctb", 400, None)
+        store = none_throws(recorder()).store
+        store.start_task("foobar.ctb", 400)
+        store.note_temperature(20.5, "°C")
+        store.note_temperature(24.0, "°C")
+        store.finish_task(TaskStatus.OTHER)
+        noted = {"low": 20.5, "high": 24.0, "unit": "°C"}
+        prints = self._history()["prints"]
+        expect([ended["temperature"] for ended in prints]).to_equal([noted, None])
+        expect(self._last_print()["temperature"]).to_equal(noted)
+
+    def test_what_is_no_temperature_is_left_out(self) -> None:
+        store = none_throws(recorder()).store
+        for kept in (
+            [1, 2],
+            [1, "2", "°C"],
+            [1, 2, "%"],
+            [1, 1e400, "°C"],
+            "abc",
+            None,
+        ):
+            store.start_task("foobar.ctb", 400)
+            none_throws(store.latest_task()).extra["Temperature"] = kept
+            store.finish_task(TaskStatus.OTHER)
+            expect(self._history()["prints"][0]["temperature"]).to_equal(None)
 
     def test_a_resin_that_is_no_amount_is_not_known(self) -> None:
         for resin in ([1], [1, "2"], [-1, 2], [True, 2], [1, 1e400], "ab", None):

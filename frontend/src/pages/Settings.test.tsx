@@ -86,6 +86,7 @@ describe("Settings", () => {
       token_set: false,
       notify: "",
       script: "",
+      sensor: "",
       prints_followed: true,
       last: null,
     });

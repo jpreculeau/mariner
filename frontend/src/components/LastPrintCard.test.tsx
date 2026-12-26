@@ -15,6 +15,7 @@ const completed: LastPrint = {
   resin_weight_g: 51,
   resin_cost: 1.8,
   resin_currency: "EUR",
+  temperature: null,
 };
 
 describe("LastPrintCard", () => {
@@ -34,6 +35,20 @@ describe("LastPrintCard", () => {
     render(<LastPrintCard print={completed} />);
     const cost = screen.getByText(/€/);
     expect(cost.textContent).toContain("1.80");
+  });
+
+  it("says how warm it was, where that was noted", () => {
+    const { rerender } = render(<LastPrintCard print={completed} />);
+    expect(screen.queryByText("Temperature")).toBeNull();
+    const warm = { low: 20.5, high: 24, unit: "°C" };
+    rerender(<LastPrintCard print={{ ...completed, temperature: warm }} />);
+    expect(screen.getByText("20.5 to 24.0 °C")).toBeInTheDocument();
+    rerender(
+      <LastPrintCard
+        print={{ ...completed, temperature: { ...warm, low: 24 } }}
+      />,
+    );
+    expect(screen.getByText("24.0 °C")).toBeInTheDocument();
   });
 
   it("gives no figure of a print whose outcome is not known", () => {

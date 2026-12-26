@@ -24,6 +24,7 @@ const dragon: LastPrint = {
   resin_weight_g: 51,
   resin_cost: 1.8,
   resin_currency: "EUR",
+  temperature: null,
 };
 
 const lost: LastPrint = {

@@ -147,6 +147,10 @@ export const en = {
   "homeAssistant.notify": "Notification to use (optional)",
   "homeAssistant.notify.hint":
     "Its name in Home Assistant, for example notify.my_phone",
+  "homeAssistant.sensor": "Temperature sensor (optional)",
+  "homeAssistant.sensor.hint":
+    "Noted during each print and shown in the history, for example sensor.workshop_temperature",
+  "homeAssistant.warmth": "The sensor says {degrees}.",
   "homeAssistant.script": "Script to run at each event (optional)",
   "homeAssistant.script.hint":
     "For your own automations, for example script.printer",
@@ -170,7 +174,9 @@ export const en = {
   "homeAssistant.problem.token_refused":
     "Home Assistant refuses this token. Make a new one and paste it whole.",
   "homeAssistant.problem.unknown_target":
-    "Home Assistant does not know this notification or this script. Check the name.",
+    "Home Assistant does not know one of these names. Check them.",
+  "homeAssistant.problem.no_temperature":
+    "This sensor gives no temperature, or none just now. Check its name and its battery.",
   "homeAssistant.problem.failed":
     "Home Assistant answered with an error. Its log says more.",
   "settings.code": "One-time code",
@@ -465,6 +471,8 @@ export const en = {
   "lastPrint.volume": "Volume",
   "lastPrint.weight": "Weight",
   "lastPrint.cost": "Cost",
+  "lastPrint.temperature": "Temperature",
+  "lastPrint.temperature.range": "{low} to {high}",
   "history.heading": "Print history",
   "history.kept": "The latest prints, {count} at most.",
   "history.loading": "Loading the history…",

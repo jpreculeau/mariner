@@ -18,6 +18,7 @@ const none: HomeAssistantLink = {
   token_set: false,
   notify: "",
   script: "",
+  sensor: "",
   prints_followed: true,
   last: null,
 };
@@ -64,9 +65,10 @@ describe("HomeAssistant", () => {
   it("is kept, switched on and tried with one button", async () => {
     draw(none);
     const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
-    const tried = vi
-      .spyOn(api, "tryHomeAssistant")
-      .mockResolvedValue({ problem: null });
+    const tried = vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
     await screen.findByLabelText("Address of Home Assistant");
     expect(
       screen.queryByRole("button", { name: "Remove the link and its token" }),
@@ -90,6 +92,7 @@ describe("HomeAssistant", () => {
       token: "abc.def",
       notify: "notify.phone",
       script: "",
+      sensor: "",
     });
     expect(tried).toHaveBeenCalledTimes(1);
     // The token is no longer in the page, and the address is as it was kept.
@@ -102,11 +105,30 @@ describe("HomeAssistant", () => {
   it("goes on with the token that is kept", async () => {
     draw(linked);
     const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
-    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({ problem: null });
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
     await screen.findByText(/A token is kept, and is not shown/);
     press("Save and try");
     await screen.findByRole("status");
     expect(save.mock.calls[0][0]).not.toHaveProperty("token");
+  });
+
+  it("tells what the sensor says", async () => {
+    draw(linked);
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: { degrees: 21.5, unit: "°C" },
+    });
+    await screen.findByLabelText("Address of Home Assistant");
+    type("Temperature sensor (optional)", "sensor.shed");
+    press("Save and try");
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "The sensor says 21.5 °C.",
+    );
+    expect(save.mock.calls[0][0]).toHaveProperty("sensor", "sensor.shed");
   });
 
   it("does not speak of a message where none is sent", async () => {
@@ -115,7 +137,10 @@ describe("HomeAssistant", () => {
       ...linked,
       notify: "",
     });
-    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({ problem: null });
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
     await screen.findByLabelText("Address of Home Assistant");
     press("Save and try");
     expect(await screen.findByRole("status")).toHaveTextContent(
@@ -128,6 +153,7 @@ describe("HomeAssistant", () => {
     const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
     vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
       problem: "token_refused",
+      temperature: null,
     });
     await screen.findByLabelText("Adresse de Home Assistant");
     press("Enregistrer et essayer");
@@ -170,6 +196,7 @@ describe("HomeAssistant", () => {
       token: "",
       notify: "",
       script: "",
+      sensor: "",
     });
     expect(tried).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Address of Home Assistant")).toHaveValue("");
@@ -184,7 +211,10 @@ describe("HomeAssistant", () => {
         answer = resolve;
       }),
     );
-    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({ problem: null });
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
     await screen.findByLabelText("Address of Home Assistant");
     press("Save and try");
     press("Save and try");

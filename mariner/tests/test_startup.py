@@ -45,9 +45,10 @@ class StartupTest(TestCase):
         kept.start()
         self.addCleanup(kept.stop)
         # Nothing is left running that would tell Home Assistant.
-        telling = patch.object(server.home_assistant, "start")
-        telling.start()
-        self.addCleanup(telling.stop)
+        for running in (server.home_assistant, server.thermometer):
+            started = patch.object(running, "start")
+            started.start()
+            self.addCleanup(started.stop)
         # No certificate is looked for, nor made, unless a test says so.
         looked_for = patch.object(server.certificate, "in_use", return_value=None)
         self.certificate = looked_for.start()
@@ -90,6 +91,8 @@ class StartupTest(TestCase):
         ), patch.object(
             server.following, "start", side_effect=record("following")
         ), patch.object(
+            server.thermometer, "start", side_effect=record("thermometer")
+        ), patch.object(
             server, "serve", side_effect=record("serve")
         ), patch.object(
             server.state, "session_key", return_value=b"k" * 32
@@ -118,6 +121,7 @@ class StartupTest(TestCase):
                 # Ready to pass on what is seen of a print from the first look.
                 "Home Assistant",
                 "following",
+                "thermometer",
                 "serve",
             ],
         )

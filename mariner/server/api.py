@@ -79,6 +79,7 @@ from mariner.server.providers.sdcp.history import (
     TaskRecord,
     TaskStatus,
     kept_resin,
+    kept_temperature,
     printed_share,
     recorder,
 )
@@ -708,6 +709,7 @@ def _ended_print(task: TaskRecord, whole: Optional[Resin]) -> Dict[str, Any]:
     told = outcome != "unknown"
     volume, weight = whole if told and whole is not None else (0.0, 0.0)
     share = printed_share(task)
+    warmth = kept_temperature(task)
     return {
         "filename": task.filename,
         "outcome": outcome,
@@ -717,6 +719,9 @@ def _ended_print(task: TaskRecord, whole: Optional[Resin]) -> Dict[str, Any]:
         "layers_printed": task.already_print_layer,
         "layer_count": task.total_layer,
         **resin_figures(volume * share, weight * share),
+        "temperature": (
+            dict(zip(("low", "high", "unit"), warmth)) if warmth is not None else None
+        ),
     }
 
 

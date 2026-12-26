@@ -3,8 +3,8 @@ Home Assistant
 
 `Home Assistant <https://www.home-assistant.io/>`_ is a home automation
 program that runs on a computer of yours. Linked to it, Mariner has it send a
-message to your phone when a print needs you, and can start your own
-automations. The link is optional, and off until you set it up: Mariner sends
+message to your phone when a print needs you, can note how warm it is during
+each print, and can start your own automations. The link is optional, and off until you set it up: Mariner sends
 nothing before that.
 
 .. contents:: On this page
@@ -48,6 +48,19 @@ needs ``https://``, with a certificate this computer recognises.
 This is set up from the local network alone. **Remove the link and its token**
 undoes it. The token goes on being good in Home Assistant until you delete it
 there.
+
+How warm it was
+---------------
+
+Resin prints badly in the cold. Name a temperature sensor of Home Assistant in
+the settings, for example ``sensor.workshop_temperature``, and Mariner reads it
+every minute while a print is under way, never otherwise. The lowest and the
+highest are shown with the print, on the dashboard and in the history. They are
+those of the air where the sensor is, not of the resin.
+
+The sensor gives degrees, Celsius or Fahrenheit, and they are shown as it gives
+them. When it says nothing, as with an empty battery, nothing is noted, and the
+print goes on just the same. **Save and try** says what it reads.
 
 Your own automations
 --------------------
@@ -104,7 +117,8 @@ Mariner calls Home Assistant's `REST API
 <https://developers.home-assistant.io/docs/api/rest/>`_ with the token. MQTT,
 the other way in, needs a broker besides Home Assistant; this needs nothing
 more on either side. Two actions are called and no other: the notification, and
-``script.turn_on`` for the script. Mariner does not fire events of Home
+``script.turn_on`` for the script. Of what Home Assistant knows, only the things
+named in the settings are asked for. Mariner does not fire events of Home
 Assistant's own, which would take an administrator's token.
 
 The token is kept in ``home_assistant.json``, in the folder Mariner keeps its

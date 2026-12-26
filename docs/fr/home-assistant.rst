@@ -3,8 +3,8 @@ Home Assistant
 
 `Home Assistant <https://www.home-assistant.io/>`_ est un logiciel de domotique qui
 tourne sur un ordinateur à vous. Relié à lui, Mariner lui fait envoyer un message sur
-votre téléphone quand une impression a besoin de vous, et peut lancer vos propres
-automatisations. Le lien est facultatif, et coupé tant que vous ne le configurez pas :
+votre téléphone quand une impression a besoin de vous, peut relever la température
+pendant chaque impression, et peut lancer vos propres automatisations. Le lien est facultatif, et coupé tant que vous ne le configurez pas :
 Mariner n'envoie rien avant.
 
 .. contents:: Sur cette page
@@ -48,6 +48,19 @@ certificat que ce Raspberry Pi reconnaît.
 
 Cela se configure depuis le réseau local seulement. **Retirer le lien et son jeton**
 l'annule. Le jeton reste valable dans Home Assistant tant que vous ne l'y supprimez pas.
+
+La température
+--------------
+
+La résine s'imprime mal dans le froid. Nommez un capteur de température de Home
+Assistant dans les réglages, par exemple ``sensor.workshop_temperature``, et Mariner le
+lit chaque minute pendant une impression, jamais autrement. La plus basse et la plus
+haute sont affichées avec l'impression, sur le tableau de bord et dans l'historique. Ce
+sont celles de l'air là où est le capteur, pas celles de la résine.
+
+Le capteur donne des degrés, Celsius ou Fahrenheit, et ils sont affichés tels qu'il les
+donne. Quand il ne dit rien, comme avec une pile vide, rien n'est noté, et l'impression
+continue de la même façon. **Enregistrer et essayer** dit ce qu'il lit.
 
 Vos propres automatisations
 ---------------------------
@@ -103,7 +116,8 @@ Ce que Mariner en fait
 Mariner appelle l'`API REST <https://developers.home-assistant.io/docs/api/rest/>`_ de
 Home Assistant avec le jeton. MQTT, l'autre voie, demande un courtier en plus de Home
 Assistant ; ici, il ne faut rien de plus d'un côté ni de l'autre. Deux actions sont
-appelées et aucune autre : la notification, et ``script.turn_on`` pour le script. Mariner
+appelées et aucune autre : la notification, et ``script.turn_on`` pour le script. De ce
+que Home Assistant connaît, seul ce qui est nommé dans les réglages est demandé. Mariner
 ne déclenche pas d'événements propres à Home Assistant, ce qui demanderait le jeton d'un
 administrateur.
 
