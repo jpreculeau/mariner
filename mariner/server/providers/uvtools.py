@@ -40,6 +40,7 @@ from mariner.file_formats.utils import get_file_extension, get_supported_extensi
 from mariner.exceptions import MarinerException, PrintAlreadyRunning, PrinterBusy
 from mariner.printer import PrinterState
 from mariner.server.providers.base import NetworkPrintProvider
+from mariner.server import home_assistant
 from mariner.server.files import (
     NotPrintable,
     is_regular_file,
@@ -236,6 +237,7 @@ class UVToolsProvider(NetworkPrintProvider):
             pass
 
         logger.info("UVTools upload: %r (%d bytes)", safe_name, received)
+        home_assistant.tell(home_assistant.Event.FILE_RECEIVED, safe_name)
         return jsonify({"success": True, "filename": safe_name})
 
     def _print_file(self, filename: str) -> Union[str, Response]:

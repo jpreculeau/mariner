@@ -25,6 +25,7 @@ from mariner.exceptions import CommandNotSent
 from mariner.file_formats.layers import UnreadableLayers
 from mariner.file_formats.reading import MalformedFile
 from mariner.printer import PrinterState, PrintStatus
+from mariner.server import home_assistant
 from mariner.server.files import resolve_in_files_directory
 from mariner.server.printer_access import (
     TRANSIENT_ERRORS,
@@ -221,13 +222,19 @@ def _moved_on(check: _Check, state: PrinterState, layer: int) -> bool:
                 return True
         elif check.progress == Progress.ASKED:
             if paused:
-                check.progress = Progress.PAUSED
+                _is_paused(check)
             elif layer > stretch.no_later_than + 1:
                 check.progress = Progress.FAILED
                 logger.warning("The print went on after it was told to pause")
         elif check.progress == Progress.PAUSED and not paused:
             check.progress = Progress.DONE
     return False
+
+
+def _is_paused(check: _Check) -> None:
+    """The printer did pause: somebody is to go and look."""
+    check.progress = Progress.PAUSED
+    home_assistant.tell(home_assistant.Event.CHECK_PAUSE, check.path.name)
 
 
 def _pause(check: _Check) -> None:
@@ -279,7 +286,7 @@ def shown(status: PrintStatus, selected_file: str) -> Optional[Dict[str, Any]]:
     with _lock:
         if check.progress == Progress.ASKED and status.state == PrinterState.PAUSED:
             # Told to the page before it is looked at again, and resumed.
-            check.progress = Progress.PAUSED
+            _is_paused(check)
         progress, stretch = check.progress, check.stretch
     if progress == Progress.DONE:
         return None

@@ -311,6 +311,10 @@ Changer les réglages
      - ``setting_not_valid``
      - Choisissez une valeur que le réglage accepte, puis enregistrez de nouveau. Rien n'a été modifié. Voir :doc:`password-and-settings`.
 
+   * - Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.
+     - ``home_assistant_not_valid``
+     - Vérifiez l'adresse, le jeton et les noms, puis enregistrez de nouveau. Voir :doc:`home-assistant`.
+
    * - Mariner ne tourne pas ici comme un service : redémarrez-le de la façon dont il a été lancé.
      - ``restart_not_available``
      - Redémarrez Mariner vous-même, de la façon dont il a été lancé. Voir :ref:`Prendre un changement en compte`.

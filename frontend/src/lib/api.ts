@@ -175,6 +175,38 @@ export interface SettingsResponse {
   can_restart: boolean;
 }
 
+/** Why Home Assistant did not do what it was asked. */
+export type HomeAssistantProblem =
+  | "unreachable"
+  | "no_answer"
+  | "certificate"
+  | "not_secured"
+  | "token_refused"
+  | "unknown_target"
+  | "failed";
+
+/** The link to Home Assistant, but for its token, which is never told. */
+export interface HomeAssistantLink {
+  enabled: boolean;
+  address: string;
+  token_set: boolean;
+  notify: string;
+  script: string;
+  /** Without that, Mariner does not know how prints go. */
+  prints_followed: boolean;
+  /** How the last thing sent went, in seconds since 1970. */
+  last: { at: number; problem: HomeAssistantProblem | null } | null;
+}
+
+export interface HomeAssistantChanges {
+  enabled: boolean;
+  address: string;
+  token: string;
+  notify: string;
+  script: string;
+  language: string;
+}
+
 // Who is told when the server says that this page is not signed in, or
 // when where it stands may have changed.
 const signedOutListeners = new Set<() => void>();
@@ -859,6 +891,20 @@ export const api = {
 
   async saveSettings(changes: Partial<Settings>): Promise<SettingsResponse> {
     return post<SettingsResponse>("/api/settings", changes);
+  },
+
+  async homeAssistant(): Promise<HomeAssistantLink> {
+    return apiFetch<HomeAssistantLink>("/api/home_assistant");
+  },
+
+  async saveHomeAssistant(
+    changes: Partial<HomeAssistantChanges>,
+  ): Promise<HomeAssistantLink> {
+    return post<HomeAssistantLink>("/api/home_assistant", changes);
+  },
+
+  async tryHomeAssistant(): Promise<{ problem: HomeAssistantProblem | null }> {
+    return post("/api/home_assistant/test");
   },
 
   async restart(): Promise<void> {

@@ -44,6 +44,10 @@ class StartupTest(TestCase):
         kept = patch.dict(server.flask_app.config)
         kept.start()
         self.addCleanup(kept.stop)
+        # Nothing is left running that would tell Home Assistant.
+        telling = patch.object(server.home_assistant, "start")
+        telling.start()
+        self.addCleanup(telling.stop)
         # No certificate is looked for, nor made, unless a test says so.
         looked_for = patch.object(server.certificate, "in_use", return_value=None)
         self.certificate = looked_for.start()
@@ -82,6 +86,8 @@ class StartupTest(TestCase):
         ), patch.object(
             server, "start_providers", side_effect=record("providers")
         ), patch.object(
+            server.home_assistant, "start", side_effect=record("Home Assistant")
+        ), patch.object(
             server.following, "start", side_effect=record("following")
         ), patch.object(
             server, "serve", side_effect=record("serve")
@@ -109,6 +115,8 @@ class StartupTest(TestCase):
                 "cache emptied",
                 "cache warm-up",
                 "providers",
+                # Ready to pass on what is seen of a print from the first look.
+                "Home Assistant",
                 "following",
                 "serve",
             ],

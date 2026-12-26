@@ -745,6 +745,8 @@ resets everything they clear). The folder Mariner reads holds:
   would have ended by themselves;
 - ``settings.json``: the settings changed from the page. Remove it to go
   back to ``config.toml`` alone;
+- ``home_assistant.json``: the link to Home Assistant, with its token (see
+  :doc:`home-assistant`): it is as secret as the password is;
 - ``one-time-code``: the secret of the one-time code, with the last code
   that served and the count of wrong ones. Whoever reads it can make the
   codes: it is as secret as the password is;

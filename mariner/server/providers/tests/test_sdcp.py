@@ -43,6 +43,7 @@ from mariner.server.providers.sdcp.service import (
     SDCPService,
 )
 from mariner.server import printer_access
+from mariner.server.home_assistant import Event
 from mariner.server.printer_access import FileInUse
 from mariner.server.providers.sdcp import uploads
 from mariner.server.providers.sdcp.thumbnails import png_to_bmp
@@ -1234,7 +1235,9 @@ class UploadManagerTest(TestCase):
 
     def test_single_chunk_upload(self) -> None:
         payload = b"x" * 512
-        result = self._upload(payload)
+        with patch("mariner.server.home_assistant.tell") as told:
+            result = self._upload(payload)
+        told.assert_called_once_with(Event.FILE_RECEIVED, "model.ctb")
         expect(result.ok).to_equal(True)
         expect(result.completed).to_equal(True)
         expect(result.filename).to_equal("model.ctb")

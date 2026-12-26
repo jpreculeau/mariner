@@ -1,0 +1,518 @@
+"""Telling Home Assistant how prints go. Optional, and off to begin with.
+
+Mariner speaks to the REST API of Home Assistant, with a long-lived access
+token its owner makes for it: nothing to install on either side, where MQTT
+asks for a broker. It calls two actions: one that notifies, when somebody has
+something to do, and a script that is told of everything, for automations.
+Events are not fired on Home Assistant's own bus: that is kept for
+administrators, and the token is better one of an account that is not.
+
+Whatever happens here never holds a print up: ``tell`` leaves the event in a
+short queue, and a thread of its own sends it. Mariner asks nothing of Home
+Assistant that a print depends on.
+
+The token is kept with the rest of what Mariner keeps (see ``state``), and is
+neither shown, nor logged, nor sent to another address than the one it was
+given for.
+"""
+
+import http.client
+import ipaddress
+import json
+import logging
+import queue
+import re
+import ssl
+import threading
+import time
+from enum import Enum
+from time import sleep
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
+from urllib.parse import urlsplit
+
+from flask import Blueprint, Response, jsonify, make_response, request
+
+from mariner import config
+from mariner.printer import has_control_character
+from mariner.server import auth, provenance, state
+
+logger: logging.Logger = logging.getLogger(__name__)
+
+
+class Event(Enum):
+    """What happens, under the name the script is given."""
+
+    FILE_RECEIVED = "file_received"
+    PRINT_STARTED = "print_started"
+    PRINT_FINISHED = "print_finished"
+    PRINT_STOPPED = "print_stopped"
+    # Over, without Mariner having seen how.
+    PRINT_ENDED = "print_ended"
+    CHECK_PAUSE = "check_pause"
+    PRINTER_SILENT = "printer_silent"
+
+
+# Only what asks somebody to do something is notified; {} is the file.
+_MESSAGES: Dict[str, Dict[Event, str]] = {
+    "en": {
+        Event.PRINT_FINISHED: "print finished, {}. It can be taken off the plate.",
+        Event.PRINT_STOPPED: "the print stopped before its end, {}. "
+        "Go and see the printer.",
+        Event.CHECK_PAUSE: "print paused, {}. Go and see that it holds on the "
+        "plate, then resume it or cancel it.",
+        Event.PRINTER_SILENT: "the printer no longer answers in the middle of a "
+        "print, {}. Go and see it.",
+    },
+    "fr": {
+        Event.PRINT_FINISHED: "impression terminée, {}. "
+        "Elle peut être retirée du plateau.",
+        Event.PRINT_STOPPED: "l'impression s'est arrêtée avant la fin, {}. "
+        "Allez voir l'imprimante.",
+        Event.CHECK_PAUSE: "impression en pause, {}. Allez voir si elle tient sur "
+        "le plateau, puis reprenez-la ou annulez-la.",
+        Event.PRINTER_SILENT: "l'imprimante ne répond plus en pleine impression, "
+        "{}. Allez la voir.",
+    },
+}
+_TRIAL = {
+    "en": "this is a trial. Messages will come here when there is something to do.",
+    "fr": "ceci est un essai. Les messages arriveront ici quand il y aura "
+    "quelque chose à faire.",
+}
+_FILE_CHARS = 120
+
+_KEPT_AS = "home_assistant.json"
+_NOTHING: Dict[str, Any] = {
+    "enabled": False,
+    "address": "",
+    "token": "",
+    "notify": "",
+    "script": "",
+    "language": "en",
+}
+_USUAL_PORT = 8123
+_LONGEST_ADDRESS = 200
+_HOST = re.compile(r"[a-z0-9]([a-z0-9._-]*[a-z0-9])?")
+# As a header carries it: nothing in it can end the line.
+_TOKEN = re.compile(r"[A-Za-z0-9._~+/=-]{1,2000}")
+_TARGETS = {
+    "notify": re.compile(r"notify\.[a-z0-9_]{1,200}"),
+    "script": re.compile(r"script\.[a-z0-9_]{1,200}"),
+}
+
+# For each step of a request: connecting, sending, being answered.
+_TIMEOUT_SECS = 10.0
+# Waits before trying again, when nothing can have been done.
+AGAIN_AFTER_SECS: Tuple[float, ...] = (10.0, 60.0)
+HELD_AT_MOST = 50
+
+
+class NotValid(ValueError):
+    """A setting that cannot be used. Its words never repeat the token."""
+
+
+class Problem(Exception):
+    """Why Home Assistant did not do what it was asked.
+
+    *again*: nothing can have been done, so that asking again does it once.
+    """
+
+    def __init__(self, code: str, again: bool = False) -> None:
+        super().__init__(code)
+        self.code = code
+        self.again = again
+
+
+# -- what is kept -------------------------------------------------------------
+
+
+def _address(given: str) -> str:
+    """*given* as it is kept: scheme, host and port, and nothing else."""
+    refused = NotValid(
+        "the address is like http://homeassistant.local:8123, with nothing after "
+        "the port"
+    )
+    text = given.strip()
+    if not text:
+        return ""
+    if len(text) > _LONGEST_ADDRESS or has_control_character(text):
+        raise refused
+    bare = "://" not in text
+    try:
+        parts = urlsplit(f"http://{text}" if bare else text)
+        host, port = parts.hostname or "", parts.port
+        if ":" in host:
+            host = f"[{ipaddress.IPv6Address(host)}]"
+        elif not _HOST.fullmatch(host):
+            raise refused
+    except ValueError:
+        raise refused from None
+    if (
+        parts.scheme not in ("http", "https")
+        or "@" in parts.netloc
+        or parts.path not in ("", "/")
+        or "?" in text
+        or "#" in text
+    ):
+        raise refused
+    if bare and port is None:
+        port = _USUAL_PORT
+    return f"{parts.scheme}://{host}" + ("" if port is None else f":{port}")
+
+
+def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
+    kept: Dict[str, Any] = {}
+    for name, value in given.items():
+        if name == "enabled":
+            if not isinstance(value, bool):
+                raise NotValid("enabled is true or false")
+            kept[name] = value
+            continue
+        if name not in _NOTHING:
+            raise NotValid("there is no such setting")
+        if not isinstance(value, str):
+            raise NotValid("what is typed in is text")
+        text = value.strip()
+        if name == "address":
+            text = _address(text)
+        elif name == "token":
+            if text and not _TOKEN.fullmatch(text):
+                raise NotValid("this is not a token of Home Assistant")
+        elif name == "language":
+            if text not in _MESSAGES:
+                raise NotValid("the language is en or fr")
+        elif text and not _TARGETS[name].fullmatch(text):
+            raise NotValid(f"the name begins with {name}. and has no space or capital")
+        kept[name] = text
+    return kept
+
+
+def _held() -> Dict[str, Any]:
+    """What is set up; nothing if it cannot be used. OSError when it cannot
+    be read just now."""
+    raw = None if state.is_makeshift() else state.read(_KEPT_AS)
+    if raw is None:
+        return dict(_NOTHING)
+    try:
+        held = json.loads(raw)
+        if not isinstance(held, dict):
+            raise ValueError("not an object")
+        return {**_NOTHING, **_checked(held)}
+    except ValueError:
+        logger.warning("What was set up for Home Assistant cannot be read: it is off")
+        return dict(_NOTHING)
+
+
+_change_lock = threading.Lock()
+
+
+def change(given: Any) -> None:
+    """Keep the changes in *given*, all of them or none."""
+    global _last
+    if not isinstance(given, dict) or not given:
+        raise NotValid("send the settings to change in a JSON object")
+    changes = _checked(given)
+    with _change_lock:
+        before = _held()
+        after = {**before, **changes}
+        if after["address"] != before["address"] and "token" not in changes:
+            # Given for the other address: it is not sent to this one.
+            after["token"] = ""
+        if after["enabled"] and not (after["address"] and after["token"]):
+            raise NotValid("the address and the token are both needed")
+        with state.keeping():
+            state.write(_KEPT_AS, json.dumps(after, sort_keys=True).encode("utf-8"))
+    # It went as it did with what was set up before.
+    _last = None
+
+
+# -- speaking to Home Assistant -----------------------------------------------
+
+
+def _is_near(address: str) -> bool:
+    """Whether what is sent there in the clear stays at home."""
+    try:
+        if ipaddress.ip_address(address.split("%", 1)[0]).is_loopback:
+            return True
+    except ValueError:
+        return False
+    return provenance.is_local(address)
+
+
+def _ask(
+    held: Mapping[str, Any],
+    path: str,
+    body: Optional[Dict[str, Any]] = None,
+    may_be_missing: bool = False,
+) -> bool:
+    """Ask for *path*, or tell it *body*. Whether it is there.
+
+    Of the answer, only the status is read. No proxy is gone through, and no
+    redirection is followed: either would be told the token.
+    """
+    parts = urlsplit(held["address"])
+    host = parts.hostname or ""
+    connection: http.client.HTTPConnection
+    if parts.scheme == "https":
+        connection = http.client.HTTPSConnection(
+            host,
+            parts.port,
+            timeout=_TIMEOUT_SECS,
+            context=ssl.create_default_context(),
+        )
+    else:
+        connection = http.client.HTTPConnection(host, parts.port, timeout=_TIMEOUT_SECS)
+    try:
+        try:
+            connection.connect()
+        except ssl.SSLCertVerificationError:
+            raise Problem("certificate") from None
+        except (OSError, UnicodeError):
+            raise Problem("unreachable", again=True) from None
+        if parts.scheme != "https" and not _is_near(connection.sock.getpeername()[0]):
+            # Looked at on the connection that is used: a name could lead
+            # somewhere else the next time it is asked for.
+            raise Problem("not_secured")
+        connection.request(
+            "GET" if body is None else "POST",
+            path,
+            None if body is None else json.dumps(body).encode("utf-8"),
+            {
+                "Authorization": f"Bearer {held['token']}",
+                "Content-Type": "application/json",
+            },
+        )
+        status = connection.getresponse().status
+    except (OSError, http.client.HTTPException):
+        # It may have been done all the same: not asked again.
+        raise Problem("no_answer") from None
+    finally:
+        connection.close()
+    if status in (200, 201):
+        return True
+    if status == 404 and may_be_missing:
+        return False
+    if status in (401, 403):
+        raise Problem("token_refused")
+    if status in (400, 404):
+        raise Problem("unknown_target")
+    if status == 503:
+        raise Problem("unreachable", again=True)
+    raise Problem("failed")
+
+
+def _exists(held: Mapping[str, Any], entity: str) -> bool:
+    return _ask(held, f"/api/states/{entity}", may_be_missing=True)
+
+
+def _plain(text: str) -> str:
+    """*text* on one line, and with no braces: an action of Home Assistant
+    may take what is between them for a template to run."""
+    return "".join(
+        " " if has_control_character(character) or character in "{}" else character
+        for character in text
+    )
+
+
+def _notify(held: Mapping[str, Any], words: str, file: str = "") -> None:
+    colon = "\u00a0: " if held["language"] == "fr" else ": "
+    name = _plain(config.get_printer_display_name() or "Mariner")
+    if len(file) > _FILE_CHARS:
+        file = file[: _FILE_CHARS - 1] + "…"
+    message = name + colon + words.format(file)
+    target = held["notify"]
+    # Told of an entity it does not have, Home Assistant says all is well.
+    if _exists(held, target):
+        body = {"entity_id": target, "message": message}
+        _ask(held, "/api/services/notify/send_message", body)
+    else:
+        # The older kind: an action of its own, with no entity.
+        action = target.split(".", 1)[1]
+        _ask(held, f"/api/services/notify/{action}", {"message": message})
+
+
+def _run_script(held: Mapping[str, Any], event: Event, file: str) -> None:
+    if not _exists(held, held["script"]):
+        raise Problem("unknown_target")
+    _ask(
+        held,
+        "/api/services/script/turn_on",
+        {
+            "entity_id": held["script"],
+            "variables": {"mariner_event": event.value, "mariner_file": file},
+        },
+    )
+
+
+# How the last thing sent went, for the page. Replaced whole.
+_last: Optional[Dict[str, Any]] = None
+
+
+def _insist(target: str, do: Callable[[Mapping[str, Any]], None]) -> Optional[str]:
+    """Do it, again if need be, with what is set up by then, unless *target*
+    was removed meanwhile. What went wrong."""
+    for wait in (*AGAIN_AFTER_SECS, None):
+        held = _held()
+        if not (held["enabled"] and held[target]):
+            return None
+        try:
+            do(held)
+            return None
+        except Problem as problem:
+            if not problem.again or wait is None:
+                return problem.code
+        sleep(wait)
+    return None
+
+
+def send(event: Event, file: str, expected: bool = False) -> None:
+    """Tell Home Assistant of *event*, if it is to be told. Takes its time.
+
+    *expected*: whoever would be notified brought it about.
+    """
+    global _last
+    held = _held()
+    if not held["enabled"]:
+        return
+    # Without its folder, which only some of those who tell of it give.
+    file = _plain(file.rsplit("/", 1)[-1])
+    words = None if expected else _MESSAGES[held["language"]].get(event)
+    problems: List[Optional[str]] = []
+    if held["notify"] and words is not None:
+        said = words
+        problems.append(_insist("notify", lambda now: _notify(now, said, file)))
+    if held["script"]:
+        problems.append(_insist("script", lambda now: _run_script(now, event, file)))
+    if not problems:
+        return
+    problem = next((one for one in problems if one is not None), None)
+    if problem is not None:
+        logger.warning("Home Assistant was not told of %s: %s", event.value, problem)
+    _last = {"at": int(time.time()), "problem": problem}
+
+
+# -- without holding anybody up -----------------------------------------------
+
+_waiting: "queue.Queue[Tuple[Event, str, bool]]" = queue.Queue(HELD_AT_MOST)
+_started = False
+
+
+def tell(event: Event, file: str, expected: bool = False) -> None:
+    """Have Home Assistant told of *event*, later, by another thread.
+
+    Never waits nor fails: this is called in the middle of following a print.
+    """
+    if not _started:
+        return
+    try:
+        _waiting.put_nowait((event, file, expected))
+    except queue.Full:
+        logger.warning("Too much is waiting for Home Assistant: something is not told")
+
+
+def send_next() -> None:
+    event, file, expected = _waiting.get()
+    try:
+        send(event, file, expected)
+    except Exception as error:
+        # Its kind alone: what it says could hold the token.
+        logger.warning("Could not tell Home Assistant: %s", type(error).__name__)
+
+
+def _send_all() -> None:
+    while True:
+        send_next()
+
+
+def start() -> None:
+    """Send what is told, for as long as Mariner runs."""
+    global _started
+    _started = True
+    threading.Thread(target=_send_all, name="home-assistant", daemon=True).start()
+
+
+def forget() -> None:
+    """As if Mariner had just been started. For tests."""
+    global _last, _started
+    _last, _started = None, False
+    while not _waiting.empty():
+        _waiting.get_nowait()
+
+
+# -- the page -----------------------------------------------------------------
+
+home_assistant_api = Blueprint(
+    "home_assistant", __name__, url_prefix="/api/home_assistant"
+)
+
+
+def _not_valid(why: str) -> Response:
+    body = {
+        "code": "home_assistant_not_valid",
+        "title": "Not Taken",
+        "description": f"Nothing was changed: {why}.",
+    }
+    return make_response(jsonify(body), 400)
+
+
+def _shown() -> Response:
+    held = _held()
+    return jsonify(
+        {
+            "enabled": held["enabled"],
+            "address": held["address"],
+            "token_set": bool(held["token"]),
+            "notify": held["notify"],
+            "script": held["script"],
+            # Without that, nothing is known of how prints go.
+            "prints_followed": config.get_follow_enabled()
+            and config.get_sdcp_history_enabled(),
+            "last": _last,
+        }
+    )
+
+
+@home_assistant_api.errorhandler(OSError)
+def _out_of_reach(error: OSError) -> Response:
+    if isinstance(error, state.WriteFailed):
+        logger.error("Could not write to the state directory: %s", error)
+        return make_response(jsonify(state.NOT_WRITTEN), 500)
+    logger.warning("What is kept cannot be read just now (%s)", error)
+    return make_response(jsonify(auth._unavailable()), 503)
+
+
+@home_assistant_api.route("", methods=["GET"])
+def show() -> Response:
+    return _shown()
+
+
+@home_assistant_api.route("", methods=["POST"])
+def save() -> Response:
+    try:
+        change(request.get_json(silent=True))
+    except NotValid as error:
+        return _not_valid(str(error))
+    logger.warning(
+        "The link to Home Assistant was changed from %s", request.remote_addr
+    )
+    return _shown()
+
+
+@home_assistant_api.route("/test", methods=["POST"])
+def try_it() -> Response:
+    """Try what is set up, switched on or not, and say what is wrong."""
+    held = _held()
+    if not (held["address"] and held["token"]):
+        return _not_valid("the address and the token are both needed")
+    problem = None
+    try:
+        if not _ask(held, "/api/", may_be_missing=True):
+            # Something else answers there.
+            raise Problem("unreachable")
+        if held["script"] and not _exists(held, held["script"]):
+            raise Problem("unknown_target")
+        if held["notify"]:
+            _notify(held, _TRIAL[held["language"]])
+    except Problem as found:
+        problem = found.code
+    return jsonify({"problem": problem})

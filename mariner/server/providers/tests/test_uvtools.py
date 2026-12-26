@@ -13,6 +13,7 @@ from mariner.config import _get_config
 from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
 from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server import printer_access
+from mariner.server.home_assistant import Event
 from mariner.server.app import app
 from mariner.tests.logs import expect_warnings
 
@@ -83,6 +84,12 @@ class UVToolsProviderTest(TestCase):
         expect(os.path.isfile(config.get_files_directory() / "mymodel.ctb")).to_equal(
             True
         )
+
+    def test_home_assistant_is_told_of_a_file_received(self) -> None:
+        with patch("mariner.server.home_assistant.tell") as told:
+            for name in ("mymodel.ctb", "image.jpg"):
+                self.client.post(f"/uvtools/upload/{name}", data=b"fake-model-bytes")
+        told.assert_called_once_with(Event.FILE_RECEIVED, "mymodel.ctb")
 
     def test_upload_file_via_put(self) -> None:
         response = self.client.put(

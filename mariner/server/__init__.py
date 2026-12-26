@@ -26,6 +26,7 @@ from mariner.server import (
     diagnostics,
     early,
     following,
+    home_assistant,
     https,
     origin,
     refusals,
@@ -50,6 +51,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 flask_app.register_blueprint(api_blueprint)
 flask_app.register_blueprint(auth_blueprint)
 flask_app.register_blueprint(settings.settings_api)
+flask_app.register_blueprint(home_assistant.home_assistant_api)
 # Before the slicers' interfaces are set up: two of the settings changed
 # from the page are their switches.
 settings.note_what_runs()
@@ -377,6 +379,7 @@ def main() -> None:
     empty_cache()
     CacheBootstrapper().start()
     start_providers()
+    home_assistant.start()
     following.start()
 
     # A password that is lost is cleared by a file on the boot drive.

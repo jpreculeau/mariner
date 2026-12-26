@@ -190,7 +190,7 @@ is ``false``, the page says **No history is kept**.
 The Settings page
 -----------------
 
-The page is headed **Settings** and has nine parts. In the first four, a
+The page is headed **Settings** and has ten parts. In the first four, a
 change is kept when you press its button or tick its box, and the page says
 **Saved**.
 
@@ -226,6 +226,16 @@ Settings: Files
 One box, **Do not ask when the printer does not answer**. Ticked, replacing or
 deleting a file goes ahead when the printer is silent, without the question
 above. A file being printed is still protected when the printer does answer.
+
+Settings: Home Assistant
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The link to Home Assistant, for a message when a print needs you: four fields,
+**Address of Home Assistant**, **Long-lived access token**, **Notification to
+use (optional)** and **Script to run at each event (optional)**. **Save and
+try** keeps them, sends a trial message and says how it went. Once linked,
+**Remove the link and its token** undoes it. From the Internet there are no
+fields. See :doc:`home-assistant`.
 
 Settings: One-time code
 ~~~~~~~~~~~~~~~~~~~~~~~

@@ -205,7 +205,7 @@ gardé**.
 La page Réglages
 ----------------
 
-La page a pour titre **Réglages** et compte neuf parties. Dans les quatre premières, une
+La page a pour titre **Réglages** et compte dix parties. Dans les quatre premières, une
 modification est conservée quand vous appuyez sur son bouton ou cochez sa case, et la
 page affiche **Enregistré**.
 
@@ -242,6 +242,16 @@ Réglages : Fichiers
 Une seule case, **Ne pas demander quand l'imprimante ne répond pas**. Cochée, remplacer
 ou supprimer un fichier se fait quand l'imprimante est muette, sans la question
 ci-dessus. Un fichier en cours d'impression reste protégé quand l'imprimante répond.
+
+Réglages : Home Assistant
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Le lien avec Home Assistant, pour un message quand une impression a besoin de vous :
+quatre champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
+**Notification à utiliser (facultatif)** et **Script à lancer à chaque événement
+(facultatif)**. **Enregistrer et essayer** les garde, envoie un message d'essai et dit
+comment cela s'est passé. Une fois relié, **Retirer le lien et son jeton** l'annule.
+Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.
 
 Réglages : Code à usage unique
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

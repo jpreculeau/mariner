@@ -130,6 +130,49 @@ export const en = {
   "settings.back": "Mariner is back.",
   "settings.notBack":
     "Mariner is not back yet. Check that it is running, then reload this page.",
+  "homeAssistant.title": "Home Assistant",
+  "homeAssistant.intro":
+    "Optional. Home Assistant sends you a message when a print is finished, stops by itself, is paused for you to check it, or when the printer goes silent. Nothing leaves Mariner until this is filled in.",
+  "homeAssistant.localOnly":
+    "The link to Home Assistant is set up and removed from the local network alone.",
+  "homeAssistant.notFollowed":
+    "Mariner does not follow prints: the configuration file switches that off. Only the arrival of a file can be told.",
+  "homeAssistant.address": "Address of Home Assistant",
+  "homeAssistant.address.hint": "For example homeassistant.local",
+  "homeAssistant.token": "Long-lived access token",
+  "homeAssistant.token.hint":
+    "Made in Home Assistant, on the page of your profile, under Security. Better from an account that is not an administrator.",
+  "homeAssistant.token.kept":
+    "A token is kept, and is not shown. Leave this empty to go on with it; it is asked for again if the address changes.",
+  "homeAssistant.notify": "Notification to use (optional)",
+  "homeAssistant.notify.hint":
+    "Its name in Home Assistant, for example notify.my_phone",
+  "homeAssistant.script": "Script to run at each event (optional)",
+  "homeAssistant.script.hint":
+    "For your own automations, for example script.printer",
+  "homeAssistant.save": "Save and try",
+  "homeAssistant.remove": "Remove the link and its token",
+  "homeAssistant.sent":
+    "Saved. A trial message was handed to Home Assistant: it should reach you in a moment.",
+  "homeAssistant.works": "Saved. Home Assistant answers.",
+  "homeAssistant.removed":
+    "The link was removed. The token still exists in Home Assistant: delete it there, on the page of your profile.",
+  "homeAssistant.last": "Last told on {date}.",
+  "homeAssistant.last.failed": "Could not be told on {date}.",
+  "homeAssistant.problem.unreachable":
+    "Home Assistant cannot be reached at this address. Check the address, and that it is running.",
+  "homeAssistant.problem.no_answer":
+    "Home Assistant was reached but did not answer.",
+  "homeAssistant.problem.certificate":
+    "The certificate of this address is not recognised. Use the name the certificate was made for or, on the local network, the address in http://.",
+  "homeAssistant.problem.not_secured":
+    "This address is not on the local network: it must begin with https://. The token was not sent.",
+  "homeAssistant.problem.token_refused":
+    "Home Assistant refuses this token. Make a new one and paste it whole.",
+  "homeAssistant.problem.unknown_target":
+    "Home Assistant does not know this notification or this script. Check the name.",
+  "homeAssistant.problem.failed":
+    "Home Assistant answered with an error. Its log says more.",
   "settings.code": "One-time code",
   "settings.code.none":
     "None is set up: nobody can sign in from the Internet. On the local network the password is enough.",
@@ -575,6 +618,8 @@ export const en = {
     "Mariner could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.",
   "error.login_required": "Sign in first.",
   "error.setting_not_valid": "This setting was not taken.",
+  "error.home_assistant_not_valid":
+    "This was not taken. Check the address, the token and the names.",
   "error.restart_not_available":
     "Mariner is not run as a service here: restart it the way it was started.",
   "error.token_refused": "This page is out of date. Reload it and try again.",

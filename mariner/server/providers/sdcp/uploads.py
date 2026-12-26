@@ -20,6 +20,7 @@ from typing import Any, BinaryIO, Callable, ContextManager, Dict, Optional, Tupl
 
 from mariner import config
 from mariner.file_formats.utils import get_file_extension, get_supported_extensions
+from mariner.server import home_assistant
 from mariner.server.files import (
     SDCP_SCRATCH_DIRNAME,
     resolve_entry_in_files_directory,
@@ -426,6 +427,7 @@ class UploadManager:
 
         self._sync()
         logger.info("SDCP: received %s (%d bytes)", session.filename, session.offset)
+        home_assistant.tell(home_assistant.Event.FILE_RECEIVED, session.filename)
         return ChunkResult(ok=True, completed=True, filename=session.filename)
 
     def terminate(self, upload_uuid: str, client: str = "") -> int:

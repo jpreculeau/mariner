@@ -47,7 +47,7 @@ from mariner.file_formats.utils import (
     get_supported_extensions,
 )
 from mariner.printer import PrinterState, PrintStatus
-from mariner.server import adhesion, diagnostics
+from mariner.server import adhesion, diagnostics, home_assistant
 from mariner.server.files import (
     NotPrintable,
     is_directory,
@@ -830,6 +830,7 @@ def upload_file() -> Union[str, Response]:
         }
         abort(make_response(jsonify(body), 500))
     os.sync()
+    home_assistant.tell(home_assistant.Event.FILE_RECEIVED, filename)
     return jsonify({"success": True})
 
 

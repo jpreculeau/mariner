@@ -34,6 +34,8 @@ Ce qui est réservé au réseau local
   ``[internet]`` l'autorise.
 - **Le rapport de diagnostic** (``/api/diagnostics``), même une fois connecté : il
   dit ce que sont l'imprimante et l'ordinateur.
+- **Le lien avec Home Assistant** (``/api/home_assistant``), même une fois connecté :
+  il fait parler Mariner à un autre ordinateur (voir :doc:`home-assistant`).
 
 Depuis une adresse qui n'est pas locale, ces demandes reçoivent pour réponse
 ``403`` avec le code ``local_network_only`` (pour un fichier, avant que la

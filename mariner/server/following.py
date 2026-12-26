@@ -19,7 +19,7 @@ from typing import Optional
 
 from mariner import config
 from mariner.printer import PrinterState
-from mariner.server import adhesion
+from mariner.server import adhesion, home_assistant
 from mariner.server.api import note_status
 from mariner.server.printer_access import last_known, shared_status
 from mariner.server.providers.sdcp.history import PrintRecorder, recorder
@@ -31,6 +31,8 @@ logger: logging.Logger = logging.getLogger(__name__)
 # seconds it stays under ``history.MAX_UNWATCHED_SECONDS``, past which nobody
 # is taken to have been looking.
 SILENT_INTERVAL_SECS: float = 40.0
+# A printer silent for this long in the middle of a print is worth a visit.
+SILENT_PRINT_SECS: float = 120.0
 
 
 class Follower(threading.Thread):
@@ -40,6 +42,8 @@ class Follower(threading.Thread):
         self._unanswered = 0
         # When looking last failed, and whether that was said.
         self._failed_at: Optional[float] = None
+        # Whether the printer was said to be silent, since it last printed.
+        self._silence_told = False
 
     def run(self) -> None:
         while True:
@@ -48,11 +52,28 @@ class Follower(threading.Thread):
             sleep(config.get_follow_printing_secs())
             self.look_if_due()
 
+    def _tell_of_silence(self, history: PrintRecorder) -> None:
+        """Have it known, once, that the printer went silent while printing."""
+        if history.unseen_for() < SILENT_PRINT_SECS:
+            self._silence_told = False
+            return
+        known = last_known()
+        if self._silence_told or known is None:
+            return
+        if known[0].state == PrinterState.CLOSED:
+            self._silence_told = True
+            home_assistant.tell(
+                home_assistant.Event.PRINTER_SILENT, history.store.open_print()[0]
+            )
+
     def look_if_due(self) -> None:
         """Read and record the status, if nobody has done so lately."""
         try:
             history = recorder()
-            if history is None or not self._due(history):
+            if history is None:
+                return
+            self._tell_of_silence(history)
+            if not self._due(history):
                 return
             status, selected_file = shared_status()
             _, details = note_status(status, selected_file)

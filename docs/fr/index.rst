@@ -49,6 +49,7 @@ Pour installer Mariner, commencez par :doc:`requirements`.
    internet
    network-printing
    sdcp-clients
+   home-assistant
    configuration
    commands
    errors

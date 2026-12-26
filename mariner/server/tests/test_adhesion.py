@@ -15,6 +15,7 @@ from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server import adhesion, following, printer_access
 from mariner.server.api import reset_progress_tracking
 from mariner.server.app import app
+from mariner.server.home_assistant import Event
 from mariner.server.providers.sdcp import identity
 from mariner.server.providers.sdcp.history import forget_recorder
 from mariner.server.supports import Stretch
@@ -147,6 +148,28 @@ class AdhesionTest(TestCase):
         expect(self._pauses()).to_equal(1)
         self.printer.resume_printing.assert_not_called()
         self.printer.stop_printing.assert_not_called()
+
+    def test_somebody_is_called_once_it_is_paused(self) -> None:
+        told = self.enterContext(patch("mariner.server.home_assistant.tell"))
+        for first_seen_by_the_page in (False, True):
+            told.reset_mock()
+            self._start()
+            self._print_layers(1, 11)
+            expect(Event.CHECK_PAUSE in [c.args[0] for c in told.mock_calls]).to_equal(
+                False
+            )
+            self._says(PrinterState.PAUSED, 11)
+            if first_seen_by_the_page:
+                self._shown()
+            self._look()
+            self._look()
+            self._shown()
+            expect(
+                [c for c in told.mock_calls if c.args[0] == Event.CHECK_PAUSE]
+            ).to_equal([call(Event.CHECK_PAUSE, "foobar.ctb")])
+            self._idle()
+            for _ in range(30):
+                self._look()
 
     def test_paused_with_the_page_open_too(self) -> None:
         self._start()

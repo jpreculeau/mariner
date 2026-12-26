@@ -330,6 +330,10 @@ Changing settings
      - ``setting_not_valid``
      - Choose a value the setting takes, then save again. Nothing was changed. See :doc:`password-and-settings`.
 
+   * - Nothing was changed: *the reason*.
+     - ``home_assistant_not_valid``
+     - Check the address, the token and the names, then save again. See :doc:`home-assistant`.
+
    * - Mariner is not run as a service here, so nothing would start it again: restart it the way it was started.
      - ``restart_not_available``
      - Restart Mariner yourself, the way it was started. See :ref:`Taking a change into account`.
@@ -394,6 +398,8 @@ Other
        What serves slicers is answered on the local network alone, not from the Internet.
 
        The diagnostic report is answered on the local network alone, not from the Internet.
+
+       The link to Home Assistant is answered on the local network alone, not from the Internet.
      - ``local_network_only``
      - Do it from a computer on the local network. See :ref:`What is local`.
 

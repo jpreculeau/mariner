@@ -31,6 +31,8 @@ What is kept for the local network
   ``[internet]`` allows it.
 - **The diagnostic report** (``/api/diagnostics``), even signed in: it says
   what the printer and the computer are.
+- **The link to Home Assistant** (``/api/home_assistant``), even signed in: it
+  has Mariner speak to another computer (see :doc:`home-assistant`).
 
 From an address that is not local these are answered ``403`` with the code
 ``local_network_only``, a file before any of it is taken in, and the log

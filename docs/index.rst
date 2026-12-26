@@ -46,6 +46,7 @@ To set Mariner up, start with :doc:`requirements`.
    internet
    network-printing
    sdcp-clients
+   home-assistant
    configuration
    commands
    errors

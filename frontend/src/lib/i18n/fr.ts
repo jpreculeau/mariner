@@ -133,6 +133,49 @@ export const fr: Record<TextKey, string> = {
   "settings.back": "Mariner est de retour.",
   "settings.notBack":
     "Mariner n'est pas encore de retour. Vérifiez qu'il tourne, puis rechargez cette page.",
+  "homeAssistant.title": "Home Assistant",
+  "homeAssistant.intro":
+    "Facultatif. Home Assistant vous envoie un message quand une impression est terminée, s'arrête d'elle-même, est en pause pour que vous la vérifiiez, ou quand l'imprimante ne répond plus. Rien ne sort de Mariner tant que ceci n'est pas rempli.",
+  "homeAssistant.localOnly":
+    "Le lien avec Home Assistant se configure et se retire depuis le réseau local seulement.",
+  "homeAssistant.notFollowed":
+    "Mariner ne suit pas les impressions\u00a0: le fichier de configuration a coupé ce suivi. Seule l'arrivée d'un fichier peut être annoncée.",
+  "homeAssistant.address": "Adresse de Home Assistant",
+  "homeAssistant.address.hint": "Par exemple homeassistant.local",
+  "homeAssistant.token": "Jeton d'accès de longue durée",
+  "homeAssistant.token.hint":
+    "À créer dans Home Assistant, sur la page de votre profil, sous Sécurité. De préférence avec un compte qui n'est pas administrateur.",
+  "homeAssistant.token.kept":
+    "Un jeton est gardé, et n'est pas affiché. Laissez vide pour le conserver\u00a0; il est redemandé si l'adresse change.",
+  "homeAssistant.notify": "Notification à utiliser (facultatif)",
+  "homeAssistant.notify.hint":
+    "Son nom dans Home Assistant, par exemple notify.mon_telephone",
+  "homeAssistant.script": "Script à lancer à chaque événement (facultatif)",
+  "homeAssistant.script.hint":
+    "Pour vos propres automatisations, par exemple script.imprimante",
+  "homeAssistant.save": "Enregistrer et essayer",
+  "homeAssistant.remove": "Retirer le lien et son jeton",
+  "homeAssistant.sent":
+    "Enregistré. Un message d'essai a été remis à Home Assistant\u00a0: il devrait vous parvenir dans un instant.",
+  "homeAssistant.works": "Enregistré. Home Assistant répond.",
+  "homeAssistant.removed":
+    "Le lien a été retiré. Le jeton existe toujours dans Home Assistant\u00a0: supprimez-le là-bas, sur la page de votre profil.",
+  "homeAssistant.last": "Dernière annonce le {date}.",
+  "homeAssistant.last.failed": "Annonce impossible le {date}.",
+  "homeAssistant.problem.unreachable":
+    "Home Assistant est introuvable à cette adresse. Vérifiez l'adresse, et qu'il est en marche.",
+  "homeAssistant.problem.no_answer":
+    "Home Assistant a été joint mais n'a pas répondu.",
+  "homeAssistant.problem.certificate":
+    "Le certificat de cette adresse n'est pas reconnu. Utilisez le nom pour lequel il a été fait ou, sur le réseau local, l'adresse en http://.",
+  "homeAssistant.problem.not_secured":
+    "Cette adresse n'est pas sur le réseau local\u00a0: elle doit commencer par https://. Le jeton n'a pas été envoyé.",
+  "homeAssistant.problem.token_refused":
+    "Home Assistant refuse ce jeton. Créez-en un nouveau et collez-le en entier.",
+  "homeAssistant.problem.unknown_target":
+    "Home Assistant ne connaît pas cette notification ou ce script. Vérifiez le nom.",
+  "homeAssistant.problem.failed":
+    "Home Assistant a répondu par une erreur. Son journal en dit plus.",
   "settings.code": "Code à usage unique",
   "settings.code.none":
     "Aucun n'est configuré\u202f: personne ne peut se connecter depuis Internet. Sur le réseau local, le mot de passe suffit.",
@@ -582,6 +625,8 @@ export const fr: Record<TextKey, string> = {
     "Mariner n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule. Rien n'a été modifié.",
   "error.login_required": "Connectez-vous d'abord.",
   "error.setting_not_valid": "Ce réglage n'a pas été pris en compte.",
+  "error.home_assistant_not_valid":
+    "Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.",
   "error.restart_not_available":
     "Mariner ne tourne pas ici comme un service\u00a0: redémarrez-le de la façon dont il a été lancé.",
   "error.token_refused":

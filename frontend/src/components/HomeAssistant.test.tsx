@@ -1,0 +1,232 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { HomeAssistant } from "./HomeAssistant";
+import { api, ApiError, type HomeAssistantLink } from "@/lib/api";
+import { AccessContext, type AccessState } from "@/lib/access";
+import { I18nContext, i18nFor } from "@/lib/i18n";
+
+const none: HomeAssistantLink = {
+  enabled: false,
+  address: "",
+  token_set: false,
+  notify: "",
+  script: "",
+  prints_followed: true,
+  last: null,
+};
+const linked: HomeAssistantLink = {
+  ...none,
+  enabled: true,
+  address: "http://ha.local:8123",
+  token_set: true,
+  notify: "notify.phone",
+};
+
+function draw(link: HomeAssistantLink, fromInternet = false, lang?: "fr") {
+  vi.spyOn(api, "homeAssistant").mockResolvedValue(link);
+  const part = <HomeAssistant />;
+  return render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <AccessContext.Provider value={{ fromInternet } as AccessState}>
+        {lang ? (
+          <I18nContext.Provider value={i18nFor(lang, vi.fn())}>
+            {part}
+          </I18nContext.Provider>
+        ) : (
+          part
+        )}
+      </AccessContext.Provider>
+    </QueryClientProvider>,
+  );
+}
+
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+
+describe("HomeAssistant", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is kept, switched on and tried with one button", async () => {
+    draw(none);
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    const tried = vi
+      .spyOn(api, "tryHomeAssistant")
+      .mockResolvedValue({ problem: null });
+    await screen.findByLabelText("Address of Home Assistant");
+    expect(
+      screen.queryByRole("button", { name: "Remove the link and its token" }),
+    ).toBeNull();
+    expect(screen.getByLabelText("Long-lived access token")).toHaveAttribute(
+      "type",
+      "password",
+    );
+    type("Address of Home Assistant", "ha.local");
+    type("Long-lived access token", "abc.def");
+    type("Notification to use (optional)", "notify.phone");
+    press("Save and try");
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "A trial message was handed to Home Assistant",
+    );
+    expect(save).toHaveBeenCalledWith({
+      enabled: true,
+      language: "en",
+      address: "ha.local",
+      token: "abc.def",
+      notify: "notify.phone",
+      script: "",
+    });
+    expect(tried).toHaveBeenCalledTimes(1);
+    // The token is no longer in the page, and the address is as it was kept.
+    expect(screen.getByLabelText("Long-lived access token")).toHaveValue("");
+    expect(screen.getByLabelText("Address of Home Assistant")).toHaveValue(
+      "http://ha.local:8123",
+    );
+  });
+
+  it("goes on with the token that is kept", async () => {
+    draw(linked);
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({ problem: null });
+    await screen.findByText(/A token is kept, and is not shown/);
+    press("Save and try");
+    await screen.findByRole("status");
+    expect(save.mock.calls[0][0]).not.toHaveProperty("token");
+  });
+
+  it("does not speak of a message where none is sent", async () => {
+    draw({ ...linked, notify: "" });
+    vi.spyOn(api, "saveHomeAssistant").mockResolvedValue({
+      ...linked,
+      notify: "",
+    });
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({ problem: null });
+    await screen.findByLabelText("Address of Home Assistant");
+    press("Save and try");
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Home Assistant answers.",
+    );
+  });
+
+  it("says what is wrong, in the language of the page", async () => {
+    draw(linked, false, "fr");
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: "token_refused",
+    });
+    await screen.findByLabelText("Adresse de Home Assistant");
+    press("Enregistrer et essayer");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Home Assistant refuse ce jeton.",
+    );
+    expect(save.mock.calls[0][0]).toHaveProperty("language", "fr");
+  });
+
+  it("tries nothing that was not kept, and keeps what was typed", async () => {
+    draw(linked);
+    vi.spyOn(api, "saveHomeAssistant").mockRejectedValue(
+      new ApiError(400, "Nothing was changed.", "home_assistant_not_valid"),
+    );
+    const tried = vi.spyOn(api, "tryHomeAssistant");
+    await screen.findByLabelText("Address of Home Assistant");
+    type("Notification to use (optional)", "Phone");
+    press("Save and try");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nothing was changed.",
+    );
+    expect(tried).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Notification to use (optional)")).toHaveValue(
+      "Phone",
+    );
+  });
+
+  it("is removed whole, token included", async () => {
+    draw(linked);
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(none);
+    const tried = vi.spyOn(api, "tryHomeAssistant");
+    await screen.findByLabelText("Address of Home Assistant");
+    press("Remove the link and its token");
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "The link was removed.",
+    );
+    expect(save).toHaveBeenCalledWith({
+      enabled: false,
+      address: "",
+      token: "",
+      notify: "",
+      script: "",
+    });
+    expect(tried).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Address of Home Assistant")).toHaveValue("");
+    expect(screen.getByLabelText("Address of Home Assistant")).toHaveFocus();
+  });
+
+  it("does one thing at a time", async () => {
+    draw(linked);
+    let answer = (_: HomeAssistantLink) => {};
+    const save = vi.spyOn(api, "saveHomeAssistant").mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({ problem: null });
+    await screen.findByLabelText("Address of Home Assistant");
+    press("Save and try");
+    press("Save and try");
+    press("Remove the link and its token");
+    expect(save).toHaveBeenCalledTimes(1);
+    await act(async () => answer(linked));
+    await screen.findByRole("status");
+  });
+
+  it("tells how the last announcement went", async () => {
+    draw({ ...linked, last: { at: 1766750000, problem: "unreachable" } });
+    expect(await screen.findByText(/Could not be told on/)).toHaveTextContent(
+      "Home Assistant cannot be reached at this address.",
+    );
+  });
+
+  it("says when prints are not followed", async () => {
+    draw({ ...none, prints_followed: false });
+    expect(
+      await screen.findByText(/Mariner does not follow prints/),
+    ).toBeInTheDocument();
+  });
+
+  it("asks for nothing from the Internet", async () => {
+    draw(linked, true);
+    expect(
+      screen.getByText(/from the local network alone/),
+    ).toBeInTheDocument();
+    expect(api.homeAssistant).not.toHaveBeenCalled();
+  });
+
+  it("can be asked again when it could not be read", async () => {
+    vi.spyOn(api, "homeAssistant").mockRejectedValueOnce(
+      new ApiError(500, "Broken", "internal_error"),
+    );
+    draw(linked);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    press("Try again");
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("Address of Home Assistant"),
+      ).toBeInTheDocument(),
+    );
+  });
+});

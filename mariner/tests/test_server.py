@@ -33,6 +33,7 @@ from mariner.printer import (
 from mariner.server.api import reset_progress_tracking
 from mariner.server import printer_access, refusals
 from mariner.server.app import app
+from mariner.server.home_assistant import Event
 from mariner.server.providers.sdcp.history import (
     TaskStatus,
     forget_recorder,
@@ -1579,6 +1580,13 @@ class MarinerServerTest(TestCase):
         expect(response.get_json()).to_equal({"success": True})
         expect(self._stored("myfile.ctb")).to_equal(b"abcdef")
         expect(self._leftovers()).to_equal([])
+
+    def test_home_assistant_is_told_of_a_file_received_and_of_no_other(self) -> None:
+        with patch("mariner.server.home_assistant.tell") as told:
+            for name in ("myfile.ctb", "myfile.txt"):
+                data = {"file": (io.BytesIO(b"abcdef"), name)}
+                self.client.post("/api/upload_file", data=data)
+        told.assert_called_once_with(Event.FILE_RECEIVED, "myfile.ctb")
 
     def test_upload_file_with_upper_case_extension(self) -> None:
         data = {"file": (io.BytesIO(b"abcdef"), "myfile.CtB")}

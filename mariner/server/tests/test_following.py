@@ -1,7 +1,7 @@
 import json
 import pathlib
 from typing import Any, List
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from freezegun import freeze_time
 from pyexpect import expect
@@ -14,6 +14,7 @@ from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server import following, printer_access
 from mariner.server.api import reset_progress_tracking
 from mariner.server.app import app
+from mariner.server.home_assistant import Event
 from mariner.server.providers.sdcp import identity
 from mariner.server.providers.sdcp.bridge import PrinterBridge
 from mariner.server.providers.sdcp.history import (
@@ -249,6 +250,104 @@ class FollowerTest(TestCase):
         printer_access.stop_print()
         self._pass(30)
         expect(self._task().status).to_equal(TaskStatus.COMPLETED)
+
+    # ---- what Home Assistant is told ----
+
+    def _told(self) -> Mock:
+        return self.enterContext(patch("mariner.server.home_assistant.tell"))
+
+    def test_the_start_and_the_end_are_told_once_each(self) -> None:
+        told = self._told()
+        self._print_layers(1, 400)
+        self._idle()
+        self._pass(120)
+        expect(told.call_args_list).to_equal(
+            [
+                call(Event.PRINT_STARTED, "foobar.ctb"),
+                call(Event.PRINT_FINISHED, "foobar.ctb", expected=False),
+            ]
+        )
+
+    def test_a_stop_is_told_with_whether_it_was_asked_for_here(self) -> None:
+        for asked in (False, True):
+            told = self._told()
+            self._print_layers(1, 50)
+            if asked:
+                self._stop_from("page")
+            self._idle()
+            self._pass(30)
+            expect(told.call_args).to_equal(
+                call(Event.PRINT_STOPPED, "foobar.ctb", expected=asked)
+            )
+
+    def test_an_end_nobody_saw_is_told_as_such(self) -> None:
+        told = self._told()
+        self._print_layers(1, 50)
+        self._silent()
+        self._pass(36000)
+        self._idle()
+        self._pass(120)
+        expect(told.call_args.args[0]).to_equal(Event.PRINT_ENDED)
+
+    def test_a_silence_in_the_middle_of_a_print_is_told_once(self) -> None:
+        self._print_layers(1, 50)
+        told = self._told()
+        self._silent()
+        self._pass(100)
+        expect(told.call_args_list).to_equal([])
+        self._pass(3600)
+        silent = call(Event.PRINTER_SILENT, "foobar.ctb")
+        expect(told.call_args_list).to_equal([silent])
+        # An answer that says nothing of the print does not have it told again.
+        self.printer_mock.get_print_status.return_value = PrintStatus(
+            state=PrinterState.IDLE
+        )
+        self._pass(5)
+        self._silent()
+        self._pass(600)
+        expect(told.call_args_list).to_equal([silent])
+        # Seen going on, then silent again: told again.
+        self._print_layers(60, 61)
+        self._silent()
+        self._pass(300)
+        expect(told.call_args_list).to_equal([silent, silent])
+
+    def test_not_having_looked_is_not_a_silence_of_the_printer(self) -> None:
+        self._print_layers(1, 50)
+        told = self._told()
+        with patch("mariner.server.following.PrintRecorder.unseen_for") as unseen:
+            unseen.return_value = 600.0
+            self._pass(30)
+        expect(told.call_args_list).to_equal([])
+
+    def test_a_silence_once_the_print_is_over_is_not_told(self) -> None:
+        told = self._told()
+        self._silent()
+        self._pass(600)
+        self._print_layers(398, 400)
+        self._idle()
+        self._pass(5)
+        self._silent()
+        self._pass(600)
+        expect(Event.PRINTER_SILENT in [c.args[0] for c in told.mock_calls]).to_equal(
+            False
+        )
+
+    def test_a_printer_switched_off_at_rest_is_no_silence(self) -> None:
+        # Whether it said so with its counters at zero, or in fewer words.
+        cut_short = PrintStatus(state=PrinterState.IDLE)
+        for rest, secs in ((None, 5), (cut_short, 60)):
+            self._print_layers(1, 50)
+            told = self._told()
+            self._idle()
+            if rest is not None:
+                self.printer_mock.get_print_status.return_value = rest
+            self._pass(secs)
+            self._silent()
+            self._pass(600)
+            expect(
+                Event.PRINTER_SILENT in [c.args[0] for c in told.mock_calls]
+            ).to_equal(False)
 
     # ---- a printer that does not answer ----
 

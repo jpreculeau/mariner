@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from mariner import config
-from mariner.server import state
+from mariner.server import home_assistant, state
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -91,6 +91,14 @@ class TaskRecord:
     @property
     def finished(self) -> bool:
         return self.end_time != 0
+
+
+# What Home Assistant is told of the end of a print; of any other, that it
+# ended.
+_ENDS: Dict[int, home_assistant.Event] = {
+    TaskStatus.COMPLETED: home_assistant.Event.PRINT_FINISHED,
+    TaskStatus.STOPPED: home_assistant.Event.PRINT_STOPPED,
+}
 
 
 class HistoryStore:
@@ -195,6 +203,7 @@ class HistoryStore:
             self._trim()
             self._save_locked()
             logger.info("SDCP: opened history task for %s", filename)
+            home_assistant.tell(home_assistant.Event.PRINT_STARTED, filename)
             return record.task_id
 
     def update_progress(
@@ -312,6 +321,11 @@ class HistoryStore:
             task.already_print_layer = task.total_layer or task.already_print_layer
         else:
             task.status = status
+        home_assistant.tell(
+            _ENDS.get(task.status, home_assistant.Event.PRINT_ENDED),
+            task.filename,
+            expected=STOP_ASKED_AT in task.extra,
+        )
 
     def _open_task_locked(self) -> Optional[TaskRecord]:
         for task in self._tasks:
@@ -553,6 +567,14 @@ class PrintRecorder:
                 and now - self._idle_since >= wait
             ):
                 self._close(now - self._idle_since, longest_gap)
+
+    def unseen_for(self) -> float:
+        """For how many seconds the print under way was not seen going on; 0
+        where there is none."""
+        with self._lock:
+            if self._printing_seen is None or self.store.open_task_id() is None:
+                return 0.0
+            return time.monotonic() - self._printing_seen
 
     def print_started(self) -> None:
         """Mariner has started a print: whatever task is open was another."""

@@ -815,6 +815,8 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
 - ``signed-out.json`` : les sessions dont on s'est déconnecté, jusqu'au moment où elles se seraient terminées d'elles-mêmes ;
 - ``settings.json`` : les réglages changés depuis la page. Supprimez-le pour
   revenir à ``config.toml`` seul ;
+- ``home_assistant.json`` : le lien avec Home Assistant, avec son jeton (voir
+  :doc:`home-assistant`) : il est aussi secret que le mot de passe ;
 - ``one-time-code`` : le secret du code à usage unique, avec le dernier code qui
   a servi et le nombre de codes erronés. Quiconque le lit peut fabriquer les
   codes : il est aussi secret que le mot de passe ;
