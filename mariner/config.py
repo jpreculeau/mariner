@@ -613,7 +613,7 @@ def ignored_settings() -> List[str]:
                 f"[follow] {name} = {given!r} is not a number from "
                 f"{MIN_FOLLOW_SECS:g} to {longest:g}: {default} is used"
             )
-    for section in ("uvtools", "sdcp", "follow"):
+    for section in ("uvtools", "sdcp", "follow", "adhesion_check"):
         section_config = _get_config().get(section)
         if isinstance(section_config, dict) and "enabled" in section_config:
             value = section_config["enabled"]
@@ -916,6 +916,18 @@ def get_follow_idle_secs() -> float:
     if not _valid_follow_secs(value, MAX_FOLLOW_IDLE_SECS):
         return DEFAULT_FOLLOW_IDLE_SECS
     return float(value)
+
+
+def get_adhesion_check() -> bool:
+    """Whether prints are paused in their supports to see that they hold.
+
+    Said for all of them; the page can say otherwise for one print. Off
+    unless the page or ``[adhesion_check] enabled`` switches it on.
+    """
+    if "adhesion_check" in overrides:
+        return overrides["adhesion_check"] is True
+    section = _get_config().get("adhesion_check")
+    return isinstance(section, dict) and _switch(section.get("enabled", False))
 
 
 def _resin_price(key: str) -> Optional[float]:

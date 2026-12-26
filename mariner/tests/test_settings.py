@@ -46,6 +46,7 @@ class SettingsTest(_WithState):
                 "uvtools_enabled": True,
                 "sdcp_enabled": True,
                 "assume_printer_off": False,
+                "adhesion_check": False,
             }
         )
         # And nothing is made on the drive by looking.

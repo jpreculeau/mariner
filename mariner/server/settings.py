@@ -23,7 +23,12 @@ logger: logging.Logger = logging.getLogger(__name__)
 
 _KEPT_AS = "settings.json"
 _LONGEST_NAME = 64
-_SWITCHES = ("uvtools_enabled", "sdcp_enabled", "assume_printer_off")
+_SWITCHES = (
+    "uvtools_enabled",
+    "sdcp_enabled",
+    "assume_printer_off",
+    "adhesion_check",
+)
 # Read when Mariner starts: changed, they wait for the next start.
 _READ_AT_START = ("uvtools_enabled", "sdcp_enabled")
 
@@ -129,6 +134,7 @@ def current() -> Dict[str, Any]:
         "uvtools_enabled": config.get_uvtools_enabled(),
         "sdcp_enabled": config.get_sdcp_enabled(),
         "assume_printer_off": config.get_assume_printer_off(),
+        "adhesion_check": config.get_adhesion_check(),
     }
 
 

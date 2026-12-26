@@ -191,7 +191,7 @@ class MalformedFileTest(TestCase):
         # in the file. Where the layer ends is said by the first pair.
         whole = bytearray((SAMPLES / "bolts.ctb").read_bytes())
         with open(SAMPLES / "bolts.ctb", "rb") as file:
-            header, slicer = ctb_encrypted._read_settings(file)
+            header, slicer = ctb_encrypted.read_settings(file)
         last = (
             slicer.layer_table_offset
             + (slicer.layer_count - 1) * ctb_encrypted.CTBLayerPointer.get_size()
@@ -308,7 +308,7 @@ class MalformedFileTest(TestCase):
     def test_an_encrypted_layer_described_past_the_end_is_refused(self) -> None:
         whole = bytearray((SAMPLES / "bolts.ctb").read_bytes())
         with open(SAMPLES / "bolts.ctb", "rb") as file:
-            _, slicer = ctb_encrypted._read_settings(file)
+            _, slicer = ctb_encrypted.read_settings(file)
         for place in (len(whole) - 4, len(whole), 0x7FFFFFFF):
             struct.pack_into("<I", whole, slicer.layer_table_offset, place)
             with self.assertRaises(MalformedFile):
@@ -318,7 +318,7 @@ class MalformedFileTest(TestCase):
         # The signature only covers the settings, so it still matches.
         whole = bytearray((SAMPLES / "bolts.ctb").read_bytes())
         with open(SAMPLES / "bolts.ctb", "rb") as file:
-            _, slicer = ctb_encrypted._read_settings(file)
+            _, slicer = ctb_encrypted.read_settings(file)
         layer_offset = struct.unpack_from(
             "<I",
             whole,

@@ -26,7 +26,8 @@ const KEY = ["settings"];
 const BACK_EVERY_MS = 1500;
 const BACK_WITHIN_TRIES = 40;
 
-type Switch = "uvtools_enabled" | "sdcp_enabled" | "assume_printer_off";
+type Switch =
+  "uvtools_enabled" | "sdcp_enabled" | "assume_printer_off" | "adhesion_check";
 
 function Part({
   title,
@@ -309,6 +310,10 @@ export default function Settings() {
               </Button>
             </div>
           </form>
+        </Part>
+
+        <Part title={t("settings.prints")}>
+          {box("adhesion_check", "settings.adhesion", "settings.adhesion.hint")}
         </Part>
 
         <Part title={t("settings.slicers")}>

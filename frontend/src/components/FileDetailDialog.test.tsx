@@ -74,6 +74,7 @@ const plain = {
   resin_cost: null,
   resin_currency: null,
   misfit: null,
+  adhesion_check: null,
 };
 
 describe("FileDetailDialog", () => {
@@ -382,6 +383,7 @@ describe("FileDetailDialog", () => {
       expect(api.printerCommand).toHaveBeenCalledWith(
         "start_print",
         "dragon.ctb",
+        undefined,
       );
       expect(toast.success).toHaveBeenCalledWith("Print started");
     });
@@ -467,6 +469,74 @@ describe("FileDetailDialog", () => {
       await screen.findByText("Resin needed");
       expect(figure("Resin needed")).toBe("46.8\u00a0g");
       expect(figure("Resin cost")).toBe("1.80");
+    });
+
+    describe("the pause to check that the print holds", () => {
+      const box = () =>
+        screen.findByRole("checkbox", { name: "Pause to check that it holds" });
+      const sent = async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+        await waitFor(() => expect(api.printerCommand).toHaveBeenCalled());
+        return vi.mocked(api.printerCommand).mock.calls[0];
+      };
+
+      it.each([true, false])(
+        "is as the settings say (%s), and left to them",
+        async (setting) => {
+          vi.spyOn(api, "printerCommand").mockResolvedValue();
+          renderPrintable(vi.fn(), { adhesion_check: setting });
+
+          expect((await box()) as HTMLInputElement).toHaveProperty(
+            "checked",
+            setting,
+          );
+          expect(await sent()).toEqual([
+            "start_print",
+            "dragon.ctb",
+            undefined,
+          ]);
+        },
+      );
+
+      it.each([true, false])(
+        "can be changed from %s for this print",
+        async (setting) => {
+          vi.spyOn(api, "printerCommand").mockResolvedValue();
+          renderPrintable(vi.fn(), { adhesion_check: setting });
+
+          fireEvent.click(await box());
+          expect(await box()).toHaveProperty("checked", !setting);
+          expect(await sent()).toEqual(["start_print", "dragon.ctb", !setting]);
+        },
+      );
+
+      it("is not carried over to the next file", async () => {
+        const { rerender } = render(dialogFor(printable, vi.fn()));
+        vi.spyOn(api, "fileDetails").mockResolvedValue({
+          filename: "x.ctb",
+          path: "x.ctb",
+          bed_size_mm: [68, 120, 150],
+          height_mm: 42.5,
+          layer_count: 850,
+          layer_height_mm: 0.05,
+          resolution: [1440, 2560],
+          print_time_secs: 7200,
+          ...plain,
+          adhesion_check: false,
+        });
+        queryClient.clear();
+        rerender(dialogFor({ ...printable, path: "a.ctb" }, vi.fn()));
+        fireEvent.click(await box());
+        expect(await box()).toBeChecked();
+        rerender(dialogFor({ ...printable, path: "b.ctb" }, vi.fn()));
+        await waitFor(async () => expect(await box()).not.toBeChecked());
+      });
+
+      it("is not offered where it cannot be done", async () => {
+        renderPrintable();
+        await screen.findByText("850");
+        expect(screen.queryByRole("checkbox")).toBeNull();
+      });
     });
 
     it("warns of a file for another printer, and still prints it", async () => {

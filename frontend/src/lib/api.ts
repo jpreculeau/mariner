@@ -22,6 +22,21 @@ export interface PrintStatusResponse {
   /** Where the time left comes from: "observed" from the layers seen so
    * far, "file" from the slicer's estimate while too few are in. */
   time_left_source?: "file" | "observed";
+  /** The pause to see that the print holds, when one was asked for. */
+  adhesion_check?: AdhesionCheck | null;
+}
+
+export interface AdhesionCheck {
+  progress:
+    | "searching"
+    | "planned"
+    | "nowhere"
+    | "asked"
+    | "paused"
+    | "missed"
+    | "failed";
+  /** The layer to pause at, once it is known. */
+  pause_at: number | null;
 }
 
 /** The newest print of the history, once it has ended, as the dashboard
@@ -89,6 +104,9 @@ export interface FileDetailsResponse {
   resin_currency: string | null;
   /** Set where the file was sliced for another printer than this one. */
   misfit: Misfit | null;
+  /** Whether its print is paused to see that it holds, unless told
+   * otherwise; null where that cannot be done. */
+  adhesion_check: boolean | null;
 }
 
 export interface Misfit {
@@ -127,6 +145,7 @@ export interface Settings {
   uvtools_enabled: boolean;
   sdcp_enabled: boolean;
   assume_printer_off: boolean;
+  adhesion_check: boolean;
 }
 
 export interface SettingsResponse {
@@ -916,8 +935,13 @@ export const api = {
   async printerCommand(
     command: "start_print" | "pause_print" | "resume_print" | "cancel_print",
     filename?: string,
+    adhesionCheck?: boolean,
   ): Promise<void> {
-    const params = filename ? `?filename=${encodeURIComponent(filename)}` : "";
+    let params = filename ? `?filename=${encodeURIComponent(filename)}` : "";
+    // Left out, the settings decide.
+    if (filename && adhesionCheck !== undefined) {
+      params += `&adhesion_check=${adhesionCheck}`;
+    }
     await apiFetch(`/api/printer/command/${command}${params}`, {
       method: "POST",
     });

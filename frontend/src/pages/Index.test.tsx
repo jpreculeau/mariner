@@ -72,6 +72,50 @@ describe("Index", () => {
     expect(document.title).toBe("Dashboard · Mariner");
   });
 
+  describe("the pause to check that the print holds", () => {
+    const shownWith = async (
+      check: PrintStatusResponse["adhesion_check"],
+      state = "PRINTING",
+    ) => {
+      vi.spyOn(api, "printStatus").mockResolvedValue({
+        ...printing,
+        state,
+        adhesion_check: check,
+      });
+      renderIndex();
+      await screen.findByText("39.6%");
+      return screen
+        .getAllByRole("status")
+        .map((area) => area.textContent)
+        .join(" ");
+    };
+
+    it("asks the reader to go and see, and leaves the choice", async () => {
+      const said = await shownWith(
+        { progress: "paused", pause_at: 11 },
+        "PAUSED",
+      );
+      expect(said).toContain("Go and see whether the print holds on the plate");
+      expect(screen.getByRole("button", { name: /Resume/ })).toBeVisible();
+      expect(screen.getByRole("button", { name: /Cancel/ })).toBeVisible();
+    });
+
+    it.each([
+      ["searching", null, "Looking in the file"],
+      ["planned", 11, "planned at layer 11."],
+      ["asked", 11, "Pausing to check"],
+      ["nowhere", null, "no layers made of supports alone"],
+      ["missed", 11, "went by before"],
+      ["failed", 11, "and went on"],
+    ] as const)("says where it stands: %s", async (progress, at, words) => {
+      expect(await shownWith({ progress, pause_at: at })).toContain(words);
+    });
+
+    it.each([null, undefined])("says nothing without one", async (check) => {
+      expect(await shownWith(check)).not.toMatch(/holds/);
+    });
+  });
+
   it("has a heading while it waits for the printer", () => {
     vi.spyOn(api, "printStatus").mockReturnValue(new Promise(() => {}));
     renderIndex();
@@ -246,9 +290,9 @@ describe("Index", () => {
     vi.spyOn(api, "printStatus").mockResolvedValue(printing);
     renderIndex();
     await screen.findByText("39.6%");
-    expect(screen.getByRole("status")).toHaveAccessibleName(
-      "Printer: Printing",
-    );
+    expect(
+      screen.getByRole("status", { name: "Printer: Printing" }),
+    ).toBeInTheDocument();
   });
 
   it("says that a print was paused", async () => {

@@ -205,7 +205,7 @@ def _aes_crypt(enc: bytes, encrypt: bool) -> bytes:
         return Cipher.decrypt(bytes(temp))
 
 
-def _read_settings(file: BinaryIO) -> Tuple[CTBEncryptedHeader, CTBEncryptedSlicer]:
+def read_settings(file: BinaryIO) -> Tuple[CTBEncryptedHeader, CTBEncryptedSlicer]:
     """The header of an encrypted CTB file and its decrypted settings block."""
     ctb_header = read_struct(file, CTBEncryptedHeader, 0, "header")
     if ctb_header.magic != MAGIC_CTB_ENCRYPTED:
@@ -259,7 +259,7 @@ class CTBEncryptedFile(SlicedModelFile):
     @classmethod
     def read(cls, path: pathlib.Path) -> "CTBEncryptedFile":
         with open(str(path), "rb") as file:
-            ctb_header, ctb_slicer = _read_settings(file)
+            ctb_header, ctb_slicer = read_settings(file)
             _check_signature(file, ctb_header, ctb_slicer)
             printer_name = read_text(
                 file,
@@ -343,7 +343,7 @@ class CTBEncryptedFile(SlicedModelFile):
     @classmethod
     def read_preview(cls, path: pathlib.Path) -> png.Image:
         with open(str(path), "rb") as file:
-            _, ctb_slicer = _read_settings(file)
+            _, ctb_slicer = read_settings(file)
             preview = read_struct(
                 file, CTBPreview, ctb_slicer.large_preview_offset, "preview header"
             )

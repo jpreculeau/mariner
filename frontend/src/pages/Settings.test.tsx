@@ -21,6 +21,7 @@ const shown: SettingsResponse = {
     uvtools_enabled: true,
     sdcp_enabled: true,
     assume_printer_off: false,
+    adhesion_check: false,
   },
   restart_needed: false,
   can_restart: true,
@@ -163,7 +164,7 @@ describe("Settings", () => {
     expect(screen.getByText(/without the password/)).toBeInTheDocument();
     // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(8);
+    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(9);
   });
 
   it("keeps a switch as soon as it is changed, and says so", async () => {

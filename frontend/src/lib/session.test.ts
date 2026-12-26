@@ -169,6 +169,7 @@ describe("settings", () => {
             uvtools_enabled: true,
             sdcp_enabled: true,
             assume_printer_off: false,
+            adhesion_check: false,
           },
           restart_needed: false,
           can_restart: true,

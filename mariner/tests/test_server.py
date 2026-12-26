@@ -181,6 +181,7 @@ class MarinerServerTest(TestCase):
         expect(response.get_json()).to_equal(
             {
                 "state": "PRINTING",
+                "adhesion_check": None,
                 "selected_file": "foobar.ctb",
                 "progress": 32.25,
                 "layer_count": 400,
@@ -203,6 +204,7 @@ class MarinerServerTest(TestCase):
         expect(response.get_json()).to_equal(
             {
                 "state": "PAUSED",
+                "adhesion_check": None,
                 "selected_file": "foobar.ctb",
                 "progress": 32.25,
                 "layer_count": 400,
@@ -227,6 +229,7 @@ class MarinerServerTest(TestCase):
         expect(response.get_json()).to_equal(
             {
                 "state": "STARTING_PRINT",
+                "adhesion_check": None,
                 "selected_file": "foobar.ctb",
                 "progress": 0.0,
                 "layer_count": 400,
@@ -338,6 +341,7 @@ class MarinerServerTest(TestCase):
         expect(response.get_json()).to_equal(
             {
                 "state": "IDLE",
+                "adhesion_check": None,
                 "selected_file": "foobar.ctb",
                 "progress": 0.0,
             }
@@ -350,6 +354,7 @@ class MarinerServerTest(TestCase):
         expect(response.get_json()).to_equal(
             {
                 "state": "CLOSED",
+                "adhesion_check": None,
                 "selected_file": "",
                 "progress": 0.0,
             }
@@ -940,6 +945,7 @@ class MarinerServerTest(TestCase):
                 "resin_cost": None,
                 "resin_currency": None,
                 "misfit": None,
+                "adhesion_check": False,
             }
         )
 
@@ -996,6 +1002,7 @@ class MarinerServerTest(TestCase):
                 "resin_cost": None,
                 "resin_currency": None,
                 "misfit": None,
+                "adhesion_check": False,
             }
         )
 
@@ -2079,7 +2086,12 @@ class MarinerServerTest(TestCase):
         response = self.client.get("/api/print_status")
         expect(response.status_code).to_equal(200)
         expect(response.get_json()).to_equal(
-            {"state": "PRINTING", "selected_file": "elsewhere.ctb", "progress": 50.0}
+            {
+                "state": "PRINTING",
+                "selected_file": "elsewhere.ctb",
+                "progress": 50.0,
+                "adhesion_check": None,
+            }
         )
 
     def test_print_status_when_the_file_being_printed_cannot_be_parsed(self) -> None:

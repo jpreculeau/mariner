@@ -42,7 +42,7 @@ import time
 from contextlib import contextmanager
 from enum import Enum
 from pathlib import Path
-from typing import Iterator, Optional, Tuple, Type
+from typing import Callable, Iterator, Optional, Tuple, Type
 
 import serial
 
@@ -209,18 +209,36 @@ def stop_print() -> None:
     ``ChiTuPrinter.stop_printing`` raises, and then nothing is recorded: the
     print may be going on.
     """
-    # Here, not at the top: the providers import this module.
+    # Here, not at the top: these import this module.
+    from mariner.server import adhesion
     from mariner.server.providers.sdcp.history import recorder
 
     with printer_session() as printer:
         printer.stop_printing()
+        adhesion.forget()
         # Before anybody can read the status the command led to.
         history = recorder()
         if history is not None:
             history.stop_asked()
 
 
-def start_print(name: str) -> str:
+def pause_print_if(still: Callable[[PrintStatus, str], bool]) -> bool:
+    """Pause the print under way if *still* says so of a status read for it.
+
+    For a pause nobody presses a button for. The printer is asked, and paused
+    if need be, in one conversation: no command comes between the two.
+    Returns whether it was told to pause, and raises whatever
+    ``ChiTuPrinter.pause_printing`` raises.
+    """
+    with _serial_lock:
+        if not still(*read_status()):
+            return False
+        with printer_session() as printer:
+            printer.pause_printing()
+    return True
+
+
+def start_print(name: str, check_adhesion: Optional[bool] = None) -> str:
     """Tell the printer to print the file a client calls *name*.
 
     Every interface starts a print through here. Returns the path that was
@@ -253,8 +271,12 @@ def start_print(name: str) -> str:
     answers tersely unable to print at all.
 
     Otherwise raises whatever ``ChiTuPrinter.start_printing`` raises.
+
+    *check_adhesion* says whether to pause this print early on to see that it
+    holds (see ``adhesion``); None leaves it to the settings.
     """
-    # Here, not at the top: the providers import this module.
+    # Here, not at the top: these import this module.
+    from mariner.server import adhesion
     from mariner.server.providers.sdcp.history import recorder
 
     with _change_lock:
@@ -262,7 +284,7 @@ def start_print(name: str) -> str:
         status, _ = read_status()
         if status.state in _ACTIVE_STATES:
             raise PrintAlreadyRunning()
-        if _file_just_started() is not None:
+        if file_just_started() is not None:
             raise PrintJustStarted()
         with printer_session() as printer:
             try:
@@ -274,11 +296,13 @@ def start_print(name: str) -> str:
                 # It may have: only its answer is known to be missing. The
                 # print being recorded, if any, may be going on.
                 _remember_started(relative_path)
+                adhesion.forget()
                 raise
             _remember_started(relative_path)
             history = recorder()
             if history is not None:
                 history.print_started()
+            adhesion.print_started(relative_path, check_adhesion)
     return relative_path
 
 
@@ -400,7 +424,7 @@ def _may_ask_firmware() -> bool:
         known is not None
         and known[1] < _FIRMWARE_STATUS_MAX_AGE_SECS
         and _is_confirmed_idle(known[0])
-        and _file_just_started() is None
+        and file_just_started() is None
     )
 
 
@@ -440,7 +464,7 @@ def _recent_status() -> Tuple[PrintStatus, str]:
         return _remembered_status() or read_status()
 
 
-def _file_just_started() -> Optional[Path]:
+def file_just_started() -> Optional[Path]:
     """The file Mariner started printing, while the printer has yet to say so.
 
     Forgotten by ``read_status`` as soon as the printer reports a print,
@@ -520,7 +544,7 @@ def usage_of(path: Path) -> Usage:
             return Usage.UNIDENTIFIED_PRINT
         return Usage.PRINTING if _concerns(printing, path) else Usage.FREE
 
-    started = _file_just_started()
+    started = file_just_started()
     if started is not None and _concerns(started, path):
         return Usage.JUST_STARTED
     if _is_confirmed_idle(status):

@@ -719,6 +719,9 @@ terminal :
    * - Nom affiché pour l'imprimante
      - Affiché sur le tableau de bord. Vide, le nom de ``config.toml``
        (``display_name`` sous ``[printer]``) est utilisé.
+   * - Faire une pause pour vérifier l'accroche au plateau
+     - Met chaque impression lancée par Mariner en pause une seule fois, au
+       début, dans ses supports : voir :doc:`screens`. Désactivé au départ.
    * - UVtools
      - Sert les adresses auxquelles UVtools envoie ses fichiers et ses
        commandes. Prend effet au prochain démarrage de Mariner.

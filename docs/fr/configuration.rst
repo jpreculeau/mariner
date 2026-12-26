@@ -105,8 +105,8 @@ redémarrez-le :
 Un changement fait dans les fichiers n'atteint pas un Mariner qui tourne déjà.
 
 Quelques réglages peuvent aussi être changés depuis la page de Mariner une fois
-connecté (``printer_display_name``, ``uvtools_enabled``, ``sdcp_enabled`` et
-``assume_printer_off``), comme l'explique :doc:`la page du mot de passe et des réglages <password-and-settings>`. Ce qui est changé là est gardé dans le dossier d'état et passe avant les
+connecté (``printer_display_name``, ``uvtools_enabled``, ``sdcp_enabled``,
+``assume_printer_off`` et ``adhesion_check``), comme l'explique :doc:`la page du mot de passe et des réglages <password-and-settings>`. Ce qui est changé là est gardé dans le dossier d'état et passe avant les
 fichiers. Parmi eux, ``uvtools_enabled`` et ``sdcp_enabled`` sont lus au
 démarrage de Mariner : changés depuis la page, ils gardent l'ancienne valeur
 jusqu'au redémarrage de Mariner, et le journal les nomme. La page propose de
@@ -396,3 +396,17 @@ Comment Mariner suit une impression que personne ne regarde. Tant que la page es
    * - ``[follow] idle_secs``
      - ``15.0``
      - Les secondes entre deux regards quand l'imprimante est au repos, de 3 à 60, et jamais moins que ``printing_secs`` : une impression lancée sur l'écran de l'imprimante est remarquée d'autant plus tard. Une imprimante qui ne répond pas est interrogée de moins en moins souvent, jusqu'à toutes les 40 secondes. Toute autre valeur est ignorée, et le journal le dit.
+
+La section [adhesion_check]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Réglage
+     - Défaut
+     - Ce qu'il fait
+   * - ``[adhesion_check] enabled``
+     - ``false``
+     - Indique si une impression lancée par Mariner est mise en pause une seule fois, au début, dans ses supports, pour que vous vérifiiez qu'elle tient au plateau (voir :doc:`screens`). Modifié dans les réglages de la page, c'est ce que dit la page qui compte ; la fenêtre d'un fichier peut dire autre chose pour une impression. Demande ``[follow] enabled`` et ``[sdcp] history_enabled``.

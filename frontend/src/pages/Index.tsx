@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrintProgress } from "@/components/PrintProgress";
+import { AdhesionNotice } from "@/components/AdhesionNotice";
 import { PrintControls } from "@/components/PrintControls";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { StatusIndicator } from "@/components/StatusIndicator";
@@ -155,8 +156,11 @@ export default function Index() {
 
       {(status === "printing" || status === "paused") && (
         <div className="space-y-6" {...focus.area}>
-          <div className="rounded-lg border bg-card p-6">
-            <PrintProgress job={job} />
+          <div>
+            <div className="rounded-lg border bg-card p-6">
+              <PrintProgress job={job} />
+            </div>
+            <AdhesionNotice check={data.adhesion_check} />
           </div>
           <PrintControls
             status={status}

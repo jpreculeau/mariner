@@ -4,9 +4,11 @@ The history of prints learns from the readings of the printer's status. The
 page and a slicer's connection read it while they are there; this reads it
 when they are not, so that a print is recorded to its end with no page open.
 
-Nothing but the status is asked for, through the same way in as everybody
-else (see ``printer_access``), and only if nobody's reading was recorded
-lately: with a page open, this one asks the printer nothing.
+The status is asked for through the same way in as everybody else (see
+``printer_access``), and only if nobody's reading was recorded lately: with a
+page open, this one asks the printer nothing. The one command this can lead
+to is the pause of a print whose adhesion is to be checked (see ``adhesion``),
+which is then looked at every time.
 """
 
 import logging
@@ -17,6 +19,7 @@ from typing import Optional
 
 from mariner import config
 from mariner.printer import PrinterState
+from mariner.server import adhesion
 from mariner.server.api import note_status
 from mariner.server.printer_access import last_known, shared_status
 from mariner.server.providers.sdcp.history import PrintRecorder, recorder
@@ -52,7 +55,8 @@ class Follower(threading.Thread):
             if history is None or not self._due(history):
                 return
             status, selected_file = shared_status()
-            note_status(status, selected_file)
+            _, details = note_status(status, selected_file)
+            adhesion.look(status, selected_file, details.get("current_layer"))
         except Exception:
             # Whatever it is, the prints to come are to be followed.
             if self._failed_at is None:
@@ -67,6 +71,8 @@ class Follower(threading.Thread):
         now = time.monotonic()
         if self._failed_at is not None:
             return now - self._failed_at >= SILENT_INTERVAL_SECS
+        if adhesion.under_way() and not self._unanswered:
+            return True
         known = last_known()
         if known is None or history.observed_at is None:
             # Nothing yet, or a command since that may have changed it all.

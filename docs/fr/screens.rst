@@ -48,6 +48,9 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   la page affiche **Impression en pause**.
 * **En pause** : les mêmes chiffres sans l'heure de fin, et **Reprendre** à la place de **Mettre en
   pause**. La page affiche **Impression reprise**.
+* Quand une impression doit être mise en pause pour vérifier son accroche (voir
+  `Vérifier l'accroche d'une impression`_), une ligne sous les chiffres dit où cela
+  en est.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
   l'imprimante est allumée et que le câble de la liaison série est branché.
 * Si Mariner lui-même ne répond pas, la page affiche **Mariner est injoignable** et
@@ -132,6 +135,10 @@ différent, il peut avertir à tort jusqu'à ce qu'une première impression s'y 
 quand même. L'avertissement n'apparaît que dans cette fenêtre, pas pour
 une impression lancée depuis un trancheur ou sur l'écran de l'imprimante.
 
+La case **Faire une pause pour vérifier l'accroche** ne vaut que pour cette
+impression : elle suit d'abord les réglages, et la changer ici ne change rien pour la
+suivante. Voir la partie suivante.
+
 **Supprimer** demande d'abord : **Supprimer ce fichier ?** Le fichier est supprimé
 pour de bon. **Supprimer le fichier** le fait, et la page affiche **benchy.ctb
 supprimé** ; **Annuler** le garde. La suppression d'un fichier en cours d'impression est refusée. Si
@@ -139,10 +146,41 @@ l'imprimante ne répond pas, la page redemande (**L'imprimante ne répond pas**)
 **Supprimer quand même** continue : le même avertissement que plus haut, ne
 continuez que si l'imprimante est éteinte.
 
+Vérifier l'accroche d'une impression
+------------------------------------
+
+Une impression qui se décolle du plateau le fait en général dans ses premiers
+millimètres, et l'imprimante continue jusqu'au bout pour rien. Mariner peut la mettre
+en pause une seule fois, au début, pour que vous alliez voir. C'est désactivé tant que
+vous ne l'activez pas : pour toutes les impressions dans les réglages, ou pour une
+seule dans la fenêtre de son fichier.
+
+* Où : quelques couches après le début des supports, parce qu'une pause peut
+  laisser une marque sur ce qui est en train d'être imprimé. Mariner les reconnaît à la
+  forme des couches du fichier : un radeau, puis beaucoup de petites sections qui
+  gardent leur taille et qui portent quelque chose.
+* Quand il ne fait pas de pause : quand il n'est pas sûr. Une pièce posée à plat sur
+  le plateau, ou dont de grandes surfaces montent en même temps que les supports, n'a
+  pas de pause, et le tableau de bord le dit dans les minutes qui suivent le lancement.
+  Ce qui ne se distingue pas toujours des supports, ce sont les petites parties posées à
+  plat, de 3 mm de large au plus : des picots sur une plaque qu'une partie plus large
+  recouvre ensuite, ou des chevilles à côté d'une pièce sur supports. Pour elles, laissez
+  la case décochée.
+* Ce que vous faites : le tableau de bord affiche **Allez voir si l'impression tient
+  au plateau**. Si les supports tiennent partout, appuyez sur **Reprendre**. S'il en
+  manque ou s'ils se sont décollés, appuyez sur **Annuler l'impression**. L'impression
+  reste en pause jusqu'à votre décision, et Mariner ne la remet pas en pause.
+
+Cela concerne les impressions lancées par Mariner : depuis cette page ou, si le réglage
+est activé, depuis un trancheur. Une impression lancée sur l'écran de l'imprimante n'est
+pas mise en pause. Les fichiers autres que ``.ctb`` non plus, et rien n'est mis en pause
+si Mariner redémarre entre-temps, si l'imprimante cesse de répondre une demi-minute ou
+plus avant la pause, ou si ``[follow] enabled`` vaut ``false``.
+
 La page Réglages
 ----------------
 
-La page a pour titre **Réglages** et compte huit parties. Dans les trois premières, une
+La page a pour titre **Réglages** et compte neuf parties. Dans les quatre premières, une
 modification est conservée quand vous appuyez sur son bouton ou cochez sa case, et la
 page affiche **Enregistré**.
 
@@ -152,6 +190,12 @@ Réglages : Imprimante
 Le champ **Nom affiché pour l'imprimante** (64 caractères au plus) et le bouton
 **Enregistrer le nom**. Le nom s'affiche sur le tableau de bord. S'il est vide, c'est
 le nom indiqué dans le fichier de configuration qui est utilisé.
+
+Réglages : Impressions
+~~~~~~~~~~~~~~~~~~~~~~
+
+Une seule case, **Faire une pause pour vérifier l'accroche au plateau**, décochée au
+départ : voir `Vérifier l'accroche d'une impression`_.
 
 Réglages : Trancheurs
 ~~~~~~~~~~~~~~~~~~~~~

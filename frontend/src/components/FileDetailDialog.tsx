@@ -83,6 +83,12 @@ export function FileDetailDialog({
     return () => clearInterval(timer);
   }, [open]);
 
+  // Whether to pause this print to see that it holds: as the settings say,
+  // until the reader says otherwise for this one.
+  const [checkAdhesion, setCheckAdhesion] = useState<boolean | null>(null);
+  useEffect(() => setCheckAdhesion(null), [shownPath]);
+  const adhesionDefault = details?.adhesion_check;
+
   if (!file) return null;
 
   // Say why something was refused. True when the file is no longer there,
@@ -110,7 +116,11 @@ export function FileDetailDialog({
     underWay.current = true;
     setBusy("print");
     try {
-      await api.printerCommand("start_print", file.path);
+      await api.printerCommand(
+        "start_print",
+        file.path,
+        checkAdhesion ?? undefined,
+      );
     } catch (failure) {
       // Unless the file is gone (or a folder now) the dialog stays open:
       // the reader can read why and try again.
@@ -266,6 +276,27 @@ export function FileDetailDialog({
                 )}
               </dl>
             )}
+
+            {adhesionDefault != null && (
+              <div className="flex items-start gap-3">
+                <input
+                  id="check-adhesion"
+                  type="checkbox"
+                  checked={checkAdhesion ?? adhesionDefault}
+                  aria-describedby="check-adhesion-hint"
+                  onChange={(event) => setCheckAdhesion(event.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-primary ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                />
+                <div className="min-w-0 text-sm">
+                  <label htmlFor="check-adhesion" className="font-medium">
+                    {t("file.adhesion")}
+                  </label>
+                  <p id="check-adhesion-hint" className="text-muted-foreground">
+                    {t("file.adhesion.hint")}
+                  </p>
+                </div>
+              </div>
+            )}
           </>
         )}
 
@@ -357,7 +388,7 @@ function MisfitWarning({ misfit }: { misfit: Misfit }) {
   return (
     <div className="flex gap-3 rounded-md border border-danger p-3 text-sm">
       <TriangleAlert className="h-5 w-5 shrink-0 text-danger" aria-hidden />
-      <div className="min-w-0 break-words">
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         <p className="font-semibold">
           {misfit.sliced_for
             ? t("file.misfit.for", { printer: misfit.sliced_for })

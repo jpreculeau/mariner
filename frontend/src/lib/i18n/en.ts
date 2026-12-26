@@ -92,6 +92,27 @@ export const en = {
   "settings.sdcp": "ChiTuBox (SDCP)",
   "settings.sdcp.hint":
     "The network printing ChiTuBox speaks: discovery, files and commands on ports 3000 and 3030.",
+  "settings.prints": "Prints",
+  "settings.adhesion": "Pause to check that the print holds on the plate",
+  "settings.adhesion.hint":
+    "Once, a few layers into the supports, so that no line is left on the model. The print then waits for you to resume or cancel it. If Mariner is not sure where the supports are, it does not pause. You can choose otherwise for each print when you start it from the page.",
+  "file.adhesion": "Pause to check that it holds",
+  "file.adhesion.hint":
+    "Once, early on, in the supports. Then resume or cancel.",
+  "adhesion.paused": "Go and see whether the print holds on the plate",
+  "adhesion.paused.text":
+    "Mariner paused it in the supports for that. If they hold everywhere, resume. If some are missing or have come off, cancel: you save the resin and the time. The print stays paused until you decide.",
+  "adhesion.searching":
+    "Looking in the file for where to pause to check that the print holds.",
+  "adhesion.planned":
+    "A pause to check that the print holds is planned at layer {layer}.",
+  "adhesion.asked": "Pausing to check that the print holds.",
+  "adhesion.nowhere":
+    "No pause to check that the print holds: no layers made of supports alone were found near its beginning.",
+  "adhesion.missed":
+    "No pause to check that the print holds: its supports went by before it could be asked for.",
+  "adhesion.failed":
+    "The printer was told to pause to check that the print holds, and went on.",
   "settings.files": "Files",
   "settings.assumeOff": "Do not ask when the printer does not answer",
   "settings.assumeOff.hint":

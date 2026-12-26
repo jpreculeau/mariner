@@ -47,7 +47,7 @@ from mariner.file_formats.utils import (
     get_supported_extensions,
 )
 from mariner.printer import PrinterState, PrintStatus
-from mariner.server import diagnostics
+from mariner.server import adhesion, diagnostics
 from mariner.server.files import (
     NotPrintable,
     is_directory,
@@ -548,6 +548,7 @@ def print_status() -> Union[str, Response]:
             "selected_file": selected_file,
             "progress": progress,
             **print_details,
+            "adhesion_check": adhesion.shown(print_status, selected_file),
         }
     )
 
@@ -671,6 +672,13 @@ def file_details() -> Union[str, Response]:
             "print_time_secs": sliced_model_file.print_time_secs,
             **resin_figures(sliced_model_file.volume_ml, sliced_model_file.weight_g),
             "misfit": misfit(sliced_model_file),
+            # Whether its print would be paused to see that it holds, unless
+            # told otherwise; None where that cannot be done.
+            "adhesion_check": (
+                config.get_adhesion_check()
+                if adhesion.can_be_done_for(filename or "")
+                else None
+            ),
         }
     )
 
@@ -933,6 +941,16 @@ class PrinterCommand(Enum):
     REBOOT = "reboot"
 
 
+def _asked_adhesion_check() -> Optional[bool]:
+    """What the request says of the check of adhesion; None if nothing."""
+    asked = request.args.get("adhesion_check")
+    if asked is None:
+        return None
+    if asked not in ("true", "false"):
+        abort(400)
+    return asked == "true"
+
+
 @api.route("/printer/command/<command>", methods=["POST"])
 def printer_command(command: str) -> Union[str, Response]:
     try:
@@ -945,7 +963,7 @@ def printer_command(command: str) -> Union[str, Response]:
         if filename is None:
             abort(400)
         try:
-            start_print(filename)
+            start_print(filename, _asked_adhesion_check())
         except NotPrintable as error:
             if error.reason == NotPrintable.MISSING:
                 # A folder with a name that looks like a file is there, not

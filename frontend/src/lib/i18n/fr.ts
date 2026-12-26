@@ -96,6 +96,27 @@ export const fr: Record<TextKey, string> = {
   "settings.sdcp": "ChiTuBox (SDCP)",
   "settings.sdcp.hint":
     "L'impression en réseau que parle ChiTuBox\u00a0: découverte, fichiers et commandes sur les ports 3000 et 3030.",
+  "settings.prints": "Impressions",
+  "settings.adhesion": "Faire une pause pour vérifier l'accroche au plateau",
+  "settings.adhesion.hint":
+    "Une seule fois, quelques couches après le début des supports, pour ne laisser aucune marque sur la pièce. L'impression attend ensuite que vous la repreniez ou l'annuliez. Si Mariner n'est pas sûr de l'endroit où sont les supports, il ne fait pas de pause. Vous pouvez choisir autrement à chaque impression lancée depuis la page.",
+  "file.adhesion": "Faire une pause pour vérifier l'accroche",
+  "file.adhesion.hint":
+    "Une seule fois, au début, dans les supports. Ensuite, reprenez ou annulez.",
+  "adhesion.paused": "Allez voir si l'impression tient au plateau",
+  "adhesion.paused.text":
+    "Mariner l'a mise en pause dans les supports pour cela. S'ils tiennent partout, reprenez. S'il en manque ou s'ils se sont décollés, annulez : vous économisez la résine et le temps. L'impression reste en pause jusqu'à votre décision.",
+  "adhesion.searching":
+    "Recherche dans le fichier de l'endroit où faire une pause pour vérifier l'accroche.",
+  "adhesion.planned":
+    "Une pause pour vérifier l'accroche est prévue à la couche {layer}.",
+  "adhesion.asked": "Mise en pause pour vérifier l'accroche.",
+  "adhesion.nowhere":
+    "Pas de pause pour vérifier l'accroche : aucune suite de couches faite uniquement de supports n'a été trouvée au début du fichier.",
+  "adhesion.missed":
+    "Pas de pause pour vérifier l'accroche : les supports étaient passés avant qu'elle puisse être demandée.",
+  "adhesion.failed":
+    "L'imprimante a reçu l'ordre de faire une pause pour vérifier l'accroche, mais elle a continué.",
   "settings.files": "Fichiers",
   "settings.assumeOff": "Ne pas demander quand l'imprimante ne répond pas",
   "settings.assumeOff.hint":

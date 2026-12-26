@@ -45,6 +45,9 @@ asks the printer again every 5 seconds. Until the first answer it says
   paused**.
 * **Paused**: the same figures without the time of the end, and **Resume** where **Pause** was. The page
   says **Print resumed**.
+* While a print is to be paused to check that it holds on the plate (see
+  `Checking that a print holds`_), a line under the figures says where that
+  stands.
 * **Offline**: the page says **Printer not answering**. Check that the printer
   is switched on and that its cable is plugged in.
 * If Mariner itself does not answer, the page says **Mariner cannot be
@@ -122,16 +125,49 @@ Before the first one it says nothing, unless ``[sdcp] resolution`` or
 warn wrongly until a first print completes there: start the print anyway. It warns in this window alone, not for a print started
 from a slicer or on the printer's own screen.
 
+The box **Pause to check that it holds** is for this print alone: it starts as
+the settings say, and changing it here changes nothing for the next one. See
+the next part.
+
 **Delete** asks first: **Delete this file?** The file is deleted for good.
 **Delete the file** does it, and the page says **benchy.ctb deleted**;
 **Cancel** keeps it. A file being printed is refused. If the printer does not
 answer, the page asks again (**Printer not answering**) and **Delete anyway**
 goes on: the same warning as above, go on only if the printer is off.
 
+Checking that a print holds
+---------------------------
+
+A print that comes off the plate usually does so in its first millimetres, and
+the printer goes on to the end for nothing. Mariner can pause it once, early
+on, for you to go and see. It is off unless you switch it on: for every print
+in the settings, or for one print in the window of its file.
+
+* Where: a few layers into the supports, since a pause can leave a line on
+  what is being printed. Mariner finds them by the shape of the layers in the
+  file: a raft, then many small sections that keep their size and carry
+  something.
+* When it does not pause: when it is not sure. A model printed flat on the
+  plate, or whose large surfaces rise along with the supports, gets no pause,
+  and the dashboard says so within a few minutes of the start. What cannot
+  always be told from supports is small parts printed flat, 3 mm across or
+  less: pins on a plate that a larger part then covers, or pegs beside a model
+  on supports. Leave the box unticked for them.
+* What you do: the dashboard says **Go and see whether the print holds on
+  the plate**. If the supports hold everywhere, press **Resume**. If some are
+  missing or have come off, press **Cancel print**. The print stays paused
+  until you decide, and Mariner does not pause it again.
+
+It is for the prints started from Mariner: from this page, or, with the
+setting on, from a slicer. A print started on the printer's own screen is not
+paused. Files other than ``.ctb`` are not either, and nothing is paused if
+Mariner restarts in between, if the printer stops answering for half a minute
+or more before the pause, or if ``[follow] enabled`` is ``false``.
+
 The Settings page
 -----------------
 
-The page is headed **Settings** and has eight parts. In the first three, a
+The page is headed **Settings** and has nine parts. In the first four, a
 change is kept when you press its button or tick its box, and the page says
 **Saved**.
 
@@ -141,6 +177,12 @@ Settings: Printer
 The field **Name shown for the printer** (64 characters at most) and the
 button **Save the name**. The name is shown on the dashboard. Left empty, the
 name in the configuration file is used.
+
+Settings: Prints
+~~~~~~~~~~~~~~~~
+
+One box, **Pause to check that the print holds on the plate**, off to begin
+with: see `Checking that a print holds`_.
 
 Settings: Slicers
 ~~~~~~~~~~~~~~~~~

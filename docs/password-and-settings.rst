@@ -651,6 +651,9 @@ terminal:
    * - Name shown for the printer
      - Shown on the dashboard. Empty, the name in ``config.toml``
        (``display_name`` under ``[printer]``) is used.
+   * - Pause to check that the print holds on the plate
+     - Pauses each print started from Mariner once, early on, in its
+       supports: see :doc:`screens`. Off to begin with.
    * - UVtools
      - Serves the addresses UVtools sends files and commands to. Takes
        effect when Mariner is started again.

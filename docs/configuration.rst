@@ -94,8 +94,8 @@ Mariner reads the files once, when it starts. After a change, restart it:
 A change made in the files does not reach a Mariner that is already running.
 
 A few settings can also be changed from Mariner's own page once signed in
-(``printer_display_name``, ``uvtools_enabled``, ``sdcp_enabled`` and
-``assume_printer_off``), as :doc:`password-and-settings` explains. What is
+(``printer_display_name``, ``uvtools_enabled``, ``sdcp_enabled``,
+``assume_printer_off`` and ``adhesion_check``), as :doc:`password-and-settings` explains. What is
 changed there is kept in the state folder and comes before the files. Of
 those, ``uvtools_enabled`` and ``sdcp_enabled`` are read when Mariner starts:
 changed from the page, they go on with the old value until Mariner is
@@ -385,3 +385,17 @@ How Mariner follows a print when nobody looks at it. While the page is open or a
    * - ``[follow] idle_secs``
      - ``15.0``
      - The seconds between two looks while the printer is at rest, from 3 to 60, and never less than ``printing_secs``: a print started on the printer's own screen is noticed that much later. A printer that does not answer is asked less and less often, down to every 40 seconds. Anything else is passed over, and the log says so.
+
+The [adhesion_check] section
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Setting
+     - Default
+     - What it does
+   * - ``[adhesion_check] enabled``
+     - ``false``
+     - Whether a print started from Mariner is paused once, early on, in its supports, for you to see that it holds on the plate (see :doc:`screens`). Changed from the page's settings, what the page says comes first; the window of a file can say otherwise for one print. Needs ``[follow] enabled`` and ``[sdcp] history_enabled``.
