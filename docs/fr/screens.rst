@@ -249,10 +249,12 @@ Réglages : Home Assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le lien avec Home Assistant, pour un message quand une impression a besoin de vous :
-cinq champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
-**Notification à utiliser (facultatif)**, **Capteur de température (facultatif)** et
-**Script à lancer à chaque événement
-(facultatif)**. **Enregistrer et essayer** les garde, envoie un message d'essai et dit
+six champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
+**Notification à utiliser (facultatif)**, **Capteur de température (facultatif)**,
+**Script à lancer à chaque événement (facultatif)** et **Chauffage à éteindre après une
+impression (facultatif)**. Un chauffage ajoute un champ, **Minuterie qui limite le
+chauffage**, et une case, **Allumer le chauffage à l'arrivée d'un fichier**.
+**Enregistrer et essayer** les garde, envoie un message d'essai et dit
 comment cela s'est passé. Une fois relié, **Retirer le lien et son jeton** l'annule.
 Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.
 

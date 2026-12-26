@@ -23,17 +23,37 @@ const PROBLEMS: Record<HomeAssistantProblem, TextKey> = {
   token_refused: "homeAssistant.problem.token_refused",
   unknown_target: "homeAssistant.problem.unknown_target",
   no_temperature: "homeAssistant.problem.no_temperature",
+  no_timer: "homeAssistant.problem.no_timer",
   failed: "homeAssistant.problem.failed",
 };
 
-type Field = "address" | "token" | "notify" | "sensor" | "script";
-const FIELDS: Field[] = ["address", "token", "notify", "sensor", "script"];
+type Field =
+  | "address"
+  | "token"
+  | "notify"
+  | "sensor"
+  | "script"
+  | "heater"
+  | "heater_timer";
+const FIELDS: Field[] = [
+  "address",
+  "token",
+  "notify",
+  "sensor",
+  "script",
+  "heater",
+  "heater_timer",
+];
+// How long the heater waits for a print, in minutes: what the server takes.
+const WAIT = { least: 5, most: 240, usual: 60 };
 const EMPTY: Record<Field, string> = {
   address: "",
   token: "",
   notify: "",
   sensor: "",
   script: "",
+  heater: "",
+  heater_timer: "",
 };
 
 /**
@@ -65,12 +85,31 @@ export function HomeAssistant() {
   const said = useRef(0);
   const [warmth, setWarmth] = useState<HomeAssistantTrial["temperature"]>(null);
 
-  const { address, notify, sensor, script } = data ?? EMPTY;
+  const [onFile, setOnFile] = useState(false);
+  const [wait, setWait] = useState(String(WAIT.usual));
+
+  const { address, notify, sensor, script, heater, heater_timer } =
+    data ?? EMPTY;
   useEffect(
     () =>
-      setTyped((before) => ({ ...before, address, notify, sensor, script })),
-    [address, notify, sensor, script],
+      setTyped((before) => ({
+        ...before,
+        address,
+        notify,
+        sensor,
+        script,
+        heater,
+        heater_timer,
+      })),
+    [address, notify, sensor, script, heater, heater_timer],
   );
+  const keptOnFile = data?.heat_on_file ?? false;
+  const keptWait = data?.heat_wait_minutes ?? WAIT.usual;
+  useEffect(() => {
+    setOnFile(keptOnFile);
+    setWait(String(keptWait));
+  }, [keptOnFile, keptWait]);
+  const heated = typed.heater.trim() !== "";
 
   const tell = (text: TextKey | { failure: unknown }, wrong: boolean) =>
     setOutcome({ text, wrong, said: ++said.current });
@@ -105,11 +144,30 @@ export function HomeAssistant() {
     event.preventDefault();
     carryOut("saving", async () => {
       const { token, ...others } = typed;
+      if (heated && !typed.heater_timer.trim()) {
+        tell("homeAssistant.timerNeeded", true);
+        return;
+      }
+      const minutes = Number(wait);
+      if (
+        heated &&
+        onFile &&
+        !(
+          Number.isInteger(minutes) &&
+          minutes >= WAIT.least &&
+          minutes <= WAIT.most
+        )
+      ) {
+        tell("homeAssistant.waitNotValid", true);
+        return;
+      }
       await keep({
         enabled: true,
         // The messages are in the language this page is read in.
         language: lang,
         ...others,
+        heat_on_file: heated && onFile,
+        ...(heated && onFile ? { heat_wait_minutes: minutes } : {}),
         ...(token.trim() ? { token } : {}),
       });
       const { problem, temperature } = await api.tryHomeAssistant();
@@ -125,7 +183,7 @@ export function HomeAssistant() {
 
   const remove = () =>
     carryOut("removing", async () => {
-      await keep({ enabled: false, ...EMPTY });
+      await keep({ enabled: false, ...EMPTY, heat_on_file: false });
       tell("homeAssistant.removed", false);
       // The button goes with the link it removed.
       firstField.current?.focus();
@@ -163,42 +221,80 @@ export function HomeAssistant() {
           {t("homeAssistant.notFollowed")}
         </p>
       )}
-      {FIELDS.map((field) => (
-        <div key={field} className="grid gap-1.5">
-          <label
-            htmlFor={`home-assistant-${field}`}
-            className="text-sm font-medium"
-          >
-            {t(`homeAssistant.${field}`)}
-          </label>
-          <input
-            ref={field === "address" ? firstField : undefined}
-            id={`home-assistant-${field}`}
-            type={field === "token" ? "password" : "text"}
-            // Not a password of this page's: a browser is not to fill one in.
-            autoComplete={field === "token" ? "new-password" : "off"}
-            autoCapitalize="none"
-            spellCheck={false}
-            value={typed[field]}
-            aria-describedby={`home-assistant-${field}-hint`}
-            onChange={(event) => {
-              const { value } = event.target;
-              setTyped((before) => ({ ...before, [field]: value }));
-            }}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          <p
-            id={`home-assistant-${field}-hint`}
-            className="text-sm leading-relaxed text-muted-foreground"
-          >
-            {t(
-              field === "token" && data.token_set
-                ? "homeAssistant.token.kept"
-                : `homeAssistant.${field}.hint`,
-            )}
+      {FIELDS.filter((field) => field !== "heater_timer" || heated).map(
+        (field) => (
+          <div key={field} className="grid gap-1.5">
+            <label
+              htmlFor={`home-assistant-${field}`}
+              className="text-sm font-medium"
+            >
+              {t(`homeAssistant.${field}`)}
+            </label>
+            <input
+              ref={field === "address" ? firstField : undefined}
+              id={`home-assistant-${field}`}
+              type={field === "token" ? "password" : "text"}
+              // Not a password of this page's: a browser is not to fill one in.
+              autoComplete={field === "token" ? "new-password" : "off"}
+              autoCapitalize="none"
+              spellCheck={false}
+              value={typed[field]}
+              aria-describedby={`home-assistant-${field}-hint`}
+              onChange={(event) => {
+                const { value } = event.target;
+                setTyped((before) => ({ ...before, [field]: value }));
+              }}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            <p
+              id={`home-assistant-${field}-hint`}
+              className="text-sm leading-relaxed text-muted-foreground"
+            >
+              {t(
+                field === "token" && data.token_set
+                  ? "homeAssistant.token.kept"
+                  : `homeAssistant.${field}.hint`,
+              )}
+            </p>
+          </div>
+        ),
+      )}
+      {heated && (
+        <>
+          <p className="text-base leading-relaxed">
+            {t("homeAssistant.heating")}
           </p>
-        </div>
-      ))}
+          <label className="flex items-start gap-3 text-base leading-relaxed">
+            <input
+              type="checkbox"
+              checked={onFile}
+              onChange={(event) => setOnFile(event.target.checked)}
+              className="mt-1 h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            />
+            {t("homeAssistant.onFile")}
+          </label>
+          {onFile && (
+            <div className="grid gap-1.5">
+              <label
+                htmlFor="home-assistant-wait"
+                className="text-sm font-medium"
+              >
+                {t("homeAssistant.wait")}
+              </label>
+              <input
+                id="home-assistant-wait"
+                type="number"
+                inputMode="numeric"
+                min={WAIT.least}
+                max={WAIT.most}
+                value={wait}
+                onChange={(event) => setWait(event.target.value)}
+                className="flex h-10 w-28 rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+          )}
+        </>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"

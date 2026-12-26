@@ -69,6 +69,10 @@ class SettingsTest(_Linked):
                 "notify": "",
                 "script": "",
                 "sensor": "",
+                "heater": "",
+                "heater_timer": "",
+                "heat_on_file": False,
+                "heat_wait_minutes": 60,
                 "prints_followed": True,
                 "last": None,
             }
@@ -144,6 +148,14 @@ class SettingsTest(_Linked):
             {"notify": "notify.phone/../../x"},
             {"script": "notify.phone"},
             {"sensor": "switch.heater"},
+            {"heater": "light.heater", "heater_timer": "timer.heater"},
+            {"heater": "switch.heater", "heater_timer": "switch.heater"},
+            {"heater": "switch.heater"},
+            {"heat_on_file": "yes"},
+            {"heat_wait_minutes": 4},
+            {"heat_wait_minutes": 241},
+            {"heat_wait_minutes": True},
+            {"heat_wait_minutes": "60"},
             {"enabled": "yes"},
             {"enabled": True},
             {"language": "xx"},
@@ -456,6 +468,14 @@ class TryingTest(_Linked):
         # The message came all the same.
         expect(len(self.there.told())).to_equal(1)
 
+    def test_the_heater_is_looked_for_and_not_switched(self) -> None:
+        self.there.entities.add("switch.heater")
+        self._link(notify="", heater="switch.heater", heater_timer="timer.heater")
+        expect(self._try()).to_equal("unknown_target")
+        self.there.entities.add("timer.heater")
+        expect(self._try()).to_equal(None)
+        expect(self.there.told()).to_equal([])
+
     def test_something_else_at_the_address_is_said(self) -> None:
         self._link(notify="")
         self.there.instead = (404, {})
@@ -514,6 +534,15 @@ class TemperatureTest(_Linked):
         expect(home_assistant.temperature()).to_equal(None)
         expect(self.slept).to_equal([])
         expect(self._shown()["last"]).to_equal(None)
+
+
+class StateTest(_Linked):
+    def test_what_is_no_state_is_not_taken_for_one(self) -> None:
+        self._link()
+        for said in ([], "off", None, {}, {"state": None}, {"state": ["off"]}):
+            self.there.states["switch.heater"] = said
+            known = home_assistant.state_of(home_assistant.set_up(), "switch.heater")
+            expect(known).to_equal(None)
 
 
 class TellingTest(_Linked):

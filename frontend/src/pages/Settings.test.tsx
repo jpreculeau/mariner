@@ -87,6 +87,10 @@ describe("Settings", () => {
       notify: "",
       script: "",
       sensor: "",
+      heater: "",
+      heater_timer: "",
+      heat_on_file: false,
+      heat_wait_minutes: 60,
       prints_followed: true,
       last: null,
     });

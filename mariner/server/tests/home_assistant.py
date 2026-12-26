@@ -18,6 +18,15 @@ class HomeAssistant:
         self.actions: Set[str] = {"mobile_app_old"}
         # What the sensors among them say, and what goes with it.
         self.states: Dict[str, Any] = {}
+        # What it does when told to: the state its entity takes, if any.
+        self.obeys: Dict[str, Optional[str]] = {
+            "/api/services/switch/turn_on": "on",
+            "/api/services/switch/turn_off": "off",
+            "/api/services/timer/start": "active",
+            "/api/services/timer/cancel": "idle",
+        }
+        # What fails when asked for, by its path.
+        self.fails: Set[str] = set()
         # An answer to give to everything instead.
         self.instead: Optional[Tuple[int, Dict[str, str]]] = None
         self.asked: List[Tuple[str, str, Any]] = []
@@ -36,6 +45,9 @@ class HomeAssistant:
                 status, headers = stand_in._answer(
                     self.path, self.headers.get("Authorization")
                 )
+                becomes = stand_in.obeys.get(self.path)
+                if status == 200 and becomes and body["entity_id"] in stand_in.states:
+                    stand_in.states[body["entity_id"]] = {"state": becomes}
                 self.send_response(status)
                 for name, value in headers.items():
                     self.send_header(name, value)
@@ -69,12 +81,16 @@ class HomeAssistant:
             return self.instead
         if token != f"Bearer {TOKEN}":
             return 401, {}
+        if path in self.fails:
+            return 500, {}
         if path.startswith("/api/states/"):
             known = self.entities | set(self.states)
             return (200 if path.split("/")[-1] in known else 404), {}
         if path.startswith("/api/services/notify/"):
             known = self.actions | {"send_message"}
             return (200 if path.split("/")[-1] in known else 400), {}
+        if path in self.obeys:
+            return 200, {}
         return (200 if path in ("/api/", "/api/services/script/turn_on") else 404), {}
 
     def warm(self, state: str, unit: str = "°C") -> None:

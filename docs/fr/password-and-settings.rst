@@ -817,6 +817,8 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
   revenir à ``config.toml`` seul ;
 - ``home_assistant.json`` : le lien avec Home Assistant, avec son jeton (voir
   :doc:`home-assistant`) : il est aussi secret que le mot de passe ;
+- ``heating`` : la prise du chauffage à éteindre une fois l'impression finie. Il
+  n'est là que tant qu'il y en a une ;
 - ``one-time-code`` : le secret du code à usage unique, avec le dernier code qui
   a servi et le nombre de codes erronés. Quiconque le lit peut fabriquer les
   codes : il est aussi secret que le mot de passe ;

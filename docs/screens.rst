@@ -232,10 +232,12 @@ above. A file being printed is still protected when the printer does answer.
 Settings: Home Assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-The link to Home Assistant, for a message when a print needs you: five fields,
+The link to Home Assistant, for a message when a print needs you: six fields,
 **Address of Home Assistant**, **Long-lived access token**, **Notification to
-use (optional)**, **Temperature sensor (optional)** and **Script to run at each event (optional)**. **Save and
-try** keeps them, sends a trial message and says how it went. Once linked,
+use (optional)**, **Temperature sensor (optional)**, **Script to run at each
+event (optional)** and **Heater to switch off after a print (optional)**. A
+heater adds a field, **Timer that limits the heater**, and a box, **Switch the
+heater on when a file arrives**. **Save and try** keeps them, sends a trial message and says how it went. Once linked,
 **Remove the link and its token** undoes it. From the Internet there are no
 fields. See :doc:`home-assistant`.
 

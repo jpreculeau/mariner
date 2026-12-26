@@ -157,6 +157,21 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.script": "Script à lancer à chaque événement (facultatif)",
   "homeAssistant.script.hint":
     "Pour vos propres automatisations, par exemple script.imprimante",
+  "homeAssistant.heater":
+    "Chauffage à éteindre après une impression (facultatif)",
+  "homeAssistant.heater.hint":
+    "Sa prise dans Home Assistant, par exemple switch.chauffage_imprimante",
+  "homeAssistant.heater_timer": "Minuterie qui limite le chauffage",
+  "homeAssistant.heater_timer.hint":
+    "À créer dans Home Assistant, avec l'automatisation donnée dans la documentation, par exemple timer.chauffage_imprimante",
+  "homeAssistant.heating":
+    "Mariner n'est pas un organe de sécurité. Le chauffage doit avoir son propre thermostat et sa propre protection, et la minuterie de Home Assistant doit l'éteindre si Mariner s'arrête. Essayez-le une fois avant de vous y fier.",
+  "homeAssistant.onFile": "Allumer le chauffage à l'arrivée d'un fichier",
+  "homeAssistant.wait": "L'éteindre si rien n'est imprimé après (minutes)",
+  "homeAssistant.timerNeeded":
+    "Rien n'a été changé\u00a0: le chauffage demande une minuterie de Home Assistant, qui l'éteint si Mariner s'arrête.",
+  "homeAssistant.waitNotValid":
+    "Rien n'a été changé\u00a0: l'attente va de 5 à 240 minutes.",
   "homeAssistant.save": "Enregistrer et essayer",
   "homeAssistant.remove": "Retirer le lien et son jeton",
   "homeAssistant.sent":
@@ -180,6 +195,8 @@ export const fr: Record<TextKey, string> = {
     "Home Assistant ne connaît pas un de ces noms. Vérifiez-les.",
   "homeAssistant.problem.no_temperature":
     "Ce capteur ne donne pas de température, ou pas en ce moment. Vérifiez son nom et sa pile.",
+  "homeAssistant.problem.no_timer":
+    "La minuterie qui limite le chauffage n'a pas démarré. Vérifiez son nom.",
   "homeAssistant.problem.failed":
     "Home Assistant a répondu par une erreur. Son journal en dit plus.",
   "settings.code": "Code à usage unique",

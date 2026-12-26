@@ -154,6 +154,20 @@ export const en = {
   "homeAssistant.script": "Script to run at each event (optional)",
   "homeAssistant.script.hint":
     "For your own automations, for example script.printer",
+  "homeAssistant.heater": "Heater to switch off after a print (optional)",
+  "homeAssistant.heater.hint":
+    "Its plug in Home Assistant, for example switch.printer_heater",
+  "homeAssistant.heater_timer": "Timer that limits the heater",
+  "homeAssistant.heater_timer.hint":
+    "Made in Home Assistant, with the automation given in the documentation, for example timer.printer_heater",
+  "homeAssistant.heating":
+    "Mariner is not a safety device. The heater must have its own thermostat and its own protection, and the timer of Home Assistant must switch it off should Mariner stop. Try that once before relying on it.",
+  "homeAssistant.onFile": "Switch the heater on when a file arrives",
+  "homeAssistant.wait": "Switch it off if nothing is printed after (minutes)",
+  "homeAssistant.timerNeeded":
+    "Nothing was changed: the heater needs a timer of Home Assistant, which switches it off should Mariner stop.",
+  "homeAssistant.waitNotValid":
+    "Nothing was changed: the wait is from 5 to 240 minutes.",
   "homeAssistant.save": "Save and try",
   "homeAssistant.remove": "Remove the link and its token",
   "homeAssistant.sent":
@@ -177,6 +191,8 @@ export const en = {
     "Home Assistant does not know one of these names. Check them.",
   "homeAssistant.problem.no_temperature":
     "This sensor gives no temperature, or none just now. Check its name and its battery.",
+  "homeAssistant.problem.no_timer":
+    "The timer that limits the heater did not start. Check its name.",
   "homeAssistant.problem.failed":
     "Home Assistant answered with an error. Its log says more.",
   "settings.code": "One-time code",

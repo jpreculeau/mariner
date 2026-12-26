@@ -186,6 +186,7 @@ export type HomeAssistantProblem =
   | "token_refused"
   | "unknown_target"
   | "no_temperature"
+  | "no_timer"
   | "failed";
 
 /** The link to Home Assistant, but for its token, which is never told. */
@@ -196,6 +197,10 @@ export interface HomeAssistantLink {
   notify: string;
   script: string;
   sensor: string;
+  heater: string;
+  heater_timer: string;
+  heat_on_file: boolean;
+  heat_wait_minutes: number;
   /** Without that, Mariner does not know how prints go. */
   prints_followed: boolean;
   /** How the last thing sent went, in seconds since 1970. */
@@ -215,6 +220,10 @@ export interface HomeAssistantChanges {
   notify: string;
   script: string;
   sensor: string;
+  heater: string;
+  heater_timer: string;
+  heat_on_file: boolean;
+  heat_wait_minutes: number;
   language: string;
 }
 

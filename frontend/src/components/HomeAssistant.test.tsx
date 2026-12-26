@@ -19,6 +19,10 @@ const none: HomeAssistantLink = {
   notify: "",
   script: "",
   sensor: "",
+  heater: "",
+  heater_timer: "",
+  heat_on_file: false,
+  heat_wait_minutes: 60,
   prints_followed: true,
   last: null,
 };
@@ -93,6 +97,9 @@ describe("HomeAssistant", () => {
       notify: "notify.phone",
       script: "",
       sensor: "",
+      heater: "",
+      heater_timer: "",
+      heat_on_file: false,
     });
     expect(tried).toHaveBeenCalledTimes(1);
     // The token is no longer in the page, and the address is as it was kept.
@@ -129,6 +136,103 @@ describe("HomeAssistant", () => {
       "The sensor says 21.5 °C.",
     );
     expect(save.mock.calls[0][0]).toHaveProperty("sensor", "sensor.shed");
+  });
+
+  it("asks for a timer with a heater, and for nothing of it without one", async () => {
+    draw(linked);
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
+    await screen.findByLabelText("Address of Home Assistant");
+    const box = "Switch the heater on when a file arrives";
+    expect(screen.queryByLabelText("Timer that limits the heater")).toBeNull();
+    expect(screen.queryByLabelText(box)).toBeNull();
+    type("Heater to switch off after a print (optional)", "switch.heater");
+    expect(screen.getByText(/not a safety device/)).toBeInTheDocument();
+    press("Save and try");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "the heater needs a timer",
+    );
+    expect(save).not.toHaveBeenCalled();
+
+    type("Timer that limits the heater", "timer.heater");
+    press("Save and try");
+    await screen.findByRole("status");
+    expect(save.mock.calls[0][0]).toMatchObject({
+      heater: "switch.heater",
+      heater_timer: "timer.heater",
+      heat_on_file: false,
+    });
+    expect(save.mock.calls[0][0]).not.toHaveProperty("heat_wait_minutes");
+  });
+
+  it("switches the heater on for a file only when asked, for a while", async () => {
+    const heated = {
+      ...linked,
+      heater: "switch.heater",
+      heater_timer: "timer.heater",
+    };
+    draw(heated);
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(heated);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
+    const box = await screen.findByLabelText(
+      "Switch the heater on when a file arrives",
+    );
+    expect(box).not.toBeChecked();
+    const wait = "Switch it off if nothing is printed after (minutes)";
+    expect(screen.queryByLabelText(wait)).toBeNull();
+    fireEvent.click(box);
+    expect(screen.getByLabelText(wait)).toHaveValue(60);
+    for (const wrong of ["", "4", "241", "7.5"]) {
+      type(wait, wrong);
+      press("Save and try");
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "from 5 to 240 minutes",
+      );
+    }
+    expect(save).not.toHaveBeenCalled();
+    type(wait, "30");
+    press("Save and try");
+    await screen.findByRole("status");
+    expect(save.mock.calls[0][0]).toMatchObject({
+      heat_on_file: true,
+      heat_wait_minutes: 30,
+    });
+  });
+
+  it("shows what is kept of the heater, and lets go of it with the heater", async () => {
+    draw({
+      ...linked,
+      heater: "switch.heater",
+      heater_timer: "timer.heater",
+      heat_on_file: true,
+      heat_wait_minutes: 45,
+    });
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
+    expect(
+      await screen.findByLabelText("Switch the heater on when a file arrives"),
+    ).toBeChecked();
+    expect(
+      screen.getByLabelText(
+        "Switch it off if nothing is printed after (minutes)",
+      ),
+    ).toHaveValue(45);
+    type("Heater to switch off after a print (optional)", "");
+    press("Save and try");
+    await screen.findByRole("status");
+    expect(save.mock.calls[0][0]).toMatchObject({
+      heater: "",
+      heat_on_file: false,
+    });
   });
 
   it("does not speak of a message where none is sent", async () => {
@@ -197,6 +301,9 @@ describe("HomeAssistant", () => {
       notify: "",
       script: "",
       sensor: "",
+      heater: "",
+      heater_timer: "",
+      heat_on_file: false,
     });
     expect(tried).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Address of Home Assistant")).toHaveValue("");
