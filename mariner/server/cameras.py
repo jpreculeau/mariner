@@ -14,13 +14,17 @@ nor logged.
 import http.client
 import json
 import logging
+import os
 import re
 import secrets
 import socket
 import subprocess
+import tempfile
 import threading
 import time
-from typing import Any, Dict, List, Mapping, NamedTuple, Optional
+from contextlib import closing
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Mapping, NamedTuple, Optional
 from urllib.parse import urlsplit
 
 from flask import Blueprint, Response, jsonify, make_response, request
@@ -51,7 +55,7 @@ _STEP_SECS = 5.0
 # For the whole of a picture, however slowly it comes.
 _PICTURE_SECS = 15.0
 _LARGEST_PICTURE = 4 * 1024 * 1024
-_JPEG = b"\xff\xd8\xff"
+_JPEG, _JPEG_END = b"\xff\xd8\xff", b"\xff\xd9"
 # Wide enough to see a print that fails, and light enough for a Pi Zero.
 _WIDTH, _HEIGHT = 1280, 960
 
@@ -59,6 +63,15 @@ _STILL = "rpicam-still"
 # Time for the colours and the light to settle.
 _SETTLING_MS = 1500
 _NOT_FOUND = 127
+# The camera tool has the ribbon to itself: a second one would be refused.
+_ribbon = threading.Lock()
+
+# One picture after the other: no faster, and no longer.
+_NEXT_SECS = 0.5
+# Longer than a first layer is exposed, and the lift that follows.
+_BURST_SECS = 90.0
+# In memory, where the system has such a folder: a burst is dozens of pictures.
+_IN_MEMORY = "/dev/shm"
 
 
 class NotValid(ValueError):
@@ -225,6 +238,8 @@ def _from_network(address: str) -> bytes:
             # what it is.
             picture = response.read(len(_JPEG))
             deadline.check()
+            if response.length and len(picture) < len(_JPEG):
+                raise Problem("no_answer")
             if picture != _JPEG:
                 raise Problem("not_a_picture")
             picture += response.read(_LARGEST_PICTURE + 1 - len(_JPEG))
@@ -241,25 +256,35 @@ def _from_network(address: str) -> bytes:
         connection.close()
 
 
-def _from_ribbon(number: int, upside_down: bool) -> bytes:
-    """Have the camera tool of Raspberry Pi OS take it: a program of its own,
-    that gives way to everything else, following the print to begin with."""
-    command = ["nice", "-n", "15", _STILL, "--camera", str(number), "--nopreview"]
-    command += ["--timeout", str(_SETTLING_MS), "--thumb", "none", "--quality", "85"]
+def _tool(camera: Camera, *more: str) -> List[str]:
+    """The camera tool of Raspberry Pi OS: a program of its own, that gives
+    way to everything else, following the print to begin with."""
+    command = ["nice", "-n", "15", _STILL, "--camera", str(camera["number"])]
+    command += ["--nopreview", "--thumb", "none", "--quality", "85"]
     command += ["--width", str(_WIDTH), "--height", str(_HEIGHT)]
-    command += ["--rotation", "180" if upside_down else "0", "--output", "-"]
+    command += ["--rotation", "180" if camera["upside_down"] else "0"]
+    return [*command, *more]
+
+
+def _tool_failed(returncode: int, said: bytes) -> Problem:
+    if returncode == _NOT_FOUND:
+        return Problem("no_tool")
+    said = said.lower()
+    absent = b"no cameras available" in said or b"camera is not available" in said
+    return Problem("no_camera" if absent else "failed")
+
+
+def _from_ribbon(camera: Camera) -> bytes:
+    command = _tool(camera, "--timeout", str(_SETTLING_MS), "--output", "-")
     try:
-        done = subprocess.run(command, capture_output=True, timeout=_PICTURE_SECS)
+        with _ribbon:
+            done = subprocess.run(command, capture_output=True, timeout=_PICTURE_SECS)
     except subprocess.TimeoutExpired:
         raise Problem("no_answer") from None
     except OSError:
         raise Problem("failed") from None
-    if done.returncode == _NOT_FOUND:
-        raise Problem("no_tool")
     if done.returncode != 0:
-        said = done.stderr.lower()
-        absent = b"no cameras available" in said or b"camera is not available" in said
-        raise Problem("no_camera" if absent else "failed")
+        raise _tool_failed(done.returncode, done.stderr)
     return done.stdout
 
 
@@ -268,10 +293,73 @@ def take(camera: Camera) -> bytes:
     if camera["kind"] == NETWORK:
         picture = _from_network(camera["address"])
     else:
-        picture = _from_ribbon(camera["number"], camera["upside_down"])
+        picture = _from_ribbon(camera)
     if not picture.startswith(_JPEG):
         raise Problem("not_a_picture")
     return picture
+
+
+def _burst_from_ribbon(camera: Camera) -> Iterator[bytes]:
+    memory = _IN_MEMORY if os.access(_IN_MEMORY, os.W_OK) else None
+    with _ribbon, tempfile.TemporaryDirectory("-mariner", dir=memory) as made:
+        folder = Path(made)
+        command = _tool(
+            camera,
+            *("--timelapse", str(int(_NEXT_SECS * 1000))),
+            *("--timeout", str(int(_BURST_SECS * 1000))),
+            *("--output", str(folder / "%04d.jpg")),
+        )
+        with open(folder / "said", "wb") as said:
+            process = subprocess.Popen(
+                command, stdin=subprocess.DEVNULL, stdout=said, stderr=said
+            )
+        try:
+            number, waited_since = 0, time.monotonic()
+            while True:
+                ended = process.poll() is not None
+                path = folder / f"{number:04d}.jpg"
+                picture = path.read_bytes() if path.exists() else b""
+                # Written to its end.
+                if picture.startswith(_JPEG) and picture.endswith(_JPEG_END):
+                    path.unlink()
+                    number, waited_since = number + 1, time.monotonic()
+                    # One that is late already would pass for the next one.
+                    if not (folder / f"{number:04d}.jpg").exists():
+                        yield picture
+                elif ended:
+                    if process.returncode != 0:
+                        said_last = (folder / "said").read_bytes()
+                        raise _tool_failed(process.returncode, said_last)
+                    return
+                elif time.monotonic() - waited_since > _PICTURE_SECS:
+                    raise Problem("no_answer")
+                else:
+                    time.sleep(0.05)
+        finally:
+            process.kill()
+            process.wait()
+
+
+def burst(camera: Camera) -> Iterator[bytes]:
+    """Pictures one after the other, for as long as they are asked for and
+    not much longer. To be closed: it can hold the camera."""
+    if camera["kind"] == RIBBON:
+        try:
+            with closing(_burst_from_ribbon(camera)) as pictures:
+                for picture in pictures:
+                    if _is_looked_at():
+                        # The page's own would have to wait for the ribbon.
+                        now = time.monotonic(), int(time.time())
+                        _shots[camera["id"]] = Shot(*now, picture, None)
+                    yield picture
+        except OSError:
+            raise Problem("failed") from None
+        return
+    end = time.monotonic() + _BURST_SECS
+    while time.monotonic() < end:
+        began = time.monotonic()
+        yield take(camera)
+        time.sleep(max(0.0, began + _NEXT_SECS - time.monotonic()))
 
 
 # -- while somebody looks -----------------------------------------------------
@@ -317,6 +405,9 @@ def look() -> None:
     for gone in set(_shots) - {camera["id"] for camera in there}:
         del _shots[gone]
     for camera in there:
+        if camera["kind"] == RIBBON and _ribbon.locked():
+            # Taken for a timelapse, and shown from there.
+            continue
         last = _shots.get(camera["id"])
         if last is None or time.monotonic() - last.tried >= EVERY_SECS:
             _shots[camera["id"]] = _shoot(camera)
@@ -352,7 +443,7 @@ cameras_api = Blueprint("cameras", __name__, url_prefix="/api/cameras")
 
 
 @cameras_api.errorhandler(OSError)
-def _out_of_reach(error: OSError) -> Response:
+def out_of_reach(error: OSError) -> Response:
     if isinstance(error, state.WriteFailed):
         logger.error("Could not write to the state directory: %s", error)
         return make_response(jsonify(state.NOT_WRITTEN), 500)

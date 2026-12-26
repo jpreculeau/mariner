@@ -73,6 +73,7 @@ beforeEach(() => {
   revoked = [];
   URL.createObjectURL = vi.fn(() => `blob:${++made}`);
   URL.revokeObjectURL = vi.fn((url: string) => void revoked.push(url));
+  vi.spyOn(api, "timelapse").mockReturnValue(new Promise(() => {}));
   vi.spyOn(api, "cameras").mockResolvedValue({ cameras: [plate] });
   vi.spyOn(api, "cameraPicture").mockResolvedValue(new Blob(["x"]));
 });
@@ -225,6 +226,35 @@ describe("Cameras", () => {
     expect(remove).toHaveBeenCalledWith("a1");
     expect(screen.queryByRole("list")).toBeNull();
     expect(screen.getByText(/^Optional\./)).toHaveFocus();
+  });
+
+  it("does not go on choosing a camera that was removed", async () => {
+    const other = { ...one.cameras[0], id: "b2", name: "Vat" };
+    vi.spyOn(api, "cameraSettings").mockResolvedValue({
+      cameras: [...one.cameras, other],
+      most: 4,
+    });
+    vi.spyOn(api, "removeCamera").mockResolvedValue({
+      cameras: [other],
+      most: 4,
+    });
+    vi.spyOn(api, "timelapse").mockResolvedValue({
+      camera: null,
+      secs: 15,
+      shortest_secs: 5,
+      longest_secs: 60,
+      can_be_made: true,
+      prints_followed: true,
+      problem: null,
+    });
+    draw(<Cameras />);
+    await screen.findByLabelText("Camera of the timelapse");
+    type("Camera of the timelapse", "a1");
+    expect(screen.getByLabelText(/Length of the video/)).toBeVisible();
+    press("Remove Plate");
+    await screen.findByText(/removed/);
+    await screen.findByLabelText("Camera of the timelapse");
+    expect(screen.queryByLabelText(/Length of the video/)).toBeNull();
   });
 
   it("leaves focus in its part once there is no room for another", async () => {

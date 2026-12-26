@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { OutcomeIcon, PrintFigures } from "@/components/PrintFigures";
+import { TimelapseVideo } from "@/components/TimelapseVideo";
 import { layersOf } from "@/lib/prints";
 import { Button } from "@/components/ui/button";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
@@ -75,6 +76,7 @@ function Prints({ history }: { history: PrintHistory }) {
               </span>
             </div>
             <PrintFigures figures={print} layers={layersOf(print)} compact />
+            <TimelapseVideo print={print} />
           </li>
         ))}
       </ul>

@@ -17,7 +17,8 @@ Each camera has its picture on the dashboard, with its name and the time it
 was taken. The picture is renewed every 20 seconds for as long as somebody has
 the page open; half a minute after the last look, Mariner stops taking
 pictures and forgets those it has. Only the last one of each camera is held:
-none is saved, and none is sent anywhere but to the page.
+none is saved, unless you ask for `A timelapse of each print`_, and none is
+sent anywhere but to the page.
 
 It is a picture from time to time, not a video. Taking it never holds up the
 print, nor the page: it is done apart, one camera after the other, and with
@@ -71,13 +72,53 @@ has to show one still picture, not a page nor a video.
   taken. A password after ``?`` is: Mariner then keeps it for its own account
   alone, does not show it again and does not write it in its log.
 
+A timelapse of each print
+-------------------------
+
+One of the cameras can take the pictures of a timelapse: a short video in which
+the print grows. It is off until you choose the camera. In **Settings**,
+**Cameras**, under **Timelapse of the prints**, choose the **Camera of the
+timelapse** and the **Length of the video, in seconds** (15 to begin with), and
+save. The videos are made by a program that you install once:
+
+.. code-block:: console
+
+   $ sudo apt install ffmpeg
+
+Then there is nothing to do. During each print, a picture is taken every so
+many layers, as many as the length asks for, with the plate at the top of its
+lift, so that the model shows and stays in its place. The print is neither
+paused nor slowed down. A printer that does not say how high its plate is has
+its pictures taken all the same, with the plate wherever it is. A print whose
+file Mariner cannot read has one every 30 seconds, whatever the length asked for.
+
+Once the print is over and no other is under way, the video is made. That takes
+a few minutes on a small Raspberry Pi. The video is checked, then the pictures
+are removed. **See the video** shows it, in the history and on the dashboard
+with the last print, and **Keep the video** saves it on your own device. A
+print that was stopped has its video too, from ten pictures on.
+
+- **Room.** The pictures of a print take some 100 MB on the drive for a video of
+  15 seconds, and four times that for one of 60, until it is made. A video takes
+  1 MB for each second at most, and ``ffmpeg`` itself some 400 MB. With less than 500 MB left, no more
+  pictures are taken, and the video is made of those there are.
+- **How long videos are kept.** As long as their print is in the history: the
+  latest 50 prints, unless ``[sdcp] history_limit`` says otherwise (see
+  :doc:`configuration`). Keep elsewhere those you care about.
+- **Speed.** The plate stays up for a moment only: a camera that gives its picture
+  in less than a second shows the model at the same height each time.
+- **Light.** The camera needs to see through the lid, or be under it, and some
+  light that does not cure the resin.
+- Mariner has to follow the prints, as it does unless ``[follow] enabled`` or
+  ``[sdcp] history_enabled`` is ``false``.
+
 Who can see and change them
 ---------------------------
 
-The pictures are shown to whoever is signed in, from the Internet too if you
+The pictures and the videos are shown to whoever is signed in, from the Internet too if you
 opened Mariner to it. Think of what else the camera sees.
 
-Cameras are added and removed from the local network alone, by who is signed
+Cameras are added and removed, and the timelapse is set, from the local network alone, by who is signed
 in, as Mariner then asks the addresses it was given. There are four at most.
 To change one, remove it and add it again.
 

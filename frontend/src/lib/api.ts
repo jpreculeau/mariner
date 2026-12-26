@@ -60,6 +60,8 @@ export interface LastPrint {
   resin_currency: string | null;
   /** Null where no sensor said how warm it was. */
   temperature: { low: number; high: number; unit: string } | null;
+  /** What its video is asked by; null where there is none. */
+  timelapse: string | null;
 }
 
 export interface LastPrintResponse {
@@ -272,6 +274,23 @@ export interface CameraSettings {
       }
   )[];
   most: number;
+}
+
+export type TimelapseProblem =
+  CameraProblem | "no_room" | "no_video_tool" | "no_video";
+
+export interface TimelapseSettings {
+  /** The id of the camera that takes the pictures; null for no timelapse. */
+  camera: string | null;
+  /** How long the video of a print is to be. */
+  secs: number;
+  shortest_secs: number;
+  longest_secs: number;
+  /** Whether the program that makes the videos is there. */
+  can_be_made: boolean;
+  /** Without that no print is seen to begin or end. */
+  prints_followed: boolean;
+  problem: TimelapseProblem | null;
 }
 
 // Who is told when the server says that this page is not signed in, or
@@ -1001,6 +1020,21 @@ export const api = {
 
   async removeCamera(id: string): Promise<CameraSettings> {
     return post<CameraSettings>("/api/cameras/settings/remove", { id });
+  },
+
+  async timelapse(): Promise<TimelapseSettings> {
+    return apiFetch<TimelapseSettings>("/api/cameras/settings/timelapse");
+  },
+
+  async saveTimelapse(
+    wanted: Pick<TimelapseSettings, "camera" | "secs">,
+  ): Promise<TimelapseSettings> {
+    return post<TimelapseSettings>("/api/cameras/settings/timelapse", wanted);
+  },
+
+  async timelapseVideo(id: string): Promise<Blob> {
+    const url = `/api/history/${encodeURIComponent(id)}/timelapse`;
+    return (await answerTo(url)).blob();
   },
 
   async restart(): Promise<void> {

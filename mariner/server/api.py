@@ -47,7 +47,7 @@ from mariner.file_formats.utils import (
     get_supported_extensions,
 )
 from mariner.printer import PrinterState, PrintStatus
-from mariner.server import adhesion, diagnostics, home_assistant
+from mariner.server import adhesion, diagnostics, film, home_assistant
 from mariner.server.files import (
     NotPrintable,
     is_directory,
@@ -719,6 +719,8 @@ def _ended_print(task: TaskRecord, whole: Optional[Resin]) -> Dict[str, Any]:
         "layers_printed": task.already_print_layer,
         "layer_count": task.total_layer,
         **resin_figures(volume * share, weight * share),
+        # What its video is asked by, where there is one.
+        "timelapse": task.task_id if film.video_of(task.task_id) else None,
         "temperature": (
             dict(zip(("low", "high", "unit"), warmth)) if warmth is not None else None
         ),

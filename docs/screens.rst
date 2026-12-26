@@ -182,6 +182,8 @@ writes each one down by itself. The one under way is on the dashboard.
   a print older than this page, it is left out.
 * The lowest and the highest temperature during the print, where Home Assistant
   has a sensor for it (see :doc:`home-assistant`).
+* **See the video**, where a timelapse was made of the print (see
+  :doc:`cameras`).
 * **Totals** adds up what is known of the prints listed, and says how many
   have no known resin.
 * The costs, those of older prints included, are worked out from the price set
@@ -250,7 +252,9 @@ The cameras whose pictures are on the dashboard, each with what it sees now and
 a button to remove it. To add one, choose where it is, on the network or **On
 the ribbon connector of the Raspberry Pi**, fill in **Name of the camera** and
 **Address of the picture**, or **Number of the camera**, and press **Add this
-camera**. From the Internet none can be added or removed. See :doc:`cameras`.
+camera**. Below, **Timelapse of the prints** has a video made of each print:
+choose the **Camera of the timelapse**, and press **Save the timelapse**. From
+the Internet none of this can be changed. See :doc:`cameras`.
 
 Settings: One-time code
 ~~~~~~~~~~~~~~~~~~~~~~~

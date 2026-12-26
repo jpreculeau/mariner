@@ -338,6 +338,14 @@ Changing settings
      - ``camera_not_valid``
      - Check the name and the address of the camera, then add it again. See :doc:`cameras`.
 
+   * - Nothing was changed: *the reason*.
+     - ``timelapse_not_valid``
+     - Check the camera and the length, then save again. See :doc:`cameras`.
+
+   * - There is no video of this print.
+     - ``no_timelapse``
+     - It goes with its print, once this one leaves the history. See :doc:`cameras`.
+
    * - There is no picture of this camera just now.
      - ``no_picture``
      - Wait a few seconds, or see on the dashboard what is wrong with it. See :doc:`cameras`.

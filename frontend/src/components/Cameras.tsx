@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { CameraPicture } from "@/components/CameraPictures";
+import { Timelapse } from "@/components/Timelapse";
 import { CAMERAS_KEY, useCameras } from "@/hooks/use-cameras";
 import { api, type CameraSettings } from "@/lib/api";
 import { useAccess } from "@/lib/access";
@@ -181,7 +182,7 @@ export function Cameras() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-auto min-h-10 justify-self-start whitespace-normal"
+                className="h-auto min-h-10 max-w-full justify-self-start whitespace-normal [overflow-wrap:anywhere]"
                 aria-disabled={busy}
                 onClick={() => remove(camera.id)}
               >
@@ -276,6 +277,12 @@ export function Cameras() {
             ? t(outcome.text)
             : errorText(outcome.text.failure, t, lang)}
         </p>
+      )}
+      {data.cameras.length > 0 && (
+        <Timelapse
+          key={data.cameras.map((camera) => camera.id).join()}
+          cameras={data.cameras}
+        />
       )}
     </div>
   );

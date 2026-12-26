@@ -50,6 +50,7 @@ class StartupTest(TestCase):
             server.thermometer,
             server.heating,
             server.cameras,
+            server.timelapse,
         ):
             started = patch.object(running, "start")
             started.start()
@@ -102,6 +103,8 @@ class StartupTest(TestCase):
         ), patch.object(
             server.cameras, "start", side_effect=record("cameras")
         ), patch.object(
+            server.timelapse, "start", side_effect=record("timelapse")
+        ), patch.object(
             server, "serve", side_effect=record("serve")
         ), patch.object(
             server.state, "session_key", return_value=b"k" * 32
@@ -133,6 +136,7 @@ class StartupTest(TestCase):
                 "thermometer",
                 "heating",
                 "cameras",
+                "timelapse",
                 "serve",
             ],
         )

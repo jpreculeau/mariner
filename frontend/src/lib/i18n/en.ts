@@ -176,6 +176,29 @@ export const en = {
     "The Raspberry Pi sees no camera. Check the ribbon with the power off, then start again.",
   "cameras.problem.failed":
     "The camera gave an error. Check its address, or that no other program is using it.",
+  "timelapse.title": "Timelapse of the prints",
+  "timelapse.intro":
+    "Optional. A picture is taken from layer to layer, with the plate up, and a video is made of them once the print is over. It is in the history with its print, and goes with it.",
+  "timelapse.notFollowed":
+    "Mariner does not follow the prints: the configuration file switched that off. No timelapse can be made.",
+  "timelapse.camera": "Camera of the timelapse",
+  "timelapse.none": "No timelapse",
+  "timelapse.secs": "Length of the video, in seconds",
+  "timelapse.secs.hint":
+    "From {least} to {most}. A print of few layers gives a shorter one.",
+  "timelapse.save": "Save the timelapse",
+  "timelapse.saved": "Saved. It counts for the print under way too.",
+  "timelapse.see": "See the video",
+  "timelapse.see.of": "See the video of {name}",
+  "timelapse.fetching": "Fetching the video…",
+  "timelapse.video": "Video of {name}",
+  "timelapse.download": "Keep the video",
+  "timelapse.problem.no_room":
+    "No more pictures are taken: less than 500 MB are left on the drive.",
+  "timelapse.problem.no_video_tool":
+    "The program that makes the video is missing. On the computer Mariner runs on: sudo apt install ffmpeg",
+  "timelapse.problem.no_video":
+    "The video of a print could not be made. Its pictures are kept, and it is tried again when Mariner starts again.",
   "homeAssistant.title": "Home Assistant",
   "homeAssistant.intro":
     "Optional. Home Assistant sends you a message when a print is finished, stops by itself, is paused for you to check it, or when the printer goes silent. Nothing leaves Mariner until this is filled in.",
@@ -691,6 +714,9 @@ export const en = {
   "error.camera_not_valid":
     "This was not taken. Check the name and the address of the camera; the address takes no name and password before the host.",
   "error.no_picture": "There is no picture of this camera just now.",
+  "error.timelapse_not_valid":
+    "The timelapse was not changed. Check the camera and the length.",
+  "error.no_timelapse": "There is no video of this print any more.",
   "error.home_assistant_not_valid":
     "This was not taken. Check the address, the token and the names.",
   "error.restart_not_available":

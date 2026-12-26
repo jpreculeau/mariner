@@ -31,7 +31,7 @@ from mariner.printer import (
     PrintStatus,
 )
 from mariner.server.api import reset_progress_tracking
-from mariner.server import printer_access, refusals
+from mariner.server import printer_access, refusals, state
 from mariner.server.app import app
 from mariner.server.home_assistant import Event
 from mariner.server.providers.sdcp.history import (
@@ -117,6 +117,9 @@ class MarinerServerTest(TestCase):
         self.setUpPyfakefs(
             additional_skip_names=["importlib.metadata"],
         )
+        # The folder found in the drive of one test is not in the next one's.
+        state.forget()
+        self.addCleanup(state.forget)
         self.fs.create_file(
             "/mnt/usb_share/foobar.ctb", contents=self.ctb_file_contents
         )
@@ -2489,6 +2492,7 @@ class MarinerServerTest(TestCase):
                 "resin_cost": None,
                 "resin_currency": None,
                 "temperature": None,
+                "timelapse": None,
             }
         )
 

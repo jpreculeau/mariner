@@ -819,6 +819,9 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
   :doc:`home-assistant`) : il est aussi secret que le mot de passe ;
 - ``cameras.json`` : les caméras (voir :doc:`cameras`), avec le mot de passe qu'une
   adresse peut contenir ;
+- ``timelapse.json`` et le dossier ``timelapse`` : la caméra choisie pour le
+  timelapse, les vidéos, et les images de celles qui restent à faire (voir
+  :doc:`cameras`) ;
 - ``heating`` : la prise du chauffage à éteindre une fois l'impression finie. Il
   n'est là que tant qu'il y en a une ;
 - ``one-time-code`` : le secret du code à usage unique, avec le dernier code qui

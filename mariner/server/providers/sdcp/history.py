@@ -307,6 +307,12 @@ class HistoryStore:
                 return ("", 0)
             return (task.filename, task.already_print_layer)
 
+    def open_task(self) -> Optional[TaskRecord]:
+        """The print under way, as it stands, or None."""
+        with self._lock:
+            task = self._open_task_locked()
+            return replace(task) if task is not None else None
+
     def layers_left(self) -> Optional[int]:
         """How many layers of the open task have not been seen, if known."""
         with self._lock:

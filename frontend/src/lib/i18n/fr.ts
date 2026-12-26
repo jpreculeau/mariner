@@ -179,6 +179,29 @@ export const fr: Record<TextKey, string> = {
     "Le Raspberry Pi ne voit aucune caméra. Vérifiez la nappe, courant coupé, puis redémarrez.",
   "cameras.problem.failed":
     "La caméra a donné une erreur. Vérifiez son adresse, ou qu'aucun autre programme ne l'utilise.",
+  "timelapse.title": "Timelapse des impressions",
+  "timelapse.intro":
+    "Facultatif. Une image est prise de couche en couche, plateau relevé, et une vidéo en est faite une fois l'impression finie. Elle est dans l'historique avec son impression, et disparaît avec elle.",
+  "timelapse.notFollowed":
+    "Mariner ne suit pas les impressions\u00a0: le fichier de configuration a coupé ce suivi. Aucun timelapse ne peut être fait.",
+  "timelapse.camera": "Caméra du timelapse",
+  "timelapse.none": "Pas de timelapse",
+  "timelapse.secs": "Durée de la vidéo, en secondes",
+  "timelapse.secs.hint":
+    "De {least} à {most}. Une impression de peu de couches en donne une plus courte.",
+  "timelapse.save": "Enregistrer le timelapse",
+  "timelapse.saved": "Enregistré. Cela vaut aussi pour l'impression en cours.",
+  "timelapse.see": "Voir la vidéo",
+  "timelapse.see.of": "Voir la vidéo de {name}",
+  "timelapse.fetching": "Récupération de la vidéo…",
+  "timelapse.video": "Vidéo de {name}",
+  "timelapse.download": "Garder la vidéo",
+  "timelapse.problem.no_room":
+    "Plus aucune image n'est prise\u00a0: il reste moins de 500\u00a0Mo sur le disque.",
+  "timelapse.problem.no_video_tool":
+    "Le programme qui fait la vidéo manque. Sur l'ordinateur où tourne Mariner\u00a0: sudo apt install ffmpeg",
+  "timelapse.problem.no_video":
+    "La vidéo d'une impression n'a pas pu être faite. Ses images sont gardées, et un nouvel essai aura lieu au prochain démarrage de Mariner.",
   "homeAssistant.title": "Home Assistant",
   "homeAssistant.intro":
     "Facultatif. Home Assistant vous envoie un message quand une impression est terminée, s'arrête d'elle-même, est en pause pour que vous la vérifiiez, ou quand l'imprimante ne répond plus. Rien ne sort de Mariner tant que ceci n'est pas rempli.",
@@ -699,6 +722,9 @@ export const fr: Record<TextKey, string> = {
   "error.camera_not_valid":
     "Rien n'a été changé. Vérifiez le nom et l'adresse de la caméra\u00a0; l'adresse n'accepte pas de nom ni de mot de passe avant l'hôte.",
   "error.no_picture": "Il n'y a pas d'image de cette caméra pour le moment.",
+  "error.timelapse_not_valid":
+    "Le timelapse n'a pas été changé. Vérifiez la caméra et la durée.",
+  "error.no_timelapse": "Il n'y a plus de vidéo de cette impression.",
   "error.home_assistant_not_valid":
     "Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.",
   "error.restart_not_available":

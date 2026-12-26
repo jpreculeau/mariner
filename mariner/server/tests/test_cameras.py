@@ -169,6 +169,8 @@ class CamerasTest(TestCase):
         expect(self._problem()).to_equal("not_a_picture")
         there.picture, there.length = PICTURE, len(PICTURE) + 1
         expect(self._problem()).to_equal("no_answer")
+        there.picture = b""
+        expect(self._problem()).to_equal("no_answer")
 
     def test_a_picture_too_large_is_not_held(self) -> None:
         there = NetworkCamera(self)

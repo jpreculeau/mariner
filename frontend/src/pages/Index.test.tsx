@@ -195,6 +195,7 @@ describe("Index", () => {
       resin_cost: 1.8,
       resin_currency: "EUR",
       temperature: null,
+      timelapse: null,
     });
     renderIndex();
     expect(
@@ -232,6 +233,7 @@ describe("Index", () => {
       resin_cost: null,
       resin_currency: null,
       temperature: null,
+      timelapse: null,
     };
     const last = vi.spyOn(api, "lastPrint").mockResolvedValue(print);
     const client = new QueryClient();
@@ -276,6 +278,7 @@ describe("Index", () => {
         resin_cost: null,
         resin_currency: null,
         temperature: null,
+        timelapse: null,
       };
       const last = vi.spyOn(api, "lastPrint").mockResolvedValue(print);
       renderIndex();

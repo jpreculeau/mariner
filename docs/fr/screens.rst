@@ -196,6 +196,8 @@ tableau de bord.
   pour une impression plus ancienne que cette page, elle n'est pas affichée.
 * La température la plus basse et la plus haute pendant l'impression, si Home Assistant
   a un capteur pour cela (voir :doc:`home-assistant`).
+* **Voir la vidéo**, quand un timelapse a été fait de l'impression (voir
+  :doc:`cameras`).
 * **Totaux** additionne ce qui est connu des impressions listées, et dit pour combien
   la résine n'est pas connue.
 * Les coûts, y compris ceux des anciennes impressions, sont calculés avec le prix réglé
@@ -267,7 +269,9 @@ Les caméras dont l'image est sur le tableau de bord, chacune avec ce qu'elle vo
 moment et un bouton pour la retirer. Pour en ajouter une, choisissez où elle est, sur le
 réseau ou **Sur le connecteur à nappe du Raspberry Pi**, remplissez **Nom de la caméra** et
 **Adresse de l'image**, ou **Numéro de la caméra**, puis appuyez sur **Ajouter cette
-caméra**. Depuis Internet, on ne peut ni en ajouter ni en retirer. Voir :doc:`cameras`.
+caméra**. Dessous, **Timelapse des impressions** fait faire une vidéo de chaque
+impression : choisissez la **Caméra du timelapse**, puis appuyez sur **Enregistrer le
+timelapse**. Depuis Internet, rien de cela ne peut être changé. Voir :doc:`cameras`.
 
 Réglages : Code à usage unique
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -16,8 +16,9 @@ Ce que vous voyez
 Chaque caméra a son image sur le tableau de bord, avec son nom et l'heure de la prise.
 L'image est renouvelée toutes les 20 secondes tant que quelqu'un a la page ouverte ; une
 demi-minute après le dernier regard, Mariner cesse d'en prendre et oublie celles qu'il a.
-Seule la dernière de chaque caméra est gardée : aucune n'est enregistrée, et aucune n'est
-envoyée ailleurs qu'à la page.
+Seule la dernière de chaque caméra est gardée : aucune n'est enregistrée, sauf si vous
+demandez `Un timelapse de chaque impression`_, et aucune n'est envoyée ailleurs qu'à la
+page.
 
 C'est une image de temps en temps, pas une vidéo. La prendre ne retarde jamais
 l'impression, ni la page : c'est fait à part, une caméra après l'autre, en passant après
@@ -70,13 +71,54 @@ navigateur : elle doit montrer une seule image fixe, pas une page ni une vidéo
   acceptés. Un mot de passe après ``?`` l'est : Mariner le garde alors pour son seul
   compte, ne le montre plus et ne l'écrit pas dans son journal.
 
+Un timelapse de chaque impression
+---------------------------------
+
+L'une des caméras peut prendre les images d'un timelapse : une courte vidéo où l'on voit
+l'impression grandir. Il est coupé tant que vous ne choisissez pas la caméra. Dans
+**Réglages**, **Caméras**, sous **Timelapse des impressions**, choisissez la **Caméra du
+timelapse** et la **Durée de la vidéo, en secondes** (15 au départ), puis enregistrez. Les
+vidéos sont faites par un programme à installer une fois :
+
+.. code-block:: console
+
+   $ sudo apt install ffmpeg
+
+Ensuite, il n'y a rien à faire. Pendant chaque impression, une image est prise de temps en
+temps, selon le nombre de couches et la durée voulue, plateau en haut de sa course, pour
+que la pièce soit visible et reste à sa place. L'impression n'est ni mise en pause ni
+ralentie. Si l'imprimante ne dit pas à quelle hauteur est son plateau, les images sont
+prises quand même, plateau où qu'il soit. Une impression dont Mariner ne peut pas lire
+le fichier en a une toutes les 30 secondes, quelle que soit la durée voulue.
+
+Une fois l'impression finie, et si aucune autre n'est en cours, la vidéo est faite. Cela
+prend quelques minutes sur un petit Raspberry Pi. La vidéo est vérifiée, puis les images
+sont supprimées. **Voir la vidéo** la montre, dans l'historique et sur le tableau de bord
+avec la dernière impression, et **Garder la vidéo** l'enregistre sur votre appareil. Une
+impression interrompue a sa vidéo aussi, à partir de dix images.
+
+- **Place.** Les images d'une impression prennent environ 100 Mo sur le disque pour une
+  vidéo de 15 secondes, et quatre fois plus pour une de 60, jusqu'à ce qu'elle soit
+  faite. Une vidéo prend au plus 1 Mo par seconde, et ``ffmpeg`` lui-même environ
+  400 Mo. S'il reste moins de 500 Mo,
+  plus aucune image n'est prise, et la vidéo est faite avec celles qu'il y a.
+- **Combien de temps les vidéos sont gardées.** Tant que leur impression est dans
+  l'historique : les 50 dernières, sauf si ``[sdcp] history_limit`` dit autre chose (voir
+  :doc:`configuration`). Gardez ailleurs celles auxquelles vous tenez.
+- **Vitesse.** Le plateau ne reste en haut qu'un instant : une caméra qui donne son
+  image en moins d'une seconde montre la pièce à la même hauteur à chaque fois.
+- **Lumière.** La caméra doit voir à travers le capot, ou être dessous, et il faut une
+  lumière qui ne durcit pas la résine.
+- Mariner doit suivre les impressions, ce qu'il fait sauf si ``[follow] enabled`` ou
+  ``[sdcp] history_enabled`` vaut ``false``.
+
 Qui peut les voir et les changer
 --------------------------------
 
-Les images sont montrées à toute personne connectée, depuis Internet aussi si vous y avez
+Les images et les vidéos sont montrées à toute personne connectée, depuis Internet aussi si vous y avez
 ouvert Mariner. Pensez à ce que la caméra voit d'autre.
 
-Les caméras s'ajoutent et se retirent depuis le réseau local seulement, une fois connecté,
+Les caméras s'ajoutent et se retirent, et le timelapse se règle, depuis le réseau local seulement, une fois connecté,
 car Mariner interroge ensuite les adresses qu'on lui a données. Il y en a quatre au plus.
 Pour en changer une, retirez-la et ajoutez-la de nouveau.
 

@@ -1,21 +1,9 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { api, type CameraNow, type CameraProblem } from "@/lib/api";
+import { api, type CameraNow } from "@/lib/api";
+import { PROBLEMS } from "@/lib/cameras";
 import { useCameras } from "@/hooks/use-cameras";
-import { formatMoment, useI18n, type TextKey } from "@/lib/i18n";
-
-const PROBLEMS: Record<CameraProblem, TextKey> = {
-  unreachable: "cameras.problem.unreachable",
-  no_answer: "cameras.problem.no_answer",
-  certificate: "cameras.problem.certificate",
-  not_secured: "cameras.problem.not_secured",
-  refused: "cameras.problem.refused",
-  too_large: "cameras.problem.too_large",
-  not_a_picture: "cameras.problem.not_a_picture",
-  no_tool: "cameras.problem.no_tool",
-  no_camera: "cameras.problem.no_camera",
-  failed: "cameras.problem.failed",
-};
+import { formatMoment, useI18n } from "@/lib/i18n";
 
 /** The last picture of one camera, or why there is none. */
 export function CameraPicture({ camera }: { camera: CameraNow }) {

@@ -36,6 +36,7 @@ from mariner.server import (
     settings,
     state,
     thermometer,
+    timelapse,
     tls,
 )
 from mariner.server.early import serve
@@ -56,6 +57,7 @@ flask_app.register_blueprint(auth_blueprint)
 flask_app.register_blueprint(settings.settings_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
 flask_app.register_blueprint(cameras.cameras_api)
+flask_app.register_blueprint(timelapse.timelapse_api)
 # Before the slicers' interfaces are set up: two of the settings changed
 # from the page are their switches.
 settings.note_what_runs()
@@ -388,6 +390,7 @@ def main() -> None:
     thermometer.start()
     heating.start()
     cameras.start()
+    timelapse.start()
 
     # A password that is lost is cleared by a file on the boot drive.
     auth.clear_if_asked_on_the_boot_drive()

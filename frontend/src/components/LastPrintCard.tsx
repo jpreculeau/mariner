@@ -1,6 +1,7 @@
 import { useI18n } from "@/lib/i18n";
 import type { LastPrint } from "@/lib/api";
 import { OutcomeIcon, PrintFigures } from "@/components/PrintFigures";
+import { TimelapseVideo } from "@/components/TimelapseVideo";
 import { layersOf } from "@/lib/prints";
 
 interface LastPrintCardProps {
@@ -31,6 +32,7 @@ export function LastPrintCard({ print }: LastPrintCardProps) {
       </p>
 
       <PrintFigures figures={print} layers={layersOf(print)} />
+      <TimelapseVideo key={print.timelapse} print={print} />
     </section>
   );
 }

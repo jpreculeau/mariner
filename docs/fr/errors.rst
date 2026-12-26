@@ -319,6 +319,14 @@ Changer les réglages
      - ``camera_not_valid``
      - Vérifiez le nom et l'adresse de la caméra, puis ajoutez-la de nouveau. Voir :doc:`cameras`.
 
+   * - Le timelapse n'a pas été changé. Vérifiez la caméra et la durée.
+     - ``timelapse_not_valid``
+     - Vérifiez la caméra et la durée, puis enregistrez de nouveau. Voir :doc:`cameras`.
+
+   * - Il n'y a plus de vidéo de cette impression.
+     - ``no_timelapse``
+     - Elle disparaît avec son impression, quand celle-ci sort de l'historique. Voir :doc:`cameras`.
+
    * - Il n'y a pas d'image de cette caméra pour le moment.
      - ``no_picture``
      - Attendez quelques secondes, ou voyez sur le tableau de bord ce qui ne va pas. Voir :doc:`cameras`.
