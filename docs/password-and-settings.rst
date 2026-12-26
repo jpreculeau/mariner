@@ -747,6 +747,8 @@ resets everything they clear). The folder Mariner reads holds:
   back to ``config.toml`` alone;
 - ``home_assistant.json``: the link to Home Assistant, with its token (see
   :doc:`home-assistant`): it is as secret as the password is;
+- ``cameras.json``: the cameras (see :doc:`cameras`), with the password an
+  address may hold;
 - ``heating``: the switch of the heater that is to be switched off once the
   print is over. It is there only as long as there is one;
 - ``one-time-code``: the secret of the one-time code, with the last code

@@ -108,7 +108,7 @@ ln -sf /opt/venvs/mariner3d/bin/mariner %{buildroot}%{_bindir}/mariner
 # Create mariner system user if it doesn't exist
 getent passwd mariner >/dev/null || \
     useradd -r -s /sbin/nologin -d /nonexistent mariner
-usermod -aG dialout mariner 2>/dev/null || true
+usermod -aG dialout,video mariner 2>/dev/null || true
 
 %post
 %systemd_post mariner3d.service

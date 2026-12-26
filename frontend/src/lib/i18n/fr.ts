@@ -133,6 +133,52 @@ export const fr: Record<TextKey, string> = {
   "settings.back": "Mariner est de retour.",
   "settings.notBack":
     "Mariner n'est pas encore de retour. Vérifiez qu'il tourne, puis rechargez cette page.",
+  "cameras.title": "Caméras",
+  "cameras.intro":
+    "Facultatif. Une image de l'imprimante sur le tableau de bord, renouvelée toutes les 20 secondes tant que quelqu'un la regarde. Rien n'est pris le reste du temps.",
+  "cameras.localOnly":
+    "Les caméras s'ajoutent et se retirent depuis le réseau local seulement.",
+  "cameras.kind": "Où est la caméra\u00a0?",
+  "cameras.kind.network":
+    "Sur le réseau\u00a0: une caméra, ou un programme, qui donne une image à une adresse",
+  "cameras.kind.ribbon": "Sur le connecteur à nappe du Raspberry Pi",
+  "cameras.name": "Nom de la caméra",
+  "cameras.name.hint": "Par exemple Plateau",
+  "cameras.address": "Adresse de l'image",
+  "cameras.address.hint":
+    "L'adresse d'une image seule en JPEG, pas celle d'une vidéo. Par exemple http://camera.local/image.jpg",
+  "cameras.number": "Numéro de la caméra",
+  "cameras.number.hint":
+    "0, sauf si plusieurs caméras sont branchées sur ce Raspberry Pi.",
+  "cameras.upsideDown": "La caméra est à l'envers",
+  "cameras.add": "Ajouter cette caméra",
+  "cameras.added": "Caméra ajoutée. Son image arrive dans quelques secondes.",
+  "cameras.incomplete": "Remplissez d'abord tous les champs.",
+  "cameras.remove": "Retirer {name}",
+  "cameras.removed": "Caméra retirée.",
+  "cameras.onRibbon": "Sur le connecteur à nappe, numéro {number}",
+  "cameras.picture": "Ce que voit la caméra {name}",
+  "cameras.takenAt": "Prise le {date}",
+  "cameras.taking": "L'image arrive…",
+  "cameras.problem.unreachable":
+    "La caméra est injoignable. Vérifiez qu'elle est allumée, et son adresse.",
+  "cameras.problem.no_answer": "La caméra n'a pas fini de répondre à temps.",
+  "cameras.problem.certificate":
+    "Le certificat de la caméra ne peut pas être vérifié. Utilisez http:// pour une caméra de votre propre réseau.",
+  "cameras.problem.not_secured":
+    "Cette adresse est hors du réseau local\u00a0: elle doit commencer par https://.",
+  "cameras.problem.refused":
+    "La caméra demande un mot de passe. Donnez une adresse qui n'en demande pas, ou qui le contient.",
+  "cameras.problem.too_large":
+    "L'image dépasse 4\u00a0Mo. Choisissez une taille plus petite dans la caméra.",
+  "cameras.problem.not_a_picture":
+    "Ce qui vient de cette adresse n'est pas une image JPEG. C'est peut-être une page ou une vidéo.",
+  "cameras.problem.no_tool":
+    "L'outil de la caméra manque. Sur le Raspberry Pi\u00a0: sudo apt install rpicam-apps-lite",
+  "cameras.problem.no_camera":
+    "Le Raspberry Pi ne voit aucune caméra. Vérifiez la nappe, courant coupé, puis redémarrez.",
+  "cameras.problem.failed":
+    "La caméra a donné une erreur. Vérifiez son adresse, ou qu'aucun autre programme ne l'utilise.",
   "homeAssistant.title": "Home Assistant",
   "homeAssistant.intro":
     "Facultatif. Home Assistant vous envoie un message quand une impression est terminée, s'arrête d'elle-même, est en pause pour que vous la vérifiiez, ou quand l'imprimante ne répond plus. Rien ne sort de Mariner tant que ceci n'est pas rempli.",
@@ -650,6 +696,9 @@ export const fr: Record<TextKey, string> = {
     "Mariner n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule. Rien n'a été modifié.",
   "error.login_required": "Connectez-vous d'abord.",
   "error.setting_not_valid": "Ce réglage n'a pas été pris en compte.",
+  "error.camera_not_valid":
+    "Rien n'a été changé. Vérifiez le nom et l'adresse de la caméra\u00a0; l'adresse n'accepte pas de nom ni de mot de passe avant l'hôte.",
+  "error.no_picture": "Il n'y a pas d'image de cette caméra pour le moment.",
   "error.home_assistant_not_valid":
     "Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.",
   "error.restart_not_available":

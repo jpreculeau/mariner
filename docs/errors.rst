@@ -334,6 +334,14 @@ Changing settings
      - ``home_assistant_not_valid``
      - Check the address, the token and the names, then save again. See :doc:`home-assistant`.
 
+   * - Nothing was changed: *the reason*.
+     - ``camera_not_valid``
+     - Check the name and the address of the camera, then add it again. See :doc:`cameras`.
+
+   * - There is no picture of this camera just now.
+     - ``no_picture``
+     - Wait a few seconds, or see on the dashboard what is wrong with it. See :doc:`cameras`.
+
    * - Mariner is not run as a service here, so nothing would start it again: restart it the way it was started.
      - ``restart_not_available``
      - Restart Mariner yourself, the way it was started. See :ref:`Taking a change into account`.
@@ -400,6 +408,8 @@ Other
        The diagnostic report is answered on the local network alone, not from the Internet.
 
        The link to Home Assistant is answered on the local network alone, not from the Internet.
+
+       The setting up of cameras is answered on the local network alone, not from the Internet.
      - ``local_network_only``
      - Do it from a computer on the local network. See :ref:`What is local`.
 

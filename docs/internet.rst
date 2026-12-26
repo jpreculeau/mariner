@@ -33,6 +33,9 @@ What is kept for the local network
   what the printer and the computer are.
 - **The link to Home Assistant** (``/api/home_assistant``), even signed in: it
   has Mariner speak to another computer (see :doc:`home-assistant`).
+- **Adding and removing cameras** (``/api/cameras/settings``), even signed in:
+  Mariner then asks the addresses it was given. Their pictures are shown to who
+  is signed in, from the Internet too (see :doc:`cameras`).
 
 From an address that is not local these are answered ``403`` with the code
 ``local_network_only``, a file before any of it is taken in, and the log

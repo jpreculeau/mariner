@@ -315,6 +315,14 @@ Changer les réglages
      - ``home_assistant_not_valid``
      - Vérifiez l'adresse, le jeton et les noms, puis enregistrez de nouveau. Voir :doc:`home-assistant`.
 
+   * - Rien n'a été changé. Vérifiez le nom et l'adresse de la caméra ; l'adresse n'accepte pas de nom ni de mot de passe avant l'hôte.
+     - ``camera_not_valid``
+     - Vérifiez le nom et l'adresse de la caméra, puis ajoutez-la de nouveau. Voir :doc:`cameras`.
+
+   * - Il n'y a pas d'image de cette caméra pour le moment.
+     - ``no_picture``
+     - Attendez quelques secondes, ou voyez sur le tableau de bord ce qui ne va pas. Voir :doc:`cameras`.
+
    * - Mariner ne tourne pas ici comme un service : redémarrez-le de la façon dont il a été lancé.
      - ``restart_not_available``
      - Redémarrez Mariner vous-même, de la façon dont il a été lancé. Voir :ref:`Prendre un changement en compte`.

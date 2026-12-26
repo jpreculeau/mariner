@@ -18,13 +18,11 @@ given for.
 """
 
 import http.client
-import ipaddress
 import json
 import logging
 import math
 import queue
 import re
-import ssl
 import threading
 import time
 from enum import Enum
@@ -36,7 +34,8 @@ from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner import config
 from mariner.printer import has_control_character
-from mariner.server import auth, provenance, state
+from mariner.server import auth, state
+from mariner.server.outgoing import Problem, connect, connection_to, host_of
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -107,7 +106,6 @@ _NOTHING: Dict[str, Any] = {
 HEAT_WAIT_MINUTES = (5, 240)
 _USUAL_PORT = 8123
 _LONGEST_ADDRESS = 200
-_HOST = re.compile(r"[a-z0-9]([a-z0-9._-]*[a-z0-9])?")
 # As a header carries it: nothing in it can end the line.
 _TOKEN = re.compile(r"[A-Za-z0-9._~+/=-]{1,2000}")
 _TARGETS = {
@@ -131,18 +129,6 @@ class NotValid(ValueError):
     """A setting that cannot be used. Its words never repeat the token."""
 
 
-class Problem(Exception):
-    """Why Home Assistant did not do what it was asked.
-
-    *again*: nothing can have been done, so that asking again does it once.
-    """
-
-    def __init__(self, code: str, again: bool = False) -> None:
-        super().__init__(code)
-        self.code = code
-        self.again = again
-
-
 # -- what is kept -------------------------------------------------------------
 
 
@@ -160,11 +146,7 @@ def _address(given: str) -> str:
     bare = "://" not in text
     try:
         parts = urlsplit(f"http://{text}" if bare else text)
-        host, port = parts.hostname or "", parts.port
-        if ":" in host:
-            host = f"[{ipaddress.IPv6Address(host)}]"
-        elif not _HOST.fullmatch(host):
-            raise refused
+        host, port = host_of(parts), parts.port
     except ValueError:
         raise refused from None
     if (
@@ -272,16 +254,6 @@ def change(given: Any) -> None:
 # -- speaking to Home Assistant -----------------------------------------------
 
 
-def _is_near(address: str) -> bool:
-    """Whether what is sent there in the clear stays at home."""
-    try:
-        if ipaddress.ip_address(address.split("%", 1)[0]).is_loopback:
-            return True
-    except ValueError:
-        return False
-    return provenance.is_local(address)
-
-
 def _ask(
     held: Held,
     path: str,
@@ -295,29 +267,9 @@ def _ask(
     gone through, and no redirection is followed: either would be told the
     token.
     """
-    parts = urlsplit(held["address"])
-    host = parts.hostname or ""
-    connection: http.client.HTTPConnection
-    if parts.scheme == "https":
-        connection = http.client.HTTPSConnection(
-            host,
-            parts.port,
-            timeout=_TIMEOUT_SECS,
-            context=ssl.create_default_context(),
-        )
-    else:
-        connection = http.client.HTTPConnection(host, parts.port, timeout=_TIMEOUT_SECS)
+    connection = connection_to(urlsplit(held["address"]), _TIMEOUT_SECS)
     try:
-        try:
-            connection.connect()
-        except ssl.SSLCertVerificationError:
-            raise Problem("certificate") from None
-        except (OSError, UnicodeError):
-            raise Problem("unreachable", again=True) from None
-        if parts.scheme != "https" and not _is_near(connection.sock.getpeername()[0]):
-            # Looked at on the connection that is used: a name could lead
-            # somewhere else the next time it is asked for.
-            raise Problem("not_secured")
+        connect(connection)
         connection.request(
             "GET" if body is None else "POST",
             path,

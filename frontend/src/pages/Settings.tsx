@@ -5,6 +5,7 @@ import { Loader2, LogOut, RotateCcw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessKeys } from "@/components/AccessKeys";
 import { Diagnostics } from "@/components/Diagnostics";
+import { Cameras } from "@/components/Cameras";
 import { HomeAssistant } from "@/components/HomeAssistant";
 import { OneTimeCode } from "@/components/OneTimeCode";
 import { SignIns } from "@/components/SignIns";
@@ -335,6 +336,10 @@ export default function Settings() {
 
         <Part title={t("homeAssistant.title")}>
           <HomeAssistant />
+        </Part>
+
+        <Part title={t("cameras.title")}>
+          <Cameras />
         </Part>
 
         <Part title={t("settings.code")}>

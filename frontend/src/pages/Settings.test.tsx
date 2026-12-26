@@ -94,6 +94,7 @@ describe("Settings", () => {
       prints_followed: true,
       last: null,
     });
+    vi.spyOn(api, "cameraSettings").mockResolvedValue({ cameras: [], most: 4 });
     // The access keys part reads its own list: an answer, so that it
     // says nothing of its own to the tests of the other parts.
     vi.spyOn(api, "passkeys").mockResolvedValue({
@@ -178,7 +179,7 @@ describe("Settings", () => {
     expect(screen.getByText(/without the password/)).toBeInTheDocument();
     // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(10);
+    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(11);
   });
 
   it("keeps a switch as soon as it is changed, and says so", async () => {

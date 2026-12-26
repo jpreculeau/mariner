@@ -17,7 +17,9 @@ configure() {
       "$USER"
   fi
 
+  # dialout: the serial port of the printer. video: a camera on the ribbon.
   adduser "$USER" dialout
+  adduser "$USER" video
 
   uid=$(id -u "$USER")
   if [ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ]; then

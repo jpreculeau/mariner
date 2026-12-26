@@ -50,6 +50,8 @@ asks the printer again every 5 seconds. Until the first answer it says
   stands.
 * **Offline**: the page says **Printer not answering**. Check that the printer
   is switched on and that its cable is plugged in.
+* Whatever the printer is doing, a part headed **Cameras** shows what your
+  cameras see, once you added one (see :doc:`cameras`).
 * If Mariner itself does not answer, the page says **Mariner cannot be
   reached** and tries again by itself. No state word is shown then.
 
@@ -192,7 +194,7 @@ is ``false``, the page says **No history is kept**.
 The Settings page
 -----------------
 
-The page is headed **Settings** and has ten parts. In the first four, a
+The page is headed **Settings** and has eleven parts. In the first four, a
 change is kept when you press its button or tick its box, and the page says
 **Saved**.
 
@@ -240,6 +242,15 @@ heater adds a field, **Timer that limits the heater**, and a box, **Switch the
 heater on when a file arrives**. **Save and try** keeps them, sends a trial message and says how it went. Once linked,
 **Remove the link and its token** undoes it. From the Internet there are no
 fields. See :doc:`home-assistant`.
+
+Settings: Cameras
+~~~~~~~~~~~~~~~~~
+
+The cameras whose pictures are on the dashboard, each with what it sees now and
+a button to remove it. To add one, choose where it is, on the network or **On
+the ribbon connector of the Raspberry Pi**, fill in **Name of the camera** and
+**Address of the picture**, or **Number of the camera**, and press **Add this
+camera**. From the Internet none can be added or removed. See :doc:`cameras`.
 
 Settings: One-time code
 ~~~~~~~~~~~~~~~~~~~~~~~

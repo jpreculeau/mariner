@@ -53,6 +53,8 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   en est.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
   l'imprimante est allumée et que le câble de la liaison série est branché.
+* Quoi que fasse l'imprimante, une partie intitulée **Caméras** montre ce que voient vos
+  caméras, une fois que vous en avez ajouté une (voir :doc:`cameras`).
 * Si Mariner lui-même ne répond pas, la page affiche **Mariner est injoignable** et
   réessaie toute seule. Aucun mot d'état n'est alors affiché.
 
@@ -207,7 +209,7 @@ gardé**.
 La page Réglages
 ----------------
 
-La page a pour titre **Réglages** et compte dix parties. Dans les quatre premières, une
+La page a pour titre **Réglages** et compte onze parties. Dans les quatre premières, une
 modification est conservée quand vous appuyez sur son bouton ou cochez sa case, et la
 page affiche **Enregistré**.
 
@@ -257,6 +259,15 @@ chauffage**, et une case, **Allumer le chauffage à l'arrivée d'un fichier**.
 **Enregistrer et essayer** les garde, envoie un message d'essai et dit
 comment cela s'est passé. Une fois relié, **Retirer le lien et son jeton** l'annule.
 Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.
+
+Réglages : Caméras
+~~~~~~~~~~~~~~~~~~
+
+Les caméras dont l'image est sur le tableau de bord, chacune avec ce qu'elle voit en ce
+moment et un bouton pour la retirer. Pour en ajouter une, choisissez où elle est, sur le
+réseau ou **Sur le connecteur à nappe du Raspberry Pi**, remplissez **Nom de la caméra** et
+**Adresse de l'image**, ou **Numéro de la caméra**, puis appuyez sur **Ajouter cette
+caméra**. Depuis Internet, on ne peut ni en ajouter ni en retirer. Voir :doc:`cameras`.
 
 Réglages : Code à usage unique
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

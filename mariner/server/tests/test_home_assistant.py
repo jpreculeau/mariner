@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from pyexpect import expect
 
-from mariner.server import home_assistant, state
+from mariner.server import home_assistant, outgoing, state
 from mariner.server.app import app
 from mariner.server.home_assistant import Event
 from mariner.server.tests.home_assistant import TOKEN, HomeAssistant
@@ -372,9 +372,7 @@ class SendingTest(_Linked):
 
     def test_a_token_is_not_sent_in_the_clear_over_the_internet(self) -> None:
         self._link()
-        with patch(
-            "mariner.server.home_assistant._is_near", return_value=False
-        ) as near:
+        with patch("mariner.server.outgoing.is_near", return_value=False) as near:
             expect(self._problem()).to_equal("not_secured")
         expect(near.call_args.args).to_equal(("127.0.0.1",))
         expect(self.there.asked).to_equal([])
@@ -385,9 +383,9 @@ class SendingTest(_Linked):
             ("192.168.1.5", True),
             ("203.0.113.7", False),
         ):
-            expect(home_assistant._is_near(address)).to_equal(near)
+            expect(outgoing.is_near(address)).to_equal(near)
         with patch("mariner.config.get_not_local", return_value=["127.0.0.1"]):
-            expect(home_assistant._is_near("127.0.0.1")).to_equal(True)
+            expect(outgoing.is_near("127.0.0.1")).to_equal(True)
 
     def test_nobody_there_is_said(self) -> None:
         with socket.socket() as taken:

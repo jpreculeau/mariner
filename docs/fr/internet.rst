@@ -36,6 +36,9 @@ Ce qui est réservé au réseau local
   dit ce que sont l'imprimante et l'ordinateur.
 - **Le lien avec Home Assistant** (``/api/home_assistant``), même une fois connecté :
   il fait parler Mariner à un autre ordinateur (voir :doc:`home-assistant`).
+- **L'ajout et le retrait des caméras** (``/api/cameras/settings``), même une fois
+  connecté : Mariner interroge ensuite les adresses qu'on lui a données. Leurs images
+  sont montrées à qui est connecté, depuis Internet aussi (voir :doc:`cameras`).
 
 Depuis une adresse qui n'est pas locale, ces demandes reçoivent pour réponse
 ``403`` avec le code ``local_network_only`` (pour un fichier, avant que la

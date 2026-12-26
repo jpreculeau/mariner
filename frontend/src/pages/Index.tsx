@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrintProgress } from "@/components/PrintProgress";
 import { AdhesionNotice } from "@/components/AdhesionNotice";
 import { PrintControls } from "@/components/PrintControls";
+import { CameraPictures } from "@/components/CameraPictures";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { api, mapPrinterState, type PrinterStatus } from "@/lib/api";
@@ -208,6 +209,8 @@ export default function Index() {
           </Button>
         </div>
       )}
+
+      <CameraPictures />
 
       {status === "idle" && lastPrint && <LastPrintCard print={lastPrint} />}
     </div>

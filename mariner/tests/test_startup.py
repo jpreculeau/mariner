@@ -45,7 +45,12 @@ class StartupTest(TestCase):
         kept.start()
         self.addCleanup(kept.stop)
         # Nothing is left running that would tell Home Assistant.
-        for running in (server.home_assistant, server.thermometer, server.heating):
+        for running in (
+            server.home_assistant,
+            server.thermometer,
+            server.heating,
+            server.cameras,
+        ):
             started = patch.object(running, "start")
             started.start()
             self.addCleanup(started.stop)
@@ -95,6 +100,8 @@ class StartupTest(TestCase):
         ), patch.object(
             server.heating, "start", side_effect=record("heating")
         ), patch.object(
+            server.cameras, "start", side_effect=record("cameras")
+        ), patch.object(
             server, "serve", side_effect=record("serve")
         ), patch.object(
             server.state, "session_key", return_value=b"k" * 32
@@ -125,6 +132,7 @@ class StartupTest(TestCase):
                 "following",
                 "thermometer",
                 "heating",
+                "cameras",
                 "serve",
             ],
         )

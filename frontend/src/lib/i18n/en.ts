@@ -130,6 +130,52 @@ export const en = {
   "settings.back": "Mariner is back.",
   "settings.notBack":
     "Mariner is not back yet. Check that it is running, then reload this page.",
+  "cameras.title": "Cameras",
+  "cameras.intro":
+    "Optional. A picture of the printer on the dashboard, renewed every 20 seconds while somebody looks at it. Nothing is taken the rest of the time.",
+  "cameras.localOnly":
+    "Cameras are added and removed from the local network alone.",
+  "cameras.kind": "Where is the camera?",
+  "cameras.kind.network":
+    "On the network: a camera, or a program, that gives a picture at an address",
+  "cameras.kind.ribbon": "On the ribbon connector of the Raspberry Pi",
+  "cameras.name": "Name of the camera",
+  "cameras.name.hint": "For example Plate",
+  "cameras.address": "Address of the picture",
+  "cameras.address.hint":
+    "The address of a single picture in JPEG, not of a video. For example http://camera.local/picture.jpg",
+  "cameras.number": "Number of the camera",
+  "cameras.number.hint":
+    "0, unless several cameras are plugged into this Raspberry Pi.",
+  "cameras.upsideDown": "The camera is upside down",
+  "cameras.add": "Add this camera",
+  "cameras.added": "Camera added. Its picture comes in a few seconds.",
+  "cameras.incomplete": "Fill in every field first.",
+  "cameras.remove": "Remove {name}",
+  "cameras.removed": "Camera removed.",
+  "cameras.onRibbon": "On the ribbon connector, number {number}",
+  "cameras.picture": "What the camera {name} sees",
+  "cameras.takenAt": "Taken on {date}",
+  "cameras.taking": "The picture is on its way…",
+  "cameras.problem.unreachable":
+    "The camera cannot be reached. Check that it is on, and its address.",
+  "cameras.problem.no_answer": "The camera did not finish its answer in time.",
+  "cameras.problem.certificate":
+    "The certificate of the camera cannot be checked. Use http:// for a camera of your own network.",
+  "cameras.problem.not_secured":
+    "This address is outside the local network: it has to begin with https://.",
+  "cameras.problem.refused":
+    "The camera asks for a password. Give it an address that needs none, or that contains it.",
+  "cameras.problem.too_large":
+    "The picture is larger than 4 MB. Choose a smaller size in the camera.",
+  "cameras.problem.not_a_picture":
+    "What comes from this address is not a JPEG picture. It may be a page or a video.",
+  "cameras.problem.no_tool":
+    "The camera tool is missing. On the Raspberry Pi: sudo apt install rpicam-apps-lite",
+  "cameras.problem.no_camera":
+    "The Raspberry Pi sees no camera. Check the ribbon with the power off, then start again.",
+  "cameras.problem.failed":
+    "The camera gave an error. Check its address, or that no other program is using it.",
   "homeAssistant.title": "Home Assistant",
   "homeAssistant.intro":
     "Optional. Home Assistant sends you a message when a print is finished, stops by itself, is paused for you to check it, or when the printer goes silent. Nothing leaves Mariner until this is filled in.",
@@ -642,6 +688,9 @@ export const en = {
     "Mariner could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.",
   "error.login_required": "Sign in first.",
   "error.setting_not_valid": "This setting was not taken.",
+  "error.camera_not_valid":
+    "This was not taken. Check the name and the address of the camera; the address takes no name and password before the host.",
+  "error.no_picture": "There is no picture of this camera just now.",
   "error.home_assistant_not_valid":
     "This was not taken. Check the address, the token and the names.",
   "error.restart_not_available":

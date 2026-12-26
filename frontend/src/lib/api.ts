@@ -227,6 +227,53 @@ export interface HomeAssistantChanges {
   language: string;
 }
 
+export type CameraProblem =
+  | "unreachable"
+  | "no_answer"
+  | "certificate"
+  | "not_secured"
+  | "refused"
+  | "too_large"
+  | "not_a_picture"
+  | "no_tool"
+  | "no_camera"
+  | "failed";
+
+/** A camera, and when the picture there is of it was taken. */
+export interface CameraNow {
+  id: string;
+  name: string;
+  /** In seconds since 1970; null while there is no picture. */
+  taken_at: number | null;
+  problem: CameraProblem | null;
+}
+
+/** A camera on the ribbon connector, or a picture another device gives. */
+export type CameraGiven =
+  | { name: string; kind: "network"; address: string }
+  | { name: string; kind: "ribbon"; number: number; upside_down: boolean };
+
+export interface CameraSettings {
+  /** The address is without what follows "?", which can be a password. */
+  cameras: (
+    | {
+        id: string;
+        name: string;
+        kind: "network";
+        address: string;
+        address_cut: boolean;
+      }
+    | {
+        id: string;
+        name: string;
+        kind: "ribbon";
+        number: number;
+        upside_down: boolean;
+      }
+  )[];
+  most: number;
+}
+
 // Who is told when the server says that this page is not signed in, or
 // when where it stands may have changed.
 const signedOutListeners = new Set<() => void>();
@@ -552,7 +599,10 @@ function noted(error: ApiError): ApiError {
   return error;
 }
 
-async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+async function answerTo(
+  url: string,
+  options: RequestInit = {},
+): Promise<Response> {
   let res: Response;
   try {
     res = await fetchWithToken(url, options);
@@ -564,7 +614,11 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
       await errorFrom(res, `API error: ${res.status} ${res.statusText}`),
     );
   }
-  return res.json();
+  return res;
+}
+
+async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+  return (await answerTo(url, options)).json();
 }
 
 /** Send an object as JSON. */
@@ -925,6 +979,28 @@ export const api = {
 
   async tryHomeAssistant(): Promise<HomeAssistantTrial> {
     return post("/api/home_assistant/test");
+  },
+
+  /** Asking has Mariner take the pictures that are due. */
+  async cameras(): Promise<{ cameras: CameraNow[] }> {
+    return apiFetch("/api/cameras");
+  },
+
+  async cameraPicture(id: string): Promise<Blob> {
+    const url = `/api/cameras/${encodeURIComponent(id)}/picture`;
+    return (await answerTo(url)).blob();
+  },
+
+  async cameraSettings(): Promise<CameraSettings> {
+    return apiFetch<CameraSettings>("/api/cameras/settings");
+  },
+
+  async addCamera(camera: CameraGiven): Promise<CameraSettings> {
+    return post<CameraSettings>("/api/cameras/settings", camera);
+  },
+
+  async removeCamera(id: string): Promise<CameraSettings> {
+    return post<CameraSettings>("/api/cameras/settings/remove", { id });
   },
 
   async restart(): Promise<void> {
