@@ -9,6 +9,7 @@ import { Cameras } from "@/components/Cameras";
 import { HomeAssistant } from "@/components/HomeAssistant";
 import { OneTimeCode } from "@/components/OneTimeCode";
 import { SignIns } from "@/components/SignIns";
+import { PrinterProfile } from "@/components/PrinterProfile";
 import { PasswordField } from "@/components/PasswordField";
 import { toast } from "@/components/ui/sonner";
 import {
@@ -105,6 +106,10 @@ export default function Settings() {
         document
           .querySelector('meta[name="printer-display-name"]')
           ?.setAttribute("content", kept.settings.printer_display_name ?? "");
+      }
+      if ("printer_profile" in changes) {
+        // What is said of a file depends on the printer.
+        queryClient.invalidateQueries({ queryKey: ["fileDetails"] });
       }
       // That it waits for a restart is said here too, where it is sure
       // to be heard and seen: the notice is at the top of the page.
@@ -312,6 +317,11 @@ export default function Settings() {
               </Button>
             </div>
           </form>
+          <PrinterProfile
+            current={data.settings.printer_profile}
+            saving={saving !== null}
+            onUse={(profile) => keep({ printer_profile: profile })}
+          />
         </Part>
 
         <Part title={t("settings.prints")}>

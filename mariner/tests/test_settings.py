@@ -47,6 +47,7 @@ class SettingsTest(_WithState):
                 "sdcp_enabled": True,
                 "assume_printer_off": False,
                 "adhesion_check": False,
+                "printer_profile": None,
             }
         )
         # And nothing is made on the drive by looking.

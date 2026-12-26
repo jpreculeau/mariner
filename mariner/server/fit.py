@@ -1,8 +1,9 @@
 """Whether a file was sliced for the printer it is about to be printed on.
 
-Nobody is asked what the printer is: its screen is told by the files whose
-print completed on it, or by ``[sdcp] resolution`` and ``xyz_size`` where
-they are set. Without either, nothing is said of any file.
+Nobody has to say what the printer is: its screen is told by the files whose
+print completed on it. It is known before any print where a profile is chosen
+for the printer, or ``[sdcp] resolution`` and ``xyz_size`` are set. Without
+any of these, nothing is said of any file.
 """
 
 import math
@@ -15,6 +16,9 @@ from mariner.server.providers.sdcp.history import Screen, recorder
 
 # Slicers do not all round the size of a screen alike.
 _SIZE_TOLERANCE = 0.02
+# Nor do they all count the few columns some screens have beyond what they
+# show: 4096 for one, 4098 for the other.
+_PIXEL_TOLERANCE = 0.001
 
 
 def screen_of(sliced: SlicedModelFile) -> Screen:
@@ -56,7 +60,7 @@ def _alike(one: Sequence[float], other: Sequence[float], tolerance: float) -> bo
 
 
 def _same_pixels(one: Screen, other: Screen) -> bool:
-    return _alike(one[0], other[0], 0)
+    return _alike(one[0], other[0], _PIXEL_TOLERANCE)
 
 
 def _same_size(one: Screen, other: Screen) -> bool:

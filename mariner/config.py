@@ -774,14 +774,35 @@ def get_sdcp_enabled() -> bool:
     return _switch(_sdcp_config().get("enabled", True))
 
 
+def get_printer_profile() -> Optional[Dict[str, Any]]:
+    """The profile chosen on the page (see mariner.server.profiles), if any."""
+    profile = overrides.get("printer_profile")
+    return profile if isinstance(profile, dict) else None
+
+
+def _of_the_model(field: str, setting: str) -> Optional[str]:
+    """What the profile says of the printer, else ``[sdcp]``, else None."""
+    profile = get_printer_profile()
+    if profile is not None:
+        return str(profile[field])
+    configured = _sdcp_config().get(setting)
+    return None if configured is None else str(configured)
+
+
+def get_vat_ml() -> Optional[float]:
+    """How much resin the vat holds, where the profile says so."""
+    return (get_printer_profile() or {}).get("vat_ml")
+
+
 def get_sdcp_brand_name() -> str:
-    return str(_sdcp_config().get("brand_name", "CBD"))
+    brand = _of_the_model("brand", "brand_name")
+    return "CBD" if brand is None else brand
 
 
 def get_sdcp_machine_name() -> str:
-    configured = _sdcp_config().get("machine_name")
-    if configured is not None:
-        return str(configured)
+    model = _of_the_model("model", "machine_name")
+    if model is not None:
+        return model
     return get_printer_display_name() or "Mariner"
 
 
@@ -792,12 +813,12 @@ def get_sdcp_firmware_version() -> str:
 
 def get_sdcp_resolution() -> str:
     """Panel resolution as ``WxH``. Empty means derive it from a sliced file."""
-    return str(_sdcp_config().get("resolution", ""))
+    return _of_the_model("resolution", "resolution") or ""
 
 
 def get_sdcp_xyz_size() -> str:
     """Build volume as ``XxYxZ`` in mm. Empty means derive it from a file."""
-    return str(_sdcp_config().get("xyz_size", ""))
+    return _of_the_model("xyz_size", "xyz_size") or ""
 
 
 def get_sdcp_mainboard_id() -> Optional[str]:
@@ -827,7 +848,7 @@ def get_sdcp_internal_machine_name() -> str:
     (e.g. "Mars 3" alongside brand "ELEGOO") matches without the brand being
     counted twice. Empty means the field is not sent at all.
     """
-    return str(_sdcp_config().get("internal_machine_name", ""))
+    return _of_the_model("model", "internal_machine_name") or ""
 
 
 def get_sdcp_optional_devices() -> List[str]:

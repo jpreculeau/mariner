@@ -130,6 +130,22 @@ export const en = {
   "settings.back": "Mariner is back.",
   "settings.notBack":
     "Mariner is not back yet. Check that it is running, then reload this page.",
+  "profile.title": "Model of the printer",
+  "profile.intro":
+    "Slicers then show the right printer, and a file made for another one is told before its first print.",
+  "profile.model": "Model",
+  "profile.none": "Not chosen",
+  "profile.fromFile": "{printer} (from a file)",
+  "profile.resolution": "Screen: {size} pixels",
+  "profile.volume": "Build volume: {size} mm",
+  "profile.vat": "Vat: {volume} ml",
+  "profile.vat.unknown": "Vat: capacity not known",
+  "profile.use": "Use this model",
+  "profile.import": "Import a profile",
+  "profile.read":
+    "The file was read. This is what it says; it is not in use yet.",
+  "profile.read.same": "The file was read. It says what is already in use.",
+  "profile.export": "Export this profile",
   "cameras.title": "Cameras",
   "cameras.intro":
     "Optional. A picture of the printer on the dashboard, renewed every 20 seconds while somebody looks at it. Nothing is taken the rest of the time.",
@@ -654,6 +670,8 @@ export const en = {
     "It is made for a screen of {file} pixels; this printer's has {printer}, from what was printed or set here. If you agree, slice the model again with this printer chosen in the slicer.",
   "file.misfit.size":
     "It is made for a screen of {file}; this printer's measures {printer}, from what was printed or set here. If you agree, slice the model again with this printer chosen in the slicer.",
+  "file.vat":
+    "This print takes more resin than the vat holds ({volume} ml): it will need topping up along the way.",
   "file.print": "Start print",
   "file.print.anyway": "Start print anyway",
   "file.starting": "Starting…",
@@ -711,6 +729,10 @@ export const en = {
     "Mariner could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.",
   "error.login_required": "Sign in first.",
   "error.setting_not_valid": "This setting was not taken.",
+  "error.profile_not_valid":
+    "This file is not a printer profile Mariner can read. Nothing was changed.",
+  "error.profile_not_chosen":
+    "No model is chosen, so there is no profile to export.",
   "error.camera_not_valid":
     "This was not taken. Check the name and the address of the camera; the address takes no name and password before the host.",
   "error.no_picture": "There is no picture of this camera just now.",

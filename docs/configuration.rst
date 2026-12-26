@@ -94,9 +94,9 @@ Mariner reads the files once, when it starts. After a change, restart it:
 A change made in the files does not reach a Mariner that is already running.
 
 A few settings can also be changed from Mariner's own page once signed in
-(``printer_display_name``, ``uvtools_enabled``, ``sdcp_enabled``,
-``assume_printer_off`` and ``adhesion_check``), as :doc:`password-and-settings` explains. What is
-changed there is kept in the state folder and comes before the files. Of
+(``printer_display_name``, ``printer_profile``, ``uvtools_enabled``,
+``sdcp_enabled``, ``assume_printer_off`` and ``adhesion_check``), as
+:doc:`password-and-settings` explains. What is changed there is kept in the state folder and comes before the files. Of
 those, ``uvtools_enabled`` and ``sdcp_enabled`` are read when Mariner starts:
 changed from the page, they go on with the old value until Mariner is
 restarted, and the log names them. The page offers to restart Mariner where it
@@ -144,7 +144,7 @@ How Mariner talks to the printer. See :doc:`hardware-setup` for the wiring.
      - What it does
    * - ``[printer] display_name``
      - not set
-     - The name shown for the printer on the print status, and the model name network clients show unless ``[sdcp] machine_name`` says otherwise. Useful with several printers, each with its own Mariner. It can also be set from the page, which then wins; emptied there, the file's value is back.
+     - The name shown for the printer on the print status, and the model name network clients show unless ``[sdcp] machine_name``, or a model chosen in the page's settings, says otherwise. Useful with several printers, each with its own Mariner. It can also be set from the page, which then wins; emptied there, the file's value is back.
    * - ``[printer] serial_port``
      - ``"/dev/serial0"``
      - The serial port the printer's mainboard is wired to. The default is right on a Raspberry Pi wired as in the hardware set-up.
@@ -288,6 +288,8 @@ The [sdcp] section
 ~~~~~~~~~~~~~~~~~~
 
 The protocol ChiTuBox speaks. :doc:`network-printing` describes it, and :doc:`sdcp-clients` shows the clients. Nothing here is needed for it to work: each value only pins what a client shows.
+
+Where the model of the printer is chosen in the page's settings (see :doc:`screens`), its brand, names, resolution and build volume come before those written here.
 
 .. list-table::
    :header-rows: 1

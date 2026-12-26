@@ -122,10 +122,15 @@ If the file was sliced for a printer with another screen, the window says
 **This file seems to be for another printer**, with what differs, and the
 button reads **Start print anyway**. Mariner has nothing to be told for this:
 it learns the screen of your printer from the prints that completed on it.
-Before the first one it says nothing, unless ``[sdcp] resolution`` or
-``xyz_size`` is set. If you put Mariner on a printer with another screen, it may
+Before the first one it says nothing, unless the model of the printer is
+chosen (see `Settings: Printer`_) or ``[sdcp] resolution`` or ``xyz_size`` is
+set. If you put Mariner on a printer with another screen, it may
 warn wrongly until a first print completes there: start the print anyway. It warns in this window alone, not for a print started
 from a slicer or on the printer's own screen.
+
+If the model chosen says how much resin its vat holds and the print takes more,
+the window says so: the vat will need topping up along the way. The print can be
+started as usual.
 
 The box **Pause to check that it holds** is for this print alone: it starts as
 the settings say, and changing it here changes nothing for the next one. See
@@ -206,6 +211,20 @@ Settings: Printer
 The field **Name shown for the printer** (64 characters at most) and the
 button **Save the name**. The name is shown on the dashboard. Left empty, the
 name in the configuration file is used.
+
+Below, **Model of the printer**: pick yours in the list, look at its figures and
+press **Use this model**. Slicers then show the right brand, model, screen and
+build volume, and a file made for another printer is told before its first print
+(see `One file`_). A model chosen comes before what ``[sdcp]`` says
+in the configuration file; **Not chosen** goes back to it.
+
+If yours is not in the list, **Import a profile** takes a file written for it,
+and shows what it says before anything is changed. **Export this profile** saves
+the one in use, to pass on or to complete: with a line such as ``vat_ml = 300``
+added, for a vat that holds 300 ml, and the file imported again, the page says
+when a print takes more than the vat holds. No profile that comes with Mariner
+says it: no source that can be checked was found. How such a file is written:
+:ref:`Printer profiles`.
 
 Settings: Prints
 ~~~~~~~~~~~~~~~~

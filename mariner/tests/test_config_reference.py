@@ -40,7 +40,9 @@ READS_BUT_IS_NOT_A_GETTER = {
 }
 # Getters that read no key of the file nor of the page: none today. A getter
 # that does not read a setting has to be named here, with its reason.
-GETTERS_THAT_READ_NO_SETTING: Dict[str, str] = {}
+GETTERS_THAT_READ_NO_SETTING: Dict[str, str] = {
+    "get_vat_ml": "it is in the printer's profile, chosen on the page",
+}
 
 # What the Default column says in words where the getter's own default is
 # nothing, an empty text, or computed from the machine: no value to show.
@@ -821,11 +823,12 @@ class PageTest(PageChecks, TestCase):
                     pages = list(ast.literal_eval(node.value))
         expect(waiting).to_equal(["uvtools_enabled", "sdcp_enabled"])
         flat = _flat(self.text)
-        for name in set(waiting) | set(pages) | {"printer_display_name"}:
+        others = {"printer_display_name", "printer_profile"}
+        for name in set(waiting) | set(pages) | others:
             expect((name, f"``{name}``" in flat)).to_equal((name, True))
         # the keys the getters read from the page are the page's own
         names = set().union(*COLLECTED.page_keys.values())
-        expect(sorted(names)).to_equal(sorted(set(pages) | {"printer_display_name"}))
+        expect(sorted(names)).to_equal(sorted(set(pages) | others))
         expect("go on with the old value" in flat).to_equal(True)
 
     def test_the_page_is_in_the_index_and_in_plain_words(self) -> None:

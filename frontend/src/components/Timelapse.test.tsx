@@ -108,12 +108,20 @@ describe("Timelapse", () => {
 
   it("says what goes wrong, once it is on", async () => {
     draw({ ...off, camera: "a1", problem: "no_room" });
-    expect(await screen.findByText(/less than 500 MB/)).toBeVisible();
+    const said = await screen.findByText(/less than 500 MB/);
+    expect(said).toBeVisible();
+    expect(said.parentElement).toHaveAttribute("aria-live", "polite");
   });
 
   it("says that the program is missing before a print is lost", async () => {
     draw({ ...off, camera: "a1", can_be_made: false });
     expect(await screen.findByText(/apt install ffmpeg/)).toBeVisible();
+  });
+
+  it("has the place where it says so before anything goes wrong", async () => {
+    draw(off);
+    await screen.findByLabelText("Camera of the timelapse");
+    expect(document.querySelector("[aria-live=polite]")).toBeEmptyDOMElement();
   });
 
   it("says that prints are not followed", async () => {

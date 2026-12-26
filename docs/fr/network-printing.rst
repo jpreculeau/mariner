@@ -209,7 +209,9 @@ Configuration
 ^^^^^^^^^^^^^
 
 SDCP n'a besoin d'aucune configuration, mais chaque valeur peut être fixée dans
-``config.toml`` :
+``config.toml``. Si le modèle de l'imprimante est choisi dans les réglages de la
+page, sa marque, ses noms, sa résolution et son volume d'impression passent avant
+ceux qui sont écrits ici :
 
 .. code-block:: toml
 

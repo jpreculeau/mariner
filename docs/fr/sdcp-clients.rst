@@ -32,7 +32,8 @@ Avant de commencer
 
 Les clients affichent l'imprimante sous le nom que Mariner annonce, qui est par
 défaut le nom d'affichage de l'imprimante. La marque, le modèle, la résolution
-et le volume d'impression viennent de ``config.toml``. Sans rien de configuré
+et le volume d'impression viennent du modèle choisi dans les réglages de la page, sinon
+de ``config.toml``. Sans rien de configuré
 et sans fichier tranché à mesurer, un client affiche des valeurs vides ou
 nulles :
 
@@ -43,7 +44,9 @@ nulles :
    Rien n'est encore fixé dans ``config.toml`` : la marque est vide et l'écran
    annonce 0x0.
 
-Fixez ces valeurs une fois, et chaque client affiche les bonnes :
+Choisissez le modèle de votre imprimante dans la page (**Réglages**, **Imprimante**), et
+chaque client affiche les bonnes valeurs. Sans la page, fixez-les une fois dans
+``config.toml`` :
 
 .. code-block:: toml
 
@@ -240,8 +243,9 @@ Dépannage de SDCP
    Mariner ne peut pas demander à une carte contrôleur ChiTu, par la liaison
    série, sa marque, la résolution de son écran ni son volume d'impression. Il
    tire la résolution d'un fichier tranché quand il en a un, et annonce sinon
-   des zéros. Fixez ``brand_name``, ``machine_name``, ``resolution`` et
-   ``xyz_size`` dans ``config.toml``.
+   des zéros. Choisissez le modèle de votre imprimante dans la page
+   (**Réglages**, **Imprimante**), ou fixez ``brand_name``, ``machine_name``,
+   ``resolution`` et ``xyz_size`` dans ``config.toml``.
 
 **Le client affiche un avertissement matériel.**
    Certains clients affichent un triangle d'avertissement avec une panne

@@ -651,6 +651,10 @@ terminal:
    * - Name shown for the printer
      - Shown on the dashboard. Empty, the name in ``config.toml``
        (``display_name`` under ``[printer]``) is used.
+   * - Model of the printer
+     - Tells slicers which printer this is, and the page which files are for
+       another: see :doc:`screens`. Not chosen, what ``config.toml`` says under
+       ``[sdcp]`` is used.
    * - Pause to check that the print holds on the plate
      - Pauses each print started from Mariner once, early on, in its
        supports: see :doc:`screens`. Off to begin with.

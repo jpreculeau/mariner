@@ -949,6 +949,7 @@ class MarinerServerTest(TestCase):
                 "resin_cost": None,
                 "resin_currency": None,
                 "misfit": None,
+                "vat_ml": None,
                 "adhesion_check": False,
             }
         )
@@ -1006,6 +1007,7 @@ class MarinerServerTest(TestCase):
                 "resin_cost": None,
                 "resin_currency": None,
                 "misfit": None,
+                "vat_ml": None,
                 "adhesion_check": False,
             }
         )

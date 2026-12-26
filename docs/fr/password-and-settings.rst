@@ -719,6 +719,10 @@ terminal :
    * - Nom affiché pour l'imprimante
      - Affiché sur le tableau de bord. Vide, le nom de ``config.toml``
        (``display_name`` sous ``[printer]``) est utilisé.
+   * - Modèle de l'imprimante
+     - Dit aux trancheurs quelle est cette imprimante, et à la page quels fichiers sont
+       prévus pour une autre : voir :doc:`screens`. Non choisi, c'est ce que dit
+       ``config.toml`` sous ``[sdcp]`` qui sert.
    * - Faire une pause pour vérifier l'accroche au plateau
      - Met chaque impression lancée par Mariner en pause une seule fois, au
        début, dans ses supports : voir :doc:`screens`. Désactivé au départ.

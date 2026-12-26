@@ -70,7 +70,7 @@ def to_be_made() -> List[str]:
     return sorted(
         entry.name
         for entry in _folder().iterdir()
-        if _NAME.fullmatch(entry.name) and entry.is_dir()
+        if _NAME.fullmatch(entry.name) and entry.is_dir() and not entry.is_symlink()
     )
 
 
@@ -88,7 +88,7 @@ def forget_all_but(names: List[str]) -> None:
         name = entry.name.partition(".")[0]
         if not _NAME.fullmatch(name) or name in names:
             continue
-        if entry.is_dir():
+        if entry.is_dir() and not entry.is_symlink():
             shutil.rmtree(entry)
         else:
             entry.unlink()

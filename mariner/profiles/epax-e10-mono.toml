@@ -1,0 +1,5 @@
+brand = "EPAX"
+model = "E10 Mono"
+resolution = "3840x2400"
+xyz_size = "192x120x250"
+sources = ["https://raw.githubusercontent.com/sn4k3/UVtools/master/PrusaSlicer/printer/EPAX%20E10%20Mono.ini"]

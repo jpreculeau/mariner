@@ -203,7 +203,8 @@ Configuration
 ^^^^^^^^^^^^^
 
 SDCP needs no configuration, but every value can be pinned in
-``config.toml``:
+``config.toml``. Where the model of the printer is chosen in the page's settings,
+its brand, names, resolution and build volume come before those written here:
 
 .. code-block:: toml
 

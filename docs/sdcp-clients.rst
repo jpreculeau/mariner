@@ -29,7 +29,7 @@ Before you start
 
 Clients show the printer under the name Mariner reports, which defaults to the
 printer's display name. Brand, model, resolution and build volume come from
-``config.toml``. With nothing configured and no sliced file to measure, a
+the model chosen in the page's settings, else from ``config.toml``. With nothing configured and no sliced file to measure, a
 client shows empty or zero values:
 
 .. figure:: /_static/sdcp/chitumanager-details-unconfigured.png
@@ -39,7 +39,8 @@ client shows empty or zero values:
    Nothing pinned in ``config.toml`` yet, so the brand is blank and the screen
    reports 0x0.
 
-Set them once and every client shows the right thing:
+Choose the model of your printer in the page (**Settings**, **Printer**) and every
+client shows the right thing. Without the page, set the values once in ``config.toml``:
 
 .. code-block:: toml
 
@@ -221,7 +222,8 @@ Troubleshooting SDCP
 **The client shows the printer but the details are empty or zero.**
    Mariner cannot ask a ChiTu board over serial for its brand, screen
    resolution or build volume. It derives the resolution from a sliced file
-   when it has one, and otherwise reports zeros. Pin ``brand_name``,
+   when it has one, and otherwise reports zeros. Choose the model of your
+   printer in the page (**Settings**, **Printer**), or pin ``brand_name``,
    ``machine_name``, ``resolution`` and ``xyz_size`` in ``config.toml``.
 
 **The client shows a hardware warning.**

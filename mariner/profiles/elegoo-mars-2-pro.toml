@@ -1,0 +1,5 @@
+brand = "ELEGOO"
+model = "Mars 2 Pro"
+resolution = "1620x2560"
+xyz_size = "82.62x130.56x160"
+sources = ["https://raw.githubusercontent.com/sn4k3/UVtools/master/PrusaSlicer/printer/Elegoo%20Mars%202%20Pro.ini"]

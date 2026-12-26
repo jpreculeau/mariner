@@ -133,11 +133,14 @@ export function Timelapse({ cameras }: { cameras: CameraSettings["cameras"] }) {
           </p>
         </div>
       )}
-      {data.camera && problem && (
-        <p className="text-base leading-relaxed text-danger">
-          {t(WRONG[problem] ?? PROBLEMS.failed)}
-        </p>
-      )}
+      {/* Always there, for what comes into it to be read out. */}
+      <div aria-live="polite" className="empty:absolute">
+        {data.camera && problem && (
+          <p className="text-base leading-relaxed text-danger">
+            {t(WRONG[problem] ?? PROBLEMS.failed)}
+          </p>
+        )}
+      </div>
       <Button
         type="submit"
         className="h-auto min-h-10 justify-self-start whitespace-normal"

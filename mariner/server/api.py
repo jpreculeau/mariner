@@ -658,6 +658,11 @@ def list_files() -> Union[str, Response]:
         )
 
 
+def _vat_exceeded(volume_ml: Optional[float]) -> Optional[float]:
+    vat_ml = config.get_vat_ml()
+    return vat_ml if vat_ml is not None and (volume_ml or 0) > vat_ml else None
+
+
 @api.route("/file_details", methods=["GET"])
 def file_details() -> Union[str, Response]:
     filename = request.args.get("filename")
@@ -677,6 +682,8 @@ def file_details() -> Union[str, Response]:
             "print_time_secs": sliced_model_file.print_time_secs,
             **resin_figures(sliced_model_file.volume_ml, sliced_model_file.weight_g),
             "misfit": misfit(sliced_model_file),
+            # What the vat holds, where the print takes more than that.
+            "vat_ml": _vat_exceeded(sliced_model_file.volume_ml),
             # Whether its print would be paused to see that it holds, unless
             # told otherwise; None where that cannot be done.
             "adhesion_check": (

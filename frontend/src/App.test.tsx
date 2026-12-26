@@ -180,6 +180,7 @@ describe("App", () => {
         sdcp_enabled: true,
         assume_printer_off: false,
         adhesion_check: false,
+        printer_profile: null,
       },
       restart_needed: false,
       can_restart: true,

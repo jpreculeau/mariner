@@ -31,6 +31,7 @@ from mariner.server import (
     home_assistant,
     https,
     origin,
+    profiles,
     refusals,
     sessions,
     settings,
@@ -55,6 +56,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 flask_app.register_blueprint(api_blueprint)
 flask_app.register_blueprint(auth_blueprint)
 flask_app.register_blueprint(settings.settings_api)
+flask_app.register_blueprint(profiles.profiles_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
 flask_app.register_blueprint(cameras.cameras_api)
 flask_app.register_blueprint(timelapse.timelapse_api)

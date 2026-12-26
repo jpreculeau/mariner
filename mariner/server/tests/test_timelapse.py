@@ -593,6 +593,36 @@ class VideoTest(Kept):
         timelapse.look()
         expect((self._names(), self._ran())).to_equal((["notes"], 0))
 
+    def test_a_folder_that_is_a_link_is_left_alone(self) -> None:
+        self._tools()
+        task_id = self._ended(pictures=0)
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        (elsewhere / "keep.txt").write_bytes(b"")
+        self.folder().mkdir()
+        (self.folder() / task_id).symlink_to(elsewhere)
+        timelapse.look()
+        expect((self.folder() / task_id).is_symlink()).to_equal(True)
+        # The link alone goes, once its print left the history.
+        with patch.object(self.store, "task_ids", return_value=["f" * 32]):
+            timelapse.look()
+        expect(self._names()).to_equal([])
+        expect((elsewhere / "keep.txt").exists()).to_equal(True)
+
+    def test_a_video_that_waits_is_told_of_though_another_is_made(self) -> None:
+        # The first has fewer pictures than its video is found to need.
+        first, second = self._ended(pictures=30), self._ended()
+        self._tools()
+        timelapse.look()
+        expect(self._names()).to_equal(sorted([first, f"{second}.mp4"]))
+        timelapse._note(None)
+        expect(self.client.get(URL).get_json()["problem"]).to_equal("no_video")
+        # Not any more, once its print left the history.
+        with patch.object(self.store, "task_ids", return_value=[second]):
+            timelapse.look()
+            timelapse._note(None)
+        expect(self.client.get(URL).get_json()["problem"]).to_equal(None)
+
     def test_a_removal_that_was_cut_short_is_finished(self) -> None:
         self._tools()
         task_id = self._ended()
@@ -615,7 +645,13 @@ class VideoTest(Kept):
         self._ended()
         timelapse.look()
         told = (self.root / "told").read_text()
-        for asked in ("-rc-lookahead 0 -bf 0", "-maxrate 8M -bufsize 8M"):
+        for asked in (
+            "-y -threads 1 ",
+            "-preset superfast",
+            "-rc-lookahead 0 -bf 0",
+            "-maxrate 8M -bufsize 8M",
+            "-threads 2 ",
+        ):
             expect(asked in told).to_equal(True)
 
     def test_the_video_gives_way_and_is_not_made_for_ever(self) -> None:

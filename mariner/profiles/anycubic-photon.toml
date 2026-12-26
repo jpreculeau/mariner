@@ -1,0 +1,5 @@
+brand = "Anycubic"
+model = "Photon"
+resolution = "1440x2560"
+xyz_size = "68.04x120.96x155"
+sources = ["https://raw.githubusercontent.com/sn4k3/UVtools/master/PrusaSlicer/printer/Anycubic%20Photon.ini"]

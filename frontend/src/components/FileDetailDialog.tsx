@@ -211,6 +211,11 @@ export function FileDetailDialog({
             {/* There before it has anything to say, so that it is read out. */}
             <div role="status" className="empty:absolute">
               {details?.misfit && <MisfitWarning misfit={details.misfit} />}
+              {details?.vat_ml != null && (
+                <p className="mt-2 text-sm text-muted-foreground first:mt-0">
+                  {t("file.vat", { volume: number(details.vat_ml, 0) })}
+                </p>
+              )}
             </div>
             <div className="mx-auto flex h-[min(28vh,18rem)] w-full items-center justify-center overflow-hidden rounded-md border bg-muted">
               {/* Asked for once the details are known, under an address

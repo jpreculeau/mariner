@@ -311,6 +311,14 @@ Changer les réglages
      - ``setting_not_valid``
      - Choisissez une valeur que le réglage accepte, puis enregistrez de nouveau. Rien n'a été modifié. Voir :doc:`password-and-settings`.
 
+   * - Ce fichier n'est pas un profil d'imprimante lisible par Mariner. Rien n'a été changé.
+     - ``profile_not_valid``
+     - Corrigez le fichier, puis importez-le de nouveau. Voir :ref:`Profils d'imprimante`.
+
+   * - Aucun modèle n'est choisi : il n'y a pas de profil à exporter.
+     - ``profile_not_chosen``
+     - Choisissez d'abord le modèle de l'imprimante dans les réglages de la page. Voir :doc:`screens`.
+
    * - Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.
      - ``home_assistant_not_valid``
      - Vérifiez l'adresse, le jeton et les noms, puis enregistrez de nouveau. Voir :doc:`home-assistant`.

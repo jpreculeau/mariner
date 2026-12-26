@@ -14,6 +14,7 @@ import {
   voltageText,
 } from "@/lib/diagnostics";
 import { errorText } from "@/lib/errors";
+import { saveAs } from "@/lib/save";
 import { useI18n } from "@/lib/i18n";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -86,16 +87,10 @@ export function Diagnostics() {
 
   const download = (found: Found) => {
     const now = new Date();
-    const url = URL.createObjectURL(
+    saveAs(
       new Blob([reportText(found, now)], { type: "text/plain;charset=utf-8" }),
+      reportFileName(now),
     );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = reportFileName(now);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url));
   };
 
   const when = new Intl.DateTimeFormat(lang, {

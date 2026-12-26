@@ -131,11 +131,16 @@ Si le fichier a été tranché pour une imprimante dont l'écran est différent,
 fenêtre affiche **Ce fichier semble prévu pour une autre imprimante**, avec ce qui
 diffère, et le bouton devient **Lancer quand même**. Vous n'avez rien à indiquer à
 Mariner : il apprend l'écran de votre imprimante grâce aux impressions qui s'y sont
-terminées. Avant la première, il ne dit rien, sauf si ``[sdcp] resolution`` ou
-``xyz_size`` est réglé. Si vous branchez Mariner sur une imprimante dont l'écran est
+terminées. Avant la première, il ne dit rien, sauf si le modèle de l'imprimante est
+choisi (voir `Réglages : Imprimante`_) ou si ``[sdcp] resolution`` ou ``xyz_size``
+est réglé. Si vous branchez Mariner sur une imprimante dont l'écran est
 différent, il peut avertir à tort jusqu'à ce qu'une première impression s'y termine : lancez-la
 quand même. L'avertissement n'apparaît que dans cette fenêtre, pas pour
 une impression lancée depuis un trancheur ou sur l'écran de l'imprimante.
+
+Si le modèle choisi indique la contenance de sa cuve et que l'impression demande plus
+de résine, la fenêtre le dit : il faudra en rajouter en cours de route. L'impression se
+lance comme d'habitude.
 
 La case **Faire une pause pour vérifier l'accroche** ne vaut que pour cette
 impression : elle suit d'abord les réglages, et la changer ici ne change rien pour la
@@ -221,6 +226,21 @@ Réglages : Imprimante
 Le champ **Nom affiché pour l'imprimante** (64 caractères au plus) et le bouton
 **Enregistrer le nom**. Le nom s'affiche sur le tableau de bord. S'il est vide, c'est
 le nom indiqué dans le fichier de configuration qui est utilisé.
+
+En dessous, **Modèle de l'imprimante** : choisissez le vôtre dans la liste, regardez ses
+caractéristiques et appuyez sur **Utiliser ce modèle**. Les trancheurs affichent alors
+la bonne marque, le bon modèle, le bon écran et le bon volume d'impression, et un fichier
+prévu pour une autre imprimante est signalé dès la première impression (voir `Un
+fichier`_). Un modèle choisi passe avant ce que dit ``[sdcp]`` dans le fichier de
+configuration ; **Non choisi** y revient.
+
+Si le vôtre n'est pas dans la liste, **Importer un profil** prend un fichier écrit pour
+lui, et montre ce qu'il contient avant de changer quoi que ce soit. **Exporter ce
+profil** enregistre celui qui sert, pour le transmettre ou le compléter : avec une ligne
+comme ``vat_ml = 300`` en plus, pour une cuve de 300 ml, et le fichier importé de
+nouveau, la page dit quand une impression demande plus que la cuve n'en contient. Aucun
+profil fourni avec Mariner ne donne cette contenance : aucune source vérifiable n'a
+été trouvée. Comment s'écrit un tel fichier : :ref:`Profils d'imprimante`.
 
 Réglages : Impressions
 ~~~~~~~~~~~~~~~~~~~~~~

@@ -1,0 +1,5 @@
+brand = "ELEGOO"
+model = "Saturn S"
+resolution = "4098x2560"
+xyz_size = "196.704x122.88x210"
+sources = ["https://raw.githubusercontent.com/sn4k3/UVtools/master/PrusaSlicer/printer/Elegoo%20Saturn%20S.ini"]

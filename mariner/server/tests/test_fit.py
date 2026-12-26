@@ -76,12 +76,17 @@ class MisfitTest(TestCase):
             ("size", [68.04, 120.96], [74.0, 131.0])
         )
 
+    def test_screens_that_are_nearly_alike_are_told_apart(self) -> None:
+        self._printed((1440, 2564), (68.04, 120.96))
+        expect(misfit(self.sliced) is None).to_equal(False)
+
     def test_slicers_that_say_it_otherwise_are_not_other_printers(self) -> None:
         for pixels, size in (
             ((1440, 2560), (68.04, 120.96)),
             ((1440, 2560), (68.0, 121.0)),
             ((2560, 1440), (120.96, 68.04)),
             ((1440, 2560), (0.0, 0.0)),
+            ((1440, 2562), (68.04, 120.96)),
         ):
             with self.subTest(pixels=pixels, size=size):
                 self.recorder = PrintRecorder(

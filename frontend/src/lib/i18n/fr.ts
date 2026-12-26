@@ -133,6 +133,22 @@ export const fr: Record<TextKey, string> = {
   "settings.back": "Mariner est de retour.",
   "settings.notBack":
     "Mariner n'est pas encore de retour. Vérifiez qu'il tourne, puis rechargez cette page.",
+  "profile.title": "Modèle de l'imprimante",
+  "profile.intro":
+    "Les trancheurs affichent alors la bonne imprimante, et un fichier prévu pour une autre est signalé dès la première impression.",
+  "profile.model": "Modèle",
+  "profile.none": "Non choisi",
+  "profile.fromFile": "{printer} (depuis un fichier)",
+  "profile.resolution": "Écran\u00a0: {size} pixels",
+  "profile.volume": "Volume d'impression\u00a0: {size} mm",
+  "profile.vat": "Cuve\u00a0: {volume} ml",
+  "profile.vat.unknown": "Cuve\u00a0: capacité inconnue",
+  "profile.use": "Utiliser ce modèle",
+  "profile.import": "Importer un profil",
+  "profile.read":
+    "Le fichier a été lu. Voici ce qu'il contient\u00a0; il ne sert pas encore.",
+  "profile.read.same": "Le fichier a été lu. Il contient ce qui sert déjà.",
+  "profile.export": "Exporter ce profil",
   "cameras.title": "Caméras",
   "cameras.intro":
     "Facultatif. Une image de l'imprimante sur le tableau de bord, renouvelée toutes les 20 secondes tant que quelqu'un la regarde. Rien n'est pris le reste du temps.",
@@ -666,6 +682,8 @@ export const fr: Record<TextKey, string> = {
     "Il est fait pour un écran de {file} pixels\u00a0; celui de cette imprimante en a {printer}, d'après ce qui a été imprimé ou réglé ici. Si c'est exact, tranchez à nouveau le modèle en choisissant cette imprimante dans le trancheur.",
   "file.misfit.size":
     "Il est fait pour un écran de {file}\u00a0; celui de cette imprimante mesure {printer}, d'après ce qui a été imprimé ou réglé ici. Si c'est exact, tranchez à nouveau le modèle en choisissant cette imprimante dans le trancheur.",
+  "file.vat":
+    "Cette impression demande plus de résine que la cuve n'en contient ({volume} ml)\u00a0: il faudra en rajouter en cours de route.",
   "file.print": "Lancer l'impression",
   "file.print.anyway": "Lancer quand même",
   "file.starting": "Lancement…",
@@ -719,6 +737,10 @@ export const fr: Record<TextKey, string> = {
     "Mariner n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule. Rien n'a été modifié.",
   "error.login_required": "Connectez-vous d'abord.",
   "error.setting_not_valid": "Ce réglage n'a pas été pris en compte.",
+  "error.profile_not_valid":
+    "Ce fichier n'est pas un profil d'imprimante lisible par Mariner. Rien n'a été changé.",
+  "error.profile_not_chosen":
+    "Aucun modèle n'est choisi\u00a0: il n'y a pas de profil à exporter.",
   "error.camera_not_valid":
     "Rien n'a été changé. Vérifiez le nom et l'adresse de la caméra\u00a0; l'adresse n'accepte pas de nom ni de mot de passe avant l'hôte.",
   "error.no_picture": "Il n'y a pas d'image de cette caméra pour le moment.",

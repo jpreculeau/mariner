@@ -74,6 +74,7 @@ const plain = {
   resin_cost: null,
   resin_currency: null,
   misfit: null,
+  vat_ml: null,
   adhesion_check: null,
 };
 
@@ -560,6 +561,18 @@ describe("FileDetailDialog", () => {
         "a screen of 4098 × 2560 pixels; this printer's has 3840 × 2400,",
       );
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    });
+
+    it("says when the vat holds less than the print takes", async () => {
+      renderPrintable(vi.fn(), { vat_ml: 300 });
+
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "more resin than the vat holds (300 ml)",
+        ),
+      );
+      // It is no reason to think twice about the file.
+      expect(screen.getByRole("button", { name: "Start print" })).toBeVisible();
     });
 
     it("warns of a screen of another size", async () => {

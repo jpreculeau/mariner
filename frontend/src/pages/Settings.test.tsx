@@ -22,6 +22,7 @@ const shown: SettingsResponse = {
     sdcp_enabled: true,
     assume_printer_off: false,
     adhesion_check: false,
+    printer_profile: null,
   },
   restart_needed: false,
   can_restart: true,
@@ -80,6 +81,7 @@ describe("Settings", () => {
     vi.spyOn(api, "settings").mockResolvedValue(shown);
     // As for the access keys: the diagnostics part reads its own.
     vi.spyOn(api, "diagnostics").mockResolvedValue(nothingYet);
+    vi.spyOn(api, "profiles").mockResolvedValue({ profiles: [] });
     vi.spyOn(api, "homeAssistant").mockResolvedValue({
       enabled: false,
       address: "",
@@ -107,6 +109,40 @@ describe("Settings", () => {
       most: 10,
       name_at_most: 40,
     });
+  });
+
+  it("uses the model of the printer picked, and stays where it was", async () => {
+    const one = {
+      brand: "Maker",
+      model: "One",
+      resolution: "3840x2400",
+      xyz_size: "192x120x200",
+    };
+    vi.mocked(api.profiles).mockResolvedValue({ profiles: [one] });
+    const save = vi.spyOn(api, "saveSettings").mockResolvedValue({
+      ...shown,
+      settings: { ...shown.settings, printer_profile: { ...one } },
+    });
+    const refresh = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+    renderSettings();
+    fireEvent.change(await screen.findByLabelText("Model"), {
+      target: { value: "0" },
+    });
+    const use = screen.getByRole("button", { name: "Use this model" });
+    use.focus();
+    fireEvent.click(use);
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({ printer_profile: one }),
+    );
+    // In use: it can be exported, and there is nothing left to do.
+    expect(
+      await screen.findByRole("button", { name: "Export this profile" }),
+    ).toBeVisible();
+    expect(use).toHaveAttribute("aria-disabled", "true");
+    expect(use).toHaveFocus();
+    // What was said of the files was for another printer.
+    expect(refresh).toHaveBeenCalledWith({ queryKey: ["fileDetails"] });
   });
 
   it("has a part for the access keys, after the one-time code", async () => {

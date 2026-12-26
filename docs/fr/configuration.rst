@@ -105,8 +105,8 @@ redémarrez-le :
 Un changement fait dans les fichiers n'atteint pas un Mariner qui tourne déjà.
 
 Quelques réglages peuvent aussi être changés depuis la page de Mariner une fois
-connecté (``printer_display_name``, ``uvtools_enabled``, ``sdcp_enabled``,
-``assume_printer_off`` et ``adhesion_check``), comme l'explique :doc:`la page du mot de passe et des réglages <password-and-settings>`. Ce qui est changé là est gardé dans le dossier d'état et passe avant les
+connecté (``printer_display_name``, ``printer_profile``, ``uvtools_enabled``,
+``sdcp_enabled``, ``assume_printer_off`` et ``adhesion_check``), comme l'explique :doc:`la page du mot de passe et des réglages <password-and-settings>`. Ce qui est changé là est gardé dans le dossier d'état et passe avant les
 fichiers. Parmi eux, ``uvtools_enabled`` et ``sdcp_enabled`` sont lus au
 démarrage de Mariner : changés depuis la page, ils gardent l'ancienne valeur
 jusqu'au redémarrage de Mariner, et le journal les nomme. La page propose de
@@ -155,7 +155,7 @@ Comment Mariner parle à l'imprimante. Voir :doc:`la page sur le branchement <ha
      - Ce qu'il fait
    * - ``[printer] display_name``
      - non défini
-     - Le nom affiché pour l'imprimante dans l'état de l'impression, et le nom de modèle que les clients du réseau affichent, sauf si ``[sdcp] machine_name`` dit autrement. Utile avec plusieurs imprimantes, chacune avec son propre Mariner. Il peut aussi être réglé depuis la page, qui l'emporte alors ; vidé là, la valeur du fichier revient.
+     - Le nom affiché pour l'imprimante dans l'état de l'impression, et le nom de modèle que les clients du réseau affichent, sauf si ``[sdcp] machine_name``, ou un modèle choisi dans les réglages de la page, dit autrement. Utile avec plusieurs imprimantes, chacune avec son propre Mariner. Il peut aussi être réglé depuis la page, qui l'emporte alors ; vidé là, la valeur du fichier revient.
    * - ``[printer] serial_port``
      - ``"/dev/serial0"``
      - Le port série auquel la carte contrôleur de l'imprimante est reliée. La valeur par défaut convient sur un Raspberry Pi câblé comme le décrit la page sur le branchement.
@@ -299,6 +299,8 @@ La section [sdcp]
 ~~~~~~~~~~~~~~~~~
 
 Le protocole que parle ChiTuBox. :doc:`La page sur l'impression en réseau <network-printing>` le décrit, et :doc:`la page sur l'impression par SDCP <sdcp-clients>` montre les clients. Rien ici n'est nécessaire pour qu'il fonctionne : chaque valeur ne fait que fixer ce qu'un client affiche.
+
+Quand le modèle de l'imprimante est choisi dans les réglages de la page (voir :doc:`screens`), sa marque, ses noms, sa résolution et son volume d'impression passent avant ceux écrits ici.
 
 .. list-table::
    :header-rows: 1

@@ -23,4 +23,38 @@ D'autres imprimantes fonctionnent probablement avec Mariner, sans aucune
 modification du logiciel. Dites-nous si vous réussissez à utiliser Mariner avec
 une autre imprimante !
 
+Profils d'imprimante
+--------------------
+
+Un profil dit ce qui est vrai de toutes les imprimantes d'un même modèle. Mariner est
+fourni avec celui de la plupart des imprimantes ci-dessus, dans le dossier
+``mariner/profiles`` de son dépôt, un fichier par modèle ; choisissez le vôtre dans les
+réglages de la page (voir :doc:`screens`). Un fichier se présente ainsi :
+
+.. code-block:: toml
+
+   brand = "ELEGOO"
+   model = "Saturn S"
+   resolution = "4098x2560"
+   xyz_size = "196.704x122.88x210"
+   vat_ml = 300
+   sources = ["https://example.com/the-page-that-says-so"]
+
+- ``brand`` et ``model`` : la marque et le modèle que les trancheurs affichent,
+  64 caractères au plus chacun ;
+- ``resolution`` : les pixels de l'écran, tels que le trancheur les écrit dans ses
+  fichiers ;
+- ``xyz_size`` : le volume d'impression en millimètres ;
+- ``vat_ml`` : la contenance de la cuve en millilitres de résine. À omettre si elle n'est
+  pas connue (300 est ici un exemple) ;
+- ``sources`` : les adresses ``https`` où vérifier ces valeurs. Mariner ne les ouvre
+  jamais.
+
+Il ne peut rien contenir d'autre : un profil ne change aucun autre réglage.
+
+Pour que le vôtre soit fourni avec Mariner, ouvrez une *pull request* qui ajoute son
+fichier, nommé d'après la marque et le modèle (``elegoo-saturn-s.toml``). Chaque valeur
+doit se trouver à l'une de ses ``sources`` : la page ou la notice du fabricant, ou les
+profils d'imprimantes d'un trancheur. Ce qui ne peut pas être vérifié n'y est pas mis.
+
 Page suivante : :doc:`requirements`.

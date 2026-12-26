@@ -17,7 +17,7 @@ from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner import config
 from mariner.printer import has_control_character
-from mariner.server import auth, state
+from mariner.server import auth, profiles, state
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -60,6 +60,11 @@ def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
                 raise NotASetting("the name of the printer is on one line")
             # Empty: back to what the configuration file says.
             kept[name] = name_given or None
+        elif name == "printer_profile":
+            try:
+                kept[name] = None if value is None else profiles.checked(value)
+            except profiles.NotAProfile as error:
+                raise NotASetting(f"this is not a printer profile: {error}") from None
         else:
             raise NotASetting(f"{name} is not a setting that is changed here")
     return kept
@@ -135,6 +140,7 @@ def current() -> Dict[str, Any]:
         "sdcp_enabled": config.get_sdcp_enabled(),
         "assume_printer_off": config.get_assume_printer_off(),
         "adhesion_check": config.get_adhesion_check(),
+        "printer_profile": config.get_printer_profile(),
     }
 
 

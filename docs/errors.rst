@@ -331,6 +331,14 @@ Changing settings
      - Choose a value the setting takes, then save again. Nothing was changed. See :doc:`password-and-settings`.
 
    * - Nothing was changed: *the reason*.
+     - ``profile_not_valid``
+     - The file is not a printer profile. Correct what the reason names, then import it again. See :ref:`Printer profiles`.
+
+   * - No profile is chosen, so there is none to export.
+     - ``profile_not_chosen``
+     - Choose the model of the printer in the page's settings first. See :doc:`screens`.
+
+   * - Nothing was changed: *the reason*.
      - ``home_assistant_not_valid``
      - Check the address, the token and the names, then save again. See :doc:`home-assistant`.
 

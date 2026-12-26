@@ -94,7 +94,8 @@ def _note(problem: Optional[str]) -> None:
     global _problem
     if problem is not None and problem != _problem:
         logger.warning("The timelapse has a problem: %s", problem)
-    _problem = problem
+    # A video that waits for the next start goes on being told of.
+    _problem = problem or ("no_video" if _given_up else None)
 
 
 class _NotPrinting(Exception):
@@ -181,7 +182,9 @@ def _make_videos(store: HistoryStore) -> None:
     if known:
         # None at all is more likely a history that could not be read.
         film.forget_all_but(known)
-    for name in film.to_be_made():
+    waiting = film.to_be_made()
+    _given_up.intersection_update(waiting)
+    for name in waiting:
         if name in _given_up:
             continue
         if not film.can_be_made():

@@ -98,10 +98,10 @@ are removed. **See the video** shows it, in the history and on the dashboard
 with the last print, and **Keep the video** saves it on your own device. A
 print that was stopped has its video too, from ten pictures on.
 
-- **Room.** The pictures of a print take some 100 MB on the drive for a video of
-  15 seconds, and four times that for one of 60, until it is made. A video takes
-  1 MB for each second at most, and ``ffmpeg`` itself some 400 MB. With less than 500 MB left, no more
-  pictures are taken, and the video is made of those there are.
+- **Room.** The pictures of a print take some 100 MB on the drive for a video of 15
+  seconds, and four times that for one of 60, until it is made. A video takes 1 MB for
+  each second at most, and ``ffmpeg`` itself some 400 MB. With less than 500 MB left, no
+  more pictures are taken, and the video is made of those there are.
 - **How long videos are kept.** As long as their print is in the history: the
   latest 50 prints, unless ``[sdcp] history_limit`` says otherwise (see
   :doc:`configuration`). Keep elsewhere those you care about.

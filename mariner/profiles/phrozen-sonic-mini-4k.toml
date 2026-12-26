@@ -1,0 +1,5 @@
+brand = "Phrozen"
+model = "Sonic Mini 4K"
+resolution = "3840x2160"
+xyz_size = "134.4x75.6x130"
+sources = ["https://raw.githubusercontent.com/sn4k3/UVtools/master/PrusaSlicer/printer/Phrozen%20Sonic%20Mini%204K.ini"]

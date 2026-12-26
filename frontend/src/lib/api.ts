@@ -127,6 +127,8 @@ export interface FileDetailsResponse {
   resin_currency: string | null;
   /** Set where the file was sliced for another printer than this one. */
   misfit: Misfit | null;
+  /** What the vat holds, where the print takes more than that. */
+  vat_ml: number | null;
   /** Whether its print is paused to see that it holds, unless told
    * otherwise; null where that cannot be done. */
   adhesion_check: boolean | null;
@@ -162,8 +164,22 @@ export interface AuthState {
   password_here?: boolean;
 }
 
+/** What is true of every printer of one model. */
+export interface PrinterProfile {
+  brand: string;
+  model: string;
+  /** "WIDTHxHEIGHT", in pixels. */
+  resolution: string;
+  /** "XxYxZ", in millimetres. */
+  xyz_size: string;
+  /** Left out where it is not known. */
+  vat_ml?: number;
+  sources?: string[];
+}
+
 /** The settings that can be changed from the page. */
 export interface Settings {
+  printer_profile: PrinterProfile | null;
   printer_display_name: string | null;
   uvtools_enabled: boolean;
   sdcp_enabled: boolean;
@@ -976,6 +992,29 @@ export const api = {
 
   async removeCode(current: string): Promise<void> {
     await post("/api/auth/code/remove", { current });
+  },
+
+  /** The printer profiles that come with Mariner. */
+  async profiles(): Promise<{ profiles: PrinterProfile[] }> {
+    return apiFetch("/api/profiles");
+  },
+
+  /** The profile in a file. Nothing is changed. */
+  async readProfile(file: Blob): Promise<{ profile: PrinterProfile }> {
+    return apiFetch("/api/profiles/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/toml" },
+      // A little more than a profile may have is enough to be told so.
+      body: file.slice(0, 10_000),
+    });
+  },
+
+  /** The profile in use, as a file, and the name it is to have. */
+  async exportProfile(): Promise<{ content: Blob; name: string }> {
+    const answer = await answerTo("/api/profiles/chosen.toml");
+    const given = answer.headers.get("Content-Disposition") ?? "";
+    const name = /filename="([a-z0-9.-]+)"/.exec(given)?.[1];
+    return { content: await answer.blob(), name: name ?? "printer.toml" };
   },
 
   async settings(): Promise<SettingsResponse> {

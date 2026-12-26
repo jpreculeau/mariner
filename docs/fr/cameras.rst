@@ -100,8 +100,8 @@ impression interrompue a sa vidéo aussi, à partir de dix images.
 - **Place.** Les images d'une impression prennent environ 100 Mo sur le disque pour une
   vidéo de 15 secondes, et quatre fois plus pour une de 60, jusqu'à ce qu'elle soit
   faite. Une vidéo prend au plus 1 Mo par seconde, et ``ffmpeg`` lui-même environ
-  400 Mo. S'il reste moins de 500 Mo,
-  plus aucune image n'est prise, et la vidéo est faite avec celles qu'il y a.
+  400 Mo. S'il reste moins de 500 Mo, plus aucune image n'est prise, et la vidéo est
+  faite avec celles qu'il y a.
 - **Combien de temps les vidéos sont gardées.** Tant que leur impression est dans
   l'historique : les 50 dernières, sauf si ``[sdcp] history_limit`` dit autre chose (voir
   :doc:`configuration`). Gardez ailleurs celles auxquelles vous tenez.
