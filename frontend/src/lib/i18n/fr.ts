@@ -188,6 +188,7 @@ export const fr: Record<TextKey, string> = {
   "equipment.title": "Équipements",
   "equipment.heater": "Chauffage",
   "equipment.fan": "Ventilation",
+  "equipment.light": "Lumière",
   "equipment.on": "Allumer",
   "equipment.off": "Éteindre",
   "equipment.state.on": "En marche",
@@ -331,6 +332,11 @@ export const fr: Record<TextKey, string> = {
     "La ventilation s'allume quand l'imprimante répond, quand le chauffage s'allume et quand une impression commence. C'est la minuterie de Home Assistant qui l'éteint, une fois l'imprimante éteinte\u00a0: Mariner peut l'être aussi à ce moment-là.",
   "homeAssistant.after":
     "L'éteindre après l'extinction de l'imprimante (minutes)",
+  "homeAssistant.light": "Lumière près de l'imprimante (facultatif)",
+  "homeAssistant.light.hint":
+    "Son nom dans Home Assistant, par exemple light.ruban_imprimante",
+  "homeAssistant.follows":
+    "Lui donner la couleur de l'impression\u00a0: ambre tant qu'elle dure, verte une demi-heure une fois finie, rouge quand il faut aller voir l'imprimante. Elle est ensuite remise comme avant. Si vous la changez entre-temps, Mariner n'y touche plus jusqu'à la prochaine impression.",
   "homeAssistant.fanTimerNeeded":
     "Rien n'a été changé\u00a0: la ventilation demande une minuterie de Home Assistant, qui l'éteint après l'imprimante.",
   "homeAssistant.waitNotValid":

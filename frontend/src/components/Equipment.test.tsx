@@ -105,6 +105,23 @@ describe("Equipment", () => {
     );
   });
 
+  it("has a switch for the light, that says no more than on or off", async () => {
+    const light = (state: "on" | "off"): EquipmentOne => ({
+      ...heater({ state }),
+      id: "light",
+    });
+    draw(now([light("on")]), "fr");
+    expect(await theSwitch("Lumière")).toHaveAccessibleDescription("En marche");
+    const send = vi
+      .spyOn(api, "switchEquipment")
+      .mockResolvedValue(done(now([light("off")])));
+    fireEvent.click(await theSwitch("Lumière"));
+    await waitFor(async () =>
+      expect(await theSwitch("Lumière")).not.toBeChecked(),
+    );
+    expect(send).toHaveBeenCalledWith("light", false, false);
+  });
+
   it("does not hide that nothing will switch the heater off", async () => {
     draw(now([heater({ state: "on" })]));
     expect(await theSwitch("Heater")).toHaveAccessibleDescription(

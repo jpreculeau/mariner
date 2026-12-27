@@ -58,7 +58,8 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   ajoutez-la si elle n'est pas dans la liste, ou appuyez sur **Plus tard** : la question
   n'est plus posée. La même liste est dans les réglages (voir `Réglages : Imprimante`_).
 * Quoi que fasse l'imprimante, une partie intitulée **Équipements** a un interrupteur
-  pour le chauffage et un pour la ventilation, une fois que vous les avez nommés dans les
+  pour le chauffage, un pour la ventilation et un pour la lumière, une fois que vous les
+  avez nommés dans les
   réglages. Chacun dit ce qu'en dit Home Assistant : **En marche**, **À l'arrêt** ou
   **État inconnu**, et quand il doit s'éteindre. Si l'état est inconnu, il y a deux
   boutons à la place, **Allumer** et **Éteindre**. La page peut demander d'abord :
@@ -294,14 +295,15 @@ Réglages : Home Assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le lien avec Home Assistant, pour un message quand une impression a besoin de vous :
-sept champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
+huit champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
 **Notification à utiliser (facultatif)**, **Capteur de température (facultatif)**,
 **Script à lancer à chaque événement (facultatif)**, **Chauffage à éteindre après une
-impression (facultatif)** et **Ventilation à garder allumée avec l'imprimante
-(facultatif)**. Un chauffage ajoute un champ, **Minuterie qui limite le chauffage**, une
+impression (facultatif)**, **Ventilation à garder allumée avec l'imprimante
+(facultatif)** et **Lumière près de l'imprimante (facultatif)**. Un chauffage ajoute un champ, **Minuterie qui limite le chauffage**, une
 case, **Allumer le chauffage à l'arrivée d'un fichier**, et le temps pendant lequel il
 attend une impression. Une ventilation ajoute **Minuterie qui éteint la ventilation** et
 le temps pendant lequel elle continue après l'imprimante.
+Une lumière en couleur ajoute une case, pour lui donner la couleur de l'impression.
 **Enregistrer et essayer** les garde, envoie un message d'essai et dit
 comment cela s'est passé. Une fois relié, **Retirer le lien et son jeton** l'annule.
 Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.

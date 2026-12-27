@@ -24,7 +24,8 @@ type Field =
   | "heater"
   | "heater_timer"
   | "fan"
-  | "fan_timer";
+  | "fan_timer"
+  | "light";
 const FIELDS: Field[] = [
   "address",
   "token",
@@ -35,6 +36,7 @@ const FIELDS: Field[] = [
   "heater_timer",
   "fan",
   "fan_timer",
+  "light",
 ];
 // The minutes the server takes, for how long the heater waits for a print
 // and how long the fan goes on after the printer; and what it begins with.
@@ -49,6 +51,7 @@ const EMPTY: Record<Field, string> = {
   heater_timer: "",
   fan: "",
   fan_timer: "",
+  light: "",
 };
 
 /** The minutes typed, or nothing where the server would not take them. */
@@ -91,12 +94,13 @@ export function HomeAssistant() {
   const [warmth, setWarmth] = useState<HomeAssistantTrial["temperature"]>(null);
 
   const [onFile, setOnFile] = useState(false);
+  const [follows, setFollows] = useState(false);
   const [wait, setWait] = useState(String(MINUTES.wait));
   const [after, setAfter] = useState(String(MINUTES.fan));
 
   const { address, notify, sensor, script, heater, heater_timer } =
     data ?? EMPTY;
-  const { fan, fan_timer } = data ?? EMPTY;
+  const { fan, fan_timer, light } = data ?? EMPTY;
   useEffect(
     () =>
       setTyped((before) => ({
@@ -109,19 +113,34 @@ export function HomeAssistant() {
         heater_timer,
         fan,
         fan_timer,
+        light,
       })),
-    [address, notify, sensor, script, heater, heater_timer, fan, fan_timer],
+    [
+      address,
+      notify,
+      sensor,
+      script,
+      heater,
+      heater_timer,
+      fan,
+      fan_timer,
+      light,
+    ],
   );
   const keptOnFile = data?.heat_on_file ?? false;
+  const keptFollows = data?.light_follows ?? false;
   const keptWait = data?.heat_wait_minutes ?? MINUTES.wait;
   const keptAfter = data?.fan_minutes ?? MINUTES.fan;
   useEffect(() => {
     setOnFile(keptOnFile);
+    setFollows(keptFollows);
     setWait(String(keptWait));
     setAfter(String(keptAfter));
-  }, [keptOnFile, keptWait, keptAfter]);
+  }, [keptOnFile, keptFollows, keptWait, keptAfter]);
   const heated = typed.heater.trim() !== "";
   const aired = typed.fan.trim() !== "";
+  // A plug is switched, and has no colour.
+  const coloured = typed.light.trim().startsWith("light.");
 
   const tell = (text: TextKey | { failure: unknown }, wrong: boolean) =>
     setOutcome({ text, wrong, said: ++said.current });
@@ -174,6 +193,7 @@ export function HomeAssistant() {
         language: lang,
         ...others,
         heat_on_file: heated && onFile,
+        light_follows: coloured && follows,
         ...(heated ? { heat_wait_minutes: minutesOf(wait) } : {}),
         ...(aired ? { fan_minutes: minutesOf(after) } : {}),
         ...(token.trim() ? { token } : {}),
@@ -191,7 +211,12 @@ export function HomeAssistant() {
 
   const remove = () =>
     carryOut("removing", async () => {
-      await keep({ enabled: false, ...EMPTY, heat_on_file: false });
+      await keep({
+        enabled: false,
+        ...EMPTY,
+        heat_on_file: false,
+        light_follows: false,
+      });
       tell("homeAssistant.removed", false);
       // The button goes with the link it removed.
       firstField.current?.focus();
@@ -255,6 +280,21 @@ export function HomeAssistant() {
       </p>
     </div>
   );
+  const tick = (
+    label: TextKey,
+    checked: boolean,
+    change: (checked: boolean) => void,
+  ) => (
+    <label className="flex items-start gap-3 text-base leading-relaxed">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => change(event.target.checked)}
+        className="mt-1 h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      />
+      {t(label)}
+    </label>
+  );
   const minutesField = (
     id: string,
     label: TextKey,
@@ -295,15 +335,7 @@ export function HomeAssistant() {
           <p className="text-base leading-relaxed">
             {t("homeAssistant.heating")}
           </p>
-          <label className="flex items-start gap-3 text-base leading-relaxed">
-            <input
-              type="checkbox"
-              checked={onFile}
-              onChange={(event) => setOnFile(event.target.checked)}
-              className="mt-1 h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            />
-            {t("homeAssistant.onFile")}
-          </label>
+          {tick("homeAssistant.onFile", onFile, setOnFile)}
           {minutesField(
             "home-assistant-wait",
             "homeAssistant.wait",
@@ -327,6 +359,8 @@ export function HomeAssistant() {
           )}
         </>
       )}
+      {drawn("light")}
+      {coloured && tick("homeAssistant.follows", follows, setFollows)}
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"

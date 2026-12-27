@@ -24,6 +24,8 @@ class HomeAssistant:
             "/api/services/switch/turn_off": "off",
             "/api/services/homeassistant/turn_on": "on",
             "/api/services/homeassistant/turn_off": "off",
+            "/api/services/light/turn_on": "on",
+            "/api/services/light/turn_off": "off",
             "/api/services/timer/start": "active",
             "/api/services/timer/cancel": "idle",
         }
@@ -49,7 +51,16 @@ class HomeAssistant:
                 )
                 becomes = stand_in.obeys.get(self.path)
                 if status == 200 and becomes and body["entity_id"] in stand_in.states:
-                    stand_in.states[body["entity_id"]] = {"state": becomes}
+                    entity = body.pop("entity_id")
+                    before = stand_in.states[entity].get("attributes", {})
+                    if before and "hs_color" in body:
+                        before = {**before, "color_mode": "hs"}
+                    # A light says what it was given: its hue, how bright.
+                    stand_in.states[entity] = {
+                        "state": becomes,
+                        **({"attributes": {**before, **body}} if before else {}),
+                    }
+                    body["entity_id"] = entity
                 self.send_response(status)
                 for name, value in headers.items():
                     self.send_header(name, value)

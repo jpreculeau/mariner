@@ -510,11 +510,24 @@ class EquipmentTest(TestCase):
         expect(answer["confirm"]).to_equal(None)
         expect(self._state(HEATER)).to_equal("off")
 
+    # -- the light
+
+    def test_the_light_is_switched_and_shown_without_a_question(self) -> None:
+        self.there.states["light.strip"] = {"state": "off"}
+        self._set(light="light.strip")
+        self._printing()
+        for on, said in ((True, "on"), (False, "off")):
+            answer = self._switch("light", on, away=True)
+            expect((answer["confirm"], answer["problem"])).to_equal((None, None))
+            expect(answer["now"]["equipment"][-1]).to_equal(
+                {"id": "light", "state": said, "until": None, "off_at": None}
+            )
+
     # -- what is refused
 
     def test_only_what_is_set_up_can_be_switched(self) -> None:
         self._set(fan="")
-        for kind in ("fan", "switch.heater", "light.kitchen", "lamp"):
+        for kind in ("fan", "light", "switch.heater", "light.kitchen", "lamp"):
             answer = self.client.post(f"/api/equipment/{kind}", json={"on": True})
             expect(answer.status_code).to_equal(404)
         self._set(enabled=False)

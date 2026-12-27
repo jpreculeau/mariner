@@ -122,6 +122,8 @@ _NOTHING: Dict[str, Any] = {
     "fan": "",
     "fan_timer": "",
     "fan_minutes": 30,
+    "light": "",
+    "light_follows": False,
     "language": "en",
 }
 # The settings that are a number of minutes: the least, and the most.
@@ -139,6 +141,7 @@ _KINDS = {
     "heater_timer": ("timer",),
     "fan": ("switch", "fan"),
     "fan_timer": ("timer",),
+    "light": ("light", "switch"),
 }
 
 
@@ -197,7 +200,7 @@ def _address(given: str) -> str:
 def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
     kept: Dict[str, Any] = {}
     for name, value in given.items():
-        if name in ("enabled", "heat_on_file"):
+        if name in ("enabled", "heat_on_file", "light_follows"):
             if not isinstance(value, bool):
                 raise NotValid(f"{name} is true or false")
             kept[name] = value
@@ -283,6 +286,11 @@ def change(given: Any) -> None:
                 raise NotValid("the heater and the fan each need a timer of their own")
             if after["heater"] == after["fan"]:
                 raise NotValid("the heater and the fan are not the same plug")
+        if after["light"] and after["light"] in (after["heater"], after["fan"]):
+            # Switched as a light, a heater would stay on with nothing to stop it.
+            raise NotValid("the light is not the plug of the heater or of the fan")
+        if after["light_follows"] and not after["light"].startswith("light."):
+            raise NotValid("only an entity that begins with light. takes colours")
         with state.keeping():
             state.write(_KEPT_AS, json.dumps(after, sort_keys=True).encode("utf-8"))
     # It went as it did with what was set up before.
@@ -355,9 +363,17 @@ def _said_of(held: Held, entity: str) -> Any:
 
 def state_of(held: Held, entity: str) -> Optional[str]:
     """The state of *entity*, such as "off"; None if none can be read."""
+    known: Optional[str] = read(held, entity)["state"]
+    return known
+
+
+def read(held: Held, entity: str) -> Dict[str, Any]:
+    """*entity* as Home Assistant says it is: its "state", None if there is
+    none, and all the rest unchecked."""
     said = _said_of(held, entity)
-    known = said.get("state") if isinstance(said, dict) else None
-    return known if isinstance(known, str) else None
+    if not isinstance(said, dict) or not isinstance(said.get("state"), str):
+        return {"state": None}
+    return said
 
 
 def runs_out_at(held: Held, timer: str) -> Optional[float]:
@@ -371,7 +387,7 @@ def runs_out_at(held: Held, timer: str) -> Optional[float]:
         return None
 
 
-def act(held: Held, action: str, entity: str, **more: str) -> None:
+def act(held: Held, action: str, entity: str, **more: Any) -> None:
     """Have Home Assistant do *action*, such as "switch.turn_off"."""
     path = f"/api/services/{action.replace('.', '/')}"
     _ask(held, path, {"entity_id": entity, **more})
@@ -672,6 +688,8 @@ def _shown() -> Response:
             "fan": held["fan"],
             "fan_timer": held["fan_timer"],
             "fan_minutes": held["fan_minutes"],
+            "light": held["light"],
+            "light_follows": held["light_follows"],
             # Without that, nothing is known of how prints go.
             "prints_followed": config.get_follow_enabled()
             and config.get_sdcp_history_enabled(),
@@ -718,7 +736,7 @@ def try_it() -> Response:
             # Something else answers there.
             raise Problem("unreachable")
         # Looked for and no more: nothing is run nor switched by a trial.
-        for named in ("script", "heater", "heater_timer", "fan", "fan_timer"):
+        for named in ("script", "heater", "heater_timer", "fan", "fan_timer", "light"):
             if held[named] and not _exists(held, held[named]):
                 raise Problem("unknown_target")
         if held["notify"]:

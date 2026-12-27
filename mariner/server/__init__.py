@@ -31,6 +31,7 @@ from mariner.server import (
     following,
     heating,
     home_assistant,
+    light,
     https,
     origin,
     printer_models,
@@ -397,6 +398,7 @@ def main() -> None:
     thermometer.start()
     heating.start()
     fan.start()
+    light.start()
     cameras.start()
     timelapse.start()
 

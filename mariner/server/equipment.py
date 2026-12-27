@@ -1,11 +1,11 @@
-"""What the page shows and switches of what surrounds the printer: the heater
-and the fan, through Home Assistant.
+"""What the page shows and switches of what surrounds the printer: the heater,
+the fan and a light, through Home Assistant.
 
 What is shown is what Home Assistant says, never what was asked for. It is
 asked only when a page wants it, and one answer serves every page for a
 moment: Mariner may run on a small computer in the middle of a print.
 
-The page names the heater or the fan, and nothing of Home Assistant's: only
+The page names the heater, the fan or the light, and nothing of Home Assistant's: only
 what was set up can be switched. How each is limited is for ``heating`` and
 ``fan`` to say; this goes through them.
 """
@@ -18,14 +18,14 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner import config
-from mariner.server import fan, heating, home_assistant, provenance
+from mariner.server import fan, heating, home_assistant, light, provenance
 from mariner.server.home_assistant import Problem
 from mariner.server.providers.sdcp.history import recorder
 
 logger: logging.Logger = logging.getLogger(__name__)
 
-HEATER, FAN = "heater", "fan"
-_SWITCHES = {HEATER: heating.switch, FAN: fan.switch}
+HEATER, FAN, LIGHT = "heater", "fan", "light"
+_SWITCHES = {HEATER: heating.switch, FAN: fan.switch, LIGHT: light.switch}
 
 # How long an answer of Home Assistant's serves, and how long its silence:
 # finding that out can take seconds.
@@ -57,7 +57,8 @@ def _one(held: home_assistant.Held, kind: str) -> Tuple[Dict[str, Any], Optional
     if said["state"] not in ("on", "off"):
         # Such as "unavailable": a plug out of reach.
         said["state"] = None
-    if said["state"] != "on":
+    if said["state"] != "on" or kind == LIGHT:
+        # A light stays on until somebody switches it off.
         return said, None
     in_secs = None
     if kind == HEATER:

@@ -84,6 +84,8 @@ class SettingsTest(_Linked):
                 "fan": "",
                 "fan_timer": "",
                 "fan_minutes": 30,
+                "light": "",
+                "light_follows": False,
                 "prints_followed": True,
                 "last": None,
             }
@@ -177,6 +179,13 @@ class SettingsTest(_Linked):
             # One timer cannot limit both, nor one plug be both.
             {**BOTH, "fan_timer": "timer.heater"},
             {**BOTH, "fan": "switch.heater"},
+            {"light": "scene.evening"},
+            {"light_follows": "yes"},
+            {"light_follows": True},
+            {"light": "switch.lamp", "light_follows": True},
+            # Switched as a light, either would go round what limits it.
+            {**BOTH, "light": BOTH["heater"]},
+            {**BOTH, "light": BOTH["fan"]},
             {"enabled": "yes"},
             {"enabled": True},
             {"language": "xx"},
@@ -198,7 +207,7 @@ class SettingsTest(_Linked):
         self._link()
         kept = self.root / "home_assistant.json"
         held = json.loads(kept.read_text())
-        for name in ("fan", "fan_timer", "fan_minutes"):
+        for name in ("fan", "fan_timer", "fan_minutes", "light", "light_follows"):
             del held[name]
         kept.write_text(json.dumps(held))
         shown = self._shown()
@@ -509,7 +518,7 @@ class TryingTest(_Linked):
         # The message came all the same.
         expect(len(self.there.told())).to_equal(1)
 
-    def test_the_heater_is_looked_for_and_not_switched(self) -> None:
+    def test_what_is_switched_is_looked_for_and_no_more(self) -> None:
         self.there.entities.add("switch.heater")
         self._link(notify="", heater="switch.heater", heater_timer="timer.heater")
         expect(self._try()).to_equal("unknown_target")
@@ -518,6 +527,10 @@ class TryingTest(_Linked):
         self._save(fan="switch.air", fan_timer="timer.air")
         expect(self._try()).to_equal("unknown_target")
         self.there.entities.update(("switch.air", "timer.air"))
+        expect(self._try()).to_equal(None)
+        self._save(light="light.strip")
+        expect(self._try()).to_equal("unknown_target")
+        self.there.entities.add("light.strip")
         expect(self._try()).to_equal(None)
         expect(self.there.told()).to_equal([])
 

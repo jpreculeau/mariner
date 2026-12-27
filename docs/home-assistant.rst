@@ -5,8 +5,8 @@ Home Assistant
 program that runs on a computer of yours. Linked to it, Mariner has it send a
 message to your phone when a print needs you, can note how warm it is during
 each print, can have a heater switched off after it and a fan kept on with the
-printer, both with a switch on the dashboard, and can start your own
-automations. The link is optional, and off until you set it up: Mariner sends
+printer, can have a light follow the print, all three with a switch on the
+dashboard, and can start your own automations. The link is optional, and off until you set it up: Mariner sends
 nothing before that.
 
 .. contents:: On this page
@@ -246,10 +246,53 @@ If something else already switches your fan along with the printer, such as the
 application of the maker of the plug, keep one of the two: the first to say off
 would switch it off under the other.
 
+The light
+---------
+
+Name a light by the printer, for example ``light.printer_strip``, and the dashboard
+has a switch for it. A lamp on a plug (``switch.``) does as well.
+
+For a light with colours, a box in the settings, which is not ticked to begin with,
+has it take the colour of the print:
+
+- **amber** while the print goes on;
+- **red** when the printer is to be seen to: the print is paused, it stopped before its
+  end, or the printer has not answered for two minutes in the middle of it;
+- **green** once it is finished.
+
+The end is shown for half an hour. The light is then put back as it was before the
+print, off or with its own colour. Switch it off or give it another colour meanwhile,
+and Mariner leaves it alone until the next print. It follows within 10 seconds.
+
+None of the three has blue in it, and none is white: the resin for these printers
+hardens in violet light, and what hardens it takes in much less of the light of longer
+wavelengths. Keep the lid on all the same.
+
+Mariner does not remember how the light was once it is started again: a print that is
+under way then ends, as a rule, with the light off, and a light that showed the end of
+a print stays as it is until you change it. It does not put an
+effect back either, nor the light if you remove the link while a print goes on.
+
+If Mariner is powered by the printer, it goes off with it, and the light stays as it
+is. This automation of Home Assistant switches it off then, with your own names:
+
+.. code-block:: yaml
+
+   automation printer_light:
+     - alias: "Printer light: off with the printer"
+       triggers:
+         - trigger: state
+           entity_id: switch.printer
+           to: "off"
+       actions:
+         - action: light.turn_off
+           target:
+             entity_id: light.printer_strip
+
 The switches on the dashboard
 -----------------------------
 
-Once a heater or a fan is named, the dashboard has a part headed **Equipment**, with
+Once a heater, a fan or a light is named, the dashboard has a part headed **Equipment**, with
 a switch for each. It shows what Home Assistant says of the plug, whoever switched
 it, and not what was just asked for; next to it, when it is to go off, and how warm
 it is if a sensor is named. A plug that says nothing is **Not known**, with a button
@@ -266,6 +309,7 @@ to switch it on and one to switch it off.
   the timer does not start, the fan goes on all the same, and the page says so.
 - **The fan, off**: you are asked to confirm while a print is under way or the heater
   is on.
+- **The light**: on or off, with no question asked.
 
 Home Assistant is asked only while the page is open and in view, every 10 seconds,
 once for all those who look. Mariner takes no name from the page: only what is set
@@ -334,8 +378,9 @@ Mariner calls Home Assistant's `REST API
 the other way in, needs a broker besides Home Assistant; this needs nothing
 more on either side. No other action is called than the notification,
 ``script.turn_on`` for the script, ``switch.turn_on`` and ``switch.turn_off`` for
-the heater, ``homeassistant.turn_on`` and ``homeassistant.turn_off`` for the fan,
-and ``timer.start`` and ``timer.cancel`` for their timers. Of what Home Assistant
+the heater, ``homeassistant.turn_on`` and ``homeassistant.turn_off`` for the fan and for the
+switch of the light, ``light.turn_on`` and ``light.turn_off`` for a light that follows
+the print, and ``timer.start`` and ``timer.cancel`` for their timers. Of what Home Assistant
 knows, only the things named in the settings are asked for. Mariner does not fire events of Home
 Assistant's own, which would take an administrator's token.
 

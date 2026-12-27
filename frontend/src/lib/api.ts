@@ -219,7 +219,7 @@ export type HomeAssistantProblem =
   | "not_followed"
   | "failed";
 
-export type EquipmentKind = "heater" | "fan";
+export type EquipmentKind = "heater" | "fan" | "light";
 export type EquipmentToConfirm = "away" | "printing" | "heating";
 
 export interface EquipmentOne {
@@ -260,6 +260,8 @@ export interface HomeAssistantLink {
   fan: string;
   fan_timer: string;
   fan_minutes: number;
+  light: string;
+  light_follows: boolean;
   /** Without that, Mariner does not know how prints go. */
   prints_followed: boolean;
   /** How the last thing sent went, in seconds since 1970. */
@@ -286,6 +288,8 @@ export interface HomeAssistantChanges {
   fan: string;
   fan_timer: string;
   fan_minutes: number;
+  light: string;
+  light_follows: boolean;
   language: string;
 }
 
@@ -1132,7 +1136,7 @@ export const api = {
     return post("/api/home_assistant/test");
   },
 
-  /** The heater and the fan, as Home Assistant says they are. */
+  /** The heater, the fan and the light, as Home Assistant says they are. */
   async equipment(): Promise<EquipmentNow> {
     return apiFetch<EquipmentNow>("/api/equipment");
   },

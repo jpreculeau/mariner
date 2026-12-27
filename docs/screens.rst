@@ -55,7 +55,7 @@ asks the printer again every 5 seconds. Until the first answer it says
   in the list, or press **Later**, and it is not asked again. The settings have the same
   list (see `Settings: Printer`_).
 * Whatever the printer is doing, a part headed **Equipment** has a switch for the
-  heater and one for the fan, once you named them in the settings. Each says what
+  heater, one for the fan and one for the light, once you named them in the settings. Each says what
   Home Assistant says of it: **On**, **Off** or **Not known**, and when it is to go
   off. When it is not known there are two buttons instead, **Switch on** and
   **Switch off**. The page may ask first: **Switch the heater on?** from the
@@ -273,14 +273,15 @@ above. A file being printed is still protected when the printer does answer.
 Settings: Home Assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-The link to Home Assistant, for a message when a print needs you: seven fields,
+The link to Home Assistant, for a message when a print needs you: eight fields,
 **Address of Home Assistant**, **Long-lived access token**, **Notification to
 use (optional)**, **Temperature sensor (optional)**, **Script to run at each
-event (optional)**, **Heater to switch off after a print (optional)** and **Fan to
-keep on with the printer (optional)**. A heater adds a field, **Timer that limits
+event (optional)**, **Heater to switch off after a print (optional)**, **Fan to
+keep on with the printer (optional)** and **Light by the printer (optional)**. A heater adds a field, **Timer that limits
 the heater**, a box, **Switch the heater on when a file arrives**, and how long it
 waits for a print. A fan adds **Timer that switches the fan off** and how long it
-goes on after the printer. **Save and try** keeps them, sends a trial message and says how it went. Once linked,
+goes on after the printer. A light that has colours adds a box, to give it the
+colour of the print. **Save and try** keeps them, sends a trial message and says how it went. Once linked,
 **Remove the link and its token** undoes it. From the Internet there are no
 fields. See :doc:`home-assistant`.
 

@@ -26,6 +26,8 @@ const none: HomeAssistantLink = {
   fan: "",
   fan_timer: "",
   fan_minutes: 30,
+  light: "",
+  light_follows: false,
   prints_followed: true,
   last: null,
 };
@@ -104,7 +106,9 @@ describe("HomeAssistant", () => {
       heater_timer: "",
       fan: "",
       fan_timer: "",
+      light: "",
       heat_on_file: false,
+      light_follows: false,
     });
     expect(tried).toHaveBeenCalledTimes(1);
     // The token is no longer in the page, and the address is as it was kept.
@@ -274,6 +278,41 @@ describe("HomeAssistant", () => {
     });
   });
 
+  it("offers colours for a light, and not for a plug", async () => {
+    draw(linked);
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
+    const field = "Light by the printer (optional)";
+    const colours = () => screen.queryByRole("checkbox", { name: /colour/ });
+    await screen.findByLabelText(field);
+    expect(colours()).toBeNull();
+    type(field, "light.strip");
+    expect(colours()).not.toBeChecked();
+    fireEvent.click(colours()!);
+    press("Save and try");
+    await screen.findByRole("status");
+    expect(save.mock.calls[0][0]).toMatchObject({
+      light: "light.strip",
+      light_follows: true,
+    });
+    type(field, "switch.lamp");
+    expect(colours()).toBeNull();
+    press("Save and try");
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1][0]).toMatchObject({
+      light: "switch.lamp",
+      light_follows: false,
+    });
+  });
+
+  it("shows what was ticked for the light", async () => {
+    draw({ ...linked, light: "light.strip", light_follows: true });
+    expect(await screen.findByRole("checkbox")).toBeChecked();
+  });
+
   it("does not speak of a message where none is sent", async () => {
     draw({ ...linked, notify: "" });
     vi.spyOn(api, "saveHomeAssistant").mockResolvedValue({
@@ -344,7 +383,9 @@ describe("HomeAssistant", () => {
       heater_timer: "",
       fan: "",
       fan_timer: "",
+      light: "",
       heat_on_file: false,
+      light_follows: false,
     });
     expect(tried).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Address of Home Assistant")).toHaveValue("");

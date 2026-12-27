@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fan, Flame, Loader2 } from "lucide-react";
+import { Fan, Flame, Lightbulb, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,7 +29,7 @@ const EVERY_MS = 10_000;
 const SOON_MS = 2_000;
 const WAITED_FOR_MS = 20_000;
 
-const ICONS = { heater: Flame, fan: Fan };
+const ICONS = { heater: Flame, fan: Fan, light: Lightbulb };
 
 const CONFIRM: Record<EquipmentToConfirm, TextKey> = {
   away: "equipment.confirm.away",
@@ -51,7 +51,7 @@ interface Wrong {
 }
 
 /**
- * The heater and the fan, on the dashboard; nothing where neither is set up.
+ * The heater, the fan and the light, on the dashboard: those that are set up.
  * What is shown is what Home Assistant says, not what was just asked for.
  */
 export function Equipment() {
@@ -161,7 +161,7 @@ export function Equipment() {
   };
 
   const goesOff = ({ id, state, until, off_at }: EquipmentOne) => {
-    if (state !== "on") return null;
+    if (state !== "on" || id === "light") return null;
     if (until) return t(`equipment.until.${until}`);
     if (off_at) return t("equipment.offAt", { time: clock(off_at) });
     return t(id === "heater" ? "equipment.notLimited" : "equipment.untilAsked");

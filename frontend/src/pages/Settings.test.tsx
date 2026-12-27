@@ -97,6 +97,8 @@ describe("Settings", () => {
       fan: "",
       fan_timer: "",
       fan_minutes: 30,
+      light: "",
+      light_follows: false,
       prints_followed: true,
       last: null,
     });

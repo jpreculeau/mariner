@@ -4,9 +4,9 @@ Home Assistant
 `Home Assistant <https://www.home-assistant.io/>`_ est un logiciel de domotique qui
 tourne sur un ordinateur à vous. Relié à lui, Mariner lui fait envoyer un message sur
 votre téléphone quand une impression a besoin de vous, peut relever la température
-pendant chaque impression, peut faire éteindre un chauffage après elle et garder une
-ventilation allumée avec l'imprimante, tous deux avec un interrupteur sur le tableau de
-bord, et peut lancer vos propres automatisations. Le lien est facultatif, et coupé tant que vous ne le
+pendant chaque impression, peut faire éteindre un chauffage après elle, garder une
+ventilation allumée avec l'imprimante et faire suivre l'impression par une lumière, tous
+trois avec un interrupteur sur le tableau de bord, et peut lancer vos propres automatisations. Le lien est facultatif, et coupé tant que vous ne le
 configurez pas : Mariner n'envoie rien avant.
 
 .. contents:: Sur cette page
@@ -250,10 +250,56 @@ Si autre chose allume déjà votre ventilation avec l'imprimante, comme l'applic
 fabricant de la prise, gardez l'un des deux : le premier qui demande l'extinction
 l'éteindrait malgré l'autre.
 
+La lumière
+----------
+
+Nommez une lumière près de l'imprimante, par exemple ``light.printer_strip``, et le
+tableau de bord a un interrupteur pour elle. Une lampe sur une prise (``switch.``)
+convient aussi.
+
+Pour une lumière en couleur, une case des réglages, décochée au départ, lui fait prendre
+la couleur de l'impression :
+
+- **ambre** tant que l'impression dure ;
+- **rouge** quand il faut aller voir l'imprimante : l'impression est en pause, elle s'est
+  arrêtée avant la fin, ou l'imprimante ne répond plus depuis deux minutes en pleine
+  impression ;
+- **verte** une fois l'impression finie.
+
+La fin est montrée pendant une demi-heure. La lumière est ensuite remise comme elle était
+avant l'impression, éteinte ou avec sa propre couleur. Si vous l'éteignez ou lui donnez
+une autre couleur entre-temps, Mariner n'y touche plus jusqu'à la prochaine impression.
+Elle suit en moins de 10 secondes.
+
+Aucune des trois ne contient de bleu, et aucune n'est blanche : la résine de ces
+imprimantes durcit à la lumière violette, et ce qui la fait durcir absorbe beaucoup moins
+la lumière de longueur d'onde plus grande. Gardez tout de même le capot en place.
+
+Mariner ne se souvient plus de l'état de la lumière une fois redémarré : une impression
+alors en cours se termine en général lumière éteinte, et une lumière qui montrait la fin
+d'une impression reste comme elle est jusqu'à ce que vous la changiez. Il ne remet pas non plus un effet, ni la lumière si vous retirez
+le lien pendant une impression.
+
+Si Mariner est alimenté par l'imprimante, il s'éteint avec elle, et la lumière reste comme
+elle est. Cette automatisation de Home Assistant l'éteint alors, avec vos propres noms :
+
+.. code-block:: yaml
+
+   automation printer_light:
+     - alias: "Printer light: off with the printer"
+       triggers:
+         - trigger: state
+           entity_id: switch.printer
+           to: "off"
+       actions:
+         - action: light.turn_off
+           target:
+             entity_id: light.printer_strip
+
 Les interrupteurs du tableau de bord
 ------------------------------------
 
-Dès qu'un chauffage ou une ventilation est nommé, le tableau de bord a une partie
+Dès qu'un chauffage, une ventilation ou une lumière est nommé, le tableau de bord a une partie
 intitulée **Équipements**, avec un interrupteur pour chacun. Elle montre ce que Home
 Assistant dit de la prise, qui que ce soit qui l'ait commandée, et non ce qui vient
 d'être demandé ; à côté, quand elle doit s'éteindre, et la température si un capteur est
@@ -272,6 +318,7 @@ un pour l'éteindre.
   même, et la page le dit.
 - **Éteindre la ventilation** : une confirmation vous est demandée si une impression est en
   cours ou si le chauffage est allumé.
+- **La lumière** : allumée ou éteinte, sans rien demander.
 
 Home Assistant n'est interrogé que pendant que la page est ouverte et visible, toutes les
 10 secondes, une fois pour tous ceux qui regardent. Mariner ne reçoit aucun nom de la
@@ -340,7 +387,8 @@ Home Assistant avec le jeton. MQTT, l'autre voie, demande un courtier en plus de
 Assistant ; ici, il ne faut rien de plus d'un côté ni de l'autre. Aucune autre action
 n'est appelée que la notification, ``script.turn_on`` pour le script,
 ``switch.turn_on`` et ``switch.turn_off`` pour le chauffage, ``homeassistant.turn_on`` et
-``homeassistant.turn_off`` pour la ventilation, et ``timer.start`` et ``timer.cancel`` pour
+``homeassistant.turn_off`` pour la ventilation et pour l'interrupteur de la lumière,
+``light.turn_on`` et ``light.turn_off`` pour une lumière qui suit l'impression, et ``timer.start`` et ``timer.cancel`` pour
 leurs minuteries. De ce que Home Assistant connaît, seul ce qui est nommé dans les réglages est demandé. Mariner
 ne déclenche pas d'événements propres à Home Assistant, ce qui demanderait le jeton d'un
 administrateur.

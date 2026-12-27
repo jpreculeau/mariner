@@ -182,6 +182,7 @@ export const en = {
   "equipment.title": "Equipment",
   "equipment.heater": "Heater",
   "equipment.fan": "Fan",
+  "equipment.light": "Light",
   "equipment.on": "Switch on",
   "equipment.off": "Switch off",
   "equipment.state.on": "On",
@@ -323,6 +324,11 @@ export const en = {
     "The fan goes on when the printer answers, when the heater goes on and when a print begins. It is the timer of Home Assistant that switches it off, once the printer is off: Mariner may well be off by then.",
   "homeAssistant.after":
     "Switch it off this long after the printer is off (minutes)",
+  "homeAssistant.light": "Light by the printer (optional)",
+  "homeAssistant.light.hint":
+    "Its name in Home Assistant, for example light.printer_strip",
+  "homeAssistant.follows":
+    "Give it the colour of the print: amber while it goes on, green for half an hour once it is finished, red when the printer is to be seen to. It is then put back as it was. If you change it meanwhile, Mariner leaves it alone until the next print.",
   "homeAssistant.fanTimerNeeded":
     "Nothing was changed: the fan needs a timer of Home Assistant, which switches it off after the printer.",
   "homeAssistant.waitNotValid":
