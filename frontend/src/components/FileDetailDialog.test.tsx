@@ -87,6 +87,18 @@ describe("FileDetailDialog", () => {
     vi.mocked(toast.success).mockClear();
   });
 
+  it("says which resin is in the vat, of a file that can be printed", async () => {
+    vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(api, "resins").mockResolvedValue({
+      resins: [{ name: "Aqua", colour: "#00c8c8" }],
+      in_vat: "Aqua",
+    });
+    render(dialogFor(printable, vi.fn()));
+    expect(
+      await screen.findByRole("combobox", { name: "Resin in the vat" }),
+    ).toBeVisible();
+  });
+
   it("closes once the file has another name", async () => {
     vi.spyOn(api, "folders").mockResolvedValue({ folders: [] });
     vi.spyOn(api, "move").mockResolvedValue({ path: "other.txt" });

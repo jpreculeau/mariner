@@ -266,12 +266,18 @@ la couleur de l'impression :
   impression ;
 - **verte** une fois l'impression finie.
 
+Une seconde case lui fait alors prendre une couleur proche de celle de la résine de la
+cuve, à la place de l'ambre (voir :doc:`screens`). Le rouge et
+le vert gardent leur sens : une résine rouge donne un orangé rougeâtre, une verte un vert
+jaune. Avec une résine bleue, violette, blanche, grise ou noire, la lumière reste ambre,
+pour la raison donnée plus bas.
+
 La fin est montrée pendant une demi-heure. La lumière est ensuite remise comme elle était
 avant l'impression, éteinte ou avec sa propre couleur. Si vous l'éteignez ou lui donnez
 une autre couleur entre-temps, Mariner n'y touche plus jusqu'à la prochaine impression.
 Elle suit en moins de 10 secondes.
 
-Aucune des trois ne contient de bleu, et aucune n'est blanche : la résine de ces
+Aucune de ces couleurs ne contient de bleu, et aucune n'est blanche : la résine de ces
 imprimantes durcit à la lumière violette, et ce qui la fait durcir absorbe beaucoup moins
 la lumière de longueur d'onde plus grande. Gardez tout de même le capot en place.
 

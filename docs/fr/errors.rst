@@ -215,6 +215,18 @@ Fichiers et envois
      - ``folder_exists``
      - Donnez un autre nom au dossier. Voir :ref:`Noms de fichiers`.
 
+   * - Rien n'a été changé : une résine a un nom, pas trop long, et une couleur.
+     - ``resin_not_valid``
+     - Donnez à la résine un nom de 1 à 60 caractères, et une couleur. Voir :doc:`screens`.
+
+   * - Rien n'a été changé : il y a déjà trop de résines. Retirez-en une d'abord.
+     - ``resins_full``
+     - Retirez une résine que vous n'avez plus, puis ajoutez celle-ci. Voir :doc:`screens`.
+
+   * - Cette résine n'est plus dans la liste.
+     - ``resin_not_found``
+     - Ajoutez-la de nouveau si vous l'avez toujours. Voir :doc:`screens`.
+
    * - Un fichier ou un dossier porte déjà ce nom à cet endroit, et rien n'a été changé. Choisissez un autre nom ou un autre dossier.
      - ``name_taken``
      - Choisissez un autre nom ou un autre dossier. Voir :ref:`Noms de fichiers`.

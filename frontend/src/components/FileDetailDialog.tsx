@@ -29,6 +29,7 @@ import { useI18n } from "@/lib/i18n";
 import { outcomesOf } from "@/lib/prints";
 import { MoveDialog } from "@/components/MoveDialog";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
+import { VatResin } from "@/components/Resins";
 import { toast } from "@/components/ui/sonner";
 
 interface FileDetailDialogProps {
@@ -310,6 +311,8 @@ export function FileDetailDialog({
                 )}
               </p>
             )}
+
+            <VatResin last={details?.prints?.last_resin} />
 
             {adhesionDefault != null && (
               <div className="flex items-start gap-3">

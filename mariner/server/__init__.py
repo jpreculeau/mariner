@@ -37,6 +37,7 @@ from mariner.server import (
     printer_models,
     profiles,
     refusals,
+    resins,
     sessions,
     settings,
     state,
@@ -62,6 +63,7 @@ flask_app.register_blueprint(auth_blueprint)
 flask_app.register_blueprint(settings.settings_api)
 flask_app.register_blueprint(profiles.profiles_api)
 flask_app.register_blueprint(printer_models.printer_models_api)
+flask_app.register_blueprint(resins.resins_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
 flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)

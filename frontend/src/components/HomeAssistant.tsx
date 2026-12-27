@@ -95,6 +95,7 @@ export function HomeAssistant() {
 
   const [onFile, setOnFile] = useState(false);
   const [follows, setFollows] = useState(false);
+  const [ofResin, setOfResin] = useState(false);
   const [wait, setWait] = useState(String(MINUTES.wait));
   const [after, setAfter] = useState(String(MINUTES.fan));
 
@@ -129,18 +130,25 @@ export function HomeAssistant() {
   );
   const keptOnFile = data?.heat_on_file ?? false;
   const keptFollows = data?.light_follows ?? false;
+  const keptResin = data?.light_resin ?? false;
   const keptWait = data?.heat_wait_minutes ?? MINUTES.wait;
   const keptAfter = data?.fan_minutes ?? MINUTES.fan;
   useEffect(() => {
     setOnFile(keptOnFile);
     setFollows(keptFollows);
+    setOfResin(keptResin);
     setWait(String(keptWait));
     setAfter(String(keptAfter));
-  }, [keptOnFile, keptFollows, keptWait, keptAfter]);
-  const heated = typed.heater.trim() !== "";
-  const aired = typed.fan.trim() !== "";
+  }, [keptOnFile, keptFollows, keptResin, keptWait, keptAfter]);
   // A plug is switched, and has no colour.
   const coloured = typed.light.trim().startsWith("light.");
+  const { data: resins } = useQuery({
+    queryKey: ["resins"],
+    queryFn: () => api.resins(),
+    enabled: coloured && follows,
+  });
+  const heated = typed.heater.trim() !== "";
+  const aired = typed.fan.trim() !== "";
 
   const tell = (text: TextKey | { failure: unknown }, wrong: boolean) =>
     setOutcome({ text, wrong, said: ++said.current });
@@ -194,6 +202,7 @@ export function HomeAssistant() {
         ...others,
         heat_on_file: heated && onFile,
         light_follows: coloured && follows,
+        light_resin: coloured && follows && ofResin,
         ...(heated ? { heat_wait_minutes: minutesOf(wait) } : {}),
         ...(aired ? { fan_minutes: minutesOf(after) } : {}),
         ...(token.trim() ? { token } : {}),
@@ -216,6 +225,7 @@ export function HomeAssistant() {
         ...EMPTY,
         heat_on_file: false,
         light_follows: false,
+        light_resin: false,
       });
       tell("homeAssistant.removed", false);
       // The button goes with the link it removed.
@@ -361,6 +371,10 @@ export function HomeAssistant() {
       )}
       {drawn("light")}
       {coloured && tick("homeAssistant.follows", follows, setFollows)}
+      {coloured &&
+        follows &&
+        (keptResin || !!resins?.resins.length) &&
+        tick("homeAssistant.ofResin", ofResin, setOfResin)}
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"

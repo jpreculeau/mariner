@@ -183,6 +183,10 @@ If the model chosen says how much resin its vat holds and the print takes more,
 the window says so: the vat will need topping up along the way. The print can be
 started as usual.
 
+Where resins were added (see `Settings: Resins`_), the menu **Resin in the vat** shows the
+one said last: change it only when the vat was filled with another. If the file was
+printed with another one the last time, the window says **Last printed with Aqua.**
+
 The box **Pause to check that it holds** is for this print alone: it starts as
 the settings say, and changing it here changes nothing for the next one. See
 the next part.
@@ -290,6 +294,17 @@ Settings: Prints
 
 One box, **Pause to check that the print holds on the plate**, off to begin
 with: see `Checking that a print holds`_.
+
+Settings: Resins
+~~~~~~~~~~~~~~~~
+
+Optional: nothing about it is shown elsewhere until a resin is added. Give the **Name of
+the resin** and its **Colour**, and press **Add**. The first one is taken to be in the vat.
+**Resin in the vat** says which one is; change it when you fill the vat with another, here
+or in the window of a file. Each print keeps the name of the resin that was in the
+vat when it ended: it is shown with the last print and in the history. To give a resin
+another colour, add it again under the same name. **Remove** takes one off the list; the
+prints made with it keep its name.
 
 Settings: Slicers
 ~~~~~~~~~~~~~~~~~

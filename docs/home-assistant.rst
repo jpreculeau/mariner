@@ -260,11 +260,16 @@ has it take the colour of the print:
   end, or the printer has not answered for two minutes in the middle of it;
 - **green** once it is finished.
 
+A second box then has it take a colour close to that of the resin in the vat, in the place
+of amber (see :doc:`screens`). Red and green keep their
+meaning: a red resin gives a reddish orange, a green one a yellowish green. A blue, violet,
+white, grey or black resin leaves the light amber, for the reason below.
+
 The end is shown for half an hour. The light is then put back as it was before the
 print, off or with its own colour. Switch it off or give it another colour meanwhile,
 and Mariner leaves it alone until the next print. It follows within 10 seconds.
 
-None of the three has blue in it, and none is white: the resin for these printers
+None of these colours has blue in it, and none is white: the resin for these printers
 hardens in violet light, and what hardens it takes in much less of the light of longer
 wavelengths. Keep the lid on all the same.
 

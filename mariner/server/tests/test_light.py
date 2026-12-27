@@ -409,3 +409,74 @@ class LightTest(TestCase):
     def test_no_colour_has_blue_in_it(self) -> None:
         for hue in (PRINTING, GO_AND_SEE, FINISHED):
             expect(0 <= hue <= 120).to_equal(True)
+
+    def _in_vat(self, colour: str) -> None:
+        self.enterContext(
+            patch(
+                "mariner.server.resins.in_vat",
+                return_value={"name": "Any", "colour": colour},
+            )
+        )
+
+    def test_the_colour_of_the_resin_while_it_prints_alone(self) -> None:
+        self._set(light_resin=True)
+        self._in_vat("#ffee00")
+        self._print()
+        expect(self._look(2)).to_equal([self._colour(56)])
+        self.printer = PrinterState.PAUSED
+        expect(self._look(2)).to_equal([self._colour(GO_AND_SEE)])
+        self.printer = PrinterState.PRINTING
+        expect(self._look(2)).to_equal([self._colour(56)])
+        self._end()
+        expect(self._look(2)).to_equal([self._colour(FINISHED)])
+
+    def test_the_colour_of_the_resin_is_known_after_a_restart(self) -> None:
+        self._set(light_resin=True)
+        self._in_vat("#ffee00")
+        self._print()
+        self._look(2)
+        # Started again, with the print paused meanwhile.
+        self.light = Light()
+        self.printer = PrinterState.PAUSED
+        expect(self._look(2)).to_equal([self._colour(GO_AND_SEE)])
+        self._end()
+        self._look(183)
+        expect(self.there.states[STRIP]["state"]).to_equal("off")
+
+    def test_the_colour_of_the_resin_only_if_ticked(self) -> None:
+        self._in_vat("#ffee00")
+        self._print()
+        expect(self._look(2)).to_equal([self._colour(PRINTING)])
+
+    def test_a_print_that_goes_on_after_a_restart_with_that_colour(self) -> None:
+        # Lit by Mariner before: that is not how it was.
+        self._set(light_resin=True)
+        self._in_vat("#ffee00")
+        self._print()
+        self._strip("on", color_mode="hs", hs_color=[56, 100])
+        self._look(2)
+        self._end()
+        self._look(2)
+        self.clock.tick(light.END_SHOWN_SECS)
+        expect(self._look(2)).to_equal([("turn_off", {})])
+
+    def test_no_colour_hardens_resin_or_says_something_else(self) -> None:
+        for colour, hue in (
+            ("#ffee00", 56),
+            ("#ff8000", 30),
+            # Red and green have a meaning here: near them, not them.
+            ("#ff0000", 15),
+            ("#ff0044", 15),
+            ("#00ff00", 90),
+            ("#00c8a0", 90),
+            # Blue, violet, pink; then white, grey and black.
+            ("#0000ff", PRINTING),
+            ("#00ffff", PRINTING),
+            ("#8000ff", PRINTING),
+            ("#ff00ff", PRINTING),
+            ("#ffffff", PRINTING),
+            ("#808080", PRINTING),
+            ("#000000", PRINTING),
+            ("#200000", PRINTING),
+        ):
+            expect((colour, light._hue_of(colour))).to_equal((colour, hue))

@@ -157,3 +157,10 @@ class PrintedFilesTest(TestCase):
         expect(store.printed("a.ctb")).to_equal(None)
         store.finish_task(TaskStatus.COMPLETED)
         expect(none_throws(store.printed("a.ctb")).prints).to_equal(1)
+
+    def test_a_count_kept_before_resins_were_named_is_read(self) -> None:
+        self.path.write_text(
+            '{"old.ctb": {"completed": 2, "last_outcome": "completed"},'
+            ' "bad.ctb": {"completed": 2, "last_resin": 7}}'
+        )
+        expect(self._names(self._book())).to_equal(["old.ctb"])

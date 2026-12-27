@@ -28,7 +28,7 @@ interface PrintFiguresProps {
     | "resin_cost"
     | "resin_currency"
   > &
-    Partial<Pick<LastPrint, "temperature">>;
+    Partial<Pick<LastPrint, "temperature" | "resin_name">>;
   layers?: string;
   /** On a line, for a list of many, rather than in boxes. */
   compact?: boolean;
@@ -47,6 +47,9 @@ export function PrintFigures({ figures, layers, compact }: PrintFiguresProps) {
   }
   if (layers !== undefined) {
     stats.push({ label: t("lastPrint.layers"), value: layers });
+  }
+  if (figures.resin_name) {
+    stats.push({ label: t("lastPrint.resin"), value: figures.resin_name });
   }
   if (figures.resin_volume_ml !== null) {
     stats.push({
@@ -90,7 +93,9 @@ export function PrintFigures({ figures, layers, compact }: PrintFiguresProps) {
         {stats.map((stat) => (
           <div key={stat.label} className="flex gap-1.5">
             <dt className="text-muted-foreground">{stat.label}</dt>
-            <dd className="font-mono font-medium">{stat.value}</dd>
+            <dd className="min-w-0 font-mono font-medium [overflow-wrap:anywhere]">
+              {stat.value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -104,7 +109,9 @@ export function PrintFigures({ figures, layers, compact }: PrintFiguresProps) {
           className="rounded-md border bg-card p-3 text-center"
         >
           <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-          <dd className="font-mono text-lg font-semibold">{stat.value}</dd>
+          <dd className="font-mono text-lg font-semibold [overflow-wrap:anywhere]">
+            {stat.value}
+          </dd>
         </div>
       ))}
     </dl>

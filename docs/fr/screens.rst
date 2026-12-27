@@ -198,6 +198,11 @@ Si le modèle choisi indique la contenance de sa cuve et que l'impression demand
 de résine, la fenêtre le dit : il faudra en rajouter en cours de route. L'impression se
 lance comme d'habitude.
 
+Si des résines ont été ajoutées (voir `Réglages : Résines`_), le menu **Résine dans la
+cuve** montre la dernière indiquée : ne la changez que si la cuve a été remplie avec une
+autre. Si le fichier a été imprimé avec une autre la dernière fois, la fenêtre affiche
+**Dernière impression avec Aqua.**
+
 La case **Faire une pause pour vérifier l'accroche** ne vaut que pour cette
 impression : elle suit d'abord les réglages, et la changer ici ne change rien pour la
 suivante. Voir la partie suivante.
@@ -313,6 +318,18 @@ Réglages : Impressions
 
 Une seule case, **Faire une pause pour vérifier l'accroche au plateau**, décochée au
 départ : voir `Vérifier l'accroche d'une impression`_.
+
+Réglages : Résines
+~~~~~~~~~~~~~~~~~~
+
+Facultatif : rien n'en est montré ailleurs tant qu'aucune résine n'est ajoutée. Donnez le
+**Nom de la résine** et sa **Couleur**, puis appuyez sur **Ajouter**. La première est
+considérée comme étant dans la cuve. **Résine dans la cuve** dit laquelle y est ;
+changez-la quand vous remplissez la cuve avec une autre, ici ou dans la fenêtre d'un
+fichier. Chaque impression garde le nom de la résine qui était dans la cuve quand elle a
+fini : il est affiché avec la dernière impression et dans l'historique. Pour donner une
+autre couleur à une résine, ajoutez-la de nouveau sous le même nom. **Retirer** l'enlève
+de la liste ; les impressions faites avec elle gardent son nom.
 
 Réglages : Trancheurs
 ~~~~~~~~~~~~~~~~~~~~~

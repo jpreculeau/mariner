@@ -335,6 +335,8 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.light": "Lumière près de l'imprimante (facultatif)",
   "homeAssistant.light.hint":
     "Son nom dans Home Assistant, par exemple light.ruban_imprimante",
+  "homeAssistant.ofResin":
+    "Pendant l'impression, la lumière se rapproche de la couleur de la résine de la cuve",
   "homeAssistant.follows":
     "Lui donner la couleur de l'impression\u00a0: ambre tant qu'elle dure, verte une demi-heure une fois finie, rouge quand il faut aller voir l'imprimante. Elle est ensuite remise comme avant. Si vous la changez entre-temps, Mariner n'y touche plus jusqu'à la prochaine impression.",
   "homeAssistant.fanTimerNeeded":
@@ -702,6 +704,7 @@ export const fr: Record<TextKey, string> = {
   "lastPrint.unknown": "Issue inconnue",
   "lastPrint.duration": "Durée",
   "lastPrint.layers": "Couches",
+  "lastPrint.resin": "Résine",
   "lastPrint.volume": "Volume",
   "lastPrint.weight": "Poids",
   "lastPrint.cost": "Coût",
@@ -759,6 +762,17 @@ export const fr: Record<TextKey, string> = {
   "files.found": "Noms trouvés\u00a0: {count}",
   "files.noneFound": "Aucun nom ne contient cela ici.",
   "files.folder": "Dossier : {path}",
+  "resins.title": "Résines",
+  "resins.intro":
+    "Facultatif. Dites une seule fois quelle résine est dans la cuve\u00a0: chaque impression garde son nom, jusqu'à ce que vous en changiez.",
+  "resins.inVat": "Résine dans la cuve",
+  "resins.notSaid": "Non précisée",
+  "resins.last": "Dernière impression avec {name}.",
+  "resins.name": "Nom de la résine",
+  "resins.colour": "Couleur",
+  "resins.add": "Ajouter",
+  "resins.remove": "Retirer",
+  "resins.remove.named": "Retirer {name}",
   "files.free": "{size} libres",
   "move.open": "Renommer ou déplacer",
   "move.title.file": "Renommer ou déplacer ce fichier",
@@ -916,6 +930,11 @@ export const fr: Record<TextKey, string> = {
     "Il n'y a pas assez de place pour enregistrer ce fichier. Libérez de la place et envoyez-le de nouveau.",
   "error.folder_too_deep":
     "Les dossiers ne peuvent pas être imbriqués plus profondément.",
+  "error.resin_not_valid":
+    "Rien n'a été changé\u00a0: une résine a un nom, pas trop long, et une couleur.",
+  "error.resins_full":
+    "Rien n'a été changé\u00a0: il y a déjà trop de résines. Retirez-en une d'abord.",
+  "error.resin_not_found": "Cette résine n'est plus dans la liste.",
   "error.name_taken":
     "Un fichier ou un dossier porte déjà ce nom à cet endroit, et rien n'a été changé. Choisissez un autre nom ou un autre dossier.",
   "error.kind_changed":

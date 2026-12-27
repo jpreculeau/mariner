@@ -5,10 +5,14 @@ It is borrowed. How it was is read before the first colour and given back
 some time after the print. Whoever changes it meanwhile, by hand or from
 elsewhere, has the last word: it is left alone until another print.
 
+While a print goes on, the light can have the colour of the resin in the vat, as
+near to it as the rest allows: red and green say something here already.
+
 No colour here has any blue in it, nor is any of them white: resin made for
 405 nm hardens in violet light, and in blue to some extent.
 """
 
+import colorsys
 import logging
 import threading
 import time
@@ -16,7 +20,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from mariner import config
 from mariner.printer import PrinterState
-from mariner.server import home_assistant
+from mariner.server import home_assistant, resins
 from mariner.server.home_assistant import Problem
 from mariner.server.printer_access import last_known
 from mariner.server.providers.sdcp.history import (
@@ -83,9 +87,31 @@ def _near(
     return min(apart, 360 - apart) <= within[0] and abs(one[1] - other[1]) <= within[1]
 
 
-def _is_one_of_ours(said: Dict[str, Any]) -> bool:
+def _is_one_of_ours(said: Dict[str, Any], *others: int) -> bool:
     lit = _colour(said)
-    return any(_near(lit, [hue, 100], _SAME_WITHIN) for hue in _COLOURS)
+    return any(_near(lit, [hue, 100], _SAME_WITHIN) for hue in (*_COLOURS, *others))
+
+
+# How near to red and to green the colour of a resin may come.
+_FROM_RED, _TO_GREEN = 15, 90
+
+
+def _hue_of(colour: str) -> int:
+    """The hue for a resin of this *colour*, written #rrggbb. That of any print
+    if it is blue, violet or hardly has a colour."""
+    red, green, blue = (part / 255 for part in bytes.fromhex(colour[1:]))
+    turn, depth, brightness = colorsys.rgb_to_hsv(red, green, blue)
+    hue = round(turn * 360)
+    if depth < 0.25 or brightness < 0.2 or 170 <= hue < 330:
+        return PRINTING
+    if hue >= 330:
+        return _FROM_RED
+    return min(max(hue, _FROM_RED), _TO_GREEN)
+
+
+def _while_printing(held: home_assistant.Held) -> int:
+    resin = resins.in_vat() if held["light_resin"] else None
+    return _hue_of(resin["colour"]) if resin else PRINTING
 
 
 def _as_it_was(said: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -153,7 +179,7 @@ class Light:
         if held["light_follows"] and history and task:
             if self._left_for == task.task_id:
                 return
-            wanted = self._wanted(history, task)
+            wanted = self._wanted(held, history, task)
         if wanted is None and self._shown is None:
             return
         said = home_assistant.read(held, light)
@@ -176,7 +202,8 @@ class Light:
             return
         if not self._was_read:
             resumed = task is not None and task.task_id == self._found
-            if not (resumed and _is_one_of_ours(said)):
+            while_printing = _while_printing(held)
+            if not (resumed and _is_one_of_ours(said, wanted, while_printing)):
                 self._was = _as_it_was(said)
             self._was_read = True
         self._shown, self._looks = wanted, LOOKS_TO_OBEY
@@ -185,7 +212,9 @@ class Light:
         home_assistant.act(held, "light.turn_on", light, hs_color=[wanted, 100])
         self._again = False
 
-    def _wanted(self, history: PrintRecorder, task: TaskRecord) -> Optional[int]:
+    def _wanted(
+        self, held: home_assistant.Held, history: PrintRecorder, task: TaskRecord
+    ) -> Optional[int]:
         """The colour there is reason for. What decides it is all here."""
         if task.finished:
             # Only after a print it was lit for: Mariner started since, or a
@@ -198,7 +227,7 @@ class Light:
         known = last_known()
         state = known[0].state if known else None
         if state in (PrinterState.PRINTING, PrinterState.STARTING_PRINT):
-            return PRINTING
+            return _while_printing(held)
         if state == PrinterState.PAUSED:
             return GO_AND_SEE
         if state == PrinterState.CLOSED and self._shown is not None:

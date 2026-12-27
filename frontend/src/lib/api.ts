@@ -58,6 +58,8 @@ export interface LastPrint {
   resin_cost: number | null;
   /** ISO 4217 code for the cost, or null when it could not be told. */
   resin_currency: string | null;
+  /** The resin that was in the vat; null where that was not said. */
+  resin_name?: string | null;
   /** Null where no sensor said how warm it was. */
   temperature: { low: number; high: number; unit: string } | null;
   /** Its file was deleted or renamed since. */
@@ -101,6 +103,12 @@ export interface FileEntry {
   last_modified?: number;
 }
 
+/** The resins somebody has, and the name of the one in the vat, if said. */
+export interface Resins {
+  resins: { name: string; /** Written #rrggbb. */ colour: string }[];
+  in_vat: string | null;
+}
+
 /** How the prints of one file went. */
 export interface FilePrints {
   completed: number;
@@ -108,6 +116,7 @@ export interface FilePrints {
   /** Those of which Mariner did not see the end. */
   unknown: number;
   last_outcome: LastPrint["outcome"];
+  last_resin?: string | null;
   /** Seconds since the epoch. */
   last_end_time: number;
 }
@@ -284,6 +293,7 @@ export interface HomeAssistantLink {
   fan_minutes: number;
   light: string;
   light_follows: boolean;
+  light_resin: boolean;
   /** Without that, Mariner does not know how prints go. */
   prints_followed: boolean;
   /** How the last thing sent went, in seconds since 1970. */
@@ -312,6 +322,7 @@ export interface HomeAssistantChanges {
   fan_minutes: number;
   light: string;
   light_follows: boolean;
+  light_resin: boolean;
   language: string;
 }
 
@@ -940,6 +951,15 @@ export interface SignInJournal {
   wrong_since_last_visit_or_more?: boolean;
 }
 
+/** Send something in JSON, for an answer in JSON. */
+function postJson<T>(url: string, body: unknown): Promise<T> {
+  return apiFetch<T>(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 export const api = {
   async authState(): Promise<AuthState> {
     const answer = await apiFetch<AuthState>("/api/auth/state");
@@ -1089,6 +1109,24 @@ export const api = {
 
   async profiles(): Promise<PrinterProfiles> {
     return apiFetch("/api/profiles");
+  },
+
+  async resins(): Promise<Resins> {
+    return apiFetch("/api/resins");
+  },
+
+  /** Add one, or give another colour to the one of that name. */
+  async addResin(name: string, colour: string): Promise<Resins> {
+    return postJson("/api/resins", { name, colour });
+  },
+
+  async removeResin(name: string): Promise<Resins> {
+    return postJson("/api/resins/remove", { name });
+  },
+
+  /** Say which one is in the vat; null for one that is not said. */
+  async resinInVat(name: string | null): Promise<Resins> {
+    return postJson("/api/resins/in_vat", { name });
   },
 
   /** Add a model, or put it in the place of the one that `was` there. What

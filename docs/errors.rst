@@ -226,6 +226,18 @@ Files and uploads
      - ``folder_exists``
      - Give the folder another name. See :ref:`File Names`.
 
+   * - Nothing was changed: *what a resin needs*.
+     - ``resin_not_valid``
+     - Give the resin a name of 1 to 60 characters, and a colour. See :doc:`screens`.
+
+   * - Nothing was changed: there are too many resins already. Remove one first.
+     - ``resins_full``
+     - Remove a resin you no longer have, then add this one. See :doc:`screens`.
+
+   * - This resin is no longer in the list.
+     - ``resin_not_found``
+     - Add it again if you still have it. See :doc:`screens`.
+
    * - A file or a folder of this name is already there, and nothing was changed. Choose another name or another folder.
      - ``name_taken``
      - Choose another name or another folder. See :ref:`File Names`.

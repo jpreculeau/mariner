@@ -327,6 +327,8 @@ export const en = {
   "homeAssistant.light": "Light by the printer (optional)",
   "homeAssistant.light.hint":
     "Its name in Home Assistant, for example light.printer_strip",
+  "homeAssistant.ofResin":
+    "While it prints, the light is close to the colour of the resin in the vat",
   "homeAssistant.follows":
     "Give it the colour of the print: amber while it goes on, green for half an hour once it is finished, red when the printer is to be seen to. It is then put back as it was. If you change it meanwhile, Mariner leaves it alone until the next print.",
   "homeAssistant.fanTimerNeeded":
@@ -687,6 +689,7 @@ export const en = {
   "lastPrint.unknown": "Outcome unknown",
   "lastPrint.duration": "Duration",
   "lastPrint.layers": "Layers",
+  "lastPrint.resin": "Resin",
   "lastPrint.volume": "Volume",
   "lastPrint.weight": "Weight",
   "lastPrint.cost": "Cost",
@@ -743,6 +746,17 @@ export const en = {
   "files.found": "Names found: {count}",
   "files.noneFound": "No name here has that in it.",
   "files.folder": "Folder: {path}",
+  "resins.title": "Resins",
+  "resins.intro":
+    "Optional. Say once which resin is in the vat: each print keeps its name, until you fill the vat with another.",
+  "resins.inVat": "Resin in the vat",
+  "resins.notSaid": "Not said",
+  "resins.last": "Last printed with {name}.",
+  "resins.name": "Name of the resin",
+  "resins.colour": "Colour",
+  "resins.add": "Add",
+  "resins.remove": "Remove",
+  "resins.remove.named": "Remove {name}",
   "files.free": "{size} free",
   "move.open": "Rename or move",
   "move.title.file": "Rename or move this file",
@@ -897,6 +911,11 @@ export const en = {
   "error.upload_not_stored":
     "There is not enough space to store this file. Free some space and send it again.",
   "error.folder_too_deep": "Folders cannot be nested any deeper than this.",
+  "error.resin_not_valid":
+    "Nothing was changed: a resin has a name, not too long, and a colour.",
+  "error.resins_full":
+    "Nothing was changed: there are too many resins already. Remove one first.",
+  "error.resin_not_found": "This resin is no longer in the list.",
   "error.name_taken":
     "A file or a folder of this name is already there, and nothing was changed. Choose another name or another folder.",
   "error.kind_changed":

@@ -39,6 +39,13 @@ describe("LastPrintCard", () => {
     expect(cost.textContent).toContain("1.80");
   });
 
+  it("names the resin, where that was said", () => {
+    const { rerender } = render(<LastPrintCard print={completed} />);
+    expect(screen.queryByText("Aqua")).toBeNull();
+    rerender(<LastPrintCard print={{ ...completed, resin_name: "Aqua" }} />);
+    expect(screen.getByText("Aqua")).toBeInTheDocument();
+  });
+
   it("says how warm it was, where that was noted", () => {
     const { rerender } = render(<LastPrintCard print={completed} />);
     expect(screen.queryByText("Temperature")).toBeNull();

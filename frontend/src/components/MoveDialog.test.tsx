@@ -201,6 +201,15 @@ describe("MoveDialog", () => {
       ),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+    cleanup();
+
+    // Refused after all: it is said, there being no form to say it by.
+    const third = show("a.ctb");
+    fireEvent.change(name(), { target: { value: "b" } });
+    fireEvent.click(save());
+    third.close();
+    await act(async () => refuse(new ApiError(409, "Taken.", "other_code")));
+    expect(toast.error).toHaveBeenCalledWith("Taken.");
   });
 
   it("stays as it is while there is a reason to", () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -28,6 +29,7 @@ const none: HomeAssistantLink = {
   fan_minutes: 30,
   light: "",
   light_follows: false,
+  light_resin: false,
   prints_followed: true,
   last: null,
 };
@@ -109,6 +111,7 @@ describe("HomeAssistant", () => {
       light: "",
       heat_on_file: false,
       light_follows: false,
+      light_resin: false,
     });
     expect(tried).toHaveBeenCalledTimes(1);
     // The token is no longer in the page, and the address is as it was kept.
@@ -297,6 +300,7 @@ describe("HomeAssistant", () => {
     expect(save.mock.calls[0][0]).toMatchObject({
       light: "light.strip",
       light_follows: true,
+      light_resin: false,
     });
     type(field, "switch.lamp");
     expect(colours()).toBeNull();
@@ -305,12 +309,54 @@ describe("HomeAssistant", () => {
     expect(save.mock.calls[1][0]).toMatchObject({
       light: "switch.lamp",
       light_follows: false,
+      light_resin: false,
     });
   });
 
-  it("shows what was ticked for the light", async () => {
+  it("speaks of the colour of the resin once one was added", async () => {
     draw({ ...linked, light: "light.strip", light_follows: true });
-    expect(await screen.findByRole("checkbox")).toBeChecked();
+    const resins = vi
+      .spyOn(api, "resins")
+      .mockResolvedValue({ resins: [], in_vat: null });
+    await waitFor(() => expect(resins).toHaveBeenCalled());
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    cleanup();
+
+    resins.mockResolvedValue({
+      resins: [{ name: "Aqua", colour: "#00c8c8" }],
+      in_vat: "Aqua",
+    });
+    draw({ ...linked, light: "light.strip", light_follows: true });
+    expect(
+      await screen.findByRole("checkbox", { name: /colour of the resin/ }),
+    ).not.toBeChecked();
+  });
+
+  it("shows what was ticked for the light", async () => {
+    draw({
+      ...linked,
+      light: "light.strip",
+      light_follows: true,
+      light_resin: true,
+    });
+    const boxes = await screen.findAllByRole("checkbox");
+    expect(boxes).toHaveLength(2);
+    boxes.forEach((box) => expect(box).toBeChecked());
+    // Of no use without the first.
+    fireEvent.click(boxes[0]);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save and try" }));
+    await waitFor(() =>
+      expect(save.mock.calls[0][0]).toMatchObject({
+        light_follows: false,
+        light_resin: false,
+      }),
+    );
   });
 
   it("does not speak of a message where none is sent", async () => {
@@ -386,6 +432,7 @@ describe("HomeAssistant", () => {
       light: "",
       heat_on_file: false,
       light_follows: false,
+      light_resin: false,
     });
     expect(tried).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Address of Home Assistant")).toHaveValue("");

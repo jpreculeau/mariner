@@ -99,9 +99,11 @@ describe("Settings", () => {
       fan_minutes: 30,
       light: "",
       light_follows: false,
+      light_resin: false,
       prints_followed: true,
       last: null,
     });
+    vi.spyOn(api, "resins").mockResolvedValue({ resins: [], in_vat: null });
     vi.spyOn(api, "cameraSettings").mockResolvedValue({ cameras: [], most: 4 });
     // The access keys part reads its own list: an answer, so that it
     // says nothing of its own to the tests of the other parts.
@@ -224,9 +226,10 @@ describe("Settings", () => {
     ).not.toBeChecked();
     // Said where they are switched: they are not behind the password.
     expect(screen.getByText(/without the password/)).toBeInTheDocument();
+    expect(await screen.findByLabelText("Name of the resin")).toBeVisible();
     // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(11);
+    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(12);
   });
 
   it("keeps a switch as soon as it is changed, and says so", async () => {

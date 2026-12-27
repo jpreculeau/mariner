@@ -84,6 +84,7 @@ from mariner.server.providers.sdcp.history import (
     Resin,
     TaskRecord,
     kept_resin,
+    kept_resin_name,
     kept_temperature,
     outcome_of,
     printed_share,
@@ -680,6 +681,7 @@ def _prints_of(printed: Optional[Printed]) -> Optional[Dict[str, Any]]:
         "unknown": printed.unknown,
         "last_outcome": printed.last_outcome,
         "last_end_time": printed.last_end_time,
+        "last_resin": printed.last_resin,
     }
 
 
@@ -787,6 +789,7 @@ def _ended_print(task: TaskRecord, whole: Optional[Resin]) -> Dict[str, Any]:
         "layers_printed": task.already_print_layer,
         "layer_count": task.total_layer,
         **resin_figures(volume * share, weight * share),
+        "resin_name": kept_resin_name(task),
         # What its video is asked by, where there is one.
         "timelapse": task.task_id if film.video_of(task.task_id) else None,
         "temperature": (

@@ -86,6 +86,7 @@ class SettingsTest(_Linked):
                 "fan_minutes": 30,
                 "light": "",
                 "light_follows": False,
+                "light_resin": False,
                 "prints_followed": True,
                 "last": None,
             }

@@ -2,7 +2,7 @@ import json
 import pathlib
 import tempfile
 import time
-from typing import List
+from typing import Any, List
 
 from freezegun import freeze_time
 from pyexpect import expect
@@ -17,6 +17,7 @@ from mariner.server.providers.sdcp.history import (
     PrintRecorder,
     TaskRecord,
     TaskStatus,
+    kept_resin_name,
     printed_share,
 )
 from mariner.tests import REAL_DEFAULT_PATH
@@ -368,6 +369,23 @@ class PrintRecorderTest(TestCase):
 
     def _idle(self) -> None:
         self.recorder.observe(False, "", 0, 0)
+
+    def test_the_resin_is_the_one_in_the_vat_while_it_prints(self) -> None:
+        def of(name: str) -> Any:
+            resin = {"name": name, "colour": "#808080"}
+            return patch("mariner.server.resins.in_vat", return_value=resin)
+
+        with of("Clear"):
+            self._print()
+        with of("Grey"):
+            self._print()
+        # Filled with another one before anybody saw that it was over.
+        with of("Aqua"):
+            self.store.finish_task(TaskStatus.OTHER)
+        [task] = self.store.finished_tasks()
+        expect(kept_resin_name(task)).to_equal("Grey")
+        task.extra["resin_name"] = ["Grey"]
+        expect(kept_resin_name(task)).to_equal(None)
 
     def test_idle_samples_of_the_same_instant_do_not_close(self) -> None:
         # The page and SDCP both seeing one blip of the line.

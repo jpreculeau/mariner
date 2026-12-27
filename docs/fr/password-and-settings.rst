@@ -857,6 +857,7 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
 - ``sign-ins`` : le journal des connexions et des tentatives ;
 - ``sdcp_history.json`` : les impressions montrées au trancheur comme tâches
   passées et sur la page ;
+- ``resins.json`` : les résines ajoutées, et celle qui est dans la cuve ;
 - ``printed_files.json`` : combien de fois chaque fichier a été imprimé, et avec quel
   résultat.
 

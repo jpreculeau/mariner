@@ -786,6 +786,7 @@ resets everything they clear). The folder Mariner reads holds:
   on, and no longer when it is off;
 - ``sign-ins``: the journal of sign-ins and attempts;
 - ``sdcp_history.json``: the prints shown to the slicer as past tasks and on the page;
+- ``resins.json``: the resins that were added, and which one is in the vat;
 - ``printed_files.json``: how often each file was printed, and how that went.
 
 Keep this directory when you move an installation; in Docker it is a volume.

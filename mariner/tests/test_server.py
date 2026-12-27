@@ -2401,6 +2401,18 @@ class MarinerServerTest(TestCase):
         expect("16" in body["description"]).to_equal(True)
         expect(os.path.exists(f"/mnt/usb_share/{path}/d")).to_equal(False)
 
+    def test_a_print_keeps_the_name_of_the_resin_in_the_vat(self) -> None:
+        self._record("foobar.ctb", 400)
+        with patch(
+            "mariner.server.resins.in_vat",
+            return_value={"name": "Aqua", "colour": "#00aaaa"},
+        ):
+            self._record("foobar.ctb", 400)
+        prints = self.client.get("/api/history").get_json()["prints"]
+        expect([ended["resin_name"] for ended in prints]).to_equal(["Aqua", None])
+        [file] = self.client.get("/api/printed_files").get_json()["files"]
+        expect(file["prints"]["last_resin"]).to_equal("Aqua")
+
     def _move(self, path: str, **to: str) -> Any:
         return self.client.post("/api/move", query_string={"path": path, **to})
 
@@ -2468,6 +2480,12 @@ class MarinerServerTest(TestCase):
         names = os.listdir("/mnt/usb_share")
         expect("FooBar.ctb" in names and "busts" in names).to_equal(True)
         expect("foobar.ctb" in names or "Busts" in names).to_equal(False)
+
+    def test_names_told_apart_by_their_case_are_two_names(self) -> None:
+        self.fs.create_file("/mnt/usb_share/FOOBAR.ctb", contents=b"other")
+        self._refused("name_taken", "foobar.ctb", name="FOOBAR.ctb")
+        with open("/mnt/usb_share/FOOBAR.ctb", "rb") as kept:
+            expect(kept.read()).to_equal(b"other")
 
     def test_a_change_of_case_that_fails_leaves_the_name(self) -> None:
         self.fs.is_case_sensitive = False
@@ -2692,6 +2710,7 @@ class MarinerServerTest(TestCase):
         expect(self._last_print()).to_equal(
             {
                 "filename": "foobar.ctb",
+                "resin_name": None,
                 "outcome": "completed",
                 "begin_time": ended - 3600,
                 "end_time": ended,
@@ -2821,6 +2840,7 @@ class MarinerServerTest(TestCase):
                 "stopped": 0,
                 "unknown": 0,
                 "last_outcome": "completed",
+                "last_resin": None,
                 "last_end_time": 1767272400,
             }
         )

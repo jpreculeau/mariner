@@ -9,6 +9,7 @@ import { Cameras } from "@/components/Cameras";
 import { HomeAssistant } from "@/components/HomeAssistant";
 import { OneTimeCode } from "@/components/OneTimeCode";
 import { SignIns } from "@/components/SignIns";
+import { Resins } from "@/components/Resins";
 import { PrinterProfile } from "@/components/PrinterProfile";
 import { PasswordField } from "@/components/PasswordField";
 import { toast } from "@/components/ui/sonner";
@@ -326,6 +327,10 @@ export default function Settings() {
 
         <Part title={t("settings.prints")}>
           {box("adhesion_check", "settings.adhesion", "settings.adhesion.hint")}
+        </Part>
+
+        <Part title={t("resins.title")}>
+          <Resins />
         </Part>
 
         <Part title={t("settings.slicers")}>

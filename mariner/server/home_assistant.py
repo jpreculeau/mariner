@@ -124,6 +124,7 @@ _NOTHING: Dict[str, Any] = {
     "fan_minutes": 30,
     "light": "",
     "light_follows": False,
+    "light_resin": False,
     "language": "en",
 }
 # The settings that are a number of minutes: the least, and the most.
@@ -200,7 +201,7 @@ def _address(given: str) -> str:
 def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
     kept: Dict[str, Any] = {}
     for name, value in given.items():
-        if name in ("enabled", "heat_on_file", "light_follows"):
+        if name in ("enabled", "heat_on_file", "light_follows", "light_resin"):
             if not isinstance(value, bool):
                 raise NotValid(f"{name} is true or false")
             kept[name] = value
@@ -690,6 +691,7 @@ def _shown() -> Response:
             "fan_minutes": held["fan_minutes"],
             "light": held["light"],
             "light_follows": held["light_follows"],
+            "light_resin": held["light_resin"],
             # Without that, nothing is known of how prints go.
             "prints_followed": config.get_follow_enabled()
             and config.get_sdcp_history_enabled(),

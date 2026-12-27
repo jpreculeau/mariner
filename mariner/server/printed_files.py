@@ -28,6 +28,8 @@ class Ended:
     filename: str
     outcome: str
     end_time: int
+    # The name of its resin, where that was said.
+    resin: Optional[str] = None
 
 
 @dataclass
@@ -40,6 +42,7 @@ class Printed:
     unknown: int = 0
     last_outcome: str = UNKNOWN
     last_end_time: int = 0
+    last_resin: Optional[str] = None
 
     @property
     def prints(self) -> int:
@@ -50,6 +53,7 @@ class Printed:
         if ended.end_time >= self.last_end_time:
             self.last_end_time = ended.end_time
             self.last_outcome = ended.outcome
+            self.last_resin = ended.resin
 
 
 def _read(kept: object) -> Optional[Printed]:
@@ -69,6 +73,8 @@ def _read(kept: object) -> Optional[Printed]:
     if not all(type(count) is int and count >= 0 for count in counts):
         return None
     if printed.last_outcome not in (COMPLETED, STOPPED, UNKNOWN):
+        return None
+    if not (printed.last_resin is None or isinstance(printed.last_resin, str)):
         return None
     return printed
 

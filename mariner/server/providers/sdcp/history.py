@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from mariner import config
-from mariner.server import home_assistant, state
+from mariner.server import home_assistant, resins, state
 from mariner.server.printed_files import (
     COMPLETED,
     STOPPED,
@@ -52,6 +52,8 @@ SEEN_AT: str = "seen_at"
 # unless it is still seen printing after this many seconds: the plate has to
 # go up first.
 STOP_ASKED_AT: str = "stop_asked_at"
+# The name of the resin that was in the vat, where that was said.
+RESIN_NAME: str = "resin_name"
 STOP_TAKES_SECONDS: int = 120
 
 # How long the progress of a print may go without being written to the disk:
@@ -250,6 +252,7 @@ class HistoryStore:
                 task.extra[SCREEN] = [*screen[0], *screen[1]]
             if resin is not None:
                 task.extra[RESIN] = [*resin]
+            _note_resin_name(task)
             if total_layer and total_layer != task.total_layer:
                 task.total_layer = total_layer
                 at_once = True
@@ -723,7 +726,23 @@ def outcome_of(task: TaskRecord) -> str:
 
 
 def _ended(task: TaskRecord) -> Ended:
-    return Ended(task.filename, outcome_of(task), task.end_time)
+    return Ended(task.filename, outcome_of(task), task.end_time, kept_resin_name(task))
+
+
+def _note_resin_name(task: TaskRecord) -> None:
+    """While it is printed, not once it is over: that can be found out long
+    after, with another resin in the vat."""
+    in_vat = resins.in_vat()
+    if in_vat is None:
+        task.extra.pop(RESIN_NAME, None)
+    else:
+        task.extra[RESIN_NAME] = in_vat["name"]
+
+
+def kept_resin_name(task: TaskRecord) -> Optional[str]:
+    """The name of the resin *task* was printed with, if it was said."""
+    kept = task.extra.get(RESIN_NAME)
+    return kept if isinstance(kept, str) else None
 
 
 def _slice_information(
