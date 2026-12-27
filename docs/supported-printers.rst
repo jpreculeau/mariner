@@ -36,14 +36,14 @@ there (see :doc:`screens`). A file looks like this:
    model = "Saturn S"
    resolution = "4098x2560"
    xyz_size = "196.704x122.88x210"
-   vat_ml = 300
+   vat_ml = 500
    sources = ["https://example.com/the-page-that-says-so"]
 
 - ``brand`` and ``model``: the names slicers show, 64 characters at most each;
 - ``resolution``: the pixels of the screen, as the slicer writes them in its files;
 - ``xyz_size``: the build volume in millimetres;
 - ``vat_ml``: how many millilitres of resin the vat holds. Left out where it is
-  not known (300 is here an example);
+  not known;
 - ``sources``: the ``https`` addresses where these figures can be checked. Mariner
   never opens them.
 
@@ -52,6 +52,8 @@ Nothing else can be in it: a profile changes no other setting.
 To have yours come with Mariner, open a pull request that adds its file, named
 after the brand and the model (``elegoo-saturn-s.toml``). Each figure must be found
 at one of its ``sources``: the maker's page or manual, or the printer profiles of a
-slicer. One that cannot be checked is left out.
+slicer. For the vat, which makers seldom say, a measurement up to its MAX line will
+do, if a comment in the file says that it is one. A figure that cannot be checked is
+left out.
 
 Next: :doc:`requirements`.

@@ -143,6 +143,10 @@ class ShippedTest(TestCase):
         expect(("ELEGOO", "Saturn S") in names).to_equal(True)
         expect(len(set(names))).to_equal(len(names))
 
+    def test_the_vat_is_given_for_the_saturn_s_alone(self) -> None:
+        given = {p["model"]: p["vat_ml"] for p in profiles.shipped() if "vat_ml" in p}
+        expect(given).to_equal({"Saturn S": 500})
+
 
 class ProfilesTest(TestCase):
     def setUp(self) -> None:

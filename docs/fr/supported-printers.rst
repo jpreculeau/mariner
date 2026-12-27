@@ -37,7 +37,7 @@ réglages de la page, ou ajoutez-le (voir :doc:`screens`). Un fichier se prése
    model = "Saturn S"
    resolution = "4098x2560"
    xyz_size = "196.704x122.88x210"
-   vat_ml = 300
+   vat_ml = 500
    sources = ["https://example.com/the-page-that-says-so"]
 
 - ``brand`` et ``model`` : la marque et le modèle que les trancheurs affichent,
@@ -46,7 +46,7 @@ réglages de la page, ou ajoutez-le (voir :doc:`screens`). Un fichier se prése
   fichiers ;
 - ``xyz_size`` : le volume d'impression en millimètres ;
 - ``vat_ml`` : la contenance de la cuve en millilitres de résine. À omettre si elle n'est
-  pas connue (300 est ici un exemple) ;
+  pas connue ;
 - ``sources`` : les adresses ``https`` où vérifier ces valeurs. Mariner ne les ouvre
   jamais.
 
@@ -55,6 +55,8 @@ Il ne peut rien contenir d'autre : un profil ne change aucun autre réglage.
 Pour que le vôtre soit fourni avec Mariner, ouvrez une *pull request* qui ajoute son
 fichier, nommé d'après la marque et le modèle (``elegoo-saturn-s.toml``). Chaque valeur
 doit se trouver à l'une de ses ``sources`` : la page ou la notice du fabricant, ou les
-profils d'imprimantes d'un trancheur. Ce qui ne peut pas être vérifié n'y est pas mis.
+profils d'imprimantes d'un trancheur. Pour la cuve, que les fabricants indiquent
+rarement, une mesure jusqu'au repère MAX convient, si un commentaire du fichier le dit.
+Ce qui ne peut pas être vérifié n'y est pas mis.
 
 Page suivante : :doc:`requirements`.

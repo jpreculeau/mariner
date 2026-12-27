@@ -238,8 +238,9 @@ and an update of Mariner leaves it alone.
 
 **Change this model** corrects a model, one that comes with Mariner too: yours is
 then offered in its place. That is how to give what the vat holds, for the page to say
-when a print takes more. No profile that comes with Mariner says it: no source that
-can be checked was found. **Remove this model** takes away what you added; one that
+when a print takes more. Of the profiles that come with
+Mariner, only the Saturn S's says it: 500 ml, measured by an owner on a Saturn and
+not published by ELEGOO. **Remove this model** takes away what you added; one that
 comes with Mariner is then as it was. **Export this profile** saves the one in use, to
 pass on. How such a file is written: :ref:`Printer profiles`.
 

@@ -256,8 +256,9 @@ une mise à jour de Mariner n'y touche pas.
 
 **Modifier ce modèle** corrige un modèle, même fourni avec Mariner : le vôtre est alors
 proposé à sa place. C'est ainsi qu'on donne la contenance de la cuve, pour que la page
-dise quand une impression demande plus. Aucun profil fourni avec Mariner ne la donne :
-aucune source vérifiable n'a été trouvée. **Retirer ce modèle** enlève ce que vous avez
+dise quand une impression demande plus. Parmi les profils fournis
+avec Mariner, seul celui de la Saturn S la donne : 500 ml, mesurés par un
+utilisateur sur une Saturn et non publiés par ELEGOO. **Retirer ce modèle** enlève ce que vous avez
 ajouté ; un modèle fourni avec Mariner redevient alors ce qu'il était. **Exporter ce
 profil** enregistre celui qui sert, pour le transmettre. Comment s'écrit un tel fichier :
 :ref:`Profils d'imprimante`.
