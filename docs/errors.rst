@@ -332,7 +332,19 @@ Changing settings
 
    * - Nothing was changed: *the reason*.
      - ``profile_not_valid``
-     - The file is not a printer profile. Correct what the reason names, then import it again. See :ref:`Printer profiles`.
+     - What was typed, or the file, is not a printer profile. Correct what the reason names, then try again. See :ref:`Printer profiles`.
+
+   * - Nothing was changed: there is already a model of this brand and name. Change that one, or give this one another name.
+     - ``profile_exists``
+     - Choose that model in the list, then **Change this model**. See :ref:`Settings: Printer`.
+
+   * - Nothing was changed: too many models are added already. Remove one first.
+     - ``profiles_full``
+     - Choose one you added in the list, then **Remove this model**. See :ref:`Settings: Printer`.
+
+   * - This model is no longer among those that were added.
+     - ``profile_not_found``
+     - It was removed or renamed elsewhere: load the page again. See :ref:`Settings: Printer`.
 
    * - No profile is chosen, so there is none to export.
      - ``profile_not_chosen``

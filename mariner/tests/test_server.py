@@ -1263,7 +1263,7 @@ class MarinerServerTest(TestCase):
                 "max-age=31536000, public, immutable"
             )
         for not_kept in (
-            "/favicon.svg",
+            "/favicon-cyan.svg",
             "/licenses/x-OFL.txt",
             "/assets/plain.js",
             # Named alike, but not by the build.

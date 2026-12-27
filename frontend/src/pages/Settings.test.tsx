@@ -26,6 +26,7 @@ const shown: SettingsResponse = {
   },
   restart_needed: false,
   can_restart: true,
+  ask_which_printer: false,
 };
 
 const nothingYet: Diagnostics = {
@@ -81,7 +82,7 @@ describe("Settings", () => {
     vi.spyOn(api, "settings").mockResolvedValue(shown);
     // As for the access keys: the diagnostics part reads its own.
     vi.spyOn(api, "diagnostics").mockResolvedValue(nothingYet);
-    vi.spyOn(api, "profiles").mockResolvedValue({ profiles: [] });
+    vi.spyOn(api, "profiles").mockResolvedValue({ profiles: [], added: [] });
     vi.spyOn(api, "homeAssistant").mockResolvedValue({
       enabled: false,
       address: "",
@@ -121,7 +122,10 @@ describe("Settings", () => {
       resolution: "3840x2400",
       xyz_size: "192x120x200",
     };
-    vi.mocked(api.profiles).mockResolvedValue({ profiles: [one] });
+    vi.mocked(api.profiles).mockResolvedValue({
+      profiles: [one],
+      added: [],
+    });
     const save = vi.spyOn(api, "saveSettings").mockResolvedValue({
       ...shown,
       settings: { ...shown.settings, printer_profile: { ...one } },

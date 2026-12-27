@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import type { QueryClient } from "@tanstack/react-query";
 import App from "./App";
+import { themeInUse } from "@/lib/themes";
 import { api, shouldRetry } from "@/lib/api";
 
 // The clients the page makes, to look at how they are set.
@@ -184,6 +185,7 @@ describe("App", () => {
       },
       restart_needed: false,
       can_restart: true,
+      ask_which_printer: false,
     };
     const nothingYet = {
       mariner: null,
@@ -225,6 +227,23 @@ describe("App", () => {
     });
     afterEach(() => {
       window.location.hash = "";
+    });
+
+    it("takes the colours of the printer, once it is known", async () => {
+      vi.mocked(api.settings).mockResolvedValue({
+        ...settings,
+        settings: {
+          ...settings.settings,
+          printer_profile: {
+            brand: "ELEGOO",
+            model: "Saturn S",
+            resolution: "4098x2560",
+            xyz_size: "196.704x122.88x210",
+          },
+        },
+      });
+      render(<App />);
+      await waitFor(() => expect(themeInUse().id).toBe("saturn"));
     });
 
     const followTheLink = async () => {

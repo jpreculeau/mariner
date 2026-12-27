@@ -95,7 +95,8 @@ A change made in the files does not reach a Mariner that is already running.
 
 A few settings can also be changed from Mariner's own page once signed in
 (``printer_display_name``, ``printer_profile``, ``uvtools_enabled``,
-``sdcp_enabled``, ``assume_printer_off`` and ``adhesion_check``), as
+``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check`` and ``printer_later``, which has the page
+no longer ask which printer this is), as
 :doc:`password-and-settings` explains. What is changed there is kept in the state folder and comes before the files. Of
 those, ``uvtools_enabled`` and ``sdcp_enabled`` are read when Mariner starts:
 changed from the page, they go on with the old value until Mariner is

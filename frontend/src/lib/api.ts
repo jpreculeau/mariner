@@ -177,6 +177,12 @@ export interface PrinterProfile {
   sources?: string[];
 }
 
+export interface PrinterProfiles {
+  /** In order: those that come with Mariner, and those that were added. */
+  profiles: PrinterProfile[];
+  added: PrinterProfile[];
+}
+
 /** The settings that can be changed from the page. */
 export interface Settings {
   printer_profile: PrinterProfile | null;
@@ -185,6 +191,8 @@ export interface Settings {
   sdcp_enabled: boolean;
   assume_printer_off: boolean;
   adhesion_check: boolean;
+  /** Asked which printer this is, somebody put it off. */
+  printer_later?: boolean;
 }
 
 export interface SettingsResponse {
@@ -193,6 +201,8 @@ export interface SettingsResponse {
   restart_needed: boolean;
   /** Whether Mariner can be restarted from the page. */
   can_restart: boolean;
+  /** Nobody has said which printer this is, nor put it off. */
+  ask_which_printer: boolean;
 }
 
 /** Why Home Assistant did not do what it was asked. */
@@ -468,6 +478,8 @@ export class ApiError extends Error {
     readonly canBeOverridden: boolean = false,
     /** Whole seconds the server asks to wait, from `Retry-After`. */
     readonly retryAfter?: number,
+    /** Which part of what was sent is refused, where the server says so. */
+    readonly field?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -503,6 +515,7 @@ async function errorFrom(res: Response, fallback: string): Promise<ApiError> {
         body.title,
         body.can_be_overridden === true,
         retryAfterOf(res),
+        typeof body.field === "string" ? body.field : undefined,
       );
     }
   } catch {
@@ -1028,9 +1041,35 @@ export const api = {
     await post("/api/auth/code/remove", { current });
   },
 
-  /** The printer profiles that come with Mariner. */
-  async profiles(): Promise<{ profiles: PrinterProfile[] }> {
+  async profiles(): Promise<PrinterProfiles> {
     return apiFetch("/api/profiles");
+  },
+
+  /** Add a model, or put it in the place of the one that `was` there. What
+   * is wrong with it is for the server to say: it may be sent unfinished. */
+  async addProfile(
+    profile: Omit<PrinterProfile, "vat_ml"> & { vat_ml?: number | string },
+    was: PrinterProfile | null,
+  ): Promise<PrinterProfiles & { profile: PrinterProfile }> {
+    return apiFetch("/api/profiles/added", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile,
+        was: was && { brand: was.brand, model: was.model },
+      }),
+    });
+  },
+
+  async removeProfile({
+    brand,
+    model,
+  }: PrinterProfile): Promise<PrinterProfiles> {
+    return apiFetch("/api/profiles/added/remove", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ brand, model }),
+    });
   },
 
   /** The profile in a file. Nothing is changed. */

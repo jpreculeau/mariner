@@ -313,7 +313,19 @@ Changer les réglages
 
    * - Ce fichier n'est pas un profil d'imprimante lisible par Mariner. Rien n'a été changé.
      - ``profile_not_valid``
-     - Corrigez le fichier, puis importez-le de nouveau. Voir :ref:`Profils d'imprimante`.
+     - Corrigez ce qui a été saisi, ou le fichier, puis recommencez. Voir :ref:`Profils d'imprimante`.
+
+   * - Rien n'a été changé : il y a déjà un modèle de cette marque et de ce nom. Modifiez-le, ou donnez un autre nom à celui-ci.
+     - ``profile_exists``
+     - Choisissez ce modèle dans la liste, puis **Modifier ce modèle**. Voir :ref:`Réglages : Imprimante`.
+
+   * - Rien n'a été changé : trop de modèles sont déjà ajoutés. Retirez-en un d'abord.
+     - ``profiles_full``
+     - Choisissez dans la liste un modèle ajouté par vous, puis **Retirer ce modèle**. Voir :ref:`Réglages : Imprimante`.
+
+   * - Ce modèle n'est plus parmi ceux qui ont été ajoutés.
+     - ``profile_not_found``
+     - Il a été retiré ou renommé ailleurs : rechargez la page. Voir :ref:`Réglages : Imprimante`.
 
    * - Aucun modèle n'est choisi : il n'y a pas de profil à exporter.
      - ``profile_not_chosen``

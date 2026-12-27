@@ -58,6 +58,42 @@ function renderIndex() {
 }
 
 describe("Index", () => {
+  it("asks which printer this is, but not during a print", async () => {
+    vi.spyOn(api, "settings").mockResolvedValue({
+      settings: {
+        printer_profile: null,
+        printer_display_name: null,
+        uvtools_enabled: true,
+        sdcp_enabled: true,
+        assume_printer_off: false,
+        adhesion_check: false,
+      },
+      restart_needed: false,
+      can_restart: true,
+      ask_which_printer: true,
+    });
+    vi.spyOn(api, "profiles").mockResolvedValue({ profiles: [], added: [] });
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      ...printing,
+      state: "IDLE",
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const content = withContent();
+    renderIndex();
+    fireEvent.click(await screen.findByRole("button", { name: "Add a model" }));
+    expect(screen.getByLabelText("Brand")).toHaveFocus();
+
+    vi.mocked(api.printStatus).mockResolvedValue(printing);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000);
+    });
+    expect(screen.getByText("dragon.ctb")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Brand")).toBeNull();
+    expect(content).toHaveFocus();
+    vi.useRealTimers();
+    content.remove();
+  });
+
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.mocked(toast.error).mockClear();

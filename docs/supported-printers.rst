@@ -27,8 +27,8 @@ Printer profiles
 
 A profile says what is true of every printer of one model. Mariner comes with one
 for most of the printers above, in the folder ``mariner/profiles`` of its
-repository, one file for each model; choose yours in the page's settings (see
-:doc:`screens`). A file looks like this:
+repository, one file for each model; choose yours in the page's settings, or add it
+there (see :doc:`screens`). A file looks like this:
 
 .. code-block:: toml
 

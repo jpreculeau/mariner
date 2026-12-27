@@ -149,6 +149,42 @@ export const fr: Record<TextKey, string> = {
     "Le fichier a été lu. Voici ce qu'il contient\u00a0; il ne sert pas encore.",
   "profile.read.same": "Le fichier a été lu. Il contient ce qui sert déjà.",
   "profile.export": "Exporter ce profil",
+  "profile.added": "{printer} (ajouté par vous)",
+  "profile.add": "Ajouter un modèle",
+  "profile.edit": "Modifier ce modèle",
+  "profile.remove": "Retirer ce modèle",
+  "profile.removed": "Le modèle est retiré.",
+  "profile.remove.title": "Retirer {printer}\u00a0?",
+  "profile.remove.text":
+    "Ce qui a été saisi pour lui est perdu. Pour le garder, utilisez ce modèle et exportez d'abord son profil.",
+  "profile.form.add": "Ajouter un modèle",
+  "profile.form.edit": "Modifier {printer}",
+  "profile.form.intro":
+    "Ces valeurs sont dans la notice de l'imprimante, ou dans votre trancheur, aux réglages de la machine.",
+  "profile.form.brand": "Marque",
+  "profile.form.model": "Modèle",
+  "profile.form.screen": "Écran, en pixels",
+  "profile.form.volume": "Volume d'impression, en millimètres",
+  "profile.form.width": "Largeur",
+  "profile.form.depth": "Profondeur",
+  "profile.form.height": "Hauteur",
+  "profile.form.vat":
+    "Contenance de la cuve, en millilitres (si vous la connaissez)",
+  "profile.form.use": "Ajouter et utiliser",
+  "profile.form.save": "Enregistrer",
+  "profile.wrong.name": "Saisissez un nom de 64 caractères au plus.",
+  "profile.wrong.resolution":
+    "Saisissez deux nombres entiers supérieurs à zéro, par exemple 3840 et 2400.",
+  "profile.wrong.xyz_size":
+    "Saisissez trois nombres supérieurs à zéro, avec trois décimales au plus, par exemple 192,5, 120 et 200.",
+  "profile.wrong.vat_ml":
+    "Saisissez un nombre supérieur à zéro, ou laissez ce champ vide.",
+  "profile.first.title": "Quelle est votre imprimante\u00a0?",
+  "profile.first.intro":
+    "Les trancheurs affichent alors la bonne imprimante, un fichier prévu pour une autre est signalé dès la première impression, et la page prend ses couleurs.",
+  "profile.first.later": "Plus tard",
+  "profile.first.put":
+    "Vous pouvez la choisir à tout moment dans les réglages.",
   "equipment.title": "Équipements",
   "equipment.heater": "Chauffage",
   "equipment.fan": "Ventilation",
@@ -783,6 +819,12 @@ export const fr: Record<TextKey, string> = {
   "error.setting_not_valid": "Ce réglage n'a pas été pris en compte.",
   "error.profile_not_valid":
     "Ce fichier n'est pas un profil d'imprimante lisible par Mariner. Rien n'a été changé.",
+  "error.profile_exists":
+    "Rien n'a été changé\u00a0: il y a déjà un modèle de cette marque et de ce nom. Modifiez-le, ou donnez un autre nom à celui-ci.",
+  "error.profiles_full":
+    "Rien n'a été changé\u00a0: trop de modèles sont déjà ajoutés. Retirez-en un d'abord.",
+  "error.profile_not_found":
+    "Ce modèle n'est plus parmi ceux qui ont été ajoutés.",
   "error.profile_not_chosen":
     "Aucun modèle n'est choisi\u00a0: il n'y a pas de profil à exporter.",
   "error.camera_not_valid":

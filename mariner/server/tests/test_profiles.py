@@ -139,7 +139,7 @@ class ShippedTest(TestCase):
                 )
 
     def test_the_saturn_s_is_one_of_them(self) -> None:
-        names = [(p["brand"], p["model"]) for p in profiles._shipped()]
+        names = [(p["brand"], p["model"]) for p in profiles.shipped()]
         expect(("ELEGOO", "Saturn S") in names).to_equal(True)
         expect(len(set(names))).to_equal(len(names))
 
@@ -269,7 +269,7 @@ class ProfilesTest(TestCase):
 
     def test_those_shipped_are_listed(self) -> None:
         listed = self.client.get("/api/profiles").get_json()["profiles"]
-        expect(listed).to_equal(profiles._shipped())
+        expect(listed).to_equal(profiles.shipped())
 
     def test_nobody_reaches_them_without_signing_in(self) -> None:
         patch.stopall()

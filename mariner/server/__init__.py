@@ -33,6 +33,7 @@ from mariner.server import (
     home_assistant,
     https,
     origin,
+    printer_models,
     profiles,
     refusals,
     sessions,
@@ -59,6 +60,7 @@ flask_app.register_blueprint(api_blueprint)
 flask_app.register_blueprint(auth_blueprint)
 flask_app.register_blueprint(settings.settings_api)
 flask_app.register_blueprint(profiles.profiles_api)
+flask_app.register_blueprint(printer_models.printer_models_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
 flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)

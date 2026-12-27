@@ -146,6 +146,39 @@ export const en = {
     "The file was read. This is what it says; it is not in use yet.",
   "profile.read.same": "The file was read. It says what is already in use.",
   "profile.export": "Export this profile",
+  "profile.added": "{printer} (added by you)",
+  "profile.add": "Add a model",
+  "profile.edit": "Change this model",
+  "profile.remove": "Remove this model",
+  "profile.removed": "The model was removed.",
+  "profile.remove.title": "Remove {printer}?",
+  "profile.remove.text":
+    "What was typed for it is lost. To keep it, use this model and export its profile first.",
+  "profile.form.add": "Add a model",
+  "profile.form.edit": "Change {printer}",
+  "profile.form.intro":
+    "These figures are in the manual of the printer, or in your slicer, in the settings of the machine.",
+  "profile.form.brand": "Brand",
+  "profile.form.model": "Model",
+  "profile.form.screen": "Screen, in pixels",
+  "profile.form.volume": "Build volume, in millimetres",
+  "profile.form.width": "Width",
+  "profile.form.depth": "Depth",
+  "profile.form.height": "Height",
+  "profile.form.vat": "What the vat holds, in millilitres (if you know it)",
+  "profile.form.use": "Add and use",
+  "profile.form.save": "Save",
+  "profile.wrong.name": "Type a name of 64 characters at most.",
+  "profile.wrong.resolution":
+    "Type two whole numbers above zero, for example 3840 and 2400.",
+  "profile.wrong.xyz_size":
+    "Type three numbers above zero, with three decimals at most, for example 192.5, 120 and 200.",
+  "profile.wrong.vat_ml": "Type a number above zero, or leave this empty.",
+  "profile.first.title": "Which printer is this?",
+  "profile.first.intro":
+    "Slicers then show the right printer, a file made for another one is told before its first print, and the page takes its colours.",
+  "profile.first.later": "Later",
+  "profile.first.put": "You can choose it at any time in the settings.",
   "equipment.title": "Equipment",
   "equipment.heater": "Heater",
   "equipment.fan": "Fan",
@@ -773,6 +806,12 @@ export const en = {
   "error.setting_not_valid": "This setting was not taken.",
   "error.profile_not_valid":
     "This file is not a printer profile Mariner can read. Nothing was changed.",
+  "error.profile_exists":
+    "Nothing was changed: there is already a model of this brand and name. Change that one, or give this one another name.",
+  "error.profiles_full":
+    "Nothing was changed: too many models are added already. Remove one first.",
+  "error.profile_not_found":
+    "This model is no longer among those that were added.",
   "error.profile_not_chosen":
     "No model is chosen, so there is no profile to export.",
   "error.camera_not_valid":

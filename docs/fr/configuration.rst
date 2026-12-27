@@ -106,7 +106,8 @@ Un changement fait dans les fichiers n'atteint pas un Mariner qui tourne déjà.
 
 Quelques réglages peuvent aussi être changés depuis la page de Mariner une fois
 connecté (``printer_display_name``, ``printer_profile``, ``uvtools_enabled``,
-``sdcp_enabled``, ``assume_printer_off`` et ``adhesion_check``), comme l'explique :doc:`la page du mot de passe et des réglages <password-and-settings>`. Ce qui est changé là est gardé dans le dossier d'état et passe avant les
+``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check`` et ``printer_later``, qui fait que la page
+ne demande plus quelle est l'imprimante), comme l'explique :doc:`la page du mot de passe et des réglages <password-and-settings>`. Ce qui est changé là est gardé dans le dossier d'état et passe avant les
 fichiers. Parmi eux, ``uvtools_enabled`` et ``sdcp_enabled`` sont lus au
 démarrage de Mariner : changés depuis la page, ils gardent l'ancienne valeur
 jusqu'au redémarrage de Mariner, et le journal les nomme. La page propose de

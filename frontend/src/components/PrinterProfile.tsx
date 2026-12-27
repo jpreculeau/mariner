@@ -1,29 +1,46 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PrinterModelForm } from "@/components/PrinterModelForm";
 import { Button } from "@/components/ui/button";
-import { api, type PrinterProfile as Profile } from "@/lib/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  api,
+  type PrinterProfile as Profile,
+  type PrinterProfiles,
+} from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
+import {
+  FIELD,
+  fullName,
+  MODEL_DRAFT,
+  type ModelDraft,
+  same,
+  sameName,
+} from "@/lib/printerModels";
 import { saveAs } from "@/lib/save";
 
-const FIELD =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-const nameOf = (profile: Profile) => `${profile.brand} ${profile.model}`;
-const same = (one: Profile | null, other: Profile | null) =>
-  JSON.stringify(one) === JSON.stringify(other);
-
-/** Which model the printer is: one that comes with Mariner, or one from a
- * file, whose figures are shown before it is used. */
+/** Which model the printer is: one that comes with Mariner, one added by hand,
+ * or one from a file, whose figures are shown before it is used. */
 export function PrinterProfile({
   current,
   saving,
   onUse,
+  onLater,
 }: {
   current: Profile | null;
   saving: boolean;
   onUse: (profile: Profile | null) => Promise<void>;
+  /** Asked for the first time: put off, rather than choosing. */
+  onLater?: () => void;
 }) {
   const { t, lang, number } = useI18n();
   const { data, error, refetch } = useQuery({
@@ -38,11 +55,31 @@ export function PrinterProfile({
   const file = useRef<HTMLInputElement>(null);
   // What came of the last file given.
   const [said, setSaid] = useState<TextKey | null>(null);
+  const queryClient = useQueryClient();
+  // The model being typed; null, a new one.
+  const [typing, setTyping] = useState<Profile | null | undefined>(
+    () => queryClient.getQueryData<ModelDraft>(MODEL_DRAFT)?.was,
+  );
+  const leaveTyping = () => {
+    queryClient.removeQueries({ queryKey: MODEL_DRAFT });
+    setTyping(undefined);
+  };
+  const Heading = onLater ? "h2" : "h3";
+  const title = t(onLater ? "profile.first.title" : "profile.title");
+  const [removing, setRemoving] = useState<Profile | null>(null);
+  const underWay = useRef(false);
+  const list = useRef<HTMLSelectElement>(null);
+  const wasTyping = useRef(false);
+  useEffect(() => {
+    // Back from the form: what had focus went with it.
+    if (wasTyping.current && typing === undefined) list.current?.focus();
+    wasTyping.current = typing !== undefined;
+  }, [typing]);
   if (!data) {
     if (!error || saidByThePage(error)) return null;
     return (
       <div className="grid justify-items-start gap-3 border-t pt-4">
-        <h3 className="text-base font-semibold">{t("profile.title")}</h3>
+        <Heading className="text-base font-semibold">{title}</Heading>
         <p role="alert" className="text-base text-danger">
           {errorText(error, t, lang)}
         </p>
@@ -53,13 +90,39 @@ export function PrinterProfile({
     );
   }
 
-  // Those that come with Mariner, then what else is in use or was imported.
+  if (typing !== undefined) {
+    return (
+      <PrinterModelForm
+        was={typing}
+        heading={Heading}
+        onCancel={leaveTyping}
+        onDone={async (profile) => {
+          leaveTyping();
+          setFailure(null);
+          setSaid(null);
+          if (typing) {
+            // In use, the server has changed it there as well.
+            setPicked(profile);
+            queryClient.invalidateQueries({ queryKey: ["settings"] });
+            queryClient.invalidateQueries({ queryKey: ["fileDetails"] });
+            return;
+          }
+          setPicked(profile);
+          await onUse(profile);
+        }}
+      />
+    );
+  }
+
+  // Those there are, then what else is in use or was imported.
   const offered = [...data.profiles];
   for (const other of [current, imported]) {
     if (other && !offered.some((one) => same(one, other))) offered.push(other);
   }
   const shown = picked === undefined ? current : picked;
   const changed = !same(shown, current);
+  const isIn = (all: Profile[]) => all.some((one) => same(one, shown));
+  const imports = shown !== null && !isIn(data.profiles) && changed;
 
   const read = async (event: ChangeEvent<HTMLInputElement>) => {
     const given = event.target.files?.[0];
@@ -80,9 +143,45 @@ export function PrinterProfile({
 
   const use = async (event: FormEvent) => {
     event.preventDefault();
-    if (saving || !changed) return;
+    if (saving || !changed || underWay.current) return;
     setSaid(null);
-    await onUse(shown);
+    setFailure(null);
+    underWay.current = true;
+    try {
+      if (imports) {
+        // From a file: it joins the list, in the place of one of that name.
+        const was = data.profiles.find((one) => sameName(one, shown)) ?? null;
+        const { profile, ...all } = await api.addProfile(shown, was);
+        queryClient.setQueryData<PrinterProfiles>(["profiles"], all);
+        setPicked(profile);
+      }
+      await onUse(shown);
+    } catch (refused) {
+      if (!saidByThePage(refused)) setFailure(refused);
+    } finally {
+      underWay.current = false;
+    }
+  };
+
+  const remove = async () => {
+    if (underWay.current || !removing) return;
+    underWay.current = true;
+    setFailure(null);
+    setSaid(null);
+    try {
+      const all = await api.removeProfile(removing);
+      queryClient.setQueryData<PrinterProfiles>(["profiles"], all);
+      queryClient.invalidateQueries({ queryKey: ["settings"] });
+      queryClient.invalidateQueries({ queryKey: ["fileDetails"] });
+      setImported(null);
+      setPicked(undefined);
+      setSaid("profile.removed");
+    } catch (refused) {
+      if (!saidByThePage(refused)) setFailure(refused);
+    } finally {
+      underWay.current = false;
+      setRemoving(null);
+    }
   };
 
   const save = async () => {
@@ -107,11 +206,11 @@ export function PrinterProfile({
       aria-labelledby="profile-title"
       className="grid gap-3 border-t pt-4"
     >
-      <h3 id="profile-title" className="text-base font-semibold">
-        {t("profile.title")}
-      </h3>
+      <Heading id="profile-title" className="text-base font-semibold">
+        {title}
+      </Heading>
       <p className="text-base leading-relaxed text-muted-foreground">
-        {t("profile.intro")}
+        {t(onLater ? "profile.first.intro" : "profile.intro")}
       </p>
       <div className="grid gap-1.5">
         <label htmlFor="profile-model" className="text-sm font-medium">
@@ -119,6 +218,7 @@ export function PrinterProfile({
         </label>
         <select
           id="profile-model"
+          ref={list}
           value={offered.findIndex((one) => same(one, shown))}
           onChange={(event) => {
             setFailure(null);
@@ -130,9 +230,11 @@ export function PrinterProfile({
           <option value={-1}>{t("profile.none")}</option>
           {offered.map((one, index) => (
             <option key={index} value={index}>
-              {index < data.profiles.length
-                ? nameOf(one)
-                : t("profile.fromFile", { printer: nameOf(one) })}
+              {index >= data.profiles.length
+                ? t("profile.fromFile", { printer: fullName(one) })
+                : data.added.some((added) => same(added, one))
+                  ? t("profile.added", { printer: fullName(one) })
+                  : fullName(one)}
             </option>
           ))}
         </select>
@@ -143,7 +245,7 @@ export function PrinterProfile({
         {shown && (
           <ul className="text-sm leading-relaxed text-muted-foreground">
             <li className="font-medium text-foreground [overflow-wrap:anywhere]">
-              {nameOf(shown)}
+              {fullName(shown)}
             </li>
             <li>
               {t("profile.resolution", {
@@ -172,6 +274,34 @@ export function PrinterProfile({
         >
           {t("profile.use")}
         </Button>
+        <Button
+          variant="outline"
+          type="button"
+          className="h-auto min-h-10 whitespace-normal"
+          onClick={() => setTyping(null)}
+        >
+          {t("profile.add")}
+        </Button>
+        {shown && (isIn(data.profiles) || !changed) && !onLater && (
+          <Button
+            variant="outline"
+            type="button"
+            className="h-auto min-h-10 whitespace-normal"
+            onClick={() => setTyping(shown)}
+          >
+            {t("profile.edit")}
+          </Button>
+        )}
+        {shown && isIn(data.added) && !onLater && (
+          <Button
+            variant="outline"
+            type="button"
+            className="h-auto min-h-10 whitespace-normal"
+            onClick={() => setRemoving(shown)}
+          >
+            {t("profile.remove")}
+          </Button>
+        )}
         <input
           ref={file}
           type="file"
@@ -198,7 +328,56 @@ export function PrinterProfile({
             {t("profile.export")}
           </Button>
         )}
+        {onLater && (
+          <Button
+            variant="ghost"
+            type="button"
+            className="h-auto min-h-10 whitespace-normal"
+            aria-disabled={saving}
+            onClick={onLater}
+          >
+            {t("profile.first.later")}
+          </Button>
+        )}
       </div>
+      <Dialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md"
+          onCloseAutoFocus={(event) => {
+            // The button that opened it may have gone with the model.
+            event.preventDefault();
+            list.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className="[overflow-wrap:anywhere]">
+              {t("profile.remove.title", {
+                printer: removing ? fullName(removing) : "",
+              })}
+            </DialogTitle>
+            <DialogDescription className="text-base leading-relaxed">
+              {t("profile.remove.text")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setRemoving(null)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button type="button" variant="destructive" onClick={remove}>
+              {t("profile.remove")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }

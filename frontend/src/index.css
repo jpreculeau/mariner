@@ -50,11 +50,10 @@
     --destructive-foreground: 0 0% 100%;
     --danger: 0 72% 45%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 38 92% 14%;
+    --warning: 48 96% 53%;
+    --warning-foreground: 48 96% 8%;
 
-    --success: 142 71% 40%;
-    --success-foreground: 142 71% 10%;
+    --success: 175 70% 40%;
 
     --border: 220 14% 86%;
     /* The edge of a field or of an outlined button (3:1). */
@@ -107,11 +106,11 @@
     --destructive-foreground: 0 0% 100%;
     --danger: 0 90% 70%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 38 92% 14%;
+    --warning: 48 96% 53%;
+    --warning-foreground: 48 96% 8%;
 
-    --success: 142 71% 45%;
-    --success-foreground: 142 71% 10%;
+    /* With the theme: see lib/themes.ts. */
+    --success: 175 70% 45%;
 
     --border: 220 16% 18%;
     /* The edge of a field or of an outlined button: what shows where

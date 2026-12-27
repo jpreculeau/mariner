@@ -29,7 +29,7 @@ Profils d'imprimante
 Un profil dit ce qui est vrai de toutes les imprimantes d'un même modèle. Mariner est
 fourni avec celui de la plupart des imprimantes ci-dessus, dans le dossier
 ``mariner/profiles`` de son dépôt, un fichier par modèle ; choisissez le vôtre dans les
-réglages de la page (voir :doc:`screens`). Un fichier se présente ainsi :
+réglages de la page, ou ajoutez-le (voir :doc:`screens`). Un fichier se présente ainsi :
 
 .. code-block:: toml
 

@@ -749,6 +749,8 @@ resets everything they clear). The folder Mariner reads holds:
   would have ended by themselves;
 - ``settings.json``: the settings changed from the page. Remove it to go
   back to ``config.toml`` alone;
+- ``printer_models.json``: the models of printers that were added from the
+  page (see :doc:`supported-printers`);
 - ``home_assistant.json``: the link to Home Assistant, with its token (see
   :doc:`home-assistant`): it is as secret as the password is;
 - ``cameras.json``: the cameras (see :doc:`cameras`), with the password an

@@ -789,6 +789,11 @@ def _of_the_model(field: str, setting: str) -> Optional[str]:
     return None if configured is None else str(configured)
 
 
+def get_printer_later() -> bool:
+    """Whether the page was told, when it asked which printer this is, not to."""
+    return overrides.get("printer_later") is True
+
+
 def get_vat_ml() -> Optional[float]:
     """How much resin the vat holds, where the profile says so."""
     return (get_printer_profile() or {}).get("vat_ml")

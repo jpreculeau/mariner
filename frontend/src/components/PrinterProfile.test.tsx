@@ -1,4 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PrinterProfile } from "@/components/PrinterProfile";
@@ -14,14 +22,17 @@ const one: Profile = {
 };
 const two: Profile = { ...one, model: "Two", vat_ml: 300 };
 
-function show(current: Profile | null = null, saving = false) {
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+function show(
+  current: Profile | null = null,
+  saving = false,
+  client = newClient(),
+) {
   const onUse = vi.fn().mockResolvedValue(undefined);
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <LanguageProvider>
         <PrinterProfile current={current} saving={saving} onUse={onUse} />
       </LanguageProvider>
@@ -49,7 +60,10 @@ const use = () =>
 describe("PrinterProfile", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(api, "profiles").mockResolvedValue({ profiles: [one, two] });
+    vi.spyOn(api, "profiles").mockResolvedValue({
+      profiles: [one, two],
+      added: [],
+    });
   });
 
   it("uses the model picked, once asked to", async () => {
@@ -103,8 +117,253 @@ describe("PrinterProfile", () => {
     expect(screen.getByTestId<HTMLInputElement>("profile-file").value).toBe("");
     expect(screen.getByText(/it is not in use yet/)).toBeVisible();
     expect(onUse).not.toHaveBeenCalled();
+    const add = vi.spyOn(api, "addProfile").mockResolvedValue({
+      profiles: [one, other, two],
+      added: [other],
+      profile: other,
+    });
     use();
-    expect(onUse).toHaveBeenCalledWith(other);
+    // It joins the list, to be found there another time.
+    await waitFor(() => expect(onUse).toHaveBeenCalledWith(other));
+    expect(add).toHaveBeenCalledWith(other, null);
+    expect(screen.getByLabelText("Model")).toHaveDisplayValue(
+      "Maker Other (added by you)",
+    );
+  });
+
+  it("puts what a file says in the place of the model of that name", async () => {
+    const better = { ...one, vat_ml: 250 };
+    vi.spyOn(api, "readProfile").mockResolvedValue({ profile: better });
+    const add = vi
+      .spyOn(api, "addProfile")
+      .mockRejectedValue(new ApiError(500, "It broke."));
+    const onUse = show(one);
+    await screen.findByLabelText("Model");
+    give("brand");
+    await screen.findByText("Vat: 250 ml");
+    use();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong",
+    );
+    expect(add).toHaveBeenCalledWith(better, one);
+    // Not kept: not used either.
+    expect(onUse).not.toHaveBeenCalled();
+  });
+
+  const press = async (name: string) =>
+    fireEvent.click(await screen.findByRole("button", { name }));
+  const type = (label: string, value: string, nth = 0) =>
+    fireEvent.change(screen.getAllByLabelText(label)[nth], {
+      target: { value },
+    });
+
+  it("adds a model typed by hand, and uses it", async () => {
+    const mine = {
+      brand: "Mine",
+      model: "Big",
+      resolution: "7680x4320",
+      xyz_size: "218.88x123.12x260",
+      vat_ml: 1000,
+    };
+    const add = vi.spyOn(api, "addProfile").mockResolvedValue({
+      profiles: [one, two, mine],
+      added: [mine],
+      profile: mine,
+    });
+    const onUse = show(one);
+    await press("Add a model");
+    expect(screen.getByLabelText("Brand")).toHaveFocus();
+    type("Brand", "Mine");
+    type("Model", "Big");
+    type("Width", "7680");
+    type("Height", " 4320 ");
+    type("Width", "218,88", 1);
+    type("Depth", "123.12");
+    type("Height", "260", 1);
+    type("What the vat holds, in millilitres (if you know it)", "1000");
+    await press("Add and use");
+    await waitFor(() => expect(onUse).toHaveBeenCalledWith(mine));
+    expect(add).toHaveBeenCalledWith(mine, null);
+    expect(screen.getByLabelText("Model")).toHaveDisplayValue(
+      "Mine Big (added by you)",
+    );
+    expect(screen.getByLabelText("Model")).toHaveFocus();
+  });
+
+  it("says by the field what cannot be taken, and leaves the rest", async () => {
+    const add = vi
+      .spyOn(api, "addProfile")
+      .mockRejectedValue(
+        new ApiError(
+          400,
+          "x",
+          "profile_not_valid",
+          undefined,
+          false,
+          undefined,
+          "xyz_size",
+        ),
+      );
+    show(one);
+    await press("Add a model");
+    type("Brand", "Mine");
+    type("What the vat holds, in millilitres (if you know it)", "a lot");
+    await press("Add and use");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Type three numbers above zero",
+    );
+    // The first of the three.
+    expect(screen.getAllByLabelText("Width")[1]).toHaveFocus();
+    expect(screen.getAllByLabelText("Width")[1]).toBeInvalid();
+    expect(screen.getByLabelText("Brand")).toHaveValue("Mine");
+    // Sent as it was typed, for the server to refuse.
+    expect(add.mock.calls[0][0].vat_ml).toBe("a lot");
+
+    add.mockRejectedValue(
+      new ApiError(409, "Already there.", "profile_exists"),
+    );
+    await press("Add and use");
+    expect(await screen.findByText("Already there.")).toBeVisible();
+    await press("Cancel");
+    expect(await screen.findByLabelText("Model")).toHaveDisplayValue(
+      "Maker One",
+    );
+  });
+
+  it("changes a model, say to give what its vat holds", async () => {
+    const add = vi.spyOn(api, "addProfile").mockResolvedValue({
+      profiles: [{ ...one, vat_ml: 300 }, two],
+      added: [{ ...one, vat_ml: 300 }],
+      profile: { ...one, vat_ml: 300 },
+    });
+    const onUse = show(two);
+    await pick("Maker One");
+    await press("Change this model");
+    expect(screen.getAllByLabelText("Width")[1]).toHaveValue("192.5");
+    type("What the vat holds, in millilitres (if you know it)", "300");
+    await press("Save");
+    expect(await screen.findByText("Vat: 300 ml")).toBeVisible();
+    expect(add).toHaveBeenCalledWith({ ...one, vat_ml: 300 }, one);
+    // Changed only: another one is in use.
+    expect(onUse).not.toHaveBeenCalled();
+  });
+
+  it("keeps what is being typed when it goes with what is around it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const client = newClient();
+    show(one, false, client);
+    await press("Add a model");
+    type("Brand", "Mine");
+    cleanup();
+    // As long as a print.
+    await vi.advanceTimersByTimeAsync(12 * 60 * 60 * 1000);
+    show(one, false, client);
+    expect(await screen.findByLabelText("Brand")).toHaveValue("Mine");
+    // Nobody asked for it to be there now.
+    expect(screen.getByLabelText("Brand")).not.toHaveFocus();
+    await press("Cancel");
+    cleanup();
+    show(one, false, client);
+    expect(await screen.findByRole("combobox")).toBeVisible();
+    await press("Add a model");
+    expect(screen.getByLabelText("Brand")).toHaveValue("");
+    vi.useRealTimers();
+  });
+
+  it("does not take a thousand millilitres for one", async () => {
+    const add = vi
+      .spyOn(api, "addProfile")
+      .mockReturnValue(new Promise(() => {}));
+    show(one);
+    await press("Add a model");
+    type("What the vat holds, in millilitres (if you know it)", "1,000");
+    await press("Add and use");
+    // As it was typed: the server refuses it and says why.
+    expect(add.mock.calls[0][0].vat_ml).toBe("1,000");
+  });
+
+  it("sends once, and is not left while it does", async () => {
+    let answer = () => {};
+    const mine = { ...one, model: "Mine" };
+    const add = vi.spyOn(api, "addProfile").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = () =>
+            resolve({ profiles: [mine], added: [mine], profile: mine });
+        }),
+    );
+    const onUse = show(one);
+    await press("Add a model");
+    await press("Add and use");
+    await press("Add and use");
+    await press("Cancel");
+    expect(screen.getByLabelText("Brand")).toBeVisible();
+    act(() => answer());
+    await waitFor(() => expect(onUse).toHaveBeenCalledWith(mine));
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds what a file says once", async () => {
+    vi.spyOn(api, "readProfile").mockResolvedValue({
+      profile: { ...one, model: "Other" },
+    });
+    const add = vi
+      .spyOn(api, "addProfile")
+      .mockReturnValue(new Promise(() => {}));
+    show(one);
+    await screen.findByLabelText("Model");
+    give("brand");
+    await screen.findByText(/it is not in use yet/);
+    use();
+    use();
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it("changes the one in use that was never added", async () => {
+    const old = { ...one, model: "Old" };
+    const better = { ...old, vat_ml: 300 };
+    const add = vi.spyOn(api, "addProfile").mockResolvedValue({
+      profiles: [one, better, two],
+      added: [better],
+      profile: better,
+    });
+    const refresh = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+    show(old);
+    await screen.findByLabelText("Model");
+    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+    await press("Change this model");
+    type("What the vat holds, in millilitres (if you know it)", "300");
+    await press("Save");
+    await waitFor(() => expect(add).toHaveBeenCalledWith(better, old));
+    await waitFor(() =>
+      expect(refresh).toHaveBeenCalledWith({ queryKey: ["settings"] }),
+    );
+  });
+
+  it("removes only what was added, once that is confirmed", async () => {
+    vi.mocked(api.profiles).mockResolvedValue({
+      profiles: [one, two],
+      added: [two],
+    });
+    const remove = vi
+      .spyOn(api, "removeProfile")
+      .mockResolvedValue({ profiles: [one], added: [] });
+    show(one);
+    await screen.findByLabelText("Model");
+    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+    await pick("Maker Two (added by you)");
+    await press("Remove this model");
+    const dialog = await screen.findByRole("dialog", {
+      name: "Remove Maker Two?",
+    });
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Remove this model" }),
+    );
+    expect(await screen.findByText("The model was removed.")).toBeVisible();
+    expect(remove).toHaveBeenCalledWith(two);
+    expect(screen.queryByRole("option", { name: /Two/ })).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText("Model")).toHaveFocus());
   });
 
   it("says when a file is not a profile, and keeps what was there", async () => {

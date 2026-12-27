@@ -819,6 +819,8 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
 - ``signed-out.json`` : les sessions dont on s'est déconnecté, jusqu'au moment où elles se seraient terminées d'elles-mêmes ;
 - ``settings.json`` : les réglages changés depuis la page. Supprimez-le pour
   revenir à ``config.toml`` seul ;
+- ``printer_models.json`` : les modèles d'imprimantes ajoutés depuis la page
+  (voir :doc:`supported-printers`) ;
 - ``home_assistant.json`` : le lien avec Home Assistant, avec son jeton (voir
   :doc:`home-assistant`) : il est aussi secret que le mot de passe ;
 - ``cameras.json`` : les caméras (voir :doc:`cameras`), avec le mot de passe qu'une

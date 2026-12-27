@@ -1,11 +1,17 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { Check, Palette } from "lucide-react";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { themes, getStoredThemeId, applyTheme } from "@/lib/themes";
+import { themes, themeInUse, chooseTheme, followTheme } from "@/lib/themes";
 import { fonts, getStoredFontId, applyFont } from "@/lib/fonts";
 import { languages, useI18n, type TextKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -70,13 +76,10 @@ function Choice({
 }
 
 export function ThemeSwitcher() {
-  const [activeId, setActiveId] = useState(getStoredThemeId);
+  // It may change without being chosen here: with the printer.
+  const theme = useSyncExternalStore(followTheme, themeInUse);
   const [fontId, setFontId] = useState(getStoredFontId);
   const { t, lang, setLang } = useI18n();
-
-  useEffect(() => {
-    applyTheme(activeId);
-  }, [activeId]);
 
   useEffect(() => {
     applyFont(fontId);
@@ -98,18 +101,18 @@ export function ThemeSwitcher() {
         className="w-64 p-2"
       >
         <Choices heading={t("appearance.theme")}>
-          {themes.map((theme) => (
+          {themes.map((one) => (
             <Choice
-              key={theme.id}
-              chosen={activeId === theme.id}
-              onChoose={() => setActiveId(theme.id)}
+              key={one.id}
+              chosen={one.id === theme.id}
+              onChoose={() => chooseTheme(one.id)}
             >
               <span
                 className="h-3.5 w-3.5 shrink-0 rounded-full border border-border"
-                style={{ backgroundColor: theme.accent }}
+                style={{ backgroundColor: `hsl(${one.colour})` }}
                 aria-hidden
               />
-              {theme.name}
+              {one.name}
             </Choice>
           ))}
         </Choices>

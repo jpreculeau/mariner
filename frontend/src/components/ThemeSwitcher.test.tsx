@@ -1,7 +1,15 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import { ThemeSwitcher } from "./ThemeSwitcher";
+import { themeForPrinter } from "@/lib/themes";
 import { LanguageProvider } from "@/lib/i18n";
+
+const saturn = {
+  brand: "ELEGOO",
+  model: "Saturn S",
+  resolution: "4098x2560",
+  xyz_size: "196.704x122.88x210",
+};
 
 describe("ThemeSwitcher", () => {
   beforeEach(() => {
@@ -50,6 +58,21 @@ describe("ThemeSwitcher", () => {
     fireEvent.click(saturn);
     expect(saturn).toHaveAttribute("aria-pressed", "true");
     expect(localStorage.getItem("mariner-theme")).toBe("saturn");
+  });
+
+  it("follows the printer, until another is chosen", async () => {
+    render(<ThemeSwitcher />);
+    act(() => themeForPrinter(saturn));
+    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+    const button = (name: string) => screen.findByRole("button", { name });
+    expect(await button("Elegoo Saturn")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // Even the one the page starts with is a choice, once it is made.
+    fireEvent.click(await button("ChiTu Cyan"));
+    act(() => themeForPrinter(saturn));
+    expect(await button("ChiTu Cyan")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("lets the reader choose the language, each under its own name", async () => {

@@ -53,6 +53,10 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   en est.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
   l'imprimante est allumée et que le câble de la liaison série est branché.
+* Tant que le modèle de l'imprimante n'est pas choisi, et hors impression, la page demande
+  **Quelle est votre imprimante ?** Choisissez-la et appuyez sur **Utiliser ce modèle**,
+  ajoutez-la si elle n'est pas dans la liste, ou appuyez sur **Plus tard** : la question
+  n'est plus posée. La même liste est dans les réglages (voir `Réglages : Imprimante`_).
 * Quoi que fasse l'imprimante, une partie intitulée **Équipements** a un interrupteur
   pour le chauffage et un pour la ventilation, une fois que vous les avez nommés dans les
   réglages. Chacun dit ce qu'en dit Home Assistant : **En marche**, **À l'arrêt** ou
@@ -242,13 +246,21 @@ prévu pour une autre imprimante est signalé dès la première impression (voir
 fichier`_). Un modèle choisi passe avant ce que dit ``[sdcp]`` dans le fichier de
 configuration ; **Non choisi** y revient.
 
-Si le vôtre n'est pas dans la liste, **Importer un profil** prend un fichier écrit pour
-lui, et montre ce qu'il contient avant de changer quoi que ce soit. **Exporter ce
-profil** enregistre celui qui sert, pour le transmettre ou le compléter : avec une ligne
-comme ``vat_ml = 300`` en plus, pour une cuve de 300 ml, et le fichier importé de
-nouveau, la page dit quand une impression demande plus que la cuve n'en contient. Aucun
-profil fourni avec Mariner ne donne cette contenance : aucune source vérifiable n'a
-été trouvée. Comment s'écrit un tel fichier : :ref:`Profils d'imprimante`.
+La liste est rangée par marque, puis par modèle. Si le vôtre n'y est pas, **Ajouter un
+modèle** demande sa marque, son nom, les pixels de son écran, son volume d'impression
+et, si vous la connaissez, la contenance de sa cuve ; **Ajouter et utiliser** fait les
+deux. Un champ qui ne convient pas le dit, et rien d'autre n'est perdu. **Importer un
+profil** prend la même chose dans un fichier, et montre ce qu'il contient avant de
+changer quoi que ce soit. Ce que vous ajoutez porte la mention « (ajouté par vous) », et
+une mise à jour de Mariner n'y touche pas.
+
+**Modifier ce modèle** corrige un modèle, même fourni avec Mariner : le vôtre est alors
+proposé à sa place. C'est ainsi qu'on donne la contenance de la cuve, pour que la page
+dise quand une impression demande plus. Aucun profil fourni avec Mariner ne la donne :
+aucune source vérifiable n'a été trouvée. **Retirer ce modèle** enlève ce que vous avez
+ajouté ; un modèle fourni avec Mariner redevient alors ce qu'il était. **Exporter ce
+profil** enregistre celui qui sert, pour le transmettre. Comment s'écrit un tel fichier :
+:ref:`Profils d'imprimante`.
 
 Réglages : Impressions
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -388,7 +400,8 @@ Le menu d'apparence
 
 La palette ouvre un menu à trois choix, chacun appliqué tout de suite, marqué d'une
 coche, et conservé par le navigateur. **Thème de couleurs** : *ChiTu Cyan*, *Elegoo
-Mars*, *Elegoo Saturn* ou *Anycubic Photon*. **Police de caractères** : *Atkinson
+Mars*, *Elegoo Saturn* ou *Anycubic Photon*. Tant que vous n'en choisissez pas,
+la page prend celui du modèle de l'imprimante, s'il existe. **Police de caractères** : *Atkinson
 Hyperlegible* (**Des lettres dessinées pour ne pas se confondre**) ou *OpenDyslexic*
 (**Des lettres lestées, pour les lecteurs dyslexiques**). **Langue** : *English* ou
 *Français* ; la première fois, la page utilise la langue de votre navigateur si elle

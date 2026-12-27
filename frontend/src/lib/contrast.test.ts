@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { themes } from "./themes";
+import { coloursOf, themes } from "./themes";
 
 type Hsl = [number, number, number];
 
@@ -53,7 +53,7 @@ describe("colours", () => {
     expect(contrast([0, 0, 50], [0, 0, 50])).toBe(1);
   });
 
-  it.each(["foreground", "muted-foreground", "danger", "success", "warning"])(
+  it.each(["foreground", "muted-foreground", "danger", "warning"])(
     "sets text in %s apart from every ground it is read on",
     (text) => {
       for (const ground of grounds) {
@@ -83,20 +83,64 @@ describe("colours", () => {
   it.each(themes.map((theme) => [theme.name, theme] as const))(
     "keeps the %s theme readable",
     (_name, theme) => {
-      const primary = parse(theme.vars.primary);
+      const colours = coloursOf(theme);
+      const primary = parse(colours.primary);
       // As text and icons on the page's grounds.
       for (const ground of grounds) {
         expect(
           contrast(primary, c[ground]),
           `accent on ${ground}`,
         ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrast(parse(colours.success), c[ground]),
+          `success on ${ground}`,
+        ).toBeGreaterThanOrEqual(4.5);
       }
       // And under the words of a button filled with it.
       expect(
-        contrast(parse(theme.vars["primary-foreground"]), primary),
+        contrast(parse(colours["primary-foreground"]), primary),
       ).toBeGreaterThanOrEqual(4.5);
     },
   );
+});
+
+describe("a theme", () => {
+  const css = readFileSync(resolve(__dirname, "../index.css"), "utf-8");
+  const dark = css.slice(
+    css.indexOf(".dark {"),
+    css.lastIndexOf("--sidebar-ring"),
+  );
+
+  it("sets every colour that the stylesheet gives the one it starts with", () => {
+    // One left out would keep the colour of another theme.
+    const own = [...dark.matchAll(/--([\w-]+):\s*175 /g)].map((m) => m[1]);
+    expect(own).toContain("success");
+    for (const theme of themes) {
+      expect(Object.keys(coloursOf(theme))).toEqual(
+        expect.arrayContaining(own),
+      );
+    }
+  });
+
+  it("is told from what warns", () => {
+    const [warning] = parse(/--warning:\s*([^;]+);/.exec(dark)![1]);
+    for (const theme of themes) {
+      expect(
+        Math.abs(parse(theme.colour)[0] - warning),
+        theme.name,
+      ).toBeGreaterThan(20);
+    }
+  });
+
+  it("has an icon of its colour", () => {
+    for (const { id } of themes) {
+      const icon = readFileSync(
+        resolve(__dirname, `../../public/favicon-${id}.svg`),
+        "utf-8",
+      );
+      expect(icon.includes("#45e6c8"), id).toBe(id === "cyan");
+    }
+  });
 });
 
 describe("the dark set of colours", () => {

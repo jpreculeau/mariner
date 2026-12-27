@@ -28,6 +28,8 @@ _SWITCHES = (
     "sdcp_enabled",
     "assume_printer_off",
     "adhesion_check",
+    # Asked which printer this is, somebody put it off.
+    "printer_later",
 )
 # Read when Mariner starts: changed, they wait for the next start.
 _READ_AT_START = ("uvtools_enabled", "sdcp_enabled")
@@ -168,6 +170,11 @@ def note_what_runs() -> None:
     _running.update({name: now[name] for name in _READ_AT_START})
 
 
+def _ask_which_printer() -> bool:
+    """Whether the page is to ask which printer this is, by itself."""
+    return config.get_printer_profile() is None and not config.get_printer_later()
+
+
 def _waiting_for_restart() -> List[str]:
     """The names of the settings kept that Mariner runs without, as yet."""
     now = current()
@@ -209,6 +216,7 @@ def _shown() -> Response:
             "settings": current(),
             "restart_needed": _restart_needed(),
             "can_restart": _can_restart(),
+            "ask_which_printer": _ask_which_printer(),
         }
     )
 

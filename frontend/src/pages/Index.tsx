@@ -7,6 +7,7 @@ import { CameraPictures } from "@/components/CameraPictures";
 import { Equipment } from "@/components/Equipment";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { StatusIndicator } from "@/components/StatusIndicator";
+import { WhichPrinter } from "@/components/WhichPrinter";
 import { api, mapPrinterState, type PrinterStatus } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
@@ -47,8 +48,8 @@ export default function Index() {
     enabled: status === "idle",
   });
 
-  // The buttons of a print go when it is over, and with them the one
-  // that may have focus.
+  // The buttons of a print go when it is over, and the question of the
+  // printer when one begins; with them, what may have focus.
   const focus = useFocusWithin();
   useEffect(() => {
     if (focus.lost()) {
@@ -155,6 +156,13 @@ export default function Index() {
   return (
     <div className="container py-6">
       {header}
+
+      {/* A print comes first. */}
+      {(status === "idle" || status === "offline") && (
+        <div {...focus.area}>
+          <WhichPrinter />
+        </div>
+      )}
 
       {(status === "printing" || status === "paused") && (
         <div className="space-y-6" {...focus.area}>

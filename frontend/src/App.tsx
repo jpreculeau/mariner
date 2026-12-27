@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -7,7 +11,8 @@ import { AppNav } from "@/components/AppNav";
 import { UploadProvider } from "@/components/UploadProvider";
 import { UploadStatus } from "@/components/UploadStatus";
 import { LanguageProvider, useI18n } from "@/lib/i18n";
-import { shouldRetry } from "@/lib/api";
+import { api, shouldRetry } from "@/lib/api";
+import { themeForPrinter } from "@/lib/themes";
 import Index from "./pages/Index";
 import Files from "./pages/Files";
 import History from "./pages/History";
@@ -53,8 +58,21 @@ function useKeepThePage() {
   }, []);
 }
 
+/** The page takes the colours of the printer, once it is known. */
+function useColoursOfThePrinter() {
+  const { data } = useQuery({
+    queryKey: ["settings"],
+    queryFn: () => api.settings(),
+  });
+  const printer = data?.settings.printer_profile;
+  useEffect(() => {
+    if (printer !== undefined) themeForPrinter(printer);
+  }, [printer]);
+}
+
 function Page() {
   const { t } = useI18n();
+  useColoursOfThePrinter();
   useFocusOnNavigation();
   return (
     <div className="min-h-screen bg-background text-foreground">

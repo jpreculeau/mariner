@@ -50,6 +50,10 @@ asks the printer again every 5 seconds. Until the first answer it says
   stands.
 * **Offline**: the page says **Printer not answering**. Check that the printer
   is switched on and that its cable is plugged in.
+* Until the model of the printer is chosen, and while nothing prints, the page asks
+  **Which printer is this?**: choose it and press **Use this model**, add it if it is not
+  in the list, or press **Later**, and it is not asked again. The settings have the same
+  list (see `Settings: Printer`_).
 * Whatever the printer is doing, a part headed **Equipment** has a switch for the
   heater and one for the fan, once you named them in the settings. Each says what
   Home Assistant says of it: **On**, **Off** or **Not known**, and when it is to go
@@ -225,13 +229,19 @@ build volume, and a file made for another printer is told before its first print
 (see `One file`_). A model chosen comes before what ``[sdcp]`` says
 in the configuration file; **Not chosen** goes back to it.
 
-If yours is not in the list, **Import a profile** takes a file written for it,
-and shows what it says before anything is changed. **Export this profile** saves
-the one in use, to pass on or to complete: with a line such as ``vat_ml = 300``
-added, for a vat that holds 300 ml, and the file imported again, the page says
-when a print takes more than the vat holds. No profile that comes with Mariner
-says it: no source that can be checked was found. How such a file is written:
-:ref:`Printer profiles`.
+The list goes by brand, then by model. If yours is not in it, **Add a model** asks for
+its brand, its name, the pixels of its screen, its build volume and, if you know it,
+what its vat holds; **Add and use** does both. A field that cannot be taken says so,
+and nothing else is lost. **Import a profile** takes the same from a file, and shows
+what it says before anything is changed. What you add is marked "(added by you)",
+and an update of Mariner leaves it alone.
+
+**Change this model** corrects a model, one that comes with Mariner too: yours is
+then offered in its place. That is how to give what the vat holds, for the page to say
+when a print takes more. No profile that comes with Mariner says it: no source that
+can be checked was found. **Remove this model** takes away what you added; one that
+comes with Mariner is then as it was. **Export this profile** saves the one in use, to
+pass on. How such a file is written: :ref:`Printer profiles`.
 
 Settings: Prints
 ~~~~~~~~~~~~~~~~
@@ -367,7 +377,8 @@ The appearance menu
 
 The palette opens a menu with three choices, each made at once, marked with a
 check, and kept by the browser. **Printer theme**: *ChiTu Cyan*, *Elegoo
-Mars*, *Elegoo Saturn* or *Anycubic Photon*. **Typeface**: *Atkinson
+Mars*, *Elegoo Saturn* or *Anycubic Photon*. Until you choose one, the page takes the
+one of the printer's model, where there is one. **Typeface**: *Atkinson
 Hyperlegible* (**Letters drawn to be told apart**) or *OpenDyslexic*
 (**Weighted letters, for dyslexic readers**). **Language**: *English* or
 *Français*; the first time, the page uses the language of your browser if it
