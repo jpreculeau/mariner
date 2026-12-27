@@ -111,19 +111,19 @@ You can also use the other operations (pause, resume, stop) from the same
 menu when a print is running.
 
 
-SDCP (ChiTuBox)
-~~~~~~~~~~~~~~~
+SDCP (Lychee, ChiTuBox)
+~~~~~~~~~~~~~~~~~~~~~~~
 
 SDCP (Smart Device Control Protocol) is the protocol ChiTu network-capable
 mainboards speak natively. Mariner implements the device side of **SDCP
-v3.0.0**, so clients that support it (ChiTuBox among them) discover and drive
+v3.0.0**, so clients that support it (Lychee Slicer and ChiTuBox among them) discover and drive
 Mariner as though the printer had network support built in.
 
 There is nothing to configure in the client: it finds the printer by
 broadcasting on the local network. Slice, then use the client's send-to-printer
 flow and pick the printer by name.
 
-:ref:`Printing over SDCP` walks through that flow in ChiTuBox, Lychee Slicer
+:ref:`Printing over SDCP` walks through that flow in Lychee Slicer, ChiTuBox
 and DragonFruit Slicer, with screenshots of each step.
 
 What it provides

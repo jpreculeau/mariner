@@ -6,26 +6,14 @@ import { Button } from "@/components/ui/button";
 import {
   api,
   type HomeAssistantLink,
-  type HomeAssistantProblem,
   type HomeAssistantTrial,
 } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 import { errorText, saidByThePage } from "@/lib/errors";
+import { problemText } from "@/lib/homeAssistant";
 import { formatMoment, useI18n, type TextKey } from "@/lib/i18n";
 
 const KEY = ["home-assistant"];
-
-const PROBLEMS: Record<HomeAssistantProblem, TextKey> = {
-  unreachable: "homeAssistant.problem.unreachable",
-  no_answer: "homeAssistant.problem.no_answer",
-  certificate: "homeAssistant.problem.certificate",
-  not_secured: "homeAssistant.problem.not_secured",
-  token_refused: "homeAssistant.problem.token_refused",
-  unknown_target: "homeAssistant.problem.unknown_target",
-  no_temperature: "homeAssistant.problem.no_temperature",
-  no_timer: "homeAssistant.problem.no_timer",
-  failed: "homeAssistant.problem.failed",
-};
 
 type Field =
   | "address"
@@ -34,7 +22,9 @@ type Field =
   | "sensor"
   | "script"
   | "heater"
-  | "heater_timer";
+  | "heater_timer"
+  | "fan"
+  | "fan_timer";
 const FIELDS: Field[] = [
   "address",
   "token",
@@ -43,9 +33,12 @@ const FIELDS: Field[] = [
   "script",
   "heater",
   "heater_timer",
+  "fan",
+  "fan_timer",
 ];
-// How long the heater waits for a print, in minutes: what the server takes.
-const WAIT = { least: 5, most: 240, usual: 60 };
+// The minutes the server takes, for how long the heater waits for a print
+// and how long the fan goes on after the printer; and what it begins with.
+const MINUTES = { least: 5, most: 240, wait: 60, fan: 30 };
 const EMPTY: Record<Field, string> = {
   address: "",
   token: "",
@@ -54,7 +47,19 @@ const EMPTY: Record<Field, string> = {
   script: "",
   heater: "",
   heater_timer: "",
+  fan: "",
+  fan_timer: "",
 };
+
+/** The minutes typed, or nothing where the server would not take them. */
+function minutesOf(typed: string): number | undefined {
+  const minutes = Number(typed);
+  const taken =
+    Number.isInteger(minutes) &&
+    minutes >= MINUTES.least &&
+    minutes <= MINUTES.most;
+  return taken ? minutes : undefined;
+}
 
 /**
  * The link to Home Assistant: set up and tried in one go, or removed. From
@@ -86,10 +91,12 @@ export function HomeAssistant() {
   const [warmth, setWarmth] = useState<HomeAssistantTrial["temperature"]>(null);
 
   const [onFile, setOnFile] = useState(false);
-  const [wait, setWait] = useState(String(WAIT.usual));
+  const [wait, setWait] = useState(String(MINUTES.wait));
+  const [after, setAfter] = useState(String(MINUTES.fan));
 
   const { address, notify, sensor, script, heater, heater_timer } =
     data ?? EMPTY;
+  const { fan, fan_timer } = data ?? EMPTY;
   useEffect(
     () =>
       setTyped((before) => ({
@@ -100,16 +107,21 @@ export function HomeAssistant() {
         script,
         heater,
         heater_timer,
+        fan,
+        fan_timer,
       })),
-    [address, notify, sensor, script, heater, heater_timer],
+    [address, notify, sensor, script, heater, heater_timer, fan, fan_timer],
   );
   const keptOnFile = data?.heat_on_file ?? false;
-  const keptWait = data?.heat_wait_minutes ?? WAIT.usual;
+  const keptWait = data?.heat_wait_minutes ?? MINUTES.wait;
+  const keptAfter = data?.fan_minutes ?? MINUTES.fan;
   useEffect(() => {
     setOnFile(keptOnFile);
     setWait(String(keptWait));
-  }, [keptOnFile, keptWait]);
+    setAfter(String(keptAfter));
+  }, [keptOnFile, keptWait, keptAfter]);
   const heated = typed.heater.trim() !== "";
+  const aired = typed.fan.trim() !== "";
 
   const tell = (text: TextKey | { failure: unknown }, wrong: boolean) =>
     setOutcome({ text, wrong, said: ++said.current });
@@ -148,16 +160,11 @@ export function HomeAssistant() {
         tell("homeAssistant.timerNeeded", true);
         return;
       }
-      const minutes = Number(wait);
-      if (
-        heated &&
-        onFile &&
-        !(
-          Number.isInteger(minutes) &&
-          minutes >= WAIT.least &&
-          minutes <= WAIT.most
-        )
-      ) {
+      if (aired && !typed.fan_timer.trim()) {
+        tell("homeAssistant.fanTimerNeeded", true);
+        return;
+      }
+      if ((heated && !minutesOf(wait)) || (aired && !minutesOf(after))) {
         tell("homeAssistant.waitNotValid", true);
         return;
       }
@@ -167,12 +174,13 @@ export function HomeAssistant() {
         language: lang,
         ...others,
         heat_on_file: heated && onFile,
-        ...(heated && onFile ? { heat_wait_minutes: minutes } : {}),
+        ...(heated ? { heat_wait_minutes: minutesOf(wait) } : {}),
+        ...(aired ? { fan_minutes: minutesOf(after) } : {}),
         ...(token.trim() ? { token } : {}),
       });
       const { problem, temperature } = await api.tryHomeAssistant();
       setWarmth(temperature);
-      if (problem) tell(PROBLEMS[problem] ?? PROBLEMS.failed, true);
+      if (problem) tell(problemText(problem), true);
       else
         tell(
           typed.notify ? "homeAssistant.sent" : "homeAssistant.works",
@@ -211,6 +219,65 @@ export function HomeAssistant() {
   }
 
   const { last } = data;
+  const drawn = (field: Field) => (
+    <div key={field} className="grid gap-1.5">
+      <label
+        htmlFor={`home-assistant-${field}`}
+        className="text-sm font-medium"
+      >
+        {t(`homeAssistant.${field}`)}
+      </label>
+      <input
+        ref={field === "address" ? firstField : undefined}
+        id={`home-assistant-${field}`}
+        type={field === "token" ? "password" : "text"}
+        // Not a password of this page's: a browser is not to fill one in.
+        autoComplete={field === "token" ? "new-password" : "off"}
+        autoCapitalize="none"
+        spellCheck={false}
+        value={typed[field]}
+        aria-describedby={`home-assistant-${field}-hint`}
+        onChange={(event) => {
+          const { value } = event.target;
+          setTyped((before) => ({ ...before, [field]: value }));
+        }}
+        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+      <p
+        id={`home-assistant-${field}-hint`}
+        className="text-sm leading-relaxed text-muted-foreground"
+      >
+        {t(
+          field === "token" && data.token_set
+            ? "homeAssistant.token.kept"
+            : `homeAssistant.${field}.hint`,
+        )}
+      </p>
+    </div>
+  );
+  const minutesField = (
+    id: string,
+    label: TextKey,
+    value: string,
+    change: (value: string) => void,
+  ) => (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        {t(label)}
+      </label>
+      <input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={MINUTES.least}
+        max={MINUTES.most}
+        value={value}
+        onChange={(event) => change(event.target.value)}
+        className="flex h-10 w-28 rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+    </div>
+  );
+
   return (
     <form noValidate onSubmit={save} className="grid gap-4">
       <p className="text-base leading-relaxed text-muted-foreground">
@@ -221,44 +288,8 @@ export function HomeAssistant() {
           {t("homeAssistant.notFollowed")}
         </p>
       )}
-      {FIELDS.filter((field) => field !== "heater_timer" || heated).map(
-        (field) => (
-          <div key={field} className="grid gap-1.5">
-            <label
-              htmlFor={`home-assistant-${field}`}
-              className="text-sm font-medium"
-            >
-              {t(`homeAssistant.${field}`)}
-            </label>
-            <input
-              ref={field === "address" ? firstField : undefined}
-              id={`home-assistant-${field}`}
-              type={field === "token" ? "password" : "text"}
-              // Not a password of this page's: a browser is not to fill one in.
-              autoComplete={field === "token" ? "new-password" : "off"}
-              autoCapitalize="none"
-              spellCheck={false}
-              value={typed[field]}
-              aria-describedby={`home-assistant-${field}-hint`}
-              onChange={(event) => {
-                const { value } = event.target;
-                setTyped((before) => ({ ...before, [field]: value }));
-              }}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <p
-              id={`home-assistant-${field}-hint`}
-              className="text-sm leading-relaxed text-muted-foreground"
-            >
-              {t(
-                field === "token" && data.token_set
-                  ? "homeAssistant.token.kept"
-                  : `homeAssistant.${field}.hint`,
-              )}
-            </p>
-          </div>
-        ),
-      )}
+      {FIELDS.slice(0, FIELDS.indexOf("heater_timer")).map(drawn)}
+      {heated && drawn("heater_timer")}
       {heated && (
         <>
           <p className="text-base leading-relaxed">
@@ -273,25 +304,26 @@ export function HomeAssistant() {
             />
             {t("homeAssistant.onFile")}
           </label>
-          {onFile && (
-            <div className="grid gap-1.5">
-              <label
-                htmlFor="home-assistant-wait"
-                className="text-sm font-medium"
-              >
-                {t("homeAssistant.wait")}
-              </label>
-              <input
-                id="home-assistant-wait"
-                type="number"
-                inputMode="numeric"
-                min={WAIT.least}
-                max={WAIT.most}
-                value={wait}
-                onChange={(event) => setWait(event.target.value)}
-                className="flex h-10 w-28 rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </div>
+          {minutesField(
+            "home-assistant-wait",
+            "homeAssistant.wait",
+            wait,
+            setWait,
+          )}
+        </>
+      )}
+      {drawn("fan")}
+      {aired && (
+        <>
+          {drawn("fan_timer")}
+          <p className="text-base leading-relaxed">
+            {t("homeAssistant.airing")}
+          </p>
+          {minutesField(
+            "home-assistant-after",
+            "homeAssistant.after",
+            after,
+            setAfter,
           )}
         </>
       )}
@@ -341,7 +373,7 @@ export function HomeAssistant() {
               date: formatMoment(lang, last.at),
             },
           )}{" "}
-          {last.problem && t(PROBLEMS[last.problem] ?? PROBLEMS.failed)}
+          {last.problem && t(problemText(last.problem))}
         </p>
       )}
     </form>

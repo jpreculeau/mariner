@@ -36,8 +36,8 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
   d'impression et réglages de tranchage.
 - Aperçu des fichiers `.ctb` chiffrés.
 - Impression en réseau : vos fichiers partent directement du trancheur.
-  Mariner parle SDCP v3.0.0 : ChiTuBox le découvre et le pilote comme si
-  l'imprimante avait le réseau intégré, et UVtools est pris en charge
+  Mariner parle SDCP v3.0.0 : Lychee Slicer et ChiTuBox le découvrent et le
+  pilotent comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge
   directement.
 
 Pour en savoir plus sur les fonctionnalités, lisez la

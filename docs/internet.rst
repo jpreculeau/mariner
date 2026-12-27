@@ -32,7 +32,9 @@ What is kept for the local network
 - **The diagnostic report** (``/api/diagnostics``), even signed in: it says
   what the printer and the computer are.
 - **The link to Home Assistant** (``/api/home_assistant``), even signed in: it
-  has Mariner speak to another computer (see :doc:`home-assistant`).
+  has Mariner speak to another computer. The heater and the fan set up there can be
+  switched from the dashboard by who is signed in, from the Internet too: switching the
+  heater on is then to be confirmed (see :doc:`home-assistant`).
 - **Adding and removing cameras** (``/api/cameras/settings``), even signed in:
   Mariner then asks the addresses it was given. Their pictures are shown to who
   is signed in, from the Internet too (see :doc:`cameras`).

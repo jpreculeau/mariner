@@ -18,6 +18,14 @@ from mariner.server.tests.home_assistant import TOKEN, HomeAssistant
 from mariner.tests.logs import expect_warnings, messages
 
 
+BOTH = {
+    "heater": "switch.heater",
+    "heater_timer": "timer.heater",
+    "fan": "switch.air",
+    "fan_timer": "timer.air",
+}
+
+
 class _Linked(TestCase):
     def setUp(self) -> None:
         self.warned = expect_warnings(
@@ -73,6 +81,9 @@ class SettingsTest(_Linked):
                 "heater_timer": "",
                 "heat_on_file": False,
                 "heat_wait_minutes": 60,
+                "fan": "",
+                "fan_timer": "",
+                "fan_minutes": 30,
                 "prints_followed": True,
                 "last": None,
             }
@@ -156,6 +167,16 @@ class SettingsTest(_Linked):
             {"heat_wait_minutes": 241},
             {"heat_wait_minutes": True},
             {"heat_wait_minutes": "60"},
+            {"fan": "light.air", "fan_timer": "timer.air"},
+            {"fan": "switch.air", "fan_timer": "switch.air"},
+            {"fan": "switch.air"},
+            {"fan": "fan", "fan_timer": "timer.air"},
+            {"fan": "fan.Air", "fan_timer": "timer.air"},
+            {"fan_minutes": 4},
+            {"fan_minutes": 241},
+            # One timer cannot limit both, nor one plug be both.
+            {**BOTH, "fan_timer": "timer.heater"},
+            {**BOTH, "fan": "switch.heater"},
             {"enabled": "yes"},
             {"enabled": True},
             {"language": "xx"},
@@ -167,6 +188,22 @@ class SettingsTest(_Linked):
                 expect(answer.status_code).to_equal(400)
                 expect(answer.get_json()["code"]).to_equal("home_assistant_not_valid")
         expect(self._shown()["address"]).to_equal("")
+
+    def test_a_heater_and_a_fan_each_have_their_timer(self) -> None:
+        answer = self._save(**BOTH, fan_minutes=45)
+        for name, value in {**BOTH, "fan_minutes": 45}.items():
+            expect(answer.get_json()[name]).to_equal(value)
+
+    def test_what_was_kept_before_there_was_a_fan_still_serves(self) -> None:
+        self._link()
+        kept = self.root / "home_assistant.json"
+        held = json.loads(kept.read_text())
+        for name in ("fan", "fan_timer", "fan_minutes"):
+            del held[name]
+        kept.write_text(json.dumps(held))
+        shown = self._shown()
+        expect(shown["enabled"]).to_equal(True)
+        expect(shown["fan_minutes"]).to_equal(30)
 
     def test_a_refusal_does_not_repeat_the_token(self) -> None:
         answer = self._save(token="its own words")
@@ -228,6 +265,12 @@ class SendingTest(_Linked):
             home_assistant.send(event, "part.ctb")
             expect(said in self._message()).to_equal(True)
             expect("part.ctb" in self._message()).to_equal(True)
+        for event, said in (
+            (Event.HEATER_NOT_OFF, "the heater was asked"),
+            (Event.FAN_NOT_ON, "the fan was asked"),
+        ):
+            home_assistant.send(event, "")
+            expect(said in self._message()).to_equal(True)
         expect(set(self.there.tokens)).to_equal({f"Bearer {TOKEN}"})
 
     def test_what_calls_for_nobody_is_not(self) -> None:
@@ -471,6 +514,10 @@ class TryingTest(_Linked):
         self._link(notify="", heater="switch.heater", heater_timer="timer.heater")
         expect(self._try()).to_equal("unknown_target")
         self.there.entities.add("timer.heater")
+        expect(self._try()).to_equal(None)
+        self._save(fan="switch.air", fan_timer="timer.air")
+        expect(self._try()).to_equal("unknown_target")
+        self.there.entities.update(("switch.air", "timer.air"))
         expect(self._try()).to_equal(None)
         expect(self.there.told()).to_equal([])
 

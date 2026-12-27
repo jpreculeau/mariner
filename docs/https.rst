@@ -14,7 +14,7 @@ browser on to the HTTPS one.
 
 Nothing of the page's own is answered in the clear any more: not its
 addresses (they answer ``403`` with the code ``https_required``), not a
-session. Only slicers are: UVtools and ChiTuBox speak nothing else, so they
+session. Only slicers are: Lychee, ChiTuBox and UVtools speak nothing else, so they
 go on using the addresses given in :doc:`network-printing`.
 
 The warning of the browser

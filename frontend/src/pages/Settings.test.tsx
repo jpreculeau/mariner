@@ -93,6 +93,9 @@ describe("Settings", () => {
       heater_timer: "",
       heat_on_file: false,
       heat_wait_minutes: 60,
+      fan: "",
+      fan_timer: "",
+      fan_minutes: 30,
       prints_followed: true,
       last: null,
     });
@@ -202,7 +205,9 @@ describe("Settings", () => {
       await screen.findByLabelText("Name shown for the printer"),
     ).toHaveValue("Saturn");
     expect(document.title).toBe("Settings · Mariner");
-    const sdcp = screen.getByRole("checkbox", { name: "ChiTuBox (SDCP)" });
+    const sdcp = screen.getByRole("checkbox", {
+      name: "Lychee and ChiTuBox (SDCP)",
+    });
     expect(sdcp).toBeChecked();
     expect(sdcp).toHaveAccessibleDescription(/3030/);
     expect(screen.getByRole("checkbox", { name: "UVtools" })).toBeChecked();
@@ -247,7 +252,9 @@ describe("Settings", () => {
     const restart = vi.spyOn(api, "restart").mockResolvedValue();
     renderSettings();
     fireEvent.click(
-      await screen.findByRole("checkbox", { name: "ChiTuBox (SDCP)" }),
+      await screen.findByRole("checkbox", {
+        name: "Lychee and ChiTuBox (SDCP)",
+      }),
     );
 
     expect(
@@ -664,7 +671,9 @@ describe("Settings", () => {
     );
     renderSettings();
     fireEvent.click(await screen.findByRole("checkbox", { name: "UVtools" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "ChiTuBox (SDCP)" }));
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Lychee and ChiTuBox (SDCP)" }),
+    );
     expect(save).toHaveBeenCalledTimes(1);
     done(shown);
     await waitFor(() => expect(toast.success).toHaveBeenCalled());

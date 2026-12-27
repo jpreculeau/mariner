@@ -4,6 +4,7 @@ import { PrintProgress } from "@/components/PrintProgress";
 import { AdhesionNotice } from "@/components/AdhesionNotice";
 import { PrintControls } from "@/components/PrintControls";
 import { CameraPictures } from "@/components/CameraPictures";
+import { Equipment } from "@/components/Equipment";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { api, mapPrinterState, type PrinterStatus } from "@/lib/api";
@@ -209,6 +210,8 @@ export default function Index() {
           </Button>
         </div>
       )}
+
+      <Equipment />
 
       <CameraPictures />
 

@@ -4,7 +4,8 @@ Home Assistant
 `Home Assistant <https://www.home-assistant.io/>`_ is a home automation
 program that runs on a computer of yours. Linked to it, Mariner has it send a
 message to your phone when a print needs you, can note how warm it is during
-each print, can have a heater switched off after it, and can start your own
+each print, can have a heater switched off after it and a fan kept on with the
+printer, both with a switch on the dashboard, and can start your own
 automations. The link is optional, and off until you set it up: Mariner sends
 nothing before that.
 
@@ -22,7 +23,9 @@ A message is sent only when there is something to do:
 - a print was paused for you to see that it holds on the plate (see
   :doc:`screens`);
 - the printer has not answered for two minutes in the middle of a print;
-- the heater, if you named one, does not say that it is off.
+- the heater, if you named one, does not say that it is off;
+- the fan, if you named one, does not say that it is on while the heater is in
+  use or a print is under way.
 
 The message names the file. It goes from Mariner to Home Assistant, which
 sends it on in its own way: to the application on a phone, through the services
@@ -45,7 +48,9 @@ Setting it up
 An address with no scheme and no port, such as ``homeassistant.local``, is
 taken as ``http://homeassistant.local:8123``. Over ``http://`` the token goes
 to an address of the local network alone (see :ref:`What is local`); any other
-needs ``https://``, with a certificate this computer recognises.
+needs ``https://``, with a certificate this computer recognises. If your Home
+Assistant answers on the usual port of the web rather than on 8123, write the
+address whole: ``http://homeassistant.local`` is taken as it is.
 
 This is set up from the local network alone. **Remove the link and its token**
 undoes it. The token goes on being good in Home Assistant until you delete it
@@ -83,7 +88,8 @@ on again by itself during a print. Mariner asks until the plug says it is off;
 if it still does not after three times, you are told, provided a notification
 or a script is named.
 
-Mariner leaves alone a plug that you switch on by hand, until a print begins.
+Mariner leaves alone a plug that you switch on by hand in Home Assistant, until
+a print begins.
 
 The timer that limits it
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -108,9 +114,16 @@ itself. That part is yours to add, in ``configuration.yaml``, with your own name
            event_data:
              entity_id: timer.printer_heater
        actions:
-         - action: switch.turn_off
-           target:
-             entity_id: switch.printer_heater
+         - repeat:
+             sequence:
+               - action: switch.turn_off
+                 continue_on_error: true
+                 target:
+                   entity_id: switch.printer_heater
+               - delay: "00:01:00"
+             until: >-
+               {{ is_state('switch.printer_heater', 'off')
+                  or is_state('timer.printer_heater', 'active') }}
      - alias: "Printer heater: limited again after a restart"
        triggers:
          - trigger: homeassistant
@@ -123,6 +136,10 @@ itself. That part is yours to add, in ``configuration.yaml``, with your own name
 The word after ``automation`` keeps these apart from the automations you have
 already, which stay as they are. Restart Home Assistant for them to count.
 
+The first one asks again every minute until the plug says that it is off: a plug
+out of reach for a moment is then not left on. It stops if the timer is started
+again meanwhile.
+
 The second automation is for a restart of Home Assistant, which forgets a timer
 that was running. The heater is then switched off 20 minutes after each restart
 of Home Assistant, even one you switched on by hand, unless Mariner sees a print.
@@ -130,6 +147,29 @@ of Home Assistant, even one you switched on by hand, unless Mariner sees a print
 Try it before relying on it. In Home Assistant, switch the heater on, then start
 the timer for ten seconds from the developer tools: the heater must go off.
 Mariner can see that the timer runs, not that the automation is there.
+
+If you want a limit as well when the heater is switched on by hand in Home
+Assistant, or at the plug, add this one. It leaves alone what Mariner switches on,
+whose timer runs already:
+
+.. code-block:: yaml
+
+   automation printer_heater_limit:
+     - alias: "Printer heater: an hour at most when switched on by hand"
+       triggers:
+         - trigger: state
+           entity_id: switch.printer_heater
+           to: "on"
+       conditions:
+         - condition: state
+           entity_id: timer.printer_heater
+           state: idle
+       actions:
+         - action: timer.start
+           target:
+             entity_id: timer.printer_heater
+           data:
+             duration: "01:00:00"
 
 Switching it on when a file arrives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -145,6 +185,92 @@ sends a file to Mariner switches it on.
 
 If Mariner restarts while it waits for a print, the heater is switched off a few
 minutes later.
+
+The fan
+-------
+
+Name the plug of what draws the fumes away, for example ``switch.printer_fan`` (a
+``fan.`` entity does as well), and Mariner has it switched on when something
+begins: the printer answers, the heater goes on, a print starts. If it does not say
+that it is on, it is asked three times.
+
+Mariner never switches it off by itself. It may be powered by the printer, and go
+off with it: a timer of Home Assistant's own does it, which Mariner starts again
+every 5 minutes for as long as the printer answers or the heater is in use. Once
+the printer is off, the timer runs out, and Home Assistant switches the fan off. How
+long that takes is yours to set, from 5 to 240 minutes, 30 to begin with; the fan can
+go on for up to 5 minutes more. A cable that is loose for a moment changes nothing.
+
+The timer is needed, and it is not the heater's. Add it to ``configuration.yaml``,
+with your own names. If there is a ``timer:`` there already, add ``printer_fan`` under
+it: the word can be there once only.
+
+.. code-block:: yaml
+
+   timer:
+     printer_fan:
+       duration: "00:35:00"
+
+   automation printer_fan:
+     - alias: "Printer fan: off when the timer runs out"
+       triggers:
+         - trigger: event
+           event_type: timer.finished
+           event_data:
+             entity_id: timer.printer_fan
+       actions:
+         - repeat:
+             sequence:
+               - action: homeassistant.turn_off
+                 continue_on_error: true
+                 target:
+                   entity_id: switch.printer_fan
+               - delay: "00:01:00"
+             until: >-
+               {{ is_state('switch.printer_fan', 'off')
+                  or is_state('timer.printer_fan', 'active') }}
+     - alias: "Printer fan: limited again after a restart"
+       triggers:
+         - trigger: homeassistant
+           event: start
+       actions:
+         - action: timer.start
+           target:
+             entity_id: timer.printer_fan
+
+Switched off by hand, the fan stays off until something else begins: another
+print, the heater, the printer switched on again after two minutes off, or Mariner
+started again while the printer is on.
+
+If something else already switches your fan along with the printer, such as the
+application of the maker of the plug, keep one of the two: the first to say off
+would switch it off under the other.
+
+The switches on the dashboard
+-----------------------------
+
+Once a heater or a fan is named, the dashboard has a part headed **Equipment**, with
+a switch for each. It shows what Home Assistant says of the plug, whoever switched
+it, and not what was just asked for; next to it, when it is to go off, and how warm
+it is if a sensor is named. A plug that says nothing is **Not known**, with a button
+to switch it on and one to switch it off.
+
+- **The heater, on**: its timer is started first, and it is not switched on unless
+  that timer runs. It goes off at the end of the print, or if none has begun after
+  the time you set (60 minutes to begin with). The fan goes on with it. From the
+  Internet, you are asked to confirm.
+- **The heater, off**: at once, whatever its timer does, during a print as well. It is
+  asked until the plug says that it is off, and Mariner does not switch it on again
+  during that print.
+- **The fan, on**: its timer is started too, so that it does not stay on for good. If
+  the timer does not start, the fan goes on all the same, and the page says so.
+- **The fan, off**: you are asked to confirm while a print is under way or the heater
+  is on.
+
+Home Assistant is asked only while the page is open and in view, every 10 seconds,
+once for all those who look. Mariner takes no name from the page: only what is set
+up can be switched. Unlike the link itself, the switches work from the Internet too,
+for who is signed in.
 
 Your own automations
 --------------------
@@ -175,6 +301,9 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
    * - ``heater_not_off``
      - The heater was asked to switch off, and does not say that it did. There
        is no file.
+   * - ``fan_not_on``
+     - The fan was asked to switch on, for the heater or a print, and does not
+       say that it did. There is no file.
 
 For instance, in ``scripts.yaml``, a script that switches a lamp on when a print
 is finished:
@@ -205,8 +334,9 @@ Mariner calls Home Assistant's `REST API
 the other way in, needs a broker besides Home Assistant; this needs nothing
 more on either side. No other action is called than the notification,
 ``script.turn_on`` for the script, ``switch.turn_on`` and ``switch.turn_off`` for
-the heater, and ``timer.start`` and ``timer.cancel`` for its timer. Of what Home Assistant knows, only the things
-named in the settings are asked for. Mariner does not fire events of Home
+the heater, ``homeassistant.turn_on`` and ``homeassistant.turn_off`` for the fan,
+and ``timer.start`` and ``timer.cancel`` for their timers. Of what Home Assistant
+knows, only the things named in the settings are asked for. Mariner does not fire events of Home
 Assistant's own, which would take an administrator's token.
 
 The token is kept in ``home_assistant.json``, in the folder Mariner keeps its

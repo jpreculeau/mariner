@@ -19,8 +19,8 @@ Mariner 2 provides the following features:
   :doc:`password <password-and-settings>`.
 - Upload files to be printed through the web UI over WiFi!
 - :ref:`Network printing <Network Printing>`: send files straight from your
-  slicer over the network. Speaks SDCP v3.0.0, so ChiTuBox discovers and
-  drives Mariner as if the printer had network support built in, plus
+  slicer over the network. Speaks SDCP v3.0.0, so Lychee Slicer and ChiTuBox
+  discover and drive Mariner as if the printer had network support built in, plus
   native support for UVtools.
 - Remotely check print status: progress, current layer, time left.
 - Remotely control the printer: start prints, pause/resume and stop.

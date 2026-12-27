@@ -4,7 +4,7 @@ Mariner speaks to the REST API of Home Assistant, with a long-lived access
 token its owner makes for it: nothing to install on either side, where MQTT
 asks for a broker. It calls an action that notifies, when somebody has
 something to do, and a script that is told of everything, for automations;
-``thermometer`` and ``heating`` go through here as well.
+``thermometer``, ``heating`` and ``fan`` go through here as well.
 Events are not fired on Home Assistant's own bus: that is kept for
 administrators, and the token is better one of an account that is not.
 
@@ -25,9 +25,22 @@ import queue
 import re
 import threading
 import time
+from contextlib import contextmanager
+from datetime import datetime
 from enum import Enum
 from time import sleep
-from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Generic,
+    Iterator,
+    List,
+    Mapping,
+    Optional,
+    Tuple,
+    TypeVar,
+)
 from urllib.parse import urlsplit
 
 from flask import Blueprint, Response, jsonify, make_response, request
@@ -52,6 +65,7 @@ class Event(Enum):
     CHECK_PAUSE = "check_pause"
     PRINTER_SILENT = "printer_silent"
     HEATER_NOT_OFF = "heater_not_off"
+    FAN_NOT_ON = "fan_not_on"
 
 
 # Only what asks somebody to do something is notified; {} is the file.
@@ -66,6 +80,8 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "print, {}. Go and see it.",
         Event.HEATER_NOT_OFF: "the heater was asked to switch off, and does not "
         "say that it did. Go and see it.",
+        Event.FAN_NOT_ON: "the fan was asked to switch on, and does not say that "
+        "it did. Go and see it.",
     },
     "fr": {
         Event.PRINT_FINISHED: "impression terminée, {}. "
@@ -78,6 +94,8 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "{}. Allez la voir.",
         Event.HEATER_NOT_OFF: "le chauffage a reçu l'ordre de s'éteindre, et ne "
         "dit pas l'avoir fait. Allez le voir.",
+        Event.FAN_NOT_ON: "la ventilation a reçu l'ordre de s'allumer, et ne dit "
+        "pas l'avoir fait. Allez la voir.",
     },
 }
 _TRIAL = {
@@ -101,20 +119,34 @@ _NOTHING: Dict[str, Any] = {
     "heater_timer": "",
     "heat_on_file": False,
     "heat_wait_minutes": 60,
+    "fan": "",
+    "fan_timer": "",
+    "fan_minutes": 30,
     "language": "en",
 }
-HEAT_WAIT_MINUTES = (5, 240)
+# The settings that are a number of minutes: the least, and the most.
+_MINUTES = {"heat_wait_minutes": (5, 240), "fan_minutes": (5, 240)}
 _USUAL_PORT = 8123
 _LONGEST_ADDRESS = 200
 # As a header carries it: nothing in it can end the line.
 _TOKEN = re.compile(r"[A-Za-z0-9._~+/=-]{1,2000}")
-_TARGETS = {
-    "notify": re.compile(r"notify\.[a-z0-9_]{1,200}"),
-    "script": re.compile(r"script\.[a-z0-9_]{1,200}"),
-    "sensor": re.compile(r"sensor\.[a-z0-9_]{1,200}"),
-    "heater": re.compile(r"switch\.[a-z0-9_]{1,200}"),
-    "heater_timer": re.compile(r"timer\.[a-z0-9_]{1,200}"),
+# The kinds of entity each setting may name.
+_KINDS = {
+    "notify": ("notify",),
+    "script": ("script",),
+    "sensor": ("sensor",),
+    "heater": ("switch",),
+    "heater_timer": ("timer",),
+    "fan": ("switch", "fan"),
+    "fan_timer": ("timer",),
 }
+
+
+def _names(setting: str, text: str) -> bool:
+    """Whether *text* is the name of an entity that *setting* may be."""
+    kind, _, name = text.partition(".")
+    return kind in _KINDS[setting] and bool(re.fullmatch(r"[a-z0-9_]{1,200}", name))
+
 
 # For each step of a request: connecting, sending, being answered.
 _TIMEOUT_SECS = 10.0
@@ -170,10 +202,10 @@ def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
                 raise NotValid(f"{name} is true or false")
             kept[name] = value
             continue
-        if name == "heat_wait_minutes":
-            least, most = HEAT_WAIT_MINUTES
+        if name in _MINUTES:
+            least, most = _MINUTES[name]
             if type(value) is not int or not least <= value <= most:
-                raise NotValid(f"the wait is from {least} to {most} minutes")
+                raise NotValid(f"{name} is from {least} to {most}")
             kept[name] = value
             continue
         if name not in _NOTHING:
@@ -189,11 +221,9 @@ def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
         elif name == "language":
             if text not in _MESSAGES:
                 raise NotValid("the language is en or fr")
-        elif text and not _TARGETS[name].fullmatch(text):
-            begins = _TARGETS[name].pattern.split("\\", 1)[0]
-            raise NotValid(
-                f"the name begins with {begins}. and has no space or capital"
-            )
+        elif text and not _names(name, text):
+            begins = " or ".join(f"{kind}." for kind in _KINDS[name])
+            raise NotValid(f"the name begins with {begins} and has no space or capital")
         kept[name] = text
     return kept
 
@@ -217,7 +247,7 @@ def _held() -> Dict[str, Any]:
 def a_heater(kept: Optional[bytes]) -> Optional[str]:
     """*kept* as the name of a heater, if it is one."""
     name = (kept or b"").decode("ascii", "replace")
-    return name if _TARGETS["heater"].fullmatch(name) else None
+    return name if _names("heater", name) else None
 
 
 def set_up() -> Held:
@@ -245,6 +275,14 @@ def change(given: Any) -> None:
         if after["heater"] and not after["heater_timer"]:
             # Without it, a heater would stay on for as long as Mariner is off.
             raise NotValid("the heater needs a timer of Home Assistant")
+        if after["fan"] and not after["fan_timer"]:
+            # Mariner goes off with the printer: nothing else would stop it.
+            raise NotValid("the fan needs a timer of Home Assistant")
+        if after["heater"] and after["fan"]:
+            if after["heater_timer"] == after["fan_timer"]:
+                raise NotValid("the heater and the fan each need a timer of their own")
+            if after["heater"] == after["fan"]:
+                raise NotValid("the heater and the fan are not the same plug")
         with state.keeping():
             state.write(_KEPT_AS, json.dumps(after, sort_keys=True).encode("utf-8"))
     # It went as it did with what was set up before.
@@ -322,17 +360,44 @@ def state_of(held: Held, entity: str) -> Optional[str]:
     return known if isinstance(known, str) else None
 
 
+def runs_out_at(held: Held, timer: str) -> Optional[float]:
+    """When *timer* runs out, in seconds since 1970; None if it is not running."""
+    said = _said_of(held, timer)
+    try:
+        if said["state"] != "active":
+            return None
+        return datetime.fromisoformat(said["attributes"]["finishes_at"]).timestamp()
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return None
+
+
 def act(held: Held, action: str, entity: str, **more: str) -> None:
     """Have Home Assistant do *action*, such as "switch.turn_off"."""
     path = f"/api/services/{action.replace('.', '/')}"
     _ask(held, path, {"entity_id": entity, **more})
 
 
+def start_timer(held: Held, timer: str, minutes: int) -> None:
+    """Have *timer* run for *minutes* from now, whatever it was doing."""
+    lasts = f"{minutes // 60:02}:{minutes % 60:02}:00"
+    act(held, "timer.start", timer, duration=lasts)
+    # Told of a timer it does not have, Home Assistant says all is well.
+    try:
+        runs = state_of(held, timer) == "active"
+    except Problem as problem:
+        if problem.code != "unknown_target":
+            raise
+        runs = False
+    if not runs:
+        raise Problem("no_timer")
+
+
 # A temperature, and its unit.
 Reading = Tuple[float, str]
 
 
-def _read_sensor(held: Held) -> Reading:
+def read_sensor(held: Held) -> Reading:
+    """What the sensor says. Problem if that is not a temperature."""
     entity = _said_of(held, held["sensor"])
     try:
         degrees = float(entity["state"])
@@ -352,7 +417,7 @@ def temperature() -> Optional[Reading]:
     if not (held["enabled"] and held["sensor"]):
         return None
     try:
-        return _read_sensor(held)
+        return read_sensor(held)
     except Problem as problem:
         logger.info("The temperature was not read: %s", problem.code)
         return None
@@ -401,21 +466,26 @@ def _run_script(held: Held, event: Event, file: str) -> None:
 _last: Optional[Dict[str, Any]] = None
 
 
-# What of it ``note`` put there.
+# What of it ``note`` put there, and for what.
 _noted: Optional[Dict[str, Any]] = None
+_noted_for = ""
 
 
-def note(problem: str) -> None:
-    """Have the page say that something else than telling did not work."""
-    global _last, _noted
+def note(what: str, problem: str) -> None:
+    """Have the page say that something else than telling did not work:
+    *what*, such as the heater."""
+    global _last, _noted, _noted_for
     _last = _noted = {"at": int(time.time()), "problem": problem}
+    _noted_for = what
 
 
-def clear_note(but: Optional[str] = None) -> None:
-    """It works again: the page no longer says that it did not, unless what
-    it says is *but*."""
+def clear_note(what: str, but: Optional[str] = None) -> None:
+    """*what* works again: the page no longer says that it did not, unless
+    what it says is *but*."""
     global _last
-    if _noted is not None and _last is _noted and _noted["problem"] != but:
+    if _noted is None or _last is not _noted or _noted_for != what:
+        return
+    if _noted["problem"] != but:
         _last = None
 
 
@@ -506,6 +576,60 @@ def start() -> None:
     threading.Thread(target=_send_all, name="home-assistant", daemon=True).start()
 
 
+Kept = TypeVar("Kept")
+
+
+class OneAtATime(Generic[Kept]):
+    """Something that both a thread of Mariner's and the page have a hand in."""
+
+    def __init__(self, make: Callable[[], Kept]) -> None:
+        self._make = make
+        self._made: Optional[Kept] = None
+        self._lock = threading.Lock()
+
+    @contextmanager
+    def held(self) -> Iterator[Kept]:
+        """It, for whoever asked first. Problem if that takes too long."""
+        if not self._lock.acquire(timeout=2 * _TIMEOUT_SECS):
+            raise Problem("no_answer")
+        try:
+            if self._made is None:
+                self._made = self._make()
+            yield self._made
+        finally:
+            self._lock.release()
+
+    def known(self) -> Optional[Kept]:
+        """It, if it was needed yet: for looking at, without waiting."""
+        return self._made
+
+    def forget(self) -> None:
+        self._made = None
+
+
+def look_for_ever(
+    what: str,
+    look: Callable[[bool], None],
+    wait: Callable[[], bool],
+    log: logging.Logger,
+) -> None:
+    """See to *what* again and again: each look is told what *wait* returned."""
+    failed: Optional[str] = None
+    while True:
+        told = wait()
+        try:
+            look(told)
+            failed = None
+        except Exception as error:
+            # Its kind alone, as wherever the token is at hand; and once.
+            why = error.code if isinstance(error, Problem) else type(error).__name__
+            if why != failed:
+                log.warning("The %s was not seen to: %s", what, why)
+                failed = why
+            if isinstance(error, Problem):
+                note(what, why)
+
+
 def forget() -> None:
     """As if Mariner had just been started. For tests."""
     global _last, _started
@@ -545,6 +669,9 @@ def _shown() -> Response:
             "heater_timer": held["heater_timer"],
             "heat_on_file": held["heat_on_file"],
             "heat_wait_minutes": held["heat_wait_minutes"],
+            "fan": held["fan"],
+            "fan_timer": held["fan_timer"],
+            "fan_minutes": held["fan_minutes"],
             # Without that, nothing is known of how prints go.
             "prints_followed": config.get_follow_enabled()
             and config.get_sdcp_history_enabled(),
@@ -554,7 +681,7 @@ def _shown() -> Response:
 
 
 @home_assistant_api.errorhandler(OSError)
-def _out_of_reach(error: OSError) -> Response:
+def out_of_reach(error: OSError) -> Response:
     if isinstance(error, state.WriteFailed):
         logger.error("Could not write to the state directory: %s", error)
         return make_response(jsonify(state.NOT_WRITTEN), 500)
@@ -591,14 +718,14 @@ def try_it() -> Response:
             # Something else answers there.
             raise Problem("unreachable")
         # Looked for and no more: nothing is run nor switched by a trial.
-        for named in ("script", "heater", "heater_timer"):
+        for named in ("script", "heater", "heater_timer", "fan", "fan_timer"):
             if held[named] and not _exists(held, held[named]):
                 raise Problem("unknown_target")
         if held["notify"]:
             _notify(held, _TRIAL[held["language"]])
         # Last: a sensor out of battery does not keep the message from coming.
         if held["sensor"]:
-            reading = _read_sensor(held)
+            reading = read_sensor(held)
     except Problem as found:
         problem = found.code
     read = None if reading is None else {"degrees": reading[0], "unit": reading[1]}

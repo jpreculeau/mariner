@@ -566,7 +566,7 @@ derrière lui :
 
 - UVtools, sur le port où Mariner écoute en clair (``/uvtools/...``, port 5000
   sauf réglage contraire sous ``[http]``) ;
-- SDCP, que parle ChiTuBox, sur le port UDP 3000 et le port TCP 3030.
+- SDCP, que parlent Lychee Slicer et ChiTuBox, sur le port UDP 3000 et le port TCP 3030.
 
 Toute personne de votre réseau peut s'en servir tant qu'elles sont activées, et
 ce qui y passe n'est pas chiffré (la page elle-même l'est : voir :doc:`la page
@@ -729,8 +729,8 @@ terminal :
    * - UVtools
      - Sert les adresses auxquelles UVtools envoie ses fichiers et ses
        commandes. Prend effet au prochain démarrage de Mariner.
-   * - ChiTuBox (SDCP)
-     - Répond à la découverte de ChiTuBox et prend ses fichiers et ses
+   * - Lychee et ChiTuBox (SDCP)
+     - Répond à la découverte de Lychee Slicer et de ChiTuBox et prend leurs fichiers et leurs
        commandes. Prend effet au prochain démarrage de Mariner.
    * - Ne pas demander quand l'imprimante ne répond pas
      - Remplacer ou supprimer un fichier quand l'imprimante est muette demande
@@ -838,7 +838,7 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
 - ``access-keys-only`` : présent quand « Clés d'accès seules depuis Internet » est activé,
   et absent quand il est désactivé ;
 - ``sign-ins`` : le journal des connexions et des tentatives ;
-- ``sdcp_history.json`` : les impressions montrées à ChiTuBox comme tâches
+- ``sdcp_history.json`` : les impressions montrées au trancheur comme tâches
   passées et sur la page.
 
 Gardez ce dossier quand vous déplacez une installation ; dans Docker, c'est un

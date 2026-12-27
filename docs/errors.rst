@@ -338,6 +338,14 @@ Changing settings
      - ``profile_not_chosen``
      - Choose the model of the printer in the page's settings first. See :doc:`screens`.
 
+   * - This is not set up in Mariner's settings.
+     - ``equipment_not_set_up``
+     - The heater or the fan was removed from the settings meanwhile. Load the page again, or name it again. See :doc:`home-assistant`.
+
+   * - On or off is to be said.
+     - ``equipment_not_valid``
+     - Only a program that calls Mariner sees this: ``on`` is to be ``true`` or ``false``. See :doc:`home-assistant`.
+
    * - Nothing was changed: *the reason*.
      - ``home_assistant_not_valid``
      - Check the address, the token and the names, then save again. See :doc:`home-assistant`.

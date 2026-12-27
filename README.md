@@ -34,8 +34,8 @@ Monitor, upload and print over WiFi, from any browser.
   time and slicing settings.
 - Inspect encrypted `.ctb` files.
 - Network printing: send files straight from your slicer. Mariner speaks
-  SDCP v3.0.0, so ChiTuBox discovers and drives it as if the printer had
-  network support built in, plus native support for UVtools transfers.
+  SDCP v3.0.0, so Lychee Slicer and ChiTuBox discover and drive it as if the
+  printer had network support built in, plus native support for UVtools transfers.
 
 For more details on the feature set, refer to the
 [documentation](https://jpreculeau.github.io/mariner/).

@@ -298,7 +298,7 @@ L'interface à laquelle UVtools envoie des fichiers et des commandes. Elle n'est
 La section [sdcp]
 ~~~~~~~~~~~~~~~~~
 
-Le protocole que parle ChiTuBox. :doc:`La page sur l'impression en réseau <network-printing>` le décrit, et :doc:`la page sur l'impression par SDCP <sdcp-clients>` montre les clients. Rien ici n'est nécessaire pour qu'il fonctionne : chaque valeur ne fait que fixer ce qu'un client affiche.
+Le protocole que parlent Lychee Slicer et ChiTuBox. :doc:`La page sur l'impression en réseau <network-printing>` le décrit, et :doc:`la page sur l'impression par SDCP <sdcp-clients>` montre les clients. Rien ici n'est nécessaire pour qu'il fonctionne : chaque valeur ne fait que fixer ce qu'un client affiche.
 
 Quand le modèle de l'imprimante est choisi dans les réglages de la page (voir :doc:`screens`), sa marque, ses noms, sa résolution et son volume d'impression passent avant ceux écrits ici.
 

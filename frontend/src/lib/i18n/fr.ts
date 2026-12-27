@@ -69,7 +69,7 @@ export const fr: Record<TextKey, string> = {
     "Son mot de passe se choisit depuis le réseau local, pas depuis Internet.",
   "choose.heading": "Choisir un mot de passe",
   "choose.intro":
-    "Il sera demandé à toute personne qui ouvre cette page. Les trancheurs (UVtools, ChiTuBox) envoient leurs fichiers sans lui\u00a0: leur accès se coupe dans les réglages.",
+    "Il sera demandé à toute personne qui ouvre cette page. Les trancheurs (Lychee, ChiTuBox, UVtools) envoient leurs fichiers sans lui\u00a0: leur accès se coupe dans les réglages.",
   "choose.cleared":
     "Le mot de passe de Mariner a été effacé. Choisissez-en un nouveau.",
   "choose.new": "Nouveau mot de passe",
@@ -95,9 +95,9 @@ export const fr: Record<TextKey, string> = {
   "settings.uvtools": "UVtools",
   "settings.uvtools.hint":
     "Fichiers et commandes envoyés par UVtools, sur le port que Mariner garde en clair pour les trancheurs.",
-  "settings.sdcp": "ChiTuBox (SDCP)",
+  "settings.sdcp": "Lychee et ChiTuBox (SDCP)",
   "settings.sdcp.hint":
-    "L'impression en réseau que parle ChiTuBox\u00a0: découverte, fichiers et commandes sur les ports 3000 et 3030.",
+    "L'impression en réseau que parlent Lychee Slicer et ChiTuBox\u00a0: découverte, fichiers et commandes sur les ports 3000 et 3030.",
   "settings.prints": "Impressions",
   "settings.adhesion": "Faire une pause pour vérifier l'accroche au plateau",
   "settings.adhesion.hint":
@@ -149,6 +149,35 @@ export const fr: Record<TextKey, string> = {
     "Le fichier a été lu. Voici ce qu'il contient\u00a0; il ne sert pas encore.",
   "profile.read.same": "Le fichier a été lu. Il contient ce qui sert déjà.",
   "profile.export": "Exporter ce profil",
+  "equipment.title": "Équipements",
+  "equipment.heater": "Chauffage",
+  "equipment.fan": "Ventilation",
+  "equipment.on": "Allumer",
+  "equipment.off": "Éteindre",
+  "equipment.state.on": "En marche",
+  "equipment.state.off": "À l'arrêt",
+  "equipment.state.unknown": "État inconnu",
+  "equipment.until.print": "jusqu'à la fin de l'impression",
+  "equipment.until.printer": "tant que l'imprimante est allumée",
+  "equipment.until.heater": "tant que le chauffage sert",
+  "equipment.offAt": "s'éteint vers {time}",
+  "equipment.notLimited": "aucune extinction prévue",
+  "equipment.untilAsked": "jusqu'à ce qu'on l'éteigne",
+  "equipment.awaited": "Demandé. La prise doit encore le confirmer.",
+  "equipment.notConfirmed":
+    "La demande est partie, mais la prise ne dit pas l'avoir suivie. Allez voir sur place.",
+  "equipment.notDone": "La demande n'a pas abouti.",
+  "equipment.fan.unlimited":
+    "La ventilation a reçu l'ordre de s'allumer, mais rien ne l'éteindra toute seule.",
+  "equipment.confirm.heaterOn": "Allumer le chauffage\u00a0?",
+  "equipment.confirm.fanOff": "Éteindre la ventilation\u00a0?",
+  "equipment.confirm.away":
+    "Vous n'êtes pas sur le réseau local. Assurez-vous que rien près du chauffage ne peut prendre feu, et qu'il peut rester allumé sans personne sur place.",
+  "equipment.confirm.printing":
+    "Une impression est en cours\u00a0: ses vapeurs ne seront plus évacuées. Mariner ne rallumera pas la ventilation pendant cette impression.",
+  "equipment.confirm.heating":
+    "Le chauffage est allumé\u00a0: les vapeurs de résine ne seront plus évacuées.",
+  "equipment.confirm.leave": "Ne rien changer",
   "cameras.title": "Caméras",
   "cameras.intro":
     "Facultatif. Une image de l'imprimante sur le tableau de bord, renouvelée toutes les 20 secondes tant que quelqu'un la regarde. Rien n'est pris le reste du temps.",
@@ -255,8 +284,21 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.wait": "L'éteindre si rien n'est imprimé après (minutes)",
   "homeAssistant.timerNeeded":
     "Rien n'a été changé\u00a0: le chauffage demande une minuterie de Home Assistant, qui l'éteint si Mariner s'arrête.",
+  "homeAssistant.fan":
+    "Ventilation à garder allumée avec l'imprimante (facultatif)",
+  "homeAssistant.fan.hint":
+    "Sa prise dans Home Assistant, par exemple switch.ventilation_imprimante",
+  "homeAssistant.fan_timer": "Minuterie qui éteint la ventilation",
+  "homeAssistant.fan_timer.hint":
+    "À créer dans Home Assistant, avec l'automatisation donnée dans la documentation, par exemple timer.ventilation_imprimante",
+  "homeAssistant.airing":
+    "La ventilation s'allume quand l'imprimante répond, quand le chauffage s'allume et quand une impression commence. C'est la minuterie de Home Assistant qui l'éteint, une fois l'imprimante éteinte\u00a0: Mariner peut l'être aussi à ce moment-là.",
+  "homeAssistant.after":
+    "L'éteindre après l'extinction de l'imprimante (minutes)",
+  "homeAssistant.fanTimerNeeded":
+    "Rien n'a été changé\u00a0: la ventilation demande une minuterie de Home Assistant, qui l'éteint après l'imprimante.",
   "homeAssistant.waitNotValid":
-    "Rien n'a été changé\u00a0: l'attente va de 5 à 240 minutes.",
+    "Rien n'a été changé\u00a0: une durée va de 5 à 240 minutes.",
   "homeAssistant.save": "Enregistrer et essayer",
   "homeAssistant.remove": "Retirer le lien et son jeton",
   "homeAssistant.sent":
@@ -281,7 +323,9 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.problem.no_temperature":
     "Ce capteur ne donne pas de température, ou pas en ce moment. Vérifiez son nom et sa pile.",
   "homeAssistant.problem.no_timer":
-    "La minuterie qui limite le chauffage n'a pas démarré. Vérifiez son nom.",
+    "Une minuterie n'a pas démarré. Vérifiez son nom.",
+  "homeAssistant.problem.not_followed":
+    "Mariner ne suit pas les impressions, et ne saurait pas quand éteindre le chauffage.",
   "homeAssistant.problem.failed":
     "Home Assistant a répondu par une erreur. Son journal en dit plus.",
   "settings.code": "Code à usage unique",
@@ -747,6 +791,9 @@ export const fr: Record<TextKey, string> = {
   "error.timelapse_not_valid":
     "Le timelapse n'a pas été changé. Vérifiez la caméra et la durée.",
   "error.no_timelapse": "Il n'y a plus de vidéo de cette impression.",
+  "error.equipment_not_set_up":
+    "Cet équipement n'est pas configuré dans les réglages de Mariner.",
+  "error.equipment_not_valid": "Il faut dire allumé ou éteint.",
   "error.home_assistant_not_valid":
     "Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.",
   "error.restart_not_available":

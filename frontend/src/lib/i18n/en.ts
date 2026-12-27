@@ -67,7 +67,7 @@ export const en = {
     "Its password is chosen from the local network, not from the Internet.",
   "choose.heading": "Choose a password",
   "choose.intro":
-    "It will be asked of anyone who opens this page. Slicers (UVtools, ChiTuBox) send files without it: their access can be switched off in the settings.",
+    "It will be asked of anyone who opens this page. Slicers (Lychee, ChiTuBox, UVtools) send files without it: their access can be switched off in the settings.",
   "choose.cleared": "Mariner's password was cleared. Choose a new one.",
   "choose.new": "New password",
   "choose.hint": "At least 14 characters. A few words make a good one.",
@@ -91,9 +91,9 @@ export const en = {
   "settings.uvtools": "UVtools",
   "settings.uvtools.hint":
     "Files and commands sent by UVtools, on the port Mariner keeps in the clear for slicers.",
-  "settings.sdcp": "ChiTuBox (SDCP)",
+  "settings.sdcp": "Lychee and ChiTuBox (SDCP)",
   "settings.sdcp.hint":
-    "The network printing ChiTuBox speaks: discovery, files and commands on ports 3000 and 3030.",
+    "The network printing Lychee Slicer and ChiTuBox speak: discovery, files and commands on ports 3000 and 3030.",
   "settings.prints": "Prints",
   "settings.adhesion": "Pause to check that the print holds on the plate",
   "settings.adhesion.hint":
@@ -146,6 +146,35 @@ export const en = {
     "The file was read. This is what it says; it is not in use yet.",
   "profile.read.same": "The file was read. It says what is already in use.",
   "profile.export": "Export this profile",
+  "equipment.title": "Equipment",
+  "equipment.heater": "Heater",
+  "equipment.fan": "Fan",
+  "equipment.on": "Switch on",
+  "equipment.off": "Switch off",
+  "equipment.state.on": "On",
+  "equipment.state.off": "Off",
+  "equipment.state.unknown": "Not known",
+  "equipment.until.print": "until the print is over",
+  "equipment.until.printer": "for as long as the printer is on",
+  "equipment.until.heater": "for as long as the heater is in use",
+  "equipment.offAt": "goes off around {time}",
+  "equipment.notLimited": "nothing is set to switch it off",
+  "equipment.untilAsked": "until it is switched off",
+  "equipment.awaited": "Asked. Waiting for the plug to say so.",
+  "equipment.notConfirmed":
+    "It was asked, and does not say that it did. Go and see it.",
+  "equipment.notDone": "This could not be done.",
+  "equipment.fan.unlimited":
+    "The fan was asked to switch on, but nothing will switch it off by itself.",
+  "equipment.confirm.heaterOn": "Switch the heater on?",
+  "equipment.confirm.fanOff": "Switch the fan off?",
+  "equipment.confirm.away":
+    "You are not on the local network. Make sure that nothing near the heater can catch fire, and that it can safely be on with nobody there.",
+  "equipment.confirm.printing":
+    "A print is under way: its fumes will no longer be drawn away. Mariner will not switch the fan on again during this print.",
+  "equipment.confirm.heating":
+    "The heater is on: the fumes of the resin will no longer be drawn away.",
+  "equipment.confirm.leave": "Leave it",
   "cameras.title": "Cameras",
   "cameras.intro":
     "Optional. A picture of the printer on the dashboard, renewed every 20 seconds while somebody looks at it. Nothing is taken the rest of the time.",
@@ -251,8 +280,20 @@ export const en = {
   "homeAssistant.wait": "Switch it off if nothing is printed after (minutes)",
   "homeAssistant.timerNeeded":
     "Nothing was changed: the heater needs a timer of Home Assistant, which switches it off should Mariner stop.",
+  "homeAssistant.fan": "Fan to keep on with the printer (optional)",
+  "homeAssistant.fan.hint":
+    "Its plug in Home Assistant, for example switch.printer_fan",
+  "homeAssistant.fan_timer": "Timer that switches the fan off",
+  "homeAssistant.fan_timer.hint":
+    "Made in Home Assistant, with the automation given in the documentation, for example timer.printer_fan",
+  "homeAssistant.airing":
+    "The fan goes on when the printer answers, when the heater goes on and when a print begins. It is the timer of Home Assistant that switches it off, once the printer is off: Mariner may well be off by then.",
+  "homeAssistant.after":
+    "Switch it off this long after the printer is off (minutes)",
+  "homeAssistant.fanTimerNeeded":
+    "Nothing was changed: the fan needs a timer of Home Assistant, which switches it off after the printer.",
   "homeAssistant.waitNotValid":
-    "Nothing was changed: the wait is from 5 to 240 minutes.",
+    "Nothing was changed: a time is from 5 to 240 minutes.",
   "homeAssistant.save": "Save and try",
   "homeAssistant.remove": "Remove the link and its token",
   "homeAssistant.sent":
@@ -276,8 +317,9 @@ export const en = {
     "Home Assistant does not know one of these names. Check them.",
   "homeAssistant.problem.no_temperature":
     "This sensor gives no temperature, or none just now. Check its name and its battery.",
-  "homeAssistant.problem.no_timer":
-    "The timer that limits the heater did not start. Check its name.",
+  "homeAssistant.problem.no_timer": "A timer did not start. Check its name.",
+  "homeAssistant.problem.not_followed":
+    "Mariner does not follow prints, and would not know when to switch the heater off.",
   "homeAssistant.problem.failed":
     "Home Assistant answered with an error. Its log says more.",
   "settings.code": "One-time code",
@@ -739,6 +781,8 @@ export const en = {
   "error.timelapse_not_valid":
     "The timelapse was not changed. Check the camera and the length.",
   "error.no_timelapse": "There is no video of this print any more.",
+  "error.equipment_not_set_up": "This is not set up in Mariner's settings.",
+  "error.equipment_not_valid": "On or off is to be said.",
   "error.home_assistant_not_valid":
     "This was not taken. Check the address, the token and the names.",
   "error.restart_not_available":

@@ -59,6 +59,40 @@ chaque client affiche les bonnes valeurs. Sans la page, fixez-les une fois dans
 Voir :ref:`Impression en réseau` pour la liste complète des réglages SDCP.
 
 
+Lychee Slicer
+-------------
+
+1. Ouvrez les réglages d'imprimante de votre machine et cliquez sur
+   **Discover** (découvrir) à côté de **Ethernet/Wifi**.
+
+   .. figure:: ../_static/sdcp/lychee-discover.png
+      :alt: Réglages d'imprimante de Lychee, avec le réseau non configuré
+      :align: center
+
+2. Lychee trouve Mariner et remplit le nom et l'adresse IP. Le panneau gagne les
+   boutons **Upload a file** (envoyer un fichier) et **Upload and print**
+   (envoyer et imprimer).
+
+   .. figure:: ../_static/sdcp/lychee-connected.png
+      :alt: Réglages d'imprimante de Lychee, avec l'imprimante connectée
+      :align: center
+
+3. Tranchez, puis utilisez **Send wirelessly to <printer>** (envoyer sans fil à
+   l'imprimante) dans le panneau d'exportation. **Send** envoie le fichier ;
+   **Send and Print** l'envoie et lance l'impression.
+
+   .. figure:: ../_static/sdcp/lychee-send.png
+      :alt: Le panneau d'exportation, avec le menu d'envoi sans fil ouvert
+      :align: center
+
+4. Lychee confirme ce qu'il a envoyé, avec le nom donné au fichier sur
+   l'imprimante.
+
+   .. figure:: ../_static/sdcp/lychee-sent.png
+      :alt: Confirmation que le fichier a été envoyé à l'imprimante
+      :align: center
+
+
 ChiTuBox
 --------
 
@@ -154,40 +188,6 @@ et sur le disque USB de l'imprimante :
 .. figure:: ../_static/sdcp/mariner-files-after-upload.png
    :alt: Le fichier envoyé, dans la liste des fichiers de Mariner
    :align: center
-
-
-Lychee Slicer
--------------
-
-1. Ouvrez les réglages d'imprimante de votre machine et cliquez sur
-   **Discover** (découvrir) à côté de **Ethernet/Wifi**.
-
-   .. figure:: ../_static/sdcp/lychee-discover.png
-      :alt: Réglages d'imprimante de Lychee, avec le réseau non configuré
-      :align: center
-
-2. Lychee trouve Mariner et remplit le nom et l'adresse IP. Le panneau gagne les
-   boutons **Upload a file** (envoyer un fichier) et **Upload and print**
-   (envoyer et imprimer).
-
-   .. figure:: ../_static/sdcp/lychee-connected.png
-      :alt: Réglages d'imprimante de Lychee, avec l'imprimante connectée
-      :align: center
-
-3. Tranchez, puis utilisez **Send wirelessly to <printer>** (envoyer sans fil à
-   l'imprimante) dans le panneau d'exportation. **Send** envoie le fichier ;
-   **Send and Print** l'envoie et lance l'impression.
-
-   .. figure:: ../_static/sdcp/lychee-send.png
-      :alt: Le panneau d'exportation, avec le menu d'envoi sans fil ouvert
-      :align: center
-
-4. Lychee confirme ce qu'il a envoyé, avec le nom donné au fichier sur
-   l'imprimante.
-
-   .. figure:: ../_static/sdcp/lychee-sent.png
-      :alt: Confirmation que le fichier a été envoyé à l'imprimante
-      :align: center
 
 
 DragonFruit Slicer

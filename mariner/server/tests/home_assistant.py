@@ -22,6 +22,8 @@ class HomeAssistant:
         self.obeys: Dict[str, Optional[str]] = {
             "/api/services/switch/turn_on": "on",
             "/api/services/switch/turn_off": "off",
+            "/api/services/homeassistant/turn_on": "on",
+            "/api/services/homeassistant/turn_off": "off",
             "/api/services/timer/start": "active",
             "/api/services/timer/cancel": "idle",
         }

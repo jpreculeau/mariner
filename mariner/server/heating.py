@@ -4,6 +4,9 @@ Off when a print is over, however it ended, and when the printer goes silent.
 On when a file arrives, only if that was asked for, and for a while only: off
 again if no print begins. Never on during a print.
 
+Somebody can switch it on or off from the page, at any time: on, it is limited
+and goes off as when a file arrives; off, it stays off.
+
 Mariner is no safety device: it can stop at any time, and so can the network.
 So a timer of Home Assistant's own runs while the heater is wanted. Mariner
 starts it again and again; once Mariner no longer does, it runs out, and an
@@ -17,7 +20,7 @@ what was told of it: nothing depends on an event that could be missed.
 import logging
 import threading
 import time
-from typing import Optional
+from typing import Optional, Tuple
 
 from mariner import config
 from mariner.server import home_assistant, state
@@ -30,7 +33,7 @@ EVERY_SECS: float = 30.0
 # Not seen printing for longer, the printer may well be off.
 SEEN_WITHIN_SECS: float = 120.0
 # How long Home Assistant's timer runs, and how often it is started again.
-TIMER_LASTS = "00:20:00"
+TIMER_MINUTES = 20
 RENEWED_EVERY_SECS: float = 300.0
 # After a start, the time it takes to see a print that went on meanwhile.
 SETTLING_SECS: float = 180.0
@@ -50,6 +53,10 @@ class Heating:
         # Until when a print is waited for, and what is left of the tries.
         self._waiting_until: Optional[float] = None
         self._tries = 0
+        # Whether it is waited for because somebody switched it on.
+        self._by_hand = False
+        # Whether somebody switched it off, and it is yet to say that it is.
+        self._off_by_hand = False
         self._renewed_at: Optional[float] = None
         self._asked_off = 0
 
@@ -72,21 +79,73 @@ class Heating:
         elif file_arrived and held["heat_on_file"]:
             self._waiting_until = now + 60 * held["heat_wait_minutes"]
             self._tries = TRIES_TO_SWITCH_ON
+            self._by_hand = False
         elif (
             self._waiting_until is None
             or now >= self._waiting_until
-            or not held["heat_on_file"]
+            or not (held["heat_on_file"] or self._by_hand)
         ):
             self._waiting_until = None
             if self._in_use and now - self._started_at >= SETTLING_SECS:
                 self._switch_off(held)
             return
+        if self._off_by_hand and self._waiting_until is None:
+            # Off all the same, during a print as well.
+            self._switch_off(held)
+            return
+        self._off_by_hand = False
         self._asked_off = 0
         self._note(held["heater"])
         if self._waiting_until is not None and self._tries:
             self._switch_on(held, now)
+            logger.info("The heater was switched on: a file arrived")
         elif self._renewed_at is None or now - self._renewed_at >= RENEWED_EVERY_SECS:
             self._start_timer(held, now)
+
+    def switch_on(self, held: home_assistant.Held) -> None:
+        """As somebody asks: until a print is over, or none has begun in time."""
+        history = recorder() if config.get_follow_enabled() else None
+        if history is None:
+            # Nothing would tell when it is to go off.
+            raise Problem("not_followed")
+        if self._in_use not in (None, held["heater"]):
+            # The one it replaces is still being switched off.
+            raise Problem("failed")
+        now = time.monotonic()
+        self._waiting_until = None
+        if not history.store.seen_printing_within(SEEN_WITHIN_SECS):
+            self._waiting_until = now + 60 * held["heat_wait_minutes"]
+        self._by_hand, self._off_by_hand = True, False
+        self._tries, self._asked_off = 1, 0
+        self._note(held["heater"])
+        self._switch_on(held, now)
+
+    def switch_off(self, held: home_assistant.Held) -> None:
+        """As somebody asks. The looks to come see to it that it is off."""
+        self._waiting_until, self._tries = None, 0
+        if self._in_use in (None, held["heater"]):
+            self._note(held["heater"])
+            self._asked_off = 1
+            self._off_by_hand = True
+        home_assistant.act(held, "switch.turn_off", held["heater"])
+
+    def is_wanted(self) -> bool:
+        """Whether it is in use, and nobody has asked that it goes off."""
+        return self._in_use is not None and not (self._asked_off or self._off_by_hand)
+
+    def goes_off(self) -> Tuple[Optional[str], Optional[float]]:
+        """When Mariner will have it switched off, if it will: with what is
+        going on ("print"), or in so many seconds."""
+        waiting_until = self._waiting_until
+        if not self.is_wanted():
+            # Asked to go off already: only its timer is left to say when.
+            return (None, None)
+        if waiting_until is not None:
+            return (None, max(0.0, waiting_until - time.monotonic()))
+        history = recorder() if config.get_follow_enabled() else None
+        if history and history.store.seen_printing_within(SEEN_WITHIN_SECS):
+            return ("print", None)
+        return (None, None)
 
     def _note(self, in_use: Optional[str]) -> None:
         """Remember which heater is to be switched off in the end, if any."""
@@ -94,6 +153,7 @@ class Heating:
         if in_use is None:
             self._renewed_at = None
             self._asked_off = 0
+            self._off_by_hand = False
         if self._kept == in_use:
             return
         try:
@@ -115,13 +175,9 @@ class Heating:
         self._note(heater)
 
     def _start_timer(self, held: home_assistant.Held, now: float) -> None:
-        timer = held["heater_timer"]
-        home_assistant.act(held, "timer.start", timer, duration=TIMER_LASTS)
-        # Told of a timer it does not have, Home Assistant says all is well.
-        if home_assistant.state_of(held, timer) != "active":
-            raise Problem("no_timer")
+        home_assistant.start_timer(held, held["heater_timer"], TIMER_MINUTES)
         self._renewed_at = now
-        home_assistant.clear_note()
+        home_assistant.clear_note("heater")
 
     def _switch_on(self, held: home_assistant.Held, now: float) -> None:
         self._tries -= 1
@@ -129,14 +185,14 @@ class Heating:
             if self._kept != held["heater"]:
                 raise Problem("failed")
             self._start_timer(held, now)
-            home_assistant.act(held, "switch.turn_on", held["heater"])
         except Problem:
             if not self._tries:
-                # It may be on all the same: the next look switches it off.
                 self._waiting_until = None
             raise
+        # From here on it has its limit. Should this fail, it may be on all the
+        # same: as was asked, and until the wait is over like any other.
+        home_assistant.act(held, "switch.turn_on", held["heater"])
         self._tries = 0
-        logger.info("The heater was switched on: a file arrived")
 
     def _switch_off(self, held: home_assistant.Held) -> None:
         """Ask for it, look after it, and so on until it says it is off."""
@@ -152,12 +208,12 @@ class Heating:
                     self._go_on_with(held["heater"])
                     return
                 # Gone from there, and maybe still on: somebody is told below.
-                home_assistant.note(problem.code)
+                home_assistant.note("heater", problem.code)
                 said = None
             if said == "off":
                 logger.info("The heater is off")
                 # That one did not switch on stays said.
-                home_assistant.clear_note(but="no_timer")
+                home_assistant.clear_note("heater", but="no_timer")
                 if heater != held["heater"]:
                     # The print may be over since: the other one is seen to.
                     self._go_on_with(held["heater"])
@@ -179,24 +235,54 @@ class Heating:
         home_assistant.act(held, "switch.turn_off", heater)
 
 
+def in_use() -> bool:
+    """Whether there is a heater to be switched off in the end."""
+    return home_assistant.a_heater(state.read(_KEPT_AS)) is not None
+
+
+def is_wanted() -> bool:
+    """Whether the heater is in use, and not being switched off."""
+    known = _the.known()
+    return in_use() if known is None else known.is_wanted()
+
+
+def _wait() -> bool:
+    """Until the next look. Whether a file arrived."""
+    arrived = home_assistant.file_arrived.wait(EVERY_SECS)
+    home_assistant.file_arrived.clear()
+    return arrived
+
+
+# The one there is, for the looks and for the page: one at a time.
+_the: "home_assistant.OneAtATime[Heating]" = home_assistant.OneAtATime(Heating)
+
+
+def _look(file_arrived: bool) -> None:
+    with _the.held() as heating:
+        heating.look(file_arrived)
+
+
+def switch(held: home_assistant.Held, on: bool) -> None:
+    """Switch the heater on or off, as somebody asks."""
+    with _the.held() as heating:
+        if on:
+            heating.switch_on(held)
+        else:
+            heating.switch_off(held)
+
+
+def goes_off() -> Tuple[Optional[str], Optional[float]]:
+    known = _the.known()
+    return (None, None) if known is None else known.goes_off()
+
+
+def forget() -> None:
+    """As if Mariner had just started. For tests."""
+    _the.forget()
+
+
 def _look_for_ever() -> None:
-    heating: Optional[Heating] = None
-    failed: Optional[str] = None
-    while True:
-        file_arrived = home_assistant.file_arrived.wait(EVERY_SECS)
-        home_assistant.file_arrived.clear()
-        try:
-            heating = heating or Heating()
-            heating.look(file_arrived)
-            failed = None
-        except Exception as error:
-            # Its kind alone, as wherever the token is at hand; and once.
-            why = error.code if isinstance(error, Problem) else type(error).__name__
-            if why != failed:
-                logger.warning("The heater was not seen to: %s", why)
-                failed = why
-            if isinstance(error, Problem):
-                home_assistant.note(why)
+    home_assistant.look_for_ever("heater", _look, _wait, logger)
 
 
 def start() -> None:

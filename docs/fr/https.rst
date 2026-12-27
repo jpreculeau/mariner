@@ -15,7 +15,7 @@ navigateur vers celle en HTTPS.
 
 Plus rien de ce qui est propre à la page ne reçoit de réponse en clair : ni ses
 adresses (elles répondent ``403`` avec le code ``https_required``), ni une
-session. Seuls les trancheurs en reçoivent : UVtools et ChiTuBox ne parlent que
+session. Seuls les trancheurs en reçoivent : Lychee, ChiTuBox et UVtools ne parlent que
 cela, et continuent donc d'utiliser les adresses données dans
 :doc:`la page sur l'impression en réseau <network-printing>`.
 

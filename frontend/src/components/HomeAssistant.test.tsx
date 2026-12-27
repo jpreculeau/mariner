@@ -23,6 +23,9 @@ const none: HomeAssistantLink = {
   heater_timer: "",
   heat_on_file: false,
   heat_wait_minutes: 60,
+  fan: "",
+  fan_timer: "",
+  fan_minutes: 30,
   prints_followed: true,
   last: null,
 };
@@ -99,6 +102,8 @@ describe("HomeAssistant", () => {
       sensor: "",
       heater: "",
       heater_timer: "",
+      fan: "",
+      fan_timer: "",
       heat_on_file: false,
     });
     expect(tried).toHaveBeenCalledTimes(1);
@@ -164,8 +169,8 @@ describe("HomeAssistant", () => {
       heater: "switch.heater",
       heater_timer: "timer.heater",
       heat_on_file: false,
+      heat_wait_minutes: 60,
     });
-    expect(save.mock.calls[0][0]).not.toHaveProperty("heat_wait_minutes");
   });
 
   it("switches the heater on for a file only when asked, for a while", async () => {
@@ -185,7 +190,6 @@ describe("HomeAssistant", () => {
     );
     expect(box).not.toBeChecked();
     const wait = "Switch it off if nothing is printed after (minutes)";
-    expect(screen.queryByLabelText(wait)).toBeNull();
     fireEvent.click(box);
     expect(screen.getByLabelText(wait)).toHaveValue(60);
     for (const wrong of ["", "4", "241", "7.5"]) {
@@ -232,6 +236,41 @@ describe("HomeAssistant", () => {
     expect(save.mock.calls[0][0]).toMatchObject({
       heater: "",
       heat_on_file: false,
+    });
+  });
+
+  it("asks for a timer with a fan, and for how long it goes on", async () => {
+    draw(linked);
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
+    await screen.findByLabelText("Address of Home Assistant");
+    const timer = "Timer that switches the fan off";
+    const after = "Switch it off this long after the printer is off (minutes)";
+    expect(screen.queryByLabelText(timer)).toBeNull();
+    expect(screen.queryByLabelText(after)).toBeNull();
+    type("Fan to keep on with the printer (optional)", "switch.air");
+    expect(screen.getByLabelText(after)).toHaveValue(30);
+    press("Save and try");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "the fan needs a timer",
+    );
+    type(timer, "timer.air");
+    type(after, "300");
+    press("Save and try");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "from 5 to 240 minutes",
+    );
+    expect(save).not.toHaveBeenCalled();
+    type(after, "45");
+    press("Save and try");
+    await screen.findByRole("status");
+    expect(save.mock.calls[0][0]).toMatchObject({
+      fan: "switch.air",
+      fan_timer: "timer.air",
+      fan_minutes: 45,
     });
   });
 
@@ -303,6 +342,8 @@ describe("HomeAssistant", () => {
       sensor: "",
       heater: "",
       heater_timer: "",
+      fan: "",
+      fan_timer: "",
       heat_on_file: false,
     });
     expect(tried).not.toHaveBeenCalled();

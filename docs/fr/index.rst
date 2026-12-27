@@ -20,8 +20,8 @@ Mariner 2 offre les fonctionnalités suivantes :
   :doc:`mot de passe <password-and-settings>`.
 - Envoi des fichiers à imprimer par le navigateur, en Wi-Fi.
 - :ref:`Impression en réseau` : vos fichiers partent directement du trancheur,
-  par le réseau. Mariner parle SDCP v3.0.0 : ChiTuBox le découvre et le pilote
-  comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge
+  par le réseau. Mariner parle SDCP v3.0.0 : Lychee Slicer et ChiTuBox le
+  découvrent et le pilotent comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge
   directement.
 - Suivi à distance de l'impression : avancement, couche en cours, temps
   restant.

@@ -53,6 +53,14 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   en est.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
   l'imprimante est allumée et que le câble de la liaison série est branché.
+* Quoi que fasse l'imprimante, une partie intitulée **Équipements** a un interrupteur
+  pour le chauffage et un pour la ventilation, une fois que vous les avez nommés dans les
+  réglages. Chacun dit ce qu'en dit Home Assistant : **En marche**, **À l'arrêt** ou
+  **État inconnu**, et quand il doit s'éteindre. Si l'état est inconnu, il y a deux
+  boutons à la place, **Allumer** et **Éteindre**. La page peut demander d'abord :
+  **Allumer le chauffage ?** depuis Internet, **Éteindre la ventilation ?** quand
+  une impression est en cours ou que le chauffage est allumé. Voir
+  :doc:`home-assistant`.
 * Quoi que fasse l'imprimante, une partie intitulée **Caméras** montre ce que voient vos
   caméras, une fois que vous en avez ajouté une (voir :doc:`cameras`).
 * Si Mariner lui-même ne répond pas, la page affiche **Mariner est injoignable** et
@@ -251,7 +259,7 @@ départ : voir `Vérifier l'accroche d'une impression`_.
 Réglages : Trancheurs
 ~~~~~~~~~~~~~~~~~~~~~
 
-Deux cases, **UVtools** et **ChiTuBox (SDCP)** : chacune permet à ce trancheur
+Deux cases, **UVtools** et **Lychee et ChiTuBox (SDCP)** : chacune permet à ces trancheurs
 d'envoyer des fichiers et des commandes sans mot de passe. Décochez celles que vous
 n'utilisez pas ; voir :doc:`la page sur l'impression en réseau <network-printing>`. Une modification attend un redémarrage :
 un avis en haut affiche **Ce changement prendra effet au prochain démarrage de
@@ -273,11 +281,14 @@ Réglages : Home Assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Le lien avec Home Assistant, pour un message quand une impression a besoin de vous :
-six champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
+sept champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
 **Notification à utiliser (facultatif)**, **Capteur de température (facultatif)**,
-**Script à lancer à chaque événement (facultatif)** et **Chauffage à éteindre après une
-impression (facultatif)**. Un chauffage ajoute un champ, **Minuterie qui limite le
-chauffage**, et une case, **Allumer le chauffage à l'arrivée d'un fichier**.
+**Script à lancer à chaque événement (facultatif)**, **Chauffage à éteindre après une
+impression (facultatif)** et **Ventilation à garder allumée avec l'imprimante
+(facultatif)**. Un chauffage ajoute un champ, **Minuterie qui limite le chauffage**, une
+case, **Allumer le chauffage à l'arrivée d'un fichier**, et le temps pendant lequel il
+attend une impression. Une ventilation ajoute **Minuterie qui éteint la ventilation** et
+le temps pendant lequel elle continue après l'imprimante.
 **Enregistrer et essayer** les garde, envoie un message d'essai et dit
 comment cela s'est passé. Une fois relié, **Retirer le lien et son jeton** l'annule.
 Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.

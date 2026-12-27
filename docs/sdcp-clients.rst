@@ -53,6 +53,38 @@ client shows the right thing. Without the page, set the values once in ``config.
 See :ref:`Network Printing` for the full list of SDCP settings.
 
 
+Lychee Slicer
+-------------
+
+1. Open the printer settings for your machine and click **Discover** next to
+   **Ethernet/Wifi**.
+
+   .. figure:: /_static/sdcp/lychee-discover.png
+      :alt: Lychee printer settings with the network not configured
+      :align: center
+
+2. Lychee finds Mariner and fills in the name and IP address. The panel gains
+   **Upload a file** and **Upload and print** buttons.
+
+   .. figure:: /_static/sdcp/lychee-connected.png
+      :alt: Lychee printer settings showing the printer connected
+      :align: center
+
+3. Slice, then use **Send wirelessly to <printer>** on the export panel.
+   **Send** uploads the file; **Send and Print** uploads it and starts the job.
+
+   .. figure:: /_static/sdcp/lychee-send.png
+      :alt: The export panel with the send wirelessly menu open
+      :align: center
+
+4. Lychee confirms what it sent, along with the name the file was given on the
+   printer.
+
+   .. figure:: /_static/sdcp/lychee-sent.png
+      :alt: Confirmation that the file was sent to the printer
+      :align: center
+
+
 ChiTuBox
 --------
 
@@ -139,38 +171,6 @@ up in Mariner's file manager and on the printer's USB share:
 .. figure:: /_static/sdcp/mariner-files-after-upload.png
    :alt: The uploaded file listed in Mariner's file manager
    :align: center
-
-
-Lychee Slicer
--------------
-
-1. Open the printer settings for your machine and click **Discover** next to
-   **Ethernet/Wifi**.
-
-   .. figure:: /_static/sdcp/lychee-discover.png
-      :alt: Lychee printer settings with the network not configured
-      :align: center
-
-2. Lychee finds Mariner and fills in the name and IP address. The panel gains
-   **Upload a file** and **Upload and print** buttons.
-
-   .. figure:: /_static/sdcp/lychee-connected.png
-      :alt: Lychee printer settings showing the printer connected
-      :align: center
-
-3. Slice, then use **Send wirelessly to <printer>** on the export panel.
-   **Send** uploads the file; **Send and Print** uploads it and starts the job.
-
-   .. figure:: /_static/sdcp/lychee-send.png
-      :alt: The export panel with the send wirelessly menu open
-      :align: center
-
-4. Lychee confirms what it sent, along with the name the file was given on the
-   printer.
-
-   .. figure:: /_static/sdcp/lychee-sent.png
-      :alt: Confirmation that the file was sent to the printer
-      :align: center
 
 
 DragonFruit Slicer

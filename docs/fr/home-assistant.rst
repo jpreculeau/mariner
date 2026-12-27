@@ -4,8 +4,9 @@ Home Assistant
 `Home Assistant <https://www.home-assistant.io/>`_ est un logiciel de domotique qui
 tourne sur un ordinateur à vous. Relié à lui, Mariner lui fait envoyer un message sur
 votre téléphone quand une impression a besoin de vous, peut relever la température
-pendant chaque impression, peut faire éteindre un chauffage après elle, et peut lancer
-vos propres automatisations. Le lien est facultatif, et coupé tant que vous ne le
+pendant chaque impression, peut faire éteindre un chauffage après elle et garder une
+ventilation allumée avec l'imprimante, tous deux avec un interrupteur sur le tableau de
+bord, et peut lancer vos propres automatisations. Le lien est facultatif, et coupé tant que vous ne le
 configurez pas : Mariner n'envoie rien avant.
 
 .. contents:: Sur cette page
@@ -23,7 +24,9 @@ Un message n'est envoyé que s'il y a quelque chose à faire :
 - une impression a été mise en pause pour que vous vérifiiez qu'elle tient sur le
   plateau (voir :doc:`screens`) ;
 - l'imprimante ne répond plus depuis deux minutes en pleine impression ;
-- le chauffage, si vous en avez nommé un, ne se dit pas éteint.
+- le chauffage, si vous en avez nommé un, ne se dit pas éteint ;
+- la ventilation, si vous en avez nommé une, ne se dit pas allumée alors que le
+  chauffage sert ou qu'une impression est en cours.
 
 Le message donne le nom du fichier. Il va de Mariner à Home Assistant, qui le transmet à
 sa façon : à l'application d'un téléphone, par les services du fabricant du téléphone.
@@ -46,7 +49,9 @@ Le configurer
 Une adresse sans protocole ni port, comme ``homeassistant.local``, est comprise comme
 ``http://homeassistant.local:8123``. En ``http://``, le jeton ne va qu'à une adresse du
 réseau local (voir :ref:`Ce qui est local`) ; toute autre demande ``https://``, avec un
-certificat que ce Raspberry Pi reconnaît.
+certificat que ce Raspberry Pi reconnaît. Si votre Home Assistant répond sur le port
+habituel du web et non sur le 8123, écrivez l'adresse en entier :
+``http://homeassistant.local`` est prise telle quelle.
 
 Cela se configure depuis le réseau local seulement. **Retirer le lien et son jeton**
 l'annule. Le jeton reste valable dans Home Assistant tant que vous ne l'y supprimez pas.
@@ -85,8 +90,8 @@ jusqu'à ce que la prise se dise éteinte ; si elle ne le dit toujours pas apr�
 demandes, vous êtes prévenu, à condition qu'une notification ou un script soit
 nommé.
 
-Mariner laisse tranquille une prise que vous allumez à la main, tant qu'aucune impression
-ne commence.
+Mariner laisse tranquille une prise que vous allumez à la main dans Home Assistant, tant
+qu'aucune impression ne commence.
 
 La minuterie qui le limite
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -112,9 +117,16 @@ Assistant éteint le chauffage de lui-même. Cette partie est à ajouter par vou
            event_data:
              entity_id: timer.printer_heater
        actions:
-         - action: switch.turn_off
-           target:
-             entity_id: switch.printer_heater
+         - repeat:
+             sequence:
+               - action: switch.turn_off
+                 continue_on_error: true
+                 target:
+                   entity_id: switch.printer_heater
+               - delay: "00:01:00"
+             until: >-
+               {{ is_state('switch.printer_heater', 'off')
+                  or is_state('timer.printer_heater', 'active') }}
      - alias: "Printer heater: limited again after a restart"
        triggers:
          - trigger: homeassistant
@@ -127,6 +139,10 @@ Assistant éteint le chauffage de lui-même. Cette partie est à ajouter par vou
 Le mot après ``automation`` les sépare des automatisations que vous avez déjà, qui
 restent telles quelles. Redémarrez Home Assistant pour qu'elles comptent.
 
+La première redemande l'extinction chaque minute jusqu'à ce que la prise se dise
+éteinte : une prise injoignable un instant ne reste donc pas allumée. Elle s'arrête si la
+minuterie est relancée entre-temps.
+
 La seconde automatisation sert quand Home Assistant redémarre : il oublie alors une
 minuterie en cours. Le chauffage est donc éteint 20 minutes après chaque redémarrage de
 Home Assistant, même si vous l'avez allumé à la main, sauf si Mariner voit une
@@ -135,6 +151,29 @@ impression.
 Essayez-la avant de vous y fier. Dans Home Assistant, allumez le chauffage, puis lancez
 la minuterie pour dix secondes depuis les outils de développement : le chauffage doit
 s'éteindre. Mariner peut voir que la minuterie tourne, pas que l'automatisation existe.
+
+Si vous voulez aussi une limite quand le chauffage est allumé à la main dans Home
+Assistant, ou sur la prise, ajoutez celle-ci. Elle laisse tranquille ce que Mariner
+allume, dont la minuterie tourne déjà :
+
+.. code-block:: yaml
+
+   automation printer_heater_limit:
+     - alias: "Printer heater: an hour at most when switched on by hand"
+       triggers:
+         - trigger: state
+           entity_id: switch.printer_heater
+           to: "on"
+       conditions:
+         - condition: state
+           entity_id: timer.printer_heater
+           state: idle
+       actions:
+         - action: timer.start
+           target:
+             entity_id: timer.printer_heater
+           data:
+             duration: "01:00:00"
 
 L'allumer à l'arrivée d'un fichier
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -150,6 +189,94 @@ le monde : quiconque envoie un fichier à Mariner l'allume.
 
 Si Mariner redémarre pendant qu'il attend une impression, le chauffage est éteint
 quelques minutes plus tard.
+
+La ventilation
+--------------
+
+Nommez la prise de ce qui évacue les vapeurs, par exemple ``switch.printer_fan`` (une
+entité ``fan.`` convient aussi), et Mariner la fait allumer quand quelque chose
+commence : l'imprimante répond, le chauffage s'allume, une impression démarre. Si elle ne
+se dit pas allumée, elle est demandée trois fois.
+
+Mariner ne l'éteint jamais de lui-même. Il peut être alimenté par l'imprimante, et
+s'éteindre avec elle : une minuterie de Home Assistant s'en charge, que Mariner relance
+toutes les 5 minutes tant que l'imprimante répond ou que le chauffage sert. Une fois
+l'imprimante éteinte, la minuterie arrive à son terme, et Home Assistant éteint la
+ventilation. Vous fixez ce temps, de 5 à 240 minutes, 30 au départ ; la ventilation peut
+tourner jusqu'à 5 minutes de plus. Un câble débranché un instant ne change rien.
+
+La minuterie est nécessaire, et ce n'est pas celle du chauffage. Ajoutez-la dans
+``configuration.yaml``, avec vos propres noms. S'il y a déjà ``timer:`` dans ce fichier,
+ajoutez ``printer_fan`` dessous : ce mot ne peut y être qu'une fois.
+
+.. code-block:: yaml
+
+   timer:
+     printer_fan:
+       duration: "00:35:00"
+
+   automation printer_fan:
+     - alias: "Printer fan: off when the timer runs out"
+       triggers:
+         - trigger: event
+           event_type: timer.finished
+           event_data:
+             entity_id: timer.printer_fan
+       actions:
+         - repeat:
+             sequence:
+               - action: homeassistant.turn_off
+                 continue_on_error: true
+                 target:
+                   entity_id: switch.printer_fan
+               - delay: "00:01:00"
+             until: >-
+               {{ is_state('switch.printer_fan', 'off')
+                  or is_state('timer.printer_fan', 'active') }}
+     - alias: "Printer fan: limited again after a restart"
+       triggers:
+         - trigger: homeassistant
+           event: start
+       actions:
+         - action: timer.start
+           target:
+             entity_id: timer.printer_fan
+
+Éteinte à la main, la ventilation le reste jusqu'à ce qu'autre chose commence : une autre
+impression, le chauffage, l'imprimante rallumée après deux minutes d'arrêt, ou Mariner
+redémarré alors que l'imprimante est allumée.
+
+Si autre chose allume déjà votre ventilation avec l'imprimante, comme l'application du
+fabricant de la prise, gardez l'un des deux : le premier qui demande l'extinction
+l'éteindrait malgré l'autre.
+
+Les interrupteurs du tableau de bord
+------------------------------------
+
+Dès qu'un chauffage ou une ventilation est nommé, le tableau de bord a une partie
+intitulée **Équipements**, avec un interrupteur pour chacun. Elle montre ce que Home
+Assistant dit de la prise, qui que ce soit qui l'ait commandée, et non ce qui vient
+d'être demandé ; à côté, quand elle doit s'éteindre, et la température si un capteur est
+nommé. Une prise qui ne dit rien est en **État inconnu**, avec un bouton pour l'allumer et
+un pour l'éteindre.
+
+- **Allumer le chauffage** : sa minuterie est lancée d'abord, et il n'est pas allumé si
+  elle ne tourne pas. Il s'éteint à la fin de l'impression, ou si aucune n'a commencé
+  après le temps que vous avez fixé (60 minutes au départ). La ventilation s'allume avec
+  lui. Depuis Internet, une confirmation vous est demandée.
+- **Éteindre le chauffage** : tout de suite, quoi que fasse sa minuterie, pendant une
+  impression aussi. L'extinction est redemandée jusqu'à ce que la prise se dise éteinte, et
+  Mariner ne le rallume pas pendant cette impression.
+- **Allumer la ventilation** : sa minuterie est lancée aussi, pour qu'elle ne reste pas
+  allumée indéfiniment. Si la minuterie ne démarre pas, la ventilation s'allume quand
+  même, et la page le dit.
+- **Éteindre la ventilation** : une confirmation vous est demandée si une impression est en
+  cours ou si le chauffage est allumé.
+
+Home Assistant n'est interrogé que pendant que la page est ouverte et visible, toutes les
+10 secondes, une fois pour tous ceux qui regardent. Mariner ne reçoit aucun nom de la
+page : seul ce qui est configuré peut être commandé. Contrairement au lien lui-même, les
+interrupteurs marchent aussi depuis Internet, pour qui est connecté.
 
 Vos propres automatisations
 ---------------------------
@@ -180,6 +307,9 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
    * - ``heater_not_off``
      - Le chauffage a reçu l'ordre de s'éteindre, et ne dit pas l'avoir fait. Il n'y a
        pas de fichier.
+   * - ``fan_not_on``
+     - La ventilation a reçu l'ordre de s'allumer, pour le chauffage ou une impression, et
+       ne dit pas l'avoir fait. Il n'y a pas de fichier.
 
 Par exemple, dans ``scripts.yaml``, un script qui allume une lampe quand une impression
 est terminée :
@@ -209,9 +339,9 @@ Mariner appelle l'`API REST <https://developers.home-assistant.io/docs/api/rest/
 Home Assistant avec le jeton. MQTT, l'autre voie, demande un courtier en plus de Home
 Assistant ; ici, il ne faut rien de plus d'un côté ni de l'autre. Aucune autre action
 n'est appelée que la notification, ``script.turn_on`` pour le script,
-``switch.turn_on`` et ``switch.turn_off`` pour le chauffage, et ``timer.start`` et
-``timer.cancel`` pour sa minuterie. De ce
-que Home Assistant connaît, seul ce qui est nommé dans les réglages est demandé. Mariner
+``switch.turn_on`` et ``switch.turn_off`` pour le chauffage, ``homeassistant.turn_on`` et
+``homeassistant.turn_off`` pour la ventilation, et ``timer.start`` et ``timer.cancel`` pour
+leurs minuteries. De ce que Home Assistant connaît, seul ce qui est nommé dans les réglages est demandé. Mariner
 ne déclenche pas d'événements propres à Home Assistant, ce qui demanderait le jeton d'un
 administrateur.
 

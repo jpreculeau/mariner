@@ -49,6 +49,7 @@ class StartupTest(TestCase):
             server.home_assistant,
             server.thermometer,
             server.heating,
+            server.fan,
             server.cameras,
             server.timelapse,
         ):
@@ -101,6 +102,8 @@ class StartupTest(TestCase):
         ), patch.object(
             server.heating, "start", side_effect=record("heating")
         ), patch.object(
+            server.fan, "start", side_effect=record("fan")
+        ), patch.object(
             server.cameras, "start", side_effect=record("cameras")
         ), patch.object(
             server.timelapse, "start", side_effect=record("timelapse")
@@ -135,6 +138,7 @@ class StartupTest(TestCase):
                 "following",
                 "thermometer",
                 "heating",
+                "fan",
                 "cameras",
                 "timelapse",
                 "serve",

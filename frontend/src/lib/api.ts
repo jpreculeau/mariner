@@ -205,7 +205,35 @@ export type HomeAssistantProblem =
   | "unknown_target"
   | "no_temperature"
   | "no_timer"
+  /** Mariner does not follow prints: it would not know when to stop. */
+  | "not_followed"
   | "failed";
+
+export type EquipmentKind = "heater" | "fan";
+export type EquipmentToConfirm = "away" | "printing" | "heating";
+
+export interface EquipmentOne {
+  id: EquipmentKind;
+  /** As Home Assistant says; null when it does not say, or cannot be asked. */
+  state: "on" | "off" | null;
+  /** What it stays on for, where Mariner sees to that. */
+  until: "print" | "printer" | "heater" | null;
+  /** When it goes off otherwise, in seconds since 1970, if that is known. */
+  off_at: number | null;
+}
+
+export interface EquipmentNow {
+  equipment: EquipmentOne[];
+  temperature: { degrees: number; unit: string } | null;
+  problem: HomeAssistantProblem | null;
+}
+
+export interface EquipmentAnswer {
+  /** Nothing was done: this is to be confirmed first. */
+  confirm: EquipmentToConfirm | null;
+  problem: HomeAssistantProblem | null;
+  now: EquipmentNow | null;
+}
 
 /** The link to Home Assistant, but for its token, which is never told. */
 export interface HomeAssistantLink {
@@ -219,6 +247,9 @@ export interface HomeAssistantLink {
   heater_timer: string;
   heat_on_file: boolean;
   heat_wait_minutes: number;
+  fan: string;
+  fan_timer: string;
+  fan_minutes: number;
   /** Without that, Mariner does not know how prints go. */
   prints_followed: boolean;
   /** How the last thing sent went, in seconds since 1970. */
@@ -242,6 +273,9 @@ export interface HomeAssistantChanges {
   heater_timer: string;
   heat_on_file: boolean;
   heat_wait_minutes: number;
+  fan: string;
+  fan_timer: string;
+  fan_minutes: number;
   language: string;
 }
 
@@ -1037,6 +1071,19 @@ export const api = {
 
   async tryHomeAssistant(): Promise<HomeAssistantTrial> {
     return post("/api/home_assistant/test");
+  },
+
+  /** The heater and the fan, as Home Assistant says they are. */
+  async equipment(): Promise<EquipmentNow> {
+    return apiFetch<EquipmentNow>("/api/equipment");
+  },
+
+  async switchEquipment(
+    kind: EquipmentKind,
+    on: boolean,
+    confirmed: boolean,
+  ): Promise<EquipmentAnswer> {
+    return post<EquipmentAnswer>(`/api/equipment/${kind}`, { on, confirmed });
   },
 
   /** Asking has Mariner take the pictures that are due. */

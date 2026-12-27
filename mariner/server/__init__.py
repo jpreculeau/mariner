@@ -26,6 +26,8 @@ from mariner.server import (
     certificate,
     diagnostics,
     early,
+    equipment,
+    fan,
     following,
     heating,
     home_assistant,
@@ -58,6 +60,7 @@ flask_app.register_blueprint(auth_blueprint)
 flask_app.register_blueprint(settings.settings_api)
 flask_app.register_blueprint(profiles.profiles_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
+flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)
 flask_app.register_blueprint(timelapse.timelapse_api)
 # Before the slicers' interfaces are set up: two of the settings changed
@@ -391,6 +394,7 @@ def main() -> None:
     following.start()
     thermometer.start()
     heating.start()
+    fan.start()
     cameras.start()
     timelapse.start()
 

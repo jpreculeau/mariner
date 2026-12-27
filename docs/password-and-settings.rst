@@ -516,7 +516,7 @@ give a password. Their two interfaces are therefore **not** behind it:
 
 - UVtools, on the port Mariner listens on in the clear (``/uvtools/...``,
   port 5000 unless set otherwise under ``[http]``);
-- SDCP, which ChiTuBox speaks, on UDP port 3000 and TCP port 3030.
+- SDCP, which Lychee Slicer and ChiTuBox speak, on UDP port 3000 and TCP port 3030.
 
 Anyone on your network can use them while they are on, and what goes
 through them is not encrypted (the page itself is: see :doc:`https`). Switch off the ones
@@ -661,8 +661,8 @@ terminal:
    * - UVtools
      - Serves the addresses UVtools sends files and commands to. Takes
        effect when Mariner is started again.
-   * - ChiTuBox (SDCP)
-     - Answers ChiTuBox's discovery and takes its files and commands. Takes
+   * - Lychee and ChiTuBox (SDCP)
+     - Answers the discovery of Lychee Slicer and ChiTuBox and takes their files and commands. Takes
        effect when Mariner is started again.
    * - Do not ask when the printer does not answer
      - Replacing or deleting a file while the printer is silent normally
@@ -768,7 +768,7 @@ resets everything they clear). The folder Mariner reads holds:
 - ``access-keys-only``: there when "Only access keys from the Internet" is
   on, and no longer when it is off;
 - ``sign-ins``: the journal of sign-ins and attempts;
-- ``sdcp_history.json``: the prints shown to ChiTuBox as past tasks and on the page.
+- ``sdcp_history.json``: the prints shown to the slicer as past tasks and on the page.
 
 Keep this directory when you move an installation; in Docker it is a volume.
 

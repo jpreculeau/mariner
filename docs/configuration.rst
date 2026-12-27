@@ -287,7 +287,7 @@ The interface UVtools sends files and commands to. It is not behind Mariner's pa
 The [sdcp] section
 ~~~~~~~~~~~~~~~~~~
 
-The protocol ChiTuBox speaks. :doc:`network-printing` describes it, and :doc:`sdcp-clients` shows the clients. Nothing here is needed for it to work: each value only pins what a client shows.
+The protocol Lychee Slicer and ChiTuBox speak. :doc:`network-printing` describes it, and :doc:`sdcp-clients` shows the clients. Nothing here is needed for it to work: each value only pins what a client shows.
 
 Where the model of the printer is chosen in the page's settings (see :doc:`screens`), its brand, names, resolution and build volume come before those written here.
 

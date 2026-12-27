@@ -319,6 +319,14 @@ Changer les réglages
      - ``profile_not_chosen``
      - Choisissez d'abord le modèle de l'imprimante dans les réglages de la page. Voir :doc:`screens`.
 
+   * - Cet équipement n'est pas configuré dans les réglages de Mariner.
+     - ``equipment_not_set_up``
+     - Le chauffage ou la ventilation a été retiré des réglages entre-temps. Rechargez la page, ou nommez-le de nouveau. Voir :doc:`home-assistant`.
+
+   * - Il faut dire allumé ou éteint.
+     - ``equipment_not_valid``
+     - Seul un programme qui appelle Mariner voit ceci : ``on`` doit valoir ``true`` ou ``false``. Voir :doc:`home-assistant`.
+
    * - Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.
      - ``home_assistant_not_valid``
      - Vérifiez l'adresse, le jeton et les noms, puis enregistrez de nouveau. Voir :doc:`home-assistant`.

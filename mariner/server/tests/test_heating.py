@@ -30,7 +30,7 @@ class HeatingTest(TestCase):
         self.addCleanup(folder.cleanup)
         root = pathlib.Path(folder.name)
         self.store = HistoryStore(root / "history.json", 10)
-        for forget in (state.forget, home_assistant.forget):
+        for forget in (state.forget, home_assistant.forget, heating.forget):
             forget()
             self.addCleanup(forget)
         self.follows = {"value": True}
@@ -117,8 +117,7 @@ class HeatingTest(TestCase):
         expect(body).to_equal({"entity_id": TIMER, "duration": "00:20:00"})
 
     def test_the_timer_outlasts_several_failures_to_start_it_again(self) -> None:
-        hours, minutes, seconds = map(int, heating.TIMER_LASTS.split(":"))
-        lasts = 3600 * hours + 60 * minutes + seconds
+        lasts = 60 * heating.TIMER_MINUTES
         expect(lasts >= 3 * heating.RENEWED_EVERY_SECS).to_equal(True)
 
     def test_a_printer_that_goes_silent_has_it_switched_off(self) -> None:
@@ -272,13 +271,13 @@ class HeatingTest(TestCase):
         def shown() -> Any:
             return home_assistant._last and home_assistant._last["problem"]
 
-        home_assistant.note("unreachable")
+        home_assistant.note("heater", "unreachable")
         self._print()
         expect(shown()).to_equal(None)
         self.store.finish_task(TaskStatus.COMPLETED)
         for problem, stays in (("unreachable", None), ("no_timer", "no_timer")):
             self._look()
-            home_assistant.note(problem)
+            home_assistant.note("heater", problem)
             self._look()
             expect(shown()).to_equal(stays)
             self._print()
@@ -286,7 +285,7 @@ class HeatingTest(TestCase):
             self.store.finish_task(TaskStatus.COMPLETED)
         # What went wrong with a message is not its to clear.
         home_assistant._last = {"at": 1, "problem": "failed"}
-        home_assistant.clear_note()
+        home_assistant.clear_note("heater")
         expect(shown()).to_equal("failed")
 
     def test_a_wait_does_not_outlive_the_link(self) -> None:
@@ -364,6 +363,19 @@ class HeatingTest(TestCase):
         expect(self._look(file_arrived=True)).to_equal([])
         self.store.finish_task(TaskStatus.COMPLETED)
         expect(self._look()).to_equal(["switch/turn_off"])
+
+    def test_one_that_is_on_although_the_order_failed_has_its_limit(self) -> None:
+        self._set(heat_on_file=True, heat_wait_minutes=10)
+        self.there.fails = {"/api/services/switch/turn_on"}
+        for arrived in (True, False, False):
+            with self.assertRaises(Problem):
+                self._look(file_arrived=arrived)
+        expect(self._did()).to_equal(["timer/start", "switch/turn_on"] * 3)
+        self.there.states[HEATER] = {"state": "on"}
+        # Wanted, and on: left alone until the wait is over.
+        expect(self._look(19)).to_equal(["timer/start"])
+        expect(self._look(3)).to_equal(["switch/turn_off", "timer/cancel"])
+        expect(self._heater()).to_equal("off")
 
     def test_nothing_is_switched_on_without_the_timer_running(self) -> None:
         self.there.states[HEATER] = {"state": "off"}
