@@ -37,7 +37,6 @@ export function useStartPrint({
 
   const start = async ({ adhesion, warmth }: Told = {}) => {
     if (path === null || underWay.current) return;
-    setQuestion(null);
     underWay.current = true;
     setStarting(true);
     let said: Started | void;
@@ -66,11 +65,5 @@ export function useStartPrint({
     onStarted();
   };
 
-  return {
-    start,
-    starting,
-    underWay,
-    question,
-    dropQuestion: () => setQuestion(null),
-  };
+  return { start, starting, question };
 }

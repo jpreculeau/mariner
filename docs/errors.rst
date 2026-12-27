@@ -343,6 +343,10 @@ Printing and the printer
      - ``print_in_progress``
      - Wait for the print to finish, or cancel it, then try again. See :doc:`troubleshooting`.
 
+   * - A print is under way, and needs this computer: it would be lost.
+     - ``print_would_be_lost``
+     - Wait for the print to finish before you shut the computer down or restart it. A program adds ``?lose_print=true`` to the address to do it all the same. See “Settings: Computer” in :doc:`screens`.
+
    * - *the file's name* is in use by a print that was started a moment ago. It stays protected for half a minute, even if that print was cancelled. Try again then, or store the file under another name.
 
        *the file's name* is in use by a print that was started a moment ago. It stays protected for half a minute, even if that print was cancelled. Try again then.

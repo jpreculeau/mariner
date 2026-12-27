@@ -354,7 +354,7 @@ Quand le modèle de l'imprimante est choisi dans les réglages de la page (voir 
      - L'intervalle, en secondes, entre deux demandes d'état que Mariner fait à l'imprimante pour le signaler (un nombre décimal est accepté). Un état lu il y a moins de deux secondes et demie, pour la page par exemple, est signalé sans rien redemander.
    * - ``[sdcp] history_enabled``
      - ``true``
-     - Indique si Mariner garde l'historique des impressions, qu'il montre aux clients comme des tâches passées et sur la page, dans Historique et comme la dernière impression. L'historique est tenu, et alimenté par ce que Mariner lit lui-même sur l'imprimante, même avec ``[sdcp] enabled = false``. Écrivez ``false`` pour n'en garder aucune.
+     - Indique si Mariner garde l'historique des impressions, qu'il montre aux clients comme des tâches passées et sur la page, dans Historique et comme la dernière impression. L'historique est tenu, et alimenté par ce que Mariner lit lui-même sur l'imprimante, même avec ``[sdcp] enabled = false``. Écrivez ``false`` pour n'en garder aucune : après un redémarrage, Mariner ne sait alors plus qu'une imprimante qui ne répond pas était en train d'imprimer, et ne le dit pas avant d'éteindre l'ordinateur.
    * - ``[sdcp] history_limit``
      - ``50``
      - Le nombre d'impressions les plus récentes que l'historique garde, en nombre entier : celles que la page liste et additionne.
@@ -418,4 +418,4 @@ La section [adhesion_check]
      - Ce qu'il fait
    * - ``[adhesion_check] enabled``
      - ``false``
-     - Indique si une impression lancée par Mariner est mise en pause une seule fois, au début, dans ses supports, pour que vous vérifiiez qu'elle tient au plateau (voir :doc:`screens`). Modifié dans les réglages de la page, c'est ce que dit la page qui compte ; la fenêtre d'un fichier peut dire autre chose pour une impression. Demande ``[follow] enabled`` et ``[sdcp] history_enabled``.
+     - Indique si une impression lancée par Mariner est mise en pause une seule fois, au début, dans ses supports, pour que vous vérifiiez qu'elle tient au plateau (voir :doc:`screens`). Modifié dans les réglages de la page, c'est ce que dit la page qui compte ; la question posée avant de lancer une impression peut dire autre chose pour celle-ci. Demande ``[follow] enabled`` et ``[sdcp] history_enabled``.

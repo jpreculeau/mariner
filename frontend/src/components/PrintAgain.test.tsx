@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { PrintAgain } from "@/components/PrintAgain";
@@ -83,7 +89,7 @@ describe("PrintAgain", () => {
     vi.spyOn(api, "printedFiles").mockResolvedValue({ files });
     const details = vi
       .spyOn(api, "fileDetails")
-      .mockReturnValue(new Promise(() => {}));
+      .mockRejectedValue(new Error("unread"));
     const start = vi.spyOn(api, "printerCommand").mockResolvedValue(undefined);
     show(<PrintAgain atRest lastEnd={1} />);
     const region = await screen.findByRole("region", { name: "Print again" });
@@ -97,13 +103,16 @@ describe("PrintAgain", () => {
     expect(first).toHaveTextContent("Completed: 3 · Stopped: 1");
     expect(first).toHaveTextContent("Last on");
     fireEvent.click(first);
-    const dialog = await screen.findByRole("dialog");
+    // Straight to the question: the file was chosen.
+    const dialog = await screen.findByRole("dialog", { name: "Print a.ctb?" });
     expect(details).toHaveBeenCalledWith("sub/a.ctb");
     // Nothing prints before it is asked for.
     expect(start).not.toHaveBeenCalled();
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Start print" }),
+    const yes = within(dialog).getByRole("button", { name: "Yes, print" });
+    await waitFor(() =>
+      expect(yes).not.toHaveAttribute("aria-disabled", "true"),
     );
+    fireEvent.click(yes);
     expect(start).toHaveBeenCalledWith(
       "start_print",
       "sub/a.ctb",
@@ -307,7 +316,7 @@ describe("the files printed before, on the page of files", () => {
       vi.mocked(api.printedFiles).mockResolvedValue({
         files: [{ ...printed("last.ctb"), last_modified: modified }],
       });
-      const { unmount } = show(<PrintAgain atRest lastEnd={1} />);
+      const { unmount } = show(<Files />, "/files?show=recent");
       fireEvent.click(await screen.findByRole("button", { name: /last/ }));
       const dialog = await screen.findByRole("dialog");
       expect(await within(dialog).findByText(/Completed: 1/)).toBeVisible();

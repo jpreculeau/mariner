@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { FileDetailDialog } from "@/components/FileDetailDialog";
+import { StartDialog } from "@/components/StartDialog";
 import { PrintedFiles } from "@/components/PrintedFiles";
 import { Button } from "@/components/ui/button";
 import { api, type PrintedFile } from "@/lib/api";
@@ -22,7 +22,6 @@ interface PrintAgainProps {
 export function PrintAgain({ atRest, lastEnd }: PrintAgainProps) {
   const { t } = useI18n();
   const [chosen, setChosen] = useState<PrintedFile | null>(null);
-  const [open, setOpen] = useState(false);
   const { data } = useQuery({
     queryKey: [...PRINTED_FILES, SHOWN, lastEnd],
     enabled: atRest,
@@ -59,18 +58,12 @@ export function PrintAgain({ atRest, lastEnd }: PrintAgainProps) {
               </Button>
             )}
           </div>
-          <PrintedFiles
-            files={files.slice(0, SHOWN)}
-            onOpen={(file) => {
-              setChosen(file);
-              setOpen(true);
-            }}
-          />
+          <PrintedFiles files={files.slice(0, SHOWN)} onOpen={setChosen} />
         </section>
       )}
       {/* Stays when the printer does not answer for a moment: it is being
           read. */}
-      <FileDetailDialog file={chosen} open={open} onOpenChange={setOpen} />
+      {chosen && <StartDialog file={chosen} onClose={() => setChosen(null)} />}
     </div>
   );
 }

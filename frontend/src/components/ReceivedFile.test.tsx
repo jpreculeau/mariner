@@ -7,7 +7,12 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { AccessContext, type AccessState } from "@/lib/access";
 import { FileDetailDialog } from "./FileDetailDialog";
@@ -19,6 +24,7 @@ import {
   ApiError,
   type FileDetailsResponse,
   type FileEntry,
+  type LastPrint,
   type WarmthQuestion,
 } from "@/lib/api";
 
@@ -81,7 +87,11 @@ function Shown({ sent }: { sent: FileEntry }) {
   );
 }
 
-function draw(more: Partial<FileDetailsResponse> | null = {}, printer = true) {
+function draw(
+  more: Partial<FileDetailsResponse> | null = {},
+  printer = true,
+  fromInternet = false,
+) {
   vi.spyOn(api, "fileDetails").mockReturnValue(
     more ? Promise.resolve({ ...details, ...more }) : new Promise(() => {}),
   );
@@ -108,7 +118,7 @@ function draw(more: Partial<FileDetailsResponse> | null = {}, printer = true) {
   });
   const page = (sent: FileEntry) => (
     <QueryClientProvider client={client}>
-      <AccessContext.Provider value={{ fromInternet: false } as AccessState}>
+      <AccessContext.Provider value={{ fromInternet } as AccessState}>
         <MemoryRouter>
           <Shown sent={sent} />
         </MemoryRouter>
@@ -149,8 +159,7 @@ describe("the file received last", () => {
       "Takes 34.0 ml of resin: a full vat holds enough",
       "21.4 °C",
       "Would end around",
-      "Will pause to check",
-      "Is the plate empty, and the vat filled?",
+      "Is the plate empty, the vat filled, and the lid closed?",
     ]) {
       await waitFor(() => expect(dialog).toHaveTextContent(known));
     }
@@ -219,7 +228,7 @@ describe("the file received last", () => {
     await waitFor(() =>
       expect(dialog).toHaveTextContent("Takes 34.0 ml of resin"),
     );
-    expect(dialog).not.toHaveTextContent(/Made for|full vat|Will pause/);
+    expect(dialog).not.toHaveTextContent(/Made for|full vat|Pause to check/);
   });
 
   it("warns first of what does not go", async () => {
@@ -238,6 +247,22 @@ describe("the file received last", () => {
     expect(dialog).toHaveTextContent("it was sliced for Other");
     expect(dialog).toHaveTextContent("more resin than the vat holds (20 ml)");
     expect(dialog).not.toHaveTextContent(/Made for|Takes/);
+  });
+
+  it("reads the question out as it opens", async () => {
+    draw();
+    await ask();
+    const notYet = screen.getByRole("button", { name: "Not yet" });
+    expect(notYet).toHaveFocus();
+    expect(notYet).toHaveAccessibleDescription(/Is the plate empty/);
+  });
+
+  it("says that it is still reading while the sensor is slow", async () => {
+    vi.spyOn(api, "warmthQuestion").mockReturnValue(new Promise(() => {}));
+    draw();
+    await ask();
+    await screen.findByText(/Made for/);
+    expect(screen.getByText("Reading…")).toBeInTheDocument();
   });
 
   it("waits for what is known before it can be started", async () => {
@@ -276,8 +301,11 @@ describe("the file received last", () => {
     await screen.findByText(/Made for/);
     fireEvent.click(await yes());
     const heat = await yes("Heat, then print");
-    // The plate and the vat were seen to already.
-    expect(screen.queryByText(/is the plate clear/)).toBeNull();
+    // The second of two quick presses was not for what came in between.
+    fireEvent.click(heat);
+    fireEvent.click(await yes("Print now"));
+    expect(start).toHaveBeenCalledTimes(1);
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1000);
     fireEvent.click(heat);
     await waitFor(() =>
       expect(start).toHaveBeenLastCalledWith(
@@ -288,6 +316,178 @@ describe("the file received last", () => {
       ),
     );
   });
+
+  /** Once there was the time to read. */
+  const later = () => {
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 1000);
+  };
+
+  const cold: WarmthQuestion = {
+    code: "too_cold",
+    temperature: { degrees: 17.8, unit: "°C" },
+    from: 22,
+    to: 35,
+    heats: true,
+  };
+
+  it("does not take an impatient press for an answer to a question just shown", async () => {
+    const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+    let tell: (question: WarmthQuestion) => void = () => {};
+    vi.spyOn(api, "warmthQuestion").mockReturnValue(
+      new Promise((resolve) => (tell = resolve)),
+    );
+    draw();
+    await ask();
+    await screen.findByText(/Made for/);
+    fireEvent.click(await yes());
+    tell(cold);
+    fireEvent.click(await yes("Print now"));
+    expect(start).not.toHaveBeenCalled();
+    later();
+    fireEvent.click(await yes("Print now"));
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not change the question under the reader's eyes", async () => {
+    const asked = vi.spyOn(api, "warmthQuestion").mockResolvedValue(null);
+    draw();
+    await ask();
+    await screen.findByText(/Made for/);
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    // Back on the page from another one.
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(asked).toHaveBeenCalledTimes(1);
+    focusManager.setFocused(undefined);
+    // The network lost, and found again.
+    act(() => {
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it("knows that it is too cold before it is asked to print", async () => {
+    const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+    vi.spyOn(api, "warmthQuestion").mockResolvedValue(cold);
+    draw();
+    const dialog = await ask();
+    const heat = await yes("Heat, then print");
+    expect(dialog).toHaveTextContent("The temperature is 17.8 °C.");
+    expect(dialog).toHaveTextContent("below the 22 °C you set");
+    // Asked once, of whichever is pressed.
+    expect(screen.queryByRole("button", { name: "Yes, print" })).toBeNull();
+    await screen.findByText(/Made for/);
+    later();
+    fireEvent.click(heat);
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        "The print starts once it is warm enough",
+      ),
+    );
+    expect(start.mock.calls.map((call) => call[3])).toEqual(["wait"]);
+  });
+
+  it("prints at once where that is what is wanted", async () => {
+    const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+    vi.spyOn(api, "warmthQuestion").mockResolvedValue({
+      ...cold,
+      heats: false,
+    });
+    draw();
+    await ask();
+    await yes("Wait, then print");
+    await screen.findByText(/Made for/);
+    later();
+    fireEvent.click(await yes("Print now"));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Print started"),
+    );
+    expect(start.mock.calls.map((call) => call[3])).toEqual(["ignore"]);
+  });
+
+  it("turns on the button that was pressed", async () => {
+    vi.spyOn(api, "printerCommand").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(api, "warmthQuestion").mockResolvedValue(cold);
+    draw();
+    await ask();
+    await screen.findByText(/Made for/);
+    later();
+    fireEvent.click(await yes("Print now"));
+    const pressed = await yes("Starting…");
+    expect(pressed.querySelector(".animate-spin")).not.toBeNull();
+    const heat = await yes("Heat, then print");
+    expect(heat.querySelector(".animate-spin")).toBeNull();
+  });
+
+  it.each([
+    ["too hot", { code: "too_hot" as const }, false],
+    ["not known", { code: "temperature_unknown" as const }, false],
+    ["asked from the Internet", {}, true],
+  ])("does not offer to wait: %s", async (_, more, fromInternet) => {
+    vi.spyOn(api, "warmthQuestion").mockResolvedValue({ ...cold, ...more });
+    draw({}, true, fromInternet);
+    await ask();
+    await yes("Print now");
+    expect(screen.queryByRole("button", { name: /then print/ })).toBeNull();
+  });
+
+  it("asks about the print that was on the plate last", async () => {
+    vi.spyOn(api, "lastPrint").mockResolvedValue({
+      filename: "sub/dragon.ctb",
+    } as LastPrint);
+    draw();
+    const dialog = await ask();
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        "Is the last print (dragon.ctb) taken off the plate, the vat filled",
+      ),
+    );
+    expect(dialog).not.toHaveTextContent("plate empty");
+  });
+
+  it("says which resin is in the vat", async () => {
+    vi.spyOn(api, "resins").mockResolvedValue({
+      resins: [{ name: "Aqua", colour: "#00c8c8" }],
+      in_vat: "Aqua",
+    });
+    draw();
+    await ask();
+    expect(
+      await screen.findByRole("combobox", { name: "Resin in the vat" }),
+    ).toBeVisible();
+  });
+
+  it.each([true, false])(
+    "pauses to check as the settings say (%s), until told otherwise",
+    async (setting) => {
+      const start = vi
+        .spyOn(api, "printerCommand")
+        .mockRejectedValue(new ApiError(503, "Silent.", "printer_silent"));
+      draw({ adhesion_check: setting });
+      await ask();
+      const box = await screen.findByRole("checkbox", {
+        name: "Pause to check that it holds",
+      });
+      expect(box).toHaveProperty("checked", setting);
+      fireEvent.click(await yes());
+      await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+      await yes();
+      fireEvent.click(box);
+      expect(box).toHaveProperty("checked", !setting);
+      fireEvent.click(await yes());
+      await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+      expect(start.mock.calls.map((call) => call[2])).toEqual([
+        undefined,
+        !setting,
+      ]);
+    },
+  );
 
   it("says why it was not started, and stays", async () => {
     vi.spyOn(api, "printerCommand").mockRejectedValue(

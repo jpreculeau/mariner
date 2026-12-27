@@ -109,8 +109,8 @@ Signing in from the Internet
   with the code: it is not answered from there again, even once the setting
   is off (sign in again).
 - **The page does not offer what would be refused**: seen from the
-  Internet, its power menu says that the computer is stopped and restarted
-  from the local network alone.
+  Internet, the "Computer" part of the settings says that the computer is
+  stopped and restarted from the local network alone.
 - **Wrong passwords from the Internet are counted together**, whatever
   addresses they come from, and so are access keys that are refused. At
   20 within the hour, signing in from the Internet is closed until the

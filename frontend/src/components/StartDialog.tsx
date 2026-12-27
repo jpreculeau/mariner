@@ -1,8 +1,14 @@
-import type { ReactNode } from "react";
+import {
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
-  Eye,
   Flag,
   HelpCircle,
   Loader2,
@@ -21,9 +27,16 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/sonner";
 import { FilmNotice } from "@/components/Upkeep";
-import { WarmthDialog } from "@/components/WarmthDialog";
+import { VatResin } from "@/components/Resins";
 import { useStartPrint } from "@/hooks/use-start-print";
-import { api, type FileDetailsResponse, type FileEntry } from "@/lib/api";
+import { AccessContext } from "@/lib/access";
+import {
+  api,
+  ApiError,
+  type FileDetailsResponse,
+  type FileEntry,
+  type WarmthQuestion,
+} from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { fullName } from "@/lib/printerModels";
@@ -44,8 +57,18 @@ function Line({
   );
 }
 
+/** The second of two quick presses is not for what came in between. */
+const READ_WITHIN_MS = 700;
+
 /** What Mariner knows before the print: only what was looked at is ticked. */
-function Known({ details }: { details: FileDetailsResponse }) {
+function Known({
+  details,
+  asked,
+}: {
+  details: FileDetailsResponse;
+  /** The temperature is asked about: said there. */
+  asked: boolean;
+}) {
   const { t, lang, number, clock } = useI18n();
   const { data: kept } = useQuery({
     queryKey: ["settings"],
@@ -79,7 +102,7 @@ function Known({ details }: { details: FileDetailsResponse }) {
             {t(holds ? "start.vatHolds" : "start.resin", { resin })}
           </Line>
         )}
-        {warmth && (
+        {warmth && !asked && (
           <Line icon={Thermometer}>
             {`${number(warmth.degrees, 1)}\u00a0${warmth.unit}`}
           </Line>
@@ -93,26 +116,60 @@ function Known({ details }: { details: FileDetailsResponse }) {
             })}
           </Line>
         )}
-        {details.adhesion_check && (
-          <Line icon={Eye}>{t("start.adhesion")}</Line>
-        )}
       </ul>
     </>
   );
 }
 
+/** It is not the temperature that was set for printing. */
+function Warmth({ question }: { question: WarmthQuestion }) {
+  const { t, number } = useI18n();
+  const fromInternet = useFromInternet();
+  const said = question.temperature;
+  return (
+    <div className="flex gap-3">
+      <Thermometer className="mt-1 h-4 w-4 shrink-0 text-warning" aria-hidden />
+      <p className="min-w-0 leading-relaxed">
+        <strong className="font-semibold">
+          {said
+            ? t("warmth.title", {
+                degrees: `${number(said.degrees, 1)}\u00a0${said.unit}`,
+              })
+            : t("warmth.unknown")}
+        </strong>
+        {". "}
+        {t(`warmth.${question.code}`, {
+          from: number(question.from, 0),
+          to: number(question.to, 0),
+        })}{" "}
+        {canWait(question, fromInternet) &&
+          t(question.heats ? "warmth.heats" : "warmth.waits")}
+      </p>
+    </div>
+  );
+}
+
+const useFromInternet = () => useContext(AccessContext)?.fromInternet ?? false;
+
+const canWait = (question: WarmthQuestion, fromInternet: boolean) =>
+  question.code === "too_cold" && !fromInternet;
+
 /**
- * Asked before a print is started from the dashboard: what Mariner knows of
- * it, and the one thing that it cannot see.
+ * Asked before any print is started from the page: what Mariner knows of it,
+ * whether to wait where it is too cold, and what it cannot see.
  */
 export function StartDialog({
   file,
   onClose,
+  onStarted,
 }: {
   file: FileEntry;
-  onClose: () => void;
+  /** Told whether the file is no longer there. */
+  onClose: (gone?: boolean) => void;
+  onStarted?: () => void;
 }) {
   const { t, lang } = useI18n();
+  const fromInternet = useFromInternet();
   const queryClient = useQueryClient();
   const {
     data,
@@ -127,10 +184,30 @@ export function StartDialog({
   // A reading that fails leaves the one before in place.
   const details = isFetchedAfterMount && !failure ? data : undefined;
   const error = isFetchedAfterMount ? failure : null;
-  const { start, starting, question, dropQuestion } = useStartPrint({
+  // What the printer made last is on the plate until somebody takes it off.
+  const { data: last } = useQuery({
+    queryKey: ["lastPrint"],
+    queryFn: () => api.lastPrint(),
+  });
+  // Known at once where it can be; asked again by the server all the same.
+  const { data: before, isPending: asksBefore } = useQuery({
+    queryKey: ["warmthQuestion", file.path],
+    queryFn: () => api.warmthQuestion(),
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+    // It does not change under the eyes of who is reading it.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  // Whether to pause this print to see that it holds: as the settings say,
+  // until the reader says otherwise for this one.
+  const [checkAdhesion, setCheckAdhesion] = useState<boolean | null>(null);
+  const { start, starting, question } = useStartPrint({
     path: file.path,
     onStarted: () => {
       onClose();
+      onStarted?.();
       queryClient.invalidateQueries({ queryKey: ["printStatus"] });
     },
     onRefused: (refusal) => {
@@ -138,85 +215,152 @@ export function StartDialog({
       // Gone, for one: what offered it is old.
       queryClient.invalidateQueries({ queryKey: ["files"] });
       queryClient.invalidateQueries({ queryKey: ["lastPrint"] });
+      if (
+        refusal instanceof ApiError &&
+        (refusal.code === "file_gone" || refusal.code === "name_is_a_folder")
+      ) {
+        onClose(true);
+      }
     },
   });
+  const asked = question ?? before ?? null;
+  const waits = asked !== null && canWait(asked, fromInternet);
   // Not before what is known of it is there to be read.
-  const waits = starting || !(details || error);
+  const reading = !(details || error) || asksBefore;
+  const plate = useId();
+  // When what the buttons now answer was asked: known in advance, or by the
+  // server after a press.
+  const askedAt = useRef(-Infinity);
+  useLayoutEffect(() => {
+    if (question ?? before) askedAt.current = Date.now();
+  }, [question, before]);
+  const [pressed, setPressed] = useState<"wait" | "ignore">();
+  const print = (warmth?: "wait" | "ignore") => {
+    if (starting || reading) return;
+    if (Date.now() - askedAt.current < READ_WITHIN_MS) return;
+    setPressed(warmth);
+    start({ adhesion: checkAdhesion ?? undefined, warmth });
+  };
+  const willWait = starting && pressed === "wait";
+  const willPrint = starting && !willWait;
+  const adhesion = checkAdhesion ?? details?.adhesion_check;
+  const spinner = <Loader2 className="h-4 w-4 animate-spin" aria-hidden />;
   return (
-    <>
-      <Dialog open onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="[overflow-wrap:anywhere]">
-              {t("start.title", { file: file.filename })}
-            </DialogTitle>
-            <DialogDescription
-              asChild
-              className="grid gap-3 pt-2 text-left text-foreground"
-            >
-              <div>
-                {details ? (
-                  <Known details={details} />
-                ) : error ? (
-                  !saidByThePage(error) && (
-                    <p role="alert" className="text-danger">
-                      {errorText(error, t, lang)}
-                    </p>
-                  )
-                ) : (
+    <Dialog open onOpenChange={() => onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="[overflow-wrap:anywhere]">
+            {t("start.title", { file: file.filename })}
+          </DialogTitle>
+          <DialogDescription
+            asChild
+            className="grid gap-3 pt-2 text-left text-foreground"
+          >
+            <div>
+              {details ? (
+                <Known details={details} asked={asked !== null} />
+              ) : error ? (
+                !saidByThePage(error) && (
+                  <p role="alert" className="text-danger">
+                    {errorText(error, t, lang)}
+                  </p>
+                )
+              ) : null}
+              {reading && (
+                <p className="flex items-center gap-2 text-muted-foreground">
                   <Loader2
                     className="h-5 w-5 animate-spin text-signal-ink"
                     aria-hidden
                   />
-                )}
-                <p className="flex gap-3 font-medium">
-                  <HelpCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden />
-                  {t("start.check")}
+                  {t("start.reading")}
                 </p>
+              )}
+              {/* There before it has anything to say, so that it is read
+                  out. */}
+              <div role="status" className="empty:absolute">
+                {asked && <Warmth question={asked} />}
               </div>
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-col-reverse">
-            {/* First, for a hasty Enter to start nothing. */}
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              autoFocus
-              onClick={onClose}
-            >
-              {t("start.notYet")}
-            </Button>
+            </div>
+          </DialogDescription>
+        </DialogHeader>
+        {details && <VatResin last={details.prints?.last_resin} />}
+        {adhesion != null && (
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              aria-describedby="check-adhesion-hint"
+              checked={adhesion}
+              onChange={(event) => setCheckAdhesion(event.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-signal-ink ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            />
+            <span className="min-w-0">
+              <span className="font-medium">{t("file.adhesion")}</span>
+              <span
+                id="check-adhesion-hint"
+                className="block text-sm text-muted-foreground"
+                aria-hidden
+              >
+                {t("file.adhesion.hint")}
+              </span>
+            </span>
+          </label>
+        )}
+        <p className="flex gap-3 font-medium">
+          <HelpCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden />
+          <span id={plate} className="min-w-0 [overflow-wrap:anywhere]">
+            {last
+              ? t("start.check.after", {
+                  file: last.filename.replace(/^.*\//, ""),
+                })
+              : t("start.check")}
+          </span>
+        </p>
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-wrap sm:space-x-0">
+          {/* First, for a hasty Enter to start nothing. */}
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            autoFocus
+            // Read out as the window opens: the one thing asked.
+            aria-describedby={plate}
+            onClick={() => onClose()}
+          >
+            {t("start.notYet")}
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant={waits ? "secondary" : "default"}
+            className="gap-2"
+            aria-disabled={starting || reading}
+            onClick={() => print(asked ? "ignore" : undefined)}
+          >
+            {willPrint && spinner}
+            {t(
+              willPrint
+                ? "file.starting"
+                : asked
+                  ? "warmth.now"
+                  : details?.misfit
+                    ? "file.print.anyway"
+                    : "start.yes",
+            )}
+          </Button>
+          {waits && (
             <Button
               type="button"
               size="lg"
               className="gap-2"
-              aria-disabled={waits}
-              onClick={() => {
-                if (!waits) start();
-              }}
+              aria-disabled={starting || reading}
+              onClick={() => print("wait")}
             >
-              {starting && (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              )}
-              {t(
-                starting
-                  ? "file.starting"
-                  : details?.misfit
-                    ? "file.print.anyway"
-                    : "start.yes",
-              )}
+              {willWait && spinner}
+              {t(asked.heats ? "warmth.heat" : "warmth.wait")}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <WarmthDialog
-        question={question}
-        checked
-        onWait={() => start({ warmth: "wait" })}
-        onNow={() => start({ warmth: "ignore" })}
-        onCancel={dropQuestion}
-      />
-    </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

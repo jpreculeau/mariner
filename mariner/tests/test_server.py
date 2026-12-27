@@ -7,10 +7,11 @@ import subprocess
 import pathlib
 import shutil
 import tempfile
+import threading
 import time
 import unittest
-from typing import Any, Optional, Tuple
-from unittest.mock import patch, ANY, Mock
+from typing import Any, List, Optional, Tuple
+from unittest.mock import patch, ANY, MagicMock, Mock
 
 from flask.testing import FlaskClient
 from freezegun import freeze_time
@@ -196,6 +197,265 @@ class MarinerServerTest(TestCase):
                 "time_left_source": "file",
                 "ends_at": ends_at,
             }
+        )
+
+    def _prints(self, state: PrinterState = PrinterState.PRINTING) -> None:
+        self.printer_mock.get_selected_file.return_value = "foobar.ctb"
+        self.printer_mock.get_print_status.return_value = PrintStatus(
+            state=state, current_byte=256537, total_bytes=832745
+        )
+
+    def _says(self, state: PrinterState, **told: Any) -> None:
+        printer_access.forget_status()
+        self.printer_mock.get_print_status.return_value = PrintStatus(
+            state=state, **told
+        )
+
+    def test_a_printer_gone_silent_was_last_seen_printing(self) -> None:
+        self._prints()
+        with freeze_time("2026-01-01 10:00:00") as clock:
+            before = self.client.get("/api/print_status").get_json()
+            expect("last_seen" in before).to_equal(False)
+            seen_at = int(time.time())
+            self._says(PrinterState.CLOSED, silent=True)
+            clock.tick(600)
+            said = self.client.get("/api/print_status").get_json()
+            expect(said["state"]).to_equal("CLOSED")
+            expect(said["last_seen"]["seen_at"]).to_equal(seen_at)
+            for told in ("state", "selected_file", "progress", "ends_at"):
+                expect((told, said["last_seen"][told])).to_equal((told, before[told]))
+            # Too long ago to say anything of now.
+            clock.tick(12 * 3600)
+            printer_access.forget_status()
+            said = self.client.get("/api/print_status").get_json()
+            expect("last_seen" in said).to_equal(False)
+
+    def test_a_print_known_to_be_over_is_not_last_seen(self) -> None:
+        self._prints()
+        self.client.get("/api/print_status")
+        self._says(PrinterState.IDLE, counters_seen=True)
+        self.client.get("/api/print_status")
+        self._says(PrinterState.CLOSED, silent=True)
+        said = self.client.get("/api/print_status").get_json()
+        expect("last_seen" in said).to_equal(False)
+
+    def test_a_terse_answer_does_not_say_that_a_print_is_over(self) -> None:
+        self._prints()
+        self.client.get("/api/print_status")
+        # "ok", and nothing of how far it is: not a printer known to be at rest.
+        self._says(PrinterState.IDLE)
+        self.client.get("/api/print_status")
+        expect(self._stops_the_host("/api/host/shutdown")).to_equal((409, 0))
+        self._says(PrinterState.CLOSED, silent=True)
+        said = self.client.get("/api/print_status").get_json()
+        expect("last_seen" in said).to_equal(True)
+
+    def test_what_was_last_seen_outlasts_a_clock_that_is_set(self) -> None:
+        self._prints()
+        self.client.get("/api/print_status")
+        self._says(PrinterState.CLOSED, silent=True)
+        for days in (2, -2):
+            with patch(
+                "mariner.server.printer_access.time.time",
+                return_value=time.time() + days * 24 * 3600,
+            ):
+                expect(self._stops_the_host("/api/host/shutdown")).to_equal((409, 0))
+
+    def test_a_print_seen_before_mariner_was_started_again_counts(self) -> None:
+        self._prints()
+        self.client.get("/api/print_status")
+        printer_access.forget_everything()
+        self._says(PrinterState.CLOSED, silent=True)
+        expect(self._stops_the_host("/api/host/shutdown")).to_equal((409, 0))
+        # Then known to be over: the history has nothing to add.
+        self._says(PrinterState.IDLE, counters_seen=True)
+        self.client.get("/api/print_status")
+        self._says(PrinterState.CLOSED, silent=True)
+        expect(self._stops_the_host("/api/host/shutdown")).to_equal((200, 1))
+
+    def test_a_terse_printer_never_seen_printing_lets_the_host_stop(self) -> None:
+        self._says(PrinterState.IDLE)
+        self.client.get("/api/print_status")
+        expect(self._stops_the_host("/api/host/shutdown")).to_equal((200, 1))
+
+    def test_nothing_was_last_seen_once_stopped_elsewhere_or_another_printer(
+        self,
+    ) -> None:
+        for over in (printer_access.stop_print, printer_access.forget_printer):
+            printer_access.forget_status()
+            self._prints()
+            self.client.get("/api/print_status")
+            over()
+            self._says(PrinterState.CLOSED, silent=True)
+            said = self.client.get("/api/print_status").get_json()
+            expect((over.__name__, "last_seen" in said)).to_equal(
+                (over.__name__, False)
+            )
+
+    def test_a_print_stopped_from_here_is_not_last_seen(self) -> None:
+        self._prints()
+        self.client.get("/api/print_status")
+        expect(
+            self.client.post("/api/printer/command/cancel_print").status_code
+        ).to_equal(200)
+        self._says(PrinterState.CLOSED, silent=True)
+        said = self.client.get("/api/print_status").get_json()
+        expect("last_seen" in said).to_equal(False)
+
+    def test_a_print_stopped_from_here_may_still_be_told_of_for_a_while(self) -> None:
+        with freeze_time("2026-01-01 10:00:00") as clock:
+            for asked, wait, known in (
+                # The plate goes up, and the printer has yet to say that it is over.
+                (True, 4, False),
+                # It goes on: the order to stop did nothing.
+                (True, 10 * 60, True),
+                (False, 4, True),
+            ):
+                printer_access.forget_everything()
+                self._prints()
+                self.client.get("/api/print_status")
+                if asked:
+                    self.client.post("/api/printer/command/cancel_print")
+                clock.tick(wait)
+                printer_access.forget_status()
+                self.client.get("/api/print_status")
+                self._says(PrinterState.CLOSED, silent=True)
+                said = self.client.get("/api/print_status").get_json()
+                expect((asked, wait, "last_seen" in said)).to_equal(
+                    (asked, wait, known)
+                )
+
+    def test_a_print_begun_after_another_was_stopped_is_last_seen(self) -> None:
+        def at_rest() -> None:
+            # The other one is begun on the printer's own screen.
+            self._says(PrinterState.IDLE, counters_seen=True)
+            self.client.get("/api/print_status")
+
+        for begun in (
+            lambda: printer_access._remember_started("foobar.ctb"),
+            at_rest,
+            printer_access.forget_printer,
+        ):
+            printer_access.forget_everything()
+            self._prints()
+            self.client.post("/api/printer/command/cancel_print")
+            begun()
+            self._prints()
+            printer_access.forget_status()
+            self.client.get("/api/print_status")
+            self._says(PrinterState.CLOSED, silent=True)
+            said = self.client.get("/api/print_status").get_json()
+            expect("last_seen" in said).to_equal(True)
+
+    def _stops_the_host(self, url: str, silent: bool = False) -> Tuple[int, int]:
+        def accepts(*_: Any, **__: Any) -> Any:
+            # No print can begin meanwhile, from anywhere else.
+            taken: List[bool] = []
+            lock = printer_access._change_lock
+
+            def take() -> None:
+                taken.append(lock.acquire(blocking=False))
+                if taken[0]:
+                    lock.release()
+
+            other = threading.Thread(target=take)
+            other.start()
+            other.join(timeout=5)
+            expect(taken).to_equal([False])
+            return MagicMock(returncode=0)
+
+        with patch("mariner.server.api.subprocess.run", side_effect=accepts) as run:
+            said = self.client.post(url)
+        if said.status_code == 409:
+            expect(said.get_json()["code"]).to_equal("print_would_be_lost")
+        return (said.status_code, run.call_count)
+
+    def test_the_host_is_not_stopped_under_a_print(self) -> None:
+        for url in ("/api/host/shutdown", "/api/host/reboot"):
+            for doing in (
+                PrinterState.STARTING_PRINT,
+                PrinterState.PRINTING,
+                PrinterState.PAUSED,
+            ):
+                printer_access.forget_status()
+                self._prints(doing)
+                expect((doing, self._stops_the_host(url))).to_equal((doing, (409, 0)))
+                # Said to be lost, and only so.
+                expect(self._stops_the_host(url + "?lose_print=1")).to_equal((409, 0))
+                expect(self._stops_the_host(url + "?lose_print=true")).to_equal(
+                    (200, 1)
+                )
+            self._says(PrinterState.IDLE, counters_seen=True)
+            self.client.get("/api/print_status")
+            expect(self._stops_the_host(url)).to_equal((200, 1))
+
+    def test_the_host_is_not_stopped_under_a_print_of_a_silent_printer(self) -> None:
+        url = "/api/host/shutdown"
+        # Never seen printing: it is off, most likely.
+        self._says(PrinterState.CLOSED, silent=True)
+        expect(self._stops_the_host(url)).to_equal((200, 1))
+        self._prints()
+        printer_access.forget_status()
+        self.client.get("/api/print_status")
+        self._says(PrinterState.CLOSED, silent=True)
+        expect(self._stops_the_host(url)).to_equal((409, 0))
+        printer_access.forget_status()
+        self.printer_mock.get_print_status.side_effect = UnexpectedPrinterResponse("x")
+        expect(self._stops_the_host(url)).to_equal((409, 0))
+
+    def test_the_host_is_not_stopped_under_a_print_just_started(self) -> None:
+        with patch(
+            "mariner.server.api.printer_access.file_just_started",
+            return_value=pathlib.Path("/mnt/usb_share/foobar.ctb"),
+        ):
+            expect(self._stops_the_host("/api/host/reboot")).to_equal((409, 0))
+
+    def test_a_printer_that_has_the_file_prints_on_without_the_host(self) -> None:
+        self._prints()
+        with patch(
+            "mariner.server.api.config.get_printer_link",
+            return_value=("sdcp", "192.0.2.1"),
+        ), patch("mariner.server.api.links.only_watched", return_value=False):
+            # Seen printing: only the link makes the difference.
+            self.client.get("/api/print_status")
+            expect(self._stops_the_host("/api/host/reboot")).to_equal((200, 1))
+            # Until it has all of it, the print is this computer's to lose.
+            with patch(
+                "mariner.server.api.sending.path_under_way",
+                return_value=pathlib.Path("/mnt/usb_share/foobar.ctb"),
+            ):
+                expect(self._stops_the_host("/api/host/reboot")).to_equal((409, 0))
+
+    def test_a_print_started_and_never_heard_of_may_go_on(self) -> None:
+        url = "/api/host/shutdown"
+        with freeze_time("2026-01-01 10:00:00") as clock:
+            self._says(PrinterState.IDLE, counters_seen=True)
+            self.client.get("/api/print_status")
+            printer_access._remember_started("foobar.ctb")
+            # Said before it had begun: it settles nothing.
+            printer_access.forget_status()
+            self.client.get("/api/print_status")
+            self._says(PrinterState.CLOSED, silent=True)
+            clock.tick(31)
+            said = self.client.get("/api/print_status").get_json()
+            # Nothing was seen of it: nothing is shown.
+            expect("last_seen" in said).to_equal(False)
+            expect(self._stops_the_host(url)).to_equal((409, 0))
+            clock.tick(12 * 3600)
+            expect(self._stops_the_host(url)).to_equal((200, 1))
+            printer_access._remember_started("foobar.ctb")
+            clock.tick(31)
+            self._says(PrinterState.IDLE, counters_seen=True)
+            self.client.get("/api/print_status")
+            self._says(PrinterState.CLOSED, silent=True)
+            expect(self._stops_the_host(url)).to_equal((200, 1))
+
+    def test_the_host_is_not_stopped_during_an_update(self) -> None:
+        printer_access.hold_back(True)
+        with patch("mariner.server.api.subprocess.run") as run:
+            said = self.client.post("/api/host/shutdown?lose_print=true")
+        expect((said.status_code, said.get_json()["code"], run.call_count)).to_equal(
+            (409, "update_under_way", 0)
         )
 
     def test_print_status_when_paused(self) -> None:

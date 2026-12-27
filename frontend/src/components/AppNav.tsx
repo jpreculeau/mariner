@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import { FolderOpen, History, Printer, Settings } from "lucide-react";
-import { PowerMenu } from "@/components/PowerMenu";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { api, mapPrinterState } from "@/lib/api";
+import { hasJustEnded } from "@/lib/prints";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { fullName } from "@/lib/printerModels";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,21 @@ export function AppNav() {
     queryKey: ["settings"],
     queryFn: () => api.settings(),
   });
+  const status = data && !error ? mapPrinterState(data.state) : null;
+  // What it made is still on the plate: not ready for another.
+  const { data: last } = useQuery({
+    queryKey: ["lastPrint"],
+    queryFn: () => api.lastPrint(),
+    refetchInterval: pathname === "/" ? false : 10_000,
+    enabled: status === "idle",
+  });
+  const over =
+    status === "idle" &&
+    last &&
+    last.outcome !== "unknown" &&
+    hasJustEnded(last)
+      ? last.outcome
+      : null;
   const model = kept?.settings.printer_profile;
   // Written in the page by the server: there before the settings are.
   const written = document
@@ -71,10 +86,7 @@ export function AppNav() {
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-1 lg:shrink-0">
           {/* Not what Mariner last said once it has stopped answering. */}
-          {data && !error && (
-            <StatusIndicator status={mapPrinterState(data.state)} />
-          )}
-          <PowerMenu />
+          {status && <StatusIndicator status={over ?? status} />}
         </div>
       </div>
     </header>

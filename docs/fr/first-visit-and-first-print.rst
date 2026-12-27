@@ -94,8 +94,9 @@ Préparez l'imprimante comme le dit son manuel (la résine et le plateau compris
 Appuyez sur le fichier dans la liste. Une fenêtre s'ouvre avec le nom du fichier,
 un aperçu de l'impression et ses chiffres : **Couches**, **Durée d'impression**,
 **Hauteur**, l'heure à laquelle elle **Finirait vers** si vous la lanciez maintenant
-et, si le fichier l'indique, la **Résine nécessaire**. Appuyez sur **Lancer l'impression**. La page affiche **Impression
-lancée** et vous ramène à la page d'accueil.
+et, si le fichier l'indique, la **Résine nécessaire**. Appuyez sur **Lancer l'impression** : la page demande
+si le plateau est vide, la cuve remplie et le capot fermé. Appuyez sur **Oui, lancer**. La
+page affiche **Impression lancée** et vous ramène à la page d'accueil.
 
 Suivre l'impression
 -------------------

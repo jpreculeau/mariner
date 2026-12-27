@@ -636,6 +636,12 @@ def show() -> Response:
     return jsonify(shown())
 
 
+@waiting_api.route("/question", methods=["GET"])
+def show_question() -> Response:
+    """What would be asked if a print were started now; null if nothing."""
+    return jsonify({"question": question()})
+
+
 @waiting_api.route("/cancel", methods=["POST"])
 def cancel_it() -> Response:
     asked = request.get_json(silent=True)

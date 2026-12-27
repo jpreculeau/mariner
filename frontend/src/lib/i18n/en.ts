@@ -590,22 +590,24 @@ export const en = {
   "font.hyperlegible.hint": "Letters drawn to be told apart, in the titles too",
   "font.opendyslexic.hint": "Weighted letters, for dyslexic readers",
 
-  // Power menu
-  "power.open": "Shut down or restart",
+  // The computer, in the settings
   "power.localOnly":
     "The computer is shut down or restarted from the local network alone.",
-  "power.heading": "Computer running Mariner",
+  "power.heading": "Computer",
   "power.reboot": "Restart",
-  "power.rebootConfirm": "Confirm restart?",
   "power.shutdown": "Shut down",
-  "power.shutdownConfirm": "Confirm shutdown?",
-  "power.rebootAgain": "Press again to restart the computer.",
-  "power.shutdownAgain": "Press again to shut the computer down.",
+  "power.reboot.title": "Restart the computer running Mariner?",
+  "power.reboot.text":
+    "This page stops answering, and comes back by itself in a minute or two.",
+  "power.shutdown.title": "Shut down the computer running Mariner?",
+  "power.shutdown.text": "It cannot be started again from this page.",
+  "power.asking": "One moment…",
+  "power.losing":
+    "A print is under way, and needs this computer: it would be lost.",
+  "power.losing.agree": "I accept that the print is lost",
   "power.rebooting":
     "The computer is restarting. This page comes back by itself.",
   "power.shuttingDown": "The computer is shutting down.",
-  "power.rebootAsking": "Restarting…",
-  "power.shutdownAsking": "Shutting down…",
   "power.noAnswer":
     "Mariner did not answer: the computer may be going down, or may not have been asked. Check before unplugging it.",
 
@@ -613,6 +615,8 @@ export const en = {
   "status.idle": "Ready",
   "status.printing": "Printing",
   "status.paused": "Paused",
+  "status.completed": "Completed",
+  "status.stopped": "Stopped",
   "status.offline": "Offline",
   "status.label": "Printer: {status}",
 
@@ -626,6 +630,11 @@ export const en = {
     "Send a file from your slicer: it shows here. Or choose one of those that are here already.",
   "dashboard.idle.open": "Choose a file",
   "dashboard.offline.title": "Printer not answering",
+  "dashboard.lost.title": "Last heard of at {time}",
+  "dashboard.lost.text": "The print may be going on.",
+  "dashboard.lost.paused": "The print was paused.",
+  "dashboard.lost.why":
+    "The printer does not answer any more: go and see it, and check its cable or its network.",
   "dashboard.offline.text":
     "Check that the printer is switched on and that its cable to the computer running Mariner is plugged in.",
   "dashboard.offline.diagnostics": "See the diagnostics",
@@ -755,8 +764,10 @@ export const en = {
   "start.vatHolds": "Takes {resin} of resin: a full vat holds enough",
   "start.resin": "Takes {resin} of resin",
   "start.endsAt": "Would end around {time}",
-  "start.adhesion": "Will pause to check that it holds on the plate",
-  "start.check": "Is the plate empty, and the vat filled?",
+  "start.check": "Is the plate empty, the vat filled, and the lid closed?",
+  "start.check.after":
+    "Is the last print ({file}) taken off the plate, the vat filled, and the lid closed?",
+  "start.reading": "Reading…",
   "start.notYet": "Not yet",
   "start.yes": "Yes, print",
   "lastPrint.over.completed": "Print completed",
@@ -988,8 +999,6 @@ export const en = {
     "Mariner can switch the heater on, and start the print by itself once it has stayed warm enough.",
   "warmth.waits":
     "Mariner can start the print by itself once it has stayed warm enough.",
-  "warmth.check":
-    "Before that: is the plate clear, the vat filled and the cover closed?",
   "warmth.now": "Print now",
   "warmth.heat": "Heat, then print",
   "warmth.wait": "Wait, then print",
@@ -1191,6 +1200,8 @@ export const en = {
     "The computer running Mariner did not accept the command.",
   "error.print_in_progress":
     "The printer is already printing. Wait for the print to finish, or cancel it first.",
+  "error.print_would_be_lost":
+    "A print is under way, and needs this computer: it would be lost.",
   "error.print_just_started":
     "A print was started a moment ago. Files are protected for half a minute after a print starts, even if it was cancelled. Try again in a moment.",
   "error.file_in_use":

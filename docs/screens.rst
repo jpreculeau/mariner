@@ -12,9 +12,8 @@ The navigation bar
 ------------------
 
 At the top of every page are the name of the printer, or its model where no name was
-given, a word that says what it is doing (**Ready**, **Printing**, **Paused** or
-**Offline**) and a power symbol for
-:ref:`shutting down and restarting <Shutting down and restarting>`. The menu has four
+given, and a word that says what it is doing: **Ready**, **Printing**, **Paused**,
+**Offline**, or, for 12 hours after a print, **Completed** or **Stopped**. The menu has four
 links: **Home**, **Files**, **History** and **Settings**. On a phone or a
 tablet it stays at the bottom of the screen, under the thumb; on a computer it is in the
 bar at the top. The page
@@ -29,7 +28,7 @@ answer it says **Connecting to the printer…**.
 
 * A file has just been received, and the printer does nothing: when it came, its
   picture, when it **Would end around** if started now and the **Resin needed**.
-  **Print** starts it, after one question (see below); **Details** opens the window
+  **Print** starts it, after one question (see `Before a print starts`_); **Details** opens the window
   of the file (see `One file`_), and **Choose another file** the list of files. It is the
   newest file of the first folder that was not printed since it came. It is no longer
   shown a day after it came, unless it came after the last print began. Nothing is shown here
@@ -64,6 +63,10 @@ answer it says **Connecting to the printer…**.
   stands.
 * **Offline**: the page says **Printer not answering**. Check that the printer
   is switched on and that its cable is plugged in.
+* **Last heard of at 10:32 AM**: the printer, or Mariner, stopped answering during a print.
+  **The print may be going on.** The page keeps what it last knew of it: how far it was,
+  the layer, and around when it was to end. There is nothing to press until it answers
+  again. After 12 hours, this is no longer shown for a printer that stays silent.
 
 Mariner follows a print to its end with
 this page closed too. A print stopped from this page or from a slicer is
@@ -74,8 +77,7 @@ read the file, it says so, with the file alone.
 
 **Print again**, once a file was printed, shows the last four printed that are
 still there: each with a picture of what it prints, how its prints went and when the
-last one ended. Press one to open its window, where it can be started (see `One
-file`_); nothing prints before that. **See them all** opens the page of files on them.
+last one ended. Press one to print it again, after the same question. **See them all** opens the page of files on them.
 
 Until the model of the printer is chosen, and while nothing prints, the page asks
 **Which printer is this?**: choose it and press **Use this model**, add it if it is not
@@ -94,18 +96,38 @@ See :doc:`home-assistant`.
 Between prints, a part headed **Cameras** shows what your
 cameras see, once you added one (see :doc:`cameras`).
 
-If Mariner itself does not answer, the page says **Mariner cannot be
+If Mariner itself does not answer and no print was under way, the page says **Mariner cannot be
 reached** and tries again by itself. No state word is shown then.
 
-Starting a print from the home page
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Before a print starts
+~~~~~~~~~~~~~~~~~~~~~
 
-**Print** and **Print the same file again** show first what Mariner knows of the print:
-that the file was made for your printer, or for another one; the resin it takes, and
-whether a full vat holds enough where the vat is known; the temperature, where a sensor is
-named; when it would end; and whether it pauses to check that it holds. What is not known
-is not said. Then comes what Mariner cannot see: **Is the plate empty, and the vat
-filled?** **Yes, print** starts the print, **Not yet** starts nothing.
+Whatever the page starts, from here or from the files, it asks one question first. It shows
+what Mariner knows of the print: that the file was made for your printer, or for another
+one; the resin it takes, and whether a full vat holds enough where the vat is known; the
+temperature, where a sensor is named; and when it would end. What is not known is not said.
+
+Where resins were added (see `Settings: Resins`_), the menu **Resin in the vat** shows the
+one said last: change it only when the vat was filled with another. If the file was
+printed with another one the last time, the page says **Last printed with Aqua.**
+
+The box **Pause to check that it holds** is for this print alone: it starts as
+the settings say, and changing it here changes nothing for the next one. See
+`Checking that a print holds`_.
+
+Then comes what Mariner cannot see: **Is the plate empty, the vat filled, and the lid
+closed?**, or, where it knows what was printed last, **Is the last print (dragon.ctb)
+taken off the plate, the vat filled, and the lid closed?** **Yes, print** starts the print,
+**Not yet** starts nothing.
+
+Where prints are to wait for the right temperature (see :doc:`home-assistant`), and it is
+too cold, there are **Heat, then print** and **Print now** instead. The
+home page then shows **Waiting for the right temperature**, with the temperature, until
+when the print waits, **Give up** and **Print now**. If the print was not started in the
+end, the home page says why until you press **Understood**.
+
+The page says **Print started**. If the printer cannot start, for instance because it is
+already printing, the question stays open and the page says why.
 
 Stopping the print
 ~~~~~~~~~~~~~~~~~~
@@ -206,31 +228,22 @@ a folder this page is sending a file into. A file another device is sending to a
 that is moved meanwhile is refused, and has to be sent again. If the printer does not answer, the page asks first
 (**Printer not answering**), and **Save anyway** goes on: do so only if the printer is off.
 
-**Start print** asks nothing. The page says **Print started** and takes you
-to the home page. If the printer cannot start, for instance because it is
-already printing, the window stays open and the page says why.
+**Start print** asks the question described in `Before a print starts`_, then takes you to the
+home page.
 
 If the file was sliced for a printer with another screen, the window says
 **This file seems to be for another printer**, with what differs, and the
-button reads **Start print anyway**. Mariner has nothing to be told for this:
+button that starts the print reads **Start print anyway**. Mariner has nothing to be told for this:
 it learns the screen of your printer from the prints that completed on it.
 Before the first one it says nothing, unless the model of the printer is
 chosen (see `Settings: Printer`_) or ``[sdcp] resolution`` or ``xyz_size`` is
 set. If you put Mariner on a printer with another screen, it may
-warn wrongly until a first print completes there: start the print anyway. It warns in this window alone, not for a print started
+warn wrongly until a first print completes there: start the print anyway. It warns in this window and in the question that comes before a print, not for a print started
 from a slicer or on the printer's own screen.
 
 If the model chosen says how much resin its vat holds and the print takes more,
 the window says so: the vat will need topping up along the way. The print can be
 started as usual.
-
-Where resins were added (see `Settings: Resins`_), the menu **Resin in the vat** shows the
-one said last: change it only when the vat was filled with another. If the file was
-printed with another one the last time, the window says **Last printed with Aqua.**
-
-The box **Pause to check that it holds** is for this print alone: it starts as
-the settings say, and changing it here changes nothing for the next one. See
-the next part.
 
 **Delete** asks first: **Delete this file?** The file is deleted for good.
 **Delete the file** does it, and the page says **benchy.ctb deleted**;
@@ -238,19 +251,13 @@ the next part.
 answer, the page asks again (**Printer not answering**) and **Delete anyway**
 goes on: the same warning as above, go on only if the printer is off.
 
-Where prints are to wait for the right temperature (see :doc:`home-assistant`), and it is
-too cold, the page asks first: **Heat, then print**, **Print now** or **Cancel**. The
-home page then shows **Waiting for the right temperature**, with the temperature, until
-when the print waits, **Give up** and **Print now**. If the print was not started in the
-end, the home page says why until you press **Understood**.
-
 Checking that a print holds
 ---------------------------
 
 A print that comes off the plate usually does so in its first millimetres, and
 the printer goes on to the end for nothing. Mariner can pause it once, early
 on, for you to go and see. It is off unless you switch it on: for every print
-in the settings, or for one print in the window of its file.
+in the settings, or for one print in the question that comes before it.
 
 * Where: a few layers into the supports, since a pause can leave a line on
   what is being printed. Mariner finds them by the shape of the layers in the
@@ -305,7 +312,7 @@ is ``false``, the page says **No history is kept**.
 The Settings page
 -----------------
 
-The page is headed **Settings** and has fifteen parts, each a line that opens when
+The page is headed **Settings** and has sixteen parts, each a line that opens when
 pressed. **Upkeep** is open from the start. A change is kept when you press its button or
 tick its box, and the page says so.
 
@@ -416,7 +423,7 @@ Settings: Resins
 Optional: nothing about it is shown elsewhere until a resin is added. Give the **Name of
 the resin** and its **Colour**, and press **Add**. The first one is taken to be in the vat.
 **Resin in the vat** says which one is; change it when you fill the vat with another, here
-or in the window of a file. Each print keeps the name of the resin that was in the
+or in the question that comes before a print. Each print keeps the name of the resin that was in the
 vat when it ended: it is shown with the last print and in the history. To give a resin
 another colour, add it again under the same name. **Remove** takes one off the list; the
 prints made with it keep its name.
@@ -512,6 +519,23 @@ Settings: Mariner's version
 :ref:`Updating from the page`. This part is there only where Mariner can be updated from
 its page.
 
+Settings: Computer
+~~~~~~~~~~~~~~~~~~
+
+This is the computer Mariner runs on. **Restart** and **Shut down** each ask first; **Cancel**
+does nothing. The page says **The computer is restarting. This page comes back by
+itself.** or **The computer is shutting down.** A computer that is shut down
+cannot be started again from this page.
+
+While a print is under way, or was when the printer stopped answering, the page says that
+it would be lost, and goes on only once you tick **I accept that the print is lost**. A
+printer reached over the network prints on once it was sent the whole file: nothing more
+is asked then.
+Neither can be done while Mariner is being updated. From the Internet, there are no
+buttons, and the page says **The computer is shut down or restarted from the local network
+alone.**, unless ``host_commands`` is turned on in the configuration file
+(:doc:`internet`).
+
 Settings: Diagnostics
 ~~~~~~~~~~~~~~~~~~~~~
 
@@ -539,18 +563,5 @@ report** saves the same as a text file, in English, to attach when asking for
 help; see :ref:`Asking for help`. The
 home page links here (**See the diagnostics**) when the printer does not
 answer. From the Internet this part is refused; see :doc:`internet`.
-
-Shutting down and restarting
-----------------------------
-
-The power symbol opens a small menu, **Computer running Mariner**, with
-**Restart** and **Shut down**. A first press changes the button to **Confirm
-restart?** or **Confirm shutdown?**; a second press does it. Closing the menu
-cancels. The page says **The computer is restarting. This page comes back by
-itself.** or **The computer is shutting down.** A computer that is shut down
-cannot be started again from this page. From the Internet the menu has no
-buttons and says **The computer is shut down or restarted from the local network
-alone.**, unless ``host_commands`` is turned on in the configuration file
-(:doc:`internet`).
 
 Next: :doc:`password-and-settings`.

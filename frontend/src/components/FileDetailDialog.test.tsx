@@ -9,13 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { FileDetailDialog } from "./FileDetailDialog";
-import {
-  api,
-  ApiError,
-  type FileDetailsResponse,
-  type WarmthQuestion,
-} from "@/lib/api";
-import { AccessContext, type AccessState } from "@/lib/access";
+import { api, ApiError, type FileDetailsResponse } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
 
 vi.mock("@/components/ui/sonner", () => ({
@@ -34,7 +28,9 @@ const otherFile = {
   can_be_printed: false,
 };
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+});
 
 function dialogFor(shown: typeof file, onOpenChange: () => void) {
   return (
@@ -73,6 +69,14 @@ const printable = {
   can_be_printed: true,
 };
 
+/** Press what prints the file, and say yes to the question. */
+async function startConfirmed(name = "Yes, print") {
+  fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+  const yes = await screen.findByRole("button", { name });
+  await waitFor(() => expect(yes).not.toHaveAttribute("aria-disabled", "true"));
+  fireEvent.click(yes);
+}
+
 /** What a file that says nothing of its resin, and fits, is given with. */
 const plain = {
   resin_volume_ml: null,
@@ -91,18 +95,6 @@ describe("FileDetailDialog", () => {
     vi.restoreAllMocks();
     vi.mocked(toast.error).mockClear();
     vi.mocked(toast.success).mockClear();
-  });
-
-  it("says which resin is in the vat, of a file that can be printed", async () => {
-    vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
-    vi.spyOn(api, "resins").mockResolvedValue({
-      resins: [{ name: "Aqua", colour: "#00c8c8" }],
-      in_vat: "Aqua",
-    });
-    render(dialogFor(printable, vi.fn()));
-    expect(
-      await screen.findByRole("combobox", { name: "Resin in the vat" }),
-    ).toBeVisible();
   });
 
   it("closes once the file has another name", async () => {
@@ -440,167 +432,15 @@ describe("FileDetailDialog", () => {
       return onOpenChange;
     }
 
-    describe("when it is not warm enough", () => {
-      const question: WarmthQuestion = {
-        code: "too_cold",
-        temperature: { degrees: 17.8, unit: "°C" },
-        from: 22,
-        to: 35,
-        heats: true,
-      };
-      const asks = (more: Partial<WarmthQuestion> = {}) => {
-        const asked = { ...question, ...more };
-        vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
-        return vi
-          .spyOn(api, "printerCommand")
-          .mockResolvedValue()
-          .mockRejectedValueOnce(
-            new ApiError(
-              409,
-              "Cold.",
-              asked.code,
-              "Cold",
-              false,
-              undefined,
-              undefined,
-              asked,
-            ),
-          );
-      };
-      const showIt = (fromInternet = false) => {
-        const onOpenChange = vi.fn();
-        render(
-          <AccessContext.Provider value={{ fromInternet } as AccessState}>
-            {dialogFor(printable, onOpenChange)}
-          </AccessContext.Provider>,
-        );
-        fireEvent.click(screen.getByRole("button", { name: "Start print" }));
-        return onOpenChange;
-      };
-
-      it("asks whether to heat first, and says what is to be ready", async () => {
-        const print = asks();
-        const onOpenChange = showIt();
-        const asked = await screen.findByRole("dialog", {
-          name: "The temperature is 17.8\u00a0°C",
-        });
-        expect(asked).toHaveTextContent("below the 22 °C you set");
-        expect(asked).toHaveTextContent("is the plate clear");
-        expect(toast.error).not.toHaveBeenCalled();
-        fireEvent.click(
-          screen.getByRole("button", { name: "Heat, then print" }),
-        );
-        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-        expect(print.mock.calls.map((call) => call[3])).toEqual([
-          undefined,
-          "wait",
-        ]);
-        expect(toast.success).toHaveBeenCalledWith(
-          "The print starts once it is warm enough",
-        );
-      });
-
-      it("prints at once if that is what is wanted, or not at all", async () => {
-        const print = asks({ heats: false });
-        const onOpenChange = showIt();
-        await screen.findByRole("button", { name: "Wait, then print" });
-        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-        expect(print).toHaveBeenCalledTimes(1);
-        expect(onOpenChange).not.toHaveBeenCalled();
-        print.mockRejectedValueOnce(
-          new ApiError(
-            409,
-            "Cold.",
-            "too_cold",
-            "Cold",
-            false,
-            undefined,
-            undefined,
-            question,
-          ),
-        );
-        fireEvent.click(
-          await screen.findByRole("button", { name: "Start print" }),
-        );
-        fireEvent.click(
-          await screen.findByRole("button", { name: "Print now" }),
-        );
-        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-        expect(print.mock.lastCall?.[3]).toBe("ignore");
-        expect(toast.success).toHaveBeenCalledWith("Print started");
-      });
-
-      it("asks nothing of a file that is no longer the one shown", async () => {
-        const print = asks();
-        let refuse = (_: Error) => {};
-        print.mockReset();
-        print.mockReturnValue(new Promise((_, no) => (refuse = no)));
-        const other = {
-          ...printable,
-          path: "other.ctb",
-          filename: "other.ctb",
-        };
-        const { rerender } = render(dialogFor(printable, vi.fn()));
-        fireEvent.click(screen.getByRole("button", { name: "Start print" }));
-        rerender(dialogFor(other, vi.fn()));
-        await act(async () =>
-          refuse(
-            new ApiError(
-              409,
-              "Cold.",
-              "too_cold",
-              "Cold",
-              false,
-              undefined,
-              undefined,
-              question,
-            ),
-          ),
-        );
-        expect(screen.queryByRole("button", { name: "Print now" })).toBeNull();
-      });
-
-      it("takes the question back when another file is shown", async () => {
-        asks();
-        const view = render(
-          <AccessContext.Provider
-            value={{ fromInternet: false } as AccessState}
-          >
-            {dialogFor(printable, vi.fn())}
-          </AccessContext.Provider>,
-        );
-        fireEvent.click(screen.getByRole("button", { name: "Start print" }));
-        await screen.findByRole("button", { name: "Print now" });
-        const other = {
-          ...printable,
-          path: "other.ctb",
-          filename: "other.ctb",
-        };
-        view.rerender(
-          <AccessContext.Provider
-            value={{ fromInternet: false } as AccessState}
-          >
-            {dialogFor(other, vi.fn())}
-          </AccessContext.Provider>,
-        );
-        await waitFor(() =>
-          expect(
-            screen.queryByRole("button", { name: "Print now" }),
-          ).toBeNull(),
-        );
-      });
-
-      it.each([
-        ["too hot", { code: "too_hot" as const }, false],
-        ["not known", { code: "temperature_unknown" as const }, false],
-        ["asked from the Internet", {}, true],
-      ])("does not offer to wait: %s", async (_, more, fromInternet) => {
-        asks(more);
-        showIt(fromInternet);
-        await screen.findByRole("button", { name: "Print now" });
-        expect(screen.queryByRole("button", { name: /then print/ })).toBeNull();
-        expect(screen.queryByText(/is the plate clear/)).toBeNull();
-      });
+    it("drops the question when another file is shown", async () => {
+      vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
+      const { rerender } = render(dialogFor(printable, vi.fn()));
+      fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+      await screen.findByText("Print dragon.ctb?");
+      rerender(dialogFor({ ...printable, path: "b.ctb" }, vi.fn()));
+      await waitFor(() =>
+        expect(screen.queryByText(/^Print .*\?$/)).toBeNull(),
+      );
     });
 
     it("says that the print was started and closes", async () => {
@@ -608,6 +448,11 @@ describe("FileDetailDialog", () => {
       const onOpenChange = renderPrintable();
 
       fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+      await screen.findByRole("dialog", { name: "Print dragon.ctb?" });
+      // Nothing prints before that was answered.
+      expect(api.printerCommand).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
+      await startConfirmed();
 
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
       expect(api.printerCommand).toHaveBeenCalledWith(
@@ -702,81 +547,6 @@ describe("FileDetailDialog", () => {
       expect(figure("Resin cost")).toBe("1.80");
     });
 
-    describe("the pause to check that the print holds", () => {
-      const box = () =>
-        screen.findByRole("checkbox", { name: "Pause to check that it holds" });
-      const sent = async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Start print" }));
-        await waitFor(() => expect(api.printerCommand).toHaveBeenCalled());
-        return vi.mocked(api.printerCommand).mock.calls[0];
-      };
-
-      it.each([true, false])(
-        "is as the settings say (%s), and left to them",
-        async (setting) => {
-          vi.spyOn(api, "printerCommand").mockResolvedValue();
-          renderPrintable(vi.fn(), { adhesion_check: setting });
-
-          expect((await box()) as HTMLInputElement).toHaveProperty(
-            "checked",
-            setting,
-          );
-          expect(await sent()).toEqual([
-            "start_print",
-            "dragon.ctb",
-            undefined,
-            undefined,
-          ]);
-        },
-      );
-
-      it.each([true, false])(
-        "can be changed from %s for this print",
-        async (setting) => {
-          vi.spyOn(api, "printerCommand").mockResolvedValue();
-          renderPrintable(vi.fn(), { adhesion_check: setting });
-
-          fireEvent.click(await box());
-          expect(await box()).toHaveProperty("checked", !setting);
-          expect(await sent()).toEqual([
-            "start_print",
-            "dragon.ctb",
-            !setting,
-            undefined,
-          ]);
-        },
-      );
-
-      it("is not carried over to the next file", async () => {
-        const { rerender } = render(dialogFor(printable, vi.fn()));
-        vi.spyOn(api, "fileDetails").mockResolvedValue({
-          filename: "x.ctb",
-          path: "x.ctb",
-          bed_size_mm: [68, 120, 150],
-          height_mm: 42.5,
-          layer_count: 850,
-          layer_height_mm: 0.05,
-          resolution: [1440, 2560],
-          print_time_secs: 7200,
-          ...plain,
-          adhesion_check: false,
-          prints: null,
-        });
-        queryClient.clear();
-        rerender(dialogFor({ ...printable, path: "a.ctb" }, vi.fn()));
-        fireEvent.click(await box());
-        expect(await box()).toBeChecked();
-        rerender(dialogFor({ ...printable, path: "b.ctb" }, vi.fn()));
-        await waitFor(async () => expect(await box()).not.toBeChecked());
-      });
-
-      it("is not offered where it cannot be done", async () => {
-        renderPrintable();
-        await screen.findByText("850");
-        expect(screen.queryByRole("checkbox")).toBeNull();
-      });
-    });
-
     it("warns of a file for another printer, and still prints it", async () => {
       vi.spyOn(api, "printerCommand").mockResolvedValue();
       const onOpenChange = renderPrintable(vi.fn(), {
@@ -788,15 +558,13 @@ describe("FileDetailDialog", () => {
         },
       });
 
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Start print anyway" }),
-      );
-
+      await screen.findByText(/it was sliced for/);
       const warning = screen.getByRole("status");
       expect(warning).toHaveTextContent("it was sliced for ELEGOO Mars 3");
       expect(warning).toHaveTextContent(
         "a screen of 4098 × 2560 pixels; this printer's has 3840 × 2400,",
       );
+      await startConfirmed("Start print anyway");
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     });
 
@@ -836,7 +604,7 @@ describe("FileDetailDialog", () => {
       );
       const onOpenChange = renderPrintable();
 
-      fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+      await startConfirmed();
 
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
@@ -847,7 +615,7 @@ describe("FileDetailDialog", () => {
       expect(toast.success).not.toHaveBeenCalled();
       await waitFor(() =>
         expect(
-          screen.getByRole("button", { name: "Start print" }),
+          screen.getByRole("button", { name: "Yes, print" }),
         ).not.toHaveAttribute("aria-disabled", "true"),
       );
     });
@@ -859,14 +627,11 @@ describe("FileDetailDialog", () => {
       );
       renderPrintable();
 
-      fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+      await startConfirmed();
       const waiting = await screen.findByRole("button", { name: "Starting…" });
       expect(waiting).toHaveAttribute("aria-disabled", "true");
       // Nor can the file be deleted while its print is being started.
-      expect(screen.getByRole("button", { name: "Delete" })).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
+      expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
       fireEvent.click(waiting);
 
       expect(api.printerCommand).toHaveBeenCalledTimes(1);
@@ -911,7 +676,7 @@ describe("FileDetailDialog", () => {
       const onOpenChange = vi.fn();
       render(dialogFor(printable, onOpenChange));
 
-      fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+      await startConfirmed();
 
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
       expect(toast.error).toHaveBeenCalledWith("This file is no longer there.");
@@ -932,7 +697,7 @@ describe("FileDetailDialog", () => {
       const onOpenChange = vi.fn();
       render(dialogFor(printable, onOpenChange));
 
-      fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+      await startConfirmed();
 
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
       expect(toast.error).toHaveBeenCalledWith(
@@ -943,7 +708,7 @@ describe("FileDetailDialog", () => {
   });
 
   it("goes to the dashboard once a print is started", async () => {
-    vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(api, "fileDetails").mockRejectedValue(new Error("unread"));
     vi.spyOn(api, "printerCommand").mockResolvedValue();
     render(
       <QueryClientProvider client={queryClient}>
@@ -962,7 +727,7 @@ describe("FileDetailDialog", () => {
     );
     expect(screen.getByText("the files")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+    await startConfirmed();
 
     expect(await screen.findByText("the dashboard")).toBeInTheDocument();
   });

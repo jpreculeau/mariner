@@ -116,8 +116,8 @@ Se connecter depuis Internet
   met fin, pour de bon, à toutes les sessions ouvertes depuis Internet avec le
   code : elles n'y obtiennent plus de réponse, même une fois le réglage
   désactivé (connectez-vous de nouveau).
-- **La page ne propose pas ce qui serait refusé** : vue d'Internet, son menu
-  « Éteindre ou redémarrer » dit que l'ordinateur s'arrête ou redémarre
+- **La page ne propose pas ce qui serait refusé** : vue d'Internet, la partie
+  « Ordinateur » des réglages dit que l'ordinateur s'arrête ou redémarre
   uniquement depuis le réseau local.
 - **Les mots de passe erronés venus d'Internet sont comptés ensemble**, de
   quelque adresse qu'ils viennent, de même que les clés d'accès refusées. À 20 en

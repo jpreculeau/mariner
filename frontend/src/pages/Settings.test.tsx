@@ -251,7 +251,7 @@ describe("Settings", () => {
     ).toBeInTheDocument();
     // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(14);
+    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(15);
   });
 
   it("is lines that open, the upkeep open from the start", async () => {

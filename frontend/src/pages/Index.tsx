@@ -18,12 +18,13 @@ import { WhichPrinter } from "@/components/WhichPrinter";
 import {
   api,
   mapPrinterState,
+  type LastSeen,
   type FileEntry,
   type PrinterStatus,
 } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
-import { RECEIVED_FILE } from "@/lib/prints";
+import { hasJustEnded, RECEIVED_FILE } from "@/lib/prints";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { useWaiting } from "@/hooks/use-waiting";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -33,10 +34,59 @@ import { WifiOff, Loader2, Unplug } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 
-// For how long the last print is what the dashboard shows first.
-const JUST_ENDED_SECS = 12 * 3600;
-
 type PrintCommand = "pause_print" | "resume_print" | "cancel_print";
+
+const isUnderWay = (state: string) =>
+  ["printing", "paused"].includes(mapPrinterState(state));
+
+/** How far a print was when it, or Mariner, was last heard of. */
+function LostSight({
+  seen,
+  unreachable,
+}: {
+  seen: LastSeen;
+  /** It is Mariner that does not answer, and not the printer. */
+  unreachable: boolean;
+}) {
+  const { t, clock } = useI18n();
+  return (
+    <section className="grid gap-5 card p-5" aria-labelledby="lost-sight">
+      <div role="status" className="flex gap-3 rounded-md border p-4">
+        <WifiOff className="mt-1 h-5 w-5 shrink-0 text-warning" aria-hidden />
+        <div className="min-w-0">
+          <h2 id="lost-sight" className="text-lg font-semibold">
+            {t("dashboard.lost.title", { time: clock(seen.seen_at) })}
+          </h2>
+          <p className="mt-1 leading-relaxed">
+            {t(
+              mapPrinterState(seen.state) === "paused"
+                ? "dashboard.lost.paused"
+                : "dashboard.lost.text",
+            )}{" "}
+            {t(
+              unreachable ? "dashboard.unreachable.text" : "dashboard.lost.why",
+            )}
+          </p>
+        </div>
+      </div>
+      <PrintProgress
+        job={{
+          fileName: seen.selected_file,
+          currentLayer: seen.current_layer ?? 0,
+          totalLayers: seen.layer_count ?? 0,
+          progress: seen.progress,
+          progressUnknown: seen.progress_unknown,
+          // Neither moves on with what is no longer heard.
+          elapsedTime: 0,
+          remainingTime: 0,
+          status: mapPrinterState(seen.state),
+          endsAt: seen.ends_at ?? null,
+          timeLeftSource: seen.time_left_source,
+        }}
+      />
+    </section>
+  );
+}
 
 export default function Index() {
   const queryClient = useQueryClient();
@@ -46,7 +96,7 @@ export default function Index() {
   const words = useRef({ t, lang });
   words.current = { t, lang };
 
-  const { data, isLoading, error } = usePrintStatus(5000);
+  const { data, dataUpdatedAt, isLoading, error } = usePrintStatus(5000);
 
   const status: PrinterStatus = data ? mapPrinterState(data.state) : "offline";
   // Mariner itself did not answer.
@@ -141,6 +191,26 @@ export default function Index() {
     return <div className="container py-6">{header}</div>;
   }
 
+  // The print as it was last heard of: it most likely goes on, and what is
+  // known of it is worth more than an empty page.
+  const lastSeen: LastSeen | undefined = !error
+    ? data?.last_seen
+    : data && isUnderWay(data.state)
+      ? { ...data, seen_at: Math.floor(dataUpdatedAt / 1000) }
+      : data?.last_seen;
+  const lost = lastSeen && (
+    <LostSight seen={lastSeen} unreachable={Boolean(error)} />
+  );
+
+  if (error && lost) {
+    return (
+      <div className="container py-6">
+        {header}
+        {lost}
+      </div>
+    );
+  }
+
   if (error || !data) {
     // Mariner itself did not answer: not the same as a printer that does
     // not, and not the same thing to check.
@@ -181,8 +251,7 @@ export default function Index() {
   const atRest = idle && !data.only_watched;
   const file = atRest ? received?.file : null;
   const ended = idle ? lastPrint : null;
-  const justEnded =
-    !!ended && Date.now() / 1000 - ended.end_time < JUST_ENDED_SECS;
+  const justEnded = !!ended && hasJustEnded(ended);
   // What came last is first: the file, or the end of a print.
   const fileFirst =
     !!file && (!justEnded || (file.last_modified ?? 0) > ended.end_time);
@@ -274,7 +343,8 @@ export default function Index() {
               </Button>
             )}
 
-            {status === "offline" && (
+            {lost}
+            {status === "offline" && !lost && (
               <div className="grid justify-items-start gap-3 rounded-lg border border-danger/30 bg-destructive/5 p-5">
                 <h2 className="flex items-center gap-2 text-2xl">
                   <Unplug

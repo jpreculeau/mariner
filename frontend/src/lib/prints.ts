@@ -11,6 +11,12 @@ export const PRINTED_FILES = ["files", { printed: true }];
 /** The same. */
 export const RECEIVED_FILE = ["files", { received: true }];
 
+/** For how long the last print is what the dashboard shows first. */
+const JUST_ENDED_SECS = 12 * 3600;
+
+export const hasJustEnded = (print: LastPrint): boolean =>
+  Date.now() / 1000 - print.end_time < JUST_ENDED_SECS;
+
 const OUTCOMES = ["completed", "stopped", "unknown"] as const;
 
 /** "Completed: 3 · Stopped: 1", without those there are none of. */

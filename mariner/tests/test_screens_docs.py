@@ -39,8 +39,8 @@ ASKS_FIRST = (
     "print.cancel.title",
     "file.delete.title",
     "printerOff.title",
-    "power.rebootConfirm",
-    "power.shutdownConfirm",
+    "start.check",
+    "power.losing.agree",
 )
 
 
@@ -122,10 +122,11 @@ def settings_sections(lang: str = "en") -> List[str]:
 
 
 def section_of_the_settings(
-    page: str = PAGE, heading: str = "The Settings page", end: str = "Shutting down"
+    page: str = PAGE, heading: str = "The Settings page", end: str = "Next: "
 ) -> str:
     text = text_of(page)
-    return text.split(f"\n{heading}\n--", 1)[1].split(f"\n{end}", 1)[0]
+    part, _ = text.split(f"\n{heading}\n--", 1)[1].split(f"\n{end}", 1)
+    return part
 
 
 class ScreensDocumentationTest(TestCase):
@@ -195,7 +196,7 @@ class ScreensDocumentationTest(TestCase):
 
     def test_no_bold_text_is_one_the_page_says_only_to_a_screen_reader(self) -> None:
         # the names of the icon buttons are heard, not read
-        for key in ("appearance.open", "power.open", "nav.main", "app.skipToContent"):
+        for key in ("appearance.open", "nav.main", "app.skipToContent"):
             expect((key, texts()[key] in bold())).to_equal((key, False))
 
     # -- what the code has and the page must say -------------------------------
@@ -208,7 +209,7 @@ class ScreensDocumentationTest(TestCase):
 
     def test_every_state_of_the_printer_is_named(self) -> None:
         keys = re.findall(r"label: \"(status\.\w+)\"", STATUS)
-        expect(len(keys)).to_equal(4)
+        expect(len(keys)).to_equal(6)
         for key in keys:
             expect((key, texts()[key] in bold())).to_equal((key, True))
 
@@ -225,7 +226,7 @@ class ScreensDocumentationTest(TestCase):
 
     def test_every_section_of_the_settings_is_a_heading_of_its_part(self) -> None:
         sections = settings_sections()
-        expect(len(sections)).to_equal(15)
+        expect(len(sections)).to_equal(16)
         part = section_of_the_settings()
         for title in sections:
             expect((title, f"\nSettings: {title}\n~~" in part)).to_equal((title, True))
@@ -259,10 +260,8 @@ class ScreensDocumentationTest(TestCase):
         self,
     ) -> None:
         sections = settings_sections("fr")
-        expect(len(sections)).to_equal(15)
-        part = section_of_the_settings(
-            FR_PAGE, "La page Réglages", "Éteindre et redémarrer"
-        )
+        expect(len(sections)).to_equal(16)
+        part = section_of_the_settings(FR_PAGE, "La page Réglages", "Page suivante")
         for title in sections:
             expect((title, f"\nRéglages\u00a0: {title}\n~~" in part)).to_equal(
                 (title, True)

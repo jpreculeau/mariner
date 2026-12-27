@@ -610,26 +610,32 @@ export const fr: Record<TextKey, string> = {
   "font.opendyslexic.hint":
     "Des lettres lestées, pour les lecteurs dyslexiques",
 
-  "power.open": "Éteindre ou redémarrer",
   "power.localOnly":
     "L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.",
-  "power.heading": "Ordinateur qui fait tourner Mariner",
+  "power.heading": "Ordinateur",
   "power.reboot": "Redémarrer",
-  "power.rebootConfirm": "Confirmer le redémarrage ?",
   "power.shutdown": "Éteindre",
-  "power.shutdownConfirm": "Confirmer l'arrêt ?",
-  "power.rebootAgain": "Appuyez de nouveau pour redémarrer l'ordinateur.",
-  "power.shutdownAgain": "Appuyez de nouveau pour éteindre l'ordinateur.",
+  "power.reboot.title":
+    "Redémarrer l'ordinateur qui fait tourner Mariner\u00a0?",
+  "power.reboot.text":
+    "Cette page ne répond plus, puis revient toute seule en une minute ou deux.",
+  "power.shutdown.title":
+    "Éteindre l'ordinateur qui fait tourner Mariner\u00a0?",
+  "power.shutdown.text": "Il ne peut pas être rallumé depuis cette page.",
+  "power.asking": "Un instant…",
+  "power.losing":
+    "Une impression est en cours et a besoin de cet ordinateur\u00a0: elle serait perdue.",
+  "power.losing.agree": "J'accepte que l'impression soit perdue",
   "power.rebooting": "L'ordinateur redémarre. Cette page revient toute seule.",
   "power.shuttingDown": "L'ordinateur s'éteint.",
-  "power.rebootAsking": "Redémarrage…",
-  "power.shutdownAsking": "Arrêt…",
   "power.noAnswer":
     "Mariner n'a pas répondu\u00a0: l'ordinateur est peut-être en train de s'arrêter, ou n'a peut-être pas reçu la demande. Vérifiez avant de le débrancher.",
 
   "status.idle": "Prête",
   "status.printing": "Impression en cours",
   "status.paused": "En pause",
+  "status.completed": "Terminée",
+  "status.stopped": "Arrêtée",
   "status.offline": "Hors ligne",
   "status.label": "Imprimante : {status}",
 
@@ -642,6 +648,11 @@ export const fr: Record<TextKey, string> = {
     "Envoyez un fichier depuis votre trancheur\u00a0: il s'affichera ici. Ou choisissez-en un déjà présent.",
   "dashboard.idle.open": "Choisir un fichier",
   "dashboard.offline.title": "L'imprimante ne répond pas",
+  "dashboard.lost.title": "Dernière nouvelle à {time}",
+  "dashboard.lost.text": "L'impression continue peut-être.",
+  "dashboard.lost.paused": "L'impression était en pause.",
+  "dashboard.lost.why":
+    "L'imprimante ne répond plus\u00a0: allez la voir, et vérifiez son câble ou son réseau.",
   "dashboard.offline.text":
     "Vérifiez que l'imprimante est allumée et que son câble vers l'ordinateur qui fait tourner Mariner est branché.",
   "dashboard.offline.diagnostics": "Voir le diagnostic",
@@ -776,9 +787,11 @@ export const fr: Record<TextKey, string> = {
   "start.vatHolds": "Demande {resin} de résine\u00a0: une cuve pleine suffit",
   "start.resin": "Demande {resin} de résine",
   "start.endsAt": "Finirait vers {time}",
-  "start.adhesion":
-    "Fera une pause pour vérifier que la pièce tient au plateau",
-  "start.check": "Le plateau est vide et la cuve remplie\u00a0?",
+  "start.check":
+    "Le plateau est vide, la cuve remplie et le capot fermé\u00a0?",
+  "start.check.after":
+    "La dernière impression ({file}) est retirée du plateau, la cuve remplie et le capot fermé\u00a0?",
+  "start.reading": "Lecture…",
   "start.notYet": "Pas encore",
   "start.yes": "Oui, lancer",
   "lastPrint.over.completed": "Impression réussie",
@@ -1017,8 +1030,6 @@ export const fr: Record<TextKey, string> = {
     "Mariner peut allumer le chauffage, puis lancer l'impression tout seul une fois la bonne température tenue.",
   "warmth.waits":
     "Mariner peut lancer l'impression tout seul une fois la bonne température tenue.",
-  "warmth.check":
-    "Avant cela\u00a0: le plateau est-il vide, la cuve remplie et le capot fermé\u00a0?",
   "warmth.now": "Lancer maintenant",
   "warmth.heat": "Chauffer puis lancer",
   "warmth.wait": "Attendre puis lancer",
@@ -1223,6 +1234,8 @@ export const fr: Record<TextKey, string> = {
     "L'ordinateur qui fait tourner Mariner n'a pas accepté la commande.",
   "error.print_in_progress":
     "L'imprimante imprime déjà. Attendez la fin de l'impression ou annulez-la d'abord.",
+  "error.print_would_be_lost":
+    "Une impression est en cours et a besoin de cet ordinateur\u00a0: elle serait perdue.",
   "error.print_just_started":
     "Une impression vient d'être lancée. Les fichiers sont protégés pendant une demi-minute après un lancement, même si l'impression a été annulée. Réessayez dans un instant.",
   "error.file_in_use":

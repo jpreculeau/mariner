@@ -344,7 +344,7 @@ Where the model of the printer is chosen in the page's settings (see :doc:`scree
      - How often Mariner asks the printer for its state to report, in seconds (a decimal number is accepted). A state read less than two and a half seconds ago, for the page for instance, is reported without asking again.
    * - ``[sdcp] history_enabled``
      - ``true``
-     - Whether Mariner keeps the history of prints, which it shows to clients as past tasks and on the page, under History and as the last print. The history is kept, and fed by Mariner's own look at the printer, even with ``[sdcp] enabled = false``. Write ``false`` to keep none.
+     - Whether Mariner keeps the history of prints, which it shows to clients as past tasks and on the page, under History and as the last print. The history is kept, and fed by Mariner's own look at the printer, even with ``[sdcp] enabled = false``. Write ``false`` to keep none: Mariner then no longer knows, once it has restarted, that a printer which does not answer was printing, and does not say so before the computer is shut down.
    * - ``[sdcp] history_limit``
      - ``50``
      - How many of the most recent prints the history keeps, as a whole number: those the page lists and adds up.
@@ -408,4 +408,4 @@ The [adhesion_check] section
      - What it does
    * - ``[adhesion_check] enabled``
      - ``false``
-     - Whether a print started from Mariner is paused once, early on, in its supports, for you to see that it holds on the plate (see :doc:`screens`). Changed from the page's settings, what the page says comes first; the window of a file can say otherwise for one print. Needs ``[follow] enabled`` and ``[sdcp] history_enabled``.
+     - Whether a print started from Mariner is paused once, early on, in its supports, for you to see that it holds on the plate (see :doc:`screens`). Changed from the page's settings, what the page says comes first; the question that comes before a print can say otherwise for that one. Needs ``[follow] enabled`` and ``[sdcp] history_enabled``.

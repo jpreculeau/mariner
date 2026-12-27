@@ -158,6 +158,22 @@ class WaitingTest(TestCase):
 
     # -- asking ---------------------------------------------------------------
 
+    def test_what_would_be_asked_is_told_beforehand(self) -> None:
+        def said() -> Any:
+            return self.client.get("/api/waiting/question").get_json()["question"]
+
+        asked = said()
+        refused = self._refused(self._post(), "too_cold")
+        expect(asked).to_equal({name: refused[name] for name in asked})
+        expect(asked["code"]).to_equal("too_cold")
+        expect(self._heater()).to_equal("off")
+        self.there.warm("22")
+        expect(said()).to_equal(None)
+        self._set(wait_warm=False)
+        self.there.asked.clear()
+        expect((said(), self.there.asked)).to_equal((None, []))
+        expect(self._started()).to_equal([])
+
     def test_nothing_is_asked_unless_that_was_set_up(self) -> None:
         for changes in ({"wait_warm": False}, {"sensor": ""}, {"enabled": False}):
             self._set(**{**changes})

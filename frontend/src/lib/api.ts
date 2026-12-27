@@ -28,6 +28,17 @@ export interface PrintStatusResponse {
   progress_unknown?: boolean;
   /** Told, when the printer is given no command and no file. */
   only_watched?: boolean;
+  /** Told, when the printer no longer answers and was last seen printing. */
+  last_seen?: LastSeen;
+}
+
+/** What a print was doing when it was last heard of. */
+export interface LastSeen extends Omit<
+  PrintStatusResponse,
+  "adhesion_check" | "only_watched" | "last_seen"
+> {
+  /** Seconds since the epoch. */
+  seen_at: number;
 }
 
 export interface AdhesionCheck {
@@ -1531,6 +1542,14 @@ export const api = {
     await postJson("/api/waiting/cancel", { id });
   },
 
+  /** What would be asked if a print were started now. */
+  async warmthQuestion(): Promise<WarmthQuestion | null> {
+    const said = await apiFetch<{ question: WarmthQuestion | null }>(
+      "/api/waiting/question",
+    );
+    return said.question;
+  },
+
   /** Start a print that waits, without waiting any longer. */
   async startWaiting(id: string, filename: string): Promise<Started | void> {
     const q = new URLSearchParams({ filename, warmth: "ignore", waiting: id });
@@ -1555,12 +1574,17 @@ export const api = {
     return apiFetch("/api/update/install", { method: "POST" });
   },
 
-  async hostShutdown(): Promise<void> {
-    await apiFetch("/api/host/shutdown", { method: "POST" });
+  /** Refused while a print goes on, unless it is said to be lost. */
+  async hostShutdown(losePrint = false): Promise<void> {
+    await apiFetch(`/api/host/shutdown${losePrint ? "?lose_print=true" : ""}`, {
+      method: "POST",
+    });
   },
 
-  async hostReboot(): Promise<void> {
-    await apiFetch("/api/host/reboot", { method: "POST" });
+  async hostReboot(losePrint = false): Promise<void> {
+    await apiFetch(`/api/host/reboot${losePrint ? "?lose_print=true" : ""}`, {
+      method: "POST",
+    });
   },
 
   async printerCommand(

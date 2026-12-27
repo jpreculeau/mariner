@@ -2,13 +2,26 @@ import { cn } from "@/lib/utils";
 import type { PrinterStatus } from "@/lib/api";
 import { useI18n, type TextKey } from "@/lib/i18n";
 
+/** What the printer does, or how what it did has just ended. */
+type Shown = PrinterStatus | "completed" | "stopped";
+
 const statusConfig: Record<
-  PrinterStatus,
+  Shown,
   { label: TextKey; dotClass: string; textClass: string }
 > = {
   idle: {
     label: "status.idle",
     dotClass: "bg-success",
+    textClass: "bg-secondary",
+  },
+  completed: {
+    label: "status.completed",
+    dotClass: "bg-success",
+    textClass: "bg-secondary",
+  },
+  stopped: {
+    label: "status.stopped",
+    dotClass: "bg-warning",
     textClass: "bg-secondary",
   },
   printing: {
@@ -28,7 +41,7 @@ const statusConfig: Record<
   },
 };
 
-export function StatusIndicator({ status }: { status: PrinterStatus }) {
+export function StatusIndicator({ status }: { status: Shown }) {
   const { t } = useI18n();
   const config = statusConfig[status];
   const label = t(config.label);

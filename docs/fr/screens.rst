@@ -13,9 +13,9 @@ La barre de navigation
 ----------------------
 
 En haut de chaque page se trouvent le nom de l'imprimante, ou son modèle si aucun nom
-n'est donné, un mot qui dit ce qu'elle fait (**Prête**, **Impression en cours**, **En
-pause** ou **Hors ligne**) et un symbole de marche/arrêt pour
-:ref:`éteindre ou redémarrer <Éteindre et redémarrer>`. Le menu a quatre
+n'est donné, et un mot qui dit ce qu'elle fait : **Prête**, **Impression en cours**, **En
+pause**, **Hors ligne** ou, pendant 12 heures après une impression, **Terminée** ou
+**Arrêtée**. Le menu a quatre
 liens : **Accueil**, **Fichiers**, **Historique** et **Réglages**. Sur un téléphone ou une
 tablette, il reste en bas de l'écran, sous le pouce ; sur un ordinateur, il est dans la barre du haut. La
 page où vous êtes est signalée.
@@ -30,7 +30,7 @@ réponse, elle affiche **Connexion à l'imprimante…**.
 
 * Un fichier vient d'arriver, et l'imprimante ne fait rien : l'heure de son arrivée, son
   image, l'heure à laquelle il **Finirait vers** s'il était lancé maintenant et la **Résine
-  nécessaire**. **Lancer** le lance, après une question (voir plus bas) ; **Détails** ouvre
+  nécessaire**. **Lancer** le lance, après une question (voir `Avant de lancer une impression`_) ; **Détails** ouvre
   la fenêtre du fichier (voir `Un fichier`_), et **Choisir un autre fichier** la liste des
   fichiers. C'est le plus récent des fichiers du premier dossier qui n'ont pas été imprimés
   depuis leur arrivée. Il n'est plus proposé un jour après son arrivée, sauf s'il est
@@ -68,6 +68,11 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   en est.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
   l'imprimante est allumée et que le câble de la liaison série est branché.
+* **Dernière nouvelle à 10:32** : l'imprimante, ou Mariner, a cessé de répondre pendant une
+  impression. **L'impression continue peut-être.** La page garde ce qu'elle en savait :
+  l'avancement, la couche, et l'heure où elle devait finir. Il n'y a rien à presser tant
+  que rien ne répond. Au bout de 12 heures, ce n'est plus affiché pour une imprimante
+  qui reste muette.
 
 Mariner suit une impression jusqu'à sa fin, même cette page fermée. Une impression
 arrêtée depuis cette page ou depuis un trancheur est **Interrompue** ; celle qui est
@@ -78,8 +83,8 @@ pas lire le fichier, il le dit, avec le fichier seul.
 
 **Réimprimer**, dès qu'un fichier a été imprimé, montre les quatre derniers imprimés
 qui sont encore là : chacun avec une image de ce qu'il imprime, comment ses impressions
-se sont passées et quand la dernière a fini. Appuyez sur l'un d'eux pour ouvrir sa
-fenêtre, d'où il peut être lancé (voir `Un fichier`_) ; rien ne s'imprime avant. **Tout
+se sont passées et quand la dernière a fini. Appuyez sur l'un d'eux pour le
+réimprimer, après la même question. **Tout
 voir** les ouvre dans la page des fichiers.
 
 Tant que le modèle de l'imprimante n'est pas choisi, et hors impression, la page demande
@@ -100,19 +105,41 @@ une impression est en cours ou que le chauffage est allumé. Voir
 Entre les impressions, une partie intitulée **Caméras** montre ce que voient vos
 caméras, une fois que vous en avez ajouté une (voir :doc:`cameras`).
 
-Si Mariner lui-même ne répond pas, la page affiche **Mariner est injoignable** et
+Si Mariner lui-même ne répond pas et qu'aucune impression n'était en cours, la page affiche **Mariner est injoignable** et
 réessaie toute seule. Aucun mot d'état n'est alors affiché.
 
-Lancer depuis l'accueil
-~~~~~~~~~~~~~~~~~~~~~~~~
+Avant de lancer une impression
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Lancer** et **Relancer le même fichier** montrent d'abord ce que Mariner sait de
-l'impression : que le fichier est fait pour votre imprimante, ou pour une autre ; la résine
-qu'elle demande, et si une cuve pleine suffit quand la cuve est connue ; la température, si
-un capteur est nommé ; l'heure où elle finirait ; et si elle fait une pause pour vérifier
-l'accroche. Ce qui n'est pas connu n'est pas dit. Vient ensuite ce que Mariner ne peut pas
-voir : **Le plateau est vide et la cuve remplie ?** **Oui, lancer** lance l'impression, **Pas
-encore** ne lance rien.
+Quoi que la page lance, d'ici ou depuis les fichiers, elle pose d'abord une question. Elle
+montre ce que Mariner sait de l'impression : que le fichier est fait pour votre imprimante,
+ou pour une autre ; la résine qu'elle demande, et si une cuve pleine suffit quand la cuve
+est connue ; la température, si un capteur est nommé ; et l'heure où elle finirait. Ce qui
+n'est pas connu n'est pas dit.
+
+Si des résines ont été ajoutées (voir `Réglages : Résines`_), le menu **Résine dans la
+cuve** montre la dernière indiquée : ne la changez que si la cuve a été remplie avec une
+autre. Si le fichier a été imprimé avec une autre la dernière fois, la page affiche
+**Dernière impression avec Aqua.**
+
+La case **Faire une pause pour vérifier l'accroche** ne vaut que pour cette
+impression : elle suit d'abord les réglages, et la changer ici ne change rien pour la
+suivante. Voir `Vérifier l'accroche d'une impression`_.
+
+Vient ensuite ce que Mariner ne peut pas voir : **Le plateau est vide, la cuve remplie et
+le capot fermé ?** ou, s'il connaît la dernière impression, **La dernière impression
+(dragon.ctb) est retirée du plateau, la cuve remplie et le capot fermé ?** **Oui, lancer**
+lance l'impression, **Pas encore** ne lance rien.
+
+Si les impressions doivent attendre la bonne température (voir :doc:`home-assistant`) et
+qu'il fait trop froid, il y a **Chauffer puis lancer** et **Lancer maintenant** à la place.
+La page d'accueil affiche ensuite **En attente de la
+bonne température**, avec la température, l'heure jusqu'à laquelle l'impression attend,
+**Abandonner** et **Lancer maintenant**. Si l'impression n'a finalement pas été lancée, la
+page d'accueil dit pourquoi jusqu'à ce que vous appuyiez sur **Compris**.
+
+La page affiche **Impression lancée**. Si l'imprimante ne peut pas démarrer, par exemple
+parce qu'elle imprime déjà, la question reste ouverte et la page dit pourquoi.
 
 Arrêter l'impression
 ~~~~~~~~~~~~~~~~~~~~
@@ -220,33 +247,23 @@ entre-temps, ce fichier est refusé et doit être envoyé de nouveau. Si l'impri
 (**L'imprimante ne répond pas**), et **Enregistrer quand même** continue : seulement si
 l'imprimante est éteinte.
 
-**Lancer l'impression** ne demande rien. La page affiche **Impression lancée** et vous
-mène à la page d'accueil. Si l'imprimante ne peut pas démarrer, par exemple parce
-qu'elle imprime déjà, la fenêtre reste ouverte et la page dit pourquoi.
+**Lancer l'impression** pose la question décrite dans `Avant de lancer une impression`_, puis vous
+mène à la page d'accueil.
 
 Si le fichier a été tranché pour une imprimante dont l'écran est différent, la
 fenêtre affiche **Ce fichier semble prévu pour une autre imprimante**, avec ce qui
-diffère, et le bouton devient **Lancer quand même**. Vous n'avez rien à indiquer à
+diffère, et le bouton qui lance l'impression devient **Lancer quand même**. Vous n'avez rien à indiquer à
 Mariner : il apprend l'écran de votre imprimante grâce aux impressions qui s'y sont
 terminées. Avant la première, il ne dit rien, sauf si le modèle de l'imprimante est
 choisi (voir `Réglages : Imprimante`_) ou si ``[sdcp] resolution`` ou ``xyz_size``
 est réglé. Si vous branchez Mariner sur une imprimante dont l'écran est
 différent, il peut avertir à tort jusqu'à ce qu'une première impression s'y termine : lancez-la
-quand même. L'avertissement n'apparaît que dans cette fenêtre, pas pour
+quand même. L'avertissement apparaît dans cette fenêtre et dans la question posée avant de lancer, pas pour
 une impression lancée depuis un trancheur ou sur l'écran de l'imprimante.
 
 Si le modèle choisi indique la contenance de sa cuve et que l'impression demande plus
 de résine, la fenêtre le dit : il faudra en rajouter en cours de route. L'impression se
 lance comme d'habitude.
-
-Si des résines ont été ajoutées (voir `Réglages : Résines`_), le menu **Résine dans la
-cuve** montre la dernière indiquée : ne la changez que si la cuve a été remplie avec une
-autre. Si le fichier a été imprimé avec une autre la dernière fois, la fenêtre affiche
-**Dernière impression avec Aqua.**
-
-La case **Faire une pause pour vérifier l'accroche** ne vaut que pour cette
-impression : elle suit d'abord les réglages, et la changer ici ne change rien pour la
-suivante. Voir la partie suivante.
 
 **Supprimer** demande d'abord : **Supprimer ce fichier ?** Le fichier est supprimé
 pour de bon. **Supprimer le fichier** le fait, et la page affiche **benchy.ctb
@@ -255,13 +272,6 @@ l'imprimante ne répond pas, la page redemande (**L'imprimante ne répond pas**)
 **Supprimer quand même** continue : le même avertissement que plus haut, ne
 continuez que si l'imprimante est éteinte.
 
-Si les impressions doivent attendre la bonne température (voir :doc:`home-assistant`) et
-qu'il fait trop froid, la page pose d'abord la question : **Chauffer puis lancer**,
-**Lancer maintenant** ou **Annuler**. La page d'accueil affiche ensuite **En attente de la
-bonne température**, avec la température, l'heure jusqu'à laquelle l'impression attend,
-**Abandonner** et **Lancer maintenant**. Si l'impression n'a finalement pas été lancée, la
-page d'accueil dit pourquoi jusqu'à ce que vous appuyiez sur **Compris**.
-
 Vérifier l'accroche d'une impression
 ------------------------------------
 
@@ -269,7 +279,7 @@ Une impression qui se décolle du plateau le fait en général dans ses premiers
 millimètres, et l'imprimante continue jusqu'au bout pour rien. Mariner peut la mettre
 en pause une seule fois, au début, pour que vous alliez voir. C'est désactivé tant que
 vous ne l'activez pas : pour toutes les impressions dans les réglages, ou pour une
-seule dans la fenêtre de son fichier.
+seule dans la question posée avant de la lancer.
 
 * Où : quelques couches après le début des supports, parce qu'une pause peut
   laisser une marque sur ce qui est en train d'être imprimé. Mariner les reconnaît à la
@@ -328,7 +338,7 @@ gardé**.
 La page Réglages
 ----------------
 
-La page a pour titre **Réglages** et compte quinze parties, chacune une ligne qui s'ouvre
+La page a pour titre **Réglages** et compte seize parties, chacune une ligne qui s'ouvre
 quand vous appuyez dessus. **Entretien** est ouverte dès le départ. Une modification est
 conservée quand vous appuyez sur son bouton ou cochez sa case, et la page le dit.
 
@@ -445,8 +455,8 @@ Réglages : Résines
 Facultatif : rien n'en est montré ailleurs tant qu'aucune résine n'est ajoutée. Donnez le
 **Nom de la résine** et sa **Couleur**, puis appuyez sur **Ajouter**. La première est
 considérée comme étant dans la cuve. **Résine dans la cuve** dit laquelle y est ;
-changez-la quand vous remplissez la cuve avec une autre, ici ou dans la fenêtre d'un
-fichier. Chaque impression garde le nom de la résine qui était dans la cuve quand elle a
+changez-la quand vous remplissez la cuve avec une autre, ici ou dans la question
+posée avant de lancer une impression. Chaque impression garde le nom de la résine qui était dans la cuve quand elle a
 fini : il est affiché avec la dernière impression et dans l'historique. Pour donner une
 autre couleur à une résine, ajoutez-la de nouveau sous le même nom. **Retirer** l'enlève
 de la liste ; les impressions faites avec elle gardent son nom.
@@ -547,6 +557,22 @@ Réglages : Version de Mariner
 :ref:`Mettre à jour depuis la page`. Cette partie n'est là que si Mariner peut être mis à
 jour depuis sa page.
 
+Réglages : Ordinateur
+~~~~~~~~~~~~~~~~~~~~~
+
+C'est l'ordinateur qui fait tourner Mariner (le Raspberry Pi). **Redémarrer** et
+**Éteindre** demandent d'abord ; **Annuler** ne fait rien. La page affiche **L'ordinateur
+redémarre. Cette page revient toute seule.** ou **L'ordinateur s'éteint.** Un Raspberry Pi
+éteint ne peut pas être relancé depuis cette page.
+
+Tant qu'une impression est en cours, ou l'était quand l'imprimante a cessé de répondre, la
+page dit qu'elle serait perdue, et ne continue que si vous cochez **J'accepte que
+l'impression soit perdue**. Une imprimante jointe par le réseau continue
+d'imprimer une fois qu'elle a reçu tout le fichier : rien de plus n'est alors demandé. Ni l'un ni l'autre n'est possible pendant
+une mise à jour de Mariner. Depuis Internet, il n'y a pas de boutons, et la page
+affiche **L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.**, sauf
+si ``host_commands`` est activé dans le fichier de configuration (voir :doc:`internet`).
+
 Réglages : Diagnostic
 ~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -574,17 +600,5 @@ une impression est en cours, l'imprimante est éteinte, ou elle ne l'a pas donn�
 à joindre à une demande d'aide ; voir :ref:`Demander de l'aide`. La
 page d'accueil y renvoie (**Voir le diagnostic**) quand l'imprimante ne répond pas.
 Depuis Internet, cette partie est refusée ; voir :doc:`internet`.
-
-Éteindre et redémarrer
-----------------------
-
-Le symbole de marche/arrêt ouvre un petit menu, **Ordinateur qui fait tourner
-Mariner** (c'est le Raspberry Pi), avec **Redémarrer** et **Éteindre**. Un premier appui change le bouton en
-**Confirmer le redémarrage ?** ou **Confirmer l'arrêt ?** ; un second appui
-exécute l'action. Fermer le menu annule. La page affiche **L'ordinateur redémarre. Cette
-page revient toute seule.** ou **L'ordinateur s'éteint.** Un Raspberry Pi éteint ne peut
-pas être relancé depuis cette page. Depuis Internet, le menu n'a pas de boutons et
-affiche **L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.**, sauf
-si ``host_commands`` est activé dans le fichier de configuration (voir :doc:`internet`).
 
 Page suivante : :doc:`password-and-settings`.

@@ -53,12 +53,14 @@ from mariner.file_formats.utils import (
 from mariner.printer import PrinterState, PrintStatus
 from mariner.server.links import printed_extensions
 from mariner.server import (
+    sending,
     adhesion,
     diagnostics,
     film,
     home_assistant,
     layer_picture,
     links,
+    printer_access,
     provenance,
     updating,
     waiting,
@@ -471,6 +473,12 @@ def note_status(
         # Forget the last print, or printing the same file again would
         # start from the layer the previous run ended on.
         reset_progress_tracking()
+        # At rest a moment after a start, it has yet to begin.
+        if (
+            printer_access.is_confirmed_idle(print_status)
+            and printer_access.file_just_started() is None
+        ):
+            printer_access.forget_last_printing()
         progress = 0.0
         print_details = {}
     elif sliced_model_file is None:
@@ -568,6 +576,16 @@ def note_status(
             layer_count,
         )
 
+    if printer_access.is_printing(print_status):
+        printer_access.note_printing(
+            {
+                "state": print_status.state.value,
+                "selected_file": selected_file,
+                "progress": progress,
+                **print_details,
+            }
+        )
+
     history = recorder()
     if history is not None:
         history.observe(
@@ -590,6 +608,11 @@ def note_status(
 def print_status() -> Union[str, Response]:
     print_status, selected_file = shared_status()
     progress, print_details = note_status(print_status, selected_file)
+    last_seen = (
+        printer_access.last_seen_printing()
+        if print_status.state == PrinterState.CLOSED
+        else None
+    )
     return jsonify(
         {
             "state": print_status.state.value,
@@ -598,6 +621,7 @@ def print_status() -> Union[str, Response]:
             **print_details,
             "adhesion_check": adhesion.shown(print_status, selected_file),
             **({"only_watched": True} if links.only_watched() else {}),
+            **({"last_seen": last_seen} if last_seen is not None else {}),
         }
     )
 
@@ -1455,15 +1479,50 @@ def diagnostic_report() -> Response:
     return jsonify(diagnostics.report())
 
 
+def _would_lose_a_print() -> bool:
+    """Whether a print goes on that needs this computer, as far as is known."""
+    if config.get_printer_link()[0] != links.SERIAL:
+        # The printer has the whole file, once it was sent.
+        return sending.path_under_way() is not None
+    if printer_access.file_just_started() is not None:
+        return True
+    try:
+        status, _ = printer_access.read_status()
+    except MarinerException:
+        return printer_access.may_be_printing()
+    if printer_access.is_printing(status):
+        return True
+    if printer_access.is_confirmed_idle(status):
+        return False
+    # Silent, or an answer that settles nothing.
+    return printer_access.may_be_printing()
+
+
+def _stop_host(command: List[str]) -> Response:
+    """Run what stops or restarts the computer. While a print goes on, only
+    where the request says that it is to be lost."""
+    # No print begins between the look and the command.
+    with printer_access.no_print_begins():
+        if printer_access.held_back():
+            return updating.refusal("update_under_way")
+        if request.args.get("lose_print") != "true" and _would_lose_a_print():
+            _refuse(
+                "print_would_be_lost",
+                "Print Under Way",
+                "A print is under way, and needs this computer: it would be lost.",
+                409,
+            )
+        _run_host_command(command)
+    return jsonify({"success": True})
+
+
 @api.route("/host/shutdown", methods=["POST"])
 def host_shutdown() -> Union[str, Response]:
     logger.warning("Host shutdown requested via API")
-    _run_host_command(["systemctl", "--no-ask-password", "poweroff"])
-    return jsonify({"success": True})
+    return _stop_host(["systemctl", "--no-ask-password", "poweroff"])
 
 
 @api.route("/host/reboot", methods=["POST"])
 def host_reboot() -> Union[str, Response]:
     logger.warning("Host reboot requested via API")
-    _run_host_command(["systemctl", "--no-ask-password", "reboot"])
-    return jsonify({"success": True})
+    return _stop_host(["systemctl", "--no-ask-password", "reboot"])

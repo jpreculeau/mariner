@@ -42,7 +42,7 @@ import time
 from contextlib import contextmanager, nullcontext
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, ContextManager, Iterator, Optional, Tuple, Type
+from typing import Any, Callable, ContextManager, Dict, Iterator, Optional, Tuple, Type
 
 import serial
 from pyre_extensions import none_throws
@@ -127,6 +127,64 @@ _last_status: Optional[Tuple[float, PrintStatus, str]] = None
 # started meanwhile (see ``start_print``). Guarded by _memory_lock.
 _just_started: Optional[Tuple[Path, float]] = None
 
+# What was last known of a print, for as long as the printer has not said since
+# that it is over: when, by the clock and by the time that went by, and what the
+# page was told. Too long ago, it says nothing of now.
+LAST_PRINTING_MAX_AGE_SECS = 12 * 3600.0
+_last_printing: Optional[Tuple[float, float, Dict[str, Any]]] = None
+# When a print was started from here that the printer has not spoken of since:
+# nothing to show, but no rest either.
+_last_started: Optional[float] = None
+# When a print was last told to stop from here, until it is at rest
+# or another begins: the printer may speak of it for a while, as the plate goes up.
+_STOPPING_SECS = 5 * 60.0
+_stop_asked: Optional[float] = None
+# Whether it was known since Mariner started: until then, the history tells.
+_printing_known = False
+
+
+def note_printing(told: Dict[str, Any]) -> None:
+    """The printer was just seen printing: *told* is what the page is told."""
+    global _last_printing, _last_started, _printing_known
+    if _stop_asked is not None and time.monotonic() - _stop_asked < _STOPPING_SECS:
+        return
+    _last_printing = (time.time(), time.monotonic(), told)
+    _last_started = None
+    _printing_known = True
+
+
+def forget_last_printing() -> None:
+    global _last_printing, _last_started, _printing_known, _stop_asked
+    _last_printing = None
+    _stop_asked = None
+    _last_started = None
+    _printing_known = True
+
+
+def last_seen_printing() -> Optional[Dict[str, Any]]:
+    """What a printer that no longer answers was last seen printing."""
+    known = _last_printing
+    # The clock of the computer may be set meanwhile; not the time gone by.
+    if known is None or time.monotonic() - known[1] >= LAST_PRINTING_MAX_AGE_SECS:
+        return None
+    return {**known[2], "seen_at": int(known[0])}
+
+
+def may_be_printing() -> bool:
+    """Whether a printer that does not say was printing, last it did."""
+    # Here, not at the top: it imports this module.
+    from mariner.server.providers.sdcp.history import recorder
+
+    started = _last_started
+    if started is not None and time.monotonic() - started < LAST_PRINTING_MAX_AGE_SECS:
+        return True
+    if _printing_known:
+        return last_seen_printing() is not None
+    history = recorder()
+    return history is not None and history.store.seen_printing_within(
+        LAST_PRINTING_MAX_AGE_SECS
+    )
+
 
 class Usage(Enum):
     """What the print in progress means for a file or folder."""
@@ -170,8 +228,10 @@ def forget_everything() -> None:
     The next check then asks the printer, and a print started a moment ago
     is no longer assumed. Used by tests to start from a clean slate.
     """
-    global _last_status, _just_started
+    global _last_status, _just_started, _printing_known
     hold_back(False)
+    forget_last_printing()
+    _printing_known = False
     with _memory_lock:
         _last_status = None
         _just_started = None
@@ -182,6 +242,7 @@ def forget_everything() -> None:
 def forget_printer() -> None:
     """Forget what the printer said: another one is spoken to from now on."""
     forget_status()
+    forget_last_printing()
     forget_firmware_version()
 
 
@@ -228,6 +289,7 @@ def stop_print() -> None:
     ``ChiTuPrinter.stop_printing`` raises, and then nothing is recorded: the
     print may be going on.
     """
+    global _stop_asked
     # Here, not at the top: these import this module.
     from mariner.server import adhesion
     from mariner.server.providers.sdcp.history import recorder
@@ -242,6 +304,8 @@ def stop_print() -> None:
         with printer_session() as printer:
             printer.stop_printing()
             adhesion.forget()
+            forget_last_printing()
+            _stop_asked = time.monotonic()
             # Before anybody can read the status the command led to.
             history = recorder()
             if history is not None:
@@ -434,7 +498,8 @@ def _start_now(
 
 
 def _remember_started(relative_path: str) -> None:
-    global _just_started
+    global _just_started, _last_started, _stop_asked
+    _last_started, _stop_asked = time.monotonic(), None
     started = resolve_in_files_directory(relative_path)
     if started is not None:
         with _memory_lock:

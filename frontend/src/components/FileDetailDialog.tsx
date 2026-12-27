@@ -29,11 +29,9 @@ import { outcomesOf, resinOf } from "@/lib/prints";
 import { MisfitWarning } from "@/components/MisfitWarning";
 import { MoveDialog } from "@/components/MoveDialog";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
-import { WarmthDialog } from "@/components/WarmthDialog";
+import { StartDialog } from "@/components/StartDialog";
 import { FilmNotice } from "@/components/Upkeep";
-import { VatResin } from "@/components/Resins";
 import { toast } from "@/components/ui/sonner";
-import { useStartPrint } from "@/hooks/use-start-print";
 
 interface FileDetailDialogProps {
   file: FileEntry | null;
@@ -56,6 +54,7 @@ export function FileDetailDialog({
   // Whether the reader is being asked if the file is really to be deleted.
   const [askingToDelete, setAskingToDelete] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // The words of the moment, for an answer that comes seconds later.
   const words = useRef({ t, lang });
@@ -71,6 +70,7 @@ export function FileDetailDialog({
     setPrinterOffReason(null);
     setAskingToDelete(false);
     setMoving(false);
+    setStarting(false);
   }, [shownPath]);
 
   // Say why something was refused. True when the file is no longer there,
@@ -91,20 +91,10 @@ export function FileDetailDialog({
     return true;
   };
 
-  const printing = useStartPrint({
-    path: shownPath,
-    onStarted: () => {
-      onOpenChange(false);
-      navigate("/");
-    },
-    // Unless the file is gone (or a folder now) the dialog stays open:
-    // the reader can read why and try again.
-    onRefused: refused,
-  });
   // One thing is done to the file at a time, each asked once however often
   // its button is pressed.
-  const { underWay } = printing;
-  const busy = printing.starting ? "print" : deleting ? "delete" : null;
+  const underWay = useRef(false);
+  const busy = deleting;
 
   const { data: details, dataUpdatedAt } = useQuery({
     queryKey: ["fileDetails", file?.path],
@@ -121,16 +111,7 @@ export function FileDetailDialog({
     return () => clearInterval(timer);
   }, [open]);
 
-  // Whether to pause this print to see that it holds: as the settings say,
-  // until the reader says otherwise for this one.
-  const [checkAdhesion, setCheckAdhesion] = useState<boolean | null>(null);
-  useEffect(() => setCheckAdhesion(null), [shownPath]);
-  const adhesionDefault = details?.adhesion_check;
-
   if (!file) return null;
-
-  const print = (warmth?: "wait" | "ignore") =>
-    printing.start({ adhesion: checkAdhesion ?? undefined, warmth });
 
   const previewUrl = api.filePreviewUrl(file.path, dataUpdatedAt);
 
@@ -204,7 +185,7 @@ export function FileDetailDialog({
           variant="secondary"
           size="sm"
           className="gap-1.5 justify-self-start"
-          aria-disabled={busy !== null}
+          aria-disabled={busy}
           onClick={() => {
             if (!busy) setMoving(true);
           }}
@@ -301,29 +282,6 @@ export function FileDetailDialog({
             )}
 
             {details && <FilmNotice layers={details.layer_count} />}
-
-            <VatResin last={details?.prints?.last_resin} />
-
-            {adhesionDefault != null && (
-              <div className="flex items-start gap-3">
-                <input
-                  id="check-adhesion"
-                  type="checkbox"
-                  checked={checkAdhesion ?? adhesionDefault}
-                  aria-describedby="check-adhesion-hint"
-                  onChange={(event) => setCheckAdhesion(event.target.checked)}
-                  className="mt-0.5 h-5 w-5 shrink-0 accent-signal-ink ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                />
-                <div className="min-w-0 text-sm">
-                  <label htmlFor="check-adhesion" className="font-medium">
-                    {t("file.adhesion")}
-                  </label>
-                  <p id="check-adhesion-hint" className="text-muted-foreground">
-                    {t("file.adhesion.hint")}
-                  </p>
-                </div>
-              </div>
-            )}
           </>
         )}
 
@@ -332,34 +290,24 @@ export function FileDetailDialog({
           <Button
             variant="ghost"
             className="gap-2 text-muted-foreground"
-            aria-disabled={busy !== null}
+            aria-disabled={busy}
             onClick={() => {
               if (!busy) setAskingToDelete(true);
             }}
           >
-            {busy === "delete" ? (
-              spinner
-            ) : (
-              <Trash2 className="h-4 w-4" aria-hidden />
-            )}
-            {busy === "delete" ? t("file.deleting") : t("file.delete")}
+            {busy ? spinner : <Trash2 className="h-4 w-4" aria-hidden />}
+            {busy ? t("file.deleting") : t("file.delete")}
           </Button>
           {file.can_be_printed && (
             <Button
               className="gap-2"
-              aria-disabled={busy !== null}
-              onClick={() => print()}
+              aria-disabled={busy}
+              onClick={() => {
+                if (!busy) setStarting(true);
+              }}
             >
-              {busy === "print" ? (
-                spinner
-              ) : (
-                <Play className="h-4 w-4" aria-hidden />
-              )}
-              {busy === "print"
-                ? t("file.starting")
-                : details?.misfit
-                  ? t("file.print.anyway")
-                  : t("file.print")}
+              <Play className="h-4 w-4" aria-hidden />
+              {t("file.print")}
             </Button>
           )}
         </DialogFooter>
@@ -404,12 +352,19 @@ export function FileDetailDialog({
         </DialogContent>
       </Dialog>
 
-      <WarmthDialog
-        question={printing.question}
-        onWait={() => print("wait")}
-        onNow={() => print("ignore")}
-        onCancel={printing.dropQuestion}
-      />
+      {starting && (
+        <StartDialog
+          file={file}
+          onClose={(gone) => {
+            setStarting(false);
+            if (gone) onOpenChange(false);
+          }}
+          onStarted={() => {
+            onOpenChange(false);
+            navigate("/");
+          }}
+        />
+      )}
 
       <PrinterOffDialog
         reason={printerOffReason}

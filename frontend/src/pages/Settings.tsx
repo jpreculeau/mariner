@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { AccessKeys } from "@/components/AccessKeys";
 import { Appearance } from "@/components/Appearance";
+import { Computer } from "@/components/Computer";
 import { Diagnostics } from "@/components/Diagnostics";
 import { Cameras } from "@/components/Cameras";
 import { HomeAssistant } from "@/components/HomeAssistant";
@@ -427,6 +428,10 @@ export default function Settings() {
         <Updates
           around={(shown) => <Part title={t("updates.title")}>{shown}</Part>}
         />
+
+        <Part title={t("power.heading")}>
+          <Computer />
+        </Part>
 
         <Part id="diagnostics" title={t("settings.diagnostics")}>
           <Diagnostics />

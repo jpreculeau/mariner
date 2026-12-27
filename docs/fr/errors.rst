@@ -329,6 +329,10 @@ L'impression et l'imprimante
      - ``print_in_progress``
      - Attendez la fin de l'impression, ou annulez-la, puis réessayez. Voir :doc:`troubleshooting`.
 
+   * - Une impression est en cours et a besoin de cet ordinateur : elle serait perdue.
+     - ``print_would_be_lost``
+     - Attendez la fin de l'impression avant d'éteindre ou de redémarrer. Un programme ajoute ``?lose_print=true`` à l'adresse pour le faire quand même. Voir « Réglages : Ordinateur » dans :doc:`screens`.
+
    * - Une impression vient d'être lancée. Les fichiers sont protégés pendant une demi-minute après un lancement, même si l'impression a été annulée. Réessayez dans un instant.
      - ``print_just_started``
      - Réessayez une demi-minute plus tard. Voir :doc:`troubleshooting`.

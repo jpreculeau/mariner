@@ -633,7 +633,8 @@ describe("Index", () => {
       content = withContent();
       vi.spyOn(api, "printStatus").mockResolvedValue(idle);
       vi.spyOn(api, "lastPrint").mockResolvedValue(null);
-      vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
+      vi.spyOn(api, "fileDetails").mockRejectedValue(new Error("unread"));
+      vi.spyOn(api, "warmthQuestion").mockResolvedValue(null);
       vi.spyOn(api, "printerCommand").mockResolvedValue(undefined);
       vi.spyOn(api, "printedFiles").mockResolvedValue({
         files: [
@@ -663,12 +664,18 @@ describe("Index", () => {
       const file = await screen.findByRole("button", { name: /dragon\.ctb/ });
       file.focus();
       fireEvent.click(file);
-      return screen.findByRole("button", { name: "Start print" });
+      const start = await screen.findByRole("button", { name: "Yes, print" });
+      await waitFor(() =>
+        expect(start).not.toHaveAttribute("aria-disabled", "true"),
+      );
+      return start;
     }
 
     it("go once one is printing, and focus with them", async () => {
       const start = await openIt();
       fireEvent.click(start);
+      // In two steps: the window goes, then gives focus back.
+      await act(() => vi.advanceTimersByTimeAsync(0));
       await act(() => vi.advanceTimersByTimeAsync(500));
       // Back where it was, on the file, until the printer has begun.
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -679,10 +686,11 @@ describe("Index", () => {
       expect(content).toHaveFocus();
     });
 
-    it("give focus to the page when the one that had it is deleted", async () => {
-      vi.spyOn(api, "deleteFile").mockResolvedValue(undefined);
-      await openIt();
-      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    it("give focus to the page when the one that had it is gone", async () => {
+      vi.mocked(api.printerCommand).mockRejectedValue(
+        new ApiError(404, "It is no longer there.", "file_gone"),
+      );
+      const start = await openIt();
       // The list comes once the window is closed, as over a network.
       vi.mocked(api.printedFiles).mockImplementation(
         () =>
@@ -690,12 +698,10 @@ describe("Index", () => {
             setTimeout(() => resolve({ files: [] }), 800),
           ),
       );
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Delete the file" }),
-      );
-      // In two steps: the window goes, then gives focus back.
+      fireEvent.click(start);
       await act(() => vi.advanceTimersByTimeAsync(0));
       await act(() => vi.advanceTimersByTimeAsync(400));
+      expect(screen.queryByRole("dialog")).toBeNull();
       expect(screen.getByRole("button", { name: /dragon/ })).toHaveFocus();
       await act(() => vi.advanceTimersByTimeAsync(600));
       expect(screen.queryByText("Print again")).toBeNull();
@@ -809,7 +815,7 @@ describe("Index", () => {
 
   it("does not go on showing a state it no longer knows", async () => {
     // Mariner stopped answering during a print: what it last said of the
-    // printer is not what the printer is doing now.
+    // printer is not what the printer is doing now, and is given its time.
     vi.spyOn(api, "printStatus")
       .mockResolvedValueOnce(printing)
       .mockRejectedValue(
@@ -823,10 +829,33 @@ describe("Index", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Mariner cannot be reached" }),
+      await screen.findByRole("heading", { name: /^Last heard of at / }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "The print may be going on. Check that the computer running Mariner",
+    );
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    // Nothing to press that could not be carried out.
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
     expect(screen.queryByText("Printing")).toBeNull();
+  });
+
+  it("says that a silent printer was printing, also to a page just opened", async () => {
+    const seen_at = new Date(2026, 0, 1, 14, 32).getTime() / 1000;
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      state: "CLOSED",
+      selected_file: "",
+      progress: 0,
+      last_seen: { ...printing, state: "PAUSED", ends_at: null, seen_at },
+    });
+    renderIndex();
+    expect(
+      await screen.findByRole("heading", { name: /^Last heard of at 2:32/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^The print was paused. The printer does not answer/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Printer not answering")).toBeNull();
   });
 
   it("says how a command went in the language of the page as it is then", async () => {
@@ -926,7 +955,7 @@ describe("Index", () => {
 
       fireEvent.click(pause);
 
-      await screen.findByRole("alert");
+      await screen.findByRole("heading", { name: /^Last heard of/ });
       expect(document.activeElement).toBe(content);
     } finally {
       content.remove();

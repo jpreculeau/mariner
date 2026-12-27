@@ -87,8 +87,9 @@ Get the printer ready as its manual says (the resin and the build plate
 included). Press the file in the list. A window opens with the name of the
 file, a preview of the print, and its figures: **Layers**, **Print time**,
 **Height**, when it **Would end around** if started now and, where the file says
-how much, the **Resin needed**. Press **Start print**. The page says **Print started** and takes
-you back to the home page.
+how much, the **Resin needed**. Press **Start print**: the page
+asks whether the plate is empty, the vat filled and the lid closed. Press **Yes, print**. The
+page says **Print started** and takes you back to the home page.
 
 Follow the print
 ----------------
