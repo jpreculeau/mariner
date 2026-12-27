@@ -24,6 +24,10 @@ const none: HomeAssistantLink = {
   heater_timer: "",
   heat_on_file: false,
   heat_wait_minutes: 60,
+  wait_warm: false,
+  warm_from: 22,
+  warm_to: 35,
+  warm_minutes: 5,
   fan: "",
   fan_timer: "",
   fan_minutes: 30,
@@ -110,6 +114,7 @@ describe("HomeAssistant", () => {
       fan_timer: "",
       light: "",
       heat_on_file: false,
+      wait_warm: false,
       light_follows: false,
       light_resin: false,
     });
@@ -244,6 +249,73 @@ describe("HomeAssistant", () => {
       heater: "",
       heat_on_file: false,
     });
+  });
+
+  it("has prints wait for the right temperature only when asked", async () => {
+    draw({ ...linked, sensor: "sensor.shed" });
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
+    const box = await screen.findByRole("checkbox", {
+      name: "Wait for the right temperature before printing",
+    });
+    expect(box).not.toBeChecked();
+    expect(screen.queryByLabelText("From (°C)")).toBeNull();
+    fireEvent.click(box);
+    expect(screen.getByLabelText("From (°C)")).toHaveValue(22);
+    for (const [label, wrong, right] of [
+      ["From (°C)", "35", "20"],
+      ["To (°C)", "51", "30"],
+      ["Held for (minutes)", "31", "10"],
+    ]) {
+      type(label, wrong);
+      press("Save and try");
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "from 10 to 50 °C",
+      );
+      type(label, right);
+    }
+    expect(save).not.toHaveBeenCalled();
+    press("Save and try");
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0][0]).toMatchObject({
+      wait_warm: true,
+      warm_from: 20,
+      warm_to: 30,
+      warm_minutes: 10,
+    });
+  });
+
+  it.each([
+    ["with a heater that goes off before", true],
+    ["without a heater", false],
+  ])("minds how long the heater stays on: %s", async (_, heated) => {
+    draw({
+      ...linked,
+      sensor: "sensor.shed",
+      wait_warm: true,
+      heater: heated ? "switch.heater" : "",
+      heater_timer: heated ? "timer.heater" : "",
+      heat_wait_minutes: 5,
+    });
+    const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
+    await screen.findByLabelText("From (°C)");
+    press("Save and try");
+    await screen.findByRole(heated ? "alert" : "status");
+    expect(save).toHaveBeenCalledTimes(heated ? 0 : 1);
+    // With no sensor there is nothing to wait for.
+    type("Temperature sensor (optional)", "");
+    expect(screen.queryByLabelText("From (°C)")).toBeNull();
+    press("Save and try");
+    await waitFor(() =>
+      expect(save.mock.lastCall?.[0]).toMatchObject({ wait_warm: false }),
+    );
   });
 
   it("asks for a timer with a fan, and for how long it goes on", async () => {
@@ -431,6 +503,7 @@ describe("HomeAssistant", () => {
       fan_timer: "",
       light: "",
       heat_on_file: false,
+      wait_warm: false,
       light_follows: false,
       light_resin: false,
     });

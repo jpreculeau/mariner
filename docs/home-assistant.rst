@@ -186,6 +186,44 @@ sends a file to Mariner switches it on.
 If Mariner restarts while it waits for a print, the heater is switched off a few
 minutes later.
 
+Printing once it is warm enough
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Resin prints badly in the cold. Where a sensor is named, **Wait for the right
+temperature before printing** can be ticked in the settings; it is not to begin with.
+You then set the temperatures you print at, from 22 to 35 °C to begin with, and for how
+many minutes they are to be held, 5 to begin with. What is measured is the air: resin
+warms up more slowly.
+
+Nothing changes when it is warm enough: a print starts at once. When it is not, the
+page asks what to do:
+
+- **Heat, then print**: Mariner switches the heater on, and starts the print by itself
+  once the temperature has been right for long enough. Without a heater the button is
+  **Wait, then print**. Make sure first that the plate is clear, the vat filled and the
+  cover closed: Mariner cannot see them, and the printer starts with nobody next to it.
+- **Print now**: whatever the temperature. It is the only one offered when it is too hot,
+  when the sensor says nothing, and from the Internet.
+
+The dashboard shows the print that waits, with **Give up** and **Print now**. One print
+waits at a time, for as long as the heater may stay on for a print, and never for more
+than an hour.
+
+Whenever Mariner is not sure, it does not start the print, and says why on the
+dashboard and in a message:
+
+- it got too hot, or the temperature was not reached, or not held, in time;
+- the sensor, the printer or the heater did not answer, three times in a row;
+- the file was replaced, moved or deleted, or these settings were changed;
+- the heater was switched off, from here or elsewhere, or another print was started;
+- Mariner was stopped: a print that waited is never started after that.
+
+It is not tried again, and a heater switched on for that print is switched off, unless
+another print is under way.
+
+This is for prints started from the page. A slicer that starts a print does so
+at once, as before. A print can be made to wait from the local network alone.
+
 The fan
 -------
 
@@ -337,6 +375,10 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
      - A file arrived, from the page or a slicer.
    * - ``print_started``
      - A print began, wherever it was started from.
+   * - ``print_launched``
+     - A print that waited until it was warm enough was started by Mariner.
+   * - ``print_not_launched``
+     - A print that waited was not started. The dashboard says why.
    * - ``print_finished``
      - It reached its end.
    * - ``print_stopped``

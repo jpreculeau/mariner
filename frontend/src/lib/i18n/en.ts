@@ -335,6 +335,12 @@ export const en = {
     "Nothing was changed: the fan needs a timer of Home Assistant, which switches it off after the printer.",
   "homeAssistant.waitNotValid":
     "Nothing was changed: a time is from 5 to 240 minutes.",
+  "homeAssistant.waitWarm": "Wait for the right temperature before printing",
+  "homeAssistant.warm_from": "From (°C)",
+  "homeAssistant.warm_to": "To (°C)",
+  "homeAssistant.warm_minutes": "Held for (minutes)",
+  "homeAssistant.warmNotValid":
+    "Nothing was changed: the temperatures are from 10 to 50\u00a0°C, the lowest first, held for 1 to 30 minutes and for less than the heater stays on.",
   "homeAssistant.save": "Save and try",
   "homeAssistant.remove": "Remove the link and its token",
   "homeAssistant.sent":
@@ -829,6 +835,47 @@ export const en = {
   "file.print": "Start print",
   "file.print.anyway": "Start print anyway",
   "file.starting": "Starting…",
+  "warmth.title": "The temperature is {degrees}",
+  "warmth.unknown": "Temperature not known",
+  "warmth.too_cold": "That is below the {from}\u00a0°C you set for printing.",
+  "warmth.too_hot": "That is above the {to}\u00a0°C you set for printing.",
+  "warmth.temperature_unknown": "The sensor does not say how warm it is.",
+  "warmth.heats":
+    "Mariner can switch the heater on, and start the print by itself once it has stayed warm enough.",
+  "warmth.waits":
+    "Mariner can start the print by itself once it has stayed warm enough.",
+  "warmth.check":
+    "Before that: is the plate clear, the vat filled and the cover closed?",
+  "warmth.now": "Print now",
+  "warmth.heat": "Heat, then print",
+  "warmth.wait": "Wait, then print",
+  "warmth.waiting": "The print starts once it is warm enough",
+  "waiting.title": "Waiting for the right temperature",
+  "waiting.temperature": "It is {degrees}, for {from} to {to}\u00a0°C.",
+  "waiting.until":
+    "The print is given up at {time} if it has not started by then.",
+  "waiting.steady": "The print starts in {duration} if it stays so.",
+  "waiting.cancel": "Give up",
+  "waiting.read": "Understood",
+  "waiting.notStarted": "Not printed: {file}",
+  "waiting.unsure": "Maybe started: {file}",
+  "waiting.heaterLeft": "The heater could not be switched off: go and see it.",
+  "waiting.why.too_hot": "It got too hot.",
+  "waiting.why.too_long":
+    "The right temperature was not reached, or not held for long enough, in time.",
+  "waiting.why.temperature_unknown":
+    "The sensor no longer said how warm it was.",
+  "waiting.why.printer_silent": "The printer no longer said that it was idle.",
+  "waiting.why.printing": "Another print was under way.",
+  "waiting.why.file_changed":
+    "The file was replaced, moved or deleted meanwhile.",
+  "waiting.why.settings_changed": "The settings were changed meanwhile.",
+  "waiting.why.heater_off": "The heater was switched off meanwhile.",
+  "waiting.why.heater_silent": "The heater no longer said whether it was on.",
+  "waiting.why.restarted": "Mariner stopped meanwhile.",
+  "waiting.why.failed": "Something went wrong on the way. The log says what.",
+  "waiting.why.unsure":
+    "The printer was told to print, and its answer was lost. Go and see it.",
   "file.delete.title": "Delete this file?",
   "file.delete.text": "{file} will be deleted for good.",
   "file.delete.confirm": "Delete the file",
@@ -916,6 +963,26 @@ export const en = {
   "error.resins_full":
     "Nothing was changed: there are too many resins already. Remove one first.",
   "error.resin_not_found": "This resin is no longer in the list.",
+  "error.already_waiting":
+    "Another print is waiting for the right temperature already. Give it up first, on the dashboard.",
+  "error.wait_not_set_up":
+    "Waiting for the right temperature is not set up. See the settings, under Home Assistant.",
+  "error.wait_local_only":
+    "A print can be made to wait from the local network alone.",
+  "error.printer_not_ready":
+    "The printer does not say that it is ready, or a print has only just ended: no print can wait for it. Check that it is on and idle, and try again in a moment.",
+  "error.wait_no_heater":
+    "The heater could not be switched on, and nothing was started. See the settings, under Home Assistant.",
+  "error.wait_heater_left":
+    "The print is given up, but the heater could not be switched off. Go and see it.",
+  "error.wait_over": "This print is not waiting any more.",
+  "error.wait_started":
+    "Too late: it was warm enough, and the print has started.",
+  "error.wait_file_changed":
+    "The file is no longer the one that was to be printed. Start it again from the files.",
+  "error.too_cold": "It is too cold to print.",
+  "error.too_hot": "It is too hot to print.",
+  "error.temperature_unknown": "The sensor does not say how warm it is.",
   "error.name_taken":
     "A file or a folder of this name is already there, and nothing was changed. Choose another name or another folder.",
   "error.kind_changed":

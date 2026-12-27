@@ -190,6 +190,45 @@ le monde : quiconque envoie un fichier à Mariner l'allume.
 Si Mariner redémarre pendant qu'il attend une impression, le chauffage est éteint
 quelques minutes plus tard.
 
+Imprimer une fois la bonne température atteinte
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+La résine s'imprime mal au froid. Si un capteur est nommé, la case **Attendre la bonne
+température avant de lancer une impression** peut être cochée dans les réglages ; elle ne
+l'est pas au départ. Vous choisissez alors les températures auxquelles vous imprimez, de
+22 à 35 °C au départ, et combien de minutes elles doivent être tenues, 5 au départ. C'est
+l'air qui est mesuré : la résine se réchauffe plus lentement.
+
+Rien ne change quand il fait assez chaud : l'impression part tout de suite. Sinon, la
+page demande quoi faire :
+
+- **Chauffer puis lancer** : Mariner allume le chauffage, et lance l'impression tout seul
+  une fois la bonne température tenue assez longtemps. Sans chauffage, le bouton est
+  **Attendre puis lancer**. Vérifiez d'abord que le plateau est vide, la cuve remplie et
+  le capot fermé : Mariner ne les voit pas, et l'imprimante part sans personne à côté.
+- **Lancer maintenant** : quelle que soit la température. C'est le seul proposé quand il
+  fait trop chaud, quand le capteur ne dit rien, et depuis Internet.
+
+Le tableau de bord montre l'impression en attente, avec **Abandonner** et **Lancer
+maintenant**. Une seule impression attend à la fois, aussi longtemps que le chauffage peut
+rester allumé pour une impression, et jamais plus d'une heure.
+
+Dès que Mariner n'est pas sûr, il ne lance pas l'impression, et dit pourquoi sur le tableau
+de bord et dans un message :
+
+- il a fait trop chaud, ou la température n'a pas été atteinte ou tenue à temps ;
+- le capteur, l'imprimante ou le chauffage n'a pas répondu, trois fois de suite ;
+- le fichier a été remplacé, déplacé ou supprimé, ou ces réglages ont été changés ;
+- le chauffage a été éteint, ici ou ailleurs, ou une autre impression a été lancée ;
+- Mariner a été arrêté : une impression qui attendait n'est jamais lancée ensuite.
+
+Il n'y a pas de second essai, et un chauffage allumé pour cette impression est éteint, sauf
+si une autre impression est en cours.
+
+Cela vaut pour les impressions lancées depuis la page. Un trancheur qui lance une
+impression le fait tout de suite, comme avant. Une impression ne peut être mise en attente
+que depuis le réseau local.
+
 La ventilation
 --------------
 
@@ -347,6 +386,10 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
      - Un fichier est arrivé, depuis la page ou un trancheur.
    * - ``print_started``
      - Une impression a commencé, d'où qu'elle ait été lancée.
+   * - ``print_launched``
+     - Une impression qui attendait la bonne température a été lancée par Mariner.
+   * - ``print_not_launched``
+     - Une impression qui attendait n'a pas été lancée. Le tableau de bord dit pourquoi.
    * - ``print_finished``
      - Elle est arrivée à sa fin.
    * - ``print_stopped``

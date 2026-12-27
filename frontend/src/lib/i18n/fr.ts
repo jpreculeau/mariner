@@ -343,6 +343,13 @@ export const fr: Record<TextKey, string> = {
     "Rien n'a été changé\u00a0: la ventilation demande une minuterie de Home Assistant, qui l'éteint après l'imprimante.",
   "homeAssistant.waitNotValid":
     "Rien n'a été changé\u00a0: une durée va de 5 à 240 minutes.",
+  "homeAssistant.waitWarm":
+    "Attendre la bonne température avant de lancer une impression",
+  "homeAssistant.warm_from": "À partir de (°C)",
+  "homeAssistant.warm_to": "Jusqu'à (°C)",
+  "homeAssistant.warm_minutes": "Tenue pendant (minutes)",
+  "homeAssistant.warmNotValid":
+    "Rien n'a été changé\u00a0: les températures vont de 10 à 50\u00a0°C, la plus basse d'abord, tenues de 1 à 30 minutes et moins longtemps que le chauffage ne reste allumé.",
   "homeAssistant.save": "Enregistrer et essayer",
   "homeAssistant.remove": "Retirer le lien et son jeton",
   "homeAssistant.sent":
@@ -848,6 +855,52 @@ export const fr: Record<TextKey, string> = {
   "file.print": "Lancer l'impression",
   "file.print.anyway": "Lancer quand même",
   "file.starting": "Lancement…",
+  "warmth.title": "Il fait {degrees}",
+  "warmth.unknown": "Température inconnue",
+  "warmth.too_cold":
+    "C'est moins que les {from}\u00a0°C que vous avez choisis pour imprimer.",
+  "warmth.too_hot":
+    "C'est plus que les {to}\u00a0°C que vous avez choisis pour imprimer.",
+  "warmth.temperature_unknown":
+    "Le capteur ne dit pas quelle température il fait.",
+  "warmth.heats":
+    "Mariner peut allumer le chauffage, puis lancer l'impression tout seul une fois la bonne température tenue.",
+  "warmth.waits":
+    "Mariner peut lancer l'impression tout seul une fois la bonne température tenue.",
+  "warmth.check":
+    "Avant cela\u00a0: le plateau est-il vide, la cuve remplie et le capot fermé\u00a0?",
+  "warmth.now": "Lancer maintenant",
+  "warmth.heat": "Chauffer puis lancer",
+  "warmth.wait": "Attendre puis lancer",
+  "warmth.waiting": "L'impression sera lancée à la bonne température",
+  "waiting.title": "En attente de la bonne température",
+  "waiting.temperature": "Il fait {degrees}, pour {from} à {to}\u00a0°C.",
+  "waiting.until":
+    "L'impression est abandonnée à {time} si elle n'a pas commencé d'ici là.",
+  "waiting.steady":
+    "L'impression est lancée dans {duration} si cela se maintient.",
+  "waiting.cancel": "Abandonner",
+  "waiting.read": "Compris",
+  "waiting.notStarted": "Impression non lancée\u00a0: {file}",
+  "waiting.unsure": "Impression peut-être lancée\u00a0: {file}",
+  "waiting.heaterLeft":
+    "Le chauffage n'a pas pu être éteint\u00a0: allez le voir.",
+  "waiting.why.too_hot": "Il a fait trop chaud.",
+  "waiting.why.too_long":
+    "La bonne température n'a pas été atteinte, ou pas tenue assez longtemps, à temps.",
+  "waiting.why.temperature_unknown":
+    "Le capteur ne donnait plus la température.",
+  "waiting.why.printer_silent": "L'imprimante ne se disait plus prête.",
+  "waiting.why.printing": "Une autre impression était en cours.",
+  "waiting.why.file_changed":
+    "Le fichier a été remplacé, déplacé ou supprimé entre-temps.",
+  "waiting.why.settings_changed": "Les réglages ont été changés entre-temps.",
+  "waiting.why.heater_off": "Le chauffage a été éteint entre-temps.",
+  "waiting.why.heater_silent": "Le chauffage ne disait plus s'il était allumé.",
+  "waiting.why.restarted": "Mariner s'est arrêté entre-temps.",
+  "waiting.why.failed": "Quelque chose s'est mal passé. Le journal dit quoi.",
+  "waiting.why.unsure":
+    "L'imprimante a reçu l'ordre d'imprimer, et sa réponse s'est perdue. Allez la voir.",
   "file.delete.title": "Supprimer ce fichier ?",
   "file.delete.text": "{file} sera supprimé définitivement.",
   "file.delete.confirm": "Supprimer le fichier",
@@ -935,6 +988,27 @@ export const fr: Record<TextKey, string> = {
   "error.resins_full":
     "Rien n'a été changé\u00a0: il y a déjà trop de résines. Retirez-en une d'abord.",
   "error.resin_not_found": "Cette résine n'est plus dans la liste.",
+  "error.already_waiting":
+    "Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur le tableau de bord.",
+  "error.wait_not_set_up":
+    "L'attente de la bonne température n'est pas réglée. Voyez les réglages, à la partie Home Assistant.",
+  "error.wait_local_only":
+    "Une impression ne peut être mise en attente que depuis le réseau local.",
+  "error.printer_not_ready":
+    "L'imprimante ne se dit pas prête, ou une impression vient de finir\u00a0: aucune impression ne peut attendre. Vérifiez qu'elle est allumée et au repos, et réessayez dans un instant.",
+  "error.wait_no_heater":
+    "Le chauffage n'a pas pu être allumé, et rien n'a été lancé. Voyez les réglages, à la partie Home Assistant.",
+  "error.wait_heater_left":
+    "L'impression est abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.",
+  "error.wait_over": "Cette impression n'attend plus.",
+  "error.wait_started":
+    "Trop tard\u00a0: la température était bonne et l'impression a commencé.",
+  "error.wait_file_changed":
+    "Le fichier n'est plus celui qui devait être imprimé. Relancez-le depuis les fichiers.",
+  "error.too_cold": "Il fait trop froid pour imprimer.",
+  "error.too_hot": "Il fait trop chaud pour imprimer.",
+  "error.temperature_unknown":
+    "Le capteur ne dit pas quelle température il fait.",
   "error.name_taken":
     "Un fichier ou un dossier porte déjà ce nom à cet endroit, et rien n'a été changé. Choisissez un autre nom ou un autre dossier.",
   "error.kind_changed":

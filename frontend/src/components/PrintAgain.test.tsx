@@ -93,7 +93,12 @@ describe("PrintAgain", () => {
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Start print" }),
     );
-    expect(start).toHaveBeenCalledWith("start_print", "sub/a.ctb", undefined);
+    expect(start).toHaveBeenCalledWith(
+      "start_print",
+      "sub/a.ctb",
+      undefined,
+      undefined,
+    );
   });
 
   it("asks again when another print has ended", async () => {

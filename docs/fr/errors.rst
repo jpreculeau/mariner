@@ -311,6 +311,54 @@ L'impression et l'imprimante
      - ``print_just_started``
      - Réessayez une demi-minute plus tard. Voir :doc:`troubleshooting`.
 
+   * - Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur le tableau de bord.
+     - ``already_waiting``
+     - Abandonnez la première sur le tableau de bord, ou laissez-la être imprimée. Voir :doc:`home-assistant`.
+
+   * - L'attente de la bonne température n'est pas réglée. Voyez les réglages, à la partie Home Assistant.
+     - ``wait_not_set_up``
+     - Voir :doc:`home-assistant`.
+
+   * - Une impression ne peut être mise en attente que depuis le réseau local.
+     - ``wait_local_only``
+     - Demandez-le depuis le réseau local, ou lancez maintenant. Voir :doc:`home-assistant`.
+
+   * - L'imprimante ne se dit pas prête, ou une impression vient de finir : aucune impression ne peut attendre. Vérifiez qu'elle est allumée et au repos, et réessayez dans un instant.
+     - ``printer_not_ready``
+     - Vérifiez que l'imprimante est allumée, au repos et qu'elle répond. Voir :doc:`troubleshooting`.
+
+   * - Le chauffage n'a pas pu être allumé, et rien n'a été lancé. Voyez les réglages, à la partie Home Assistant.
+     - ``wait_no_heater``
+     - Essayez le lien dans les réglages. Voir :doc:`home-assistant`.
+
+   * - L'impression est abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.
+     - ``wait_heater_left``
+     - Éteignez le chauffage à la main. Voir :doc:`home-assistant`.
+
+   * - Cette impression n'attend plus.
+     - ``wait_over``
+     - Regardez de nouveau le tableau de bord. Voir :doc:`home-assistant`.
+
+   * - Trop tard : la température était bonne et l'impression a commencé.
+     - ``wait_started``
+     - Annulez l'impression si vous n'en voulez plus. Voir :doc:`home-assistant`.
+
+   * - Le fichier n'est plus celui qui devait être imprimé. Relancez-le depuis les fichiers.
+     - ``wait_file_changed``
+     - Ouvrez le fichier et relancez-le. Voir :doc:`home-assistant`.
+
+   * - Il fait trop froid pour imprimer.
+     - ``too_cold``
+     - Attendez, ou lancez maintenant. Voir :doc:`home-assistant`.
+
+   * - Il fait trop chaud pour imprimer.
+     - ``too_hot``
+     - Laissez refroidir, ou lancez maintenant. Voir :doc:`home-assistant`.
+
+   * - Le capteur ne dit pas quelle température il fait.
+     - ``temperature_unknown``
+     - Regardez le capteur dans Home Assistant, ou lancez maintenant. Voir :doc:`home-assistant`.
+
    * - Ce fichier est en cours d'impression : il ne peut pas être modifié avant la fin de l'impression.
      - ``file_in_use``
      - Attendez la fin de l'impression, ou annulez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir :doc:`troubleshooting`.

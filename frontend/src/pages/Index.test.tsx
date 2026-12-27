@@ -58,6 +58,29 @@ function renderIndex() {
 }
 
 describe("Index", () => {
+  it("does not say that it is ready while a print waits to start", async () => {
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      ...printing,
+      state: "IDLE",
+    });
+    vi.spyOn(api, "waiting").mockResolvedValue({
+      waiting: {
+        id: "one",
+        file: "a.ctb",
+        temperature: null,
+        from: 22,
+        to: 35,
+        ends_at: 1_800_000_000,
+        heats: true,
+        steady_in: null,
+      },
+      ended: null,
+    });
+    renderIndex();
+    expect(await screen.findByText("a.ctb")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /files/i })).toBeNull();
+  });
+
   it("asks which printer this is, but not during a print", async () => {
     vi.spyOn(api, "settings").mockResolvedValue({
       settings: {

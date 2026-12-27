@@ -5,6 +5,7 @@ import { AdhesionNotice } from "@/components/AdhesionNotice";
 import { PrintControls } from "@/components/PrintControls";
 import { CameraPictures } from "@/components/CameraPictures";
 import { Equipment } from "@/components/Equipment";
+import { PrintWaiting } from "@/components/PrintWaiting";
 import { PrintAgain } from "@/components/PrintAgain";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { StatusIndicator } from "@/components/StatusIndicator";
@@ -12,6 +13,7 @@ import { WhichPrinter } from "@/components/WhichPrinter";
 import { api, mapPrinterState, type PrinterStatus } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
+import { useWaiting } from "@/hooks/use-waiting";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
 import { toast } from "@/components/ui/sonner";
@@ -48,6 +50,9 @@ export default function Index() {
     refetchInterval: 5000,
     enabled: status === "idle",
   });
+
+  // "Ready to print" is not to be said of a printer about to start.
+  const { data: waits } = useWaiting();
 
   // The buttons of a print go when it is over, and the question of the
   // printer when one begins; with them, what may have focus.
@@ -184,7 +189,9 @@ export default function Index() {
         </div>
       )}
 
-      {status === "idle" && (
+      <PrintWaiting />
+
+      {status === "idle" && !waits?.waiting && (
         <div className="flex flex-col items-center justify-center rounded-lg border bg-card px-6 py-16">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10">
             <CheckCircle2 className="h-8 w-8 text-success" aria-hidden />

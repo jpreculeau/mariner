@@ -238,7 +238,16 @@ def pause_print_if(still: Callable[[PrintStatus, str], bool]) -> bool:
     return True
 
 
-def start_print(name: str, check_adhesion: Optional[bool] = None) -> str:
+def is_printing(status: PrintStatus) -> bool:
+    """Whether the printer reports a print, be it paused."""
+    return status.state in _ACTIVE_STATES
+
+
+def start_print(
+    name: str,
+    check_adhesion: Optional[bool] = None,
+    only_if: Optional[Callable[[PrintStatus], None]] = None,
+) -> str:
     """Tell the printer to print the file a client calls *name*.
 
     Every interface starts a print through here. Returns the path that was
@@ -274,6 +283,9 @@ def start_print(name: str, check_adhesion: Optional[bool] = None) -> str:
 
     *check_adhesion* says whether to pause this print early on to see that it
     holds (see ``adhesion``); None leaves it to the settings.
+
+    *only_if* is given what the printer just reported, once no file can change
+    any more: whatever it raises is raised here, and nothing was sent.
     """
     # Here, not at the top: these import this module.
     from mariner.server import adhesion
@@ -286,6 +298,8 @@ def start_print(name: str, check_adhesion: Optional[bool] = None) -> str:
             raise PrintAlreadyRunning()
         if file_just_started() is not None:
             raise PrintJustStarted()
+        if only_if is not None:
+            only_if(status)
         with printer_session() as printer:
             try:
                 printer.start_printing(relative_path)
@@ -337,7 +351,7 @@ def read_status() -> Tuple[PrintStatus, str]:
     a few attempts, is reported as CLOSED with no selected file, so callers
     never have to handle a serial failure themselves. An answer of nothing
     but ``ok`` is reported as IDLE with ``counters_seen`` False, which
-    settles nothing either (see ``_is_confirmed_idle``).
+    settles nothing either (see ``is_confirmed_idle``).
 
     If the status is known but the selected file cannot be read, the status
     is kept and the file is reported as ``""``: knowing that a print is
@@ -423,7 +437,7 @@ def _may_ask_firmware() -> bool:
     return (
         known is not None
         and known[1] < _FIRMWARE_STATUS_MAX_AGE_SECS
-        and _is_confirmed_idle(known[0])
+        and is_confirmed_idle(known[0])
         and file_just_started() is None
     )
 
@@ -506,7 +520,7 @@ def _concerns(printing: Path, path: Path) -> bool:
     return same_file(printing, path) or is_inside(printing, path)
 
 
-def _is_confirmed_idle(status: PrintStatus) -> bool:
+def is_confirmed_idle(status: PrintStatus) -> bool:
     """Whether the printer positively reported that nothing is printing.
 
     A printer also reads as IDLE when it answered with nothing but "ok",
@@ -547,7 +561,7 @@ def usage_of(path: Path) -> Usage:
     started = file_just_started()
     if started is not None and _concerns(started, path):
         return Usage.JUST_STARTED
-    if _is_confirmed_idle(status):
+    if is_confirmed_idle(status):
         return Usage.FREE
     return Usage.PRINTER_UNREACHABLE if status.silent else Usage.PRINTER_UNCLEAR
 

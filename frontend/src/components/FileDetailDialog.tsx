@@ -23,12 +23,19 @@ import {
   TriangleAlert,
   Loader2,
 } from "lucide-react";
-import { api, ApiError, type FileEntry, type Misfit } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type FileEntry,
+  type Misfit,
+  type WarmthQuestion,
+} from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
-import { outcomesOf } from "@/lib/prints";
+import { outcomesOf, WAITING } from "@/lib/prints";
 import { MoveDialog } from "@/components/MoveDialog";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
+import { WarmthDialog } from "@/components/WarmthDialog";
 import { VatResin } from "@/components/Resins";
 import { toast } from "@/components/ui/sonner";
 
@@ -53,6 +60,8 @@ export function FileDetailDialog({
   // Whether the reader is being asked if the file is really to be deleted.
   const [askingToDelete, setAskingToDelete] = useState(false);
   const [moving, setMoving] = useState(false);
+  // It is too cold, for one: whether to wait or to print all the same.
+  const [question, setQuestion] = useState<WarmthQuestion | null>(null);
   // What is being done to the file: one thing at a time, each asked once
   // however often its button is pressed.
   const [busy, setBusy] = useState<"print" | "delete" | null>(null);
@@ -72,6 +81,7 @@ export function FileDetailDialog({
     setPrinterOffReason(null);
     setAskingToDelete(false);
     setMoving(false);
+    setQuestion(null);
   }, [shownPath]);
 
   const { data: details, dataUpdatedAt } = useQuery({
@@ -117,8 +127,9 @@ export function FileDetailDialog({
 
   const previewUrl = api.filePreviewUrl(file.path, dataUpdatedAt);
 
-  const handlePrint = async () => {
+  const handlePrint = async (warmth?: "wait" | "ignore") => {
     if (underWay.current) return;
+    setQuestion(null);
     underWay.current = true;
     setBusy("print");
     try {
@@ -126,8 +137,15 @@ export function FileDetailDialog({
         "start_print",
         file.path,
         checkAdhesion ?? undefined,
+        warmth,
       );
     } catch (failure) {
+      const asked =
+        !warmth && failure instanceof ApiError ? failure.question : undefined;
+      if (asked) {
+        if (shownPathNow.current === file.path) setQuestion(asked);
+        return;
+      }
       // Unless the file is gone (or a folder now) the dialog stays open:
       // the reader can read why and try again.
       refused(failure, file.path);
@@ -136,7 +154,10 @@ export function FileDetailDialog({
       underWay.current = false;
       setBusy(null);
     }
-    toast.success(words.current.t("print.started"));
+    queryClient.invalidateQueries({ queryKey: WAITING });
+    toast.success(
+      words.current.t(warmth === "wait" ? "warmth.waiting" : "print.started"),
+    );
     onOpenChange(false);
     navigate("/");
   };
@@ -358,7 +379,7 @@ export function FileDetailDialog({
             <Button
               className="gap-2"
               aria-disabled={busy !== null}
-              onClick={handlePrint}
+              onClick={() => handlePrint()}
             >
               {busy === "print" ? (
                 spinner
@@ -413,6 +434,13 @@ export function FileDetailDialog({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <WarmthDialog
+        question={question}
+        onWait={() => handlePrint("wait")}
+        onNow={() => handlePrint("ignore")}
+        onCancel={() => setQuestion(null)}
+      />
 
       <PrinterOffDialog
         reason={printerOffReason}

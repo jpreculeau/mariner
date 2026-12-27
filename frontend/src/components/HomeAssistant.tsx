@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -41,6 +41,15 @@ const FIELDS: Field[] = [
 // The minutes the server takes, for how long the heater waits for a print
 // and how long the fan goes on after the printer; and what it begins with.
 const MINUTES = { least: 5, most: 240, wait: 60, fan: 30 };
+// The same for the temperature a print waits for, in degrees Celsius, and for
+// the minutes it is to last.
+const WARMTH = {
+  warm_from: { least: 10, most: 40, first: 22 },
+  warm_to: { least: 15, most: 50, first: 35 },
+  warm_minutes: { least: 1, most: 30, first: 5 },
+};
+type Warm = keyof typeof WARMTH;
+const WARM: Warm[] = ["warm_from", "warm_to", "warm_minutes"];
 const EMPTY: Record<Field, string> = {
   address: "",
   token: "",
@@ -54,14 +63,14 @@ const EMPTY: Record<Field, string> = {
   light: "",
 };
 
-/** The minutes typed, or nothing where the server would not take them. */
-function minutesOf(typed: string): number | undefined {
-  const minutes = Number(typed);
-  const taken =
-    Number.isInteger(minutes) &&
-    minutes >= MINUTES.least &&
-    minutes <= MINUTES.most;
-  return taken ? minutes : undefined;
+/** The number typed, or nothing where the server would not take it. */
+function minutesOf(
+  typed: string,
+  { least, most }: { least: number; most: number } = MINUTES,
+): number | undefined {
+  const given = Number(typed);
+  const taken = Number.isInteger(given) && given >= least && given <= most;
+  return taken ? given : undefined;
 }
 
 /**
@@ -98,6 +107,12 @@ export function HomeAssistant() {
   const [ofResin, setOfResin] = useState(false);
   const [wait, setWait] = useState(String(MINUTES.wait));
   const [after, setAfter] = useState(String(MINUTES.fan));
+  const [waitsWarm, setWaitsWarm] = useState(false);
+  const [warm, setWarm] = useState<Record<Warm, string>>({
+    warm_from: "",
+    warm_to: "",
+    warm_minutes: "",
+  });
 
   const { address, notify, sensor, script, heater, heater_timer } =
     data ?? EMPTY;
@@ -140,6 +155,21 @@ export function HomeAssistant() {
     setWait(String(keptWait));
     setAfter(String(keptAfter));
   }, [keptOnFile, keptFollows, keptResin, keptWait, keptAfter]);
+  const keptWarm = data?.wait_warm ?? false;
+  const [keptFrom, keptTo, keptMinutes] = WARM.map((name) =>
+    String(data?.[name] ?? WARMTH[name].first),
+  );
+  useEffect(() => {
+    setWaitsWarm(keptWarm);
+    setWarm({
+      warm_from: keptFrom,
+      warm_to: keptTo,
+      warm_minutes: keptMinutes,
+    });
+  }, [keptWarm, keptFrom, keptTo, keptMinutes]);
+  const measured = typed.sensor.trim() !== "";
+  const heated = typed.heater.trim() !== "";
+  const aired = typed.fan.trim() !== "";
   // A plug is switched, and has no colour.
   const coloured = typed.light.trim().startsWith("light.");
   const { data: resins } = useQuery({
@@ -147,8 +177,6 @@ export function HomeAssistant() {
     queryFn: () => api.resins(),
     enabled: coloured && follows,
   });
-  const heated = typed.heater.trim() !== "";
-  const aired = typed.fan.trim() !== "";
 
   const tell = (text: TextKey | { failure: unknown }, wrong: boolean) =>
     setOutcome({ text, wrong, said: ++said.current });
@@ -195,12 +223,33 @@ export function HomeAssistant() {
         tell("homeAssistant.waitNotValid", true);
         return;
       }
+      const [from, to, minutes] = WARM.map((name) =>
+        minutesOf(warm[name], WARMTH[name]),
+      );
+      const waits = measured && waitsWarm;
+      if (
+        waits &&
+        !(
+          from &&
+          to &&
+          minutes &&
+          from < to &&
+          (!heated || minutes < Number(wait))
+        )
+      ) {
+        tell("homeAssistant.warmNotValid", true);
+        return;
+      }
       await keep({
         enabled: true,
         // The messages are in the language this page is read in.
         language: lang,
         ...others,
         heat_on_file: heated && onFile,
+        wait_warm: waits,
+        ...(waits
+          ? { warm_from: from, warm_to: to, warm_minutes: minutes }
+          : {}),
         light_follows: coloured && follows,
         light_resin: coloured && follows && ofResin,
         ...(heated ? { heat_wait_minutes: minutesOf(wait) } : {}),
@@ -224,6 +273,7 @@ export function HomeAssistant() {
         enabled: false,
         ...EMPTY,
         heat_on_file: false,
+        wait_warm: false,
         light_follows: false,
         light_resin: false,
       });
@@ -310,6 +360,7 @@ export function HomeAssistant() {
     label: TextKey,
     value: string,
     change: (value: string) => void,
+    { least, most }: { least: number; most: number } = MINUTES,
   ) => (
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
@@ -319,8 +370,8 @@ export function HomeAssistant() {
         id={id}
         type="number"
         inputMode="numeric"
-        min={MINUTES.least}
-        max={MINUTES.most}
+        min={least}
+        max={most}
         value={value}
         onChange={(event) => change(event.target.value)}
         className="flex h-10 w-28 rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -352,6 +403,24 @@ export function HomeAssistant() {
             wait,
             setWait,
           )}
+        </>
+      )}
+      {measured && (
+        <>
+          {tick("homeAssistant.waitWarm", waitsWarm, setWaitsWarm)}
+          {waitsWarm &&
+            WARM.map((name) => (
+              <Fragment key={name}>
+                {minutesField(
+                  `home-assistant-${name}`,
+                  `homeAssistant.${name}`,
+                  warm[name],
+                  (value) =>
+                    setWarm((before) => ({ ...before, [name]: value })),
+                  WARMTH[name],
+                )}
+              </Fragment>
+            ))}
         </>
       )}
       {drawn("fan")}

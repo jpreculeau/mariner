@@ -214,6 +214,13 @@ l'imprimante ne répond pas, la page redemande (**L'imprimante ne répond pas**)
 **Supprimer quand même** continue : le même avertissement que plus haut, ne
 continuez que si l'imprimante est éteinte.
 
+Si les impressions doivent attendre la bonne température (voir :doc:`home-assistant`) et
+qu'il fait trop froid, la page pose d'abord la question : **Chauffer puis lancer**,
+**Lancer maintenant** ou **Annuler**. Le tableau de bord affiche ensuite **En attente de la
+bonne température**, avec la température, l'heure jusqu'à laquelle l'impression attend,
+**Abandonner** et **Lancer maintenant**. Si l'impression n'a finalement pas été lancée, le
+tableau de bord dit pourquoi jusqu'à ce que vous appuyiez sur **Compris**.
+
 Vérifier l'accroche d'une impression
 ------------------------------------
 

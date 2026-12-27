@@ -1,6 +1,9 @@
 import type { FilePrints, LastPrint, PrintedFile } from "@/lib/api";
 import type { TextKey } from "@/lib/i18n";
 
+/** Under what the print that waits is kept. */
+export const WAITING = ["waiting"];
+
 /** Goes stale with the lists of files, and is not the name of a folder. */
 export const PRINTED_FILES = ["files", { printed: true }];
 

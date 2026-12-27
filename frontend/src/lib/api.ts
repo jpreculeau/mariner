@@ -276,6 +276,53 @@ export interface EquipmentAnswer {
   now: EquipmentNow | null;
 }
 
+/** It is not the temperature that was set for printing. */
+export interface WarmthQuestion {
+  code: "too_cold" | "too_hot" | "temperature_unknown";
+  temperature: { degrees: number; unit: string } | null;
+  /** The temperatures that were set, in degrees Celsius. */
+  from: number;
+  to: number;
+  /** Whether Mariner can switch a heater on. */
+  heats: boolean;
+}
+
+export type NotStartedBecause =
+  | "too_hot"
+  | "too_long"
+  | "temperature_unknown"
+  | "printer_silent"
+  | "printing"
+  | "file_changed"
+  | "settings_changed"
+  | "heater_off"
+  | "heater_silent"
+  | "restarted"
+  | "failed"
+  | "unsure";
+
+export interface PrintWaits {
+  waiting: {
+    id: string;
+    file: string;
+    temperature: { degrees: number; unit: string } | null;
+    from: number;
+    to: number;
+    /** When it is given up, in seconds since 1970. */
+    ends_at: number;
+    heats: boolean;
+    /** Seconds until it starts if it stays warm; null while it is not. */
+    steady_in: number | null;
+  } | null;
+  /** How the last wait ended, until that is read. */
+  ended: {
+    id: string;
+    file: string;
+    why: NotStartedBecause;
+    heater_left_on: boolean;
+  } | null;
+}
+
 /** The link to Home Assistant, but for its token, which is never told. */
 export interface HomeAssistantLink {
   enabled: boolean;
@@ -288,6 +335,10 @@ export interface HomeAssistantLink {
   heater_timer: string;
   heat_on_file: boolean;
   heat_wait_minutes: number;
+  wait_warm: boolean;
+  warm_from: number;
+  warm_to: number;
+  warm_minutes: number;
   fan: string;
   fan_timer: string;
   fan_minutes: number;
@@ -317,6 +368,10 @@ export interface HomeAssistantChanges {
   heater_timer: string;
   heat_on_file: boolean;
   heat_wait_minutes: number;
+  wait_warm: boolean;
+  warm_from: number;
+  warm_to: number;
+  warm_minutes: number;
   fan: string;
   fan_timer: string;
   fan_minutes: number;
@@ -517,6 +572,8 @@ export class ApiError extends Error {
     readonly retryAfter?: number,
     /** Which part of what was sent is refused, where the server says so. */
     readonly field?: string,
+    /** What is to be decided before the print is started. */
+    readonly question?: WarmthQuestion,
   ) {
     super(message);
     this.name = "ApiError";
@@ -553,6 +610,7 @@ async function errorFrom(res: Response, fallback: string): Promise<ApiError> {
         body.can_be_overridden === true,
         retryAfterOf(res),
         typeof body.field === "string" ? body.field : undefined,
+        typeof body.heats === "boolean" ? body : undefined,
       );
     }
   } catch {
@@ -1365,6 +1423,23 @@ export const api = {
     });
   },
 
+  async waiting(): Promise<PrintWaits> {
+    return apiFetch<PrintWaits>("/api/waiting");
+  },
+
+  /** Give up a print that waits, or stop saying how it ended. */
+  async cancelWaiting(id: string): Promise<void> {
+    await postJson("/api/waiting/cancel", { id });
+  },
+
+  /** Start a print that waits, without waiting any longer. */
+  async startWaiting(id: string, filename: string): Promise<void> {
+    const q = new URLSearchParams({ filename, warmth: "ignore", waiting: id });
+    await apiFetch(`/api/printer/command/start_print?${q.toString()}`, {
+      method: "POST",
+    });
+  },
+
   async hostShutdown(): Promise<void> {
     await apiFetch("/api/host/shutdown", { method: "POST" });
   },
@@ -1377,12 +1452,15 @@ export const api = {
     command: "start_print" | "pause_print" | "resume_print" | "cancel_print",
     filename?: string,
     adhesionCheck?: boolean,
+    /** Once it is warm enough, or whatever the temperature. */
+    warmth?: "wait" | "ignore",
   ): Promise<void> {
     let params = filename ? `?filename=${encodeURIComponent(filename)}` : "";
     // Left out, the settings decide.
     if (filename && adhesionCheck !== undefined) {
       params += `&adhesion_check=${adhesionCheck}`;
     }
+    if (warmth) params += `&warmth=${warmth}`;
     await apiFetch(`/api/printer/command/${command}${params}`, {
       method: "POST",
     });

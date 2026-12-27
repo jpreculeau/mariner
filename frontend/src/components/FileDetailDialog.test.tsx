@@ -9,7 +9,13 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { FileDetailDialog } from "./FileDetailDialog";
-import { api, ApiError, type FileDetailsResponse } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type FileDetailsResponse,
+  type WarmthQuestion,
+} from "@/lib/api";
+import { AccessContext, type AccessState } from "@/lib/access";
 import { toast } from "@/components/ui/sonner";
 
 vi.mock("@/components/ui/sonner", () => ({
@@ -400,6 +406,169 @@ describe("FileDetailDialog", () => {
       return onOpenChange;
     }
 
+    describe("when it is not warm enough", () => {
+      const question: WarmthQuestion = {
+        code: "too_cold",
+        temperature: { degrees: 17.8, unit: "°C" },
+        from: 22,
+        to: 35,
+        heats: true,
+      };
+      const asks = (more: Partial<WarmthQuestion> = {}) => {
+        const asked = { ...question, ...more };
+        vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
+        return vi
+          .spyOn(api, "printerCommand")
+          .mockResolvedValue()
+          .mockRejectedValueOnce(
+            new ApiError(
+              409,
+              "Cold.",
+              asked.code,
+              "Cold",
+              false,
+              undefined,
+              undefined,
+              asked,
+            ),
+          );
+      };
+      const showIt = (fromInternet = false) => {
+        const onOpenChange = vi.fn();
+        render(
+          <AccessContext.Provider value={{ fromInternet } as AccessState}>
+            {dialogFor(printable, onOpenChange)}
+          </AccessContext.Provider>,
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+        return onOpenChange;
+      };
+
+      it("asks whether to heat first, and says what is to be ready", async () => {
+        const print = asks();
+        const onOpenChange = showIt();
+        const asked = await screen.findByRole("dialog", {
+          name: "The temperature is 17.8\u00a0°C",
+        });
+        expect(asked).toHaveTextContent("below the 22 °C you set");
+        expect(asked).toHaveTextContent("is the plate clear");
+        expect(toast.error).not.toHaveBeenCalled();
+        fireEvent.click(
+          screen.getByRole("button", { name: "Heat, then print" }),
+        );
+        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+        expect(print.mock.calls.map((call) => call[3])).toEqual([
+          undefined,
+          "wait",
+        ]);
+        expect(toast.success).toHaveBeenCalledWith(
+          "The print starts once it is warm enough",
+        );
+      });
+
+      it("prints at once if that is what is wanted, or not at all", async () => {
+        const print = asks({ heats: false });
+        const onOpenChange = showIt();
+        await screen.findByRole("button", { name: "Wait, then print" });
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(print).toHaveBeenCalledTimes(1);
+        expect(onOpenChange).not.toHaveBeenCalled();
+        print.mockRejectedValueOnce(
+          new ApiError(
+            409,
+            "Cold.",
+            "too_cold",
+            "Cold",
+            false,
+            undefined,
+            undefined,
+            question,
+          ),
+        );
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Start print" }),
+        );
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Print now" }),
+        );
+        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+        expect(print.mock.lastCall?.[3]).toBe("ignore");
+        expect(toast.success).toHaveBeenCalledWith("Print started");
+      });
+
+      it("asks nothing of a file that is no longer the one shown", async () => {
+        const print = asks();
+        let refuse = (_: Error) => {};
+        print.mockReset();
+        print.mockReturnValue(new Promise((_, no) => (refuse = no)));
+        const other = {
+          ...printable,
+          path: "other.ctb",
+          filename: "other.ctb",
+        };
+        const { rerender } = render(dialogFor(printable, vi.fn()));
+        fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+        rerender(dialogFor(other, vi.fn()));
+        await act(async () =>
+          refuse(
+            new ApiError(
+              409,
+              "Cold.",
+              "too_cold",
+              "Cold",
+              false,
+              undefined,
+              undefined,
+              question,
+            ),
+          ),
+        );
+        expect(screen.queryByRole("button", { name: "Print now" })).toBeNull();
+      });
+
+      it("takes the question back when another file is shown", async () => {
+        asks();
+        const view = render(
+          <AccessContext.Provider
+            value={{ fromInternet: false } as AccessState}
+          >
+            {dialogFor(printable, vi.fn())}
+          </AccessContext.Provider>,
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+        await screen.findByRole("button", { name: "Print now" });
+        const other = {
+          ...printable,
+          path: "other.ctb",
+          filename: "other.ctb",
+        };
+        view.rerender(
+          <AccessContext.Provider
+            value={{ fromInternet: false } as AccessState}
+          >
+            {dialogFor(other, vi.fn())}
+          </AccessContext.Provider>,
+        );
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("button", { name: "Print now" }),
+          ).toBeNull(),
+        );
+      });
+
+      it.each([
+        ["too hot", { code: "too_hot" as const }, false],
+        ["not known", { code: "temperature_unknown" as const }, false],
+        ["asked from the Internet", {}, true],
+      ])("does not offer to wait: %s", async (_, more, fromInternet) => {
+        asks(more);
+        showIt(fromInternet);
+        await screen.findByRole("button", { name: "Print now" });
+        expect(screen.queryByRole("button", { name: /then print/ })).toBeNull();
+        expect(screen.queryByText(/is the plate clear/)).toBeNull();
+      });
+    });
+
     it("says that the print was started and closes", async () => {
       vi.spyOn(api, "printerCommand").mockResolvedValue();
       const onOpenChange = renderPrintable();
@@ -410,6 +579,7 @@ describe("FileDetailDialog", () => {
       expect(api.printerCommand).toHaveBeenCalledWith(
         "start_print",
         "dragon.ctb",
+        undefined,
         undefined,
       );
       expect(toast.success).toHaveBeenCalledWith("Print started");
@@ -521,6 +691,7 @@ describe("FileDetailDialog", () => {
             "start_print",
             "dragon.ctb",
             undefined,
+            undefined,
           ]);
         },
       );
@@ -533,7 +704,12 @@ describe("FileDetailDialog", () => {
 
           fireEvent.click(await box());
           expect(await box()).toHaveProperty("checked", !setting);
-          expect(await sent()).toEqual(["start_print", "dragon.ctb", !setting]);
+          expect(await sent()).toEqual([
+            "start_print",
+            "dragon.ctb",
+            !setting,
+            undefined,
+          ]);
         },
       );
 

@@ -48,7 +48,14 @@ from mariner.file_formats.utils import (
     get_supported_extensions,
 )
 from mariner.printer import PrinterState, PrintStatus
-from mariner.server import adhesion, diagnostics, film, home_assistant
+from mariner.server import (
+    adhesion,
+    diagnostics,
+    film,
+    home_assistant,
+    provenance,
+    waiting,
+)
 from mariner.server.files import (
     CannotMove,
     NotPrintable,
@@ -75,7 +82,6 @@ from mariner.server.printer_access import (
     last_known,
     printer_session,
     shared_status,
-    start_print,
     stop_print,
     unless_in_use,
 )
@@ -1188,6 +1194,32 @@ def _asked_adhesion_check() -> Optional[bool]:
     return asked == "true"
 
 
+def _started_or_waiting(filename: str) -> Optional[Response]:
+    """Start printing *filename*, or have it wait until it is warm enough.
+    Raises what ``start_print`` does. What is answered, unless it started."""
+    warmth, waits = request.args.get("warmth"), request.args.get("waiting")
+    check_adhesion = _asked_adhesion_check()
+    if warmth not in (None, "wait", "ignore"):
+        abort(400)
+    try:
+        if warmth == "wait":
+            if not provenance.is_local(request.remote_addr):
+                return waiting.refusal("wait_local_only")
+            waiting.ask(filename, check_adhesion)
+            return jsonify({"success": True, **waiting.shown()})
+        if waits is not None:
+            waiting.start_by_hand(filename, check_adhesion, waits)
+            return None
+    except waiting.Refused as error:
+        return waiting.refusal(error.code)
+    if warmth is None:
+        asked = waiting.question()
+        if asked is not None:
+            return waiting.refusal(**asked)
+    waiting.start_by_hand(filename, check_adhesion)
+    return None
+
+
 @api.route("/printer/command/<command>", methods=["POST"])
 def printer_command(command: str) -> Union[str, Response]:
     try:
@@ -1200,7 +1232,9 @@ def printer_command(command: str) -> Union[str, Response]:
         if filename is None:
             abort(400)
         try:
-            start_print(filename, _asked_adhesion_check())
+            answered = _started_or_waiting(filename)
+            if answered is not None:
+                return answered
         except NotPrintable as error:
             if error.reason == NotPrintable.MISSING:
                 # A folder with a name that looks like a file is there, not

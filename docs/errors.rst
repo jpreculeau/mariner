@@ -329,6 +329,54 @@ Printing and the printer
      - ``print_just_started``
      - Try again half a minute later. See :doc:`troubleshooting`.
 
+   * - Another print is waiting for the right temperature already. Give it up first, on the dashboard.
+     - ``already_waiting``
+     - Give the first one up on the dashboard, or let it be printed. See :doc:`home-assistant`.
+
+   * - Waiting for the right temperature is not set up. See the settings, under Home Assistant.
+     - ``wait_not_set_up``
+     - See :doc:`home-assistant`.
+
+   * - A print can be made to wait from the local network alone.
+     - ``wait_local_only``
+     - Ask from the local network, or print now. See :doc:`home-assistant`.
+
+   * - The printer does not say that it is ready, or a print has only just ended: no print can wait for it. Check that it is on and idle, and try again in a moment.
+     - ``printer_not_ready``
+     - Check that the printer is on, idle and answering. See :doc:`troubleshooting`.
+
+   * - The heater could not be switched on, and nothing was started. See the settings, under Home Assistant.
+     - ``wait_no_heater``
+     - Try the link in the settings. See :doc:`home-assistant`.
+
+   * - The print is given up, but the heater could not be switched off. Go and see it.
+     - ``wait_heater_left``
+     - Switch the heater off by hand. See :doc:`home-assistant`.
+
+   * - This print is not waiting any more.
+     - ``wait_over``
+     - Look at the dashboard again. See :doc:`home-assistant`.
+
+   * - Too late: it was warm enough, and the print has started.
+     - ``wait_started``
+     - Cancel the print if you no longer want it. See :doc:`home-assistant`.
+
+   * - The file is no longer the one that was to be printed. Start it again from the files.
+     - ``wait_file_changed``
+     - Open the file and start it again. See :doc:`home-assistant`.
+
+   * - It is too cold to print.
+     - ``too_cold``
+     - Wait for it, or print now. See :doc:`home-assistant`.
+
+   * - It is too hot to print.
+     - ``too_hot``
+     - Let it cool, or print now. See :doc:`home-assistant`.
+
+   * - The sensor does not say how warm it is.
+     - ``temperature_unknown``
+     - Look at the sensor in Home Assistant, or print now. See :doc:`home-assistant`.
+
    * - *the file's name* is in use by the print in progress. Wait for the print to finish or cancel it first, or store the file under another name.
 
        *the file's name* is in use by the print in progress. Wait for the print to finish or cancel it first.

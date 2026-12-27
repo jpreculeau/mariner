@@ -197,6 +197,12 @@ the next part.
 answer, the page asks again (**Printer not answering**) and **Delete anyway**
 goes on: the same warning as above, go on only if the printer is off.
 
+Where prints are to wait for the right temperature (see :doc:`home-assistant`), and it is
+too cold, the page asks first: **Heat, then print**, **Print now** or **Cancel**. The
+dashboard then shows **Waiting for the right temperature**, with the temperature, until
+when the print waits, **Give up** and **Print now**. If the print was not started in the
+end, the dashboard says why until you press **Understood**.
+
 Checking that a print holds
 ---------------------------
 

@@ -58,6 +58,9 @@ class Event(Enum):
 
     FILE_RECEIVED = "file_received"
     PRINT_STARTED = "print_started"
+    # After waiting for the right temperature: see ``waiting``.
+    PRINT_LAUNCHED = "print_launched"
+    PRINT_NOT_LAUNCHED = "print_not_launched"
     PRINT_FINISHED = "print_finished"
     PRINT_STOPPED = "print_stopped"
     # Over, without Mariner having seen how.
@@ -71,6 +74,9 @@ class Event(Enum):
 # Only what asks somebody to do something is notified; {} is the file.
 _MESSAGES: Dict[str, Dict[Event, str]] = {
     "en": {
+        Event.PRINT_LAUNCHED: "it is warm enough, the print has begun, {}.",
+        Event.PRINT_NOT_LAUNCHED: "the print that waited for the right "
+        "temperature was not started, {}. Mariner says why.",
         Event.PRINT_FINISHED: "print finished, {}. It can be taken off the plate.",
         Event.PRINT_STOPPED: "the print stopped before its end, {}. "
         "Go and see the printer.",
@@ -84,6 +90,10 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "it did. Go and see it.",
     },
     "fr": {
+        Event.PRINT_LAUNCHED: "la température est bonne, l'impression a "
+        "commencé, {}.",
+        Event.PRINT_NOT_LAUNCHED: "l'impression qui attendait la bonne "
+        "température n'a pas été lancée, {}. Mariner dit pourquoi.",
         Event.PRINT_FINISHED: "impression terminée, {}. "
         "Elle peut être retirée du plateau.",
         Event.PRINT_STOPPED: "l'impression s'est arrêtée avant la fin, {}. "
@@ -119,6 +129,11 @@ _NOTHING: Dict[str, Any] = {
     "heater_timer": "",
     "heat_on_file": False,
     "heat_wait_minutes": 60,
+    # Whether a print waits for it to be warm enough: see ``waiting``.
+    "wait_warm": False,
+    "warm_from": 22,
+    "warm_to": 35,
+    "warm_minutes": 5,
     "fan": "",
     "fan_timer": "",
     "fan_minutes": 30,
@@ -127,8 +142,15 @@ _NOTHING: Dict[str, Any] = {
     "light_resin": False,
     "language": "en",
 }
-# The settings that are a number of minutes: the least, and the most.
-_MINUTES = {"heat_wait_minutes": (5, 240), "fan_minutes": (5, 240)}
+# The settings that are a number, of minutes or of degrees Celsius: the least,
+# and the most.
+_NUMBERS = {
+    "heat_wait_minutes": (5, 240),
+    "fan_minutes": (5, 240),
+    "warm_from": (10, 40),
+    "warm_to": (15, 50),
+    "warm_minutes": (1, 30),
+}
 _USUAL_PORT = 8123
 _LONGEST_ADDRESS = 200
 # As a header carries it: nothing in it can end the line.
@@ -201,13 +223,19 @@ def _address(given: str) -> str:
 def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
     kept: Dict[str, Any] = {}
     for name, value in given.items():
-        if name in ("enabled", "heat_on_file", "light_follows", "light_resin"):
+        if name in (
+            "enabled",
+            "heat_on_file",
+            "wait_warm",
+            "light_follows",
+            "light_resin",
+        ):
             if not isinstance(value, bool):
                 raise NotValid(f"{name} is true or false")
             kept[name] = value
             continue
-        if name in _MINUTES:
-            least, most = _MINUTES[name]
+        if name in _NUMBERS:
+            least, most = _NUMBERS[name]
             if type(value) is not int or not least <= value <= most:
                 raise NotValid(f"{name} is from {least} to {most}")
             kept[name] = value
@@ -292,6 +320,14 @@ def change(given: Any) -> None:
             raise NotValid("the light is not the plug of the heater or of the fan")
         if after["light_follows"] and not after["light"].startswith("light."):
             raise NotValid("only an entity that begins with light. takes colours")
+        if after["warm_from"] >= after["warm_to"]:
+            raise NotValid("the lowest temperature is below the highest")
+        if (
+            after["wait_warm"]
+            and after["heater"]
+            and after["warm_minutes"] >= after["heat_wait_minutes"]
+        ):
+            raise NotValid("the heater goes off before it was warm for long enough")
         with state.keeping():
             state.write(_KEPT_AS, json.dumps(after, sort_keys=True).encode("utf-8"))
     # It went as it did with what was set up before.
@@ -686,6 +722,10 @@ def _shown() -> Response:
             "heater_timer": held["heater_timer"],
             "heat_on_file": held["heat_on_file"],
             "heat_wait_minutes": held["heat_wait_minutes"],
+            "wait_warm": held["wait_warm"],
+            "warm_from": held["warm_from"],
+            "warm_to": held["warm_to"],
+            "warm_minutes": held["warm_minutes"],
             "fan": held["fan"],
             "fan_timer": held["fan_timer"],
             "fan_minutes": held["fan_minutes"],
