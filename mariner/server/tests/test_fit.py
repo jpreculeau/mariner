@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pyexpect import expect
 
 from mariner.file_formats.ctb import CTBFile
-from mariner.server.fit import misfit
+from mariner.server.fit import fits, misfit
 from mariner.server.providers.sdcp.history import (
     SCREEN,
     HistoryStore,
@@ -99,6 +99,27 @@ class MisfitTest(TestCase):
         self._printed((1440, 2560), (68.04, 120.96))
         self._printed((3840, 2400), (192.0, 120.0))
         expect(misfit(self.sliced)).to_equal(None)
+
+    def test_it_is_said_to_fit_only_what_the_settings_give(self) -> None:
+        self._printed((1440, 2560), (68.04, 120.96))
+        for pixels, size, fit in (
+            ("", "", False),
+            ("2560x1440", "", False),
+            ("", "120.96x68.04x150", False),
+            ("2560x1440", "120.96x68.04x150", True),
+            ("3840x2400", "192x120x150", False),
+            ("3840x2400", "120.96x68.04x150", False),
+            ("2560x1440", "192x120x150", False),
+        ):
+            with self.subTest(pixels=pixels, size=size):
+                self.resolution.return_value = pixels
+                self.xyz_size.return_value = size
+                expect(misfit(self.sliced)).to_equal(None)
+                expect(fits(self.sliced)).to_equal(fit)
+        self.resolution.return_value = "2560x1440"
+        self.xyz_size.return_value = "120.96x68.04x150"
+        silent = dataclasses.replace(self.sliced, resolution=(0, 0))
+        expect(fits(silent)).to_equal(False)
 
     def test_it_is_compared_to_the_screen_it_comes_closest_to(self) -> None:
         self._printed((1440, 2560), (74.0, 131.0))

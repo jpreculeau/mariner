@@ -572,14 +572,14 @@ class InstallDocumentationTest(TestCase):
         text = text_of(FIRST)
         order = [
             "**Sign in**",
-            "**Printer dashboard**",
+            "**Home**",
             "**Files**",
             "**Upload a file**",
             "**Start print**",
             "**Pause**",
             "**Resume**",
-            "**Cancel print**",
-            "**Cancel the print**",
+            "**Stop**",
+            "**Stop the print**",
         ]
         at = [text.index(one) for one in order]
         expect(at).to_equal(sorted(at))
@@ -588,14 +588,14 @@ class InstallDocumentationTest(TestCase):
         text = text_of(FIRST_FR)
         order = [
             "**Se connecter**",
-            "**Tableau de bord de l'imprimante**",
+            "**Accueil**",
             "**Fichiers**",
             "**Envoyer un fichier**",
             "**Lancer l'impression**",
-            "**Mettre en pause**",
+            "**Pause**",
             "**Reprendre**",
-            "**Annuler l'impression**",
-            "**Annuler cette impression\u202f?**",
+            "**Arrêter**",
+            "**Arrêter cette impression\u00a0?**",
         ]
         at = [text.index(one) for one in order]
         expect(at).to_equal(sorted(at))

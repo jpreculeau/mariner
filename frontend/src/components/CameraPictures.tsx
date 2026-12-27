@@ -46,7 +46,7 @@ export function CameraPictures() {
   return (
     <section
       aria-label={t("cameras.title")}
-      className="mt-6 rounded-lg border bg-card p-6"
+      className="rounded-lg border bg-card p-5"
     >
       <h2 className="mb-4 text-base font-semibold">{t("cameras.title")}</h2>
       <div className="grid gap-6 sm:grid-cols-2">

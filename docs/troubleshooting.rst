@@ -169,7 +169,7 @@ and from a slicer sending over the network alike:
 * **The printer is not answering at all**: it was asked and nothing came
   back, or its serial device is not there. It is off, or the cable is
   loose. Switch the printer on or check the cable, then try again; opening
-  the dashboard asks the printer again.
+  the home page asks the printer again.
 
 In all five cases a file can still be stored under a **new name**, since
 nothing can be reading a file that does not exist yet.
@@ -441,10 +441,10 @@ The usual cause is a file whose transfer stopped part of the way: see "A file is
 listed but cannot be printed" above, and send the file again. If the same file
 stops again, look at the log (see `Other Issues`_).
 
-.. rubric:: The dashboard shows progress but no layer count
+.. rubric:: The home page shows progress but no layer count
 
 When a print was started from the printer's own screen with a file Mariner
-cannot find or cannot read, the dashboard still shows the state and a
+cannot find or cannot read, the home page still shows the state and a
 progress figure worked out from how much of the file the printer has read.
 Layer numbers and the remaining time need the file itself, so they are left
 out.
@@ -793,7 +793,7 @@ Asking for help
 ---------------
 
 When the printer does not answer or refuses a file, open **Settings** and go to
-its last part, **Diagnostics** (the dashboard links to it when the printer does
+its last part, **Diagnostics** (the home page links to it when the printer does
 not answer; see :doc:`screens`). It shows whether the serial port opened, what
 the printer last said, whether the power supply is under voltage at that
 moment (a drop in the past is not kept), and the free space.

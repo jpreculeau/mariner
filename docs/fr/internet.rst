@@ -36,7 +36,7 @@ Ce qui est réservé au réseau local
   dit ce que sont l'imprimante et l'ordinateur.
 - **Le lien avec Home Assistant** (``/api/home_assistant``), même une fois connecté :
   il fait parler Mariner à un autre ordinateur. Le chauffage et la ventilation qui y sont
-  configurés se commandent depuis le tableau de bord pour qui est connecté, depuis
+  configurés se commandent depuis la page d'accueil pour qui est connecté, depuis
   Internet aussi : y allumer le chauffage demande alors une confirmation (voir
   :doc:`home-assistant`).
 - **L'ajout et le retrait des caméras** (``/api/cameras/settings``), même une fois

@@ -132,24 +132,6 @@ describe("App", () => {
     expect(main).toHaveAttribute("tabindex", "-1");
   });
 
-  it("is read in the language chosen in its menu", async () => {
-    await shown();
-    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Français" }));
-
-    expect(
-      screen.getByRole("link", { name: "Aller au contenu" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Tableau de bord de l'imprimante",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Police de caractères")).toBeInTheDocument();
-    expect(document.documentElement.lang).toBe("fr");
-  });
-
   it("says that there is nothing at an unknown address, and the way back", async () => {
     window.history.pushState({}, "", "/nowhere");
     await shown();
@@ -157,7 +139,7 @@ describe("App", () => {
       screen.getByRole("heading", { level: 1, name: "Page not found" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Back to the dashboard" }),
+      screen.getByRole("link", { name: "Back to the home page" }),
     ).toHaveAttribute("href", "/");
     expect(document.title).toBe("Page not found · Mariner");
   });
@@ -246,6 +228,24 @@ describe("App", () => {
       await waitFor(() => expect(themeInUse().id).toBe("saturn"));
     });
 
+    it("is read in the language chosen in its settings", async () => {
+      window.history.pushState({}, "", "/settings");
+      await shown();
+      fireEvent.click(await screen.findByRole("button", { name: "Français" }));
+
+      expect(
+        screen.getByRole("link", { name: "Aller au contenu" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", {
+          level: 1,
+          name: "Réglages",
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Police de caractères")).toBeInTheDocument();
+      expect(document.documentElement.lang).toBe("fr");
+    });
+
     const followTheLink = async () => {
       fireEvent.click(
         await screen.findByRole("link", { name: "See the diagnostics" }),
@@ -269,7 +269,7 @@ describe("App", () => {
       window.history.pushState({}, "", "/settings");
       await shown();
       await screen.findByRole("heading", { level: 2, name: "Diagnostics" });
-      fireEvent.click(screen.getByRole("link", { name: "Dashboard" }));
+      fireEvent.click(screen.getByRole("link", { name: "Home" }));
       await screen.findByRole("heading", { name: "Printer not answering" });
       scrolled = [];
 
@@ -300,12 +300,12 @@ describe("App", () => {
     );
     await screen.findByRole("progressbar", { name: "Upload progress" });
 
-    fireEvent.click(screen.getByRole("link", { name: "Dashboard" }));
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
 
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Printer dashboard",
+        name: "Home",
       }),
     ).toBeInTheDocument();
     expect(

@@ -1,7 +1,17 @@
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render as draw, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LastPrintCard } from "./LastPrintCard";
 import type { LastPrint } from "@/lib/api";
+
+const render = (what: JSX.Element) =>
+  draw(what, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={new QueryClient()}>
+        {children}
+      </QueryClientProvider>
+    ),
+  });
 
 const completed: LastPrint = {
   filename: "dragon.ctb",
@@ -26,6 +36,26 @@ describe("LastPrintCard", () => {
     expect(screen.getByText("dragon.ctb")).toBeInTheDocument();
     expect(screen.getByText("Completed")).toBeInTheDocument();
     expect(screen.getByText("1h 0m")).toBeInTheDocument();
+  });
+
+  it("offers to print it again when it has just ended", () => {
+    const again = vi.fn();
+    const { rerender } = render(
+      <LastPrintCard print={completed} onAgain={again} />,
+    );
+    expect(screen.getByText("Print completed")).toBeInTheDocument();
+    expect(screen.getByText(/^Ended at/)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Print the same file again" }),
+    );
+    expect(again.mock.lastCall?.[0].path).toBe("dragon.ctb");
+    rerender(
+      <LastPrintCard
+        print={{ ...completed, file_gone: true }}
+        onAgain={again}
+      />,
+    );
+    expect(screen.queryByText("Print the same file again")).toBeNull();
   });
 
   it("shows the layers printed over the total", () => {

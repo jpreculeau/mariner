@@ -1,3 +1,4 @@
+import itertools
 import logging
 import os
 import shutil
@@ -13,6 +14,7 @@ from typing import (
     Callable,
     ContextManager,
     Dict,
+    Iterator,
     List,
     NoReturn,
     Optional,
@@ -77,7 +79,7 @@ from mariner.server.files import (
     safe_filename,
     stays_in_files_directory,
 )
-from mariner.server.fit import misfit, screen_of
+from mariner.server.fit import fits, misfit, screen_of
 from mariner.server.printer_access import (
     FileInUse,
     Usage,
@@ -580,6 +582,27 @@ def print_status() -> Union[str, Response]:
     )
 
 
+def _read_or_none(path: Path) -> Optional[SlicedModelFile]:
+    """The file at *path*; None if it cannot be printed.
+
+    A file with a supported extension can still fail to parse: truncated,
+    corrupted in transfer, or a format variant this build does not understand.
+    That must not take down a whole listing.
+    """
+    if get_file_extension(path.name) not in get_supported_extensions():
+        return None
+    try:
+        return None if is_macos_companion(path) else read_cached_sliced_model_file(path)
+    except MalformedFile:
+        # Reported, with the reason, when it was read.
+        return None
+    except Exception:
+        logger.warning(
+            "Could not read %r; listing it as unprintable", path.name, exc_info=True
+        )
+        return None
+
+
 @api.route("/list_files", methods=["GET"])
 def list_files() -> Union[str, Response]:
     path = _resolve_or_400(request.args.get("path", "."))
@@ -619,36 +642,14 @@ def list_files() -> Union[str, Response]:
                 # Anything that is not a directory is listed as a file, a
                 # dangling symbolic link included: it is reported as
                 # unprintable instead of as a folder that cannot be opened.
-                sliced_model_file: Optional[SlicedModelFile] = None
                 # (A link to a transfer in progress is listed too. Deleting
                 # it removes the link at most, never the transfer, and a
                 # link beside the transfer is refused outright. Another
                 # name for a transfer, where the filesystem has such
                 # names, is listed and opened here like any file.)
-                if (
-                    get_file_extension(dir_entry.name) in get_supported_extensions()
-                    and not leads_elsewhere
-                ):
-                    # A file with a supported extension can still fail to
-                    # parse: truncated, corrupted in transfer, or a format
-                    # variant this build does not understand. That must not
-                    # take down the whole listing, so it is reported as a
-                    # file that cannot be printed.
-                    try:
-                        if not is_macos_companion(dir_entry.path):
-                            sliced_model_file = read_cached_sliced_model_file(
-                                path / dir_entry.name
-                            )
-                    except MalformedFile:
-                        # Reported, with the reason, when it was read.
-                        sliced_model_file = None
-                    except Exception:
-                        logger.warning(
-                            "Could not read %r; listing it as unprintable",
-                            dir_entry.name,
-                            exc_info=True,
-                        )
-                        sliced_model_file = None
+                sliced_model_file = (
+                    None if leads_elsewhere else _read_or_none(path / dir_entry.name)
+                )
 
                 file_data: Dict[str, Any] = {
                     "filename": dir_entry.name,
@@ -737,6 +738,66 @@ def printed_files() -> Response:
     return jsonify({"files": files})
 
 
+# A file that came longer ago than this, and before the last print, is not
+# offered on the dashboard any more.
+_RECEIVED_WITHIN_SECS = 24 * 3600
+# No more than these are opened to find one that can be printed.
+_LOOKED_AT = 5
+
+
+def _waiting_files() -> Iterator[Tuple[float, Path]]:
+    """The files not printed since they came, and when that was, the last one
+    first. Those of the main folder alone: it is where slicers send them."""
+    root = config.get_files_directory().resolve()
+    history = recorder()
+    if history is None:
+        # Nothing tells what was printed.
+        return
+    last = history.store.latest_task()
+    since = time.time() - _RECEIVED_WITHIN_SECS
+    if last is not None:
+        since = min(since, last.begin_time)
+    came = []
+    try:
+        with os.scandir(root) as dir_entries:
+            for entry in dir_entries:
+                if (
+                    get_file_extension(entry.name) in get_supported_extensions()
+                    and not entry.is_symlink()
+                    and entry.is_file()
+                ):
+                    came.append((size_and_date(entry)[1], entry.name))
+    except OSError:
+        # The list of files says what is wrong with the folder.
+        return
+    for when, name in sorted(came, reverse=True):
+        if when < since:
+            return
+        if last is not None and not last.finished and last.filename == name:
+            # Its print ended a moment ago, and is not counted yet.
+            continue
+        printed = history.store.printed(name)
+        if printed is None or printed.last_end_time < when:
+            yield when, root / name
+
+
+@api.route("/received_file", methods=["GET"])
+def received_file() -> Response:
+    """The file received last that waits to be printed, if there is one."""
+    for when, path in itertools.islice(_waiting_files(), _LOOKED_AT):
+        sliced = _read_or_none(path)
+        if sliced is not None:
+            found = {
+                "filename": path.name,
+                "path": path.name,
+                "last_modified": when,
+                "print_time_secs": sliced.print_time_secs,
+                "can_be_printed": True,
+            }
+            return jsonify({"file": found})
+    return jsonify({"file": None})
+
+
 def _vat_exceeded(volume_ml: Optional[float]) -> Optional[float]:
     vat_ml = config.get_vat_ml()
     return vat_ml if vat_ml is not None and (volume_ml or 0) > vat_ml else None
@@ -764,6 +825,7 @@ def file_details() -> Union[str, Response]:
             "print_time_secs": sliced_model_file.print_time_secs,
             **resin_figures(sliced_model_file.volume_ml, sliced_model_file.weight_g),
             "misfit": misfit(sliced_model_file),
+            "fits": fits(sliced_model_file),
             "prints": _prints_of(history.store.printed(known_as) if history else None),
             # What the vat holds, where the print takes more than that.
             "vat_ml": _vat_exceeded(sliced_model_file.volume_ml),

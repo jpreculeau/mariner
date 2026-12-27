@@ -80,11 +80,12 @@ export function PrintWaiting() {
   );
 
   return (
-    <div {...focus.area}>
+    // Takes no room where it says nothing.
+    <div className={waiting || ended ? undefined : "-mb-5"} {...focus.area}>
       {waiting && (
         <section
           aria-labelledby="print-waiting"
-          className="mb-6 rounded-lg border bg-card p-6"
+          className="rounded-lg border bg-card p-5"
         >
           <h2
             id="print-waiting"
@@ -125,7 +126,7 @@ export function PrintWaiting() {
       {/* There before it has anything to say, so that it is read out. */}
       <div role="status">
         {ended && (
-          <div className="mb-6 flex gap-3 rounded-lg border border-danger p-4">
+          <div className="flex gap-3 rounded-lg border border-danger p-4">
             <TriangleAlert
               className="h-6 w-6 shrink-0 text-danger"
               aria-hidden

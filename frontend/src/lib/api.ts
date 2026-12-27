@@ -156,6 +156,8 @@ export interface FileDetailsResponse {
   resin_currency: string | null;
   /** Set where the file was sliced for another printer than this one. */
   misfit: Misfit | null;
+  /** Whether it is known to be for this printer, as the settings have it. */
+  fits?: boolean;
   /** Null where it was never printed. */
   prints: FilePrints | null;
   /** What the vat holds, where the print takes more than that. */
@@ -1373,6 +1375,11 @@ export const api = {
     return apiFetch<{ files: PrintedFile[] }>(
       "/api/printed_files" + (limit === undefined ? "" : `?limit=${limit}`),
     );
+  },
+
+  /** The file received last that waits to be printed; null if none does. */
+  async receivedFile(): Promise<{ file: FileEntry | null }> {
+    return apiFetch<{ file: FileEntry | null }>("/api/received_file");
   },
 
   async listFiles(path: string = "."): Promise<FileListResponse> {

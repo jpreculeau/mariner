@@ -953,6 +953,7 @@ class MarinerServerTest(TestCase):
                 "resin_cost": None,
                 "resin_currency": None,
                 "misfit": None,
+                "fits": False,
                 "vat_ml": None,
                 "adhesion_check": False,
                 "prints": None,
@@ -1012,6 +1013,7 @@ class MarinerServerTest(TestCase):
                 "resin_cost": None,
                 "resin_currency": None,
                 "misfit": None,
+                "fits": False,
                 "vat_ml": None,
                 "adhesion_check": False,
                 "prints": None,
@@ -2811,6 +2813,84 @@ class MarinerServerTest(TestCase):
         response = self.client.get("/api/printed_files")
         expect(response.status_code).to_equal(200)
         return response.get_json()["files"]
+
+    def _received(self) -> Any:
+        response = self.client.get("/api/received_file")
+        expect(response.status_code).to_equal(200)
+        return response.get_json()["file"]
+
+    def _comes(self, name: str, when: int, contents: Optional[bytes] = None) -> None:
+        path = f"/mnt/usb_share/{name}"
+        self.fs.create_file(path, contents=contents or self.ctb_file_contents)
+        os.utime(path, (when, when))
+
+    def test_the_file_received_last_is_offered_until_it_is_printed(self) -> None:
+        os.unlink("/mnt/usb_share/foobar.ctb")
+        os.unlink("/mnt/usb_share/._foobar.ctb")
+        expect(self._received()).to_equal(None)
+        now = 1767272400
+        with freeze_time("2026-01-01 13:00:00") as clock:
+            self._comes("one.ctb", now - 7200)
+            self._comes("two.ctb", now - 3600)
+            expect(self._received()).to_equal(
+                {
+                    "filename": "two.ctb",
+                    "path": "two.ctb",
+                    "last_modified": now - 3600,
+                    "print_time_secs": 5621,
+                    "can_be_printed": True,
+                }
+            )
+            store = none_throws(recorder()).store
+            store.start_task("two.ctb", 400)
+            clock.tick(60)
+            # Over, and not closed yet.
+            expect(self._received()["path"]).to_equal("one.ctb")
+            store.finish_task(TaskStatus.STOPPED)
+            # The one before is still to be printed.
+            expect(self._received()["path"]).to_equal("one.ctb")
+            # Sliced again and sent under the same name.
+            os.utime("/mnt/usb_share/two.ctb", (now + 120, now + 120))
+            expect(self._received()["path"]).to_equal("two.ctb")
+
+    def test_what_came_long_ago_is_offered_no_more(self) -> None:
+        os.unlink("/mnt/usb_share/foobar.ctb")
+        ended = self._record("other.ctb", 400)
+        with freeze_time("2026-01-08 12:00:00"):
+            # While the last print was under way, a week ago.
+            self._comes("during.ctb", ended - 60)
+            expect(self._received()["path"]).to_equal("during.ctb")
+            os.utime("/mnt/usb_share/during.ctb", (ended - 3700, ended - 3700))
+            expect(self._received()).to_equal(None)
+
+    def test_nothing_is_offered_where_no_history_is_kept(self) -> None:
+        expect(self._received()["path"]).to_equal("foobar.ctb")
+        with patch("mariner.server.api.recorder", return_value=None):
+            expect(self._received()).to_equal(None)
+
+    def test_nothing_is_offered_of_a_folder_that_is_gone(self) -> None:
+        shutil.rmtree("/mnt/usb_share")
+        expect(self._received()).to_equal(None)
+
+    def test_only_what_can_be_printed_is_offered(self) -> None:
+        os.unlink("/mnt/usb_share/foobar.ctb")
+        now = 1767272400
+        with freeze_time("2026-01-01 13:00:00"):
+            self._comes("notes.txt", now - 1, b"text")
+            self._comes("spoilt.ctb", now - 2, b"not a print")
+            self._comes("sub/deeper.ctb", now - 3)
+            # Written by macOS beside a model.
+            os.utime("/mnt/usb_share/._foobar.ctb", (now - 4, now - 4))
+            self.fs.create_dir("/mnt/usb_share/folder.ctb")
+            self.fs.create_file("/mnt/outside.ctb", contents=self.ctb_file_contents)
+            self.fs.create_symlink("/mnt/usb_share/link.ctb", "/mnt/outside.ctb")
+            expect(self._received()).to_equal(None)
+            self._comes("good.ctb", now - 5)
+            expect(self._received()["path"]).to_equal("good.ctb")
+            for number in range(5):
+                self._comes(f"spoilt{number}.ctb", now, b"not a print")
+            # Not every file is opened to find one.
+            expect(self._received()).to_equal(None)
 
     def test_the_files_printed_before_are_listed_while_they_are_there(self) -> None:
         expect(self._printed()).to_equal([])

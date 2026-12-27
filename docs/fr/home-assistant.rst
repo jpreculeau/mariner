@@ -6,7 +6,7 @@ tourne sur un ordinateur à vous. Relié à lui, Mariner lui fait envoyer un mes
 votre téléphone quand une impression a besoin de vous, peut relever la température
 pendant chaque impression, peut faire éteindre un chauffage après elle, garder une
 ventilation allumée avec l'imprimante et faire suivre l'impression par une lumière, tous
-trois avec un interrupteur sur le tableau de bord, et peut lancer vos propres automatisations. Le lien est facultatif, et coupé tant que vous ne le
+trois avec un interrupteur sur la page d'accueil, et peut lancer vos propres automatisations. Le lien est facultatif, et coupé tant que vous ne le
 configurez pas : Mariner n'envoie rien avant.
 
 .. contents:: Sur cette page
@@ -62,7 +62,7 @@ La température
 La résine s'imprime mal dans le froid. Nommez un capteur de température de Home
 Assistant dans les réglages, par exemple ``sensor.workshop_temperature``, et Mariner le
 lit chaque minute pendant une impression, jamais autrement. La plus basse et la plus
-haute sont affichées avec l'impression, sur le tableau de bord et dans l'historique. Ce
+haute sont affichées avec l'impression, sur la page d'accueil et dans l'historique. Ce
 sont celles de l'air là où est le capteur, pas celles de la résine.
 
 Le capteur donne des degrés, Celsius ou Fahrenheit, et ils sont affichés tels qu'il les
@@ -209,12 +209,12 @@ page demande quoi faire :
 - **Lancer maintenant** : quelle que soit la température. C'est le seul proposé quand il
   fait trop chaud, quand le capteur ne dit rien, et depuis Internet.
 
-Le tableau de bord montre l'impression en attente, avec **Abandonner** et **Lancer
+La page d'accueil montre l'impression en attente, avec **Abandonner** et **Lancer
 maintenant**. Une seule impression attend à la fois, aussi longtemps que le chauffage peut
 rester allumé pour une impression, et jamais plus d'une heure.
 
-Dès que Mariner n'est pas sûr, il ne lance pas l'impression, et dit pourquoi sur le tableau
-de bord et dans un message :
+Dès que Mariner n'est pas sûr, il ne lance pas l'impression, et dit pourquoi sur la page
+d'accueil et dans un message :
 
 - il a fait trop chaud, ou la température n'a pas été atteinte ou tenue à temps ;
 - le capteur, l'imprimante ou le chauffage n'a pas répondu, trois fois de suite ;
@@ -302,8 +302,8 @@ l'éteindrait malgré l'autre.
 La lumière
 ----------
 
-Nommez une lumière près de l'imprimante, par exemple ``light.printer_strip``, et le
-tableau de bord a un interrupteur pour elle. Une lampe sur une prise (``switch.``)
+Nommez une lumière près de l'imprimante, par exemple ``light.printer_strip``, et la
+page d'accueil a un interrupteur pour elle. Une lampe sur une prise (``switch.``)
 convient aussi.
 
 Pour une lumière en couleur, une case des réglages, décochée au départ, lui fait prendre
@@ -351,10 +351,10 @@ elle est. Cette automatisation de Home Assistant l'éteint alors, avec vos propr
            target:
              entity_id: light.printer_strip
 
-Les interrupteurs du tableau de bord
-------------------------------------
+Les interrupteurs de la page d'accueil
+--------------------------------------
 
-Dès qu'un chauffage, une ventilation ou une lumière est nommé, le tableau de bord a une partie
+Dès qu'un chauffage, une ventilation ou une lumière est nommé, la page d'accueil a une partie
 intitulée **Équipements**, avec un interrupteur pour chacun. Elle montre ce que Home
 Assistant dit de la prise, qui que ce soit qui l'ait commandée, et non ce qui vient
 d'être demandé ; à côté, quand elle doit s'éteindre, et la température si un capteur est
@@ -399,7 +399,7 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
    * - ``print_launched``
      - Une impression qui attendait la bonne température a été lancée par Mariner.
    * - ``print_not_launched``
-     - Une impression qui attendait n'a pas été lancée. Le tableau de bord dit pourquoi.
+     - Une impression qui attendait n'a pas été lancée. La page d'accueil dit pourquoi.
    * - ``print_finished``
      - Elle est arrivée à sa fin.
    * - ``print_stopped``

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrintViews } from "@/components/PrintViews";
 import { PrintProgress } from "@/components/PrintProgress";
@@ -10,18 +10,30 @@ import { UpkeepDue } from "@/components/Upkeep";
 import { PrintWaiting } from "@/components/PrintWaiting";
 import { PrintAgain } from "@/components/PrintAgain";
 import { LastPrintCard } from "@/components/LastPrintCard";
-import { StatusIndicator } from "@/components/StatusIndicator";
+import { FileDetailDialog } from "@/components/FileDetailDialog";
+import { StartDialog } from "@/components/StartDialog";
+import { ReceivedFile } from "@/components/ReceivedFile";
 import { WhichPrinter } from "@/components/WhichPrinter";
-import { api, mapPrinterState, type PrinterStatus } from "@/lib/api";
+import {
+  api,
+  mapPrinterState,
+  type FileEntry,
+  type PrinterStatus,
+} from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
+import { RECEIVED_FILE } from "@/lib/prints";
+import { usePrintStatus } from "@/hooks/use-print-status";
 import { useWaiting } from "@/hooks/use-waiting";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
 import { toast } from "@/components/ui/sonner";
-import { WifiOff, CheckCircle2, Loader2, Unplug } from "lucide-react";
+import { WifiOff, Loader2, Unplug } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+
+// For how long the last print is what the dashboard shows first.
+const JUST_ENDED_SECS = 12 * 3600;
 
 type PrintCommand = "pause_print" | "resume_print" | "cancel_print";
 
@@ -33,11 +45,7 @@ export default function Index() {
   const words = useRef({ t, lang });
   words.current = { t, lang };
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["printStatus"],
-    queryFn: () => api.printStatus(),
-    refetchInterval: 5000,
-  });
+  const { data, isLoading, error } = usePrintStatus(5000);
 
   const status: PrinterStatus = data ? mapPrinterState(data.state) : "offline";
   // Mariner itself did not answer.
@@ -53,6 +61,25 @@ export default function Index() {
     enabled: status === "idle",
   });
 
+  // The file a slicer has just sent, for one.
+  const { data: received } = useQuery({
+    queryKey: RECEIVED_FILE,
+    queryFn: () => api.receivedFile(),
+    refetchInterval: 5000,
+    enabled: status === "idle",
+  });
+
+  // What was received before a print may be what it prints: asked anew after.
+  const printing = status === "printing" || status === "paused";
+  useEffect(() => {
+    if (printing) queryClient.resetQueries({ queryKey: RECEIVED_FILE });
+  }, [printing, queryClient]);
+
+  // Asked about here, for what is being read to stay when the printer does
+  // not answer for a moment.
+  const [toPrint, setToPrint] = useState<FileEntry | null>(null);
+  const [toRead, setToRead] = useState<FileEntry | null>(null);
+
   // "Ready to print" is not to be said of a printer about to start.
   const { data: waits } = useWaiting();
 
@@ -67,7 +94,7 @@ export default function Index() {
     }
     // `focus` is new at every drawing; what it notes is not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, isLoading, unanswered]);
+  }, [status, isLoading, unanswered, received]);
 
   // Send a command to the printer and say how it went: a command the
   // printer did not take must not look like one that it did.
@@ -85,23 +112,8 @@ export default function Index() {
     }
   };
 
-  const printerName =
-    document
-      .querySelector('meta[name="printer-display-name"]')
-      ?.getAttribute("content") || undefined;
-
-  const header = (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div>
-        <h1 className="text-2xl font-bold">{t("dashboard.heading")}</h1>
-        {printerName && (
-          <p className="text-sm text-muted-foreground">{printerName}</p>
-        )}
-      </div>
-      {/* Not what Mariner last said once it has stopped answering. */}
-      {data && !error && <StatusIndicator status={status} />}
-    </div>
-  );
+  // The bar above has the name of the printer and what it does.
+  const header = <h1 className="sr-only">{t("title.dashboard")}</h1>;
 
   if (isLoading) {
     return (
@@ -161,30 +173,38 @@ export default function Index() {
     timeLeftSource: data.time_left_source,
   };
 
-  return (
-    <div className="container py-6">
-      {header}
+  const atRest = status === "idle" && !waits?.waiting;
+  const file = atRest ? received?.file : null;
+  const ended = atRest ? lastPrint : null;
+  const justEnded =
+    !!ended && Date.now() / 1000 - ended.end_time < JUST_ENDED_SECS;
+  // What came last is first: the file, or the end of a print.
+  const fileFirst =
+    !!file && (!justEnded || (file.last_modified ?? 0) > ended.end_time);
+  const receivedCard = file && (
+    <ReceivedFile file={file} onPrint={setToPrint} onDetails={setToRead} />
+  );
 
-      {/* A print comes first. */}
-      {(status === "idle" || status === "offline") && (
-        <div {...focus.area}>
-          <WhichPrinter />
-        </div>
+  return (
+    <div className="container py-6" {...focus.area}>
+      {header}
+      {toPrint && (
+        <StartDialog file={toPrint} onClose={() => setToPrint(null)} />
+      )}
+      {toRead && (
+        <FileDetailDialog
+          file={toRead}
+          open
+          onOpenChange={() => setToRead(null)}
+        />
       )}
 
-      {(status === "printing" || status === "paused") && (
-        <div className="space-y-6" {...focus.area}>
-          <div>
-            <div className="rounded-lg border bg-card p-6">
-              <PrintProgress job={job} />
-            </div>
+      {printing ? (
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <div className="rounded-lg border bg-card p-5">
+            <PrintProgress job={job} />
             <AdhesionNotice check={data.adhesion_check} />
           </div>
-          <PrintViews
-            fileName={job.fileName}
-            layer={job.currentLayer}
-            layers={job.totalLayers}
-          />
           <PrintControls
             status={status}
             fileName={job.fileName}
@@ -193,60 +213,85 @@ export default function Index() {
             onResume={() => send("resume_print", "print.resumed")}
             onCancel={() => send("cancel_print", "print.cancelled")}
           />
-        </div>
-      )}
-
-      <PrintWaiting />
-
-      {status === "idle" && !waits?.waiting && (
-        <div className="flex flex-col items-center justify-center rounded-lg border bg-card px-6 py-16">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10">
-            <CheckCircle2 className="h-8 w-8 text-success" aria-hidden />
+          <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
+            <PrintViews
+              fileName={job.fileName}
+              layer={job.currentLayer}
+              layers={job.totalLayers}
+            />
           </div>
-          <h2 className="mt-4 text-lg font-semibold">
-            {t("dashboard.idle.title")}
-          </h2>
-          <p className="mt-1 text-center text-base leading-relaxed text-muted-foreground">
-            {t("dashboard.idle.text")}
-          </p>
-          <Button asChild className="mt-4">
-            <Link to="/files">{t("dashboard.idle.open")}</Link>
-          </Button>
-        </div>
-      )}
-
-      {status === "offline" && (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-danger/30 bg-destructive/5 px-6 py-16">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
-            <Unplug className="h-8 w-8 text-danger" aria-hidden />
+          <div className="grid gap-5">
+            <Equipment folded />
+            <UpkeepDue />
           </div>
-          <h2 className="mt-4 text-lg font-semibold">
-            {t("dashboard.offline.title")}
-          </h2>
-          <p className="mt-1 max-w-prose text-center text-base leading-relaxed text-muted-foreground">
-            {t("dashboard.offline.text")}
-          </p>
-          <Button asChild variant="outline" className="mt-4">
-            <Link to="/settings#diagnostics">
-              {t("dashboard.offline.diagnostics")}
-            </Link>
-          </Button>
+        </div>
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <WhichPrinter />
+            <PrintWaiting />
+
+            {fileFirst && receivedCard}
+            {justEnded && <LastPrintCard print={ended} onAgain={setToPrint} />}
+            {!fileFirst && receivedCard}
+
+            {atRest && !file && !justEnded && (
+              <div className="grid justify-items-start gap-4 rounded-lg border bg-card p-5">
+                <div>
+                  <h2 className="text-xl font-bold">
+                    {t("dashboard.idle.title")}
+                  </h2>
+                  <p className="mt-1 max-w-prose text-base leading-relaxed text-muted-foreground">
+                    {t("dashboard.idle.text")}
+                  </p>
+                </div>
+                <Button asChild variant="outline" size="lg" className="w-full">
+                  <Link to="/files">{t("dashboard.idle.open")}</Link>
+                </Button>
+              </div>
+            )}
+            {(file || justEnded) && (
+              <Button asChild variant="link" className="self-start px-0">
+                <Link to="/files">{t("dashboard.other")}</Link>
+              </Button>
+            )}
+
+            {status === "offline" && (
+              <div className="grid justify-items-start gap-3 rounded-lg border border-danger/30 bg-destructive/5 p-5">
+                <h2 className="flex items-center gap-2 text-xl font-bold">
+                  <Unplug
+                    className="h-5 w-5 shrink-0 text-danger"
+                    aria-hidden
+                  />
+                  {t("dashboard.offline.title")}
+                </h2>
+                <p className="max-w-prose text-base leading-relaxed text-muted-foreground">
+                  {t("dashboard.offline.text")}
+                </p>
+                <Button asChild variant="outline">
+                  <Link to="/settings#diagnostics">
+                    {t("dashboard.offline.diagnostics")}
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid min-w-0 gap-5 empty:hidden">
+            <Equipment />
+            <UpkeepDue />
+            <CameraPictures />
+          </div>
+
+          <div className="grid min-w-0 gap-5 empty:hidden lg:col-start-1">
+            {ended && !justEnded && <LastPrintCard print={ended} />}
+            <PrintAgain
+              atRest={status === "idle"}
+              lastEnd={lastPrint?.end_time}
+            />
+          </div>
         </div>
       )}
-
-      {/* Its own place for focus goes with it when Mariner does not answer. */}
-      <div {...focus.area}>
-        <PrintAgain atRest={status === "idle"} lastEnd={lastPrint?.end_time} />
-      </div>
-
-      <UpkeepDue />
-
-      <Equipment />
-
-      {/* Among the views of a print while there is one. */}
-      {status !== "printing" && status !== "paused" && <CameraPictures />}
-
-      {status === "idle" && lastPrint && <LastPrintCard print={lastPrint} />}
     </div>
   );
 }

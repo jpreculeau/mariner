@@ -186,8 +186,8 @@ Mariner que depuis UVtools et depuis un trancheur qui envoie par le réseau :
 
 * **L'imprimante ne répond pas du tout** : on lui a demandé et rien n'est revenu,
   ou son périphérique série n'est pas là. Elle est éteinte, ou le câble est mal
-  branché. Allumez l'imprimante ou vérifiez le câble, puis réessayez ; ouvrir le
-  tableau de bord interroge de nouveau l'imprimante.
+  branché. Allumez l'imprimante ou vérifiez le câble, puis réessayez ; ouvrir la
+  page d'accueil interroge de nouveau l'imprimante.
 
 Dans les cinq cas, un fichier peut toujours être enregistré sous un **nouveau
 nom**, puisque rien ne peut lire un fichier qui n'existe pas encore.
@@ -474,10 +474,10 @@ La cause habituelle est un fichier dont le transfert s'est arrêté en route : 
 envoyez de nouveau le fichier. Si le même fichier s'arrête encore, regardez le
 journal (voir `Autres problèmes`_).
 
-.. rubric:: Le tableau de bord montre l'avancement mais pas le nombre de couches
+.. rubric:: La page d'accueil montre l'avancement mais pas le nombre de couches
 
 Quand une impression a été lancée depuis l'écran de l'imprimante avec un fichier
-que Mariner ne trouve pas ou ne peut pas lire, le tableau de bord montre quand
+que Mariner ne trouve pas ou ne peut pas lire, la page d'accueil montre quand
 même l'état et un chiffre d'avancement calculé d'après la quantité du fichier que
 l'imprimante a lue. Les numéros de couche et le temps restant demandent le
 fichier lui-même : ils sont donc omis.
@@ -865,7 +865,7 @@ Demander de l'aide
 ------------------
 
 Quand l'imprimante ne répond pas ou refuse un fichier, ouvrez **Réglages** et allez à
-sa dernière partie, **Diagnostic** (le tableau de bord y renvoie quand l'imprimante ne
+sa dernière partie, **Diagnostic** (la page d'accueil y renvoie quand l'imprimante ne
 répond pas ; voir :doc:`screens`). Elle montre si le port série s'est ouvert, ce que
 l'imprimante a dit en dernier, si l'alimentation est en sous-tension à cet instant (une
 baisse passée n'est pas gardée), et la place libre.

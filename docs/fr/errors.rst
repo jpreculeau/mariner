@@ -329,9 +329,9 @@ L'impression et l'imprimante
      - ``print_just_started``
      - Réessayez une demi-minute plus tard. Voir :doc:`troubleshooting`.
 
-   * - Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur le tableau de bord.
+   * - Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur la page d'accueil.
      - ``already_waiting``
-     - Abandonnez la première sur le tableau de bord, ou laissez-la être imprimée. Voir :doc:`home-assistant`.
+     - Abandonnez la première sur la page d'accueil, ou laissez-la être imprimée. Voir :doc:`home-assistant`.
 
    * - L'attente de la bonne température n'est pas réglée. Voyez les réglages, à la partie Home Assistant.
      - ``wait_not_set_up``
@@ -355,7 +355,7 @@ L'impression et l'imprimante
 
    * - Cette impression n'attend plus.
      - ``wait_over``
-     - Regardez de nouveau le tableau de bord. Voir :doc:`home-assistant`.
+     - Regardez de nouveau la page d'accueil. Voir :doc:`home-assistant`.
 
    * - Trop tard : la température était bonne et l'impression a commencé.
      - ``wait_started``
@@ -455,7 +455,7 @@ Changer les réglages
 
    * - Il n'y a pas d'image de cette caméra pour le moment.
      - ``no_picture``
-     - Attendez quelques secondes, ou voyez sur le tableau de bord ce qui ne va pas. Voir :doc:`cameras`.
+     - Attendez quelques secondes, ou voyez sur la page d'accueil ce qui ne va pas. Voir :doc:`cameras`.
 
    * - Mariner ne tourne pas ici comme un service : redémarrez-le de la façon dont il a été lancé.
      - ``restart_not_available``

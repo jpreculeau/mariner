@@ -45,12 +45,12 @@ before anyone else does, with ``sudo mariner set-password``: see
 Check that the printer answers
 ------------------------------
 
-Once you are in, the page is the **Printer dashboard**. The navigation at the
-top has **Dashboard**, **Files** and **Settings**. At the top right of the
-dashboard a word says what the printer is doing:
+Once you are in, you are on the **Home** page. The menu, at the bottom of the screen on a
+phone and at the top on a computer, has **Home**, **Files**, **History** and **Settings**.
+At the top right of the page a word says what the printer is doing:
 
 * **Ready**: the printer answers and does nothing. The page says **Ready to
-  print** and has a button, **See the files**. This is what you want to see.
+  print** and has a button, **Choose a file**. This is what you want to see.
 * **Offline**: the printer does not answer. The page says **Printer not
   answering**: check that the printer is switched on and that its cable to the
   board is plugged in. If it stays that way, see :doc:`troubleshooting`.
@@ -87,13 +87,13 @@ included). Press the file in the list. A window opens with the name of the
 file, a preview of the print, and its figures: **Layers**, **Print time**,
 **Height**, when it **Would end around** if started now and, where the file says
 how much, the **Resin needed**. Press **Start print**. The page says **Print started** and takes
-you back to the dashboard.
+you back to the home page.
 
 Follow the print
 ----------------
 
-The dashboard shows the state **Printing**, a progress bar, and the figures
-**Current layer**, **Total layers**, **Elapsed (estimate)** and **Remaining
+The home page shows the state **Printing**, when the print is **Expected to finish around**,
+a progress bar, the layer it is at, and **Elapsed (estimate)** and **Remaining
 (estimate)**, with the name of the file being printed. It updates itself every
 5 seconds, on a phone as well as on a computer.
 
@@ -107,10 +107,10 @@ says **Print resumed**.
 Stop a print
 ------------
 
-Press **Cancel print**. The page asks **Cancel this print?** and says how far
-the print is: a cancelled print cannot be resumed, it has to be started again
-from the first layer. **Do not cancel** keeps the print. **Cancel the print**
-stops it, and the page says **Print cancelled**.
+Press **Stop**. The page asks **Stop this print?** and says how far
+the print is: a print that was stopped cannot be resumed, it has to be started again
+from the first layer. **Keep printing** goes on with it. **Stop the print**
+stops it, and the page says **Print stopped**.
 
 If something does not go as expected
 ------------------------------------

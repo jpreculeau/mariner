@@ -235,7 +235,7 @@ export function UpkeepDue() {
   return (
     <section
       aria-label={t("upkeep.title")}
-      className="mt-6 flex gap-3 rounded-lg border bg-card p-4"
+      className="flex gap-3 rounded-lg border bg-card p-5"
     >
       <Wrench
         className="mt-1 h-4 w-4 shrink-0 text-muted-foreground"

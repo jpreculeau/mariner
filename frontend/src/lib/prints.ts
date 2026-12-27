@@ -1,11 +1,15 @@
 import type { FilePrints, LastPrint, PrintedFile } from "@/lib/api";
-import type { TextKey } from "@/lib/i18n";
+import type { Lang, TextKey } from "@/lib/i18n";
+import { formatNumber } from "@/lib/i18n/core";
 
 /** Under what the print that waits is kept. */
 export const WAITING = ["waiting"];
 
 /** Goes stale with the lists of files, and is not the name of a folder. */
 export const PRINTED_FILES = ["files", { printed: true }];
+
+/** The same. */
+export const RECEIVED_FILE = ["files", { received: true }];
 
 const OUTCOMES = ["completed", "stopped", "unknown"] as const;
 
@@ -36,4 +40,17 @@ export function mostPrinted(files: PrintedFile[]): PrintedFile[] {
 export function layersOf(print: LastPrint): string | undefined {
   if (print.outcome === "unknown") return undefined;
   return `${print.layers_printed} / ${print.layer_count}`;
+}
+
+/** The resin a file takes, as it says it; null where it does not. */
+export function resinOf(
+  {
+    resin_volume_ml: volume,
+    resin_weight_g: weight,
+  }: Pick<LastPrint, "resin_volume_ml" | "resin_weight_g">,
+  lang: Lang,
+): string | null {
+  if (volume !== null) return `${formatNumber(lang, volume, 1)}\u00a0ml`;
+  if (weight !== null) return `${formatNumber(lang, weight, 1)}\u00a0g`;
+  return null;
 }

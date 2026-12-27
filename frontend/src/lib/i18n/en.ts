@@ -6,10 +6,10 @@ export const en = {
   // Around every page
   "app.skipToContent": "Skip to content",
   "nav.main": "Main navigation",
-  "nav.dashboard": "Dashboard",
+  "nav.dashboard": "Home",
   "nav.files": "Files",
   "nav.history": "History",
-  "title.dashboard": "Dashboard",
+  "title.dashboard": "Home",
   "title.files": "Files",
   "title.history": "History",
   "title.notFound": "Page not found",
@@ -83,7 +83,7 @@ export const en = {
   "settings.printer": "Printer",
   "settings.name": "Name shown for the printer",
   "settings.name.hint":
-    "Shown on the dashboard. Leave it empty to use the name in the configuration file.",
+    "Shown at the top of every page. Leave it empty to use the name in the configuration file.",
   "settings.name.save": "Save the name",
   "settings.slicers": "Slicers",
   "settings.slicers.intro":
@@ -180,6 +180,7 @@ export const en = {
   "profile.first.later": "Later",
   "profile.first.put": "You can choose it at any time in the settings.",
   "equipment.title": "Equipment",
+  "equipment.one": "{name}: {state}",
   "equipment.heater": "Heater",
   "equipment.fan": "Fan",
   "equipment.light": "Light",
@@ -211,7 +212,7 @@ export const en = {
   "equipment.confirm.leave": "Leave it",
   "cameras.title": "Cameras",
   "cameras.intro":
-    "Optional. A picture of the printer on the dashboard, renewed every 20 seconds while somebody looks at it. Nothing is taken the rest of the time.",
+    "Optional. A picture of the printer on the home page, renewed every 20 seconds while somebody looks at it. Nothing is taken the rest of the time.",
   "cameras.localOnly":
     "Cameras are added and removed from the local network alone.",
   "cameras.kind": "Where is the camera?",
@@ -600,14 +601,14 @@ export const en = {
   "status.label": "Printer: {status}",
 
   // Dashboard
-  "dashboard.heading": "Printer dashboard",
   "dashboard.connecting": "Connecting to the printer…",
   "dashboard.unreachable.title": "Mariner cannot be reached",
   "dashboard.unreachable.text":
     "Check that the computer running Mariner is switched on and on the network. This page tries again by itself.",
   "dashboard.idle.title": "Ready to print",
-  "dashboard.idle.text": "Choose a file on the Files page to start a print.",
-  "dashboard.idle.open": "See the files",
+  "dashboard.idle.text":
+    "Send a file from your slicer: it shows here. Or choose one of those that are here already.",
+  "dashboard.idle.open": "Choose a file",
   "dashboard.offline.title": "Printer not answering",
   "dashboard.offline.text":
     "Check that the printer is switched on and that its cable to the computer running Mariner is plugged in.",
@@ -652,7 +653,7 @@ export const en = {
   "diagnostics.ago.long": "{time} ago",
   "diagnostics.firmware": "Printer firmware",
   "diagnostics.firmware.notAsked":
-    "Not asked: the printer has not been seen lately. Open the dashboard, then come straight back to this page.",
+    "Not asked: the printer has not been seen lately. Open the home page, then come straight back to this page.",
   "diagnostics.room": "Free space",
   "diagnostics.room.files": "Drive of the files",
   "diagnostics.room.spool": "Folder uploads wait in",
@@ -691,14 +692,31 @@ export const en = {
     "Another layer was drawn just now. The next one comes in a moment.",
   "error.layer_not_shown": "The layers of this file cannot be shown.",
   "print.progress": "Print progress",
-  "print.currentLayer": "Current layer",
-  "print.totalLayers": "Total layers",
   "print.elapsed": "Elapsed (estimate)",
   "print.remaining": "Remaining (estimate)",
   "print.file": "File being printed",
-  "print.endsAt": "Expected to finish around {time}",
+  "print.endsAt": "Expected to finish around",
   "print.endsAt.observed": "from the pace so far",
   "print.endsAt.file": "from the slicer's estimate",
+  "print.layerOf": "Layer {layer} of {layers}",
+  "dashboard.other": "Choose another file",
+  "received.at": "Received at {time}",
+  "received.print": "Print",
+  "received.details": "Details",
+  "start.title": "Print {file}?",
+  "start.fits": "Made for your printer ({printer})",
+  "start.vatHolds": "Takes {resin} of resin: a full vat holds enough",
+  "start.resin": "Takes {resin} of resin",
+  "start.endsAt": "Would end around {time}",
+  "start.adhesion": "Will pause to check that it holds on the plate",
+  "start.check": "Is the plate empty, and the vat filled?",
+  "start.notYet": "Not yet",
+  "start.yes": "Yes, print",
+  "lastPrint.over.completed": "Print completed",
+  "lastPrint.over.stopped": "Print stopped before its end",
+  "lastPrint.over.unknown": "Print over: how it went is not known",
+  "lastPrint.endedAt": "Ended at {time}",
+  "lastPrint.again": "Print the same file again",
   "printAgain.title": "Print again",
   "printAgain.all": "See them all",
   "prints.last": "Last on {date}",
@@ -738,20 +756,20 @@ export const en = {
     "The resin of {count} prints is not known: it is not counted.",
   "print.pause": "Pause",
   "print.resume": "Resume",
-  "print.cancel": "Cancel print",
+  "print.cancel": "Stop",
   "print.pausing": "Pausing…",
   "print.resuming": "Resuming…",
-  "print.cancelling": "Cancelling…",
-  "print.cancel.title": "Cancel this print?",
+  "print.cancelling": "Stopping…",
+  "print.cancel.title": "Stop this print?",
   "print.cancel.text":
-    "{file} is {progress} done. A cancelled print cannot be resumed: it has to be started again from the first layer.",
+    "{file} is {progress} done. A print that was stopped cannot be resumed: it has to be started again from the first layer.",
   "print.cancel.textNoFile":
-    "This print is {progress} done. A cancelled print cannot be resumed: it has to be started again from the first layer.",
-  "print.cancel.keep": "Do not cancel",
-  "print.cancel.confirm": "Cancel the print",
+    "This print is {progress} done. A print that was stopped cannot be resumed: it has to be started again from the first layer.",
+  "print.cancel.keep": "Keep printing",
+  "print.cancel.confirm": "Stop the print",
   "print.paused": "Print paused",
   "print.resumed": "Print resumed",
-  "print.cancelled": "Print cancelled",
+  "print.cancelled": "Print stopped",
   "print.started": "Print started",
 
   // Files
@@ -974,7 +992,7 @@ export const en = {
   // Page not found
   "notFound.heading": "Page not found",
   "notFound.text": "There is nothing at this address.",
-  "notFound.home": "Back to the dashboard",
+  "notFound.home": "Back to the home page",
 
   // What went wrong, by the code the server gives
   "error.network":
@@ -1045,7 +1063,7 @@ export const en = {
   "error.upkeep_not_found":
     "This is not something Mariner follows for this printer.",
   "error.already_waiting":
-    "Another print is waiting for the right temperature already. Give it up first, on the dashboard.",
+    "Another print is waiting for the right temperature already. Give it up first, on the home page.",
   "error.wait_not_set_up":
     "Waiting for the right temperature is not set up. See the settings, under Home Assistant.",
   "error.wait_local_only":

@@ -39,9 +39,9 @@ describe("PrintControls", () => {
     expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
   });
 
-  it("offers to cancel a print under way or paused", () => {
+  it("offers to stop a print under way or paused", () => {
     controls({ status: "paused" });
-    expect(button("Cancel print")).toBeInTheDocument();
+    expect(button("Stop")).toBeInTheDocument();
   });
 
   it("pauses when asked", async () => {
@@ -56,35 +56,35 @@ describe("PrintControls", () => {
     await waitFor(() => expect(onResume).toHaveBeenCalledTimes(1));
   });
 
-  it("asks before cancelling, naming the file and what would be lost", async () => {
+  it("asks before stopping, naming the file and what would be lost", async () => {
     const { onCancel } = controls();
-    fireEvent.click(button("Cancel print"));
+    fireEvent.click(button("Stop"));
 
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("Cancel this print?");
+    expect(dialog).toHaveTextContent("Stop this print?");
     expect(dialog).toHaveTextContent("dragon.ctb");
     expect(dialog).toHaveTextContent("39.6%");
     expect(dialog).toHaveTextContent("cannot be resumed");
-    // Nothing is cancelled by the first press.
+    // Nothing is stopped by the first press.
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it("cancels nothing when the reader backs out", async () => {
+  it("stops nothing when the reader backs out", async () => {
     const { onCancel } = controls();
-    fireEvent.click(button("Cancel print"));
+    fireEvent.click(button("Stop"));
     fireEvent.click(
-      await screen.findByRole("button", { name: "Do not cancel" }),
+      await screen.findByRole("button", { name: "Keep printing" }),
     );
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it("cancels once confirmed", async () => {
+  it("stops once confirmed", async () => {
     const { onCancel } = controls();
-    fireEvent.click(button("Cancel print"));
+    fireEvent.click(button("Stop"));
     fireEvent.click(
-      await screen.findByRole("button", { name: "Cancel the print" }),
+      await screen.findByRole("button", { name: "Stop the print" }),
     );
 
     await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
@@ -102,7 +102,7 @@ describe("PrintControls", () => {
     // Said while it lasts, and nothing else can be asked meanwhile.
     const waiting = await screen.findByRole("button", { name: "Pausing…" });
     expect(waiting).toHaveAttribute("aria-disabled", "true");
-    expect(button("Cancel print")).toHaveAttribute("aria-disabled", "true");
+    expect(button("Stop")).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(waiting);
     expect(onPause).toHaveBeenCalledTimes(1);
 
@@ -157,7 +157,7 @@ describe("PrintControls", () => {
 
   it("asks about a print whose file it does not know without naming one", async () => {
     controls({ fileName: "", progress: 12.3 });
-    fireEvent.click(button("Cancel print"));
+    fireEvent.click(button("Stop"));
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("This print is 12.3% done.");

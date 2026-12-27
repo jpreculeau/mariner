@@ -46,12 +46,12 @@ set-password`` : voir :doc:`password-and-settings`.
 Vérifier que l'imprimante répond
 --------------------------------
 
-Une fois connecté, la page est le **Tableau de bord de l'imprimante**. La
-navigation en haut propose **Tableau de bord**, **Fichiers** et **Réglages**. En
-haut à droite du tableau de bord, un mot indique ce que fait l'imprimante :
+Une fois connecté, vous êtes sur la page **Accueil**. Le menu, en bas de l'écran sur un
+téléphone et en haut sur un ordinateur, propose **Accueil**, **Fichiers**, **Historique** et
+**Réglages**. En haut à droite de la page, un mot indique ce que fait l'imprimante :
 
 * **Prête** : l'imprimante répond et ne fait rien. La page affiche **Prête à
-  imprimer** et propose un bouton, **Voir les fichiers**. C'est ce que vous voulez
+  imprimer** et propose un bouton, **Choisir un fichier**. C'est ce que vous voulez
   voir.
 * **Hors ligne** : l'imprimante ne répond pas. La page affiche **L'imprimante ne
   répond pas** : vérifiez que l'imprimante est allumée et que le câble de la
@@ -94,31 +94,31 @@ Appuyez sur le fichier dans la liste. Une fenêtre s'ouvre avec le nom du fichie
 un aperçu de l'impression et ses chiffres : **Couches**, **Durée d'impression**,
 **Hauteur**, l'heure à laquelle elle **Finirait vers** si vous la lanciez maintenant
 et, si le fichier l'indique, la **Résine nécessaire**. Appuyez sur **Lancer l'impression**. La page affiche **Impression
-lancée** et vous ramène au tableau de bord.
+lancée** et vous ramène à la page d'accueil.
 
 Suivre l'impression
 -------------------
 
-Le tableau de bord affiche l'état **Impression en cours**, une barre de progression
-et les chiffres **Couche en cours**, **Nombre de couches**, **Écoulé (estimation)**
-et **Restant (estimation)**, avec le nom du fichier imprimé. Il se met à jour tout
-seul toutes les 5 secondes, sur un téléphone comme sur un ordinateur.
+La page d'accueil affiche l'état **Impression en cours**, quand elle doit finir
+(**Fin prévue vers**), une barre de progression, la couche où elle en est, **Écoulé
+(estimation)** et **Restant (estimation)**, avec le nom du fichier imprimé. Elle se met à
+jour toute seule toutes les 5 secondes, sur un téléphone comme sur un ordinateur.
 
 Mettre en pause et reprendre
 ----------------------------
 
-Appuyez sur **Mettre en pause**. La page affiche **Impression en pause** et l'état
+Appuyez sur **Pause**. La page affiche **Impression en pause** et l'état
 devient **En pause**. Le bouton affiche alors **Reprendre** : appuyez dessus pour
 continuer, et la page affiche **Impression reprise**.
 
 Arrêter une impression
 ----------------------
 
-Appuyez sur **Annuler l'impression**. La page demande **Annuler cette impression ?**
-et indique où en est l'impression : une impression annulée ne peut pas être reprise,
-elle doit être relancée depuis la première couche. **Ne pas annuler** garde
-l'impression. **Annuler l'impression** l'arrête, et la page affiche **Impression
-annulée**.
+Appuyez sur **Arrêter**. La page demande **Arrêter cette impression ?**
+et indique où en est l'impression : une impression arrêtée ne peut pas être reprise,
+elle doit être relancée depuis la première couche. **Continuer l'impression** la laisse
+se poursuivre. **Arrêter l'impression** l'arrête, et la page affiche **Impression
+arrêtée**.
 
 Si quelque chose ne se passe pas comme prévu
 --------------------------------------------

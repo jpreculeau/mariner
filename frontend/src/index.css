@@ -139,6 +139,13 @@
     scroll-padding-top: 4.5rem;
   }
 
+  @media (max-width: 767px) {
+    html {
+      /* Nor under the menu at the bottom. */
+      scroll-padding-bottom: 5rem;
+    }
+  }
+
   /* OpenDyslexic joins "fi" into one shape, which undoes what it is for. */
   [data-font="opendyslexic"] {
     font-variant-ligatures: none;

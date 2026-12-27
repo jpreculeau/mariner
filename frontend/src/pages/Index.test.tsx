@@ -41,13 +41,12 @@ function withContent(): HTMLElement {
   return content;
 }
 
+let queries: QueryClient;
+
 function renderIndex() {
+  queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={queries}>
       <MemoryRouter>
         <LanguageProvider>
           <Index />
@@ -128,7 +127,7 @@ describe("Index", () => {
     vi.spyOn(api, "printStatus").mockResolvedValue(printing);
     renderIndex();
     await screen.findByText("39.6%");
-    expect(document.title).toBe("Dashboard · Mariner");
+    expect(document.title).toBe("Home · Mariner");
   });
 
   describe("the pause to check that the print holds", () => {
@@ -156,7 +155,7 @@ describe("Index", () => {
       );
       expect(said).toContain("Go and see whether the print holds on the plate");
       expect(screen.getByRole("button", { name: /Resume/ })).toBeVisible();
-      expect(screen.getByRole("button", { name: /Cancel/ })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Stop" })).toBeVisible();
     });
 
     it.each([
@@ -178,9 +177,7 @@ describe("Index", () => {
   it("has a heading while it waits for the printer", () => {
     vi.spyOn(api, "printStatus").mockReturnValue(new Promise(() => {}));
     renderIndex();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Printer dashboard",
-    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Home");
     // Said to those who cannot see the spinner turn.
     expect(screen.getByRole("status")).toHaveTextContent(
       "Connecting to the printer…",
@@ -291,6 +288,154 @@ describe("Index", () => {
     expect(
       await screen.findByRole("region", { name: "Upkeep" }),
     ).toHaveTextContent("look for scratches");
+  });
+
+  describe("at rest", () => {
+    const now = Date.now() / 1000;
+    const file = {
+      filename: "bust.ctb",
+      path: "bust.ctb",
+      can_be_printed: true,
+      print_time_secs: 7200,
+      last_modified: now - 600,
+    };
+    const over: LastPrint = {
+      filename: "dragon.ctb",
+      outcome: "completed",
+      begin_time: now - 7200,
+      end_time: now - 3600,
+      duration_secs: 3600,
+      layers_printed: 10,
+      layer_count: 10,
+      resin_volume_ml: null,
+      resin_weight_g: null,
+      resin_cost: null,
+      resin_currency: null,
+      temperature: null,
+      timelapse: null,
+      file_gone: false,
+    };
+    const headings = async (
+      received: typeof file | null,
+      last: LastPrint | null,
+    ) => {
+      vi.spyOn(api, "printStatus").mockResolvedValue({
+        state: "IDLE",
+        selected_file: "",
+        progress: 0,
+      });
+      vi.spyOn(api, "receivedFile").mockResolvedValue({ file: received });
+      vi.spyOn(api, "lastPrint").mockResolvedValue(last);
+      vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
+      renderIndex();
+      await screen.findByRole("link", { name: /^Choose/ });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+      return screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent);
+    };
+
+    it("says that all is ready when there is nothing else", async () => {
+      expect(await headings(null, null)).toEqual(["Ready to print"]);
+    });
+
+    it("offers no file while a print waits to be warm enough", async () => {
+      vi.spyOn(api, "waiting").mockResolvedValue({
+        waiting: {
+          id: "x",
+          file: "other.ctb",
+          temperature: null,
+          from: 22,
+          to: 35,
+          ends_at: now + 3000,
+          heats: true,
+          steady_in: null,
+        },
+        ended: null,
+      });
+      vi.spyOn(api, "printStatus").mockResolvedValue({
+        state: "IDLE",
+        selected_file: "",
+        progress: 0,
+      });
+      vi.spyOn(api, "receivedFile").mockResolvedValue({ file });
+      renderIndex();
+      await screen.findByText(/other\.ctb/);
+      await waitFor(() => expect(api.receivedFile).toHaveBeenCalled());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+      expect(screen.queryByText("bust.ctb")).toBeNull();
+    });
+
+    it("keeps its question when the printer misses one answer", async () => {
+      await headings(file, null);
+      fireEvent.click(screen.getByRole("button", { name: "Print" }));
+      await screen.findByRole("dialog");
+      vi.mocked(api.printStatus).mockResolvedValue({
+        state: "CLOSED",
+        selected_file: "",
+        progress: 0,
+      });
+      await act(() => queries.invalidateQueries({ queryKey: ["printStatus"] }));
+      await waitFor(() =>
+        expect(screen.queryByText(/^Received at/)).toBeNull(),
+      );
+      expect(screen.getByRole("dialog")).toHaveTextContent("Print bust.ctb?");
+    });
+
+    it("does not offer, once printed, what came before the print", async () => {
+      await headings(file, null);
+      vi.mocked(api.printStatus).mockResolvedValue(printing);
+      const look = () =>
+        act(() => queries.invalidateQueries({ queryKey: ["printStatus"] }));
+      await look();
+      await screen.findByText("Layer 847 of 2,140");
+      vi.mocked(api.receivedFile).mockReturnValue(new Promise(() => {}));
+      vi.mocked(api.printStatus).mockResolvedValue({
+        state: "IDLE",
+        selected_file: "",
+        progress: 0,
+      });
+      await look();
+      await screen.findByText("Ready to print");
+      expect(screen.queryByText("bust.ctb")).toBeNull();
+    });
+
+    it("gives focus a place to go when the file goes", async () => {
+      const content = withContent();
+      await headings(file, null);
+      screen.getByRole("button", { name: "Details" }).focus();
+      vi.mocked(api.receivedFile).mockResolvedValue({ file: null });
+      await act(() => queries.invalidateQueries({ queryKey: ["files"] }));
+      await screen.findByText("Ready to print");
+      await waitFor(() => expect(content).toHaveFocus());
+      content.remove();
+    });
+
+    it("puts first what came last", async () => {
+      expect(await headings(file, over)).toEqual([
+        "bust.ctb",
+        "Print completed",
+      ]);
+    });
+
+    it("puts a print that ended since before the file", async () => {
+      const before = { ...file, last_modified: now - 4000 };
+      expect(await headings(before, over)).toEqual([
+        "Print completed",
+        "bust.ctb",
+      ]);
+    });
+
+    it("says less of a print that ended long ago", async () => {
+      const old = { ...over, end_time: now - 13 * 3600 };
+      expect(await headings(null, old)).toEqual([
+        "Ready to print",
+        "Last print",
+      ]);
+      expect(
+        screen.queryByRole("button", { name: /same file again/ }),
+      ).toBeNull();
+    });
   });
 
   it("does not ask for the last print while one is under way", async () => {
@@ -504,15 +649,6 @@ describe("Index", () => {
     });
   });
 
-  it("announces the state of the printer", async () => {
-    vi.spyOn(api, "printStatus").mockResolvedValue(printing);
-    renderIndex();
-    await screen.findByText("39.6%");
-    expect(
-      screen.getByRole("status", { name: "Printer: Printing" }),
-    ).toBeInTheDocument();
-  });
-
   it("says that a print was paused", async () => {
     vi.spyOn(api, "printStatus").mockResolvedValue(printing);
     vi.spyOn(api, "printerCommand").mockResolvedValue();
@@ -566,24 +702,22 @@ describe("Index", () => {
     );
   });
 
-  it("cancels a print only once confirmed, and says so", async () => {
+  it("stops a print only once confirmed, and says so", async () => {
     vi.spyOn(api, "printStatus").mockResolvedValue(printing);
     vi.spyOn(api, "printerCommand").mockResolvedValue();
     renderIndex();
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Cancel print" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
     expect(api.printerCommand).not.toHaveBeenCalled();
     fireEvent.click(
-      await screen.findByRole("button", { name: "Cancel the print" }),
+      await screen.findByRole("button", { name: "Stop the print" }),
     );
 
     await waitFor(() =>
       expect(api.printerCommand).toHaveBeenCalledWith("cancel_print"),
     );
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Print cancelled"),
+      expect(toast.success).toHaveBeenCalledWith("Print stopped"),
     );
   });
 
@@ -657,17 +791,15 @@ describe("Index", () => {
     );
     renderIndex();
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Mettre en pause" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
 
     await waitFor(() =>
       expect(vi.mocked(toast.error).mock.calls[0][0]).toContain(
         "n'a pas accepté la commande",
       ),
     );
-    expect(document.title).toBe("Tableau de bord · Mariner");
-    expect(screen.getByText("Couche en cours")).toBeInTheDocument();
+    expect(document.title).toBe("Accueil · Mariner");
+    expect(screen.getByText(/^Couche 847 sur 2\s140$/)).toBeInTheDocument();
     // Figures as French writes them.
     expect(screen.getByText("1 h 20 min")).toBeInTheDocument();
     expect(
@@ -687,7 +819,7 @@ describe("Index", () => {
 
       fireEvent.click(pause);
 
-      await screen.findByText("See the files");
+      await screen.findByText("Choose a file");
       expect(document.activeElement).toBe(content);
     } finally {
       content.remove();
@@ -736,7 +868,7 @@ describe("Index", () => {
       pause.focus();
       status.mockResolvedValue({ ...printing, state: "IDLE" });
       fireEvent.click(pause);
-      await screen.findByText("See the files");
+      await screen.findByText("Choose a file");
       expect(document.activeElement).toBe(content);
 
       // The reader puts focus nowhere; the printer then stops answering.

@@ -1,7 +1,7 @@
 Caméras
 =======
 
-Mariner peut montrer une image de l'imprimante sur son tableau de bord, depuis une ou
+Mariner peut montrer une image de l'imprimante sur sa page d'accueil, depuis une ou
 plusieurs caméras, pour que vous voyiez où en est une impression sans vous déplacer. Les
 caméras sont facultatives : tant que vous n'en ajoutez pas, rien n'est pris et rien n'est
 demandé à aucun appareil.
@@ -13,7 +13,7 @@ demandé à aucun appareil.
 Ce que vous voyez
 -----------------
 
-Chaque caméra a son image sur le tableau de bord, avec son nom et l'heure de la prise.
+Chaque caméra a son image sur la page d'accueil, avec son nom et l'heure de la prise.
 L'image est renouvelée toutes les 20 secondes tant que quelqu'un a la page ouverte ; une
 demi-minute après le dernier regard, Mariner cesse d'en prendre et oublie celles qu'il a.
 Seule la dernière de chaque caméra est gardée : aucune n'est enregistrée, sauf si vous
@@ -93,7 +93,7 @@ le fichier en a une toutes les 30 secondes, quelle que soit la durée voulue.
 
 Une fois l'impression finie, et si aucune autre n'est en cours, la vidéo est faite. Cela
 prend quelques minutes sur un petit Raspberry Pi. La vidéo est vérifiée, puis les images
-sont supprimées. **Voir la vidéo** la montre, dans l'historique et sur le tableau de bord
+sont supprimées. **Voir la vidéo** la montre, dans l'historique et sur la page d'accueil
 avec la dernière impression, et **Garder la vidéo** l'enregistre sur votre appareil. Une
 impression interrompue a sa vidéo aussi, à partir de dix images.
 

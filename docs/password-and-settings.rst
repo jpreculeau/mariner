@@ -664,7 +664,7 @@ terminal:
    * - Setting
      - What it does
    * - Name shown for the printer
-     - Shown on the dashboard. Empty, the name in ``config.toml``
+     - Shown on the home page. Empty, the name in ``config.toml``
        (``display_name`` under ``[printer]``) is used.
    * - Model of the printer
      - Tells slicers which printer this is, and the page which files are for

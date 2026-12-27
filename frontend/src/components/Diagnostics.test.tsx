@@ -116,7 +116,7 @@ describe("Diagnostics", () => {
   });
 
   it("gives the advice to open the dashboard only where it helps", async () => {
-    const advice = /Open the dashboard, then come straight back/;
+    const advice = /Open the home page, then come straight back/;
     const firmwareOf = async (
       printer: Partial<NonNullable<Diagnostics["printer"]>>,
     ) => {

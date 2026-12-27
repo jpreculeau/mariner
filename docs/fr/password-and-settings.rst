@@ -732,7 +732,7 @@ terminal :
    * - Réglage
      - Ce qu'il fait
    * - Nom affiché pour l'imprimante
-     - Affiché sur le tableau de bord. Vide, le nom de ``config.toml``
+     - Affiché sur la page d'accueil. Vide, le nom de ``config.toml``
        (``display_name`` sous ``[printer]``) est utilisé.
    * - Modèle de l'imprimante
      - Dit aux trancheurs quelle est cette imprimante, et à la page quels fichiers sont

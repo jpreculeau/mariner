@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { PrintProgress } from "./PrintProgress";
 import type { PrintJob } from "./PrintProgress";
+import { formatClock } from "@/lib/i18n";
 
 const mockJob: PrintJob = {
   fileName: "dragon.ctb",
@@ -19,14 +20,9 @@ describe("PrintProgress", () => {
     expect(screen.getByText("39.6%")).toBeInTheDocument();
   });
 
-  it("renders current layer", () => {
+  it("says which layer it is at", () => {
     render(<PrintProgress job={mockJob} />);
-    expect(screen.getByText("847")).toBeInTheDocument();
-  });
-
-  it("renders total layers", () => {
-    render(<PrintProgress job={mockJob} />);
-    expect(screen.getByText("2140")).toBeInTheDocument();
+    expect(screen.getByText("Layer 847 of 2,140")).toBeInTheDocument();
   });
 
   it("renders elapsed time", () => {
@@ -75,7 +71,9 @@ describe("PrintProgress", () => {
         element?.tagName === "P" &&
         /Expected to finish around/.test(element.textContent ?? ""),
     );
-    expect(line).toBeInTheDocument();
+    expect(line).toHaveTextContent(formatClock("en", endsAt));
+    // How far it is goes on being said, once.
+    expect(screen.getAllByText("39.6%")).toHaveLength(1);
     expect(screen.getByText("from the pace so far")).toBeInTheDocument();
   });
 

@@ -63,14 +63,14 @@ export function PrintControls({
 
   return (
     // Cancelling is set apart from pausing: one cannot be undone.
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="grid grid-cols-2 gap-3">
       {status === "printing" ? (
         <Button
           onClick={() => run("pause", onPause)}
           aria-disabled={busy !== null}
-          variant="secondary"
+          variant="outline"
           size="lg"
-          className="gap-2"
+          className="h-auto min-h-12 gap-2 whitespace-normal text-base"
         >
           {busy === "pause" ? (
             spinner
@@ -84,7 +84,7 @@ export function PrintControls({
           onClick={() => run("resume", onResume)}
           aria-disabled={busy !== null}
           size="lg"
-          className="gap-2"
+          className="h-auto min-h-12 gap-2 whitespace-normal text-base"
         >
           {busy === "resume" ? (
             spinner
@@ -100,9 +100,9 @@ export function PrintControls({
           if (!busy) setAsking(true);
         }}
         aria-disabled={busy !== null}
-        variant="destructive"
+        variant="outline"
         size="lg"
-        className="gap-2"
+        className="h-auto min-h-12 gap-2 whitespace-normal border-danger text-base text-danger"
       >
         {busy === "cancel" ? spinner : <X className="h-4 w-4" aria-hidden />}
         {busy === "cancel" ? t("print.cancelling") : t("print.cancel")}

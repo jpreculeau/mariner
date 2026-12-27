@@ -11,75 +11,105 @@ messages the page gives when something goes wrong are in :doc:`errors`.
 The navigation bar
 ------------------
 
-The bar stays at the top of every page. It has four links: **Dashboard**,
-**Files**, **History** and **Settings**. On a computer each shows its name. On a
-phone each shows only its icon: a printer, a folder, a clock, a cog. The page you are on is
-marked. At the right are two icon buttons: a palette for the
-:ref:`appearance <The appearance menu>`, and a power symbol for
-:ref:`shutting down and restarting <Shutting down and restarting>`.
+At the top of every page are the name of the printer, or its model where no name was
+given, a word that says what it is doing (**Ready**, **Printing**, **Paused** or
+**Offline**) and a power symbol for
+:ref:`shutting down and restarting <Shutting down and restarting>`. The menu has four
+links: **Home**, **Files**, **History** and **Settings**. On a phone it stays at the
+bottom of the screen, under the thumb; on a computer it is in the bar at the top. The page
+you are on is marked.
 
-The dashboard
+The home page
 -------------
 
-The page is headed **Printer dashboard**, with the name of the printer under
-it if one is set. At the top right a word says what the
-printer is doing: **Ready**, **Printing**, **Paused** or **Offline**. The page
-asks the printer again every 5 seconds. Until the first answer it says
-**Connecting to the printer…**.
+It shows what is of use at the moment: a file that has just come, a print under way, or
+how the last one went. The page asks the printer again every 5 seconds. Until the first
+answer it says **Connecting to the printer…**.
 
-* **Ready**: the page says **Ready to print**. The button **See the files**
-  opens the list of files. Below, **Last print** tells how the last print that
-  ended went: its file, **Completed** or **Stopped**, its duration, its layers,
-  and the resin it used where the file says how much, with its cost if a price
-  is set (see :doc:`configuration`). Mariner follows a print to its end with
-  this page closed too. A print cancelled from this page or from a slicer is
-  **Stopped**; one cancelled on the printer's own screen within its last few
-  layers reads **Completed**. Where Mariner cannot tell how the print ended,
-  because it was off or the printer did not answer then, or because it cannot
-  read the file, the page says **Outcome unknown**, with the file alone.
-  **Print again**, once a file was printed, shows the last four printed that are
-  still there: each with a picture of what it prints, how its prints went and when the
-  last one ended. Press one to open its window, where it can be started (see `One
-  file`_); nothing prints before that. **See them all** opens the page of files on them.
-* **Printing**: a progress bar, the name of the file, and the figures
-  **Current layer**, **Total layers**, **Elapsed (estimate)** and **Remaining
-  (estimate)**. Below them, the time the print should end, and whether it comes
-  **from the pace so far** or **from the slicer's estimate**. Two buttons: **Pause** and, set apart from it, **Cancel
-  print**. **Pause** acts at once, without asking; the page says **Print
+* A file has just been received, and the printer does nothing: when it came, its
+  picture, when it **Would end around** if started now and the **Resin needed**.
+  **Print** starts it, after one question (see below); **Details** opens the window
+  of the file (see `One file`_), and **Choose another file** the list of files. It is the
+  newest file of the first folder that was not printed since it came. It is no longer
+  shown a day after it came, unless it came after the last print began. Nothing is shown here
+  where no history of prints is kept (see :doc:`configuration`).
+* A print has ended less than 12 hours ago: **Print completed**, **Print stopped before
+  its end** or **Print over: how it went is not known**, the time it ended, its picture, its
+  duration, its layers, and the resin it used where the file says how much, with its cost if
+  a price is set (see :doc:`configuration`). **Print the same file again** asks the same
+  question. Of a file received and a print that ended, the later is first.
+* Nothing new: the page says **Ready to print**, with **Choose a file**. Below, **Last
+  print** tells how the last one went: **Completed** or **Stopped**.
+* **Printing**: **Expected to finish around**, with the time in large, and whether it comes
+  **from the pace so far** or **from the slicer's estimate**; a progress bar, the layer it
+  is at, **Elapsed (estimate)**, **Remaining (estimate)** and the name of the file. Where
+  no end can be told, how far the print is takes its place. Two buttons:
+  **Pause** and **Stop**. **Pause** acts at once, without asking; the page says **Print
   paused**.
-  Under the figures, the print in pictures: one large, and under it, small, the others
+  Beside them, or below on a phone, the print in pictures: one large, and
+  under it, small, the others
   there are. Press a small one to have it large; the browser keeps your choice. They are
   what each of your cameras sees (see :doc:`cameras`), the **Layer** being printed as the
   screen of the printer lights it (``.ctb`` files alone), and the **Object**: the picture
   the slicer put in the file, lit up to about the height reached. A layer that holds too
   much is not drawn, and the page then says that it cannot be shown.
-* **Paused**: the same figures without the time of the end, and **Resume** where **Pause** was. The page
-  says **Print resumed**.
+* **Paused**: the same without the time of the end, and **Resume** where **Pause** was. The
+  page says **Print resumed**.
 * While a print is to be paused to check that it holds on the plate (see
   `Checking that a print holds`_), a line under the figures says where that
   stands.
 * **Offline**: the page says **Printer not answering**. Check that the printer
   is switched on and that its cable is plugged in.
-* Until the model of the printer is chosen, and while nothing prints, the page asks
-  **Which printer is this?**: choose it and press **Use this model**, add it if it is not
-  in the list, or press **Later**, and it is not asked again. The settings have the same
-  list (see `Settings: Printer`_).
-* Whatever the printer is doing, a part headed **Equipment** has a switch for the
-  heater, one for the fan and one for the light, once you named them in the settings. Each says what
-  Home Assistant says of it: **On**, **Off** or **Not known**, and when it is to go
-  off. When it is not known there are two buttons instead, **Switch on** and
-  **Switch off**. The page may ask first: **Switch the heater on?** from the
-  Internet, **Switch the fan off?** while a print is under way or the heater is on.
-  See :doc:`home-assistant`.
-* Between prints, a part headed **Cameras** shows what your
-  cameras see, once you added one (see :doc:`cameras`).
-* If Mariner itself does not answer, the page says **Mariner cannot be
-  reached** and tries again by itself. No state word is shown then.
 
-**Cancel print** asks first: **Cancel this print?**, with the name of the file
-and how far it is. **Do not cancel** keeps the print. **Cancel the print**
-stops it, and the page says **Print cancelled**. This cannot be taken back: a
-cancelled print is started again from the first layer.
+Mariner follows a print to its end with
+this page closed too. A print stopped from this page or from a slicer is
+**Stopped**; one stopped on the printer's own screen within its last few
+layers reads **Completed**. Where Mariner cannot tell how the print ended,
+because it was off or the printer did not answer then, or because it cannot
+read the file, it says so, with the file alone.
+
+**Print again**, once a file was printed, shows the last four printed that are
+still there: each with a picture of what it prints, how its prints went and when the
+last one ended. Press one to open its window, where it can be started (see `One
+file`_); nothing prints before that. **See them all** opens the page of files on them.
+
+Until the model of the printer is chosen, and while nothing prints, the page asks
+**Which printer is this?**: choose it and press **Use this model**, add it if it is not
+in the list, or press **Later**, and it is not asked again. The settings have the same
+list (see `Settings: Printer`_).
+
+Whatever the printer is doing, a part headed **Equipment** has a switch for the
+heater, one for the fan and one for the light, once you named them in the settings. During
+a print it is a single line, which opens when pressed. Each says what
+Home Assistant says of it: **On**, **Off** or **Not known**, and when it is to go
+off. When it is not known there are two buttons instead, **Switch on** and
+**Switch off**. The page may ask first: **Switch the heater on?** from the
+Internet, **Switch the fan off?** while a print is under way or the heater is on.
+See :doc:`home-assistant`.
+
+Between prints, a part headed **Cameras** shows what your
+cameras see, once you added one (see :doc:`cameras`).
+
+If Mariner itself does not answer, the page says **Mariner cannot be
+reached** and tries again by itself. No state word is shown then.
+
+Starting a print from the home page
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Print** and **Print the same file again** show first what Mariner knows of the print:
+that the file was made for your printer, or for another one; the resin it takes, and
+whether a full vat holds enough where the vat is known; the temperature, where a sensor is
+named; when it would end; and whether it pauses to check that it holds. What is not known
+is not said. Then comes what Mariner cannot see: **Is the plate empty, and the vat
+filled?** **Yes, print** starts the print, **Not yet** starts nothing.
+
+Stopping the print
+~~~~~~~~~~~~~~~~~~
+
+**Stop** asks first: **Stop this print?**, with the name of the file
+and how far it is. **Keep printing** goes on with it. **Stop the print**
+stops it, and the page says **Print stopped**. This cannot be taken back: a
+print that was stopped is started again from the first layer.
 
 The files
 ---------
@@ -172,7 +202,7 @@ that is moved meanwhile is refused, and has to be sent again. If the printer doe
 (**Printer not answering**), and **Save anyway** goes on: do so only if the printer is off.
 
 **Start print** asks nothing. The page says **Print started** and takes you
-to the dashboard. If the printer cannot start, for instance because it is
+to the home page. If the printer cannot start, for instance because it is
 already printing, the window stays open and the page says why.
 
 If the file was sliced for a printer with another screen, the window says
@@ -205,9 +235,9 @@ goes on: the same warning as above, go on only if the printer is off.
 
 Where prints are to wait for the right temperature (see :doc:`home-assistant`), and it is
 too cold, the page asks first: **Heat, then print**, **Print now** or **Cancel**. The
-dashboard then shows **Waiting for the right temperature**, with the temperature, until
+home page then shows **Waiting for the right temperature**, with the temperature, until
 when the print waits, **Give up** and **Print now**. If the print was not started in the
-end, the dashboard says why until you press **Understood**.
+end, the home page says why until you press **Understood**.
 
 Checking that a print holds
 ---------------------------
@@ -223,13 +253,13 @@ in the settings, or for one print in the window of its file.
   something.
 * When it does not pause: when it is not sure. A model printed flat on the
   plate, or whose large surfaces rise along with the supports, gets no pause,
-  and the dashboard says so within a few minutes of the start. What cannot
+  and the home page says so within a few minutes of the start. What cannot
   always be told from supports is small parts printed flat, 3 mm across or
   less: pins on a plate that a larger part then covers, or pegs beside a model
   on supports. Leave the box unticked for them.
-* What you do: the dashboard says **Go and see whether the print holds on
+* What you do: the home page says **Go and see whether the print holds on
   the plate**. If the supports hold everywhere, press **Resume**. If some are
-  missing or have come off, press **Cancel print**. The print stays paused
+  missing or have come off, press **Stop**. The print stays paused
   until you decide, and Mariner does not pause it again.
 
 It is for the prints started from Mariner: from this page, or, with the
@@ -243,10 +273,10 @@ The history
 
 The page is headed **Print history**. It lists the prints that have ended,
 newest first, whoever started them, and there is nothing to fill in: Mariner
-writes each one down by itself. The one under way is on the dashboard.
+writes each one down by itself. The one under way is on the home page.
 
 * Each print gives its file, **Completed**, **Stopped** or **Outcome unknown**
-  as on the dashboard, the day and time it started, its duration, its layers,
+  as on the home page, the day and time it started, its duration, its layers,
   and the volume, the weight and the cost of the resin it used.
 * The resin is an estimate: what the slicer wrote in the file, or, for a print
   that was stopped, the share of the layers it reached. It is noted during the
@@ -269,14 +299,14 @@ is ``false``, the page says **No history is kept**.
 The Settings page
 -----------------
 
-The page is headed **Settings** and has thirteen parts. A change is
+The page is headed **Settings** and has fourteen parts. A change is
 kept when you press its button or tick its box, and the page says so.
 
 Settings: Printer
 ~~~~~~~~~~~~~~~~~
 
 The field **Name shown for the printer** (64 characters at most) and the
-button **Save the name**. The name is shown on the dashboard. Left empty, the
+button **Save the name**. The name is shown at the top of every page. Left empty, the
 name in the configuration file is used.
 
 Below, **Model of the printer**: pick yours in the list, look at its figures and
@@ -299,6 +329,18 @@ Mariner, only the Saturn S's says it: 500 ml, measured by an owner on a Saturn a
 not published by ELEGOO. **Remove this model** takes away what you added; one that
 comes with Mariner is then as it was. **Export this profile** saves the one in use, to
 pass on. How such a file is written: :ref:`Printer profiles`.
+
+Settings: Appearance
+~~~~~~~~~~~~~~~~~~~~
+
+Three choices, each made at once, marked with a
+check, and kept by the browser. **Printer theme**: *ChiTu Cyan*, *Elegoo
+Mars*, *Elegoo Saturn* or *Anycubic Photon*. Until you choose one, the page takes the
+one of the printer's model, where there is one. **Typeface**: *Atkinson
+Hyperlegible* (**Letters drawn to be told apart**) or *OpenDyslexic*
+(**Weighted letters, for dyslexic readers**). **Language**: *English* or
+*Français*; the first time, the page uses the language of your browser if it
+has it. Before signing in, the palette at the top right has the same choices.
 
 Settings: Prints
 ~~~~~~~~~~~~~~~~
@@ -326,7 +368,7 @@ To be reminded, type after how much, and press **Save**. The number is yours to 
 from what the maker of the part says. As a mark for the film, Anycubic says of its own
 `about ten thousand layers for FEP and thirty thousand for nFEP and ACF
 <https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
-Once it is reached, the dashboard says so, with
+Once it is reached, the home page says so, with
 **See the upkeep** that leads here, and the window of a file warns when the film will reach it during that print.
 It is a reminder to go and look: a count does not tell what is worn, and no print is held
 back. Leave it empty for no reminder.
@@ -390,7 +432,7 @@ fields. See :doc:`home-assistant`.
 Settings: Cameras
 ~~~~~~~~~~~~~~~~~
 
-The cameras whose pictures are on the dashboard, each with what it sees now and
+The cameras whose pictures are on the home page, each with what it sees now and
 a button to remove it. To add one, choose where it is, on the network or **On
 the ribbon connector of the Raspberry Pi**, fill in **Name of the camera** and
 **Address of the picture**, or **Number of the camera**, and press **Add this
@@ -456,12 +498,12 @@ It is read when the page opens, and again when you press **Read again**; the
 page says when. Nothing is asked of the printer for it while Mariner knows that
 a print is on, or without a recent state of the printer (seen ready less than
 10 seconds ago). Where the firmware is missing, **Not asked: the printer has
-not been seen lately. Open the dashboard, then come straight back to this
+not been seen lately. Open the home page, then come straight back to this
 page.** says what fills it in; **Not known** says that there is nothing to
 do: a print is on, the printer is off, or it did not give it. **Download the
 report** saves the same as a text file, in English, to attach when asking for
 help; see :ref:`Asking for help`. The
-dashboard links here (**See the diagnostics**) when the printer does not
+home page links here (**See the diagnostics**) when the printer does not
 answer. From the Internet this part is refused; see :doc:`internet`.
 
 Shutting down and restarting
@@ -476,17 +518,5 @@ cannot be started again from this page. From the Internet the menu has no
 buttons and says **The computer is shut down or restarted from the local network
 alone.**, unless ``host_commands`` is turned on in the configuration file
 (:doc:`internet`).
-
-The appearance menu
--------------------
-
-The palette opens a menu with three choices, each made at once, marked with a
-check, and kept by the browser. **Printer theme**: *ChiTu Cyan*, *Elegoo
-Mars*, *Elegoo Saturn* or *Anycubic Photon*. Until you choose one, the page takes the
-one of the printer's model, where there is one. **Typeface**: *Atkinson
-Hyperlegible* (**Letters drawn to be told apart**) or *OpenDyslexic*
-(**Weighted letters, for dyslexic readers**). **Language**: *English* or
-*Français*; the first time, the page uses the language of your browser if it
-has it.
 
 Next: :doc:`password-and-settings`.

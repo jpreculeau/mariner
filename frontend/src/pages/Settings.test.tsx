@@ -153,9 +153,8 @@ describe("Settings", () => {
       expect(save).toHaveBeenCalledWith({ printer_profile: one }),
     );
     // In use: it can be exported, and there is nothing left to do.
-    expect(
-      await screen.findByRole("button", { name: "Export this profile" }),
-    ).toBeVisible();
+    // By its words: looked for by role again and again, it takes seconds here.
+    expect(await screen.findByText("Export this profile")).toBeVisible();
     expect(use).toHaveAttribute("aria-disabled", "true");
     expect(use).toHaveFocus();
     // What was said of the files was for another printer.
@@ -246,7 +245,7 @@ describe("Settings", () => {
     expect(await screen.findByLabelText("Name of the resin")).toBeVisible();
     // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(13);
+    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(14);
   });
 
   it("keeps a switch as soon as it is changed, and says so", async () => {
@@ -703,26 +702,6 @@ describe("Settings", () => {
     expect(save).toHaveBeenCalledTimes(1);
     done(shown);
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
-  });
-
-  it("gives the new name to the rest of the page", async () => {
-    const meta = document.createElement("meta");
-    meta.name = "printer-display-name";
-    meta.content = "Saturn";
-    document.head.appendChild(meta);
-    try {
-      vi.spyOn(api, "saveSettings").mockResolvedValue({
-        ...shown,
-        settings: { ...shown.settings, printer_display_name: "Workshop" },
-      });
-      renderSettings();
-      await screen.findByLabelText("Name shown for the printer");
-      type("Name shown for the printer", "Workshop");
-      fireEvent.click(screen.getByRole("button", { name: "Save the name" }));
-      await waitFor(() => expect(meta.content).toBe("Workshop"));
-    } finally {
-      meta.remove();
-    }
   });
 
   it("says why when signing out did not work", async () => {

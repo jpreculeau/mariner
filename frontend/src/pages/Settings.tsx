@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, LogOut, RotateCcw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessKeys } from "@/components/AccessKeys";
+import { Appearance } from "@/components/Appearance";
 import { Diagnostics } from "@/components/Diagnostics";
 import { Cameras } from "@/components/Cameras";
 import { HomeAssistant } from "@/components/HomeAssistant";
@@ -106,12 +107,6 @@ export default function Settings() {
       const before = queryClient.getQueryData<SettingsResponse>(KEY);
       const kept = await api.saveSettings(changes);
       queryClient.setQueryData<SettingsResponse>(KEY, kept);
-      if ("printer_display_name" in changes) {
-        // The dashboard shows it.
-        document
-          .querySelector('meta[name="printer-display-name"]')
-          ?.setAttribute("content", kept.settings.printer_display_name ?? "");
-      }
       if ("printer_profile" in changes) {
         printerChanged(queryClient);
       }
@@ -326,6 +321,10 @@ export default function Settings() {
             saving={saving !== null}
             onUse={(profile) => keep({ printer_profile: profile })}
           />
+        </Part>
+
+        <Part title={t("appearance.open")}>
+          <Appearance />
         </Part>
 
         <Part title={t("settings.prints")}>

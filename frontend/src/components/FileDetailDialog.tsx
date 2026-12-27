@@ -20,25 +20,20 @@ import {
   Clock,
   Ruler,
   Trash2,
-  TriangleAlert,
   Loader2,
 } from "lucide-react";
-import {
-  api,
-  ApiError,
-  type FileEntry,
-  type Misfit,
-  type WarmthQuestion,
-} from "@/lib/api";
+import { api, ApiError, type FileEntry } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
-import { outcomesOf, WAITING } from "@/lib/prints";
+import { outcomesOf, resinOf } from "@/lib/prints";
+import { MisfitWarning } from "@/components/MisfitWarning";
 import { MoveDialog } from "@/components/MoveDialog";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
 import { WarmthDialog } from "@/components/WarmthDialog";
 import { FilmNotice } from "@/components/Upkeep";
 import { VatResin } from "@/components/Resins";
 import { toast } from "@/components/ui/sonner";
+import { useStartPrint } from "@/hooks/use-start-print";
 
 interface FileDetailDialogProps {
   file: FileEntry | null;
@@ -61,13 +56,7 @@ export function FileDetailDialog({
   // Whether the reader is being asked if the file is really to be deleted.
   const [askingToDelete, setAskingToDelete] = useState(false);
   const [moving, setMoving] = useState(false);
-  // It is too cold, for one: whether to wait or to print all the same.
-  const [question, setQuestion] = useState<WarmthQuestion | null>(null);
-  // What is being done to the file: one thing at a time, each asked once
-  // however often its button is pressed.
-  const [busy, setBusy] = useState<"print" | "delete" | null>(null);
-  // Known at once, where `busy` is only once the page is drawn again.
-  const underWay = useRef(false);
+  const [deleting, setDeleting] = useState(false);
   // The words of the moment, for an answer that comes seconds later.
   const words = useRef({ t, lang });
   words.current = { t, lang };
@@ -82,8 +71,40 @@ export function FileDetailDialog({
     setPrinterOffReason(null);
     setAskingToDelete(false);
     setMoving(false);
-    setQuestion(null);
   }, [shownPath]);
+
+  // Say why something was refused. True when the file is no longer there,
+  // or is a folder now: nothing more can be done with it, and the list
+  // that showed it is old.
+  const refused = (failure: unknown, path: string): boolean => {
+    if (!saidByThePage(failure)) {
+      toast.error(errorText(failure, words.current.t, words.current.lang));
+    }
+    if (
+      !(failure instanceof ApiError) ||
+      (failure.code !== "file_gone" && failure.code !== "name_is_a_folder")
+    ) {
+      return false;
+    }
+    queryClient.invalidateQueries({ queryKey: ["files"] });
+    if (shownPathNow.current === path) onOpenChange(false);
+    return true;
+  };
+
+  const printing = useStartPrint({
+    path: shownPath,
+    onStarted: () => {
+      onOpenChange(false);
+      navigate("/");
+    },
+    // Unless the file is gone (or a folder now) the dialog stays open:
+    // the reader can read why and try again.
+    onRefused: refused,
+  });
+  // One thing is done to the file at a time, each asked once however often
+  // its button is pressed.
+  const { underWay } = printing;
+  const busy = printing.starting ? "print" : deleting ? "delete" : null;
 
   const { data: details, dataUpdatedAt } = useQuery({
     queryKey: ["fileDetails", file?.path],
@@ -108,60 +129,10 @@ export function FileDetailDialog({
 
   if (!file) return null;
 
-  // Say why something was refused. True when the file is no longer there,
-  // or is a folder now: nothing more can be done with it, and the list
-  // that showed it is old.
-  const refused = (failure: unknown, path: string): boolean => {
-    if (!saidByThePage(failure)) {
-      toast.error(errorText(failure, words.current.t, words.current.lang));
-    }
-    if (
-      !(failure instanceof ApiError) ||
-      (failure.code !== "file_gone" && failure.code !== "name_is_a_folder")
-    ) {
-      return false;
-    }
-    queryClient.invalidateQueries({ queryKey: ["files"] });
-    if (shownPathNow.current === path) onOpenChange(false);
-    return true;
-  };
+  const print = (warmth?: "wait" | "ignore") =>
+    printing.start({ adhesion: checkAdhesion ?? undefined, warmth });
 
   const previewUrl = api.filePreviewUrl(file.path, dataUpdatedAt);
-
-  const handlePrint = async (warmth?: "wait" | "ignore") => {
-    if (underWay.current) return;
-    setQuestion(null);
-    underWay.current = true;
-    setBusy("print");
-    try {
-      await api.printerCommand(
-        "start_print",
-        file.path,
-        checkAdhesion ?? undefined,
-        warmth,
-      );
-    } catch (failure) {
-      const asked =
-        !warmth && failure instanceof ApiError ? failure.question : undefined;
-      if (asked) {
-        if (shownPathNow.current === file.path) setQuestion(asked);
-        return;
-      }
-      // Unless the file is gone (or a folder now) the dialog stays open:
-      // the reader can read why and try again.
-      refused(failure, file.path);
-      return;
-    } finally {
-      underWay.current = false;
-      setBusy(null);
-    }
-    queryClient.invalidateQueries({ queryKey: WAITING });
-    toast.success(
-      words.current.t(warmth === "wait" ? "warmth.waiting" : "print.started"),
-    );
-    onOpenChange(false);
-    navigate("/");
-  };
 
   const deleteFile = async (
     path: string,
@@ -171,7 +142,7 @@ export function FileDetailDialog({
     if (underWay.current) return;
     underWay.current = true;
     setPrinterOffReason(null);
-    setBusy("delete");
+    setDeleting(true);
     try {
       await api.deleteFile(path, { ignoreUnreachablePrinter });
     } catch (err) {
@@ -194,7 +165,7 @@ export function FileDetailDialog({
       return;
     } finally {
       underWay.current = false;
-      setBusy(null);
+      setDeleting(false);
     }
     toast.success(words.current.t("file.deleted", { file: name }));
     queryClient.invalidateQueries({ queryKey: ["files"] });
@@ -203,12 +174,7 @@ export function FileDetailDialog({
     }
   };
 
-  const resin =
-    details?.resin_volume_ml != null
-      ? `${number(details.resin_volume_ml, 1)}\u00a0ml`
-      : details?.resin_weight_g != null
-        ? `${number(details.resin_weight_g, 1)}\u00a0g`
-        : null;
+  const resin = details && resinOf(details, lang);
 
   const spinner = <Loader2 className="h-4 w-4 animate-spin" aria-hidden />;
 
@@ -382,7 +348,7 @@ export function FileDetailDialog({
             <Button
               className="gap-2"
               aria-disabled={busy !== null}
-              onClick={() => handlePrint()}
+              onClick={() => print()}
             >
               {busy === "print" ? (
                 spinner
@@ -439,10 +405,10 @@ export function FileDetailDialog({
       </Dialog>
 
       <WarmthDialog
-        question={question}
-        onWait={() => handlePrint("wait")}
-        onNow={() => handlePrint("ignore")}
-        onCancel={() => setQuestion(null)}
+        question={printing.question}
+        onWait={() => print("wait")}
+        onNow={() => print("ignore")}
+        onCancel={printing.dropQuestion}
       />
 
       <PrinterOffDialog
@@ -452,32 +418,6 @@ export function FileDetailDialog({
         onCancel={() => setPrinterOffReason(null)}
       />
     </Dialog>
-  );
-}
-
-function MisfitWarning({ misfit }: { misfit: Misfit }) {
-  const { t, number } = useI18n();
-  const size = misfit.differs === "size";
-  const sides = (values: number[]) =>
-    values.map((v) => (size ? number(v, 1) : `${v}`)).join("\u00a0×\u00a0") +
-    (size ? "\u00a0mm" : "");
-  return (
-    <div className="flex gap-3 rounded-md border border-danger p-3 text-sm">
-      <TriangleAlert className="h-5 w-5 shrink-0 text-danger" aria-hidden />
-      <div className="min-w-0 [overflow-wrap:anywhere]">
-        <p className="font-semibold">
-          {misfit.sliced_for
-            ? t("file.misfit.for", { printer: misfit.sliced_for })
-            : t("file.misfit")}
-        </p>
-        <p className="mt-1 text-muted-foreground">
-          {t(size ? "file.misfit.size" : "file.misfit.resolution", {
-            file: sides(misfit.file),
-            printer: sides(misfit.printer),
-          })}
-        </p>
-      </div>
-    </div>
   );
 }
 

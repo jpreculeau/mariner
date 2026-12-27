@@ -6,7 +6,7 @@ program that runs on a computer of yours. Linked to it, Mariner has it send a
 message to your phone when a print needs you, can note how warm it is during
 each print, can have a heater switched off after it and a fan kept on with the
 printer, can have a light follow the print, all three with a switch on the
-dashboard, and can start your own automations. The link is optional, and off until you set it up: Mariner sends
+home page, and can start your own automations. The link is optional, and off until you set it up: Mariner sends
 nothing before that.
 
 .. contents:: On this page
@@ -62,7 +62,7 @@ How warm it was
 Resin prints badly in the cold. Name a temperature sensor of Home Assistant in
 the settings, for example ``sensor.workshop_temperature``, and Mariner reads it
 every minute while a print is under way, never otherwise. The lowest and the
-highest are shown with the print, on the dashboard and in the history. They are
+highest are shown with the print, on the home page and in the history. They are
 those of the air where the sensor is, not of the resin.
 
 The sensor gives degrees, Celsius or Fahrenheit, and they are shown as it gives
@@ -205,12 +205,12 @@ page asks what to do:
 - **Print now**: whatever the temperature. It is the only one offered when it is too hot,
   when the sensor says nothing, and from the Internet.
 
-The dashboard shows the print that waits, with **Give up** and **Print now**. One print
+The home page shows the print that waits, with **Give up** and **Print now**. One print
 waits at a time, for as long as the heater may stay on for a print, and never for more
 than an hour.
 
 Whenever Mariner is not sure, it does not start the print, and says why on the
-dashboard and in a message:
+home page and in a message:
 
 - it got too hot, or the temperature was not reached, or not held, in time;
 - the sensor, the printer or the heater did not answer, three times in a row;
@@ -296,7 +296,7 @@ would switch it off under the other.
 The light
 ---------
 
-Name a light by the printer, for example ``light.printer_strip``, and the dashboard
+Name a light by the printer, for example ``light.printer_strip``, and the home page
 has a switch for it. A lamp on a plug (``switch.``) does as well.
 
 For a light with colours, a box in the settings, which is not ticked to begin with,
@@ -341,10 +341,10 @@ is. This automation of Home Assistant switches it off then, with your own names:
            target:
              entity_id: light.printer_strip
 
-The switches on the dashboard
+The switches on the home page
 -----------------------------
 
-Once a heater, a fan or a light is named, the dashboard has a part headed **Equipment**, with
+Once a heater, a fan or a light is named, the home page has a part headed **Equipment**, with
 a switch for each. It shows what Home Assistant says of the plug, whoever switched
 it, and not what was just asked for; next to it, when it is to go off, and how warm
 it is if a sensor is named. A plug that says nothing is **Not known**, with a button
@@ -387,7 +387,7 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
    * - ``print_launched``
      - A print that waited until it was warm enough was started by Mariner.
    * - ``print_not_launched``
-     - A print that waited was not started. The dashboard says why.
+     - A print that waited was not started. The home page says why.
    * - ``print_finished``
      - It reached its end.
    * - ``print_stopped``

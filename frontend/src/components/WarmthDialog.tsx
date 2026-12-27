@@ -14,6 +14,8 @@ import { useI18n } from "@/lib/i18n";
 interface WarmthDialogProps {
   /** What the server asks. Null keeps the dialog closed. */
   question: WarmthQuestion | null;
+  /** What is to be seen to first was asked already. */
+  checked?: boolean;
   onWait: () => void;
   onNow: () => void;
   onCancel: () => void;
@@ -39,7 +41,13 @@ export function WarmthDialog(props: WarmthDialogProps) {
   );
 }
 
-function Question({ question, onWait, onNow, onCancel }: WarmthDialogProps) {
+function Question({
+  question,
+  checked,
+  onWait,
+  onNow,
+  onCancel,
+}: WarmthDialogProps) {
   const { t, number } = useI18n();
   const { fromInternet } = useAccess();
   if (!question) return null;
@@ -64,7 +72,7 @@ function Question({ question, onWait, onNow, onCancel }: WarmthDialogProps) {
               })}{" "}
               {canWait && t(question.heats ? "warmth.heats" : "warmth.waits")}
             </p>
-            {canWait && (
+            {canWait && !checked && (
               <p className="text-base font-medium leading-relaxed">
                 {t("warmth.check")}
               </p>

@@ -249,7 +249,7 @@ Troubleshooting SDCP
    History is built by watching the printer, for as long as Mariner runs. A
    print that ran while Mariner was off is not recorded, nor, with
    ``[follow] enabled = false``, one that ran with no client connected and
-   Mariner's dashboard closed. What is recorded is kept in Mariner's state directory and
+   Mariner's page closed. What is recorded is kept in Mariner's state directory and
    outlasts a restart; ``history_path`` keeps it elsewhere.
 
 **A history entry shows a grey placeholder instead of a thumbnail.**

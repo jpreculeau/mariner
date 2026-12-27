@@ -501,7 +501,7 @@ _REFUSALS = [
         "code": "already_waiting",
         "title": "Already Waiting",
         "description": "Another print is waiting for the right temperature "
-        "already. Give it up first, on the dashboard.",
+        "already. Give it up first, on the home page.",
     },
     {
         "code": "wait_not_set_up",

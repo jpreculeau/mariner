@@ -1,5 +1,6 @@
 import { Progress } from "@/components/ui/progress";
 import { useI18n } from "@/lib/i18n";
+import { formatCount } from "@/lib/i18n/core";
 
 export interface PrintJob {
   fileName: string;
@@ -21,19 +22,38 @@ interface PrintProgressProps {
 }
 
 export function PrintProgress({ job }: PrintProgressProps) {
-  const { t, duration, percent: asPercent, clock } = useI18n();
+  const { t, lang, duration, percent: asPercent, clock } = useI18n();
   // Within the bar's ends, whatever the printer says.
   const progress = Math.min(100, Math.max(0, job.progress));
   const percent = asPercent(progress, 1);
 
   return (
-    <div className="space-y-6">
-      {/* Big percentage. The bar below says the same to a screen reader. */}
-      <div className="text-center" aria-hidden>
-        <span className="font-mono text-6xl font-bold text-primary sm:text-7xl">
+    <div className="grid gap-4">
+      {/* When it ends is what one comes to see; how far it is, where that is
+          not known. The bar below says the second to a screen reader. */}
+      {job.endsAt ? (
+        <p>
+          <span className="block text-base text-muted-foreground">
+            {t("print.endsAt")}
+          </span>{" "}
+          <span className="block text-5xl font-bold sm:text-6xl">
+            {clock(job.endsAt)}
+          </span>
+          {job.timeLeftSource && (
+            <span className="mt-1 block text-sm text-muted-foreground">
+              {t(
+                job.timeLeftSource === "observed"
+                  ? "print.endsAt.observed"
+                  : "print.endsAt.file",
+              )}
+            </span>
+          )}
+        </p>
+      ) : (
+        <p className="text-5xl font-bold sm:text-6xl" aria-hidden>
           {percent}
-        </span>
-      </div>
+        </p>
+      )}
 
       <Progress
         value={progress}
@@ -42,57 +62,41 @@ export function PrintProgress({ job }: PrintProgressProps) {
         className="h-3 bg-muted"
       />
 
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-base">
+        {job.endsAt ? (
+          <span className="font-semibold" aria-hidden>
+            {percent}
+          </span>
+        ) : null}
+        <span>
+          {t("print.layerOf", {
+            layer: formatCount(lang, job.currentLayer),
+            layers: formatCount(lang, job.totalLayers),
+          })}
+        </span>
+      </div>
+
       {/* Neither time is measured: both come from the percentage. */}
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatBlock
-          label={t("print.currentLayer")}
-          value={`${job.currentLayer}`}
-        />
-        <StatBlock
-          label={t("print.totalLayers")}
-          value={`${job.totalLayers}`}
-        />
-        <StatBlock
-          label={t("print.elapsed")}
-          value={duration(job.elapsedTime)}
-        />
-        <StatBlock
-          label={t("print.remaining")}
-          value={duration(job.remainingTime)}
-        />
+      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        {(
+          [
+            ["print.elapsed", job.elapsedTime],
+            ["print.remaining", job.remainingTime],
+          ] as const
+        ).map(([label, secs]) => (
+          <div key={label} className="flex gap-1.5">
+            <dt className="text-muted-foreground">{t(label)}</dt>
+            <dd className="font-medium">{duration(secs)}</dd>
+          </div>
+        ))}
       </dl>
 
-      {/* An absolute end time, clearer than "2h left" on a long print. */}
-      {job.endsAt ? (
-        <p className="text-center text-sm text-muted-foreground">
-          {t("print.endsAt", { time: clock(job.endsAt) })}
-          {job.timeLeftSource ? (
-            <span className="block text-xs">
-              {t(
-                job.timeLeftSource === "observed"
-                  ? "print.endsAt.observed"
-                  : "print.endsAt.file",
-              )}
-            </span>
-          ) : null}
-        </p>
-      ) : null}
-
-      <div className="rounded-md bg-muted px-3 py-2 text-center">
+      <p>
         <span className="sr-only">{t("print.file")}</span>{" "}
         <span className="break-all font-mono text-sm text-muted-foreground">
           {job.fileName}
         </span>
-      </div>
-    </div>
-  );
-}
-
-function StatBlock({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md border bg-card p-3 text-center">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-mono text-lg font-semibold">{value}</dd>
+      </p>
     </div>
   );
 }

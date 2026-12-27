@@ -50,7 +50,7 @@ export function PrintAgain({ atRest, lastEnd }: PrintAgainProps) {
       {files.length > 0 && (
         <section
           aria-labelledby="print-again"
-          className="mt-6 rounded-lg border bg-card p-6"
+          className="rounded-lg border bg-card p-5"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 id="print-again" className="text-base font-semibold">

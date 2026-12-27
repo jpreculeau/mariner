@@ -7,10 +7,10 @@ import type { TextKey } from "./en";
 export const fr: Record<TextKey, string> = {
   "app.skipToContent": "Aller au contenu",
   "nav.main": "Navigation principale",
-  "nav.dashboard": "Tableau de bord",
+  "nav.dashboard": "Accueil",
   "nav.files": "Fichiers",
   "nav.history": "Historique",
-  "title.dashboard": "Tableau de bord",
+  "title.dashboard": "Accueil",
   "title.files": "Fichiers",
   "title.history": "Historique",
   "title.notFound": "Page introuvable",
@@ -87,7 +87,7 @@ export const fr: Record<TextKey, string> = {
   "settings.printer": "Imprimante",
   "settings.name": "Nom affiché pour l'imprimante",
   "settings.name.hint":
-    "Affiché sur le tableau de bord. Laissez vide pour reprendre le nom du fichier de configuration.",
+    "Affiché en haut de chaque page. Laissez vide pour reprendre le nom du fichier de configuration.",
   "settings.name.save": "Enregistrer le nom",
   "settings.slicers": "Trancheurs",
   "settings.slicers.intro":
@@ -186,6 +186,7 @@ export const fr: Record<TextKey, string> = {
   "profile.first.put":
     "Vous pouvez la choisir à tout moment dans les réglages.",
   "equipment.title": "Équipements",
+  "equipment.one": "{name}\u00a0: {state}",
   "equipment.heater": "Chauffage",
   "equipment.fan": "Ventilation",
   "equipment.light": "Lumière",
@@ -217,7 +218,7 @@ export const fr: Record<TextKey, string> = {
   "equipment.confirm.leave": "Ne rien changer",
   "cameras.title": "Caméras",
   "cameras.intro":
-    "Facultatif. Une image de l'imprimante sur le tableau de bord, renouvelée toutes les 20 secondes tant que quelqu'un la regarde. Rien n'est pris le reste du temps.",
+    "Facultatif. Une image de l'imprimante sur la page d'accueil, renouvelée toutes les 20 secondes tant que quelqu'un la regarde. Rien n'est pris le reste du temps.",
   "cameras.localOnly":
     "Les caméras s'ajoutent et se retirent depuis le réseau local seulement.",
   "cameras.kind": "Où est la caméra\u00a0?",
@@ -614,15 +615,14 @@ export const fr: Record<TextKey, string> = {
   "status.offline": "Hors ligne",
   "status.label": "Imprimante : {status}",
 
-  "dashboard.heading": "Tableau de bord de l'imprimante",
   "dashboard.connecting": "Connexion à l'imprimante…",
   "dashboard.unreachable.title": "Mariner est injoignable",
   "dashboard.unreachable.text":
     "Vérifiez que l'ordinateur qui fait tourner Mariner est allumé et relié au réseau. Cette page réessaie toute seule.",
   "dashboard.idle.title": "Prête à imprimer",
   "dashboard.idle.text":
-    "Choisissez un fichier dans la page Fichiers pour lancer une impression.",
-  "dashboard.idle.open": "Voir les fichiers",
+    "Envoyez un fichier depuis votre trancheur\u00a0: il s'affichera ici. Ou choisissez-en un déjà présent.",
+  "dashboard.idle.open": "Choisir un fichier",
   "dashboard.offline.title": "L'imprimante ne répond pas",
   "dashboard.offline.text":
     "Vérifiez que l'imprimante est allumée et que son câble vers l'ordinateur qui fait tourner Mariner est branché.",
@@ -668,7 +668,7 @@ export const fr: Record<TextKey, string> = {
   "diagnostics.ago.long": "il y a {time}",
   "diagnostics.firmware": "Micrologiciel de l'imprimante",
   "diagnostics.firmware.notAsked":
-    "Non demandé\u00a0: l'imprimante n'a pas été vue ces derniers instants. Ouvrez le tableau de bord, puis revenez aussitôt sur cette page.",
+    "Non demandé\u00a0: l'imprimante n'a pas été vue ces derniers instants. Ouvrez la page d'accueil, puis revenez aussitôt sur cette page.",
   "diagnostics.room": "Place libre",
   "diagnostics.room.files": "Disque des fichiers",
   "diagnostics.room.spool": "Dossier d'attente des envois",
@@ -709,14 +709,32 @@ export const fr: Record<TextKey, string> = {
   "error.layer_not_shown":
     "Les couches de ce fichier ne peuvent pas être montrées.",
   "print.progress": "Avancement de l'impression",
-  "print.currentLayer": "Couche en cours",
-  "print.totalLayers": "Nombre de couches",
   "print.elapsed": "Écoulé (estimation)",
   "print.remaining": "Restant (estimation)",
   "print.file": "Fichier en cours d'impression",
-  "print.endsAt": "Fin estimée vers {time}",
+  "print.endsAt": "Fin prévue vers",
   "print.endsAt.observed": "d'après la cadence observée",
   "print.endsAt.file": "d'après l'estimation du trancheur",
+  "print.layerOf": "Couche {layer} sur {layers}",
+  "dashboard.other": "Choisir un autre fichier",
+  "received.at": "Reçu à {time}",
+  "received.print": "Lancer",
+  "received.details": "Détails",
+  "start.title": "Lancer {file}\u00a0?",
+  "start.fits": "Fait pour votre imprimante ({printer})",
+  "start.vatHolds": "Demande {resin} de résine\u00a0: une cuve pleine suffit",
+  "start.resin": "Demande {resin} de résine",
+  "start.endsAt": "Finirait vers {time}",
+  "start.adhesion":
+    "Fera une pause pour vérifier que la pièce tient au plateau",
+  "start.check": "Le plateau est vide et la cuve remplie\u00a0?",
+  "start.notYet": "Pas encore",
+  "start.yes": "Oui, lancer",
+  "lastPrint.over.completed": "Impression réussie",
+  "lastPrint.over.stopped": "Impression arrêtée avant la fin",
+  "lastPrint.over.unknown": "Impression finie, issue inconnue",
+  "lastPrint.endedAt": "Finie à {time}",
+  "lastPrint.again": "Relancer le même fichier",
   "printAgain.title": "Réimprimer",
   "printAgain.all": "Tout voir",
   "prints.last": "Dernière fois le {date}",
@@ -755,22 +773,22 @@ export const fr: Record<TextKey, string> = {
     "La résine d'une impression n'est pas connue\u00a0: elle n'est pas comptée.",
   "history.unknownResin.many":
     "La résine de {count} impressions n'est pas connue\u00a0: elle n'est pas comptée.",
-  "print.pause": "Mettre en pause",
+  "print.pause": "Pause",
   "print.resume": "Reprendre",
-  "print.cancel": "Annuler l'impression",
+  "print.cancel": "Arrêter",
   "print.pausing": "Mise en pause…",
   "print.resuming": "Reprise…",
-  "print.cancelling": "Annulation…",
-  "print.cancel.title": "Annuler cette impression ?",
+  "print.cancelling": "Arrêt…",
+  "print.cancel.title": "Arrêter cette impression ?",
   "print.cancel.text":
-    "{file} est imprimé à {progress}. Une impression annulée ne peut pas être reprise : il faut la relancer depuis la première couche.",
+    "{file} est imprimé à {progress}. Une impression arrêtée ne peut pas être reprise\u00a0: il faut la relancer depuis la première couche.",
   "print.cancel.textNoFile":
-    "Cette impression est faite à {progress}. Une impression annulée ne peut pas être reprise\u00a0: il faut la relancer depuis la première couche.",
-  "print.cancel.keep": "Ne pas annuler",
-  "print.cancel.confirm": "Annuler l'impression",
+    "Cette impression est faite à {progress}. Une impression arrêtée ne peut pas être reprise\u00a0: il faut la relancer depuis la première couche.",
+  "print.cancel.keep": "Continuer l'impression",
+  "print.cancel.confirm": "Arrêter l'impression",
   "print.paused": "Impression en pause",
   "print.resumed": "Impression reprise",
-  "print.cancelled": "Impression annulée",
+  "print.cancelled": "Impression arrêtée",
   "print.started": "Impression lancée",
 
   "files.heading": "Fichiers",
@@ -998,7 +1016,7 @@ export const fr: Record<TextKey, string> = {
 
   "notFound.heading": "Page introuvable",
   "notFound.text": "Il n'y a rien à cette adresse.",
-  "notFound.home": "Retour au tableau de bord",
+  "notFound.home": "Retour à la page d'accueil",
 
   "error.network":
     "Mariner est injoignable. Vérifiez que l'ordinateur qui le fait tourner est allumé et relié au réseau.",
@@ -1071,7 +1089,7 @@ export const fr: Record<TextKey, string> = {
     "Ce n'est pas noté\u00a0: Mariner ne l'a pas accepté. Rechargez la page et réessayez.",
   "error.upkeep_not_found": "Mariner ne suit pas cela pour cette imprimante.",
   "error.already_waiting":
-    "Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur le tableau de bord.",
+    "Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur la page d'accueil.",
   "error.wait_not_set_up":
     "L'attente de la bonne température n'est pas réglée. Voyez les réglages, à la partie Home Assistant.",
   "error.wait_local_only":

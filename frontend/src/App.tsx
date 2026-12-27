@@ -86,7 +86,11 @@ function Page() {
       </a>
       <AppNav />
       <UploadStatus />
-      <main id="content" tabIndex={-1} className="focus:outline-none">
+      <main
+        id="content"
+        tabIndex={-1}
+        className="pb-20 focus:outline-none md:pb-0"
+      >
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/files" element={<Files />} />

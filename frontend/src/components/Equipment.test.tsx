@@ -38,9 +38,9 @@ const done = (said: EquipmentNow): EquipmentAnswer => ({
   now: said,
 });
 
-function draw(said: EquipmentNow, lang?: "fr") {
+function draw(said: EquipmentNow, lang?: "fr", folded = false) {
   vi.spyOn(api, "equipment").mockResolvedValue(said);
-  const part = <Equipment />;
+  const part = <Equipment folded={folded} />;
   return render(
     <QueryClientProvider
       client={
@@ -66,6 +66,23 @@ describe("Equipment", () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("is in a line while something else matters more, which opens", async () => {
+    draw(
+      now([heater({ state: "on" }), fan()], {
+        temperature: { degrees: 25.2, unit: "°C" },
+      }),
+      undefined,
+      true,
+    );
+    const line = await screen.findByRole("button", { name: /Equipment/ });
+    expect(line).toHaveTextContent("25.2 °C · Heater: On · Fan: Off");
+    expect(line).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(line);
+    expect(line).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("switch")).toHaveLength(2);
   });
 
   it("is not there where nothing is set up", async () => {

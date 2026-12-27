@@ -67,6 +67,20 @@ def _same_size(one: Screen, other: Screen) -> bool:
     return _alike(one[1], other[1], _SIZE_TOLERANCE)
 
 
+def fits(sliced: SlicedModelFile) -> bool:
+    """Whether *sliced* is positively for the printer that the settings give.
+
+    Not the opposite of ``misfit``, which says nothing where nothing is known.
+    """
+    printer, made_for = _configured(), screen_of(sliced)
+    return (
+        printer is not None
+        and all(min(sides) > 0 for sides in (*printer, *made_for))
+        and _same_pixels(made_for, printer)
+        and _same_size(made_for, printer)
+    )
+
+
 def misfit(sliced: SlicedModelFile) -> Optional[Dict[str, Any]]:
     """What tells that *sliced* is for another printer, or None.
 

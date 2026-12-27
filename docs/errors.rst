@@ -347,9 +347,9 @@ Printing and the printer
      - ``print_just_started``
      - Try again half a minute later. See :doc:`troubleshooting`.
 
-   * - Another print is waiting for the right temperature already. Give it up first, on the dashboard.
+   * - Another print is waiting for the right temperature already. Give it up first, on the home page.
      - ``already_waiting``
-     - Give the first one up on the dashboard, or let it be printed. See :doc:`home-assistant`.
+     - Give the first one up on the home page, or let it be printed. See :doc:`home-assistant`.
 
    * - Waiting for the right temperature is not set up. See the settings, under Home Assistant.
      - ``wait_not_set_up``
@@ -373,7 +373,7 @@ Printing and the printer
 
    * - This print is not waiting any more.
      - ``wait_over``
-     - Look at the dashboard again. See :doc:`home-assistant`.
+     - Look at the home page again. See :doc:`home-assistant`.
 
    * - Too late: it was warm enough, and the print has started.
      - ``wait_started``
@@ -476,7 +476,7 @@ Changing settings
 
    * - There is no picture of this camera just now.
      - ``no_picture``
-     - Wait a few seconds, or see on the dashboard what is wrong with it. See :doc:`cameras`.
+     - Wait a few seconds, or see on the home page what is wrong with it. See :doc:`cameras`.
 
    * - Mariner is not run as a service here, so nothing would start it again: restart it the way it was started.
      - ``restart_not_available``

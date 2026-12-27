@@ -1,7 +1,7 @@
 Cameras
 =======
 
-Mariner can show a picture of the printer on its dashboard, from one or more
+Mariner can show a picture of the printer on its home page, from one or more
 cameras, so that you see how a print goes without walking to it. Cameras are
 optional: until you add one, nothing is taken and nothing is asked of any
 device.
@@ -13,7 +13,7 @@ device.
 What you see
 ------------
 
-Each camera has its picture on the dashboard, with its name and the time it
+Each camera has its picture on the home page, with its name and the time it
 was taken. The picture is renewed every 20 seconds for as long as somebody has
 the page open; half a minute after the last look, Mariner stops taking
 pictures and forgets those it has. Only the last one of each camera is held:
@@ -94,7 +94,7 @@ file Mariner cannot read has one every 30 seconds, whatever the length asked for
 
 Once the print is over and no other is under way, the video is made. That takes
 a few minutes on a small Raspberry Pi. The video is checked, then the pictures
-are removed. **See the video** shows it, in the history and on the dashboard
+are removed. **See the video** shows it, in the history and on the home page
 with the last print, and **Keep the video** saves it on your own device. A
 print that was stopped has its video too, from ten pictures on.
 
