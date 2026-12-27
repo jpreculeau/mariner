@@ -226,6 +226,16 @@ Files and uploads
      - ``folder_exists``
      - Give the folder another name. See :ref:`File Names`.
 
+   * - Nothing was changed: *what is wrong*.
+     - ``upkeep_not_valid``
+     - Reload the page and try again. A program that asks for it finds how in
+       :doc:`screens`.
+
+   * - This is not something Mariner follows for this printer.
+     - ``upkeep_not_found``
+     - Set the fan up first (see :doc:`home-assistant`), or have Mariner keep the
+       history of prints (see :doc:`configuration`).
+
    * - Nothing was changed: *what a resin needs*.
      - ``resin_not_valid``
      - Give the resin a name of 1 to 60 characters, and a colour. See :doc:`screens`.

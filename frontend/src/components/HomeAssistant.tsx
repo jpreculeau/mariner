@@ -203,6 +203,8 @@ export function HomeAssistant() {
   const keep = async (changes: Parameters<typeof api.saveHomeAssistant>[0]) => {
     const kept = await api.saveHomeAssistant(changes);
     queryClient.setQueryData<HomeAssistantLink>(KEY, kept);
+    // The fan may be another, or be followed no more.
+    queryClient.invalidateQueries({ queryKey: ["upkeep"] });
     // Typed once: kept by Mariner from then on.
     setTyped((before) => ({ ...before, token: "" }));
   };
@@ -340,6 +342,15 @@ export function HomeAssistant() {
       </p>
     </div>
   );
+  // Set up here, one of the printer's own stays to be seen and removed.
+  const equipment = (kind: "heater" | "fan" | "light") =>
+    data.built_in.includes(kind) && !data[kind] ? (
+      <p className="text-base leading-relaxed">
+        {t(`homeAssistant.builtIn.${kind}`)}
+      </p>
+    ) : (
+      drawn(kind)
+    );
   const tick = (
     label: TextKey,
     checked: boolean,
@@ -389,7 +400,8 @@ export function HomeAssistant() {
           {t("homeAssistant.notFollowed")}
         </p>
       )}
-      {FIELDS.slice(0, FIELDS.indexOf("heater_timer")).map(drawn)}
+      {FIELDS.slice(0, FIELDS.indexOf("heater")).map(drawn)}
+      {equipment("heater")}
       {heated && drawn("heater_timer")}
       {heated && (
         <>
@@ -423,7 +435,7 @@ export function HomeAssistant() {
             ))}
         </>
       )}
-      {drawn("fan")}
+      {equipment("fan")}
       {aired && (
         <>
           {drawn("fan_timer")}
@@ -438,7 +450,7 @@ export function HomeAssistant() {
           )}
         </>
       )}
-      {drawn("light")}
+      {equipment("light")}
       {coloured && tick("homeAssistant.follows", follows, setFollows)}
       {coloured &&
         follows &&

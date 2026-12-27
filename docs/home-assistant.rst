@@ -224,6 +224,15 @@ another print is under way.
 This is for prints started from the page. A slicer that starts a print does so
 at once, as before. A print can be made to wait from the local network alone.
 
+What the printer has of its own
+-------------------------------
+
+Some printers have a heater, a fan or a light of their own, and look after them
+themselves. Tick them under **What the printer has of its own** when you add or change the
+model of your printer (see :doc:`screens`): nothing is then asked about them here. Mariner
+does not switch them, for want of a documented way to do it, and because nothing would be
+known to switch such a heater off should Mariner stop.
+
 The fan
 -------
 

@@ -36,6 +36,7 @@ import { outcomesOf, WAITING } from "@/lib/prints";
 import { MoveDialog } from "@/components/MoveDialog";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
 import { WarmthDialog } from "@/components/WarmthDialog";
+import { FilmNotice } from "@/components/Upkeep";
 import { VatResin } from "@/components/Resins";
 import { toast } from "@/components/ui/sonner";
 
@@ -332,6 +333,8 @@ export function FileDetailDialog({
                 )}
               </p>
             )}
+
+            {details && <FilmNotice layers={details.layer_count} />}
 
             <VatResin last={details?.prints?.last_resin} />
 

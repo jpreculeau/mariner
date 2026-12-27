@@ -215,6 +215,16 @@ Fichiers et envois
      - ``folder_exists``
      - Donnez un autre nom au dossier. Voir :ref:`Noms de fichiers`.
 
+   * - Ce n'est pas noté : Mariner ne l'a pas accepté. Rechargez la page et réessayez.
+     - ``upkeep_not_valid``
+     - Rechargez la page et réessayez. Un programme qui le demande trouve comment dans
+       :doc:`screens`.
+
+   * - Mariner ne suit pas cela pour cette imprimante.
+     - ``upkeep_not_found``
+     - Réglez d'abord la ventilation (voir :doc:`home-assistant`), ou faites garder à
+       Mariner l'historique des impressions (voir :doc:`configuration`).
+
    * - Rien n'a été changé : une résine a un nom, pas trop long, et une couleur.
      - ``resin_not_valid``
      - Donnez à la résine un nom de 1 à 60 caractères, et une couleur. Voir :doc:`screens`.

@@ -50,6 +50,7 @@ class StartupTest(TestCase):
             server.thermometer,
             server.heating,
             server.fan,
+            server.upkeep,
             server.cameras,
             server.timelapse,
         ):
@@ -106,6 +107,8 @@ class StartupTest(TestCase):
         ), patch.object(
             server.light, "start", side_effect=record("light")
         ), patch.object(
+            server.upkeep, "start", side_effect=record("upkeep")
+        ), patch.object(
             server.cameras, "start", side_effect=record("cameras")
         ), patch.object(
             server.timelapse, "start", side_effect=record("timelapse")
@@ -142,6 +145,7 @@ class StartupTest(TestCase):
                 "heating",
                 "fan",
                 "light",
+                "upkeep",
                 "cameras",
                 "timelapse",
                 "serve",

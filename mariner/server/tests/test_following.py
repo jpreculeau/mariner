@@ -124,6 +124,10 @@ class FollowerTest(TestCase):
         expect((task.filename, task.already_print_layer)).to_equal(("foobar.ctb", 400))
         # Seen five seconds after it began, and at rest five after it ended.
         expect(task.end_time - task.begin_time).to_equal(4000)
+        # Five layers of a minute, the others of eight seconds.
+        worn, since = none_throws(recorder()).store.worn()
+        expect((worn.layers, worn.exposed_secs)).to_equal((400, 5 * 60 + 395 * 8))
+        expect((worn.unexposed_layers, since)).to_equal((0, task.begin_time))
 
     def test_the_end_is_settled_without_waiting_as_for_a_printer_at_rest(self) -> None:
         self._print_layers(1, 3)

@@ -788,6 +788,9 @@ resets everything they clear). The folder Mariner reads holds:
 - ``sdcp_history.json``: the prints shown to the slicer as past tasks and on the page;
 - ``waiting``: the name of the print that waits until it is warm enough, if one does;
 - ``resins.json``: the resins that were added, and which one is in the vat;
+- ``upkeep.json``: when the film, the screen and the filter were changed, after how much to
+  be reminded, and how long the fan was on;
+- ``wear.json``: the layers printed, and for how long the screen was lit;
 - ``printed_files.json``: how often each file was printed, and how that went.
 
 Keep this directory when you move an installation; in Docker it is a volume.

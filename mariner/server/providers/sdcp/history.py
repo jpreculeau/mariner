@@ -28,6 +28,7 @@ from mariner.server.printed_files import (
     PrintedFiles,
     moved_name,
 )
+from mariner.server.wear import Done, Exposure, Wear, Worn
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -80,6 +81,9 @@ Resin = Tuple[float, float]
 # Where a task keeps the resin of its file, which may be gone or replaced by
 # the time the history is read.
 RESIN: str = "Resin"
+
+# Where a task keeps how long its layers are exposed: see ``wear``.
+EXPOSURE: str = "Exposure"
 
 # Where a task keeps how warm it was meanwhile, where a sensor says so: the
 # lowest, the highest, and their unit.
@@ -139,6 +143,10 @@ class HistoryStore:
         self._printed = PrintedFiles(
             path.with_name("printed_files.json"),
             [_ended(task) for task in self._tasks if task.finished],
+        )
+        self._wear = Wear(
+            path.with_name("wear.json"),
+            [_done(task) for task in self._tasks if task.finished],
         )
 
     def _trim(self) -> None:
@@ -232,6 +240,7 @@ class HistoryStore:
         total_layer: int,
         screen: Optional[Screen] = None,
         resin: Optional[Resin] = None,
+        exposure: Optional[Exposure] = None,
     ) -> None:
         with self._lock:
             task = self._open_task_locked()
@@ -252,6 +261,8 @@ class HistoryStore:
                 task.extra[SCREEN] = [*screen[0], *screen[1]]
             if resin is not None:
                 task.extra[RESIN] = [*resin]
+            if exposure is not None:
+                task.extra[EXPOSURE] = [*exposure]
             _note_resin_name(task)
             if total_layer and total_layer != task.total_layer:
                 task.total_layer = total_layer
@@ -360,6 +371,7 @@ class HistoryStore:
         else:
             task.status = status
         self._printed.note(_ended(task))
+        self._wear.note(_done(task))
         home_assistant.tell(
             _ENDS.get(task.status, home_assistant.Event.PRINT_ENDED),
             task.filename,
@@ -416,6 +428,21 @@ class HistoryStore:
         """How often each file was printed, the one printed last first."""
         with self._lock:
             return self._printed.newest_first()
+
+    def is_wear_known(self) -> bool:
+        """Whether what is counted there is all there was to read."""
+        return self._wear.is_known
+
+    def worn(self) -> Tuple[Worn, Optional[int]]:
+        """What all prints wore, the one under way included, and since when
+        that is counted."""
+        with self._lock:
+            worn, since = self._wear.worn, self._wear.since
+            task = self._open_task_locked()
+            if task is not None and not self._wear.has(task.task_id):
+                worn += _done(task).worn()
+                since = task.begin_time if since is None else since
+            return worn, since
 
     def printed(self, filename: str) -> Optional[Printed]:
         with self._lock:
@@ -586,6 +613,7 @@ class PrintRecorder:
         rest_told: bool = False,
         screen: Optional[Screen] = None,
         resin: Optional[Resin] = None,
+        exposure: Optional[Exposure] = None,
     ) -> None:
         """Record one status.
 
@@ -595,7 +623,8 @@ class PrintRecorder:
         said it was at rest. *rest_told*: whether it says so now, with
         counters at zero: an answer cut short to "ok" only looks like it.
         *screen*: the one the file being printed was made for. *resin*:
-        what that file says the whole print takes.
+        what that file says the whole print takes. *exposure*: how long it
+        says its layers are exposed.
         """
         with self._lock:
             two_polls = 2 * config.get_sdcp_poll_interval_secs()
@@ -618,7 +647,9 @@ class PrintRecorder:
                 self._reset_idle()
                 self.store.close_if_started_over(filename, layer, longest_gap)
                 self.store.start_task(filename, total)
-                self.store.update_progress(filename, layer, total, screen, resin)
+                self.store.update_progress(
+                    filename, layer, total, screen, resin, exposure
+                )
                 return
             if busy or (not answered and not self._rest_told):
                 return
@@ -727,6 +758,29 @@ def outcome_of(task: TaskRecord) -> str:
 
 def _ended(task: TaskRecord) -> Ended:
     return Ended(task.filename, outcome_of(task), task.end_time, kept_resin_name(task))
+
+
+def _done(task: TaskRecord) -> Done:
+    end = task.end_time or _seen_at(task, task.begin_time)
+    return Done(
+        task.task_id,
+        task.begin_time,
+        task.already_print_layer,
+        end - task.begin_time,
+        _kept_exposure(task),
+    )
+
+
+def _kept_exposure(task: TaskRecord) -> Optional[Exposure]:
+    kept = task.extra.get(EXPOSURE)
+    if (
+        isinstance(kept, list)
+        and len(kept) == 3
+        # An hour a layer is no exposure.
+        and all(type(n) in (int, float) and 0 <= n <= 3600 for n in kept)
+    ):
+        return (kept[0], kept[1], int(kept[2]))
+    return None
 
 
 def _note_resin_name(task: TaskRecord) -> None:

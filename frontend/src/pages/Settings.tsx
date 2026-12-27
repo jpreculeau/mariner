@@ -9,6 +9,7 @@ import { Cameras } from "@/components/Cameras";
 import { HomeAssistant } from "@/components/HomeAssistant";
 import { OneTimeCode } from "@/components/OneTimeCode";
 import { SignIns } from "@/components/SignIns";
+import { Upkeep } from "@/components/Upkeep";
 import { Resins } from "@/components/Resins";
 import { PrinterProfile } from "@/components/PrinterProfile";
 import { PasswordField } from "@/components/PasswordField";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 import { errorText, saidByThePage } from "@/lib/errors";
+import { printerChanged } from "@/lib/printerModels";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { usePageTitle } from "@/hooks/use-page-title";
 
@@ -32,6 +34,9 @@ const BACK_WITHIN_TRIES = 40;
 
 type Switch =
   "uvtools_enabled" | "sdcp_enabled" | "assume_printer_off" | "adhesion_check";
+
+// The parts that a link leads to.
+const LED_TO = ["diagnostics", "upkeep"];
 
 function Part({
   title,
@@ -74,18 +79,17 @@ export default function Settings() {
   const underWay = useRef(false);
   const [restarting, setRestarting] = useState(false);
 
-  // A link from the dashboard leads to the diagnostics, once there is a
+  // A link from the dashboard leads to one of the parts, once there is a
   // page: to see, and, for a keyboard or a reader, to read from. Done a
   // moment later: otherwise the page takes focus for itself (see App), when
   // the settings are already known, and that scrolls back to its top.
   const loaded = data !== undefined;
   useEffect(() => {
-    if (!loaded || window.location.hash !== "#diagnostics") return;
+    const part = window.location.hash.slice(1);
+    if (!loaded || !LED_TO.includes(part)) return;
     const later = setTimeout(() => {
-      document.getElementById("diagnostics")?.scrollIntoView();
-      document
-        .getElementById("diagnostics-title")
-        ?.focus({ preventScroll: true });
+      document.getElementById(part)?.scrollIntoView();
+      document.getElementById(`${part}-title`)?.focus({ preventScroll: true });
     });
     return () => clearTimeout(later);
   }, [loaded]);
@@ -109,8 +113,7 @@ export default function Settings() {
           ?.setAttribute("content", kept.settings.printer_display_name ?? "");
       }
       if ("printer_profile" in changes) {
-        // What is said of a file depends on the printer.
-        queryClient.invalidateQueries({ queryKey: ["fileDetails"] });
+        printerChanged(queryClient);
       }
       // That it waits for a restart is said here too, where it is sure
       // to be heard and seen: the notice is at the top of the page.
@@ -327,6 +330,10 @@ export default function Settings() {
 
         <Part title={t("settings.prints")}>
           {box("adhesion_check", "settings.adhesion", "settings.adhesion.hint")}
+        </Part>
+
+        <Part id="upkeep" title={t("upkeep.title")}>
+          <Upkeep />
         </Part>
 
         <Part title={t("resins.title")}>

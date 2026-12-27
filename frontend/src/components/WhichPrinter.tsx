@@ -5,6 +5,7 @@ import { toast } from "@/components/ui/sonner";
 import { focusContent } from "@/hooks/use-focus-within";
 import { api, type Settings, type SettingsResponse } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
+import { printerChanged } from "@/lib/printerModels";
 import { useI18n, type TextKey } from "@/lib/i18n";
 
 /** Asks which printer this is, until somebody says so or puts it off. */
@@ -26,7 +27,7 @@ export function WhichPrinter() {
     try {
       const kept = await api.saveSettings(changes);
       queryClient.setQueryData<SettingsResponse>(["settings"], kept);
-      queryClient.invalidateQueries({ queryKey: ["fileDetails"] });
+      printerChanged(queryClient);
       toast.success(t(said));
       // What had focus goes with the question.
       focusContent();

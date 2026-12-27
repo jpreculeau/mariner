@@ -1,0 +1,222 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
+import { FilmNotice, Upkeep, UpkeepDue } from "./Upkeep";
+import { api, ApiError, type UpkeepPart } from "@/lib/api";
+
+const part = (more: Partial<UpkeepPart> = {}): UpkeepPart => ({
+  id: "film",
+  used: 12450,
+  secs: 63 * 3600,
+  total: 12450,
+  unknown: 0,
+  since: 1_790_000_000,
+  changed: false,
+  can_undo: false,
+  limit: null,
+  due: false,
+  while_printing: false,
+  counted_to: null,
+  ...more,
+});
+const lit = { id: "screen", used: 5 * 3600 + 1800, secs: 0 } as const;
+const fan = { id: "filter", used: 120 * 3600, total: 300 * 3600 } as const;
+
+const draw = (what: JSX.Element, ...parts: UpkeepPart[]) => {
+  vi.spyOn(api, "upkeep").mockResolvedValue({ parts });
+  return show(what);
+};
+
+function show(what: JSX.Element) {
+  return render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter>{what}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+
+describe("the upkeep, in the settings", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("says what each has done, and since when", async () => {
+    draw(<Upkeep />, part(), part({ ...lit, unknown: 40 }));
+    const [film, glass] = await screen.findAllByRole("listitem");
+    expect(film).toHaveTextContent("12,450 layers in 63 h of printing since");
+    expect(film).toHaveTextContent("What was done before is not known.");
+    expect(film).not.toHaveTextContent("Not counted");
+    expect(glass).toHaveTextContent("Lit for 5.5 h");
+    expect(glass).toHaveTextContent("Not counted: 40 layers");
+  });
+
+  it("speaks of a filter only once there is one", async () => {
+    const { unmount } = draw(
+      <Upkeep />,
+      part({
+        ...fan,
+        unknown: 7200,
+        while_printing: true,
+        counted_to: 1_790_000_000,
+      }),
+    );
+    const item = await screen.findByRole("listitem");
+    expect(item).toHaveTextContent("The fan was on for 120 h");
+    expect(item).toHaveTextContent("2.0 h that Home Assistant does not");
+    expect(item).toHaveTextContent("the printer's own");
+    expect(item).toHaveTextContent("the rest is added once Home Assistant");
+    expect(screen.queryByRole("button", { name: /was changed/ })).toBeNull();
+    unmount();
+    draw(<Upkeep />, part({ ...fan, limit: 200, changed: true }));
+    expect(await screen.findByText("300 h in all.")).toBeInTheDocument();
+    expect(button("The filter was changed")).toBeInTheDocument();
+  });
+
+  it("keeps after how much to remind, or that there is no reminder", async () => {
+    draw(<Upkeep />, part());
+    const note = vi
+      .spyOn(api, "noteUpkeep")
+      .mockResolvedValue({ parts: [part({ limit: 30000 })] });
+    const field = await screen.findByLabelText("Remind me after, in layers");
+    for (const wrong of ["0", "1.5", "many", "1234567"]) {
+      fireEvent.change(field, { target: { value: wrong } });
+      fireEvent.click(button("Save"));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "whole number",
+      );
+      expect(field).toHaveFocus();
+    }
+    expect(note).not.toHaveBeenCalled();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(field, { target: { value: "30 000" } });
+    fireEvent.click(button("Save"));
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
+    expect(note).toHaveBeenLastCalledWith("film", { limit: 30000 });
+    await waitFor(() => expect(field).toHaveValue("30000"));
+    // As the page writes it.
+    fireEvent.change(field, { target: { value: "10,000" } });
+    expect(field).toHaveAttribute("aria-invalid", "false");
+    fireEvent.click(button("Save"));
+    await waitFor(() =>
+      expect(note).toHaveBeenLastCalledWith("film", { limit: 10000 }),
+    );
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(button("Save"));
+    await waitFor(() =>
+      expect(note).toHaveBeenLastCalledWith("film", { limit: null }),
+    );
+  });
+
+  it("notes a change once, and takes it back", async () => {
+    draw(<Upkeep />, part());
+    let done = (_: { parts: UpkeepPart[] }) => {};
+    const note = vi
+      .spyOn(api, "noteUpkeep")
+      .mockReturnValueOnce(new Promise((resolve) => (done = resolve)))
+      .mockResolvedValue({ parts: [part()] });
+    await screen.findByRole("listitem");
+    fireEvent.click(button("The film was changed"));
+    fireEvent.click(button("The film was changed"));
+    expect(note.mock.calls).toEqual([["film", { changed: true }]]);
+    await act(async () =>
+      done({ parts: [part({ used: 0, changed: true, can_undo: true })] }),
+    );
+    const item = screen.getByRole("listitem");
+    await waitFor(() =>
+      expect(item).toHaveTextContent("since it was changed on"),
+    );
+    expect(item).toHaveTextContent("Film of the vat0 layers");
+    expect(within(item).getByRole("status")).toHaveTextContent("Noted");
+    fireEvent.click(button(/Take that back/));
+    await waitFor(() => expect(item).toHaveTextContent("12,450 layers"));
+    expect(note).toHaveBeenLastCalledWith("film", { undo: true });
+    expect(button("The film was changed")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /Take that back/ })).toBeNull();
+  });
+
+  it("says what went wrong", async () => {
+    draw(<Upkeep />, part());
+    vi.spyOn(api, "noteUpkeep").mockRejectedValue(
+      new ApiError(404, "Gone.", "upkeep_not_found"),
+    );
+    await screen.findByRole("listitem");
+    fireEvent.click(button("The film was changed"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Gone.");
+  });
+
+  it("says when nothing is counted", async () => {
+    draw(<Upkeep />);
+    expect(await screen.findByText(/Nothing is counted/)).toBeInTheDocument();
+  });
+
+  it("can be asked again when it could not be read", async () => {
+    const { unmount } = draw(<Upkeep />, part());
+    unmount();
+    vi.mocked(api.upkeep).mockRejectedValueOnce(new Error("no"));
+    show(<Upkeep />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("listitem")).toBeInTheDocument();
+  });
+});
+
+describe("the reminders", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("are on the dashboard once due, and not before", async () => {
+    const { container, unmount } = draw(<UpkeepDue />, part({ limit: 20000 }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+    draw(<UpkeepDue />, part({ limit: 1, due: true }), part({ ...lit }));
+    const said = await screen.findByRole("region", { name: "Upkeep" });
+    expect(said).toHaveTextContent("look for scratches");
+    expect(said).not.toHaveTextContent("faint");
+    expect(within(said).getByRole("link")).toHaveAttribute(
+      "href",
+      "/settings#upkeep",
+    );
+  });
+
+  it("come to a dashboard that is left open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    draw(<UpkeepDue />, part({ limit: 20000 }));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    vi.mocked(api.upkeep).mockResolvedValue({
+      parts: [part({ limit: 1, due: true })],
+    });
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+    expect(screen.getByText(/look for scratches/)).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["nothing without a limit", null, false, null],
+    ["nothing while there is enough left", 12551, false, null],
+    ["that this print gets there", 12550, false, "will reach the 12,550"],
+    ["that it is there already", 12000, true, "look for scratches"],
+  ])("say before a print: %s", async (_, limit, due, said) => {
+    const { container } = draw(
+      <FilmNotice layers={100} />,
+      part({ limit, due }),
+    );
+    // Long enough for what was read to be drawn.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    if (said) expect(container).toHaveTextContent(said);
+    else expect(container).toBeEmptyDOMElement();
+  });
+});

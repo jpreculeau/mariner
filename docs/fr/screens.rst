@@ -285,9 +285,8 @@ gardé**.
 La page Réglages
 ----------------
 
-La page a pour titre **Réglages** et compte onze parties. Dans les quatre premières, une
-modification est conservée quand vous appuyez sur son bouton ou cochez sa case, et la
-page affiche **Enregistré**.
+La page a pour titre **Réglages** et compte treize parties. Une modification est
+conservée quand vous appuyez sur son bouton ou cochez sa case, et la page le dit.
 
 Réglages : Imprimante
 ~~~~~~~~~~~~~~~~~~~~~
@@ -325,6 +324,43 @@ Réglages : Impressions
 
 Une seule case, **Faire une pause pour vérifier l'accroche au plateau**, décochée au
 départ : voir `Vérifier l'accroche d'une impression`_.
+
+Réglages : Entretien
+~~~~~~~~~~~~~~~~~~~~
+
+Ce qui s'use est compté ici, sans rien avoir à faire.
+
+- **Film de la cuve** : les couches imprimées, celles des impressions ratées ou annulées
+  comprises, puisque chacune tire sur le film ; et les heures d'impression.
+- **Écran** : combien de temps il a été allumé, ce qui l'use : l'exposition de chaque couche
+  imprimée, les premières comprises. Ce n'est pas la durée des impressions.
+- **Ventilation et filtre à charbon** : combien de temps la ventilation a tourné, si elle est
+  réglée dans Home Assistant ou si c'est celle de l'imprimante (voir
+  :doc:`home-assistant`). Tant que Home Assistant n'a pas répondu depuis quelques heures, la
+  page dit aussi jusqu'à quand c'est compté.
+
+Chacun dit depuis quand il compte : ce qui a été fait avant n'est pas connu. Mariner
+commence avec les impressions de son historique.
+
+Pour avoir un rappel, tapez après combien, puis appuyez sur **Enregistrer**. C'est à vous
+de choisir ce nombre, d'après ce que dit le fabricant de la pièce. Comme repère pour le film,
+Anycubic indique pour les siens `environ dix mille couches en FEP et trente mille en nFEP et ACF
+<https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
+Une fois atteint, le
+tableau de bord le dit, avec **Voir l'entretien** qui mène ici, et la fenêtre d'un fichier prévient quand le film
+l'atteindra pendant cette impression. C'est une invitation à aller regarder : un compte ne
+dit pas ce qui est usé, et aucune impression n'est retenue. Laissez vide pour ne pas avoir
+de rappel.
+
+Appuyez sur **Le film a été changé**, **L'écran a été changé** ou **Le filtre a été changé**
+quand c'est fait : ce compte repart de zéro. **Revenir en arrière** l'annule. Le filtre a son
+bouton une fois qu'un rappel est enregistré pour lui : avant, Mariner ne sait pas qu'il y en a
+un.
+
+Un programme lit tout cela à ``GET /api/upkeep``, et dit une chose à la fois à
+``POST /api/upkeep/film``, ``screen`` ou ``filter`` : ``{"changed": true}``, ``{"undo": true}``
+ou ``{"limit": 30000}``, en couches pour le film et en heures pour les autres, ``null`` pour
+n'avoir aucun rappel.
 
 Réglages : Résines
 ~~~~~~~~~~~~~~~~~~

@@ -263,6 +263,36 @@ describe("Index", () => {
     ).toHaveTextContent("€1.80");
   });
 
+  it("says what somebody asked to be reminded of", async () => {
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      state: "IDLE",
+      selected_file: "",
+      progress: 0,
+    });
+    vi.spyOn(api, "upkeep").mockResolvedValue({
+      parts: [
+        {
+          id: "film",
+          used: 30000,
+          secs: 0,
+          total: 30000,
+          unknown: 0,
+          since: null,
+          changed: false,
+          can_undo: false,
+          limit: 30000,
+          due: true,
+          while_printing: false,
+          counted_to: null,
+        },
+      ],
+    });
+    renderIndex();
+    expect(
+      await screen.findByRole("region", { name: "Upkeep" }),
+    ).toHaveTextContent("look for scratches");
+  });
+
   it("does not ask for the last print while one is under way", async () => {
     vi.spyOn(api, "printStatus").mockResolvedValue({
       ...printing,

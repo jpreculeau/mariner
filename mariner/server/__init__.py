@@ -44,6 +44,7 @@ from mariner.server import (
     thermometer,
     timelapse,
     tls,
+    upkeep,
     waiting,
 )
 from mariner.server.early import serve
@@ -66,6 +67,7 @@ flask_app.register_blueprint(profiles.profiles_api)
 flask_app.register_blueprint(printer_models.printer_models_api)
 flask_app.register_blueprint(resins.resins_api)
 flask_app.register_blueprint(waiting.waiting_api)
+flask_app.register_blueprint(upkeep.upkeep_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
 flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)
@@ -404,6 +406,7 @@ def main() -> None:
     fan.start()
     waiting.start()
     light.start()
+    upkeep.start()
     cameras.start()
     timelapse.start()
 

@@ -769,6 +769,68 @@ export const fr: Record<TextKey, string> = {
   "files.found": "Noms trouvés\u00a0: {count}",
   "files.noneFound": "Aucun nom ne contient cela ici.",
   "files.folder": "Dossier : {path}",
+  "upkeep.title": "Entretien",
+  "upkeep.intro":
+    "Ce que Mariner compte de ce qui s'use. Indiquez après combien vous voulez un rappel\u00a0: il invite à aller regarder, et n'empêche jamais de lancer une impression.",
+  "upkeep.notFollowed":
+    "Rien n'est compté\u00a0: Mariner est réglé pour ne pas garder l'historique des impressions.",
+  "upkeep.film": "Film de la cuve",
+  "upkeep.screen": "Écran",
+  "upkeep.filter": "Ventilation et filtre à charbon",
+  "upkeep.film.used": "{amount} couches",
+  "upkeep.film.hours": "en {hours} d'impression",
+  "upkeep.screen.used": "Allumé pendant {amount}",
+  "upkeep.filter.used": "La ventilation a tourné {amount}",
+  "upkeep.filter.total": "{amount} en tout.",
+  "upkeep.since": "depuis le {date}.",
+  "upkeep.since.changed": "depuis le changement du {date}.",
+  "upkeep.before.unknown": "Ce qui a été fait avant n'est pas connu.",
+  "upkeep.whilePrinting":
+    "C'est la ventilation de l'imprimante\u00a0: elle est comptée en marche pendant les impressions.",
+  "upkeep.screen.unknown":
+    "Non comptées\u00a0: {count} couches dont le temps d'exposition n'est pas connu.",
+  "upkeep.filter.unknown":
+    "Non comptées\u00a0: {amount} dont Home Assistant ne se souvient pas.",
+  "upkeep.filter.countedTo":
+    "Compté jusqu'au {date}\u00a0: la suite sera ajoutée quand Home Assistant la donnera.",
+  "upkeep.film.due":
+    "Le film de la cuve a fait ce que vous avez indiqué\u00a0: cherchez des rayures, un voile ou des creux.",
+  "upkeep.screen.due":
+    "L'écran a été allumé aussi longtemps que vous l'avez indiqué\u00a0: cherchez des zones pâles ou éteintes sur son image.",
+  "upkeep.filter.due":
+    "Le filtre à charbon a servi aussi longtemps que vous l'avez indiqué\u00a0: pensez à le changer.",
+  "upkeep.film.during":
+    "Pendant cette impression, le film de la cuve atteindra les {limit} couches que vous avez indiquées\u00a0: regardez-le d'abord.",
+  "upkeep.film.limit": "Me le rappeler après, en couches",
+  "upkeep.screen.limit": "Me le rappeler après, en heures d'allumage",
+  "upkeep.filter.limit": "Me rappeler de changer le filtre après, en heures",
+  "upkeep.film.limit.hint":
+    "Laissé vide, il n'y a pas de rappel. Pour ses propres films, Anycubic indique environ 10\u00a0000 couches (FEP) ou 30\u00a0000 (nFEP, ACF)\u00a0: le fabricant du vôtre peut dire autre chose.",
+  "upkeep.screen.limit.hint":
+    "Laissé vide, il n'y a pas de rappel. Voyez ce que le fabricant de l'imprimante dit de son écran.",
+  "upkeep.filter.limit.hint":
+    "Laissé vide, il n'y a pas de filtre à suivre. Voyez ce que dit le fabricant du filtre.",
+  "upkeep.limit.wrong":
+    "Tapez un nombre entier de 6 chiffres au plus, ou laissez vide.",
+  "upkeep.save": "Enregistrer",
+  "upkeep.saved": "Enregistré.",
+  "upkeep.film.changed": "Le film a été changé",
+  "upkeep.screen.changed": "L'écran a été changé",
+  "upkeep.filter.changed": "Le filtre a été changé",
+  "upkeep.changed": "C'est noté\u00a0: changé le {date}.",
+  "upkeep.undo": "Revenir en arrière",
+  "upkeep.undone": "Annulé\u00a0: le compte reprend où il en était.",
+  "upkeep.open": "Voir l'entretien",
+  "homeAssistant.builtIn.heater":
+    "Cette imprimante a son propre chauffage et s'en occupe\u00a0: il n'y a rien à régler ici.",
+  "homeAssistant.builtIn.fan":
+    "Cette imprimante a sa propre ventilation et s'en occupe\u00a0: il n'y a rien à régler ici.",
+  "homeAssistant.builtIn.light":
+    "Cette imprimante a sa propre lumière et s'en occupe\u00a0: il n'y a rien à régler ici.",
+  "profile.form.builtIn": "Ce que l'imprimante possède déjà",
+  "profile.form.builtIn.heater": "Un chauffage",
+  "profile.form.builtIn.fan": "Une ventilation",
+  "profile.form.builtIn.light": "Une lumière",
   "resins.title": "Résines",
   "resins.intro":
     "Facultatif. Dites une seule fois quelle résine est dans la cuve\u00a0: chaque impression garde son nom, jusqu'à ce que vous en changiez.",
@@ -988,6 +1050,9 @@ export const fr: Record<TextKey, string> = {
   "error.resins_full":
     "Rien n'a été changé\u00a0: il y a déjà trop de résines. Retirez-en une d'abord.",
   "error.resin_not_found": "Cette résine n'est plus dans la liste.",
+  "error.upkeep_not_valid":
+    "Ce n'est pas noté\u00a0: Mariner ne l'a pas accepté. Rechargez la page et réessayez.",
+  "error.upkeep_not_found": "Mariner ne suit pas cela pour cette imprimante.",
   "error.already_waiting":
     "Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur le tableau de bord.",
   "error.wait_not_set_up":

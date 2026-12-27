@@ -57,6 +57,14 @@ class ReadTest(TestCase):
         profile = profiles.checked(a_profile(vat_ml="left out", sources="left out"))
         expect(sorted(profile)).to_equal(["brand", "model", "resolution", "xyz_size"])
 
+    def test_what_the_printer_has_of_its_own(self) -> None:
+        profile = profiles.checked(a_profile(built_in=["light", "heater", "light"]))
+        expect(profile["built_in"]).to_equal(["heater", "light"])
+        expect("built_in" in profiles.checked(a_profile(built_in=[]))).to_equal(False)
+        for wrong in (["vat"], "heater", [["fan"]], {"fan": 1}):
+            with self.assertRaisesRegex(profiles.NotAProfile, "built_in is a list"):
+                profiles.checked(a_profile(built_in=wrong))
+
     def test_the_others_may_not(self) -> None:
         for name in ("brand", "model", "resolution", "xyz_size"):
             with self.assertRaisesRegex(profiles.NotAProfile, f"{name} is missing"):

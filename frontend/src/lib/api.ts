@@ -205,6 +205,8 @@ export interface PrinterProfile {
   xyz_size: string;
   /** Left out where it is not known. */
   vat_ml?: number;
+  /** What it has of its own, and looks after by itself. */
+  built_in?: EquipmentKind[];
   sources?: string[];
 }
 
@@ -275,6 +277,36 @@ export interface EquipmentAnswer {
   problem: HomeAssistantProblem | null;
   now: EquipmentNow | null;
 }
+
+/** Something that wears, and what it has done since it was changed. */
+export interface UpkeepPart {
+  id: "film" | "screen" | "filter";
+  /** Layers for the film, seconds for the others. */
+  used: number;
+  /** How long it was in use. */
+  secs: number;
+  /** As `used`, whatever was changed since. */
+  total: number;
+  /** What is not counted: layers for the screen, seconds for the filter. */
+  unknown: number;
+  since: number | null;
+  changed: boolean;
+  can_undo: boolean;
+  /** After how much to be reminded: layers for the film, hours otherwise. */
+  limit: number | null;
+  due: boolean;
+  /** Counted by the prints: the fan is the printer's own. */
+  while_printing: boolean;
+  /** Up to when the fan is counted, where that is not about now. */
+  counted_to: number | null;
+}
+
+export interface Upkeep {
+  parts: UpkeepPart[];
+}
+
+export type UpkeepChange =
+  { changed: true } | { undo: true } | { limit: number | null };
 
 /** It is not the temperature that was set for printing. */
 export interface WarmthQuestion {
@@ -349,6 +381,8 @@ export interface HomeAssistantLink {
   prints_followed: boolean;
   /** How the last thing sent went, in seconds since 1970. */
   last: { at: number; problem: HomeAssistantProblem | null } | null;
+  /** What the printer has of its own. */
+  built_in: EquipmentKind[];
 }
 
 export interface HomeAssistantTrial {
@@ -1167,6 +1201,17 @@ export const api = {
 
   async profiles(): Promise<PrinterProfiles> {
     return apiFetch("/api/profiles");
+  },
+
+  async upkeep(): Promise<Upkeep> {
+    return apiFetch("/api/upkeep");
+  },
+
+  async noteUpkeep(
+    part: UpkeepPart["id"],
+    change: UpkeepChange,
+  ): Promise<Upkeep> {
+    return postJson(`/api/upkeep/${part}`, change);
   },
 
   async resins(): Promise<Resins> {

@@ -30,6 +30,9 @@ class CBDDLPFileTest(TestCase):
         expect(cbddlp_file.printer_name).to_equal("ELEGOO MARS")
         expect(round(cbddlp_file.volume_ml, 4)).to_equal(0.0416)
         expect(round(cbddlp_file.weight_g, 4)).to_equal(0.0458)
+        expect(round(cbddlp_file.exposure_secs, 3)).to_equal(8.0)
+        expect(cbddlp_file.bottom_exposure_secs).to_equal(60.0)
+        expect(cbddlp_file.bottom_layers).to_equal(5)
 
     def test_preview_rendering(self) -> None:
         path = pathlib.Path(__file__).parent.absolute() / "pyramid.cbddlp"

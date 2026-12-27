@@ -56,6 +56,11 @@ export function formatNumber(lang: Lang, value: number, digits = 0): string {
   }).format(value);
 }
 
+/** A count that may be long: "12,450" in English, "12 450" in French. */
+export function formatCount(lang: Lang, value: number): string {
+  return new Intl.NumberFormat(lang).format(value);
+}
+
 /** A percentage: "39.6%" in English, "39,6 %" in French. */
 export function formatPercent(lang: Lang, value: number, digits = 0): string {
   const number = formatNumber(lang, value, digits);

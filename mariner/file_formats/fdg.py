@@ -137,6 +137,9 @@ class FDGFile(SlicedModelFile):
                 printer_name=printer_name,
                 volume_ml=fdg_header.volume_milliliters,
                 weight_g=fdg_header.weight_grams,
+                exposure_secs=fdg_header.layer_exposure,
+                bottom_exposure_secs=fdg_header.bottom_exposure,
+                bottom_layers=fdg_header.bottom_count,
             )
 
     @classmethod

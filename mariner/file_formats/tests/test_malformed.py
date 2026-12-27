@@ -111,6 +111,15 @@ class MalformedFileTest(TestCase):
 
     # ---- the resin estimate ----
 
+    def test_an_exposure_that_is_no_quantity_reads_as_none(self) -> None:
+        read = CTBFile.read(SAMPLES / "stairs.ctb")
+        for value in (float("nan"), float("inf"), -1.0):
+            changed = dataclasses.replace(
+                read, exposure_secs=value, bottom_exposure_secs=value
+            )
+            self.assertEqual(changed.exposure_secs, 0.0)
+            self.assertEqual(changed.bottom_exposure_secs, 0.0)
+
     def test_a_resin_estimate_that_is_no_quantity_reads_as_none(self) -> None:
         nan, inf = float("nan"), float("inf")
         for sample, parser, header, param, where in (

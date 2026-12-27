@@ -41,6 +41,7 @@ from mariner.server.printer_access import (
 from mariner.server.providers.sdcp import constants, identity
 from mariner.server.providers.sdcp.history import Resin, Screen
 from mariner.server.resin import resin_of
+from mariner.server.wear import Exposure, exposure_of
 from mariner.server.providers.sdcp.thumbnails import png_to_bmp
 from mariner.server.utils import (
     read_cached_preview,
@@ -132,6 +133,8 @@ class PrinterBridge:
         self.screen: Optional[Screen] = None
         # And what it says the whole print takes of resin.
         self.resin: Optional[Resin] = None
+        # And how long it says its layers are exposed.
+        self.exposure: Optional[Exposure] = None
 
     # -- printer reads -------------------------------------------------
 
@@ -159,6 +162,7 @@ class PrinterBridge:
 
         self.screen = None
         self.resin = None
+        self.exposure = None
         current_layer = 0
         total_layer = 0
         total_ticks = 0
@@ -169,6 +173,7 @@ class PrinterBridge:
             if sliced is not None:
                 self.screen = screen_of(sliced)
                 self.resin = resin_of(sliced)
+                self.exposure = exposure_of(sliced)
                 total_layer = sliced.layer_count or 0
                 current_layer = _layer_from_byte_offset(
                     current_byte, sliced.end_byte_offset_by_layer

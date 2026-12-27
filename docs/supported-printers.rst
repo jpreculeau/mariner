@@ -44,6 +44,10 @@ there (see :doc:`screens`). A file looks like this:
 - ``xyz_size``: the build volume in millimetres;
 - ``vat_ml``: how many millilitres of resin the vat holds. Left out where it is
   not known;
+- ``built_in``: what the printer has of its own, among ``"heater"``, ``"fan"`` and
+  ``"light"``, as in ``built_in = ["heater"]``. Left out where there is none. Mariner then
+  asks for nothing about it in its link to Home Assistant. It does not switch it: no
+  documented way to do that is known;
 - ``sources``: the ``https`` addresses where these figures can be checked. Mariner
   never opens them.
 

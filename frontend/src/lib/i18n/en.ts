@@ -752,6 +752,68 @@ export const en = {
   "files.found": "Names found: {count}",
   "files.noneFound": "No name here has that in it.",
   "files.folder": "Folder: {path}",
+  "upkeep.title": "Upkeep",
+  "upkeep.intro":
+    "What Mariner counts of what wears. Set after how much to be reminded: it is a reminder to go and look, and never keeps a print from starting.",
+  "upkeep.notFollowed":
+    "Nothing is counted: Mariner is set not to keep the history of prints.",
+  "upkeep.film": "Film of the vat",
+  "upkeep.screen": "Screen",
+  "upkeep.filter": "Fan and charcoal filter",
+  "upkeep.film.used": "{amount} layers",
+  "upkeep.film.hours": "in {hours} of printing",
+  "upkeep.screen.used": "Lit for {amount}",
+  "upkeep.filter.used": "The fan was on for {amount}",
+  "upkeep.filter.total": "{amount} in all.",
+  "upkeep.since": "since {date}.",
+  "upkeep.since.changed": "since it was changed on {date}.",
+  "upkeep.before.unknown": "What was done before is not known.",
+  "upkeep.whilePrinting":
+    "This fan is the printer's own: it is taken to be on while it prints.",
+  "upkeep.screen.unknown":
+    "Not counted: {count} layers whose time of exposure is not known.",
+  "upkeep.filter.unknown":
+    "Not counted: {amount} that Home Assistant does not remember.",
+  "upkeep.filter.countedTo":
+    "Counted up to {date}: the rest is added once Home Assistant tells it.",
+  "upkeep.film.due":
+    "The film of the vat has done what you set: look for scratches, haze or hollows in it.",
+  "upkeep.screen.due":
+    "The screen was lit for as long as you set: look at its picture for faint or dead areas.",
+  "upkeep.filter.due":
+    "The charcoal filter was in use for as long as you set: think of changing it.",
+  "upkeep.film.during":
+    "During this print, the film of the vat will reach the {limit} layers you set: look at it first.",
+  "upkeep.film.limit": "Remind me after, in layers",
+  "upkeep.screen.limit": "Remind me after, in hours lit",
+  "upkeep.filter.limit": "Remind me to change the filter after, in hours",
+  "upkeep.film.limit.hint":
+    "Left empty, there is no reminder. For its own films, Anycubic says about 10,000 layers (FEP) or 30,000 (nFEP, ACF): the maker of yours may say something else.",
+  "upkeep.screen.limit.hint":
+    "Left empty, there is no reminder. See what the maker of the printer says of its screen.",
+  "upkeep.filter.limit.hint":
+    "Left empty, there is no filter to follow. See what the maker of the filter says.",
+  "upkeep.limit.wrong":
+    "Type a whole number of 6 digits at most, or leave it empty.",
+  "upkeep.save": "Save",
+  "upkeep.saved": "Saved.",
+  "upkeep.film.changed": "The film was changed",
+  "upkeep.screen.changed": "The screen was changed",
+  "upkeep.filter.changed": "The filter was changed",
+  "upkeep.changed": "Noted: changed on {date}.",
+  "upkeep.undo": "Take that back",
+  "upkeep.undone": "Taken back: the count goes on from before.",
+  "upkeep.open": "See the upkeep",
+  "homeAssistant.builtIn.heater":
+    "This printer has a heater of its own, which it looks after: there is nothing to set up here.",
+  "homeAssistant.builtIn.fan":
+    "This printer has a fan of its own, which it looks after: there is nothing to set up here.",
+  "homeAssistant.builtIn.light":
+    "This printer has a light of its own, which it looks after: there is nothing to set up here.",
+  "profile.form.builtIn": "What the printer has of its own",
+  "profile.form.builtIn.heater": "A heater",
+  "profile.form.builtIn.fan": "A fan",
+  "profile.form.builtIn.light": "A light",
   "resins.title": "Resins",
   "resins.intro":
     "Optional. Say once which resin is in the vat: each print keeps its name, until you fill the vat with another.",
@@ -963,6 +1025,10 @@ export const en = {
   "error.resins_full":
     "Nothing was changed: there are too many resins already. Remove one first.",
   "error.resin_not_found": "This resin is no longer in the list.",
+  "error.upkeep_not_valid":
+    "Nothing was changed: reload the page and try again.",
+  "error.upkeep_not_found":
+    "This is not something Mariner follows for this printer.",
   "error.already_waiting":
     "Another print is waiting for the right temperature already. Give it up first, on the dashboard.",
   "error.wait_not_set_up":

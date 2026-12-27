@@ -263,9 +263,8 @@ is ``false``, the page says **No history is kept**.
 The Settings page
 -----------------
 
-The page is headed **Settings** and has eleven parts. In the first four, a
-change is kept when you press its button or tick its box, and the page says
-**Saved**.
+The page is headed **Settings** and has thirteen parts. A change is
+kept when you press its button or tick its box, and the page says so.
 
 Settings: Printer
 ~~~~~~~~~~~~~~~~~
@@ -300,6 +299,41 @@ Settings: Prints
 
 One box, **Pause to check that the print holds on the plate**, off to begin
 with: see `Checking that a print holds`_.
+
+Settings: Upkeep
+~~~~~~~~~~~~~~~~
+
+What wears is counted here, and nothing has to be done for it.
+
+- **Film of the vat**: the layers printed, those of prints that failed or were cancelled
+  as well, since each one pulls on the film; and the hours of printing.
+- **Screen**: for how long it was lit, which is what wears it: the exposure of each layer
+  printed, the first ones included. Not the length of the prints.
+- **Fan and charcoal filter**: for how long the fan was on, where one is set up in
+  Home Assistant or is the printer's own (see :doc:`home-assistant`). While Home Assistant
+  has not answered for some hours, up to when it is counted is said as well.
+
+Each says since when it counts: what was done before is not known. Mariner begins with the
+prints that its history has.
+
+To be reminded, type after how much, and press **Save**. The number is yours to choose,
+from what the maker of the part says. As a mark for the film, Anycubic says of its own
+`about ten thousand layers for FEP and thirty thousand for nFEP and ACF
+<https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
+Once it is reached, the dashboard says so, with
+**See the upkeep** that leads here, and the window of a file warns when the film will reach it during that print.
+It is a reminder to go and look: a count does not tell what is worn, and no print is held
+back. Leave it empty for no reminder.
+
+Press **The film was changed**, **The screen was changed** or **The filter was changed**
+when you have done it: that count starts again. **Take that back** undoes it. The filter has
+its button once a reminder is saved for it: until then Mariner does not know that there is
+one.
+
+A program reads all this at ``GET /api/upkeep``, and says one thing at a time at
+``POST /api/upkeep/film``, ``screen`` or ``filter``: ``{"changed": true}``, ``{"undo": true}``
+or ``{"limit": 30000}``, in layers for the film and in hours for the others, ``null`` for no
+reminder.
 
 Settings: Resins
 ~~~~~~~~~~~~~~~~

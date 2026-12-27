@@ -26,7 +26,7 @@ import re
 import threading
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from time import sleep
 from typing import (
@@ -41,13 +41,13 @@ from typing import (
     Tuple,
     TypeVar,
 )
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner import config
 from mariner.printer import has_control_character
-from mariner.server import auth, state
+from mariner.server import auth, profiles, state
 from mariner.server.outgoing import Problem, connect, connection_to, host_of
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -413,6 +413,29 @@ def read(held: Held, entity: str) -> Dict[str, Any]:
     return said
 
 
+def history_of(
+    held: Held, entity: str, start: float, end: float
+) -> List[Tuple[float, str]]:
+    """The states of *entity* from *start* to *end*, seconds since 1970, each
+    with when it began. Empty where Home Assistant no longer knows."""
+    since, until = (
+        quote(datetime.fromtimestamp(at, timezone.utc).isoformat())
+        for at in (start, end)
+    )
+    asked = f"filter_entity_id={entity}&end_time={until}"
+    path = f"/api/history/period/{since}?{asked}&minimal_response&no_attributes"
+    said = _ask(held, path, wanted=True)
+    try:
+        states = json.loads(said or b"")[0]
+        return [
+            (datetime.fromisoformat(one["last_changed"]).timestamp(), str(one["state"]))
+            for one in states
+        ]
+    except (ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError):
+        # Nothing that far back, or nothing that can be read.
+        return []
+
+
 def runs_out_at(held: Held, timer: str) -> Optional[float]:
     """When *timer* runs out, in seconds since 1970; None if it is not running."""
     said = _said_of(held, timer)
@@ -736,6 +759,8 @@ def _shown() -> Response:
             "prints_followed": config.get_follow_enabled()
             and config.get_sdcp_history_enabled(),
             "last": _last,
+            # What the printer has of its own needs nothing of all this.
+            "built_in": profiles.built_in(),
         }
     )
 

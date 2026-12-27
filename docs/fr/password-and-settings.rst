@@ -859,6 +859,9 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
   passées et sur la page ;
 - ``waiting`` : le nom de l'impression qui attend la bonne température, s'il y en a une ;
 - ``resins.json`` : les résines ajoutées, et celle qui est dans la cuve ;
+- ``upkeep.json`` : quand le film, l'écran et le filtre ont été changés, après combien le
+  rappeler, et combien de temps la ventilation a tourné ;
+- ``wear.json`` : les couches imprimées, et combien de temps l'écran a été allumé ;
 - ``printed_files.json`` : combien de fois chaque fichier a été imprimé, et avec quel
   résultat.
 

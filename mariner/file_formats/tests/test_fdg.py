@@ -30,6 +30,9 @@ class FDGFileTest(TestCase):
         expect(fdg_file.printer_name).to_equal("Voxelab Proxima 6")
         expect(round(fdg_file.volume_ml, 3)).to_equal(7.768)
         expect(round(fdg_file.weight_g, 3)).to_equal(8.545)
+        expect(round(fdg_file.exposure_secs, 3)).to_equal(2.8)
+        expect(fdg_file.bottom_exposure_secs).to_equal(30.0)
+        expect(fdg_file.bottom_layers).to_equal(6)
 
     def test_preview_rendering(self) -> None:
         path = pathlib.Path(__file__).parent.absolute() / "stairs.fdg"

@@ -47,6 +47,10 @@ réglages de la page, ou ajoutez-le (voir :doc:`screens`). Un fichier se prése
 - ``xyz_size`` : le volume d'impression en millimètres ;
 - ``vat_ml`` : la contenance de la cuve en millilitres de résine. À omettre si elle n'est
   pas connue ;
+- ``built_in`` : ce que l'imprimante possède déjà, parmi ``"heater"`` (chauffage),
+  ``"fan"`` (ventilation) et ``"light"`` (lumière), comme dans ``built_in = ["heater"]``. À
+  omettre s'il n'y a rien. Mariner ne demande alors rien à ce sujet dans sa liaison avec Home
+  Assistant. Il ne le commande pas : aucun moyen documenté de le faire n'est connu ;
 - ``sources`` : les adresses ``https`` où vérifier ces valeurs. Mariner ne les ouvre
   jamais.
 

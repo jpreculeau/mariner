@@ -36,6 +36,7 @@ const none: HomeAssistantLink = {
   light_resin: false,
   prints_followed: true,
   last: null,
+  built_in: [],
 };
 const linked: HomeAssistantLink = {
   ...none,
@@ -78,6 +79,7 @@ describe("HomeAssistant", () => {
   });
 
   it("is kept, switched on and tried with one button", async () => {
+    const again = vi.spyOn(QueryClient.prototype, "invalidateQueries");
     draw(none);
     const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(linked);
     const tried = vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
@@ -100,6 +102,8 @@ describe("HomeAssistant", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "A trial message was handed to Home Assistant",
     );
+    // What is followed of the upkeep depends on it.
+    expect(again).toHaveBeenCalledWith({ queryKey: ["upkeep"] });
     expect(save).toHaveBeenCalledWith({
       enabled: true,
       language: "en",
@@ -316,6 +320,15 @@ describe("HomeAssistant", () => {
     await waitFor(() =>
       expect(save.mock.lastCall?.[0]).toMatchObject({ wait_warm: false }),
     );
+  });
+
+  it("asks nothing about what the printer has of its own", async () => {
+    draw({ ...linked, built_in: ["heater", "light"], light: "light.shed" });
+    expect(await screen.findByText(/a heater of its own/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Plug of the heater/)).toBeNull();
+    expect(screen.queryByText(/a fan of its own/)).toBeNull();
+    // Set up before: it is there to be removed.
+    expect(screen.getByDisplayValue("light.shed")).toBeInTheDocument();
   });
 
   it("asks for a timer with a fan, and for how long it goes on", async () => {

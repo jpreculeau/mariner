@@ -106,8 +106,10 @@ describe("Settings", () => {
       light_resin: false,
       prints_followed: true,
       last: null,
+      built_in: [],
     });
     vi.spyOn(api, "resins").mockResolvedValue({ resins: [], in_vat: null });
+    vi.spyOn(api, "upkeep").mockResolvedValue({ parts: [] });
     vi.spyOn(api, "cameraSettings").mockResolvedValue({ cameras: [], most: 4 });
     // The access keys part reads its own list: an answer, so that it
     // says nothing of its own to the tests of the other parts.
@@ -201,6 +203,17 @@ describe("Settings", () => {
     window.location.hash = "";
   });
 
+  it("is led to the upkeep by the reminder of the dashboard", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    window.location.hash = "#upkeep";
+    renderSettings();
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    expect(scroll.mock.contexts[0]).toBe(document.getElementById("upkeep"));
+    expect(screen.getByRole("heading", { name: "Upkeep" })).toHaveFocus();
+    window.location.hash = "";
+  });
+
   it("does not move the page when no link led to the diagnostics", async () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
@@ -233,7 +246,7 @@ describe("Settings", () => {
     expect(await screen.findByLabelText("Name of the resin")).toBeVisible();
     // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(12);
+    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(13);
   });
 
   it("keeps a switch as soon as it is changed, and says so", async () => {

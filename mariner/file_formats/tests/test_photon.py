@@ -31,6 +31,9 @@ class PhotonFileTest(TestCase):
         expect(photon_file.printer_name).to_equal("AnyCubic Photon")
         expect(round(photon_file.volume_ml, 3)).to_equal(3.5)
         expect(round(photon_file.weight_g, 3)).to_equal(3.85)
+        expect(round(photon_file.exposure_secs, 3)).to_equal(8.0)
+        expect(photon_file.bottom_exposure_secs).to_equal(30.0)
+        expect(photon_file.bottom_layers).to_equal(3)
 
     def test_preview_rendering(self) -> None:
         path = pathlib.Path(__file__).parent.absolute() / "stairs.photon"

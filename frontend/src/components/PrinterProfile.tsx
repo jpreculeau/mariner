@@ -25,6 +25,7 @@ import {
   type ModelDraft,
   same,
   sameName,
+  printerChanged,
 } from "@/lib/printerModels";
 import { saveAs } from "@/lib/save";
 
@@ -104,7 +105,7 @@ export function PrinterProfile({
             // In use, the server has changed it there as well.
             setPicked(profile);
             queryClient.invalidateQueries({ queryKey: ["settings"] });
-            queryClient.invalidateQueries({ queryKey: ["fileDetails"] });
+            printerChanged(queryClient);
             return;
           }
           setPicked(profile);
@@ -172,7 +173,7 @@ export function PrinterProfile({
       const all = await api.removeProfile(removing);
       queryClient.setQueryData<PrinterProfiles>(["profiles"], all);
       queryClient.invalidateQueries({ queryKey: ["settings"] });
-      queryClient.invalidateQueries({ queryKey: ["fileDetails"] });
+      printerChanged(queryClient);
       setImported(null);
       setPicked(undefined);
       setSaid("profile.removed");

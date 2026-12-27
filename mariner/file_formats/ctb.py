@@ -178,6 +178,9 @@ class CTBFile(SlicedModelFile):
                 printer_name=printer_name,
                 volume_ml=volume_ml,
                 weight_g=weight_g,
+                exposure_secs=ctb_header.layer_exposure,
+                bottom_exposure_secs=ctb_header.bottom_exposure,
+                bottom_layers=ctb_header.bottom_count,
             )
 
     @classmethod

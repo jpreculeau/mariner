@@ -184,6 +184,9 @@ class PhotonFile(SlicedModelFile):
                 printer_name=printer_name,
                 volume_ml=volume_ml,
                 weight_g=weight_g,
+                exposure_secs=photon_header.layer_exposure,
+                bottom_exposure_secs=photon_header.bottom_exposure,
+                bottom_layers=photon_header.bottom_count,
             )
 
     @classmethod

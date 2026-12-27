@@ -338,6 +338,9 @@ class CTBEncryptedFile(SlicedModelFile):
                 # Named material_mm in the struct, but it holds millilitres.
                 volume_ml=ctb_slicer.material_mm,
                 weight_g=ctb_slicer.material_grams,
+                exposure_secs=ctb_slicer.exposure_time,
+                bottom_exposure_secs=ctb_slicer.bottom_exposure_time,
+                bottom_layers=ctb_slicer.bottom_layer_count,
             )
 
     @classmethod

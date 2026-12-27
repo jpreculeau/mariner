@@ -2,7 +2,8 @@
 
 One TOML file for each model, in ``mariner/profiles``: its brand and name,
 the pixels of its screen, what it can print and, where that is known,
-how much resin its vat holds. The one chosen tells slicers which printer
+how much resin its vat holds and what it has of its own: a heater, a fan, a
+light. The one chosen tells slicers which printer
 this is, and the page which files are for another.
 
 A profile can also be imported from a file, which may come from anybody:
@@ -98,8 +99,18 @@ def _sources(given: Any) -> List[str]:
     return list(given)
 
 
+# What a printer may have of its own, and look after by itself.
+BUILT_IN = ("heater", "fan", "light")
+
+
+def _built_in(given: Any) -> List[str]:
+    if not isinstance(given, list) or any(one not in BUILT_IN for one in given):
+        raise NotAProfile(f"built_in is a list of these: {', '.join(BUILT_IN)}")
+    return [one for one in BUILT_IN if one in given]
+
+
 _NEEDED = ("brand", "model", "resolution", "xyz_size")
-_FIELDS = (*_NEEDED, "vat_ml", "sources")
+_FIELDS = (*_NEEDED, "vat_ml", "built_in", "sources")
 
 
 def checked(given: Any) -> Dict[str, Any]:
@@ -120,6 +131,8 @@ def checked(given: Any) -> Dict[str, Any]:
     }
     if given.get("vat_ml") is not None:
         profile["vat_ml"] = _vat_ml(given["vat_ml"])
+    if given.get("built_in"):
+        profile["built_in"] = _built_in(given["built_in"])
     if given.get("sources"):
         profile["sources"] = _sources(given["sources"])
     return profile
@@ -164,6 +177,12 @@ def in_order(found: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
 def shipped() -> List[Dict[str, Any]]:
     """Those that come with Mariner."""
     return in_order(read(path.read_bytes()) for path in _SHIPPED.glob("*.toml"))
+
+
+def built_in() -> List[str]:
+    """What the printer in use has of its own."""
+    held: List[str] = (config.get_printer_profile() or {}).get("built_in", [])
+    return held
 
 
 def not_valid(error: NotAProfile) -> Response:

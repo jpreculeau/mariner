@@ -248,6 +248,27 @@ describe("PrinterProfile", () => {
     expect(onUse).not.toHaveBeenCalled();
   });
 
+  it("says what the printer has of its own, which others are told", async () => {
+    const add = vi.spyOn(api, "addProfile").mockResolvedValue({
+      profiles: [one, two],
+      added: [one],
+      profile: one,
+    });
+    const client = newClient();
+    const again = vi.spyOn(client, "invalidateQueries");
+    show(two, false, client);
+    await pick("Maker One");
+    await press("Change this model");
+    fireEvent.click(screen.getByRole("checkbox", { name: "A fan" }));
+    await press("Save");
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith({ ...one, built_in: ["fan"] }, one),
+    );
+    for (const key of ["upkeep", "home-assistant"]) {
+      expect(again).toHaveBeenCalledWith({ queryKey: [key] });
+    }
+  });
+
   it("keeps what is being typed when it goes with what is around it", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const client = newClient();

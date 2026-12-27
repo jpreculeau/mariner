@@ -2,15 +2,35 @@
 
 import json
 import threading
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional, Set, Tuple
 from unittest import TestCase
+from urllib.parse import parse_qs, unquote, urlsplit
 
 TOKEN = "stand-in.token"
 
 
 class HomeAssistant:
     """Answers as the documented REST API does, and keeps what it was asked."""
+
+    def history(self, path: str) -> Any:
+        """As it answers: what each was at the beginning, then its changes."""
+        parts = urlsplit(path)
+        asked = parse_qs(parts.query, keep_blank_values=True)
+        start = datetime.fromisoformat(unquote(parts.path.split("/")[-1])).timestamp()
+        end = datetime.fromisoformat(asked["end_time"][0]).timestamp()
+        past = self.past.get(asked["filter_entity_id"][0], [])
+        before = [(start, was) for at, was in past if at <= start][-1:]
+        found = before + [(at, was) for at, was in past if start < at < end]
+        said = [
+            {
+                "state": was,
+                "last_changed": datetime.fromtimestamp(at, timezone.utc).isoformat(),
+            }
+            for at, was in found
+        ]
+        return [said] if said else []
 
     def __init__(self, test: TestCase) -> None:
         # What there is: entities, and the older kind of notify actions.
@@ -29,6 +49,8 @@ class HomeAssistant:
             "/api/services/timer/start": "active",
             "/api/services/timer/cancel": "idle",
         }
+        # What its history has: when each entity began to be in each state.
+        self.past: Dict[str, List[Tuple[float, str]]] = {}
         # What fails when asked for, by its path.
         self.fails: Set[str] = set()
         # An answer to give to everything instead.
@@ -65,6 +87,8 @@ class HomeAssistant:
                 for name, value in headers.items():
                     self.send_header(name, value)
                 said = stand_in.states.get(self.path.split("/")[-1], {})
+                if self.path.startswith("/api/history/period/"):
+                    said = stand_in.history(self.path)
                 answer = json.dumps(said).encode("utf-8")
                 self.send_header("Content-Length", str(len(answer)))
                 self.end_headers()
@@ -102,7 +126,7 @@ class HomeAssistant:
         if path.startswith("/api/services/notify/"):
             known = self.actions | {"send_message"}
             return (200 if path.split("/")[-1] in known else 400), {}
-        if path in self.obeys:
+        if path in self.obeys or path.startswith("/api/history/period/"):
             return 200, {}
         return (200 if path in ("/api/", "/api/services/script/turn_on") else 404), {}
 

@@ -30,6 +30,9 @@ class CTBFileTest(TestCase):
         expect(ctb_file.printer_name).to_equal("ELEGOO MARS Pro")
         expect(round(ctb_file.volume_ml, 3)).to_equal(7.768)
         expect(round(ctb_file.weight_g, 3)).to_equal(8.545)
+        expect(round(ctb_file.exposure_secs, 3)).to_equal(8.0)
+        expect(ctb_file.bottom_exposure_secs).to_equal(60.0)
+        expect(ctb_file.bottom_layers).to_equal(5)
 
     def test_preview_rendering(self) -> None:
         path = pathlib.Path(__file__).parent.absolute() / "stairs.ctb"

@@ -20,6 +20,9 @@ class BoltsEncryptedCTBTest(TestCase):
         # The slicer left the resin estimate empty in this file.
         expect(round(ctb.volume_ml, 3)).to_equal(0.0)
         expect(round(ctb.weight_g, 3)).to_equal(0.0)
+        expect(round(ctb.exposure_secs, 3)).to_equal(3.0)
+        expect(ctb.bottom_exposure_secs).to_equal(35.0)
+        expect(ctb.bottom_layers).to_equal(5)
         expect(ctb.filename).to_equal("bolts.ctb")
         expect(ctb.layer_count).to_equal(110)
         expect(len(ctb.end_byte_offset_by_layer)).to_equal(110)

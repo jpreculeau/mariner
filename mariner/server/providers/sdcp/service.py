@@ -29,6 +29,7 @@ from mariner.server.providers.sdcp.history import (
     recorder,
 )
 from mariner.server.providers.sdcp.uploads import UploadManager
+from mariner.server.wear import Exposure
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -532,6 +533,7 @@ class SDCPService:
             rest_told=self._bridge.rest_told,
             screen=self._bridge.screen,
             resin=self._bridge.resin,
+            exposure=self._bridge.exposure,
         )
         self._attach_history_task(payload)
         return payload
@@ -543,6 +545,7 @@ class SDCPService:
         rest_told: bool = False,
         screen: Optional[Screen] = None,
         resin: Optional[Resin] = None,
+        exposure: Optional[Exposure] = None,
     ) -> None:
         """Open, advance, and close history tasks from an observed status.
 
@@ -565,6 +568,7 @@ class SDCPService:
             rest_told=rest_told,
             screen=screen,
             resin=resin,
+            exposure=exposure,
         )
 
     def _attach_history_task(self, payload: Dict[str, Any]) -> None:

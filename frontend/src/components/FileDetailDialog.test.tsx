@@ -385,6 +385,40 @@ describe("FileDetailDialog", () => {
     });
   });
 
+  it("warns when the film will have done its time during the print", async () => {
+    vi.spyOn(api, "upkeep").mockResolvedValue({
+      parts: [
+        {
+          id: "film",
+          used: 29500,
+          secs: 0,
+          total: 29500,
+          unknown: 0,
+          since: null,
+          changed: false,
+          can_undo: false,
+          limit: 30000,
+          due: false,
+          while_printing: false,
+          counted_to: null,
+        },
+      ],
+    });
+    vi.spyOn(api, "fileDetails").mockResolvedValue({
+      filename: "dragon.ctb",
+      path: "dragon.ctb",
+      bed_size_mm: [68, 120, 150],
+      height_mm: 42.5,
+      layer_count: 850,
+      layer_height_mm: 0.05,
+      resolution: [1440, 2560],
+      print_time_secs: 7200,
+      ...plain,
+    });
+    render(dialogFor(printable, vi.fn()));
+    expect(await screen.findByText(/will reach the 30,000/)).toBeVisible();
+  });
+
   describe("starting a print", () => {
     function renderPrintable(
       onOpenChange = vi.fn(),

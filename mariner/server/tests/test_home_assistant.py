@@ -93,9 +93,17 @@ class SettingsTest(_Linked):
                 "light_resin": False,
                 "prints_followed": True,
                 "last": None,
+                "built_in": [],
             }
         )
         expect(self.root.exists()).to_equal(False)
+
+    def test_what_the_printer_has_of_its_own_is_told(self) -> None:
+        with patch(
+            "mariner.config.get_printer_profile", return_value={"built_in": ["fan"]}
+        ):
+            told = self.client.get("/api/home_assistant").get_json()
+        expect(told["built_in"]).to_equal(["fan"])
 
     def test_the_token_is_kept_for_mariner_alone_and_never_told(self) -> None:
         answer = self._save(enabled=True, address=self.there.address, token=TOKEN)

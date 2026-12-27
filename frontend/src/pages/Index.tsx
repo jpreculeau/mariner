@@ -5,6 +5,7 @@ import { AdhesionNotice } from "@/components/AdhesionNotice";
 import { PrintControls } from "@/components/PrintControls";
 import { CameraPictures } from "@/components/CameraPictures";
 import { Equipment } from "@/components/Equipment";
+import { UpkeepDue } from "@/components/Upkeep";
 import { PrintWaiting } from "@/components/PrintWaiting";
 import { PrintAgain } from "@/components/PrintAgain";
 import { LastPrintCard } from "@/components/LastPrintCard";
@@ -231,6 +232,8 @@ export default function Index() {
       <div {...focus.area}>
         <PrintAgain atRest={status === "idle"} lastEnd={lastPrint?.end_time} />
       </div>
+
+      <UpkeepDue />
 
       <Equipment />
 

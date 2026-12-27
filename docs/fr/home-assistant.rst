@@ -229,6 +229,16 @@ Cela vaut pour les impressions lancées depuis la page. Un trancheur qui lance u
 impression le fait tout de suite, comme avant. Une impression ne peut être mise en attente
 que depuis le réseau local.
 
+Ce que l'imprimante possède déjà
+--------------------------------
+
+Certaines imprimantes ont leur propre chauffage, leur propre ventilation ou leur propre
+lumière, et s'en occupent elles-mêmes. Cochez-les sous **Ce que l'imprimante possède déjà**
+quand vous ajoutez ou modifiez le modèle de votre imprimante (voir :doc:`screens`) : rien
+n'est alors demandé à leur sujet ici. Mariner ne les commande pas, faute de moyen documenté
+de le faire, et parce qu'on ne sait pas ce qui couperait un tel chauffage si Mariner
+s'arrêtait.
+
 La ventilation
 --------------
 

@@ -17,6 +17,7 @@ import {
   type ModelDraft,
 } from "@/lib/printerModels";
 
+const BUILT_IN = ["heater", "fan", "light"] as const;
 const SIDES = ["width", "depth", "height"] as const;
 // What the server says of a field, in the words of the page.
 const WRONG: Record<string, TextKey> = {
@@ -66,10 +67,11 @@ export function PrinterModelForm({
       model: was?.model ?? "",
       screen: was?.resolution.split("x") ?? ["", ""],
       volume: was?.xyz_size.split("x").map(written) ?? ["", "", ""],
+      builtIn: was?.built_in ?? [],
       vat: was?.vat_ml == null ? "" : written(String(was.vat_ml)),
     },
   );
-  const { brand, model, screen, volume, vat } = typed;
+  const { brand, model, screen, volume, vat, builtIn } = typed;
   const change = (part: Partial<ModelDraft>) =>
     setTyped((before) => ({ ...before, ...part }));
   useEffect(() => {
@@ -108,6 +110,7 @@ export function PrinterModelForm({
           model,
           resolution: screen.map(typed).join("x"),
           xyz_size: volume.map(typed).join("x"),
+          ...(builtIn.length && { built_in: builtIn }),
           ...(was?.sources && { sources: was.sources }),
           ...(amount && {
             vat_ml: Number.isNaN(Number(amount)) ? amount : Number(amount),
@@ -263,6 +266,28 @@ export function PrinterModelForm({
         />
         {said("vat_ml")}
       </div>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1.5 text-sm font-medium">
+          {t("profile.form.builtIn")}
+        </legend>
+        {BUILT_IN.map((kind) => (
+          <label key={kind} className="flex items-center gap-3 text-base">
+            <input
+              type="checkbox"
+              checked={builtIn.includes(kind)}
+              onChange={(event) =>
+                change({
+                  builtIn: BUILT_IN.filter((one) =>
+                    one === kind ? event.target.checked : builtIn.includes(one),
+                  ),
+                })
+              }
+              className="h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            />
+            {t(`profile.form.builtIn.${kind}`)}
+          </label>
+        ))}
+      </fieldset>
       {said()}
       <div className="flex flex-wrap gap-3">
         <Button

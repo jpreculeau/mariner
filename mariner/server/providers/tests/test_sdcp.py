@@ -306,6 +306,8 @@ class SDCPBridgeTest(TestCase):
         expect(status["PrintInfo"]["CurrentLayer"]).to_equal(130)
         expect(status["PrintInfo"]["Filename"]).to_equal("foobar.ctb")
         expect(status["PrintInfo"]["TotalTicks"]).to_equal(5621 * 1000)
+        # Eight seconds a layer, a minute for the first five.
+        expect(self.bridge.exposure).to_equal((8.0, 60.0, 5))
 
     def test_the_screen_is_learnt_from_what_a_slicer_watches(self) -> None:
         self.fs.create_file("/mnt/usb_share/spoilt.ctb", contents=b"not a print")
@@ -2418,6 +2420,7 @@ class StatusPayloadTest(IsolatedAsyncioTestCase):
             bridge.rest_told = False
             bridge.screen = None
             bridge.resin = None
+            bridge.exposure = (2.0, 30.0, 4)
             uploads = Mock(spec=UploadManager)
             uploads.is_transferring.return_value = False
             service = SDCPService.__new__(SDCPService)
@@ -2429,6 +2432,7 @@ class StatusPayloadTest(IsolatedAsyncioTestCase):
             payload = await service._status_payload()
 
             expect(payload["PrintInfo"]["TaskId"]).to_equal(history.open_task_id())
+            expect(history.worn()[0].exposed_secs).to_equal(30.0)
 
             # A printer that does not answer is given as idle, and is not
             # taken for one at rest.

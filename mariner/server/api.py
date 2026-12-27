@@ -98,6 +98,7 @@ from mariner.server.providers.sdcp.history import (
 )
 from mariner.server.resin import resin_figures, resin_of
 from mariner.server.printed_files import Printed
+from mariner.server.wear import exposure_of
 from mariner.server.utils import (
     preview_at_hand,
     read_cached_preview,
@@ -557,6 +558,7 @@ def note_status(
             total=print_details.get("layer_count", 0),
             screen=screen_of(sliced_model_file) if sliced_model_file else None,
             resin=resin_of(sliced_model_file) if sliced_model_file else None,
+            exposure=exposure_of(sliced_model_file) if sliced_model_file else None,
         )
     return (progress, print_details)
 
