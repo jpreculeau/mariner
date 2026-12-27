@@ -42,7 +42,7 @@ export function WhichPrinter() {
   return (
     <section
       aria-label={t("profile.first.title")}
-      className="rounded-lg border bg-card p-5 [&>form]:border-t-0 [&>form]:pt-0"
+      className="card p-5 [&>form]:border-t-0 [&>form]:pt-0"
     >
       <PrinterProfile
         current={null}

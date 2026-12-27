@@ -48,12 +48,9 @@ export function PrintAgain({ atRest, lastEnd }: PrintAgainProps) {
   return (
     <div {...focus.area}>
       {files.length > 0 && (
-        <section
-          aria-labelledby="print-again"
-          className="rounded-lg border bg-card p-5"
-        >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="print-again" className="text-base font-semibold">
+        <section aria-labelledby="print-again">
+          <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-2">
+            <h2 id="print-again" className="px-1 text-xl">
               {t("printAgain.title")}
             </h2>
             {files.length > SHOWN && (

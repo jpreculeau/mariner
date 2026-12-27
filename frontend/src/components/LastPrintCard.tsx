@@ -24,56 +24,58 @@ export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
     can_be_printed: true,
     last_modified: print.end_time,
   };
-  const outcome = t(`lastPrint.${print.outcome}`);
 
-  return (
-    <section
-      aria-label={t("dashboard.lastPrint.title")}
-      className="rounded-lg border bg-card p-5"
-    >
-      <div className="mb-3 flex items-center gap-2">
-        <OutcomeIcon outcome={print.outcome} />
-        <h2
-          className={
-            justEnded ? "text-xl font-bold" : "text-base font-semibold"
-          }
-        >
-          {t(
-            justEnded
-              ? `lastPrint.over.${print.outcome}`
-              : "dashboard.lastPrint.title",
-          )}
-        </h2>
-        {!justEnded && (
-          <span className="text-sm text-muted-foreground">{outcome}</span>
+  const figures = <PrintFigures figures={print} layers={layersOf(print)} />;
+
+  if (justEnded) {
+    return (
+      <section
+        aria-label={t("dashboard.lastPrint.title")}
+        className="card card-lit p-5 text-center"
+      >
+        {!print.file_gone && (
+          <Thumbnail
+            file={file}
+            large
+            className="mb-4 h-[min(26vh,17rem)] w-full bg-transparent"
+          />
         )}
-      </div>
-
-      {justEnded && (
-        <p className="mb-3 text-base">
+        <h2 className="flex items-center justify-center gap-2 text-2xl">
+          <OutcomeIcon outcome={print.outcome} />
+          {t(`lastPrint.over.${print.outcome}`)}
+        </h2>
+        <p className="mt-1">
           {t("lastPrint.endedAt", { time: clock(print.end_time) })}
         </p>
-      )}
-      {justEnded && !print.file_gone && (
-        <Thumbnail file={file} className="mb-3 h-[min(24vh,16rem)] w-full" />
-      )}
-      <p className="break-all font-mono text-sm text-muted-foreground">
-        {print.filename}
-      </p>
-
-      <PrintFigures figures={print} layers={layersOf(print)} />
-      {justEnded && !print.file_gone && (
-        <>
+        <p className="text-muted-foreground [overflow-wrap:anywhere]">
+          {print.filename}
+        </p>
+        <div className="text-left">{figures}</div>
+        {!print.file_gone && (
           <Button
             size="lg"
-            className="mt-4 h-auto min-h-11 w-full gap-2 whitespace-normal text-base"
+            className="mt-5 h-auto min-h-[3.375rem] w-full whitespace-normal py-2"
             onClick={() => onAgain(file)}
           >
-            <RotateCw className="h-4 w-4 shrink-0" aria-hidden />
+            <RotateCw aria-hidden />
             {t("lastPrint.again")}
           </Button>
-        </>
-      )}
+        )}
+        <TimelapseVideo key={print.timelapse} print={print} />
+      </section>
+    );
+  }
+  return (
+    <section aria-label={t("dashboard.lastPrint.title")} className="card p-5">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <OutcomeIcon outcome={print.outcome} />
+        <h2 className="text-lg">{t("dashboard.lastPrint.title")}</h2>
+        <span className="text-sm text-muted-foreground">
+          {t(`lastPrint.${print.outcome}`)}
+        </span>
+      </div>
+      <p className="[overflow-wrap:anywhere]">{print.filename}</p>
+      {figures}
       <TimelapseVideo key={print.timelapse} print={print} />
     </section>
   );

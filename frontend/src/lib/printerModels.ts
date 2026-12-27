@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { EquipmentKind, PrinterProfile } from "@/lib/api";
 
 export const FIELD =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-danger";
+  "flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-danger";
 
 export const fullName = (profile: PrinterProfile) =>
   `${profile.brand} ${profile.model}`;

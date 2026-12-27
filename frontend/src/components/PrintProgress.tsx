@@ -1,4 +1,7 @@
+import { useState } from "react";
+import { ObjectReached } from "@/components/ObjectReached";
 import { Progress } from "@/components/ui/progress";
+import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { formatCount } from "@/lib/i18n/core";
 
@@ -23,82 +26,114 @@ interface PrintProgressProps {
   job: PrintJob;
 }
 
+/** Its object, as far as it is printed; nothing where the file has none. */
+function PrintFigure({ fileName, done }: { fileName: string; done: number }) {
+  const [missing, setMissing] = useState(false);
+  if (!fileName || missing) return null;
+  return (
+    <div className="mb-2 h-[min(22vh,12rem)] lg:h-[min(30vh,16rem)]">
+      <ObjectReached
+        url={api.filePreviewUrl(fileName, 0)}
+        done={done}
+        onMissing={() => setMissing(true)}
+      />
+    </div>
+  );
+}
+
 export function PrintProgress({ job }: PrintProgressProps) {
   const { t, lang, duration, percent: asPercent, clock } = useI18n();
   // Within the bar's ends, whatever the printer says.
   const progress = Math.min(100, Math.max(0, job.progress));
-  const percent = asPercent(progress, 1);
+  // Never 100 before it is over.
+  const [, figure, sign] = /^(.*?)(\s*%)$/.exec(
+    asPercent(Math.floor(progress), 0),
+  ) ?? [null, String(Math.floor(progress)), ""];
   // Some printers say that they print, and no more.
   const known = !job.progressUnknown;
 
   return (
-    <div className="grid gap-4">
-      {/* When it ends is what one comes to see; how far it is, where that is
-          not known. The bar below says the second to a screen reader. */}
+    <div className="grid justify-items-center gap-2 text-center">
+      <PrintFigure
+        key={job.fileName}
+        fileName={job.fileName}
+        done={
+          job.totalLayers > 0
+            ? job.currentLayer / job.totalLayers
+            : progress / 100
+        }
+      />
+      {/* The one large figure. The bar below says it to a screen reader. */}
+      {known ? (
+        <p className="figures text-[5rem] leading-none" aria-hidden>
+          {figure}
+          <small className="text-[0.42em]">{sign}</small>
+        </p>
+      ) : (
+        <p className="text-lg text-muted-foreground">
+          {t("print.progress.unknown")}
+        </p>
+      )}
+      {known && (
+        <Progress
+          value={progress}
+          aria-label={t("print.progress")}
+          aria-valuetext={asPercent(progress, 1)}
+          className="my-2 h-2.5 max-w-sm"
+        />
+      )}
+
       {job.endsAt ? (
-        <p>
-          <span className="block text-base text-muted-foreground">
-            {t("print.endsAt")}
-          </span>{" "}
-          <span className="block text-5xl font-bold sm:text-6xl">
-            {clock(job.endsAt)}
-          </span>
+        <div>
+          <p className="text-balance text-lg font-medium">
+            {job.remainingTime > 0
+              ? t("print.left", {
+                  duration: duration(job.remainingTime),
+                  time: clock(job.endsAt),
+                })
+              : `${t("print.endsAt")} ${clock(job.endsAt)}`}
+          </p>
           {job.timeLeftSource && (
-            <span className="mt-1 block text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {t(
                 job.timeLeftSource === "observed"
                   ? "print.endsAt.observed"
                   : "print.endsAt.file",
               )}
-            </span>
+            </p>
           )}
-        </p>
-      ) : !known ? (
-        <p className="text-base text-muted-foreground">
-          {t("print.progress.unknown")}
-        </p>
-      ) : (
-        <p className="text-5xl font-bold sm:text-6xl" aria-hidden>
-          {percent}
-        </p>
-      )}
+        </div>
+      ) : null}
+
+      <p className="[overflow-wrap:anywhere]">
+        <span className="sr-only">{t("print.file")}</span>{" "}
+        <span className="text-muted-foreground">{job.fileName}</span>
+      </p>
 
       {known && (
-        <>
-          <Progress
-            value={progress}
-            aria-label={t("print.progress")}
-            aria-valuetext={percent}
-            className="h-3 bg-muted"
-          />
-
-          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-base">
-            {job.endsAt ? (
-              <span className="font-semibold" aria-hidden>
-                {percent}
-              </span>
-            ) : null}
-            {job.currentLayer > 0 && (
-              <span>
-                {job.totalLayers > 0
-                  ? t("print.layerOf", {
-                      layer: formatCount(lang, job.currentLayer),
-                      layers: formatCount(lang, job.totalLayers),
-                    })
-                  : t("print.layerAlone", {
-                      layer: formatCount(lang, job.currentLayer),
-                    })}
-              </span>
-            )}
-          </div>
-
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm">
+          {job.currentLayer > 0 && (
+            <p>
+              {job.totalLayers > 0
+                ? t("print.layerOf", {
+                    layer: formatCount(lang, job.currentLayer),
+                    layers: formatCount(lang, job.totalLayers),
+                  })
+                : t("print.layerAlone", {
+                    layer: formatCount(lang, job.currentLayer),
+                  })}
+            </p>
+          )}
           {/* Neither time is measured: both come from the percentage. */}
           {job.elapsedTime + job.remainingTime > 0 && (
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            <dl className="flex flex-wrap justify-center gap-x-6 gap-y-1">
               {(
                 [
                   ["print.elapsed", job.elapsedTime],
-                  ["print.remaining", job.remainingTime],
+                  // Said above where the end is.
+                  ...(job.endsAt
+                    ? []
+                    : [["print.remaining", job.remainingTime] as const]),
                 ] as const
               ).map(([label, secs]) => (
                 <div key={label} className="flex gap-1.5">
@@ -108,15 +143,8 @@ export function PrintProgress({ job }: PrintProgressProps) {
               ))}
             </dl>
           )}
-        </>
+        </div>
       )}
-
-      <p>
-        <span className="sr-only">{t("print.file")}</span>{" "}
-        <span className="break-all font-mono text-sm text-muted-foreground">
-          {job.fileName}
-        </span>
-      </p>
     </div>
   );
 }

@@ -44,10 +44,7 @@ export function CameraPictures() {
   const { data } = useCameras();
   if (!data?.cameras.length) return null;
   return (
-    <section
-      aria-label={t("cameras.title")}
-      className="rounded-lg border bg-card p-5"
-    >
+    <section aria-label={t("cameras.title")} className="card p-5">
       <h2 className="mb-4 text-base font-semibold">{t("cameras.title")}</h2>
       <div className="grid gap-6 sm:grid-cols-2">
         {data.cameras.map((camera) => (

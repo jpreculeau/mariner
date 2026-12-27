@@ -84,7 +84,7 @@ function Question({
         <Button type="button" variant="ghost" onClick={onCancel}>
           {t("common.cancel")}
         </Button>
-        <Button type="button" variant="outline" onClick={onNow}>
+        <Button type="button" variant="secondary" onClick={onNow}>
           {t("warmth.now")}
         </Button>
         {canWait && (

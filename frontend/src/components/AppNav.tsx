@@ -40,14 +40,14 @@ export function AppNav() {
 
   return (
     // Neither stays in sight on a screen too low to show much beside them.
-    <header className="sticky top-0 z-40 border-b bg-card [@media(max-height:24rem)]:static">
-      <div className="container flex min-h-14 items-center justify-between gap-x-4 [@media(max-height:24rem)]:flex-wrap">
-        <p className="min-w-0 truncate font-display text-lg font-bold">
+    <header className="sticky top-0 z-40 bg-background [@media(max-height:24rem)]:static">
+      <div className="container flex min-h-16 items-center gap-x-4 lg:flex-wrap lg:gap-y-1 lg:py-2 [@media(max-height:24rem)]:flex-wrap">
+        <p className="min-w-[30%] flex-1 truncate font-display text-xl font-semibold lg:min-w-0 lg:max-w-64 lg:flex-none">
           {name}
         </p>
         <nav
           aria-label={t("nav.main")}
-          className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-card pb-[env(safe-area-inset-bottom)] md:static md:gap-1 md:border-0 md:pb-0 [@media(max-height:24rem)]:static [@media(max-height:24rem)]:order-last [@media(max-height:24rem)]:w-full md:[@media(max-height:24rem)]:order-none md:[@media(max-height:24rem)]:w-auto"
+          className="fixed inset-x-3.5 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl rounded-lg border bg-card p-1.5 shadow-lg lg:static lg:mx-0 lg:max-w-none lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none [@media(max-height:24rem)]:static [@media(max-height:24rem)]:order-last [@media(max-height:24rem)]:w-full lg:[@media(max-height:24rem)]:order-none lg:[@media(max-height:24rem)]:w-auto"
         >
           {navItems.map((item) => {
             const isActive = pathname === item.to;
@@ -57,22 +57,19 @@ export function AppNav() {
                 to={item.to}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:min-h-9 md:flex-none md:flex-row md:gap-1.5 md:rounded-md md:px-3",
+                  "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 border-transparent text-[min(0.875rem,4vw)] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:min-h-11 lg:flex-none lg:flex-row lg:gap-2 lg:rounded-lg lg:px-4 lg:text-base",
                   isActive
-                    ? "text-primary underline underline-offset-4 md:bg-primary/10"
+                    ? "bg-primary text-primary-foreground focus-visible:ring-primary-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <item.icon
-                  className="h-5 w-5 shrink-0 md:h-4 md:w-4"
-                  aria-hidden
-                />
+                <item.icon className="h-5 w-5 shrink-0" aria-hidden />
                 <span className="max-w-full truncate">{t(item.label)}</span>
               </Link>
             );
           })}
         </nav>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-1 lg:shrink-0">
           {/* Not what Mariner last said once it has stopped answering. */}
           {data && !error && (
             <StatusIndicator status={mapPrinterState(data.state)} />

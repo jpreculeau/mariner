@@ -186,10 +186,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
     .join(" · ");
 
   return (
-    <section
-      aria-label={t("equipment.title")}
-      className="rounded-lg border bg-card p-5"
-    >
+    <section aria-label={t("equipment.title")} className="card p-5">
       {folded ? (
         <h2>
           <button
@@ -197,13 +194,13 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
             aria-expanded={open}
             aria-controls={panel}
             onClick={() => setOpen(!open)}
-            className="-m-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-md p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="-m-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="min-w-0">
               <span className="block text-base font-semibold">
                 {t("equipment.title")}
               </span>
-              <span className="block text-sm leading-relaxed text-muted-foreground">
+              <span className="block font-body text-sm font-normal leading-relaxed text-muted-foreground">
                 {inShort}
               </span>
             </span>
@@ -217,7 +214,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
         <h2 className="mb-2 text-base font-semibold">{t("equipment.title")}</h2>
       )}
       <div id={panel} hidden={!shown}>
-        <ul className="divide-y" {...focus.area}>
+        <ul className="signals divide-y" {...focus.area}>
           {data.equipment.map((one) => {
             const { id, state } = one;
             const Icon = ICONS[id];
@@ -239,7 +236,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
                     className="h-5 w-5 shrink-0 text-muted-foreground"
                     aria-hidden
                   />
-                  <div className="min-w-0 flex-1 basis-24">
+                  <div className="min-w-0 flex-1 basis-[calc(6rem*var(--letters))]">
                     <p className="text-base font-medium">{name}</p>
                     <p
                       id={`equipment-${id}`}
@@ -270,24 +267,17 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
                       aria-describedby={`equipment-${id}`}
                       aria-disabled={sending !== null}
                       onClick={() => press(state !== "on")}
-                      className="-m-2 flex h-11 items-center rounded-md p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="-m-2 flex h-12 items-center rounded-full p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span
                         className={cn(
-                          "flex h-7 w-12 items-center rounded-full border-2 p-0.5 transition-colors",
+                          "flex h-8 w-14 items-center rounded-full border-2 p-0.5 transition-colors",
                           state === "on"
-                            ? "justify-end border-primary bg-primary"
-                            : "justify-start border-muted-foreground bg-background",
+                            ? "justify-end border-signal-ink bg-signal"
+                            : "justify-start border-input bg-off",
                         )}
                       >
-                        <span
-                          className={cn(
-                            "h-5 w-5 rounded-full",
-                            state === "on"
-                              ? "bg-primary-foreground"
-                              : "bg-muted-foreground",
-                          )}
-                        />
+                        <span className="pearl h-6 w-6 rounded-full border border-transparent forced-colors:bg-[ButtonText]" />
                       </span>
                     </button>
                   ) : (
@@ -296,7 +286,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
                       {[true, false].map((on) => (
                         <Button
                           key={String(on)}
-                          variant="outline"
+                          variant="secondary"
                           className="h-11"
                           aria-label={`${t(on ? "equipment.on" : "equipment.off")} (${name})`}
                           aria-disabled={sending !== null}

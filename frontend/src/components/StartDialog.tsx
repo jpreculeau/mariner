@@ -38,7 +38,7 @@ function Line({
 }) {
   return (
     <li className="flex gap-3">
-      <Icon className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden />
+      <Icon className="mt-1 h-4 w-4 shrink-0 text-signal-ink" aria-hidden />
       <span className="min-w-0">{children}</span>
     </li>
   );
@@ -165,7 +165,7 @@ export function StartDialog({
                   )
                 ) : (
                   <Loader2
-                    className="h-5 w-5 animate-spin text-primary"
+                    className="h-5 w-5 animate-spin text-signal-ink"
                     aria-hidden
                   />
                 )}
@@ -180,7 +180,7 @@ export function StartDialog({
             {/* First, for a hasty Enter to start nothing. */}
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="lg"
               autoFocus
               onClick={onClose}

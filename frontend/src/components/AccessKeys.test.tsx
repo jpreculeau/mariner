@@ -1928,7 +1928,7 @@ describe("AccessKeys", () => {
       vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
       renderIt();
       await screen.findByText("My phone");
-      const wrap = ["h-auto", "min-h-10", "whitespace-normal"];
+      const wrap = ["h-auto", "min-h-11", "whitespace-normal"];
       expect(
         screen.getByRole("button", { name: "Add an access key" }),
       ).toHaveClass(...wrap);

@@ -227,17 +227,17 @@ export default function Files() {
 
   const shownPath = currentPath === "." ? "/" : `/${currentPath}`;
   const control =
-    "h-9 rounded-md border border-input bg-background px-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "h-11 rounded-lg border border-input bg-background px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   const row =
-    "flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+    "flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
   return (
     <div className="container py-6" {...focus.area}>
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold">{t("files.heading")}</h1>
+          <h1 className="text-2xl font-semibold">{t("files.heading")}</h1>
           <p
-            className="break-all font-mono text-sm text-muted-foreground"
+            className="text-muted-foreground [overflow-wrap:anywhere]"
             aria-hidden
           >
             {view === "all" ? shownPath : t(`files.show.${view}`)}
@@ -262,7 +262,7 @@ export default function Files() {
               cannot see them. */}
           {view === "all" && currentPath !== "." && (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="gap-1.5"
               onClick={() => setMovingFolder(true)}
@@ -273,7 +273,7 @@ export default function Files() {
           )}
           {view === "all" && (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="gap-1.5"
               onClick={() => setNewFolderOpen(true)}
@@ -286,7 +286,7 @@ export default function Files() {
           )}
           {!onlyWatched && (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="gap-1.5"
               aria-disabled={uploads.busy}
@@ -310,27 +310,27 @@ export default function Files() {
       )}
 
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2">
-          <label htmlFor="file-view" className="text-sm text-muted-foreground">
-            {t("files.show")}
-          </label>
-          <select
-            id="file-view"
-            value={view}
-            onChange={(e) =>
-              setAddress(
-                e.target.value === "all" ? {} : { show: e.target.value },
-                { replace: true },
-              )
-            }
-            className={control}
-          >
-            {VIEWS.map((one) => (
-              <option key={one} value={one}>
-                {t(`files.show.${one}`)}
-              </option>
-            ))}
-          </select>
+        <div
+          role="group"
+          aria-label={t("files.show")}
+          className="flex flex-wrap gap-2"
+        >
+          {VIEWS.map((one) => (
+            <Button
+              key={one}
+              size="sm"
+              className="border-2"
+              variant={one === view ? "default" : "secondary"}
+              aria-pressed={one === view}
+              onClick={() =>
+                setAddress(one === "all" ? {} : { show: one }, {
+                  replace: true,
+                })
+              }
+            >
+              {t(`files.show.${one}`)}
+            </Button>
+          ))}
         </div>
         <input
           type="search"
@@ -338,7 +338,7 @@ export default function Files() {
           aria-label={t("files.search")}
           placeholder={t("files.search")}
           onChange={(e) => setWanted(e.target.value)}
-          className={`${control} min-w-0 max-w-full`}
+          className={`${control} min-w-0 flex-1 basis-56`}
         />
         {/* For those who do not see the list change as they type. */}
         <span aria-live="polite" className="sr-only">
@@ -350,7 +350,7 @@ export default function Files() {
         </span>
         {view === "all" && (
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               <label
                 htmlFor="file-sort"
                 className="text-sm text-muted-foreground"
@@ -367,7 +367,7 @@ export default function Files() {
                     direction: direction as FileListPreferences["direction"],
                   });
                 }}
-                className={control}
+                className={`${control} min-w-0 max-w-full`}
               >
                 {SORT_OPTIONS.map(({ value }) => (
                   <option key={value} value={value}>
@@ -379,7 +379,7 @@ export default function Files() {
             {/* Pressed: the hidden files are shown. The eye is open or crossed
             out, so the state is not told by colour alone. */}
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="gap-1.5"
               aria-pressed={!preferences.hideHidden}
@@ -412,8 +412,8 @@ export default function Files() {
             ? t("files.folder", { path: shownPath })
             : t(`files.show.${view}`)
         }
-        className={`rounded-lg border bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-          dragging ? "border-2 border-dashed border-primary" : ""
+        className={`card overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          dragging ? "border-2 border-dashed border-signal-ink" : ""
         }`}
         {...dropArea}
       >
@@ -431,7 +431,7 @@ export default function Files() {
         {isLoading ? (
           <div role="status" className="flex items-center justify-center py-16">
             <Loader2
-              className="h-6 w-6 animate-spin text-primary"
+              className="h-6 w-6 animate-spin text-signal-ink"
               aria-hidden
             />
             <span className="ml-2 text-sm text-muted-foreground">
@@ -451,7 +451,7 @@ export default function Files() {
               {errorText(error, t, lang)}
             </p>
             <Button
-              variant="outline"
+              variant="secondary"
               className="mt-4"
               onClick={() => refetch()}
             >
@@ -461,7 +461,7 @@ export default function Files() {
               // The folder may be gone: a way out other than reloading.
               <Button
                 variant="ghost"
-                className="mt-2 h-auto min-h-10 gap-2 whitespace-normal"
+                className="mt-2 h-auto min-h-11 gap-2 whitespace-normal"
                 onClick={() => handleDirectoryClick("..")}
               >
                 <CornerLeftUp className="h-4 w-4" aria-hidden />
@@ -489,7 +489,7 @@ export default function Files() {
                   className={row}
                 >
                   <CornerLeftUp
-                    className="h-4 w-4 shrink-0 text-primary"
+                    className="mx-4 h-6 w-6 shrink-0 text-muted-foreground"
                     aria-hidden
                   />
                   <span className="font-medium" aria-hidden>
@@ -507,17 +507,19 @@ export default function Files() {
                   className={row}
                 >
                   <Folder
-                    className="h-4 w-4 shrink-0 text-primary"
+                    className="mx-4 h-6 w-6 shrink-0 text-muted-foreground"
                     aria-hidden
                   />
-                  <span className="min-w-0 flex-1 break-all font-medium">
-                    {dir.dirname}
-                  </span>
-                  {!!dir.last_modified && (
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {date(dir.last_modified)}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                    <span className="min-w-0 flex-1 basis-32 font-medium [overflow-wrap:anywhere]">
+                      {dir.dirname}
                     </span>
-                  )}
+                    {!!dir.last_modified && (
+                      <span className="shrink-0 text-sm text-muted-foreground">
+                        {date(dir.last_modified)}
+                      </span>
+                    )}
+                  </span>
                 </button>
               </li>
             ))}
@@ -526,46 +528,49 @@ export default function Files() {
               <li key={file.filename}>
                 <button onClick={() => handleFileClick(file)} className={row}>
                   {file.can_be_printed ? (
-                    <Thumbnail file={file} className="h-10 w-10" />
+                    <Thumbnail file={file} className="h-14 w-14" />
                   ) : (
                     <FileText
-                      className="mx-3 h-4 w-4 shrink-0 text-muted-foreground"
+                      className="mx-4 h-6 w-6 shrink-0 text-muted-foreground"
                       aria-hidden
                     />
                   )}
-                  <span className="min-w-0 flex-1 break-all font-mono text-sm">
-                    {file.filename}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-                    {!!file.print_time_secs && (
-                      <span className="hidden items-center gap-1 sm:flex">
-                        <Clock className="h-3 w-3" aria-hidden />
-                        <span className="sr-only">
-                          {t("files.printTime", {
-                            time: duration(file.print_time_secs),
-                          })}
+                  {/* On a phone the name has the whole width. */}
+                  <span className="flex min-w-0 flex-1 flex-col gap-x-3 sm:flex-row sm:flex-wrap sm:items-center">
+                    <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere] sm:basis-48">
+                      {file.filename}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                      {!!file.print_time_secs && (
+                        <span className="hidden items-center gap-1 sm:flex">
+                          <Clock className="h-3 w-3" aria-hidden />
+                          <span className="sr-only">
+                            {t("files.printTime", {
+                              time: duration(file.print_time_secs),
+                            })}
+                          </span>
+                          <span aria-hidden>
+                            {duration(file.print_time_secs)}
+                          </span>
                         </span>
-                        <span aria-hidden>
-                          {duration(file.print_time_secs)}
-                        </span>
-                      </span>
-                    )}
-                    {/* 0 is what the server says of a link that leads
+                      )}
+                      {/* 0 is what the server says of a link that leads
                         nowhere: no size, no date, rather than 1970. */}
-                    {!!file.size_bytes && (
-                      <span>{fileSize(file.size_bytes)}</span>
-                    )}
-                    {!!file.last_modified && (
-                      <span className="hidden sm:inline">
-                        {date(file.last_modified)}
-                      </span>
-                    )}
-                    {/* Says what the file is; not something to press. */}
-                    {file.can_be_printed && (
-                      <span className="text-xs font-medium text-primary">
-                        {t("files.printable")}
-                      </span>
-                    )}
+                      {!!file.size_bytes && (
+                        <span>{fileSize(file.size_bytes)}</span>
+                      )}
+                      {!!file.last_modified && (
+                        <span className="hidden sm:inline">
+                          {date(file.last_modified)}
+                        </span>
+                      )}
+                      {/* Says what the file is; not something to press. */}
+                      {file.can_be_printed && (
+                        <span className="text-sm font-medium text-foreground">
+                          {t("files.printable")}
+                        </span>
+                      )}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -636,7 +641,7 @@ export default function Files() {
                   setNewFolderName(e.target.value);
                   setFolderError(null);
                 }}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               {folderError && (
                 <p

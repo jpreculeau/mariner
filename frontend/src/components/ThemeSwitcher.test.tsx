@@ -14,6 +14,7 @@ const saturn = {
 describe("ThemeSwitcher", () => {
   beforeEach(() => {
     localStorage.clear();
+    delete document.documentElement.dataset.font;
     document.documentElement.style.cssText = "";
   });
 
@@ -25,7 +26,7 @@ describe("ThemeSwitcher", () => {
       name: /OpenDyslexic/,
     });
     const legible = screen.getByRole("button", {
-      name: /Atkinson Hyperlegible/,
+      name: /^Outfit/,
     });
     expect(legible).toHaveAttribute("aria-pressed", "true");
     expect(dyslexic).toHaveAttribute("aria-pressed", "false");
@@ -37,7 +38,7 @@ describe("ThemeSwitcher", () => {
     expect(
       document.documentElement.style.getPropertyValue("--font-body"),
     ).toContain("OpenDyslexic");
-    expect(localStorage.getItem("mariner-font")).toBe("opendyslexic");
+    expect(localStorage.getItem("mariner-typeface")).toBe("opendyslexic");
   });
 
   it("shows each typeface in its own letters", async () => {
@@ -53,11 +54,29 @@ describe("ThemeSwitcher", () => {
     render(<ThemeSwitcher />);
     fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
     const saturn = await screen.findByRole("button", {
-      name: /Elegoo Saturn/,
+      name: "Orange",
     });
     fireEvent.click(saturn);
     expect(saturn).toHaveAttribute("aria-pressed", "true");
     expect(localStorage.getItem("mariner-theme")).toBe("saturn");
+  });
+
+  it("goes light and dark, and says which", async () => {
+    render(<ThemeSwitcher />);
+    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+    const light = await screen.findByRole("button", { name: "Light" });
+    fireEvent.click(light);
+    expect(light).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement).not.toHaveClass("dark");
+    fireEvent.click(screen.getByRole("button", { name: "Dark" }));
+    expect(light).toHaveAttribute("aria-pressed", "false");
+    expect(document.documentElement).toHaveClass("dark");
+  });
+
+  it("says that it has no tie with the brands", async () => {
+    render(<ThemeSwitcher />);
+    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+    expect(await screen.findByText(/no tie with Mariner/)).toBeInTheDocument();
   });
 
   it("follows the printer, until another is chosen", async () => {
@@ -65,14 +84,11 @@ describe("ThemeSwitcher", () => {
     act(() => themeForPrinter(saturn));
     fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
     const button = (name: string) => screen.findByRole("button", { name });
-    expect(await button("Elegoo Saturn")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(await button("Orange")).toHaveAttribute("aria-pressed", "true");
     // Even the one the page starts with is a choice, once it is made.
-    fireEvent.click(await button("ChiTu Cyan"));
+    fireEvent.click(await button("Turquoise"));
     act(() => themeForPrinter(saturn));
-    expect(await button("ChiTu Cyan")).toHaveAttribute("aria-pressed", "true");
+    expect(await button("Turquoise")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("lets the reader choose the language, each under its own name", async () => {
@@ -94,7 +110,9 @@ describe("ThemeSwitcher", () => {
     expect(french).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Langue")).toBeInTheDocument();
     expect(
-      screen.getByText("Des lettres dessinées pour ne pas se confondre"),
+      screen.getByText(
+        "Des lettres dessinées pour ne pas se confondre, titres compris",
+      ),
     ).toBeInTheDocument();
     expect(localStorage.getItem("mariner-language")).toBe("fr");
   });
@@ -106,7 +124,9 @@ describe("ThemeSwitcher", () => {
       await screen.findByRole("dialog", { name: "Appearance" }),
     ).toBeInTheDocument();
     for (const [group, choice] of [
-      ["Printer theme", "Elegoo Saturn"],
+      ["Background", "Light"],
+      ["Colours", "Orange"],
+      ["Brands", "Phrozen"],
       ["Typeface", "OpenDyslexic"],
       ["Language", "Français"],
     ]) {
@@ -121,7 +141,7 @@ describe("ThemeSwitcher", () => {
     render(<ThemeSwitcher />);
     fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
     const chosen = await screen.findByRole("button", {
-      name: /Atkinson Hyperlegible/,
+      name: /^Outfit/,
     });
     const other = screen.getByRole("button", { name: /OpenDyslexic/ });
     expect(chosen.querySelector("[data-chosen]")).not.toBeNull();

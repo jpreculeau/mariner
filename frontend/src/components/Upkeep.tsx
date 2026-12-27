@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Wrench } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { UPKEEP, useUpkeep } from "@/hooks/use-upkeep";
 import {
   api,
@@ -14,6 +15,7 @@ import { errorText, saidByThePage } from "@/lib/errors";
 import { formatMoment, useI18n } from "@/lib/i18n";
 import { formatCount } from "@/lib/i18n/core";
 import { FIELD } from "@/lib/printerModels";
+import { cn } from "@/lib/utils";
 
 /** Hours as they are read: with a decimal while there are few of them. */
 function useHours() {
@@ -79,9 +81,25 @@ function Part({ part }: { part: UpkeepPart }) {
   // all there is to say.
   const followed = id !== "filter" || limit !== null || part.changed;
   const amount = id === "film" ? formatCount(lang, used) : hours(used);
+  // The film is counted in layers; the others in seconds, against hours.
+  const worn =
+    limit === null
+      ? null
+      : (100 * used) / (id === "film" ? limit : limit * 3600);
   return (
     <li className="grid gap-3 py-4 first:pt-0 last:pb-0">
-      <h3 className="text-base font-semibold">{t(`upkeep.${id}`)}</h3>
+      <h3 className="text-base">{t(`upkeep.${id}`)}</h3>
+      {/* Said in words just below, and by the notice once it is over. */}
+      {worn !== null && (
+        <Progress
+          value={Math.min(100, worn)}
+          aria-hidden
+          className={cn(
+            "gauge h-2.5",
+            part.due && "[&>*]:border-warning [&>*]:bg-warning",
+          )}
+        />
+      )}
       <div className="grid gap-1 text-base leading-relaxed">
         <p>
           {t(`upkeep.${id}.used`, { amount })}
@@ -140,7 +158,7 @@ function Part({ part }: { part: UpkeepPart }) {
             }}
             className={`${FIELD} w-32`}
           />
-          <Button type="submit" variant="outline" aria-disabled={busy}>
+          <Button type="submit" variant="secondary" aria-disabled={busy}>
             {t("upkeep.save")}
           </Button>
         </div>
@@ -155,8 +173,8 @@ function Part({ part }: { part: UpkeepPart }) {
         <div className="flex flex-wrap gap-2">
           <Button
             ref={changed}
-            variant="outline"
-            className="h-auto min-h-10 whitespace-normal"
+            variant="secondary"
+            className="h-auto min-h-11 whitespace-normal"
             aria-disabled={busy}
             onClick={() =>
               say(
@@ -170,7 +188,7 @@ function Part({ part }: { part: UpkeepPart }) {
           {part.can_undo && (
             <Button
               variant="ghost"
-              className="h-auto min-h-10 whitespace-normal"
+              className="h-auto min-h-11 whitespace-normal"
               aria-label={`${t("upkeep.undo")} (${t(`upkeep.${id}`)})`}
               aria-disabled={busy}
               onClick={() => say({ undo: true }, t("upkeep.undone"))}
@@ -204,7 +222,7 @@ export function Upkeep() {
         <p role="alert" className="text-base text-danger">
           {errorText(error, t, lang)}
         </p>
-        <Button variant="outline" onClick={() => refetch()}>
+        <Button variant="secondary" onClick={() => refetch()}>
           {t("files.error.retry")}
         </Button>
       </div>
@@ -216,7 +234,7 @@ export function Upkeep() {
         {t(data.parts.length ? "upkeep.intro" : "upkeep.notFollowed")}
       </p>
       {data.parts.length > 0 && (
-        <ul className="divide-y">
+        <ul className="signals divide-y">
           {data.parts.map((part) => (
             <Part key={part.id} part={part} />
           ))}
@@ -233,10 +251,7 @@ export function UpkeepDue() {
   const due = data?.parts.filter((part) => part.due) ?? [];
   if (!due.length) return null;
   return (
-    <section
-      aria-label={t("upkeep.title")}
-      className="flex gap-3 rounded-lg border bg-card p-5"
-    >
+    <section aria-label={t("upkeep.title")} className="flex gap-3 card p-5">
       <Wrench
         className="mt-1 h-4 w-4 shrink-0 text-muted-foreground"
         aria-hidden
@@ -247,7 +262,7 @@ export function UpkeepDue() {
         ))}
         <Link
           to="/settings#upkeep"
-          className="justify-self-start text-sm underline underline-offset-4"
+          className="inline-flex min-h-11 items-center justify-self-start text-sm underline underline-offset-4"
         >
           {t("upkeep.open")}
         </Link>

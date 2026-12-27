@@ -585,10 +585,28 @@ export const fr: Record<TextKey, string> = {
   "settings.signOut": "Se déconnecter",
 
   "appearance.open": "Apparence",
-  "appearance.theme": "Thème de couleurs",
+  "appearance.ground": "Fond de la page",
+  "appearance.ground.dark": "Sombre",
+  "appearance.ground.light": "Clair",
+  "appearance.ground.device": "Comme l'appareil",
+  "appearance.colours": "Couleurs",
+  "appearance.theme.cyan": "Turquoise",
+  "appearance.theme.saturn": "Orange",
+  "appearance.theme.yellow": "Jaune",
+  "appearance.theme.mars": "Rouge",
+  "appearance.theme.photon": "Vert",
+  "appearance.theme.rainbow": "Arc-en-ciel",
+  "appearance.theme.bear": "Ours",
+  "appearance.theme.contrast": "Grande lisibilité",
+  "appearance.brands": "Marques",
+  "appearance.brands.hint":
+    "Des couleurs approchantes de ces marques, sans lien avec elles.",
   "appearance.typeface": "Police de caractères",
   "appearance.language": "Langue",
-  "font.hyperlegible.hint": "Des lettres dessinées pour ne pas se confondre",
+  "font.outfit.hint":
+    "Des titres ronds, et un texte aux lettres qui ne se confondent pas",
+  "font.hyperlegible.hint":
+    "Des lettres dessinées pour ne pas se confondre, titres compris",
   "font.opendyslexic.hint":
     "Des lettres lestées, pour les lecteurs dyslexiques",
 
@@ -715,6 +733,7 @@ export const fr: Record<TextKey, string> = {
   "print.remaining": "Restant (estimation)",
   "print.file": "Fichier en cours d'impression",
   "print.endsAt": "Fin prévue vers",
+  "print.left": "Reste {duration}, fin vers {time}",
   "print.endsAt.observed": "d'après la cadence observée",
   "print.endsAt.file": "d'après l'estimation du trancheur",
   "print.layerAlone": "Couche {layer}",

@@ -298,7 +298,7 @@ export function HomeAssistant() {
         <p role="alert" className="text-base text-danger">
           {errorText(error, t, lang)}
         </p>
-        <Button variant="outline" onClick={() => refetch()}>
+        <Button variant="secondary" onClick={() => refetch()}>
           {t("files.error.retry")}
         </Button>
       </div>
@@ -328,7 +328,7 @@ export function HomeAssistant() {
           const { value } = event.target;
           setTyped((before) => ({ ...before, [field]: value }));
         }}
-        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <p
         id={`home-assistant-${field}-hint`}
@@ -361,7 +361,7 @@ export function HomeAssistant() {
         type="checkbox"
         checked={checked}
         onChange={(event) => change(event.target.checked)}
-        className="mt-1 h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="mt-1 h-5 w-5 shrink-0 accent-signal-ink ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       />
       {t(label)}
     </label>
@@ -385,7 +385,7 @@ export function HomeAssistant() {
         max={most}
         value={value}
         onChange={(event) => change(event.target.value)}
-        className="flex h-10 w-28 rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-11 w-28 rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
     </div>
   );
@@ -459,7 +459,7 @@ export function HomeAssistant() {
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
-          className="h-auto min-h-10 gap-2 whitespace-normal"
+          className="h-auto min-h-11 gap-2 whitespace-normal"
           aria-disabled={doing !== "nothing"}
         >
           {doing === "saving" && (
@@ -470,8 +470,8 @@ export function HomeAssistant() {
         {(data.enabled || data.token_set) && (
           <Button
             type="button"
-            variant="outline"
-            className="h-auto min-h-10 whitespace-normal"
+            variant="secondary"
+            className="h-auto min-h-11 whitespace-normal"
             aria-disabled={doing !== "nothing"}
             onClick={remove}
           >

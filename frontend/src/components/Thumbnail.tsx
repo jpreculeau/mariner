@@ -11,21 +11,30 @@ import { cn } from "@/lib/utils";
 export function Thumbnail({
   file,
   className,
+  large = false,
 }: {
   file: FileEntry;
   className?: string;
+  /** The picture is what the card is about. */
+  large?: boolean;
 }) {
   const url = api.thumbnailUrl(file.path, file.last_modified ?? 0);
   const [failed, setFailed] = useState<string | null>(null);
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted",
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted",
         className,
       )}
     >
       {failed === url ? (
-        <Layers className="h-4 w-4 text-primary" aria-hidden />
+        <Layers
+          className={cn(
+            "text-muted-foreground",
+            large ? "h-10 w-10" : "h-5 w-5",
+          )}
+          aria-hidden
+        />
       ) : (
         <img
           key={url}

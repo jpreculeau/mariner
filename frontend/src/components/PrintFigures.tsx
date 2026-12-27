@@ -30,12 +30,17 @@ interface PrintFiguresProps {
   > &
     Partial<Pick<LastPrint, "temperature" | "resin_name">>;
   layers?: string;
-  /** On a line, for a list of many, rather than in boxes. */
-  compact?: boolean;
+  /** One under the other; on a line, for a list of many; or in tiles, for
+   * what they add up to. */
+  as?: "rows" | "line" | "tiles";
 }
 
 /** How long, how many layers, how much resin, at what cost, and how warm. */
-export function PrintFigures({ figures, layers, compact }: PrintFiguresProps) {
+export function PrintFigures({
+  figures,
+  layers,
+  as = "rows",
+}: PrintFiguresProps) {
   const { t, duration, number, money } = useI18n();
 
   const stats: { label: string; value: string }[] = [];
@@ -87,13 +92,30 @@ export function PrintFigures({ figures, layers, compact }: PrintFiguresProps) {
   }
   if (stats.length === 0) return null;
 
-  if (compact) {
+  if (as === "tiles") {
+    return (
+      <dl className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(max(min(100%,calc(7.5rem*var(--letters))),calc((100%-2.25rem)/4)),1fr))] gap-3">
+        {stats.map((stat) => (
+          <div
+            key={stat.label}
+            className="flex flex-col-reverse justify-end rounded-md bg-card p-4"
+          >
+            <dt className="text-sm text-muted-foreground">{stat.label}</dt>
+            <dd className="figures text-2xl [overflow-wrap:anywhere]">
+              {stat.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  if (as === "line") {
     return (
       <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         {stats.map((stat) => (
-          <div key={stat.label} className="flex gap-1.5">
+          <div key={stat.label} className="flex flex-wrap gap-x-1.5">
             <dt className="text-muted-foreground">{stat.label}</dt>
-            <dd className="min-w-0 font-mono font-medium [overflow-wrap:anywhere]">
+            <dd className="min-w-0 font-medium tabular-nums [overflow-wrap:anywhere]">
               {stat.value}
             </dd>
           </div>
@@ -102,14 +124,14 @@ export function PrintFigures({ figures, layers, compact }: PrintFiguresProps) {
     );
   }
   return (
-    <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <dl className="mt-3 divide-y">
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className="rounded-md border bg-card p-3 text-center"
+          className="flex items-baseline justify-between gap-4 py-2.5 last:pb-0"
         >
-          <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-          <dd className="font-mono text-lg font-semibold [overflow-wrap:anywhere]">
+          <dt className="text-muted-foreground">{stat.label}</dt>
+          <dd className="min-w-0 text-right font-semibold tabular-nums [overflow-wrap:anywhere]">
             {stat.value}
           </dd>
         </div>

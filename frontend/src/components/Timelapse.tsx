@@ -8,7 +8,7 @@ import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 
 const FIELD =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const WRONG: Record<TimelapseProblem, TextKey> = {
   ...PROBLEMS,
@@ -143,7 +143,7 @@ export function Timelapse({ cameras }: { cameras: CameraSettings["cameras"] }) {
       </div>
       <Button
         type="submit"
-        className="h-auto min-h-10 justify-self-start whitespace-normal"
+        className="h-auto min-h-11 justify-self-start whitespace-normal"
         aria-disabled={busy || !valid}
       >
         {t("timelapse.save")}

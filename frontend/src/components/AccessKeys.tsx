@@ -22,7 +22,7 @@ import { forCreate, supported, toB64url } from "@/lib/webauthn";
 const KEY = ["passkeys"];
 // Stands for what is put in its place, to tell the text around it.
 const HERE = "\u0000";
-const wraps = "h-auto min-h-10 whitespace-normal";
+const wraps = "h-auto min-h-11 whitespace-normal";
 
 /** What the browser says when the device does not make the key. */
 function deviceRefusal(failure: unknown): TextKey | null {
@@ -59,7 +59,7 @@ interface Refusal {
 }
 
 const inputClass =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 placeholder:text-muted-foreground focus-visible:ring-ring";
+  "flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 placeholder:text-muted-foreground focus-visible:ring-ring";
 
 const linkClass = "underline underline-offset-4 [overflow-wrap:anywhere]";
 
@@ -437,7 +437,7 @@ export function AccessKeys() {
         <div>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             className={wraps}
             onClick={() => refetch()}
           >
@@ -510,7 +510,7 @@ export function AccessKeys() {
               </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 className={wraps}
                 data-key-remove={key.id}
                 aria-label={t("settings.keys.remove.named", {
@@ -688,7 +688,7 @@ export function AccessKeys() {
               onChange={() => {
                 if (!needsAKey) changeOnly(!onlyOn);
               }}
-              className="mt-1 h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
+              className="mt-1 h-5 w-5 shrink-0 accent-signal-ink ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
             />
             <div className="min-w-0">
               <label htmlFor="access-key-only" className="font-medium">

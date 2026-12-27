@@ -64,6 +64,17 @@ beforeEach(() => {
   });
 });
 
+/** Which files are shown: one press, and it is said which. */
+const filterBy = (name: string) => {
+  const filters = within(screen.getByRole("group", { name: "Show" }));
+  fireEvent.click(filters.getByRole("button", { name }));
+  expect(
+    filters
+      .getAllByRole("button", { pressed: true })
+      .map((button) => button.textContent),
+  ).toEqual([name]);
+};
+
 describe("PrintAgain", () => {
   it("shows the last four, and opens one to print it", async () => {
     const files = ["sub/a.ctb", "b.ctb", "c.ctb", "d.ctb", "e.ctb"].map(
@@ -183,16 +194,12 @@ describe("the files printed before, on the page of files", () => {
     expect(screen.queryByLabelText("Sort by")).toBeNull();
     expect(screen.queryByRole("button", { name: "New folder" })).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Show"), {
-      target: { value: "frequent" },
-    });
+    filterBy("Printed often");
     // Once is not often.
     expect(names()).toHaveLength(2);
     expect(names()[0]).toContain("sub/often.ctb");
 
-    fireEvent.change(screen.getByLabelText("Show"), {
-      target: { value: "all" },
-    });
+    filterBy("All files");
     expect(await screen.findByText("Épée.ctb")).toBeInTheDocument();
     expect(screen.getByLabelText("Sort by")).toBeInTheDocument();
   });
@@ -203,9 +210,7 @@ describe("the files printed before, on the page of files", () => {
     expect(
       await screen.findByText("No file was printed more than once yet."),
     ).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Show"), {
-      target: { value: "recent" },
-    });
+    filterBy("Printed lately");
     expect(
       screen.getByText(/No file printed before is here/),
     ).toBeInTheDocument();

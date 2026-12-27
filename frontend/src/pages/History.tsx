@@ -1,13 +1,15 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, TriangleAlert } from "lucide-react";
+import { ObjectReached } from "@/components/ObjectReached";
 import { OutcomeIcon, PrintFigures } from "@/components/PrintFigures";
+import { Thumbnail } from "@/components/Thumbnail";
 import { TimelapseVideo } from "@/components/TimelapseVideo";
 import { layersOf, outcomesOf } from "@/lib/prints";
 import { Button } from "@/components/ui/button";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { api, type PrintHistory } from "@/lib/api";
+import { api, type LastPrint, type PrintHistory } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
@@ -18,17 +20,14 @@ function Totals({ history }: { history: PrintHistory }) {
     (print) => print.resin_volume_ml === null && print.resin_weight_g === null,
   ).length;
   return (
-    <section
-      aria-labelledby="history-totals"
-      className="mb-6 rounded-lg border bg-card p-6"
-    >
-      <h2 id="history-totals" className="text-base font-semibold">
+    <section aria-labelledby="history-totals" className="mb-8">
+      <h2 id="history-totals" className="text-xl">
         {t("history.totals")}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {outcomesOf(totals, t)}
       </p>
-      <PrintFigures figures={totals} />
+      <PrintFigures figures={totals} as="tiles" />
       {uncounted > 0 && (
         <p className="mt-3 text-sm text-muted-foreground">
           {t(
@@ -43,6 +42,32 @@ function Totals({ history }: { history: PrintHistory }) {
   );
 }
 
+/** What was printed; of one that was stopped, as far as it went. */
+function Printed({ print }: { print: LastPrint }) {
+  const [missing, setMissing] = useState(false);
+  const file = {
+    filename: print.filename,
+    path: print.filename,
+    can_be_printed: true,
+    last_modified: print.end_time,
+  };
+  const size = "h-20 w-20";
+  if (print.outcome !== "stopped" || !print.layer_count || missing) {
+    return <Thumbnail file={file} className={size} />;
+  }
+  return (
+    <span
+      className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted`}
+    >
+      <ObjectReached
+        url={api.thumbnailUrl(file.path, file.last_modified)}
+        done={print.layers_printed / print.layer_count}
+        onMissing={() => setMissing(true)}
+      />
+    </span>
+  );
+}
+
 function Prints({ history }: { history: PrintHistory }) {
   const { t, moment } = useI18n();
   return (
@@ -50,32 +75,36 @@ function Prints({ history }: { history: PrintHistory }) {
       <h2 id="history-prints" className="sr-only">
         {t("history.prints")}
       </h2>
-      <ul
-        aria-labelledby="history-prints"
-        className="divide-y rounded-lg border bg-card"
-      >
+      <ul aria-labelledby="history-prints" className="divide-y card">
         {history.prints.map((print) => (
           <li
             key={`${print.begin_time} ${print.end_time} ${print.filename}`}
-            className="px-4 py-3"
+            className="flex gap-4 p-4"
           >
-            <p className="break-all font-mono text-sm font-medium">
-              {print.filename}
-            </p>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <OutcomeIcon outcome={print.outcome} />
-              <span>{t(`lastPrint.${print.outcome}`)}</span>
-              <span className="text-muted-foreground">
-                {moment(print.begin_time)}
-              </span>
-            </div>
-            {print.file_gone && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("history.fileGone")}
+            {!print.file_gone && <Printed print={print} />}
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold [overflow-wrap:anywhere]">
+                {print.filename}
               </p>
-            )}
-            <PrintFigures figures={print} layers={layersOf(print)} compact />
-            <TimelapseVideo print={print} />
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <OutcomeIcon outcome={print.outcome} />
+                <span>{t(`lastPrint.${print.outcome}`)}</span>
+                <span className="text-muted-foreground">
+                  {moment(print.begin_time)}
+                </span>
+              </div>
+              {print.file_gone && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t("history.fileGone")}
+                </p>
+              )}
+              <PrintFigures
+                figures={print}
+                layers={layersOf(print)}
+                as="line"
+              />
+              <TimelapseVideo print={print} />
+            </div>
           </li>
         ))}
       </ul>
@@ -86,8 +115,8 @@ function Prints({ history }: { history: PrintHistory }) {
 /** A panel that stands in place of the list. */
 function Panel({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-lg border bg-card px-6 py-12 text-center">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <div className="card px-6 py-12 text-center">
+      <h2 className="text-xl">{title}</h2>
       <p className="mx-auto mt-1 max-w-prose text-base leading-relaxed text-muted-foreground">
         {text}
       </p>
@@ -122,7 +151,7 @@ export default function History() {
   if (isLoading) {
     shown = (
       <div role="status" className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
+        <Loader2 className="h-6 w-6 animate-spin text-signal-ink" aria-hidden />
         <span className="ml-2 text-sm text-muted-foreground">
           {t("history.loading")}
         </span>
@@ -136,16 +165,14 @@ export default function History() {
     shown = (
       <div
         role="alert"
-        className="flex flex-col items-center rounded-lg border bg-card px-6 py-12 text-center"
+        className="flex flex-col items-center card px-6 py-12 text-center"
       >
         <TriangleAlert className="h-8 w-8 text-danger" aria-hidden />
-        <h2 className="mt-3 text-lg font-semibold">
-          {t("history.error.title")}
-        </h2>
+        <h2 className="mt-3 text-xl">{t("history.error.title")}</h2>
         <p className="mt-1 max-w-prose text-sm text-muted-foreground">
           {errorText(error, t, lang)}
         </p>
-        <Button variant="outline" className="mt-4" onClick={() => refetch()}>
+        <Button variant="secondary" className="mt-4" onClick={() => refetch()}>
           {t("history.error.retry")}
         </Button>
       </div>
@@ -170,7 +197,7 @@ export default function History() {
   return (
     <div className="container py-6" {...focus.area}>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">{t("history.heading")}</h1>
+        <h1 className="text-2xl font-semibold">{t("history.heading")}</h1>
         {data && data.kept_at_most > 0 && (
           <p className="text-sm text-muted-foreground">
             {t("history.kept", { count: data.kept_at_most })}

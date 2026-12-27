@@ -212,7 +212,7 @@ describe("Index", () => {
   it("names the page in the browser's tab", async () => {
     vi.spyOn(api, "printStatus").mockResolvedValue(printing);
     renderIndex();
-    await screen.findByText("39.6%");
+    await screen.findByRole("progressbar");
     expect(document.title).toBe("Home · Mariner");
   });
 
@@ -227,7 +227,7 @@ describe("Index", () => {
         adhesion_check: check,
       });
       renderIndex();
-      await screen.findByText("39.6%");
+      await screen.findByRole("progressbar");
       return screen
         .getAllByRole("status")
         .map((area) => area.textContent)
@@ -569,7 +569,7 @@ describe("Index", () => {
     await screen.findByText("first.ctb");
     status.mockResolvedValue(printing);
     await act(() => client.invalidateQueries({ queryKey: ["printStatus"] }));
-    await screen.findByText("39.6%");
+    await screen.findByRole("progressbar");
     expect(screen.queryByText("first.ctb")).toBeNull();
     status.mockResolvedValue(idle);
     last.mockResolvedValue({ ...print, filename: "second.ctb" });
@@ -715,7 +715,7 @@ describe("Index", () => {
     it("are not asked for while one is printing", async () => {
       vi.mocked(api.printStatus).mockResolvedValue(printing);
       renderIndex();
-      await screen.findByText("39.6%");
+      await screen.findByRole("progressbar");
       expect(api.printedFiles).not.toHaveBeenCalled();
     });
 

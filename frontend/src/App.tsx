@@ -80,7 +80,7 @@ function Page() {
           when it is reached. */}
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-5 focus:py-3 focus:text-base focus:font-medium focus:text-primary-foreground"
       >
         {t("app.skipToContent")}
       </a>
@@ -89,7 +89,7 @@ function Page() {
       <main
         id="content"
         tabIndex={-1}
-        className="pb-20 focus:outline-none md:pb-0"
+        className="pb-28 focus:outline-none lg:pb-6"
       >
         <Routes>
           <Route path="/" element={<Index />} />

@@ -96,6 +96,30 @@ describe("History", () => {
     expect(gone.closest("li")).toHaveTextContent("lost.ctb");
   });
 
+  it("shows a print that was stopped as far as it went", async () => {
+    vi.spyOn(api, "printHistory").mockResolvedValue({
+      ...kept,
+      prints: [
+        { ...dragon, outcome: "stopped", layers_printed: 535 },
+        { ...dragon, outcome: "stopped", layer_count: 0 },
+        dragon,
+      ],
+    });
+    const { container } = renderHistory();
+    await screen.findAllByRole("listitem");
+    const reached = container.querySelectorAll("[data-reached]");
+    expect(reached).toHaveLength(1);
+    // The other picture under it, whole and grey.
+    const [whole, printed] = reached[0].parentElement!.querySelectorAll("img");
+    expect(printed).toBe(reached[0]);
+    fireEvent.load(whole);
+    // A quarter of its layers: the rest of the picture is left grey.
+    expect(printed).toHaveAttribute("data-reached", "0.750");
+    // An icon when the file has no picture.
+    fireEvent.error(whole);
+    expect(container.querySelector("[data-reached]")).toBeNull();
+  });
+
   it("lists the prints, newest first, with what is known of each", async () => {
     vi.spyOn(api, "printHistory").mockResolvedValue(kept);
     renderHistory();

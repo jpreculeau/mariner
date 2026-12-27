@@ -255,7 +255,8 @@ describe("App", () => {
         name: "Diagnostics",
       });
       // Settled: what the page does when it has been shown is done.
-      await waitFor(() => expect(title).toHaveFocus());
+      await waitFor(() => expect(title.closest("summary")).toHaveFocus());
+      expect(title.closest("details")).toHaveAttribute("open");
       expect(screen.getByRole("main")).not.toHaveFocus();
       expect(scrolled).toContain(document.getElementById("diagnostics"));
     };

@@ -12,13 +12,13 @@ const Progress = React.forwardRef<
     // Passed on: it is what tells a screen reader how far the bar is.
     value={value}
     className={cn(
-      "relative h-4 w-full overflow-hidden rounded-full border border-input bg-secondary",
+      "relative h-4 w-full overflow-hidden rounded-full border border-input bg-off",
       className,
     )}
     {...props}
   >
     <ProgressPrimitive.Indicator
-      className="h-full w-full flex-1 rounded-full bg-primary transition-all forced-colors:bg-[Highlight]"
+      className="h-full w-full flex-1 rounded-full border border-signal-ink bg-signal transition-all forced-colors:bg-[Highlight]"
       style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
     />
   </ProgressPrimitive.Root>

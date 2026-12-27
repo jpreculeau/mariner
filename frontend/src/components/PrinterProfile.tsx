@@ -84,7 +84,7 @@ export function PrinterProfile({
         <p role="alert" className="text-base text-danger">
           {errorText(error, t, lang)}
         </p>
-        <Button variant="outline" onClick={() => refetch()}>
+        <Button variant="secondary" onClick={() => refetch()}>
           {t("files.error.retry")}
         </Button>
       </div>
@@ -270,24 +270,24 @@ export function PrinterProfile({
       <div className="flex flex-wrap gap-3">
         <Button
           type="submit"
-          className="h-auto min-h-10 whitespace-normal"
+          className="h-auto min-h-11 whitespace-normal"
           aria-disabled={saving || !changed}
         >
           {t("profile.use")}
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           type="button"
-          className="h-auto min-h-10 whitespace-normal"
+          className="h-auto min-h-11 whitespace-normal"
           onClick={() => setTyping(null)}
         >
           {t("profile.add")}
         </Button>
         {shown && (isIn(data.profiles) || !changed) && !onLater && (
           <Button
-            variant="outline"
+            variant="secondary"
             type="button"
-            className="h-auto min-h-10 whitespace-normal"
+            className="h-auto min-h-11 whitespace-normal"
             onClick={() => setTyping(shown)}
           >
             {t("profile.edit")}
@@ -295,9 +295,9 @@ export function PrinterProfile({
         )}
         {shown && isIn(data.added) && !onLater && (
           <Button
-            variant="outline"
+            variant="secondary"
             type="button"
-            className="h-auto min-h-10 whitespace-normal"
+            className="h-auto min-h-11 whitespace-normal"
             onClick={() => setRemoving(shown)}
           >
             {t("profile.remove")}
@@ -312,18 +312,18 @@ export function PrinterProfile({
           onChange={read}
         />
         <Button
-          variant="outline"
+          variant="secondary"
           type="button"
-          className="h-auto min-h-10 whitespace-normal"
+          className="h-auto min-h-11 whitespace-normal"
           onClick={() => file.current?.click()}
         >
           {t("profile.import")}
         </Button>
         {current && !changed && (
           <Button
-            variant="outline"
+            variant="secondary"
             type="button"
-            className="h-auto min-h-10 whitespace-normal"
+            className="h-auto min-h-11 whitespace-normal"
             onClick={save}
           >
             {t("profile.export")}
@@ -333,7 +333,7 @@ export function PrinterProfile({
           <Button
             variant="ghost"
             type="button"
-            className="h-auto min-h-10 whitespace-normal"
+            className="h-auto min-h-11 whitespace-normal"
             aria-disabled={saving}
             onClick={onLater}
           >

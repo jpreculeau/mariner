@@ -201,7 +201,7 @@ export function FileDetailDialog({
         </DialogHeader>
 
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           className="gap-1.5 justify-self-start"
           aria-disabled={busy !== null}
@@ -243,7 +243,7 @@ export function FileDetailDialog({
             </div>
 
             {details && (
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <dl className="grid grid-cols-[repeat(auto-fill,minmax(max(min(100%,calc(7.5rem*var(--letters))),calc((100%-1.5rem)/3)),1fr))] gap-3">
                 <MetaItem
                   icon={Layers}
                   label={t("file.layers")}
@@ -312,7 +312,7 @@ export function FileDetailDialog({
                   checked={checkAdhesion ?? adhesionDefault}
                   aria-describedby="check-adhesion-hint"
                   onChange={(event) => setCheckAdhesion(event.target.checked)}
-                  className="mt-0.5 h-5 w-5 shrink-0 accent-primary ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-signal-ink ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 />
                 <div className="min-w-0 text-sm">
                   <label htmlFor="check-adhesion" className="font-medium">

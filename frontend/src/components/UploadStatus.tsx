@@ -57,7 +57,7 @@ export function UploadStatus() {
           className="container pt-4"
           {...focus.area}
         >
-          <div className="rounded-lg border bg-card p-4">
+          <div className="card p-4">
             {/* On a narrow screen the button goes under the name rather
                 than leave it a column one letter wide. */}
             <div className="mb-2 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
@@ -71,7 +71,7 @@ export function UploadStatus() {
                   server has the file, and stores it. */}
               {!finishing && (
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   className="shrink-0 gap-1.5"
                   onClick={cancel}

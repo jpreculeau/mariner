@@ -63,6 +63,42 @@ describe("the upkeep, in the settings", () => {
     expect(glass).toHaveTextContent("Not counted: 40 layers");
   });
 
+  it("shows how far it is to the reminder, where there is one", async () => {
+    const { container } = draw(
+      <Upkeep />,
+      part({ limit: 24900 }),
+      part({ ...lit, limit: null }),
+    );
+    await screen.findAllByRole("listitem");
+    const gauges = container.querySelectorAll(".gauge");
+    expect(gauges).toHaveLength(1);
+    // Said in words beside it.
+    expect(gauges[0]).toHaveAttribute("aria-hidden", "true");
+    expect(gauges[0].firstElementChild).toHaveStyle({
+      transform: "translateX(-50%)",
+    });
+  });
+
+  it("measures hours against hours, and warns once it is over", async () => {
+    const { container } = draw(
+      <Upkeep />,
+      part({ ...lit, used: 500 * 3600, limit: 2000 }),
+      part({ ...fan, used: 450 * 3600, limit: 300, due: true }),
+    );
+    await screen.findAllByRole("listitem");
+    const [glass, filter] = container.querySelectorAll(".gauge");
+    expect(glass.firstElementChild).toHaveStyle({
+      transform: "translateX(-75%)",
+    });
+    expect(glass.firstElementChild).toHaveClass("border-signal-ink");
+    expect(glass.className).not.toContain("bg-warning");
+    // Full, and no further.
+    expect(filter.firstElementChild).toHaveStyle({
+      transform: "translateX(-0%)",
+    });
+    expect(filter.className).toContain("bg-warning");
+  });
+
   it("speaks of a filter only once there is one", async () => {
     const { unmount } = draw(
       <Upkeep />,

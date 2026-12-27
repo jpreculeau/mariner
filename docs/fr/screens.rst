@@ -16,8 +16,8 @@ En haut de chaque page se trouvent le nom de l'imprimante, ou son modèle si auc
 n'est donné, un mot qui dit ce qu'elle fait (**Prête**, **Impression en cours**, **En
 pause** ou **Hors ligne**) et un symbole de marche/arrêt pour
 :ref:`éteindre ou redémarrer <Éteindre et redémarrer>`. Le menu a quatre
-liens : **Accueil**, **Fichiers**, **Historique** et **Réglages**. Sur un téléphone, il
-reste en bas de l'écran, sous le pouce ; sur un ordinateur, il est dans la barre du haut. La
+liens : **Accueil**, **Fichiers**, **Historique** et **Réglages**. Sur un téléphone ou une
+tablette, il reste en bas de l'écran, sous le pouce ; sur un ordinateur, il est dans la barre du haut. La
 page où vous êtes est signalée.
 
 La page d'accueil
@@ -45,11 +45,13 @@ réponse, elle affiche **Connexion à l'imprimante…**.
 * Rien de nouveau : la page affiche **Prête à imprimer**, avec **Choisir un fichier**.
   Dessous, **Dernière impression** dit comment s'est passée la dernière : **Terminée** ou
   **Interrompue**.
-* **Impression en cours** : **Fin prévue vers**, avec l'heure en grand, calculée
-  **d'après la cadence observée** ou **d'après l'estimation du trancheur** ; une barre de
-  progression, la couche où elle en est, **Écoulé (estimation)**, **Restant (estimation)**
-  et le nom du fichier. Quand la fin ne peut pas être prévue, l'avancement prend sa place.
-  Deux boutons : **Pause** et **Arrêter**. **Pause** agit tout de suite, sans demander ;
+* **Impression en cours** : l'avancement en grand, au-dessus d'une barre de progression.
+  Plus haut, l'image que le trancheur a mise dans le fichier, éclairée à peu près jusqu'à
+  la hauteur atteinte. Dessous, le temps qui reste et l'heure de la fin, calculés **d'après
+  la cadence observée** ou **d'après l'estimation du trancheur** ; puis le nom du fichier,
+  la couche où elle en est et **Écoulé (estimation)**. Quand la fin ne peut pas être prévue,
+  il y a seulement **Restant (estimation)**. Une imprimante qui ne dit pas où elle en est
+  n'a pas de chiffre, et la page le dit. Deux boutons : **Pause** et **Arrêter**. **Pause** agit tout de suite, sans demander ;
   la page affiche **Impression en pause**.
   À côté, ou plus bas sur un téléphone, l'impression en images : une grande et,
   dessous, en petit, les
@@ -126,8 +128,8 @@ Les fichiers
 
 La page a pour titre **Fichiers**, avec le dossier où vous êtes dessous (``/`` est le
 dossier de départ). À droite se trouvent **Nouveau dossier** et **Envoyer un
-fichier** ; sur un téléphone, ils n'affichent que leur icône. Dessous, le menu
-**Afficher** dit quels fichiers sont listés :
+fichier** ; sur un téléphone, ils n'affichent que leur icône. Dessous, trois boutons
+disent quels fichiers sont listés ; celui qui sert est en couleur :
 
 * **Tous les fichiers** : les dossiers et leurs fichiers, comme ci-dessous.
 * **Imprimés récemment** : les fichiers déjà imprimés qui sont encore là, quel que soit
@@ -299,7 +301,9 @@ la plus récente d'abord, quel que soit l'endroit d'où elles ont été lancées
 a rien à remplir : Mariner note chacune tout seul. Celle qui est en cours est sur la
 page d'accueil.
 
-* Chaque impression donne son fichier, **Terminée**, **Interrompue** ou **Issue
+* Chaque impression donne une image de ce qu'elle a imprimé, tant que son fichier est là :
+  pour une impression interrompue, éclairée à peu près jusqu'où elle s'est arrêtée. À côté
+  se trouvent son fichier, **Terminée**, **Interrompue** ou **Issue
   inconnue** comme sur la page d'accueil, le jour et l'heure de son début, sa durée,
   ses couches, et le volume, le poids et le coût de la résine utilisée.
 * La résine est une estimation : ce que le trancheur a écrit dans le fichier ou, pour
@@ -311,7 +315,7 @@ page d'accueil.
 * **Voir la vidéo**, quand un timelapse a été fait de l'impression (voir
   :doc:`cameras`).
 * **Le fichier n'est plus là.**, s'il a été supprimé ou renommé depuis.
-* **Totaux** additionne ce qui est connu des impressions listées, et dit pour combien
+* **Totaux**, en haut, additionne ce qui est connu des impressions listées, et dit pour combien
   la résine n'est pas connue.
 * Les coûts, y compris ceux des anciennes impressions, sont calculés avec le prix réglé
   aujourd'hui (voir :doc:`configuration`) : si vous changez le prix, ils changent tous.
@@ -324,8 +328,46 @@ gardé**.
 La page Réglages
 ----------------
 
-La page a pour titre **Réglages** et compte quatorze parties. Une modification est
+La page a pour titre **Réglages** et compte quatorze parties, chacune une ligne qui s'ouvre
+quand vous appuyez dessus. **Entretien** est ouverte dès le départ. Une modification est
 conservée quand vous appuyez sur son bouton ou cochez sa case, et la page le dit.
+
+Réglages : Entretien
+~~~~~~~~~~~~~~~~~~~~
+
+Ce qui s'use est compté ici, sans rien avoir à faire.
+
+- **Film de la cuve** : les couches imprimées, celles des impressions ratées ou annulées
+  comprises, puisque chacune tire sur le film ; et les heures d'impression.
+- **Écran** : combien de temps il a été allumé, ce qui l'use : l'exposition de chaque couche
+  imprimée, les premières comprises. Ce n'est pas la durée des impressions.
+- **Ventilation et filtre à charbon** : combien de temps la ventilation a tourné, si elle est
+  réglée dans Home Assistant ou si c'est celle de l'imprimante (voir
+  :doc:`home-assistant`). Tant que Home Assistant n'a pas répondu depuis quelques heures, la
+  page dit aussi jusqu'à quand c'est compté.
+
+Chacun dit depuis quand il compte : ce qui a été fait avant n'est pas connu. Mariner
+commence avec les impressions de son historique.
+
+Pour avoir un rappel, tapez après combien, puis appuyez sur **Enregistrer**. C'est à vous
+de choisir ce nombre, d'après ce que dit le fabricant de la pièce. Comme repère pour le film,
+Anycubic indique pour les siens `environ dix mille couches en FEP et trente mille en nFEP et ACF
+<https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
+Une jauge
+montre alors où cela en est. Une fois le nombre atteint, la page d'accueil le dit, avec **Voir l'entretien** qui mène ici, et la fenêtre d'un fichier prévient quand le film
+l'atteindra pendant cette impression. C'est une invitation à aller regarder : un compte ne
+dit pas ce qui est usé, et aucune impression n'est retenue. Laissez vide pour ne pas avoir
+de rappel.
+
+Appuyez sur **Le film a été changé**, **L'écran a été changé** ou **Le filtre a été changé**
+quand c'est fait : ce compte repart de zéro. **Revenir en arrière** l'annule. Le filtre a son
+bouton une fois qu'un rappel est enregistré pour lui : avant, Mariner ne sait pas qu'il y en a
+un.
+
+Un programme lit tout cela à ``GET /api/upkeep``, et dit une chose à la fois à
+``POST /api/upkeep/film``, ``screen`` ou ``filter`` : ``{"changed": true}``, ``{"undo": true}``
+ou ``{"limit": 30000}``, en couches pour le film et en heures pour les autres, ``null`` pour
+n'avoir aucun rappel.
 
 Réglages : Imprimante
 ~~~~~~~~~~~~~~~~~~~~~
@@ -365,12 +407,29 @@ répond. Cette partie ne s'affiche que sur le réseau local.
 Réglages : Apparence
 ~~~~~~~~~~~~~~~~~~~~
 
-Trois choix, chacun appliqué tout de suite, marqué d'une
-coche, et conservé par le navigateur. **Thème de couleurs** : *ChiTu Cyan*, *Elegoo
-Mars*, *Elegoo Saturn* ou *Anycubic Photon*. Tant que vous n'en choisissez pas,
-la page prend celui du modèle de l'imprimante, s'il existe. **Police de caractères** : *Atkinson
-Hyperlegible* (**Des lettres dessinées pour ne pas se confondre**) ou *OpenDyslexic*
-(**Des lettres lestées, pour les lecteurs dyslexiques**). **Langue** : *English* ou
+Chaque choix est fait tout de suite, signalé par une coche et gardé par le navigateur.
+
+* **Fond de la page** : **Sombre**, tant que vous n'avez rien choisi, **Clair**, ou **Comme
+  l'appareil**, qui passe de l'un à l'autre avec lui.
+* **Couleurs**, pour les boutons, la page où vous êtes, les interrupteurs et les jauges :
+  **Turquoise**, **Orange**, **Jaune**, **Rouge**, **Vert**, **Arc-en-ciel**, **Ours** (les
+  couleurs du drapeau de la communauté ours) ou **Grande lisibilité**. Ce dernier est pour
+  qui voit mal : noir et blanc seulement, contours épais, lettres plus grandes, et ce qui est
+  choisi est souligné.
+* **Marques** : des couleurs approchantes de celles d'*Elegoo*, *Anycubic*, *Phrozen*,
+  *Prusa* et *Formlabs*, sans lien avec ces marques.
+* **Police de caractères** : *Outfit, Atkinson Hyperlegible* (**Des titres ronds, et un texte
+  aux lettres qui ne se confondent pas**), *Atkinson Hyperlegible* (**Des lettres dessinées
+  pour ne pas se confondre, titres compris**) ou *OpenDyslexic* (**Des lettres lestées, pour
+  les lecteurs dyslexiques**).
+
+Tant que vous n'avez pas choisi de couleurs, la page prend celles du modèle de
+l'imprimante, s'il en a : orange pour une Elegoo Saturn, rouge pour une Mars, vert pour une
+Anycubic Photon, et celles de la marque pour une Phrozen, une Prusa ou une Formlabs. Si
+votre appareil demande plus de contraste, la page commence plutôt par **Grande
+lisibilité**.
+
+**Langue** : *English* ou
 *Français* ; la première fois, la page utilise la langue de votre navigateur si elle
 la propose. Avant la connexion, la palette en haut à droite offre les mêmes choix.
 
@@ -379,43 +438,6 @@ Réglages : Impressions
 
 Une seule case, **Faire une pause pour vérifier l'accroche au plateau**, décochée au
 départ : voir `Vérifier l'accroche d'une impression`_.
-
-Réglages : Entretien
-~~~~~~~~~~~~~~~~~~~~
-
-Ce qui s'use est compté ici, sans rien avoir à faire.
-
-- **Film de la cuve** : les couches imprimées, celles des impressions ratées ou annulées
-  comprises, puisque chacune tire sur le film ; et les heures d'impression.
-- **Écran** : combien de temps il a été allumé, ce qui l'use : l'exposition de chaque couche
-  imprimée, les premières comprises. Ce n'est pas la durée des impressions.
-- **Ventilation et filtre à charbon** : combien de temps la ventilation a tourné, si elle est
-  réglée dans Home Assistant ou si c'est celle de l'imprimante (voir
-  :doc:`home-assistant`). Tant que Home Assistant n'a pas répondu depuis quelques heures, la
-  page dit aussi jusqu'à quand c'est compté.
-
-Chacun dit depuis quand il compte : ce qui a été fait avant n'est pas connu. Mariner
-commence avec les impressions de son historique.
-
-Pour avoir un rappel, tapez après combien, puis appuyez sur **Enregistrer**. C'est à vous
-de choisir ce nombre, d'après ce que dit le fabricant de la pièce. Comme repère pour le film,
-Anycubic indique pour les siens `environ dix mille couches en FEP et trente mille en nFEP et ACF
-<https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
-Une fois atteint, la
-page d'accueil le dit, avec **Voir l'entretien** qui mène ici, et la fenêtre d'un fichier prévient quand le film
-l'atteindra pendant cette impression. C'est une invitation à aller regarder : un compte ne
-dit pas ce qui est usé, et aucune impression n'est retenue. Laissez vide pour ne pas avoir
-de rappel.
-
-Appuyez sur **Le film a été changé**, **L'écran a été changé** ou **Le filtre a été changé**
-quand c'est fait : ce compte repart de zéro. **Revenir en arrière** l'annule. Le filtre a son
-bouton une fois qu'un rappel est enregistré pour lui : avant, Mariner ne sait pas qu'il y en a
-un.
-
-Un programme lit tout cela à ``GET /api/upkeep``, et dit une chose à la fois à
-``POST /api/upkeep/film``, ``screen`` ou ``filter`` : ``{"changed": true}``, ``{"undo": true}``
-ou ``{"limit": 30000}``, en couches pour le film et en heures pour les autres, ``null`` pour
-n'avoir aucun rappel.
 
 Réglages : Résines
 ~~~~~~~~~~~~~~~~~~

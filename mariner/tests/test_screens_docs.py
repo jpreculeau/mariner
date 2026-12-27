@@ -248,7 +248,12 @@ class ScreensDocumentationTest(TestCase):
         english = {key for one in bold() for key in keys_of(one)}
         french = {key for one in bold_exact(FR_PAGE) for key in keys_of(one, "fr")}
         expect(sorted(french - english)).to_equal([])
-        expect(sorted(english - french)).to_equal([])
+        # A word that two texts share in English ("Light") is no key missing
+        # where French has two words, and says one of them.
+        shared = {
+            key for one in bold() if set(keys_of(one)) & french for key in keys_of(one)
+        }
+        expect(sorted(english - french - shared)).to_equal([])
 
     def test_every_section_of_the_french_settings_is_a_heading_of_its_part(
         self,
@@ -271,11 +276,11 @@ class ScreensDocumentationTest(TestCase):
         self,
     ) -> None:
         names = (
-            re.findall(r"name: \"([^\"]+)\"", THEMES)
+            re.findall(r"brand: \"([^\"]+)\"", THEMES)
             + re.findall(r"name: \"([^\"]+)\"", FONTS)
             + re.findall(r"name: \"([^\"]+)\"", LANGUAGES)
         )
-        expect(len(names)).to_equal(8)
+        expect(len(names)).to_equal(10)
         for page in (PAGE, FR_PAGE):
             text = _flat(text_of(page))
             for name in names:
@@ -285,6 +290,20 @@ class ScreensDocumentationTest(TestCase):
             expect(("unknown names", page, sorted(italics - set(names)))).to_equal(
                 ("unknown names", page, [])
             )
+
+    def test_every_theme_and_every_ground_is_named(self) -> None:
+        keys = [
+            f"appearance.theme.{name}"
+            for name in re.findall(r"id: \"(\w+)\",\n(?!\s+brand:)", THEMES)
+        ]
+        expect(len(keys)).to_equal(8)
+        for key in (
+            *keys,
+            "appearance.ground.dark",
+            "appearance.ground.light",
+            "appearance.ground.device",
+        ):
+            expect((key, texts()[key] in bold())).to_equal((key, True))
 
     # -- what is done from the local network alone -----------------------------
 

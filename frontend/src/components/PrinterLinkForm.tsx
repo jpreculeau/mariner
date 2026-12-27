@@ -137,7 +137,7 @@ export function PrinterLinkForm({ link }: { link: PrinterLink }) {
       <div>
         <Button
           type="submit"
-          variant="outline"
+          variant="secondary"
           className="gap-2"
           aria-disabled={busy}
         >

@@ -29,7 +29,13 @@ describe("the theme", () => {
       ["ELEGOO", "Saturn 4 Ultra", "saturn"],
       ["Elegoo", "mars 3", "mars"],
       ["Anycubic", "Photon Mono", "photon"],
-      ["Phrozen", "Sonic Mini 4K", undefined],
+      ["Phrozen", "Sonic Mini 4K", "phrozen"],
+      ["Prusa Research", "SL1S Speed", "prusa"],
+      ["Formlabs", "Form 4", "formlabs"],
+      ["Prusament", "One", undefined],
+      // Another family of a maker that has them.
+      ["ELEGOO", "Jupiter", undefined],
+      ["Creality", "Halot One", undefined],
       ["Maker", "Saturn", undefined],
     ] as const) {
       expect(themeOf(printer(brand, model))?.id, model).toBe(id);
@@ -44,18 +50,42 @@ describe("the theme", () => {
     const told = vi.fn();
     const stop = followTheme(told);
     themeForPrinter(printer("ELEGOO", "Saturn S"));
-    expect(shown("primary")).toBe("20 100% 55%");
-    expect(shown("success")).toBe("20 100% 55%");
+    expect(shown("primary")).toBe("25.2 100% 55.1%");
+    expect(shown("success")).toBe(shown("signal-ink"));
+    expect(document.documentElement.dataset.theme).toBe("saturn");
     expect(icon.getAttribute("href")).toBe("/favicon-saturn.svg");
     expect(told).toHaveBeenCalledTimes(1);
     stop();
     themeForPrinter(printer("ELEGOO", "Mars 3"));
     // In red, "Ready" would look like something wrong.
-    expect(shown("success")).not.toBe(shown("primary"));
+    expect(shown("success")).not.toBe(shown("signal-ink"));
     themeForPrinter(null);
     expect(themeInUse().id).toBe("cyan");
     expect(told).toHaveBeenCalledTimes(1);
     icon.remove();
+  });
+
+  it("leaves nothing behind of the one before", () => {
+    chooseTheme("bear");
+    expect(shown("card")).not.toBe("");
+    chooseTheme("saturn");
+    for (const name of ["card", "foreground", "warning", "glow"]) {
+      expect(shown(name), name).toBe("");
+    }
+  });
+
+  it("is the plainest for who asked the device for more contrast", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("prefers-contrast: more"),
+        }) as MediaQueryList,
+    );
+    themeForPrinter(printer("ELEGOO", "Saturn S"));
+    expect(themeInUse().id).toBe("contrast");
+    // Until they choose.
+    chooseTheme("saturn");
+    expect(themeInUse().id).toBe("saturn");
   });
 
   it("takes no choice from what was kept without being asked", () => {

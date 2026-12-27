@@ -568,10 +568,26 @@ export const en = {
 
   // Appearance menu
   "appearance.open": "Appearance",
-  "appearance.theme": "Printer theme",
+  "appearance.ground": "Background",
+  "appearance.ground.dark": "Dark",
+  "appearance.ground.light": "Light",
+  "appearance.ground.device": "As the device",
+  "appearance.colours": "Colours",
+  "appearance.theme.cyan": "Turquoise",
+  "appearance.theme.saturn": "Orange",
+  "appearance.theme.yellow": "Yellow",
+  "appearance.theme.mars": "Red",
+  "appearance.theme.photon": "Green",
+  "appearance.theme.rainbow": "Rainbow",
+  "appearance.theme.bear": "Bear",
+  "appearance.theme.contrast": "High visibility",
+  "appearance.brands": "Brands",
+  "appearance.brands.hint":
+    "Colours close to those of these brands, which have no tie with Mariner.",
   "appearance.typeface": "Typeface",
   "appearance.language": "Language",
-  "font.hyperlegible.hint": "Letters drawn to be told apart",
+  "font.outfit.hint": "Round titles, and text whose letters cannot be confused",
+  "font.hyperlegible.hint": "Letters drawn to be told apart, in the titles too",
   "font.opendyslexic.hint": "Weighted letters, for dyslexic readers",
 
   // Power menu
@@ -698,6 +714,7 @@ export const en = {
   "print.remaining": "Remaining (estimate)",
   "print.file": "File being printed",
   "print.endsAt": "Expected to finish around",
+  "print.left": "{duration} left, ending around {time}",
   "print.endsAt.observed": "from the pace so far",
   "print.endsAt.file": "from the slicer's estimate",
   "print.layerAlone": "Layer {layer}",

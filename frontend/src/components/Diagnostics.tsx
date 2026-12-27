@@ -111,7 +111,7 @@ export function Diagnostics() {
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Button
-          variant="outline"
+          variant="secondary"
           className="gap-2"
           aria-disabled={isFetching}
           onClick={() => {
@@ -122,7 +122,7 @@ export function Diagnostics() {
           {t("diagnostics.refresh")}
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           className="gap-2"
           aria-disabled={!data}
           aria-describedby="diagnostics-download-hint"

@@ -189,6 +189,10 @@ describe("Equipment", () => {
       await vi.advanceTimersByTimeAsync(11_000);
     });
     expect(screen.getByRole("switch")).toBeChecked();
+    // An edge, where the colour alone is too close to that of the page.
+    expect(screen.getByRole("switch").firstElementChild).toHaveClass(
+      "border-signal-ink",
+    );
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

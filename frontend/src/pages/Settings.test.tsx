@@ -154,7 +154,7 @@ describe("Settings", () => {
     );
     // In use: it can be exported, and there is nothing left to do.
     // By its words: looked for by role again and again, it takes seconds here.
-    expect(await screen.findByText("Export this profile")).toBeVisible();
+    expect(await screen.findByText("Export this profile")).toBeInTheDocument();
     expect(use).toHaveAttribute("aria-disabled", "true");
     expect(use).toHaveFocus();
     // What was said of the files was for another printer.
@@ -198,7 +198,9 @@ describe("Settings", () => {
       document.getElementById("diagnostics"),
     );
     // And a keyboard goes on from there.
-    expect(screen.getByRole("heading", { name: "Diagnostics" })).toHaveFocus();
+    const title = screen.getByRole("heading", { name: "Diagnostics" });
+    expect(title.closest("summary")).toHaveFocus();
+    expect(title.closest("details")).toHaveAttribute("open");
     window.location.hash = "";
   });
 
@@ -209,7 +211,9 @@ describe("Settings", () => {
     renderSettings();
     await waitFor(() => expect(scroll).toHaveBeenCalled());
     expect(scroll.mock.contexts[0]).toBe(document.getElementById("upkeep"));
-    expect(screen.getByRole("heading", { name: "Upkeep" })).toHaveFocus();
+    const title = screen.getByRole("heading", { name: "Upkeep" });
+    expect(title.closest("summary")).toHaveFocus();
+    expect(title.closest("details")).toHaveAttribute("open");
     window.location.hash = "";
   });
 
@@ -242,10 +246,32 @@ describe("Settings", () => {
     ).not.toBeChecked();
     // Said where they are switched: they are not behind the password.
     expect(screen.getByText(/without the password/)).toBeInTheDocument();
-    expect(await screen.findByLabelText("Name of the resin")).toBeVisible();
+    expect(
+      await screen.findByLabelText("Name of the resin"),
+    ).toBeInTheDocument();
     // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(14);
+  });
+
+  it("is lines that open, the upkeep open from the start", async () => {
+    renderSettings();
+    const parts = (await screen.findAllByRole("heading", { level: 2 })).map(
+      (title) => title.closest("details")!,
+    );
+    expect(parts.filter(({ open }) => open).map(({ id }) => id)).toEqual([
+      "upkeep",
+    ]);
+    const name = screen.getByLabelText("Name shown for the printer");
+    expect(name).not.toBeVisible();
+    const title = screen.getByRole("heading", { level: 2, name: "Printer" });
+    fireEvent.click(title);
+    expect(name).toBeVisible();
+    // What was typed is kept when it is closed.
+    fireEvent.change(name, { target: { value: "Mine" } });
+    fireEvent.click(title);
+    expect(name).not.toBeVisible();
+    expect(name).toHaveValue("Mine");
   });
 
   it("keeps a switch as soon as it is changed, and says so", async () => {

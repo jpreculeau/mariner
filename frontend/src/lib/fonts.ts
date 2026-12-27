@@ -21,10 +21,19 @@ const OPENDYSLEXIC = `"OpenDyslexic", ${HYPERLEGIBLE}`;
 
 export const fonts: ReadingFont[] = [
   {
+    id: "outfit",
+    name: "Outfit, Atkinson Hyperlegible",
+    // Round letters for the titles and the large figures; what is read, in
+    // letters drawn by the Braille Institute so that those that look alike
+    // (b d p q, I l 1, O 0) cannot be taken for one another.
+    body: HYPERLEGIBLE,
+    display: `"Outfit Variable", ${HYPERLEGIBLE}`,
+    mono: MONO,
+  },
+  {
     id: "hyperlegible",
     name: "Atkinson Hyperlegible",
-    // Drawn by the Braille Institute so that letters and digits that look
-    // alike (b d p q, I l 1, O 0) cannot be taken for one another.
+    // The titles too.
     body: HYPERLEGIBLE,
     display: HYPERLEGIBLE,
     mono: MONO,
@@ -40,14 +49,24 @@ export const fonts: ReadingFont[] = [
   },
 ];
 
-const FONT_KEY = "mariner-font";
+const FONT_KEY = "mariner-typeface";
+// Earlier versions wrote "hyperlegible" there without being asked: it is no
+// choice. The other one was.
+const EARLIER_KEY = "mariner-font";
 
 function fontOf(id: string | null): ReadingFont {
   return fonts.find((font) => font.id === id) || fonts[0];
 }
 
 export function getStoredFontId(): string {
-  return fontOf(remembered(FONT_KEY)).id;
+  const earlier = remembered(EARLIER_KEY);
+  return fontOf(
+    remembered(FONT_KEY) ??
+      (earlier === "hyperlegible" ? null : earlier) ??
+      // The one in use, in a browser that keeps nothing.
+      document.documentElement.dataset.font ??
+      null,
+  ).id;
 }
 
 export function applyFont(fontId: string) {
@@ -57,5 +76,9 @@ export function applyFont(fontId: string) {
   style.setProperty("--font-display", font.display);
   style.setProperty("--font-mono", font.mono);
   document.documentElement.dataset.font = font.id;
-  remember(FONT_KEY, font.id);
+}
+
+export function chooseFont(fontId: string) {
+  applyFont(fontId);
+  remember(FONT_KEY, fontOf(fontId).id);
 }

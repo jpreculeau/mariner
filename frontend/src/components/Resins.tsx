@@ -131,7 +131,7 @@ export function VatResin({ last }: { last: string | null | undefined }) {
         held={data}
         inVat={inVat}
         pick={pick}
-        className="h-9 text-sm"
+        className="h-11 text-base"
       />
       {/* There before it has anything to say, so that it is read out. */}
       <p
@@ -161,7 +161,7 @@ export function Resins() {
         <p role="alert" className="text-base text-danger">
           {errorText(error, t, lang)}
         </p>
-        <Button variant="outline" onClick={() => refetch()}>
+        <Button variant="secondary" onClick={() => refetch()}>
           {t("files.error.retry")}
         </Button>
       </div>
@@ -190,24 +190,24 @@ export function Resins() {
             held={data}
             inVat={inVat}
             pick={pick}
-            className="h-10 text-base"
+            className="h-11 text-base"
           />
           <ul className="divide-y rounded-md border">
             {data.resins.map((resin) => (
               <li
                 key={resin.name}
-                className="flex items-center gap-3 px-3 py-2 text-base"
+                className="flex flex-wrap items-center gap-3 px-3 py-2 text-base"
               >
                 <span
                   className="h-5 w-5 shrink-0 rounded-full border"
                   style={{ backgroundColor: resin.colour }}
                   aria-hidden
                 />
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <span className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
                   {resin.name}
                 </span>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   aria-label={t("resins.remove.named", { name: resin.name })}
                   aria-disabled={busy}
@@ -237,7 +237,7 @@ export function Resins() {
               maxLength={60}
               autoComplete="off"
               onChange={(event) => setName(event.target.value)}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
           <div className="grid gap-1.5">
@@ -249,7 +249,7 @@ export function Resins() {
               type="color"
               value={colour}
               onChange={(event) => setColour(event.target.value)}
-              className="h-10 w-16 rounded-md border border-input bg-background p-1 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 w-16 rounded-sm border border-input bg-background p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
         </div>
@@ -257,7 +257,7 @@ export function Resins() {
         <div>
           <Button
             type="submit"
-            variant="outline"
+            variant="secondary"
             className="gap-2"
             disabled={!name.trim()}
             aria-disabled={busy}

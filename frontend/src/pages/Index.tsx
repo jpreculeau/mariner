@@ -122,9 +122,12 @@ export default function Index() {
         {header}
         <div
           role="status"
-          className="flex flex-col items-center justify-center rounded-lg border bg-card px-6 py-16"
+          className="flex flex-col items-center justify-center card px-6 py-16"
         >
-          <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+          <Loader2
+            className="h-8 w-8 animate-spin text-signal-ink"
+            aria-hidden
+          />
           <p className="mt-4 text-sm text-muted-foreground">
             {t("dashboard.connecting")}
           </p>
@@ -149,9 +152,7 @@ export default function Index() {
           className="flex flex-col items-center justify-center rounded-lg border border-danger/30 bg-destructive/5 px-6 py-16"
         >
           <WifiOff className="h-8 w-8 text-danger" aria-hidden />
-          <h2 className="mt-4 text-lg font-semibold">
-            {t("dashboard.unreachable.title")}
-          </h2>
+          <h2 className="mt-4 text-xl">{t("dashboard.unreachable.title")}</h2>
           <p className="mt-1 max-w-prose text-center text-base leading-relaxed text-muted-foreground">
             {t("dashboard.unreachable.text")}
           </p>
@@ -204,8 +205,8 @@ export default function Index() {
       )}
 
       {printing ? (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
-          <div className="rounded-lg border bg-card p-5">
+        <div className="grid items-start gap-5 lg:grid-cols-[2fr_3fr]">
+          <div className="card card-lit p-5">
             <PrintProgress job={job} />
             <AdhesionNotice check={data.adhesion_check} />
           </div>
@@ -250,29 +251,32 @@ export default function Index() {
             {!fileFirst && receivedCard}
 
             {atRest && !file && !justEnded && (
-              <div className="grid justify-items-start gap-4 rounded-lg border bg-card p-5">
+              <div className="grid justify-items-start gap-4 card p-5">
                 <div>
-                  <h2 className="text-xl font-bold">
-                    {t("dashboard.idle.title")}
-                  </h2>
+                  <h2 className="text-2xl">{t("dashboard.idle.title")}</h2>
                   <p className="mt-1 max-w-prose text-base leading-relaxed text-muted-foreground">
                     {t("dashboard.idle.text")}
                   </p>
                 </div>
-                <Button asChild variant="outline" size="lg" className="w-full">
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="lg"
+                  className="w-full"
+                >
                   <Link to="/files">{t("dashboard.idle.open")}</Link>
                 </Button>
               </div>
             )}
             {atRest && (file || justEnded) && (
-              <Button asChild variant="link" className="self-start px-0">
+              <Button asChild variant="secondary" size="lg">
                 <Link to="/files">{t("dashboard.other")}</Link>
               </Button>
             )}
 
             {status === "offline" && (
               <div className="grid justify-items-start gap-3 rounded-lg border border-danger/30 bg-destructive/5 p-5">
-                <h2 className="flex items-center gap-2 text-xl font-bold">
+                <h2 className="flex items-center gap-2 text-2xl">
                   <Unplug
                     className="h-5 w-5 shrink-0 text-danger"
                     aria-hidden
@@ -282,7 +286,7 @@ export default function Index() {
                 <p className="max-w-prose text-base leading-relaxed text-muted-foreground">
                   {t("dashboard.offline.text")}
                 </p>
-                <Button asChild variant="outline">
+                <Button asChild variant="secondary">
                   <Link to="/settings#diagnostics">
                     {t("dashboard.offline.diagnostics")}
                   </Link>

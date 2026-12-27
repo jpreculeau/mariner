@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Toaster as Sonner, toast as sonner } from "sonner";
+import { groundChosen } from "@/lib/ground";
+import { followTheme } from "@/lib/themes";
 import { translate, useI18n, type Lang } from "@/lib/i18n";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
@@ -51,9 +53,10 @@ function focusBackOutside() {
   }, 400);
 }
 
-const NARROW = "(max-width: 640px)";
+// Where the menu is at the bottom: `lg` in AppNav.
+const NARROW = "(max-width: 1023px)";
 
-/** Whether the screen is as narrow as a phone's. */
+/** Whether the menu is where messages would be. */
 function useNarrowScreen(): boolean {
   const query = () =>
     typeof window.matchMedia === "function" ? window.matchMedia(NARROW) : null;
@@ -71,6 +74,7 @@ function useNarrowScreen(): boolean {
 const Toaster = ({ ...props }: ToasterProps) => {
   const { t } = useI18n();
   const narrow = useNarrowScreen();
+  const ground = useSyncExternalStore(followTheme, groundChosen);
   // Escape closes the messages: one can sit on the very button the
   // keyboard is on, far from it in the order of the page. A dialog or a
   // menu that is open takes the key first, and says so.
@@ -98,9 +102,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
   }, []);
   return (
     <Sonner
-      theme="dark"
-      // On a phone the bottom is where the buttons are: a message there
-      // sat on the very button it was about.
+      theme={ground === "device" ? "system" : ground}
+      // On a phone or a tablet the bottom is where the menu and the buttons
+      // are: a message there sat on them.
       position={narrow ? "top-center" : "bottom-right"}
       // All of them in sight: stacked, those behind could be reached by
       // the keyboard without being seen.
@@ -113,7 +117,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg focus-visible:ring-2 focus-visible:ring-ring",
+            "group toast group-[.toaster]:rounded-md group-[.toaster]:bg-card group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg focus-visible:ring-2 focus-visible:ring-ring",
           description: "group-[.toast]:text-muted-foreground",
           actionButton:
             "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",

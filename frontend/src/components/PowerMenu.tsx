@@ -76,16 +76,16 @@ export function PowerMenu() {
     >
       <PopoverTrigger asChild>
         <button
-          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label={t("power.open")}
         >
-          <Power className="h-4 w-4" aria-hidden />
+          <Power className="h-5 w-5" aria-hidden />
         </button>
       </PopoverTrigger>
       <PopoverContent
         align="end"
         aria-label={t("power.open")}
-        className="w-64 p-2"
+        className="w-72 p-3"
       >
         {/* Said aloud: the name of a button that has focus is not read
             again when it changes, and the second press switches the
@@ -101,11 +101,11 @@ export function PowerMenu() {
                   ? t("power.rebootAgain")
                   : ""}
         </p>
-        <p className="mb-2 px-2 text-xs font-medium text-muted-foreground">
+        <p className="mb-2 px-4 pt-1 text-sm font-medium text-muted-foreground">
           {t("power.heading")}
         </p>
         {!allowed && (
-          <p className="px-2 pb-1 text-sm leading-relaxed">
+          <p className="px-4 pb-1 text-sm leading-relaxed">
             {t("power.localOnly")}
           </p>
         )}
@@ -115,7 +115,7 @@ export function PowerMenu() {
               onClick={() => handleAction("reboot")}
               aria-disabled={asking !== null}
               className={cn(
-                "flex w-full items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors",
+                "flex w-full items-center gap-3 min-h-11 rounded-md px-4 py-2 text-left text-base transition-colors",
                 confirming === "reboot"
                   ? "bg-destructive/10 font-medium text-danger"
                   : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
@@ -132,7 +132,7 @@ export function PowerMenu() {
               onClick={() => handleAction("shutdown")}
               aria-disabled={asking !== null}
               className={cn(
-                "flex w-full items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors",
+                "flex w-full items-center gap-3 min-h-11 rounded-md px-4 py-2 text-left text-base transition-colors",
                 confirming === "shutdown"
                   ? "bg-destructive/10 font-medium text-danger"
                   : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",

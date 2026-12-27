@@ -75,7 +75,7 @@ export function TimelapseVideo({ print }: { print: LastPrint }) {
   return (
     <div className="mt-3">
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         aria-disabled={busy}
         aria-label={

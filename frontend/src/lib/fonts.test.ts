@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fonts, applyFont, getStoredFontId } from "./fonts";
+import { fonts, applyFont, chooseFont, getStoredFontId } from "./fonts";
 
 const root = () => document.documentElement.style;
 
@@ -9,25 +9,44 @@ describe("fonts", () => {
   beforeEach(() => {
     localStorage.clear();
     root().cssText = "";
+    delete document.documentElement.dataset.font;
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("offers a typeface drawn to be told apart, and one for dyslexic readers", () => {
+  it("offers round titles, letters drawn to be told apart, and one for dyslexic readers", () => {
     expect(fonts.map((font) => font.id)).toEqual([
+      "outfit",
       "hyperlegible",
       "opendyslexic",
     ]);
   });
 
   it("starts with the first when nothing was chosen", () => {
+    expect(getStoredFontId()).toBe("outfit");
+    applyFont(getStoredFontId());
+    expect(root().getPropertyValue("--font-display")).toMatch(
+      /^"Outfit Variable"/,
+    );
+    expect(root().getPropertyValue("--font-body")).not.toContain("Outfit");
+    // Drawing the page is not choosing.
+    expect(localStorage).toHaveLength(0);
+  });
+
+  it("keeps what was chosen in an earlier version, and only that", () => {
+    // It wrote its first one down without being asked.
+    localStorage.setItem("mariner-font", "hyperlegible");
+    expect(getStoredFontId()).toBe("outfit");
+    localStorage.setItem("mariner-font", "opendyslexic");
+    expect(getStoredFontId()).toBe("opendyslexic");
+    chooseFont("hyperlegible");
     expect(getStoredFontId()).toBe("hyperlegible");
   });
 
   it("applies the chosen typeface to text and headings, and remembers it", () => {
-    applyFont("opendyslexic");
+    chooseFont("opendyslexic");
     expect(root().getPropertyValue("--font-body")).toContain("OpenDyslexic");
     expect(root().getPropertyValue("--font-display")).toContain("OpenDyslexic");
     // Figures stay in the fixed-width face, whose digits line up.
@@ -36,10 +55,13 @@ describe("fonts", () => {
     );
     expect(getStoredFontId()).toBe("opendyslexic");
 
-    applyFont("hyperlegible");
-    expect(root().getPropertyValue("--font-body")).toContain(
-      "Atkinson Hyperlegible Next",
-    );
+    chooseFont("hyperlegible");
+    // The titles too: the choice is for the whole page.
+    for (const part of ["--font-body", "--font-display"]) {
+      expect(root().getPropertyValue(part)).toMatch(
+        /^"Atkinson Hyperlegible Next/,
+      );
+    }
     expect(getStoredFontId()).toBe("hyperlegible");
   });
 
@@ -52,8 +74,8 @@ describe("fonts", () => {
   });
 
   it("takes an unknown choice for the first", () => {
-    localStorage.setItem("mariner-font", "comic");
-    expect(getStoredFontId()).toBe("hyperlegible");
+    localStorage.setItem("mariner-typeface", "comic");
+    expect(getStoredFontId()).toBe("outfit");
     applyFont("comic");
     expect(root().getPropertyValue("--font-body")).toContain(
       "Atkinson Hyperlegible Next",
@@ -68,9 +90,11 @@ describe("fonts", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("denied", "SecurityError");
     });
-    expect(getStoredFontId()).toBe("hyperlegible");
-    expect(() => applyFont("opendyslexic")).not.toThrow();
+    expect(getStoredFontId()).toBe("outfit");
+    expect(() => chooseFont("opendyslexic")).not.toThrow();
     expect(root().getPropertyValue("--font-body")).toContain("OpenDyslexic");
+    // And says so, back on the page of the settings.
+    expect(getStoredFontId()).toBe("opendyslexic");
   });
 });
 
@@ -81,7 +105,12 @@ describe("the page's own files", () => {
   it("fetches nothing from another site: styles, typefaces, scripts", () => {
     // What the page loads from elsewhere tells that site who opens the
     // printer's page, and fails where there is no way out to the internet.
-    for (const file of ["src/index.css", "index.html", "src/main.tsx"]) {
+    for (const file of [
+      "src/index.css",
+      "index.html",
+      "public/ground.js",
+      "src/main.tsx",
+    ]) {
       expect(read(file)).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
     }
   });

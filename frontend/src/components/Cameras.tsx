@@ -12,9 +12,9 @@ import { useI18n, type TextKey } from "@/lib/i18n";
 
 const KEY = ["camera-settings"];
 const FIELD =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const TICK =
-  "mt-1 h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+  "mt-1 h-5 w-5 shrink-0 accent-signal-ink ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 const EMPTY = { name: "", address: "", number: "0", upsideDown: false };
 
 /** The cameras: added and removed, each with what it sees now. */
@@ -110,7 +110,7 @@ export function Cameras() {
         <p role="alert" className="text-base text-danger">
           {errorText(error, t, lang)}
         </p>
-        <Button variant="outline" onClick={() => refetch()}>
+        <Button variant="secondary" onClick={() => refetch()}>
           {t("files.error.retry")}
         </Button>
       </div>
@@ -181,8 +181,8 @@ export function Cameras() {
               </p>
               <Button
                 type="button"
-                variant="outline"
-                className="h-auto min-h-10 max-w-full justify-self-start whitespace-normal [overflow-wrap:anywhere]"
+                variant="secondary"
+                className="h-auto min-h-11 max-w-full justify-self-start whitespace-normal [overflow-wrap:anywhere]"
                 aria-disabled={busy}
                 onClick={() => remove(camera.id)}
               >
@@ -260,7 +260,7 @@ export function Cameras() {
           )}
           <Button
             type="submit"
-            className="h-auto min-h-10 justify-self-start whitespace-normal"
+            className="h-auto min-h-11 justify-self-start whitespace-normal"
             aria-disabled={busy}
           >
             {t("cameras.add")}

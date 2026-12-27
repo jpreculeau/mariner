@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { PrintProgress } from "./PrintProgress";
 import type { PrintJob } from "./PrintProgress";
 import { formatClock } from "@/lib/i18n";
@@ -15,9 +15,24 @@ const mockJob: PrintJob = {
 };
 
 describe("PrintProgress", () => {
-  it("renders progress percentage", () => {
-    render(<PrintProgress job={mockJob} />);
-    expect(screen.getByText("39.6%")).toBeInTheDocument();
+  it("shows how far it is in one large figure, never ahead of itself", () => {
+    const { container, rerender } = render(<PrintProgress job={mockJob} />);
+    const figure = () => container.querySelector(".figures")!;
+    expect(figure()).toHaveTextContent(/^39%$/);
+    // The bar says it to a screen reader, once.
+    expect(figure()).toHaveAttribute("aria-hidden", "true");
+    rerender(<PrintProgress job={{ ...mockJob, progress: 99.9 }} />);
+    expect(figure()).toHaveTextContent(/^99%$/);
+  });
+
+  it("shows the object as far as it is printed, or nothing", () => {
+    const { container } = render(<PrintProgress job={mockJob} />);
+    const picture = container.querySelector("img")!;
+    expect(picture.src).toContain("dragon.ctb");
+    expect(picture).toHaveAttribute("alt", "");
+    fireEvent.error(picture);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
 
   it("says which layer it is at", () => {
@@ -66,14 +81,13 @@ describe("PrintProgress", () => {
         job={{ ...mockJob, endsAt, timeLeftSource: "observed" }}
       />,
     );
-    const line = screen.getByText(
-      (_, element) =>
-        element?.tagName === "P" &&
-        /Expected to finish around/.test(element.textContent ?? ""),
-    );
-    expect(line).toHaveTextContent(formatClock("en", endsAt));
-    // How far it is goes on being said, once.
-    expect(screen.getAllByText("39.6%")).toHaveLength(1);
+    expect(
+      screen.getByText(
+        `2h 2m left, ending around ${formatClock("en", endsAt)}`,
+      ),
+    ).toBeInTheDocument();
+    // Said there, and once.
+    expect(screen.queryByText("Remaining (estimate)")).toBeNull();
     expect(screen.getByText("from the pace so far")).toBeInTheDocument();
   });
 

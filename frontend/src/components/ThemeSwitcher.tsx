@@ -14,16 +14,16 @@ export function ThemeSwitcher() {
     <Popover>
       <PopoverTrigger asChild>
         <button
-          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label={t("appearance.open")}
         >
-          <Palette className="h-4 w-4" aria-hidden />
+          <Palette className="h-5 w-5" aria-hidden />
         </button>
       </PopoverTrigger>
       <PopoverContent
         align="end"
         aria-label={t("appearance.open")}
-        className="w-64 p-2"
+        className="w-72 p-3"
       >
         <Appearance />
       </PopoverContent>

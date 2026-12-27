@@ -62,15 +62,14 @@ export function PrintControls({
   const spinner = <Loader2 className="h-4 w-4 animate-spin" aria-hidden />;
 
   return (
-    // Cancelling is set apart from pausing: one cannot be undone.
-    <div className="grid grid-cols-2 gap-3">
+    // Cancelling is the quieter of the two: it cannot be undone.
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(max(min(100%,calc(7rem*var(--letters))),calc((100%-0.75rem)/2)),1fr))] gap-3">
       {status === "printing" ? (
         <Button
           onClick={() => run("pause", onPause)}
           aria-disabled={busy !== null}
-          variant="outline"
           size="lg"
-          className="h-auto min-h-12 gap-2 whitespace-normal text-base"
+          className="h-auto min-h-[3.375rem] whitespace-normal px-3 py-2"
         >
           {busy === "pause" ? (
             spinner
@@ -84,7 +83,7 @@ export function PrintControls({
           onClick={() => run("resume", onResume)}
           aria-disabled={busy !== null}
           size="lg"
-          className="h-auto min-h-12 gap-2 whitespace-normal text-base"
+          className="h-auto min-h-[3.375rem] whitespace-normal px-3 py-2"
         >
           {busy === "resume" ? (
             spinner
@@ -100,9 +99,9 @@ export function PrintControls({
           if (!busy) setAsking(true);
         }}
         aria-disabled={busy !== null}
-        variant="outline"
+        variant="secondary"
         size="lg"
-        className="h-auto min-h-12 gap-2 whitespace-normal border-danger text-base text-danger"
+        className="h-auto min-h-[3.375rem] whitespace-normal px-3 py-2"
       >
         {busy === "cancel" ? spinner : <X className="h-4 w-4" aria-hidden />}
         {busy === "cancel" ? t("print.cancelling") : t("print.cancel")}

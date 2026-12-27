@@ -125,7 +125,9 @@ export function Gate({ children }: { children: ReactNode }) {
             >
               <Printer className="h-4 w-4 text-primary-foreground" />
             </div>
-            <span className="font-display text-lg font-bold">Mariner 2</span>
+            <span className="font-display text-lg font-semibold">
+              Mariner 2
+            </span>
           </div>
           {/* The language and the typeface, before anything is typed. */}
           <ThemeSwitcher />
@@ -137,10 +139,10 @@ export function Gate({ children }: { children: ReactNode }) {
           {access === "checking" && (
             <div
               role="status"
-              className="flex flex-col items-center rounded-lg border bg-card px-6 py-16"
+              className="flex flex-col items-center card px-6 py-16"
             >
               <Loader2
-                className="h-8 w-8 animate-spin text-primary"
+                className="h-8 w-8 animate-spin text-signal-ink"
                 aria-hidden
               />
               <h1 className="mt-4 text-sm font-normal text-muted-foreground">
@@ -169,7 +171,7 @@ export function Gate({ children }: { children: ReactNode }) {
               {/* Asking again shows "Opening Mariner…" meanwhile. */}
               <Button
                 ref={againButton}
-                variant="outline"
+                variant="secondary"
                 className="mt-4"
                 onClick={() => {
                   askedAgain.current = true;
@@ -240,9 +242,9 @@ function KeysOnly({ afterAForm }: { afterAForm: { current: boolean } }) {
     if (afterAForm.current) heading.current?.focus();
   }, [afterAForm]);
   return (
-    <div className="grid gap-4 rounded-lg border bg-card p-6">
+    <div className="grid gap-4 card p-6">
       <div>
-        <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold">
+        <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold">
           {t("signIn.heading")}
         </h1>
         {signedOutUnasked && (

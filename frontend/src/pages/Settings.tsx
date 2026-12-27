@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, LogOut, RotateCcw, TriangleAlert } from "lucide-react";
+import {
+  ChevronDown,
+  Loader2,
+  LogOut,
+  RotateCcw,
+  TriangleAlert,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessKeys } from "@/components/AccessKeys";
 import { Appearance } from "@/components/Appearance";
@@ -40,30 +46,39 @@ type Switch =
 // The parts that a link leads to.
 const LED_TO = ["diagnostics", "upkeep"];
 
+/** A part of the settings: a line that opens. What is in it is there all
+ * the same while it is closed, and keeps what was typed. */
 function Part({
   title,
   id,
+  open,
   children,
 }: {
   title: string;
   id?: string;
+  /** From the start. */
+  open?: boolean;
   children: ReactNode;
 }) {
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (open && details.current) details.current.open = true;
+  }, [open]);
   return (
-    <section
-      id={id}
-      className="grid scroll-mt-4 gap-4 rounded-lg border bg-card p-5"
-    >
-      {/* A link that leads to the part puts focus on its title. */}
-      <h2
+    <details ref={details} id={id} className="group card scroll-mt-4">
+      {/* A link that leads to the part opens it, and puts focus on it. */}
+      <summary
         id={id && `${id}-title`}
-        tabIndex={id ? -1 : undefined}
-        className="text-lg font-semibold focus:outline-none"
+        className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
       >
-        {title}
-      </h2>
-      {children}
-    </section>
+        <h2 className="text-lg">{title}</h2>
+        <ChevronDown
+          className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+          aria-hidden
+        />
+      </summary>
+      <div className="grid gap-4 px-5 pb-5 pt-1">{children}</div>
+    </details>
   );
 }
 
@@ -90,7 +105,9 @@ export default function Settings() {
     const part = window.location.hash.slice(1);
     if (!loaded || !LED_TO.includes(part)) return;
     const later = setTimeout(() => {
-      document.getElementById(part)?.scrollIntoView();
+      const there = document.getElementById(part);
+      if (there instanceof HTMLDetailsElement) there.open = true;
+      there?.scrollIntoView();
       document.getElementById(`${part}-title`)?.focus({ preventScroll: true });
     });
     return () => clearTimeout(later);
@@ -177,7 +194,7 @@ export default function Settings() {
   };
 
   const heading = (
-    <h1 className="mb-6 text-2xl font-bold">{t("settings.heading")}</h1>
+    <h1 className="mb-6 text-2xl font-semibold">{t("settings.heading")}</h1>
   );
 
   if (isLoading) {
@@ -186,9 +203,12 @@ export default function Settings() {
         {heading}
         <div
           role="status"
-          className="flex items-center justify-center rounded-lg border bg-card py-16"
+          className="flex items-center justify-center card py-16"
         >
-          <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
+          <Loader2
+            className="h-6 w-6 animate-spin text-signal-ink"
+            aria-hidden
+          />
           <span className="ml-2 text-sm text-muted-foreground">
             {t("settings.loading")}
           </span>
@@ -208,7 +228,7 @@ export default function Settings() {
         {heading}
         <div
           role="alert"
-          className="flex flex-col items-center rounded-lg border bg-card px-6 py-12 text-center"
+          className="flex flex-col items-center card px-6 py-12 text-center"
         >
           <TriangleAlert className="h-8 w-8 text-danger" aria-hidden />
           <h2 className="mt-3 text-lg font-semibold">
@@ -217,7 +237,11 @@ export default function Settings() {
           <p className="mt-1 max-w-prose text-sm text-muted-foreground">
             {errorText(error, t, lang)}
           </p>
-          <Button variant="outline" className="mt-4" onClick={() => refetch()}>
+          <Button
+            variant="secondary"
+            className="mt-4"
+            onClick={() => refetch()}
+          >
             {t("files.error.retry")}
           </Button>
         </div>
@@ -234,7 +258,7 @@ export default function Settings() {
         aria-describedby={`${setting}-hint`}
         aria-disabled={saving !== null}
         onChange={(event) => keep({ [setting]: event.target.checked })}
-        className="mt-1 h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
+        className="mt-1 h-5 w-5 shrink-0 accent-signal-ink ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
       />
       <div className="min-w-0">
         <label htmlFor={setting} className="font-medium">
@@ -253,9 +277,9 @@ export default function Settings() {
   return (
     <div className="container max-w-2xl py-6">
       {heading}
-      <div className="grid gap-5">
+      <div className="grid gap-3">
         {data.restart_needed && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-input bg-card p-5">
             {/* Not announced from here: the message that says "Saved"
                 says it, and this would have it read out twice. */}
             <p className="min-w-[min(100%,14rem)] flex-1 text-base leading-relaxed">
@@ -264,7 +288,7 @@ export default function Settings() {
             </p>
             {data.can_restart && (
               <Button
-                className="h-auto min-h-10 gap-2 whitespace-normal"
+                className="h-auto min-h-11 gap-2 whitespace-normal"
                 aria-disabled={restarting}
                 onClick={restart}
               >
@@ -278,6 +302,10 @@ export default function Settings() {
             )}
           </div>
         )}
+
+        <Part id="upkeep" open title={t("upkeep.title")}>
+          <Upkeep />
+        </Part>
 
         <Part title={t("settings.printer")}>
           <form
@@ -298,7 +326,7 @@ export default function Settings() {
                 autoComplete="off"
                 aria-describedby="printer-name-hint"
                 onChange={(event) => setName(event.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <p
                 id="printer-name-hint"
@@ -310,7 +338,7 @@ export default function Settings() {
             <div>
               <Button
                 type="submit"
-                variant="outline"
+                variant="secondary"
                 aria-disabled={saving !== null}
               >
                 {t("settings.name.save")}
@@ -331,10 +359,6 @@ export default function Settings() {
 
         <Part title={t("settings.prints")}>
           {box("adhesion_check", "settings.adhesion", "settings.adhesion.hint")}
-        </Part>
-
-        <Part id="upkeep" title={t("upkeep.title")}>
-          <Upkeep />
         </Part>
 
         <Part title={t("resins.title")}>
@@ -385,7 +409,7 @@ export default function Settings() {
           <ChangePassword />
           <div className="border-t pt-4">
             <Button
-              variant="outline"
+              variant="secondary"
               className="gap-2"
               onClick={() => {
                 signOut().catch((failure) =>
@@ -536,7 +560,7 @@ function ChangePassword() {
       <div>
         <Button
           type="submit"
-          className="h-auto min-h-10 gap-2 whitespace-normal"
+          className="h-auto min-h-11 gap-2 whitespace-normal"
           aria-disabled={busy}
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}

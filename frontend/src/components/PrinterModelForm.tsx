@@ -282,7 +282,7 @@ export function PrinterModelForm({
                   ),
                 })
               }
-              className="h-5 w-5 shrink-0 accent-primary ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="h-5 w-5 shrink-0 accent-signal-ink ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             />
             {t(`profile.form.builtIn.${kind}`)}
           </label>
@@ -292,15 +292,15 @@ export function PrinterModelForm({
       <div className="flex flex-wrap gap-3">
         <Button
           type="submit"
-          className="h-auto min-h-10 whitespace-normal"
+          className="h-auto min-h-11 whitespace-normal"
           aria-disabled={busy}
         >
           {t(was ? "profile.form.save" : "profile.form.use")}
         </Button>
         <Button
           type="button"
-          variant="outline"
-          className="h-auto min-h-10"
+          variant="secondary"
+          className="h-auto min-h-11"
           aria-disabled={busy}
           onClick={() => {
             // Sent already: it is too late to change one's mind.

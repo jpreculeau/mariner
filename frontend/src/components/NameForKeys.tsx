@@ -163,7 +163,7 @@ export function CommandForName({ name: known = "" }: { name?: string }) {
               </Fragment>
             ))}
           </code>
-          <Button type="button" variant="outline" onClick={copy}>
+          <Button type="button" variant="secondary" onClick={copy}>
             {t("settings.keys.command.copy")}
           </Button>
           <p className="text-base leading-relaxed text-muted-foreground">

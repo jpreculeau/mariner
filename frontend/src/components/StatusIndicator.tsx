@@ -9,22 +9,22 @@ const statusConfig: Record<
   idle: {
     label: "status.idle",
     dotClass: "bg-success",
-    textClass: "text-success",
+    textClass: "bg-secondary",
   },
   printing: {
     label: "status.printing",
-    dotClass: "bg-primary animate-pulse-glow",
-    textClass: "text-primary",
+    dotClass: "bg-signal-ink animate-pulse-glow",
+    textClass: "bg-signal/[0.17] text-signal-ink",
   },
   paused: {
     label: "status.paused",
     dotClass: "bg-warning",
-    textClass: "text-warning",
+    textClass: "bg-secondary text-warning",
   },
   offline: {
     label: "status.offline",
     dotClass: "bg-danger",
-    textClass: "text-danger",
+    textClass: "bg-secondary text-danger",
   },
 };
 
@@ -39,15 +39,16 @@ export function StatusIndicator({ status }: { status: PrinterStatus }) {
     <div
       role="status"
       aria-label={t("status.label", { status: label })}
-      className="flex items-center gap-2"
+      className={cn(
+        "flex min-w-0 items-center gap-2 rounded-full border border-[color:var(--edge)] px-3.5 py-1.5",
+        config.textClass,
+      )}
     >
       <div
-        className={cn("h-2.5 w-2.5 rounded-full", config.dotClass)}
+        className={cn("h-2 w-2 shrink-0 rounded-full", config.dotClass)}
         aria-hidden
       />
-      <span className={cn("font-mono text-sm font-medium", config.textClass)}>
-        {label}
-      </span>
+      <span className="text-sm font-semibold leading-tight">{label}</span>
     </div>
   );
 }

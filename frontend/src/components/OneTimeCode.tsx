@@ -126,8 +126,8 @@ export function OneTimeCode({ onChanged }: { onChanged?: () => void }) {
         <div className="flex flex-wrap gap-2">
           <Button
             data-code-button="first"
-            variant="outline"
-            className="h-auto min-h-10 whitespace-normal"
+            variant="secondary"
+            className="h-auto min-h-11 whitespace-normal"
             onClick={() => {
               opener.current = "first";
               if (!codeSet) {
@@ -145,8 +145,8 @@ export function OneTimeCode({ onChanged }: { onChanged?: () => void }) {
           </Button>
           {codeSet && (
             <Button
-              variant="outline"
-              className="h-auto min-h-10 whitespace-normal"
+              variant="secondary"
+              className="h-auto min-h-11 whitespace-normal"
               data-code-button="remove"
               onClick={() => {
                 opener.current = "remove";
@@ -223,7 +223,7 @@ export function OneTimeCode({ onChanged }: { onChanged?: () => void }) {
             <Button type="submit">{t("settings.code.confirm")}</Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setDoing("nothing");
                 setKey(null);
@@ -269,7 +269,7 @@ export function OneTimeCode({ onChanged }: { onChanged?: () => void }) {
             <Button type="submit">{t("settings.code.continue")}</Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setDoing("nothing");
                 setTyped("");
@@ -321,7 +321,7 @@ export function OneTimeCode({ onChanged }: { onChanged?: () => void }) {
             <Button type="submit">{t("settings.code.remove.confirm")}</Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setDoing("nothing");
                 setTyped("");

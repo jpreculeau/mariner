@@ -176,8 +176,8 @@ export function PasswordForm({
   const withKey = !choosing && !!above;
   if (notFromHere) {
     return (
-      <div className="grid gap-3 rounded-lg border bg-card p-6">
-        <h1 tabIndex={-1} className="text-2xl font-bold">
+      <div className="grid gap-3 card p-6">
+        <h1 tabIndex={-1} className="text-2xl font-semibold">
           {t(
             choosing
               ? "internet.notSetUp.heading"
@@ -214,13 +214,9 @@ export function PasswordForm({
   }
 
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      className="grid gap-5 rounded-lg border bg-card p-6"
-    >
+    <form onSubmit={submit} noValidate className="grid gap-5 card p-6">
       <div>
-        <h1 tabIndex={-1} className="text-2xl font-bold">
+        <h1 tabIndex={-1} className="text-2xl font-semibold">
           {t(choosing ? "choose.heading" : "signIn.heading")}
         </h1>
         {choosing && (

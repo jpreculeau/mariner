@@ -15,8 +15,9 @@ At the top of every page are the name of the printer, or its model where no name
 given, a word that says what it is doing (**Ready**, **Printing**, **Paused** or
 **Offline**) and a power symbol for
 :ref:`shutting down and restarting <Shutting down and restarting>`. The menu has four
-links: **Home**, **Files**, **History** and **Settings**. On a phone it stays at the
-bottom of the screen, under the thumb; on a computer it is in the bar at the top. The page
+links: **Home**, **Files**, **History** and **Settings**. On a phone or a
+tablet it stays at the bottom of the screen, under the thumb; on a computer it is in the
+bar at the top. The page
 you are on is marked.
 
 The home page
@@ -40,10 +41,13 @@ answer it says **Connecting to the printer…**.
   question. Of a file received and a print that ended, the later is first.
 * Nothing new: the page says **Ready to print**, with **Choose a file**. Below, **Last
   print** tells how the last one went: **Completed** or **Stopped**.
-* **Printing**: **Expected to finish around**, with the time in large, and whether it comes
-  **from the pace so far** or **from the slicer's estimate**; a progress bar, the layer it
-  is at, **Elapsed (estimate)**, **Remaining (estimate)** and the name of the file. Where
-  no end can be told, how far the print is takes its place. Two buttons:
+* **Printing**: how far the print is, in large, over a progress bar. Above it, the
+  picture the slicer put in the file, lit up to about the height reached. Under it, how
+  long is left and around when it ends, and whether that comes **from the pace so far** or
+  **from the slicer's estimate**; then the name of the file, the layer it is at and
+  **Elapsed (estimate)**. Where no end can be told, there is **Remaining (estimate)**
+  alone. A printer that does not say how far it is has no figure, and the page says so.
+  Two buttons:
   **Pause** and **Stop**. **Pause** acts at once, without asking; the page says **Print
   paused**.
   Beside them, or below on a phone, the print in pictures: one large, and
@@ -116,7 +120,8 @@ The files
 
 The page is headed **Files**, with the folder you are in under it (``/`` is
 the top). At the right are **New folder** and **Upload a file**; on a phone
-they show only their icons. Under them, the menu **Show** says which files are listed:
+they show only their icons. Under them, three buttons say
+which files are listed; the one in use is coloured:
 
 * **All files**: the folders and their files, as below.
 * **Printed lately**: the files printed before that are still there, in whatever folder,
@@ -275,7 +280,8 @@ The page is headed **Print history**. It lists the prints that have ended,
 newest first, whoever started them, and there is nothing to fill in: Mariner
 writes each one down by itself. The one under way is on the home page.
 
-* Each print gives its file, **Completed**, **Stopped** or **Outcome unknown**
+* Each print gives a picture of what it printed, while its file is there: of one that was
+  stopped, lit up to about where it stopped. Beside it are its file, **Completed**, **Stopped** or **Outcome unknown**
   as on the home page, the day and time it started, its duration, its layers,
   and the volume, the weight and the cost of the resin it used.
 * The resin is an estimate: what the slicer wrote in the file, or, for a print
@@ -287,7 +293,7 @@ writes each one down by itself. The one under way is on the home page.
 * **See the video**, where a timelapse was made of the print (see
   :doc:`cameras`).
 * **The file is no longer there.**, where it was deleted or renamed since.
-* **Totals** adds up what is known of the prints listed, and says how many
+* **Totals**, at the top, adds up what is known of the prints listed, and says how many
   have no known resin.
 * The costs, those of older prints included, are worked out from the price set
   now (see :doc:`configuration`): change the price and they all change.
@@ -299,8 +305,44 @@ is ``false``, the page says **No history is kept**.
 The Settings page
 -----------------
 
-The page is headed **Settings** and has fourteen parts. A change is
-kept when you press its button or tick its box, and the page says so.
+The page is headed **Settings** and has fourteen parts, each a line that opens when
+pressed. **Upkeep** is open from the start. A change is kept when you press its button or
+tick its box, and the page says so.
+
+Settings: Upkeep
+~~~~~~~~~~~~~~~~
+
+What wears is counted here, and nothing has to be done for it.
+
+- **Film of the vat**: the layers printed, those of prints that failed or were cancelled
+  as well, since each one pulls on the film; and the hours of printing.
+- **Screen**: for how long it was lit, which is what wears it: the exposure of each layer
+  printed, the first ones included. Not the length of the prints.
+- **Fan and charcoal filter**: for how long the fan was on, where one is set up in
+  Home Assistant or is the printer's own (see :doc:`home-assistant`). While Home Assistant
+  has not answered for some hours, up to when it is counted is said as well.
+
+Each says since when it counts: what was done before is not known. Mariner begins with the
+prints that its history has.
+
+To be reminded, type after how much, and press **Save**. The number is yours to choose,
+from what the maker of the part says. As a mark for the film, Anycubic says of its own
+`about ten thousand layers for FEP and thirty thousand for nFEP and ACF
+<https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
+A gauge then shows how far it is. Once it is reached, the home page says so, with
+**See the upkeep** that leads here, and the window of a file warns when the film will reach it during that print.
+It is a reminder to go and look: a count does not tell what is worn, and no print is held
+back. Leave it empty for no reminder.
+
+Press **The film was changed**, **The screen was changed** or **The filter was changed**
+when you have done it: that count starts again. **Take that back** undoes it. The filter has
+its button once a reminder is saved for it: until then Mariner does not know that there is
+one.
+
+A program reads all this at ``GET /api/upkeep``, and says one thing at a time at
+``POST /api/upkeep/film``, ``screen`` or ``filter``: ``{"changed": true}``, ``{"undo": true}``
+or ``{"limit": 30000}``, in layers for the film and in hours for the others, ``null`` for no
+reminder.
 
 Settings: Printer
 ~~~~~~~~~~~~~~~~~
@@ -338,12 +380,27 @@ answers. This is shown on the local network alone.
 Settings: Appearance
 ~~~~~~~~~~~~~~~~~~~~
 
-Three choices, each made at once, marked with a
-check, and kept by the browser. **Printer theme**: *ChiTu Cyan*, *Elegoo
-Mars*, *Elegoo Saturn* or *Anycubic Photon*. Until you choose one, the page takes the
-one of the printer's model, where there is one. **Typeface**: *Atkinson
-Hyperlegible* (**Letters drawn to be told apart**) or *OpenDyslexic*
-(**Weighted letters, for dyslexic readers**). **Language**: *English* or
+Each choice is made at once, marked with a check, and kept by the browser.
+
+* **Background**: **Dark**, which it is until you choose, **Light**, or **As the device**,
+  which goes from one to the other with it.
+* **Colours**, for the buttons, the page you are on, the switches and the gauges:
+  **Turquoise**, **Orange**, **Yellow**, **Red**, **Green**, **Rainbow**, **Bear** (the
+  colours of the flag of the bear community) or **High visibility**. That last one is for
+  who sees little: black and white alone, thick edges, larger letters, and what is chosen
+  is underlined.
+* **Brands**: colours close to those of *Elegoo*, *Anycubic*, *Phrozen*, *Prusa* and
+  *Formlabs*, which have no tie with Mariner.
+* **Typeface**: *Outfit, Atkinson Hyperlegible* (**Round titles, and text whose letters
+  cannot be confused**), *Atkinson Hyperlegible* (**Letters drawn to be told apart, in the
+  titles too**) or *OpenDyslexic* (**Weighted letters, for dyslexic readers**).
+
+Until you choose colours, the page takes those of the printer's model, where there are
+some: orange for an Elegoo Saturn, red for a Mars, green for an Anycubic Photon, and those
+of the brand for a Phrozen, a Prusa or a Formlabs. If your device asks for more contrast,
+the page starts with **High visibility** instead.
+
+**Language**: *English* or
 *Français*; the first time, the page uses the language of your browser if it
 has it. Before signing in, the palette at the top right has the same choices.
 
@@ -352,41 +409,6 @@ Settings: Prints
 
 One box, **Pause to check that the print holds on the plate**, off to begin
 with: see `Checking that a print holds`_.
-
-Settings: Upkeep
-~~~~~~~~~~~~~~~~
-
-What wears is counted here, and nothing has to be done for it.
-
-- **Film of the vat**: the layers printed, those of prints that failed or were cancelled
-  as well, since each one pulls on the film; and the hours of printing.
-- **Screen**: for how long it was lit, which is what wears it: the exposure of each layer
-  printed, the first ones included. Not the length of the prints.
-- **Fan and charcoal filter**: for how long the fan was on, where one is set up in
-  Home Assistant or is the printer's own (see :doc:`home-assistant`). While Home Assistant
-  has not answered for some hours, up to when it is counted is said as well.
-
-Each says since when it counts: what was done before is not known. Mariner begins with the
-prints that its history has.
-
-To be reminded, type after how much, and press **Save**. The number is yours to choose,
-from what the maker of the part says. As a mark for the film, Anycubic says of its own
-`about ten thousand layers for FEP and thirty thousand for nFEP and ACF
-<https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
-Once it is reached, the home page says so, with
-**See the upkeep** that leads here, and the window of a file warns when the film will reach it during that print.
-It is a reminder to go and look: a count does not tell what is worn, and no print is held
-back. Leave it empty for no reminder.
-
-Press **The film was changed**, **The screen was changed** or **The filter was changed**
-when you have done it: that count starts again. **Take that back** undoes it. The filter has
-its button once a reminder is saved for it: until then Mariner does not know that there is
-one.
-
-A program reads all this at ``GET /api/upkeep``, and says one thing at a time at
-``POST /api/upkeep/film``, ``screen`` or ``filter``: ``{"changed": true}``, ``{"undo": true}``
-or ``{"limit": 30000}``, in layers for the film and in hours for the others, ``null`` for no
-reminder.
 
 Settings: Resins
 ~~~~~~~~~~~~~~~~

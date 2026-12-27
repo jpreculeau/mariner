@@ -79,7 +79,7 @@ export function AskAgain({ withWhat = true }: { withWhat?: boolean }) {
       )}
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         aria-describedby={withWhat ? "access-again-what" : undefined}
         onClick={() => {
           setSaid(null);

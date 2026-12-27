@@ -2,9 +2,9 @@ import { useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCameraPicture, usePictureUrl } from "@/hooks/use-camera-picture";
 import { useCameras } from "@/hooks/use-cameras";
+import { ObjectReached } from "@/components/ObjectReached";
 import { api, ApiError, type CameraNow } from "@/lib/api";
 import { PROBLEMS } from "@/lib/cameras";
-import { extentOfImage, type Extent } from "@/lib/extent";
 import { formatMoment, useI18n } from "@/lib/i18n";
 import { remember, remembered } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -50,8 +50,10 @@ function Frame({
   const box = (
     <span
       className={cn(
-        "flex items-center justify-center overflow-hidden rounded-md border bg-muted",
-        large ? "h-[min(40vh,24rem)] w-full" : "h-16 w-full",
+        "flex items-center justify-center overflow-hidden bg-muted",
+        large
+          ? "h-[min(40vh,28rem)] w-full rounded-lg p-2"
+          : "h-16 w-full rounded-sm p-1",
       )}
     >
       {children}
@@ -61,7 +63,7 @@ function Frame({
   return (
     <figure className="min-w-0">
       {box}
-      <figcaption className="mt-2 text-sm leading-relaxed text-muted-foreground">
+      <figcaption className="mt-3 px-2 text-sm leading-relaxed text-muted-foreground">
         {caption}
       </figcaption>
     </figure>
@@ -163,13 +165,6 @@ function ObjectView({
 }: PrintViewsProps & { large: boolean }) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
-  const [extent, setExtent] = useState<Extent | null>(null);
-  const url = api.filePreviewUrl(fileName, 0);
-  const done = layers > 0 ? Math.min(1, Math.max(0, layer / layers)) : 0;
-  // From the top of the picture down to where the print has come.
-  const above = extent
-    ? extent.bottom - done * (extent.bottom - extent.top)
-    : 1;
   return (
     <Frame
       large={large}
@@ -178,22 +173,12 @@ function ObjectView({
       {failed ? (
         <Said large={large}>{t("views.object.none")}</Said>
       ) : (
-        <span className="relative flex h-full items-center">
-          <img
-            src={url}
-            alt={large ? t("views.object.alt") : ""}
-            className={cn(PICTURE, "opacity-30 grayscale")}
-            onLoad={(event) => setExtent(extentOfImage(event.currentTarget))}
-            onError={() => setFailed(true)}
-          />
-          <img
-            src={url}
-            alt=""
-            data-reached={above.toFixed(3)}
-            style={{ clipPath: `inset(${(above * 100).toFixed(1)}% 0 0 0)` }}
-            className={cn(PICTURE, "absolute inset-0 m-auto")}
-          />
-        </span>
+        <ObjectReached
+          url={api.filePreviewUrl(fileName, 0)}
+          done={layers > 0 ? layer / layers : 0}
+          alt={large ? t("views.object.alt") : ""}
+          onMissing={() => setFailed(true)}
+        />
       )}
     </Frame>
   );
@@ -249,15 +234,12 @@ export function PrintViews({ fileName, layer, layers }: PrintViewsProps) {
   const main = views.find(({ id }) => id === chosen) ?? views[0];
 
   return (
-    <section
-      aria-label={t("views.title")}
-      className="rounded-lg border bg-card p-4"
-    >
+    <section aria-label={t("views.title")} className="card p-3">
       <div key={main.id}>{main.draw(true)}</div>
       {views.length > 1 && (
         // All of them, the large one too: none moves under the finger, and
         // focus stays on the one pressed.
-        <ul className="mt-3 flex flex-wrap gap-2">
+        <ul className="mt-3 flex flex-wrap gap-2 px-1">
           {views.map(({ id, name, draw }) => (
             <li key={id} className="w-24 min-w-0">
               <button
@@ -267,7 +249,7 @@ export function PrintViews({ fileName, layer, layers }: PrintViewsProps) {
                   setChosen(id);
                   remember(CHOSEN, id);
                 }}
-                className="w-full rounded-md p-1 text-center text-sm text-muted-foreground aria-pressed:bg-primary/10 aria-pressed:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full rounded-md border-2 border-transparent p-1 text-center text-sm text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground"
               >
                 {draw(false)}
                 <span className="mt-1 block truncate">{name}</span>

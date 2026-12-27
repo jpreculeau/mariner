@@ -71,12 +71,12 @@ export function PrintWaiting() {
   const button = (
     what: "now" | "cancel",
     label: string,
-    variant: "default" | "outline",
+    variant: "default" | "secondary",
     act: () => Promise<Started | void>,
   ) => (
     <Button
       variant={variant}
-      className="h-auto min-h-10 gap-2 whitespace-normal"
+      className="h-auto min-h-11 gap-2 whitespace-normal"
       aria-disabled={doing !== null}
       onClick={() => carryOut(what, act)}
     >
@@ -94,16 +94,13 @@ export function PrintWaiting() {
       {...focus.area}
     >
       {waiting && (
-        <section
-          aria-labelledby="print-waiting"
-          className="rounded-lg border bg-card p-5"
-        >
+        <section aria-labelledby="print-waiting" className="card p-5">
           <h2
             id="print-waiting"
             className="flex items-center gap-2 text-base font-semibold"
           >
             <Thermometer
-              className="h-5 w-5 shrink-0 text-primary"
+              className="h-5 w-5 shrink-0 text-signal-ink"
               aria-hidden
             />
             {t("waiting.title")}
@@ -125,7 +122,7 @@ export function PrintWaiting() {
                 })}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {button("cancel", t("waiting.cancel"), "outline", () =>
+            {button("cancel", t("waiting.cancel"), "secondary", () =>
               api.cancelWaiting(waiting.id),
             )}
             {button("now", t("warmth.now"), "default", () =>
@@ -135,22 +132,19 @@ export function PrintWaiting() {
         </section>
       )}
       {sending && (
-        <section
-          aria-labelledby="print-sending"
-          className="rounded-lg border bg-card p-5"
-        >
+        <section aria-labelledby="print-sending" className="card p-5">
           <h2
             id="print-sending"
             className="flex items-center gap-2 text-base font-semibold"
           >
-            <Send className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+            <Send className="h-5 w-5 shrink-0 text-signal-ink" aria-hidden />
             {t("sending.title")}
           </h2>
           <p className="mt-2 font-mono text-sm [overflow-wrap:anywhere]">
             {sending.file}
           </p>
           <progress
-            className="mt-3 h-2 w-full accent-primary"
+            className="mt-3 h-2 w-full accent-signal-ink"
             aria-label={t("sending.title")}
             value={sending.sent}
             max={sending.size}
@@ -164,7 +158,7 @@ export function PrintWaiting() {
             })}
           </p>
           <div className="mt-4">
-            {button("cancel", t("waiting.cancel"), "outline", () =>
+            {button("cancel", t("waiting.cancel"), "secondary", () =>
               api.cancelWaiting(sending.id),
             )}
           </div>
@@ -192,7 +186,7 @@ export function PrintWaiting() {
                 {ended.heater_left_on && t("waiting.heaterLeft")}
               </p>
               <div className="mt-3">
-                {button("cancel", t("waiting.read"), "outline", () =>
+                {button("cancel", t("waiting.read"), "secondary", () =>
                   api.cancelWaiting(ended.id),
                 )}
               </div>

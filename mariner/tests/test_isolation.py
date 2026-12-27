@@ -75,3 +75,17 @@ class ConfigurationIsolationTest(TestCase):
                 config._get_config.cache_clear()
                 identity._machine_seed.cache_clear()
         self.assertEqual(left_behind, [])
+
+
+class HomeIsolationTest(TestCase):
+    def test_each_package_of_tests_is_kept_out_of_the_home(self) -> None:
+        # One that is run alone has nothing else to do it, and would write in
+        # the folder of the service, or in that of whoever runs it.
+        root = Path(mariner.__file__).parent
+        packages = {path.parent for path in root.rglob("test_*.py")}
+        self.assertIn(root / "server" / "links" / "tests", packages)
+        for package in sorted(packages - {root / "tests"}):
+            with self.subTest(package=str(package.relative_to(root))):
+                self.assertIn(
+                    "import mariner.tests", (package / "__init__.py").read_text()
+                )
