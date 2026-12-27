@@ -675,6 +675,21 @@ export const en = {
   "diagnostics.problems.error": "Error",
 
   // A print under way
+  "views.title": "The print, as it goes",
+  "views.layer": "Layer",
+  "views.layer.alt": "Layer {layer}, as the screen of the printer lights it",
+  "views.layer.caption":
+    "Layer {layer}, as the screen of the printer lights it.",
+  "views.layer.coming": "The picture of the layer is on its way…",
+  "views.layer.none": "The layers of this file cannot be shown.",
+  "views.object": "Object",
+  "views.object.alt": "The object, lit up to the height reached",
+  "views.object.caption":
+    "About how far the object is: its picture, lit up to the height reached.",
+  "views.object.none": "This file has no picture of its object.",
+  "error.layer_later":
+    "Another layer was drawn just now. The next one comes in a moment.",
+  "error.layer_not_shown": "The layers of this file cannot be shown.",
   "print.progress": "Print progress",
   "print.currentLayer": "Current layer",
   "print.totalLayers": "Total layers",

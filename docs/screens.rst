@@ -47,6 +47,12 @@ asks the printer again every 5 seconds. Until the first answer it says
   **from the pace so far** or **from the slicer's estimate**. Two buttons: **Pause** and, set apart from it, **Cancel
   print**. **Pause** acts at once, without asking; the page says **Print
   paused**.
+  Under the figures, the print in pictures: one large, and under it, small, the others
+  there are. Press a small one to have it large; the browser keeps your choice. They are
+  what each of your cameras sees (see :doc:`cameras`), the **Layer** being printed as the
+  screen of the printer lights it (``.ctb`` files alone), and the **Object**: the picture
+  the slicer put in the file, lit up to about the height reached. A layer that holds too
+  much is not drawn, and the page then says that it cannot be shown.
 * **Paused**: the same figures without the time of the end, and **Resume** where **Pause** was. The page
   says **Print resumed**.
 * While a print is to be paused to check that it holds on the plate (see
@@ -65,7 +71,7 @@ asks the printer again every 5 seconds. Until the first answer it says
   **Switch off**. The page may ask first: **Switch the heater on?** from the
   Internet, **Switch the fan off?** while a print is under way or the heater is on.
   See :doc:`home-assistant`.
-* Whatever the printer is doing, a part headed **Cameras** shows what your
+* Between prints, a part headed **Cameras** shows what your
   cameras see, once you added one (see :doc:`cameras`).
 * If Mariner itself does not answer, the page says **Mariner cannot be
   reached** and tries again by itself. No state word is shown then.

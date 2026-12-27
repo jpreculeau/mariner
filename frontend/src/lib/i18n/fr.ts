@@ -691,6 +691,23 @@ export const fr: Record<TextKey, string> = {
   "diagnostics.problems.what": "Quoi",
   "diagnostics.problems.error": "Erreur",
 
+  "views.title": "L'impression en images",
+  "views.layer": "Couche",
+  "views.layer.alt":
+    "Couche {layer}, telle que l'écran de l'imprimante l'éclaire",
+  "views.layer.caption":
+    "Couche {layer}, telle que l'écran de l'imprimante l'éclaire.",
+  "views.layer.coming": "L'image de la couche arrive…",
+  "views.layer.none": "Les couches de ce fichier ne peuvent pas être montrées.",
+  "views.object": "Objet",
+  "views.object.alt": "L'objet, éclairé jusqu'à la hauteur atteinte",
+  "views.object.caption":
+    "Où en est l'objet, à peu près\u00a0: son image, éclairée jusqu'à la hauteur atteinte.",
+  "views.object.none": "Ce fichier ne contient pas d'image de l'objet.",
+  "error.layer_later":
+    "Une autre couche vient d'être dessinée. La suivante arrive dans un instant.",
+  "error.layer_not_shown":
+    "Les couches de ce fichier ne peuvent pas être montrées.",
   "print.progress": "Avancement de l'impression",
   "print.currentLayer": "Couche en cours",
   "print.totalLayers": "Nombre de couches",

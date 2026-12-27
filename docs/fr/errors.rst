@@ -229,6 +229,14 @@ Fichiers et envois
      - ``resin_not_valid``
      - Donnez à la résine un nom de 1 à 60 caractères, et une couleur. Voir :doc:`screens`.
 
+   * - Une autre couche vient d'être dessinée. La suivante arrive dans un instant.
+     - ``layer_later``
+     - Rien : la page redemande toute seule. Voir :doc:`screens`.
+
+   * - Les couches de ce fichier ne peuvent pas être montrées.
+     - ``layer_not_shown``
+     - Rien : l'impression n'est pas concernée. Regardez une autre image. Voir :doc:`screens`.
+
    * - Rien n'a été changé : il y a déjà trop de résines. Retirez-en une d'abord.
      - ``resins_full``
      - Retirez une résine que vous n'avez plus, puis ajoutez celle-ci. Voir :doc:`screens`.

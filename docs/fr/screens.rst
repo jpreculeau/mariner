@@ -51,6 +51,13 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   boutons : **Mettre en pause** et, à part,
   **Annuler l'impression**. **Mettre en pause** agit tout de suite, sans demander ;
   la page affiche **Impression en pause**.
+  Sous les chiffres, l'impression en images : une grande et, dessous, en petit, les
+  autres. Appuyez sur une petite pour l'avoir en grand ; le navigateur garde votre choix.
+  Ce sont ce que voit chacune de vos caméras (voir :doc:`cameras`), la **Couche** en cours,
+  telle que l'écran de l'imprimante l'éclaire (fichiers ``.ctb`` seulement), et l'**Objet** :
+  l'image que le trancheur a mise dans le fichier, éclairée à peu près jusqu'à la hauteur
+  atteinte. Une couche trop chargée n'est pas dessinée, et la page dit alors qu'elle ne
+  peut pas être montrée.
 * **En pause** : les mêmes chiffres sans l'heure de fin, et **Reprendre** à la place de **Mettre en
   pause**. La page affiche **Impression reprise**.
 * Quand une impression doit être mise en pause pour vérifier son accroche (voir
@@ -71,7 +78,7 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   **Allumer le chauffage ?** depuis Internet, **Éteindre la ventilation ?** quand
   une impression est en cours ou que le chauffage est allumé. Voir
   :doc:`home-assistant`.
-* Quoi que fasse l'imprimante, une partie intitulée **Caméras** montre ce que voient vos
+* Entre les impressions, une partie intitulée **Caméras** montre ce que voient vos
   caméras, une fois que vous en avez ajouté une (voir :doc:`cameras`).
 * Si Mariner lui-même ne répond pas, la page affiche **Mariner est injoignable** et
   réessaie toute seule. Aucun mot d'état n'est alors affiché.

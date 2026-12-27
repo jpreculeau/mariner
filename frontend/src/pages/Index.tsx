@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PrintViews } from "@/components/PrintViews";
 import { PrintProgress } from "@/components/PrintProgress";
 import { AdhesionNotice } from "@/components/AdhesionNotice";
 import { PrintControls } from "@/components/PrintControls";
@@ -179,6 +180,11 @@ export default function Index() {
             </div>
             <AdhesionNotice check={data.adhesion_check} />
           </div>
+          <PrintViews
+            fileName={job.fileName}
+            layer={job.currentLayer}
+            layers={job.totalLayers}
+          />
           <PrintControls
             status={status}
             fileName={job.fileName}
@@ -237,7 +243,8 @@ export default function Index() {
 
       <Equipment />
 
-      <CameraPictures />
+      {/* Among the views of a print while there is one. */}
+      {status !== "printing" && status !== "paused" && <CameraPictures />}
 
       {status === "idle" && lastPrint && <LastPrintCard print={lastPrint} />}
     </div>

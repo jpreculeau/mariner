@@ -1401,6 +1401,12 @@ export const api = {
     return `${api.filePreviewUrl(filename, version)}&while_printing=0`;
   },
 
+  /** What one layer of a file lights; the first is number 1. */
+  async layerPicture(filename: string, layer: number): Promise<Blob> {
+    const query = `filename=${encodeURIComponent(filename)}&layer=${layer}`;
+    return (await answerTo(`/api/layer_picture?${query}`)).blob();
+  },
+
   async uploadFile(
     file: File,
     path: string = ".",

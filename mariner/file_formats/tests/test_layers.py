@@ -73,6 +73,33 @@ class DrawnFilesTest(TestCase):
             with self.subTest(name):
                 expect(sorted(self._layer(draw(boxes)).points)).to_equal(points)
 
+    def _picture(self, data: bytes, most: int) -> layers.Picture:
+        self.path.write_bytes(ctb_file([data]))
+        with open(self.path, "rb") as file:
+            return LayerReader(file, self.path).picture(0, most)
+
+    def test_a_picture_of_a_layer(self) -> None:
+        # Ten times smaller: a hair of a support is still there.
+        boxes = [(0, 0, 20, 10), (205, 101, 206, 102), (390, 299, 400, 300)]
+        width, rows = self._picture(draw(boxes), 40)
+        expect((width, len(rows))).to_equal((40, 30))
+        lit = [
+            (x, y) for y, row in enumerate(rows) for x, light in enumerate(row) if light
+        ]
+        expect(lit).to_equal([(0, 0), (1, 0), (20, 10), (39, 29)])
+
+    def test_a_picture_that_does_not_come_out_even(self) -> None:
+        width, rows = self._picture(draw([(0, 0, WIDTH, HEIGHT)]), 60)
+        # A point stands for seven.
+        expect((width, len(rows))).to_equal((58, 43))
+        expect(all(row == b"\xff" * 58 for row in rows)).to_equal(True)
+
+    def test_a_picture_of_what_does_not_hold_together(self) -> None:
+        whole = WIDTH * HEIGHT
+        for data in (run(0, whole - 2), run(0, whole - 5) + run(0x7F, 10), b""):
+            with self.assertRaises(MalformedFile):
+                self._picture(data, 40)
+
     def test_soft_edges_are_not_counted(self) -> None:
         expect(self._layer(draw([(0, 0, 10, 10)], brightness=0x3F)).points).to_equal([])
         expect(self._layer(draw([(0, 0, 10, 10)], brightness=0x40)).points).to_equal(

@@ -1,35 +1,14 @@
-import { useEffect, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { api, type CameraNow } from "@/lib/api";
+import type { CameraNow } from "@/lib/api";
 import { PROBLEMS } from "@/lib/cameras";
+import { useCameraPicture } from "@/hooks/use-camera-picture";
 import { useCameras } from "@/hooks/use-cameras";
 import { formatMoment, useI18n } from "@/lib/i18n";
 
 /** The last picture of one camera, or why there is none. */
 export function CameraPicture({ camera }: { camera: CameraNow }) {
   const { t, lang } = useI18n();
-  const { id, name, taken_at, problem } = camera;
-  const { data } = useQuery({
-    queryKey: ["camera-picture", id, taken_at],
-    queryFn: async () => ({
-      picture: await api.cameraPicture(id),
-      at: taken_at as number,
-    }),
-    enabled: taken_at !== null,
-    // The one before stays until the next is there, and is then let go.
-    placeholderData: keepPreviousData,
-    gcTime: 0,
-    staleTime: Infinity,
-  });
-  const [shown, setShown] = useState<{ url: string; at: number } | null>(null);
-  useEffect(() => {
-    if (!data) return;
-    const url = URL.createObjectURL(data.picture);
-    setShown({ url, at: data.at });
-    return () => URL.revokeObjectURL(url);
-  }, [data]);
-
-  const picture = problem ? null : shown;
+  const { name, problem } = camera;
+  const picture = useCameraPicture(camera);
   return (
     <figure className="min-w-0">
       {picture ? (

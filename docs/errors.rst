@@ -240,6 +240,14 @@ Files and uploads
      - ``resin_not_valid``
      - Give the resin a name of 1 to 60 characters, and a colour. See :doc:`screens`.
 
+   * - Another layer was drawn just now. The next one comes in a moment.
+     - ``layer_later``
+     - Nothing: the page asks again by itself. See :doc:`screens`.
+
+   * - The layers of this file cannot be shown.
+     - ``layer_not_shown``
+     - Nothing: the print is not concerned. Look at another picture. See :doc:`screens`.
+
    * - Nothing was changed: there are too many resins already. Remove one first.
      - ``resins_full``
      - Remove a resin you no longer have, then add this one. See :doc:`screens`.

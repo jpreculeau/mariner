@@ -62,6 +62,13 @@ class Span(NamedTuple):
     end: int
 
 
+class Picture(NamedTuple):
+    """Rows of one byte a point: dark, 0, or lit, 255."""
+
+    width: int
+    rows: List[bytearray]
+
+
 class Layer(NamedTuple):
     """The lit spans of a layer, and which section each of them is part of."""
 
@@ -143,6 +150,32 @@ def _spans(data: bytes, width: int, height: int) -> List[Span]:
     if not 0 <= width * height - position <= 1:
         raise MalformedFile("a layer does not cover the screen")
     return spans
+
+
+def _shrunk(data: bytes, width: int, height: int, step: int) -> Picture:
+    """The picture of a layer, *step* times smaller each way.
+
+    A point of it is lit as soon as one of those it stands for is, so that no
+    support is too thin to be seen.
+    """
+    across = (width + step - 1) // step
+    rows = [bytearray(across) for _ in range((height + step - 1) // step)]
+    position = 0
+    for brightness, length in _runs(data):
+        begin, position = position, position + length
+        if position > width * height:
+            raise MalformedFile("a layer does not cover the screen")
+        if brightness < _LIT:
+            continue
+        while begin < position:
+            row, start = divmod(begin, width)
+            end = min(width, start + position - begin)
+            first, last = start // step, (end - 1) // step + 1
+            rows[row // step][first:last] = b"\xff" * (last - first)
+            begin += end - start
+    if width * height - position > 1:
+        raise MalformedFile("a layer does not cover the screen")
+    return Picture(across, rows)
 
 
 def _gather(spans: List[Span]) -> Layer:
@@ -244,6 +277,15 @@ class LayerReader:
             raise UnreadableLayers("the file does not tell the size of its screen")
 
     def layer(self, number: int) -> Layer:
+        return _gather(_spans(self._stored(number), self._width, self._height))
+
+    def picture(self, number: int, most: int) -> Picture:
+        """What the layer lights, on *most* points a side at most."""
+        step = -(-max(self._width, self._height) // most)
+        return _shrunk(self._stored(number), self._width, self._height, step)
+
+    def _stored(self, number: int) -> bytes:
+        """The runs of a layer, as they were before they were masked."""
         if not 0 <= number < self.layer_count:
             raise IndexError(number)
         offset, length = self._place_of(number)
@@ -253,9 +295,7 @@ class LayerReader:
         if self._bytes_left < 0:
             raise UnreadableLayers("the layers hold too much")
         data = read_bytes(self._file, offset, length, "layer")
-        return _gather(
-            _spans(_unmask(data, self._seed, number), self._width, self._height)
-        )
+        return _unmask(data, self._seed, number)
 
     def _place_of(self, number: int) -> Tuple[int, int]:
         if not self._encrypted:

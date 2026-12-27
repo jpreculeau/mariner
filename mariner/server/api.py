@@ -41,6 +41,7 @@ from mariner.exceptions import (
     PrintJustStarted,
 )
 from mariner.file_formats import SlicedModelFile
+from mariner.file_formats.layers import UnreadableLayers
 from mariner.file_formats.reading import MalformedFile
 from mariner.file_formats.utils import (
     UnsupportedFileFormat,
@@ -53,6 +54,7 @@ from mariner.server import (
     diagnostics,
     film,
     home_assistant,
+    layer_picture,
     provenance,
     waiting,
 )
@@ -1175,6 +1177,42 @@ def file_preview() -> Response:
     response.headers.set("Content-Type", "image/png")
     response.headers.set("Content-Disposition", _shown_as(f"{path.name}.png"))
 
+    return response
+
+
+@api.route("/layer_picture", methods=["GET"])
+def show_layer_picture() -> Response:
+    """The picture of one layer of a file, the first being 1."""
+    path = _resolve_or_400(request.args.get("filename"))
+    layer = request.args.get("layer", type=int)
+    if layer is None or layer < 1 or not os.path.isfile(path):
+        abort(400)
+    try:
+        picture = layer_picture.draw(path, layer - 1)
+    except layer_picture.Later:
+        _refuse(
+            "layer_later",
+            "Ask Again Later",
+            "Another layer was drawn just now. The next one comes in a moment.",
+            503,
+        )
+    except (
+        UnreadableLayers,
+        UnsupportedFileFormat,
+        MalformedFile,
+        IndexError,
+        OSError,
+    ) as error:
+        # It may be so of every layer of a print.
+        logger.debug("No picture of layer %s of %r: %s", layer, path.name, error)
+        _refuse(
+            "layer_not_shown",
+            "Layer Not Shown",
+            "The layers of this file cannot be shown.",
+            404,
+        )
+    response = make_response(picture)
+    response.headers.set("Content-Type", "image/png")
     return response
 
 
