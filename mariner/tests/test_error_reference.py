@@ -13,7 +13,7 @@ frontend/src/lib/errors.ts (``errorText``) from an ``ApiError`` whose
 So the words of each row are taken from the Python sources, read as a syntax
 tree (``ast``) and not as text: the sentences are built from several string
 pieces, f-strings and conditions, which a regular expression cannot join
-without guessing. The six patterns of frontend/src/lib/i18n/codes.test.ts
+without guessing. The seven patterns of frontend/src/lib/i18n/codes.test.ts
 are still run, as a cross-check that the tree misses no code they find.
 
 Where a sentence has a part that changes (a file name, a number), the page
@@ -75,6 +75,7 @@ PATTERNS = [
     r'_refuse\(\s*"([a-z_]+)"',
     r'Refusal\(\s*"([a-z_]+)"',
     r'PasswordNotAllowed\(\s*"([a-z_]+)"',
+    r'CannotMove\.\w+: \(\s*"([a-z_]+)"',
     r'Usage\.\w+: \(\s*"([a-z_]+)"',
 ]
 # A part of a sentence that changes from one answer to the next.
@@ -297,6 +298,15 @@ def server_answers() -> Dict[str, Set[str]]:
                         if one in FROM_EXCEPTION:
                             words = exceptions[FROM_EXCEPTION[one]]
                         add(one, words)
+                for key, value in zip(node.keys, node.values):
+                    if (
+                        isinstance(key, ast.Attribute)
+                        and isinstance(key.value, ast.Name)
+                        and key.value.id == "CannotMove"
+                        and isinstance(value, ast.Tuple)
+                        and isinstance(value.elts[0], ast.Constant)
+                    ):
+                        add(value.elts[0].value, module.words(value.elts[2]))
                 for key, value in zip(node.keys, node.values):
                     if (
                         isinstance(key, ast.Attribute)

@@ -759,6 +759,18 @@ export const fr: Record<TextKey, string> = {
   "files.found": "Noms trouvés\u00a0: {count}",
   "files.noneFound": "Aucun nom ne contient cela ici.",
   "files.folder": "Dossier : {path}",
+  "files.free": "{size} libres",
+  "move.open": "Renommer ou déplacer",
+  "move.title.file": "Renommer ou déplacer ce fichier",
+  "move.title.folder": "Renommer ou déplacer ce dossier",
+  "move.text":
+    "Les impressions passées restent dans l'historique, sous le nouveau nom.",
+  "move.name": "Nom",
+  "move.folder": "Dossier",
+  "move.do": "Enregistrer",
+  "move.doing": "Enregistrement…",
+  "move.done": "Enregistré sous {path}",
+  "move.anyway": "Enregistrer quand même",
   "files.newFolder": "Nouveau dossier",
   "files.upload": "Envoyer un fichier",
   "files.uploading": "Envoi de {file} : {percent}",
@@ -904,6 +916,16 @@ export const fr: Record<TextKey, string> = {
     "Il n'y a pas assez de place pour enregistrer ce fichier. Libérez de la place et envoyez-le de nouveau.",
   "error.folder_too_deep":
     "Les dossiers ne peuvent pas être imbriqués plus profondément.",
+  "error.name_taken":
+    "Un fichier ou un dossier porte déjà ce nom à cet endroit, et rien n'a été changé. Choisissez un autre nom ou un autre dossier.",
+  "error.kind_changed":
+    "La fin du nom, après son dernier point, dit ce qu'est le fichier\u00a0: laissez-la telle quelle.",
+  "error.folder_into_itself":
+    "Un dossier ne peut pas être déplacé dans lui-même, ni dans un dossier qu'il contient.",
+  "error.transfer_in_progress":
+    "Un fichier est en cours d'envoi dans ce dossier. Réessayez une fois qu'il y est.",
+  "error.not_moved":
+    "Le nom ou le dossier n'a pas pu être changé\u00a0: le nom est peut-être trop long, ou le disque en lecture seule. Le journal de Mariner en dit plus.",
   "error.folder_exists": "Un dossier ou un fichier porte déjà ce nom.",
   "error.name_not_allowed":
     'Ce nom ne peut pas être utilisé. Évitez les apostrophes, les barres obliques et ces caractères\u00a0: \\\u00a0:\u00a0*\u00a0?\u00a0"\u00a0<\u00a0>\u00a0|\u00a0; ne le terminez pas par un point, et restez sous 255\u00a0caractères.',

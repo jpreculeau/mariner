@@ -119,7 +119,7 @@ to files sent from a slicer.
 A file stored before these rules existed, or put on the drive by other
 means, under a name they do not allow, can still be deleted from the web
 interface, from UVtools and from a slicer. It cannot be printed under that
-name.
+name: give it another one with **Rename or move**, in the window of the file.
 
 An upload is also refused with error 400 when the file is not in a format
 Mariner can print, when a folder already has that name, or when the name is

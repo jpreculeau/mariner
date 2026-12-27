@@ -14,6 +14,7 @@ import {
   Coins,
   Droplets,
   Flag,
+  Pencil,
   Play,
   Layers,
   Clock,
@@ -26,6 +27,7 @@ import { api, ApiError, type FileEntry, type Misfit } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { outcomesOf } from "@/lib/prints";
+import { MoveDialog } from "@/components/MoveDialog";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
 import { toast } from "@/components/ui/sonner";
 
@@ -49,6 +51,7 @@ export function FileDetailDialog({
   const [printerOffReason, setPrinterOffReason] = useState<string | null>(null);
   // Whether the reader is being asked if the file is really to be deleted.
   const [askingToDelete, setAskingToDelete] = useState(false);
+  const [moving, setMoving] = useState(false);
   // What is being done to the file: one thing at a time, each asked once
   // however often its button is pressed.
   const [busy, setBusy] = useState<"print" | "delete" | null>(null);
@@ -67,6 +70,7 @@ export function FileDetailDialog({
   useEffect(() => {
     setPrinterOffReason(null);
     setAskingToDelete(false);
+    setMoving(false);
   }, [shownPath]);
 
   const { data: details, dataUpdatedAt } = useQuery({
@@ -206,6 +210,19 @@ export function FileDetailDialog({
               : t("file.details.other")}
           </DialogDescription>
         </DialogHeader>
+
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5 justify-self-start"
+          aria-disabled={busy !== null}
+          onClick={() => {
+            if (!busy) setMoving(true);
+          }}
+        >
+          <Pencil className="h-3.5 w-3.5" aria-hidden />
+          {t("move.open")}
+        </Button>
 
         {file.can_be_printed && (
           <>
@@ -354,6 +371,14 @@ export function FileDetailDialog({
           )}
         </DialogFooter>
       </DialogContent>
+
+      <MoveDialog
+        path={file.path}
+        kind="file"
+        open={moving}
+        onOpenChange={setMoving}
+        onMoved={() => onOpenChange(false)}
+      />
 
       <Dialog open={askingToDelete} onOpenChange={setAskingToDelete}>
         <DialogContent className="sm:max-w-md">

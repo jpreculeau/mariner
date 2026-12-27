@@ -26,6 +26,7 @@ from mariner.server.printed_files import (
     Ended,
     Printed,
     PrintedFiles,
+    moved_name,
 )
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -416,6 +417,19 @@ class HistoryStore:
     def printed(self, filename: str) -> Optional[Printed]:
         with self._lock:
             return self._printed.of(filename)
+
+    def file_moved(self, old: str, new: str) -> None:
+        """A file or a folder has another name or place: its prints follow."""
+        with self._lock:
+            moved = False
+            for task in self._tasks:
+                name = moved_name(task.filename, old, new)
+                if name is not None:
+                    task.filename = name
+                    moved = True
+            if moved:
+                self._save_locked()
+            self._printed.file_moved(old, new)
 
     def screens_printed_on(self) -> List[Screen]:
         """The screens that files whose print completed were made for."""

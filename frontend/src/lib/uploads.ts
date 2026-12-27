@@ -3,6 +3,8 @@ import { createContext, useContext } from "react";
 /** A file being sent, and how much of it has gone: from 0 to 1. */
 export interface Sending {
   name: string;
+  /** The folder it goes to. */
+  path: string;
   fraction: number;
 }
 
@@ -20,6 +22,8 @@ export interface Uploads {
   busy: boolean;
   /** How many files are waiting behind the one under way. */
   waiting: number;
+  /** The folders files are being sent to, are to be, or may still be. */
+  folders: string[];
   /**
    * Send files to a folder, one after another, in order. Taken while
    * another is under way: they wait for their turn.

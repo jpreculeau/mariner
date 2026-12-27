@@ -140,6 +140,15 @@ class PrintedFilesTest(TestCase):
         printed = none_throws(store.printed("a.ctb"))
         expect((printed.stopped, printed.unknown)).to_equal((1, 1))
 
+    def test_what_a_name_becomes_when_something_is_moved(self) -> None:
+        for name, new in (
+            ("bust", "new"),
+            ("bust/a.ctb", "new/a.ctb"),
+            ("busts/a.ctb", None),
+            ("a/bust", None),
+        ):
+            expect(printed_files.moved_name(name, "bust", "new")).to_equal(new)
+
     def test_a_print_under_way_is_counted_once_it_has_ended(self) -> None:
         path = self.path.with_name("history.json")
         HistoryStore(path).start_task("a.ctb", 10)

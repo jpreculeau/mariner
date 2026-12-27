@@ -217,12 +217,34 @@ Files and uploads
      - For the first words, free room on the drive the files are kept on. For the second, free room on the drive of the computer Mariner runs on (``/var/tmp`` unless ``spool_directory`` under ``[http]`` names another place). Then send the file again. See :doc:`troubleshooting`.
 
    * - Folders can be *a number* deep at most. Make this one higher up.
+
+       Folders can be *a number* deep at most. Choose a folder higher up.
      - ``folder_too_deep``
-     - Make the folder higher up. See :ref:`File Names`.
+     - Make the folder, or put it, higher up. See :ref:`File Names`.
 
    * - A folder or a file of this name is already there. Give the folder another name.
      - ``folder_exists``
      - Give the folder another name. See :ref:`File Names`.
+
+   * - A file or a folder of this name is already there, and nothing was changed. Choose another name or another folder.
+     - ``name_taken``
+     - Choose another name or another folder. See :ref:`File Names`.
+
+   * - The end of the name, after its last dot, says what the file is: leave it as it was.
+     - ``kind_changed``
+     - Keep the end of the name, such as ``.ctb``. See :ref:`File Names`.
+
+   * - A folder cannot be moved into itself, nor into a folder it holds.
+     - ``folder_into_itself``
+     - Choose a folder outside it. See :ref:`File Names`.
+
+   * - A file is being sent into this folder. Try again once it is in.
+     - ``transfer_in_progress``
+     - Wait until the file is in, then try again. See :ref:`File Names`.
+
+   * - The name or the folder could not be changed: the name may be too long, or the drive read-only. Mariner's log says more.
+     - ``not_moved``
+     - Try a shorter name. If that changes nothing, look at Mariner's log. See :ref:`File Names`.
 
    * - This name cannot be used. Leave out apostrophes, slashes and the characters \\ : \* ? " < > \|, do not end it with a dot, and keep it under 255 characters.
      - ``name_not_allowed``

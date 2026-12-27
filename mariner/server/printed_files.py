@@ -73,6 +73,14 @@ def _read(kept: object) -> Optional[Printed]:
     return printed
 
 
+def moved_name(name: str, old: str, new: str) -> Optional[str]:
+    """What the file *name* is called once *old*, it or a folder that holds
+    it, is called *new*; None if it is neither."""
+    if name == old:
+        return new
+    return new + name.removeprefix(old) if name.startswith(f"{old}/") else None
+
+
 class PrintedFiles:
     """Not safe for threads by itself: the history calls it under its lock."""
 
@@ -114,6 +122,22 @@ class PrintedFiles:
 
     def note(self, ended: Ended) -> None:
         self._add(ended)
+        self._save()
+
+    def file_moved(self, old: str, new: str) -> None:
+        moved = {
+            name: moved_to
+            for name in self._files
+            for moved_to in [moved_name(name, old, new)]
+            if moved_to is not None
+        }
+        for name, moved_to in moved.items():
+            # What was printed under that name before is no longer there.
+            self._files[moved_to] = self._files.pop(name)
+        if moved:
+            self._save()
+
+    def _save(self) -> None:
         being_written = self._path.with_suffix(".tmp")
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)

@@ -39,6 +39,7 @@ from mariner.server.providers.sdcp.history import (
     forget_recorder,
     recorder,
 )
+from mariner.server.files import is_scratch_file
 from mariner.server.utils import (
     read_cached_preview,
     read_cached_sliced_model_file,
@@ -449,6 +450,7 @@ class MarinerServerTest(TestCase):
         response = self.client.get("/api/list_files")
         expect(response.get_json()).to_equal(
             {
+                "free_bytes": ANY,
                 "directories": [{"dirname": "subdir", "last_modified": ANY}],
                 "files": [
                     {
@@ -520,6 +522,7 @@ class MarinerServerTest(TestCase):
         response = self.client.get("/api/list_files?path=foo/bar/")
         expect(response.get_json()).to_equal(
             {
+                "free_bytes": ANY,
                 "directories": [{"dirname": "subdir", "last_modified": ANY}],
                 "files": [
                     {
@@ -676,6 +679,7 @@ class MarinerServerTest(TestCase):
         expect(response.status_code).to_equal(200)
         expect(response.get_json()).to_equal(
             {
+                "free_bytes": ANY,
                 "directories": [],
                 "files": [
                     {
@@ -2396,6 +2400,209 @@ class MarinerServerTest(TestCase):
         expect(body["code"]).to_equal("folder_too_deep")
         expect("16" in body["description"]).to_equal(True)
         expect(os.path.exists(f"/mnt/usb_share/{path}/d")).to_equal(False)
+
+    def _move(self, path: str, **to: str) -> Any:
+        return self.client.post("/api/move", query_string={"path": path, **to})
+
+    def _refused(self, code: str, path: str, status: int = 400, **to: str) -> None:
+        response = self._move(path, **to)
+        expect(response.status_code).to_equal(status)
+        expect(response.get_json()["code"]).to_equal(code)
+
+    def test_a_file_is_given_another_name(self) -> None:
+        response = self._move("foobar.ctb", name="Épée 2.ctb")
+        expect(response.status_code).to_equal(200)
+        expect(response.get_json()).to_equal({"path": "Épée 2.ctb"})
+        expect(self._stored("Épée 2.ctb")).to_equal(self.ctb_file_contents)
+        expect(os.path.exists("/mnt/usb_share/foobar.ctb")).to_equal(False)
+
+    def test_a_file_is_put_in_another_folder_and_back(self) -> None:
+        self.fs.create_dir("/mnt/usb_share/a/b")
+        response = self._move("foobar.ctb", folder="a/b")
+        expect(response.get_json()).to_equal({"path": "a/b/foobar.ctb"})
+        response = self._move("a/b/foobar.ctb", folder=".", name="back.ctb")
+        expect(response.get_json()).to_equal({"path": "back.ctb"})
+        expect(self._stored("back.ctb")).to_equal(self.ctb_file_contents)
+
+    def test_what_is_renamed_without_a_folder_stays_in_its_own(self) -> None:
+        self.fs.create_file("/mnt/usb_share/a/one.ctb", contents=b"1")
+        response = self._move("a/one.ctb", name="two.ctb")
+        expect(response.get_json()).to_equal({"path": "a/two.ctb"})
+
+    def test_a_folder_moves_with_all_it_holds(self) -> None:
+        self.fs.create_file("/mnt/usb_share/a/b/one.ctb", contents=b"1")
+        self.fs.create_dir("/mnt/usb_share/c")
+        response = self._move("a", folder="c", name="d")
+        expect(response.get_json()).to_equal({"path": "c/d"})
+        expect(self._stored("c/d/b/one.ctb")).to_equal(b"1")
+
+    def test_a_move_never_replaces_anything(self) -> None:
+        self.fs.create_file("/mnt/usb_share/taken.ctb", contents=b"other")
+        self.fs.create_dir("/mnt/usb_share/a/foobar.ctb")
+        self._refused("name_taken", "foobar.ctb", name="taken.ctb")
+        self._refused("name_taken", "foobar.ctb", folder="a")
+        self._refused("name_taken", "foobar.ctb", name="foobar.ctb")
+        expect(self._stored("taken.ctb")).to_equal(b"other")
+        expect(self._stored("foobar.ctb")).to_equal(self.ctb_file_contents)
+
+    def _as_on_fat(self) -> Any:
+        """Names that differ by their case alone are one entry, and giving it
+        the other is said to be done without being so."""
+        self.fs.is_case_sensitive = False
+        rename = os.rename
+
+        def as_linux_does(old: Any, new: Any) -> None:
+            if os.path.lexists(new) and os.path.samefile(old, new):
+                return
+            rename(old, new)
+
+        return patch("os.rename", side_effect=as_linux_does)
+
+    def test_the_case_of_a_name_alone_can_be_changed(self) -> None:
+        self.fs.create_dir("/mnt/usb_share/Busts")
+        with self._as_on_fat():
+            expect(self._move("foobar.ctb", name="FooBar.ctb").status_code).to_equal(
+                200
+            )
+            expect(self._move("Busts", name="busts").status_code).to_equal(200)
+        names = os.listdir("/mnt/usb_share")
+        expect("FooBar.ctb" in names and "busts" in names).to_equal(True)
+        expect("foobar.ctb" in names or "Busts" in names).to_equal(False)
+
+    def test_a_change_of_case_that_fails_leaves_the_name(self) -> None:
+        self.fs.is_case_sensitive = False
+        with patch(
+            "os.rename", side_effect=[None, OSError("away"), None]
+        ) as asked, self.assertLogs("mariner.server.api", level="WARNING"):
+            self._refused("not_moved", "foobar.ctb", name="FooBar.ctb")
+        (old, between), (again, _), (back, name) = (
+            call.args for call in asked.mock_calls
+        )
+        expect((again, back, name)).to_equal((between, between, old))
+        # Kept should the power go meanwhile.
+        expect(is_scratch_file(between.name)).to_equal(False)
+
+    def test_two_names_of_one_file_are_two_names(self) -> None:
+        os.link("/mnt/usb_share/foobar.ctb", "/mnt/usb_share/twin.ctb")
+        self._refused("name_taken", "foobar.ctb", name="twin.ctb")
+
+    def test_a_folder_that_cannot_be_read_stays(self) -> None:
+        self.fs.create_dir("/mnt/usb_share/a")
+        with patch(
+            "mariner.server.files.os.scandir", side_effect=OSError(5, "damaged")
+        ), self.assertLogs("mariner.server.api", level="WARNING"):
+            self._refused("not_moved", "a", name="b")
+        expect(os.path.isdir("/mnt/usb_share/a")).to_equal(True)
+
+    def test_a_move_keeps_to_the_files_directory(self) -> None:
+        self.fs.create_dir("/srv/elsewhere")
+        for path, to in (
+            ("", {"name": "a.ctb"}),
+            (".", {"name": "a"}),
+            ("../etc", {"name": "a"}),
+            ("foobar.ctb", {"folder": "../../srv/elsewhere"}),
+            ("foobar.ctb", {"folder": "/srv/elsewhere"}),
+        ):
+            expect(self._move(path, **to).status_code).to_equal(400)
+        for name in ("../a.ctb", "a/b.ctb", "", "..", "a:b.ctb", "it's.ctb"):
+            self._refused("name_not_allowed", "foobar.ctb", name=name)
+        self._refused(
+            "name_not_allowed", "foobar.ctb", name=".upload-0123456789abcdef.part"
+        )
+        expect(self._stored("foobar.ctb")).to_equal(self.ctb_file_contents)
+
+    def test_a_move_keeps_the_end_of_the_name_of_a_file_alone(self) -> None:
+        self._refused("kind_changed", "foobar.ctb", name="foobar.txt")
+        self._refused("kind_changed", "foobar.ctb", name="foobar")
+        self.fs.create_dir("/mnt/usb_share/v1.0")
+        expect(self._move("v1.0", name="v2.1").status_code).to_equal(200)
+
+    def test_a_move_of_what_is_gone_or_to_a_folder_that_is(self) -> None:
+        self._refused("file_gone", "gone.ctb", 404, name="other.ctb")
+        self._refused("folder_gone", "foobar.ctb", 404, folder="gone")
+        self._refused("folder_gone", "foobar.ctb", 404, folder="foobar.ctb")
+
+    def test_a_folder_does_not_go_into_itself(self) -> None:
+        self.fs.create_dir("/mnt/usb_share/a/b")
+        self._refused("folder_into_itself", "a", folder="a")
+        self._refused("folder_into_itself", "a", folder="a/b")
+        expect(os.path.isdir("/mnt/usb_share/a/b")).to_equal(True)
+
+    def test_a_folder_does_not_go_deeper_than_one_can_be_made(self) -> None:
+        self.fs.create_dir("/mnt/usb_share/" + "/".join(["d"] * 14))
+        self.fs.create_dir("/mnt/usb_share/two/more")
+        self.fs.create_dir("/mnt/usb_share/three/more/still")
+        self._refused("folder_too_deep", "three", folder="/".join(["d"] * 14))
+        response = self._move("two", folder="/".join(["d"] * 14))
+        expect(response.status_code).to_equal(200)
+
+    def test_a_folder_a_file_is_being_sent_into_stays(self) -> None:
+        self.fs.create_file("/mnt/usb_share/a/.upload-0123456789abcdef.part")
+        self._refused("transfer_in_progress", "a", name="b")
+        expect(os.path.isdir("/mnt/usb_share/a")).to_equal(True)
+
+    def test_a_link_stays_where_it_is(self) -> None:
+        self.fs.create_symlink("/mnt/usb_share/link.ctb", "/mnt/usb_share/foobar.ctb")
+        with self.assertLogs("mariner.server.api", level="WARNING") as logs:
+            self._refused("not_moved", "link.ctb", name="other.ctb")
+        expect([record.getMessage() for record in logs.records]).to_equal(
+            ["Could not move 'link.ctb': a link stays where it is"]
+        )
+        expect(os.path.islink("/mnt/usb_share/link.ctb")).to_equal(True)
+
+    def test_what_is_being_printed_keeps_its_name_and_place(self) -> None:
+        self.fs.create_file("/mnt/usb_share/a/one.ctb", contents=b"1")
+        self._printer_is_printing("a/one.ctb")
+        self._refused("file_in_use", "a/one.ctb", 409, name="two.ctb")
+        self._refused("file_in_use", "a", 409, name="b")
+        # Another one can be moved meanwhile.
+        expect(self._move("foobar.ctb", folder="a").status_code).to_equal(200)
+
+    def test_a_move_is_refused_by_a_silent_printer_unless_it_is_off(self) -> None:
+        self._printer_is_silent()
+        self._refused("printer_not_answering", "foobar.ctb", 409, name="b.ctb")
+        response = self._move(
+            "foobar.ctb", name="b.ctb", ignore_unreachable_printer="1"
+        )
+        expect(response.status_code).to_equal(200)
+
+    def test_a_drive_that_refuses_a_move_changes_nothing(self) -> None:
+        with patch(
+            "os.rename", side_effect=OSError(30, "Read-only file system")
+        ), self.assertLogs("mariner.server.api", level="WARNING"):
+            self._refused("not_moved", "foobar.ctb", name="b.ctb")
+        expect(self._stored("foobar.ctb")).to_equal(self.ctb_file_contents)
+
+    def test_the_prints_of_a_file_follow_it(self) -> None:
+        self.fs.create_dir("/mnt/usb_share/a")
+        self._record("foobar.ctb", 400)
+        self._move("foobar.ctb", folder="a", name="new.ctb")
+        self._move("a", name="b")
+        [file] = self.client.get("/api/printed_files").get_json()["files"]
+        expect(file["path"]).to_equal("b/new.ctb")
+        [entry] = self.client.get("/api/history").get_json()["prints"]
+        expect((entry["filename"], entry["file_gone"])).to_equal(("b/new.ctb", False))
+        # Kept so, too, and read again.
+        forget_recorder()
+        [entry] = self.client.get("/api/history").get_json()["prints"]
+        expect(entry["filename"]).to_equal("b/new.ctb")
+        expect(none_throws(recorder()).store.printed("foobar.ctb")).to_equal(None)
+
+    def test_the_folders_a_file_can_go_to(self) -> None:
+        expect(self.client.get("/api/folders").get_json()).to_equal({"folders": []})
+        for name in ("b", "a/deep", ".sdcp_uploads/x"):
+            self.fs.create_dir(f"/mnt/usb_share/{name}")
+        self.fs.create_symlink("/mnt/usb_share/link", "/mnt/usb_share/a")
+        folders = self.client.get("/api/folders").get_json()["folders"]
+        expect(folders).to_equal(["a", "a/deep", "b"])
+        with patch("mariner.server.files.MOST_FOLDERS", 2):
+            folders = self.client.get("/api/folders").get_json()["folders"]
+        expect(len(folders)).to_equal(2)
+
+    def test_the_list_says_how_much_room_is_left(self) -> None:
+        self.fs.set_disk_usage(1_000_000, "/mnt/usb_share")
+        free = self.client.get("/api/list_files").get_json()["free_bytes"]
+        expect(0 < free < 1_000_000).to_equal(True)
 
     def test_create_directory_duplicate(self) -> None:
         self.fs.create_dir("/mnt/usb_share/exists/")

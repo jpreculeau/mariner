@@ -1,5 +1,6 @@
 import logging
 import os
+import shutil
 import subprocess
 import threading
 import time
@@ -49,8 +50,11 @@ from mariner.file_formats.utils import (
 from mariner.printer import PrinterState, PrintStatus
 from mariner.server import adhesion, diagnostics, film, home_assistant
 from mariner.server.files import (
+    CannotMove,
     NotPrintable,
+    folders,
     is_directory,
+    move_entry,
     MAX_FOLDER_DEPTH,
     folder_depth,
     is_hidden_entry,
@@ -661,6 +665,7 @@ def list_files() -> Union[str, Response]:
             {
                 "directories": directories,
                 "files": files,
+                "free_bytes": shutil.disk_usage(path).free,
             }
         )
 
@@ -982,6 +987,94 @@ def _refuse_folder_gone() -> NoReturn:
         "the list was shown.",
         404,
     )
+
+
+_CANNOT_MOVE: Dict[str, Tuple[str, str, str]] = {
+    CannotMove.NAME_TAKEN: (
+        "name_taken",
+        "Name Already Taken",
+        "A file or a folder of this name is already there, and nothing was "
+        "changed. Choose another name or another folder.",
+    ),
+    CannotMove.INTO_ITSELF: (
+        "folder_into_itself",
+        "Folder Into Itself",
+        "A folder cannot be moved into itself, nor into a folder it holds.",
+    ),
+    CannotMove.TOO_DEEP: (
+        "folder_too_deep",
+        "Too Many Folders Deep",
+        f"Folders can be {MAX_FOLDER_DEPTH} deep at most. Choose a folder higher up.",
+    ),
+    CannotMove.TRANSFER: (
+        "transfer_in_progress",
+        "Transfer In Progress",
+        "A file is being sent into this folder. Try again once it is in.",
+    ),
+}
+
+
+@api.route("/folders", methods=["GET"])
+def list_folders() -> Response:
+    """Where a file can be moved to, besides the top folder."""
+    return jsonify({"folders": folders()})
+
+
+@api.route("/move", methods=["POST"])
+def move() -> Response:
+    """Give a file or a folder another name, another folder, or both."""
+    asked = request.args.get("path", "")
+    path = resolve_entry_in_files_directory(asked) if asked else None
+    if path is None:
+        abort(400)
+    name = safe_filename(request.args.get("name", path.name))
+    if name is None:
+        _refuse_name()
+    folder = request.args.get("folder")
+    # Renamed alone, it stays where it is.
+    parent = path.parent if folder is None else _resolve_or_400(folder)
+    if not os.path.isdir(parent):
+        _refuse_folder_gone()
+    if not os.path.lexists(path):
+        _refuse_gone()
+    if not os.path.isdir(path) and (
+        get_file_extension(name) != get_file_extension(path.name)
+    ):
+        _refuse(
+            "kind_changed",
+            "End Of The Name Changed",
+            "The end of the name, after its last dot, says what the file is: "
+            "leave it as it was.",
+        )
+    destination = resolve_entry_in_files_directory(str(parent / name))
+    if destination is None:
+        abort(400)
+    try:
+        with _guard_for_this_request()(path):
+            move_entry(path, destination)
+            root = config.get_files_directory().resolve()
+            history = recorder()
+            if history:
+                history.store.file_moved(
+                    path.relative_to(root).as_posix(),
+                    destination.relative_to(root).as_posix(),
+                )
+    except FileInUse as error:
+        _abort_file_in_use(error, replacing_it=False)
+    except CannotMove as error:
+        _refuse(*_CANNOT_MOVE[error.reason])
+    except FileNotFoundError:
+        _refuse_gone()
+    except OSError as error:
+        logger.warning("Could not move %r: %s", path.name, error)
+        _refuse(
+            "not_moved",
+            "Not Moved",
+            "The name or the folder could not be changed: the name may be too "
+            "long, or the drive read-only. Mariner's log says more.",
+        )
+    os.sync()
+    return jsonify({"path": destination.relative_to(root).as_posix()})
 
 
 @api.route("/create_directory", methods=["POST"])

@@ -39,13 +39,13 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       const giveUp = new AbortController();
       underWay.current = giveUp;
       setRefused(null);
-      setSending({ name: file.name, fraction: 0 });
+      setSending({ name: file.name, path, fraction: 0 });
       try {
         await api.uploadFile(
           file,
           path,
           { ignoreUnreachablePrinter },
-          (fraction) => setSending({ name: file.name, fraction }),
+          (fraction) => setSending({ name: file.name, path, fraction }),
           giveUp.signal,
         );
         queryClient.invalidateQueries({ queryKey: ["files", path] });
@@ -132,6 +132,9 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       sending,
       busy,
       waiting: queue.length,
+      folders: [sending, refused, ...queue].flatMap((one) =>
+        one ? [one.path] : [],
+      ),
       enqueue: (files, path) =>
         setQueue((line) => [...line, ...files.map((file) => ({ file, path }))]),
       cancel: () => underWay.current?.abort(),

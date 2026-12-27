@@ -119,6 +119,11 @@ not be listed**, with the button **Try again**.
 **Create** (**Creating…** while it works) and **Cancel**, and then the page
 says **Folder created**.
 
+In a folder, **Rename or move** (on a phone, a pencil) gives the folder another name or
+puts it in another one, with all it holds. It opens the window told under
+`One file`_. Under the folder you are in, the page says how much room is left on the drive,
+such as **2 GB free**.
+
 **Upload a file** opens the chooser of your device: you may pick several
 files. You may instead drop files on the list; while they are over it, the
 list says **Drop files here to upload them**. The files go to the folder you
@@ -150,6 +155,15 @@ for a printable file **Start print**.
 For a file printed before, a line says how its prints went and when the last one
 ended, and, if the file was replaced since, **The file was changed since: it may not
 print the same.**
+
+**Rename or move** opens a window with the field **Name**, the menu **Folder**, and the
+buttons **Save** and **Cancel**. The end of the name, such as ``.ctb``, says what the file
+is and stays. The page then says **Saved as /busts/dragon.ctb**. The history and the
+counts of prints follow. Nothing is ever replaced: if the name is taken there, the window says
+so. What is being printed keeps its name and its place until the print is over, and so does
+a folder this page is sending a file into. A file another device is sending to a folder
+that is moved meanwhile is refused, and has to be sent again. If the printer does not answer, the page asks first
+(**Printer not answering**), and **Save anyway** goes on: do so only if the printer is off.
 
 **Start print** asks nothing. The page says **Print started** and takes you
 to the dashboard. If the printer cannot start, for instance because it is

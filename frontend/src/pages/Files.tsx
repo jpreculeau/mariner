@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type FileEntry, type DirectoryEntry } from "@/lib/api";
 import { useSearchParams } from "react-router";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
+import { MoveDialog } from "@/components/MoveDialog";
 import { PrintedFiles } from "@/components/PrintedFiles";
 import { Thumbnail } from "@/components/Thumbnail";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ import {
   Loader2,
   CornerLeftUp,
   FolderPlus,
+  Pencil,
   TriangleAlert,
 } from "lucide-react";
 
@@ -59,6 +61,7 @@ export default function Files() {
   const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [movingFolder, setMovingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   // Why the folder asked for could not be made, until the name changes.
   const [folderError, setFolderError] = useState<string | null>(null);
@@ -236,6 +239,11 @@ export default function Files() {
           >
             {view === "all" ? shownPath : t(`files.show.${view}`)}
           </p>
+          {view === "all" && data?.free_bytes != null && (
+            <p className="text-sm text-muted-foreground">
+              {t("files.free", { size: fileSize(data.free_bytes) })}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -249,6 +257,17 @@ export default function Files() {
           />
           {/* On a phone only the icons show: the words stay for those who
               cannot see them. */}
+          {view === "all" && currentPath !== "." && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => setMovingFolder(true)}
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden />
+              <span className="sr-only sm:not-sr-only">{t("move.open")}</span>
+            </Button>
+          )}
           {view === "all" && (
             <Button
               variant="outline"
@@ -559,6 +578,19 @@ export default function Files() {
         file={selectedFile}
         open={dialogOpen}
         onOpenChange={setDialogOpen}
+      />
+
+      <MoveDialog
+        path={currentPath}
+        kind="folder"
+        notNow={
+          uploads.folders.some((one) => `${one}/`.startsWith(`${currentPath}/`))
+            ? t("error.transfer_in_progress")
+            : undefined
+        }
+        open={movingFolder}
+        onOpenChange={setMovingFolder}
+        onMoved={setCurrentPath}
       />
 
       <Dialog open={newFolderOpen} onOpenChange={setNewFolderOpen}>

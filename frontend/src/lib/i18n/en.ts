@@ -743,6 +743,17 @@ export const en = {
   "files.found": "Names found: {count}",
   "files.noneFound": "No name here has that in it.",
   "files.folder": "Folder: {path}",
+  "files.free": "{size} free",
+  "move.open": "Rename or move",
+  "move.title.file": "Rename or move this file",
+  "move.title.folder": "Rename or move this folder",
+  "move.text": "What was printed stays in the history, under the new name.",
+  "move.name": "Name",
+  "move.folder": "Folder",
+  "move.do": "Save",
+  "move.doing": "Saving…",
+  "move.done": "Saved as {path}",
+  "move.anyway": "Save anyway",
   "files.newFolder": "New folder",
   "files.upload": "Upload a file",
   "files.uploading": "Uploading {file}: {percent}",
@@ -886,6 +897,16 @@ export const en = {
   "error.upload_not_stored":
     "There is not enough space to store this file. Free some space and send it again.",
   "error.folder_too_deep": "Folders cannot be nested any deeper than this.",
+  "error.name_taken":
+    "A file or a folder of this name is already there, and nothing was changed. Choose another name or another folder.",
+  "error.kind_changed":
+    "The end of the name, after its last dot, says what the file is: leave it as it was.",
+  "error.folder_into_itself":
+    "A folder cannot be moved into itself, nor into a folder it holds.",
+  "error.transfer_in_progress":
+    "A file is being sent into this folder. Try again once it is in.",
+  "error.not_moved":
+    "The name or the folder could not be changed: the name may be too long, or the drive read-only. Mariner's log says more.",
   "error.folder_exists": "A folder or a file of this name is already there.",
   "error.name_not_allowed":
     'This name cannot be used. Leave out apostrophes, slashes and the characters \\ : * ? " < > |, do not end it with a dot, and keep it under 255 characters.',

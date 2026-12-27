@@ -87,6 +87,19 @@ describe("FileDetailDialog", () => {
     vi.mocked(toast.success).mockClear();
   });
 
+  it("closes once the file has another name", async () => {
+    vi.spyOn(api, "folders").mockResolvedValue({ folders: [] });
+    vi.spyOn(api, "move").mockResolvedValue({ path: "other.txt" });
+    const onOpenChange = renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Rename or move" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Name" }), {
+      target: { value: "other" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(vi.mocked(api.move).mock.calls[0][0]).toBe("model.txt");
+  });
+
   it("closes once the file is deleted", async () => {
     vi.spyOn(api, "deleteFile").mockResolvedValue();
     const onOpenChange = renderDialog();

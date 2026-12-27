@@ -386,6 +386,103 @@ def move_aside(path: Path) -> Path:
     return aside
 
 
+class CannotMove(Exception):
+    """Why an entry cannot be given another place. See the class constants."""
+
+    # Another entry has the name. Nothing is ever replaced by a move.
+    NAME_TAKEN = "name taken"
+    # A folder cannot be put in itself, nor in what it holds.
+    INTO_ITSELF = "into itself"
+    TOO_DEEP = "too deep"
+    # Something is being sent into it.
+    TRANSFER = "transfer in progress"
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _levels_below(folder: Path) -> int:
+    """How many folders deep what *folder* holds goes: 0 with none in it."""
+    levels = [len(Path(found).parts) for found, _, _ in walk(folder)]
+    if not levels:
+        raise OSError("the folder cannot be read")
+    return max(levels) - len(folder.parts)
+
+
+def move_entry(path: Path, destination: Path) -> None:
+    """Give the file or folder at *path* the name and place *destination*.
+
+    Both were resolved. To be called with starting a print and storing a
+    file held off (see ``printer_access.unless_in_use``), so that nothing
+    comes under the new name between the check and the move. Raises
+    CannotMove, with the reason, or FileNotFoundError for a hidden entry,
+    as for a missing one.
+    """
+    if _is_hidden(path) or not os.path.lexists(path):
+        raise FileNotFoundError(path)
+    if path.is_symlink():
+        # Elsewhere, what it says could lead to something else.
+        raise OSError("a link stays where it is")
+    other_case = False
+    if os.path.lexists(destination):
+        # Where names differ by their case alone, they are one entry, which
+        # can be given the other.
+        other_case = (
+            path.parent == destination.parent
+            and path.name != destination.name
+            and path.name.casefold() == destination.name.casefold()
+            and os.path.samefile(path, destination)
+        )
+        if not other_case:
+            raise CannotMove(CannotMove.NAME_TAKEN)
+    if path.is_dir():
+        inside = [destination.parent, *destination.parent.parents]
+        if any(os.path.samefile(path, folder) for folder in inside):
+            raise CannotMove(CannotMove.INTO_ITSELF)
+        if folder_depth(destination) + _levels_below(path) > MAX_FOLDER_DEPTH:
+            raise CannotMove(CannotMove.TOO_DEEP)
+        if holds_a_transfer_in_progress(path):
+            raise CannotMove(CannotMove.TRANSFER)
+    if not other_case:
+        os.rename(path, destination)
+        return
+    # Asked to give an entry the name it has, but for its case, the system may
+    # say that it is done and do nothing: it goes by another name. Not that of
+    # a scratch file, which is removed at the next start, should the power go.
+    between = path.with_name(f"{path.stem[:80]}-{secrets.token_hex(4)}{path.suffix}")
+    os.rename(path, between)
+    try:
+        os.rename(between, destination)
+    except OSError:
+        os.rename(between, path)
+        raise
+
+
+# More folders than anybody would go through in a list.
+MOST_FOLDERS = 500
+
+
+def folders() -> List[str]:
+    """The folders files can be put in, by their path in the files directory.
+
+    Hidden ones are left out, and links, which are not entered either."""
+    root = config.get_files_directory().resolve()
+    found: List[str] = []
+    for folder, subfolders, _ in walk(root):
+        subfolders[:] = sorted(
+            name
+            for name in subfolders
+            if not is_hidden_entry(name)
+            and not os.path.islink(os.path.join(folder, name))
+        )
+        if folder != str(root):
+            found.append(Path(folder).relative_to(root).as_posix())
+            if len(found) == MOST_FOLDERS:
+                break
+    return sorted(found)
+
+
 def modification_time(dir_entry: "os.DirEntry[str]") -> float:
     """When *dir_entry* was last modified, for sorting a listing.
 

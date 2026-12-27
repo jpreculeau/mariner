@@ -495,6 +495,80 @@ describe("Files", () => {
     ).toBeInTheDocument();
   });
 
+  it("says how much room is left on the drive", async () => {
+    vi.mocked(api.listFiles).mockResolvedValue({
+      directories: [],
+      files: [],
+      free_bytes: 2 * 1024 ** 3,
+    });
+    renderFiles();
+    expect(await screen.findByText(/^2(\.0)? G(i)?B free$/)).toBeVisible();
+  });
+
+  it("goes with the folder it is in when that one is moved", async () => {
+    vi.mocked(api.listFiles).mockResolvedValue({
+      directories: [{ dirname: "batch" }],
+      files: [],
+    });
+    vi.spyOn(api, "folders").mockResolvedValue({ folders: ["batch"] });
+    const move = vi.spyOn(api, "move").mockResolvedValue({ path: "busts" });
+    renderFiles();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Open folder batch" }),
+    );
+    // The top folder has neither a name nor a place to change.
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Rename or move" }),
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+      target: { value: "busts" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("region", { name: "Folder: /busts" }),
+    ).toBeInTheDocument();
+    expect(move.mock.calls[0].slice(0, 2)).toEqual([
+      "batch",
+      { name: "busts", folder: "." },
+    ]);
+    expect(api.listFiles).toHaveBeenLastCalledWith("busts");
+  });
+
+  it("does not move a folder a file is being sent into", async () => {
+    vi.mocked(api.listFiles).mockResolvedValue({
+      directories: [{ dirname: "batch" }],
+      files: [],
+    });
+    vi.spyOn(api, "folders").mockResolvedValue({ folders: ["batch"] });
+    vi.spyOn(api, "uploadFile").mockReturnValue(new Promise(() => {}));
+    const move = vi.spyOn(api, "move");
+    const input = renderFiles();
+    const open = { name: "Open folder batch" };
+    fireEvent.click(await screen.findByRole("button", open));
+    // Into a folder of that one.
+    fireEvent.click(await screen.findByRole("button", open));
+    await screen.findByRole("region", { name: "Folder: /batch/batch" });
+    pick(input, new File(["x"], "model.ctb"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Up to the folder above" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Rename or move" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+      target: { value: "busts" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "A file is being sent into this folder.",
+    );
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it("does not offer to move the top folder", async () => {
+    renderFiles();
+    await waitFor(() => expect(api.listFiles).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Rename or move" })).toBeNull();
+  });
+
   it("names its buttons whatever the width of the screen", () => {
     // On a phone only the icons show.
     renderFiles();

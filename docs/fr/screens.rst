@@ -128,6 +128,11 @@ les fichiers**, avec le bouton **Réessayer**.
 **Créer** (**Création…** pendant le travail) et **Annuler**, puis la page affiche
 **Dossier créé**.
 
+Dans un dossier, **Renommer ou déplacer** (sur un téléphone, un crayon) donne un autre nom
+au dossier ou le met dans un autre, avec tout ce qu'il contient. La fenêtre qui s'ouvre
+est décrite sous `Un fichier`_. Sous le dossier où vous êtes, la page dit la place qui
+reste sur le disque, par exemple **2 Go libres**.
+
 **Envoyer un fichier** ouvre le sélecteur de votre appareil : vous pouvez choisir
 plusieurs fichiers. Vous pouvez aussi déposer des fichiers sur la liste ; pendant
 qu'ils la survolent, la liste affiche **Déposez des fichiers ici pour les envoyer**.
@@ -162,6 +167,17 @@ nécessaire**, avec le **Coût de la résine** si un prix est réglé (voir
 Pour un fichier déjà imprimé, une ligne dit comment ses impressions se sont passées et
 quand la dernière a fini, et, si le fichier a été remplacé depuis, **Le fichier a été
 modifié depuis : le résultat peut différer.**
+
+**Renommer ou déplacer** ouvre une fenêtre avec le champ **Nom**, le menu **Dossier** et
+les boutons **Enregistrer** et **Annuler**. La fin du nom, comme ``.ctb``, dit ce qu'est le
+fichier et ne change pas. La page affiche ensuite **Enregistré sous
+/bustes/dragon.ctb**. L'historique et le compte des impressions suivent. Rien n'est jamais
+remplacé : si le nom est déjà pris à cet endroit, la fenêtre le dit. Ce qui est en cours
+d'impression garde son nom et sa place jusqu'à la fin, de même qu'un dossier où cette page
+envoie un fichier. Si un autre appareil envoie un fichier dans un dossier déplacé
+entre-temps, ce fichier est refusé et doit être envoyé de nouveau. Si l'imprimante ne répond pas, la page demande d'abord
+(**L'imprimante ne répond pas**), et **Enregistrer quand même** continue : seulement si
+l'imprimante est éteinte.
 
 **Lancer l'impression** ne demande rien. La page affiche **Impression lancée** et vous
 mène au tableau de bord. Si l'imprimante ne peut pas démarrer, par exemple parce

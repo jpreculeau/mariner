@@ -215,6 +215,26 @@ Fichiers et envois
      - ``folder_exists``
      - Donnez un autre nom au dossier. Voir :ref:`Noms de fichiers`.
 
+   * - Un fichier ou un dossier porte déjà ce nom à cet endroit, et rien n'a été changé. Choisissez un autre nom ou un autre dossier.
+     - ``name_taken``
+     - Choisissez un autre nom ou un autre dossier. Voir :ref:`Noms de fichiers`.
+
+   * - La fin du nom, après son dernier point, dit ce qu'est le fichier : laissez-la telle quelle.
+     - ``kind_changed``
+     - Gardez la fin du nom, comme ``.ctb``. Voir :ref:`Noms de fichiers`.
+
+   * - Un dossier ne peut pas être déplacé dans lui-même, ni dans un dossier qu'il contient.
+     - ``folder_into_itself``
+     - Choisissez un dossier en dehors de lui. Voir :ref:`Noms de fichiers`.
+
+   * - Un fichier est en cours d'envoi dans ce dossier. Réessayez une fois qu'il y est.
+     - ``transfer_in_progress``
+     - Attendez que le fichier soit arrivé, puis réessayez. Voir :ref:`Noms de fichiers`.
+
+   * - Le nom ou le dossier n'a pas pu être changé : le nom est peut-être trop long, ou le disque en lecture seule. Le journal de Mariner en dit plus.
+     - ``not_moved``
+     - Essayez un nom plus court. Si cela ne change rien, regardez le journal de Mariner. Voir :ref:`Noms de fichiers`.
+
    * - Ce nom ne peut pas être utilisé. Évitez les apostrophes, les barres obliques et ces caractères : \\ : \* ? \" < > \| ; ne le terminez pas par un point, et restez sous 255 caractères.
      - ``name_not_allowed``
      - Renommez le fichier ou le dossier, puis envoyez-le de nouveau. Voir :ref:`Noms de fichiers`.

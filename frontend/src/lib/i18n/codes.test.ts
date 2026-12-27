@@ -18,6 +18,7 @@ function serverCodes(): string[] {
     /_refuse\(\s*"([a-z_]+)"/g, // a request the page is told why not
     /Refusal\(\s*"([a-z_]+)"/g, // a request turned away
     /PasswordNotAllowed\(\s*"([a-z_]+)"/g, // a password that is not one
+    /CannotMove\.\w+: \(\s*"([a-z_]+)"/g, // what cannot be moved there
     /Usage\.\w+: \(\s*"([a-z_]+)"/g, // a file that cannot change now
   ];
   const codes = new Set<string>();

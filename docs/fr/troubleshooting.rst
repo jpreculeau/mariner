@@ -132,7 +132,8 @@ noms de dossiers et aux fichiers envoyés depuis un trancheur.
 Un fichier enregistré avant que ces règles existent, ou mis sur le disque USB par
 d'autres moyens, sous un nom qu'elles n'autorisent pas, peut toujours être
 supprimé depuis la page de Mariner, depuis UVtools et depuis un trancheur. Il ne
-peut pas être imprimé sous ce nom.
+peut pas être imprimé sous ce nom : donnez-lui en un
+autre avec **Renommer ou déplacer**, dans la fenêtre du fichier.
 
 Un envoi est aussi refusé avec l'erreur 400 quand le fichier n'est pas dans un
 format que Mariner sait imprimer, quand un dossier porte déjà ce nom, ou quand le

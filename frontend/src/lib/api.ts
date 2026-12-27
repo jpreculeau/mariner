@@ -124,6 +124,8 @@ export interface DirectoryEntry {
 }
 
 export interface FileListResponse {
+  /** Room left on the drive; not said by an older server. */
+  free_bytes?: number;
   files: FileEntry[];
   directories: DirectoryEntry[];
 }
@@ -1301,6 +1303,26 @@ export const api = {
       name,
     });
     await apiFetch(`/api/create_directory?${params.toString()}`, {
+      method: "POST",
+    });
+  },
+
+  /** The folders a file can be put in, besides the top one. */
+  async folders(): Promise<{ folders: string[] }> {
+    return apiFetch<{ folders: string[] }>("/api/folders");
+  },
+
+  /** Give a file or a folder another name or place; says where it is now. */
+  async move(
+    path: string,
+    to: { name: string; folder: string },
+    options: FileChangeOptions = {},
+  ): Promise<{ path: string }> {
+    const q = new URLSearchParams({ path, ...to });
+    if (options.ignoreUnreachablePrinter) {
+      q.set("ignore_unreachable_printer", "1");
+    }
+    return apiFetch<{ path: string }>(`/api/move?${q.toString()}`, {
       method: "POST",
     });
   },
