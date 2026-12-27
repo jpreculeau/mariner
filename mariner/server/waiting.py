@@ -24,7 +24,7 @@ from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner.exceptions import CommandNotSent, FileNotSelected, PrintAlreadyRunning
 from mariner.printer import PrintStatus
-from mariner.server import heating, home_assistant, printer_access, state
+from mariner.server import heating, home_assistant, printer_access, sending, state
 from mariner.server.files import (
     NotPrintable,
     printable_relative_path,
@@ -204,7 +204,10 @@ def _ask(filename: str, check_adhesion: Optional[bool]) -> None:
     name = printable_relative_path(filename)
     version = _version_of(name)
     status, _ = printer_access.read_status()
-    just_started = printer_access.file_just_started() is not None
+    just_started = (
+        printer_access.file_just_started() is not None
+        or sending.path_under_way() is not None
+    )
     idle = printer_access.is_confirmed_idle(status) and not just_started
     if version is None or not idle:
         raise Refused("printer_not_ready")
@@ -232,6 +235,7 @@ def _ask(filename: str, check_adhesion: Optional[bool]) -> None:
     wait = _Wait(held, name, version, check_adhesion, said, heats, not was_wanted)
     with _lock:
         _current, _ended = wait, None
+        sending.forget_ended()
         _keep(name)
     logger.info("%r is printed once it is warm enough", name)
     _woken.set()
@@ -264,9 +268,13 @@ def _switch_off(held: Held) -> bool:
         return False
 
 
-def _over(wait: _Wait, why: Optional[str]) -> None:
-    """See to what is left of a wait that was dropped already."""
+def _over(wait: _Wait, why: Optional[str], name: Optional[str] = None) -> None:
+    """See to what is left of a wait that was dropped already.
+
+    *name* is the file it ended with, if another took the place of its own.
+    """
     global _ended
+    name = name or wait.name
     left_on = False
     if (
         wait.heats
@@ -277,13 +285,13 @@ def _over(wait: _Wait, why: Optional[str]) -> None:
         left_on = not _switch_off(wait.held)
     with _lock:
         if _current is None:
-            _ended = _Ended(wait.id, wait.name, why, left_on)
+            _ended = _Ended(wait.id, name, why, left_on)
     if why is None:
-        logger.info("%r is being printed: it is warm enough", wait.name)
-        home_assistant.tell(Event.PRINT_LAUNCHED, wait.name)
+        logger.info("%r is being printed: it is warm enough", name)
+        home_assistant.tell(Event.PRINT_LAUNCHED, name)
     else:
-        logger.warning("%r was not printed after waiting: %s", wait.name, why)
-        home_assistant.tell(Event.PRINT_NOT_LAUNCHED, wait.name)
+        logger.warning("%r was not printed after waiting: %s", name, why)
+        home_assistant.tell(Event.PRINT_NOT_LAUNCHED, name)
 
 
 def _give_up(wait: _Wait, why: str) -> None:
@@ -319,16 +327,32 @@ def _launch(wait: _Wait) -> None:
             raise _NotAsItWas("file_changed")
 
     why: Optional[str] = None
+    is_sent = False
     with _lock:
         if _current is not wait:
             return
         try:
             # First, so that it cannot be started a second time.
             _drop()
-            printer_access.start_print(wait.name, wait.check_adhesion, still_so)
+            _, is_sent = printer_access.launch(
+                wait.name,
+                wait.check_adhesion,
+                still_so,
+                lambda why: _sent(wait, why),
+                wait.id,
+            )
         except Exception as error:
             why = _why_not(error)
-    _over(wait, why)
+    if not is_sent:
+        _over(wait, why)
+
+
+def _sent(wait: _Wait, why: Optional[str], name: Optional[str] = None) -> None:
+    """The file of a wait that was dropped went to the printer first."""
+    if why != sending.GIVEN_UP:
+        _over(wait, why, name)
+    elif wait.heats and wait.may_switch_off:
+        _switch_off(wait.held)
 
 
 def look() -> None:
@@ -360,7 +384,8 @@ def _consider(wait: _Wait) -> Optional[str]:
     if _version_of(wait.name) != wait.version:
         return "file_changed"
     status, _ = printer_access.read_status()
-    if printer_access.is_printing(status):
+    if printer_access.is_printing(status) or sending.path_under_way() is not None:
+        # Or another file is on its way to be, as a slicer asked.
         return "printing"
     idle = printer_access.is_confirmed_idle(status)
     wait.printer_missed = 0 if idle else wait.printer_missed + 1
@@ -426,7 +451,19 @@ def start_by_hand(
             if wait is not None:
                 _drop()
             _ended = None
-            printer_access.start_print(filename, check_adhesion)
+
+            def sent(why: Optional[str]) -> None:
+                if why is not None and wait is not None:
+                    _sent(wait, why, filename)
+
+            printer_access.launch(
+                filename,
+                check_adhesion,
+                None,
+                None if wait is None else sent,
+                # Another file is not the one that waited.
+                wanted,
+            )
         except Exception as error:
             failed = error
     if failed is not None:
@@ -438,9 +475,16 @@ def start_by_hand(
 def cancel(wanted: object) -> None:
     """Give up the wait *wanted*, or stop saying how it ended."""
     global _ended
+    if sending.cancel(wanted):
+        return
     with _lock:
         wait = _current
         if wait is None or wait.id != wanted:
+            if sending.cancel(wanted):
+                # Its file began to be sent while this waited for the lock.
+                return
+            if sending.is_starting(wanted):
+                raise Refused("wait_started")
             if _ended is None or _ended.id != wanted:
                 raise Refused("wait_over")
             if _ended.why is None:
@@ -490,7 +534,13 @@ def shown() -> Dict[str, Any]:
             "why": ended.why,
             "heater_left_on": ended.heater_left_on,
         }
-    return {"waiting": waiting, "ended": ended_as}
+    sent = sending.shown()
+    if sent["ended"] is not None:
+        ended_as = {**sent["ended"], "heater_left_on": False}
+    said = {"waiting": waiting, "ended": ended_as}
+    if sent["sending"] is not None:
+        said["sending"] = sent["sending"]
+    return said
 
 
 waiting_api = Blueprint("waiting", __name__, url_prefix="/api/waiting")
@@ -541,7 +591,7 @@ _REFUSALS = [
     {
         "code": "wait_started",
         "title": "Already Started",
-        "description": "Too late: it was warm enough, and the print has started.",
+        "description": "Too late: the print has started.",
     },
     {
         "code": "wait_file_changed",

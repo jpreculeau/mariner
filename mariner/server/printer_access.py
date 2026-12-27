@@ -39,13 +39,15 @@ long as the printer takes to answer: seconds when it is silent.
 import os
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from enum import Enum
 from pathlib import Path
-from typing import Callable, Iterator, Optional, Tuple, Type
+from typing import Any, Callable, Iterator, Optional, Tuple, Type
 
 import serial
+from pyre_extensions import none_throws
 
+from mariner import config
 from mariner.exceptions import (
     CommandNotSent,
     FileNotSelected,
@@ -60,6 +62,7 @@ from mariner.printer import (
     forget_firmware_version,
     retained_firmware_version,
 )
+from mariner.server import links, sending
 from mariner.server.files import printable_relative_path, resolve_in_files_directory
 from mariner.server.utils import retry
 
@@ -170,10 +173,17 @@ def forget_everything() -> None:
     with _memory_lock:
         _last_status = None
         _just_started = None
+    sending.forget_everything()
     forget_firmware_version()
 
 
-def _forget_last_status() -> None:
+def forget_printer() -> None:
+    """Forget what the printer said: another one is spoken to from now on."""
+    forget_status()
+    forget_firmware_version()
+
+
+def forget_status() -> None:
     global _last_status
     with _memory_lock:
         _last_status = None
@@ -182,8 +192,15 @@ def _forget_last_status() -> None:
 @contextmanager
 def _open_printer() -> Iterator[ChiTuPrinter]:
     with _serial_lock:
-        with ChiTuPrinter() as printer:
+        with _printer() as printer:
             yield printer
+
+
+def _printer() -> Any:
+    kind, address = config.get_printer_link()
+    if kind == links.SERIAL:
+        return ChiTuPrinter()
+    return links.open_link(kind, address)
 
 
 @contextmanager
@@ -198,7 +215,7 @@ def printer_session() -> Iterator[ChiTuPrinter]:
         try:
             yield printer
         finally:
-            _forget_last_status()
+            forget_status()
 
 
 def stop_print() -> None:
@@ -213,13 +230,20 @@ def stop_print() -> None:
     from mariner.server import adhesion
     from mariner.server.providers.sdcp.history import recorder
 
-    with printer_session() as printer:
-        printer.stop_printing()
-        adhesion.forget()
-        # Before anybody can read the status the command led to.
-        history = recorder()
-        if history is not None:
-            history.stop_asked()
+    if sending.give_up() and read_status()[0].state == PrinterState.IDLE:
+        # It has not begun. Another print may have, from the printer's screen:
+        # unless the printer says that it is at rest, it is told to stop.
+        return
+    # About to begin, it is stopped once it has.
+    about_to_begin = sending.path_under_way() is not None
+    with _change_lock if about_to_begin else nullcontext():
+        with printer_session() as printer:
+            printer.stop_printing()
+            adhesion.forget()
+            # Before anybody can read the status the command led to.
+            history = recorder()
+            if history is not None:
+                history.stop_asked()
 
 
 def pause_print_if(still: Callable[[PrintStatus, str], bool]) -> bool:
@@ -286,13 +310,80 @@ def start_print(
 
     *only_if* is given what the printer just reported, once no file can change
     any more: whatever it raises is raised here, and nothing was sent.
+
+    A printer that prints from its own memory is sent the file first: that goes
+    on after this returned (see ``launch``).
     """
+    return launch(name, check_adhesion, only_if)[0]
+
+
+def launch(
+    name: str,
+    check_adhesion: Optional[bool] = None,
+    only_if: Optional[Callable[[PrintStatus], None]] = None,
+    when_over: Optional[sending.Over] = None,
+    asked_as: Optional[str] = None,
+) -> Tuple[str, bool]:
+    """As ``start_print``, and whether the file is being sent to the printer.
+
+    The print is then started later, if nothing has changed: *when_over* is
+    told how that went, and only then (see ``sending``, for *asked_as* too).
+    """
+    with _change_lock:
+        relative_path = printable_relative_path(name)
+        if config.get_printer_link()[0] == links.SERIAL:
+            return (_start_now(relative_path, check_adhesion, only_if), False)
+        status, _ = read_status()
+        if status.state in _ACTIVE_STATES or sending.path_under_way() is not None:
+            raise PrintAlreadyRunning()
+        if file_just_started() is not None:
+            raise PrintJustStarted()
+        if only_if is not None:
+            only_if(status)
+        path = none_throws(resolve_in_files_directory(relative_path))
+        version, link = _version(path), config.get_printer_link()
+
+        def still_so(status: PrintStatus) -> None:
+            if config.get_printer_link() != link:
+                raise sending.NotAsItWas("settings_changed")
+            if not is_confirmed_idle(status):
+                raise sending.NotAsItWas("printer_silent")
+            try:
+                same = _version(path) == version
+            except OSError:
+                same = False
+            if not same:
+                raise sending.NotAsItWas("file_changed")
+            sending.commit()
+
+        sending.begin(
+            relative_path,
+            path,
+            _printer().send,
+            lambda: not read_status()[0].receiving,
+            lambda: _start_now(relative_path, check_adhesion, still_so),
+            when_over,
+            asked_as,
+        )
+        return (relative_path, True)
+
+
+def _version(path: Path) -> Tuple[int, int]:
+    said = path.stat()
+    return (said.st_size, said.st_mtime_ns)
+
+
+def _start_now(
+    relative_path: str,
+    check_adhesion: Optional[bool],
+    only_if: Optional[Callable[[PrintStatus], None]],
+) -> str:
+    """Give the printer the command to print, as ``start_print`` has it."""
     # Here, not at the top: these import this module.
     from mariner.server import adhesion
     from mariner.server.providers.sdcp.history import recorder
 
     with _change_lock:
-        relative_path = printable_relative_path(name)
         status, _ = read_status()
         if status.state in _ACTIVE_STATES:
             raise PrintAlreadyRunning()
@@ -341,7 +432,23 @@ def _query_printer() -> Tuple[PrintStatus, str]:
             )
         except TRANSIENT_ERRORS:
             selected_file = ""
-        return (status, selected_file or "")
+        return (status, _named_here(selected_file or ""))
+
+
+def _named_here(told: str) -> str:
+    """The name Mariner has for the file that the printer calls *told*: one
+    that was sent the file does not know the folder it came from."""
+    if not told or config.get_printer_link()[0] == links.SERIAL:
+        return told
+    # Here, not at the top: it imports this module.
+    from mariner.server.providers.sdcp.history import recorder
+
+    history = recorder()
+    # The second outlasts a restart.
+    for name in (sending.last_name(), history.store.open_print()[0] if history else ""):
+        if os.path.basename(name) == told:
+            return name
+    return told
 
 
 def read_status() -> Tuple[PrintStatus, str]:
@@ -558,7 +665,8 @@ def usage_of(path: Path) -> Usage:
             return Usage.UNIDENTIFIED_PRINT
         return Usage.PRINTING if _concerns(printing, path) else Usage.FREE
 
-    started = file_just_started()
+    # Being sent, it is about to be printed.
+    started = sending.path_under_way() or file_just_started()
     if started is not None and _concerns(started, path):
         return Usage.JUST_STARTED
     if is_confirmed_idle(status):

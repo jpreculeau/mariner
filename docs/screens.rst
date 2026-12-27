@@ -330,6 +330,11 @@ not published by ELEGOO. **Remove this model** takes away what you added; one th
 comes with Mariner is then as it was. **Export this profile** saves the one in use, to
 pass on. How such a file is written: :ref:`Printer profiles`.
 
+At the end, **How Mariner reaches the printer**: by its cable, or over the network for a
+printer that allows it (see :ref:`Printers reached over the network`). Give the
+**Address of the printer**, then **Save and try** says at once whether the printer
+answers. This is shown on the local network alone.
+
 Settings: Appearance
 ~~~~~~~~~~~~~~~~~~~~
 

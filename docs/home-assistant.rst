@@ -387,7 +387,7 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
    * - ``print_launched``
      - A print that waited until it was warm enough was started by Mariner.
    * - ``print_not_launched``
-     - A print that waited was not started. The home page says why.
+     - A print that waited, or whose file was sent to the printer first, was not started. The home page says why.
    * - ``print_finished``
      - It reached its end.
    * - ``print_stopped``

@@ -264,6 +264,46 @@ class SettingsApiTest(_WithState):
             response = self.client.post("/api/settings", json=body)
             expect(response.status_code).to_equal(400)
 
+    def test_the_way_to_the_printer(self) -> None:
+        def told() -> Any:
+            return self.client.get("/api/settings").get_json()["printer_link"]
+
+        expect(told()).to_equal({"kind": "serial", "address": ""})
+        link = {"kind": "sdcp", "address": "192.0.2.4"}
+        with patch("mariner.server.printer_access.forget_printer") as forget:
+            response = self.client.post("/api/settings", json={"printer_link": link})
+        expect(response.get_json()["printer_link"]).to_equal(link)
+        # What the other printer said is not taken for this one's word.
+        expect(forget.call_count).to_equal(1)
+        expect(config.get_printer_link()).to_equal(("sdcp", "192.0.2.4"))
+        response = self.client.post(
+            "/api/settings", json={"printer_link": {"kind": "sdcp", "address": "/"}}
+        )
+        expect(response.status_code).to_equal(400)
+        expect(told()).to_equal(link)
+        self.client.post("/api/settings", json={"printer_link": None})
+        expect(told()["kind"]).to_equal("serial")
+
+    def test_the_way_to_the_printer_is_not_for_the_internet(self) -> None:
+        far = {"REMOTE_ADDR": "203.0.113.9"}
+        response = self.client.post(
+            "/api/settings",
+            json={"printer_link": {"kind": "sdcp", "address": "192.0.2.4"}},
+            environ_base=far,
+        )
+        expect(response.status_code).to_equal(403)
+        expect(response.get_json()["code"]).to_equal("local_network_only")
+        response = self.client.get("/api/settings", environ_base=far)
+        expect(response.get_json()["printer_link"]).to_equal(None)
+        expect(config.get_printer_link()[0]).to_equal("serial")
+
+    def test_the_way_to_the_printer_in_the_file(self) -> None:
+        with patch(
+            "mariner.config._get_config",
+            return_value={"printer": {"link": "sdcp", "address": "p.lan"}},
+        ):
+            expect(config.get_printer_link()).to_equal(("sdcp", "p.lan"))
+
     def test_they_are_not_shown_nor_changed_without_signing_in(self) -> None:
         patch.stopall()
         self.addCleanup(patch.stopall)

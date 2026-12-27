@@ -101,6 +101,12 @@ class PrintStatus:
     # whenever it is not known, such as when the port could not be opened
     # for another reason or failed while it was being read.
     silent: bool = False
+    # The layer under way, the first being 1, and how many there are, where the
+    # printer says so itself: over the serial line, they come from the file.
+    layer: Optional[int] = None
+    layer_count: Optional[int] = None
+    # Whether it is taking a file, or seeing that it has it whole.
+    receiving: bool = False
 
 
 PortFactory = Callable[[], serial.Serial]

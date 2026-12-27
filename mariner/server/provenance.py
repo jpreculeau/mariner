@@ -129,7 +129,7 @@ def is_local(address: object) -> bool:
     return False
 
 
-def _body(what: str) -> Dict[str, str]:
+def local_only(what: str) -> Dict[str, str]:
     return {
         "code": "local_network_only",
         "title": "Local Network Only",
@@ -141,20 +141,20 @@ def _body(what: str) -> Dict[str, str]:
 def refusal(path: str, address: object) -> Optional[Dict[str, str]]:
     """What is answered to a request for *path* from *address*, if refused."""
     if path == _DIAGNOSTICS:
-        return None if is_local(address) else _body("The diagnostic report")
+        return None if is_local(address) else local_only("The diagnostic report")
     if path == _HOME_ASSISTANT or path.startswith(_HOME_ASSISTANT + "/"):
-        return None if is_local(address) else _body("The link to Home Assistant")
+        return None if is_local(address) else local_only("The link to Home Assistant")
     if path == _CAMERAS or path.startswith(_CAMERAS + "/"):
-        return None if is_local(address) else _body("The setting up of cameras")
+        return None if is_local(address) else local_only("The setting up of cameras")
     for_slicers = path == _FOR_SLICERS or path.startswith(_FOR_SLICERS + "/")
     host_command = path.startswith(_HOST_COMMANDS)
     if not (for_slicers or host_command) or is_local(address):
         return None
     if for_slicers:
-        return _body("What serves slicers")
+        return local_only("What serves slicers")
     if config.get_host_commands_from_internet():
         return None
-    return _body("Stopping or restarting the computer")
+    return local_only("Stopping or restarting the computer")
 
 
 def slicer_refusal(address: object) -> Optional[Dict[str, str]]:

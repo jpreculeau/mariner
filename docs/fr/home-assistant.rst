@@ -399,7 +399,7 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
    * - ``print_launched``
      - Une impression qui attendait la bonne température a été lancée par Mariner.
    * - ``print_not_launched``
-     - Une impression qui attendait n'a pas été lancée. La page d'accueil dit pourquoi.
+     - Une impression qui attendait, ou dont le fichier était d'abord envoyé à l'imprimante, n'a pas été lancée. La page d'accueil dit pourquoi.
    * - ``print_finished``
      - Elle est arrivée à sa fin.
    * - ``print_stopped``

@@ -23,6 +23,37 @@ D'autres imprimantes fonctionnent probablement avec Mariner, sans aucune
 modification du logiciel. Dites-nous si vous réussissez à utiliser Mariner avec
 une autre imprimante !
 
+Imprimantes jointes par le réseau
+---------------------------------
+
+Mariner peut aussi parler à une imprimante qui a sa propre connexion au réseau, sans câble
+entre les deux. **Cette liaison n'a encore été essayée sur aucune vraie imprimante** : les
+échanges suivent le protocole publié et sont vérifiés contre une imprimante simulée. Restez à côté
+de la vôtre pour la première impression, et dites-nous ce qu'il en a été.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Protocole
+     - ``link``
+     - Imprimantes
+   * - SDCP v3
+     - ``"sdcp"``
+     - Celles dont le fabricant dit qu'elles parlent SDCP version 3.0.0, sur le port 3030
+
+Choisissez-le dans les réglages de la page (voir :doc:`screens`) ou dans :doc:`le fichier de
+configuration <configuration>`. Ensuite :
+
+- l'imprimante imprime depuis sa propre mémoire. Mariner lui envoie d'abord le fichier, ce
+  qui prend de quelques secondes à quelques minutes ; la page d'accueil montre où il en est,
+  et l'envoi peut être abandonné. L'impression commence quand le fichier est entièrement
+  arrivé, si l'imprimante se dit toujours au repos ;
+- la couche en cours est celle que l'imprimante annonce ;
+- l'imprimante doit être sur le réseau local : Mariner ne parle à aucune autre adresse.
+  Donnez-lui une adresse fixe dans votre box ;
+- Mariner ne la redémarre pas, et ne montre pas sa caméra.
+
 Profils d'imprimante
 --------------------
 

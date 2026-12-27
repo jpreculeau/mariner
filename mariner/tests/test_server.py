@@ -858,7 +858,7 @@ class MarinerServerTest(TestCase):
         self.client.post("/api/printer/command/start_print?filename=foobar.ctb")
         # The printer goes quiet right after. Set directly: the helper
         # would also forget the print that was just started.
-        printer_access._forget_last_status()
+        printer_access.forget_status()
         self.printer_mock.get_print_status.return_value = PrintStatus(
             state=PrinterState.CLOSED, silent=True
         )

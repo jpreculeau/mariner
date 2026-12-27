@@ -12,6 +12,7 @@ import { OneTimeCode } from "@/components/OneTimeCode";
 import { SignIns } from "@/components/SignIns";
 import { Upkeep } from "@/components/Upkeep";
 import { Resins } from "@/components/Resins";
+import { PrinterLinkForm } from "@/components/PrinterLinkForm";
 import { PrinterProfile } from "@/components/PrinterProfile";
 import { PasswordField } from "@/components/PasswordField";
 import { toast } from "@/components/ui/sonner";
@@ -321,6 +322,7 @@ export default function Settings() {
             saving={saving !== null}
             onUse={(profile) => keep({ printer_profile: profile })}
           />
+          {data.printer_link && <PrinterLinkForm link={data.printer_link} />}
         </Part>
 
         <Part title={t("appearance.open")}>

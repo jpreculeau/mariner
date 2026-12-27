@@ -173,7 +173,7 @@ export default function Index() {
     timeLeftSource: data.time_left_source,
   };
 
-  const atRest = status === "idle" && !waits?.waiting;
+  const atRest = status === "idle" && !waits?.waiting && !waits?.sending;
   const file = atRest ? received?.file : null;
   const ended = atRest ? lastPrint : null;
   const justEnded =

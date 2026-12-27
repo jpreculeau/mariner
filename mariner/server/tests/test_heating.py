@@ -364,6 +364,16 @@ class HeatingTest(TestCase):
         self.store.finish_task(TaskStatus.COMPLETED)
         expect(self._look()).to_equal(["switch/turn_off"])
 
+    def test_it_stays_on_while_the_file_goes_to_the_printer(self) -> None:
+        self._set(heat_on_file=True, heat_wait_minutes=5)
+        self._look(file_arrived=True)
+        with patch(
+            "mariner.server.sending.path_under_way", return_value=pathlib.Path("a")
+        ):
+            expect("switch/turn_off" in self._look(20)).to_equal(False)
+        # It never began: no longer than that.
+        expect("switch/turn_off" in self._look(5)).to_equal(True)
+
     def test_one_that_is_on_although_the_order_failed_has_its_limit(self) -> None:
         self._set(heat_on_file=True, heat_wait_minutes=10)
         self.there.fails = {"/api/services/switch/turn_on"}

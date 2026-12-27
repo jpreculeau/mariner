@@ -117,6 +117,38 @@ describe("a print that waits for the right temperature", () => {
     expect(start).toHaveBeenCalledWith("one", "busts/a.ctb");
   });
 
+  it("says when the file goes to the printer first", async () => {
+    vi.spyOn(api, "startWaiting").mockResolvedValue({ sending: true });
+    show(waits);
+    await press("Print now");
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        "Sending the file to the printer",
+      ),
+    );
+  });
+
+  it("shows how much of the file the printer has", async () => {
+    const give = vi.spyOn(api, "cancelWaiting").mockResolvedValue();
+    show({
+      ...nothing,
+      sending: { id: "three", file: "busts/a.ctb", sent: 439, size: 1000 },
+    });
+    expect(await screen.findByText(/^43% sent\./)).toBeVisible();
+    expect(screen.getByRole("progressbar")).toHaveAccessibleName(
+      "Sending the file to the printer",
+    );
+    await press("Give up");
+    await waitFor(() => expect(give).toHaveBeenCalledWith("three"));
+  });
+
+  it("says that the printer did not take the file", async () => {
+    show(ended("not_sent"));
+    expect(
+      await screen.findByText("The printer did not take the whole file."),
+    ).toBeVisible();
+  });
+
   it("is looked at again and again", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

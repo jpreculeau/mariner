@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/sonner";
-import { api, ApiError, type WarmthQuestion } from "@/lib/api";
+import { api, ApiError, type Started, type WarmthQuestion } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { WAITING } from "@/lib/prints";
 
@@ -40,8 +40,9 @@ export function useStartPrint({
     setQuestion(null);
     underWay.current = true;
     setStarting(true);
+    let said: Started | void;
     try {
-      await api.printerCommand("start_print", path, adhesion, warmth);
+      said = await api.printerCommand("start_print", path, adhesion, warmth);
     } catch (failure) {
       const asked =
         !warmth && failure instanceof ApiError ? failure.question : undefined;
@@ -54,7 +55,13 @@ export function useStartPrint({
     }
     queryClient.invalidateQueries({ queryKey: WAITING });
     toast.success(
-      now.current.t(warmth === "wait" ? "warmth.waiting" : "print.started"),
+      now.current.t(
+        warmth === "wait"
+          ? "warmth.waiting"
+          : said?.sending
+            ? "sending.title"
+            : "print.started",
+      ),
     );
     onStarted();
   };

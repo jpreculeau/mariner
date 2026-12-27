@@ -32,6 +32,10 @@ export function portText(w: Words, printer: Printer): string {
     error: printer.port_error ?? "",
   };
   switch (printer.port_state) {
+    case "network":
+      return w.t("diagnostics.port.network", {
+        link: values.port.toUpperCase(),
+      });
     case "open":
       return w.t("diagnostics.port.open", values);
     case "missing":

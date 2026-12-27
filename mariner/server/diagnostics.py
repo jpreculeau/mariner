@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Callable, Deque, Dict, List, Optional
 
 from mariner import config, exchanges, printer
-from mariner.server import printer_access
+from mariner.server import links, printer_access
 
 _KEPT = 20
 _PATTERN_CHARS = 200
@@ -137,8 +137,14 @@ def _printer() -> Dict[str, Any]:
     if firmware is not None and not exchanges.FIRMWARE_VERSION.fullmatch(firmware):
         firmware = None
     port_state, port_error = printer.port_state()
+    port = port if _DEVICE.fullmatch(port) else "(other)"
+    link, _ = config.get_printer_link()
+    if link != links.SERIAL:
+        # Which way, and not where to.
+        port = link if link in links.KINDS else "(other)"
+        port_state, port_error = "network", None
     return {
-        "port": port if _DEVICE.fullmatch(port) else "(other)",
+        "port": port,
         "baudrate": config.get_printer_baudrate(),
         "port_state": port_state,
         "port_error": port_error,

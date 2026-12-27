@@ -75,8 +75,7 @@ class Event(Enum):
 _MESSAGES: Dict[str, Dict[Event, str]] = {
     "en": {
         Event.PRINT_LAUNCHED: "it is warm enough, the print has begun, {}.",
-        Event.PRINT_NOT_LAUNCHED: "the print that waited for the right "
-        "temperature was not started, {}. Mariner says why.",
+        Event.PRINT_NOT_LAUNCHED: "a print was not started, {}. Mariner says why.",
         Event.PRINT_FINISHED: "print finished, {}. It can be taken off the plate.",
         Event.PRINT_STOPPED: "the print stopped before its end, {}. "
         "Go and see the printer.",
@@ -92,8 +91,8 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
     "fr": {
         Event.PRINT_LAUNCHED: "la température est bonne, l'impression a "
         "commencé, {}.",
-        Event.PRINT_NOT_LAUNCHED: "l'impression qui attendait la bonne "
-        "température n'a pas été lancée, {}. Mariner dit pourquoi.",
+        Event.PRINT_NOT_LAUNCHED: "une impression n'a pas été lancée, {}. "
+        "Mariner dit pourquoi.",
         Event.PRINT_FINISHED: "impression terminée, {}. "
         "Elle peut être retirée du plateau.",
         Event.PRINT_STOPPED: "l'impression s'est arrêtée avant la fin, {}. "

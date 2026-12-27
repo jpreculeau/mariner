@@ -375,7 +375,7 @@ Printing and the printer
      - ``wait_over``
      - Look at the home page again. See :doc:`home-assistant`.
 
-   * - Too late: it was warm enough, and the print has started.
+   * - Too late: the print has started.
      - ``wait_started``
      - Cancel the print if you no longer want it. See :doc:`home-assistant`.
 

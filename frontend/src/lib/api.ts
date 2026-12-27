@@ -230,8 +230,16 @@ export interface Settings {
   printer_later?: boolean;
 }
 
+/** How Mariner reaches the printer: its cable, or the network. */
+export interface PrinterLink {
+  kind: string;
+  address: string;
+}
+
 export interface SettingsResponse {
   settings: Settings;
+  /** Null where it is not told: away from the local network. */
+  printer_link?: PrinterLink | null;
   /** A change waits for Mariner to be started again. */
   restart_needed: boolean;
   /** Whether Mariner can be restarted from the page. */
@@ -332,8 +340,16 @@ export type NotStartedBecause =
   | "heater_off"
   | "heater_silent"
   | "restarted"
+  /** The printer did not take the file. */
+  | "not_sent"
   | "failed"
   | "unsure";
+
+/** The answer to a print asked for. */
+export interface Started {
+  /** The file goes to the printer first. */
+  sending?: boolean;
+}
 
 export interface PrintWaits {
   waiting: {
@@ -348,6 +364,8 @@ export interface PrintWaits {
     /** Seconds until it starts if it stays warm; null while it is not. */
     steady_in: number | null;
   } | null;
+  /** The file on its way to a printer that prints from its own memory. */
+  sending?: { id: string; file: string; sent: number; size: number };
   /** How the last wait ended, until that is read. */
   ended: {
     id: string;
@@ -994,7 +1012,7 @@ export interface Diagnostics {
   printer: {
     port: string;
     baudrate: number;
-    port_state: "open" | "missing" | "failed" | "not_opened";
+    port_state: "open" | "missing" | "failed" | "not_opened" | "network";
     /** The class and number of what stopped the port from opening. */
     port_error: string | null;
     /** What the printer was last seen doing; null if not known. */
@@ -1283,7 +1301,9 @@ export const api = {
     return apiFetch<SettingsResponse>("/api/settings");
   },
 
-  async saveSettings(changes: Partial<Settings>): Promise<SettingsResponse> {
+  async saveSettings(
+    changes: Partial<Settings> | { printer_link: PrinterLink },
+  ): Promise<SettingsResponse> {
     return post<SettingsResponse>("/api/settings", changes);
   },
 
@@ -1491,11 +1511,14 @@ export const api = {
   },
 
   /** Start a print that waits, without waiting any longer. */
-  async startWaiting(id: string, filename: string): Promise<void> {
+  async startWaiting(id: string, filename: string): Promise<Started | void> {
     const q = new URLSearchParams({ filename, warmth: "ignore", waiting: id });
-    await apiFetch(`/api/printer/command/start_print?${q.toString()}`, {
-      method: "POST",
-    });
+    return apiFetch<Started>(
+      `/api/printer/command/start_print?${q.toString()}`,
+      {
+        method: "POST",
+      },
+    );
   },
 
   async hostShutdown(): Promise<void> {
@@ -1512,14 +1535,14 @@ export const api = {
     adhesionCheck?: boolean,
     /** Once it is warm enough, or whatever the temperature. */
     warmth?: "wait" | "ignore",
-  ): Promise<void> {
+  ): Promise<Started | void> {
     let params = filename ? `?filename=${encodeURIComponent(filename)}` : "";
     // Left out, the settings decide.
     if (filename && adhesionCheck !== undefined) {
       params += `&adhesion_check=${adhesionCheck}`;
     }
     if (warmth) params += `&warmth=${warmth}`;
-    await apiFetch(`/api/printer/command/${command}${params}`, {
+    return apiFetch<Started>(`/api/printer/command/${command}${params}`, {
       method: "POST",
     });
   },

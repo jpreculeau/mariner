@@ -1,7 +1,9 @@
 import os
 import pathlib
 import tempfile
-from typing import Any, Dict, List, Optional
+import threading
+import time
+from typing import Any, Dict, List, Optional, Tuple
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -14,11 +16,13 @@ from mariner.server import (
     heating,
     home_assistant,
     printer_access,
+    sending,
     state,
     waiting,
 )
 from mariner.server.app import app
 from mariner.server.home_assistant import Event
+from mariner.server.links import NotSent
 from mariner.server.providers.sdcp.history import HistoryStore, PrintRecorder
 from mariner.server.tests.home_assistant import TOKEN, HomeAssistant
 from mariner.tests.logs import expect_warnings
@@ -488,6 +492,188 @@ class WaitingTest(TestCase):
 
     def _cancel(self, wait: Optional[str]) -> Any:
         return self.client.post("/api/waiting/cancel", json={"id": wait})
+
+    # -- where the file goes to the printer first ----------------------------
+
+    def _over_the_network(self) -> Tuple[threading.Event, threading.Event]:
+        """When the file is on its way, and what lets it arrive."""
+        going, arrives = threading.Event(), threading.Event()
+
+        def send(path: Any, told: Any) -> None:
+            going.set()
+            arrives.wait(10)
+            if not told(1, 2) or self.refused:
+                raise NotSent()
+
+        self.refused = False
+        self.printer.send = send
+        for replaced in (
+            patch("mariner.config.get_printer_link", return_value=("sdcp", "p")),
+            patch("mariner.server.links.open_link", return_value=self.printer),
+        ):
+            self.enterContext(replaced)
+        return going, arrives
+
+    def _arrived(self) -> None:
+        for thread in threading.enumerate():
+            if thread.name == "file-sender":
+                thread.join(10)
+
+    def test_it_is_said_to_print_once_it_does(self) -> None:
+        going, arrives = self._over_the_network()
+        self._wait()
+        self._warm_enough()
+        self._look()
+        going.wait(10)
+        expect(self.told).to_equal([])
+        expect(self._shown()["sending"]["file"]).to_equal("a.ctb")
+        # Another one cannot be made to wait meanwhile.
+        self.there.warm("17.8")
+        self._refused(self._post(filename="b.ctb", warmth="wait"), "printer_not_ready")
+        arrives.set()
+        self._arrived()
+        expect(self._started()).to_equal(["a.ctb"])
+        expect(self.told).to_equal([(Event.PRINT_LAUNCHED, "a.ctb")])
+        expect(self._heater()).to_equal("on")
+
+    def test_the_heater_goes_off_if_the_printer_does_not_take_it(self) -> None:
+        for by_hand in (False, True):
+            printer_access.forget_everything()
+            self.told.clear()
+            self.there.warm("17.8")
+            _, arrives = self._over_the_network()
+            self.refused = True
+            wait = self._wait()
+            with self.subTest(by_hand=by_hand):
+                if by_hand:
+                    self._post(waiting=wait, warmth="ignore")
+                else:
+                    self._warm_enough()
+                    self._look()
+                arrives.set()
+                self._arrived()
+                expect(self._shown()["ended"]["why"]).to_equal("not_sent")
+                expect(self._heater()).to_equal("off")
+                expect(self.told).to_equal([(Event.PRINT_NOT_LAUNCHED, "a.ctb")])
+                expect(self._started()).to_equal([])
+                self._cancel(self._shown()["ended"]["id"])
+
+    def test_a_file_a_slicer_sends_keeps_the_heater(self) -> None:
+        going, arrives = self._over_the_network()
+        self._wait()
+        printer_access.start_print("b.ctb")
+        going.wait(10)
+        self.printer.get_print_status.return_value = PrintStatus(
+            state=PrinterState.IDLE, receiving=True
+        )
+        self._look(4)
+        expect(self._shown()["ended"]["why"]).to_equal("printing")
+        expect(self._heater()).to_equal("on")
+        self.printer.get_print_status.return_value = IDLE
+        arrives.set()
+        self._arrived()
+        expect(self._started()).to_equal(["b.ctb"])
+
+    def test_given_up_by_the_name_it_waited_under(self) -> None:
+        # The page may not know yet that the file is on its way.
+        going, arrives = self._over_the_network()
+        wait = self._wait()
+        self._warm_enough()
+        self._look()
+        going.wait(10)
+        expect(self._cancel(wait).status_code).to_equal(200)
+        arrives.set()
+        self._arrived()
+        expect(self._started()).to_equal([])
+        expect(self._heater()).to_equal("off")
+
+    def test_another_file_in_its_place_goes_by_its_own_name(self) -> None:
+        going, arrives = self._over_the_network()
+        self.refused = True
+        wait = self._wait()
+        self._post(filename="b.ctb", warmth="ignore")
+        going.wait(10)
+        # What waited is no more: the other one is not given up for it.
+        self._refused(self._cancel(wait), "wait_over")
+        expect(self._shown()["sending"]["file"]).to_equal("b.ctb")
+        arrives.set()
+        self._arrived()
+        ended = self._shown()["ended"]
+        expect((ended["file"], ended["why"])).to_equal(("b.ctb", "not_sent"))
+        expect(self.told).to_equal([(Event.PRINT_NOT_LAUNCHED, "b.ctb")])
+
+    def test_a_wait_takes_the_place_of_a_file_that_was_not_sent(self) -> None:
+        _, arrives = self._over_the_network()
+        arrives.set()
+        self.refused = True
+        self.there.warm("22")
+        self._post(warmth="ignore")
+        self._arrived()
+        expect(self._shown()["ended"]["why"]).to_equal("not_sent")
+        self.there.warm("17.8")
+        self._wait()
+        expect(self._shown()["ended"]).to_equal(None)
+
+    def test_given_up_as_it_is_launched(self) -> None:
+        going, arrives = self._over_the_network()
+        wait = self._wait()
+        said: List[Any] = []
+        cancels = threading.Thread(target=lambda: said.append(self._cancel(wait)))
+        launch = printer_access.launch
+
+        def slowly(*args: Any) -> Any:
+            cancels.start()
+            # Long enough for it to wait for its turn.
+            time.sleep(0.3)
+            return launch(*args)
+
+        with patch.object(printer_access, "launch", side_effect=slowly):
+            self._warm_enough()
+            self._look()
+        going.wait(10)
+        cancels.join(10)
+        arrives.set()
+        self._arrived()
+        expect(said[0].status_code).to_equal(200)
+        expect(self._started()).to_equal([])
+
+    def test_printed_now_then_given_up_by_the_name_it_waited_under(self) -> None:
+        going, arrives = self._over_the_network()
+        wait = self._wait()
+        self._post(waiting=wait, warmth="ignore")
+        going.wait(10)
+        expect(self._cancel(wait).status_code).to_equal(200)
+        arrives.set()
+        self._arrived()
+        expect(self._started()).to_equal([])
+
+    def test_given_up_on_its_way_when_it_is_too_late(self) -> None:
+        self._over_the_network()[1].set()
+        wait = self._wait()
+        commit = sending.commit
+
+        def too_late() -> None:
+            commit()
+            self._refused(self._cancel(wait), "wait_started")
+
+        with patch.object(sending, "commit", side_effect=too_late):
+            self._warm_enough()
+            self._look()
+            self._arrived()
+        expect(self._started()).to_equal(["a.ctb"])
+
+    def test_given_up_on_its_way_the_heater_goes_off(self) -> None:
+        going, arrives = self._over_the_network()
+        self._wait()
+        self._warm_enough()
+        self._look()
+        going.wait(10)
+        self._cancel(self._shown()["sending"]["id"])
+        arrives.set()
+        self._arrived()
+        expect(self._heater()).to_equal("off")
+        expect(self._shown()).to_equal({"waiting": None, "ended": None})
+        expect(self.told).to_equal([])
 
     def test_giving_it_up(self) -> None:
         wait = self._wait()

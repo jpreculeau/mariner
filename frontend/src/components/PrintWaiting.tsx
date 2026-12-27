@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Thermometer, TriangleAlert } from "lucide-react";
+import { Loader2, Send, Thermometer, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
-import { api } from "@/lib/api";
+import { api, type Started } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { useWaiting } from "@/hooks/use-waiting";
@@ -25,6 +25,7 @@ export function PrintWaiting() {
   words.current = { t, lang };
 
   const waiting = data?.waiting ?? null;
+  const sending = data?.sending ?? null;
   const ended = data?.ended ?? null;
 
   // The buttons go with the wait, and with them what has focus.
@@ -35,15 +36,22 @@ export function PrintWaiting() {
     focus.forget();
     // `focus` is new at every drawing; what it notes is not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waiting?.id, ended?.id]);
+  }, [waiting?.id, sending?.id, ended?.id]);
 
-  const carryOut = async (what: "now" | "cancel", act: () => Promise<void>) => {
+  const carryOut = async (
+    what: "now" | "cancel",
+    act: () => Promise<Started | void>,
+  ) => {
     if (underWay.current) return;
     underWay.current = true;
     setDoing(what);
     try {
-      await act();
-      if (what === "now") toast.success(words.current.t("print.started"));
+      const said = await act();
+      if (what === "now") {
+        toast.success(
+          words.current.t(said?.sending ? "sending.title" : "print.started"),
+        );
+      }
     } catch (failure) {
       if (!saidByThePage(failure)) {
         toast.error(errorText(failure, words.current.t, words.current.lang));
@@ -64,7 +72,7 @@ export function PrintWaiting() {
     what: "now" | "cancel",
     label: string,
     variant: "default" | "outline",
-    act: () => Promise<void>,
+    act: () => Promise<Started | void>,
   ) => (
     <Button
       variant={variant}
@@ -81,7 +89,10 @@ export function PrintWaiting() {
 
   return (
     // Takes no room where it says nothing.
-    <div className={waiting || ended ? undefined : "-mb-5"} {...focus.area}>
+    <div
+      className={waiting || sending || ended ? undefined : "-mb-5"}
+      {...focus.area}
+    >
       {waiting && (
         <section
           aria-labelledby="print-waiting"
@@ -119,6 +130,42 @@ export function PrintWaiting() {
             )}
             {button("now", t("warmth.now"), "default", () =>
               api.startWaiting(waiting.id, waiting.file),
+            )}
+          </div>
+        </section>
+      )}
+      {sending && (
+        <section
+          aria-labelledby="print-sending"
+          className="rounded-lg border bg-card p-5"
+        >
+          <h2
+            id="print-sending"
+            className="flex items-center gap-2 text-base font-semibold"
+          >
+            <Send className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+            {t("sending.title")}
+          </h2>
+          <p className="mt-2 font-mono text-sm [overflow-wrap:anywhere]">
+            {sending.file}
+          </p>
+          <progress
+            className="mt-3 h-2 w-full accent-primary"
+            aria-label={t("sending.title")}
+            value={sending.sent}
+            max={sending.size}
+          />
+          <p className="mt-2 text-base leading-relaxed">
+            {t("sending.then", {
+              percent: number(
+                Math.floor((100 * sending.sent) / Math.max(1, sending.size)),
+                0,
+              ),
+            })}
+          </p>
+          <div className="mt-4">
+            {button("cancel", t("waiting.cancel"), "outline", () =>
+              api.cancelWaiting(sending.id),
             )}
           </div>
         </section>

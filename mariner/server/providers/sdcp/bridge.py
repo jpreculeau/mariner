@@ -125,8 +125,12 @@ class PrinterBridge:
         # Read once from the board and kept: it cannot change while running,
         # and every attribute report would otherwise cost a serial round trip.
         self._firmware_version: Optional[str] = None
+        # And of the printer reached that way.
+        self._firmware_of = config.get_printer_link()
         # Whether the last status read was an answer of the printer.
         self.printer_answered: bool = True
+        # The layer under way, where the printer says so itself.
+        self.told_layer: Optional[int] = None
         # Whether it said, counters included, that it is printing nothing.
         self.rest_told: bool = False
         # The screen that the file being printed was made for, if known.
@@ -141,6 +145,7 @@ class PrinterBridge:
     def _read_printer(self) -> Tuple[PrinterState, str, int, int, Optional[float]]:
         status, selected = shared_status()
         self.printer_answered = status.state != PrinterState.CLOSED
+        self.told_layer = status.layer
         self.rest_told = status.state == PrinterState.IDLE and status.counters_seen
         return (
             status.state,
@@ -178,6 +183,8 @@ class PrinterBridge:
                 current_layer = _layer_from_byte_offset(
                     current_byte, sliced.end_byte_offset_by_layer
                 )
+                if self.told_layer is not None:
+                    current_layer = min(max(1, self.told_layer), max(1, total_layer))
                 total_ticks = int((sliced.print_time_secs or 0) * 1000)
                 if total_layer:
                     progress = max(0.0, min(1.0, (current_layer - 1) / total_layer))
@@ -261,8 +268,10 @@ class PrinterBridge:
         if configured:
             return configured
 
-        if self._firmware_version is None:
+        link = config.get_printer_link()
+        if self._firmware_version is None or self._firmware_of != link:
             self._firmware_version = self._read_firmware_version()
+            self._firmware_of = link
         return self._firmware_version or FALLBACK_FIRMWARE_VERSION
 
     def known_firmware_version(self) -> str:

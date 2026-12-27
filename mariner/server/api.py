@@ -57,6 +57,7 @@ from mariner.server import (
     film,
     home_assistant,
     layer_picture,
+    links,
     provenance,
     waiting,
 )
@@ -482,6 +483,10 @@ def note_status(
             else 0.0
         )
         print_details = {}
+        layer, layer_count = print_status.layer, print_status.layer_count
+        if layer and layer_count and layer <= layer_count:
+            progress = 100.0 * (layer - 1) / layer_count
+            print_details = {"current_layer": layer, "layer_count": layer_count}
     else:
         current_byte = print_status.current_byte or 0
         layer_count = none_throws(sliced_model_file.layer_count)
@@ -505,6 +510,9 @@ def note_status(
             )
 
         current_layer = z_layer if z_layer is not None else byte_layer
+        if print_status.layer is not None:
+            # The printer says so itself: there is nothing to work out.
+            current_layer = min(max(1, print_status.layer), layer_count)
 
         progress = 100.0 * (current_layer - 1) / layer_count
 
@@ -1356,6 +1364,9 @@ def printer_command(command: str) -> Union[str, Response]:
                 "description": error.get_description(),
             }
             abort(make_response(jsonify(body), 409))
+        if config.get_printer_link()[0] != links.SERIAL:
+            # It starts once the printer has the file.
+            return jsonify({"success": True, "sending": True})
         return jsonify({"success": True})
 
     if printer_command == PrinterCommand.CANCEL_PRINT:

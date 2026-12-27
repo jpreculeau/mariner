@@ -357,7 +357,7 @@ L'impression et l'imprimante
      - ``wait_over``
      - Regardez de nouveau la page d'accueil. Voir :doc:`home-assistant`.
 
-   * - Trop tard : la température était bonne et l'impression a commencé.
+   * - Trop tard : l'impression a commencé.
      - ``wait_started``
      - Annulez l'impression si vous n'en voulez plus. Voir :doc:`home-assistant`.
 

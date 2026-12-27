@@ -94,7 +94,8 @@ Mariner reads the files once, when it starts. After a change, restart it:
 A change made in the files does not reach a Mariner that is already running.
 
 A few settings can also be changed from Mariner's own page once signed in
-(``printer_display_name``, ``printer_profile``, ``uvtools_enabled``,
+(``printer_display_name``, ``printer_profile``, ``printer_link``,
+``uvtools_enabled``,
 ``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check`` and ``printer_later``, which has the page
 no longer ask which printer this is), as
 :doc:`password-and-settings` explains. What is changed there is kept in the state folder and comes before the files. Of
@@ -152,6 +153,12 @@ How Mariner talks to the printer. See :doc:`hardware-setup` for the wiring.
    * - ``[printer] baudrate``
      - ``115200``
      - The speed of the serial link, as a whole number. Change it only for a printer that uses another speed.
+   * - ``[printer] link``
+     - ``"serial"``
+     - How Mariner reaches the printer: ``"serial"`` by the serial port above, or ``"sdcp"`` over the network (see :ref:`Printers reached over the network`). It can also be set from the page, which then comes first. With another value, the printer is taken for one that does not answer, and the log says so.
+   * - ``[printer] address``
+     - not set
+     - The name or the IP address of a printer reached over the network, with neither ``http://`` nor port. It must be on the local network.
 
 The [http] section
 ~~~~~~~~~~~~~~~~~~

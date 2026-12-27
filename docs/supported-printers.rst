@@ -22,6 +22,36 @@ community:
 More printers probably work with mariner without any changes to the software.
 Let us know if you succeed on using mariner with any other printers!
 
+Printers reached over the network
+---------------------------------
+
+Mariner can also speak to a printer that has a network connection of its own, with no
+cable between the two. **This has not been tried on a real printer yet**: the exchanges follow
+the published protocol and are checked against a simulated printer. Stay near yours for the
+first print, and tell us how it went.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Protocol
+     - ``link``
+     - Printers
+   * - SDCP v3
+     - ``"sdcp"``
+     - Those whose maker says that they speak SDCP version 3.0.0, on port 3030
+
+Choose it in the page's settings (see :doc:`screens`) or in :doc:`the configuration file
+<configuration>`. Then:
+
+- the printer prints from its own memory. Mariner sends it the file first, which takes from
+  seconds to minutes; the home page shows how far it is, and it can be given up. The print
+  starts once the whole file is there, if the printer still says that it is at rest;
+- the layer under way is the one the printer tells;
+- the printer must be on the local network: another address is not spoken to. Give it a fixed
+  address in your router;
+- Mariner does not restart it, and does not show its camera.
+
 Printer profiles
 ----------------
 

@@ -351,6 +351,8 @@ class UVToolsProvider(NetworkPrintProvider):
                     and status.total_bytes > 0
                 ):
                     progress = 100.0 * status.current_byte / status.total_bytes
+                elif status.layer and layer_count:
+                    progress = min(100.0, 100.0 * (status.layer - 1) / layer_count)
                 result.update(
                     {
                         "progress": round(progress, 2),

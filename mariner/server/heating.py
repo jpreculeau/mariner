@@ -23,7 +23,7 @@ import time
 from typing import Optional, Tuple
 
 from mariner import config
-from mariner.server import home_assistant, state
+from mariner.server import home_assistant, sending, state
 from mariner.server.home_assistant import Problem
 from mariner.server.providers.sdcp.history import recorder
 
@@ -74,6 +74,9 @@ class Heating:
             # Another one was named meanwhile: this one is not to stay on.
             self._switch_off(held)
             return
+        if self._waiting_until is not None and sending.path_under_way() is not None:
+            # On its way to the printer: its print is about to begin.
+            self._waiting_until = max(self._waiting_until, now + SEEN_WITHIN_SECS)
         if history.store.seen_printing_within(SEEN_WITHIN_SECS):
             self._waiting_until = None
         elif file_arrived and held["heat_on_file"]:

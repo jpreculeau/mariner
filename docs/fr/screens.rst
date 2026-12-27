@@ -358,6 +358,11 @@ ajouté ; un modèle fourni avec Mariner redevient alors ce qu'il était. **Exp
 profil** enregistre celui qui sert, pour le transmettre. Comment s'écrit un tel fichier :
 :ref:`Profils d'imprimante`.
 
+À la fin, **Liaison avec l'imprimante** : par son câble, ou par le réseau pour une
+imprimante qui le permet (voir :ref:`Imprimantes jointes par le réseau`). Donnez l'**Adresse
+de l'imprimante**, puis **Enregistrer et essayer** dit aussitôt si l'imprimante
+répond. Cette partie ne s'affiche que sur le réseau local.
+
 Réglages : Apparence
 ~~~~~~~~~~~~~~~~~~~~
 

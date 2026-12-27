@@ -57,6 +57,7 @@ DEFAULT_IN_WORDS: Dict[Setting, Tuple[str, str]] = {
         "certificate",
     ): ("not set", "None: Mariner makes a certificate of its own"),
     ("https", "key"): ("not set", "None: goes with certificate"),
+    ("printer", "address"): ("not set", "empty: only a network link has one"),
     ("internet", "public_name"): ("not set", "None: Mariner has no name of its own"),
     (
         "sdcp",
@@ -111,6 +112,7 @@ DEFAULT_IN_WORDS: Dict[Setting, Tuple[str, str]] = {
 # The same words on the French page (the setting and the value are not
 # translated: only what says there is no value).
 DEFAULT_IN_WORDS_FR: Dict[Setting, str] = {
+    ("printer", "address"): "non défini",
     ("printer", "display_name"): "non défini",
     ("https", "certificate"): "non défini",
     ("https", "key"): "non défini",
@@ -823,7 +825,7 @@ class PageTest(PageChecks, TestCase):
                     pages = list(ast.literal_eval(node.value))
         expect(waiting).to_equal(["uvtools_enabled", "sdcp_enabled"])
         flat = _flat(self.text)
-        others = {"printer_display_name", "printer_profile"}
+        others = {"printer_display_name", "printer_link", "printer_profile"}
         for name in set(waiting) | set(pages) | others:
             expect((name, f"``{name}``" in flat)).to_equal((name, True))
         # the keys the getters read from the page are the page's own

@@ -105,7 +105,7 @@ redémarrez-le :
 Un changement fait dans les fichiers n'atteint pas un Mariner qui tourne déjà.
 
 Quelques réglages peuvent aussi être changés depuis la page de Mariner une fois
-connecté (``printer_display_name``, ``printer_profile``, ``uvtools_enabled``,
+connecté (``printer_display_name``, ``printer_profile``, ``printer_link``, ``uvtools_enabled``,
 ``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check`` et ``printer_later``, qui fait que la page
 ne demande plus quelle est l'imprimante), comme l'explique :doc:`la page du mot de passe et des réglages <password-and-settings>`. Ce qui est changé là est gardé dans le dossier d'état et passe avant les
 fichiers. Parmi eux, ``uvtools_enabled`` et ``sdcp_enabled`` sont lus au
@@ -163,6 +163,12 @@ Comment Mariner parle à l'imprimante. Voir :doc:`la page sur le branchement <ha
    * - ``[printer] baudrate``
      - ``115200``
      - La vitesse de la liaison série, en nombre entier. Ne la changez que pour une imprimante qui utilise une autre vitesse.
+   * - ``[printer] link``
+     - ``"serial"``
+     - Comment Mariner joint l'imprimante : ``"serial"`` par le port série ci-dessus, ou ``"sdcp"`` par le réseau (voir :ref:`Imprimantes jointes par le réseau`). Il peut aussi être réglé depuis la page, qui l'emporte alors. Avec une autre valeur, l'imprimante passe pour une imprimante qui ne répond pas, et le journal le dit.
+   * - ``[printer] address``
+     - non défini
+     - Le nom ou l'adresse IP d'une imprimante jointe par le réseau, sans ``http://`` ni port. Elle doit être sur le réseau local.
 
 La section [http]
 ~~~~~~~~~~~~~~~~~

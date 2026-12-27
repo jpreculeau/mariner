@@ -663,6 +663,7 @@ export const fr: Record<TextKey, string> = {
   "diagnostics.port.failed": "{port} n'a pas pu être ouvert ({error})",
   "diagnostics.port.notYet": "{port}\u00a0: pas encore ouvert",
   "diagnostics.port.other": "(autre)",
+  "diagnostics.port.network": "non utilisé\u00a0: par le réseau, {link}",
   "diagnostics.seen": "Vue pour la dernière fois",
   "diagnostics.ago.secs": "il y a {count}\u00a0s",
   "diagnostics.ago.long": "il y a {time}",
@@ -970,6 +971,19 @@ export const fr: Record<TextKey, string> = {
   "warmth.heat": "Chauffer puis lancer",
   "warmth.wait": "Attendre puis lancer",
   "warmth.waiting": "L'impression sera lancée à la bonne température",
+  "link.kind": "Liaison avec l'imprimante",
+  "link.serial": "Par câble, sur son port série",
+  "link.sdcp": "Par le réseau, en SDCP v3",
+  "link.address": "Adresse de l'imprimante",
+  "link.address.hint":
+    "Son adresse IP, telle que son écran l'affiche. Mariner n'a pas encore été essayé par le réseau sur une vraie imprimante\u00a0: restez à côté pour la première impression.",
+  "link.save": "Enregistrer et essayer",
+  "link.answers": "C'est enregistré. L'imprimante répond.",
+  "link.silent": "C'est enregistré, mais l'imprimante ne répond pas.",
+  "sending.title": "Envoi du fichier à l'imprimante",
+  "sending.then":
+    "{percent}\u00a0% envoyés. L'impression commence quand le fichier est entièrement arrivé.",
+  "waiting.why.not_sent": "L'imprimante n'a pas pris le fichier en entier.",
   "waiting.title": "En attente de la bonne température",
   "waiting.temperature": "Il fait {degrees}, pour {from} à {to}\u00a0°C.",
   "waiting.until":
@@ -1101,8 +1115,7 @@ export const fr: Record<TextKey, string> = {
   "error.wait_heater_left":
     "L'impression est abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.",
   "error.wait_over": "Cette impression n'attend plus.",
-  "error.wait_started":
-    "Trop tard\u00a0: la température était bonne et l'impression a commencé.",
+  "error.wait_started": "Trop tard\u00a0: l'impression a commencé.",
   "error.wait_file_changed":
     "Le fichier n'est plus celui qui devait être imprimé. Relancez-le depuis les fichiers.",
   "error.too_cold": "Il fait trop froid pour imprimer.",

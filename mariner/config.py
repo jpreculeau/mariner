@@ -313,6 +313,30 @@ def get_printer_baudrate() -> int:
     return int(printer_config.get("baudrate", default_baudrate))
 
 
+def get_printer_link_kind() -> str:
+    """How the printer is reached: by its serial port, or as one of ``links``."""
+    printer_config = _get_config().get("printer")
+    if not isinstance(printer_config, dict):
+        return "serial"
+    return str(printer_config.get("link", "serial"))
+
+
+def get_printer_address() -> str:
+    """Where a printer reached over the network is."""
+    printer_config = _get_config().get("printer")
+    if not isinstance(printer_config, dict):
+        return ""
+    return str(printer_config.get("address", ""))
+
+
+def get_printer_link() -> Tuple[str, str]:
+    """How the printer is reached, and its address where it has one."""
+    link = overrides.get("printer_link")
+    if isinstance(link, dict):
+        return (str(link["kind"]), str(link["address"]))
+    return (get_printer_link_kind(), get_printer_address())
+
+
 def get_log_level() -> str:
     """Global process log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)."""
     level = _get_config().get("log_level", "INFO")

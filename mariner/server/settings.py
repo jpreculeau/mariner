@@ -17,7 +17,14 @@ from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner import config
 from mariner.printer import has_control_character
-from mariner.server import auth, profiles, state
+from mariner.server import (
+    auth,
+    links,
+    printer_access,
+    profiles,
+    provenance,
+    state,
+)
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -67,6 +74,13 @@ def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
                 kept[name] = None if value is None else profiles.checked(value)
             except profiles.NotAProfile as error:
                 raise NotASetting(f"this is not a printer profile: {error}") from None
+        elif name == "printer_link":
+            try:
+                kept[name] = None if value is None else links.checked(value)
+            except links.NotALink as error:
+                raise NotASetting(
+                    f"the printer cannot be reached so: {error}"
+                ) from None
         else:
             raise NotASetting(f"{name} is not a setting that is changed here")
     return kept
@@ -211,8 +225,12 @@ settings_api = Blueprint("settings", __name__, url_prefix="/api")
 
 
 def _shown() -> Response:
+    is_local = provenance.is_local(request.remote_addr)
+    link = dict(zip(("kind", "address"), config.get_printer_link()))
     return jsonify(
         {
+            # Neither told nor changed from afar.
+            "printer_link": link if is_local else None,
             "settings": current(),
             "restart_needed": _restart_needed(),
             "can_restart": _can_restart(),
@@ -228,8 +246,15 @@ def show() -> Response:
 
 @settings_api.route("/settings", methods=["POST"])
 def save() -> Response:
+    given = request.get_json(silent=True)
+    if isinstance(given, dict) and "printer_link" in given:
+        # What Mariner speaks to is not to be chosen from afar.
+        if not provenance.is_local(request.remote_addr):
+            return make_response(
+                jsonify(provenance.local_only("The way to the printer")), 403
+            )
     try:
-        change(request.get_json(silent=True))
+        change(given)
     except NotASetting as error:
         body = {
             "code": "setting_not_valid",
@@ -245,6 +270,9 @@ def save() -> Response:
         logger.warning("What is kept cannot be read just now (%s)", error)
         return make_response(jsonify(auth._unavailable()), 503)
     logger.warning("Settings were changed from %s", request.remote_addr)
+    if "printer_link" in given:
+        # What was known is of another printer.
+        printer_access.forget_printer()
     waiting = _waiting_for_restart()
     if waiting:
         # Names only: the values are not told.

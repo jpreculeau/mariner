@@ -648,6 +648,7 @@ export const en = {
   "diagnostics.port.failed": "{port} could not be opened ({error})",
   "diagnostics.port.notYet": "{port}: not opened yet",
   "diagnostics.port.other": "(other)",
+  "diagnostics.port.network": "not used: over the network, {link}",
   "diagnostics.seen": "Last seen",
   "diagnostics.ago.secs": "{count} s ago",
   "diagnostics.ago.long": "{time} ago",
@@ -945,6 +946,19 @@ export const en = {
   "warmth.heat": "Heat, then print",
   "warmth.wait": "Wait, then print",
   "warmth.waiting": "The print starts once it is warm enough",
+  "link.kind": "How Mariner reaches the printer",
+  "link.serial": "By cable, on its serial port",
+  "link.sdcp": "Over the network, with SDCP v3",
+  "link.address": "Address of the printer",
+  "link.address.hint":
+    "Its IP address, as its screen shows it. Mariner has not been tried on a real printer over the network yet: stay near it for the first print.",
+  "link.save": "Save and try",
+  "link.answers": "Saved. The printer answers.",
+  "link.silent": "Saved, but the printer does not answer.",
+  "sending.title": "Sending the file to the printer",
+  "sending.then":
+    "{percent}% sent. The print starts once the whole file is there.",
+  "waiting.why.not_sent": "The printer did not take the whole file.",
   "waiting.title": "Waiting for the right temperature",
   "waiting.temperature": "It is {degrees}, for {from} to {to}\u00a0°C.",
   "waiting.until":
@@ -1075,8 +1089,7 @@ export const en = {
   "error.wait_heater_left":
     "The print is given up, but the heater could not be switched off. Go and see it.",
   "error.wait_over": "This print is not waiting any more.",
-  "error.wait_started":
-    "Too late: it was warm enough, and the print has started.",
+  "error.wait_started": "Too late: the print has started.",
   "error.wait_file_changed":
     "The file is no longer the one that was to be printed. Start it again from the files.",
   "error.too_cold": "It is too cold to print.",
