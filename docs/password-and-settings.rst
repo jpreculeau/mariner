@@ -141,18 +141,19 @@ for the password and the one-time code together, from the Internet as well.
 Mariner keeps only what it needs to check a key, nothing that could sign in
 in its place.
 
-Access keys are for Mariner reached from the Internet. If you only use it
-at home, you do not need any.
+At home, the password alone signs you in: an access key saves you typing it. It
+is above all for Mariner reached from the Internet.
 
 What an access key needs
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 - **A public name for Mariner**: ``public_name`` under ``[internet]`` in
-  ``config.toml`` (see :doc:`internet`). It is the name by which your Mariner
-  is reached from the Internet: a domain name that you own
+  ``config.toml`` (see :doc:`internet`): a domain name that you own
   (``printer.example.org``) or one that a service gives you to follow a home
-  connection whose address changes. It leads to your router, which passes
-  the connection on to Mariner. A browser makes a key for a name, never for
+  connection whose address changes. To use Mariner from the Internet, it leads to
+  your router, which passes the connection on. To use it at home alone, the DNS of
+  your home (the router, AdGuard Home, Pi-hole…) makes it lead to the computer that
+  runs Mariner: nothing is opened to the Internet. A browser makes a key for a name, never for
   an address: with no public name, no key can be made.
 - **The page open at that name, over HTTPS, with a certificate the browser
   accepts without a warning.** That means a certificate from an authority
@@ -170,10 +171,24 @@ What an access key needs
   with no lock of its own can often use a phone instead: the browser offers
   it, and the phone is then the device that keeps the key.
 
-Where the name, the address or the browser is missing, **Settings**,
-**Access keys** says so, in place of the form to add a key. A certificate
-that the browser warns about, or a device without a lock, shows only when
-you try: see :doc:`troubleshooting`.
+**Settings**, **Access keys** says which of these is missing, and what puts it
+right. Without a name, it writes the command that sets up the name and its
+certificate together: type the name in **Name for Mariner**, press **Copy the
+command**, and type it on the computer that runs Mariner (see
+:ref:`A certificate from Let's Encrypt`).
+The page never asks for the login of your DNS provider: the command does. Once
+the name is set, and while the page is open at another address, **What is ready**
+says until when the certificate lasts, and
+whether the name leads to Mariner, as the computer that runs it is told; your
+phone may be told otherwise. Open at the name, the page speaks only of a
+certificate that will not do. A device without a lock shows only when you try:
+see :doc:`troubleshooting`.
+
+Some routers do not pass on an answer of the DNS that leads a public name to an
+address of the house ("DNS rebinding protection"): add the name to the exceptions
+of the router, or have the devices use the DNS of the house directly.
+Another name later on makes the keys already added useless: they are made for
+one name.
 
 Some routers do not answer a computer of the house that calls the house's
 own public name from inside. If the page does not open at the public name

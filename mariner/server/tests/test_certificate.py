@@ -50,7 +50,7 @@ class CertificateTest(TestCase):
         expect("IP Address:127.0.0.1" in said).to_equal(True)
 
     def test_it_names_the_addresses_of_the_computer(self) -> None:
-        with patch.object(certificate, "_addresses", return_value=["192.168.1.20"]):
+        with patch.object(certificate, "addresses", return_value=["192.168.1.20"]):
             cert, _ = self._made()
         expect(
             "IP Address:192.168.1.20" in self._said(cert, "subjectAltName")

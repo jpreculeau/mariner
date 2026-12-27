@@ -447,7 +447,39 @@ export const en = {
   "settings.keys.loading": "Reading the access keys…",
   "settings.keys.unread": "The access keys could not be read.",
   "settings.keys.notPossible":
-    "Adding an access key needs a public name for Mariner (public_name under [internet] in its configuration), and this page opened at that name over HTTPS, with a certificate the browser trusts.",
+    "Adding an access key needs a public name for Mariner, with a certificate that browsers accept. One command sets both up.",
+  "settings.keys.name.field": "Name for Mariner",
+  "settings.keys.name.help":
+    "A name of yours, in a domain you own. Anyone can find it in the public lists of certificates. Nothing is opened to the Internet.",
+  "settings.keys.name.wrong":
+    "A name such as printer.example.org: letters, digits, dashes and dots.",
+  "settings.keys.dns.field": "Where its DNS is kept",
+  "settings.keys.dns.help":
+    "In one word, as the program lego calls it: bookmyname, ovh, gandiv5… For any other than BookMyName, its login is first put in a file: see “Another DNS provider” in the documentation.",
+  "settings.keys.dns.wrong": "One word, of small letters and digits.",
+  "settings.keys.command": "The command",
+  "settings.keys.command.how":
+    "Type it on the computer that runs Mariner, at its keyboard or over SSH. It asks there for the login of your DNS provider, which this page never sees. It makes a trial first, and can take twenty minutes. Mariner then restarts: come back to this page.",
+  "settings.keys.command.copy": "Copy the command",
+  "settings.keys.command.copied": "Copied.",
+  "settings.keys.command.notCopied":
+    "The browser did not let it be copied: select it and copy it.",
+  "settings.keys.state": "What is ready",
+  "settings.keys.state.unread":
+    "What is ready for access keys could not be found out.",
+  "settings.keys.state.certificate":
+    "The certificate is accepted by browsers, until {date}.",
+  "settings.keys.state.ending":
+    "The certificate ends on {date}, and should have been renewed. Run the command again.",
+  "settings.keys.state.untrusted":
+    "The certificate is not one that browsers accept for {name}. This command gets one.",
+  "settings.keys.state.unreachable": "The certificate could not be looked at.",
+  "settings.keys.state.here": "{name} leads to Mariner.",
+  "settings.keys.state.nowhere":
+    "{name} leads nowhere yet. In the DNS of your home (the router, AdGuard Home, Pi-hole…), make it lead to {address}.",
+  "settings.keys.state.elsewhere":
+    "{name} leads elsewhere than to this computer. That is right if your router sends it here. Otherwise, in the DNS of your home, make it lead to {address}.",
+  "settings.keys.state.unknown": "Where {name} leads could not be found out.",
   "settings.keys.notHere": "To add an access key, open this page at {name}.",
   "settings.keys.wrongOrigin.open": "The address Mariner expects: {name}",
   "settings.keys.notHere.noName":

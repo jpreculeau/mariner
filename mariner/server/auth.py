@@ -37,7 +37,15 @@ from flask_wtf.csrf import generate_csrf
 
 from mariner import config, passwords, totp, webauthn
 from mariner.passwords import PasswordNotAllowed  # noqa: F401
-from mariner.server import journal, passkeys, provenance, refusals, sessions, state
+from mariner.server import (
+    journal,
+    passkeys,
+    provenance,
+    public_name,
+    refusals,
+    sessions,
+    state,
+)
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -1905,6 +1913,16 @@ def passkey_list() -> Response:
     if refused is not None:
         return refused
     return jsonify(_passkeys_overview())
+
+
+@auth_api.route("/passkeys/name", methods=["GET"])
+def passkey_name() -> Response:
+    """Whether the public name is ready for them: where it leads, and how
+    long its certificate lasts."""
+    refused = _for_passkeys(where_it_is_made=False, needs_a_name=False)
+    if refused is not None:
+        return refused
+    return jsonify(public_name.overview())
 
 
 @auth_api.route("/passkeys/only", methods=["POST"])

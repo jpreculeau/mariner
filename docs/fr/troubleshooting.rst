@@ -558,10 +558,18 @@ nouveau. » (erreur 401, ``passkey_copied``) est ce qu'il dit : voir
 
 Sous **Réglages**, **Clés d'accès**, la page dit pourquoi :
 
-* « Pour ajouter une clé d'accès, Mariner doit avoir un nom public (public_name
-  sous [internet] dans sa configuration), et cette page doit être ouverte à ce nom
-  en HTTPS, avec un certificat reconnu par le navigateur. » Réglez
-  ``public_name`` dans ``config.toml`` et redémarrez Mariner.
+* « Pour ajouter une clé d'accès, il faut un nom public pour Mariner, avec un
+  certificat que les navigateurs acceptent. Une seule commande met les deux en
+  place. » Tapez le nom : la page écrit la commande (voir
+  :ref:`Un certificat de Let's Encrypt`). Si vous avez déjà un certificat pour un
+  nom, réglez vous-même ``public_name`` dans ``config.toml`` et redémarrez Mariner.
+* Sous **Ce qui est prêt**, un certificat que les navigateurs n'acceptent pas, ou qui
+  aurait dû être renouvelé : lancez la commande que la page écrit, avec le même
+  fournisseur DNS que la première fois.
+* Sous **Ce qui est prêt**, un nom qui « ne mène encore nulle part » ou qui « mène
+  ailleurs qu'à cet ordinateur » : dans le DNS de votre maison, faites-le mener à
+  l'adresse que donne la page. Si la box envoie le nom à Mariner depuis Internet,
+  « ailleurs » est normal.
 * « Pour ajouter une clé d'accès, ouvrez cette page à l'adresse » suivie d'une
   adresse, qui est un lien : ouvrez la page là, puis revenez. L'adresse contient
   le port là où ``public_port`` n'est pas 443. Si elle ne s'ouvre pas, voir

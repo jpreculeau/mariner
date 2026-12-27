@@ -520,10 +520,18 @@ another way, remove it in Settings and register it again." (error 401,
 
 Under **Settings**, **Access keys**, the page says why:
 
-* "Adding an access key needs a public name for Mariner (public_name under
-  [internet] in its configuration), and this page opened at that name over
-  HTTPS, with a certificate the browser trusts." Set ``public_name`` in
-  ``config.toml`` and restart Mariner.
+* "Adding an access key needs a public name for Mariner, with a certificate that
+  browsers accept. One command sets both up." Type the name: the page writes the
+  command (see :ref:`A certificate from Let's Encrypt`). If you already have a
+  certificate for a name, set ``public_name`` in ``config.toml`` yourself and
+  restart Mariner.
+* Under **What is ready**, a certificate that browsers do not accept, or that should
+  have been renewed: run the command the page writes, with the same DNS provider as
+  the first time.
+* Under **What is ready**, a name that "leads nowhere yet" or "leads elsewhere than to
+  this computer": in the DNS of your home, make it lead to the address the page
+  gives. Where the router sends the name on to Mariner from the Internet, "elsewhere"
+  is as it should be.
 * "To add an access key, open this page at" followed by an address, which is
   a link: open the page there, then come back. The address has the port in it
   where ``public_port`` is not 443. If it does not open, see "The address the

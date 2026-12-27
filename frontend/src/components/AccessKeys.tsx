@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CommandForName, NameForKeys } from "@/components/NameForKeys";
 import { PasswordField } from "@/components/PasswordField";
 import { toast } from "@/components/ui/sonner";
 import { api, ApiError, type Passkey, type PasskeysAnswer } from "@/lib/api";
@@ -84,6 +85,13 @@ export function AccessKeys() {
     queryKey: KEY,
     queryFn: () => api.passkeys(),
     // As it stood when the page was opened: asked again at each visit.
+    staleTime: 0,
+  });
+  // Where the name leads and what its certificate is worth.
+  const { data: named, isError: nameUnread } = useQuery({
+    queryKey: ["publicName"],
+    queryFn: () => api.publicName(),
+    enabled: data?.possible === true,
     staleTime: 0,
   });
   const [name, setName] = useState("");
@@ -440,6 +448,10 @@ export function AccessKeys() {
     );
   }
 
+  // At home no router changes the port: where the name leads straight to
+  // Mariner, the address for the Internet does not open.
+  const address =
+    (named?.leads === "here" ? named.at_home : null) ?? data.address;
   const canAdd = data.possible && data.usable_here && supported();
   const words = wording(refused);
   const removeWords = wording(removeRefused);
@@ -520,15 +532,22 @@ export function AccessKeys() {
       )}
       {data.possible && !data.usable_here && (
         <p className="text-base leading-relaxed [overflow-wrap:anywhere]">
-          {data.address ? (
+          {address ? (
             <Placed text={t("settings.keys.notHere", { name: HERE })}>
-              <a href={`${data.address}/settings`} className={linkClass}>
-                {data.address}
+              <a href={`${address}/settings`} className={linkClass}>
+                {address}
               </a>
             </Placed>
           ) : (
             t("settings.keys.notHere.noName")
           )}
+        </p>
+      )}
+      {!data.possible && <CommandForName />}
+      {named?.name && <NameForKeys state={named} here={data.usable_here} />}
+      {nameUnread && (
+        <p className="text-base leading-relaxed text-muted-foreground">
+          {t("settings.keys.state.unread")}
         </p>
       )}
       {data.possible && data.usable_here && !supported() && (

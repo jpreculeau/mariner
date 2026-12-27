@@ -2794,6 +2794,7 @@ class CertificateTest(TestCase):
         for domain in (
             "Printer.example.org",
             "printer",
+            "192.168.1.20",
             "-a.example.org",
             "a.-b.example.org",
             "a.example-.org",

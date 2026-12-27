@@ -312,7 +312,8 @@ Settings: Access keys
 Lists your access keys, each with its button **Remove**. The button **Add an
 access key**, with the field **Name of the key (optional)**, shows only on the
 page opened at Mariner's public name, over HTTPS; elsewhere this part says what
-adding a key needs, or where to open the page. The box **Only access keys from
+is missing: the name, with **Copy the command** for the one that sets it up, the
+certificate, or where the name leads. The box **Only access keys from
 the Internet** refuses the password there; it shows once Mariner has a public
 name. Adding, removing and that box ask for the password. See
 :doc:`password-and-settings`, and :doc:`internet` for the public name.

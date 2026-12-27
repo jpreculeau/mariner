@@ -42,14 +42,14 @@ def _names() -> List[str]:
     name = socket.gethostname().split(".")[0]
     if _A_NAME.fullmatch(name):
         found += [f"DNS:{name}", f"DNS:{name}.local"]
-    for address in _addresses():
+    for address in addresses():
         entry = f"IP:{address}"
         if entry not in found:
             found.append(entry)
     return found
 
 
-def _addresses() -> List[str]:
+def addresses() -> List[str]:
     """The addresses of this computer on its networks, as far as is told."""
     found: List[str] = []
     for family, towards in (

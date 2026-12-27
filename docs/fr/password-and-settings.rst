@@ -169,18 +169,20 @@ ou code de déverrouillage. Elle tient lieu du mot de passe et du code à usage
 unique ensemble, depuis Internet aussi. Mariner ne garde que ce qu'il lui faut
 pour vérifier une clé, rien qui pourrait se connecter à sa place.
 
-Les clés d'accès servent quand Mariner est joint depuis Internet. Si vous ne
-l'utilisez que chez vous, vous n'en avez pas besoin.
+Chez vous, le mot de passe suffit pour se connecter : une clé d'accès évite de le
+taper. Elle sert surtout quand Mariner est joint depuis Internet.
 
 Ce qu'il faut pour une clé d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - **Un nom public pour Mariner** : ``public_name`` sous ``[internet]`` dans
-  ``config.toml`` (voir :doc:`internet`). C'est le
-  nom par lequel votre Mariner est joint depuis Internet : un nom de domaine qui
+  ``config.toml`` (voir :doc:`internet`) : un nom de domaine qui
   vous appartient (``printer.example.org``) ou un nom qu'un service vous donne
-  pour suivre une connexion domestique dont l'adresse change. Il mène à votre
-  box Internet (le routeur), qui transmet la connexion à Mariner. Un navigateur
+  pour suivre une connexion domestique dont l'adresse change. Pour joindre Mariner
+  depuis Internet, il mène à votre box Internet (le routeur), qui transmet la
+  connexion. Pour ne l'utiliser que chez vous, c'est le DNS de la maison (la box,
+  AdGuard Home, Pi-hole…) qui le fait mener à l'ordinateur qui fait tourner
+  Mariner : rien n'est ouvert sur Internet. Un navigateur
   crée une clé pour un nom, jamais pour une adresse : sans nom public, aucune clé ne peut être créée.
 - **La page ouverte à ce nom, en HTTPS, avec un certificat que le navigateur
   accepte sans avertissement.** Cela veut dire un certificat délivré par une
@@ -199,11 +201,24 @@ Ce qu'il faut pour une clé d'accès
   peut souvent se servir d'un téléphone : le navigateur le propose, et le
   téléphone est alors l'appareil qui garde la clé.
 
-Quand il n'y a pas de nom public, que la page n'est pas ouverte à ce nom, ou que
-le navigateur ne sait pas se servir des clés d'accès, **Réglages**, **Clés
-d'accès** le dit, à la place du formulaire d'ajout d'une clé. Un certificat dont
-le navigateur avertit, ou un appareil sans verrou, ne se voit qu'à l'essai :
-voir :doc:`troubleshooting`.
+**Réglages**, **Clés d'accès** dit ce qui manque, et ce qui le règle. Sans nom, la
+page écrit la commande qui met en place le nom et son certificat ensemble : tapez
+le nom dans **Nom pour Mariner**, appuyez sur **Copier la commande**, et tapez-la
+sur l'ordinateur qui fait tourner Mariner (voir
+:ref:`Un certificat de Let's Encrypt`).
+La page ne demande jamais l'identifiant de votre fournisseur DNS : c'est la commande
+qui le fait. Une fois le nom en place, et tant que la page
+est ouverte à une autre adresse, **Ce qui est prêt** dit jusqu'à quand le
+certificat est valable, et si le nom mène à Mariner, d'après ce que sait
+l'ordinateur qui le fait tourner ; votre téléphone peut recevoir une autre réponse.
+Ouverte à ce nom, la page ne parle que d'un certificat qui ne convient pas.
+Un appareil sans verrou ne se voit qu'à l'essai : voir :doc:`troubleshooting`.
+
+Certaines box ne transmettent pas une réponse du DNS qui mène un nom public à une
+adresse de la maison (« protection contre le DNS rebinding ») : ajoutez le nom aux
+exceptions de la box, ou faites que les appareils utilisent directement le DNS de la
+maison. Changer de nom plus tard rend inutiles les clés déjà ajoutées : elles sont
+créées pour un seul nom.
 
 Certaines box ne répondent pas à un ordinateur de la maison qui appelle, depuis
 l'intérieur, le nom public de la maison. Si la page ne s'ouvre pas au nom public

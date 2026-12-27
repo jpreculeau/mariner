@@ -790,7 +790,7 @@ find_keyring() {
 # A name such as printer.example.org, in lower case.
 is_a_name() {
   local label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
-  [ "${#1}" -le 253 ] && [[ $1 =~ ^${label}(\.${label})+$ ]]
+  [ "${#1}" -le 253 ] && [[ $1 =~ ^(${label}\.)+[a-z]{2,63}$ ]]
 }
 
 # True when something at that place is owned by root. The tests say the owner

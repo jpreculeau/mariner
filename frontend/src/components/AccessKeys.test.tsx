@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   act,
+  cleanup,
   render,
   screen,
   fireEvent,
@@ -13,7 +14,13 @@ import {
   focusManager,
 } from "@tanstack/react-query";
 import { AccessKeys } from "./AccessKeys";
-import { api, ApiError, type Passkey, type PasskeysAnswer } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type Passkey,
+  type PublicName,
+  type PasskeysAnswer,
+} from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
 import { AccessContext, type AccessState } from "@/lib/access";
 
@@ -71,6 +78,16 @@ function browserCan(create: unknown) {
   });
 }
 
+const named = (more: Partial<PublicName> = {}): PublicName => ({
+  name: "mariner.example",
+  at_home: "https://mariner.example:5443",
+  leads: "elsewhere",
+  this_computer: "192.168.1.20",
+  certificate: "trusted",
+  certificate_ends: Date.now() / 1000 + 60 * 86400,
+  ...more,
+});
+
 const retry = vi.fn();
 const access: AccessState = {
   access: "in",
@@ -122,6 +139,7 @@ describe("AccessKeys", () => {
     vi.mocked(toast.notice).mockClear();
     retry.mockClear();
     browserCan(vi.fn());
+    vi.spyOn(api, "publicName").mockResolvedValue(named());
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -139,7 +157,43 @@ describe("AccessKeys", () => {
     ).toBeVisible();
   });
 
-  it("says that it needs a public name, and shows no form", async () => {
+  it("gives the address that opens from where the name leads", async () => {
+    vi.spyOn(api, "passkeys").mockResolvedValue(
+      answer({ usable_here: false, address: "https://mariner.example" }),
+    );
+    for (const [leads, address] of [
+      ["here", "https://mariner.example:5443"],
+      ["elsewhere", "https://mariner.example"],
+    ] as const) {
+      vi.spyOn(api, "publicName").mockResolvedValue(named({ leads }));
+      renderIt();
+      expect(await screen.findByText("What is ready")).toBeVisible();
+      expect(screen.getByRole("link", { name: address })).toHaveAttribute(
+        "href",
+        `${address}/settings`,
+      );
+      expect(screen.getAllByRole("link")).toHaveLength(1);
+      cleanup();
+    }
+  });
+
+  it("says that what is ready could not be found out", async () => {
+    vi.spyOn(api, "passkeys").mockResolvedValue(answer({ usable_here: false }));
+    vi.spyOn(api, "publicName").mockRejectedValue(new Error("away"));
+    renderIt();
+    expect(await screen.findByText(/could not be found out/)).toBeVisible();
+  });
+
+  it("asks nothing of a name where there is none", async () => {
+    vi.spyOn(api, "passkeys").mockResolvedValue(
+      answer({ possible: false, usable_here: false, public_name: null }),
+    );
+    renderIt();
+    await screen.findByLabelText("Name for Mariner");
+    expect(api.publicName).not.toHaveBeenCalled();
+  });
+
+  it("says that it needs a public name, and what gets one", async () => {
     vi.spyOn(api, "passkeys").mockResolvedValue(
       answer({
         possible: false,
@@ -153,7 +207,8 @@ describe("AccessKeys", () => {
       await screen.findByText(/needs a public name for Mariner/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByLabelText("Name for Mariner")).toBeVisible();
+    expect(screen.queryByLabelText("Password")).toBeNull();
   });
 
   it("lists the keys but cannot add one when not opened at the public name", async () => {
@@ -795,7 +850,7 @@ describe("AccessKeys", () => {
       );
       renderIt();
       expect(await screen.findByText("No access key yet.")).toBeVisible();
-      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByLabelText("Password")).toBeNull();
     });
   });
 

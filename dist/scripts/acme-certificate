@@ -61,6 +61,14 @@ read_settings() {
     echo "No settings in /etc/mariner3d-acme/renew.conf: run mariner3d-setup-pi first." >&2
     exit 1
   }
+  # One at a time, the settings read included: the daily timer and a command
+  # typed meanwhile would both write in the store. Nothing is made for it: the
+  # folder itself is what is locked, until this program ends.
+  exec 9<"${CONF%/*}"
+  if ! flock -n 9; then
+    echo "A certificate is already being asked for: waiting for that to end."
+    flock -w 1500 9 || refuse "It has not ended: run the same command again later."
+  fi
   while IFS='=' read -r key value || [ -n "$key" ]; do
     case "$key" in
       '#'*) continue ;;
@@ -76,7 +84,7 @@ read_settings() {
   done <"$CONF"
 
   label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
-  if [ "${#DOMAIN}" -gt 253 ] || ! [[ $DOMAIN =~ ^${label}(\.${label})+$ ]]; then
+  if [ "${#DOMAIN}" -gt 253 ] || ! [[ $DOMAIN =~ ^(${label}\.)+[a-z]{2,63}$ ]]; then
     refuse "renew.conf: DOMAIN must be a name such as printer.example.org, in lower case."
   fi
   [[ $DNS_PROVIDER =~ ^[a-z0-9]+$ ]] ||

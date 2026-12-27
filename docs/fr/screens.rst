@@ -335,7 +335,8 @@ Réglages : Clés d'accès
 Liste vos clés d'accès, chacune avec son bouton **Supprimer**. Le bouton **Ajouter une
 clé d'accès**, avec le champ **Nom de la clé (facultatif)**, n'apparaît que sur la page
 ouverte au nom public de Mariner, en HTTPS ; ailleurs, cette partie indique ce
-qu'il faut pour ajouter une clé, ou où ouvrir la page. La case **Clés d'accès seules
+qui manque : le nom, avec **Copier la commande** pour celle qui le met en place, le
+certificat, ou l'endroit où mène le nom. La case **Clés d'accès seules
 depuis Internet** refuse le mot de passe à cet endroit ; elle n'apparaît qu'une fois
 que Mariner a un nom public. Ajouter, supprimer et cette case demandent le mot
 de passe. Voir :doc:`password-and-settings`, et

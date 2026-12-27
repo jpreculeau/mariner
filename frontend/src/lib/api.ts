@@ -826,6 +826,20 @@ function passkeysRead(answer: PasskeysAnswer | undefined): PasskeysAnswer {
   };
 }
 
+/** Whether the public name is ready for access keys. */
+export interface PublicName {
+  name: string | null;
+  /** Where the page is at that name with no router in between. */
+  at_home: string | null;
+  /** Where the name leads; null when that is not known. */
+  leads: "here" | "elsewhere" | "nowhere" | null;
+  /** The address the name should lead to at home. */
+  this_computer: string | null;
+  /** What a browser would make of the certificate. */
+  certificate: "trusted" | "untrusted" | "unreachable" | null;
+  certificate_ends: number | null;
+}
+
 /** What is left of a drive: bytes. */
 export interface Room {
   free_bytes: number;
@@ -975,6 +989,12 @@ export const api = {
       problems: Array.isArray(answer?.problems) ? answer.problems : [],
       problems_since_start: count(answer?.problems_since_start),
     };
+  },
+
+  /** Whether the public name is ready for them. */
+  async publicName(): Promise<PublicName> {
+    const answer = await apiFetch<PublicName>("/api/auth/passkeys/name");
+    return { ...answer, at_home: httpsAddress(answer?.at_home) };
   },
 
   /** The access keys, and whether one can be made from here. */

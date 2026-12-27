@@ -10,6 +10,8 @@ in `calls.log`, and refuse any path outside the folder of the test. The real
 Only `stat`, `cmp` and `grep`, which change nothing, are the real ones.
 """
 
+import fcntl
+import os
 import pathlib
 import re
 import shlex
@@ -117,6 +119,14 @@ class _AcmeWorld(setup._World):
             entry.unlink()
         for name in ("stat", "cmp", "grep"):
             (self.bin / name).symlink_to(setup._tool(name))
+        # The real one, that does not wait: what is looked at is that the
+        # program does not go on.
+        flock = self.bin / "flock"
+        flock.write_text(
+            f"#!{setup._tool('bash')}\n"
+            f'case "$*" in "-n 9" | "-w 1500 9") exec {_real("flock")} -n 9 ;; esac\n'
+        )
+        flock.chmod(0o755)
         self.control = self.base / "control"
         self.control.mkdir()
         self.set_lego()
@@ -498,6 +508,7 @@ class StandInsTest(TestCase):
                 [
                     "chmod",
                     "cmp",
+                    "flock",
                     "grep",
                     "install",
                     "lego",
@@ -595,6 +606,7 @@ class SettingsTest(_AcmeTest):
         for domain in (
             "Printer.example.org",
             "printer",
+            "192.168.1.20",
             "-printer.example.org",
             "printer-.example.org",
             "printer.-example.org",
@@ -630,6 +642,20 @@ class SettingsTest(_AcmeTest):
         )
         status, _, stderr = self.run_it("renew")
         expect((status, "DOMAIN must be a name" in stderr)).to_equal((1, True))
+
+    def test_it_waits_for_the_one_under_way(self) -> None:
+        held = os.open(self.world.root / "etc" / "mariner3d-acme", os.O_RDONLY)
+        try:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            for command in ("run", "renew", "deploy"):
+                status, stdout, stderr = self.run_it(command)
+                expect(status).to_equal(1)
+                expect("already being asked for" in stdout).to_equal(True)
+                expect("again later" in stderr).to_equal(True)
+            expect(self.world.lego_runs()).to_equal([])
+        finally:
+            os.close(held)
+        expect(self.run_it("renew")[0]).to_equal(0)
 
     def test_a_bad_provider_is_refused(self) -> None:
         for provider in ("", "BookMyName", "book-my-name", "a b", "x;y", "a/b"):

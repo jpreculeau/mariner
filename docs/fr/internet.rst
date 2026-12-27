@@ -229,8 +229,10 @@ l'avertissement la première fois (voir :doc:`https`).
 
 - un nom à vous (un domaine, ou un sous-domaine tel que
   ``printer.example.org``) dont le DNS est tenu chez BookMyName, ou chez un autre
-  fournisseur que lego connaît (voir `Un autre fournisseur DNS`_), avec un
-  enregistrement qui pointe vers l'adresse publique de votre domicile. Garder cet
+  fournisseur que lego connaît (voir `Un autre fournisseur DNS`_). Pour joindre
+  Mariner depuis Internet, il a un enregistrement qui pointe vers l'adresse publique de
+  votre domicile ; pour ne l'utiliser que chez vous, il n'en faut pas (voir
+  :ref:`Ce qu'il faut pour une clé d'accès`). Garder cet
   enregistrement à jour quand l'adresse de votre domicile change n'est pas ce que
   fait Mariner ;
 - Debian 13 (trixie), ou une version de Raspberry Pi OS qui en est issue ;

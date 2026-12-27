@@ -1,7 +1,7 @@
 """Printer profiles: what is true of every printer of one model.
 
 One TOML file for each model, in ``mariner/profiles``: its brand and name,
-the pixels of its screen, what it can print and, where its maker says so,
+the pixels of its screen, what it can print and, where that is known,
 how much resin its vat holds. The one chosen tells slicers which printer
 this is, and the page which files are for another.
 

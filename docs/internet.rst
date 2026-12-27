@@ -215,8 +215,9 @@ the first time (see :doc:`https`).
 
 - a name of yours (a domain, or a sub-domain such as
   ``printer.example.org``) whose DNS is kept at BookMyName, or at another
-  provider that lego knows (see `Another DNS provider`_), with a record that
-  points to your home's public address. Keeping that record up to date when
+  provider that lego knows (see `Another DNS provider`_). To use Mariner from the
+  Internet, it has a record that points to your home's public address; to use it at
+  home alone, it needs none (see :ref:`What an access key needs`). Keeping that record up to date when
   your home's address changes is not something Mariner does;
 - Debian 13 (trixie), or Raspberry Pi OS based on it;
 - Mariner's password already chosen (``sudo mariner3d-setup-pi``, or

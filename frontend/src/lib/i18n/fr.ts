@@ -460,7 +460,39 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.loading": "Lecture des clés d'accès…",
   "settings.keys.unread": "Les clés d'accès n'ont pas pu être lues.",
   "settings.keys.notPossible":
-    "Pour ajouter une clé d'accès, Mariner doit avoir un nom public (public_name sous [internet] dans sa configuration), et cette page doit être ouverte à ce nom en HTTPS, avec un certificat reconnu par le navigateur.",
+    "Pour ajouter une clé d'accès, il faut un nom public pour Mariner, avec un certificat que les navigateurs acceptent. Une seule commande met les deux en place.",
+  "settings.keys.name.field": "Nom pour Mariner",
+  "settings.keys.name.help":
+    "Un nom à vous, dans un domaine qui vous appartient. Chacun peut le trouver dans les listes publiques de certificats. Rien n'est ouvert sur Internet.",
+  "settings.keys.name.wrong":
+    "Un nom comme printer.example.org\u00a0: lettres, chiffres, tirets et points.",
+  "settings.keys.dns.field": "Où son DNS est géré",
+  "settings.keys.dns.help":
+    "En un mot, tel que le programme lego l'appelle\u00a0: bookmyname, ovh, gandiv5… Pour un autre que BookMyName, son identifiant se met d'abord dans un fichier\u00a0: voir «\u00a0Un autre fournisseur DNS\u00a0» dans la documentation.",
+  "settings.keys.dns.wrong": "Un seul mot, en minuscules et chiffres.",
+  "settings.keys.command": "La commande",
+  "settings.keys.command.how":
+    "Tapez-la sur l'ordinateur qui fait tourner Mariner, à son clavier ou en SSH. Elle y demande l'identifiant de votre fournisseur DNS, que cette page ne voit jamais. Elle fait d'abord un essai, et peut prendre vingt minutes. Mariner redémarre ensuite\u00a0: revenez sur cette page.",
+  "settings.keys.command.copy": "Copier la commande",
+  "settings.keys.command.copied": "Copiée.",
+  "settings.keys.command.notCopied":
+    "Le navigateur n'a pas permis de la copier\u00a0: sélectionnez-la et copiez-la.",
+  "settings.keys.state": "Ce qui est prêt",
+  "settings.keys.state.unread":
+    "Impossible de savoir ce qui est prêt pour les clés d'accès.",
+  "settings.keys.state.certificate":
+    "Le certificat est accepté par les navigateurs, jusqu'au {date}.",
+  "settings.keys.state.ending":
+    "Le certificat se termine le {date}, et aurait dû être renouvelé. Relancez la commande.",
+  "settings.keys.state.untrusted":
+    "Le certificat n'est pas de ceux que les navigateurs acceptent pour {name}. Cette commande en obtient un.",
+  "settings.keys.state.unreachable": "Le certificat n'a pas pu être examiné.",
+  "settings.keys.state.here": "{name} mène à Mariner.",
+  "settings.keys.state.nowhere":
+    "{name} ne mène encore nulle part. Dans le DNS de votre maison (la box, AdGuard Home, Pi-hole…), faites-le mener à {address}.",
+  "settings.keys.state.elsewhere":
+    "{name} mène ailleurs qu'à cet ordinateur. C'est normal si votre box l'envoie ici. Sinon, dans le DNS de votre maison, faites-le mener à {address}.",
+  "settings.keys.state.unknown": "Impossible de savoir où mène {name}.",
   "settings.keys.notHere":
     "Pour ajouter une clé d'accès, ouvrez cette page à l'adresse {name}.",
   "settings.keys.wrongOrigin.open":
