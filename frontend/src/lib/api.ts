@@ -24,6 +24,10 @@ export interface PrintStatusResponse {
   time_left_source?: "file" | "observed";
   /** The pause to see that the print holds, when one was asked for. */
   adhesion_check?: AdhesionCheck | null;
+  /** Told, when the printer does not say how far it is: not 0 %. */
+  progress_unknown?: boolean;
+  /** Told, when the printer is given no command and no file. */
+  only_watched?: boolean;
 }
 
 export interface AdhesionCheck {
@@ -234,7 +238,14 @@ export interface Settings {
 export interface PrinterLink {
   kind: string;
   address: string;
+  /** Whether one is kept: what it is is never told. */
+  password_set?: boolean;
 }
+
+/** What is sent: without a password, the one that is kept stays. */
+export type NewPrinterLink = Omit<PrinterLink, "password_set"> & {
+  password?: string;
+};
 
 export interface SettingsResponse {
   settings: Settings;
@@ -1304,7 +1315,7 @@ export const api = {
   },
 
   async saveSettings(
-    changes: Partial<Settings> | { printer_link: PrinterLink },
+    changes: Partial<Settings> | { printer_link: NewPrinterLink },
   ): Promise<SettingsResponse> {
     return post<SettingsResponse>("/api/settings", changes);
   },

@@ -725,6 +725,19 @@ class PrintRecorderTest(TestCase):
         task = none_throws(self.store.latest_task())
         expect((task.finished, task.status)).to_equal((True, TaskStatus.OTHER))
 
+    def test_layers_of_an_unknown_number_are_not_each_written(self) -> None:
+        # One writing for each layer would wear the card.
+        for total in (0, 300):
+            with patch.object(
+                self.store, "_save_locked", wraps=self.store._save_locked
+            ) as save, patch(
+                "mariner.server.providers.sdcp.history.time.monotonic",
+                return_value=self.store._saved_at,
+            ):
+                for layer in range(1, 101):
+                    self.recorder.observe(True, f"{total}.ctb", layer, total)
+            expect(save.call_count < 6).to_equal(True)
+
     def test_a_print_started_from_here_closes_the_one_before(self) -> None:
         with freeze_time("2026-01-01 12:00:00") as clock:
             self.recorder.observe(True, "a.ctb", 1, 100)

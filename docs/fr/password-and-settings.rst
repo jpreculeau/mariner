@@ -694,8 +694,11 @@ un dossier intact, elle se termine en échec (code 1, ce qui ne compte que pour 
 scripts), même si tout le reste a été fait. Regardez dans ce dossier. Si les
 fichiers de Mariner s'y trouvent (``password``, ``one-time-code``,
 ``access-keys``, ``access-keys.unreadable``, ``access-keys-only``,
-``session.key``), supprimez-les à la main. Les autres fichiers qui s'y trouvent
-(``sign-ins``, ``signed-out.json``, ``settings.json``, ``sdcp_history.json``,
+``session.key``, ``https-key.pem``,
+``home_assistant.json``, ``cameras.json``, ``settings.json``), supprimez-les
+à la main : ils peuvent contenir un
+mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent
+(``sign-ins``, ``signed-out.json``, ``sdcp_history.json``,
 ``printed_files.json``) ne font aucun mal et peuvent aussi être supprimés. Si c'est un lien que vous avez
 fait pour garder les affaires de Mariner ailleurs, nommez plutôt le vrai dossier
 sous ``[state]`` dans ``config.toml`` : Mariner ne suit pas les liens. Sinon,
@@ -831,9 +834,12 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
 - ``password`` : le condensat du mot de passe ;
 - ``session.key`` : la clé qui signe le cookie de la personne connectée.
   Supprimez-la et redémarrez Mariner pour déconnecter tout le monde ;
+- ``https-key.pem`` et ``https-certificate.pem`` : la clé et le certificat que
+  Mariner a faits pour son propre HTTPS (voir :doc:`https`). La clé est aussi
+  secrète que le mot de passe ;
 - ``signed-out.json`` : les sessions dont on s'est déconnecté, jusqu'au moment où elles se seraient terminées d'elles-mêmes ;
-- ``settings.json`` : les réglages changés depuis la page. Supprimez-le pour
-  revenir à ``config.toml`` seul ;
+- ``settings.json`` : les réglages changés depuis la page, avec le mot de passe de
+  l'imprimante s'il lui en a été donné un. Supprimez-le pour revenir à ``config.toml`` seul ;
 - ``printer_models.json`` : les modèles d'imprimantes ajoutés depuis la page
   (voir :doc:`supported-printers`) ;
 - ``home_assistant.json`` : le lien avec Home Assistant, avec son jeton (voir

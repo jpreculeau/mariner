@@ -99,6 +99,7 @@ class OdysseyTest(TestCase):
             (200, {}, b"[" * 100_000),
             (200, {}, good + b" " * plain_http.MOST_BYTES),
             (200, {"Content-Length": "500"}, good),
+            (200, {"Transfer-Encoding": "chunked"}, b"-5\r\n" + good),
             # Not followed, wherever it leads.
             (302, {"Location": "/version"}, good),
         ):

@@ -268,10 +268,13 @@ class SettingsApiTest(_WithState):
         def told() -> Any:
             return self.client.get("/api/settings").get_json()["printer_link"]
 
-        expect(told()).to_equal({"kind": "serial", "address": ""})
+        expect(told()).to_equal(
+            {"kind": "serial", "address": "", "password_set": False}
+        )
         link = {"kind": "sdcp", "address": "192.0.2.4"}
         with patch("mariner.server.printer_access.forget_printer") as forget:
             response = self.client.post("/api/settings", json={"printer_link": link})
+        link = {**link, "password_set": False}
         expect(response.get_json()["printer_link"]).to_equal(link)
         # What the other printer said is not taken for this one's word.
         expect(forget.call_count).to_equal(1)
@@ -283,6 +286,36 @@ class SettingsApiTest(_WithState):
         expect(told()).to_equal(link)
         self.client.post("/api/settings", json={"printer_link": None})
         expect(told()["kind"]).to_equal("serial")
+
+    def test_the_password_of_the_printer(self) -> None:
+        def keep(**link: Any) -> Any:
+            return self.client.post("/api/settings", json={"printer_link": link})
+
+        there = {"kind": "prusa_sl1", "address": "192.0.2.4"}
+        said = keep(**there, password="s3cret-key")
+        expect(said.get_json()["printer_link"]).to_equal(
+            {**there, "password_set": True}
+        )
+        for shown in (said, self.client.get("/api/settings")):
+            expect("s3cret" in shown.get_data(as_text=True)).to_equal(False)
+        expect(config.get_printer_link_password()).to_equal("s3cret-key")
+        # Not given again, it stays.
+        keep(**there)
+        expect(config.get_printer_link_password()).to_equal("s3cret-key")
+        # Another printer is not told it, nor another protocol.
+        keep(kind="prusa_sl1", address="192.0.2.5")
+        expect(config.get_printer_link_password()).to_equal("")
+        keep(kind="sdcp", address="192.0.2.5", password="s3cret-key")
+        expect(config.get_printer_link_password()).to_equal("")
+        keep(kind="halot", address="192.0.2.5", password="s3cret-key")
+        expect(config.get_printer_link_password()).to_equal("s3cret-key")
+        keep(**there, password="s3cret-key")
+        keep(**there, password="")
+        expect(config.get_printer_link_password()).to_equal("")
+        for wrong in (3, "a" * 129, "a\nb"):
+            said = keep(**there, password=wrong)
+            expect(said.status_code).to_equal(400)
+            expect("aaaa" in said.get_data(as_text=True)).to_equal(False)
 
     def test_the_way_to_the_printer_is_not_for_the_internet(self) -> None:
         far = {"REMOTE_ADDR": "203.0.113.9"}

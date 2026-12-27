@@ -709,6 +709,7 @@ export const fr: Record<TextKey, string> = {
     "Une autre couche vient d'être dessinée. La suivante arrive dans un instant.",
   "error.layer_not_shown":
     "Les couches de ce fichier ne peuvent pas être montrées.",
+  "print.progress.unknown": "L'imprimante ne dit pas où elle en est.",
   "print.progress": "Avancement de l'impression",
   "print.elapsed": "Écoulé (estimation)",
   "print.remaining": "Restant (estimation)",
@@ -716,6 +717,7 @@ export const fr: Record<TextKey, string> = {
   "print.endsAt": "Fin prévue vers",
   "print.endsAt.observed": "d'après la cadence observée",
   "print.endsAt.file": "d'après l'estimation du trancheur",
+  "print.layerAlone": "Couche {layer}",
   "print.layerOf": "Couche {layer} sur {layers}",
   "dashboard.other": "Choisir un autre fichier",
   "received.at": "Reçu à {time}",
@@ -785,6 +787,8 @@ export const fr: Record<TextKey, string> = {
     "{file} est imprimé à {progress}. Une impression arrêtée ne peut pas être reprise\u00a0: il faut la relancer depuis la première couche.",
   "print.cancel.textNoFile":
     "Cette impression est faite à {progress}. Une impression arrêtée ne peut pas être reprise\u00a0: il faut la relancer depuis la première couche.",
+  "print.cancel.textNoProgress":
+    "Une impression arrêtée ne peut pas être reprise\u00a0: il faut la relancer depuis la première couche.",
   "print.cancel.keep": "Continuer l'impression",
   "print.cancel.confirm": "Arrêter l'impression",
   "print.paused": "Impression en pause",
@@ -975,12 +979,26 @@ export const fr: Record<TextKey, string> = {
   "link.serial": "Par câble, sur son port série",
   "link.sdcp": "Par le réseau, en SDCP v3",
   "link.odyssey": "Par le réseau, avec Odyssey",
+  "link.prusa_sl1": "Par le réseau, une Prusa SL1 ou SL1S",
+  "link.sdcp_first": "Seulement suivie, le premier SDCP (Saturn 3 Ultra)",
+  "link.halot": "Seulement suivie, une Creality Halot",
+  "link.anycubic": "Seulement suivie, une Anycubic avec Wi-Fi",
+  "watched.text":
+    "Cette imprimante est seulement suivie\u00a0: Mariner montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
+  "link.password": "Mot de passe de l'imprimante",
+  "link.password.hint":
+    "Celui que son écran montre avec ses réglages de réseau. Laissez vide si l'imprimante n'en demande pas.",
+  "link.password.halot":
+    "Celui choisi sur son écran. Cette imprimante le fait envoyer sous une forme que toute personne sur votre réseau peut défaire\u00a0: prenez-en un qui ne serve nulle part ailleurs.",
+  "link.password.kept":
+    "Il y en a un de gardé. Laissez vide pour continuer avec lui.",
   "link.address": "Adresse de l'imprimante",
   "link.address.hint":
     "Son adresse IP, telle que son écran l'affiche. Mariner n'a pas encore été essayé par le réseau sur une vraie imprimante\u00a0: restez à côté pour la première impression.",
   "link.save": "Enregistrer et essayer",
   "link.answers": "C'est enregistré. L'imprimante répond.",
-  "link.silent": "C'est enregistré, mais l'imprimante ne répond pas.",
+  "link.silent":
+    "C'est enregistré, mais l'imprimante ne répond pas. Vérifiez son adresse, et son mot de passe si elle en a un.",
   "sending.title": "Envoi du fichier à l'imprimante",
   "sending.then":
     "{percent}\u00a0% envoyés. L'impression commence quand le fichier est entièrement arrivé.",
@@ -1139,6 +1157,8 @@ export const fr: Record<TextKey, string> = {
   "error.name_is_a_folder": "Ce nom est celui d'un dossier, pas d'un fichier.",
   "error.upload_unanswered":
     "Mariner n'a pas répondu après l'envoi du fichier. Regardez la liste\u00a0: le fichier y est peut-être.",
+  "error.only_watched":
+    "Cette imprimante est seulement suivie\u00a0: Mariner montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
   "error.type_not_supported":
     "Ce n'est pas un fichier que l'imprimante sait imprimer. Mariner accepte\u00a0: {kinds}.",
   "error.folder_gone":
@@ -1208,6 +1228,8 @@ export const fr: Record<TextKey, string> = {
     "Depuis Internet, vous ne pouvez vous connecter à Mariner qu'avec une clé d'accès. Utilisez-en une, ou connectez-vous depuis le réseau local.",
   "error.passkey_session_needed":
     "Depuis Internet, cela vous déconnecterait de cette page\u202f: connectez-vous d'abord avec une clé d'accès, ou activez cette option depuis le réseau local.",
+  "error.paused_cannot_stop":
+    "Cette imprimante n'arrête pas une impression en pause. Reprenez l'impression, puis arrêtez-la\u00a0; ou arrêtez-la depuis l'écran de l'imprimante.",
   "error.printer_busy":
     "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":

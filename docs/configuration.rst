@@ -155,7 +155,7 @@ How Mariner talks to the printer. See :doc:`hardware-setup` for the wiring.
      - The speed of the serial link, as a whole number. Change it only for a printer that uses another speed.
    * - ``[printer] link``
      - ``"serial"``
-     - How Mariner reaches the printer: ``"serial"`` by the serial port above, or over the network, ``"sdcp"`` or ``"odyssey"`` (see :ref:`Printers reached over the network`). It can also be set from the page, which then comes first. With another value, the printer is taken for one that does not answer, and the log says so.
+     - How Mariner reaches the printer: ``"serial"`` by the serial port above, or over the network, ``"sdcp"``, ``"odyssey"``, ``"prusa_sl1"``, ``"sdcp_first"``, ``"halot"`` or ``"anycubic"`` (see :ref:`Printers reached over the network`). It can also be set from the page, which then comes first. With another value, the printer is taken for one that does not answer, and the log says so.
    * - ``[printer] address``
      - not set
      - The name or the IP address of a printer reached over the network, with neither ``http://`` nor port. It must be on the local network.

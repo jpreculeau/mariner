@@ -80,6 +80,92 @@ describe("Index", () => {
     expect(screen.queryByRole("link", { name: /files/i })).toBeNull();
   });
 
+  it("has nothing to press for a printer that is only watched", async () => {
+    const status = vi
+      .spyOn(api, "printStatus")
+      .mockResolvedValue({ ...printing, only_watched: true });
+    const { unmount } = renderIndex();
+    expect(await screen.findByText("dragon.ctb")).toBeInTheDocument();
+    expect(
+      screen.getByText(/^This printer is only watched/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /pause/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();
+    unmount();
+
+    status.mockResolvedValue({
+      ...printing,
+      state: "IDLE",
+      only_watched: true,
+    });
+    renderIndex();
+    expect(
+      await screen.findByText(/^This printer is only watched/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Ready to print")).toBeNull();
+    expect(screen.queryByRole("link", { name: /file/i })).toBeNull();
+  });
+
+  it("does not make up how far a print is", async () => {
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      state: "PRINTING",
+      selected_file: "bust.pwmx",
+      progress: 0,
+      progress_unknown: true,
+    });
+    renderIndex();
+    expect(
+      await screen.findByText("The printer does not say how far it is."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("bust.pwmx")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByText(/Layer 0/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "A print that was stopped cannot be resumed",
+    );
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("%");
+  });
+
+  it("says how far a file it does not know is, without a layer", async () => {
+    const status = vi.spyOn(api, "printStatus").mockResolvedValue({
+      state: "STARTING_PRINT",
+      selected_file: "usb.ctb",
+      progress: 0,
+    });
+    const { unmount } = renderIndex();
+    expect(await screen.findByRole("progressbar")).toHaveAttribute(
+      "aria-valuetext",
+      "0.0%",
+    );
+    unmount();
+    status.mockResolvedValue({
+      state: "PRINTING",
+      selected_file: "usb.ctb",
+      progress: 30,
+    });
+    renderIndex();
+    expect(await screen.findByRole("progressbar")).toBeInTheDocument();
+    expect(screen.queryByText(/^Layer \d/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "usb.ctb is 30.0% done.",
+    );
+  });
+
+  it("gives the layer and how far it is without the number of layers", async () => {
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      state: "PRINTING",
+      selected_file: "stairs.sl1",
+      progress: 50,
+      current_layer: 150,
+    });
+    renderIndex();
+    expect(await screen.findByText("Layer 150")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.queryByText("Remaining (estimate)")).toBeNull();
+  });
+
   it("asks which printer this is, but not during a print", async () => {
     vi.spyOn(api, "settings").mockResolvedValue({
       settings: {

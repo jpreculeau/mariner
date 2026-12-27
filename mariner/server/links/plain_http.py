@@ -4,9 +4,11 @@ What answers may be anything: every answer has a longest size and a longest
 time, and a redirection is an answer like another, never followed.
 """
 
+import hashlib
 import http.client
 import json
 import os
+import re
 import secrets
 import select
 import socket
@@ -14,7 +16,7 @@ import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterator, NamedTuple, Optional
+from typing import Any, Callable, Dict, Iterator, NamedTuple, Optional, Tuple
 from urllib.parse import urlencode
 
 from mariner.exceptions import CommandNotSent, UnexpectedPrinterResponse
@@ -28,12 +30,18 @@ PIECE_BYTES = 256 * 1024
 PIECE_SECS = 60.0
 _TOLD_EVERY_SECS = 0.5
 
-_ERRORS = (OSError, http.client.HTTPException, NotAPrinterAddress)
+# ValueError: the size of a piece that is less than nothing.
+_ERRORS = (OSError, http.client.HTTPException, NotAPrinterAddress, ValueError)
+
+
+_SAID = re.compile(r'(\w+)=(?:"([^"\r\n]{0,500})"|([^\s",]{1,100}))')
 
 
 class Answer(NamedTuple):
     status: int
     body: bytes
+    # What it asks to be proved, if it does.
+    challenge: str = ""
 
     def read(self) -> Dict[str, Any]:
         """What it says, an object. Raises UnexpectedPrinterResponse."""
@@ -46,9 +54,67 @@ class Answer(NamedTuple):
         return said
 
 
+class PasswordRefused(UnexpectedPrinterResponse):
+    """Or asked for, and there is none."""
+
+
+class _Challenge:
+    """What the printer asked to be proved, for as long as it takes the proof."""
+
+    def __init__(self, asked: str) -> None:
+        said = {
+            name.lower(): quoted or plain
+            for name, quoted, plain in _SAID.findall(asked)
+        }
+        self.realm, self.nonce = said.get("realm", ""), said.get("nonce", "")
+        self.opaque = said.get("opaque")
+        self.qop = "auth" in re.split(r"[ ,]+", said.get("qop", ""))
+        # Anything else would ask for the password itself, or for more.
+        self.is_known = (
+            asked.lower().startswith("digest ")
+            and bool(self.nonce)
+            and said.get("algorithm", "MD5").upper() == "MD5"
+        )
+        self._uses = 0
+
+    def proof(self, user: str, password: str, method: str, path: str) -> str:
+        """That the password is known, for one request, and not what it is."""
+        self._uses += 1
+        uses, own = f"{self._uses:08x}", secrets.token_hex(8)
+        secret = _md5(f"{user}:{self.realm}:{password}")
+        what = _md5(f"{method}:{path}")
+        between = f"{self.nonce}:{uses}:{own}:auth" if self.qop else self.nonce
+        said = {
+            "username": user,
+            "realm": self.realm,
+            "nonce": self.nonce,
+            "uri": path,
+            "response": _md5(f"{secret}:{between}:{what}"),
+        }
+        if self.opaque is not None:
+            said["opaque"] = self.opaque
+        proof = ", ".join(f'{name}="{value}"' for name, value in said.items())
+        if self.qop:
+            proof += f', qop=auth, nc={uses}, cnonce="{own}"'
+        return f"Digest {proof}"
+
+
+def _md5(text: str) -> str:
+    # What the protocol takes; nothing is kept under it.
+    return hashlib.md5(text.encode(), usedforsecurity=False).hexdigest()
+
+
 class Http:
-    def __init__(self, address: str, port: int) -> None:
-        self._address, self._port = address, port
+    """*who* is the user and the password, for a printer that asks for them.
+
+    The password is never sent: only the proof that it is known.
+    """
+
+    def __init__(
+        self, address: str, port: int, who: Optional[Tuple[str, str]] = None
+    ) -> None:
+        self._address, self._port, self._who = address, port, who
+        self._challenge: Optional[_Challenge] = None
 
     @contextmanager
     def _connected(self) -> Iterator[http.client.HTTPConnection]:
@@ -67,35 +133,45 @@ class Http:
     def ask(self, method: str, path: str, **query: str) -> Answer:
         """Raises CommandNotSent if it was not sent, UnexpectedPrinterResponse
         if whether it was obeyed is not known."""
+        path = f"{path}?{urlencode(query)}" if query else path
+        answer = self._ask(method, path)
+        if answer.status == 401:
+            self._challenge = _Challenge(answer.challenge)
+            if self._who is None or not self._challenge.is_known:
+                self._challenge = None
+                raise PasswordRefused("HTTP 401")
+            # Not obeyed for want of the proof: asked again, once.
+            answer = self._ask(method, path)
+            if answer.status == 401:
+                raise PasswordRefused("HTTP 401")
+        return answer
+
+    def _ask(self, method: str, path: str) -> Answer:
         with self._connected() as connection:
             try:
-                return self._answered(connection, method, path, query)
+                with _no_longer_than(connection.sock, ANSWER_SECS):
+                    connection.request(
+                        method,
+                        path,
+                        headers={
+                            "Accept": "application/json",
+                            "Connection": "close",
+                            **self._proof(method, path),
+                        },
+                    )
+                    return _whole(connection.getresponse())
             except _ERRORS as error:
                 raise UnexpectedPrinterResponse(type(error).__name__) from error
 
-    def _answered(
-        self,
-        connection: http.client.HTTPConnection,
-        method: str,
-        path: str,
-        query: Dict[str, str],
-    ) -> Answer:
-        with _no_longer_than(connection.sock, ANSWER_SECS):
-            connection.request(
-                method,
-                f"{path}?{urlencode(query)}" if query else path,
-                headers={"Accept": "application/json", "Connection": "close"},
-            )
-            return _whole(connection.getresponse())
+    def _proof(self, method: str, path: str) -> Dict[str, str]:
+        if self._who is None or self._challenge is None:
+            return {}
+        return {"Authorization": self._challenge.proof(*self._who, method, path)}
 
-    def send(
+    def send_form(
         self, path: str, field: str, file: Path, told: Callable[[int, int], bool]
     ) -> Answer:
-        """Send *file* as a form does, in *field*.
-
-        *told* is given how many bytes went, of how many, again and again, and
-        says whether to go on. Raises NotSent.
-        """
+        """Send *file* as a form does, in *field*. As ``send`` otherwise."""
         if '"' in file.name or "\\" in file.name:
             raise NotSent()
         mark = secrets.token_hex(16)
@@ -105,20 +181,45 @@ class Http:
             f'filename="{file.name}"\r\n'
             "Content-Type: application/octet-stream\r\n\r\n"
         ).encode()
-        tail = f"\r\n--{mark}--\r\n".encode()
+        return self.send(
+            "POST",
+            path,
+            {"Content-Type": f"multipart/form-data; boundary={mark}"},
+            file,
+            told,
+            head,
+            f"\r\n--{mark}--\r\n".encode(),
+        )
+
+    def send(
+        self,
+        method: str,
+        path: str,
+        headers: Dict[str, str],
+        file: Path,
+        told: Callable[[int, int], bool],
+        head: bytes = b"",
+        tail: bytes = b"",
+    ) -> Answer:
+        """Send *file*, between *head* and *tail*.
+
+        *told* is given how many bytes went, of how many, again and again, and
+        says whether to go on. Raises NotSent. Where a password is asked for,
+        something else is to have been asked just before.
+        """
         try:
             with open(file, "rb") as opened, self._connected() as connection:
                 size = os.fstat(opened.fileno()).st_size
                 connection.sock.settimeout(PIECE_SECS)
-                connection.putrequest("POST", path)
-                connection.putheader(
-                    "Content-Type", f"multipart/form-data; boundary={mark}"
-                )
-                connection.putheader(
-                    "Content-Length", str(len(head) + size + len(tail))
-                )
-                connection.putheader("Connection", "close")
-                connection.endheaders(head)
+                connection.putrequest(method, path)
+                for name, value in {
+                    **headers,
+                    **self._proof(method, path),
+                    "Content-Length": str(len(head) + size + len(tail)),
+                    "Connection": "close",
+                }.items():
+                    connection.putheader(name, value)
+                connection.endheaders(head or None)
                 sent = 0
                 while sent < size:
                     piece = opened.read(min(PIECE_BYTES, size - sent))
@@ -127,7 +228,8 @@ class Http:
                         raise NotSent()
                     connection.send(piece)
                     sent += len(piece)
-                connection.send(tail)
+                if tail:
+                    connection.send(tail)
                 _wait(connection.sock, lambda: told(size, size))
                 with _no_longer_than(connection.sock, ANSWER_SECS):
                     return _whole(connection.getresponse())
@@ -176,4 +278,4 @@ def _whole(response: http.client.HTTPResponse) -> Answer:
     left: Optional[int] = response.length
     if left:
         raise UnexpectedPrinterResponse("cut short")
-    return Answer(response.status, body)
+    return Answer(response.status, body, response.headers.get("WWW-Authenticate", ""))

@@ -44,6 +44,13 @@ first print, and tell us how it went.
      - ``"odyssey"``
      - Those that run `Odyssey <https://github.com/Open-Resin-Alliance/Odyssey>`_, the open firmware of
        the Open Resin Alliance, on port 12357. They print ``.sl1`` files, and Mariner then takes these alone
+   * - Prusa SL1 and SL1S
+     - ``"prusa_sl1"``
+     - Those of Prusa, through their own network interface. The SL1 prints ``.sl1`` files, and the SL1S
+       ``.sl1s`` ones: slice for yours. The password their
+       screen shows with the network settings is given in the page's settings: it is kept in the state folder,
+       never shown again, and only proved to the printer, not sent. A print may wait there for somebody to pour the
+       resin, and one that is paused has to be resumed before it can be stopped
 
 Choose it in the page's settings (see :doc:`screens`) or in :doc:`the configuration file
 <configuration>`. Then:
@@ -55,6 +62,28 @@ Choose it in the page's settings (see :doc:`screens`) or in :doc:`the configurat
 - the printer must be on the local network: another address is not spoken to. Give it a fixed
   address in your router;
 - Mariner does not restart it, and does not show its camera.
+
+Others are **only watched**: what is known of how they are spoken to is enough to say what they
+do, not to be sure of what a command leads to. The page shows the print under way, and has no
+button to start, pause or stop it, nor to send a file.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Printer
+     - ``link``
+     - What Mariner shows
+   * - Elegoo Saturn 3 Ultra, with the first SDCP
+     - ``"sdcp_first"``
+     - The state, the file and the layer
+   * - Creality Halot
+     - ``"halot"``
+     - The state, the file and the layer. It wants the password set on its screen, given in the page's settings.
+       That printer has it sent in a form anyone on your network can undo: choose one used nowhere else
+   * - Anycubic with Wi-Fi
+     - ``"anycubic"``
+     - The state, the file and, where the numbers it gives agree with one another, the layer
 
 Printer profiles
 ----------------

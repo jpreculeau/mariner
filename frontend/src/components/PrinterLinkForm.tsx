@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import { PasswordField } from "@/components/PasswordField";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { api, type PrinterLink, type SettingsResponse } from "@/lib/api";
@@ -13,6 +14,10 @@ const KINDS: [string, TextKey][] = [
   ["serial", "link.serial"],
   ["sdcp", "link.sdcp"],
   ["odyssey", "link.odyssey"],
+  ["prusa_sl1", "link.prusa_sl1"],
+  ["sdcp_first", "link.sdcp_first"],
+  ["halot", "link.halot"],
+  ["anycubic", "link.anycubic"],
 ];
 
 /** How Mariner reaches the printer. Kept, it is tried at once: whether the
@@ -23,16 +28,30 @@ export function PrinterLinkForm({ link }: { link: PrinterLink }) {
   const id = useId();
   const [kind, setKind] = useState(link.kind);
   const [address, setAddress] = useState(link.address);
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const underWay = useRef(false);
   const overTheNetwork = kind !== "serial";
+  const hasPassword = kind === "prusa_sl1" || kind === "halot";
+  const isKept =
+    hasPassword &&
+    link.password_set &&
+    kind === link.kind &&
+    address.trim() === link.address;
 
   const keep = async () => {
     if (underWay.current) return;
     underWay.current = true;
     setBusy(true);
     try {
-      const kept = await api.saveSettings({ printer_link: { kind, address } });
+      const kept = await api.saveSettings({
+        printer_link: {
+          kind,
+          address,
+          ...(hasPassword && password && { password }),
+        },
+      });
+      setPassword("");
       queryClient.setQueryData<SettingsResponse>(["settings"], kept);
       if (kept.supported_extensions)
         setSupportedKinds(kept.supported_extensions);
@@ -97,6 +116,23 @@ export function PrinterLinkForm({ link }: { link: PrinterLink }) {
             {t("link.address.hint")}
           </p>
         </div>
+      )}
+      {hasPassword && (
+        <PasswordField
+          id={`${id}-password`}
+          label={t("link.password")}
+          hint={t(
+            isKept
+              ? "link.password.kept"
+              : kind === "halot"
+                ? "link.password.halot"
+                : "link.password.hint",
+          )}
+          autoComplete="new-password"
+          value={password}
+          error={null}
+          onChange={setPassword}
+        />
       )}
       <div>
         <Button

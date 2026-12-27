@@ -15,9 +15,9 @@ import { useI18n } from "@/lib/i18n";
 interface PrintControlsProps {
   status: PrinterStatus;
   /** The file being printed and how far it is, for the question asked
-   * before cancelling. */
+   * before cancelling. Null: it is not known. */
   fileName: string;
-  progress: number;
+  progress: number | null;
   onPause: () => Promise<void>;
   onResume: () => Promise<void>;
   onCancel: () => Promise<void>;
@@ -113,14 +113,16 @@ export function PrintControls({
           <DialogHeader>
             <DialogTitle>{t("print.cancel.title")}</DialogTitle>
             <DialogDescription>
-              {fileName
-                ? t("print.cancel.text", {
-                    file: fileName,
-                    progress: percent(progress, 1),
-                  })
-                : t("print.cancel.textNoFile", {
-                    progress: percent(progress, 1),
-                  })}
+              {progress === null
+                ? t("print.cancel.textNoProgress")
+                : fileName
+                  ? t("print.cancel.text", {
+                      file: fileName,
+                      progress: percent(progress, 1),
+                    })
+                  : t("print.cancel.textNoFile", {
+                      progress: percent(progress, 1),
+                    })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">

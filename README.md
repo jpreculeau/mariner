@@ -33,8 +33,9 @@ Monitor, upload and print over WiFi, from any browser.
 - Inspect `.ctb`, `.cbddlp`, `.fdg` and `.photon` files: image preview, print
   time and slicing settings.
 - Inspect encrypted `.ctb` files.
-- Drive a printer over the network too: SDCP v3, or Odyssey with its `.sl1`
-  files. Not tried on a real one yet.
+- Drive a printer over the network too: SDCP v3, or Odyssey and the Prusa SL1
+  with their `.sl1` and
+  `.sl1s` files. Not tried on a real one yet.
 - Network printing: send files straight from your slicer. Mariner speaks
   SDCP v3.0.0, so Lychee Slicer and ChiTuBox discover and drive it as if the
   printer had network support built in, plus native support for UVtools transfers.

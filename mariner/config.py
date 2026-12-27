@@ -337,6 +337,16 @@ def get_printer_link() -> Tuple[str, str]:
     return (get_printer_link_kind(), get_printer_address())
 
 
+def get_printer_link_password() -> str:
+    """The password that the printer asks for, "" without one.
+
+    It is given on the page alone, and kept in the state folder: the
+    configuration file may be read by others.
+    """
+    link = overrides.get("printer_link")
+    return str(link.get("password", "")) if isinstance(link, dict) else ""
+
+
 def get_log_level() -> str:
     """Global process log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)."""
     level = _get_config().get("log_level", "INFO")

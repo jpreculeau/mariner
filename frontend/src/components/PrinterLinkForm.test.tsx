@@ -41,6 +41,31 @@ describe("PrinterLinkForm", () => {
     expect(screen.getByText(/not been tried on a real printer/)).toBeVisible();
   });
 
+  it("asks for the password of a printer that has one, and forgets it", async () => {
+    const kept = vi.spyOn(api, "saveSettings").mockResolvedValue({
+      printer_link: { kind: "prusa_sl1", address: "p.lan", password_set: true },
+    } as Awaited<ReturnType<typeof api.saveSettings>>);
+    answers("IDLE");
+    show("odyssey", "p.lan");
+    expect(screen.queryByLabelText("Password of the printer")).toBeNull();
+    fireEvent.change(screen.getByLabelText("How Mariner reaches the printer"), {
+      target: { value: "prusa_sl1" },
+    });
+    const field = screen.getByLabelText("Password of the printer");
+    expect(field).toHaveAttribute("type", "password");
+    fireEvent.change(field, { target: { value: "s3cret" } });
+    save();
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(field).toHaveValue("");
+    save();
+    await waitFor(() => expect(kept).toHaveBeenCalledTimes(2));
+    const there = { kind: "prusa_sl1", address: "p.lan" };
+    expect(kept.mock.calls.map(([sent]) => sent)).toEqual([
+      { printer_link: { ...there, password: "s3cret" } },
+      { printer_link: there },
+    ]);
+  });
+
   it("goes by the kinds of file the other printer takes", async () => {
     const told = document.createElement("meta");
     told.name = "supported-extensions";
@@ -75,7 +100,7 @@ describe("PrinterLinkForm", () => {
     save();
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "Saved, but the printer does not answer.",
+        expect.stringMatching(/^Saved, but the printer does not answer/),
       ),
     );
   });

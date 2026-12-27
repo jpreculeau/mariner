@@ -359,8 +359,7 @@ profil** enregistre celui qui sert, pour le transmettre. Comment s'écrit un tel
 :ref:`Profils d'imprimante`.
 
 À la fin, **Liaison avec l'imprimante** : par son câble, ou par le réseau pour une
-imprimante qui le permet (voir :ref:`Imprimantes jointes par le réseau`). Donnez l'**Adresse
-de l'imprimante**, puis **Enregistrer et essayer** dit aussitôt si l'imprimante
+imprimante qui le permet (voir :ref:`Imprimantes jointes par le réseau`). Donnez l'**Adresse de l'imprimante**, et le **Mot de passe de l'imprimante** s'il y en a un, puis **Enregistrer et essayer** dit aussitôt si l'imprimante
 répond. Cette partie ne s'affiche que sur le réseau local.
 
 Réglages : Apparence

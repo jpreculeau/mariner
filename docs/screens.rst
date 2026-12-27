@@ -332,7 +332,7 @@ pass on. How such a file is written: :ref:`Printer profiles`.
 
 At the end, **How Mariner reaches the printer**: by its cable, or over the network for a
 printer that allows it (see :ref:`Printers reached over the network`). Give the
-**Address of the printer**, then **Save and try** says at once whether the printer
+**Address of the printer**, and the **Password of the printer** where it has one, then **Save and try** says at once whether the printer
 answers. This is shown on the local network alone.
 
 Settings: Appearance

@@ -692,6 +692,7 @@ export const en = {
   "error.layer_later":
     "Another layer was drawn just now. The next one comes in a moment.",
   "error.layer_not_shown": "The layers of this file cannot be shown.",
+  "print.progress.unknown": "The printer does not say how far it is.",
   "print.progress": "Print progress",
   "print.elapsed": "Elapsed (estimate)",
   "print.remaining": "Remaining (estimate)",
@@ -699,6 +700,7 @@ export const en = {
   "print.endsAt": "Expected to finish around",
   "print.endsAt.observed": "from the pace so far",
   "print.endsAt.file": "from the slicer's estimate",
+  "print.layerAlone": "Layer {layer}",
   "print.layerOf": "Layer {layer} of {layers}",
   "dashboard.other": "Choose another file",
   "received.at": "Received at {time}",
@@ -766,6 +768,8 @@ export const en = {
     "{file} is {progress} done. A print that was stopped cannot be resumed: it has to be started again from the first layer.",
   "print.cancel.textNoFile":
     "This print is {progress} done. A print that was stopped cannot be resumed: it has to be started again from the first layer.",
+  "print.cancel.textNoProgress":
+    "A print that was stopped cannot be resumed: it has to be started again from the first layer.",
   "print.cancel.keep": "Keep printing",
   "print.cancel.confirm": "Stop the print",
   "print.paused": "Print paused",
@@ -950,12 +954,25 @@ export const en = {
   "link.serial": "By cable, on its serial port",
   "link.sdcp": "Over the network, with SDCP v3",
   "link.odyssey": "Over the network, with Odyssey",
+  "link.prusa_sl1": "Over the network, a Prusa SL1 or SL1S",
+  "link.sdcp_first": "Only watched, the first SDCP (Saturn 3 Ultra)",
+  "link.halot": "Only watched, a Creality Halot",
+  "link.anycubic": "Only watched, an Anycubic with Wi-Fi",
+  "watched.text":
+    "This printer is only watched: Mariner shows what it does, and sends it nothing. Use its screen, or the software it came with.",
+  "link.password": "Password of the printer",
+  "link.password.hint":
+    "The one its screen shows with its network settings. Leave it empty if the printer asks for none.",
+  "link.password.halot":
+    "The one set on its screen. That printer has it sent in a form anyone on your network can undo: choose one used nowhere else.",
+  "link.password.kept": "One is kept. Leave this empty to go on with it.",
   "link.address": "Address of the printer",
   "link.address.hint":
     "Its IP address, as its screen shows it. Mariner has not been tried on a real printer over the network yet: stay near it for the first print.",
   "link.save": "Save and try",
   "link.answers": "Saved. The printer answers.",
-  "link.silent": "Saved, but the printer does not answer.",
+  "link.silent":
+    "Saved, but the printer does not answer. Check its address, and its password if it has one.",
   "sending.title": "Sending the file to the printer",
   "sending.then":
     "{percent}% sent. The print starts once the whole file is there.",
@@ -1112,6 +1129,8 @@ export const en = {
   "error.name_is_a_folder": "A folder has this name, not a file.",
   "error.upload_unanswered":
     "Mariner did not answer after the file was sent. Look at the list: the file may be there.",
+  "error.only_watched":
+    "This printer is only watched: Mariner shows what it does, and sends it nothing. Use its screen, or the software it came with.",
   "error.type_not_supported":
     "This is not a file the printer can print. Mariner takes: {kinds}.",
   "error.folder_gone":
@@ -1181,6 +1200,8 @@ export const en = {
     "From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.",
   "error.passkey_session_needed":
     "From the Internet, this would sign this page out: sign in with an access key first, or turn it on from the local network.",
+  "error.paused_cannot_stop":
+    "This printer does not stop a print that is paused. Resume the print, then stop it; or stop it from the printer's screen.",
   "error.printer_busy":
     "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
   "error.file_unreadable": "This file cannot be read as a file to print.",

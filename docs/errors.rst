@@ -288,6 +288,10 @@ Files and uploads
      - ``upload_unanswered``
      - Look at the list of files: the file may be there. If it is not, send it again. See :ref:`File Names`.
 
+   * - This printer is only watched: Mariner shows what it does, and sends it nothing. Use its screen, or the software it came with.
+     - ``only_watched``
+     - Start, pause or stop the print from its own screen. See :ref:`Printers reached over the network`.
+
    * - This is not a file the printer can print. Mariner takes: *the kinds of file taken*.
      - ``type_not_supported``
      - Send a file in one of the kinds the words list. See :ref:`File Names`.
@@ -406,6 +410,10 @@ Printing and the printer
        A print is in progress and the printer did not say from which file, so *the file's name* was left untouched. Wait for the print to finish or cancel it first.
      - ``print_file_unknown``
      - Wait for the print to finish, or cancel it. A file can also be stored under another name. See :doc:`troubleshooting`.
+
+   * - This printer does not stop a print that is paused. Resume the print, then stop it; or stop it from the printer's screen.
+     - ``paused_cannot_stop``
+     - Resume the print, then stop it. See :ref:`Printers reached over the network`.
 
    * - The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.
      - ``printer_busy``

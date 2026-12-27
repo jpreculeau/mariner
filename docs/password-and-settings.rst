@@ -629,9 +629,11 @@ line is there when something was done and everything else went well. Where a
 command leaves a folder alone, it ends as failed (status 1, which matters only
 to scripts), even though everything else was done. Look in that folder. If
 Mariner's files are there (``password``, ``one-time-code``, ``access-keys``,
-``access-keys.unreadable``, ``access-keys-only``, ``session.key``), remove
-them by hand. Other files there (``sign-ins``, ``signed-out.json``,
-``settings.json``, ``sdcp_history.json``, ``printed_files.json``) do no harm and
+``access-keys.unreadable``, ``access-keys-only``, ``session.key``, ``https-key.pem``,
+``home_assistant.json``, ``cameras.json``, ``settings.json``), remove
+them by hand: they may hold a password or
+another secret. Other files there (``sign-ins``, ``signed-out.json``,
+``sdcp_history.json``, ``printed_files.json``) do no harm and
 may be removed too. If it is a link you made to keep Mariner's things elsewhere, name the
 real folder under ``[state]`` in ``config.toml`` instead: Mariner does not
 follow links. Otherwise remove the link itself, not what it
@@ -760,10 +762,13 @@ resets everything they clear). The folder Mariner reads holds:
 - ``password``: the password's hash;
 - ``session.key``: the key that signs the cookie of who is signed in. Remove
   it and restart Mariner to sign everyone out;
+- ``https-key.pem`` and ``https-certificate.pem``: the key and the certificate
+  Mariner made for its own HTTPS (see :doc:`https`). The key is as secret as the
+  password is;
 - ``signed-out.json``: the sessions that were signed out of, until they
   would have ended by themselves;
-- ``settings.json``: the settings changed from the page. Remove it to go
-  back to ``config.toml`` alone;
+- ``settings.json``: the settings changed from the page, with the password of the
+  printer if it was given one. Remove it to go back to ``config.toml`` alone;
 - ``printer_models.json``: the models of printers that were added from the
   page (see :doc:`supported-printers`);
 - ``home_assistant.json``: the link to Home Assistant, with its token (see

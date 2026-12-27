@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrintViews } from "@/components/PrintViews";
 import { PrintProgress } from "@/components/PrintProgress";
 import { AdhesionNotice } from "@/components/AdhesionNotice";
+import { OnlyWatched } from "@/components/OnlyWatched";
 import { PrintControls } from "@/components/PrintControls";
 import { CameraPictures } from "@/components/CameraPictures";
 import { Equipment } from "@/components/Equipment";
@@ -164,6 +165,7 @@ export default function Index() {
     currentLayer: data.current_layer ?? 0,
     totalLayers: data.layer_count ?? 0,
     progress: data.progress,
+    progressUnknown: data.progress_unknown,
     elapsedTime: data.print_time_secs
       ? data.print_time_secs - (data.time_left_secs ?? 0)
       : 0,
@@ -173,9 +175,11 @@ export default function Index() {
     timeLeftSource: data.time_left_source,
   };
 
-  const atRest = status === "idle" && !waits?.waiting && !waits?.sending;
+  const idle = status === "idle" && !waits?.waiting && !waits?.sending;
+  // Nothing is printed from here on a printer that is only watched.
+  const atRest = idle && !data.only_watched;
   const file = atRest ? received?.file : null;
-  const ended = atRest ? lastPrint : null;
+  const ended = idle ? lastPrint : null;
   const justEnded =
     !!ended && Date.now() / 1000 - ended.end_time < JUST_ENDED_SECS;
   // What came last is first: the file, or the end of a print.
@@ -205,14 +209,18 @@ export default function Index() {
             <PrintProgress job={job} />
             <AdhesionNotice check={data.adhesion_check} />
           </div>
-          <PrintControls
-            status={status}
-            fileName={job.fileName}
-            progress={job.progress}
-            onPause={() => send("pause_print", "print.paused")}
-            onResume={() => send("resume_print", "print.resumed")}
-            onCancel={() => send("cancel_print", "print.cancelled")}
-          />
+          {data.only_watched ? (
+            <OnlyWatched />
+          ) : (
+            <PrintControls
+              status={status}
+              fileName={job.fileName}
+              progress={job.progressUnknown ? null : job.progress}
+              onPause={() => send("pause_print", "print.paused")}
+              onResume={() => send("resume_print", "print.resumed")}
+              onCancel={() => send("cancel_print", "print.cancelled")}
+            />
+          )}
           <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
             <PrintViews
               fileName={job.fileName}
@@ -229,10 +237,16 @@ export default function Index() {
         <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
           <div className="flex min-w-0 flex-col gap-5">
             <WhichPrinter />
+            {data.only_watched && <OnlyWatched />}
             <PrintWaiting />
 
             {fileFirst && receivedCard}
-            {justEnded && <LastPrintCard print={ended} onAgain={setToPrint} />}
+            {justEnded && (
+              <LastPrintCard
+                print={ended}
+                onAgain={data.only_watched ? undefined : setToPrint}
+              />
+            )}
             {!fileFirst && receivedCard}
 
             {atRest && !file && !justEnded && (
@@ -250,7 +264,7 @@ export default function Index() {
                 </Button>
               </div>
             )}
-            {(file || justEnded) && (
+            {atRest && (file || justEnded) && (
               <Button asChild variant="link" className="self-start px-0">
                 <Link to="/files">{t("dashboard.other")}</Link>
               </Button>
@@ -286,7 +300,7 @@ export default function Index() {
           <div className="grid min-w-0 gap-5 empty:hidden lg:col-start-1">
             {ended && !justEnded && <LastPrintCard print={ended} />}
             <PrintAgain
-              atRest={status === "idle"}
+              atRest={status === "idle" && !data.only_watched}
               lastEnd={lastPrint?.end_time}
             />
           </div>

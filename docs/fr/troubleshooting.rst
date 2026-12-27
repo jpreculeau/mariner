@@ -637,9 +637,11 @@ est atteint par un lien). La commande n'y regarde pas et n'en supprime rien, et
 se termine en échec (code 1, ce qui ne compte que pour les scripts), même si tout
 le reste a été fait. Regardez dans ce dossier. Si les fichiers de Mariner s'y
 trouvent (``password``, ``one-time-code``, ``access-keys``,
-``access-keys.unreadable``, ``access-keys-only``, ``session.key``), supprimez-les
-à la main. Les autres fichiers qui s'y trouvent (``sign-ins``,
-``signed-out.json``, ``settings.json``, ``sdcp_history.json``) ne font aucun mal
+``access-keys.unreadable``, ``access-keys-only``, ``session.key``, ``https-key.pem``,
+``home_assistant.json``, ``cameras.json``, ``settings.json``), supprimez-les
+à la main : ils peuvent contenir un
+mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent (``sign-ins``,
+``signed-out.json``, ``sdcp_history.json``) ne font aucun mal
 et peuvent aussi être supprimés. Si c'est un lien que vous avez fait pour garder
 les affaires de Mariner ailleurs, nommez plutôt le vrai dossier sous ``[state]``
 dans ``config.toml`` : Mariner ne suit pas les liens. Sinon, supprimez le lien

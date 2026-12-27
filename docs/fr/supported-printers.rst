@@ -45,6 +45,13 @@ de la vôtre pour la première impression, et dites-nous ce qu'il en a été.
      - ``"odyssey"``
      - Celles qui utilisent `Odyssey <https://github.com/Open-Resin-Alliance/Odyssey>`_, le micrologiciel
        libre de l'Open Resin Alliance, sur le port 12357. Elles impriment des fichiers ``.sl1``, et Mariner ne prend alors que ceux-là
+   * - Prusa SL1 et SL1S
+     - ``"prusa_sl1"``
+     - Celles de Prusa, par leur propre interface de réseau. La SL1 imprime des fichiers ``.sl1``, et la SL1S des
+       fichiers ``.sl1s`` : tranchez pour la vôtre. Le mot de passe
+       que leur écran montre avec les réglages de réseau se donne dans les réglages de la page : il est gardé dans le dossier d'état,
+       jamais remontré, et seulement prouvé à l'imprimante, pas envoyé. Une impression peut y attendre que quelqu'un verse la
+       résine, et une impression en pause doit être reprise avant de pouvoir être arrêtée
 
 Choisissez-le dans les réglages de la page (voir :doc:`screens`) ou dans :doc:`le fichier de
 configuration <configuration>`. Ensuite :
@@ -57,6 +64,28 @@ configuration <configuration>`. Ensuite :
 - l'imprimante doit être sur le réseau local : Mariner ne parle à aucune autre adresse.
   Donnez-lui une adresse fixe dans votre box ;
 - Mariner ne la redémarre pas, et ne montre pas sa caméra.
+
+D'autres sont **seulement suivies** : ce qu'on sait de la façon de leur parler suffit pour dire ce
+qu'elles font, pas pour être sûr de l'effet d'une commande. La page montre l'impression en cours,
+sans bouton pour la lancer, la suspendre ou l'arrêter, ni pour envoyer un fichier.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Imprimante
+     - ``link``
+     - Ce que Mariner montre
+   * - Elegoo Saturn 3 Ultra, avec le premier SDCP
+     - ``"sdcp_first"``
+     - L'état, le fichier et la couche
+   * - Creality Halot
+     - ``"halot"``
+     - L'état, le fichier et la couche. Elle demande le mot de passe choisi sur son écran, à donner dans les réglages de la page.
+       Cette imprimante le fait envoyer sous une forme que toute personne sur votre réseau peut défaire : prenez-en un qui ne serve nulle part ailleurs
+   * - Anycubic avec Wi-Fi
+     - ``"anycubic"``
+     - L'état, le fichier et, si les nombres qu'elle donne s'accordent entre eux, la couche
 
 Profils d'imprimante
 --------------------

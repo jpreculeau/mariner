@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { OnlyWatched } from "@/components/OnlyWatched";
+import { usePrintStatus } from "@/hooks/use-print-status";
 import { api, ApiError, type FileEntry, type DirectoryEntry } from "@/lib/api";
 import { useSearchParams } from "react-router";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
@@ -84,6 +86,7 @@ export default function Files() {
   usePageTitle(t("title.files"));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
+  const onlyWatched = usePrintStatus(false).data?.only_watched;
 
   const [address, setAddress] = useSearchParams();
   const view = VIEWS.find((one) => one === address.get("show")) ?? "all";
@@ -194,7 +197,7 @@ export default function Files() {
       if (!carriesFiles(e)) return;
       e.preventDefault();
       dragDepth.current += 1;
-      setDragging(true);
+      setDragging(!onlyWatched);
     },
     // Without this the browser does not take a drop.
     onDragOver: (e: React.DragEvent) => {
@@ -212,7 +215,7 @@ export default function Files() {
       dragDepth.current = 0;
       setDragging(false);
       const files = Array.from(e.dataTransfer.files);
-      if (files.length > 0) uploads.enqueue(files, currentPath);
+      if (files.length > 0 && !onlyWatched) uploads.enqueue(files, currentPath);
     },
   };
 
@@ -281,20 +284,30 @@ export default function Files() {
               </span>
             </Button>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            aria-disabled={uploads.busy}
-            onClick={() => {
-              if (!uploads.busy) fileInputRef.current?.click();
-            }}
-          >
-            <Upload className="h-3.5 w-3.5" aria-hidden />
-            <span className="sr-only sm:not-sr-only">{t("files.upload")}</span>
-          </Button>
+          {!onlyWatched && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              aria-disabled={uploads.busy}
+              onClick={() => {
+                if (!uploads.busy) fileInputRef.current?.click();
+              }}
+            >
+              <Upload className="h-3.5 w-3.5" aria-hidden />
+              <span className="sr-only sm:not-sr-only">
+                {t("files.upload")}
+              </span>
+            </Button>
+          )}
         </div>
       </div>
+
+      {onlyWatched && (
+        <div className="mb-4">
+          <OnlyWatched />
+        </div>
+      )}
 
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">

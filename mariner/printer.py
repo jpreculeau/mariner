@@ -105,6 +105,8 @@ class PrintStatus:
     # printer says so itself: over the serial line, they come from the file.
     layer: Optional[int] = None
     layer_count: Optional[int] = None
+    # How much of the print it says is done, out of 100, if it does.
+    percent: Optional[float] = None
     # Whether it is taking a file, or seeing that it has it whole.
     receiving: bool = False
 

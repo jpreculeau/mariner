@@ -487,6 +487,15 @@ def note_status(
         if layer and layer_count and layer <= layer_count:
             progress = 100.0 * (layer - 1) / layer_count
             print_details = {"current_layer": layer, "layer_count": layer_count}
+        elif print_status.percent is not None:
+            # Of how many layers is not known.
+            progress = print_status.percent
+            print_details = {"current_layer": layer} if layer else {}
+        elif not total_bytes and (layer != 0 or not layer_count):
+            # Not at its beginning: it does not say.
+            print_details = {"progress_unknown": True}
+            if layer and not layer_count:
+                print_details["current_layer"] = layer
     else:
         current_byte = print_status.current_byte or 0
         layer_count = none_throws(sliced_model_file.layer_count)
@@ -586,6 +595,7 @@ def print_status() -> Union[str, Response]:
             "progress": progress,
             **print_details,
             "adhesion_check": adhesion.shown(print_status, selected_file),
+            **({"only_watched": True} if links.only_watched() else {}),
         }
     )
 
@@ -1035,7 +1045,19 @@ def _refuse_name() -> NoReturn:
     )
 
 
+def _refuse_only_watched() -> NoReturn:
+    _refuse(
+        "only_watched",
+        "Printer Only Watched",
+        "This printer is only watched: Mariner shows what it does, and sends it "
+        "nothing. Use its screen, or the software it came with.",
+        409,
+    )
+
+
 def _refuse_type() -> NoReturn:
+    if links.only_watched():
+        _refuse_only_watched()
     kinds = ", ".join(sorted(printed_extensions()))
     _refuse(
         "type_not_supported",
@@ -1336,6 +1358,9 @@ def printer_command(command: str) -> Union[str, Response]:
         printer_command = PrinterCommand(command)
     except ValueError:
         abort(404)
+
+    if links.only_watched():
+        _refuse_only_watched()
 
     if printer_command == PrinterCommand.START_PRINT:
         filename = request.args.get("filename")

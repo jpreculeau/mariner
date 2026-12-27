@@ -255,7 +255,7 @@ class HistoryStore:
             # the first time, or that it is at its last layer.
             at_once = False
             if layer > task.already_print_layer:
-                at_once = not task.already_print_layer or layer >= total_layer
+                at_once = not task.already_print_layer or 0 < total_layer <= layer
                 task.already_print_layer = layer
             if screen is not None:
                 task.extra[SCREEN] = [*screen[0], *screen[1]]

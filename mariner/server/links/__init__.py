@@ -24,12 +24,25 @@ SERIAL = "serial"
 _OVER_THE_NETWORK: Dict[str, Tuple[str, str]] = {
     "sdcp": ("mariner.server.links.sdcp", "SdcpPrinter"),
     "odyssey": ("mariner.server.links.odyssey", "OdysseyPrinter"),
+    "prusa_sl1": ("mariner.server.links.prusa_sl1", "PrusaSl1Printer"),
+    "sdcp_first": ("mariner.server.links.first_sdcp", "FirstSdcpPrinter"),
+    "halot": ("mariner.server.links.halot", "HalotPrinter"),
+    "anycubic": ("mariner.server.links.anycubic", "AnycubicPrinter"),
 }
 # Of the kinds of file Mariner reads, those printed where it is not said here.
 _CHITU = frozenset({".ctb", ".cbddlp", ".fdg", ".photon"})
-_PRINTS: Dict[str, FrozenSet[str]] = {"odyssey": frozenset({".sl1"})}
+# Those that are asked what they do, and told nothing.
+WATCHED = ("sdcp_first", "halot", "anycubic")
+_PRINTS: Dict[str, FrozenSet[str]] = {
+    "odyssey": frozenset({".sl1"}),
+    "prusa_sl1": frozenset({".sl1", ".sl1s"}),
+    **dict.fromkeys(WATCHED, frozenset()),
+}
 KINDS = (SERIAL, *_OVER_THE_NETWORK)
+# Those that may ask for a password.
+WITH_PASSWORD = ("prusa_sl1", "halot")
 _LONGEST_ADDRESS = 253
+_LONGEST_PASSWORD = 128
 # The kinds that are not known, once said.
 _told: Set[str] = set()
 
@@ -44,7 +57,7 @@ class NotALink(ValueError):
 
 def checked(given: object) -> Dict[str, str]:
     """*given*, the kind of link and the address, as it is kept."""
-    if not isinstance(given, dict) or set(given) != {"kind", "address"}:
+    if not isinstance(given, dict) or set(given) - {"password"} != {"kind", "address"}:
         raise NotALink("give the kind of link and the address")
     kind, address = given["kind"], given["address"]
     if kind not in KINDS:
@@ -62,12 +75,26 @@ def checked(given: object) -> Dict[str, str]:
         address.encode("idna")
     except UnicodeError:
         raise NotALink("the address is not written as one is") from None
-    return {"kind": kind, "address": address}
+    kept = {"kind": kind, "address": address}
+    password = given.get("password", "")
+    # What is wrong with it is said without it.
+    if not isinstance(password, str) or len(password) > _LONGEST_PASSWORD:
+        raise NotALink("the password is too long, or is not text")
+    if has_control_character(password):
+        raise NotALink("the password is on one line")
+    if password and kind in WITH_PASSWORD:
+        kept["password"] = password
+    return kept
 
 
 def printed_extensions() -> FrozenSet[str]:
     """The ends of the names of the files that the printer prints."""
     return _PRINTS.get(config.get_printer_link()[0], _CHITU)
+
+
+def only_watched() -> bool:
+    """Whether the printer is given no command, nor any file."""
+    return config.get_printer_link()[0] in WATCHED
 
 
 def nobody_there(error: Optional[BaseException]) -> bool:

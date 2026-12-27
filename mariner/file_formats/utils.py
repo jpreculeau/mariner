@@ -19,6 +19,8 @@ EXTENSION_TO_FILE_FORMAT: Mapping[str, Type[SlicedModelFile]] = {
     ".fdg": FDGFile,
     ".photon": PhotonFile,
     ".sl1": SL1File,
+    # The same, sliced for the SL1S.
+    ".sl1s": SL1File,
 }
 
 

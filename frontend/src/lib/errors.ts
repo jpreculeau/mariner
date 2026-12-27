@@ -8,6 +8,7 @@ import { supportedKinds } from "@/lib/kinds";
 const NOT_WORDED_FOR_READERS = new Set([
   "printer_error",
   "printer_busy",
+  "paused_cannot_stop",
   "internal_error",
   // Worded for a script: "open its page in a browser".
   "password_not_set",

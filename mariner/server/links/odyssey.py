@@ -157,7 +157,7 @@ class OdysseyPrinter:
     def send(self, path: Path, told: Callable[[int, int], bool]) -> None:
         """Send the file at *path* to the printer. Raises NotSent."""
         size = path.stat().st_size
-        said = self._http.send("/files", "file", path, told)
+        said = self._http.send_form("/files", "file", path, told)
         if said.status != 200:
             logger.warning("The printer refused the file: HTTP %s", said.status)
             raise NotSent()

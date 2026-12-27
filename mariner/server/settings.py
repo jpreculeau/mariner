@@ -167,7 +167,17 @@ def change(given: Any) -> Dict[str, Any]:
     changes = _checked(given)
     # One at a time: of two changes made at once, neither is lost.
     with _change_lock:
-        held = {**_kept(), **changes}
+        before = _kept()
+        held = {**before, **changes}
+        link, last = changes.get("printer_link"), before.get("printer_link")
+        if (
+            link
+            and last
+            and "password" not in given["printer_link"]
+            and (link["kind"], link["address"]) == (last["kind"], last["address"])
+        ):
+            # Not given again, it stays; another printer is not told it.
+            held["printer_link"] = last
         held = {name: value for name, value in held.items() if value is not None}
         with state.keeping():
             state.write(_KEPT_AS, json.dumps(held, sort_keys=True).encode("utf-8"))
@@ -226,7 +236,9 @@ settings_api = Blueprint("settings", __name__, url_prefix="/api")
 
 def _shown() -> Response:
     is_local = provenance.is_local(request.remote_addr)
-    link = dict(zip(("kind", "address"), config.get_printer_link()))
+    link: Dict[str, Any] = dict(zip(("kind", "address"), config.get_printer_link()))
+    # Whether there is one, and never what it is.
+    link["password_set"] = bool(config.get_printer_link_password())
     return jsonify(
         {
             # Neither told nor changed from afar.

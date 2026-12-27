@@ -61,6 +61,23 @@ describe("Files", () => {
     });
   });
 
+  it("takes no file for a printer that is only watched", async () => {
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      state: "IDLE",
+      selected_file: "",
+      progress: 0,
+      only_watched: true,
+    });
+    vi.spyOn(api, "uploadFile").mockResolvedValue();
+    renderFiles();
+    const said = await screen.findByText(/^This printer is only watched/);
+    expect(screen.queryByRole("button", { name: "Upload a file" })).toBeNull();
+    fireEvent.drop(said, {
+      dataTransfer: { types: ["Files"], files: [new File(["x"], "a.ctb")] },
+    });
+    expect(api.uploadFile).not.toHaveBeenCalled();
+  });
+
   it("does nothing when the choice of a file is given up", async () => {
     vi.spyOn(api, "uploadFile").mockResolvedValue();
     const input = renderFiles();

@@ -277,6 +277,10 @@ Fichiers et envois
      - ``upload_unanswered``
      - Regardez la liste des fichiers : le fichier y est peut-être. S'il n'y est pas, envoyez-le de nouveau. Voir :ref:`Noms de fichiers`.
 
+   * - Cette imprimante est seulement suivie : Mariner montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.
+     - ``only_watched``
+     - Lancez, suspendez ou arrêtez l'impression depuis son propre écran. Voir :ref:`Imprimantes jointes par le réseau`.
+
    * - Ce n'est pas un fichier que l'imprimante sait imprimer. Mariner accepte : *les types de fichiers acceptés*.
      - ``type_not_supported``
      - Envoyez un fichier d'un des types que le message énumère. Voir :ref:`Noms de fichiers`.
@@ -384,6 +388,10 @@ L'impression et l'imprimante
    * - L'imprimante imprime mais n'indique pas quel fichier : celui-ci n'a pas été modifié. Réessayez dans un instant.
      - ``print_file_unknown``
      - Attendez la fin de l'impression, ou annulez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir :doc:`troubleshooting`.
+
+   * - Cette imprimante n'arrête pas une impression en pause. Reprenez l'impression, puis arrêtez-la ; ou arrêtez-la depuis l'écran de l'imprimante.
+     - ``paused_cannot_stop``
+     - Reprenez l'impression, puis arrêtez-la. Voir :ref:`Imprimantes jointes par le réseau`.
 
    * - L'imprimante n'est pas encore prête : après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.
      - ``printer_busy``

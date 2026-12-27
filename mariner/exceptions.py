@@ -112,6 +112,28 @@ class PrinterBusy(UnexpectedPrinterResponse):
         return "printer_busy"
 
 
+class PausedCannotStop(UnexpectedPrinterResponse):
+    """A paused print was to stop, on a printer that stops none then."""
+
+    def __init__(self) -> None:
+        super().__init__("paused")
+
+    def get_title(self) -> str:
+        return "Print Paused"
+
+    def get_description(self) -> str:
+        return (
+            "This printer does not stop a print that is paused. Resume the "
+            "print, then stop it; or stop it from the printer's screen."
+        )
+
+    def get_http_status(self) -> int:
+        return 409
+
+    def get_code(self) -> str:
+        return "paused_cannot_stop"
+
+
 class UnexpectedResponseLineNumber(MarinerException):
     def __init__(self, response: str, expected: str) -> None:
         self.response = response
