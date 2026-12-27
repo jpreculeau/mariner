@@ -231,8 +231,9 @@ class ProfilesTest(TestCase):
             with patch(
                 "mariner.server.api._read_or_refuse",
                 return_value=dataclasses.replace(sliced, volume_ml=volume_ml),
-            ), patch("mariner.server.api._resolve_or_400", return_value=_STAIRS):
-                answer = self.client.get("/api/file_details?filename=a.ctb").get_json()
+            ), patch("mariner.config.get_files_directory", return_value=_STAIRS.parent):
+                url = f"/api/file_details?filename={_STAIRS.name}"
+                answer = self.client.get(url).get_json()
             expect(answer["vat_ml"]).to_equal(told)
 
     def test_nothing_is_told_of_a_vat_that_is_not_known(self) -> None:

@@ -60,6 +60,8 @@ export interface LastPrint {
   resin_currency: string | null;
   /** Null where no sensor said how warm it was. */
   temperature: { low: number; high: number; unit: string } | null;
+  /** Its file was deleted or renamed since. */
+  file_gone: boolean;
   /** What its video is asked by; null where there is none. */
   timelapse: string | null;
 }
@@ -99,6 +101,22 @@ export interface FileEntry {
   last_modified?: number;
 }
 
+/** How the prints of one file went. */
+export interface FilePrints {
+  completed: number;
+  stopped: number;
+  /** Those of which Mariner did not see the end. */
+  unknown: number;
+  last_outcome: LastPrint["outcome"];
+  /** Seconds since the epoch. */
+  last_end_time: number;
+}
+
+/** A file printed before, and still there. */
+export interface PrintedFile extends FileEntry {
+  prints: FilePrints;
+}
+
 export interface DirectoryEntry {
   dirname: string;
   /** Seconds since the epoch. */
@@ -127,6 +145,8 @@ export interface FileDetailsResponse {
   resin_currency: string | null;
   /** Set where the file was sliced for another printer than this one. */
   misfit: Misfit | null;
+  /** Null where it was never printed. */
+  prints: FilePrints | null;
   /** What the vat holds, where the print takes more than that. */
   vat_ml: number | null;
   /** Whether its print is paused to see that it holds, unless told
@@ -1205,6 +1225,13 @@ export const api = {
     return apiFetch<PrintHistory>("/api/history");
   },
 
+  /** The files printed before that are still there, the last one first. */
+  async printedFiles(limit?: number): Promise<{ files: PrintedFile[] }> {
+    return apiFetch<{ files: PrintedFile[] }>(
+      "/api/printed_files" + (limit === undefined ? "" : `?limit=${limit}`),
+    );
+  },
+
   async listFiles(path: string = "."): Promise<FileListResponse> {
     return apiFetch<FileListResponse>(
       `/api/list_files?path=${encodeURIComponent(path)}`,
@@ -1224,6 +1251,11 @@ export const api = {
    */
   filePreviewUrl(filename: string, version: number): string {
     return `/api/file_preview?filename=${encodeURIComponent(filename)}&v=${version}`;
+  },
+
+  /** The same for one of a list: not made while something is printing. */
+  thumbnailUrl(filename: string, version: number): string {
+    return `${api.filePreviewUrl(filename, version)}&while_printing=0`;
   },
 
   async uploadFile(

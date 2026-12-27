@@ -37,6 +37,10 @@ asks the printer again every 5 seconds. Until the first answer it says
   layers reads **Completed**. Where Mariner cannot tell how the print ended,
   because it was off or the printer did not answer then, or because it cannot
   read the file, the page says **Outcome unknown**, with the file alone.
+  **Print again**, once a file was printed, shows the last four printed that are
+  still there: each with a picture of what it prints, how its prints went and when the
+  last one ended. Press one to open its window, where it can be started (see `One
+  file`_); nothing prints before that. **See them all** opens the page of files on them.
 * **Printing**: a progress bar, the name of the file, and the figures
   **Current layer**, **Total layers**, **Elapsed (estimate)** and **Remaining
   (estimate)**. Below them, the time the print should end, and whether it comes
@@ -76,7 +80,23 @@ The files
 
 The page is headed **Files**, with the folder you are in under it (``/`` is
 the top). At the right are **New folder** and **Upload a file**; on a phone
-they show only their icons. Under them, the menu **Sort by** has six choices:
+they show only their icons. Under them, the menu **Show** says which files are listed:
+
+* **All files**: the folders and their files, as below.
+* **Printed lately**: the files printed before that are still there, in whatever folder,
+  the last one printed first, with their pictures.
+* **Printed often**: those of them printed more than once, most often first.
+
+Mariner counts the prints of a file by its name and its folder, and goes on counting when
+the file is sliced again under the same name. It remembers the last 500 files printed,
+for longer than the history does. No file is
+counted where ``[sdcp] history_enabled`` is ``false``.
+
+The field **Part of a name** leaves only what has it in its name, whatever the
+capitals and the accents, in the folder you are in or among the files printed before.
+If there is nothing, the page says **No name here has that in it.**
+
+For all files, there is **New folder**, and the menu **Sort by** has six choices:
 **Newest first** (the first time), **Oldest first**, **Name, A to Z**, **Name,
 Z to A**, **Largest first** and **Smallest first**. The button **Show hidden
 files** (on a phone, an eye) is
@@ -86,7 +106,9 @@ the page says **Only hidden files are here. Show them to see them.** The
 browser keeps both choices for the next visit.
 
 Folders come first, then files. A folder shows its name and its date; press it
-to open it, and press the first row, marked ``..``, to go up. A file shows its
+to open it, and press the first row, marked ``..``, to go up. A file shows a picture of
+what it prints (an icon if there is none yet: they are not made while something is
+printing), its
 name, its print time, its size and its date; the print time and the date are
 left out on a phone. **Printable** marks a file the printer can print. A folder
 with nothing in it says **This folder is empty.** While the list loads the page
@@ -124,6 +146,10 @@ can print it shows a preview of the print and its figures: **Layers**,
 where the file says how much, the **Resin needed**, with the **Resin cost** if
 a price is set (see :doc:`configuration`). At the bottom are two buttons: **Delete**, and
 for a printable file **Start print**.
+
+For a file printed before, a line says how its prints went and when the last one
+ended, and, if the file was replaced since, **The file was changed since: it may not
+print the same.**
 
 **Start print** asks nothing. The page says **Print started** and takes you
 to the dashboard. If the printer cannot start, for instance because it is
@@ -200,6 +226,7 @@ writes each one down by itself. The one under way is on the dashboard.
   has a sensor for it (see :doc:`home-assistant`).
 * **See the video**, where a timelapse was made of the print (see
   :doc:`cameras`).
+* **The file is no longer there.**, where it was deleted or renamed since.
 * **Totals** adds up what is known of the prints listed, and says how many
   have no known resin.
 * The costs, those of older prints included, are worked out from the price set

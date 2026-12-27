@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type FileEntry, type DirectoryEntry } from "@/lib/api";
+import { useSearchParams } from "react-router";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
+import { PrintedFiles } from "@/components/PrintedFiles";
+import { Thumbnail } from "@/components/Thumbnail";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,13 +24,13 @@ import {
   type FileListPreferences,
 } from "@/lib/fileSort";
 import { useI18n } from "@/lib/i18n";
+import { mostPrinted, PRINTED_FILES } from "@/lib/prints";
 import { useUploads } from "@/lib/uploads";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useFocusWithin } from "@/hooks/use-focus-within";
 import {
   Folder,
   FileText,
-  Layers,
   Clock,
   Eye,
   EyeOff,
@@ -38,13 +41,18 @@ import {
   TriangleAlert,
 } from "lucide-react";
 
-function FileIcon({ canBePrinted }: { canBePrinted: boolean }) {
-  if (canBePrinted)
-    return <Layers className="h-4 w-4 shrink-0 text-primary" aria-hidden />;
-  return (
-    <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-  );
-}
+/** Which files are shown: those of a folder, or those printed before. */
+const VIEWS = ["all", "recent", "frequent"] as const;
+
+/** Compared so: neither the case nor the accents of a name count. */
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Mn}/gu, "")
+    .toLowerCase();
+
+const isWanted = (name: string, wanted: string) =>
+  plain(name).includes(plain(wanted.trim()));
 
 export default function Files() {
   const [currentPath, setCurrentPath] = useState(".");
@@ -74,10 +82,23 @@ export default function Files() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const [address, setAddress] = useSearchParams();
+  const view = VIEWS.find((one) => one === address.get("show")) ?? "all";
+  // Part of a name, by which what is shown is narrowed.
+  const [wanted, setWanted] = useState("");
+
+  const folder = useQuery({
     queryKey: ["files", currentPath],
     queryFn: () => api.listFiles(currentPath),
+    enabled: view === "all",
   });
+  const printed = useQuery({
+    queryKey: PRINTED_FILES,
+    queryFn: () => api.printedFiles(),
+    enabled: view !== "all",
+  });
+  const data = folder.data;
+  const { isLoading, error, refetch } = view === "all" ? folder : printed;
 
   const createFolderMutation = useMutation({
     mutationFn: (name: string) => api.createDirectory(currentPath, name),
@@ -110,9 +131,11 @@ export default function Files() {
     if (focus.lost()) listRef.current?.focus();
     // `focus` is new at every drawing; what it notes is not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, error, isLoading]);
+  }, [data, printed.data, error, isLoading]);
 
   const handleDirectoryClick = (dirname: string) => {
+    // It was for what the folder before holds.
+    setWanted("");
     if (dirname === "..") {
       setCurrentPath((prev) => {
         const parts = prev.split("/").filter(Boolean);
@@ -131,10 +154,26 @@ export default function Files() {
 
   // The list as shown. Sorted on a copy: the cached answer stays as the
   // server sent it.
-  const shown = useMemo(
-    () => (data ? sortFileList(data, preferences) : undefined),
-    [data, preferences],
-  );
+  const shown = useMemo(() => {
+    if (!data) return undefined;
+    const { directories, files } = sortFileList(data, preferences);
+    return {
+      directories: directories.filter((d) => isWanted(d.dirname, wanted)),
+      files: files.filter((f) => isWanted(f.filename, wanted)),
+    };
+  }, [data, preferences, wanted]);
+  const shownPrinted = useMemo(() => {
+    const files = printed.data?.files ?? [];
+    return (view === "frequent" ? mostPrinted(files) : files).filter((f) =>
+      isWanted(f.path, wanted),
+    );
+  }, [printed.data, view, wanted]);
+
+  // How many names have what is looked for in them.
+  const found =
+    view === "all"
+      ? shown && shown.directories.length + shown.files.length
+      : printed.data && shownPrinted.length;
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -181,6 +220,8 @@ export default function Files() {
   };
 
   const shownPath = currentPath === "." ? "/" : `/${currentPath}`;
+  const control =
+    "h-9 rounded-md border border-input bg-background px-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   const row =
     "flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
@@ -193,7 +234,7 @@ export default function Files() {
             className="break-all font-mono text-sm text-muted-foreground"
             aria-hidden
           >
-            {shownPath}
+            {view === "all" ? shownPath : t(`files.show.${view}`)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -208,17 +249,19 @@ export default function Files() {
           />
           {/* On a phone only the icons show: the words stay for those who
               cannot see them. */}
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => setNewFolderOpen(true)}
-          >
-            <FolderPlus className="h-3.5 w-3.5" aria-hidden />
-            <span className="sr-only sm:not-sr-only">
-              {t("files.newFolder")}
-            </span>
-          </Button>
+          {view === "all" && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => setNewFolderOpen(true)}
+            >
+              <FolderPlus className="h-3.5 w-3.5" aria-hidden />
+              <span className="sr-only sm:not-sr-only">
+                {t("files.newFolder")}
+              </span>
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -236,48 +279,93 @@ export default function Files() {
 
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
-          <label htmlFor="file-sort" className="text-sm text-muted-foreground">
-            {t("files.sort")}
+          <label htmlFor="file-view" className="text-sm text-muted-foreground">
+            {t("files.show")}
           </label>
           <select
-            id="file-sort"
-            value={`${preferences.key}-${preferences.direction}`}
-            onChange={(e) => {
-              const [key, direction] = e.target.value.split("-");
-              changePreferences({
-                key: key as FileListPreferences["key"],
-                direction: direction as FileListPreferences["direction"],
-              });
-            }}
-            className="h-9 rounded-md border border-input bg-background px-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            id="file-view"
+            value={view}
+            onChange={(e) =>
+              setAddress(
+                e.target.value === "all" ? {} : { show: e.target.value },
+                { replace: true },
+              )
+            }
+            className={control}
           >
-            {SORT_OPTIONS.map(({ value }) => (
-              <option key={value} value={value}>
-                {t(`files.sort.${value}`)}
+            {VIEWS.map((one) => (
+              <option key={one} value={one}>
+                {t(`files.show.${one}`)}
               </option>
             ))}
           </select>
         </div>
-        {/* Pressed: the hidden files are shown. The eye is open or crossed
+        <input
+          type="search"
+          value={wanted}
+          aria-label={t("files.search")}
+          placeholder={t("files.search")}
+          onChange={(e) => setWanted(e.target.value)}
+          className={`${control} min-w-0 max-w-full`}
+        />
+        {/* For those who do not see the list change as they type. */}
+        <span aria-live="polite" className="sr-only">
+          {wanted.trim() && found !== undefined
+            ? found === 0
+              ? t("files.noneFound")
+              : t("files.found", { count: found })
+            : ""}
+        </span>
+        {view === "all" && (
+          <>
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="file-sort"
+                className="text-sm text-muted-foreground"
+              >
+                {t("files.sort")}
+              </label>
+              <select
+                id="file-sort"
+                value={`${preferences.key}-${preferences.direction}`}
+                onChange={(e) => {
+                  const [key, direction] = e.target.value.split("-");
+                  changePreferences({
+                    key: key as FileListPreferences["key"],
+                    direction: direction as FileListPreferences["direction"],
+                  });
+                }}
+                className={control}
+              >
+                {SORT_OPTIONS.map(({ value }) => (
+                  <option key={value} value={value}>
+                    {t(`files.sort.${value}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {/* Pressed: the hidden files are shown. The eye is open or crossed
             out, so the state is not told by colour alone. */}
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5"
-          aria-pressed={!preferences.hideHidden}
-          onClick={() =>
-            changePreferences({ hideHidden: !preferences.hideHidden })
-          }
-        >
-          {preferences.hideHidden ? (
-            <EyeOff className="h-3.5 w-3.5" aria-hidden />
-          ) : (
-            <Eye className="h-3.5 w-3.5" aria-hidden />
-          )}
-          <span className="sr-only sm:not-sr-only">
-            {t("files.showHidden")}
-          </span>
-        </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              aria-pressed={!preferences.hideHidden}
+              onClick={() =>
+                changePreferences({ hideHidden: !preferences.hideHidden })
+              }
+            >
+              {preferences.hideHidden ? (
+                <EyeOff className="h-3.5 w-3.5" aria-hidden />
+              ) : (
+                <Eye className="h-3.5 w-3.5" aria-hidden />
+              )}
+              <span className="sr-only sm:not-sr-only">
+                {t("files.showHidden")}
+              </span>
+            </Button>
+          </>
+        )}
       </div>
 
       {/* Where focus goes when the list changes under it: the row that
@@ -287,7 +375,11 @@ export default function Files() {
         ref={listRef}
         tabIndex={-1}
         role="region"
-        aria-label={t("files.folder", { path: shownPath })}
+        aria-label={
+          view === "all"
+            ? t("files.folder", { path: shownPath })
+            : t(`files.show.${view}`)
+        }
         className={`rounded-lg border bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           dragging ? "border-2 border-dashed border-primary" : ""
         }`}
@@ -333,7 +425,7 @@ export default function Files() {
             >
               {t("files.error.retry")}
             </Button>
-            {currentPath !== "." && (
+            {view === "all" && currentPath !== "." && (
               // The folder may be gone: a way out other than reloading.
               <Button
                 variant="ghost"
@@ -345,6 +437,16 @@ export default function Files() {
               </Button>
             )}
           </div>
+        ) : view !== "all" ? (
+          shownPrinted.length > 0 ? (
+            <div className="p-3">
+              <PrintedFiles files={shownPrinted} onOpen={handleFileClick} />
+            </div>
+          ) : (
+            <p className="px-6 py-12 text-center text-sm text-muted-foreground">
+              {t(wanted.trim() ? "files.noneFound" : `files.none.${view}`)}
+            </p>
+          )
         ) : (
           <ul className="divide-y">
             {currentPath !== "." && (
@@ -391,7 +493,14 @@ export default function Files() {
             {shown?.files.map((file: FileEntry) => (
               <li key={file.filename}>
                 <button onClick={() => handleFileClick(file)} className={row}>
-                  <FileIcon canBePrinted={file.can_be_printed} />
+                  {file.can_be_printed ? (
+                    <Thumbnail file={file} className="h-10 w-10" />
+                  ) : (
+                    <FileText
+                      className="mx-3 h-4 w-4 shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
+                  )}
                   <span className="min-w-0 flex-1 break-all font-mono text-sm">
                     {file.filename}
                   </span>
@@ -437,7 +546,9 @@ export default function Files() {
                 <li className="py-12 text-center text-sm text-muted-foreground">
                   {data.directories.length === 0 && data.files.length === 0
                     ? t("files.empty")
-                    : t("files.onlyHidden")}
+                    : wanted.trim()
+                      ? t("files.noneFound")
+                      : t("files.onlyHidden")}
                 </li>
               )}
           </ul>

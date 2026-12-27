@@ -76,6 +76,7 @@ const plain = {
   misfit: null,
   vat_ml: null,
   adhesion_check: null,
+  prints: null,
 };
 
 describe("FileDetailDialog", () => {
@@ -524,6 +525,7 @@ describe("FileDetailDialog", () => {
           print_time_secs: 7200,
           ...plain,
           adhesion_check: false,
+          prints: null,
         });
         queryClient.clear();
         rerender(dialogFor({ ...printable, path: "a.ctb" }, vi.fn()));

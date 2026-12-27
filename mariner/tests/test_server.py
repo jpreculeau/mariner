@@ -951,6 +951,7 @@ class MarinerServerTest(TestCase):
                 "misfit": None,
                 "vat_ml": None,
                 "adhesion_check": False,
+                "prints": None,
             }
         )
 
@@ -1009,6 +1010,7 @@ class MarinerServerTest(TestCase):
                 "misfit": None,
                 "vat_ml": None,
                 "adhesion_check": False,
+                "prints": None,
             }
         )
 
@@ -2494,6 +2496,7 @@ class MarinerServerTest(TestCase):
                 "resin_cost": None,
                 "resin_currency": None,
                 "temperature": None,
+                "file_gone": False,
                 "timelapse": None,
             }
         )
@@ -2577,6 +2580,91 @@ class MarinerServerTest(TestCase):
             store.update_progress(filename, layers, 400, resin=resin)
             clock.tick(3600)
             store.finish_task(TaskStatus.STOPPED)
+
+    def _printed(self) -> Any:
+        response = self.client.get("/api/printed_files")
+        expect(response.status_code).to_equal(200)
+        return response.get_json()["files"]
+
+    def test_the_files_printed_before_are_listed_while_they_are_there(self) -> None:
+        expect(self._printed()).to_equal([])
+        self.fs.create_file("/mnt/usb_share/sub/other.ctb", contents=b"not read")
+        self._kept("foobar.ctb", 400, None)
+        self._kept("sub/other.ctb", 100, None)
+        self._kept("gone.ctb", 400, None)
+        self.fs.create_file("/mnt/outside.ctb", contents=b"not ours")
+        self._kept("../outside.ctb", 400, None)
+        with patch("mariner.server.api.read_cached_sliced_model_file") as read:
+            files = self._printed()
+        read.assert_not_called()
+        self.printer_mock.get_print_status.assert_not_called()
+        expect([file["path"] for file in files]).to_equal(
+            ["foobar.ctb", "sub/other.ctb"]
+        )
+        expect(files[1]["filename"]).to_equal("other.ctb")
+        with patch("os.stat", wraps=os.stat) as looked:
+            answer = self.client.get("/api/printed_files?limit=1").get_json()
+        expect([file["path"] for file in answer["files"]]).to_equal(["foobar.ctb"])
+        # No further once there are enough.
+        expect("other.ctb" in str(looked.call_args_list)).to_equal(False)
+        expect(files[1]["size_bytes"]).to_equal(8)
+        expect(files[0]["prints"]).to_equal(
+            {
+                "completed": 1,
+                "stopped": 0,
+                "unknown": 0,
+                "last_outcome": "completed",
+                "last_end_time": 1767272400,
+            }
+        )
+        # The history has them all, and says which are gone.
+        expect(
+            {
+                ended["filename"]: ended["file_gone"]
+                for ended in self._history()["prints"]
+            }
+        ).to_equal(
+            {
+                "foobar.ctb": False,
+                "sub/other.ctb": False,
+                "gone.ctb": True,
+                "../outside.ctb": True,
+            }
+        )
+        with patch("mariner.config.get_sdcp_history_enabled", return_value=False):
+            expect(self._printed()).to_equal([])
+
+    def test_a_file_says_how_its_prints_went(self) -> None:
+        def prints(filename: str) -> Any:
+            response = self.client.get(f"/api/file_details?filename={filename}")
+            return response.get_json()["prints"]
+
+        expect(prints("foobar.ctb")).to_equal(None)
+        self._kept("foobar.ctb", 100, None)
+        expect(prints("foobar.ctb")["stopped"]).to_equal(1)
+        expect(prints("./foobar.ctb")).to_equal(prints("foobar.ctb"))
+
+    def test_a_picture_for_a_list_is_not_made_during_a_print(self) -> None:
+        url = "/api/file_preview?filename=foobar.ctb"
+        for doing in (
+            PrinterState.STARTING_PRINT,
+            PrinterState.PRINTING,
+            PrinterState.PAUSED,
+        ):
+            known = (PrintStatus(state=doing), 1.0)
+            with patch("mariner.server.api.last_known", return_value=known):
+                answer = self.client.get(f"{url}&while_printing=0")
+                expect(answer.status_code).to_equal(404)
+        # At rest it is; then it is at hand.
+        expect(self.client.get(f"{url}&while_printing=0").status_code).to_equal(200)
+        with patch("mariner.server.api.last_known", return_value=known):
+            expect(self.client.get(f"{url}&while_printing=0").status_code).to_equal(200)
+
+    def test_the_picture_of_the_file_opened_is_made_even_then(self) -> None:
+        known = (PrintStatus(state=PrinterState.PRINTING), 1.0)
+        with patch("mariner.server.api.last_known", return_value=known):
+            answer = self.client.get("/api/file_preview?filename=foobar.ctb")
+        expect(answer.status_code).to_equal(200)
 
     def test_a_history_with_no_print_yet(self) -> None:
         expect(self._history()).to_equal(

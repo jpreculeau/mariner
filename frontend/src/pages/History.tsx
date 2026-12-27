@@ -3,15 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { OutcomeIcon, PrintFigures } from "@/components/PrintFigures";
 import { TimelapseVideo } from "@/components/TimelapseVideo";
-import { layersOf } from "@/lib/prints";
+import { layersOf, outcomesOf } from "@/lib/prints";
 import { Button } from "@/components/ui/button";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { api, type PrintHistory } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
-
-const OUTCOMES = ["completed", "stopped", "unknown"] as const;
 
 function Totals({ history }: { history: PrintHistory }) {
   const { t } = useI18n();
@@ -28,11 +26,7 @@ function Totals({ history }: { history: PrintHistory }) {
         {t("history.totals")}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        {OUTCOMES.filter((outcome) => totals[outcome] > 0)
-          .map((outcome) =>
-            t(`history.count.${outcome}`, { count: totals[outcome] }),
-          )
-          .join(" · ")}
+        {outcomesOf(totals, t)}
       </p>
       <PrintFigures figures={totals} />
       {uncounted > 0 && (
@@ -75,6 +69,11 @@ function Prints({ history }: { history: PrintHistory }) {
                 {moment(print.begin_time)}
               </span>
             </div>
+            {print.file_gone && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("history.fileGone")}
+              </p>
+            )}
             <PrintFigures figures={print} layers={layersOf(print)} compact />
             <TimelapseVideo print={print} />
           </li>

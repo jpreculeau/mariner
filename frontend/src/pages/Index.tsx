@@ -5,6 +5,7 @@ import { AdhesionNotice } from "@/components/AdhesionNotice";
 import { PrintControls } from "@/components/PrintControls";
 import { CameraPictures } from "@/components/CameraPictures";
 import { Equipment } from "@/components/Equipment";
+import { PrintAgain } from "@/components/PrintAgain";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { WhichPrinter } from "@/components/WhichPrinter";
@@ -218,6 +219,11 @@ export default function Index() {
           </Button>
         </div>
       )}
+
+      {/* Its own place for focus goes with it when Mariner does not answer. */}
+      <div {...focus.area}>
+        <PrintAgain atRest={status === "idle"} lastEnd={lastPrint?.end_time} />
+      </div>
 
       <Equipment />
 

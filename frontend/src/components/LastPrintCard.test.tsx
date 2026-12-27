@@ -17,6 +17,7 @@ const completed: LastPrint = {
   resin_currency: "EUR",
   temperature: null,
   timelapse: null,
+  file_gone: false,
 };
 
 describe("LastPrintCard", () => {

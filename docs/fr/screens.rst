@@ -39,6 +39,11 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   **Terminée**. Si Mariner ne sait pas dire comment elle a fini, parce qu'il était
   éteint ou que l'imprimante ne répondait pas à ce moment-là, ou parce qu'il ne sait
   pas lire le fichier, la page affiche **Issue inconnue**, avec le fichier seul.
+  **Réimprimer**, dès qu'un fichier a été imprimé, montre les quatre derniers imprimés
+  qui sont encore là : chacun avec une image de ce qu'il imprime, comment ses impressions
+  se sont passées et quand la dernière a fini. Appuyez sur l'un d'eux pour ouvrir sa
+  fenêtre, d'où il peut être lancé (voir `Un fichier`_) ; rien ne s'imprime avant. **Tout
+  voir** les ouvre dans la page des fichiers.
 * **Impression en cours** : une barre de progression, le nom du fichier, et les
   chiffres **Couche en cours**, **Nombre de couches**, **Écoulé (estimation)** et
   **Restant (estimation)**. Dessous, l'heure de fin prévue, calculée
@@ -83,7 +88,24 @@ Les fichiers
 La page a pour titre **Fichiers**, avec le dossier où vous êtes dessous (``/`` est le
 dossier de départ). À droite se trouvent **Nouveau dossier** et **Envoyer un
 fichier** ; sur un téléphone, ils n'affichent que leur icône. Dessous, le menu
-**Trier par** propose six choix : **Plus récents d'abord** (par défaut), **Plus
+**Afficher** dit quels fichiers sont listés :
+
+* **Tous les fichiers** : les dossiers et leurs fichiers, comme ci-dessous.
+* **Imprimés récemment** : les fichiers déjà imprimés qui sont encore là, quel que soit
+  leur dossier, le dernier imprimé d'abord, avec leur image.
+* **Imprimés souvent** : ceux d'entre eux imprimés plus d'une fois, le plus souvent
+  d'abord.
+
+Mariner compte les impressions d'un fichier par son nom et son dossier, et continue de
+compter si le fichier est tranché de nouveau sous le même nom. Il se souvient des 500
+derniers fichiers imprimés, plus longtemps que l'historique. Aucun fichier n'est compté si
+``[sdcp] history_enabled`` vaut ``false``.
+
+Le champ **Partie d'un nom** ne laisse que ce qui la contient dans son nom, sans tenir
+compte des majuscules ni des accents, dans le dossier où vous êtes ou parmi les fichiers
+déjà imprimés. S'il n'y a rien, la page affiche **Aucun nom ne contient cela ici.**
+
+Pour tous les fichiers, il y a **Nouveau dossier**, et le menu **Trier par** propose six choix : **Plus récents d'abord** (par défaut), **Plus
 anciens d'abord**, **Nom, de A à Z**, **Nom, de Z à A**, **Plus gros d'abord** et
 **Plus petits d'abord**. Le bouton **Afficher les fichiers cachés** (sur un
 téléphone, un œil) est enfoncé au départ, et les fichiers dont le nom commence par
@@ -94,7 +116,8 @@ visite suivante.
 
 Les dossiers viennent en premier, puis les fichiers. Un dossier affiche son nom et sa
 date ; appuyez dessus pour l'ouvrir, et sur la première ligne, marquée ``..``, pour
-remonter. Un fichier affiche son nom, sa durée d'impression, sa taille et sa date ; la
+remonter. Un fichier affiche une image de ce qu'il imprime (une icône s'il n'y en a pas
+encore : elles ne sont pas faites pendant une impression), son nom, sa durée d'impression, sa taille et sa date ; la
 durée d'impression et la date sont masquées sur un téléphone. **Imprimable** signale
 un fichier que l'imprimante peut imprimer. Un dossier vide affiche **Ce dossier est
 vide.** Pendant le chargement de la liste, la page affiche **Chargement des
@@ -135,6 +158,10 @@ laquelle elle **Finirait vers** si vous la lanciez maintenant et, si le fichier 
 nécessaire**, avec le **Coût de la résine** si un prix est réglé (voir
 :doc:`configuration`). En bas, deux boutons :
 **Supprimer**, et, pour un fichier imprimable, **Lancer l'impression**.
+
+Pour un fichier déjà imprimé, une ligne dit comment ses impressions se sont passées et
+quand la dernière a fini, et, si le fichier a été remplacé depuis, **Le fichier a été
+modifié depuis : le résultat peut différer.**
 
 **Lancer l'impression** ne demande rien. La page affiche **Impression lancée** et vous
 mène au tableau de bord. Si l'imprimante ne peut pas démarrer, par exemple parce
@@ -216,6 +243,7 @@ tableau de bord.
   a un capteur pour cela (voir :doc:`home-assistant`).
 * **Voir la vidéo**, quand un timelapse a été fait de l'impression (voir
   :doc:`cameras`).
+* **Le fichier n'est plus là.**, s'il a été supprimé ou renommé depuis.
 * **Totaux** additionne ce qui est connu des impressions listées, et dit pour combien
   la résine n'est pas connue.
 * Les coûts, y compris ceux des anciennes impressions, sont calculés avec le prix réglé

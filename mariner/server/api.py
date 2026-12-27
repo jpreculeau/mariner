@@ -55,6 +55,7 @@ from mariner.server.files import (
     folder_depth,
     is_hidden_entry,
     is_macos_companion,
+    printable_relative_path,
     size_and_date,
     remove_entry,
     replacing,
@@ -67,6 +68,7 @@ from mariner.server.fit import misfit, screen_of
 from mariner.server.printer_access import (
     FileInUse,
     Usage,
+    last_known,
     printer_session,
     shared_status,
     start_print,
@@ -77,14 +79,19 @@ from mariner.server.pace import LayerPace
 from mariner.server.providers.sdcp.history import (
     Resin,
     TaskRecord,
-    TaskStatus,
     kept_resin,
     kept_temperature,
+    outcome_of,
     printed_share,
     recorder,
 )
 from mariner.server.resin import resin_figures, resin_of
-from mariner.server.utils import read_cached_preview, read_cached_sliced_model_file
+from mariner.server.printed_files import Printed
+from mariner.server.utils import (
+    preview_at_hand,
+    read_cached_preview,
+    read_cached_sliced_model_file,
+)
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -658,6 +665,61 @@ def list_files() -> Union[str, Response]:
         )
 
 
+def _prints_of(printed: Optional[Printed]) -> Optional[Dict[str, Any]]:
+    """How often a file was printed, as the page is told; None if never."""
+    if printed is None:
+        return None
+    return {
+        "completed": printed.completed,
+        "stopped": printed.stopped,
+        "unknown": printed.unknown,
+        "last_outcome": printed.last_outcome,
+        "last_end_time": printed.last_end_time,
+    }
+
+
+def _still_there(filename: str) -> Optional[os.stat_result]:
+    """The size and the dates of a file printed before; None if it can no
+    longer be printed."""
+    try:
+        # Links are followed already in the path that is given back.
+        path = config.get_files_directory().resolve() / printable_relative_path(
+            filename
+        )
+        return os.stat(path)
+    except (NotPrintable, OSError):
+        return None
+
+
+@api.route("/printed_files", methods=["GET"])
+def printed_files() -> Response:
+    """The files printed before that are still there, the last one first.
+
+    No file is read, and no more are looked for than ``limit`` where it is
+    given: this is asked for whenever the printer is at rest.
+    """
+    limit = request.args.get("limit", type=int)
+    history = recorder()
+    files = []
+    for name, printed in history.store.printed_files() if history else []:
+        if limit is not None and len(files) >= limit:
+            break
+        status = _still_there(name)
+        if status is None:
+            continue
+        files.append(
+            {
+                "filename": os.path.basename(name),
+                "path": name,
+                "size_bytes": status.st_size,
+                "last_modified": status.st_mtime,
+                "can_be_printed": True,
+                "prints": _prints_of(printed),
+            }
+        )
+    return jsonify({"files": files})
+
+
 def _vat_exceeded(volume_ml: Optional[float]) -> Optional[float]:
     vat_ml = config.get_vat_ml()
     return vat_ml if vat_ml is not None and (volume_ml or 0) > vat_ml else None
@@ -670,6 +732,9 @@ def file_details() -> Union[str, Response]:
     if not os.path.isfile(path):
         abort(400)
     sliced_model_file = _read_or_refuse(read_cached_sliced_model_file, path)
+    history = recorder()
+    # As the printer is told it, whatever form the request used.
+    known_as = path.relative_to(config.get_files_directory().resolve()).as_posix()
     return jsonify(
         {
             "filename": sliced_model_file.filename,
@@ -682,6 +747,7 @@ def file_details() -> Union[str, Response]:
             "print_time_secs": sliced_model_file.print_time_secs,
             **resin_figures(sliced_model_file.volume_ml, sliced_model_file.weight_g),
             "misfit": misfit(sliced_model_file),
+            "prints": _prints_of(history.store.printed(known_as) if history else None),
             # What the vat holds, where the print takes more than that.
             "vat_ml": _vat_exceeded(sliced_model_file.volume_ml),
             # Whether its print would be paused to see that it holds, unless
@@ -695,23 +761,12 @@ def file_details() -> Union[str, Response]:
     )
 
 
-def _outcome(task: TaskRecord) -> str:
-    """How a print that ended went, as the page is told."""
-    if task.status == TaskStatus.COMPLETED:
-        return "completed"
-    if task.status == TaskStatus.STOPPED and task.total_layer:
-        return "stopped"
-    # Its end was not watched, its last layers may have gone by unseen, or
-    # its file cannot be read.
-    return "unknown"
-
-
 def _ended_print(task: TaskRecord, whole: Optional[Resin]) -> Dict[str, Any]:
     """A print that has ended, as the page shows it.
 
     *whole* is the resin its file gives for all of it, None if not known.
     """
-    outcome = _outcome(task)
+    outcome = outcome_of(task)
     # What it took and used cannot be told where its end is not known.
     told = outcome != "unknown"
     volume, weight = whole if told and whole is not None else (0.0, 0.0)
@@ -719,6 +774,7 @@ def _ended_print(task: TaskRecord, whole: Optional[Resin]) -> Dict[str, Any]:
     warmth = kept_temperature(task)
     return {
         "filename": task.filename,
+        "file_gone": _still_there(task.filename) is None,
         "outcome": outcome,
         "begin_time": task.begin_time,
         "end_time": task.end_time,
@@ -741,7 +797,7 @@ def _last_print() -> Optional[Dict[str, Any]]:
     if task is None or not task.finished:
         return None
     whole = kept_resin(task)
-    if whole is None and _outcome(task) != "unknown":
+    if whole is None and outcome_of(task) != "unknown":
         sliced_model_file = _read_selected_file(task.filename)
         whole = resin_of(sliced_model_file) if sliced_model_file else None
     return _ended_print(task, whole)
@@ -986,6 +1042,15 @@ def _shown_as(name: str) -> str:
     return f"inline; filename=\"{plain}\"; filename*=UTF-8''{encoded}"
 
 
+def _printing_now() -> bool:
+    known = last_known()
+    return known is not None and known[0].state in (
+        PrinterState.STARTING_PRINT,
+        PrinterState.PRINTING,
+        PrinterState.PAUSED,
+    )
+
+
 @api.route("/file_preview", methods=["GET"])
 def file_preview() -> Response:
     filename = request.args.get("filename")
@@ -993,7 +1058,14 @@ def file_preview() -> Response:
     if not os.path.isfile(path):
         abort(400)
 
-    preview_bytes = _read_or_refuse(read_cached_preview, path)
+    if request.args.get("while_printing") == "0" and _printing_now():
+        # One of many, in a list: a print is not to be slowed down for it.
+        kept = preview_at_hand(path)
+        if kept is None:
+            abort(404)
+        preview_bytes = kept
+    else:
+        preview_bytes = _read_or_refuse(read_cached_preview, path)
 
     response = make_response(preview_bytes)
     response.headers.set("Content-Type", "image/png")

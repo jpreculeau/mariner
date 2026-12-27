@@ -631,8 +631,8 @@ to scripts), even though everything else was done. Look in that folder. If
 Mariner's files are there (``password``, ``one-time-code``, ``access-keys``,
 ``access-keys.unreadable``, ``access-keys-only``, ``session.key``), remove
 them by hand. Other files there (``sign-ins``, ``signed-out.json``,
-``settings.json``, ``sdcp_history.json``) do no harm and may be removed
-too. If it is a link you made to keep Mariner's things elsewhere, name the
+``settings.json``, ``sdcp_history.json``, ``printed_files.json``) do no harm and
+may be removed too. If it is a link you made to keep Mariner's things elsewhere, name the
 real folder under ``[state]`` in ``config.toml`` instead: Mariner does not
 follow links. Otherwise remove the link itself, not what it
 leads to: ``rm`` followed by its name, with no ``/`` at the end (for instance
@@ -785,7 +785,8 @@ resets everything they clear). The folder Mariner reads holds:
 - ``access-keys-only``: there when "Only access keys from the Internet" is
   on, and no longer when it is off;
 - ``sign-ins``: the journal of sign-ins and attempts;
-- ``sdcp_history.json``: the prints shown to the slicer as past tasks and on the page.
+- ``sdcp_history.json``: the prints shown to the slicer as past tasks and on the page;
+- ``printed_files.json``: how often each file was printed, and how that went.
 
 Keep this directory when you move an installation; in Docker it is a volume.
 

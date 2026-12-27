@@ -691,6 +691,11 @@ export const fr: Record<TextKey, string> = {
   "print.endsAt": "Fin estimée vers {time}",
   "print.endsAt.observed": "d'après la cadence observée",
   "print.endsAt.file": "d'après l'estimation du trancheur",
+  "printAgain.title": "Réimprimer",
+  "printAgain.all": "Tout voir",
+  "prints.last": "Dernière fois le {date}",
+  "prints.changedSince":
+    "Le fichier a été modifié depuis\u00a0: le résultat peut différer.",
   "dashboard.lastPrint.title": "Dernière impression",
   "lastPrint.completed": "Terminée",
   "lastPrint.stopped": "Interrompue",
@@ -713,6 +718,7 @@ export const fr: Record<TextKey, string> = {
   "history.off.title": "Aucun historique n'est gardé",
   "history.off.text":
     "La configuration de Mariner demande de n'en garder aucun (history_enabled).",
+  "history.fileGone": "Le fichier n'est plus là.",
   "history.totals": "Totaux",
   "history.prints": "Impressions",
   "history.count.completed": "Terminées\u00a0: {count}",
@@ -741,6 +747,17 @@ export const fr: Record<TextKey, string> = {
   "print.started": "Impression lancée",
 
   "files.heading": "Fichiers",
+  "files.show": "Afficher",
+  "files.show.all": "Tous les fichiers",
+  "files.show.recent": "Imprimés récemment",
+  "files.show.frequent": "Imprimés souvent",
+  "files.search": "Partie d'un nom",
+  "files.none.recent":
+    "Aucun fichier déjà imprimé n'est ici. Chacun s'ajoute tout seul une fois son impression terminée.",
+  "files.none.frequent":
+    "Aucun fichier n'a encore été imprimé plus d'une fois.",
+  "files.found": "Noms trouvés\u00a0: {count}",
+  "files.noneFound": "Aucun nom ne contient cela ici.",
   "files.folder": "Dossier : {path}",
   "files.newFolder": "Nouveau dossier",
   "files.upload": "Envoyer un fichier",

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import {
   render,
   screen,
@@ -232,6 +232,7 @@ describe("Index", () => {
       resin_currency: "EUR",
       temperature: null,
       timelapse: null,
+      file_gone: false,
     });
     renderIndex();
     expect(
@@ -270,6 +271,7 @@ describe("Index", () => {
       resin_currency: null,
       temperature: null,
       timelapse: null,
+      file_gone: false,
     };
     const last = vi.spyOn(api, "lastPrint").mockResolvedValue(print);
     const client = new QueryClient();
@@ -315,17 +317,138 @@ describe("Index", () => {
         resin_currency: null,
         temperature: null,
         timelapse: null,
+        file_gone: false,
       };
       const last = vi.spyOn(api, "lastPrint").mockResolvedValue(print);
       renderIndex();
       await screen.findByText("before.ctb");
-      last.mockResolvedValue({ ...print, filename: "just-ended.ctb" });
+      // The files printed before change with it.
+      const printed = vi
+        .spyOn(api, "printedFiles")
+        .mockResolvedValue({ files: [] });
+      last.mockResolvedValue({
+        ...print,
+        filename: "just-ended.ctb",
+        end_time: print.end_time + 60,
+      });
       await act(() => vi.advanceTimersByTimeAsync(15_000));
       expect(screen.getByText("just-ended.ctb")).toBeInTheDocument();
       expect(screen.queryByText("before.ctb")).toBeNull();
+      expect(printed).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe("the files printed before", () => {
+    const idle = { state: "IDLE", selected_file: "", progress: 0 };
+    let content: HTMLElement;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      content = withContent();
+      vi.spyOn(api, "printStatus").mockResolvedValue(idle);
+      vi.spyOn(api, "lastPrint").mockResolvedValue(null);
+      vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
+      vi.spyOn(api, "printerCommand").mockResolvedValue(undefined);
+      vi.spyOn(api, "printedFiles").mockResolvedValue({
+        files: [
+          {
+            filename: "dragon.ctb",
+            path: "dragon.ctb",
+            can_be_printed: true,
+            prints: {
+              completed: 2,
+              stopped: 0,
+              unknown: 0,
+              last_outcome: "completed",
+              last_end_time: 1_700_000_000,
+            },
+          },
+        ],
+      });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      content.remove();
+    });
+
+    async function openIt() {
+      renderIndex();
+      const file = await screen.findByRole("button", { name: /dragon\.ctb/ });
+      file.focus();
+      fireEvent.click(file);
+      return screen.findByRole("button", { name: "Start print" });
+    }
+
+    it("go once one is printing, and focus with them", async () => {
+      const start = await openIt();
+      fireEvent.click(start);
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      // Back where it was, on the file, until the printer has begun.
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("button", { name: /dragon/ })).toHaveFocus();
+      vi.mocked(api.printStatus).mockResolvedValue(printing);
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      expect(screen.queryByText("Print again")).toBeNull();
+      expect(content).toHaveFocus();
+    });
+
+    it("give focus to the page when the one that had it is deleted", async () => {
+      vi.spyOn(api, "deleteFile").mockResolvedValue(undefined);
+      await openIt();
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      // The list comes once the window is closed, as over a network.
+      vi.mocked(api.printedFiles).mockImplementation(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(() => resolve({ files: [] }), 800),
+          ),
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Delete the file" }),
+      );
+      // In two steps: the window goes, then gives focus back.
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      await act(() => vi.advanceTimersByTimeAsync(400));
+      expect(screen.getByRole("button", { name: /dragon/ })).toHaveFocus();
+      await act(() => vi.advanceTimersByTimeAsync(600));
+      expect(screen.queryByText("Print again")).toBeNull();
+      expect(content).toHaveFocus();
+    });
+
+    it("give focus to the page when Mariner answers no more", async () => {
+      renderIndex();
+      const file = await screen.findByRole("button", { name: /dragon\.ctb/ });
+      file.focus();
+      vi.mocked(api.printStatus).mockRejectedValue(new Error("away"));
+      await act(() => vi.advanceTimersByTimeAsync(12_000));
+      expect(file).not.toBeInTheDocument();
+      expect(content).toHaveFocus();
+    });
+
+    it("are not asked for while one is printing", async () => {
+      vi.mocked(api.printStatus).mockResolvedValue(printing);
+      renderIndex();
+      await screen.findByText("39.6%");
+      expect(api.printedFiles).not.toHaveBeenCalled();
+    });
+
+    it("leave the one opened to be read when the printer is silent", async () => {
+      const start = await openIt();
+      vi.mocked(api.printStatus).mockResolvedValue({
+        ...idle,
+        state: "CLOSED",
+      });
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      expect(screen.queryByText("Print again")).toBeNull();
+      expect(start).toBeInTheDocument();
+      // Closed meanwhile, it has nowhere of its own to go back to.
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      expect(content).toHaveFocus();
+    });
   });
 
   it("announces the state of the printer", async () => {

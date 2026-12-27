@@ -334,6 +334,12 @@ def read_cached_sliced_model_file(path: Path) -> SlicedModelFile:
     return _current("details", read_sliced_model_file, _parsing, path)
 
 
+def preview_at_hand(path: Path) -> Optional[bytes]:
+    """The preview of the file at *path* if it was rendered already."""
+    stored = _remembered(_key("preview", path), _version_of(path))
+    return stored[1] if stored and isinstance(stored[1], bytes) else None
+
+
 def read_cached_preview(path: Path) -> bytes:
     """The preview of the file at *path* as a PNG, rendered once per version.
 

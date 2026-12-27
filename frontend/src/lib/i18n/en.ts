@@ -676,6 +676,11 @@ export const en = {
   "print.endsAt": "Expected to finish around {time}",
   "print.endsAt.observed": "from the pace so far",
   "print.endsAt.file": "from the slicer's estimate",
+  "printAgain.title": "Print again",
+  "printAgain.all": "See them all",
+  "prints.last": "Last on {date}",
+  "prints.changedSince":
+    "The file was changed since: it may not print the same.",
   "dashboard.lastPrint.title": "Last print",
   "lastPrint.completed": "Completed",
   "lastPrint.stopped": "Stopped",
@@ -697,6 +702,7 @@ export const en = {
   "history.off.title": "No history is kept",
   "history.off.text":
     "The configuration of Mariner says to keep none (history_enabled).",
+  "history.fileGone": "The file is no longer there.",
   "history.totals": "Totals",
   "history.prints": "Prints",
   "history.count.completed": "Completed: {count}",
@@ -726,6 +732,16 @@ export const en = {
 
   // Files
   "files.heading": "Files",
+  "files.show": "Show",
+  "files.show.all": "All files",
+  "files.show.recent": "Printed lately",
+  "files.show.frequent": "Printed often",
+  "files.search": "Part of a name",
+  "files.none.recent":
+    "No file printed before is here. Each is added by itself once its print has ended.",
+  "files.none.frequent": "No file was printed more than once yet.",
+  "files.found": "Names found: {count}",
+  "files.noneFound": "No name here has that in it.",
   "files.folder": "Folder: {path}",
   "files.newFolder": "New folder",
   "files.upload": "Upload a file",

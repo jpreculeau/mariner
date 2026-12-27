@@ -25,6 +25,7 @@ import {
 import { api, ApiError, type FileEntry, type Misfit } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
+import { outcomesOf } from "@/lib/prints";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
 import { toast } from "@/components/ui/sonner";
 
@@ -41,7 +42,7 @@ export function FileDetailDialog({
 }: FileDetailDialogProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { t, lang, duration, number, money, clock } = useI18n();
+  const { t, lang, duration, number, money, clock, date } = useI18n();
   // Why the server refused a deletion that the user may still confirm. It
   // is always about the file on screen: it is set only for that file, and
   // withdrawn as soon as another one is shown or the dialog is closed.
@@ -280,6 +281,17 @@ export function FileDetailDialog({
                   />
                 )}
               </dl>
+            )}
+
+            {details?.prints && (
+              <p className="text-sm text-muted-foreground">
+                {outcomesOf(details.prints, t)}
+                {" · "}
+                {t("prints.last", { date: date(details.prints.last_end_time) })}
+                {(file.last_modified ?? 0) > details.prints.last_end_time && (
+                  <span className="block">{t("prints.changedSince")}</span>
+                )}
+              </p>
             )}
 
             {adhesionDefault != null && (

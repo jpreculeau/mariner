@@ -695,8 +695,8 @@ scripts), même si tout le reste a été fait. Regardez dans ce dossier. Si les
 fichiers de Mariner s'y trouvent (``password``, ``one-time-code``,
 ``access-keys``, ``access-keys.unreadable``, ``access-keys-only``,
 ``session.key``), supprimez-les à la main. Les autres fichiers qui s'y trouvent
-(``sign-ins``, ``signed-out.json``, ``settings.json``, ``sdcp_history.json``) ne
-font aucun mal et peuvent aussi être supprimés. Si c'est un lien que vous avez
+(``sign-ins``, ``signed-out.json``, ``settings.json``, ``sdcp_history.json``,
+``printed_files.json``) ne font aucun mal et peuvent aussi être supprimés. Si c'est un lien que vous avez
 fait pour garder les affaires de Mariner ailleurs, nommez plutôt le vrai dossier
 sous ``[state]`` dans ``config.toml`` : Mariner ne suit pas les liens. Sinon,
 supprimez le lien lui-même, pas ce vers quoi il mène : ``rm`` suivi de son nom,
@@ -856,7 +856,9 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
   et absent quand il est désactivé ;
 - ``sign-ins`` : le journal des connexions et des tentatives ;
 - ``sdcp_history.json`` : les impressions montrées au trancheur comme tâches
-  passées et sur la page.
+  passées et sur la page ;
+- ``printed_files.json`` : combien de fois chaque fichier a été imprimé, et avec quel
+  résultat.
 
 Gardez ce dossier quand vous déplacez une installation ; dans Docker, c'est un
 volume.

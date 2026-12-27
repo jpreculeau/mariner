@@ -26,11 +26,13 @@ const dragon: LastPrint = {
   resin_currency: "EUR",
   temperature: null,
   timelapse: null,
+  file_gone: false,
 };
 
 const lost: LastPrint = {
   ...dragon,
   filename: "lost.ctb",
+  file_gone: true,
   outcome: "unknown",
   duration_secs: null,
   layers_printed: 12,
@@ -86,6 +88,13 @@ describe("History", () => {
     localStorage.clear();
   });
   afterEach(() => vi.useRealTimers());
+
+  it("says which files are no longer there", async () => {
+    vi.spyOn(api, "printHistory").mockResolvedValue(kept);
+    renderHistory();
+    const gone = await screen.findByText("The file is no longer there.");
+    expect(gone.closest("li")).toHaveTextContent("lost.ctb");
+  });
 
   it("lists the prints, newest first, with what is known of each", async () => {
     vi.spyOn(api, "printHistory").mockResolvedValue(kept);

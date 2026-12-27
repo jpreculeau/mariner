@@ -19,6 +19,14 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from mariner import config
 from mariner.server import home_assistant, state
+from mariner.server.printed_files import (
+    COMPLETED,
+    STOPPED,
+    UNKNOWN,
+    Ended,
+    Printed,
+    PrintedFiles,
+)
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -125,6 +133,10 @@ class HistoryStore:
         self.last_closed_at = 0
         self._saved_at = time.monotonic()
         self._load()
+        self._printed = PrintedFiles(
+            path.with_name("printed_files.json"),
+            [_ended(task) for task in self._tasks if task.finished],
+        )
 
     def _trim(self) -> None:
         """Drop the oldest tasks beyond the configured limit."""
@@ -343,6 +355,7 @@ class HistoryStore:
             task.already_print_layer = task.total_layer or task.already_print_layer
         else:
             task.status = status
+        self._printed.note(_ended(task))
         home_assistant.tell(
             _ENDS.get(task.status, home_assistant.Event.PRINT_ENDED),
             task.filename,
@@ -394,6 +407,15 @@ class HistoryStore:
         """Copies of the tasks that have ended, newest first."""
         with self._lock:
             return [replace(task) for task in self._tasks if task.finished]
+
+    def printed_files(self) -> List[Tuple[str, Printed]]:
+        """How often each file was printed, the one printed last first."""
+        with self._lock:
+            return self._printed.newest_first()
+
+    def printed(self, filename: str) -> Optional[Printed]:
+        with self._lock:
+            return self._printed.of(filename)
 
     def screens_printed_on(self) -> List[Screen]:
         """The screens that files whose print completed were made for."""
@@ -673,6 +695,21 @@ def forget_recorder() -> None:
     global _recorder
     with _recorder_lock:
         _recorder = None
+
+
+def outcome_of(task: TaskRecord) -> str:
+    """How a print that ended went, as the page is told."""
+    if task.status == TaskStatus.COMPLETED:
+        return COMPLETED
+    if task.status == TaskStatus.STOPPED and task.total_layer:
+        return STOPPED
+    # Its end was not watched, its last layers may have gone by unseen, or
+    # its file cannot be read.
+    return UNKNOWN
+
+
+def _ended(task: TaskRecord) -> Ended:
+    return Ended(task.filename, outcome_of(task), task.end_time)
 
 
 def _slice_information(
