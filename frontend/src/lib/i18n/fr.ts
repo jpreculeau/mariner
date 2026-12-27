@@ -974,6 +974,7 @@ export const fr: Record<TextKey, string> = {
   "link.kind": "Liaison avec l'imprimante",
   "link.serial": "Par câble, sur son port série",
   "link.sdcp": "Par le réseau, en SDCP v3",
+  "link.odyssey": "Par le réseau, avec Odyssey",
   "link.address": "Adresse de l'imprimante",
   "link.address.hint":
     "Son adresse IP, telle que son écran l'affiche. Mariner n'a pas encore été essayé par le réseau sur une vraie imprimante\u00a0: restez à côté pour la première impression.",

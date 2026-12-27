@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PrinterLinkForm } from "./PrinterLinkForm";
 import { api, ApiError } from "@/lib/api";
+import { supportedKinds } from "@/lib/kinds";
 import { toast } from "@/components/ui/sonner";
 
 vi.mock("@/components/ui/sonner", () => ({
@@ -38,6 +39,22 @@ describe("PrinterLinkForm", () => {
     });
     expect(screen.getByLabelText("Address of the printer")).toBeRequired();
     expect(screen.getByText(/not been tried on a real printer/)).toBeVisible();
+  });
+
+  it("goes by the kinds of file the other printer takes", async () => {
+    const told = document.createElement("meta");
+    told.name = "supported-extensions";
+    told.content = ".ctb";
+    document.head.append(told);
+    vi.spyOn(api, "saveSettings").mockResolvedValue({
+      supported_extensions: [".sl1"],
+    } as Awaited<ReturnType<typeof api.saveSettings>>);
+    answers("IDLE");
+    show("odyssey", "192.0.2.4");
+    save();
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(supportedKinds()).toEqual([".sl1"]);
+    told.remove();
   });
 
   it("keeps it, and says whether the printer answers", async () => {

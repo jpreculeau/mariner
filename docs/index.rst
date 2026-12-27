@@ -25,7 +25,7 @@ Mariner 2 provides the following features:
 - Remotely check print status: progress, current layer, time left.
 - Remotely control the printer: start prints, pause/resume and stop.
 - Browse files available for printing.
-- Inspect ``.ctb``, ``.cbddlp``, ``.fdg`` and ``.photon`` files: including
+- Inspect ``.ctb``, ``.cbddlp``, ``.fdg`` and ``.photon`` files, and ``.sl1`` ones for the printers that print them: including
   image preview, print time, slicing settings and other metadata.
 
 To set Mariner up, start with :doc:`requirements`.

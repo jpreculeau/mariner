@@ -15,6 +15,13 @@ export function supportedKinds(): string[] {
     .sort();
 }
 
+/** They changed since the page was loaded: another printer takes others. */
+export function setSupportedKinds(kinds: string[]): void {
+  document
+    .querySelector('meta[name="supported-extensions"]')
+    ?.setAttribute("content", kinds.join(","));
+}
+
 /** Whether a file of this name is of a kind the printer takes. */
 export function isSupportedKind(name: string): boolean {
   const kinds = supportedKinds();

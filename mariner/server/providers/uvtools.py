@@ -36,7 +36,8 @@ from typing import IO, Tuple, Union
 from flask import Blueprint, Response, abort, jsonify, request
 
 from mariner import config
-from mariner.file_formats.utils import get_file_extension, get_supported_extensions
+from mariner.file_formats.utils import get_file_extension
+from mariner.server.links import printed_extensions
 from mariner.exceptions import MarinerException, PrintAlreadyRunning, PrinterBusy
 from mariner.printer import PrinterState
 from mariner.server.providers.base import NetworkPrintProvider
@@ -197,7 +198,7 @@ class UVToolsProvider(NetworkPrintProvider):
             abort(400)
 
         ext = get_file_extension(safe_name)
-        if ext not in get_supported_extensions():
+        if ext not in printed_extensions():
             abort(400)
 
         # The entry of that name, not what it leads to: a file stored onto
@@ -305,7 +306,7 @@ class UVToolsProvider(NetworkPrintProvider):
 
     def _get_files(self) -> Union[str, Response]:
         files_dir = config.get_files_directory()
-        supported = get_supported_extensions()
+        supported = printed_extensions()
         file_list = []
 
         with os.scandir(files_dir) as entries:
@@ -368,7 +369,7 @@ class UVToolsProvider(NetworkPrintProvider):
     def _printer_info(self) -> Union[str, Response]:
         info = {
             "name": config.get_printer_display_name() or "Mariner",
-            "extensions": list(get_supported_extensions()),
+            "extensions": list(printed_extensions()),
         }
 
         try:

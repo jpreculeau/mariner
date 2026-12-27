@@ -74,7 +74,8 @@ Mariner takes four kinds of file: ``.ctb``, ``.cbddlp``, ``.fdg`` and
 ``.photon``. A printer reads only one of them, though. In your slicer, choose
 your printer's model: the slicer then makes the kind of file that printer
 reads. Slice your model, and send the file it makes. For any other kind the
-page says that it is not a file the printer can print.
+page says that it is not a file the printer can print. Some printers reached
+over the network take other kinds: see :doc:`supported-printers`.
 
 Once sent, the file is in the list, with its print time, its size and its
 date. A file Mariner can print is marked **Printable**.

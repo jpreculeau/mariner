@@ -28,7 +28,7 @@ Mariner 2 offre les fonctionnalités suivantes :
 - Commande à distance de l'imprimante : lancer une impression, la mettre en
   pause, la reprendre ou l'annuler.
 - Liste des fichiers prêts à être imprimés.
-- Aperçu des fichiers ``.ctb``, ``.cbddlp``, ``.fdg`` et ``.photon`` : image,
+- Aperçu des fichiers ``.ctb``, ``.cbddlp``, ``.fdg`` et ``.photon``, et ``.sl1`` pour les imprimantes qui les impriment : image,
   durée d'impression, réglages de tranchage et autres informations.
 
 Pour installer Mariner, commencez par :doc:`requirements`.

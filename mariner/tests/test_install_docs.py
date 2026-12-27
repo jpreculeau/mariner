@@ -18,7 +18,7 @@ from unittest import TestCase
 
 from pyexpect import expect
 
-from mariner.file_formats.utils import get_supported_extensions
+from mariner.server.links import printed_extensions
 from mariner.tests.test_certificate_docs import _flat, _section
 from mariner.tests.test_command_reference import (
     BANNED,
@@ -603,7 +603,7 @@ class InstallDocumentationTest(TestCase):
     def test_the_kinds_of_file_named_are_those_mariner_takes(self) -> None:
         named = {one for one in literals(text_of(FIRST)) if re.fullmatch(r"\.\w+", one)}
         expect(len(named) >= 3).to_equal(True)
-        expect(("not taken", sorted(named - get_supported_extensions()))).to_equal(
+        expect(("not taken", sorted(named - printed_extensions()))).to_equal(
             ("not taken", [])
         )
 
@@ -726,7 +726,7 @@ class InstallDocumentationTest(TestCase):
 
     def test_the_first_visit_says_that_a_printer_reads_one_kind_of_file(self) -> None:
         text = _flat(text_of(FIRST))
-        expect(len(get_supported_extensions())).to_equal(4)
+        expect(len(printed_extensions())).to_equal(4)
         expect("takes four kinds of file" in text).to_equal(True)
         expect("reads only one of them" in text).to_equal(True)
         expect("choose your printer's model" in text).to_equal(True)

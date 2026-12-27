@@ -232,6 +232,8 @@ def _shown() -> Response:
             # Neither told nor changed from afar.
             "printer_link": link if is_local else None,
             "settings": current(),
+            # They go by how the printer is reached.
+            "supported_extensions": sorted(links.printed_extensions()),
             "restart_needed": _restart_needed(),
             "can_restart": _can_restart(),
             "ask_which_printer": _ask_which_printer(),

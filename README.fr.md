@@ -35,6 +35,8 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 - Aperçu des fichiers `.ctb`, `.cbddlp`, `.fdg` et `.photon` : image, durée
   d'impression et réglages de tranchage.
 - Aperçu des fichiers `.ctb` chiffrés.
+- Pilotage par le réseau aussi : SDCP v3, ou Odyssey et ses fichiers `.sl1`.
+  Pas encore essayé sur une vraie imprimante.
 - Impression en réseau : vos fichiers partent directement du trancheur.
   Mariner parle SDCP v3.0.0 : Lychee Slicer et ChiTuBox le découvrent et le
   pilotent comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge

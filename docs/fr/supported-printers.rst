@@ -41,6 +41,10 @@ de la vôtre pour la première impression, et dites-nous ce qu'il en a été.
    * - SDCP v3
      - ``"sdcp"``
      - Celles dont le fabricant dit qu'elles parlent SDCP version 3.0.0, sur le port 3030
+   * - Odyssey
+     - ``"odyssey"``
+     - Celles qui utilisent `Odyssey <https://github.com/Open-Resin-Alliance/Odyssey>`_, le micrologiciel
+       libre de l'Open Resin Alliance, sur le port 12357. Elles impriment des fichiers ``.sl1``, et Mariner ne prend alors que ceux-là
 
 Choisissez-le dans les réglages de la page (voir :doc:`screens`) ou dans :doc:`le fichier de
 configuration <configuration>`. Ensuite :

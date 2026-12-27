@@ -147,6 +147,23 @@ class NoCommandTest(TestCase):
         # What the board said after the question is its state before.
         expect(found["state"]).to_equal("IDLE")
 
+    def test_the_firmware_of_a_printer_on_the_network(self) -> None:
+        for link, said, given in (
+            ("odyssey", "0.4.1", True),
+            ("odyssey", "1.9.0-rc.1", True),
+            ("sdcp", "V1.4.8b", True),
+            ("odyssey", "192.0.2.4", False),
+            ("odyssey", "printer.lan", False),
+            ("serial", "0.4.1", False),
+        ):
+            with self.subTest(said, link=link), patch.object(
+                diagnostics.printer_access, "firmware_version", return_value=said
+            ), patch(
+                "mariner.config.get_printer_link", return_value=(link, "192.0.2.4")
+            ):
+                found = diagnostics.report()["printer"]["firmware"]
+            expect(found).to_equal(said if given else None)
+
     def test_a_firmware_with_parts_in_lower_case_is_given(self) -> None:
         # As a Saturn's board says it.
         printer_access.forget_everything()

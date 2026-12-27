@@ -28,7 +28,8 @@ from typing import (
 )
 
 from mariner import config
-from mariner.file_formats.utils import get_file_extension, get_supported_extensions
+from mariner.file_formats.utils import get_file_extension
+from mariner.server.links import printed_extensions
 from mariner.printer import has_control_character, is_safe_for_printer
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -230,7 +231,7 @@ def printable_relative_path(name: str) -> str:
         raise NotPrintable(NotPrintable.UNSAFE)
     if not os.path.isfile(path):
         raise NotPrintable(NotPrintable.MISSING)
-    if get_file_extension(path.name) not in get_supported_extensions():
+    if get_file_extension(path.name) not in printed_extensions():
         raise NotPrintable(NotPrintable.UNSUPPORTED)
     relative = path.relative_to(config.get_files_directory().resolve()).as_posix()
     if not is_safe_for_printer(relative):
@@ -355,7 +356,7 @@ def printable_files() -> Iterator[Path]:
     file.
     """
     files_directory = config.get_files_directory().resolve()
-    supported = get_supported_extensions()
+    supported = printed_extensions()
     for folder, subfolders, names in walk(files_directory):
         subfolders[:] = [name for name in subfolders if not is_hidden_entry(name)]
         for name in names:

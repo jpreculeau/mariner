@@ -48,9 +48,9 @@ from mariner.file_formats.reading import MalformedFile
 from mariner.file_formats.utils import (
     UnsupportedFileFormat,
     get_file_extension,
-    get_supported_extensions,
 )
 from mariner.printer import PrinterState, PrintStatus
+from mariner.server.links import printed_extensions
 from mariner.server import (
     adhesion,
     diagnostics,
@@ -597,7 +597,7 @@ def _read_or_none(path: Path) -> Optional[SlicedModelFile]:
     corrupted in transfer, or a format variant this build does not understand.
     That must not take down a whole listing.
     """
-    if get_file_extension(path.name) not in get_supported_extensions():
+    if get_file_extension(path.name) not in printed_extensions():
         return None
     try:
         return None if is_macos_companion(path) else read_cached_sliced_model_file(path)
@@ -770,7 +770,7 @@ def _waiting_files() -> Iterator[Tuple[float, Path]]:
         with os.scandir(root) as dir_entries:
             for entry in dir_entries:
                 if (
-                    get_file_extension(entry.name) in get_supported_extensions()
+                    get_file_extension(entry.name) in printed_extensions()
                     and not entry.is_symlink()
                     and entry.is_file()
                 ):
@@ -952,7 +952,7 @@ def upload_file() -> Union[str, Response]:
     filename = safe_filename(none_throws(file.filename))
     if filename is None:
         _refuse_name()
-    if get_file_extension(filename) not in get_supported_extensions():
+    if get_file_extension(filename) not in printed_extensions():
         _refuse_type()
 
     folder = request.args.get("path", ".")
@@ -1036,7 +1036,7 @@ def _refuse_name() -> NoReturn:
 
 
 def _refuse_type() -> NoReturn:
-    kinds = ", ".join(sorted(get_supported_extensions()))
+    kinds = ", ".join(sorted(printed_extensions()))
     _refuse(
         "type_not_supported",
         "Kind Of File Not Taken",

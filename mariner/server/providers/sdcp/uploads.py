@@ -19,7 +19,8 @@ from pathlib import Path
 from typing import Any, BinaryIO, Callable, ContextManager, Dict, Optional, Tuple
 
 from mariner import config
-from mariner.file_formats.utils import get_file_extension, get_supported_extensions
+from mariner.file_formats.utils import get_file_extension
+from mariner.server.links import printed_extensions
 from mariner.server import home_assistant
 from mariner.server.files import (
     SDCP_SCRATCH_DIRNAME,
@@ -215,7 +216,7 @@ class UploadManager:
                 format_failed=True,
             )
 
-        if get_file_extension(safe_name) not in get_supported_extensions():
+        if get_file_extension(safe_name) not in printed_extensions():
             return ChunkResult(
                 ok=False,
                 error=constants.UploadError.UNKNOWN,

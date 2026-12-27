@@ -949,6 +949,7 @@ export const en = {
   "link.kind": "How Mariner reaches the printer",
   "link.serial": "By cable, on its serial port",
   "link.sdcp": "Over the network, with SDCP v3",
+  "link.odyssey": "Over the network, with Odyssey",
   "link.address": "Address of the printer",
   "link.address.hint":
     "Its IP address, as its screen shows it. Mariner has not been tried on a real printer over the network yet: stay near it for the first print.",

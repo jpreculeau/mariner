@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from mariner import config
-from mariner.file_formats.utils import get_file_extension, get_supported_extensions
+from mariner.file_formats.utils import get_file_extension
+from mariner.server.links import printed_extensions
 from mariner.exceptions import PrintAlreadyRunning
 from mariner.printer import PrinterState, has_control_character
 from mariner.server.api import _layer_from_byte_offset
@@ -241,7 +242,7 @@ class PrinterBridge:
             # Mariner proxies files and print control but has no camera.
             "Capabilities": ["FILE_TRANSFER", "PRINT_CONTROL"],
             "SupportFileType": [
-                ext.lstrip(".").upper() for ext in get_supported_extensions()
+                ext.lstrip(".").upper() for ext in printed_extensions()
             ],
             "DevicesStatus": self._devices_status(),
             "ReleaseFilmMax": 0,
@@ -359,7 +360,7 @@ class PrinterBridge:
 
     def _printable_files_newest_first(self, limit: int) -> List[str]:
         files_dir = config.get_files_directory()
-        supported = get_supported_extensions()
+        supported = printed_extensions()
         candidates: List[Tuple[float, str]] = []
         try:
             with os.scandir(files_dir) as entries:
@@ -400,7 +401,7 @@ class PrinterBridge:
         path = resolve_in_files_directory(filename)
         if path is None or not os.path.isfile(path):
             return False
-        if get_file_extension(filename) not in get_supported_extensions():
+        if get_file_extension(filename) not in printed_extensions():
             return False
         return self.render_preview(filename) is not None
 
@@ -502,7 +503,7 @@ class PrinterBridge:
         except OSError:
             total_size = 0
 
-        supported = get_supported_extensions()
+        supported = printed_extensions()
         entries: List[Dict[str, Any]] = []
         try:
             with os.scandir(directory) as scan:

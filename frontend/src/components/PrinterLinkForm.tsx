@@ -6,11 +6,13 @@ import { toast } from "@/components/ui/sonner";
 import { api, type PrinterLink, type SettingsResponse } from "@/lib/api";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
+import { setSupportedKinds } from "@/lib/kinds";
 import { FIELD } from "@/lib/printerModels";
 
 const KINDS: [string, TextKey][] = [
   ["serial", "link.serial"],
   ["sdcp", "link.sdcp"],
+  ["odyssey", "link.odyssey"],
 ];
 
 /** How Mariner reaches the printer. Kept, it is tried at once: whether the
@@ -32,6 +34,8 @@ export function PrinterLinkForm({ link }: { link: PrinterLink }) {
     try {
       const kept = await api.saveSettings({ printer_link: { kind, address } });
       queryClient.setQueryData<SettingsResponse>(["settings"], kept);
+      if (kept.supported_extensions)
+        setSupportedKinds(kept.supported_extensions);
       const { state } = await api.printStatus();
       if (state === "CLOSED") toast.error(t("link.silent"));
       else toast.success(t("link.answers"));

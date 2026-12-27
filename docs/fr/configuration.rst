@@ -165,7 +165,7 @@ Comment Mariner parle à l'imprimante. Voir :doc:`la page sur le branchement <ha
      - La vitesse de la liaison série, en nombre entier. Ne la changez que pour une imprimante qui utilise une autre vitesse.
    * - ``[printer] link``
      - ``"serial"``
-     - Comment Mariner joint l'imprimante : ``"serial"`` par le port série ci-dessus, ou ``"sdcp"`` par le réseau (voir :ref:`Imprimantes jointes par le réseau`). Il peut aussi être réglé depuis la page, qui l'emporte alors. Avec une autre valeur, l'imprimante passe pour une imprimante qui ne répond pas, et le journal le dit.
+     - Comment Mariner joint l'imprimante : ``"serial"`` par le port série ci-dessus, ou par le réseau, ``"sdcp"`` ou ``"odyssey"`` (voir :ref:`Imprimantes jointes par le réseau`). Il peut aussi être réglé depuis la page, qui l'emporte alors. Avec une autre valeur, l'imprimante passe pour une imprimante qui ne répond pas, et le journal le dit.
    * - ``[printer] address``
      - non défini
      - Le nom ou l'adresse IP d'une imprimante jointe par le réseau, sans ``http://`` ni port. Elle doit être sur le réseau local.

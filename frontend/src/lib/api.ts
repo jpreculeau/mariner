@@ -240,6 +240,8 @@ export interface SettingsResponse {
   settings: Settings;
   /** Null where it is not told: away from the local network. */
   printer_link?: PrinterLink | null;
+  /** The kinds of file the printer takes, as [".ctb"]. */
+  supported_extensions?: string[];
   /** A change waits for Mariner to be started again. */
   restart_needed: boolean;
   /** Whether Mariner can be restarted from the page. */

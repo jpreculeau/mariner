@@ -11,7 +11,7 @@ from jinja2 import TemplateNotFound
 
 from mariner import config, firewall
 from mariner.file_formats.reading import MalformedFile
-from mariner.file_formats.utils import get_supported_extensions
+from mariner.server.links import printed_extensions
 from mariner.server.api import api as api_blueprint
 from mariner.server.auth import auth_api as auth_blueprint
 from mariner.server.app import (
@@ -80,7 +80,7 @@ register_providers(flask_app, csrf)
 
 def render_index() -> Any:
     template_vars: Dict[str, str] = {
-        "supported_extensions": ",".join(get_supported_extensions()),
+        "supported_extensions": ",".join(printed_extensions()),
     }
     printer_display_name = config.get_printer_display_name()
     if printer_display_name is not None:

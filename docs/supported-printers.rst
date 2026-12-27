@@ -40,6 +40,10 @@ first print, and tell us how it went.
    * - SDCP v3
      - ``"sdcp"``
      - Those whose maker says that they speak SDCP version 3.0.0, on port 3030
+   * - Odyssey
+     - ``"odyssey"``
+     - Those that run `Odyssey <https://github.com/Open-Resin-Alliance/Odyssey>`_, the open firmware of
+       the Open Resin Alliance, on port 12357. They print ``.sl1`` files, and Mariner then takes these alone
 
 Choose it in the page's settings (see :doc:`screens`) or in :doc:`the configuration file
 <configuration>`. Then:

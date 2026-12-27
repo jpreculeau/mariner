@@ -129,16 +129,24 @@ def _computer() -> Dict[str, Any]:
     }
 
 
+# As the printers reached over the network tell it: not in four numbers, as an
+# address is.
+_VERSION = re.compile(
+    r"[Vv]?[0-9]{1,5}(\.[0-9]{1,5}){1,2}([+-]?[A-Za-z][0-9A-Za-z.+-]{0,20})?"
+)
+
+
 def _printer() -> Dict[str, Any]:
     port = config.get_printer_serial_port()
     known = printer_access.last_known()
     firmware = printer_access.firmware_version()
-    # Shown only in the shape of a version, whatever the printer said.
-    if firmware is not None and not exchanges.FIRMWARE_VERSION.fullmatch(firmware):
-        firmware = None
     port_state, port_error = printer.port_state()
     port = port if _DEVICE.fullmatch(port) else "(other)"
     link, _ = config.get_printer_link()
+    # Shown only in the shape of a version, whatever the printer said.
+    shape = exchanges.FIRMWARE_VERSION if link == links.SERIAL else _VERSION
+    if firmware is not None and not shape.fullmatch(firmware):
+        firmware = None
     if link != links.SERIAL:
         # Which way, and not where to.
         port = link if link in links.KINDS else "(other)"

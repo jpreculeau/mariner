@@ -80,7 +80,8 @@ trancheur (le logiciel, comme ChiTuBox ou Lychee Slicer, qui découpe le modèle
 couches), choisissez le modèle de votre imprimante : le trancheur produit alors la
 sorte de fichier que cette imprimante lit. Tranchez votre modèle, puis envoyez le
 fichier obtenu. Pour toute autre sorte, la page dit que ce n'est pas un fichier que
-l'imprimante peut imprimer.
+l'imprimante peut imprimer. Certaines imprimantes jointes par le réseau
+en prennent d'autres : voir :doc:`supported-printers`.
 
 Une fois envoyé, le fichier figure dans la liste, avec sa durée d'impression, sa
 taille et sa date. Un fichier que Mariner sait imprimer porte la mention

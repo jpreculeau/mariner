@@ -11,7 +11,6 @@ is not understood is no answer, and never that the printer is at rest.
 """
 
 import asyncio
-import errno
 import hashlib
 import json
 import logging
@@ -37,7 +36,7 @@ from mariner.printer import (
     has_control_character,
     is_safe_for_printer,
 )
-from mariner.server.links import NotAPrinterAddress, NotSent, resolve
+from mariner.server.links import NotAPrinterAddress, NotSent, resolve, nobody_there
 from mariner.server.providers.sdcp import constants
 from mariner.server.providers.sdcp.constants import Cmd, MachineStatus, PrintCtrlAck
 from mariner.server.providers.sdcp.constants import PrintStatus as Doing
@@ -131,15 +130,6 @@ def status_of(said: object) -> Tuple[PrintStatus, str]:
             counters_seen=True,
         ),
         name,
-    )
-
-
-def _nobody_there(error: Optional[BaseException]) -> bool:
-    """Whether *error* is what a printer that is switched off leads to, and not
-    a network or a name that is out of order."""
-    return isinstance(error, TimeoutError) or getattr(error, "errno", None) in (
-        errno.ECONNREFUSED,
-        errno.EHOSTUNREACH,
     )
 
 
@@ -342,7 +332,7 @@ class SdcpPrinter:
             said = self._talk(lambda to: to.ask(Cmd.REFRESH_STATUS, {}, "status"))
         except CommandNotSent as error:
             return PrintStatus(
-                state=PrinterState.CLOSED, silent=_nobody_there(error.__cause__)
+                state=PrinterState.CLOSED, silent=nobody_there(error.__cause__)
             )
         status, self._selected = status_of(said)
         return status

@@ -5,12 +5,14 @@ None is loaded before it is chosen. Each has a class with what
 ``send`` where files are sent to the printer before they are printed.
 """
 
+import errno
 import importlib
 import ipaddress
 import logging
 import socket
-from typing import Any, Dict, Set, Tuple
+from typing import Any, Dict, FrozenSet, Optional, Set, Tuple
 
+from mariner import config
 from mariner.exceptions import CommandNotSent
 from mariner.printer import has_control_character
 from mariner.server import provenance
@@ -21,7 +23,11 @@ SERIAL = "serial"
 # Where each is written, and the class there.
 _OVER_THE_NETWORK: Dict[str, Tuple[str, str]] = {
     "sdcp": ("mariner.server.links.sdcp", "SdcpPrinter"),
+    "odyssey": ("mariner.server.links.odyssey", "OdysseyPrinter"),
 }
+# Of the kinds of file Mariner reads, those printed where it is not said here.
+_CHITU = frozenset({".ctb", ".cbddlp", ".fdg", ".photon"})
+_PRINTS: Dict[str, FrozenSet[str]] = {"odyssey": frozenset({".sl1"})}
 KINDS = (SERIAL, *_OVER_THE_NETWORK)
 _LONGEST_ADDRESS = 253
 # The kinds that are not known, once said.
@@ -57,6 +63,20 @@ def checked(given: object) -> Dict[str, str]:
     except UnicodeError:
         raise NotALink("the address is not written as one is") from None
     return {"kind": kind, "address": address}
+
+
+def printed_extensions() -> FrozenSet[str]:
+    """The ends of the names of the files that the printer prints."""
+    return _PRINTS.get(config.get_printer_link()[0], _CHITU)
+
+
+def nobody_there(error: Optional[BaseException]) -> bool:
+    """Whether *error* is what a printer that is switched off leads to, and not
+    a network or a name that is out of order."""
+    return isinstance(error, TimeoutError) or getattr(error, "errno", None) in (
+        errno.ECONNREFUSED,
+        errno.EHOSTUNREACH,
+    )
 
 
 def open_link(kind: str, address: str) -> Any:

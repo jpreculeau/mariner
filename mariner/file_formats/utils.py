@@ -6,6 +6,7 @@ from mariner.file_formats.ctb import CTBFile
 from mariner.file_formats.cbddlp import CBDDLPFile
 from mariner.file_formats.fdg import FDGFile
 from mariner.file_formats.photon import PhotonFile
+from mariner.file_formats.sl1 import SL1File
 from mariner.file_formats.ctb_encrypted import check_encrypted
 import logging
 
@@ -17,6 +18,7 @@ EXTENSION_TO_FILE_FORMAT: Mapping[str, Type[SlicedModelFile]] = {
     ".cbddlp": CBDDLPFile,
     ".fdg": FDGFile,
     ".photon": PhotonFile,
+    ".sl1": SL1File,
 }
 
 
