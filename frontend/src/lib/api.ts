@@ -1085,6 +1085,14 @@ function postJson<T>(url: string, body: unknown): Promise<T> {
   });
 }
 
+/** The update of Mariner: where it is, or how the last one ended. */
+export interface Updates {
+  possible: boolean;
+  under_way: boolean;
+  phase: string | null;
+  version: string | null;
+}
+
 export const api = {
   async authState(): Promise<AuthState> {
     const answer = await apiFetch<AuthState>("/api/auth/state");
@@ -1532,6 +1540,19 @@ export const api = {
         method: "POST",
       },
     );
+  },
+
+  async updates(): Promise<Updates> {
+    return apiFetch("/api/update");
+  },
+
+  /** The newer version there is, if there is one. */
+  async lookForUpdate(): Promise<{ available: string | null }> {
+    return apiFetch("/api/update/check", { method: "POST" });
+  },
+
+  async installUpdate(): Promise<Updates> {
+    return apiFetch("/api/update/install", { method: "POST" });
   },
 
   async hostShutdown(): Promise<void> {

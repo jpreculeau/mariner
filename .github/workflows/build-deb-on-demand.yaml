@@ -86,6 +86,10 @@ jobs:
     container:
       image: debian:trixie
     steps:
+      # For the last step. First: it empties the folder it is given.
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - name: Download the package
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -218,3 +222,11 @@ jobs:
           rm -f /etc/systemd/system/multi-user.target.wants/mariner3d.service
           apt-get install -y --reinstall ./mariner3d_*.deb
           test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d.service
+
+      # Last: it leaves another version in place. With the real dpkg: an
+      # update, one that is undone, and one that is cut half way.
+      - name: An update is made, undone and taken up again
+        run: |
+          set -euo pipefail
+          test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d-update-resume.service
+          python3 .github/check-update ./mariner3d_*.deb

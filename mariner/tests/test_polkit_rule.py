@@ -3,7 +3,7 @@ import pathlib
 import re
 import shutil
 import subprocess
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Optional, Sequence, Tuple
 from unittest import TestCase
 
 from pyexpect import expect
@@ -28,7 +28,9 @@ const polkit = {
 new Function("polkit", fs.readFileSync(process.argv[1], "utf8"))(polkit);
 const pairs = JSON.parse(process.argv[2]);
 const answers = pairs.map(function (pair) {
-  const answer = rules[0]({ id: pair[1] }, { user: pair[0] });
+  const details = pair[2] || {};
+  const action = { id: pair[1], lookup: function (key) { return details[key]; } };
+  const answer = rules[0](action, { user: pair[0] });
   return answer === undefined ? null : answer;
 });
 console.log(JSON.stringify({ rules: rules.length, answers: answers }));
@@ -43,7 +45,7 @@ GRANTED = [
 
 
 def _ask(
-    pairs: List[Tuple[str, str]], rule: pathlib.Path = RULE
+    pairs: Sequence[Tuple[Any, ...]], rule: pathlib.Path = RULE
 ) -> Tuple[int, List[Optional[str]]]:
     node = shutil.which("node")
     assert node is not None, "node is needed to run the rule"
@@ -81,6 +83,21 @@ class PolkitRuleTest(TestCase):
         _, answers = _ask([("mariner", action) for action in others])
         expect(answers).to_equal([None] * len(others))
 
+    def test_of_the_services_it_may_only_start_the_update(self) -> None:
+        manage = "org.freedesktop.systemd1.manage-units"
+        update = {"unit": "mariner3d-update.service", "verb": "start"}
+        asked: List[Any] = [
+            ("mariner", manage, update),
+            ("pi", manage, update),
+            ("mariner", manage, {**update, "verb": "stop"}),
+            ("mariner", manage, {**update, "verb": "restart"}),
+            ("mariner", manage, {**update, "unit": "ssh.service"}),
+            ("mariner", manage, {**update, "unit": "mariner3d-update-resume.service"}),
+            ("mariner", "org.freedesktop.systemd1.manage-unit-files", update),
+        ]
+        _, answers = _ask(asked)
+        expect(answers).to_equal(["yes"] + [None] * 6)
+
     def test_nobody_else_is_given_it(self) -> None:
         users = ["root", "pi", "marinerx", "Mariner", ""]
         _, answers = _ask([(user, GRANTED[0]) for user in users])
@@ -93,7 +110,9 @@ class PolkitRuleTest(TestCase):
         # not grant is left to the rest of the system.
         expect("polkit.Result.NO" in text).to_equal(False)
         expect("AUTH_" in text).to_equal(False)
-        expect(re.findall(r"polkit\.Result\.\w+", text)).to_equal(["polkit.Result.YES"])
+        expect(re.findall(r"polkit\.Result\.\w+", text)).to_equal(
+            ["polkit.Result.YES"] * 2
+        )
 
     def test_it_is_written_in_the_javascript_polkit_understands(self) -> None:
         # polkit's interpreter is old: no arrow functions, let or const,

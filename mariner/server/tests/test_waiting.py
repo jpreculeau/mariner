@@ -213,6 +213,11 @@ class WaitingTest(TestCase):
         self._look(5)
         expect(self._started()).to_equal([])
 
+    def test_no_print_waits_while_mariner_is_updated(self) -> None:
+        printer_access.hold_back(True)
+        self._refused(self._post(warmth="wait"), "update_under_way")
+        expect((self._heater(), self._shown()["waiting"])).to_equal(("off", None))
+
     # -- waiting --------------------------------------------------------------
 
     def test_it_is_heated_and_printed_once_warm_for_long_enough(self) -> None:

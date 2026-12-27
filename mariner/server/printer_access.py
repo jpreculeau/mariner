@@ -42,7 +42,7 @@ import time
 from contextlib import contextmanager, nullcontext
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Iterator, Optional, Tuple, Type
+from typing import Any, Callable, ContextManager, Iterator, Optional, Tuple, Type
 
 import serial
 from pyre_extensions import none_throws
@@ -52,6 +52,7 @@ from mariner.exceptions import (
     CommandNotSent,
     FileNotSelected,
     PrintAlreadyRunning,
+    UpdateUnderWay,
     PrintJustStarted,
     UnexpectedPrinterResponse,
 )
@@ -170,6 +171,7 @@ def forget_everything() -> None:
     is no longer assumed. Used by tests to start from a clean slate.
     """
     global _last_status, _just_started
+    hold_back(False)
     with _memory_lock:
         _last_status = None
         _just_started = None
@@ -267,6 +269,24 @@ def is_printing(status: PrintStatus) -> bool:
     return status.state in _ACTIVE_STATES
 
 
+# Set while Mariner is being updated: no print begins.
+_held_back = False
+
+
+def no_print_begins() -> ContextManager[Any]:
+    """While this is held, no print is started from here, nor a file changed."""
+    return _change_lock
+
+
+def hold_back(held: bool) -> None:
+    global _held_back
+    _held_back = held
+
+
+def held_back() -> bool:
+    return _held_back
+
+
 def start_print(
     name: str,
     check_adhesion: Optional[bool] = None,
@@ -330,6 +350,8 @@ def launch(
     told how that went, and only then (see ``sending``, for *asked_as* too).
     """
     with _change_lock:
+        if _held_back:
+            raise UpdateUnderWay()
         relative_path = printable_relative_path(name)
         if config.get_printer_link()[0] == links.SERIAL:
             return (_start_now(relative_path, check_adhesion, only_if), False)

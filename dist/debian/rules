@@ -28,12 +28,17 @@ DEB_UPSTREAM_VERSION=$(shell dpkg-parsechangelog -l$(DEB_DEBIAN_DIR)/changelog \
 # files of one base name (the service and the timer of the renewal share one;
 # the undo unit has a name of its own), and the undo unit is static: it has
 # no [Install] and debhelper has nothing to enable for it.
+# The update of Mariner is started from its page, and its end after a power
+# cut by Mariner's own service. Neither is stopped by an upgrade: the upgrade
+# is what it is doing.
 override_dh_installsystemd:
 	dh_installsystemd --no-enable --no-start --no-stop-on-upgrade
 	dh_installsystemd --name mariner-usb-gadget --no-start --no-stop-on-upgrade
 	dh_installsystemd --name mariner3d-acme-renew --no-enable --no-start --no-stop-on-upgrade
 	dh_installsystemd --name mariner3d-firewall --no-enable --no-start --no-stop-on-upgrade
 	dh_installsystemd --name mariner3d-firewall-undo --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name mariner3d-update --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name mariner3d-update-resume --no-enable --no-start --no-stop-on-upgrade
 
 override_dh_fixperms:
 	dh_fixperms
@@ -41,6 +46,7 @@ override_dh_fixperms:
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/gadget-stop
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/acme-certificate
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/firewall-load
+	chmod 0755 debian/mariner3d/usr/lib/mariner3d/update
 
 # The virtualenv only works with the Python it was made with, so the
 # package asks for that minor version (see python-depends). Python module

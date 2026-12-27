@@ -631,6 +631,33 @@ export const en = {
   "dashboard.offline.diagnostics": "See the diagnostics",
 
   // Settings: diagnostics
+  "updates.title": "Mariner's version",
+  "updates.check": "Look for a newer version",
+  "updates.looked": "This is the newest version.",
+  "updates.available": "Version {version} is there.",
+  "updates.news": "What is new",
+  "updates.install": "Update",
+  "updates.what":
+    "Mariner starts again on the new version, in a few minutes. If it does not start, the version before is put back. No print can start meanwhile.",
+  "updates.under_way": "The update is under way. Leave the printer on.",
+  "updates.done": "Mariner was updated to version {version}.",
+  "updates.undone":
+    "The new version did not start: version {version} was put back.",
+  "updates.broken":
+    "Neither version starts as it should. Install Mariner again by hand.",
+  "updates.interrupted":
+    "The update was interrupted. Restart the computer Mariner runs on: it goes on from there.",
+  "updates.no_space":
+    "There is not enough room on the card. Nothing was installed.",
+  "updates.no_way_back":
+    "The version in place is not a published one: there would be no way back to it. Install the newer file by hand.",
+  "updates.needs_more":
+    "This version needs other packages. Install it by hand.",
+  "updates.not_at_rest":
+    "The printer was no longer at rest. Nothing was installed.",
+  "updates.not_for_here":
+    "There is no such version for this system. Nothing was installed.",
+  "updates.failed": "The update stopped before it changed anything. Try again.",
   "settings.diagnostics": "Diagnostics",
   "diagnostics.intro":
     "What Mariner knows of the printer and of the computer it runs on, to see why the printer does not answer or refuses a file. Nothing secret is in it: no password, code, key or Internet address.",
@@ -1219,6 +1246,25 @@ export const en = {
     "From the Internet, this would sign this page out: sign in with an access key first, or turn it on from the local network.",
   "error.paused_cannot_stop":
     "This printer does not stop a print that is paused. Resume the print, then stop it; or stop it from the printer's screen.",
+  "error.update_local_only": "Mariner is only updated from the local network.",
+  "error.update_not_possible": "This Mariner cannot be updated from its page.",
+  "error.update_under_way": "Mariner is being updated. Wait until it is over.",
+  "error.update_printing":
+    "The printer is printing. Update Mariner once it is over.",
+  "error.update_print_waiting":
+    "A print is waiting to start. Update Mariner once it is over, or cancel it.",
+  "error.update_heater_on":
+    "The heater is on. Switch it off, then update Mariner.",
+  "error.update_printer_silent":
+    "The printer does not say that it is at rest. Check that it is switched on, then try again.",
+  "error.update_not_started":
+    "The computer Mariner runs on did not start the update.",
+  "error.update_looking":
+    "A newer version is being looked for already. Wait a moment, then try again.",
+  "error.update_unreachable":
+    "The newer versions could not be looked for. Check that the computer Mariner runs on can reach the Internet.",
+  "error.update_untrusted":
+    "What was found is not signed by the makers of Mariner. Nothing was installed.",
   "error.printer_busy":
     "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
   "error.file_unreadable": "This file cannot be read as a file to print.",

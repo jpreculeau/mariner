@@ -1,0 +1,8 @@
+The public keys that the versions of Mariner are signed with, one `.pem` file
+each. The package carries them, and installs from its page nothing that none of
+them signed. While there is none, a Mariner cannot be updated from its page.
+
+Two are better than one: the second takes over if the first is lost. A key that
+signed the version in place stays until the version after it: a version signed by
+a key that is gone from the package could not be put back.
+See dist/make-update-list for how a version is signed.

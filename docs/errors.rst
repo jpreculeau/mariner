@@ -415,6 +415,50 @@ Printing and the printer
      - ``paused_cannot_stop``
      - Resume the print, then stop it. See :ref:`Printers reached over the network`.
 
+   * - Mariner is only updated from the local network.
+     - ``update_local_only``
+     - Ask from the local network. See :ref:`Updating from the page`.
+
+   * - This Mariner cannot be updated from its page.
+     - ``update_not_possible``
+     - Install the newer file by hand. See :ref:`Updating from the page`.
+
+   * - Mariner is being updated. Wait until it is over.
+     - ``update_under_way``
+     - Wait a few minutes. See :ref:`Updating from the page`.
+
+   * - The printer is printing. Update Mariner once it is over.
+     - ``update_printing``
+     - Wait until the print is over. See :ref:`Updating from the page`.
+
+   * - A print is waiting to start. Update Mariner once it is over, or cancel it.
+     - ``update_print_waiting``
+     - Wait, or cancel the print that waits. See :ref:`Updating from the page`.
+
+   * - The heater is on. Switch it off, then update Mariner.
+     - ``update_heater_on``
+     - Switch the heater off on the home page. See :ref:`Updating from the page`.
+
+   * - The printer does not say that it is at rest. Check that it is switched on, then try again.
+     - ``update_printer_silent``
+     - Check the printer, then try again. See :ref:`Updating from the page`.
+
+   * - The computer Mariner runs on did not start the update.
+     - ``update_not_started``
+     - Check that ``polkitd`` is installed. See :ref:`Updating from the page`.
+
+   * - A newer version is being looked for already. Wait a moment, then try again.
+     - ``update_looking``
+     - Wait a moment. See :ref:`Updating from the page`.
+
+   * - The newer versions could not be looked for. Check that the computer Mariner runs on can reach the Internet.
+     - ``update_unreachable``
+     - Check the connection, then try again. See :ref:`Updating from the page`.
+
+   * - What was found is not signed by the makers of Mariner. Nothing was installed.
+     - ``update_untrusted``
+     - Do not install it by hand. Try again later. See :ref:`Updating from the page`.
+
    * - The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.
      - ``printer_busy``
      - Wait a few seconds, then try again. See :doc:`troubleshooting`.

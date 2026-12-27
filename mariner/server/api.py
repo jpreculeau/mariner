@@ -41,6 +41,7 @@ from mariner.exceptions import (
     PrintAlreadyRunning,
     PrinterBusy,
     PrintJustStarted,
+    UpdateUnderWay,
 )
 from mariner.file_formats import SlicedModelFile
 from mariner.file_formats.layers import UnreadableLayers
@@ -59,6 +60,7 @@ from mariner.server import (
     layer_picture,
     links,
     provenance,
+    updating,
     waiting,
 )
 from mariner.server.files import (
@@ -1031,7 +1033,11 @@ def _refuse(code: str, title: str, description: str, status: int = 400) -> NoRet
 
     With a code by which the page says it in its reader's language.
     """
-    body = {"code": code, "title": title, "description": description}
+    body = {
+        "code": code,
+        "title": title,
+        "description": description,
+    }
     abort(make_response(jsonify(body), status))
 
 
@@ -1381,6 +1387,8 @@ def printer_command(command: str) -> Union[str, Response]:
             if error.reason == NotPrintable.UNSUPPORTED:
                 _refuse_type()
             _refuse_name()
+        except UpdateUnderWay:
+            return updating.refusal("update_under_way")
         except PrintAlreadyRunning as error:
             just_started = isinstance(error, PrintJustStarted)
             body = {

@@ -328,7 +328,7 @@ gardé**.
 La page Réglages
 ----------------
 
-La page a pour titre **Réglages** et compte quatorze parties, chacune une ligne qui s'ouvre
+La page a pour titre **Réglages** et compte quinze parties, chacune une ligne qui s'ouvre
 quand vous appuyez dessus. **Entretien** est ouverte dès le départ. Une modification est
 conservée quand vous appuyez sur son bouton ou cochez sa case, et la page le dit.
 
@@ -539,6 +539,13 @@ mot de passe**, et le bouton **Changer le mot de passe**. Une fois changé, la p
 affiche **Mot de passe changé. Les autres navigateurs ont été déconnectés.** Ces
 navigateurs se reconnectent avec le nouveau. **Se déconnecter** met fin tout de suite à
 la session de ce navigateur, sans demander.
+
+Réglages : Version de Mariner
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Chercher une nouvelle version**, puis **Mettre à jour** s'il y en a une : voir
+:ref:`Mettre à jour depuis la page`. Cette partie n'est là que si Mariner peut être mis à
+jour depuis sa page.
 
 Réglages : Diagnostic
 ~~~~~~~~~~~~~~~~~~~~~~~

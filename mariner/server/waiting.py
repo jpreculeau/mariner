@@ -22,7 +22,12 @@ from typing import Any, Dict, NamedTuple, Optional, Tuple
 
 from flask import Blueprint, Response, jsonify, make_response, request
 
-from mariner.exceptions import CommandNotSent, FileNotSelected, PrintAlreadyRunning
+from mariner.exceptions import (
+    CommandNotSent,
+    FileNotSelected,
+    PrintAlreadyRunning,
+    UpdateUnderWay,
+)
 from mariner.printer import PrintStatus
 from mariner.server import heating, home_assistant, printer_access, sending, state
 from mariner.server.files import (
@@ -196,6 +201,9 @@ def ask(filename: str, check_adhesion: Optional[bool]) -> None:
 
 def _ask(filename: str, check_adhesion: Optional[bool]) -> None:
     global _current, _ended
+    if printer_access.held_back():
+        # It would not outlast the restart, and heat for nothing.
+        raise UpdateUnderWay()
     if _current is not None:
         raise Refused("already_waiting")
     held = home_assistant.set_up()

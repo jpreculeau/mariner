@@ -1,0 +1,177 @@
+#!/usr/bin/python3
+"""check-update — updates the package that is installed, with the real dpkg,
+in a container made for it: to a newer version, then to one that does not start,
+which has to be undone, then after an unpacking cut half way.
+
+  check-update <the .deb file that is installed>
+
+Only for a container that is thrown away. The versions are the same package
+under other numbers, signed with a key made here. There is no systemd in the
+container: `systemctl` is stood for, and answers as Mariner would.
+"""
+
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+if not Path("/.dockerenv").exists():
+    sys.exit("only in a container")
+
+loader = importlib.machinery.SourceFileLoader("update", "/usr/lib/mariner3d/update")
+update = importlib.util.module_from_spec(
+    importlib.util.spec_from_loader(loader.name, loader)
+)
+loader.exec_module(update)
+base = Path(tempfile.mkdtemp())
+
+
+def sh(*command):
+    subprocess.run([str(word) for word in command], check=True)
+
+
+def field(name, path):
+    return subprocess.check_output(["dpkg-deb", "-f", path, name], text=True).strip()
+
+
+first = Path(sys.argv[1])
+codename, architecture = update._codename(), field("Architecture", first)
+published = base / "published"
+key = base / "key"
+(base / "keys").mkdir()
+sh("openssl", "genpkey", "-algorithm", "ed25519", "-out", key)
+sh("openssl", "pkey", "-in", key, "-pubout", "-out", base / "keys" / "one.pem")
+
+
+def publish(version):
+    tree, folder = base / "tree", published / f"v{version}"
+    folder.mkdir(parents=True)
+    sh("dpkg-deb", "-R", first, tree)
+    control = tree / "DEBIAN" / "control"
+    text = re.sub(
+        r"(?m)^Version: .*$",
+        f"Version: {version}-1+{codename}",
+        control.read_text(),
+    )
+    control.write_text(text)
+    # What a version ships changes: without an answer, dpkg would ask.
+    with (tree / "etc" / "mariner" / "config.toml").open("a") as shipped:
+        shipped.write(f"# as shipped with {version}\n")
+    name = f"mariner3d_{version}-1+{codename}_{architecture}.deb"
+    sh("dpkg-deb", "-Zgzip", "-z1", "-b", tree, folder / name)
+    shutil.rmtree(tree)
+    here = Path(__file__).resolve().parent.parent / "dist" / "make-update-list"
+    sh(here, version, folder)
+    listed = folder / "mariner3d-update.txt"
+    sh(
+        *("openssl", "pkeyutl", "-sign", "-rawin", "-inkey", key),
+        *("-in", listed, "-out", f"{listed}.sig"),
+    )
+    latest = published / "latest"
+    shutil.rmtree(latest, ignore_errors=True)
+    shutil.copytree(folder, latest)
+
+
+def fetch(address, to, most):
+    rest = address.partition("/releases/")[2]
+    path = published / rest.replace("latest/download", "latest").replace(
+        "download/", ""
+    )
+    if not path.exists():
+        raise update.Refused("none")
+    assert path.stat().st_size <= most, address
+    shutil.copyfile(path, to)
+
+
+does_not_start = set()
+real_run = update.run
+
+
+def answer(word):
+    asked = json.loads((update.STORE / "state").read_text())["asked"]
+    update.ANSWER.write_text(f"{word} {asked}")
+
+
+def run(command, secs=60):
+    if command[0] != "systemctl":
+        return real_run(command, secs)
+    if command[1] == "restart" and update.installed() not in does_not_start:
+        answer("up")
+    return 0, "0"
+
+
+def wait_for(holds, secs):
+    if json.loads((update.STORE / "state").read_text())["phase"] == "asking":
+        answer("rest")
+    return holds()
+
+
+for name in ("store", "answers"):
+    (base / name).mkdir()
+update.STORE = base / "store"
+update.ANSWER = base / "answers" / "answer"
+update.KEYS = base / "keys"
+update.fetch, update.run, update.wait_for = fetch, run, wait_for
+update.STAYS_UP_SECS = 0
+
+
+def ends(phase, version, what="install"):
+    code = update.main([what])
+    said = json.loads((update.STORE / "state").read_text())["phase"]
+    assert (code, said) == (0, phase), (code, said)
+    deb_version = f"{version}-1+{codename}"
+    assert update.is_in_place(deb_version), update.installed()
+    sh("/opt/venvs/mariner3d/bin/python", "-c", "import mariner")
+    print(f"ok: {phase} {version}", flush=True)
+
+
+conf = Path("/etc/mariner/config.toml")
+conf.write_text(conf.read_text() + "\n# changed by hand\n")
+publish("90.0.0")
+sh("dpkg", "--force-confold", "-i", next((published / "v90.0.0").glob("*.deb")))
+publish("90.0.1")
+ends("done", "90.0.1")
+publish("90.0.2")
+does_not_start.add(f"90.0.2-1+{codename}")
+ends("undone", "90.0.1")
+does_not_start.clear()
+
+# Cut while it unpacks: dpkg is killed, and nothing else runs.
+real_put = update.put_in_place
+
+
+def cut(package, folder):
+    process = subprocess.Popen(
+        ["dpkg", "--force-confold", "-i", str(folder / package.file_name)],
+        stdout=subprocess.PIPE,
+        text=True,
+        # The lock is held by this program, as in what it stands for.
+        env={**os.environ, "DPKG_FRONTEND_LOCKED": "1"},
+    )
+    for line in process.stdout:
+        if line.startswith("Unpacking"):
+            process.kill()
+            break
+    process.wait()
+    raise KeyboardInterrupt
+
+
+update.put_in_place = cut
+try:
+    update.main(["install"])
+    raise AssertionError("it was not cut")
+except KeyboardInterrupt:
+    pass
+update.put_in_place = real_put
+left = real_run(["dpkg", "-l", "mariner3d"])[1].splitlines()[-1]
+print("cut:", left)
+assert not left.startswith("ii "), left
+ends("done", "90.0.2", "resume")
+assert conf.read_text().endswith("# changed by hand\n")
+shutil.rmtree(base)

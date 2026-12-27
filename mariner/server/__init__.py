@@ -45,6 +45,7 @@ from mariner.server import (
     timelapse,
     tls,
     upkeep,
+    updating,
     waiting,
 )
 from mariner.server.early import serve
@@ -67,6 +68,7 @@ flask_app.register_blueprint(profiles.profiles_api)
 flask_app.register_blueprint(printer_models.printer_models_api)
 flask_app.register_blueprint(resins.resins_api)
 flask_app.register_blueprint(waiting.waiting_api)
+flask_app.register_blueprint(updating.updating_api)
 flask_app.register_blueprint(upkeep.upkeep_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
 flask_app.register_blueprint(equipment.equipment_api)
@@ -471,7 +473,9 @@ def main() -> None:
         had.append(True)
         if said is not None:
             said()
+        updating.say_up()
 
+    updating.take_up()
     try:
         serve(
             flask_app,

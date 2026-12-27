@@ -393,6 +393,50 @@ L'impression et l'imprimante
      - ``paused_cannot_stop``
      - Reprenez l'impression, puis arrêtez-la. Voir :ref:`Imprimantes jointes par le réseau`.
 
+   * - Mariner ne se met à jour que depuis le réseau local.
+     - ``update_local_only``
+     - Demandez-le depuis le réseau local. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Ce Mariner ne peut pas être mis à jour depuis sa page.
+     - ``update_not_possible``
+     - Installez à la main le fichier plus récent. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Mariner se met à jour. Attendez que ce soit fini.
+     - ``update_under_way``
+     - Attendez quelques minutes. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - L'imprimante imprime. Mettez Mariner à jour quand ce sera fini.
+     - ``update_printing``
+     - Attendez la fin de l'impression. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Une impression attend de commencer. Mettez Mariner à jour quand elle sera finie, ou annulez-la.
+     - ``update_print_waiting``
+     - Attendez, ou annulez l'impression en attente. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Le chauffage est allumé. Éteignez-le, puis mettez Mariner à jour.
+     - ``update_heater_on``
+     - Éteignez le chauffage sur la page d'accueil. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - L'imprimante ne se dit pas au repos. Vérifiez qu'elle est allumée, puis réessayez.
+     - ``update_printer_silent``
+     - Vérifiez l'imprimante, puis réessayez. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Le Raspberry Pi n'a pas lancé la mise à jour.
+     - ``update_not_started``
+     - Vérifiez que ``polkitd`` est installé. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Une nouvelle version est déjà en train d'être cherchée. Attendez un instant, puis réessayez.
+     - ``update_looking``
+     - Attendez un instant. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que le Raspberry Pi a accès à Internet.
+     - ``update_unreachable``
+     - Vérifiez la connexion, puis réessayez. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Ce qui a été trouvé n'est pas signé par les auteurs de Mariner. Rien n'a été installé.
+     - ``update_untrusted``
+     - Ne l'installez pas à la main. Réessayez plus tard. Voir :ref:`Mettre à jour depuis la page`.
+
    * - L'imprimante n'est pas encore prête : après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.
      - ``printer_busy``
      - Attendez quelques secondes, puis réessayez. Voir :doc:`troubleshooting`.

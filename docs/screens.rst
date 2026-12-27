@@ -305,7 +305,7 @@ is ``false``, the page says **No history is kept**.
 The Settings page
 -----------------
 
-The page is headed **Settings** and has fourteen parts, each a line that opens when
+The page is headed **Settings** and has fifteen parts, each a line that opens when
 pressed. **Upkeep** is open from the start. A change is kept when you press its button or
 tick its box, and the page says so.
 
@@ -504,6 +504,13 @@ password**, and the button **Change the password**. Once changed, the page
 says **Password changed. Other browsers were signed out.** Those browsers sign
 in again with the new one. **Sign out** ends the session of this browser at
 once, without asking.
+
+Settings: Mariner's version
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Look for a newer version**, and **Update** once there is one: see
+:ref:`Updating from the page`. This part is there only where Mariner can be updated from
+its page.
 
 Settings: Diagnostics
 ~~~~~~~~~~~~~~~~~~~~~

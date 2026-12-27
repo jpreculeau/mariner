@@ -2,6 +2,9 @@
 Description=mariner3d Printer Controller
 Documentation=https://github.com/jpreculeau/mariner
 After=network.target
+# Does nothing unless the power went off during an update. Only the .deb
+# package has it.
+Wants=mariner3d-update-resume.service
 
 [Service]
 User=mariner

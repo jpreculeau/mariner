@@ -1,0 +1,20 @@
+[Unit]
+Description=Update of Mariner to a newer, signed version
+Documentation=https://github.com/jpreculeau/mariner
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/mariner3d/update install
+StateDirectory=mariner3d-update
+StateDirectoryMode=0755
+# apt, dpkg and what the package runs once installed write in many places:
+# the files of the system are not kept from it.
+UMask=0022
+PrivateTmp=true
+ProtectHome=true
+Nice=10
+IOSchedulingClass=idle
+CPUWeight=20
+TimeoutStartSec=2h

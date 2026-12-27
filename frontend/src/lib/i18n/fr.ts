@@ -647,6 +647,35 @@ export const fr: Record<TextKey, string> = {
   "dashboard.offline.diagnostics": "Voir le diagnostic",
 
   // Réglages : diagnostic
+  "updates.title": "Version de Mariner",
+  "updates.check": "Chercher une nouvelle version",
+  "updates.looked": "C'est la version la plus récente.",
+  "updates.available": "La version {version} est disponible.",
+  "updates.news": "Les nouveautés",
+  "updates.install": "Mettre à jour",
+  "updates.what":
+    "Mariner redémarre sur la nouvelle version, en quelques minutes. S'il ne démarre pas, la version d'avant est remise. Aucune impression ne peut commencer pendant ce temps.",
+  "updates.under_way":
+    "La mise à jour est en cours. Laissez l'imprimante allumée.",
+  "updates.done": "Mariner est passé à la version {version}.",
+  "updates.undone":
+    "La nouvelle version n'a pas démarré\u00a0: la version {version} a été remise.",
+  "updates.broken":
+    "Aucune des deux versions ne démarre normalement. Réinstallez Mariner à la main.",
+  "updates.interrupted":
+    "La mise à jour a été interrompue. Redémarrez le Raspberry Pi\u00a0: elle reprendra où elle en était.",
+  "updates.no_space":
+    "Il n'y a pas assez de place sur la carte. Rien n'a été installé.",
+  "updates.no_way_back":
+    "La version en place n'est pas une version publiée\u00a0: il n'y aurait pas de retour possible. Installez à la main le fichier plus récent.",
+  "updates.needs_more":
+    "Cette version a besoin d'autres paquets. Installez-la à la main.",
+  "updates.not_at_rest":
+    "L'imprimante n'était plus au repos. Rien n'a été installé.",
+  "updates.not_for_here":
+    "Cette version n'existe pas pour ce système. Rien n'a été installé.",
+  "updates.failed":
+    "La mise à jour s'est arrêtée avant de rien changer. Réessayez.",
   "settings.diagnostics": "Diagnostic",
   "diagnostics.intro":
     "Ce que Mariner sait de l'imprimante et de l'ordinateur qui le fait tourner, pour voir pourquoi l'imprimante ne répond pas ou refuse un fichier. Rien de secret n'y figure\u00a0: ni mot de passe, ni code, ni clé, ni adresse Internet.",
@@ -1249,6 +1278,26 @@ export const fr: Record<TextKey, string> = {
     "Depuis Internet, cela vous déconnecterait de cette page\u202f: connectez-vous d'abord avec une clé d'accès, ou activez cette option depuis le réseau local.",
   "error.paused_cannot_stop":
     "Cette imprimante n'arrête pas une impression en pause. Reprenez l'impression, puis arrêtez-la\u00a0; ou arrêtez-la depuis l'écran de l'imprimante.",
+  "error.update_local_only":
+    "Mariner ne se met à jour que depuis le réseau local.",
+  "error.update_not_possible":
+    "Ce Mariner ne peut pas être mis à jour depuis sa page.",
+  "error.update_under_way": "Mariner se met à jour. Attendez que ce soit fini.",
+  "error.update_printing":
+    "L'imprimante imprime. Mettez Mariner à jour quand ce sera fini.",
+  "error.update_print_waiting":
+    "Une impression attend de commencer. Mettez Mariner à jour quand elle sera finie, ou annulez-la.",
+  "error.update_heater_on":
+    "Le chauffage est allumé. Éteignez-le, puis mettez Mariner à jour.",
+  "error.update_printer_silent":
+    "L'imprimante ne se dit pas au repos. Vérifiez qu'elle est allumée, puis réessayez.",
+  "error.update_not_started": "Le Raspberry Pi n'a pas lancé la mise à jour.",
+  "error.update_looking":
+    "Une nouvelle version est déjà en train d'être cherchée. Attendez un instant, puis réessayez.",
+  "error.update_unreachable":
+    "Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que le Raspberry Pi a accès à Internet.",
+  "error.update_untrusted":
+    "Ce qui a été trouvé n'est pas signé par les auteurs de Mariner. Rien n'a été installé.",
   "error.printer_busy":
     "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":

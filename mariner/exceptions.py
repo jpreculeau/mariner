@@ -85,6 +85,19 @@ class PrintJustStarted(PrintAlreadyRunning):
         )
 
 
+class UpdateUnderWay(PrintAlreadyRunning):
+    """A print was asked for while Mariner is being updated."""
+
+    def __str__(self) -> str:
+        return "Mariner is being updated."
+
+    def get_title(self) -> str:
+        return "Update Under Way"
+
+    def get_description(self) -> str:
+        return "Mariner is being updated. Wait until it is over."
+
+
 class PrinterBusy(UnexpectedPrinterResponse):
     """The board refused a command because it is still moving.
 

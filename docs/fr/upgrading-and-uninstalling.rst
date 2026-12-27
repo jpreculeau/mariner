@@ -73,6 +73,33 @@ qu'elle fait à ce qui tourne :
   l'imprimante garde son disque. Le renouvellement du certificat et le pare-feu
   restent tels qu'ils sont.
 
+Mettre à jour depuis la page
+----------------------------
+
+Un Mariner installé depuis un ``.deb`` publié, qui contient la clé dont ses
+versions sont signées, a une partie **Version de Mariner** dans les réglages de sa
+page. Sans cette clé, la partie n'y est pas, et il faut passer par
+:ref:`Installer une version plus récente`. Elle n'y est pas non plus avec Docker
+ou le ``.rpm``, ni si ``[state] directory`` a été changé (voir :doc:`configuration`).
+
+**Chercher une nouvelle version** interroge GitHub, seulement quand vous appuyez.
+S'il y en a une, **Mettre à jour** l'installe :
+
+* La demande ne se fait que depuis le réseau local, imprimante allumée et au
+  repos, chauffage éteint et aucune impression en attente. Aucune impression ne
+  peut commencer avant la fin.
+* Un service à part, ``mariner3d-update.service``, fait le travail. Il vérifie la
+  signature de la version, ne prend rien de plus ancien que ce qui est en place,
+  et ne change aucun autre paquet. Vos réglages restent comme ils sont.
+* Si la nouvelle version ne démarre pas, celle d'avant est remise. Si le courant
+  est coupé pendant ce temps, la mise à jour se termine au démarrage suivant.
+
+Ce qu'il a fait est dans son journal :
+
+.. code-block:: console
+
+   $ sudo journalctl -u 'mariner3d-update*'
+
 Revenir à la version précédente
 -------------------------------
 

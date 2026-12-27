@@ -17,6 +17,7 @@ import { HomeAssistant } from "@/components/HomeAssistant";
 import { OneTimeCode } from "@/components/OneTimeCode";
 import { SignIns } from "@/components/SignIns";
 import { Upkeep } from "@/components/Upkeep";
+import { Updates } from "@/components/Updates";
 import { Resins } from "@/components/Resins";
 import { PrinterLinkForm } from "@/components/PrinterLinkForm";
 import { PrinterProfile } from "@/components/PrinterProfile";
@@ -422,6 +423,10 @@ export default function Settings() {
             </Button>
           </div>
         </Part>
+
+        <Updates
+          around={(shown) => <Part title={t("updates.title")}>{shown}</Part>}
+        />
 
         <Part id="diagnostics" title={t("settings.diagnostics")}>
           <Diagnostics />

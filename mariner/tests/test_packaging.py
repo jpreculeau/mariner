@@ -632,6 +632,10 @@ class BuildScriptTest(TestCase):
                 "An installation over a Mariner its owner disabled keeps it disabled",
                 f"rm -f {wants}",
             ),
+            (
+                "An update is made, undone and taken up again",
+                "python3 .github/check-update ./mariner3d_*.deb",
+            ),
         ]
         last = installed
         for name, command in in_order:
@@ -737,7 +741,10 @@ class BuildScriptTest(TestCase):
         jobs = yaml.safe_load(_workflow("build-deb-on-demand.yaml"))["jobs"]
         expect(jobs["for-the-pi"]["with"].get("artifact-suffix", "")).to_equal("")
         expect(jobs["install-test"]["with"]["artifact-suffix"]).to_equal("-tried")
-        download = jobs["smoke-install"]["steps"][0]["with"]["name"]
+        checkout, fetched = jobs["smoke-install"]["steps"][:2]
+        # It empties the folder that the package is then put in.
+        expect(checkout["name"]).to_equal("Checkout")
+        download = fetched["with"]["name"]
         expect(download).to_equal("mariner3d-trixie-amd64-tried")
         shared = _workflow("build-deb.yaml")
         expect(
@@ -2288,7 +2295,7 @@ class MaintainerScriptTest(TestCase):
         ).to_equal(True)
         # No other call, which would enable or start by default.
         calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
-        expect(len(calls)).to_equal(5)
+        expect(len(calls)).to_equal(7)
 
     def _postinst(self) -> str:
         return (DEBIAN / "mariner3d.postinst").read_text()
@@ -2609,7 +2616,7 @@ class CertificateWrapperShippedTest(TestCase):
     ) -> None:
         rules = (DEBIAN / "rules").read_text().splitlines()
         calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
-        expect(len(calls)).to_equal(5)
+        expect(len(calls)).to_equal(7)
         expect(calls[2]).to_equal(
             "\tdh_installsystemd --name mariner3d-acme-renew --no-enable --no-start"
             " --no-stop-on-upgrade"
@@ -2690,7 +2697,12 @@ class FirewallShippedTest(TestCase):
         # call of its own.
         rules = (DEBIAN / "rules").read_text().splitlines()
         calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
-        for name in ("mariner3d-firewall", "mariner3d-firewall-undo"):
+        for name in (
+            "mariner3d-firewall",
+            "mariner3d-firewall-undo",
+            "mariner3d-update",
+            "mariner3d-update-resume",
+        ):
             expect(
                 (
                     name,
@@ -2698,7 +2710,7 @@ class FirewallShippedTest(TestCase):
                     " --no-stop-on-upgrade" in calls,
                 )
             ).to_equal((name, True))
-        expect(len(calls)).to_equal(5)
+        expect(len(calls)).to_equal(7)
         for line in calls[2:]:
             for flag in ("--no-enable", "--no-start", "--no-stop-on-upgrade"):
                 expect((line, flag in line)).to_equal((line, True))

@@ -1,6 +1,8 @@
 // Mariner's "Shut down" and "Restart" buttons: this gives the system account
 // "mariner", the one the service runs under, the right to stop and to restart
 // the computer through the system's login manager, with no password asked.
+// It may also start the one service that updates Mariner, which takes nothing
+// from it: neither a version nor an address.
 // Nobody else is given anything, and nothing else is given to this account:
 // every other request is left to the rules that follow and to the defaults.
 polkit.addRule(function(action, subject) {
@@ -11,6 +13,12 @@ polkit.addRule(function(action, subject) {
         "org.freedesktop.login1.reboot-multiple-sessions"
     ];
     if (subject.user == "mariner" && granted.indexOf(action.id) >= 0) {
+        return polkit.Result.YES;
+    }
+    if (subject.user == "mariner" &&
+        action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "mariner3d-update.service" &&
+        action.lookup("verb") == "start") {
         return polkit.Result.YES;
     }
 });

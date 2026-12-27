@@ -63,6 +63,32 @@ time, and this page does not repeat it. Here is what it does to what runs:
   keeps its drive. The certificate's renewal and the firewall are left as they
   are.
 
+Updating from the page
+----------------------
+
+A Mariner installed from a published ``.deb`` that holds the key its versions are
+signed with has a part **Mariner's version** in the settings of its page. Without
+that key, the part is not there, and :ref:`Installing a newer version` is the
+way. It is not there either with Docker or the ``.rpm``, nor
+where ``[state] directory`` was changed (see :doc:`configuration`).
+
+**Look for a newer version** asks GitHub, only when you press it. If there is
+one, **Update** installs it:
+
+* It is only asked from the local network, with the printer switched on and at
+  rest, the heater off and no print waiting. No print can start until it is over.
+* A service of its own, ``mariner3d-update.service``, does the work. It checks
+  the signature of the version, takes nothing older than what is in place, and
+  changes no other package. Your settings are kept as they are.
+* If the new version does not start, the one before is put back. If the power
+  goes off meanwhile, the update is finished at the next start.
+
+What it did is in its log:
+
+.. code-block:: console
+
+   $ sudo journalctl -u 'mariner3d-update*'
+
 Going back to the version before
 --------------------------------
 

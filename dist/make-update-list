@@ -1,0 +1,48 @@
+#!/usr/bin/python3 -I
+"""make-update-list — writes the list that lets a published version be
+installed from Mariner's page.
+
+  make-update-list <version> <folder of the .deb files>
+
+It writes `mariner3d-update.txt` in that folder. The list is then signed, by
+whoever holds the private key, on a computer of theirs:
+
+  openssl pkeyutl -sign -rawin -inkey <private key> \\
+    -in mariner3d-update.txt -out mariner3d-update.txt.sig
+
+Both files go with the .deb files of the release. The public half of the key is
+a `.pem` file of dist/update-keys, which the package carries: a version can
+only be updated from if it carries one. The private key never goes in here.
+"""
+
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+NAME = "mariner3d-update.txt"
+
+
+def lines(version: str, folder: Path) -> str:
+    said = ["mariner3d-update 1", f"version {version}"]
+    named = re.compile(
+        rf"mariner3d_{re.escape(version)}-1\+([a-z0-9]+)_([a-z0-9]+)\.deb"
+    )
+    for path in sorted(folder.glob("*.deb")):
+        found = named.fullmatch(path.name)
+        if found is None:
+            raise SystemExit(f"{path.name} is not a package of {version}")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        size = path.stat().st_size
+        said.append(f"package {found[1]} {found[2]} {size} {digest}")
+    if len(said) == 2:
+        raise SystemExit(f"there is no .deb file in {folder}")
+    return "\n".join(said) + "\n"
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or not re.fullmatch(r"\d+\.\d+\.\d+", sys.argv[1]):
+        sys.exit("Usage: make-update-list <version, as 2.1.0> <folder>")
+    where = Path(sys.argv[2])
+    (where / NAME).write_text(lines(sys.argv[1], where))
+    print(where / NAME)
