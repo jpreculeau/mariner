@@ -35,7 +35,7 @@ Monitor, upload and print over WiFi, from any browser.
 - Inspect encrypted `.ctb` files.
 - Drive a printer over the network too: SDCP v3, or Odyssey and the Prusa SL1
   with their `.sl1` and
-  `.sl1s` files. Not tried on a real one yet.
+  `.sl1s` files. Not tried on a real one yet: see below how to help.
 - Network printing: send files straight from your slicer. Meepearl speaks
   SDCP v3.0.0, so Lychee Slicer and ChiTuBox discover and drive it as if the
   printer had network support built in, plus native support for UVtools transfers.
@@ -55,8 +55,50 @@ Meepearl works with a wide range of MSLA printers, including models from:
 
 See the full list of [supported
 printers](https://jpreculeau.github.io/meepearl/supported-printers.html) for
-the models that have been tested. If you have access to other printers and want
-to contribute, please open an issue. We're happy to support more printers!
+the models that have been tested.
+
+## Help wanted: try it on your printer
+
+Meepearl is made by one person, who has one printer: an Elegoo Saturn S. The rest is written
+from published protocols and checked against simulated printers. **If you have one of
+these, half an hour of your time tells more than all of that.** You need not know how to
+program.
+
+| What you have | What is not known yet |
+| --- | --- |
+| A printer that speaks **SDCP v3** over the network, one that runs **Odyssey**, or a **Prusa SL1** or **SL1S** | Whether a print can be sent, started, followed, paused, resumed and stopped |
+| An **Elegoo Saturn 3 Ultra** with the first SDCP, a **Creality Halot**, or an **Anycubic** with Wi-Fi | Whether the page tells the same state, file and layer as the printer's screen. Meepearl only watches these: with your help, it could drive them |
+| A printer with a ChiTu board, by its cable, that is **not in the list** of those tested | Whether it answers and prints |
+| A **camera on the ribbon connector** of a Raspberry Pi, or a **Pi Zero W** or **Pi 1** | Whether the pictures, the timelapse and the package work there |
+| Any resin printer | What its vat holds, and the figures of its screen, for [its profile](https://jpreculeau.github.io/meepearl/supported-printers.html) |
+
+A printer reached over the network needs no Raspberry Pi and no wiring: a computer
+on the same network will do, with [Docker](https://docs.docker.com/get-started/get-docker/).
+
+```shell
+git clone https://github.com/jpreculeau/meepearl.git
+cd meepearl
+docker build -t meepearl .
+docker run --rm --name meepearl \
+    --tmpfs /mnt/usb_share:mode=1777 \
+    -p 0.0.0.0:5000:5000 \
+    -p 0.0.0.0:5443:5443 \
+    meepearl
+```
+
+1. Open `https://localhost:5443`, accept the certificate and choose a password.
+2. In **Settings**, tab **Printer**, choose how Meepearl reaches the printer, give its
+   address and press **Save and try**.
+3. See whether the home page says what the printer's screen says.
+4. Send a small file, sliced for your printer. Start it, pause it, resume it, then stop it.
+   If all went well, let another one go to its end.
+
+**Stay beside the printer**, as for any first print, with its own screen and its switch
+within reach. Nothing is kept once you press Ctrl+C: neither the files nor the settings.
+
+Then [tell how it went](https://github.com/jpreculeau/meepearl/issues/new?template=printer_test.md),
+even if all of it worked, and even more if it did not. Is your printer reached in a way that
+is not here? Say so too, with a link to what its maker publishes about it.
 
 ## Installation
 

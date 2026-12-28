@@ -243,6 +243,15 @@ class InstallDocumentationTest(TestCase):
         )
         expect("Use at your own risk." in text).to_equal(True)
 
+    def test_docker_is_told_to_listen_over_ipv4_alone(self) -> None:
+        # Else who comes over IPv6 passes for a computer of the house.
+        for page in ("README.md", "README.fr.md", "docs/install.rst"):
+            text = (ROOT / page).read_text()
+            ports = re.findall(r"^ +-p (\S+)", text, re.MULTILINE)
+            expect((page, len(ports) > 1)).to_equal((page, True))
+            for port in ports:
+                expect((page, port[:8])).to_equal((page, "0.0.0.0:"))
+
     # -- the file to take ----------------------------------------------------
 
     def test_the_file_name_is_the_form_the_build_gives_it(self) -> None:

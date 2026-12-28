@@ -37,7 +37,7 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 - Aperçu des fichiers `.ctb` chiffrés.
 - Pilotage par le réseau aussi : SDCP v3, ou Odyssey et la Prusa SL1 avec
   leurs fichiers `.sl1` et `.sl1s`.
-  Pas encore essayé sur une vraie imprimante.
+  Pas encore essayé sur une vraie imprimante : voyez plus bas comment aider.
 - Impression en réseau : vos fichiers partent directement du trancheur.
   Meepearl parle SDCP v3.0.0 : Lychee Slicer et ChiTuBox le découvrent et le
   pilotent comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge
@@ -58,9 +58,51 @@ de ces marques :
 | Voxelab | | |
 
 La [liste des imprimantes prises en
-charge](https://jpreculeau.github.io/meepearl/fr/supported-printers.html) donne les modèles qui ont été essayés. Vous avez accès à d'autres
-imprimantes et vous voulez contribuer ? Ouvrez un ticket. Nous serons ravis
-d'en prendre en charge davantage !
+charge](https://jpreculeau.github.io/meepearl/fr/supported-printers.html) donne les modèles qui ont été essayés.
+
+## Appel à l'aide : essayez-le sur votre imprimante
+
+Meepearl est l'œuvre d'une seule personne, qui n'a qu'une imprimante : une Elegoo Saturn S.
+Le reste est écrit d'après des protocoles publiés et vérifié avec des imprimantes simulées. **Si vous
+avez l'une de celles-ci, une demi-heure de votre temps en apprend plus que tout cela.** Il
+n'est pas nécessaire de savoir programmer.
+
+| Ce que vous avez | Ce qu'on ne sait pas encore |
+| --- | --- |
+| Une imprimante qui parle **SDCP v3** par le réseau, une qui utilise **Odyssey**, ou une **Prusa SL1** ou **SL1S** | Si une impression peut être envoyée, lancée, suivie, mise en pause, reprise et arrêtée |
+| Une **Elegoo Saturn 3 Ultra** avec le premier SDCP, une **Creality Halot**, ou une **Anycubic** avec Wi-Fi | Si la page donne le même état, le même fichier et la même couche que l'écran de l'imprimante. Meepearl ne fait que les suivre : avec votre aide, il pourrait les piloter |
+| Une imprimante à carte ChiTu, par son câble, qui **n'est pas dans la liste** de celles qui ont été essayées | Si elle répond et imprime |
+| Une **caméra sur le connecteur à nappe** d'un Raspberry Pi, ou un **Pi Zero W** ou un **Pi 1** | Si les images, le timelapse et le paquet y fonctionnent |
+| N'importe quelle imprimante à résine | Ce que contient sa cuve et les chiffres de son écran, pour [son profil](https://jpreculeau.github.io/meepearl/fr/supported-printers.html) |
+
+Une imprimante jointe par le réseau ne demande ni Raspberry Pi ni branchement : un ordinateur
+du même réseau suffit, avec [Docker](https://docs.docker.com/get-started/get-docker/).
+
+```shell
+git clone https://github.com/jpreculeau/meepearl.git
+cd meepearl
+docker build -t meepearl .
+docker run --rm --name meepearl \
+    --tmpfs /mnt/usb_share:mode=1777 \
+    -p 0.0.0.0:5000:5000 \
+    -p 0.0.0.0:5443:5443 \
+    meepearl
+```
+
+1. Ouvrez `https://localhost:5443`, acceptez le certificat et choisissez un mot de passe.
+2. Dans **Réglages**, onglet **Imprimante**, choisissez comment Meepearl joint l'imprimante,
+   donnez son adresse et appuyez sur **Enregistrer et essayer**.
+3. Regardez si la page d'accueil dit la même chose que l'écran de l'imprimante.
+4. Envoyez un petit fichier, tranché pour votre imprimante. Lancez-le, mettez-le en pause,
+   reprenez-le, puis arrêtez-le. Si tout s'est bien passé, laissez-en un autre aller jusqu'au
+   bout.
+
+**Restez à côté de l'imprimante**, comme pour toute première impression, avec son écran et son
+interrupteur à portée de main. Rien n'est gardé après Ctrl+C : ni les fichiers, ni les réglages.
+
+Ensuite, [racontez comment cela s'est passé](https://github.com/jpreculeau/meepearl/issues/new?template=printer_test.md),
+même si tout a fonctionné, et plus encore si ce n'est pas le cas. Votre imprimante se joint d'une façon
+qui n'est pas citée ici ? Dites-le aussi, avec un lien vers ce que son fabricant publie à ce sujet.
 
 ## Installation
 
