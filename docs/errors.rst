@@ -531,6 +531,10 @@ Changing settings
      - Check the address, the token and the names, then save again. See :doc:`home-assistant`.
 
    * - Nothing was changed: *the reason*.
+     - ``mqtt_not_valid``
+     - Check the address, the port, the user and the topic, then save again. See :doc:`mqtt`.
+
+   * - Nothing was changed: *the reason*.
      - ``camera_not_valid``
      - Check the name and the address of the camera, then add it again. See :doc:`cameras`.
 
@@ -612,6 +616,8 @@ Other
        The diagnostic report is answered on the local network alone, not from the Internet.
 
        The link to Home Assistant is answered on the local network alone, not from the Internet.
+
+       The link to MQTT is answered on the local network alone, not from the Internet.
 
        The setting up of cameras is answered on the local network alone, not from the Internet.
      - ``local_network_only``

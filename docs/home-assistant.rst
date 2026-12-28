@@ -372,6 +372,8 @@ once for all those who look. Meepearl takes no name from the page: only what is 
 up can be switched. Unlike the link itself, the switches work from the Internet too,
 for who is signed in.
 
+.. _help-events:
+
 Your own automations
 --------------------
 
@@ -389,7 +391,7 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
    * - ``print_started``
      - A print began, wherever it was started from.
    * - ``print_launched``
-     - A print that waited until it was warm enough was started by Meepearl.
+     - A print that was set for later, or waited until it was warm enough, was started by Meepearl.
    * - ``print_not_launched``
      - A print that waited, or whose file was sent to the printer first, was not started. The home page says why.
    * - ``print_finished``
@@ -434,9 +436,9 @@ What Meepearl does with it
 --------------------------
 
 Meepearl calls Home Assistant's `REST API
-<https://developers.home-assistant.io/docs/api/rest/>`_ with the token. MQTT,
-the other way in, needs a broker besides Home Assistant; this needs nothing
-more on either side. No other action is called than the notification,
+<https://developers.home-assistant.io/docs/api/rest/>`_ with the token. :doc:`MQTT <mqtt>`
+is another way in: it needs a broker besides Home Assistant, and tells it what the printer
+does, no more; this needs nothing more on either side. No other action is called than the notification,
 ``script.turn_on`` for the script, ``switch.turn_on`` and ``switch.turn_off`` for
 the heater, ``homeassistant.turn_on`` and ``homeassistant.turn_off`` for the fan and for the
 switch of the light, ``light.turn_on`` and ``light.turn_off`` for a light that follows

@@ -17,7 +17,7 @@ La barre de navigation
 
 En haut de chaque page se trouvent le nom de l'imprimante, ou son modèle si aucun nom
 n'est donné, et un mot qui dit ce qu'elle fait : **Prête**, **En cours**, **En pause**,
-**Attend** (la bonne température, ou la fin de l'envoi du fichier), **Hors ligne** ou,
+**Attend** (son heure, la bonne température, ou la fin de l'envoi du fichier), **Hors ligne** ou,
 pendant 12 heures après une impression, **Terminée** ou **Arrêtée**. Le menu a quatre
 liens : **Accueil**, **Fichiers**, **Historique** et **Réglages**. Sur un téléphone ou une
 tablette, il reste en bas de l'écran, sous le pouce ; sur un ordinateur, il est dans la
@@ -74,7 +74,8 @@ réponse, elle affiche **Connexion à l'imprimante…**.
 * **En cours** : l'avancement en grand, au-dessus d'une barre de progression, avec l'objet à
   côté, éclairé à peu près jusqu'à la hauteur atteinte. Sous la barre, **Fin vers 10:50**, puis le temps qui reste et le nom du fichier. **Détails** s'ouvre sur
   le reste : la couche où elle en est, depuis combien de temps elle est en cours, et si la
-  fin est calculée d'après la cadence observée ou d'après l'estimation du trancheur. Une
+  fin est calculée d'après la cadence observée, d'après la durée de vos impressions passées ou
+  d'après l'estimation du trancheur (voir `Combien de temps dure une impression`_). Une
   imprimante qui ne dit pas où elle en est n'a pas de chiffre, et la page le dit.
 
   Deux boutons : **Pause** et **Arrêter**. **Pause** agit tout de suite, sans demander ; la
@@ -175,12 +176,61 @@ bonne température**, avec la température, l'heure jusqu'à laquelle l'impressi
 **Abandonner** et **Imprimer maintenant**. Si l'impression n'a finalement pas été lancée, la
 page d'accueil dit pourquoi jusqu'à ce que vous appuyiez sur **Compris**.
 
-Si une autre impression attend la bonne température, la question dit qu'elle ne sera plus
-lancée si vous imprimez ce fichier.
+Si une autre impression attend d'être lancée, la question dit qu'elle ne le sera plus si vous
+imprimez ce fichier.
 
 La page affiche **Impression lancée**. Pendant une impression, ou quand l'imprimante ne
 répond pas, la question le dit et ne lance rien. Si l'imprimante ne peut pas démarrer pour
 une autre raison, la question reste ouverte et la page dit pourquoi.
+
+.. _help-finish-at:
+
+Finir à une heure choisie
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. figure:: ../_static/screens/print-finish-at.fr.webp
+   :alt: La question avant une impression, avec Finir à une heure choisie cochée, l'heure, et le bouton Programmer
+   :width: 300px
+
+Pour trouver une impression tout juste finie au lever ou en rentrant, cochez **Finir à une
+heure choisie** dans la question posée avant de lancer une impression, et donnez l'heure sous
+**Finie vers**. La page calcule quand lancer, et le dit : **Lancement vers 11:20, si
+l'imprimante est prête.** Appuyez sur **Programmer** : la page affiche
+**Impression programmée**.
+
+D'ici là, laissez l'imprimante allumée, le plateau vide et la cuve remplie. La page d'accueil
+affiche **Impression programmée**, **Lancement vers 11:20, si l'imprimante est prête.**, **Abandonner** et **Imprimer
+maintenant**. Une résine qui a reposé des heures se dépose : remuez-la le plus tard possible.
+
+* Une impression est lancée au plus 24 heures plus tard, et une seule à la fois peut être
+  programmée.
+* Si les impressions attendent la bonne température (voir :doc:`home-assistant`), le
+  chauffage s'allume jusqu'à une demi-heure avant le lancement s'il fait trop froid, et
+  l'impression est lancée quand il fait assez chaud : un peu plus tard que prévu, s'il le
+  faut.
+* Une pause pour vérifier l'accroche empêcherait de finir à l'heure : la case se décoche quand
+  vous choisissez une heure. Vous pouvez la cocher de nouveau ; la page le dit alors.
+* Dès que quelque chose n'est plus comme avant, l'impression n'est pas lancée, et la page
+  d'accueil dit pourquoi : imprimante éteinte ou occupée, fichier remplacé, Meepearl
+  redémarré. Il n'y a pas de second essai.
+* C'est proposé seulement depuis le réseau local, et pour un fichier qui dit combien de temps
+  dure son impression.
+
+.. _help-how-long:
+
+Combien de temps dure une impression
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+La durée donnée par un trancheur se trompe souvent de la même part, impression après
+impression : il ne sait pas à quelle vitesse cette imprimante bouge vraiment. Une fois que
+Meepearl a vu quelques impressions aller jusqu'au bout, il corrige la durée d'après ce
+qu'elles ont vraiment pris : trois suffisent, et il se fonde sur les dix dernières. Pour un fichier déjà
+imprimé, ce sont ses propres impressions qui comptent, et une seule suffit. La fenêtre d'un fichier montre alors la
+durée corrigée, avec celle du trancheur à côté. Les impressions arrêtées ou mises en pause, et
+celles de moins de cinq minutes, ne comptent pas. Il n'y a rien à régler.
+
+Pendant une impression, quelques couches après les premières, la fin est calculée d'après la
+cadence de cette impression-là.
 
 .. _help-stop:
 
@@ -558,6 +608,21 @@ d'ici là, la page indique **Modifications non enregistrées**. Le bouton les ga
 un message d'essai et dit comment cela s'est passé. Une fois relié, **Retirer le lien**
 l'annule, après une question.
 Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.
+
+.. _help-settings-mqtt:
+
+Réglages : MQTT
+~~~~~~~~~~~~~~~
+
+.. figure:: ../_static/screens/settings-mqtt.fr.webp
+   :alt: La partie des réglages où se remplit la liaison avec un courtier MQTT
+   :width: 300px
+
+Dans l'onglet **Équipements**. Facultatif : Meepearl dit à un courtier MQTT ce que fait
+l'imprimante, pour openHAB, Node-RED, Matterbridge ou Home Assistant. Appuyez sur **Régler
+MQTT**, remplissez l'adresse du courtier, puis appuyez sur **Enregistrer et essayer** : la page
+dit si le courtier répond. **Retirer le lien** l'annule. Depuis Internet, il n'y a pas de
+champs. Voir :doc:`mqtt`.
 
 .. _help-settings-cameras:
 

@@ -384,6 +384,8 @@ Home Assistant n'est interrogé que pendant que la page est ouverte et visible, 
 page : seul ce qui est configuré peut être commandé. Contrairement au lien lui-même, les
 interrupteurs marchent aussi depuis Internet, pour qui est connecté.
 
+.. _help-events:
+
 Vos propres automatisations
 ---------------------------
 
@@ -401,7 +403,7 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
    * - ``print_started``
      - Une impression a commencé, d'où qu'elle ait été lancée.
    * - ``print_launched``
-     - Une impression qui attendait la bonne température a été lancée par Meepearl.
+     - Une impression programmée, ou qui attendait la bonne température, a été lancée par Meepearl.
    * - ``print_not_launched``
      - Une impression qui attendait, ou dont le fichier était d'abord envoyé à l'imprimante, n'a pas été lancée. La page d'accueil dit pourquoi.
    * - ``print_finished``
@@ -446,8 +448,9 @@ Ce que Meepearl en fait
 -----------------------
 
 Meepearl appelle l'`API REST <https://developers.home-assistant.io/docs/api/rest/>`_ de
-Home Assistant avec le jeton. MQTT, l'autre voie, demande un courtier en plus de Home
-Assistant ; ici, il ne faut rien de plus d'un côté ni de l'autre. Aucune autre action
+Home Assistant avec le jeton. :doc:`MQTT <mqtt>` est une autre voie : elle demande un courtier en
+plus de Home Assistant, et ne lui dit que ce que fait l'imprimante ; ici, il ne faut rien
+de plus d'un côté ni de l'autre. Aucune autre action
 n'est appelée que la notification, ``script.turn_on`` pour le script,
 ``switch.turn_on`` et ``switch.turn_off`` pour le chauffage, ``homeassistant.turn_on`` et
 ``homeassistant.turn_off`` pour la ventilation et pour l'interrupteur de la lumière,

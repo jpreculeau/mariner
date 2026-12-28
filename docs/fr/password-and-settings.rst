@@ -845,6 +845,7 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
   (voir :doc:`supported-printers`) ;
 - ``home_assistant.json`` : le lien avec Home Assistant, avec son jeton (voir
   :doc:`home-assistant`) : il est aussi secret que le mot de passe ;
+- ``mqtt.json`` : le lien avec MQTT, avec son mot de passe (voir :doc:`mqtt`) ;
 - ``cameras.json`` : les caméras (voir :doc:`cameras`), avec le mot de passe qu'une
   adresse peut contenir ;
 - ``timelapse.json`` et le dossier ``timelapse`` : la caméra choisie pour le
@@ -864,7 +865,7 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 - ``sign-ins`` : le journal des connexions et des tentatives ;
 - ``sdcp_history.json`` : les impressions montrées au trancheur comme tâches
   passées et sur la page ;
-- ``waiting`` : le nom de l'impression qui attend la bonne température, s'il y en a une ;
+- ``waiting`` : le nom de l'impression programmée ou qui attend la bonne température, s'il y en a une ;
 - ``resins.json`` : les résines ajoutées, et celle qui est dans la cuve ;
 - ``upkeep.json`` : quand le film, l'écran et le filtre ont été changés, après combien le
   rappeler, et combien de temps la ventilation a tourné ;

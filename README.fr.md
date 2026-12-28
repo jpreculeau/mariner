@@ -31,7 +31,13 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
   restant.
 - Commande à distance de l'imprimante : lancer une impression, la mettre en
   pause, la reprendre ou l'arrêter.
-- Liste des fichiers prêts à être imprimés.
+- Impression finie à l'heure que vous choisissez, et heure de fin corrigée par la durée réelle
+  de vos impressions passées.
+- Liste des fichiers prêts à être imprimés, et réimpression depuis l'historique.
+- Imprimante vue par une caméra, et timelapse de chaque impression.
+- Chauffage, ventilation, lumière et messages par Home Assistant, ou suivi depuis tout
+  programme qui parle MQTT.
+- Rappels pour changer le film, l'écran ou le filtre.
 - Aperçu des fichiers `.ctb`, `.cbddlp`, `.fdg` et `.photon` : image, durée
   d'impression et réglages de tranchage.
 - Aperçu des fichiers `.ctb` chiffrés.
@@ -43,8 +49,10 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
   pilotent comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge
   directement.
 
-Pour en savoir plus sur les fonctionnalités, lisez la
-[documentation](https://jpreculeau.github.io/meepearl/fr/).
+Vous n'avez jamais imprimé en résine ?
+[Imprimer pas à pas](https://jpreculeau.github.io/meepearl/fr/how-to.html) va du trancheur au
+plateau, puis donne chaque tâche en quelques étapes. Pour en savoir plus sur les
+fonctionnalités, lisez la [documentation](https://jpreculeau.github.io/meepearl/fr/).
 
 ## Imprimantes prises en charge
 

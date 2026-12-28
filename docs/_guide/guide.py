@@ -18,6 +18,7 @@ from pathlib import Path
 from docutils import nodes
 from docutils.nodes import make_id
 from sphinx.builders.html import StandaloneHTMLBuilder
+from sphinx.errors import ExtensionError
 
 PAGE = """<!DOCTYPE html>
 <html lang="{lang}">
@@ -79,12 +80,15 @@ class GuideBuilder(StandaloneHTMLBuilder):
         """Nothing of a theme: only the pictures of the pages (`finish`)."""
 
     def handle_page(self, pagename, addctx, *args, **kwargs):
+        # One folder for all: a picture of a screen has its language in its name.
+        body = addctx["body"].replace('src="_images/', 'src="../images/')
+        if '"_images/' in body:
+            raise ExtensionError(f"{pagename} leads to a picture that is not there")
         text = PAGE.format(
             lang=self.config.language,
             name=html.escape(pagename),
             title=addctx["title"],
-            # One folder for all: a picture of a screen has its language in its name.
-            body=addctx["body"].replace('src="_images/', 'src="../images/'),
+            body=body,
         )
         Path(self.outdir, f"{pagename}.html").write_text(text, encoding="utf-8")
 

@@ -141,6 +141,28 @@ faire une pause, une seule fois, dans les supports, pour que vous alliez voir.
 C'est pour les fichiers ``.ctb``, et il n'y a pas de pause là où Meepearl n'est pas sûr
 d'être dans les supports.
 
+Finir une impression à l'heure voulue
+-------------------------------------
+
+Meepearl peut calculer quand lancer, pour que l'impression soit tout juste finie quand vous
+vous levez ou rentrez.
+
+1. Préparez l'imprimante comme pour toute impression, le plus tard possible : une résine qui
+   repose des heures se dépose.
+2. Dans la question avant l'impression, cochez **Finir à une heure choisie**, et donnez
+   l'heure sous **Finie vers**. La page dit quand l'impression serait lancée.
+3. Appuyez sur **Programmer**, et laissez l'imprimante allumée.
+4. Jusqu'au lancement, la page d'accueil affiche **Impression programmée**.
+   **Imprimer maintenant** la lance aussitôt, **Abandonner** l'oublie.
+
+Si quelque chose a changé entre-temps, une imprimante éteinte ou un fichier remplacé,
+l'impression n'est pas lancée et la page d'accueil dit pourquoi. La suite est dans
+:ref:`help-finish-at`.
+
+.. figure:: ../_static/screens/print-finish-at.fr.webp
+   :alt: La question avant une impression, avec Finir à une heure choisie cochée, l'heure, et le bouton Programmer
+   :width: 300px
+
 Mettre en pause ou arrêter
 --------------------------
 
@@ -331,6 +353,7 @@ première fois que vous vous en servez :
 
 * la pause pour vérifier que l'impression tient ;
 * le chauffage avant une impression ;
+* une impression programmée pour finir à une heure choisie ;
 * le timelapse, et ce que la caméra dit d'une imprimante qui ne répond plus ;
 * les imprimantes jointes par le réseau (voir :doc:`supported-printers`).
 

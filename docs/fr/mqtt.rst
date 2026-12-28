@@ -1,0 +1,125 @@
+MQTT
+====
+
+MQTT est un moyen, pour les appareils d'une maison, de se dire des choses à travers un seul
+programme, le *courtier* (« broker » en anglais), `Mosquitto <https://mosquitto.org/>`_ par
+exemple. Relié à un courtier, Meepearl y dit ce que fait l'imprimante : openHAB, Node-RED,
+Matterbridge, Home Assistant et bien d'autres peuvent l'écouter. Le lien est facultatif, et
+coupé tant que vous ne le configurez pas.
+
+**Meepearl ne fait qu'y parler.** Il n'écoute rien : ce qui est envoyé au courtier ne peut ni
+faire bouger l'imprimante, ni lancer une impression.
+
+Avec Home Assistant, choisissez selon ce que vous voulez. Le lien de la page
+:doc:`home-assistant` fait davantage : messages sur le téléphone, chauffage, ventilation,
+lumière. Celui-ci donne à Home Assistant l'état de l'imprimante, à afficher et à utiliser
+dans des automatisations. Les deux peuvent être configurés ensemble.
+
+.. contents:: Sur cette page
+   :local:
+   :depth: 2
+
+.. _help-mqtt-link:
+
+Relier Meepearl à un courtier
+-----------------------------
+
+#. Ayez un courtier sur le réseau local. Dans Home Assistant, c'est le module complémentaire
+   **Mosquitto broker**.
+#. Sur le courtier, créez un utilisateur pour Meepearl. Si le courtier permet de dire ce
+   qu'un utilisateur a le droit de faire, laissez-le écrire sous ``meepearl/`` et, pour Home
+   Assistant, sous ``homeassistant/device/``, et ne rien lire.
+#. Dans les réglages de Meepearl, onglet **Équipements**, partie **MQTT**, appuyez sur
+   **Régler MQTT** et remplissez l'adresse du courtier, le port, l'utilisateur et le mot de
+   passe.
+#. Appuyez sur **Enregistrer et essayer**. La page affiche **Enregistré. Le courtier
+   répond.**, ou ce qui ne va pas.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Réglage
+     - Ce qu'il faut y mettre
+   * - **Adresse du courtier**
+     - Un nom ou une adresse seule, par exemple ``192.168.1.20``.
+   * - **Port**
+     - 1883, ou 8883 pour une connexion sécurisée.
+   * - **Connexion sécurisée (TLS)**
+     - Cochez-la si le courtier accepte ces connexions. Son certificat doit être reconnu par
+       cet ordinateur, et fait pour le nom que vous avez donné.
+   * - **Sujet**
+     - Ce par quoi commence tout ce que dit Meepearl, ``meepearl`` au départ. Si vous avez
+       deux Meepearl, donnez à chacun le sien.
+   * - **Apparaître tout seul dans Home Assistant**
+     - Home Assistant fait alors de lui-même un appareil de l'imprimante, si son
+       intégration MQTT est configurée.
+
+Une connexion non sécurisée ne se fait qu'avec une adresse du réseau local (voir
+:ref:`Ce qui est local`) : le mot de passe y passe en clair. Toute autre adresse
+demande la connexion sécurisée.
+
+Le lien se règle seulement depuis le réseau local. **Retirer le lien** l'annule, et reprend ce
+que Meepearl avait laissé sur le courtier, si le courtier répond à ce moment-là.
+
+Ce qui est dit
+--------------
+
+Avec le sujet ``meepearl`` :
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Sujet
+     - Ce qu'il contient
+   * - ``meepearl/availability``
+     - ``online`` ou ``offline``. Le courtier dit ``offline`` de lui-même quand Meepearl se
+       tait, parce que le courant a été coupé par exemple. Gardé par le courtier.
+   * - ``meepearl/state``
+     - Ce que fait l'imprimante, en JSON, à chaque changement. Gardé par le courtier.
+   * - ``meepearl/event``
+     - Ce qui vient de se passer, en JSON. Non gardé : c'est pour qui écoute à ce moment-là.
+
+L'état :
+
+.. code-block:: json
+
+   {
+     "state": "printing",
+     "file": "dragon.ctb",
+     "progress": 42.5,
+     "layer": 850,
+     "layers": 2000,
+     "minutes_left": 193,
+     "ends_at": "2027-01-04T18:40:00+00:00",
+     "waiting": null,
+     "starts_at": null
+   }
+
+``state`` vaut ``idle`` (au repos), ``starting`` (démarre), ``printing`` (imprime),
+``paused`` (en pause) ou ``unreachable`` (ne répond pas). ``waiting`` est le fichier d'une
+impression programmée ou qui attend la bonne température, et ``starts_at`` le moment où elle
+doit être lancée. Les heures sont en temps universel. Ce qui n'est pas connu vaut ``null``.
+
+Un événement a une sorte et, s'il y en a un, un fichier :
+
+.. code-block:: json
+
+   {"event_type": "print_finished", "file": "dragon.ctb"}
+
+Les sortes sont celles données à un script de Home Assistant : le tableau est dans
+:doc:`home-assistant`, sous :ref:`help-events`.
+
+Si le courtier est injoignable, Meepearl réessaie tout seul, de moins en moins souvent, toutes
+les 5 minutes au plus long. Un événement qui n'a pas pu être dit dans les 5 minutes est
+abandonné, pour ne pas passer pour une nouveauté. Rien de ce qui touche à la sécurité ne peut
+reposer là-dessus seulement.
+
+Une impression n'attend jamais le courtier. Les impressions doivent être suivies pour que les
+événements soient dits : voir ``[follow] enabled`` et ``[sdcp] history_enabled`` dans
+:doc:`configuration`.
+
+Le mot de passe est gardé dans ``mqtt.json``, dans le dossier où Meepearl garde le sien, que
+seul son compte peut lire. Il n'est ni montré ensuite, ni écrit dans le journal, et il est
+oublié quand l'adresse, le port ou le type de connexion change.

@@ -52,6 +52,7 @@ tâche en quelques étapes, voyez :doc:`how-to`.
    network-printing
    sdcp-clients
    home-assistant
+   mqtt
    cameras
    configuration
    commands

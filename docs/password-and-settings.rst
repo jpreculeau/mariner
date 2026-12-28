@@ -774,6 +774,7 @@ resets everything they clear). The folder Meepearl reads holds:
   page (see :doc:`supported-printers`);
 - ``home_assistant.json``: the link to Home Assistant, with its token (see
   :doc:`home-assistant`): it is as secret as the password is;
+- ``mqtt.json``: the link to MQTT, with its password (see :doc:`mqtt`);
 - ``cameras.json``: the cameras (see :doc:`cameras`), with the password an
   address may hold;
 - ``timelapse.json`` and the folder ``timelapse``: the camera chosen for the
@@ -792,7 +793,7 @@ resets everything they clear). The folder Meepearl reads holds:
   on, and no longer when it is off;
 - ``sign-ins``: the journal of sign-ins and attempts;
 - ``sdcp_history.json``: the prints shown to the slicer as past tasks and on the page;
-- ``waiting``: the name of the print that waits until it is warm enough, if one does;
+- ``waiting``: the name of the print that is set for later or waits until it is warm enough, if one does;
 - ``resins.json``: the resins that were added, and which one is in the vat;
 - ``upkeep.json``: when the film, the screen and the filter were changed, after how much to
   be reminded, and how long the fan was on;

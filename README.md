@@ -29,7 +29,13 @@ Monitor, upload and print over WiFi, from any browser.
 - Upload files to be printed through the web UI over WiFi.
 - Remotely check print status: progress, current layer, time left.
 - Remotely control the printer: start prints, pause/resume and stop.
-- Browse the files available for printing.
+- Have a print over at the time you choose, and get an end time corrected by how long
+  your past prints really took.
+- Browse the files available for printing, and print again from the history.
+- See the printer through a camera, and make a timelapse of each print.
+- Heat, air and light the printer, and get messages, through Home Assistant; or follow it
+  from any program that speaks MQTT.
+- Know when to change the film, the screen or the filter.
 - Inspect `.ctb`, `.cbddlp`, `.fdg` and `.photon` files: image preview, print
   time and slicing settings.
 - Inspect encrypted `.ctb` files.
@@ -40,7 +46,9 @@ Monitor, upload and print over WiFi, from any browser.
   SDCP v3.0.0, so Lychee Slicer and ChiTuBox discover and drive it as if the
   printer had network support built in, plus native support for UVtools transfers.
 
-For more details on the feature set, refer to the
+Never printed with resin? [How to print](https://jpreculeau.github.io/meepearl/how-to.html)
+goes from the slicer to the plate, step by step, then has each task in a few. For more
+details on the feature set, refer to the
 [documentation](https://jpreculeau.github.io/meepearl/).
 
 ## Supported printers

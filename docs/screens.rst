@@ -16,7 +16,7 @@ The navigation bar
 
 At the top of every page are the name of the printer, or its model where no name was
 given, and a word that says what it is doing: **Ready**, **Printing**, **Paused**,
-**Waiting** (for the right temperature, or for the file to be sent), **Offline**, or, for
+**Waiting** (for its time, for the right temperature, or for the file to be sent), **Offline**, or, for
 12 hours after a print, **Completed** or **Stopped**. The menu has four links: **Home**,
 **Files**, **History** and **Settings**. On a phone or a tablet it stays at the bottom of
 the screen, under the thumb; on a computer it is in the bar at the top. The page you are
@@ -68,7 +68,8 @@ answer it says **Connecting to the printer…**.
 * **Printing**: how far the print is, in large, over a progress bar, with the object beside
   it, lit up to about the height reached. Under the bar, **Ends around 10:50 AM**, then how long is left and the name of the file. **Details** opens on the rest: the
   layer it is at, for how long it has been running, and whether the end is told from the
-  pace so far or from the slicer's estimate. A printer that does not say how far it is has
+  pace so far, from how long your past prints took, or from the slicer's estimate (see
+  `How long a print takes`_). A printer that does not say how far it is has
   no figure, and the page says so.
 
   Two buttons: **Pause** and **Stop**. **Pause** acts at once, without asking; the page says
@@ -162,12 +163,57 @@ home page then shows **Waiting for the right temperature**, with the temperature
 when the print waits, **Give up** and **Print now**. If the print was not started in the
 end, the home page says why until you press **Understood**.
 
-If another print waits for the right temperature, the question says that it will no longer
-be started if you print this one.
+If another print waits to be started, the question says that it will no longer be if you
+print this one.
 
 The page says **Print started**. While a print is under way, or when the printer does not
 answer, the question says so and starts nothing. If the printer cannot start for another
 reason, the question stays open and the page says why.
+
+.. _help-finish-at:
+
+Finishing at a time you choose
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. figure:: /_static/screens/print-finish-at.en.webp
+   :alt: The question before a print, with Finish at a time I choose ticked, the time, and the button Set for later
+   :width: 300px
+
+To find a print just finished when you get up or come home, tick **Finish at a time I
+choose** in the question that comes before a print, and give the time under **Over around**.
+The page works out when to start, and says it: **Starts around 11:20 AM, if the printer is
+ready.** Press **Set for later**: the page says **The print is set for later**.
+
+Until then, leave the printer on, the plate empty and the vat filled. The home page shows
+**Print set for later**, **It starts around 11:20 AM, if the printer is ready.**, **Give up** and **Print now**. Resin that has
+stood for hours settles: stir it as late as you can.
+
+* A print starts at most 24 hours later, and one at a time can be set.
+* Where prints wait for the right temperature (see :doc:`home-assistant`), the heater comes
+  on up to half an hour before the start if it is too cold, and the print starts once it is
+  warm enough: a little later than said, if need be.
+* A pause to check that the print holds would keep it from being over in time: the box is
+  unticked when you choose a time. You can tick it again; the page then says so.
+* Whenever something is not as it was, the print is not started, and the home page says why:
+  the printer was off or busy, the file was replaced, Meepearl was restarted. It is not tried
+  again.
+* This is offered from the local network alone, and for a file that says how long its
+  print takes.
+
+.. _help-how-long:
+
+How long a print takes
+~~~~~~~~~~~~~~~~~~~~~~
+
+The time a slicer gives is often wrong by the same share, print after print: it does not know
+how fast this printer really moves. Once Meepearl has seen a few prints go to their end, it
+corrects the time by what they really took: three prints are enough, and it goes by the last
+ten. A file printed before goes by its own prints, and one is enough. The window of a file then shows the
+corrected time, and what the slicer says beside it. Prints that were stopped or paused, and
+those of less than five minutes, are left out. There is nothing to set.
+
+During a print, once a few layers have gone by after the first ones, the end is told from
+the pace of that very print.
 
 .. _help-stop:
 
@@ -516,6 +562,20 @@ included: until then the page says **Changes not saved**. The button keeps
 them, sends a trial message and says how it went. Once linked,
 **Remove the link** undoes it, after a question. From the Internet there are no
 fields. See :doc:`home-assistant`.
+
+.. _help-settings-mqtt:
+
+Settings: MQTT
+~~~~~~~~~~~~~~
+
+.. figure:: /_static/screens/settings-mqtt.en.webp
+   :alt: The part of the settings where the link to an MQTT broker is filled in
+   :width: 300px
+
+In the tab **Equipment**. Optional: has Meepearl tell an MQTT broker what the printer does, for
+openHAB, Node-RED, Matterbridge or Home Assistant. Press **Set up MQTT**, fill in the
+address of the broker, and press **Save and try**: the page says whether the broker answers.
+**Remove the link** undoes it. From the Internet there are no fields. See :doc:`mqtt`.
 
 .. _help-settings-cameras:
 

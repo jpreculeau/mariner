@@ -342,3 +342,15 @@ en haut de chaque page mène à la même page dans l'autre langue.
 
 Sous Windows, un fichier ``make.bat`` existe : vous pouvez le lancer à la place
 de ``make html``.
+
+Le wiki du dépôt est une copie de ce guide, pour qui regarde là d'abord. Rien ne s'y
+écrit à la main : modifiez ``docs/``, puis refaites la copie, avec
+`pandoc <https://pandoc.org/>`_ installé :
+
+::
+
+   $ git clone https://github.com/jpreculeau/meepearl.wiki.git /tmp/wiki
+   $ docs/_guide/build.sh /tmp/guide
+   $ docs/_guide/wiki.py /tmp/guide /tmp/wiki
+
+Regardez ce qui a changé dans ``/tmp/wiki``, puis validez et poussez depuis là.

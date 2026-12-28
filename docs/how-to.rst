@@ -137,6 +137,27 @@ in the supports, for you to go and look.
 It is for ``.ctb`` files, and there is no pause where Meepearl is not sure to be in the
 supports.
 
+Have a print over when you want it
+----------------------------------
+
+Meepearl can work out when to start, so that the print is just finished when you get up or
+come home.
+
+1. Get the printer ready as for any print, at the last moment you can: resin that stands for
+   hours settles.
+2. In the question before the print, tick **Finish at a time I choose**, and give the time
+   under **Over around**. The page says when it would start.
+3. Press **Set for later**, and leave the printer on.
+4. Until it starts, the home page shows **Print set for later**. **Print now** starts it at
+   once, **Give up** forgets it.
+
+If anything changed meanwhile, a printer switched off or a file replaced, the print is not
+started and the home page says why. More in :ref:`help-finish-at`.
+
+.. figure:: /_static/screens/print-finish-at.en.webp
+   :alt: The question before a print, with Finish at a time I choose ticked, the time, and the button Set for later
+   :width: 300px
+
 Pause or stop a print
 ---------------------
 
@@ -323,6 +344,7 @@ you use them:
 
 * the pause to check that the print holds;
 * heating before a print;
+* a print set to finish at a time you choose;
 * the timelapse, and what the camera says of a printer that no longer answers;
 * the printers reached over the network (see :doc:`supported-printers`).
 

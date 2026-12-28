@@ -43,6 +43,11 @@ Ce qui est réservé au réseau local
   configurés se commandent depuis la page d'accueil pour qui est connecté, depuis
   Internet aussi : y allumer le chauffage demande alors une confirmation (voir
   :doc:`home-assistant`).
+- **Le lien avec MQTT** (``/api/mqtt``), même une fois connecté : lui aussi fait parler
+  Meepearl à un autre ordinateur (voir :doc:`mqtt`).
+- **Programmer une impression**, ou la faire attendre la bonne température : l'imprimante se
+  lancerait sans personne à côté. Cette demande-là reçoit le code ``wait_local_only``, et le
+  journal n'en dit rien.
 - **L'ajout et le retrait des caméras** (``/api/cameras/settings``), même une fois
   connecté : Meepearl interroge ensuite les adresses qu'on lui a données. Leurs images
   sont montrées à qui est connecté, depuis Internet aussi (voir :doc:`cameras`).

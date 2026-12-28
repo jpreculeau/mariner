@@ -509,6 +509,10 @@ Changer les réglages
      - ``home_assistant_not_valid``
      - Vérifiez l'adresse, le jeton et les noms, puis enregistrez de nouveau. Voir :doc:`home-assistant`.
 
+   * - Rien n'a été changé. Vérifiez l'adresse, le port, l'utilisateur et le sujet.
+     - ``mqtt_not_valid``
+     - Vérifiez l'adresse, le port, l'utilisateur et le sujet, puis enregistrez de nouveau. Voir :doc:`mqtt`.
+
    * - Rien n'a été changé. Vérifiez le nom et l'adresse de la caméra ; l'adresse n'accepte pas de nom ni de mot de passe avant l'hôte.
      - ``camera_not_valid``
      - Vérifiez le nom et l'adresse de la caméra, puis ajoutez-la de nouveau. Voir :doc:`cameras`.

@@ -37,6 +37,8 @@ const TABS: Record<string, HelpAt[]> = {
   equipment: [
     "screens.help-settings-home-assistant",
     "home-assistant",
+    "screens.help-settings-mqtt",
+    "mqtt",
     "screens.help-settings-cameras",
     "cameras",
   ],
@@ -82,6 +84,7 @@ export function helpHere(pathname: string): HelpAt[] {
   return [
     "screens.help-home",
     "screens.help-before-print",
+    "screens.help-finish-at",
     "screens.help-holds",
     "screens.help-stop",
     "first-visit-and-first-print.help-printer-answers",

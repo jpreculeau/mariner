@@ -296,3 +296,13 @@ top of each page goes to the same page in the other language.
 
 If you are building the documentation on Windows, there is a ``make.bat`` file
 which you can run instead of ``make html``.
+
+The wiki of the repository is a copy of this guide, for whoever looks there first.
+Nothing is written in it by hand: change ``docs/``, then copy it again, with
+`pandoc <https://pandoc.org/>`_ installed::
+
+   $ git clone https://github.com/jpreculeau/meepearl.wiki.git /tmp/wiki
+   $ docs/_guide/build.sh /tmp/guide
+   $ docs/_guide/wiki.py /tmp/guide /tmp/wiki
+
+Look at what changed in ``/tmp/wiki``, then commit and push it from there.
