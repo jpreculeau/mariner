@@ -120,6 +120,7 @@ describe("PrintAgain", () => {
       "sub/a.ctb",
       undefined,
       undefined,
+      undefined,
     );
   });
 

@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import {
   focusManager,
@@ -22,6 +24,7 @@ import { toast } from "@/components/ui/sonner";
 import {
   api,
   ApiError,
+  type BeforePrint,
   type FileDetailsResponse,
   type FileEntry,
   type LastPrint,
@@ -149,6 +152,182 @@ describe("the file received last", () => {
     expect(screen.getByText("Would end around")).toBeVisible();
   });
 
+  it("would end when the prints before it say", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(new Date(2026, 0, 1, 12).getTime());
+    const show = draw({ expected_secs: 9000 });
+    show({ ...file, expected_secs: 9000 });
+    expect(
+      screen.getByText("Would end around").nextElementSibling,
+    ).toHaveTextContent(/^2:30\sPM/);
+    const dialog = await ask();
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(/Would end around 2:30\sPM/),
+    );
+  });
+
+  describe("to be over at a given time", () => {
+    const choose = async (dialog: HTMLElement, time?: string) => {
+      fireEvent.click(
+        await within(dialog).findByRole("checkbox", {
+          name: "Finish at a time I choose",
+        }),
+      );
+      const field = within(dialog).getByLabelText("Over around");
+      if (time !== undefined)
+        fireEvent.change(field, { target: { value: time } });
+      return field;
+    };
+
+    beforeEach(() => {
+      localStorage.clear();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.setSystemTime(new Date(2026, 0, 1, 22, 0));
+      vi.spyOn(api, "beforePrint").mockResolvedValue({
+        question: null,
+        later: null,
+      });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("starts later, by how long the print takes", async () => {
+      const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+      draw({ expected_secs: 9000 });
+      const dialog = await ask();
+      const field = await choose(dialog);
+      expect(field).toHaveValue("08:00");
+      fireEvent.change(field, { target: { value: "07:00" } });
+      expect(dialog).toHaveTextContent(/Starts around 4:30\sAM, Jan 2/);
+      expect(dialog).toHaveTextContent("Leave the printer on, the plate empty");
+      expect(dialog).not.toHaveTextContent("Would end around");
+      expect(dialog).not.toHaveTextContent("The heater");
+      expect(screen.queryByRole("button", { name: "Yes, print" })).toBeNull();
+      fireEvent.click(await yes("Set for later"));
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(
+          "The print is set for later",
+        ),
+      );
+      const [command, path, , warmth, finishIn] = start.mock.calls[0];
+      expect([command, path, warmth]).toEqual([
+        "start_print",
+        "bust.ctb",
+        undefined,
+      ]);
+      expect(finishIn).toBeGreaterThan(9 * 3600 - 60);
+      expect(finishIn).toBeLessThanOrEqual(9 * 3600);
+      // Offered first for the next one.
+      expect(localStorage.getItem("mariner.finishAt")).toBe("07:00");
+    });
+
+    it("says that it heats, and asks for a time", async () => {
+      const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+      vi.mocked(api.beforePrint).mockResolvedValue({
+        question: null,
+        later: { from: 22, to: 28, heats: true },
+      });
+      draw();
+      const dialog = await ask();
+      const field = await choose(dialog);
+      expect(
+        await within(dialog).findByText(/The heater comes on a little before/),
+      ).toBeVisible();
+      fireEvent.change(field, { target: { value: "" } });
+      const button = await yes("Set for later");
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(dialog).toHaveTextContent("Choose a time.");
+      expect(field).toHaveAccessibleDescription("Choose a time.");
+      fireEvent.click(button);
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    it("sets nothing for later without knowing whether it heats", async () => {
+      const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+      vi.mocked(api.beforePrint).mockRejectedValue(new Error("silent"));
+      draw();
+      const dialog = await ask();
+      await choose(dialog);
+      await waitFor(() =>
+        expect(dialog).toHaveTextContent("Whether the heater would come on"),
+      );
+      const button = await yes("Set for later");
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(button);
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    it("never turns into a print that starts now", async () => {
+      const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+      const waiting = vi
+        .spyOn(api, "waiting")
+        .mockResolvedValue({ waiting: null, ended: null });
+      draw();
+      const dialog = await ask();
+      await choose(dialog);
+      expect(dialog).toHaveTextContent("Starts around");
+      // Set for later from another page meanwhile.
+      waiting.mockResolvedValue({
+        waiting: {
+          id: "1",
+          file: "orc.ctb",
+          temperature: null,
+          from: 22,
+          to: 28,
+          ends_at: 1_790_100_000,
+          starts_at: 1_790_007_200,
+          heats: false,
+          steady_in: null,
+        },
+        ended: null,
+      });
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      await waitFor(() =>
+        expect(dialog).toHaveTextContent("Another print is waiting"),
+      );
+      const button = await yes("Set for later");
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(button);
+      expect(screen.queryByRole("button", { name: "Yes, print" })).toBeNull();
+      expect(start).not.toHaveBeenCalled();
+      // Whoever chose a time can still do without it.
+      fireEvent.click(
+        within(dialog).getByRole("checkbox", { name: /a time I choose/ }),
+      );
+      await yes();
+    });
+
+    it("is not paused to see that it holds, unless asked for", async () => {
+      const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+      draw();
+      const dialog = await ask();
+      const holds = await within(dialog).findByRole("checkbox", {
+        name: /^Pause to check that it holds/,
+      });
+      expect(holds).toBeChecked();
+      await choose(dialog);
+      expect(holds).not.toBeChecked();
+      expect(dialog).not.toHaveTextContent("it will not be over in time");
+      fireEvent.click(holds);
+      expect(dialog).toHaveTextContent("it will not be over in time");
+      fireEvent.click(holds);
+      fireEvent.click(await yes("Set for later"));
+      await waitFor(() => expect(start).toHaveBeenCalled());
+      expect(start.mock.calls[0][2]).toBe(false);
+    });
+
+    it("is not offered from the Internet, nor for a file without a length", async () => {
+      draw({}, true, true);
+      let dialog = await ask();
+      await yes();
+      await waitFor(() => expect(dialog).toHaveTextContent("Takes 34"));
+      expect(within(dialog).queryByText(/a time I choose/)).toBeNull();
+      cleanup();
+      draw({ print_time_secs: 0 });
+      dialog = await ask();
+      await waitFor(() => expect(dialog).toHaveTextContent("Takes 34"));
+      expect(within(dialog).queryByText(/a time I choose/)).toBeNull();
+    });
+  });
+
   it("is printed only once it was said that the printer is ready", async () => {
     const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
     draw();
@@ -175,7 +354,7 @@ describe("the file received last", () => {
       expect(toast.success).toHaveBeenCalledWith("Print started"),
     );
     expect(start.mock.calls).toEqual([
-      ["start_print", "bust.ctb", undefined, undefined],
+      ["start_print", "bust.ctb", undefined, undefined, undefined],
     ]);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
@@ -258,7 +437,7 @@ describe("the file received last", () => {
   });
 
   it("says that it is still reading while the sensor is slow", async () => {
-    vi.spyOn(api, "warmthQuestion").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(api, "beforePrint").mockReturnValue(new Promise(() => {}));
     draw();
     await ask();
     await screen.findByText(/Made for/);
@@ -313,6 +492,7 @@ describe("the file received last", () => {
         "bust.ctb",
         undefined,
         "wait",
+        undefined,
       ),
     );
   });
@@ -333,15 +513,15 @@ describe("the file received last", () => {
 
   it("does not take an impatient press for an answer to a question just shown", async () => {
     const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
-    let tell: (question: WarmthQuestion) => void = () => {};
-    vi.spyOn(api, "warmthQuestion").mockReturnValue(
+    let tell: (known: BeforePrint) => void = () => {};
+    vi.spyOn(api, "beforePrint").mockReturnValue(
       new Promise((resolve) => (tell = resolve)),
     );
     draw();
     await ask();
     await screen.findByText(/Made for/);
     fireEvent.click(await yes());
-    tell(cold);
+    tell({ question: cold });
     fireEvent.click(await yes("Print now"));
     expect(start).not.toHaveBeenCalled();
     later();
@@ -350,7 +530,9 @@ describe("the file received last", () => {
   });
 
   it("does not change the question under the reader's eyes", async () => {
-    const asked = vi.spyOn(api, "warmthQuestion").mockResolvedValue(null);
+    const asked = vi
+      .spyOn(api, "beforePrint")
+      .mockResolvedValue({ question: null, later: null });
     draw();
     await ask();
     await screen.findByText(/Made for/);
@@ -374,7 +556,7 @@ describe("the file received last", () => {
 
   it("knows that it is too cold before it is asked to print", async () => {
     const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
-    vi.spyOn(api, "warmthQuestion").mockResolvedValue(cold);
+    vi.spyOn(api, "beforePrint").mockResolvedValue({ question: cold });
     draw();
     const dialog = await ask();
     const heat = await yes("Heat, then print");
@@ -395,9 +577,8 @@ describe("the file received last", () => {
 
   it("prints at once where that is what is wanted", async () => {
     const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
-    vi.spyOn(api, "warmthQuestion").mockResolvedValue({
-      ...cold,
-      heats: false,
+    vi.spyOn(api, "beforePrint").mockResolvedValue({
+      question: { ...cold, heats: false },
     });
     draw();
     await ask();
@@ -413,7 +594,7 @@ describe("the file received last", () => {
 
   it("turns on the button that was pressed", async () => {
     vi.spyOn(api, "printerCommand").mockReturnValue(new Promise(() => {}));
-    vi.spyOn(api, "warmthQuestion").mockResolvedValue(cold);
+    vi.spyOn(api, "beforePrint").mockResolvedValue({ question: cold });
     draw();
     await ask();
     await screen.findByText(/Made for/);
@@ -430,7 +611,9 @@ describe("the file received last", () => {
     ["not known", { code: "temperature_unknown" as const }, false],
     ["asked from the Internet", {}, true],
   ])("does not offer to wait: %s", async (_, more, fromInternet) => {
-    vi.spyOn(api, "warmthQuestion").mockResolvedValue({ ...cold, ...more });
+    vi.spyOn(api, "beforePrint").mockResolvedValue({
+      question: { ...cold, ...more },
+    });
     draw({}, true, fromInternet);
     await ask();
     await yes("Print now");

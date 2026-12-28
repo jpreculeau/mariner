@@ -10,6 +10,8 @@ interface Told {
   adhesion?: boolean;
   /** What to do though the temperature is not the one that was set. */
   warmth?: "wait" | "ignore";
+  /** In how many seconds it is to be over, where it is to start later. */
+  finishIn?: number;
 }
 
 /** Starts the print of a file, once however often it is asked. */
@@ -35,13 +37,19 @@ export function useStartPrint({
   now.current = { t, path };
   useEffect(() => setQuestion(null), [path]);
 
-  const start = async ({ adhesion, warmth }: Told = {}) => {
+  const start = async ({ adhesion, warmth, finishIn }: Told = {}) => {
     if (path === null || underWay.current) return;
     underWay.current = true;
     setStarting(true);
     let said: Started | void;
     try {
-      said = await api.printerCommand("start_print", path, adhesion, warmth);
+      said = await api.printerCommand(
+        "start_print",
+        path,
+        adhesion,
+        warmth,
+        finishIn,
+      );
     } catch (failure) {
       const asked =
         !warmth && failure instanceof ApiError ? failure.question : undefined;
@@ -55,11 +63,13 @@ export function useStartPrint({
     queryClient.invalidateQueries({ queryKey: WAITING });
     toast.success(
       now.current.t(
-        warmth === "wait"
-          ? "warmth.waiting"
-          : said?.sending
-            ? "sending.title"
-            : "print.started",
+        finishIn !== undefined
+          ? "finish.planned"
+          : warmth === "wait"
+            ? "warmth.waiting"
+            : said?.sending
+              ? "sending.title"
+              : "print.started",
       ),
     );
     onStarted();

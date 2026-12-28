@@ -807,6 +807,8 @@ export const fr: Record<TextKey, string> = {
   "print.left": "Reste {duration}",
   "print.endsAt.observed": "La fin est calculée d'après la cadence observée.",
   "print.endsAt.file": "La fin est calculée d'après l'estimation du trancheur.",
+  "print.endsAt.history":
+    "La fin est calculée d'après la durée de vos impressions passées.",
   "print.layerAlone": "Couche {layer}",
   "print.layerOf": "Couche {layer} sur {layers}",
   "dashboard.other": "Choisir un autre fichier",
@@ -828,11 +830,26 @@ export const fr: Record<TextKey, string> = {
   "start.offline":
     "L'imprimante ne répond pas\u00a0: vérifiez qu'elle est allumée.",
   "start.replaces":
-    "{file} attend la bonne température\u00a0: il ne sera plus lancé si vous imprimez celui-ci.",
+    "{file} attend d'être lancé\u00a0: il ne le sera plus si vous imprimez celui-ci.",
   "start.waits":
-    "Ce fichier attend déjà la bonne température\u00a0: l'imprimer maintenant met fin à l'attente.",
+    "Ce fichier attend déjà d'être lancé\u00a0: l'imprimer maintenant met fin à l'attente.",
   "start.notYet": "Pas encore",
   "start.yes": "Oui, imprimer",
+  "finish.choose": "Finir à une heure choisie",
+  "finish.at": "Finie vers",
+  "finish.starts": "Lancement vers {time}, si l'imprimante est prête.",
+  "finish.heats": "Le chauffage s'allume un peu avant s'il fait trop froid.",
+  "finish.warms":
+    "Le lancement attend s'il ne fait pas assez chaud à ce moment-là.",
+  "finish.pauses":
+    "L'impression se met en pause dans ses premières couches jusqu'à ce que quelqu'un la reprenne\u00a0: elle ne finira pas à l'heure.",
+  "finish.warmthUnknown":
+    "Impossible de savoir si le chauffage s'allumerait. Fermez cette fenêtre et réessayez.",
+  "finish.noTime": "Choisissez une heure.",
+  "finish.leave":
+    "D'ici là, laissez l'imprimante allumée, le plateau vide et la cuve remplie.",
+  "finish.plan": "Programmer",
+  "finish.planned": "Impression programmée",
   "lastPrint.over.completed": "Impression terminée",
   "lastPrint.over.stopped": "Impression arrêtée",
   "lastPrint.over.unknown": "Impression finie, issue inconnue",
@@ -1049,6 +1066,8 @@ export const fr: Record<TextKey, string> = {
   "file.preview": "Aperçu de l'impression",
   "file.layers": "Couches",
   "file.time": "Durée d'impression",
+  "file.time.corrected":
+    "D'après la durée de vos impressions passées. Le trancheur annonce {duration}.",
   "file.height": "Hauteur",
   "file.delete": "Supprimer",
   "file.deleting": "Suppression…",
@@ -1112,6 +1131,11 @@ export const fr: Record<TextKey, string> = {
     "{percent}\u00a0% envoyés. L'impression commence quand le fichier est entièrement arrivé.",
   "waiting.why.not_sent": "L'imprimante n'a pas pris le fichier en entier.",
   "waiting.title": "En attente de la bonne température",
+  "waiting.planned": "Impression programmée",
+  "waiting.startsAt": "Lancement vers {time}, si l'imprimante est prête.",
+  "waiting.startsAt.heat":
+    "Le chauffage s'allume un peu avant s'il fait trop froid, et il devra faire assez chaud.",
+  "waiting.startsAt.warm": "Il devra aussi faire assez chaud.",
   "waiting.temperature": "Il fait {degrees}, pour {from} à {to}\u00a0°C.",
   "waiting.until":
     "L'impression est abandonnée à {time} si elle n'a pas commencé d'ici là.",
@@ -1231,7 +1255,13 @@ export const fr: Record<TextKey, string> = {
     "Ce n'est pas noté\u00a0: Meepearl ne l'a pas accepté. Rechargez la page et réessayez.",
   "error.upkeep_not_found": "Meepearl ne suit pas cela pour cette imprimante.",
   "error.already_waiting":
-    "Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur la page d'accueil.",
+    "Une autre impression attend déjà d'être lancée. Abandonnez-la d'abord, sur la page d'accueil.",
+  "error.finish_too_soon":
+    "L'impression dure plus longtemps que cela. Choisissez une heure plus tardive, ou lancez-la maintenant.",
+  "error.finish_too_late":
+    "Une impression ne peut pas être lancée plus de 24 heures à l'avance. Choisissez une heure plus proche.",
+  "error.finish_unknown":
+    "Le fichier ne dit pas combien de temps dure l'impression\u00a0: l'heure de fin ne peut pas être choisie.",
   "error.wait_not_set_up":
     "L'attente de la bonne température n'est pas réglée. Voir Réglages, Équipements, Home Assistant.",
   "error.wait_local_only":

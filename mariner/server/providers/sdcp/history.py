@@ -89,6 +89,15 @@ EXPOSURE: str = "Exposure"
 # lowest, the highest, and their unit.
 TEMPERATURE: str = "Temperature"
 
+# Where a task keeps the seconds its file says it takes, or 0 if it was not
+# seen from its first layers on, and whether it was seen paused: see
+# ``durations``.
+SLICED_FOR_SECS: str = "SlicedForSecs"
+PAUSED: str = "Paused"
+FIRST_LAYERS: int = 3
+# By more seconds than this, the clock was put right.
+CLOCK_PUT_RIGHT: float = 30.0
+
 
 class TimeLapseStatus:
     NOT_SHOT = 0
@@ -138,6 +147,9 @@ class HistoryStore:
         self._lock = threading.Lock()
         self._tasks = []
         self.last_closed_at = 0
+        # How far the clock was from the time that only goes on, when a print
+        # was last seen.
+        self._clock: Optional[float] = None
         self._saved_at: float = time.monotonic()
         self._load()
         self._printed = PrintedFiles(
@@ -227,6 +239,7 @@ class HistoryStore:
                 total_layer=total_layer,
             )
             self._tasks.insert(0, record)
+            self._clock = time.time() - time.monotonic()
             self._trim()
             self._save_locked()
             logger.info("SDCP: opened history task for %s", filename)
@@ -241,6 +254,8 @@ class HistoryStore:
         screen: Optional[Screen] = None,
         resin: Optional[Resin] = None,
         exposure: Optional[Exposure] = None,
+        sliced_for_secs: Optional[int] = None,
+        paused: bool = False,
     ) -> None:
         with self._lock:
             task = self._open_task_locked()
@@ -263,6 +278,21 @@ class HistoryStore:
                 task.extra[RESIN] = [*resin]
             if exposure is not None:
                 task.extra[EXPOSURE] = [*exposure]
+            clock = time.time() - time.monotonic()
+            if self._clock is not None and abs(clock - self._clock) > CLOCK_PUT_RIGHT:
+                # How long the print takes can no longer be told by it.
+                task.extra[SLICED_FOR_SECS] = 0
+            self._clock = clock
+            if (
+                sliced_for_secs is not None
+                and SLICED_FOR_SECS not in task.extra
+                # Some printers take a moment to say which one they are at.
+                and task.already_print_layer
+            ):
+                from_the_first = task.already_print_layer <= FIRST_LAYERS
+                task.extra[SLICED_FOR_SECS] = sliced_for_secs if from_the_first else 0
+            if paused:
+                task.extra[PAUSED] = True
             _note_resin_name(task)
             if total_layer and total_layer != task.total_layer:
                 task.total_layer = total_layer
@@ -618,6 +648,8 @@ class PrintRecorder:
         screen: Optional[Screen] = None,
         resin: Optional[Resin] = None,
         exposure: Optional[Exposure] = None,
+        sliced_for_secs: Optional[int] = None,
+        paused: bool = False,
     ) -> None:
         """Record one status.
 
@@ -628,7 +660,8 @@ class PrintRecorder:
         counters at zero: an answer cut short to "ok" only looks like it.
         *screen*: the one the file being printed was made for. *resin*:
         what that file says the whole print takes. *exposure*: how long it
-        says its layers are exposed.
+        says its layers are exposed. *sliced_for_secs*: how long it says
+        the whole print takes. *paused*: whether the print is paused.
         """
         with self._lock:
             two_polls = 2 * config.get_sdcp_poll_interval_secs()
@@ -653,7 +686,14 @@ class PrintRecorder:
                 self.store.close_if_started_over(filename, layer, longest_gap)
                 self.store.start_task(filename, total)
                 self.store.update_progress(
-                    filename, layer, total, screen, resin, exposure
+                    filename,
+                    layer,
+                    total,
+                    screen,
+                    resin,
+                    exposure,
+                    sliced_for_secs,
+                    paused,
                 )
                 return
             if busy or (not answered and not self._rest_told):

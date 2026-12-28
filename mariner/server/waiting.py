@@ -1,4 +1,5 @@
-"""Holding a print back until it is warm enough, and starting it then.
+"""Holding a print back until it is warm enough, or until it is time for it to
+end when it was wanted, and starting it then.
 
 Only where that was asked for, of the page, and for one print at a time. The
 printer then moves with nobody next to it: whenever something is not as it was
@@ -11,6 +12,10 @@ The name kept on the disk is there to say so, and for nothing else.
 Locks, in this order: the one here, the heater's, ``printer_access``'s. Nothing
 slow is done under the one here but starting the print, so that whoever gives
 up is told whether it was in time.
+
+A print that is to start hours later waits for its time first, and heats
+nothing meanwhile. Where prints wait to be warm, it then does as any other, a
+little before that time.
 """
 
 import logging
@@ -47,6 +52,16 @@ LONGEST_GAP_SECS: float = 60.0
 MISSED_AT_MOST = 3
 # That the plate is clear was said at the start: it does not stay true for ever.
 LONGEST_MINUTES = 60
+
+# For a print that starts at a given time. Somebody said when, hours before: no
+# later than this: a day, which has 25 hours when the clocks go back.
+LATEST_SECS: int = 25 * 3600
+# How long before its time it begins to be made warm, at most.
+_WARMED_BEFORE_SECS: float = 30 * 60.0
+# How late it may start, where it does not wait to be warm.
+_LATE_SECS: float = 10 * 60.0
+# How many looks in a row may say nothing of the printer in all those hours.
+_MISSED_BEFORE_ITS_TIME = 20
 
 _KEPT_AS = "waiting"
 
@@ -97,9 +112,10 @@ class _Wait:
         name: str,
         version: _Version,
         check_adhesion: Optional[bool],
-        said: home_assistant.Reading,
+        said: Optional[home_assistant.Reading],
         heats: bool,
         may_switch_off: bool,
+        starts_in: Optional[float] = None,
     ) -> None:
         self.id: str = secrets.token_hex(8)
         self.held: Held = held
@@ -107,12 +123,31 @@ class _Wait:
         self.version: _Version = version
         self.check_adhesion = check_adhesion
         self.said = said
+        # Whether it has the heater on, which one that is to start later has
+        # not until its time comes near.
         self.heats: bool = heats
         self.may_switch_off: bool = may_switch_off
+        self.warms: bool = is_on(held)
         # Over a little before the heater would be switched off for good.
-        lasts = 60.0 * longest_minutes(held) - 45
-        self.over_at: float = time.monotonic() + lasts
-        self.ends_at = int(time.time() + lasts)
+        lasts = 60.0 * longest_minutes(held) - 45 if self.warms else _LATE_SECS
+        now = time.monotonic()
+        self.start_at: Optional[float] = None
+        # When there is to be a look at how warm it is. Stays there for as long
+        # as the heater is still to come on, which it does only in the cold.
+        self.warm_at: Optional[float] = None
+        if starts_in is not None:
+            self.start_at = now + starts_in
+            if self.warms:
+                before = min(_WARMED_BEFORE_SECS, lasts / 2, starts_in)
+                self.warm_at = now + starts_in - before
+                lasts += starts_in - before
+            else:
+                lasts += starts_in
+        self.over_at: float = now + lasts
+        # Whether somebody started it, or another one, before it was time.
+        self.is_by_hand = False
+        # How often somebody had switched the heater off when it was asked on.
+        self.switched_off = 0
         self.warm_since: Optional[float] = None
         self.looked_at: float = time.monotonic()
         self.sensor_missed = self.printer_missed = self.heater_missed = 0
@@ -191,26 +226,42 @@ def _version_of(name: str) -> Optional[_Version]:
     return (str(path), said.st_size, said.st_mtime_ns)
 
 
-def ask(filename: str, check_adhesion: Optional[bool]) -> None:
-    """Start printing *filename* once it is warm enough. Raises ``Refused``,
-    or what ``printable_relative_path`` does, if that cannot be."""
+def later() -> Optional[Dict[str, Any]]:
+    """What a print that starts at a given time waits for as well, if anything."""
+    held = home_assistant.set_up()
+    if not is_on(held):
+        return None
+    return {
+        "from": held["warm_from"],
+        "to": held["warm_to"],
+        "heats": bool(held["heater"]),
+    }
+
+
+def ask(
+    filename: str, check_adhesion: Optional[bool], starts_in: Optional[float] = None
+) -> None:
+    """Start printing *filename* once it is warm enough or, where that is
+    given, in *starts_in* seconds. Raises ``Refused``, or what
+    ``printable_relative_path`` does, if that cannot be."""
     if not _asking.acquire(blocking=False):
         raise Refused("already_waiting")
     try:
-        _ask(filename, check_adhesion)
+        _ask(filename, check_adhesion, starts_in)
     finally:
         _asking.release()
 
 
-def _ask(filename: str, check_adhesion: Optional[bool]) -> None:
-    global _current, _ended
+def _ask(
+    filename: str, check_adhesion: Optional[bool], starts_in: Optional[float]
+) -> None:
     if printer_access.held_back():
         # It would not outlast the restart, and heat for nothing.
         raise UpdateUnderWay()
     if _current is not None:
         raise Refused("already_waiting")
     held = home_assistant.set_up()
-    if not is_on(held):
+    if starts_in is None and not is_on(held):
         raise Refused("wait_not_set_up")
     name = printable_relative_path(filename)
     version = _version_of(name)
@@ -226,6 +277,12 @@ def _ask(filename: str, check_adhesion: Optional[bool]) -> None:
     if history and history.store.seen_printing_within(heating.SEEN_WITHIN_SECS):
         # One has only just ended: the heater is still taken to be on for it.
         raise Refused("printer_not_ready")
+    if starts_in is not None:
+        if is_on(held) and held["heater"] and not heating.can_be_seen_to():
+            # Known now, rather than in the night.
+            raise Refused("wait_no_heater")
+        _wait(_Wait(held, name, version, check_adhesion, None, False, False, starts_in))
+        return
     try:
         said = home_assistant.read_sensor(held)
     except Problem:
@@ -243,12 +300,20 @@ def _ask(filename: str, check_adhesion: Optional[bool]) -> None:
             if not was_wanted:
                 _switch_off(held)
             raise Refused("wait_no_heater") from None
-    wait = _Wait(held, name, version, check_adhesion, said, heats, not was_wanted)
+    _wait(_Wait(held, name, version, check_adhesion, said, heats, not was_wanted))
+
+
+def _wait(wait: _Wait) -> None:
+    global _current, _ended
     with _lock:
         _current, _ended = wait, None
         sending.forget_ended()
-        _keep(name)
-    logger.info("%r is printed once it is warm enough", name)
+        _keep(wait.name)
+    logger.info(
+        "%r is printed %s",
+        wait.name,
+        "once it is warm enough" if wait.start_at is None else "later, as asked",
+    )
     _woken.set()
 
 
@@ -287,6 +352,9 @@ def _over(wait: _Wait, why: Optional[str], name: Optional[str] = None) -> None:
     global _ended
     name = name or wait.name
     left_on = False
+    if why is not None and why not in _MAYBE_PRINTING:
+        # Coming on just now for a print by hand, it is for none any more.
+        wait.is_by_hand = False
     if (
         wait.heats
         and why is not None
@@ -298,7 +366,7 @@ def _over(wait: _Wait, why: Optional[str], name: Optional[str] = None) -> None:
         if _current is None:
             _ended = _Ended(wait.id, name, why, left_on)
     if why is None:
-        logger.info("%r is being printed: it is warm enough", name)
+        logger.info("%r is being printed, after waiting", name)
         home_assistant.tell(Event.PRINT_LAUNCHED, name)
     else:
         logger.warning("%r was not printed after waiting: %s", name, why)
@@ -362,7 +430,9 @@ def _sent(wait: _Wait, why: Optional[str], name: Optional[str] = None) -> None:
     """The file of a wait that was dropped went to the printer first."""
     if why != sending.GIVEN_UP:
         _over(wait, why, name)
-    elif wait.heats and wait.may_switch_off:
+        return
+    wait.is_by_hand = False
+    if wait.heats and wait.may_switch_off:
         _switch_off(wait.held)
 
 
@@ -383,15 +453,47 @@ def look() -> None:
         _give_up(wait, why)
 
 
+def _heat(wait: _Wait) -> Optional[str]:
+    """Have the heater on for a print whose time comes near. Why to give up."""
+    was_wanted = heating.is_wanted()
+    with _lock:
+        if _current is not wait:
+            return None
+        if not wait.heats:
+            # From here on it may be on, whatever is answered.
+            wait.heats, wait.may_switch_off = True, not was_wanted
+            wait.switched_off = heating.times_switched_off()
+    try:
+        heating.switch(wait.held, True, wait.switched_off)
+        wait.warm_at, wait.heater_missed = None, 0
+    except Problem as problem:
+        if problem.code == "switched_off":
+            # By somebody, before it came on for certain: it stays off.
+            return "heater_off"
+        logger.warning("The heater is not on yet for a print: %s", problem.code)
+        wait.heater_missed += 1
+    with _lock:
+        if _current is wait:
+            return "heater_silent" if wait.heater_missed >= MISSED_AT_MOST else None
+        given_up = wait.may_switch_off and not wait.is_by_hand
+    if given_up:
+        # Whoever did may have asked that it goes off before it came on.
+        _switch_off(wait.held)
+    return None
+
+
 def _consider(wait: _Wait) -> Optional[str]:
     """Why to give up; "" to start the print now, None to go on waiting."""
     now = time.monotonic()
     apart, wait.looked_at = now - wait.looked_at, now
     held = home_assistant.set_up()
-    if any(held[name] != wait.held[name] for name in _GOES_BY):
+    if (wait.warms or is_on(held)) and any(
+        held[name] != wait.held[name] for name in _GOES_BY
+    ):
         return "settings_changed"
     if now >= wait.over_at:
-        return "too_long"
+        # Ready, it would have started by then, but for the temperature.
+        return "too_long" if wait.warms else "printer_silent"
     if _version_of(wait.name) != wait.version:
         return "file_changed"
     status, _ = printer_access.read_status()
@@ -400,9 +502,25 @@ def _consider(wait: _Wait) -> Optional[str]:
         return "printing"
     idle = printer_access.is_confirmed_idle(status)
     wait.printer_missed = 0 if idle else wait.printer_missed + 1
-    if wait.printer_missed >= MISSED_AT_MOST:
+    in_time = wait.start_at is None or now >= wait.start_at
+    is_near = in_time or (wait.warms and wait.warm_at is None) or wait.heats
+    if wait.printer_missed >= (MISSED_AT_MOST if is_near else _MISSED_BEFORE_ITS_TIME):
         return "printer_silent"
-    if wait.heats:
+    if not wait.warms:
+        return "" if idle and in_time else None
+    if wait.warm_at is not None:
+        if now < wait.warm_at:
+            return None
+        if not idle:
+            # The sensor is not looked at either: what it said does not count.
+            wait.warm_since = None
+            return None
+        if not held["heater"]:
+            wait.warm_at = None
+        elif wait.heats and heating.times_switched_off() != wait.switched_off:
+            # Tried once, and switched off by somebody since.
+            return "heater_off"
+    if wait.heats and wait.warm_at is None:
         if not heating.is_wanted():
             return "heater_off"
         try:
@@ -427,13 +545,15 @@ def _consider(wait: _Wait) -> Optional[str]:
         return TOO_HOT
     if wrong is not None:
         wait.warm_since = None
-        return None
+        # It is given a moment to say that it is on.
+        return None if wait.warm_at is None else _heat(wait)
     if wait.warm_since is None or apart > LONGEST_GAP_SECS:
         wait.warm_since = now
     if now - wait.warm_since < 60 * held["warm_minutes"]:
         return None
     # Not on the strength of an answer that is missing.
-    return "" if idle and not wait.heater_missed else None
+    is_told = wait.warm_at is not None or not wait.heater_missed
+    return "" if idle and in_time and is_told else None
 
 
 def start_by_hand(
@@ -460,6 +580,7 @@ def start_by_hand(
         failed: Optional[Exception] = None
         try:
             if wait is not None:
+                wait.is_by_hand = True
                 _drop()
             _ended = None
 
@@ -517,6 +638,12 @@ def _shown_reading(
     return None if said is None else {"degrees": said[0], "unit": said[1]}
 
 
+def _by_the_clock(at: Optional[float]) -> Optional[int]:
+    """In seconds since 1970, by the clock as it is now: that of a small
+    computer can be put right while a print waits."""
+    return None if at is None else round(time.time() + at - time.monotonic())
+
+
 def shown() -> Dict[str, Any]:
     wait, ended = _current, _ended
     waiting = ended_as = None
@@ -524,6 +651,8 @@ def shown() -> Dict[str, Any]:
         steady_in = None
         if wait.warm_since is not None:
             starts_at = wait.warm_since + 60 * wait.held["warm_minutes"]
+            if wait.start_at is not None:
+                starts_at = max(starts_at, wait.start_at)
             if starts_at < wait.over_at:
                 steady_in = max(0, int(starts_at - time.monotonic()))
         waiting = {
@@ -532,7 +661,20 @@ def shown() -> Dict[str, Any]:
             "temperature": _shown_reading(wait.said),
             "from": wait.held["warm_from"],
             "to": wait.held["warm_to"],
-            "ends_at": wait.ends_at,
+            "ends_at": _by_the_clock(wait.over_at),
+            # When it is to start, if that was given; None if once it is warm.
+            # Nor any more once it is past, and only the cold holds it up.
+            "starts_at": (
+                None
+                if wait.start_at is not None
+                and wait.warms
+                and time.monotonic() >= wait.start_at
+                else _by_the_clock(wait.start_at)
+            ),
+            # Whether it is made warm, or waits to be, before it starts.
+            "warms": wait.warms,
+            # Whether the heater is still to come on for it, should it be cold.
+            "will_heat": wait.warm_at is not None and bool(wait.held["heater"]),
             "heats": wait.heats,
             # How long it is still to stay warm; None while it is not, or if
             # that would be too late.
@@ -561,8 +703,26 @@ _REFUSALS = [
     {
         "code": "already_waiting",
         "title": "Already Waiting",
-        "description": "Another print is waiting for the right temperature "
-        "already. Give it up first, on the home page.",
+        "description": "Another print is waiting to start already. Give it up "
+        "first, on the home page.",
+    },
+    {
+        "code": "finish_too_soon",
+        "title": "Too Soon",
+        "description": "The print takes longer than that. Choose a later time, or "
+        "start it now.",
+    },
+    {
+        "code": "finish_too_late",
+        "title": "Too Late",
+        "description": "A print can start no later than in 24 hours. Choose an "
+        "earlier time.",
+    },
+    {
+        "code": "finish_unknown",
+        "title": "Length Unknown",
+        "description": "The file does not say how long its print takes: when it "
+        "would end cannot be chosen.",
     },
     {
         "code": "wait_not_set_up",
@@ -641,8 +801,9 @@ def show() -> Response:
 
 @waiting_api.route("/question", methods=["GET"])
 def show_question() -> Response:
-    """What would be asked if a print were started now; null if nothing."""
-    return jsonify({"question": question()})
+    """What would be asked if a print were started now, and what one that
+    starts later would wait for; null if nothing."""
+    return jsonify({"question": question(), "later": later()})
 
 
 @waiting_api.route("/cancel", methods=["POST"])

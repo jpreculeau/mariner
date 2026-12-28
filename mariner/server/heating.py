@@ -59,6 +59,8 @@ class Heating:
         self._off_by_hand = False
         self._renewed_at: Optional[float] = None
         self._asked_off = 0
+        # How often somebody switched it off.
+        self.times_off = 0
 
     def look(self, file_arrived: bool = False) -> None:
         """Do what is to be done now. Takes its time."""
@@ -105,10 +107,17 @@ class Heating:
         elif self._renewed_at is None or now - self._renewed_at >= RENEWED_EVERY_SECS:
             self._start_timer(held, now)
 
-    def switch_on(self, held: home_assistant.Held) -> None:
-        """As somebody asks: until a print is over, or none has begun in time."""
-        history = recorder() if config.get_follow_enabled() else None
-        if history is None:
+    def switch_on(
+        self, held: home_assistant.Held, times_off: Optional[int] = None
+    ) -> None:
+        """As somebody asks: until a print is over, or none has begun in time.
+
+        Not if somebody switched it off since it was so *times_off* times.
+        """
+        if times_off not in (None, self.times_off):
+            raise Problem("switched_off")
+        history = recorder()
+        if history is None or not can_be_seen_to():
             # Nothing would tell when it is to go off.
             raise Problem("not_followed")
         if self._in_use not in (None, held["heater"]):
@@ -126,6 +135,7 @@ class Heating:
     def switch_off(self, held: home_assistant.Held) -> None:
         """As somebody asks. The looks to come see to it that it is off."""
         self._waiting_until, self._tries = None, 0
+        self.times_off += 1
         if self._in_use in (None, held["heater"]):
             self._note(held["heater"])
             self._asked_off = 1
@@ -249,6 +259,17 @@ def is_wanted() -> bool:
     return in_use() if known is None else known.is_wanted()
 
 
+def can_be_seen_to() -> bool:
+    """Whether the prints are followed, which tells when it is to go off."""
+    return config.get_follow_enabled() and recorder() is not None
+
+
+def times_switched_off() -> int:
+    """How often somebody switched it off since Meepearl was started."""
+    known = _the.known()
+    return 0 if known is None else known.times_off
+
+
 def _wait() -> bool:
     """Until the next look. Whether a file arrived."""
     arrived = home_assistant.file_arrived.wait(EVERY_SECS)
@@ -265,11 +286,14 @@ def _look(file_arrived: bool) -> None:
         heating.look(file_arrived)
 
 
-def switch(held: home_assistant.Held, on: bool) -> None:
-    """Switch the heater on or off, as somebody asks."""
+def switch(
+    held: home_assistant.Held, on: bool, times_off: Optional[int] = None
+) -> None:
+    """Switch the heater on or off, as somebody asks. *times_off*: see
+    ``Heating.switch_on``."""
     with _the.held() as heating:
         if on:
-            heating.switch_on(held)
+            heating.switch_on(held, times_off)
         else:
             heating.switch_off(held)
 

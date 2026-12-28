@@ -65,6 +65,7 @@ from mariner.server import (
     updating,
     waiting,
 )
+from mariner.server.durations import PastPrints
 from mariner.server.files import (
     CannotMove,
     NotPrintable,
@@ -440,18 +441,29 @@ def csrf_token() -> Response:
     return jsonify({"csrf_token": generate_csrf()})
 
 
-def _seconds_per_layer(state: PrinterState, layer: int) -> Optional[float]:
+def _seconds_per_layer(
+    state: PrinterState, layer: int, bottom_layers: int
+) -> Optional[float]:
     """The pace of the layers so far, once enough of them have been seen.
+
+    The first *bottom_layers* are exposed much longer: they say nothing of the
+    pace of the others.
 
     Only a print that is under way counts: a pause would pass for slow
     layers, so it starts the pace over, and so does a print not yet begun.
     """
     with _progress_lock:
-        if state == PrinterState.PRINTING:
+        if state == PrinterState.PRINTING and layer > bottom_layers:
             _pace.observe(layer, time.monotonic())
             return _pace.seconds_per_layer()
         _pace.clear()
         return None
+
+
+def _expected(expected_secs: Optional[int]) -> Dict[str, int]:
+    """How long a print should take, where past prints say it: see
+    ``durations``."""
+    return {} if expected_secs is None else {"expected_secs": expected_secs}
 
 
 def note_status(
@@ -541,11 +553,13 @@ def note_status(
 
         # Layers to go, the current one included, as progress counts them.
         layers_left = layer_count - current_layer + 1
-        secs_per_layer = _seconds_per_layer(print_status.state, current_layer)
+        secs_per_layer = _seconds_per_layer(
+            print_status.state, current_layer, sliced_model_file.bottom_layers
+        )
+        expected_secs = PastPrints().expected_secs(selected_file, sliced_model_file)
+        whole_secs = expected_secs or sliced_model_file.print_time_secs
         if secs_per_layer is None:
-            time_left = round(
-                sliced_model_file.print_time_secs * (100.0 - progress) / 100.0
-            )
+            time_left = round(whole_secs * (100.0 - progress) / 100.0)
         else:
             time_left = round(secs_per_layer * layers_left)
 
@@ -553,10 +567,16 @@ def note_status(
             "current_layer": current_layer,
             "layer_count": sliced_model_file.layer_count,
             "print_time_secs": sliced_model_file.print_time_secs,
+            **_expected(expected_secs),
             "time_left_secs": time_left,
             # Where the time left comes from: the layers seen so far, or
-            # the slicer's estimate while there are too few.
-            "time_left_source": "file" if secs_per_layer is None else "observed",
+            # while there are too few, the slicer's estimate, corrected by
+            # the prints before this one where they say something of it.
+            "time_left_source": (
+                "observed"
+                if secs_per_layer is not None
+                else "file" if expected_secs is None else "history"
+            ),
             # When the print ends, as seconds since 1970; None while it
             # is paused, which puts it off by the length of the pause.
             "ends_at": (
@@ -604,6 +624,10 @@ def note_status(
             screen=screen_of(sliced_model_file) if sliced_model_file else None,
             resin=resin_of(sliced_model_file) if sliced_model_file else None,
             exposure=exposure_of(sliced_model_file) if sliced_model_file else None,
+            sliced_for_secs=(
+                sliced_model_file.print_time_secs if sliced_model_file else None
+            ),
+            paused=print_status.state == PrinterState.PAUSED,
         )
     return (progress, print_details)
 
@@ -657,6 +681,7 @@ def list_files() -> Union[str, Response]:
     files_directory_resolved = config.get_files_directory().resolve()
     if not os.path.isdir(path):
         _refuse_folder_gone()
+    past = PastPrints()
     with os.scandir(path) as dir_entries:
         files = []
         directories = []
@@ -711,6 +736,9 @@ def list_files() -> Union[str, Response]:
                 if sliced_model_file:
                     file_data = {
                         "print_time_secs": sliced_model_file.print_time_secs,
+                        **_expected(
+                            past.expected_secs(file_data["path"], sliced_model_file)
+                        ),
                         "can_be_printed": True,
                         **file_data,
                     }
@@ -840,6 +868,7 @@ def received_file() -> Response:
                 "path": path.name,
                 "last_modified": when,
                 "print_time_secs": sliced.print_time_secs,
+                **_expected(PastPrints().expected_secs(path.name, sliced)),
                 "can_be_printed": True,
             }
             return jsonify({"file": found})
@@ -871,6 +900,7 @@ def file_details() -> Union[str, Response]:
             "layer_height_mm": round(sliced_model_file.layer_height_mm, 4),
             "resolution": list(sliced_model_file.resolution),
             "print_time_secs": sliced_model_file.print_time_secs,
+            **_expected(PastPrints().expected_secs(known_as, sliced_model_file)),
             **resin_figures(sliced_model_file.volume_ml, sliced_model_file.weight_g),
             "misfit": misfit(sliced_model_file),
             "fits": fits(sliced_model_file),
@@ -1362,18 +1392,50 @@ def _asked_adhesion_check() -> Optional[bool]:
     return asked == "true"
 
 
+def _asked_finish() -> Optional[int]:
+    """In how many seconds the print is to be over; None if not said."""
+    asked = request.args.get("finish_in")
+    if asked is None:
+        return None
+    if not (asked.isascii() and asked.isdigit() and len(asked) <= 7):
+        abort(400)
+    return int(asked)
+
+
+def _starts_in(filename: str, finish_in: int) -> int:
+    """When to start printing *filename* for it to be over by then."""
+    name = printable_relative_path(filename)
+    path = resolve_in_files_directory(name)
+    if path is None:
+        abort(400)
+    sliced = _read_or_refuse(read_cached_sliced_model_file, path)
+    lasts = PastPrints().expected_secs(name, sliced) or sliced.print_time_secs
+    if lasts <= 0:
+        raise waiting.Refused("finish_unknown")
+    if finish_in < lasts:
+        raise waiting.Refused("finish_too_soon")
+    if finish_in - lasts > waiting.LATEST_SECS:
+        raise waiting.Refused("finish_too_late")
+    return finish_in - lasts
+
+
 def _started_or_waiting(filename: str) -> Optional[Response]:
-    """Start printing *filename*, or have it wait until it is warm enough.
+    """Start printing *filename*, or have it wait until it is warm enough, or
+    until it is time for it to be over when it was asked.
     Raises what ``start_print`` does. What is answered, unless it started."""
     warmth, waits = request.args.get("warmth"), request.args.get("waiting")
     check_adhesion = _asked_adhesion_check()
     if warmth not in (None, "wait", "ignore"):
         abort(400)
+    finish_in = _asked_finish()
+    if finish_in is not None and (warmth is not None or waits is not None):
+        abort(400)
     try:
-        if warmth == "wait":
+        if warmth == "wait" or finish_in is not None:
             if not provenance.is_local(request.remote_addr):
                 return waiting.refusal("wait_local_only")
-            waiting.ask(filename, check_adhesion)
+            starts_in = None if finish_in is None else _starts_in(filename, finish_in)
+            waiting.ask(filename, check_adhesion, starts_in)
             return jsonify({"success": True, **waiting.shown()})
         if waits is not None:
             waiting.start_by_hand(filename, check_adhesion, waits)

@@ -28,6 +28,7 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { FilmNotice } from "@/components/Upkeep";
 import { VatResin } from "@/components/Resins";
+import { FinishAt } from "@/components/FinishAt";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { useStartPrint } from "@/hooks/use-start-print";
 import { useWaiting } from "@/hooks/use-waiting";
@@ -43,6 +44,7 @@ import {
 import { ErrorLine } from "@/components/WhatToDo";
 import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
+import { finishAt, keepFinish } from "@/lib/finish";
 import { useI18n } from "@/lib/i18n";
 import { fullName } from "@/lib/printerModels";
 import { resinOf } from "@/lib/prints";
@@ -69,8 +71,11 @@ const READ_WITHIN_MS = 700;
 function Known({
   details,
   asked,
+  planned,
 }: {
   details: FileDetailsResponse;
+  /** It is not to start now. */
+  planned: boolean;
   /** The temperature is asked about: said there. */
   asked: boolean;
 }) {
@@ -112,11 +117,12 @@ function Known({
             {`${number(warmth.degrees, 1)}\u00a0${warmth.unit}`}
           </Line>
         )}
-        {details.print_time_secs > 0 && (
+        {details.print_time_secs > 0 && !planned && (
           <Line icon={Flag}>
             {t("start.endsAt", {
               time: clock(
-                Math.round(Date.now() / 1000) + details.print_time_secs,
+                Math.round(Date.now() / 1000) +
+                  (details.expected_secs ?? details.print_time_secs),
               ),
             })}
           </Line>
@@ -209,9 +215,9 @@ export function StartDialog({
     queryFn: () => api.lastPrint(),
   });
   // Known at once where it can be; asked again by the server all the same.
-  const { data: before, isPending: asksBefore } = useQuery({
-    queryKey: ["warmthQuestion", file.path],
-    queryFn: () => api.warmthQuestion(),
+  const { data: known, isPending: asksBefore } = useQuery({
+    queryKey: ["beforePrint", file.path],
+    queryFn: () => api.beforePrint(),
     gcTime: 0,
     staleTime: 0,
     retry: false,
@@ -219,6 +225,7 @@ export function StartDialog({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const before = known?.question;
   // Whether to pause this print to see that it holds: as the settings say,
   // until the reader says otherwise for this one.
   const [checkAdhesion, setCheckAdhesion] = useState<boolean | null>(null);
@@ -269,15 +276,43 @@ export function StartDialog({
     if (question ?? before) askedAt.current = Date.now();
   }, [question, before]);
   const [pressed, setPressed] = useState<"wait" | "ignore">();
+  // When it is to be over, for it to start later. The choice stands whatever
+  // comes in between: only who made it goes back to a print that starts now.
+  const [finish, setFinish] = useState<string | null>(null);
+  const plans = finish !== null;
+  const lasts = details?.expected_secs ?? details?.print_time_secs ?? 0;
+  // One print waits at a time, for its time as for the warmth.
+  const mayPlan = lasts > 0 && !fromInternet && !waiting && !hinders;
   const print = (warmth?: "wait" | "ignore") => {
     if (starting || reading || hinders) return;
     if (Date.now() - askedAt.current < READ_WITHIN_MS) return;
     setPressed(warmth);
     start({ adhesion: checkAdhesion ?? undefined, warmth });
   };
+  // Paused until somebody comes, it would not be over in time: only if asked.
+  const adhesion =
+    checkAdhesion ??
+    (plans && details?.adhesion_check ? false : details?.adhesion_check);
+  const canPlan =
+    mayPlan &&
+    known?.later !== undefined &&
+    plans &&
+    finishAt(finish, lasts, Date.now()) !== null;
+  const plan = () => {
+    if (starting || reading || !canPlan) return;
+    const now = Date.now();
+    const end = finishAt(finish, lasts, now);
+    if (end === null) return;
+    keepFinish(finish);
+    // By how long it is, not by a date: the clock of a small computer can be
+    // wrong.
+    start({
+      adhesion: adhesion ?? undefined,
+      finishIn: Math.ceil((end - now) / 1000),
+    });
+  };
   const willWait = starting && pressed === "wait";
   const willPrint = starting && !willWait;
-  const adhesion = checkAdhesion ?? details?.adhesion_check;
   const spinner = <Loader2 className="h-4 w-4 animate-spin" aria-hidden />;
   return (
     <Dialog open onOpenChange={() => onClose()}>
@@ -295,12 +330,18 @@ export function StartDialog({
                 {hinders
                   ? t(hinders)
                   : waiting &&
-                    (waiting === file.path
-                      ? t("start.waits")
-                      : t("start.replaces", { file: nameOf(waiting) }))}
+                    (plans
+                      ? t("error.already_waiting")
+                      : waiting === file.path
+                        ? t("start.waits")
+                        : t("start.replaces", { file: nameOf(waiting) }))}
               </div>
               {details ? (
-                <Known details={details} asked={asked !== null} />
+                <Known
+                  details={details}
+                  asked={asked !== null}
+                  planned={plans}
+                />
               ) : error ? (
                 !saidByThePage(error) && (
                   <p role="alert" className="text-danger">
@@ -320,7 +361,9 @@ export function StartDialog({
               {/* There before it has anything to say, so that it is read
                   out. */}
               <div role="status" className="empty:absolute">
-                {asked && <Warmth question={asked} mayWait={mayWait} />}
+                {asked && !plans && (
+                  <Warmth question={asked} mayWait={mayWait} />
+                )}
               </div>
             </div>
           </DialogDescription>
@@ -347,6 +390,16 @@ export function StartDialog({
             </span>
           </label>
         )}
+        {(mayPlan || plans) && (
+          <FinishAt
+            lasts={lasts}
+            time={finish}
+            warmth={known && known.later}
+            pauses={adhesion === true}
+            hindered={!mayPlan || asksBefore}
+            onChange={setFinish}
+          />
+        )}
         <p className="flex gap-3 font-medium">
           <HelpCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden />
           <span id={plate} className="min-w-0 [overflow-wrap:anywhere]">
@@ -370,36 +423,51 @@ export function StartDialog({
           >
             {t("start.notYet")}
           </Button>
-          <Button
-            type="button"
-            size="lg"
-            variant={tooCold ? "secondary" : "default"}
-            className="gap-2"
-            aria-disabled={starting || reading || hinders !== null}
-            onClick={() => print(asked ? "ignore" : undefined)}
-          >
-            {willPrint && spinner}
-            {t(
-              willPrint
-                ? "file.starting"
-                : asked
-                  ? "warmth.now"
-                  : details?.misfit
-                    ? "file.print.anyway"
-                    : "start.yes",
-            )}
-          </Button>
-          {mayWait && (
+          {plans ? (
             <Button
               type="button"
               size="lg"
               className="gap-2"
-              aria-disabled={starting || reading || hinders !== null}
-              onClick={() => print("wait")}
+              aria-disabled={starting || reading || !canPlan}
+              onClick={plan}
             >
-              {willWait && spinner}
-              {t(asked.heats ? "warmth.heat" : "warmth.wait")}
+              {starting && spinner}
+              {t("finish.plan")}
             </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                size="lg"
+                variant={tooCold ? "secondary" : "default"}
+                className="gap-2"
+                aria-disabled={starting || reading || hinders !== null}
+                onClick={() => print(asked ? "ignore" : undefined)}
+              >
+                {willPrint && spinner}
+                {t(
+                  willPrint
+                    ? "file.starting"
+                    : asked
+                      ? "warmth.now"
+                      : details?.misfit
+                        ? "file.print.anyway"
+                        : "start.yes",
+                )}
+              </Button>
+              {mayWait && (
+                <Button
+                  type="button"
+                  size="lg"
+                  className="gap-2"
+                  aria-disabled={starting || reading || hinders !== null}
+                  onClick={() => print("wait")}
+                >
+                  {willWait && spinner}
+                  {t(asked.heats ? "warmth.heat" : "warmth.wait")}
+                </Button>
+              )}
+            </>
           )}
         </DialogFooter>
       </DialogContent>

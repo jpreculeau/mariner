@@ -59,7 +59,10 @@ describe("StartDialog", () => {
     vi.mocked(toast.success).mockClear();
     onClose.mockClear();
     vi.spyOn(api, "fileDetails").mockRejectedValue(new Error("unread"));
-    vi.spyOn(api, "warmthQuestion").mockResolvedValue(null);
+    vi.spyOn(api, "beforePrint").mockResolvedValue({
+      question: null,
+      later: null,
+    });
     vi.spyOn(api, "lastPrint").mockResolvedValue(null);
     vi.spyOn(api, "waiting").mockResolvedValue({ waiting: null, ended: null });
     vi.spyOn(api, "printStatus");
@@ -112,7 +115,7 @@ describe("StartDialog", () => {
     vi.mocked(api.waiting).mockResolvedValue(waitsFor("busts/orc.ctb"));
     show();
     expect(
-      await screen.findByText(/^orc\.ctb is waiting for the right temperature/),
+      await screen.findByText(/^orc\.ctb is waiting to be started/),
     ).toBeVisible();
     await canStart();
   });
@@ -136,12 +139,14 @@ describe("StartDialog", () => {
   });
 
   it("offers to wait for the warmth, unless another print waits already", async () => {
-    vi.mocked(api.warmthQuestion).mockResolvedValue({
-      code: "too_cold",
-      temperature: { degrees: 19, unit: "°C" },
-      from: 22,
-      to: 28,
-      heats: true,
+    vi.mocked(api.beforePrint).mockResolvedValue({
+      question: {
+        code: "too_cold",
+        temperature: { degrees: 19, unit: "°C" },
+        from: 22,
+        to: 28,
+        heats: true,
+      },
     });
     show();
     expect(

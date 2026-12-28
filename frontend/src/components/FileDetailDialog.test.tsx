@@ -500,6 +500,7 @@ describe("FileDetailDialog", () => {
         "dragon.ctb",
         undefined,
         undefined,
+        undefined,
       );
       expect(toast.success).toHaveBeenCalledWith("Print started");
     });
@@ -524,6 +525,18 @@ describe("FileDetailDialog", () => {
       expect(figure("Resin cost")).toBe("€1.80");
       expect(figure("Would end around")).toMatch(/^2:00\sPM/);
       expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+
+    it("goes by the prints before it, and keeps what the slicer says", async () => {
+      vi.spyOn(Date, "now").mockReturnValue(
+        new Date(2026, 0, 1, 12, 0).getTime(),
+      );
+      renderPrintable(vi.fn(), { expected_secs: 9000 });
+
+      await screen.findByText("Print time");
+      expect(figure("Print time")).toBe("2h 30m");
+      expect(figure("Would end around")).toMatch(/^2:30\sPM/);
+      expect(screen.getByText(/The slicer says 2h 0m\.$/)).toBeVisible();
     });
 
     it("moves the time it would end on while it is open", async () => {

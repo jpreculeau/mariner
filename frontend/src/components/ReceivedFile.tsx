@@ -44,7 +44,8 @@ export function ReceivedFile({
               <Figure
                 label={t("file.endsAt")}
                 value={clock(
-                  Math.round(Date.now() / 1000) + file.print_time_secs,
+                  Math.round(Date.now() / 1000) +
+                    (file.expected_secs ?? file.print_time_secs),
                 )}
               />
             )}

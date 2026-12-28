@@ -1,5 +1,6 @@
 import os
 import pathlib
+import shutil
 import tempfile
 import threading
 import time
@@ -15,6 +16,7 @@ from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server import (
     heating,
     home_assistant,
+    outgoing,
     printer_access,
     sending,
     state,
@@ -33,6 +35,11 @@ IDLE = PrintStatus(state=PrinterState.IDLE, counters_seen=True)
 TERSE = PrintStatus(state=PrinterState.IDLE)
 SILENT = PrintStatus(state=PrinterState.CLOSED, silent=True)
 PRINTING = PrintStatus(state=PrinterState.PRINTING, counters_seen=True)
+STAIRS: pathlib.Path = (
+    pathlib.Path(__file__).parents[2] / "file_formats/tests/stairs.ctb"
+)
+# How long the print of that one takes, in seconds.
+LASTS = 5621
 
 
 class WaitingTest(TestCase):
@@ -295,6 +302,416 @@ class WaitingTest(TestCase):
         self._warm_enough()
         self._look()
         expect(self._started()).to_equal(["a.ctb"])
+
+    # -- to be over at a given time -------------------------------------------
+
+    def _finish(self, secs: int = LASTS + 7200, **asked: str) -> Any:
+        """Ask that the print, of a file of its own, is over in *secs*."""
+        shutil.copy(STAIRS, self.files / "a.ctb")
+        return self._post(finish_in=str(secs), **asked)
+
+    def test_a_print_starts_for_it_to_end_when_wanted(self) -> None:
+        self._set(enabled=False)
+        self.there.asked.clear()
+        said = self._finish(adhesion_check="true").get_json()["waiting"]
+        now = int(time.time())
+        expect((said["starts_at"], said["ends_at"])).to_equal((now + 7200, now + 7800))
+        expect((said["warms"], said["heats"])).to_equal((False, False))
+        expect(said["temperature"]).to_equal(None)
+        self._look(479)
+        expect(self._started()).to_equal([])
+        with patch("mariner.server.adhesion.print_started") as adhesion:
+            self._look()
+        adhesion.assert_called_once_with("a.ctb", True)
+        expect(self._started()).to_equal(["a.ctb"])
+        expect(self.told).to_equal([(Event.PRINT_LAUNCHED, "a.ctb")])
+        # Home Assistant has nothing to do with it.
+        expect(self.there.asked).to_equal([])
+
+    def test_it_goes_by_how_long_past_prints_took(self) -> None:
+        self._set(enabled=False)
+        with patch(
+            "mariner.server.api.PastPrints.expected_secs", return_value=LASTS + 600
+        ):
+            said = self._finish().get_json()["waiting"]
+        expect(said["starts_at"]).to_equal(int(time.time()) + 6600)
+
+    def test_it_is_heated_a_little_before_its_time_alone(self) -> None:
+        said = self._finish().get_json()["waiting"]
+        expect((said["warms"], said["heats"])).to_equal((True, False))
+        expect(said["will_heat"]).to_equal(True)
+        self._look(361)
+        expect(self._heater()).to_equal("off")
+        self._look()
+        expect(self._heater()).to_equal("on")
+        said = self._shown()["waiting"]
+        expect((said["heats"], said["will_heat"])).to_equal((True, False))
+        # Warm long before its time, it is held back until then.
+        self.there.warm("22")
+        self._look()
+        expect(self._shown()["waiting"]["steady_in"]).to_equal(1755)
+        self._look(116)
+        expect(self._started()).to_equal([])
+        self._look()
+        expect(self._started()).to_equal(["a.ctb"])
+        expect(self._heater()).to_equal("on")
+
+    def test_the_warmth_nobody_looked_at_does_not_count(self) -> None:
+        self._finish()
+        self.there.warm("28")
+        self._look(462)
+        self.printer.get_print_status.return_value = SILENT
+        self._look(16)
+        expect(self._shown()["waiting"]["steady_in"]).to_equal(None)
+        self.printer.get_print_status.return_value = IDLE
+        # Its time has come, but not that of five minutes in the warm.
+        self._look(5)
+        expect(self._started()).to_equal([])
+        self._look(16)
+        expect(self._started()).to_equal(["a.ctb"])
+
+    def test_not_warm_by_then_it_starts_later_or_not_at_all(self) -> None:
+        self._finish()
+        self._look(490)
+        expect(self._started()).to_equal([])
+        expect(self._shown()["ended"]).to_equal(None)
+        # As long as any print that waits, from when the heater came on.
+        self._look(120)
+        self._given_up("too_long")
+
+    def test_a_heater_that_does_not_come_on_ends_it(self) -> None:
+        self._finish()
+        self.there.fails.add("/api/services/timer/start")
+        self._look(363)
+        expect(self._shown()["ended"]).to_equal(None)
+        self._look()
+        self._given_up("heater_silent")
+
+    def test_a_heater_that_comes_on_at_the_second_try_will_do(self) -> None:
+        self._finish()
+        self.there.fails.add("/api/services/timer/start")
+        self._look(362)
+        self.there.fails.clear()
+        self._look()
+        expect(self._heater()).to_equal("on")
+        expect(self._shown()["waiting"]["heats"]).to_equal(True)
+        self.there.warm("35.1")
+        self._look()
+        self._given_up("too_hot")
+
+    def test_a_heater_that_was_on_already_is_left_on(self) -> None:
+        self._finish()
+        self._look(361)
+        heating.switch(home_assistant.set_up(), True)
+        self._look()
+        wanted = self._shown()["waiting"]["id"]
+        self.client.post("/api/waiting/cancel", json={"id": wanted})
+        expect(self._heater()).to_equal("on")
+
+    def test_started_by_hand_while_the_heater_comes_on_it_stays_on(self) -> None:
+        self._finish()
+        self._look(361)
+        wanted: str = self._shown()["waiting"]["id"]
+        switch: Callable[[Any, bool], None] = heating.switch
+
+        def started_meanwhile(held: Any, on: bool, *_: Any) -> None:
+            switch(held, on)
+            waiting.start_by_hand("a.ctb", None, wanted)
+
+        with patch(
+            "mariner.server.waiting.heating.switch", side_effect=started_meanwhile
+        ):
+            self._look()
+        expect(self._started()).to_equal(["a.ctb"])
+        expect(self._heater()).to_equal("on")
+
+    def _not_heated(self, says: str, looks: int, why: str) -> None:
+        self._finish()
+        self.there.warm(says)
+        self._look(361 + looks)
+        asked = [path for path, _ in self.there.told()]
+        expect([path for path in asked if path.endswith("turn_on")]).to_equal([])
+        self._given_up(why)
+
+    def test_nothing_heats_what_is_too_hot(self) -> None:
+        self._not_heated("40", 1, "too_hot")
+
+    def test_nothing_heats_what_is_not_known(self) -> None:
+        self._not_heated("unavailable", 3, "temperature_unknown")
+
+    def test_warm_already_it_heats_only_once_it_is_cold(self) -> None:
+        self._finish()
+        self.there.warm("28")
+        self._look(400)
+        expect(self._heater()).to_equal("off")
+        self.there.warm("21.9")
+        self._look()
+        expect(self._heater()).to_equal("on")
+
+    def test_warm_all_along_it_starts_with_no_heater(self) -> None:
+        self._finish()
+        self.there.warm("28")
+        self._look(480)
+        expect(self._started()).to_equal(["a.ctb"])
+        expect(self._heater()).to_equal("off")
+
+    def test_with_prints_not_followed_it_is_refused_at_once(self) -> None:
+        with patch("mariner.config.get_follow_enabled", return_value=False):
+            self._refused(self._finish(), "wait_no_heater")
+            self._set(heater="", heater_timer="")
+            expect(self._finish().status_code).to_equal(200)
+
+    def test_switched_off_between_two_tries_it_stays_off(self) -> None:
+        self._finish()
+        self.there.fails.add("/api/services/switch/turn_on")
+        self._look(362)
+        self.there.fails.clear()
+        heating.switch(home_assistant.set_up(), False)
+        self._look()
+        self._given_up("heater_off")
+
+    def _by_hand_as_it_comes_on(self) -> None:
+        """Somebody starts the print, in vain, as the heater is to come on."""
+        self._finish()
+        self._look(361)
+        wanted: str = self._shown()["waiting"]["id"]
+        switch: Callable[..., None] = heating.switch
+
+        def started_meanwhile(held: Any, on: bool, *more: Any) -> None:
+            if on:
+                try:
+                    waiting.start_by_hand("a.ctb", None, wanted)
+                except (CommandNotSent, UnexpectedPrinterResponse):
+                    pass
+                self._arrived()
+            switch(held, on, *more)
+
+        with patch(
+            "mariner.server.waiting.heating.switch", side_effect=started_meanwhile
+        ):
+            self._look()
+        expect(self._shown()["waiting"]).to_equal(None)
+
+    def test_started_by_hand_in_vain_it_goes_off_again(self) -> None:
+        self._start_fails(CommandNotSent(""))()
+        self._by_hand_as_it_comes_on()
+        expect(self._heater()).to_equal("off")
+
+    def test_maybe_started_by_hand_it_stays_on(self) -> None:
+        self._start_fails(UnexpectedPrinterResponse(""))()
+        self._by_hand_as_it_comes_on()
+        expect(self._heater()).to_equal("on")
+
+    def test_switched_off_in_vain_it_goes_off_once_it_came_on(self) -> None:
+        self._start_fails(CommandNotSent(""))()
+        switch: Callable[..., None] = heating.switch
+        busy: List[outgoing.Problem] = [outgoing.Problem("no_answer")]
+
+        def slow(held: Any, on: bool, *more: Any) -> None:
+            if not on and busy:
+                raise busy.pop()
+            switch(held, on, *more)
+
+        with patch("mariner.server.tests.test_waiting.heating.switch", slow):
+            self._by_hand_as_it_comes_on()
+        expect((busy, self._heater())).to_equal(([], "off"))
+
+    def test_switched_off_after_a_failed_try_nothing_starts(self) -> None:
+        self._finish()
+        self.there.fails.add("/api/services/switch/turn_on")
+        self._look(362)
+        self.there.fails.clear()
+        heating.switch(home_assistant.set_up(), False)
+        # Warm all the same, there is no second try.
+        self.there.warm("22.5")
+        self._look()
+        self._given_up("heater_off")
+
+    def test_once_it_may_heat_a_silent_printer_ends_it_soon(self) -> None:
+        self._finish()
+        self.there.fails.add("/api/services/switch/turn_on")
+        self._look(362)
+        self.printer.get_print_status.return_value = SILENT
+        self._look(2)
+        expect(self._shown()["ended"]).to_equal(None)
+        self._look()
+        self._given_up("printer_silent")
+
+    def test_not_taken_by_the_printer_it_goes_off_again(self) -> None:
+        self._over_the_network()[1].set()
+        self.refused = True
+        self._by_hand_as_it_comes_on()
+        expect(self._shown()["ended"]["why"]).to_equal("not_sent")
+        expect(self._heater()).to_equal("off")
+
+    def test_given_up_on_its_way_by_hand_it_goes_off_again(self) -> None:
+        wait = Mock(is_by_hand=True, heats=True, may_switch_off=False)
+        waiting._sent(wait, sending.GIVEN_UP)
+        expect(wait.is_by_hand).to_equal(False)
+
+    def test_switched_off_as_it_is_to_come_on_it_stays_off(self) -> None:
+        self._finish()
+        self.there.fails.add("/api/services/switch/turn_on")
+        self._look(362)
+        self.there.fails.clear()
+        read: Callable[[Any], Any] = home_assistant.read_sensor
+
+        def switched_off_meanwhile(held: Any) -> Any:
+            heating.switch(held, False)
+            return read(held)
+
+        with patch(
+            "mariner.server.waiting.home_assistant.read_sensor",
+            side_effect=switched_off_meanwhile,
+        ):
+            self._look()
+        self._given_up("heater_off")
+
+    def test_it_starts_if_it_gets_warm_without_the_heater(self) -> None:
+        self._finish()
+        self.there.fails.add("/api/services/timer/start")
+        self._look(362)
+        self.there.warm("28")
+        self._look(120)
+        expect(self._started()).to_equal(["a.ctb"])
+
+    def test_silent_as_it_is_to_heat_the_printer_may_come_back(self) -> None:
+        self._finish()
+        self._look(359)
+        self.printer.get_print_status.return_value = SILENT
+        self._look(5)
+        expect(self._shown()["ended"]).to_equal(None)
+        self.printer.get_print_status.return_value = IDLE
+        self._look()
+        expect(self._heater()).to_equal("on")
+
+    def test_a_time_that_is_past_is_told_no_more(self) -> None:
+        self._finish()
+        self._look(485)
+        said = self._shown()["waiting"]
+        expect((said["starts_at"], said["will_heat"])).to_equal((None, False))
+
+    def test_with_a_sensor_alone_it_is_only_to_be_warm(self) -> None:
+        self._set(heater="", heater_timer="")
+        said = self._finish().get_json()["waiting"]
+        expect((said["warms"], said["will_heat"])).to_equal((True, False))
+        self.there.warm("22")
+        self._look(480)
+        expect(self._started()).to_equal(["a.ctb"])
+
+    def test_a_clock_put_right_changes_no_start(self) -> None:
+        self._set(enabled=False)
+        said = self._finish().get_json()["waiting"]["starts_at"]
+        with patch("mariner.server.waiting.time.time", return_value=said + 0.4):
+            # By the clock as it now is, still two hours from now.
+            expect(self._shown()["waiting"]["starts_at"]).to_equal(said + 7200)
+
+    def test_given_up_while_the_heater_comes_on_it_goes_off_again(self) -> None:
+        self._finish()
+        self._look(361)
+        wanted: str = self._shown()["waiting"]["id"]
+        switch: Callable[[Any, bool], None] = heating.switch
+
+        def given_up_meanwhile(held: Any, on: bool, *_: Any) -> None:
+            switch(held, on)
+            if on:
+                waiting.cancel(wanted)
+
+        with patch(
+            "mariner.server.waiting.heating.switch", side_effect=given_up_meanwhile
+        ):
+            self._look()
+        expect(self._heater()).to_equal("off")
+        self._look(200)
+        expect(self._started()).to_equal([])
+
+    def test_given_up_before_it_heats_nothing_is_switched(self) -> None:
+        self._finish()
+        self.there.asked.clear()
+        wanted = self._shown()["waiting"]["id"]
+        self.client.post("/api/waiting/cancel", json={"id": wanted})
+        expect(self._shown()).to_equal({"waiting": None, "ended": None})
+        expect(self.there.asked).to_equal([])
+
+    def test_a_printer_may_be_silent_for_a_while_long_before(self) -> None:
+        self._set(enabled=False)
+        self._finish()
+        self.printer.get_print_status.return_value = SILENT
+        self._look(19)
+        expect(self._shown()["ended"]).to_equal(None)
+        self.printer.get_print_status.return_value = IDLE
+        self._look()
+        self.printer.get_print_status.return_value = SILENT
+        self._look(20)
+        self._given_up("printer_silent")
+
+    def test_what_happens_meanwhile_ends_it(self) -> None:
+        def printed() -> None:
+            self.printer.get_print_status.return_value = PRINTING
+
+        def replaced() -> None:
+            (self.files / "a.ctb").write_bytes(b"another")
+
+        for happens, why in (
+            (printed, "printing"),
+            (replaced, "file_changed"),
+            (lambda: self._set(warm_from=20), "settings_changed"),
+        ):
+            self._finish()
+            happens()
+            self._look()
+            expect(self._shown()["ended"]["why"]).to_equal(why)
+            self.printer.get_print_status.return_value = IDLE
+        self._look(600)
+        expect(self._started()).to_equal([])
+
+    def test_not_ready_at_its_time_it_is_given_up_a_little_after(self) -> None:
+        self._set(enabled=False)
+        self._finish()
+        self._look(478)
+        self.printer.get_print_status.return_value = TERSE
+        self._look(2)
+        expect(self._started()).to_equal([])
+        self.printer.get_print_status.return_value = IDLE
+        self.clock.tick(waiting._LATE_SECS)
+        self._look()
+        self._given_up("printer_silent")
+
+    def test_it_can_be_started_before_its_time(self) -> None:
+        self._finish()
+        wanted = self._shown()["waiting"]["id"]
+        expect(self._post(waiting=wanted, warmth="ignore").status_code).to_equal(200)
+        expect(self._started()).to_equal(["a.ctb"])
+        expect(self._shown()).to_equal({"waiting": None, "ended": None})
+
+    def test_an_end_that_cannot_be_is_refused(self) -> None:
+        self._refused(self._finish(LASTS - 1), "finish_too_soon")
+        self._refused(self._finish(LASTS + 25 * 3600 + 1), "finish_too_late")
+        for wrong in ("", "-5", "1.5", "soon", "\u0661", "1" * 8):
+            expect(self._post(finish_in=wrong).status_code).to_equal(400)
+        expect(self._finish(warmth="wait").status_code).to_equal(400)
+        with patch("mariner.server.api.PastPrints.expected_secs", return_value=None):
+            with patch(
+                "mariner.server.api.read_cached_sliced_model_file",
+                return_value=Mock(print_time_secs=0),
+            ):
+                self._refused(self._finish(), "finish_unknown")
+        self._refused(
+            self._post("203.0.113.9", finish_in="9000"), "wait_local_only", 403
+        )
+        self._refused(self._post(finish_in="9000", filename="no.ctb"), "file_gone", 404)
+        self.printer.get_print_status.return_value = TERSE
+        self._refused(self._finish(), "printer_not_ready")
+        expect(self._shown()).to_equal({"waiting": None, "ended": None})
+
+    def test_what_it_would_wait_for_is_told_beforehand(self) -> None:
+        def said() -> Any:
+            return self.client.get("/api/waiting/question").get_json()["later"]
+
+        self.there.warm("22")
+        expect(said()).to_equal({"from": 22, "to": 35, "heats": True})
+        self._set(wait_warm=False)
+        expect(said()).to_equal(None)
 
     # -- giving up ------------------------------------------------------------
 

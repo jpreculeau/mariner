@@ -355,9 +355,21 @@ Printing and the printer
      - ``print_just_started``
      - Try again half a minute later. See :doc:`troubleshooting`.
 
-   * - Another print is waiting for the right temperature already. Give it up first, on the home page.
+   * - Another print is waiting to start already. Give it up first, on the home page.
      - ``already_waiting``
      - Give the first one up on the home page, or let it be printed. See :doc:`home-assistant`.
+
+   * - The print takes longer than that. Choose a later time, or start it now.
+     - ``finish_too_soon``
+     - Choose another time in the window that starts the print. See :doc:`screens`.
+
+   * - A print can start no later than in 24 hours. Choose an earlier time.
+     - ``finish_too_late``
+     - Choose a time closer to now, or start the print later on. See :doc:`screens`.
+
+   * - The file does not say how long its print takes: when it would end cannot be chosen.
+     - ``finish_unknown``
+     - Start the print at once, or slice the file again. See :doc:`screens`.
 
    * - Waiting for the right temperature is not set up. See Settings, Equipment, Home Assistant.
      - ``wait_not_set_up``

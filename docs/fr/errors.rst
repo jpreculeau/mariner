@@ -337,9 +337,21 @@ L'impression et l'imprimante
      - ``print_just_started``
      - Réessayez une demi-minute plus tard. Voir :doc:`troubleshooting`.
 
-   * - Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur la page d'accueil.
+   * - Une autre impression attend déjà d'être lancée. Abandonnez-la d'abord, sur la page d'accueil.
      - ``already_waiting``
      - Abandonnez la première sur la page d'accueil, ou laissez-la être imprimée. Voir :doc:`home-assistant`.
+
+   * - L'impression dure plus longtemps que cela. Choisissez une heure plus tardive, ou lancez-la maintenant.
+     - ``finish_too_soon``
+     - Choisissez une autre heure dans la fenêtre de lancement. Voir :doc:`screens`.
+
+   * - Une impression ne peut pas être lancée plus de 24 heures à l'avance. Choisissez une heure plus proche.
+     - ``finish_too_late``
+     - Choisissez une heure plus proche, ou lancez l'impression plus tard. Voir :doc:`screens`.
+
+   * - Le fichier ne dit pas combien de temps dure l'impression : l'heure de fin ne peut pas être choisie.
+     - ``finish_unknown``
+     - Lancez l'impression tout de suite, ou tranchez le fichier à nouveau. Voir :doc:`screens`.
 
    * - L'attente de la bonne température n'est pas réglée. Voir Réglages, Équipements, Home Assistant.
      - ``wait_not_set_up``

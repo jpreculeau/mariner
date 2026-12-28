@@ -165,6 +165,7 @@ export function FileDetailDialog({
   };
 
   const resin = details && resinOf(details, lang);
+  const expectedSecs = details?.expected_secs ?? details?.print_time_secs ?? 0;
 
   const spinner = <Loader2 className="h-4 w-4 animate-spin" aria-hidden />;
 
@@ -224,7 +225,7 @@ export function FileDetailDialog({
                 <MetaItem
                   icon={Clock}
                   label={t("file.time")}
-                  value={duration(details.print_time_secs)}
+                  value={duration(expectedSecs)}
                 />
                 <MetaItem
                   icon={Ruler}
@@ -235,9 +236,7 @@ export function FileDetailDialog({
                   <MetaItem
                     icon={Flag}
                     label={t("file.endsAt")}
-                    value={clock(
-                      Math.round(now / 1000) + details.print_time_secs,
-                    )}
+                    value={clock(Math.round(now / 1000) + expectedSecs)}
                   />
                 )}
                 {resin && (
@@ -259,6 +258,13 @@ export function FileDetailDialog({
                   />
                 )}
               </dl>
+            )}
+            {details?.expected_secs !== undefined && (
+              <p className="text-sm text-muted-foreground">
+                {t("file.time.corrected", {
+                  duration: duration(details.print_time_secs),
+                })}
+              </p>
             )}
 
             {details?.prints && (

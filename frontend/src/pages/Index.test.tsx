@@ -543,6 +543,22 @@ describe("Index", () => {
     expect(lastPrint).not.toHaveBeenCalled();
   });
 
+  it("counts the time gone by from how long the print should take", async () => {
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      ...printing,
+      print_time_secs: 7200,
+      expected_secs: 9000,
+      time_left_secs: 8400,
+      ends_at: Math.floor(Date.now() / 1000) + 8400,
+      time_left_source: "history",
+    });
+    renderIndex();
+    expect(
+      await screen.findByText(/how long your past prints took/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/10m/)).toBeInTheDocument();
+  });
+
   it("asks for the last print again when another one is over", async () => {
     const idle = { state: "IDLE", selected_file: "", progress: 0 };
     const status = vi.spyOn(api, "printStatus").mockResolvedValue(idle);
@@ -639,7 +655,10 @@ describe("Index", () => {
       vi.spyOn(api, "printStatus").mockResolvedValue(idle);
       vi.spyOn(api, "lastPrint").mockResolvedValue(null);
       vi.spyOn(api, "fileDetails").mockRejectedValue(new Error("unread"));
-      vi.spyOn(api, "warmthQuestion").mockResolvedValue(null);
+      vi.spyOn(api, "beforePrint").mockResolvedValue({
+        question: null,
+        later: null,
+      });
       vi.spyOn(api, "printerCommand").mockResolvedValue(undefined);
       vi.spyOn(api, "printedFiles").mockResolvedValue({
         files: [

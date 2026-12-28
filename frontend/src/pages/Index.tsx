@@ -261,7 +261,8 @@ export default function Index() {
     progress: data.progress,
     progressUnknown: data.progress_unknown,
     elapsedTime: data.print_time_secs
-      ? data.print_time_secs - (data.time_left_secs ?? 0)
+      ? (data.expected_secs ?? data.print_time_secs) -
+        (data.time_left_secs ?? 0)
       : 0,
     remainingTime: data.time_left_secs ?? 0,
     status,

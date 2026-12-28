@@ -58,7 +58,7 @@ class Event(Enum):
 
     FILE_RECEIVED = "file_received"
     PRINT_STARTED = "print_started"
-    # After waiting for the right temperature: see ``waiting``.
+    # After waiting to be warm, or for its time: see ``waiting``.
     PRINT_LAUNCHED = "print_launched"
     PRINT_NOT_LAUNCHED = "print_not_launched"
     PRINT_FINISHED = "print_finished"
@@ -74,7 +74,7 @@ class Event(Enum):
 # Only what asks somebody to do something is notified; {} is the file.
 _MESSAGES: Dict[str, Dict[Event, str]] = {
     "en": {
-        Event.PRINT_LAUNCHED: "it is warm enough, the print has begun, {}.",
+        Event.PRINT_LAUNCHED: "the print that waited has begun, {}.",
         Event.PRINT_NOT_LAUNCHED: "a print was not started, {}. Meepearl says why.",
         Event.PRINT_FINISHED: "print finished, {}. It can be taken off the plate.",
         Event.PRINT_STOPPED: "the print stopped before its end, {}. "
@@ -89,8 +89,7 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "it did. Go and see it.",
     },
     "fr": {
-        Event.PRINT_LAUNCHED: "la température est bonne, l'impression a "
-        "commencé, {}.",
+        Event.PRINT_LAUNCHED: "l'impression qui attendait a commencé, {}.",
         Event.PRINT_NOT_LAUNCHED: "une impression n'a pas été lancée, {}. "
         "Meepearl dit pourquoi.",
         Event.PRINT_FINISHED: "impression terminée, {}. "

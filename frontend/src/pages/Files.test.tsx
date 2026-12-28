@@ -656,6 +656,13 @@ describe("Files", () => {
           can_be_printed: true,
           print_time_secs: 7200,
         },
+        {
+          filename: "bust.ctb",
+          path: "bust.ctb",
+          can_be_printed: true,
+          print_time_secs: 7200,
+          expected_secs: 9000,
+        },
         { filename: "notes.txt", path: "notes.txt", can_be_printed: false },
       ],
     });
@@ -666,6 +673,10 @@ describe("Files", () => {
     });
     expect(printable).not.toHaveTextContent("Not printable");
     expect(printable).toHaveAccessibleName(/Print time: 2h 0m/);
+    // By the prints before it, where they say something of it.
+    expect(
+      screen.getByRole("button", { name: /bust\.ctb/ }),
+    ).toHaveAccessibleName(/Print time: 2h 30m/);
     expect(
       screen.getByRole("button", { name: /notes\.txt/ }),
     ).toHaveTextContent("Not printable");

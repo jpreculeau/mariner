@@ -89,6 +89,46 @@ describe("a print that waits for the right temperature", () => {
     expect(await screen.findByText(/The print starts in 3m/)).toBeVisible();
   });
 
+  it("says when it starts, where that was asked", async () => {
+    show({
+      ...waits,
+      waiting: {
+        ...waits.waiting!,
+        temperature: null,
+        starts_at: Math.floor(Date.now() / 1000) + 7200,
+        warms: false,
+      },
+    });
+    const region = await screen.findByRole("region", {
+      name: "Print set for later",
+    });
+    expect(region).toHaveTextContent(/It starts around \d/);
+    expect(region).not.toHaveTextContent("warm enough");
+  });
+
+  it("says that a print set for later is to be warm as well", async () => {
+    show({
+      ...waits,
+      waiting: { ...waits.waiting!, starts_at: 1_799_990_000, warms: true },
+    });
+    expect(await screen.findByText(/to be warm enough as well/)).toBeVisible();
+  });
+
+  it("says that the heater is still to come on", async () => {
+    show({
+      ...waits,
+      waiting: {
+        ...waits.waiting!,
+        starts_at: 1_799_990_000,
+        warms: true,
+        will_heat: true,
+      },
+    });
+    expect(
+      await screen.findByText(/The heater comes on a little before/),
+    ).toBeVisible();
+  });
+
   it("is given up, once however often that is pressed", async () => {
     let done = () => {};
     const cancel = vi

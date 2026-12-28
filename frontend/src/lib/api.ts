@@ -15,13 +15,16 @@ export interface PrintStatusResponse {
   current_layer?: number;
   layer_count?: number;
   print_time_secs?: number;
+  /** How long it should take by the prints before it, where they say so. */
+  expected_secs?: number;
   time_left_secs?: number;
   /** When the print is expected to end, seconds since the epoch; null
    * while paused, a pause putting it off by its own length. */
   ends_at?: number | null;
   /** Where the time left comes from: "observed" from the layers seen so
-   * far, "file" from the slicer's estimate while too few are in. */
-  time_left_source?: "file" | "observed";
+   * far; while too few are in, "file" from the slicer's estimate, or
+   * "history" from that estimate corrected by the prints before. */
+  time_left_source?: "file" | "history" | "observed";
   /** The pause to see that the print holds, when one was asked for. */
   adhesion_check?: AdhesionCheck | null;
   /** Told, when the printer does not say how far it is: not 0 %. */
@@ -113,6 +116,8 @@ export interface FileEntry {
   path: string;
   can_be_printed: boolean;
   print_time_secs?: number;
+  /** How long it should take by the prints before it, where they say so. */
+  expected_secs?: number;
   size_bytes?: number;
   /** Seconds since the epoch. */
   last_modified?: number;
@@ -163,6 +168,8 @@ export interface FileDetailsResponse {
   layer_height_mm: number;
   resolution: number[];
   print_time_secs: number;
+  /** How long it should take by the prints before it, where they say so. */
+  expected_secs?: number;
   /** Null where the file does not say. */
   resin_volume_ml: number | null;
   resin_weight_g: number | null;
@@ -380,6 +387,19 @@ export interface Started {
   sending?: boolean;
 }
 
+/** What there is to wait for before a print, besides its time. */
+export interface LaterWarmth {
+  from: number;
+  to: number;
+  heats: boolean;
+}
+
+export interface BeforePrint {
+  question: WarmthQuestion | null;
+  /** Null for nothing; not said by an older server. */
+  later?: LaterWarmth | null;
+}
+
 export interface PrintWaits {
   waiting: {
     id: string;
@@ -389,6 +409,13 @@ export interface PrintWaits {
     to: number;
     /** When it is given up, in seconds since 1970. */
     ends_at: number;
+    /** When it starts, for it to be over when it was asked; null where it
+     * starts as soon as it is warm enough. Not said by an older server. */
+    starts_at?: number | null;
+    /** Whether it is to be warm enough as well, and whether the heater is
+     * still to come on for that. */
+    warms?: boolean;
+    will_heat?: boolean;
     heats: boolean;
     /** Seconds until it starts if it stays warm; null while it is not. */
     steady_in: number | null;
@@ -1547,12 +1574,10 @@ export const api = {
     await postJson("/api/waiting/cancel", { id });
   },
 
-  /** What would be asked if a print were started now. */
-  async warmthQuestion(): Promise<WarmthQuestion | null> {
-    const said = await apiFetch<{ question: WarmthQuestion | null }>(
-      "/api/waiting/question",
-    );
-    return said.question;
+  /** What would be asked if a print were started now, and what one that
+   * starts at a given time would wait for as well. */
+  async beforePrint(): Promise<BeforePrint> {
+    return apiFetch("/api/waiting/question");
   },
 
   /** Start a print that waits, without waiting any longer. */
@@ -1598,6 +1623,8 @@ export const api = {
     adhesionCheck?: boolean,
     /** Once it is warm enough, or whatever the temperature. */
     warmth?: "wait" | "ignore",
+    /** In how many seconds it is to be over: it starts accordingly. */
+    finishIn?: number,
   ): Promise<Started | void> {
     let params = filename ? `?filename=${encodeURIComponent(filename)}` : "";
     // Left out, the settings decide.
@@ -1605,6 +1632,7 @@ export const api = {
       params += `&adhesion_check=${adhesionCheck}`;
     }
     if (warmth) params += `&warmth=${warmth}`;
+    if (finishIn !== undefined) params += `&finish_in=${finishIn}`;
     return apiFetch<Started>(`/api/printer/command/${command}${params}`, {
       method: "POST",
     });

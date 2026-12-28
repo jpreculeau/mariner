@@ -782,6 +782,8 @@ export const en = {
   "print.left": "{duration} left",
   "print.endsAt.observed": "The end is told from the pace so far.",
   "print.endsAt.file": "The end is told from the slicer's estimate.",
+  "print.endsAt.history":
+    "The end is told from how long your past prints took.",
   "print.layerAlone": "Layer {layer}",
   "print.layerOf": "Layer {layer} of {layers}",
   "dashboard.other": "Choose another file",
@@ -801,11 +803,25 @@ export const en = {
     "A print is under way: wait until it is over to start this one.",
   "start.offline": "The printer does not answer: check that it is switched on.",
   "start.replaces":
-    "{file} is waiting for the right temperature: it will no longer be started if you print this one.",
+    "{file} is waiting to be started: it will no longer be if you print this one.",
   "start.waits":
-    "This file is waiting for the right temperature already: printing it now ends the wait.",
+    "This file is waiting to be started already: printing it now ends the wait.",
   "start.notYet": "Not yet",
   "start.yes": "Yes, print",
+  "finish.choose": "Finish at a time I choose",
+  "finish.at": "Over around",
+  "finish.starts": "Starts around {time}, if the printer is ready.",
+  "finish.heats": "The heater comes on a little before if it is too cold.",
+  "finish.warms": "It starts later if it is not warm enough by then.",
+  "finish.pauses":
+    "The print pauses in its first layers until somebody resumes it: it will not be over in time.",
+  "finish.warmthUnknown":
+    "Whether the heater would come on is not known. Close this window and try again.",
+  "finish.noTime": "Choose a time.",
+  "finish.leave":
+    "Leave the printer on, the plate empty and the vat filled until then.",
+  "finish.plan": "Set for later",
+  "finish.planned": "The print is set for later",
   "lastPrint.over.completed": "Print completed",
   "lastPrint.over.stopped": "Print stopped",
   "lastPrint.over.unknown": "Print over: how it went is not known",
@@ -1017,6 +1033,8 @@ export const en = {
   "file.preview": "Preview of the print",
   "file.layers": "Layers",
   "file.time": "Print time",
+  "file.time.corrected":
+    "From how long your past prints took. The slicer says {duration}.",
   "file.height": "Height",
   "file.delete": "Delete",
   "file.deleting": "Deleting…",
@@ -1076,6 +1094,11 @@ export const en = {
     "{percent}% sent. The print starts once the whole file is there.",
   "waiting.why.not_sent": "The printer did not take the whole file.",
   "waiting.title": "Waiting for the right temperature",
+  "waiting.planned": "Print set for later",
+  "waiting.startsAt": "It starts around {time}, if the printer is ready.",
+  "waiting.startsAt.heat":
+    "The heater comes on a little before if it is too cold, and it is to be warm enough.",
+  "waiting.startsAt.warm": "It is to be warm enough as well.",
   "waiting.temperature": "It is {degrees}, for {from} to {to}\u00a0°C.",
   "waiting.until":
     "The print is given up at {time} if it has not started by then.",
@@ -1194,7 +1217,13 @@ export const en = {
   "error.upkeep_not_found":
     "This is not something Meepearl follows for this printer.",
   "error.already_waiting":
-    "Another print is waiting for the right temperature already. Give it up first, on the home page.",
+    "Another print is waiting to start already. Give it up first, on the home page.",
+  "error.finish_too_soon":
+    "The print takes longer than that. Choose a later time, or start it now.",
+  "error.finish_too_late":
+    "A print can start no later than in 24 hours. Choose an earlier time.",
+  "error.finish_unknown":
+    "The file does not say how long its print takes: when it would end cannot be chosen.",
   "error.wait_not_set_up":
     "Waiting for the right temperature is not set up. See Settings, Equipment, Home Assistant.",
   "error.wait_local_only":

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Send, Thermometer, TriangleAlert } from "lucide-react";
+import {
+  AlarmClock,
+  Loader2,
+  Send,
+  Thermometer,
+  TriangleAlert,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
@@ -28,6 +34,8 @@ export function PrintWaiting() {
   const waiting = data?.waiting ?? null;
   const sending = data?.sending ?? null;
   const ended = data?.ended ?? null;
+  const startsAt = waiting?.starts_at ?? null;
+  const Sign = startsAt === null ? Thermometer : AlarmClock;
 
   // The buttons go with the wait, and with them what has focus.
   const focus = useFocusWithin();
@@ -102,15 +110,20 @@ export function PrintWaiting() {
             id="print-waiting"
             className="flex items-center gap-2 text-lg font-semibold"
           >
-            <Thermometer
-              className="h-5 w-5 shrink-0 text-signal-ink"
-              aria-hidden
-            />
-            {t("waiting.title")}
+            <Sign className="h-5 w-5 shrink-0 text-signal-ink" aria-hidden />
+            {t(startsAt === null ? "waiting.title" : "waiting.planned")}
           </h2>
           <p className="mt-2 text-muted-foreground [overflow-wrap:anywhere]">
             {waiting.file}
           </p>
+          {startsAt !== null && (
+            <p className="mt-2 text-base leading-relaxed">
+              {t("waiting.startsAt", { time: clock(startsAt) })}{" "}
+              {waiting.will_heat
+                ? t("waiting.startsAt.heat")
+                : waiting.warms && t("waiting.startsAt.warm")}
+            </p>
+          )}
           <p className="mt-2 text-base leading-relaxed">
             {waiting.temperature &&
               t("waiting.temperature", {

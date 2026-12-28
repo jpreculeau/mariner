@@ -531,11 +531,15 @@ export default function Files() {
                               <Clock className="h-3 w-3" aria-hidden />
                               <span className="sr-only">
                                 {t("files.printTime", {
-                                  time: duration(file.print_time_secs),
+                                  time: duration(
+                                    file.expected_secs ?? file.print_time_secs,
+                                  ),
                                 })}
                               </span>
                               <span aria-hidden>
-                                {duration(file.print_time_secs)}
+                                {duration(
+                                  file.expected_secs ?? file.print_time_secs,
+                                )}
                               </span>
                             </>
                           )}

@@ -21,7 +21,7 @@ export interface PrintJob {
    * null while paused or not yet known. */
   endsAt?: number | null;
   /** Where the remaining time comes from, when it is known. */
-  timeLeftSource?: "file" | "observed";
+  timeLeftSource?: "file" | "history" | "observed";
 }
 
 interface PrintProgressProps {
@@ -60,13 +60,7 @@ export function PrintProgress({ job }: PrintProgressProps) {
     known &&
       job.elapsedTime > 0 &&
       t("print.elapsed", { duration: duration(job.elapsedTime) }),
-    left > 0 &&
-      job.timeLeftSource &&
-      t(
-        job.timeLeftSource === "observed"
-          ? "print.endsAt.observed"
-          : "print.endsAt.file",
-      ),
+    left > 0 && job.timeLeftSource && t(`print.endsAt.${job.timeLeftSource}`),
     pictured && t("print.object"),
   ].filter(Boolean);
 
