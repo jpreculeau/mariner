@@ -82,7 +82,7 @@ const filterBy = (name: string) => {
 };
 
 describe("PrintAgain", () => {
-  it("shows the last four, and opens one to print it", async () => {
+  it("shows the last three, and opens one to print it", async () => {
     const files = ["sub/a.ctb", "b.ctb", "c.ctb", "d.ctb", "e.ctb"].map(
       (path) => printed(path, { completed: 3, stopped: 1 }),
     );
@@ -93,15 +93,14 @@ describe("PrintAgain", () => {
     const start = vi.spyOn(api, "printerCommand").mockResolvedValue(undefined);
     show(<PrintAgain atRest lastEnd={1} />);
     const region = await screen.findByRole("region", { name: "Print again" });
-    expect(api.printedFiles).toHaveBeenCalledWith(5);
-    expect(within(region).getAllByRole("listitem")).toHaveLength(4);
+    expect(api.printedFiles).toHaveBeenCalledWith(4);
+    expect(within(region).getAllByRole("listitem")).toHaveLength(3);
     expect(within(region).getByRole("link")).toHaveAttribute(
       "href",
       "/files?show=recent",
     );
-    const first = within(region).getByRole("button", { name: /sub\/a\.ctb/ });
-    expect(first).toHaveTextContent("Completed: 3 · Stopped: 1");
-    expect(first).toHaveTextContent("Last on");
+    const first = within(region).getByRole("button", { name: /a\.ctb/ });
+    expect(first).toHaveTextContent("4 times");
     fireEvent.click(first);
     // Straight to the question: the file was chosen.
     const dialog = await screen.findByRole("dialog", { name: "Print a.ctb?" });
@@ -203,12 +202,12 @@ describe("the files printed before, on the page of files", () => {
     expect(screen.queryByLabelText("Sort by")).toBeNull();
     expect(screen.queryByRole("button", { name: "New folder" })).toBeNull();
 
-    filterBy("Printed often");
+    filterBy("Frequent");
     // Once is not often.
     expect(names()).toHaveLength(2);
     expect(names()[0]).toContain("sub/often.ctb");
 
-    filterBy("All files");
+    filterBy("All");
     expect(await screen.findByText("Épée.ctb")).toBeInTheDocument();
     expect(screen.getByLabelText("Sort by")).toBeInTheDocument();
   });
@@ -219,7 +218,7 @@ describe("the files printed before, on the page of files", () => {
     expect(
       await screen.findByText("No file was printed more than once yet."),
     ).toBeInTheDocument();
-    filterBy("Printed lately");
+    filterBy("Recent");
     expect(
       screen.getByText(/No file printed before is here/),
     ).toBeInTheDocument();
@@ -282,7 +281,8 @@ describe("the files printed before, on the page of files", () => {
     await vi.waitFor(() => expect(asked).toHaveBeenCalled());
     asked.mockClear();
     fireEvent.click(screen.getByRole("button", { name: /last\.ctb/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Delete the file" }),
     );

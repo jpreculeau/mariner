@@ -42,12 +42,12 @@ describe("PrintProgress", () => {
 
   it("renders elapsed time", () => {
     render(<PrintProgress job={mockJob} />);
-    expect(screen.getByText("1h 20m")).toBeInTheDocument();
+    expect(screen.getByText(/Running for 1h 20m/)).toBeInTheDocument();
   });
 
   it("renders remaining time", () => {
     render(<PrintProgress job={mockJob} />);
-    expect(screen.getByText("2h 2m")).toBeInTheDocument();
+    expect(screen.getByText("2h 2m left")).toBeInTheDocument();
   });
 
   it("renders file name", () => {
@@ -65,8 +65,7 @@ describe("PrintProgress", () => {
   it("says that its times are estimates", () => {
     // Both come from the same percentage: neither is measured.
     render(<PrintProgress job={mockJob} />);
-    expect(screen.getByText("Elapsed (estimate)")).toBeInTheDocument();
-    expect(screen.getByText("Remaining (estimate)")).toBeInTheDocument();
+    expect(screen.getByText(/1h 20m/)).toHaveTextContent("estimate");
   });
 
   it("says what the file name shown is the name of", () => {
@@ -82,23 +81,20 @@ describe("PrintProgress", () => {
       />,
     );
     expect(
-      screen.getByText(
-        `2h 2m left, ending around ${formatClock("en", endsAt)}`,
-      ),
+      screen.getByText(new RegExp(formatClock("en", endsAt))),
     ).toBeInTheDocument();
-    // Said there, and once.
-    expect(screen.queryByText("Remaining (estimate)")).toBeNull();
-    expect(screen.getByText("from the pace so far")).toBeInTheDocument();
+    expect(screen.getAllByText(/2h 2m/)).toHaveLength(1);
+    expect(screen.getByText(/from the pace so far/)).toBeInTheDocument();
   });
 
   it("shows no end time when none is given", () => {
     render(<PrintProgress job={mockJob} />);
-    expect(screen.queryByText("from the pace so far")).toBeNull();
+    expect(screen.queryByText(/from the pace so far/)).toBeNull();
     expect(
       screen.queryByText(
         (_, element) =>
           element?.tagName === "P" &&
-          /Expected to finish around/.test(element.textContent ?? ""),
+          /Ends around/.test(element.textContent ?? ""),
       ),
     ).toBeNull();
   });

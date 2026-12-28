@@ -3,11 +3,14 @@ import type { ReactNode } from "react";
 import { Loader2, Lock, Printer, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { HelpButton } from "@/components/Help";
 import { AskAgain } from "@/components/AskAgain";
 import { PasswordForm } from "@/components/PasswordForm";
 import { SignInAlertsContext } from "@/components/signInAlerts";
 import { useAccess } from "@/lib/access";
 import { ApiError } from "@/lib/api";
+import { ErrorLine, WhatToDo } from "@/components/WhatToDo";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage, waitSeconds } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -130,7 +133,10 @@ export function Gate({ children }: { children: ReactNode }) {
             </span>
           </div>
           {/* The language and the typeface, before anything is typed. */}
-          <ThemeSwitcher />
+          <div className="flex items-center gap-1">
+            <ThemeSwitcher />
+            <HelpButton at="password-and-settings" />
+          </div>
         </div>
       </header>
       {named[access] && <Named title={t(named[access]!)} />}
@@ -164,9 +170,14 @@ export function Gate({ children }: { children: ReactNode }) {
                 )}
               </h1>
               <p className="mt-1 text-base leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-                {refusedBy
-                  ? errorText(refusedBy, t, lang)
-                  : t("dashboard.unreachable.text")}
+                {refusedBy ? (
+                  <ErrorLine error={refusedBy} />
+                ) : (
+                  <>
+                    {t("dashboard.unreachable.text")}{" "}
+                    <WhatToDo at="errors.error-network" />
+                  </>
+                )}
               </p>
               {/* Asking again shows "Opening Mariner…" meanwhile. */}
               <Button
@@ -192,7 +203,8 @@ export function Gate({ children }: { children: ReactNode }) {
                 {t("access.shut.title")}
               </h1>
               <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-                {t("access.shut.text")}
+                {t("access.shut.text")}{" "}
+                <WhatToDo at="errors.error-state_unavailable" />
               </p>
             </div>
           )}
@@ -381,7 +393,7 @@ function KeySignIn() {
           ref={button}
           type="button"
           size="lg"
-          className="h-auto min-h-11 gap-2 whitespace-normal px-4"
+          className="gap-2 px-4"
           aria-disabled={busy || undefined}
           aria-describedby={words ? "key-sign-in-error" : undefined}
           onClick={press}
@@ -405,6 +417,12 @@ function KeySignIn() {
           className="text-sm leading-relaxed text-danger [overflow-wrap:anywhere]"
         >
           {more ? `${words} ${more}` : words}
+          {!key && (
+            <>
+              {" "}
+              <WhatToDo at={helpForError(refused?.why)} />
+            </>
+          )}
         </p>
       )}
     </div>

@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Toaster as Sonner, toast as sonner } from "sonner";
+import { WhatToDo } from "@/components/WhatToDo";
+import type { HelpAt } from "@/lib/help";
 import { groundChosen } from "@/lib/ground";
 import { followTheme } from "@/lib/themes";
 import { translate, useI18n, type Lang } from "@/lib/i18n";
@@ -151,7 +153,24 @@ const toast = {
   success: (message: string) => sonner.success(message),
   /** Something to know, that stays until closed: nothing went wrong. */
   notice: (message: string) => sonner(message, untilClosed()),
-  error: (message: string) => sonner.error(message, untilClosed()),
+  /** With where the guide says what to do about it. */
+  error: (message: string, at?: HelpAt) =>
+    sonner.error(
+      at ? (
+        // The help is laid over the page: a message would sit on it. The link
+        // keeps the press for itself where it opens it in this tab.
+        <span
+          onClick={(event) => {
+            if (event.defaultPrevented) sonner.dismiss();
+          }}
+        >
+          {message} <WhatToDo at={at} />
+        </span>
+      ) : (
+        message
+      ),
+      untilClosed(),
+    ),
 };
 
 /** What makes a message stay until its reader closes it. */

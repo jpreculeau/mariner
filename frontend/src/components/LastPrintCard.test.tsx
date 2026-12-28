@@ -45,9 +45,7 @@ describe("LastPrintCard", () => {
     );
     expect(screen.getByText("Print completed")).toBeInTheDocument();
     expect(screen.getByText(/^Ended at/)).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Print the same file again" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Print again" }));
     expect(again.mock.lastCall?.[0].path).toBe("dragon.ctb");
     rerender(
       <LastPrintCard
@@ -55,7 +53,7 @@ describe("LastPrintCard", () => {
         onAgain={again}
       />,
     );
-    expect(screen.queryByText("Print the same file again")).toBeNull();
+    expect(screen.queryByText("Print again")).toBeNull();
   });
 
   it("shows the layers printed over the total", () => {

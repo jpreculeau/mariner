@@ -5,6 +5,7 @@ import { PasswordField } from "@/components/PasswordField";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { api, type PrinterLink, type SettingsResponse } from "@/lib/api";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { setSupportedKinds } from "@/lib/kinds";
@@ -59,7 +60,8 @@ export function PrinterLinkForm({ link }: { link: PrinterLink }) {
       if (state === "CLOSED") toast.error(t("link.silent"));
       else toast.success(t("link.answers"));
     } catch (failure) {
-      if (!saidByThePage(failure)) toast.error(errorText(failure, t, lang));
+      if (!saidByThePage(failure))
+        toast.error(errorText(failure, t, lang), helpForError(failure));
     } finally {
       queryClient.invalidateQueries({ queryKey: ["printStatus"] });
       underWay.current = false;

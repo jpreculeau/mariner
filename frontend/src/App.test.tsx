@@ -155,6 +155,29 @@ describe("App", () => {
     expect(document.title).toBe("Files · Mariner");
   });
 
+  it("leaves focus on the tab of the settings that is opened", async () => {
+    vi.spyOn(api, "settings").mockResolvedValue({
+      settings: {
+        printer_display_name: "Saturn",
+        uvtools_enabled: true,
+        sdcp_enabled: true,
+        assume_printer_off: false,
+        adhesion_check: false,
+        printer_profile: null,
+      },
+      restart_needed: false,
+      can_restart: true,
+      ask_which_printer: false,
+    });
+    window.history.pushState({}, "", "/settings/printer");
+    await shown();
+    const tab = await screen.findByRole("tab", { name: "Files" });
+    tab.focus();
+    fireEvent.click(tab);
+    await waitFor(() => expect(tab).toHaveAttribute("aria-selected", "true"));
+    expect(tab).toHaveFocus();
+  });
+
   describe("the way to the diagnostics, from the dashboard", () => {
     const settings = {
       settings: {
@@ -229,7 +252,7 @@ describe("App", () => {
     });
 
     it("is read in the language chosen in its settings", async () => {
-      window.history.pushState({}, "", "/settings");
+      window.history.pushState({}, "", "/settings/appearance");
       await shown();
       fireEvent.click(await screen.findByRole("button", { name: "Français" }));
 
@@ -255,8 +278,7 @@ describe("App", () => {
         name: "Diagnostics",
       });
       // Settled: what the page does when it has been shown is done.
-      await waitFor(() => expect(title.closest("summary")).toHaveFocus());
-      expect(title.closest("details")).toHaveAttribute("open");
+      await waitFor(() => expect(title).toHaveFocus());
       expect(screen.getByRole("main")).not.toHaveFocus();
       expect(scrolled).toContain(document.getElementById("diagnostics"));
     };
@@ -269,7 +291,7 @@ describe("App", () => {
     it("lands on the diagnostics when the settings are already known", async () => {
       window.history.pushState({}, "", "/settings");
       await shown();
-      await screen.findByRole("heading", { level: 2, name: "Diagnostics" });
+      await screen.findByRole("tab", { name: "Upkeep" });
       fireEvent.click(screen.getByRole("link", { name: "Home" }));
       await screen.findByRole("heading", { name: "Printer not answering" });
       scrolled = [];

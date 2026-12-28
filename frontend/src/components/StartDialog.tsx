@@ -37,6 +37,8 @@ import {
   type FileEntry,
   type WarmthQuestion,
 } from "@/lib/api";
+import { ErrorLine } from "@/components/WhatToDo";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { fullName } from "@/lib/printerModels";
@@ -211,7 +213,8 @@ export function StartDialog({
       queryClient.invalidateQueries({ queryKey: ["printStatus"] });
     },
     onRefused: (refusal) => {
-      if (!saidByThePage(refusal)) toast.error(errorText(refusal, t, lang));
+      if (!saidByThePage(refusal))
+        toast.error(errorText(refusal, t, lang), helpForError(refusal));
       // Gone, for one: what offered it is old.
       queryClient.invalidateQueries({ queryKey: ["files"] });
       queryClient.invalidateQueries({ queryKey: ["lastPrint"] });
@@ -262,7 +265,7 @@ export function StartDialog({
               ) : error ? (
                 !saidByThePage(error) && (
                   <p role="alert" className="text-danger">
-                    {errorText(error, t, lang)}
+                    <ErrorLine error={error} />
                   </p>
                 )
               ) : null}

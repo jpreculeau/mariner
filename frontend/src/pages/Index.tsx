@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrintViews } from "@/components/PrintViews";
 import { PrintProgress } from "@/components/PrintProgress";
-import { AdhesionNotice } from "@/components/AdhesionNotice";
+import {
+  AdhesionExplained,
+  AdhesionNotice,
+  AdhesionQuestion,
+} from "@/components/AdhesionNotice";
 import { OnlyWatched } from "@/components/OnlyWatched";
 import { PrintControls } from "@/components/PrintControls";
 import { CameraPictures } from "@/components/CameraPictures";
@@ -14,6 +18,7 @@ import { LastPrintCard } from "@/components/LastPrintCard";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
 import { StartDialog } from "@/components/StartDialog";
 import { ReceivedFile } from "@/components/ReceivedFile";
+import { WhatToDo } from "@/components/WhatToDo";
 import { WhichPrinter } from "@/components/WhichPrinter";
 import {
   api,
@@ -22,9 +27,10 @@ import {
   type FileEntry,
   type PrinterStatus,
 } from "@/lib/api";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
-import { hasJustEnded, RECEIVED_FILE } from "@/lib/prints";
+import { hasJustEnded, isToBeSeen, RECEIVED_FILE } from "@/lib/prints";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { useWaiting } from "@/hooks/use-waiting";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -33,6 +39,9 @@ import { toast } from "@/components/ui/sonner";
 import { WifiOff, Loader2, Unplug } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+
+/** What the guide says of a printer that does not answer. */
+const SILENT = "first-visit-and-first-print.help-printer-answers";
 
 type PrintCommand = "pause_print" | "resume_print" | "cancel_print";
 
@@ -50,7 +59,7 @@ function LostSight({
 }) {
   const { t, clock } = useI18n();
   return (
-    <section className="grid gap-5 card p-5" aria-labelledby="lost-sight">
+    <section className="grid gap-5 card p-4.5" aria-labelledby="lost-sight">
       <div role="status" className="flex gap-3 rounded-md border p-4">
         <WifiOff className="mt-1 h-5 w-5 shrink-0 text-warning" aria-hidden />
         <div className="min-w-0">
@@ -65,7 +74,8 @@ function LostSight({
             )}{" "}
             {t(
               unreachable ? "dashboard.unreachable.text" : "dashboard.lost.why",
-            )}
+            )}{" "}
+            <WhatToDo at={unreachable ? "errors.error-network" : SILENT} />
           </p>
         </div>
       </div>
@@ -155,7 +165,10 @@ export default function Index() {
       toast.success(words.current.t(done));
     } catch (failure) {
       if (!saidByThePage(failure)) {
-        toast.error(errorText(failure, words.current.t, words.current.lang));
+        toast.error(
+          errorText(failure, words.current.t, words.current.lang),
+          helpForError(failure),
+        );
       }
       throw failure;
     } finally {
@@ -168,7 +181,7 @@ export default function Index() {
 
   if (isLoading) {
     return (
-      <div className="container py-6">
+      <div className="container pb-6 pt-1 lg:pt-6">
         {header}
         <div
           role="status"
@@ -188,7 +201,7 @@ export default function Index() {
 
   if (saidByThePage(error)) {
     // The screen that is about to replace this page says it.
-    return <div className="container py-6">{header}</div>;
+    return <div className="container pb-6 pt-1 lg:pt-6">{header}</div>;
   }
 
   // The print as it was last heard of: it most likely goes on, and what is
@@ -204,7 +217,7 @@ export default function Index() {
 
   if (error && lost) {
     return (
-      <div className="container py-6">
+      <div className="container pb-6 pt-1 lg:pt-6">
         {header}
         {lost}
       </div>
@@ -215,7 +228,7 @@ export default function Index() {
     // Mariner itself did not answer: not the same as a printer that does
     // not, and not the same thing to check.
     return (
-      <div className="container py-6">
+      <div className="container pb-6 pt-1 lg:pt-6">
         {header}
         <div
           role="alert"
@@ -224,7 +237,8 @@ export default function Index() {
           <WifiOff className="h-8 w-8 text-danger" aria-hidden />
           <h2 className="mt-4 text-xl">{t("dashboard.unreachable.title")}</h2>
           <p className="mt-1 max-w-prose text-center text-base leading-relaxed text-muted-foreground">
-            {t("dashboard.unreachable.text")}
+            {t("dashboard.unreachable.text")}{" "}
+            <WhatToDo at="errors.error-network" />
           </p>
         </div>
       </div>
@@ -246,6 +260,8 @@ export default function Index() {
     timeLeftSource: data.time_left_source,
   };
 
+  // The print waits for somebody to go and see whether it holds.
+  const asked = status === "paused" && isToBeSeen(data.adhesion_check);
   const idle = status === "idle" && !waits?.waiting && !waits?.sending;
   // Nothing is printed from here on a printer that is only watched.
   const atRest = idle && !data.only_watched;
@@ -260,7 +276,7 @@ export default function Index() {
   );
 
   return (
-    <div className="container py-6" {...focus.area}>
+    <div className="container pb-6 pt-1 lg:pt-6" {...focus.area}>
       {header}
       {toPrint && (
         <StartDialog file={toPrint} onClose={() => setToPrint(null)} />
@@ -275,36 +291,39 @@ export default function Index() {
 
       {printing ? (
         <div className="grid items-start gap-5 lg:grid-cols-[2fr_3fr]">
-          <div className="card card-lit p-5">
-            <PrintProgress job={job} />
-            <AdhesionNotice check={data.adhesion_check} />
-          </div>
-          {data.only_watched ? (
-            <OnlyWatched />
-          ) : (
-            <PrintControls
-              status={status}
-              fileName={job.fileName}
-              progress={job.progressUnknown ? null : job.progress}
-              onPause={() => send("pause_print", "print.paused")}
-              onResume={() => send("resume_print", "print.resumed")}
-              onCancel={() => send("cancel_print", "print.cancelled")}
-            />
-          )}
-          <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
-            <PrintViews
-              fileName={job.fileName}
-              layer={job.currentLayer}
-              layers={job.totalLayers}
-            />
-          </div>
           <div className="grid gap-5">
-            <Equipment folded />
-            <UpkeepDue />
+            <AdhesionQuestion check={data.adhesion_check} />
+            {asked ? null : (
+              <div className="card card-lit p-4.5">
+                <PrintProgress job={job} />
+                <AdhesionNotice check={data.adhesion_check} />
+              </div>
+            )}
+            {data.only_watched ? (
+              <OnlyWatched />
+            ) : (
+              <PrintControls
+                status={status}
+                fileName={job.fileName}
+                progress={job.progressUnknown ? null : job.progress}
+                onPause={() => send("pause_print", "print.paused")}
+                onResume={() => send("resume_print", "print.resumed")}
+                onCancel={() => send("cancel_print", "print.cancelled")}
+              />
+            )}
+            {asked && <AdhesionExplained fileName={job.fileName} />}
+          </div>
+          <div className="flex min-w-0 flex-col gap-5">
+            {/* Under the pictures where they are side by side with the rest. */}
+            <div className="grid gap-5 empty:hidden lg:order-last">
+              <Equipment folded />
+              <UpkeepDue />
+            </div>
+            <PrintViews fileName={job.fileName} layer={job.currentLayer} />
           </div>
         </div>
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+        <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr] lg:grid-rows-[auto_1fr]">
           <div className="flex min-w-0 flex-col gap-5">
             <WhichPrinter />
             {data.only_watched && <OnlyWatched />}
@@ -320,7 +339,7 @@ export default function Index() {
             {!fileFirst && receivedCard}
 
             {atRest && !file && !justEnded && (
-              <div className="grid justify-items-start gap-4 card p-5">
+              <div className="grid justify-items-start gap-4 card p-4.5">
                 <div>
                   <h2 className="text-2xl">{t("dashboard.idle.title")}</h2>
                   <p className="mt-1 max-w-prose text-base leading-relaxed text-muted-foreground">
@@ -345,7 +364,7 @@ export default function Index() {
 
             {lost}
             {status === "offline" && !lost && (
-              <div className="grid justify-items-start gap-3 rounded-lg border border-danger/30 bg-destructive/5 p-5">
+              <div className="grid justify-items-start gap-3 rounded-lg border border-danger/30 bg-destructive/5 p-4.5">
                 <h2 className="flex items-center gap-2 text-2xl">
                   <Unplug
                     className="h-5 w-5 shrink-0 text-danger"
@@ -354,10 +373,10 @@ export default function Index() {
                   {t("dashboard.offline.title")}
                 </h2>
                 <p className="max-w-prose text-base leading-relaxed text-muted-foreground">
-                  {t("dashboard.offline.text")}
+                  {t("dashboard.offline.text")} <WhatToDo at={SILENT} />
                 </p>
                 <Button asChild variant="secondary">
-                  <Link to="/settings#diagnostics">
+                  <Link to="/settings/computer#diagnostics">
                     {t("dashboard.offline.diagnostics")}
                   </Link>
                 </Button>
@@ -365,7 +384,7 @@ export default function Index() {
             )}
           </div>
 
-          <div className="grid min-w-0 gap-5 empty:hidden">
+          <div className="grid min-w-0 gap-5 empty:hidden lg:row-span-2">
             <Equipment />
             <UpkeepDue />
             <CameraPictures />

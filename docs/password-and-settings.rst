@@ -93,8 +93,8 @@ together, from outside as well.
 
 To set it up, either:
 
-- in the page, from the local network: **Settings**, **One-time code**,
-  **Set up a one-time code**. The page shows a key. In the application
+- in the page, from the local network: **Settings**, **Access**, **One-time code**,
+  **Set up the code**. The page shows a key. In the application
   (Aegis, FreeOTP, Google Authenticator or any other that speaks TOTP),
   add an account and type the key, or open the link on the phone itself;
   then type the code the application gives, to check that it took the key
@@ -115,7 +115,7 @@ To set it up, either:
 **Replace the phone**, in the same part of the settings, asks for the
 password and sets the code up on another phone; the old phone's codes stop
 working once the new phone's first code is given. To do away with the code:
-**Remove the one-time code** (it asks for the password too), or
+**Remove the code** (it asks for the password too), or
 ``sudo mariner reset-code``. It clears the code in every folder Mariner
 may keep it in, says "The one-time code was done away with (in …)." for
 each, then "Mariner reads …", and, when it removed the code from the folder
@@ -171,7 +171,7 @@ What an access key needs
   with no lock of its own can often use a phone instead: the browser offers
   it, and the phone is then the device that keeps the key.
 
-**Settings**, **Access keys** says which of these is missing, and what puts it
+**Settings**, **Access**, **Access keys** says which of these is missing, and what puts it
 right. Without a name, it writes the command that sets up the name and its
 certificate together: type the name in **Name for Mariner**, press **Copy the
 command**, and type it on the computer that runs Mariner (see
@@ -199,14 +199,14 @@ Adding an access key
 ~~~~~~~~~~~~~~~~~~~~
 
 1. Open Mariner at its public name and sign in. Where the page is open at
-   another address, **Settings**, **Access keys** says "To add an access
+   another address, **Settings**, **Access**, **Access keys** says "To add an access
    key, open this page at" and gives the address to open instead. If that
    address does not open from home (see above), open it from outside the
    house, on mobile data for instance, and sign in with the password and
    the one-time code: a key can be added from there as well. That takes a
    one-time code that is set up: if none is, set it up first, at home (see
    `The one-time code`_).
-2. Open **Settings**, **Access keys**.
+2. Open **Settings**, **Access**, **Access keys**.
 3. If you wish, type a name in **Name of the key (optional)** (for example
    "My phone"): it is what tells the keys apart in the list. At most 40
    characters, on one line. Left empty, the page names the key "Key added"
@@ -245,7 +245,7 @@ phone has none for Mariner, add one from it, then remove the old phone's key.
 Signing in with an access key
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-On the sign-in screen, **Sign in with an access key** stands above the
+On the sign-in screen, **Use an access key** stands above the
 password, with "or with the password" under it. Press it and follow the
 device. Neither the password nor the one-time code is asked, from the
 Internet as well, and a key works from the Internet even where no one-time
@@ -265,7 +265,7 @@ this Mariner, use the password or another device."
 Removing an access key
 ~~~~~~~~~~~~~~~~~~~~~~
 
-In **Settings**, **Access keys**, press **Remove** next to the key, type
+In **Settings**, **Access**, **Access keys**, press **Remove** next to the key, type
 the password and press **Remove the key**. Then:
 
 - Mariner no longer accepts the key, and a browser that was signed in with
@@ -321,7 +321,7 @@ Lost phone
 ~~~~~~~~~~
 
 Remove its key: from home, or from another device that is signed in
-(**Settings**, **Access keys**, **Remove**). The key then opens nothing.
+(**Settings**, **Access**, **Access keys**, **Remove**). The key then opens nothing.
 
 If "Only access keys from the Internet" is on and the lost phone held your
 only key, Mariner does not let that last key be removed while the setting
@@ -408,7 +408,7 @@ none of that can be done until you clear the password and choose a new one
 Access keys in the journal
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Settings**, **Recent sign-ins** (see below) tells what happens to the keys,
+**Settings**, **Access**, **Recent sign-ins** (see below) tells what happens to the keys,
 in these words:
 
 - "Signed in with an access key"
@@ -425,7 +425,7 @@ that goes up each time it is used. This one did not go up, which can mean
 that the key was copied. The page says "This access key counts backwards:
 there may be a copy of it. Sign in another way, remove it in Settings and
 register it again." So do that: sign in with the
-password or another key, remove the key from **Settings**, **Access keys**,
+password or another key, remove the key from **Settings**, **Access**, **Access keys**,
 and add it again from the device. Mariner does not remove the key by
 itself: it is for you to decide.
 
@@ -455,7 +455,7 @@ If it is damaged, Mariner does not write over the file. When you next add a
 key, it moves the old file aside as ``access-keys.unreadable`` in the same
 directory, closed to other accounts, says so in its log and starts a new
 record. It never reads the old one again, and removes it the first time
-**Settings**, **Access keys** is opened thirty days or more later. Keep a
+**Settings**, **Access**, **Access keys** is opened thirty days or more later. Keep a
 copy elsewhere before then if you want to look at it. The keys that were in
 it have to be added again.
 
@@ -465,7 +465,7 @@ from the Internet, since no key can be read, and the password and the code
 are refused there. At home, the password still works. So sign in at home,
 then either:
 
-- turn the setting off (**Settings**, **Access keys**, the password), which
+- turn the setting off (**Settings**, **Access**, **Access keys**, the password), which
   gives the Internet its password and code back; or
 - add a new key (the setting is still on), at home, if the public name
   opens from there: it starts a new record, and from the Internet that key
@@ -479,7 +479,7 @@ the record and the setting at once (see `Lost phone`_).
 Recent sign-ins
 ---------------
 
-**Settings**, **Recent sign-ins** lists the latest things that happened at
+**Settings**, **Access**, **Recent sign-ins** lists the latest things that happened at
 the door (up to fifty wrong passwords, refused access keys and closings,
 and up to fifty of all the rest): sign-ins, wrong passwords, a right
 password sent with a wrong code, the password or the one-time code being
@@ -508,9 +508,9 @@ Signing in and out
 ------------------
 
 Once signed in, a browser stays so for a month from its last visit, through
-restarts of Mariner and of the computer. *Settings → Sign out* ends that
+restarts of Mariner and of the computer. **Settings**, **Access**, **Sign out** ends that
 browser's session for good: its cookie is of no use afterwards, even copied.
-Changing the password (*Settings → Password*) asks for the
+Changing the password (**Settings**, **Access**, **Password**) asks for the
 current one and signs every other browser out: do that if a browser you do
 not trust was ever signed in.
 
@@ -535,7 +535,7 @@ give a password. Their two interfaces are therefore **not** behind it:
 
 Anyone on your network can use them while they are on, and what goes
 through them is not encrypted (the page itself is: see :doc:`https`). Switch off the ones
-you do not use, under *Settings → Slicers* (Mariner then has to be
+you do not use, under **Settings**, **Files**, **Slicers** (Mariner then has to be
 restarted, which the page offers to do), or in ``config.toml``:
 
 .. code-block:: toml
@@ -666,7 +666,7 @@ terminal:
    * - Setting
      - What it does
    * - Name shown for the printer
-     - Shown on the home page. Empty, the name in ``config.toml``
+     - Shown at the top of every page. Empty, the name in ``config.toml``
        (``display_name`` under ``[printer]``) is used.
    * - Model of the printer
      - Tells slicers which printer this is, and the page which files are for

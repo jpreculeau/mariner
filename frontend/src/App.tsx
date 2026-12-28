@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Help } from "@/components/Help";
 import { AppNav } from "@/components/AppNav";
 import { UploadProvider } from "@/components/UploadProvider";
 import { UploadStatus } from "@/components/UploadStatus";
@@ -27,13 +28,14 @@ import { Gate } from "@/components/Gate";
  * the page with the button that was pressed.
  */
 function useFocusOnNavigation() {
-  const { pathname } = useLocation();
-  const shown = useRef(pathname);
+  // The tabs of the settings are one page: focus stays on the tab.
+  const page = useLocation().pathname.split("/")[1];
+  const shown = useRef(page);
   useEffect(() => {
-    if (shown.current === pathname) return;
-    shown.current = pathname;
+    if (shown.current === page) return;
+    shown.current = page;
     document.getElementById("content")?.focus();
-  }, [pathname]);
+  }, [page]);
 }
 
 /**
@@ -95,7 +97,7 @@ function Page() {
           <Route path="/" element={<Index />} />
           <Route path="/files" element={<Files />} />
           <Route path="/history" element={<History />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/:tab?" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
@@ -117,20 +119,22 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
-        <TooltipProvider>
-          <Sonner duration={8000} />
-          <AccessProvider>
-            {/* Nothing of the printer is drawn, or asked for, before
+        <BrowserRouter>
+          <TooltipProvider>
+            <Sonner duration={8000} />
+            <AccessProvider>
+              {/* Nothing of the printer is drawn, or asked for, before
                 the page is signed in. */}
-            <Gate>
-              <BrowserRouter>
+              <Gate>
                 <UploadProvider>
                   <Page />
                 </UploadProvider>
-              </BrowserRouter>
-            </Gate>
-          </AccessProvider>
-        </TooltipProvider>
+              </Gate>
+              {/* Over the form to sign in as well: it can be read there. */}
+              <Help />
+            </AccessProvider>
+          </TooltipProvider>
+        </BrowserRouter>
       </LanguageProvider>
     </QueryClientProvider>
   );

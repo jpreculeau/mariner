@@ -114,6 +114,9 @@ jobs:
         run: sphinx-build -b html -n -W --keep-going docs docs/_build/html
       - name: Build the documentation, in French
         run: sphinx-build -b html -n -W --keep-going docs/fr docs/_build/html/fr
+      # The one Mariner carries with it, as the packages have it.
+      - name: Build the guide of the page, in both
+        run: docs/_guide/build.sh docs/_build/guide
 
   codecov:
     runs-on: ubuntu-latest

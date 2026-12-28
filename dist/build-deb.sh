@@ -14,8 +14,8 @@
 #             Nothing else: the rules and Poetry would each spell another
 #             shape their own way, and the build would stop half-way.
 #
-# The page (frontend/dist) must have been built before: Node.js is not
-# installed here. The package lands in output/.
+# The page (frontend/dist) and its guide (docs/_guide/build.sh) must have
+# been built before: neither Node.js nor Sphinx is installed here. The package lands in output/.
 #
 # Run with `--lib` as the first argument, the file only defines its
 # functions (that is how the tests reach them).
@@ -110,6 +110,8 @@ check_contents() {
     ' \./etc/mariner/config\.toml$' \
     ' \./etc/mariner/config\.d/$' \
     ' \./opt/venvs/mariner3d/dist/index\.html$' \
+    ' \./opt/venvs/mariner3d/dist/guide/en/contents\.json$' \
+    ' \./opt/venvs/mariner3d/dist/guide/fr/contents\.json$' \
     ' \./(usr/)?lib/systemd/system/mariner3d\.service$' \
     ' \./(usr/)?lib/systemd/system/mariner3d-acme-renew\.service$' \
     ' \./(usr/)?lib/systemd/system/mariner3d-acme-renew\.timer$' \
@@ -449,8 +451,10 @@ main() {
   # differ (bookworm and trixie make different .deb contents).
   sed -i "1s/([^)]*)/(${version}-1+${codename})/" dist/debian/changelog
 
-  # The page, built before this script
+  # The page and its guide, built before this script
   test -f frontend/dist/index.html
+  test -f frontend/dist/guide/en/contents.json
+  test -f frontend/dist/guide/fr/contents.json
 
   # Build Python sdist (used by dh-virtualenv)
   poetry build

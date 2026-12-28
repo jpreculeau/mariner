@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
 import { api, ApiError } from "@/lib/api";
+import { ErrorLine } from "@/components/WhatToDo";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
@@ -57,8 +59,8 @@ export function MoveDialog({
   const [name, setName] = useState(was.name);
   const [folder, setFolder] = useState(was.folder);
   // Why it could not be done, until something is changed.
-  const [error, setError] = useState<string | null>(null);
-  const [printerOffReason, setPrinterOffReason] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
+  const [printerOffReason, setPrinterOffReason] = useState<ReactNode>(null);
   const [busy, setBusy] = useState(false);
   // Known at once, where `busy` is only once the page is drawn again.
   const underWay = useRef(false);
@@ -129,14 +131,14 @@ export function MoveDialog({
         !ignoreUnreachablePrinter
       ) {
         if (shownNow.current !== path) return;
-        setPrinterOffReason(errorText(failure, t, lang));
+        setPrinterOffReason(<ErrorLine error={failure} />);
       } else if (!saidByThePage(failure)) {
         if (shownNow.current !== path) {
-          toast.error(errorText(failure, t, lang));
+          toast.error(errorText(failure, t, lang), helpForError(failure));
           return;
         }
         // By the fields it is about, where it is read and stays.
-        setError(errorText(failure, t, lang));
+        setError(<ErrorLine error={failure} />);
         nameRef.current?.focus();
       }
     } finally {

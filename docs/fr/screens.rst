@@ -13,12 +13,27 @@ La barre de navigation
 ----------------------
 
 En haut de chaque page se trouvent le nom de l'imprimante, ou son modèle si aucun nom
-n'est donné, et un mot qui dit ce qu'elle fait : **Prête**, **Impression en cours**, **En
-pause**, **Hors ligne** ou, pendant 12 heures après une impression, **Terminée** ou
-**Arrêtée**. Le menu a quatre
+n'est donné, et un mot qui dit ce qu'elle fait : **Prête**, **En cours**, **En pause**,
+**Attend** (la bonne température, ou la fin de l'envoi du fichier), **Hors ligne** ou,
+pendant 12 heures après une impression, **Terminée** ou **Arrêtée**. Le menu a quatre
 liens : **Accueil**, **Fichiers**, **Historique** et **Réglages**. Sur un téléphone ou une
-tablette, il reste en bas de l'écran, sous le pouce ; sur un ordinateur, il est dans la barre du haut. La
-page où vous êtes est signalée.
+tablette, il reste en bas de l'écran, sous le pouce ; sur un ordinateur, il est dans la
+barre du haut. La page où vous êtes est signalée.
+
+L'aide
+~~~~~~
+
+Le point d'interrogation en haut à droite, **Aide sur cet écran**, ouvre ce guide par-dessus
+la page : d'abord ce qui est dit de l'écran où vous êtes, puis **Tout le guide**. **Chercher
+dans l'aide** trouve les endroits qui ont tous les mots que vous tapez. **Fermer** vous
+ramène à la page comme vous l'aviez laissée ; revenir en arrière avec le navigateur aussi,
+un endroit à la fois.
+
+À côté d'un message qui dit que quelque chose ne va pas, **Que faire ?** ouvre le guide à ce
+qu'il en dit. Le guide fait partie de Mariner : il se lit sans Internet, dans la langue de
+la page, et c'est celui de la version que vous avez.
+
+.. _help-home:
 
 La page d'accueil
 -----------------
@@ -28,38 +43,36 @@ cours, ou comment s'est passée la dernière. La
 page interroge de nouveau l'imprimante toutes les 5 secondes. Jusqu'à la première
 réponse, elle affiche **Connexion à l'imprimante…**.
 
-* Un fichier vient d'arriver, et l'imprimante ne fait rien : l'heure de son arrivée, son
-  image, l'heure à laquelle il **Finirait vers** s'il était lancé maintenant et la **Résine
-  nécessaire**. **Lancer** le lance, après une question (voir `Avant de lancer une impression`_) ; **Détails** ouvre
-  la fenêtre du fichier (voir `Un fichier`_), et **Choisir un autre fichier** la liste des
-  fichiers. C'est le plus récent des fichiers du premier dossier qui n'ont pas été imprimés
-  depuis leur arrivée. Il n'est plus proposé un jour après son arrivée, sauf s'il est
-  arrivé après le début de la dernière impression. Rien n'est proposé ici sans historique des
-  impressions (voir :doc:`configuration`).
-* Une impression a fini il y a moins de 12 heures : **Impression réussie**, **Impression
-  arrêtée avant la fin** ou **Impression finie, issue inconnue**, l'heure de la fin, son
-  image, sa durée, ses couches, et la résine utilisée quand le fichier dit
-  combien, avec son coût si un prix est défini (voir :doc:`configuration`). **Relancer le
-  même fichier** pose la même question. D'un fichier reçu et d'une impression finie, le plus
-  récent est en premier.
+* Un fichier vient d'arriver, et l'imprimante ne fait rien : son image, l'heure de son
+  arrivée, l'heure à laquelle il **Finirait vers** s'il était lancé maintenant et la
+  **Résine nécessaire**. **Imprimer** le lance, après une question (voir `Avant de lancer
+  une impression`_) ; **Détails** ouvre la fenêtre du fichier (voir `Un fichier`_), et
+  **Choisir un autre fichier** la liste des fichiers. C'est le plus récent des fichiers du
+  premier dossier qui n'ont pas été imprimés depuis leur arrivée. Il n'est plus proposé un
+  jour après son arrivée, sauf s'il est arrivé après le début de la dernière impression.
+  Rien n'est proposé ici sans historique des impressions (voir :doc:`configuration`).
+* Une impression a fini il y a moins de 12 heures : son image, **Impression terminée**,
+  **Impression arrêtée** ou **Impression finie, issue inconnue**, l'heure de la fin, sa
+  durée, ses couches, et la résine utilisée quand le fichier dit combien, avec son coût si
+  un prix est défini (voir :doc:`configuration`). **Réimprimer** pose la même question. D'un
+  fichier reçu et d'une impression finie, le plus récent est en premier.
 * Rien de nouveau : la page affiche **Prête à imprimer**, avec **Choisir un fichier**.
   Dessous, **Dernière impression** dit comment s'est passée la dernière : **Terminée** ou
-  **Interrompue**.
-* **Impression en cours** : l'avancement en grand, au-dessus d'une barre de progression.
-  Plus haut, l'image que le trancheur a mise dans le fichier, éclairée à peu près jusqu'à
-  la hauteur atteinte. Dessous, le temps qui reste et l'heure de la fin, calculés **d'après
-  la cadence observée** ou **d'après l'estimation du trancheur** ; puis le nom du fichier,
-  la couche où elle en est et **Écoulé (estimation)**. Quand la fin ne peut pas être prévue,
-  il y a seulement **Restant (estimation)**. Une imprimante qui ne dit pas où elle en est
-  n'a pas de chiffre, et la page le dit. Deux boutons : **Pause** et **Arrêter**. **Pause** agit tout de suite, sans demander ;
-  la page affiche **Impression en pause**.
-  À côté, ou plus bas sur un téléphone, l'impression en images : une grande et,
-  dessous, en petit, les
-  autres. Appuyez sur une petite pour l'avoir en grand ; le navigateur garde votre choix.
-  Ce sont ce que voit chacune de vos caméras (voir :doc:`cameras`), la **Couche** en cours,
-  telle que l'écran de l'imprimante l'éclaire (fichiers ``.ctb`` seulement), et l'**Objet** :
-  l'image que le trancheur a mise dans le fichier, éclairée à peu près jusqu'à la hauteur
-  atteinte. Une couche trop chargée n'est pas dessinée, et la page dit alors qu'elle ne
+  **Arrêtée**.
+* **En cours** : l'avancement en grand, au-dessus d'une barre de progression, avec l'objet à
+  côté, éclairé à peu près jusqu'à la hauteur atteinte. Sous la barre, **Fin vers 10:50**, puis le temps qui reste et le nom du fichier. **Détails** s'ouvre sur
+  le reste : la couche où elle en est, depuis combien de temps elle est en cours, et si la
+  fin est calculée d'après la cadence observée ou d'après l'estimation du trancheur. Une
+  imprimante qui ne dit pas où elle en est n'a pas de chiffre, et la page le dit.
+
+  Deux boutons : **Pause** et **Arrêter**. **Pause** agit tout de suite, sans demander ; la
+  page affiche **Impression en pause**.
+
+  Dessous, ou à côté sur un ordinateur, l'impression en images : ce que voit chacune de vos
+  caméras (voir :doc:`cameras`), et la **Couche** en cours, telle que l'écran de
+  l'imprimante l'éclaire (fichiers ``.ctb`` seulement). L'une est en grand, et dessous elles
+  sont toutes là, en petit : appuyez sur l'une pour l'avoir en grand ; le navigateur garde
+  votre choix. Une couche trop chargée n'est pas dessinée, et la page dit alors qu'elle ne
   peut pas être montrée.
 * **En pause** : la même chose sans l'heure de fin, et **Reprendre** à la place de **Pause**.
   La page affiche **Impression reprise**.
@@ -67,7 +80,8 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   `Vérifier l'accroche d'une impression`_), une ligne sous les chiffres dit où cela
   en est.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
-  l'imprimante est allumée et que le câble de la liaison série est branché.
+  l'imprimante est allumée et que le câble de la liaison série est branché. **Voir le
+  diagnostic** montre ce que Mariner en a su en dernier.
 * **Dernière nouvelle à 10:32** : l'imprimante, ou Mariner, a cessé de répondre pendant une
   impression. **L'impression continue peut-être.** La page garde ce qu'elle en savait :
   l'avancement, la couche, et l'heure où elle devait finir. Il n'y a rien à presser tant
@@ -75,17 +89,21 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   qui reste muette.
 
 Mariner suit une impression jusqu'à sa fin, même cette page fermée. Une impression
-arrêtée depuis cette page ou depuis un trancheur est **Interrompue** ; celle qui est
+arrêtée depuis cette page ou depuis un trancheur est **Arrêtée** ; celle qui est
 arrêtée sur l'écran de l'imprimante dans ses toutes dernières couches est dite
 **Terminée**. Si Mariner ne sait pas dire comment elle a fini, parce qu'il était
 éteint ou que l'imprimante ne répondait pas à ce moment-là, ou parce qu'il ne sait
 pas lire le fichier, il le dit, avec le fichier seul.
 
-**Réimprimer**, dès qu'un fichier a été imprimé, montre les quatre derniers imprimés
-qui sont encore là : chacun avec une image de ce qu'il imprime, comment ses impressions
-se sont passées et quand la dernière a fini. Appuyez sur l'un d'eux pour le
-réimprimer, après la même question. **Tout
-voir** les ouvre dans la page des fichiers.
+**Réimprimer**, dès qu'un fichier a été imprimé, montre les trois derniers imprimés qui
+sont encore là : chacun avec une image de ce qu'il imprime et combien de fois il l'a été.
+Appuyez sur l'un d'eux pour le réimprimer, après la même question. **Tout voir** les ouvre
+dans la page des fichiers.
+
+Les petites images d'un objet, ici, dans les fichiers et dans l'historique, sont dessinées
+dans la couleur des boutons, en lignes comme les couches d'une impression. La fenêtre d'un
+fichier montre l'image telle que le trancheur l'a faite : c'est là qu'on vérifie ce qui sera
+imprimé.
 
 Tant que le modèle de l'imprimante n'est pas choisi, et hors impression, la page demande
 **Quelle est votre imprimante ?** Choisissez-la et appuyez sur **Utiliser ce modèle**,
@@ -108,6 +126,8 @@ caméras, une fois que vous en avez ajouté une (voir :doc:`cameras`).
 Si Mariner lui-même ne répond pas et qu'aucune impression n'était en cours, la page affiche **Mariner est injoignable** et
 réessaie toute seule. Aucun mot d'état n'est alors affiché.
 
+.. _help-before-print:
+
 Avant de lancer une impression
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -128,18 +148,19 @@ suivante. Voir `Vérifier l'accroche d'une impression`_.
 
 Vient ensuite ce que Mariner ne peut pas voir : **Le plateau est vide, la cuve remplie et
 le capot fermé ?** ou, s'il connaît la dernière impression, **La dernière impression
-(dragon.ctb) est retirée du plateau, la cuve remplie et le capot fermé ?** **Oui, lancer**
-lance l'impression, **Pas encore** ne lance rien.
+(dragon.ctb) est retirée du plateau, la cuve remplie et le capot fermé ?** **Oui, imprimer** lance l'impression, **Pas encore** ne lance rien.
 
 Si les impressions doivent attendre la bonne température (voir :doc:`home-assistant`) et
-qu'il fait trop froid, il y a **Chauffer puis lancer** et **Lancer maintenant** à la place.
+qu'il fait trop froid, il y a **Chauffer puis imprimer** et **Imprimer maintenant** à la place.
 La page d'accueil affiche ensuite **En attente de la
 bonne température**, avec la température, l'heure jusqu'à laquelle l'impression attend,
-**Abandonner** et **Lancer maintenant**. Si l'impression n'a finalement pas été lancée, la
+**Abandonner** et **Imprimer maintenant**. Si l'impression n'a finalement pas été lancée, la
 page d'accueil dit pourquoi jusqu'à ce que vous appuyiez sur **Compris**.
 
 La page affiche **Impression lancée**. Si l'imprimante ne peut pas démarrer, par exemple
 parce qu'elle imprime déjà, la question reste ouverte et la page dit pourquoi.
+
+.. _help-stop:
 
 Arrêter l'impression
 ~~~~~~~~~~~~~~~~~~~~
@@ -150,18 +171,20 @@ nom du fichier et l'avancement. **Continuer l'impression** la laisse se poursuiv
 peut pas être défait : une impression arrêtée est relancée depuis la première
 couche.
 
+.. _help-files:
+
 Les fichiers
 ------------
 
 La page a pour titre **Fichiers**, avec le dossier où vous êtes dessous (``/`` est le
-dossier de départ). À droite se trouvent **Nouveau dossier** et **Envoyer un
-fichier** ; sur un téléphone, ils n'affichent que leur icône. Dessous, trois boutons
-disent quels fichiers sont listés ; celui qui sert est en couleur :
+dossier de départ). À côté se trouvent **Envoyer un fichier** et **Plus**, qui
+contient ce qui sert moins souvent. Dessous, trois boutons disent quels fichiers sont
+listés ; celui qui sert est en couleur :
 
-* **Tous les fichiers** : les dossiers et leurs fichiers, comme ci-dessous.
-* **Imprimés récemment** : les fichiers déjà imprimés qui sont encore là, quel que soit
+* **Tous** : les dossiers et leurs fichiers, comme ci-dessous.
+* **Récents** : les fichiers déjà imprimés qui sont encore là, quel que soit
   leur dossier, le dernier imprimé d'abord, avec leur image.
-* **Imprimés souvent** : ceux d'entre eux imprimés plus d'une fois, le plus souvent
+* **Fréquents** : ceux d'entre eux imprimés plus d'une fois, le plus souvent
   d'abord.
 
 Mariner compte les impressions d'un fichier par son nom et son dossier, et continue de
@@ -173,11 +196,11 @@ Le champ **Partie d'un nom** ne laisse que ce qui la contient dans son nom, sans
 compte des majuscules ni des accents, dans le dossier où vous êtes ou parmi les fichiers
 déjà imprimés. S'il n'y a rien, la page affiche **Aucun nom ne contient cela ici.**
 
-Pour tous les fichiers, il y a **Nouveau dossier**, et le menu **Trier par** propose six choix : **Plus récents d'abord** (par défaut), **Plus
+Pour tous les fichiers, le menu **Trier par** propose six choix : **Plus récents d'abord** (par défaut), **Plus
 anciens d'abord**, **Nom, de A à Z**, **Nom, de Z à A**, **Plus gros d'abord** et
-**Plus petits d'abord**. Le bouton **Afficher les fichiers cachés** (sur un
-téléphone, un œil) est enfoncé au départ, et les fichiers dont le nom commence par
-un point sont listés ; appuyez dessus pour les masquer. Si vous les masquez et qu'il
+**Plus petits d'abord**. Dans **Plus**, la case **Afficher les fichiers cachés** est
+cochée au départ, et les fichiers dont le nom commence par un point sont listés ;
+décochez-la pour les masquer. Si vous les masquez et qu'il
 ne reste que des fichiers cachés, la page affiche **Il n'y a ici que des fichiers
 cachés. Affichez-les pour les voir.** Le navigateur garde ces deux choix pour la
 visite suivante.
@@ -185,18 +208,18 @@ visite suivante.
 Les dossiers viennent en premier, puis les fichiers. Un dossier affiche son nom et sa
 date ; appuyez dessus pour l'ouvrir, et sur la première ligne, marquée ``..``, pour
 remonter. Un fichier affiche une image de ce qu'il imprime (une icône s'il n'y en a pas
-encore : elles ne sont pas faites pendant une impression), son nom, sa durée d'impression, sa taille et sa date ; la
-durée d'impression et la date sont masquées sur un téléphone. **Imprimable** signale
-un fichier que l'imprimante peut imprimer. Un dossier vide affiche **Ce dossier est
+encore : elles ne sont pas faites pendant une impression), son nom, sa durée d'impression, sa taille et sa date ; la date
+est masquée sur un téléphone. **Non imprimable** signale
+un fichier que l'imprimante ne peut pas imprimer. Un dossier vide affiche **Ce dossier est
 vide.** Pendant le chargement de la liste, la page affiche **Chargement des
 fichiers…**. Si la liste ne peut pas être lue, la page affiche **Impossible d'afficher
 les fichiers**, avec le bouton **Réessayer**.
 
-**Nouveau dossier** ouvre une fenêtre avec le champ **Nom du dossier**, les boutons
+**Nouveau dossier**, dans **Plus**, ouvre une fenêtre avec le champ **Nom du dossier**, les boutons
 **Créer** (**Création…** pendant le travail) et **Annuler**, puis la page affiche
 **Dossier créé**.
 
-Dans un dossier, **Renommer ou déplacer** (sur un téléphone, un crayon) donne un autre nom
+Dans un dossier, **Renommer ou déplacer ce dossier**, dans **Plus**, donne un autre nom
 au dossier ou le met dans un autre, avec tout ce qu'il contient. La fenêtre qui s'ouvre
 est décrite sous `Un fichier`_. Sous le dossier où vous êtes, la page dit la place qui
 reste sur le disque, par exemple **2 Go libres**.
@@ -221,6 +244,8 @@ pas**) : **Remplacer quand même** continue, **Annuler** garde le fichier en pl
 Ne continuez que si l'imprimante est éteinte : si elle imprime le fichier, l'impression
 est ratée.
 
+.. _help-file:
+
 Un fichier
 ----------
 
@@ -229,8 +254,9 @@ que l'imprimante peut imprimer, elle montre un aperçu de l'impression et ses
 chiffres : **Couches**, **Durée d'impression**, **Hauteur**, l'heure à
 laquelle elle **Finirait vers** si vous la lanciez maintenant et, si le fichier l'indique, la **Résine
 nécessaire**, avec le **Coût de la résine** si un prix est réglé (voir
-:doc:`configuration`). En bas, deux boutons :
-**Supprimer**, et, pour un fichier imprimable, **Lancer l'impression**.
+:doc:`configuration`). En bas, **Plus**, avec **Renommer ou déplacer** et
+**Supprimer**, et, pour un fichier imprimable, **Imprimer**. Ils restent en vue, si longue
+que soit la fenêtre.
 
 Pour un fichier déjà imprimé, une ligne dit comment ses impressions se sont passées et
 quand la dernière a fini, et, si le fichier a été remplacé depuis, **Le fichier a été
@@ -247,12 +273,13 @@ entre-temps, ce fichier est refusé et doit être envoyé de nouveau. Si l'impri
 (**L'imprimante ne répond pas**), et **Enregistrer quand même** continue : seulement si
 l'imprimante est éteinte.
 
-**Lancer l'impression** pose la question décrite dans `Avant de lancer une impression`_, puis vous
+**Imprimer** pose la question décrite dans `Avant de lancer une impression`_, puis vous
 mène à la page d'accueil.
 
 Si le fichier a été tranché pour une imprimante dont l'écran est différent, la
 fenêtre affiche **Ce fichier semble prévu pour une autre imprimante**, avec ce qui
-diffère, et le bouton qui lance l'impression devient **Lancer quand même**. Vous n'avez rien à indiquer à
+diffère, et dans la question qui suit, le bouton qui lance l'impression devient
+**Imprimer quand même**. Vous n'avez rien à indiquer à
 Mariner : il apprend l'écran de votre imprimante grâce aux impressions qui s'y sont
 terminées. Avant la première, il ne dit rien, sauf si le modèle de l'imprimante est
 choisi (voir `Réglages : Imprimante`_) ou si ``[sdcp] resolution`` ou ``xyz_size``
@@ -271,6 +298,8 @@ supprimé** ; **Annuler** le garde. La suppression d'un fichier en cours d'impr
 l'imprimante ne répond pas, la page redemande (**L'imprimante ne répond pas**) et
 **Supprimer quand même** continue : le même avertissement que plus haut, ne
 continuez que si l'imprimante est éteinte.
+
+.. _help-holds:
 
 Vérifier l'accroche d'une impression
 ------------------------------------
@@ -292,8 +321,8 @@ seule dans la question posée avant de la lancer.
   plat, de 3 mm de large au plus : des picots sur une plaque qu'une partie plus large
   recouvre ensuite, ou des chevilles à côté d'une pièce sur supports. Pour elles, laissez
   la case décochée.
-* Ce que vous faites : la page d'accueil affiche **Allez voir si l'impression tient
-  au plateau**. Si les supports tiennent partout, appuyez sur **Reprendre**. S'il en
+* Ce que vous faites : la page d'accueil demande **L'impression tient-elle au
+  plateau ?** Allez voir. Si les supports tiennent partout, appuyez sur **Reprendre**. S'il en
   manque ou s'ils se sont décollés, appuyez sur **Arrêter**. L'impression
   reste en pause jusqu'à votre décision, et Mariner ne la remet pas en pause.
 
@@ -303,6 +332,8 @@ pas mise en pause. Les fichiers autres que ``.ctb`` non plus, et rien n'est mis 
 si Mariner redémarre entre-temps, si l'imprimante cesse de répondre une demi-minute ou
 plus avant la pause, ou si ``[follow] enabled`` vaut ``false``.
 
+.. _help-history:
+
 L'historique
 ------------
 
@@ -311,13 +342,15 @@ la plus récente d'abord, quel que soit l'endroit d'où elles ont été lancées
 a rien à remplir : Mariner note chacune tout seul. Celle qui est en cours est sur la
 page d'accueil.
 
-* Chaque impression donne une image de ce qu'elle a imprimé, tant que son fichier est là :
-  pour une impression interrompue, éclairée à peu près jusqu'où elle s'est arrêtée. À côté
-  se trouvent son fichier, **Terminée**, **Interrompue** ou **Issue
-  inconnue** comme sur la page d'accueil, le jour et l'heure de son début, sa durée,
-  ses couches, et le volume, le poids et le coût de la résine utilisée.
+* Chaque impression est une ligne, avec une image de ce qu'elle a imprimé tant que son
+  fichier est là : pour une impression arrêtée, éclairée à peu près jusqu'où elle s'est
+  arrêtée. À côté se trouvent son fichier, **Terminée**, **Arrêtée** ou **Issue inconnue**
+  comme sur la page d'accueil, sa durée et son coût.
+* Appuyez sur une ligne pour l'ouvrir : le jour et l'heure de son début, ses couches, et le
+  volume, le poids et le coût de la résine utilisée. **Réimprimer** relance le même fichier,
+  après la question posée avant chaque impression.
 * La résine est une estimation : ce que le trancheur a écrit dans le fichier ou, pour
-  une impression interrompue, la part des couches atteinte. Elle est notée pendant
+  une impression arrêtée, la part des couches atteinte. Elle est notée pendant
   l'impression et reste quand le fichier est supprimé. Si le fichier ne dit rien, ou
   pour une impression plus ancienne que cette page, elle n'est pas affichée.
 * La température la plus basse et la plus haute pendant l'impression, si Home Assistant
@@ -338,9 +371,17 @@ gardé**.
 La page Réglages
 ----------------
 
-La page a pour titre **Réglages** et compte seize parties, chacune une ligne qui s'ouvre
-quand vous appuyez dessus. **Entretien** est ouverte dès le départ. Une modification est
-conservée quand vous appuyez sur son bouton ou cochez sa case, et la page le dit.
+La page a pour titre **Réglages** et a huit onglets : **Entretien**, **Imprimante**,
+**Équipements**, **Résines**, **Fichiers**, **Accès**, **Apparence** et **Ordinateur**. Sur un
+téléphone ou une tablette, ils sont en rangée sous le titre, et la rangée glisse sur le
+côté ; sur un ordinateur, en colonne à gauche. Un point sur **Entretien** dit qu'il y a
+quelque chose à regarder.
+
+Une modification est conservée quand vous appuyez sur son bouton ou cochez sa case, et la
+page le dit. Ce que vous avez tapé dans un onglet sans l'enregistrer est encore là quand
+vous revenez à cet onglet, tant que vous restez dans les réglages.
+
+.. _help-settings-upkeep:
 
 Réglages : Entretien
 ~~~~~~~~~~~~~~~~~~~~
@@ -359,7 +400,8 @@ Ce qui s'use est compté ici, sans rien avoir à faire.
 Chacun dit depuis quand il compte : ce qui a été fait avant n'est pas connu. Mariner
 commence avec les impressions de son historique.
 
-Pour avoir un rappel, tapez après combien, puis appuyez sur **Enregistrer**. C'est à vous
+Pour avoir un rappel, appuyez sur **Ajouter un rappel**, tapez après combien, puis appuyez
+sur **Enregistrer**. C'est à vous
 de choisir ce nombre, d'après ce que dit le fabricant de la pièce. Comme repère pour le film,
 Anycubic indique pour les siens `environ dix mille couches en FEP et trente mille en nFEP et ACF
 <https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
@@ -367,17 +409,22 @@ Une jauge
 montre alors où cela en est. Une fois le nombre atteint, la page d'accueil le dit, avec **Voir l'entretien** qui mène ici, et la fenêtre d'un fichier prévient quand le film
 l'atteindra pendant cette impression. C'est une invitation à aller regarder : un compte ne
 dit pas ce qui est usé, et aucune impression n'est retenue. Laissez vide pour ne pas avoir
-de rappel.
+de rappel. **Modifier le rappel** rouvre le même champ.
 
-Appuyez sur **Le film a été changé**, **L'écran a été changé** ou **Le filtre a été changé**
-quand c'est fait : ce compte repart de zéro. **Revenir en arrière** l'annule. Le filtre a son
+Quand le rappel arrive, ici et sur la page d'accueil, il y a deux boutons. **Encore bon**
+sert quand vous avez regardé et qu'il n'y a rien à changer : le rappel revient un peu plus
+tard, après un dixième de plus du nombre choisi. **Changé** sert quand vous l'avez changé :
+ce compte repart de zéro. **Revenir en arrière** l'annule. **Changé** est ici le reste du
+temps aussi. Le filtre a son
 bouton une fois qu'un rappel est enregistré pour lui : avant, Mariner ne sait pas qu'il y en a
 un.
 
 Un programme lit tout cela à ``GET /api/upkeep``, et dit une chose à la fois à
-``POST /api/upkeep/film``, ``screen`` ou ``filter`` : ``{"changed": true}``, ``{"undo": true}``
+``POST /api/upkeep/film``, ``screen`` ou ``filter`` : ``{"changed": true}``, ``{"good": true}``, ``{"undo": true}``
 ou ``{"limit": 30000}``, en couches pour le film et en heures pour les autres, ``null`` pour
 n'avoir aucun rappel.
+
+.. _help-settings-printer:
 
 Réglages : Imprimante
 ~~~~~~~~~~~~~~~~~~~~~
@@ -414,40 +461,48 @@ profil** enregistre celui qui sert, pour le transmettre. Comment s'écrit un tel
 imprimante qui le permet (voir :ref:`Imprimantes jointes par le réseau`). Donnez l'**Adresse de l'imprimante**, et le **Mot de passe de l'imprimante** s'il y en a un, puis **Enregistrer et essayer** dit aussitôt si l'imprimante
 répond. Cette partie ne s'affiche que sur le réseau local.
 
-Réglages : Apparence
-~~~~~~~~~~~~~~~~~~~~
-
-Chaque choix est fait tout de suite, signalé par une coche et gardé par le navigateur.
-
-* **Fond de la page** : **Sombre**, tant que vous n'avez rien choisi, **Clair**, ou **Comme
-  l'appareil**, qui passe de l'un à l'autre avec lui.
-* **Couleurs**, pour les boutons, la page où vous êtes, les interrupteurs et les jauges :
-  **Turquoise**, **Orange**, **Jaune**, **Rouge**, **Vert**, **Arc-en-ciel**, **Ours** (les
-  couleurs du drapeau de la communauté ours) ou **Grande lisibilité**. Ce dernier est pour
-  qui voit mal : noir et blanc seulement, contours épais, lettres plus grandes, et ce qui est
-  choisi est souligné.
-* **Marques** : des couleurs approchantes de celles d'*Elegoo*, *Anycubic*, *Phrozen*,
-  *Prusa* et *Formlabs*, sans lien avec ces marques.
-* **Police de caractères** : *Outfit, Atkinson Hyperlegible* (**Des titres ronds, et un texte
-  aux lettres qui ne se confondent pas**), *Atkinson Hyperlegible* (**Des lettres dessinées
-  pour ne pas se confondre, titres compris**) ou *OpenDyslexic* (**Des lettres lestées, pour
-  les lecteurs dyslexiques**).
-
-Tant que vous n'avez pas choisi de couleurs, la page prend celles du modèle de
-l'imprimante, s'il en a : orange pour une Elegoo Saturn, rouge pour une Mars, vert pour une
-Anycubic Photon, et celles de la marque pour une Phrozen, une Prusa ou une Formlabs. Si
-votre appareil demande plus de contraste, la page commence plutôt par **Grande
-lisibilité**.
-
-**Langue** : *English* ou
-*Français* ; la première fois, la page utilise la langue de votre navigateur si elle
-la propose. Avant la connexion, la palette en haut à droite offre les mêmes choix.
+.. _help-settings-prints:
 
 Réglages : Impressions
 ~~~~~~~~~~~~~~~~~~~~~~
 
-Une seule case, **Faire une pause pour vérifier l'accroche au plateau**, décochée au
+Dans l'onglet **Imprimante**. Une seule case, **Faire une pause pour vérifier l'accroche au
+plateau**, décochée au
 départ : voir `Vérifier l'accroche d'une impression`_.
+
+.. _help-settings-home-assistant:
+
+Réglages : Home Assistant
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Dans l'onglet **Équipements**. Le lien avec Home Assistant, pour un message quand une impression a besoin de vous :
+huit champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
+**Notification à utiliser (facultatif)**, **Capteur de température (facultatif)**,
+**Script à lancer à chaque événement (facultatif)**, **Chauffage à éteindre après une
+impression (facultatif)**, **Ventilation à garder allumée avec l'imprimante
+(facultatif)** et **Lumière près de l'imprimante (facultatif)**. Un chauffage ajoute un champ, **Minuterie qui limite le chauffage**, une
+case, **Allumer le chauffage à l'arrivée d'un fichier**, et le temps pendant lequel il
+attend une impression. Une ventilation ajoute **Minuterie qui éteint la ventilation** et
+le temps pendant lequel elle continue après l'imprimante.
+Une lumière en couleur ajoute une case, pour lui donner la couleur de l'impression.
+**Enregistrer et essayer** les garde, envoie un message d'essai et dit
+comment cela s'est passé. Une fois relié, **Retirer le lien** l'annule.
+Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.
+
+.. _help-settings-cameras:
+
+Réglages : Caméras
+~~~~~~~~~~~~~~~~~~
+
+Dans l'onglet **Équipements**. Les caméras dont l'image est sur la page d'accueil, chacune avec ce qu'elle voit en ce
+moment et un bouton pour la retirer. Pour en ajouter une, choisissez où elle est, sur le
+réseau ou **Sur le connecteur à nappe du Raspberry Pi**, remplissez **Nom de la caméra** et
+**Adresse de l'image**, ou **Numéro de la caméra**, puis appuyez sur **Ajouter cette
+caméra**. Dessous, **Timelapse des impressions** fait faire une vidéo de chaque
+impression : choisissez la **Caméra du timelapse**, puis appuyez sur **Enregistrer le
+timelapse**. Depuis Internet, rien de cela ne peut être changé. Voir :doc:`cameras`.
+
+.. _help-settings-resins:
 
 Réglages : Résines
 ~~~~~~~~~~~~~~~~~~
@@ -461,10 +516,21 @@ fini : il est affiché avec la dernière impression et dans l'historique. Pour 
 autre couleur à une résine, ajoutez-la de nouveau sous le même nom. **Retirer** l'enlève
 de la liste ; les impressions faites avec elle gardent son nom.
 
+.. _help-settings-files:
+
+Réglages : Fichiers
+~~~~~~~~~~~~~~~~~~~
+
+Une seule case, **Ne pas demander quand l'imprimante ne répond pas**. Cochée, remplacer
+ou supprimer un fichier se fait quand l'imprimante est muette, sans la question
+ci-dessus. Un fichier en cours d'impression reste protégé quand l'imprimante répond.
+
+.. _help-settings-slicers:
+
 Réglages : Trancheurs
 ~~~~~~~~~~~~~~~~~~~~~
 
-Deux cases, **UVtools** et **Lychee et ChiTuBox (SDCP)** : chacune permet à ces trancheurs
+Dans l'onglet **Fichiers**. Deux cases, **UVtools** et **Lychee et ChiTuBox (SDCP)** : chacune permet à ces trancheurs
 d'envoyer des fichiers et des commandes sans mot de passe. Décochez celles que vous
 n'utilisez pas ; voir :doc:`la page sur l'impression en réseau <network-printing>`. Une modification attend un redémarrage :
 un avis en haut affiche **Ce changement prendra effet au prochain démarrage de
@@ -475,57 +541,23 @@ impression en cours continue ; un fichier en cours d'envoi est perdu. Quand Mar
 n'est pas lancé comme un service, la page demande de le redémarrer de la façon dont il
 a été lancé.
 
-Réglages : Fichiers
-~~~~~~~~~~~~~~~~~~~
+.. _help-settings-password:
 
-Une seule case, **Ne pas demander quand l'imprimante ne répond pas**. Cochée, remplacer
-ou supprimer un fichier se fait quand l'imprimante est muette, sans la question
-ci-dessus. Un fichier en cours d'impression reste protégé quand l'imprimante répond.
+Réglages : Mot de passe
+~~~~~~~~~~~~~~~~~~~~~~~
 
-Réglages : Home Assistant
-~~~~~~~~~~~~~~~~~~~~~~~~~
+Dans l'onglet **Accès**. Trois champs, **Mot de passe actuel**, **Nouveau mot de passe** et **Répéter le nouveau
+mot de passe**, et le bouton **Changer le mot de passe**. Une fois changé, la page
+affiche **Mot de passe changé. Les autres navigateurs ont été déconnectés.** Ces
+navigateurs se reconnectent avec le nouveau. **Se déconnecter** met fin tout de suite à
+la session de ce navigateur, sans demander.
 
-Le lien avec Home Assistant, pour un message quand une impression a besoin de vous :
-huit champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
-**Notification à utiliser (facultatif)**, **Capteur de température (facultatif)**,
-**Script à lancer à chaque événement (facultatif)**, **Chauffage à éteindre après une
-impression (facultatif)**, **Ventilation à garder allumée avec l'imprimante
-(facultatif)** et **Lumière près de l'imprimante (facultatif)**. Un chauffage ajoute un champ, **Minuterie qui limite le chauffage**, une
-case, **Allumer le chauffage à l'arrivée d'un fichier**, et le temps pendant lequel il
-attend une impression. Une ventilation ajoute **Minuterie qui éteint la ventilation** et
-le temps pendant lequel elle continue après l'imprimante.
-Une lumière en couleur ajoute une case, pour lui donner la couleur de l'impression.
-**Enregistrer et essayer** les garde, envoie un message d'essai et dit
-comment cela s'est passé. Une fois relié, **Retirer le lien et son jeton** l'annule.
-Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.
-
-Réglages : Caméras
-~~~~~~~~~~~~~~~~~~
-
-Les caméras dont l'image est sur la page d'accueil, chacune avec ce qu'elle voit en ce
-moment et un bouton pour la retirer. Pour en ajouter une, choisissez où elle est, sur le
-réseau ou **Sur le connecteur à nappe du Raspberry Pi**, remplissez **Nom de la caméra** et
-**Adresse de l'image**, ou **Numéro de la caméra**, puis appuyez sur **Ajouter cette
-caméra**. Dessous, **Timelapse des impressions** fait faire une vidéo de chaque
-impression : choisissez la **Caméra du timelapse**, puis appuyez sur **Enregistrer le
-timelapse**. Depuis Internet, rien de cela ne peut être changé. Voir :doc:`cameras`.
-
-Réglages : Code à usage unique
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Indique si un code à usage unique est configuré ; il est demandé, en plus du mot de
-passe, depuis Internet (voir :doc:`internet`). **Configurer un code à usage unique** vous
-guide à travers l'application de votre téléphone. Une fois le code configuré, les
-boutons sont **Changer de téléphone** et **Retirer le code à usage unique**. Chacun
-demande le mot de passe. Retirer le code ne peut pas être défait, et personne ne se
-connecte alors depuis Internet avec le seul mot de passe. Depuis Internet, il n'y a
-pas de boutons : la page affiche **Il se configure et se retire uniquement depuis le
-réseau local.**
+.. _help-settings-keys:
 
 Réglages : Clés d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Liste vos clés d'accès, chacune avec son bouton **Supprimer**. Le bouton **Ajouter une
+Dans l'onglet **Accès**. Liste vos clés d'accès, chacune avec son bouton **Supprimer**. Le bouton **Ajouter une
 clé d'accès**, avec le champ **Nom de la clé (facultatif)**, n'apparaît que sur la page
 ouverte au nom public de Mariner, en HTTPS ; ailleurs, cette partie indique ce
 qui manque : le nom, avec **Copier la commande** pour celle qui le met en place, le
@@ -535,27 +567,99 @@ que Mariner a un nom public. Ajouter, supprimer et cette case demandent le mot
 de passe. Voir :doc:`password-and-settings`, et
 :doc:`internet` pour le nom public.
 
+.. _help-settings-code:
+
+Réglages : Code à usage unique
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Dans l'onglet **Accès**. Indique si un code à usage unique est configuré ; il est demandé, en plus du mot de
+passe, depuis Internet (voir :doc:`internet`). **Configurer le code** vous
+guide à travers l'application de votre téléphone. Une fois le code configuré, les
+boutons sont **Changer de téléphone** et **Retirer le code**. Chacun
+demande le mot de passe. Retirer le code ne peut pas être défait, et personne ne se
+connecte alors depuis Internet avec le seul mot de passe. Depuis Internet, il n'y a
+pas de boutons : la page affiche **Il se configure et se retire uniquement depuis le
+réseau local.**
+
+.. _help-settings-sign-ins:
+
 Réglages : Connexions récentes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Un tableau avec **Quand**, **Quoi** et **D'où**, ou **Rien pour l'instant.** C'est là
+Dans l'onglet **Accès**. Un tableau avec **Quand**, **Quoi** et **D'où**, ou **Rien pour l'instant.** C'est là
 qu'il faut regarder si vous pensez que quelqu'un d'autre a essayé votre mot de passe.
 
-Réglages : Mot de passe
-~~~~~~~~~~~~~~~~~~~~~~~
+.. _help-settings-appearance:
 
-Trois champs, **Mot de passe actuel**, **Nouveau mot de passe** et **Répéter le nouveau
-mot de passe**, et le bouton **Changer le mot de passe**. Une fois changé, la page
-affiche **Mot de passe changé. Les autres navigateurs ont été déconnectés.** Ces
-navigateurs se reconnectent avec le nouveau. **Se déconnecter** met fin tout de suite à
-la session de ce navigateur, sans demander.
+Réglages : Apparence
+~~~~~~~~~~~~~~~~~~~~
+
+Chaque choix est fait tout de suite, signalé par une coche et gardé par le navigateur.
+
+* **Fond de la page** : **Sombre**, tant que vous n'avez rien choisi, **Clair**, ou **Comme
+  l'appareil**, qui passe de l'un à l'autre avec lui.
+* **Couleurs**, pour les boutons, la page où vous êtes, les interrupteurs et les jauges :
+  **Nacre**, tant que rien d'autre n'est choisi, **Turquoise**, **Orange**, **Jaune**, **Rouge**, **Vert**, **Arc-en-ciel**, **Ours** (les
+  couleurs du drapeau de la communauté ours) ou **Grande lisibilité**. Ce dernier est pour
+  qui voit mal : noir et blanc seulement, contours épais, lettres plus grandes, et ce qui est
+  choisi est souligné.
+* **Marques** : des couleurs approchantes de celles d'*Elegoo*, *Anycubic*, *Phrozen*,
+  *Prusa* et *Formlabs*, sans lien avec ces marques.
+* **Police de caractères** : *Outfit, Atkinson Hyperlegible* (**Des titres ronds, et un texte
+  aux lettres qui ne se confondent pas**), *Atkinson Hyperlegible* (**Des lettres dessinées
+  pour ne pas se confondre, titres compris**) ou *OpenDyslexic* (**Des lettres lestées, pour
+  les lecteurs dyslexiques**).
+
+Tant que vous n'avez pas choisi de couleurs, la page prend celles du modèle de
+l'imprimante, s'il en a, avant **Nacre** : orange pour une Elegoo Saturn, rouge pour une Mars, vert pour une
+Anycubic Photon, et celles de la marque pour une Phrozen, une Prusa ou une Formlabs. Si
+votre appareil demande plus de contraste, la page commence plutôt par **Grande
+lisibilité**.
+
+**Langue** : *English* ou
+*Français* ; la première fois, la page utilise la langue de votre navigateur si elle
+la propose. Avant la connexion, la palette en haut à droite offre les mêmes choix.
+
+.. _help-settings-version:
 
 Réglages : Version de Mariner
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Chercher une nouvelle version**, puis **Mettre à jour** s'il y en a une : voir
+Dans l'onglet **Ordinateur**. **Chercher une nouvelle version**, puis **Mettre à jour** s'il y en a une : voir
 :ref:`Mettre à jour depuis la page`. Cette partie n'est là que si Mariner peut être mis à
 jour depuis sa page.
+
+.. _help-settings-diagnostics:
+
+Réglages : Diagnostic
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Dans l'onglet **Ordinateur**. Ce que Mariner sait de l'imprimante et de l'ordinateur qui le fait tourner, pour voir
+pourquoi l'imprimante ne répond pas ou refuse un fichier : la version de Mariner ; le
+modèle, le système et l'alimentation de l'ordinateur (**Sous-tension : utilisez une
+alimentation prévue pour le Raspberry Pi.** quand elle est en sous-tension à cet
+instant, **Pas de sous-tension en ce moment** sinon : la valeur est celle de
+l'instant, et une baisse passée n'est pas gardée) ; le port série et
+s'il s'est ouvert ; ce que l'imprimante a été vue faire en dernier et son micrologiciel ;
+la place libre du disque des fichiers et du dossier où attendent les envois. Elle se
+termine par deux tableaux, **Derniers échanges avec l'imprimante** et **Derniers
+problèmes notés par Mariner**, ou **Aucun depuis le démarrage de Mariner.** Une
+commande envoyée sans attendre de réponse, comme le redémarrage de l'imprimante,
+s'affiche **(envoyée ; pas de réponse attendue)**.
+
+Elle est lue à l'ouverture de l'onglet, et de nouveau quand vous appuyez sur **Relire** ; la
+page dit à quel moment. Rien n'est demandé à l'imprimante pour cela tant que Mariner
+sait qu'une impression est en cours, ou sans état récent de l'imprimante (vue prête il y
+a moins de 10 secondes). Quand le micrologiciel manque, **Non demandé : l'imprimante
+n'a pas été vue ces derniers instants. Ouvrez la page d'accueil, puis revenez aussitôt
+sur cette page.** dit ce qui le remplit ; **Inconnu** dit qu'il n'y a rien à faire :
+une impression est en cours, l'imprimante est éteinte, ou elle ne l'a pas donné.
+**Télécharger le rapport** enregistre la même chose dans un fichier texte, en anglais,
+à joindre à une demande d'aide ; voir :ref:`Demander de l'aide`. La
+page d'accueil y renvoie (**Voir le diagnostic**) quand l'imprimante ne répond pas.
+Depuis Internet, cette partie est refusée ; voir :doc:`internet`.
+
+.. _help-settings-computer:
 
 Réglages : Ordinateur
 ~~~~~~~~~~~~~~~~~~~~~
@@ -572,33 +676,5 @@ d'imprimer une fois qu'elle a reçu tout le fichier : rien de plus n'est alors 
 une mise à jour de Mariner. Depuis Internet, il n'y a pas de boutons, et la page
 affiche **L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.**, sauf
 si ``host_commands`` est activé dans le fichier de configuration (voir :doc:`internet`).
-
-Réglages : Diagnostic
-~~~~~~~~~~~~~~~~~~~~~~~
-
-Ce que Mariner sait de l'imprimante et de l'ordinateur qui le fait tourner, pour voir
-pourquoi l'imprimante ne répond pas ou refuse un fichier : la version de Mariner ; le
-modèle, le système et l'alimentation de l'ordinateur (**Sous-tension : utilisez une
-alimentation prévue pour le Raspberry Pi.** quand elle est en sous-tension à cet
-instant, **Pas de sous-tension en ce moment** sinon : la valeur est celle de
-l'instant, et une baisse passée n'est pas gardée) ; le port série et
-s'il s'est ouvert ; ce que l'imprimante a été vue faire en dernier et son micrologiciel ;
-la place libre du disque des fichiers et du dossier où attendent les envois. Elle se
-termine par deux tableaux, **Derniers échanges avec l'imprimante** et **Derniers
-problèmes notés par Mariner**, ou **Aucun depuis le démarrage de Mariner.** Une
-commande envoyée sans attendre de réponse, comme le redémarrage de l'imprimante,
-s'affiche **(envoyée ; pas de réponse attendue)**.
-
-Elle est lue à l'ouverture de la page, et de nouveau quand vous appuyez sur **Relire** ; la
-page dit à quel moment. Rien n'est demandé à l'imprimante pour cela tant que Mariner
-sait qu'une impression est en cours, ou sans état récent de l'imprimante (vue prête il y
-a moins de 10 secondes). Quand le micrologiciel manque, **Non demandé : l'imprimante
-n'a pas été vue ces derniers instants. Ouvrez la page d'accueil, puis revenez aussitôt
-sur cette page.** dit ce qui le remplit ; **Inconnu** dit qu'il n'y a rien à faire :
-une impression est en cours, l'imprimante est éteinte, ou elle ne l'a pas donné.
-**Télécharger le rapport** enregistre la même chose dans un fichier texte, en anglais,
-à joindre à une demande d'aide ; voir :ref:`Demander de l'aide`. La
-page d'accueil y renvoie (**Voir le diagnostic**) quand l'imprimante ne répond pas.
-Depuis Internet, cette partie est refusée ; voir :doc:`internet`.
 
 Page suivante : :doc:`password-and-settings`.

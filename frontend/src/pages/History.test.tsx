@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import History from "./History";
 import { api, ApiError, type LastPrint, type PrintHistory } from "@/lib/api";
 import { LANGUAGE_KEY, LanguageProvider } from "@/lib/i18n";
@@ -73,11 +74,13 @@ function renderHistory(
 ) {
   return render(
     <QueryClientProvider client={client}>
-      <LanguageProvider>
-        <main id="content" tabIndex={-1}>
-          <History />
-        </main>
-      </LanguageProvider>
+      <MemoryRouter>
+        <LanguageProvider>
+          <main id="content" tabIndex={-1}>
+            <History />
+          </main>
+        </LanguageProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -86,6 +89,11 @@ describe("History", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
+    vi.spyOn(api, "printStatus").mockResolvedValue({
+      state: "IDLE",
+      selected_file: "",
+      progress: 0,
+    });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -161,13 +169,26 @@ describe("History", () => {
     expect(screen.queryByText(/not counted/)).toBeNull();
   });
 
-  it("is read alone: nothing to fill in or to press", async () => {
+  it("opens a print on the rest, and prints it again after asking", async () => {
     vi.spyOn(api, "printHistory").mockResolvedValue(kept);
+    vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
+    const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
     renderHistory();
-    await screen.findByText("dragon.ctb");
-    expect(document.querySelector("button, input, select, textarea")).toBe(
-      null,
-    );
+    const name = await screen.findByText("dragon.ctb");
+    const line = name.closest("details")!;
+    expect(line).not.toHaveAttribute("open");
+    expect(within(line).getByText("Layers")).not.toBeVisible();
+    fireEvent.click(name);
+    expect(within(line).getByText("Layers")).toBeVisible();
+    fireEvent.click(within(line).getByRole("button", { name: "Print again" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Print dragon.ctb?" }),
+    ).toBeVisible();
+    expect(start).not.toHaveBeenCalled();
+    // Not of a file that is gone.
+    const lost = screen.getByText("lost.ctb").closest("details")!;
+    fireEvent.click(screen.getByText("lost.ctb"));
+    expect(within(lost).queryByRole("button")).toBeNull();
   });
 
   it("says that there is no print yet", async () => {

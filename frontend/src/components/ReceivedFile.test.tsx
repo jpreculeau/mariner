@@ -145,7 +145,7 @@ describe("the file received last", () => {
     draw();
     expect(screen.getByRole("heading", { name: "bust.ctb" })).toBeVisible();
     expect(screen.getByText(/^Received at/)).toBeVisible();
-    expect(await screen.findByText("34.0 ml")).toBeVisible();
+    expect(await screen.findByText(/34 ml/)).toBeVisible();
     expect(screen.getByText("Would end around")).toBeVisible();
   });
 
@@ -156,7 +156,7 @@ describe("the file received last", () => {
     for (const known of [
       "Print bust.ctb?",
       "Made for your printer (ELEGOO Saturn S)",
-      "Takes 34.0 ml of resin: a full vat holds enough",
+      "Takes 34 ml of resin: a full vat holds enough",
       "21.4 °C",
       "Would end around",
       "Is the plate empty, the vat filled, and the lid closed?",
@@ -182,13 +182,13 @@ describe("the file received last", () => {
 
   it("shows what came last under the same name", async () => {
     const resend = draw();
-    expect(await screen.findByText("34.0 ml")).toBeVisible();
+    expect(await screen.findByText(/34 ml/)).toBeVisible();
     vi.mocked(api.fileDetails).mockResolvedValue({
       ...details,
       resin_volume_ml: 99,
     });
     resend({ ...file, last_modified: file.last_modified + 60 });
-    expect(await screen.findByText("99.0 ml")).toBeVisible();
+    expect(await screen.findByText(/99 ml/)).toBeVisible();
     // The question reads it again too, and nothing starts before that.
     await ask();
     await screen.findByText(/^Takes 99/);
@@ -226,7 +226,7 @@ describe("the file received last", () => {
     draw({ adhesion_check: null }, false);
     const dialog = await ask();
     await waitFor(() =>
-      expect(dialog).toHaveTextContent("Takes 34.0 ml of resin"),
+      expect(dialog).toHaveTextContent("Takes 34 ml of resin"),
     );
     expect(dialog).not.toHaveTextContent(/Made for|full vat|Pause to check/);
   });
@@ -243,7 +243,7 @@ describe("the file received last", () => {
       vat_ml: 20,
     });
     const dialog = await ask();
-    await yes("Start print anyway");
+    await yes("Print anyway");
     expect(dialog).toHaveTextContent("it was sliced for Other");
     expect(dialog).toHaveTextContent("more resin than the vat holds (20 ml)");
     expect(dialog).not.toHaveTextContent(/Made for|Takes/);
@@ -498,7 +498,10 @@ describe("the file received last", () => {
     await screen.findByText(/Made for/);
     fireEvent.click(await yes());
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("The printer did not answer."),
+      expect(toast.error).toHaveBeenCalledWith(
+        "The printer did not answer.",
+        expect.stringMatching(/^errors\.error-/),
+      ),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
@@ -506,8 +509,9 @@ describe("the file received last", () => {
   it("opens the window of the file for the rest", async () => {
     draw();
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    fireEvent.click(await screen.findByRole("button", { name: "More" }));
     expect(
-      await screen.findByRole("button", { name: "Rename or move" }),
+      screen.getByRole("button", { name: "Rename or move" }),
     ).toBeVisible();
   });
 });

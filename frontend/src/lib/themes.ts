@@ -19,9 +19,13 @@ export interface PrinterTheme {
   /** What is written on it. */
   on: ByGround<Hex>;
   /** What fills a switch that is on, or a gauge, where it is another. */
-  signal?: Hex;
+  signal?: ByGround<Hex>;
   /** To be read, and to draw an edge with. */
   ink: ByGround<Hex>;
+  /** Its colour is hard to see on a dark page. */
+  deep?: boolean;
+  /** From the top of a printed object to its foot, where they are others. */
+  piece?: ByGround<[Hex, Hex]>;
   /** Other colours of the page that go with it, by their name. */
   others?: ByGround<Record<string, Hex>>;
 }
@@ -33,6 +37,14 @@ const both = (colour: Hex) => ({ dark: colour, light: colour });
 // The first is what the stylesheet gives. Those named after a printer keep
 // the name they had, which browsers hold.
 export const themes: PrinterTheme[] = [
+  {
+    id: "pearl",
+    colour: { dark: "#eadfee", light: "#3b4270" },
+    on: { dark: DARK, light: WHITE },
+    signal: { dark: "#b9cde4", light: "#7d86bd" },
+    ink: { dark: "#d8cdea", light: "#3b4270" },
+    piece: { dark: ["#f6e6ef", "#a9c3e2"], light: ["#b3a8dc", "#4a5a94"] },
+  },
   {
     id: "cyan",
     colour: both("#1fc0b0"),
@@ -89,6 +101,7 @@ export const themes: PrinterTheme[] = [
         border: "#3d2c1d",
         input: "#9a8069",
         off: "#574230",
+        "piece-left": "#8a7355",
         secondary: "#3b2a1b",
         accent: "#3b2a1b",
         "muted-foreground": "#c9b6a0",
@@ -117,6 +130,7 @@ export const themes: PrinterTheme[] = [
     colour: { dark: "#ffe100", light: "#00309c" },
     on: { dark: "#000000", light: WHITE },
     ink: { dark: "#ffe100", light: "#00309c" },
+    piece: { dark: ["#ffe100", "#ffe100"], light: ["#00309c", "#00309c"] },
     others: {
       dark: {
         ...plain("#000000", WHITE),
@@ -139,17 +153,19 @@ export const themes: PrinterTheme[] = [
   {
     id: "elegoo",
     brand: "Elegoo",
+    deep: true,
     colour: both("#0035ff"),
     on: both(WHITE),
-    signal: "#35d0ff",
+    signal: both("#35d0ff"),
     ink: { dark: "#8fb0ff", light: "#0035ff" },
   },
   {
     id: "anycubic",
     brand: "Anycubic",
+    deep: true,
     colour: both("#005aff"),
     on: both(WHITE),
-    signal: "#7ba9ff",
+    signal: both("#7ba9ff"),
     ink: { dark: "#a3c3ff", light: "#0047c9" },
   },
   {
@@ -157,7 +173,7 @@ export const themes: PrinterTheme[] = [
     brand: "Phrozen",
     colour: both("#d6964a"),
     on: both(DARK),
-    signal: "#6bbaef",
+    signal: both("#6bbaef"),
     ink: { dark: "#8fccf4", light: "#7d4c10" },
   },
   {
@@ -170,9 +186,10 @@ export const themes: PrinterTheme[] = [
   {
     id: "formlabs",
     brand: "Formlabs",
+    deep: true,
     colour: both("#085cff"),
     on: both(WHITE),
-    signal: "#ff5a00",
+    signal: both("#ff5a00"),
     ink: { dark: "#ff9259", light: "#0648c9" },
   },
 ];
@@ -217,18 +234,50 @@ export function hslOf(hex: Hex): string {
   return `${short(hue * 60)} ${short(saturation * 100)}% ${short(light * 100)}%`;
 }
 
+/** *hex* with that share of another colour in it. */
+const mixed = (hex: Hex, other: Hex, share: number): Hex =>
+  "#" +
+  [1, 3, 5]
+    .map((at) => [hex, other].map((of) => parseInt(of.slice(at, at + 2), 16)))
+    .map(([one, two]) => Math.round(one + (two - one) * share))
+    .map((part) => part.toString(16).padStart(2, "0"))
+    .join("");
+
+/** An object, from its top to its foot: in the colour of the buttons, lit from
+ * above. On a dark page, more so where that colour is deep. */
+function objectIn(
+  { colour, ink, piece, deep }: PrinterTheme,
+  ground: keyof ByGround<Hex>,
+): [Hex, Hex] {
+  if (piece) return piece[ground];
+  const [other, top, foot] =
+    ground === "light"
+      ? ([ink.light, 0.28, 0.72] as const)
+      : deep
+        ? ([WHITE, 0.62, 0.32] as const)
+        : ([WHITE, 0.42, 0] as const);
+  return [
+    mixed(colour[ground], other, top),
+    mixed(colour[ground], other, foot),
+  ];
+}
+
 /** Every colour of the page that goes with the theme. */
 export function coloursOf(
-  { colour, on, signal, ink, others }: PrinterTheme,
+  theme: PrinterTheme,
   ground: keyof ByGround<Hex>,
 ): Record<string, Hex> {
+  const { colour, on, signal, ink, others } = theme;
+  const [top, foot] = objectIn(theme, ground);
   const colours: Record<string, Hex> = {
     primary: colour[ground],
     "primary-foreground": on[ground],
-    signal: signal ?? colour[ground],
+    signal: (signal ?? colour)[ground],
     "signal-ink": ink[ground],
     ring: ink[ground],
     success: ink[ground],
+    "piece-top": top,
+    "piece-foot": foot,
     ...others?.[ground],
   };
   // What is written on a ground goes with it.

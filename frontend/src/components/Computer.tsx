@@ -12,6 +12,7 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { AccessContext } from "@/lib/access";
 import { api, ApiError } from "@/lib/api";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
@@ -57,6 +58,7 @@ export function Computer() {
       if (!saidByThePage(error)) {
         toast.error(
           unanswered ? t("power.noAnswer") : errorText(error, t, lang),
+          helpForError(error),
         );
       }
     } finally {

@@ -28,7 +28,7 @@ export function ReceivedFile({
         large
         className="card-lit h-[min(28vh,18rem)] w-full rounded-none p-3"
       />
-      <div className="grid gap-4 p-5">
+      <div className="grid gap-4 p-4.5">
         <div>
           <p className="text-sm text-muted-foreground">
             {t("received.at", { time: clock(file.last_modified ?? 0) })}

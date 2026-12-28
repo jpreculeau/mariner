@@ -6,6 +6,20 @@ import type { TextKey } from "./en";
  */
 export const fr: Record<TextKey, string> = {
   "app.skipToContent": "Aller au contenu",
+  "help.title": "Aide",
+  "help.open": "Aide sur cet écran",
+  "help.what": "Que faire\u00a0?",
+  "help.search": "Chercher dans l'aide",
+  "help.here": "Sur cet écran",
+  "help.guide": "Tout le guide",
+  "help.none": "Rien dans le guide n'a tous ces mots.",
+  "help.found.many": "{count} endroits trouvés",
+  "help.found.one": "1 endroit trouvé",
+  "help.loading": "Ouverture du guide…",
+  "help.failed": "Le guide n'a pas pu être ouvert.",
+  "help.missing": "Ceci n'est pas dans le guide de cette installation.",
+  "help.all": "Toute l'aide",
+
   "nav.main": "Navigation principale",
   "nav.dashboard": "Accueil",
   "nav.files": "Fichiers",
@@ -24,7 +38,7 @@ export const fr: Record<TextKey, string> = {
   "access.shut.title": "Mariner ne peut pas ouvrir sa page",
   "access.shut.text":
     "Il ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve\u00a0: plutôt que de laisser entrer n'importe qui, il ne laisse entrer personne. Sur l'ordinateur qui le fait tourner, le journal de Mariner indique le dossier\u00a0: donnez-le, avec ce qu'il contient, au compte de Mariner, vérifiez qu'il est accessible en écriture, puis redémarrez Mariner. Cette page s'ouvrira alors toute seule.",
-  "access.key.signIn": "Se connecter avec une clé d'accès",
+  "access.key.signIn": "Utiliser une clé d'accès",
   "access.key.or": "ou avec le mot de passe",
   "access.key.waiting": "Suivez les instructions de votre appareil…",
   "access.key.cancelled":
@@ -76,11 +90,12 @@ export const fr: Record<TextKey, string> = {
   "choose.hint":
     "Au moins 14 caractères. Quelques mots font un bon mot de passe.",
   "choose.repeat": "Répéter le mot de passe",
-  "choose.submit": "Enregistrer le mot de passe",
+  "choose.submit": "Choisir ce mot de passe",
   "choose.submitting": "Enregistrement…",
   "choose.mismatch": "Les deux mots de passe ne sont pas identiques.",
 
   "settings.heading": "Réglages",
+  "settings.access": "Accès",
   "settings.loading": "Lecture des réglages…",
   "settings.loadError": "Les réglages n'ont pas pu être lus",
   "settings.saved": "Enregistré",
@@ -101,13 +116,13 @@ export const fr: Record<TextKey, string> = {
   "settings.prints": "Impressions",
   "settings.adhesion": "Faire une pause pour vérifier l'accroche au plateau",
   "settings.adhesion.hint":
-    "Une seule fois, quelques couches après le début des supports, pour ne laisser aucune marque sur la pièce. L'impression attend ensuite que vous la repreniez ou l'annuliez. Si Mariner n'est pas sûr de l'endroit où sont les supports, il ne fait pas de pause. Vous pouvez choisir autrement à chaque impression lancée depuis la page.",
+    "Une seule fois, quelques couches après le début des supports, pour ne laisser aucune marque sur la pièce. L'impression attend ensuite que vous la repreniez ou l'arrêtiez. Si Mariner n'est pas sûr de l'endroit où sont les supports, il ne fait pas de pause. Vous pouvez choisir autrement à chaque impression lancée depuis la page.",
   "file.adhesion": "Faire une pause pour vérifier l'accroche",
   "file.adhesion.hint":
-    "Une seule fois, au début, dans les supports. Ensuite, reprenez ou annulez.",
-  "adhesion.paused": "Allez voir si l'impression tient au plateau",
+    "Une seule fois, au début, dans les supports. Ensuite, reprenez ou arrêtez.",
+  "adhesion.paused": "L'impression tient-elle au plateau\u00a0?",
   "adhesion.paused.text":
-    "Mariner l'a mise en pause dans les supports pour cela. S'ils tiennent partout, reprenez. S'il en manque ou s'ils se sont décollés, annulez : vous économisez la résine et le temps. L'impression reste en pause jusqu'à votre décision.",
+    "Allez voir\u00a0: Mariner l'a mise en pause dans les supports pour cela. S'ils tiennent partout, reprenez. S'il en manque ou s'ils se sont décollés, arrêtez\u00a0: vous économisez la résine et le temps. L'impression reste en pause d'ici là.",
   "adhesion.searching":
     "Recherche dans le fichier de l'endroit où faire une pause pour vérifier l'accroche.",
   "adhesion.planned":
@@ -352,7 +367,7 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.warmNotValid":
     "Rien n'a été changé\u00a0: les températures vont de 10 à 50\u00a0°C, la plus basse d'abord, tenues de 1 à 30 minutes et moins longtemps que le chauffage ne reste allumé.",
   "homeAssistant.save": "Enregistrer et essayer",
-  "homeAssistant.remove": "Retirer le lien et son jeton",
+  "homeAssistant.remove": "Retirer le lien",
   "homeAssistant.sent":
     "Enregistré. Un message d'essai a été remis à Home Assistant\u00a0: il devrait vous parvenir dans un instant.",
   "homeAssistant.works": "Enregistré. Home Assistant répond.",
@@ -387,9 +402,9 @@ export const fr: Record<TextKey, string> = {
     "Un code à usage unique est configuré\u202f: il est demandé, en plus du mot de passe, pour se connecter depuis Internet.",
   "settings.code.localOnly":
     "Il se configure et se retire uniquement depuis le réseau local.",
-  "settings.code.setUp": "Configurer un code à usage unique",
+  "settings.code.setUp": "Configurer le code",
   "settings.code.again": "Changer de téléphone",
-  "settings.code.remove": "Retirer le code à usage unique",
+  "settings.code.remove": "Retirer le code",
   "settings.code.how":
     "Dans une application qui donne des codes à usage unique (Aegis, FreeOTP, Google Authenticator…), ajoutez un compte avec cette clé, puis saisissez le code qu'elle donne.",
   "settings.code.open": "Ouvrir dans l'application du téléphone",
@@ -447,9 +462,9 @@ export const fr: Record<TextKey, string> = {
   "journal.check": "À vérifier\u202f:",
   "journal.times": ", {count}\u00a0fois",
   "signIn.tried.one":
-    "{count} mot de passe erroné a été envoyé depuis votre visite précédente. Voir Réglages, Connexions récentes.",
+    "{count} mot de passe erroné a été envoyé depuis votre visite précédente. Voir Réglages, Accès, Connexions récentes.",
   "signIn.tried.many":
-    "{count} mots de passe erronés ont été envoyés depuis votre visite précédente. Voir Réglages, Connexions récentes.",
+    "{count} mots de passe erronés ont été envoyés depuis votre visite précédente. Voir Réglages, Accès, Connexions récentes.",
   "internet.again": "Réessayer",
   "access.key.again.what":
     "De retour sur le réseau local\u202f? Redemandez à Mariner d'où cette page est ouverte.",
@@ -571,9 +586,9 @@ export const fr: Record<TextKey, string> = {
   "journal.tried.more":
     "{count} mots de passe erronés ou plus ont été envoyés depuis votre visite précédente.",
   "signIn.tried.more":
-    "{count} mots de passe erronés ou plus ont été envoyés depuis votre visite précédente. Voir Réglages, Connexions récentes.",
+    "{count} mots de passe erronés ou plus ont été envoyés depuis votre visite précédente. Voir Réglages, Accès, Connexions récentes.",
   "signIn.tried.lost":
-    "Des mots de passe erronés ont été envoyés depuis votre visite précédente, trop nombreux pour que Mariner en garde le compte. Voir Réglages, Connexions récentes.",
+    "Des mots de passe erronés ont été envoyés depuis votre visite précédente, trop nombreux pour que Mariner en garde le compte. Voir Réglages, Accès, Connexions récentes.",
   "journal.tried.lost":
     "Des mots de passe erronés ont été envoyés depuis votre visite précédente, trop nombreux pour que Mariner en garde le compte.",
   "settings.password": "Mot de passe",
@@ -590,6 +605,7 @@ export const fr: Record<TextKey, string> = {
   "appearance.ground.light": "Clair",
   "appearance.ground.device": "Comme l'appareil",
   "appearance.colours": "Couleurs",
+  "appearance.theme.pearl": "Nacre",
   "appearance.theme.cyan": "Turquoise",
   "appearance.theme.saturn": "Orange",
   "appearance.theme.yellow": "Jaune",
@@ -632,7 +648,8 @@ export const fr: Record<TextKey, string> = {
     "Mariner n'a pas répondu\u00a0: l'ordinateur est peut-être en train de s'arrêter, ou n'a peut-être pas reçu la demande. Vérifiez avant de le débrancher.",
 
   "status.idle": "Prête",
-  "status.printing": "Impression en cours",
+  "status.waiting": "Attend",
+  "status.printing": "En cours",
   "status.paused": "En pause",
   "status.completed": "Terminée",
   "status.stopped": "Arrêtée",
@@ -758,31 +775,28 @@ export const fr: Record<TextKey, string> = {
     "Couche {layer}, telle que l'écran de l'imprimante l'éclaire.",
   "views.layer.coming": "L'image de la couche arrive…",
   "views.layer.none": "Les couches de ce fichier ne peuvent pas être montrées.",
-  "views.object": "Objet",
-  "views.object.alt": "L'objet, éclairé jusqu'à la hauteur atteinte",
-  "views.object.caption":
-    "Où en est l'objet, à peu près\u00a0: son image, éclairée jusqu'à la hauteur atteinte.",
-  "views.object.none": "Ce fichier ne contient pas d'image de l'objet.",
   "error.layer_later":
     "Une autre couche vient d'être dessinée. La suivante arrive dans un instant.",
   "error.layer_not_shown":
     "Les couches de ce fichier ne peuvent pas être montrées.",
   "print.progress.unknown": "L'imprimante ne dit pas où elle en est.",
   "print.progress": "Avancement de l'impression",
-  "print.elapsed": "Écoulé (estimation)",
-  "print.remaining": "Restant (estimation)",
+  "print.elapsed": "En cours depuis {duration} (estimation)",
   "print.file": "Fichier en cours d'impression",
-  "print.endsAt": "Fin prévue vers",
-  "print.left": "Reste {duration}, fin vers {time}",
-  "print.endsAt.observed": "d'après la cadence observée",
-  "print.endsAt.file": "d'après l'estimation du trancheur",
+  "print.endsAt": "Fin vers {time}",
+  "print.details": "Détails",
+  "print.object":
+    "L'objet est éclairé jusqu'à la hauteur atteinte, à peu près.",
+  "print.left": "Reste {duration}",
+  "print.endsAt.observed": "La fin est calculée d'après la cadence observée.",
+  "print.endsAt.file": "La fin est calculée d'après l'estimation du trancheur.",
   "print.layerAlone": "Couche {layer}",
   "print.layerOf": "Couche {layer} sur {layers}",
   "dashboard.other": "Choisir un autre fichier",
   "received.at": "Reçu à {time}",
-  "received.print": "Lancer",
+  "received.print": "Imprimer",
   "received.details": "Détails",
-  "start.title": "Lancer {file}\u00a0?",
+  "start.title": "Imprimer {file}\u00a0?",
   "start.fits": "Fait pour votre imprimante ({printer})",
   "start.vatHolds": "Demande {resin} de résine\u00a0: une cuve pleine suffit",
   "start.resin": "Demande {resin} de résine",
@@ -793,20 +807,22 @@ export const fr: Record<TextKey, string> = {
     "La dernière impression ({file}) est retirée du plateau, la cuve remplie et le capot fermé\u00a0?",
   "start.reading": "Lecture…",
   "start.notYet": "Pas encore",
-  "start.yes": "Oui, lancer",
-  "lastPrint.over.completed": "Impression réussie",
-  "lastPrint.over.stopped": "Impression arrêtée avant la fin",
+  "start.yes": "Oui, imprimer",
+  "lastPrint.over.completed": "Impression terminée",
+  "lastPrint.over.stopped": "Impression arrêtée",
   "lastPrint.over.unknown": "Impression finie, issue inconnue",
   "lastPrint.endedAt": "Finie à {time}",
-  "lastPrint.again": "Relancer le même fichier",
+  "lastPrint.again": "Réimprimer",
   "printAgain.title": "Réimprimer",
   "printAgain.all": "Tout voir",
+  "prints.once": "1 fois",
+  "prints.times": "{count} fois",
   "prints.last": "Dernière fois le {date}",
   "prints.changedSince":
     "Le fichier a été modifié depuis\u00a0: le résultat peut différer.",
   "dashboard.lastPrint.title": "Dernière impression",
   "lastPrint.completed": "Terminée",
-  "lastPrint.stopped": "Interrompue",
+  "lastPrint.stopped": "Arrêtée",
   "lastPrint.unknown": "Issue inconnue",
   "lastPrint.duration": "Durée",
   "lastPrint.layers": "Couches",
@@ -827,11 +843,12 @@ export const fr: Record<TextKey, string> = {
   "history.off.title": "Aucun historique n'est gardé",
   "history.off.text":
     "La configuration de Mariner demande de n'en garder aucun (history_enabled).",
+  "history.began": "Lancée le {date}",
   "history.fileGone": "Le fichier n'est plus là.",
   "history.totals": "Totaux",
   "history.prints": "Impressions",
   "history.count.completed": "Terminées\u00a0: {count}",
-  "history.count.stopped": "Interrompues\u00a0: {count}",
+  "history.count.stopped": "Arrêtées\u00a0: {count}",
   "history.count.unknown": "Issue inconnue\u00a0: {count}",
   "history.unknownResin.one":
     "La résine d'une impression n'est pas connue\u00a0: elle n'est pas comptée.",
@@ -859,9 +876,9 @@ export const fr: Record<TextKey, string> = {
 
   "files.heading": "Fichiers",
   "files.show": "Afficher",
-  "files.show.all": "Tous les fichiers",
-  "files.show.recent": "Imprimés récemment",
-  "files.show.frequent": "Imprimés souvent",
+  "files.show.all": "Tous",
+  "files.show.recent": "Récents",
+  "files.show.frequent": "Fréquents",
   "files.search": "Partie d'un nom",
   "files.none.recent":
     "Aucun fichier déjà imprimé n'est ici. Chacun s'ajoute tout seul une fois son impression terminée.",
@@ -915,10 +932,14 @@ export const fr: Record<TextKey, string> = {
     "Tapez un nombre entier de 6 chiffres au plus, ou laissez vide.",
   "upkeep.save": "Enregistrer",
   "upkeep.saved": "Enregistré.",
-  "upkeep.film.changed": "Le film a été changé",
-  "upkeep.screen.changed": "L'écran a été changé",
-  "upkeep.filter.changed": "Le filtre a été changé",
   "upkeep.changed": "C'est noté\u00a0: changé le {date}.",
+  "upkeep.good": "Encore bon",
+  "upkeep.good.noted":
+    "C'est noté\u00a0: le rappel reviendra un peu plus tard.",
+  "upkeep.isChanged": "Changé",
+  "upkeep.reminder.set": "Ajouter un rappel",
+  "upkeep.reminder.edit": "Modifier le rappel",
+  "upkeep.isDue": "(à regarder)",
   "upkeep.undo": "Revenir en arrière",
   "upkeep.undone": "Annulé\u00a0: le compte reprend où il en était.",
   "upkeep.open": "Voir l'entretien",
@@ -945,6 +966,7 @@ export const fr: Record<TextKey, string> = {
   "resins.remove.named": "Retirer {name}",
   "files.free": "{size} libres",
   "move.open": "Renommer ou déplacer",
+  "move.openFolder": "Renommer ou déplacer ce dossier",
   "move.title.file": "Renommer ou déplacer ce fichier",
   "move.title.folder": "Renommer ou déplacer ce dossier",
   "move.text":
@@ -987,7 +1009,7 @@ export const fr: Record<TextKey, string> = {
   "files.empty": "Ce dossier est vide.",
   "files.up": "Remonter au dossier parent",
   "files.openFolder": "Ouvrir le dossier {name}",
-  "files.printable": "Imprimable",
+  "files.notPrintable": "Non imprimable",
   "files.printTime": "Durée d'impression : {time}",
   "files.newFolder.in": "Créer un dossier dans {path}.",
   "files.newFolder.name": "Nom du dossier",
@@ -1015,8 +1037,8 @@ export const fr: Record<TextKey, string> = {
     "Il est fait pour un écran de {file}\u00a0; celui de cette imprimante mesure {printer}, d'après ce qui a été imprimé ou réglé ici. Si c'est exact, tranchez à nouveau le modèle en choisissant cette imprimante dans le trancheur.",
   "file.vat":
     "Cette impression demande plus de résine que la cuve n'en contient ({volume} ml)\u00a0: il faudra en rajouter en cours de route.",
-  "file.print": "Lancer l'impression",
-  "file.print.anyway": "Lancer quand même",
+  "file.print": "Imprimer",
+  "file.print.anyway": "Imprimer quand même",
   "file.starting": "Lancement…",
   "warmth.title": "Il fait {degrees}",
   "warmth.unknown": "Température inconnue",
@@ -1030,9 +1052,9 @@ export const fr: Record<TextKey, string> = {
     "Mariner peut allumer le chauffage, puis lancer l'impression tout seul une fois la bonne température tenue.",
   "warmth.waits":
     "Mariner peut lancer l'impression tout seul une fois la bonne température tenue.",
-  "warmth.now": "Lancer maintenant",
-  "warmth.heat": "Chauffer puis lancer",
-  "warmth.wait": "Attendre puis lancer",
+  "warmth.now": "Imprimer maintenant",
+  "warmth.heat": "Chauffer puis imprimer",
+  "warmth.wait": "Attendre puis imprimer",
   "warmth.waiting": "L'impression sera lancée à la bonne température",
   "link.kind": "Liaison avec l'imprimante",
   "link.serial": "Par câble, sur son port série",
@@ -1102,6 +1124,7 @@ export const fr: Record<TextKey, string> = {
   "printerOff.replace": "Remplacer quand même",
   "printerOff.delete": "Supprimer quand même",
 
+  "common.more": "Plus",
   "common.cancel": "Annuler",
   "common.close": "Fermer",
   "toasts.region": "Messages",

@@ -375,6 +375,8 @@ are. Below 64 levels Mariner no longer looks into them: files there are not
 read ahead of time at start, and a folder holding such a chain cannot be
 deleted from a slicer.
 
+.. _help-not-printable:
+
 .. rubric:: A file is listed but cannot be printed
 
 Mariner reads each file before the web page offers to print it. A file it
@@ -454,14 +456,14 @@ Access keys and signing in
 
 See :ref:`Access keys` for how they work.
 
-.. rubric:: The button "Sign in with an access key" is not shown
+.. rubric:: The button "Use an access key" is not shown
 
 The button shows only when a password is chosen, Mariner keeps at least one
 access key, the page is open at Mariner's public name, and the browser can
 sign in with a key. Check each:
 
 * **No key is kept yet**, or Mariner could not use its record of keys.
-  Sign in with the password and look under **Settings**, **Access keys**.
+  Sign in with the password and look under **Settings**, **Access**, **Access keys**.
   If the list says "No access key yet." although you added keys, see "When
   Mariner cannot use its record of keys" in :ref:`Access keys`.
 * **The page is open at another address** than the public name
@@ -482,7 +484,7 @@ keys: use another browser, or sign in from the local network."
 "Only access keys from the Internet" is on: the password and the one-time
 code are refused from the Internet. Sign in with an access key, or from the
 local network with the password. To have the password from outside again,
-sign in from the local network and turn the setting off, under **Settings**,
+sign in from the local network and turn the setting off, under **Settings**, **Access**,
 **Access keys**.
 Only if there is no way left to sign in, ``sudo mariner reset-passkeys`` on
 the computer Mariner runs on turns it off and removes every key. That lowers
@@ -496,7 +498,7 @@ Mariner says the same whatever the reason; the log gives it
 Mariner's list, it is for another Mariner, or the page is open at a port
 that is neither ``public_port`` nor the one Mariner serves HTTPS on (see
 :doc:`internet`). Sign in another way, look at
-the list under **Settings**, **Access keys**, and add the key again if it is
+the list under **Settings**, **Access**, **Access keys**, and add the key again if it is
 not there. The page adds a sentence to every such refusal, whatever the
 reason: "If this device holds no access key for this Mariner, use the
 password or another device." where the password serves, and "If this device
@@ -506,8 +508,7 @@ the local network." where it does not. It is a hint, not the diagnosis.
 "This sign-in took too long, or was already used. Start again." (error 409,
 ``passkey_sign_in_expired``) only asks to press the button again.
 
-After too many failed sign-ins from the Internet, the button **Sign in with
-an access key** says "Too many failed sign-ins from the Internet: signing in
+After too many failed sign-ins from the Internet, the button **Use an access key** says "Too many failed sign-ins from the Internet: signing in
 from there is closed for now. Try again later, or sign in from the local
 network." (the password form says it in its own words: see
 :doc:`internet`).
@@ -518,7 +519,7 @@ another way, remove it in Settings and register it again." (error 401,
 
 .. rubric:: An access key cannot be added
 
-Under **Settings**, **Access keys**, the page says why:
+Under **Settings**, **Access**, **Access keys**, the page says why:
 
 * "Adding an access key needs a public name for Mariner, with a certificate that
   browsers accept. One command sets both up." Type the name: the page writes the
@@ -794,8 +795,7 @@ again, and confirm it. See :doc:`internet`.
 Asking for help
 ---------------
 
-When the printer does not answer or refuses a file, open **Settings** and go to
-its last part, **Diagnostics** (the home page links to it when the printer does
+When the printer does not answer or refuses a file, open **Settings**, **Computer**, and go to **Diagnostics** (the home page links to it when the printer does
 not answer; see :doc:`screens`). It shows whether the serial port opened, what
 the printer last said, whether the power supply is under voltage at that
 moment (a drop in the past is not kept), and the free space.

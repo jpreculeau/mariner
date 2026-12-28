@@ -6,6 +6,7 @@ import {
   waitFor,
   act,
 } from "@testing-library/react";
+import { fromMore } from "@/test/more";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import Files from "./Files";
@@ -142,6 +143,7 @@ describe("Files", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
         "The printer did not say whether model.ctb is being printed.",
+        expect.stringMatching(/^errors\.error-/),
       ),
     );
     // Nothing changed on the server, so the list is not fetched again.
@@ -294,6 +296,7 @@ describe("Files", () => {
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
           "The printer is not answering.",
+          expect.stringMatching(/^errors\.error-/),
         ),
       );
       expect(screen.queryByText("Replace anyway")).toBeNull();
@@ -343,7 +346,10 @@ describe("Files", () => {
       fireEvent.click(await screen.findByText("Replace anyway"));
 
       await waitFor(() =>
-        expect(toast.error).toHaveBeenCalledWith("model.ctb is being printed."),
+        expect(toast.error).toHaveBeenCalledWith(
+          "model.ctb is being printed.",
+          expect.stringMatching(/^errors\.error-/),
+        ),
       );
       expect(screen.queryByText("Replace anyway")).toBeNull();
     });
@@ -465,7 +471,12 @@ describe("Files", () => {
       const input = renderFiles();
       pick(input, new File(["x"], "dragon.ctb"));
 
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("No room."));
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "No room.",
+          expect.stringMatching(/^errors\.error-/),
+        ),
+      );
       expect(screen.queryByRole("progressbar")).toBeNull();
       expect(toast.success).not.toHaveBeenCalled();
     });
@@ -535,7 +546,8 @@ describe("Files", () => {
     );
     // The top folder has neither a name nor a place to change.
     fireEvent.click(
-      await screen.findByRole("button", { name: "Rename or move" }),
+      (await screen.findByRole("region", { name: "Folder: /batch" })) &&
+        fromMore("Rename or move this folder"),
     );
     fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
       target: { value: "busts" },
@@ -569,7 +581,7 @@ describe("Files", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Up to the folder above" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Rename or move" }));
+    fireEvent.click(fromMore("Rename or move this folder"));
     fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
       target: { value: "busts" },
     });
@@ -589,9 +601,7 @@ describe("Files", () => {
   it("names its buttons whatever the width of the screen", () => {
     // On a phone only the icons show.
     renderFiles();
-    expect(
-      screen.getByRole("button", { name: "New folder" }),
-    ).toBeInTheDocument();
+    expect(fromMore("New folder")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Upload a file" }),
     ).toBeInTheDocument();
@@ -599,7 +609,7 @@ describe("Files", () => {
 
   it("labels the name of a new folder", async () => {
     renderFiles();
-    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    fireEvent.click(fromMore("New folder"));
     expect(await screen.findByLabelText("Folder name")).toBeInTheDocument();
   });
 
@@ -614,7 +624,7 @@ describe("Files", () => {
       ),
     );
     renderFiles();
-    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    fireEvent.click(fromMore("New folder"));
     const field = await screen.findByLabelText("Folder name");
     expect(field).not.toHaveAttribute("aria-invalid", "true");
     fireEvent.change(field, { target: { value: "prints" } });
@@ -624,7 +634,7 @@ describe("Files", () => {
     expect(alert).toHaveTextContent("A folder of this name is already there.");
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveAccessibleDescription(
-      "A folder of this name is already there.",
+      "A folder of this name is already there. What to do?",
     );
     expect(toast.error).not.toHaveBeenCalled();
 
@@ -652,11 +662,11 @@ describe("Files", () => {
     const printable = await screen.findByRole("button", {
       name: /dragon\.ctb/,
     });
-    expect(printable).toHaveTextContent("Printable");
+    expect(printable).not.toHaveTextContent("Not printable");
     expect(printable).toHaveAccessibleName(/Print time: 2h 0m/);
     expect(
       screen.getByRole("button", { name: /notes\.txt/ }),
-    ).not.toHaveTextContent("Printable");
+    ).toHaveTextContent("Not printable");
     expect(
       screen.getByRole("button", { name: "Open folder batch" }),
     ).toBeInTheDocument();
@@ -832,7 +842,7 @@ describe("Files", () => {
     }
   });
 
-  it("lets a long way up wrap rather than run off a narrow screen", async () => {
+  it("offers the way up from a folder that cannot be read", async () => {
     vi.mocked(api.listFiles).mockImplementation((path = ".") =>
       path === "."
         ? Promise.resolve({ directories: [{ dirname: "batch" }], files: [] })
@@ -845,7 +855,7 @@ describe("Files", () => {
     await screen.findByRole("alert");
     expect(
       screen.getByRole("button", { name: "Up to the folder above" }),
-    ).toHaveClass("whitespace-normal");
+    ).toBeInTheDocument();
   });
 
   it("goes back to the name of a folder that was refused", async () => {
@@ -853,7 +863,7 @@ describe("Files", () => {
       new ApiError(400, "A folder of this name is already there."),
     );
     renderFiles();
-    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    fireEvent.click(fromMore("New folder"));
     const name = await screen.findByLabelText("Folder name");
     fireEvent.change(name, { target: { value: "batch" } });
     const create = screen.getByRole("button", { name: "Create" });
@@ -881,6 +891,7 @@ describe("Files", () => {
         expect(send).not.toHaveBeenCalled();
         expect(toast.error).toHaveBeenCalledWith(
           "This is not a file the printer can print. Mariner takes: .ctb, .fdg.",
+          expect.stringMatching(/^errors\.error-/),
         );
       } finally {
         told.remove();

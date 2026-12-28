@@ -170,7 +170,7 @@ describe("AccessKeys", () => {
       expect(await screen.findByText("What is ready")).toBeVisible();
       expect(screen.getByRole("link", { name: address })).toHaveAttribute(
         "href",
-        `${address}/settings`,
+        `${address}/settings/access`,
       );
       expect(screen.getAllByRole("link")).toHaveLength(1);
       cleanup();
@@ -445,7 +445,10 @@ describe("AccessKeys", () => {
         within(alert).getByRole("link", {
           name: "https://printer.example.org:8443",
         }),
-      ).toHaveAttribute("href", "https://printer.example.org:8443/settings");
+      ).toHaveAttribute(
+        "href",
+        "https://printer.example.org:8443/settings/access",
+      );
     });
 
     it("keeps the sentence alone for a wrong address when none is known", async () => {
@@ -461,7 +464,11 @@ describe("AccessKeys", () => {
       add();
       const alert = await screen.findByRole("alert");
       expect(alert).not.toHaveTextContent("The address Mariner expects");
-      expect(within(alert).queryByRole("link")).toBeNull();
+      expect(
+        within(alert)
+          .getAllByRole("link")
+          .map((link) => link.textContent),
+      ).toEqual(["What to do?"]);
     });
 
     it("shows no address link for another refusal, even when the address is known", async () => {
@@ -479,7 +486,11 @@ describe("AccessKeys", () => {
       add();
       const alert = await screen.findByRole("alert");
       expect(alert).not.toHaveTextContent("The address Mariner expects");
-      expect(within(alert).queryByRole("link")).toBeNull();
+      expect(
+        within(alert)
+          .getAllByRole("link")
+          .map((link) => link.textContent),
+      ).toEqual(["What to do?"]);
     });
 
     it("gives no form at ten keys", async () => {
@@ -1864,7 +1875,10 @@ describe("AccessKeys", () => {
       const link = await screen.findByRole("link", {
         name: "https://mariner.example",
       });
-      expect(link).toHaveAttribute("href", "https://mariner.example/settings");
+      expect(link).toHaveAttribute(
+        "href",
+        "https://mariner.example/settings/access",
+      );
     });
 
     it("keeps the port of the address, in the link and in its text", async () => {
@@ -1881,7 +1895,7 @@ describe("AccessKeys", () => {
       });
       expect(link).toHaveAttribute(
         "href",
-        "https://printer.example.org:8443/settings",
+        "https://printer.example.org:8443/settings/access",
       );
     });
 
@@ -1896,7 +1910,7 @@ describe("AccessKeys", () => {
       renderIt();
       expect(await screen.findByRole("link")).toHaveAttribute(
         "href",
-        "https://printer.example.org:8443/settings",
+        "https://printer.example.org:8443/settings/access",
       );
     });
 
@@ -1924,23 +1938,22 @@ describe("AccessKeys", () => {
   });
 
   describe("the look of the page", () => {
-    it("lets the buttons wrap", async () => {
+    it("keeps the words of a button on one line", async () => {
       vi.spyOn(api, "passkeys").mockResolvedValue(answer({ keys: [phone] }));
       renderIt();
       await screen.findByText("My phone");
-      const wrap = ["h-auto", "min-h-11", "whitespace-normal"];
       expect(
         screen.getByRole("button", { name: "Add an access key" }),
-      ).toHaveClass(...wrap);
+      ).toHaveClass("whitespace-nowrap");
       const remove = screen.getByRole("button", {
         name: "Remove the access key “My phone”",
       });
-      expect(remove).toHaveClass(...wrap);
+      expect(remove).toHaveClass("whitespace-nowrap");
       fireEvent.click(remove);
       const dialog = await screen.findByRole("dialog");
       expect(
         within(dialog).getByRole("button", { name: "Remove the key" }),
-      ).toHaveClass(...wrap);
+      ).toHaveClass("whitespace-nowrap");
     });
 
     it("isolates a name from the text around it", async () => {

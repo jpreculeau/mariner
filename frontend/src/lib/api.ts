@@ -328,6 +328,8 @@ export interface UpkeepPart {
   can_undo: boolean;
   /** After how much to be reminded: layers for the film, hours otherwise. */
   limit: number | null;
+  /** The same as `used` is counted, put off where it was still good. */
+  remind_at: number | null;
   due: boolean;
   /** Counted by the prints: the fan is the printer's own. */
   while_printing: boolean;
@@ -340,7 +342,10 @@ export interface Upkeep {
 }
 
 export type UpkeepChange =
-  { changed: true } | { undo: true } | { limit: number | null };
+  | { changed: true }
+  | { good: true }
+  | { undo: true }
+  | { limit: number | null };
 
 /** It is not the temperature that was set for printing. */
 export interface WarmthQuestion {

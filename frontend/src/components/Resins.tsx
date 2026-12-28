@@ -3,7 +3,8 @@ import { Loader2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { api, type Resins as ResinsHeld } from "@/lib/api";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +69,7 @@ function Failure({ failure }: { failure: unknown }) {
   if (!failure || saidByThePage(failure)) return null;
   return (
     <p role="alert" className="text-sm leading-relaxed text-danger">
-      {errorText(failure, t, lang)}
+      <ErrorLine error={failure} />
     </p>
   );
 }
@@ -159,7 +160,7 @@ export function Resins() {
     return (
       <div className="grid justify-items-start gap-3">
         <p role="alert" className="text-base text-danger">
-          {errorText(error, t, lang)}
+          <ErrorLine error={error} />
         </p>
         <Button variant="secondary" onClick={() => refetch()}>
           {t("files.error.retry")}

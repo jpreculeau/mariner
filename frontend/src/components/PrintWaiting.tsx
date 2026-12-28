@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
 import { api, type Started } from "@/lib/api";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { useWaiting } from "@/hooks/use-waiting";
@@ -54,7 +55,10 @@ export function PrintWaiting() {
       }
     } catch (failure) {
       if (!saidByThePage(failure)) {
-        toast.error(errorText(failure, words.current.t, words.current.lang));
+        toast.error(
+          errorText(failure, words.current.t, words.current.lang),
+          helpForError(failure),
+        );
       }
     } finally {
       // Whatever came of it, what is shown may no longer be so.
@@ -76,7 +80,7 @@ export function PrintWaiting() {
   ) => (
     <Button
       variant={variant}
-      className="h-auto min-h-11 gap-2 whitespace-normal"
+      className="gap-2"
       aria-disabled={doing !== null}
       onClick={() => carryOut(what, act)}
     >
@@ -94,10 +98,10 @@ export function PrintWaiting() {
       {...focus.area}
     >
       {waiting && (
-        <section aria-labelledby="print-waiting" className="card p-5">
+        <section aria-labelledby="print-waiting" className="card p-4.5">
           <h2
             id="print-waiting"
-            className="flex items-center gap-2 text-base font-semibold"
+            className="flex items-center gap-2 text-lg font-semibold"
           >
             <Thermometer
               className="h-5 w-5 shrink-0 text-signal-ink"
@@ -105,7 +109,7 @@ export function PrintWaiting() {
             />
             {t("waiting.title")}
           </h2>
-          <p className="mt-2 font-mono text-sm [overflow-wrap:anywhere]">
+          <p className="mt-2 text-muted-foreground [overflow-wrap:anywhere]">
             {waiting.file}
           </p>
           <p className="mt-2 text-base leading-relaxed">
@@ -121,26 +125,26 @@ export function PrintWaiting() {
                   duration: duration(Math.max(60, waiting.steady_in)),
                 })}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {button("cancel", t("waiting.cancel"), "secondary", () =>
-              api.cancelWaiting(waiting.id),
-            )}
+          <div className="buttons mt-4 gap-3">
             {button("now", t("warmth.now"), "default", () =>
               api.startWaiting(waiting.id, waiting.file),
+            )}
+            {button("cancel", t("waiting.cancel"), "secondary", () =>
+              api.cancelWaiting(waiting.id),
             )}
           </div>
         </section>
       )}
       {sending && (
-        <section aria-labelledby="print-sending" className="card p-5">
+        <section aria-labelledby="print-sending" className="card p-4.5">
           <h2
             id="print-sending"
-            className="flex items-center gap-2 text-base font-semibold"
+            className="flex items-center gap-2 text-lg font-semibold"
           >
             <Send className="h-5 w-5 shrink-0 text-signal-ink" aria-hidden />
             {t("sending.title")}
           </h2>
-          <p className="mt-2 font-mono text-sm [overflow-wrap:anywhere]">
+          <p className="mt-2 text-muted-foreground [overflow-wrap:anywhere]">
             {sending.file}
           </p>
           <progress

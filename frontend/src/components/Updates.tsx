@@ -2,7 +2,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { api, type Updates as UpdatesNow } from "@/lib/api";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { en } from "@/lib/i18n/en";
 
@@ -33,7 +34,7 @@ export function Updates({
       query.state.data?.under_way ? EVERY_MS : false,
   });
   const [found, setFound] = useState<string | null | undefined>(undefined);
-  const [wrong, setWrong] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<ReactNode>(null);
   const [busy, setBusy] = useState(false);
   const pressed = useRef(false);
 
@@ -45,7 +46,7 @@ export function Updates({
     try {
       await what();
     } catch (failure) {
-      if (!saidByThePage(failure)) setWrong(errorText(failure, t, lang));
+      if (!saidByThePage(failure)) setWrong(<ErrorLine error={failure} />);
     } finally {
       pressed.current = false;
       setBusy(false);

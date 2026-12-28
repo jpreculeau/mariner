@@ -121,7 +121,15 @@ ressource statique que le backend peut servir. Faites-le avec :
    $ npm run build
 
 Si tout se passe bien, les fichiers construits sont produits sous
-``frontend/dist``. Vous pouvez alors lancer mariner en local avec ``poetry run
+``frontend/dist``. L'aide de la page est cette documentation, sauf la page que
+vous lisez. Construisez-la une fois la page construite, dans le même dossier,
+avec Sphinx installé (``pip install -r docs/requirements.txt``) :
+
+::
+
+   $ docs/_guide/build.sh
+
+Vous pouvez alors lancer mariner en local avec ``poetry run
 mariner``, comme le décrit la section :ref:`Backend <Backend>`.
 
 Pour le développement, vous pouvez lancer le serveur de développement de Vite,

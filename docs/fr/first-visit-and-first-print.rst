@@ -43,6 +43,8 @@ encore été choisi : c'est la personne qui ouvre la page en premier qui le cho
 Choisissez-le depuis le terminal avant tout le monde, avec ``sudo mariner
 set-password`` : voir :doc:`password-and-settings`.
 
+.. _help-printer-answers:
+
 Vérifier que l'imprimante répond
 --------------------------------
 
@@ -57,13 +59,14 @@ téléphone et en haut sur un ordinateur, propose **Accueil**, **Fichiers**, **H
   répond pas** : vérifiez que l'imprimante est allumée et que le câble de la
   liaison série, entre elle et le Raspberry Pi, est branché. Si cela dure, voir
   :doc:`troubleshooting`.
-* **Impression en cours** et **En pause** désignent une impression en cours.
+* **En cours** et **En pause** désignent une impression en cours.
 
 Si la page affiche **Mariner est injoignable**, le Raspberry Pi n'est pas allumé ou
 n'est pas sur le réseau. La page réessaie toute seule, à quelques secondes d'intervalle.
 
 Chaque écran de la page, bouton par bouton, est décrit dans :doc:`la visite des
-écrans <screens>`.
+écrans <screens>`. Ce guide est aussi dans Mariner : le point d'interrogation en haut de la
+page l'ouvre là où vous êtes.
 
 Envoyer un fichier
 ------------------
@@ -84,8 +87,8 @@ l'imprimante peut imprimer. Certaines imprimantes jointes par le réseau
 en prennent d'autres : voir :doc:`supported-printers`.
 
 Une fois envoyé, le fichier figure dans la liste, avec sa durée d'impression, sa
-taille et sa date. Un fichier que Mariner sait imprimer porte la mention
-**Imprimable**.
+taille et sa date. Un fichier que l'imprimante ne peut pas imprimer porte la mention
+**Non imprimable**.
 
 Lancer une impression
 ---------------------
@@ -94,16 +97,16 @@ Préparez l'imprimante comme le dit son manuel (la résine et le plateau compris
 Appuyez sur le fichier dans la liste. Une fenêtre s'ouvre avec le nom du fichier,
 un aperçu de l'impression et ses chiffres : **Couches**, **Durée d'impression**,
 **Hauteur**, l'heure à laquelle elle **Finirait vers** si vous la lanciez maintenant
-et, si le fichier l'indique, la **Résine nécessaire**. Appuyez sur **Lancer l'impression** : la page demande
-si le plateau est vide, la cuve remplie et le capot fermé. Appuyez sur **Oui, lancer**. La
+et, si le fichier l'indique, la **Résine nécessaire**. Appuyez sur **Imprimer** : la page demande
+si le plateau est vide, la cuve remplie et le capot fermé. Appuyez sur **Oui, imprimer**. La
 page affiche **Impression lancée** et vous ramène à la page d'accueil.
 
 Suivre l'impression
 -------------------
 
-La page d'accueil affiche l'état **Impression en cours**, quand elle doit finir
-(**Fin prévue vers**), une barre de progression, la couche où elle en est, **Écoulé
-(estimation)** et **Restant (estimation)**, avec le nom du fichier imprimé. Elle se met à
+La page d'accueil affiche l'état **En cours**, l'avancement au-dessus d'une barre de
+progression, vers quelle heure elle finit, le temps qui reste et le nom du fichier imprimé.
+**Détails** s'ouvre sur le reste, comme la couche où elle en est. Elle se met à
 jour toute seule toutes les 5 secondes, sur un téléphone comme sur un ordinateur.
 
 Mettre en pause et reprendre

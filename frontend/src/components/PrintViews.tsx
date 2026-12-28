@@ -2,8 +2,8 @@ import { useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCameraPicture, usePictureUrl } from "@/hooks/use-camera-picture";
 import { useCameras } from "@/hooks/use-cameras";
-import { ObjectReached } from "@/components/ObjectReached";
 import { api, ApiError, type CameraNow } from "@/lib/api";
+import { WhatToDo } from "@/components/WhatToDo";
 import { PROBLEMS } from "@/lib/cameras";
 import { formatMoment, useI18n } from "@/lib/i18n";
 import { remember, remembered } from "@/lib/storage";
@@ -16,7 +16,6 @@ const ASK_AGAIN_MS = 3000;
 interface PrintViewsProps {
   fileName: string;
   layer: number;
-  layers: number;
 }
 
 /** One way to look at the print. */
@@ -101,7 +100,8 @@ function CameraView({ camera, large }: { camera: CameraNow; large: boolean }) {
         <Said large={large}>
           {t(
             problem ? (PROBLEMS[problem] ?? PROBLEMS.failed) : "cameras.taking",
-          )}
+          )}{" "}
+          {problem && <WhatToDo at="cameras.help-no-picture" />}
         </Said>
       )}
     </Frame>
@@ -112,7 +112,7 @@ function LayerView({
   fileName,
   layer,
   large,
-}: Omit<PrintViewsProps, "layers"> & { large: boolean }) {
+}: PrintViewsProps & { large: boolean }) {
   const { t } = useI18n();
   const { data, error } = useQuery({
     queryKey: ["layer-picture", fileName, layer],
@@ -157,39 +157,11 @@ function LayerView({
   );
 }
 
-function ObjectView({
-  fileName,
-  layer,
-  layers,
-  large,
-}: PrintViewsProps & { large: boolean }) {
-  const { t } = useI18n();
-  const [failed, setFailed] = useState(false);
-  return (
-    <Frame
-      large={large}
-      caption={failed ? undefined : t("views.object.caption")}
-    >
-      {failed ? (
-        <Said large={large}>{t("views.object.none")}</Said>
-      ) : (
-        <ObjectReached
-          url={api.filePreviewUrl(fileName, 0)}
-          done={layers > 0 ? layer / layers : 0}
-          alt={large ? t("views.object.alt") : ""}
-          onMissing={() => setFailed(true)}
-        />
-      )}
-    </Frame>
-  );
-}
-
 /**
- * The print under way, seen by the cameras, by its layer and by its object:
- * one large, the others small, which a press puts in its place. The browser
- * keeps which.
+ * The print under way, seen by the cameras and by its layer: one large, the
+ * others small, which a press puts in its place. The browser keeps which.
  */
-export function PrintViews({ fileName, layer, layers }: PrintViewsProps) {
+export function PrintViews({ fileName, layer }: PrintViewsProps) {
   const { t } = useI18n();
   const { data } = useCameras();
   const [chosen, setChosen] = useState(() => remembered(CHOSEN));
@@ -208,23 +180,6 @@ export function PrintViews({ fileName, layer, layers }: PrintViewsProps) {
             name: t("views.layer"),
             draw: (large: boolean) => (
               <LayerView fileName={fileName} layer={layer} large={large} />
-            ),
-          },
-        ]
-      : []),
-    ...(fileName
-      ? [
-          {
-            id: "object",
-            name: t("views.object"),
-            draw: (large: boolean) => (
-              <ObjectView
-                key={fileName}
-                fileName={fileName}
-                layer={layer}
-                layers={layers}
-                large={large}
-              />
             ),
           },
         ]
@@ -249,7 +204,7 @@ export function PrintViews({ fileName, layer, layers }: PrintViewsProps) {
                   setChosen(id);
                   remember(CHOSEN, id);
                 }}
-                className="w-full rounded-md border-2 border-transparent p-1 text-center text-sm text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground"
+                className="w-full rounded-md border-2 border-transparent p-1 text-center text-sm text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card aria-pressed:bg-secondary aria-pressed:font-semibold aria-pressed:text-foreground"
               >
                 {draw(false)}
                 <span className="mt-1 block truncate">{name}</span>

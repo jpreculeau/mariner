@@ -7,6 +7,7 @@ import {
   within,
   createEvent,
 } from "@testing-library/react";
+import { fromMore } from "@/test/more";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import Files from "./Files";
@@ -233,7 +234,7 @@ describe("sorting the list", () => {
     await screen.findByText("bravo.ctb");
 
     sortBy("size-asc");
-    fireEvent.click(screen.getByRole("button", { name: "Show hidden files" }));
+    fireEvent.click(fromMore("Show hidden files", "More", "checkbox"));
 
     expect(JSON.parse(localStorage.getItem("mariner-file-list") ?? "")).toEqual(
       { key: "size", direction: "asc", hideHidden: true },
@@ -252,16 +253,15 @@ describe("sorting the list", () => {
 });
 
 describe("hidden files", () => {
-  it("is a button that says whether they are shown", async () => {
+  it("are shown or not by a box behind More", async () => {
     renderFiles();
     await screen.findByText("bravo.ctb");
-    const button = screen.getByRole("button", { name: "Show hidden files" });
-    expect(button).toHaveAttribute("aria-pressed", "true");
-    expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    const button = fromMore("Show hidden files", "More", "checkbox");
+    expect(button).toBeChecked();
 
     fireEvent.click(button);
 
-    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(button).not.toBeChecked();
     expect(screen.queryByText(".secret.ctb")).toBeNull();
     expect(screen.queryByText(".dir-hidden")).toBeNull();
     expect(screen.getByText("bravo.ctb")).toBeInTheDocument();
@@ -279,7 +279,7 @@ describe("hidden files", () => {
     renderFiles();
     await screen.findByText(".secret.ctb");
 
-    fireEvent.click(screen.getByRole("button", { name: "Show hidden files" }));
+    fireEvent.click(fromMore("Show hidden files", "More", "checkbox"));
 
     expect(screen.queryByText("This folder is empty.")).toBeNull();
     expect(
@@ -358,8 +358,8 @@ describe("French", () => {
       "Plus petits d'abord",
     ]);
     expect(
-      screen.getByRole("button", { name: "Afficher les fichiers cachés" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      fromMore("Afficher les fichiers cachés", "Plus", "checkbox"),
+    ).toBeChecked();
     fireEvent.dragEnter(
       screen.getByRole("region", { name: /Dossier/ }),
       dragged([]),
@@ -413,7 +413,10 @@ describe("several files", () => {
     pickMany(input, [file("one.ctb"), file("two.ctb")]);
 
     await waitFor(() => expect(api.uploadFile).toHaveBeenCalledTimes(2));
-    expect(toast.error).toHaveBeenCalledWith("one.ctb is printing.");
+    expect(toast.error).toHaveBeenCalledWith(
+      "one.ctb is printing.",
+      expect.stringMatching(/^errors\.error-/),
+    );
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("two.ctb uploaded"),
     );

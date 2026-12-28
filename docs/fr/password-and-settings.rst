@@ -117,8 +117,8 @@ lieu du mot de passe et du code à la fois, depuis l'extérieur aussi.
 
 Pour le configurer, au choix :
 
-- dans la page, depuis le réseau local : **Réglages**, **Code à usage unique**,
-  **Configurer un code à usage unique**. La page affiche une clé. Dans
+- dans la page, depuis le réseau local : **Réglages**, **Accès**, **Code à usage unique**,
+  **Configurer le code**. La page affiche une clé. Dans
   l'application (Aegis, FreeOTP, Google Authenticator ou toute autre qui parle
   TOTP), ajoutez un compte et tapez la clé, ou ouvrez le lien sur le téléphone
   lui-même ; tapez ensuite le code que donne l'application, pour vérifier
@@ -140,7 +140,7 @@ Pour le configurer, au choix :
 **Changer de téléphone**, dans la même partie des réglages, demande le mot de
 passe et configure le code sur un autre téléphone ; les codes de l'ancien
 téléphone cessent de fonctionner dès que le premier code du nouveau est donné.
-Pour se passer du code : **Retirer le code à usage unique** (le mot de passe est
+Pour se passer du code : **Retirer le code** (le mot de passe est
 demandé aussi), ou ``sudo mariner reset-code``. Cette commande efface le code
 dans tous les dossiers où Mariner peut le garder, dit « The one-time code was
 done away with (in …). » (le code à usage unique a été supprimé) pour chacun,
@@ -201,7 +201,7 @@ Ce qu'il faut pour une clé d'accès
   peut souvent se servir d'un téléphone : le navigateur le propose, et le
   téléphone est alors l'appareil qui garde la clé.
 
-**Réglages**, **Clés d'accès** dit ce qui manque, et ce qui le règle. Sans nom, la
+**Réglages**, **Accès**, **Clés d'accès** dit ce qui manque, et ce qui le règle. Sans nom, la
 page écrit la commande qui met en place le nom et son certificat ensemble : tapez
 le nom dans **Nom pour Mariner**, appuyez sur **Copier la commande**, et tapez-la
 sur l'ordinateur qui fait tourner Mariner (voir
@@ -230,14 +230,14 @@ Ajouter une clé d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 1. Ouvrez Mariner à son nom public et connectez-vous. Si la page est ouverte à
-   une autre adresse, **Réglages**, **Clés d'accès** dit « Pour ajouter une clé
+   une autre adresse, **Réglages**, **Accès**, **Clés d'accès** dit « Pour ajouter une clé
    d'accès, ouvrez cette page à l'adresse » et donne l'adresse à ouvrir à la
    place. Si cette adresse ne s'ouvre pas depuis chez vous (voir plus haut),
    ouvrez-la depuis l'extérieur de la maison, en données mobiles par exemple, et
    connectez-vous avec le mot de passe et le code à usage unique : on peut aussi
    y ajouter une clé. Cela demande un code à usage unique configuré : s'il n'y en
    a pas, configurez-en un d'abord, chez vous (voir `Le code à usage unique`_).
-2. Ouvrez **Réglages**, **Clés d'accès**.
+2. Ouvrez **Réglages**, **Accès**, **Clés d'accès**.
 3. Si vous le souhaitez, tapez un nom dans **Nom de la clé (facultatif)** (par
    exemple « Mon téléphone ») : c'est ce qui distingue les
    clés dans la liste. 40 caractères au plus, sur une seule ligne. Laissé vide,
@@ -276,7 +276,7 @@ clé de l'ancien.
 Se connecter avec une clé d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Sur l'écran de connexion, **Se connecter avec une clé d'accès** se trouve au-dessus du mot de
+Sur l'écran de connexion, **Utiliser une clé d'accès** se trouve au-dessus du mot de
 passe, avec « ou avec le mot de passe » dessous. Appuyez dessus et suivez l'appareil. Ni le mot de passe ni le code à usage unique ne sont demandés, depuis Internet non plus, et une clé fonctionne depuis Internet même quand aucun code à usage unique
 n'est configuré.
 
@@ -292,7 +292,7 @@ là où le mot de passe peut servir, « Si cet appareil ne détient aucune clé
 Supprimer une clé d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Dans **Réglages**, **Clés d'accès**, appuyez sur **Supprimer** à
+Dans **Réglages**, **Accès**, **Clés d'accès**, appuyez sur **Supprimer** à
 côté de la clé, tapez le mot de passe et appuyez sur
 **Supprimer la clé**. Ensuite :
 
@@ -349,7 +349,7 @@ Téléphone perdu
 ~~~~~~~~~~~~~~~
 
 Supprimez sa clé : depuis chez vous, ou depuis un autre appareil connecté
-(**Réglages**, **Clés d'accès**, **Supprimer**). La clé n'ouvre alors
+(**Réglages**, **Accès**, **Clés d'accès**, **Supprimer**). La clé n'ouvre alors
 plus rien.
 
 Si « Clés d'accès seules depuis Internet » est activé et que le téléphone perdu détenait
@@ -450,7 +450,7 @@ passe perdu`_).
 Les clés d'accès dans le journal des connexions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Réglages**, **Connexions récentes** (voir plus bas) dit ce qui arrive aux clés,
+**Réglages**, **Accès**, **Connexions récentes** (voir plus bas) dit ce qui arrive aux clés,
 dans ces mots :
 
 - « Connexion avec une clé d'accès »
@@ -466,7 +466,7 @@ cette ligne commence par « À vérifier : ». Une clé garde un compteur qu
 augmente à chaque utilisation. Celui-ci n'a pas augmenté, ce qui peut signifier
 que la clé a été copiée. La page dit « Le compteur de cette clé d'accès a reculé : il en existe peut-être une copie. Connectez-vous autrement, supprimez-la dans les réglages et enregistrez-la à nouveau. » Faites donc cela :
 connectez-vous avec le mot de passe ou une autre clé, supprimez la clé dans
-**Réglages**, **Clés d'accès**, et ajoutez-la de nouveau depuis l'appareil.
+**Réglages**, **Accès**, **Clés d'accès**, et ajoutez-la de nouveau depuis l'appareil.
 Mariner ne supprime pas la clé de lui-même : c'est à vous de décider.
 
 Quand Mariner ne peut pas utiliser son fichier de clés
@@ -498,7 +498,7 @@ S'il est abîmé, Mariner n'écrit pas par-dessus. Quand vous ajoutez une clé
 ensuite, il met l'ancien fichier de côté sous le nom ``access-keys.unreadable``
 dans le même dossier, fermé aux autres comptes, le dit dans son journal système
 et commence un nouveau fichier. Il ne relit jamais l'ancien, et le supprime la
-première fois que **Réglages**, **Clés d'accès** est ouvert au moins trente
+première fois que **Réglages**, **Accès**, **Clés d'accès** est ouvert au moins trente
 jours plus tard. Gardez-en d'abord une copie ailleurs si vous voulez le
 regarder. Les clés qu'il contenait doivent être ajoutées de nouveau.
 
@@ -508,7 +508,7 @@ Internet, puisqu'aucune clé ne peut être lue, et le mot de passe et le code y 
 refusés. Chez vous, le mot de passe fonctionne toujours. Connectez-vous donc chez
 vous, puis, au choix :
 
-- désactivez le réglage (**Réglages**, **Clés d'accès**, le mot de passe), ce qui
+- désactivez le réglage (**Réglages**, **Accès**, **Clés d'accès**, le mot de passe), ce qui
   rend à Internet son mot de passe et son code ; ou
 - ajoutez une nouvelle clé (le réglage reste activé), chez vous, si le nom public
   s'ouvre depuis chez vous : cela commence un nouveau fichier, et depuis Internet
@@ -523,7 +523,7 @@ le fichier et le réglage d'un coup (voir `Téléphone perdu`_).
 Connexions récentes
 -------------------
 
-**Réglages**, **Connexions récentes** liste les dernières choses arrivées à
+**Réglages**, **Accès**, **Connexions récentes** liste les dernières choses arrivées à
 l'entrée (jusqu'à cinquante mots de passe erronés, clés d'accès refusées et
 fermetures, et jusqu'à cinquante de tout le reste) : connexions, mots de passe
 erronés, un bon mot de passe envoyé avec un mauvais code, le mot de passe ou le
@@ -555,10 +555,10 @@ Se connecter et se déconnecter
 ------------------------------
 
 Une fois connecté, un navigateur le reste pendant un mois à partir de sa dernière
-visite, à travers les redémarrages de Mariner et du Raspberry Pi. *Réglages →
-Se déconnecter* met fin pour de bon à la session de ce navigateur : son
+visite, à travers les redémarrages de Mariner et du Raspberry Pi. **Réglages**,
+**Accès**, **Se déconnecter** met fin pour de bon à la session de ce navigateur : son
 cookie ne sert plus à rien ensuite, même copié. Changer le mot de passe
-(*Réglages → Mot de passe*) demande l'actuel et déconnecte tous les autres
+(**Réglages**, **Accès**, **Mot de passe**) demande l'actuel et déconnecte tous les autres
 navigateurs : faites-le si un navigateur auquel vous ne faites pas confiance a un
 jour été connecté.
 
@@ -585,8 +585,8 @@ derrière lui :
 
 Toute personne de votre réseau peut s'en servir tant qu'elles sont activées, et
 ce qui y passe n'est pas chiffré (la page elle-même l'est : voir :doc:`la page
-HTTPS <https>`). Désactivez celles que vous n'utilisez pas, sous *Réglages →
-Trancheurs* (Mariner doit alors être redémarré, ce que la page propose de
+HTTPS <https>`). Désactivez celles que vous n'utilisez pas, sous **Réglages**,
+**Fichiers**, **Trancheurs** (Mariner doit alors être redémarré, ce que la page propose de
 faire), ou dans ``config.toml`` :
 
 .. code-block:: toml
@@ -735,7 +735,7 @@ terminal :
    * - Réglage
      - Ce qu'il fait
    * - Nom affiché pour l'imprimante
-     - Affiché sur la page d'accueil. Vide, le nom de ``config.toml``
+     - Affiché en haut de chaque page. Vide, le nom de ``config.toml``
        (``display_name`` sous ``[printer]``) est utilisé.
    * - Modèle de l'imprimante
      - Dit aux trancheurs quelle est cette imprimante, et à la page quels fichiers sont

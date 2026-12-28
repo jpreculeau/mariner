@@ -9,7 +9,7 @@ import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
 import { useI18n } from "@/lib/i18n";
 import { PRINTED_FILES } from "@/lib/prints";
 
-const SHOWN = 4;
+const SHOWN = 3;
 
 interface PrintAgainProps {
   /** Whether nothing is printing, on a printer that answers. */
@@ -49,7 +49,7 @@ export function PrintAgain({ atRest, lastEnd }: PrintAgainProps) {
       {files.length > 0 && (
         <section aria-labelledby="print-again">
           <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-2">
-            <h2 id="print-again" className="px-1 text-xl">
+            <h2 id="print-again" className="text-xl">
               {t("printAgain.title")}
             </h2>
             {files.length > SHOWN && (
@@ -58,7 +58,11 @@ export function PrintAgain({ atRest, lastEnd }: PrintAgainProps) {
               </Button>
             )}
           </div>
-          <PrintedFiles files={files.slice(0, SHOWN)} onOpen={setChosen} />
+          <PrintedFiles
+            small
+            files={files.slice(0, SHOWN)}
+            onOpen={setChosen}
+          />
         </section>
       )}
       {/* Stays when the printer does not answer for a moment: it is being

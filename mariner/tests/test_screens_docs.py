@@ -196,7 +196,7 @@ class ScreensDocumentationTest(TestCase):
 
     def test_no_bold_text_is_one_the_page_says_only_to_a_screen_reader(self) -> None:
         # the names of the icon buttons are heard, not read
-        for key in ("appearance.open", "nav.main", "app.skipToContent"):
+        for key in ("nav.main", "app.skipToContent", "upkeep.isDue"):
             expect((key, texts()[key] in bold())).to_equal((key, False))
 
     # -- what the code has and the page must say -------------------------------
@@ -209,7 +209,7 @@ class ScreensDocumentationTest(TestCase):
 
     def test_every_state_of_the_printer_is_named(self) -> None:
         keys = re.findall(r"label: \"(status\.\w+)\"", STATUS)
-        expect(len(keys)).to_equal(6)
+        expect(len(keys)).to_equal(7)
         for key in keys:
             expect((key, texts()[key] in bold())).to_equal((key, True))
 
@@ -223,6 +223,14 @@ class ScreensDocumentationTest(TestCase):
     def test_every_question_asked_before_acting_is_on_the_page(self) -> None:
         for key in ASKS_FIRST:
             expect((key, texts()[key] in bold())).to_equal((key, True))
+
+    def test_every_tab_of_the_settings_is_named(self) -> None:
+        tabs = SETTINGS.split("const TABS = {", 1)[1].split("} satisfies", 1)[0]
+        keys = re.findall(r"title: \"([\w.]+)\"", tabs)
+        expect(len(keys)).to_equal(8)
+        intro = section_of_the_settings().split(".. _help-settings-", 1)[0]
+        for key in keys:
+            expect((key, f"**{texts()[key]}**" in _flat(intro))).to_equal((key, True))
 
     def test_every_section_of_the_settings_is_a_heading_of_its_part(self) -> None:
         sections = settings_sections()
@@ -295,7 +303,7 @@ class ScreensDocumentationTest(TestCase):
             f"appearance.theme.{name}"
             for name in re.findall(r"id: \"(\w+)\",\n(?!\s+brand:)", THEMES)
         ]
-        expect(len(keys)).to_equal(8)
+        expect(len(keys)).to_equal(9)
         for key in (
             *keys,
             "appearance.ground.dark",

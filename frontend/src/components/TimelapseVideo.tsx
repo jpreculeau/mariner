@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api, type LastPrint } from "@/lib/api";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
 /** The timelapse of a print: fetched when it is asked for, then played and
@@ -90,7 +91,7 @@ export function TimelapseVideo({ print }: { print: LastPrint }) {
       </span>
       {failure !== null && (
         <p role="alert" className="mt-2 text-sm text-danger">
-          {errorText(failure, t, lang)}
+          <ErrorLine error={failure} />
         </p>
       )}
     </div>

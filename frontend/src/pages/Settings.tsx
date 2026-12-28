@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate, useParams } from "react-router";
 import {
-  ChevronDown,
+  Cpu,
+  Droplets,
+  FolderOpen,
+  KeyRound,
   Loader2,
   LogOut,
+  Palette,
+  Plug,
+  Printer,
   RotateCcw,
   TriangleAlert,
+  Wrench,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessKeys } from "@/components/AccessKeys";
@@ -31,9 +40,14 @@ import {
   type SettingsResponse,
 } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { cn } from "@/lib/utils";
+import { ErrorLine } from "@/components/WhatToDo";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { printerChanged } from "@/lib/printerModels";
 import { useI18n, type TextKey } from "@/lib/i18n";
+import { useIsWide } from "@/hooks/use-is-wide";
+import { useUpkeep } from "@/hooks/use-upkeep";
 import { usePageTitle } from "@/hooks/use-page-title";
 
 const KEY = ["settings"];
@@ -45,48 +59,183 @@ const BACK_WITHIN_TRIES = 40;
 type Switch =
   "uvtools_enabled" | "sdcp_enabled" | "assume_printer_off" | "adhesion_check";
 
-// The parts that a link leads to.
-const LED_TO = ["diagnostics", "upkeep"];
+/** The tabs of the settings, by the end of their address. */
+const TABS = {
+  upkeep: { title: "upkeep.title", icon: Wrench },
+  printer: { title: "settings.printer", icon: Printer },
+  equipment: { title: "equipment.title", icon: Plug },
+  resins: { title: "resins.title", icon: Droplets },
+  files: { title: "settings.files", icon: FolderOpen },
+  access: { title: "settings.access", icon: KeyRound },
+  appearance: { title: "appearance.open", icon: Palette },
+  computer: { title: "power.heading", icon: Cpu },
+} satisfies Record<string, { title: TextKey; icon: LucideIcon }>;
 
-/** A part of the settings: a line that opens. What is in it is there all
- * the same while it is closed, and keeps what was typed. */
+type Tab = keyof typeof TABS;
+const NAMES = Object.keys(TABS) as Tab[];
+
+/** The tabs: a column beside what they show, a row above it on a phone. */
+function Tabs({ tab }: { tab: Tab }) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const wide = useIsWide();
+  const list = useRef<HTMLDivElement>(null);
+  const { data: upkeep } = useUpkeep();
+  const due = upkeep?.parts.some((part) => part.due);
+
+  // From further down, what is opened would show its middle, and the title
+  // of the tab be out of sight.
+  const shown = useRef(tab);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (shown.current === tab) return;
+    shown.current = tab;
+    if (hash) return;
+    const panel = document.getElementById(`panel-${tab}`);
+    if (panel && panel.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+  }, [tab, hash]);
+
+  // In the middle of the row, with those beside it in sight.
+  useEffect(() => {
+    const row = list.current;
+    const active = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!row || !active) return;
+    row.scrollLeft =
+      active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+  }, [tab, wide]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const at = NAMES.indexOf(tab);
+    const to = {
+      [wide ? "ArrowDown" : "ArrowRight"]: at + 1,
+      [wide ? "ArrowUp" : "ArrowLeft"]: at - 1 + NAMES.length,
+      Home: 0,
+      End: NAMES.length - 1,
+    }[event.key];
+    // With one of these held, it is for the browser: Alt and left goes back.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (to === undefined) return;
+    event.preventDefault();
+    const name = NAMES[to % NAMES.length];
+    // One step back leaves the settings, however many were gone through.
+    navigate(`/settings/${name}`, { replace: true });
+    document.getElementById(`tab-${name}`)?.focus({ preventScroll: true });
+  };
+
+  return (
+    <div
+      ref={list}
+      role="tablist"
+      aria-label={t("settings.heading")}
+      aria-orientation={wide ? "vertical" : "horizontal"}
+      onKeyDown={onKeyDown}
+      className="tabs relative -mx-4 mb-4 flex gap-1.5 overflow-x-auto py-1 pl-4 pr-8 lg:sticky lg:top-24 lg:mx-0 lg:mb-0 lg:flex-col lg:self-start lg:overflow-visible lg:rounded-lg lg:bg-card lg:p-2"
+    >
+      {NAMES.map((name) => {
+        const { title, icon: Icon } = TABS[name];
+        const active = name === tab;
+        return (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            id={`tab-${name}`}
+            aria-selected={active}
+            aria-controls={`panel-${name}`}
+            tabIndex={active ? 0 : -1}
+            onClick={() => navigate(`/settings/${name}`)}
+            className={cn(
+              "flex min-h-[2.875rem] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-transparent px-4 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:min-h-[3.125rem] lg:rounded-md",
+              active
+                ? "chosen"
+                : "bg-secondary text-muted-foreground hover:text-foreground lg:bg-transparent",
+            )}
+          >
+            <Icon className="h-4 w-4 shrink-0" aria-hidden />
+            {t(title)}
+            {name === "upkeep" && due && (
+              <>
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning"
+                  aria-hidden
+                />{" "}
+                <span className="sr-only">{t("upkeep.isDue")}</span>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What one tab shows. Drawn once it is opened, and kept from then on: what
+ * was typed is still there on the way back. */
+function Panel({
+  name,
+  tab,
+  children,
+}: {
+  name: Tab;
+  tab: Tab;
+  children: ReactNode;
+}) {
+  const [opened, setOpened] = useState(false);
+  const active = name === tab;
+  if (active && !opened) setOpened(true);
+  return (
+    <div
+      role="tabpanel"
+      id={`panel-${name}`}
+      aria-labelledby={`tab-${name}`}
+      hidden={!active}
+      className={cn("min-w-0 gap-3", active && "grid")}
+    >
+      {(active || opened) && children}
+    </div>
+  );
+}
+
+/** A part of the settings. */
 function Part({
   title,
   id,
-  open,
+  under,
   children,
 }: {
   title: string;
+  /** For a link to lead to it. */
   id?: string;
-  /** From the start. */
-  open?: boolean;
+  /** Alone under a tab of the same name: said there. */
+  under?: boolean;
   children: ReactNode;
 }) {
-  const details = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (open && details.current) details.current.open = true;
-  }, [open]);
   return (
-    <details ref={details} id={id} className="group card scroll-mt-4">
-      {/* A link that leads to the part opens it, and puts focus on it. */}
-      <summary
+    <section id={id} className="card grid scroll-mt-28 gap-4 p-4.5">
+      <h2
         id={id && `${id}-title`}
-        className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+        tabIndex={id ? -1 : undefined}
+        className={cn(
+          "rounded-sm text-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          under && "sr-only",
+        )}
       >
-        <h2 className="text-lg">{title}</h2>
-        <ChevronDown
-          className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
-          aria-hidden
-        />
-      </summary>
-      <div className="grid gap-4 px-5 pb-5 pt-1">{children}</div>
-    </details>
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }
 
 export default function Settings() {
   const { t, lang } = useI18n();
-  usePageTitle(t("title.settings"));
+  const { tab: named } = useParams();
+  const { hash } = useLocation();
+  const tab =
+    NAMES.find((name) => name === named) ??
+    // Where the diagnostics were before there were tabs.
+    (hash === "#diagnostics" ? "computer" : NAMES[0]);
+  usePageTitle(`${t(TABS[tab].title)} · ${t("title.settings")}`);
   const queryClient = useQueryClient();
   const { signOut } = useAccess();
   const { data, error, isLoading, refetch } = useQuery({
@@ -104,16 +253,15 @@ export default function Settings() {
   // the settings are already known, and that scrolls back to its top.
   const loaded = data !== undefined;
   useEffect(() => {
-    const part = window.location.hash.slice(1);
-    if (!loaded || !LED_TO.includes(part)) return;
+    if (!loaded || hash !== "#diagnostics") return;
     const later = setTimeout(() => {
-      const there = document.getElementById(part);
-      if (there instanceof HTMLDetailsElement) there.open = true;
-      there?.scrollIntoView();
-      document.getElementById(`${part}-title`)?.focus({ preventScroll: true });
+      document.getElementById("diagnostics")?.scrollIntoView();
+      document
+        .getElementById("diagnostics-title")
+        ?.focus({ preventScroll: true });
     });
     return () => clearTimeout(later);
-  }, [loaded]);
+  }, [loaded, hash]);
 
   const [name, setName] = useState("");
   const shownName = data?.settings.printer_display_name ?? "";
@@ -139,7 +287,8 @@ export default function Settings() {
       );
     } catch (failure) {
       // Shown as it stands, which is as it was.
-      if (!saidByThePage(failure)) toast.error(errorText(failure, t, lang));
+      if (!saidByThePage(failure))
+        toast.error(errorText(failure, t, lang), helpForError(failure));
     } finally {
       underWay.current = false;
       setSaving(null);
@@ -153,7 +302,8 @@ export default function Settings() {
       await api.restart();
       toast.success(t("settings.restarted"));
     } catch (failure) {
-      if (!saidByThePage(failure)) toast.error(errorText(failure, t, lang));
+      if (!saidByThePage(failure))
+        toast.error(errorText(failure, t, lang), helpForError(failure));
       setRestarting(false);
       return;
     }
@@ -196,12 +346,12 @@ export default function Settings() {
   };
 
   const heading = (
-    <h1 className="mb-6 text-2xl font-semibold">{t("settings.heading")}</h1>
+    <h1 className="mb-4 text-2xl font-semibold">{t("settings.heading")}</h1>
   );
 
   if (isLoading) {
     return (
-      <div className="container max-w-2xl py-6">
+      <div className="container pb-6 pt-1 lg:pt-6">
         {heading}
         <div
           role="status"
@@ -221,12 +371,12 @@ export default function Settings() {
 
   if (saidByThePage(error)) {
     // The screen that is about to replace this page says it.
-    return <div className="container max-w-2xl py-6">{heading}</div>;
+    return <div className="container pb-6 pt-1 lg:pt-6">{heading}</div>;
   }
 
   if (error || !data) {
     return (
-      <div className="container max-w-2xl py-6">
+      <div className="container pb-6 pt-1 lg:pt-6">
         {heading}
         <div
           role="alert"
@@ -277,11 +427,11 @@ export default function Settings() {
   );
 
   return (
-    <div className="container max-w-2xl py-6">
+    <div className="container pb-6 pt-1 lg:pt-6">
       {heading}
-      <div className="grid gap-3">
+      <div>
         {data.restart_needed && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-input bg-card p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-input bg-card p-4.5">
             {/* Not announced from here: the message that says "Saved"
                 says it, and this would have it read out twice. */}
             <p className="min-w-[min(100%,14rem)] flex-1 text-base leading-relaxed">
@@ -290,7 +440,7 @@ export default function Settings() {
             </p>
             {data.can_restart && (
               <Button
-                className="h-auto min-h-11 gap-2 whitespace-normal"
+                className="gap-2"
                 aria-disabled={restarting}
                 onClick={restart}
               >
@@ -304,138 +454,158 @@ export default function Settings() {
             )}
           </div>
         )}
-
-        <Part id="upkeep" open title={t("upkeep.title")}>
-          <Upkeep />
-        </Part>
-
-        <Part title={t("settings.printer")}>
-          <form
-            className="grid gap-3"
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault();
-              keep({ printer_display_name: name });
-            }}
-          >
-            <div className="grid gap-1.5">
-              <label htmlFor="printer-name" className="text-sm font-medium">
-                {t("settings.name")}
-              </label>
-              <input
-                id="printer-name"
-                value={name}
-                maxLength={64}
-                autoComplete="off"
-                aria-describedby="printer-name-hint"
-                onChange={(event) => setName(event.target.value)}
-                className="flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      </div>
+      <div className="lg:grid lg:grid-cols-[14.375rem_minmax(0,1fr)] lg:gap-4.5">
+        <Tabs tab={tab} />
+        <div>
+          <Panel name="upkeep" tab={tab}>
+            <Part under title={t("upkeep.title")}>
+              <Upkeep />
+            </Part>
+          </Panel>
+          <Panel name="printer" tab={tab}>
+            <Part title={t("settings.printer")}>
+              <form
+                className="grid gap-3"
+                onSubmit={(event: FormEvent) => {
+                  event.preventDefault();
+                  keep({ printer_display_name: name });
+                }}
+              >
+                <div className="grid gap-1.5">
+                  <label htmlFor="printer-name" className="text-sm font-medium">
+                    {t("settings.name")}
+                  </label>
+                  <input
+                    id="printer-name"
+                    value={name}
+                    maxLength={64}
+                    autoComplete="off"
+                    aria-describedby="printer-name-hint"
+                    onChange={(event) => setName(event.target.value)}
+                    className="flex h-11 w-full rounded-lg border border-input bg-background px-4 py-1 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  <p
+                    id="printer-name-hint"
+                    className="text-sm leading-relaxed text-muted-foreground"
+                  >
+                    {t("settings.name.hint")}
+                  </p>
+                </div>
+                <div>
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    aria-disabled={saving !== null}
+                  >
+                    {t("settings.name.save")}
+                  </Button>
+                </div>
+              </form>
+              <PrinterProfile
+                current={data.settings.printer_profile}
+                saving={saving !== null}
+                onUse={(profile) => keep({ printer_profile: profile })}
               />
-              <p
-                id="printer-name-hint"
-                className="text-sm leading-relaxed text-muted-foreground"
-              >
-                {t("settings.name.hint")}
+              {data.printer_link && (
+                <PrinterLinkForm link={data.printer_link} />
+              )}
+            </Part>
+            <Part title={t("settings.prints")}>
+              {box(
+                "adhesion_check",
+                "settings.adhesion",
+                "settings.adhesion.hint",
+              )}
+            </Part>
+          </Panel>
+          <Panel name="equipment" tab={tab}>
+            <Part title={t("homeAssistant.title")}>
+              <HomeAssistant />
+            </Part>
+            <Part title={t("cameras.title")}>
+              <Cameras />
+            </Part>
+          </Panel>
+          <Panel name="resins" tab={tab}>
+            <Part under title={t("resins.title")}>
+              <Resins />
+            </Part>
+          </Panel>
+          <Panel name="files" tab={tab}>
+            <Part title={t("settings.files")}>
+              {box(
+                "assume_printer_off",
+                "settings.assumeOff",
+                "settings.assumeOff.hint",
+              )}
+            </Part>
+            <Part title={t("settings.slicers")}>
+              <p className="text-base leading-relaxed text-muted-foreground">
+                {t("settings.slicers.intro")}
               </p>
-            </div>
-            <div>
-              <Button
-                type="submit"
-                variant="secondary"
-                aria-disabled={saving !== null}
-              >
-                {t("settings.name.save")}
-              </Button>
-            </div>
-          </form>
-          <PrinterProfile
-            current={data.settings.printer_profile}
-            saving={saving !== null}
-            onUse={(profile) => keep({ printer_profile: profile })}
-          />
-          {data.printer_link && <PrinterLinkForm link={data.printer_link} />}
-        </Part>
-
-        <Part title={t("appearance.open")}>
-          <Appearance />
-        </Part>
-
-        <Part title={t("settings.prints")}>
-          {box("adhesion_check", "settings.adhesion", "settings.adhesion.hint")}
-        </Part>
-
-        <Part title={t("resins.title")}>
-          <Resins />
-        </Part>
-
-        <Part title={t("settings.slicers")}>
-          <p className="text-base leading-relaxed text-muted-foreground">
-            {t("settings.slicers.intro")}
-          </p>
-          {box("uvtools_enabled", "settings.uvtools", "settings.uvtools.hint")}
-          {box("sdcp_enabled", "settings.sdcp", "settings.sdcp.hint")}
-        </Part>
-
-        <Part title={t("settings.files")}>
-          {box(
-            "assume_printer_off",
-            "settings.assumeOff",
-            "settings.assumeOff.hint",
-          )}
-        </Part>
-
-        <Part title={t("homeAssistant.title")}>
-          <HomeAssistant />
-        </Part>
-
-        <Part title={t("cameras.title")}>
-          <Cameras />
-        </Part>
-
-        <Part title={t("settings.code")}>
-          <OneTimeCode
-            onChanged={() =>
-              queryClient.invalidateQueries({ queryKey: ["journal"] })
-            }
-          />
-        </Part>
-
-        <Part title={t("settings.keys")}>
-          <AccessKeys />
-        </Part>
-
-        <Part title={t("settings.journal")}>
-          <SignIns />
-        </Part>
-
-        <Part title={t("settings.password")}>
-          <ChangePassword />
-          <div className="border-t pt-4">
-            <Button
-              variant="secondary"
-              className="gap-2"
-              onClick={() => {
-                signOut().catch((failure) =>
-                  toast.error(errorText(failure, t, lang)),
-                );
-              }}
-            >
-              <LogOut className="h-4 w-4" aria-hidden />
-              {t("settings.signOut")}
-            </Button>
-          </div>
-        </Part>
-
-        <Updates
-          around={(shown) => <Part title={t("updates.title")}>{shown}</Part>}
-        />
-
-        <Part title={t("power.heading")}>
-          <Computer />
-        </Part>
-
-        <Part id="diagnostics" title={t("settings.diagnostics")}>
-          <Diagnostics />
-        </Part>
+              {box(
+                "uvtools_enabled",
+                "settings.uvtools",
+                "settings.uvtools.hint",
+              )}
+              {box("sdcp_enabled", "settings.sdcp", "settings.sdcp.hint")}
+            </Part>
+          </Panel>
+          <Panel name="access" tab={tab}>
+            <Part title={t("settings.password")}>
+              <ChangePassword />
+              <div className="border-t pt-4">
+                <Button
+                  variant="secondary"
+                  className="gap-2"
+                  onClick={() => {
+                    signOut().catch((failure) =>
+                      toast.error(
+                        errorText(failure, t, lang),
+                        helpForError(failure),
+                      ),
+                    );
+                  }}
+                >
+                  <LogOut className="h-4 w-4" aria-hidden />
+                  {t("settings.signOut")}
+                </Button>
+              </div>
+            </Part>
+            <Part title={t("settings.keys")}>
+              <AccessKeys />
+            </Part>
+            <Part title={t("settings.code")}>
+              <OneTimeCode
+                onChanged={() =>
+                  queryClient.invalidateQueries({ queryKey: ["journal"] })
+                }
+              />
+            </Part>
+            <Part title={t("settings.journal")}>
+              <SignIns />
+            </Part>
+          </Panel>
+          <Panel name="appearance" tab={tab}>
+            <Part under title={t("appearance.open")}>
+              <Appearance />
+            </Part>
+          </Panel>
+          <Panel name="computer" tab={tab}>
+            <Updates
+              around={(shown) => (
+                <Part title={t("updates.title")}>{shown}</Part>
+              )}
+            />
+            <Part id="diagnostics" title={t("settings.diagnostics")}>
+              <Diagnostics />
+            </Part>
+            <Part title={t("power.heading")}>
+              <Computer />
+            </Part>
+          </Panel>
+        </div>{" "}
       </div>
     </div>
   );
@@ -513,11 +683,11 @@ function ChangePassword() {
   };
 
   const error = (on: "current" | "new" | "again" | "form") =>
-    refused?.on !== on
-      ? null
-      : typeof refused.why === "string"
-        ? t(refused.why)
-        : errorText(refused.why.failure, t, lang);
+    refused?.on !== on ? null : typeof refused.why === "string" ? (
+      t(refused.why)
+    ) : (
+      <ErrorLine error={refused.why.failure} />
+    );
   const typed = (set: (value: string) => void) => (value: string) => {
     set(value);
     setRefused(null);
@@ -568,11 +738,7 @@ function ChangePassword() {
         </p>
       )}
       <div>
-        <Button
-          type="submit"
-          className="h-auto min-h-11 gap-2 whitespace-normal"
-          aria-disabled={busy}
-        >
+        <Button type="submit" className="gap-2" aria-disabled={busy}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           {t("settings.password.change")}
         </Button>

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
+import { ErrorLine } from "@/components/WhatToDo";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { isSupportedKind, isUsableName, supportedKinds } from "@/lib/kinds";
@@ -64,10 +66,11 @@ export function UploadProvider({ children }: { children: ReactNode }) {
           !ignoreUnreachablePrinter
         ) {
           // The printer sent nothing back: the reader decides.
-          setRefused({ file, path, reason: errorText(err, t, lang) });
+          setRefused({ file, path, reason: <ErrorLine error={err} /> });
         } else {
           // The server says why, e.g. the file is being printed.
-          if (!saidByThePage(err)) toast.error(errorText(err, t, lang));
+          if (!saidByThePage(err))
+            toast.error(errorText(err, t, lang), helpForError(err));
           if (
             err instanceof ApiError &&
             (err.code === "upload_unanswered" || err.code === "folder_gone")
@@ -104,12 +107,16 @@ export function UploadProvider({ children }: { children: ReactNode }) {
       // refuse only once the whole file had been sent.
       const { t } = words.current;
       if (!isUsableName(file.name)) {
-        toast.error(t("error.name_not_allowed"));
+        toast.error(
+          t("error.name_not_allowed"),
+          "errors.error-name_not_allowed",
+        );
       } else if (!isSupportedKind(file.name)) {
         toast.error(
           t("error.type_not_supported", {
             kinds: supportedKinds().join(", "),
           }),
+          "errors.error-type_not_supported",
         );
       } else {
         upload(file, path, false);

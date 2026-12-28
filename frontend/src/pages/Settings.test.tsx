@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router";
 import Settings from "./Settings";
 import {
   api,
@@ -56,7 +63,8 @@ const access: AccessState = {
   signOut: vi.fn().mockResolvedValue(undefined),
 };
 
-function renderSettings() {
+/** The settings, on one of their tabs. */
+function renderSettings(at = "printer") {
   return render(
     <QueryClientProvider
       client={
@@ -64,7 +72,11 @@ function renderSettings() {
       }
     >
       <AccessContext.Provider value={access}>
-        <Settings />
+        <MemoryRouter initialEntries={[`/settings/${at}`]}>
+          <Routes>
+            <Route path="/settings/:tab?" element={<Settings />} />
+          </Routes>
+        </MemoryRouter>
       </AccessContext.Provider>
     </QueryClientProvider>,
   );
@@ -161,7 +173,7 @@ describe("Settings", () => {
     expect(refresh).toHaveBeenCalledWith({ queryKey: ["fileDetails"] });
   });
 
-  it("has a part for the access keys, after the one-time code", async () => {
+  it("has a part for the access keys", async () => {
     vi.spyOn(api, "passkeys").mockResolvedValue({
       possible: true,
       usable_here: false,
@@ -172,58 +184,38 @@ describe("Settings", () => {
       most: 10,
       name_at_most: 40,
     });
-    renderSettings();
-    const headings = (await screen.findAllByRole("heading", { level: 2 })).map(
-      (heading) => heading.textContent,
-    );
-    expect(headings.indexOf("Access keys")).toBe(
-      headings.indexOf("One-time code") + 1,
-    );
+    renderSettings("access");
     expect(await screen.findByText("No access key yet.")).toBeInTheDocument();
   });
 
-  it("ends with a part for the diagnostics, which a link can lead to", async () => {
+  it("is led to the diagnostics by a link", async () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
-    window.location.hash = "#diagnostics";
-    renderSettings();
-
-    const headings = (await screen.findAllByRole("heading", { level: 2 })).map(
-      (heading) => heading.textContent,
-    );
-
-    expect(headings[headings.length - 1]).toBe("Diagnostics");
+    renderSettings("computer#diagnostics");
+    const title = await screen.findByRole("heading", { name: "Diagnostics" });
     await waitFor(() => expect(scroll).toHaveBeenCalled());
     expect(scroll.mock.contexts[0]).toBe(
       document.getElementById("diagnostics"),
     );
     // And a keyboard goes on from there.
-    const title = screen.getByRole("heading", { name: "Diagnostics" });
-    expect(title.closest("summary")).toHaveFocus();
-    expect(title.closest("details")).toHaveAttribute("open");
-    window.location.hash = "";
+    expect(title).toHaveFocus();
   });
 
-  it("is led to the upkeep by the reminder of the dashboard", async () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    window.location.hash = "#upkeep";
-    renderSettings();
-    await waitFor(() => expect(scroll).toHaveBeenCalled());
-    expect(scroll.mock.contexts[0]).toBe(document.getElementById("upkeep"));
-    const title = screen.getByRole("heading", { name: "Upkeep" });
-    expect(title.closest("summary")).toHaveFocus();
-    expect(title.closest("details")).toHaveAttribute("open");
-    window.location.hash = "";
+  it("finds them where they were before there were tabs", async () => {
+    renderSettings("#diagnostics");
+    expect(
+      await screen.findByRole("heading", { name: "Diagnostics" }),
+    ).toHaveFocus();
+    expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+      "Computer",
+    );
   });
 
   it("does not move the page when no link led to the diagnostics", async () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
-    window.location.hash = "";
-    renderSettings();
-    await screen.findByText("Diagnostics");
-
+    renderSettings("computer");
+    await screen.findByRole("heading", { name: "Diagnostics" });
     expect(scroll).not.toHaveBeenCalled();
   });
 
@@ -232,7 +224,8 @@ describe("Settings", () => {
     expect(
       await screen.findByLabelText("Name shown for the printer"),
     ).toHaveValue("Saturn");
-    expect(document.title).toBe("Settings · Mariner");
+    expect(document.title).toBe("Printer · Settings · Mariner");
+    fireEvent.click(screen.getByRole("tab", { name: "Files" }));
     const sdcp = screen.getByRole("checkbox", {
       name: "Lychee and ChiTuBox (SDCP)",
     });
@@ -246,32 +239,114 @@ describe("Settings", () => {
     ).not.toBeChecked();
     // Said where they are switched: they are not behind the password.
     expect(screen.getByText(/without the password/)).toBeInTheDocument();
-    expect(
-      await screen.findByLabelText("Name of the resin"),
-    ).toBeInTheDocument();
-    // One heading for the page, one for each part.
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(15);
   });
 
-  it("is lines that open, the upkeep open from the start", async () => {
+  it("has all its parts, each under one of the tabs", async () => {
+    renderSettings("");
+    await screen.findAllByRole("tab");
+    const under: Record<string, (string | null)[]> = {};
+    for (const tab of screen.getAllByRole("tab")) {
+      fireEvent.click(tab);
+      const panel = screen.getByRole("tabpanel");
+      expect(panel).toHaveAccessibleName(tab.textContent!);
+      expect(tab).toHaveAttribute("aria-controls", panel.id);
+      expect(tab).toHaveAttribute("aria-selected", "true");
+      under[tab.textContent!] = within(panel)
+        .getAllByRole("heading", { level: 2 })
+        .map((title) => title.textContent);
+    }
+    expect(under).toEqual({
+      Upkeep: ["Upkeep"],
+      Printer: ["Printer", "Prints"],
+      Equipment: ["Home Assistant", "Cameras"],
+      Resins: ["Resins"],
+      Files: ["Files", "Slicers"],
+      Access: ["Password", "Access keys", "One-time code", "Recent sign-ins"],
+      Appearance: ["Appearance"],
+      Computer: ["Diagnostics", "Computer"],
+    });
+  });
+
+  it("goes from tab to tab with the arrows", async () => {
+    renderSettings("printer");
+    const press = (key: string) =>
+      fireEvent.keyDown(document.activeElement!, { key });
+    const active = () => screen.getByRole("tab", { selected: true });
+    (await screen.findByRole("tab", { name: "Printer" })).focus();
+    for (const [key, name] of [
+      ["ArrowRight", "Equipment"],
+      ["ArrowLeft", "Printer"],
+      ["Home", "Upkeep"],
+      ["ArrowLeft", "Computer"],
+      ["ArrowRight", "Upkeep"],
+      ["End", "Computer"],
+    ]) {
+      press(key);
+      expect(active(), key).toHaveTextContent(name);
+      expect(active(), key).toHaveFocus();
+    }
+    // The way back of the browser is not an arrow of the row.
+    fireEvent.keyDown(document.activeElement!, {
+      key: "ArrowLeft",
+      altKey: true,
+    });
+    expect(active()).toHaveTextContent("Computer");
+    // One stop for the whole row.
+    expect(
+      screen.getAllByRole("tab").filter(({ tabIndex }) => tabIndex === 0),
+    ).toEqual([active()]);
+  });
+
+  it("keeps what was typed while another tab is looked at", async () => {
     renderSettings();
-    const parts = (await screen.findAllByRole("heading", { level: 2 })).map(
-      (title) => title.closest("details")!,
-    );
-    expect(parts.filter(({ open }) => open).map(({ id }) => id)).toEqual([
-      "upkeep",
-    ]);
-    const name = screen.getByLabelText("Name shown for the printer");
-    expect(name).not.toBeVisible();
-    const title = screen.getByRole("heading", { level: 2, name: "Printer" });
-    fireEvent.click(title);
-    expect(name).toBeVisible();
-    // What was typed is kept when it is closed.
+    const name = await screen.findByLabelText("Name shown for the printer");
     fireEvent.change(name, { target: { value: "Mine" } });
-    fireEvent.click(title);
+    fireEvent.click(screen.getByRole("tab", { name: "Access" }));
     expect(name).not.toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Printer" }));
+    expect(name).toBeVisible();
     expect(name).toHaveValue("Mine");
+  });
+
+  it("starts at the top of the tab that is opened from further down", async () => {
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    renderSettings();
+    await screen.findByRole("tab", { name: "Files" });
+    // In sight, it is left where it is.
+    fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+    expect(scroll).not.toHaveBeenCalled();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      top: -500,
+    } as DOMRect);
+    fireEvent.click(screen.getByRole("tab", { name: "Access" }));
+    expect(scroll).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("points to the upkeep once something is due", async () => {
+    vi.mocked(api.upkeep).mockResolvedValue({
+      parts: [
+        {
+          id: "film",
+          used: 2,
+          secs: 1,
+          total: 2,
+          unknown: 0,
+          since: null,
+          changed: false,
+          can_undo: false,
+          limit: 1,
+          remind_at: 1,
+          due: true,
+          while_printing: false,
+          counted_to: null,
+        },
+      ],
+    });
+    renderSettings();
+    expect(
+      await screen.findByRole("tab", { name: "Upkeep (to look at)" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps a switch as soon as it is changed, and says so", async () => {
@@ -279,7 +354,7 @@ describe("Settings", () => {
       ...shown,
       settings: { ...shown.settings, assume_printer_off: true },
     });
-    renderSettings();
+    renderSettings("files");
     const box = await screen.findByRole("checkbox", {
       name: "Do not ask when the printer does not answer",
     });
@@ -301,7 +376,7 @@ describe("Settings", () => {
       restart_needed: true,
     });
     const restart = vi.spyOn(api, "restart").mockResolvedValue();
-    renderSettings();
+    renderSettings("files");
     fireEvent.click(
       await screen.findByRole("checkbox", {
         name: "Lychee and ChiTuBox (SDCP)",
@@ -321,7 +396,7 @@ describe("Settings", () => {
     const restartButton = screen.getByRole("button", {
       name: "Restart Mariner",
     });
-    expect(restartButton).toHaveClass("whitespace-normal");
+    expect(restartButton).not.toHaveClass("whitespace-normal");
     fireEvent.click(restartButton);
     await waitFor(() => expect(restart).toHaveBeenCalledTimes(1));
     expect(toast.success).toHaveBeenCalledWith(
@@ -349,7 +424,7 @@ describe("Settings", () => {
     vi.spyOn(api, "saveSettings").mockRejectedValue(
       new ApiError(500, "x", "internal_error"),
     );
-    renderSettings();
+    renderSettings("files");
     const box = await screen.findByRole("checkbox", { name: "UVtools" });
     fireEvent.click(box);
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
@@ -385,7 +460,7 @@ describe("Settings", () => {
 
     it("does not send two new ones that differ", async () => {
       const change = vi.spyOn(api, "changePassword").mockResolvedValue();
-      renderSettings();
+      renderSettings("access");
       await fill("old words", "new words 1", "new words 2");
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "The two passwords are not the same.",
@@ -401,7 +476,7 @@ describe("Settings", () => {
           "wrong_password",
         ),
       );
-      renderSettings();
+      renderSettings("access");
       await fill("not it", "new words", "new words");
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent("This is not the password in place.");
@@ -418,7 +493,7 @@ describe("Settings", () => {
           "password_too_short",
         ),
       );
-      renderSettings();
+      renderSettings("access");
       await fill("old words", "short", "short");
       await screen.findByRole("alert");
       expect(screen.getByLabelText("New password")).toHaveAttribute(
@@ -429,7 +504,7 @@ describe("Settings", () => {
 
     it("changes it, says so, and empties the fields", async () => {
       const change = vi.spyOn(api, "changePassword").mockResolvedValue();
-      renderSettings();
+      renderSettings("access");
       await fill("old words", "new words", "new words");
       await waitFor(() =>
         expect(change).toHaveBeenCalledWith("old words", "new words"),
@@ -445,7 +520,7 @@ describe("Settings", () => {
   });
 
   it("signs out", async () => {
-    renderSettings();
+    renderSettings("access");
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(access.signOut).toHaveBeenCalledTimes(1));
   });
@@ -493,7 +568,7 @@ describe("Settings", () => {
           "login_required",
         ),
       );
-    renderSettings();
+    renderSettings("access");
     await screen.findByLabelText("Current password");
     type("Current password", "old words");
     type("New password", "new words!");
@@ -508,7 +583,7 @@ describe("Settings", () => {
 
   it("says that a password is missing, rather than do nothing", async () => {
     const change = vi.spyOn(api, "changePassword").mockResolvedValue();
-    renderSettings();
+    renderSettings("access");
     fireEvent.click(
       await screen.findByRole("button", { name: "Change the password" }),
     );
@@ -522,7 +597,7 @@ describe("Settings", () => {
   });
 
   it("shows where the keyboard is on a box that is ticked", async () => {
-    renderSettings();
+    renderSettings("files");
     const box = await screen.findByRole("checkbox", { name: "UVtools" });
     // A ring against the box's own fill cannot be seen: it stands off.
     expect(box.className).toContain("focus-visible:ring-offset-2");
@@ -566,7 +641,7 @@ describe("Settings", () => {
         "password_too_common",
       ),
     );
-    renderSettings();
+    renderSettings("access");
     await screen.findByLabelText("Current password");
     type("Current password", "old words");
     type("New password", "motdepasse");
@@ -687,7 +762,7 @@ describe("Settings", () => {
         "login_required",
       ),
     );
-    renderSettings();
+    renderSettings("files");
     fireEvent.click(await screen.findByRole("checkbox", { name: "UVtools" }));
     await waitFor(() => expect(api.saveSettings).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -704,7 +779,7 @@ describe("Settings", () => {
       settings: { ...shown.settings, assume_printer_off: true },
       restart_needed: true,
     });
-    renderSettings();
+    renderSettings("files");
     fireEvent.click(
       await screen.findByRole("checkbox", {
         name: "Do not ask when the printer does not answer",
@@ -720,7 +795,7 @@ describe("Settings", () => {
         done = resolve;
       }),
     );
-    renderSettings();
+    renderSettings("files");
     fireEvent.click(await screen.findByRole("checkbox", { name: "UVtools" }));
     fireEvent.click(
       screen.getByRole("checkbox", { name: "Lychee and ChiTuBox (SDCP)" }),
@@ -734,7 +809,7 @@ describe("Settings", () => {
     vi.mocked(access.signOut).mockRejectedValue(
       new ApiError(0, "Mariner cannot be reached.", "network"),
     );
-    renderSettings();
+    renderSettings("access");
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
@@ -781,7 +856,7 @@ describe("Settings", () => {
     vi.spyOn(api, "saveSettings").mockRejectedValue(
       new ApiError(503, "Mariner cannot use the folder.", "state_unavailable"),
     );
-    renderSettings();
+    renderSettings("files");
     fireEvent.click(await screen.findByRole("checkbox", { name: "UVtools" }));
     await waitFor(() => expect(api.saveSettings).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -792,7 +867,7 @@ describe("Settings", () => {
     vi.spyOn(api, "changePassword").mockRejectedValue(
       new ApiError(500, "Mariner could not keep this.", "state_not_written"),
     );
-    renderSettings();
+    renderSettings("access");
     await screen.findByLabelText("Current password");
     type("Current password", "old words");
     type("New password", "new words!");

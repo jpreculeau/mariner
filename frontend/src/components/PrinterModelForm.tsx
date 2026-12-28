@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,8 @@ import {
   type PrinterProfile,
   type PrinterProfiles,
 } from "@/lib/api";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import {
   FIELD,
@@ -49,9 +50,10 @@ export function PrinterModelForm({
   const form = useRef<HTMLFormElement>(null);
   const underWay = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [wrong, setWrong] = useState<{ field?: string; text: string } | null>(
-    null,
-  );
+  const [wrong, setWrong] = useState<{
+    field?: string;
+    text: ReactNode;
+  } | null>(null);
   // As it is written in the reader's language: 192,5 in French.
   const written = (text = "") =>
     text.replace(".", number(1.5, 1).replace(/\d/g, ""));
@@ -126,7 +128,7 @@ export function PrinterModelForm({
       setWrong(
         field && WRONG[field]
           ? { field, text: t(WRONG[field]) }
-          : { text: errorText(failure, t, lang) },
+          : { text: <ErrorLine error={failure} /> },
       );
     } finally {
       underWay.current = false;
@@ -290,11 +292,7 @@ export function PrinterModelForm({
       </fieldset>
       {said()}
       <div className="flex flex-wrap gap-3">
-        <Button
-          type="submit"
-          className="h-auto min-h-11 whitespace-normal"
-          aria-disabled={busy}
-        >
+        <Button type="submit" aria-disabled={busy}>
           {t(was ? "profile.form.save" : "profile.form.use")}
         </Button>
         <Button

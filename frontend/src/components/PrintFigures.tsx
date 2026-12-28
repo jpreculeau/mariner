@@ -1,6 +1,7 @@
 import { CheckCircle2, CircleSlash } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { LastPrint, PrintTotals } from "@/lib/api";
+import { volumeOf } from "@/lib/prints";
 import { cn } from "@/lib/utils";
 
 /** A tick for a print that completed; the word beside it says the rest. */
@@ -30,9 +31,8 @@ interface PrintFiguresProps {
   > &
     Partial<Pick<LastPrint, "temperature" | "resin_name">>;
   layers?: string;
-  /** One under the other; on a line, for a list of many; or in tiles, for
-   * what they add up to. */
-  as?: "rows" | "line" | "tiles";
+  /** One under the other; or in tiles, for what they add up to. */
+  as?: "rows" | "tiles";
 }
 
 /** How long, how many layers, how much resin, at what cost, and how warm. */
@@ -41,7 +41,7 @@ export function PrintFigures({
   layers,
   as = "rows",
 }: PrintFiguresProps) {
-  const { t, duration, number, money } = useI18n();
+  const { t, lang, duration, number, money } = useI18n();
 
   const stats: { label: string; value: string }[] = [];
   if (figures.duration_secs !== null) {
@@ -59,7 +59,7 @@ export function PrintFigures({
   if (figures.resin_volume_ml !== null) {
     stats.push({
       label: t("lastPrint.volume"),
-      value: `${number(figures.resin_volume_ml, 1)}\u00a0ml`,
+      value: volumeOf(figures.resin_volume_ml, lang),
     });
   }
   if (figures.resin_weight_g !== null) {
@@ -102,20 +102,6 @@ export function PrintFigures({
           >
             <dt className="text-sm text-muted-foreground">{stat.label}</dt>
             <dd className="figures text-2xl [overflow-wrap:anywhere]">
-              {stat.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    );
-  }
-  if (as === "line") {
-    return (
-      <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        {stats.map((stat) => (
-          <div key={stat.label} className="flex flex-wrap gap-x-1.5">
-            <dt className="text-muted-foreground">{stat.label}</dt>
-            <dd className="min-w-0 font-medium tabular-nums [overflow-wrap:anywhere]">
               {stat.value}
             </dd>
           </div>

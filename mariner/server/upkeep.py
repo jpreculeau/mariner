@@ -47,6 +47,9 @@ WAITED_FOR_SECS: float = 5.0
 _DAY = 24 * 3600
 # Beyond, it is not asked: it keeps ten days unless told otherwise.
 ASKED_BACK_SECS = 31 * _DAY
+# Looked at and found good, it is to be looked at again after this much of what
+# it was to be reminded after.
+_GOOD_FOR = 0.1
 # In layers for the film, in hours for the others.
 _MOST = {FILM: 10_000_000, SCREEN: 1_000_000, FILTER: 1_000_000}
 
@@ -88,6 +91,7 @@ def _is_mark(given: Any) -> bool:
         and isinstance(given.get("at"), dict)
         and all(_is_number(sum_) for sum_ in given["at"].values())
         and _is_when(given.get("changed_at"))
+        and _is_when(given.get("good_until"))
     )
 
 
@@ -261,6 +265,14 @@ def _counted_to(kept: Kept) -> Optional[int]:
     return int(to) if late else None
 
 
+def _remind_at(part: str, mark: Dict[str, Any]) -> Optional[float]:
+    """At how much use somebody is to be reminded of *part*, if at all."""
+    limit: Optional[int] = mark["limit"]
+    if limit is None:
+        return None
+    return max(limit * (1 if part == FILM else 3600), mark.get("good_until") or 0)
+
+
 def _one(part: str, kept: Kept) -> Optional[Dict[str, Any]]:
     counted = _of(part)
     if counted is None:
@@ -275,6 +287,8 @@ def _one(part: str, kept: Kept) -> Optional[Dict[str, Any]]:
     began = kept["fan_since"] if counted is _BY_PLUG else prints_since
     limit = mark["limit"]
     used = done(what)
+    # As it is counted: in layers, or in seconds.
+    remind_at = _remind_at(part, mark)
     return {
         "id": part,
         # Layers for the film, seconds for the others.
@@ -286,7 +300,8 @@ def _one(part: str, kept: Kept) -> Optional[Dict[str, Any]]:
         "changed": mark["changed_at"] is not None,
         "can_undo": mark["before"] is not None,
         "limit": limit,
-        "due": limit is not None and used >= limit * (1 if part == FILM else 3600),
+        "remind_at": None if remind_at is None else int(remind_at),
+        "due": remind_at is not None and used >= remind_at,
         "while_printing": counted is _WHILE_PRINTING,
         "counted_to": _counted_to(kept) if counted is _BY_PLUG else None,
     }
@@ -318,12 +333,12 @@ def shown() -> Dict[str, Any]:
 
 
 def change(part: str, given: Any) -> None:
-    """Note that *part* was changed, take that back, or set after how much to
-    be reminded of it."""
+    """Note that *part* was changed, or is still good, take back that it was
+    changed, or set after how much to be reminded of it."""
     if not isinstance(given, dict) or len(given) != 1:
         raise NotUpkeep("say one thing at a time")
     ((what, value),) = given.items()
-    if what in ("changed", "undo"):
+    if what in ("changed", "undo", "good"):
         if value is not True:
             raise NotUpkeep(f"{what} is only ever true")
     elif what != "limit":
@@ -336,11 +351,23 @@ def change(part: str, given: Any) -> None:
     with _change_lock:
         kept = _held()
         mark = kept["parts"][part]
-        if what == "limit":
-            mark["limit"] = value
+        if what == "good":
+            one = _one(part, kept)
+            # Said twice, or of what was changed meanwhile: nothing to put off.
+            if one is None or not one["due"]:
+                return
+            whole = mark["limit"] * (1 if part == FILM else 3600)
+            mark["good_until"] = one["used"] + _GOOD_FOR * whole
+        elif what == "limit":
+            mark["limit"], mark["good_until"] = value, None
+            if mark["before"] is not None:
+                mark["before"]["good_until"] = None
         elif what == "changed":
-            mark["before"] = {"at": mark["at"], "changed_at": mark["changed_at"]}
+            mark["before"] = {
+                name: mark.get(name) for name in ("at", "changed_at", "good_until")
+            }
             mark["at"], mark["changed_at"] = _sums(kept)[0], int(time.time())
+            mark["good_until"] = None
         elif mark["before"] is not None:
             mark.update(mark["before"], before=None)
         _keep(kept)

@@ -52,6 +52,11 @@ describe("the theme", () => {
     themeForPrinter(printer("ELEGOO", "Saturn S"));
     expect(shown("primary")).toBe("25.2 100% 55.1%");
     expect(shown("success")).toBe(shown("signal-ink"));
+    // An object goes from the colour of the buttons to that of the text.
+    const light = (name: string) => Number(shown(name).match(/(\S+)%$/)![1]);
+    expect(light("primary")).toBeGreaterThan(light("piece-top"));
+    expect(light("piece-top")).toBeGreaterThan(light("piece-foot"));
+    expect(light("piece-foot")).toBeGreaterThan(light("signal-ink"));
     expect(document.documentElement.dataset.theme).toBe("saturn");
     expect(icon.getAttribute("href")).toBe("/favicon-saturn.svg");
     expect(told).toHaveBeenCalledTimes(1);
@@ -60,7 +65,7 @@ describe("the theme", () => {
     // In red, "Ready" would look like something wrong.
     expect(shown("success")).not.toBe(shown("signal-ink"));
     themeForPrinter(null);
-    expect(themeInUse().id).toBe("cyan");
+    expect(themeInUse().id).toBe("pearl");
     expect(told).toHaveBeenCalledTimes(1);
     icon.remove();
   });

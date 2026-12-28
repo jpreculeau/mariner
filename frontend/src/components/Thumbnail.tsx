@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Layers } from "lucide-react";
+import { Piece } from "@/components/Piece";
+import { useCutOut } from "@/hooks/use-cut-out";
 import { api, type FileEntry } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +21,7 @@ export function Thumbnail({
   large?: boolean;
 }) {
   const url = api.thumbnailUrl(file.path, file.last_modified ?? 0);
+  const { looked, onLoad } = useCutOut(url);
   const [failed, setFailed] = useState<string | null>(null);
   return (
     <span
@@ -35,6 +38,8 @@ export function Thumbnail({
           )}
           aria-hidden
         />
+      ) : looked?.cut ? (
+        <Piece cut={looked.cut} />
       ) : (
         <img
           key={url}
@@ -42,7 +47,13 @@ export function Thumbnail({
           alt=""
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-contain"
+          className={cn(
+            "object-contain",
+            large ? "max-h-full max-w-full rounded-sm" : "h-full w-full",
+            // Not one picture, then another.
+            !looked && "opacity-0",
+          )}
+          onLoad={onLoad}
           onError={() => setFailed(url)}
         />
       )}

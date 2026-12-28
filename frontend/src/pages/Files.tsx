@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { OnlyWatched } from "@/components/OnlyWatched";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { api, ApiError, type FileEntry, type DirectoryEntry } from "@/lib/api";
 import { useSearchParams } from "react-router";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
+import { More } from "@/components/More";
 import { MoveDialog } from "@/components/MoveDialog";
 import { PrintedFiles } from "@/components/PrintedFiles";
 import { Thumbnail } from "@/components/Thumbnail";
@@ -18,7 +19,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/sonner";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import {
   SORT_OPTIONS,
   loadPreferences,
@@ -35,8 +37,6 @@ import {
   Folder,
   FileText,
   Clock,
-  Eye,
-  EyeOff,
   Upload,
   Loader2,
   CornerLeftUp,
@@ -66,7 +66,7 @@ export default function Files() {
   const [movingFolder, setMovingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   // Why the folder asked for could not be made, until the name changes.
-  const [folderError, setFolderError] = useState<string | null>(null);
+  const [folderError, setFolderError] = useState<ReactNode>(null);
   // Uploads live above the pages: one goes on when another page is shown.
   const uploads = useUploads();
   const { t, lang, duration, fileSize, date } = useI18n();
@@ -117,7 +117,7 @@ export default function Files() {
     onError: (err: Error) => {
       // By the field it is about, where it is read and stays; and back
       // to that field, to change the name.
-      setFolderError(errorText(err, t, lang));
+      setFolderError(<ErrorLine error={err} />);
       document.getElementById("new-folder-name")?.focus();
     },
   });
@@ -232,16 +232,18 @@ export default function Files() {
     "flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
   return (
-    <div className="container py-6" {...focus.area}>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="container pb-6 pt-1 lg:pt-6" {...focus.area}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold">{t("files.heading")}</h1>
-          <p
-            className="text-muted-foreground [overflow-wrap:anywhere]"
-            aria-hidden
-          >
-            {view === "all" ? shownPath : t(`files.show.${view}`)}
-          </p>
+          {view === "all" && currentPath !== "." && (
+            <p
+              className="text-muted-foreground [overflow-wrap:anywhere]"
+              aria-hidden
+            >
+              {shownPath}
+            </p>
+          )}
           {view === "all" && data?.free_bytes != null && (
             <p className="text-sm text-muted-foreground">
               {t("files.free", { size: fileSize(data.free_bytes) })}
@@ -258,47 +260,49 @@ export default function Files() {
             aria-hidden
             onChange={handleUpload}
           />
-          {/* On a phone only the icons show: the words stay for those who
-              cannot see them. */}
-          {view === "all" && currentPath !== "." && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setMovingFolder(true)}
-            >
-              <Pencil className="h-3.5 w-3.5" aria-hidden />
-              <span className="sr-only sm:not-sr-only">{t("move.open")}</span>
-            </Button>
-          )}
-          {view === "all" && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setNewFolderOpen(true)}
-            >
-              <FolderPlus className="h-3.5 w-3.5" aria-hidden />
-              <span className="sr-only sm:not-sr-only">
-                {t("files.newFolder")}
-              </span>
-            </Button>
-          )}
           {!onlyWatched && (
             <Button
-              variant="secondary"
-              size="sm"
-              className="gap-1.5"
               aria-disabled={uploads.busy}
               onClick={() => {
                 if (!uploads.busy) fileInputRef.current?.click();
               }}
             >
-              <Upload className="h-3.5 w-3.5" aria-hidden />
-              <span className="sr-only sm:not-sr-only">
-                {t("files.upload")}
-              </span>
+              <Upload aria-hidden />
+              {t("files.upload")}
             </Button>
+          )}
+          {view === "all" && (
+            <More label={t("common.more")}>
+              <Button
+                variant="ghost"
+                className="justify-start"
+                onClick={() => setNewFolderOpen(true)}
+              >
+                <FolderPlus aria-hidden />
+                {t("files.newFolder")}
+              </Button>
+              {currentPath !== "." && (
+                <Button
+                  variant="ghost"
+                  className="justify-start"
+                  onClick={() => setMovingFolder(true)}
+                >
+                  <Pencil aria-hidden />
+                  {t("move.openFolder")}
+                </Button>
+              )}
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-5 font-semibold hover:bg-accent">
+                <input
+                  type="checkbox"
+                  checked={!preferences.hideHidden}
+                  onChange={(event) =>
+                    changePreferences({ hideHidden: !event.target.checked })
+                  }
+                  className="h-5 w-5 shrink-0 accent-signal-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                />
+                {t("files.showHidden")}
+              </label>
+            </More>
           )}
         </div>
       </div>
@@ -320,7 +324,7 @@ export default function Files() {
               key={one}
               size="sm"
               className="border-2"
-              variant={one === view ? "default" : "secondary"}
+              variant={one === view ? "chosen" : "secondary"}
               aria-pressed={one === view}
               onClick={() =>
                 setAddress(one === "all" ? {} : { show: one }, {
@@ -349,54 +353,32 @@ export default function Files() {
             : ""}
         </span>
         {view === "all" && (
-          <>
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-              <label
-                htmlFor="file-sort"
-                className="text-sm text-muted-foreground"
-              >
-                {t("files.sort")}
-              </label>
-              <select
-                id="file-sort"
-                value={`${preferences.key}-${preferences.direction}`}
-                onChange={(e) => {
-                  const [key, direction] = e.target.value.split("-");
-                  changePreferences({
-                    key: key as FileListPreferences["key"],
-                    direction: direction as FileListPreferences["direction"],
-                  });
-                }}
-                className={`${control} min-w-0 max-w-full`}
-              >
-                {SORT_OPTIONS.map(({ value }) => (
-                  <option key={value} value={value}>
-                    {t(`files.sort.${value}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {/* Pressed: the hidden files are shown. The eye is open or crossed
-            out, so the state is not told by colour alone. */}
-            <Button
-              variant="secondary"
-              size="sm"
-              className="gap-1.5"
-              aria-pressed={!preferences.hideHidden}
-              onClick={() =>
-                changePreferences({ hideHidden: !preferences.hideHidden })
-              }
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <label
+              htmlFor="file-sort"
+              className="text-sm text-muted-foreground"
             >
-              {preferences.hideHidden ? (
-                <EyeOff className="h-3.5 w-3.5" aria-hidden />
-              ) : (
-                <Eye className="h-3.5 w-3.5" aria-hidden />
-              )}
-              <span className="sr-only sm:not-sr-only">
-                {t("files.showHidden")}
-              </span>
-            </Button>
-          </>
+              {t("files.sort")}
+            </label>
+            <select
+              id="file-sort"
+              value={`${preferences.key}-${preferences.direction}`}
+              onChange={(e) => {
+                const [key, direction] = e.target.value.split("-");
+                changePreferences({
+                  key: key as FileListPreferences["key"],
+                  direction: direction as FileListPreferences["direction"],
+                });
+              }}
+              className={`${control} min-w-0 max-w-full`}
+            >
+              {SORT_OPTIONS.map(({ value }) => (
+                <option key={value} value={value}>
+                  {t(`files.sort.${value}`)}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
       </div>
 
@@ -448,7 +430,7 @@ export default function Files() {
               {t("files.error.title")}
             </h2>
             <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-              {errorText(error, t, lang)}
+              <ErrorLine error={error} />
             </p>
             <Button
               variant="secondary"
@@ -461,7 +443,7 @@ export default function Files() {
               // The folder may be gone: a way out other than reloading.
               <Button
                 variant="ghost"
-                className="mt-2 h-auto min-h-11 gap-2 whitespace-normal"
+                className="mt-2 gap-2"
                 onClick={() => handleDirectoryClick("..")}
               >
                 <CornerLeftUp className="h-4 w-4" aria-hidden />
@@ -542,7 +524,7 @@ export default function Files() {
                     </span>
                     <span className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
                       {!!file.print_time_secs && (
-                        <span className="hidden items-center gap-1 sm:flex">
+                        <span className="flex items-center gap-1">
                           <Clock className="h-3 w-3" aria-hidden />
                           <span className="sr-only">
                             {t("files.printTime", {
@@ -564,11 +546,8 @@ export default function Files() {
                           {date(file.last_modified)}
                         </span>
                       )}
-                      {/* Says what the file is; not something to press. */}
-                      {file.can_be_printed && (
-                        <span className="text-sm font-medium text-foreground">
-                          {t("files.printable")}
-                        </span>
+                      {!file.can_be_printed && (
+                        <span>{t("files.notPrintable")}</span>
                       )}
                     </span>
                   </span>

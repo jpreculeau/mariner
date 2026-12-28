@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PrintViews } from "./PrintViews";
 import { api, ApiError, type CameraNow } from "@/lib/api";
-import * as extent from "@/lib/extent";
 
 const plate: CameraNow = {
   id: "a1",
@@ -15,7 +14,7 @@ const client = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 function views(props: Partial<Parameters<typeof PrintViews>[0]> = {}) {
-  return <PrintViews fileName="a.ctb" layer={12} layers={100} {...props} />;
+  return <PrintViews fileName="a.ctb" layer={12} {...props} />;
 }
 function draw(props = {}, queryClient = client()) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -43,7 +42,6 @@ describe("PrintViews", () => {
     expect(await large(/camera Plate/)).toBeInTheDocument();
     expect(await button("Plate")).toHaveAttribute("aria-pressed", "true");
     expect(await button("Layer")).toHaveAttribute("aria-pressed", "false");
-    expect(await button("Object")).toHaveAttribute("aria-pressed", "false");
     // Asked for once, whichever way it is shown.
     await waitFor(() =>
       expect(vi.mocked(api.layerPicture).mock.calls).toEqual([["a.ctb", 12]]),
@@ -55,7 +53,7 @@ describe("PrintViews", () => {
     vi.mocked(api.cameras).mockResolvedValue({ cameras: [] });
     draw();
     expect(await large(/^Layer 12,/)).toBeInTheDocument();
-    expect(await button("Layer")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("puts the one pressed in its place, and keeps it", async () => {
@@ -116,26 +114,11 @@ describe("PrintViews", () => {
     vi.useRealTimers();
   });
 
-  it("lights the object up to where the print is", async () => {
-    vi.spyOn(extent, "extentOfImage").mockReturnValue({
-      top: 0.2,
-      bottom: 0.8,
-    });
+  it("is not there with nothing to show", async () => {
     vi.mocked(api.cameras).mockResolvedValue({ cameras: [] });
-    draw({ fileName: "a.fdg", layer: 25 });
-    // Nothing else to show of such a file.
-    const object = await large(/^The object/);
-    expect(screen.queryByRole("button")).toBeNull();
-    const reached = () =>
-      object
-        .parentElement!.querySelector("[data-reached]")!
-        .getAttribute("data-reached");
-    // Nothing is said to be done before the picture was looked at.
-    expect(reached()).toBe("1.000");
-    fireEvent.load(object);
-    expect(reached()).toBe("0.650");
-    fireEvent.error(object);
-    expect(screen.getByText(/has no picture/)).toBeInTheDocument();
+    const { container } = draw({ fileName: "a.fdg" });
+    await waitFor(() => expect(api.cameras).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
     expect(api.layerPicture).not.toHaveBeenCalled();
   });
 

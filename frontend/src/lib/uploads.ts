@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
 
 /** A file being sent, and how much of it has gone: from 0 to 1. */
@@ -12,7 +13,7 @@ export interface Sending {
 export interface RefusedUpload {
   file: File;
   path: string;
-  reason: string;
+  reason: ReactNode;
 }
 
 export interface Uploads {

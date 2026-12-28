@@ -88,7 +88,7 @@ describe("HomeAssistant", () => {
     });
     await screen.findByLabelText("Address of Home Assistant");
     expect(
-      screen.queryByRole("button", { name: "Remove the link and its token" }),
+      screen.queryByRole("button", { name: "Remove the link" }),
     ).toBeNull();
     expect(screen.getByLabelText("Long-lived access token")).toHaveAttribute(
       "type",
@@ -499,7 +499,7 @@ describe("HomeAssistant", () => {
     const save = vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(none);
     const tried = vi.spyOn(api, "tryHomeAssistant");
     await screen.findByLabelText("Address of Home Assistant");
-    press("Remove the link and its token");
+    press("Remove the link");
     expect(await screen.findByRole("status")).toHaveTextContent(
       "The link was removed.",
     );
@@ -540,7 +540,7 @@ describe("HomeAssistant", () => {
     await screen.findByLabelText("Address of Home Assistant");
     press("Save and try");
     press("Save and try");
-    press("Remove the link and its token");
+    press("Remove the link");
     expect(save).toHaveBeenCalledTimes(1);
     await act(async () => answer(linked));
     await screen.findByRole("status");

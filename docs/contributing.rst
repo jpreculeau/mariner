@@ -104,7 +104,13 @@ into a static resource that can be served by the backend. Do this with::
 
    $ npm run build
 
-If successful, the built assets will be generated under ``frontend/dist``.
+If successful, the built assets will be generated under ``frontend/dist``. The
+help of the page is this documentation, but for the page you are reading. Build
+it once the page is, into the same folder, with Sphinx installed
+(``pip install -r docs/requirements.txt``)::
+
+   $ docs/_guide/build.sh
+
 Now you should be able to run mariner locally with ``poetry run mariner`` as
 described on the :ref:`Backend <Backend>` section.
 

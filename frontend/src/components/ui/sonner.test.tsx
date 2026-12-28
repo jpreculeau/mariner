@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen } from "@testing-library/react";
 import { toast as sonner, Toaster as Shown } from "sonner";
 import { toast, Toaster } from "./sonner";
 
@@ -26,6 +27,7 @@ vi.mock("sonner", () => ({
 describe("toast", () => {
   beforeEach(() => {
     vi.mocked(sonner.error).mockClear();
+    vi.mocked(sonner.dismiss).mockClear();
     document.documentElement.lang = "en";
   });
 
@@ -44,6 +46,19 @@ describe("toast", () => {
     toast.error("Plus de place.");
     const [, options] = vi.mocked(sonner.error).mock.calls[0];
     expect((options?.cancel as { label: string }).label).toBe("Fermer");
+  });
+
+  it("goes once the help it leads to is open, not when it is touched", () => {
+    toast.error("No room.", "errors.error-unknown");
+    const [message] = vi.mocked(sonner.error).mock.calls[0];
+    render(<>{message as ReactNode}</>);
+    const link = screen.getByRole("link", { name: "What to do?" });
+    fireEvent.click(link.parentElement!);
+    // In another tab: the message is still of use here.
+    fireEvent.click(link, { ctrlKey: true });
+    expect(sonner.dismiss).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(sonner.dismiss).toHaveBeenCalledTimes(1);
   });
 
   it("lets a success pass by itself", () => {

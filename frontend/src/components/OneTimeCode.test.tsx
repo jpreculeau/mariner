@@ -54,16 +54,14 @@ describe("OneTimeCode", () => {
       screen.getByText(/nobody can sign in from the Internet/),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Set up a one-time code" }),
+      screen.getByRole("button", { name: "Set up the code" }),
     ).toBeInTheDocument();
   });
 
   it("gives the phone the key, to type or to open", async () => {
     vi.spyOn(api, "startCode").mockResolvedValue({ secret: SECRET, uri: URI });
     renderIt();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Set up a one-time code" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Set up the code" }));
     // In groups of four, to be typed.
     expect(
       await screen.findByText("GEZD GNBV GY3T QOJQ GEZD GNBV GY3T QOJQ"),
@@ -81,9 +79,7 @@ describe("OneTimeCode", () => {
     vi.spyOn(api, "startCode").mockResolvedValue({ secret: SECRET, uri: URI });
     const confirm = vi.spyOn(api, "confirmCode").mockResolvedValue();
     renderIt();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Set up a one-time code" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Set up the code" }));
     await screen.findByLabelText("Code given by the phone");
     type("Code given by the phone", "287082");
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
@@ -104,9 +100,7 @@ describe("OneTimeCode", () => {
       new ApiError(400, "This is not the code of the moment.", "wrong_code"),
     );
     renderIt();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Set up a one-time code" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Set up the code" }));
     await screen.findByLabelText("Code given by the phone");
     type("Code given by the phone", "000000");
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
@@ -123,9 +117,7 @@ describe("OneTimeCode", () => {
     vi.spyOn(api, "startCode").mockResolvedValue({ secret: SECRET, uri: URI });
     const confirm = vi.spyOn(api, "confirmCode");
     renderIt();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Set up a one-time code" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Set up the code" }));
     await screen.findByLabelText("Code given by the phone");
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -137,9 +129,7 @@ describe("OneTimeCode", () => {
   it("names the key for who cannot see it", async () => {
     vi.spyOn(api, "startCode").mockResolvedValue({ secret: SECRET, uri: URI });
     renderIt();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Set up a one-time code" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Set up the code" }));
     expect(await screen.findByLabelText("Key to type")).toHaveTextContent(
       "GEZD GNBV",
     );
@@ -153,8 +143,7 @@ describe("OneTimeCode", () => {
     vi.spyOn(api, "startCode").mockResolvedValue({ secret: SECRET, uri: URI });
     vi.spyOn(api, "confirmCode").mockResolvedValue();
     renderIt();
-    const setUp = () =>
-      screen.getByRole("button", { name: "Set up a one-time code" });
+    const setUp = () => screen.getByRole("button", { name: "Set up the code" });
     fireEvent.click(setUp());
     await screen.findByLabelText("Code given by the phone");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -200,9 +189,7 @@ describe("OneTimeCode", () => {
       "Type the password.",
     );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove the one-time code" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove the code" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove it" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Type the password.",
@@ -214,7 +201,7 @@ describe("OneTimeCode", () => {
   it("gives focus back to the button that was pressed", async () => {
     renderIt({ codeSet: true });
     const remove = () =>
-      screen.getByRole("button", { name: "Remove the one-time code" });
+      screen.getByRole("button", { name: "Remove the code" });
     fireEvent.click(remove());
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(document.activeElement).toBe(remove()));
@@ -239,9 +226,7 @@ describe("OneTimeCode", () => {
         <OneTimeCode />
       </AccessContext.Provider>,
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove the one-time code" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove the code" }));
     type("Current password", "correct horse battery");
     fireEvent.click(screen.getByRole("button", { name: "Remove it" }));
     await waitFor(() => expect(retry).toHaveBeenCalled());
@@ -253,7 +238,7 @@ describe("OneTimeCode", () => {
     );
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Set up a one-time code" }),
+        screen.getByRole("button", { name: "Set up the code" }),
       ),
     );
   });
@@ -274,9 +259,7 @@ describe("OneTimeCode", () => {
         <OneTimeCode onChanged={changed} />
       </AccessContext.Provider>,
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove the one-time code" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove the code" }));
     type("Current password", "correct horse battery");
     fireEvent.click(screen.getByRole("button", { name: "Remove it" }));
     await waitFor(() => expect(changed).toHaveBeenCalled());
@@ -286,9 +269,7 @@ describe("OneTimeCode", () => {
     const remove = vi.spyOn(api, "removeCode").mockResolvedValue();
     renderIt({ codeSet: true });
     expect(screen.getByText(/A one-time code is set up/)).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove the one-time code" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove the code" }));
     type("Current password", "correct horse battery");
     fireEvent.click(screen.getByRole("button", { name: "Remove it" }));
     await waitFor(() =>

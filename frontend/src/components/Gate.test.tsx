@@ -398,7 +398,7 @@ describe("Gate", () => {
     );
   });
 
-  it("lets its buttons wrap rather than push the page wider than the screen", async () => {
+  it("keeps the words of its button on one line", async () => {
     vi.spyOn(api, "authState").mockResolvedValue({
       password_set: false,
       signed_in: false,
@@ -406,7 +406,7 @@ describe("Gate", () => {
     renderGate();
     expect(
       await screen.findByRole("button", { name: "Set the password" }),
-    ).toHaveClass("whitespace-normal");
+    ).toHaveClass("whitespace-nowrap");
   });
 
   it("says what the server said, when it answered that it will not", async () => {
@@ -1270,7 +1270,7 @@ describe("Gate", () => {
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await waitFor(() =>
         expect(said).toHaveBeenCalledWith(
-          "3 wrong passwords were sent since your previous visit. See Settings, Recent sign-ins.",
+          "3 wrong passwords were sent since your previous visit. See Settings, Access, Recent sign-ins.",
         ),
       );
       expect(alarm).not.toHaveBeenCalled();
@@ -1312,7 +1312,7 @@ describe("Gate", () => {
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await waitFor(() =>
         expect(said).toHaveBeenCalledWith(
-          "50 wrong passwords or more were sent since your previous visit. See Settings, Recent sign-ins.",
+          "50 wrong passwords or more were sent since your previous visit. See Settings, Access, Recent sign-ins.",
         ),
       );
     });
@@ -1334,7 +1334,7 @@ describe("Gate", () => {
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await waitFor(() =>
         expect(said).toHaveBeenCalledWith(
-          "Wrong passwords were sent since your previous visit, too many for Mariner to keep count. See Settings, Recent sign-ins.",
+          "Wrong passwords were sent since your previous visit, too many for Mariner to keep count. See Settings, Access, Recent sign-ins.",
         ),
       );
     });
@@ -1419,7 +1419,7 @@ describe("Gate", () => {
       signature: "AQ",
       userHandle: "BAUG",
     };
-    const BUTTON = "Sign in with an access key";
+    const BUTTON = "Use an access key";
 
     function deviceCan(get: unknown) {
       vi.stubGlobal("PublicKeyCredential", function () {});
@@ -1613,7 +1613,7 @@ describe("Gate", () => {
       click();
       await waitFor(() =>
         expect(notice).toHaveBeenCalledWith(
-          "3 wrong passwords were sent since your previous visit. See Settings, Recent sign-ins.",
+          "3 wrong passwords were sent since your previous visit. See Settings, Access, Recent sign-ins.",
         ),
       );
       expect(alarm).not.toHaveBeenCalled();
@@ -1839,7 +1839,7 @@ describe("Gate", () => {
         renderGate();
         fireEvent.click(
           await screen.findByRole("button", {
-            name: "Se connecter avec une clé d'accès",
+            name: "Utiliser une clé d'accès",
           }),
         );
         const alert = await screen.findByRole("alert");
@@ -2102,7 +2102,7 @@ describe("Gate", () => {
         });
         again();
         await screen.findByRole("button", {
-          name: "Sign in with an access key",
+          name: "Use an access key",
         });
         await waitFor(() => expect(document.activeElement).toBe(heading()));
       });
@@ -2129,7 +2129,7 @@ describe("Gate", () => {
         const said = state({});
         renderGate();
         const key = await screen.findByRole("button", {
-          name: "Sign in with an access key",
+          name: "Use an access key",
         });
         // As a press that came to nothing left it: it goes with the key.
         key.focus();
@@ -2154,7 +2154,7 @@ describe("Gate", () => {
           await waitFor(() =>
             expect(
               screen.queryByRole("button", {
-                name: "Sign in with an access key",
+                name: "Use an access key",
               }),
             ).toBeNull(),
           );
@@ -2568,7 +2568,7 @@ describe("Gate", () => {
         });
         fireEvent.click(again());
         await screen.findByRole("button", {
-          name: "Sign in with an access key",
+          name: "Use an access key",
         });
         await new Promise((r) => setTimeout(r, 50));
         expect(live()).toBeEmptyDOMElement();
@@ -2621,7 +2621,7 @@ describe("Gate", () => {
         });
         await askedByItself();
         await screen.findByRole("button", {
-          name: "Sign in with an access key",
+          name: "Use an access key",
         });
         expect(live()).toBeEmptyDOMElement();
       });
@@ -2958,7 +2958,7 @@ describe("Gate", () => {
         );
         fireEvent.click(
           await screen.findByRole("button", {
-            name: "Se connecter avec une clé d'accès",
+            name: "Utiliser une clé d'accès",
           }),
         );
         expect(await screen.findByRole("alert")).toHaveTextContent(

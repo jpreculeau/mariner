@@ -89,7 +89,7 @@ Se connecter depuis Internet
   encore, un visiteur venu d'Internet est refusé (``local_network_only``) :
   choisissez-le depuis le réseau local, ou avec ``sudo mariner set-password``.
 - **Une clé d'accès remplace le mot de passe et le code à usage unique.** Là où
-  la page est ouverte à son nom public, **Se connecter avec une clé d'accès**
+  la page est ouverte à son nom public, **Utiliser une clé d'accès**
   connecte avec le verrou du téléphone ou de l'ordinateur, et cela fonctionne
   même là où aucun code à usage unique n'est configuré. Pour en ajouter une,
   voir :ref:`Clés d'accès`.
@@ -150,7 +150,7 @@ Se connecter depuis Internet
   elle l'est par vingt connexions échouées en une heure, plus haut). Téléphone
   perdu ou changé : voir :doc:`password-and-settings`.
 - **Clés d'accès seules depuis Internet.** Une case à cocher dans les réglages de
-  la page (**Réglages**, **Clés d'accès**) qui fait que Mariner refuse le mot de
+  la page (**Réglages**, **Accès**, **Clés d'accès**) qui fait que Mariner refuse le mot de
   passe et le code à usage unique depuis Internet, quiconque les tape : seules
   les clés d'accès y connectent. Sur le réseau local, le mot de passe fonctionne
   toujours. Les navigateurs connectés depuis Internet avec le mot de passe et le
@@ -769,7 +769,7 @@ Wi-Fi de la maison**, et regardez. Si la page demande le code à usage unique (o
 dit qu'aucun n'est configuré), tout va bien. Si elle ne demande que le mot de
 passe, le téléphone a été pris pour un ordinateur de la maison. Tapez exprès un
 mot de passe erroné sur le téléphone ; connectez-vous ensuite depuis le réseau
-local, ouvrez **Réglages**, **Connexions récentes**, et lisez l'adresse d'où ce
+local, ouvrez **Réglages**, **Accès**, **Connexions récentes**, et lisez l'adresse d'où ce
 mot de passe erroné est venu. La vérification décrite dans :ref:`Vérifier depuis
 le Raspberry Pi` propose le même test.
 

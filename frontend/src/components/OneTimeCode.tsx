@@ -5,7 +5,8 @@ import { PasswordField } from "@/components/PasswordField";
 import { toast } from "@/components/ui/sonner";
 import { useAccess } from "@/lib/access";
 import { api } from "@/lib/api";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -97,11 +98,13 @@ export function OneTimeCode({ onChanged }: { onChanged?: () => void }) {
     });
 
   const why = refused?.why;
-  const error = !refused
-    ? null
-    : typeof why === "object" && why !== null && "words" in why
-      ? String((why as { words: string }).words)
-      : errorText(why, t, lang);
+  const error = !refused ? null : typeof why === "object" &&
+    why !== null &&
+    "words" in why ? (
+    String((why as { words: string }).words)
+  ) : (
+    <ErrorLine error={why} />
+  );
   const status = (
     <p className="text-base leading-relaxed text-muted-foreground">
       {t(codeSet ? "settings.code.set" : "settings.code.none")}
@@ -127,7 +130,6 @@ export function OneTimeCode({ onChanged }: { onChanged?: () => void }) {
           <Button
             data-code-button="first"
             variant="secondary"
-            className="h-auto min-h-11 whitespace-normal"
             onClick={() => {
               opener.current = "first";
               if (!codeSet) {
@@ -146,7 +148,6 @@ export function OneTimeCode({ onChanged }: { onChanged?: () => void }) {
           {codeSet && (
             <Button
               variant="secondary"
-              className="h-auto min-h-11 whitespace-normal"
               data-code-button="remove"
               onClick={() => {
                 opener.current = "remove";

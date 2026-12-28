@@ -53,6 +53,26 @@ describe("AppNav", () => {
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
 
+  it.each(["waiting", "sending"])(
+    "is not ready for another print while one is %s",
+    async (what) => {
+      vi.mocked(api.printStatus).mockResolvedValue({
+        ...status,
+        state: "IDLE",
+      });
+      vi.spyOn(api, "lastPrint").mockResolvedValue(null);
+      vi.spyOn(api, "waiting").mockResolvedValue({
+        waiting: null,
+        ended: null,
+        [what]: { id: "a", file: "a.ctb" },
+      } as unknown as Awaited<ReturnType<typeof api.waiting>>);
+      renderNav("/files");
+      expect(
+        await screen.findByRole("status", { name: "Printer: Waiting" }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("has the name of the printer, or else its model", async () => {
     const saturn = {
       brand: "ELEGOO",

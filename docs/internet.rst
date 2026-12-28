@@ -82,7 +82,7 @@ Signing in from the Internet
   yet, a visitor from the Internet is refused (``local_network_only``):
   choose it from the local network, or with ``sudo mariner set-password``.
 - **An access key replaces the password and the one-time code.** Where the
-  page is open at its public name, **Sign in with an access key** signs in
+  page is open at its public name, **Use an access key** signs in
   with the lock of the phone or computer, and it works even where no
   one-time code is set up. See :ref:`Access keys`
   for how to add one.
@@ -115,8 +115,7 @@ Signing in from the Internet
   addresses they come from, and so are access keys that are refused. At
   20 within the hour, signing in from the Internet is closed until the
   oldest is an hour old (``429`` ``sign_in_closed``, and a line in the log),
-  with an access key as with a password. The button **Sign in with an access
-  key** then says "Too many failed sign-ins from the Internet: signing in
+  with an access key as with a password. The button **Use an access key** then says "Too many failed sign-ins from the Internet: signing in
   from there is closed for now. Try again later, or sign in from the local
   network."; the password form says that signing in from there is closed for
   so many minutes, and that it works from the local network. Who is already signed in
@@ -141,7 +140,7 @@ Signing in from the Internet
   failed sign-ins within the hour, above). A phone lost or changed: see
   :doc:`password-and-settings`.
 - **Only access keys from the Internet.** A box to tick in the page's settings
-  (**Settings**, **Access keys**) that has Mariner refuse the password and
+  (**Settings**, **Access**, **Access keys**) that has Mariner refuse the password and
   the one-time code from the Internet, whoever types them: only access keys
   sign in from there. On the local network the password always works.
   Browsers signed in from the Internet with the password and the code are
@@ -713,7 +712,7 @@ page from a phone **on mobile data, not on the house's Wi-Fi**, and look.
 If the page asks for the one-time code (or says that none is set up), all
 is well. If it asks for the password alone, the phone was taken for a
 computer of the house. Type a wrong password on the phone, on purpose; then
-sign in from the local network, open **Settings**, **Recent sign-ins**, and
+sign in from the local network, open **Settings**, **Access**, **Recent sign-ins**, and
 read the address that wrong password came from. The check described in
 :ref:`Checking from this computer` proposes the same test.
 

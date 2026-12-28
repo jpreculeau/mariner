@@ -5,6 +5,20 @@
 export const en = {
   // Around every page
   "app.skipToContent": "Skip to content",
+  "help.title": "Help",
+  "help.open": "Help on this screen",
+  "help.what": "What to do?",
+  "help.search": "Search the help",
+  "help.here": "On this screen",
+  "help.guide": "The whole guide",
+  "help.none": "Nothing in the guide has all of these words.",
+  "help.found.many": "{count} places found",
+  "help.found.one": "1 place found",
+  "help.loading": "Opening the guide…",
+  "help.failed": "The guide could not be opened.",
+  "help.missing": "This is not in the guide of this installation.",
+  "help.all": "All the help",
+
   "nav.main": "Main navigation",
   "nav.dashboard": "Home",
   "nav.files": "Files",
@@ -23,7 +37,7 @@ export const en = {
   "access.shut.title": "Mariner cannot open its page",
   "access.shut.text":
     "It cannot use the folder it keeps its password in, or the password kept there, so it lets nobody in rather than anybody. On the computer it runs on, Mariner's log says which folder: give it and what it holds to the account Mariner runs under, make sure it can be written, and restart Mariner. This page then opens by itself.",
-  "access.key.signIn": "Sign in with an access key",
+  "access.key.signIn": "Use an access key",
   "access.key.or": "or with the password",
   "access.key.waiting": "Follow your device…",
   "access.key.cancelled":
@@ -77,6 +91,7 @@ export const en = {
   "choose.mismatch": "The two passwords are not the same.",
 
   "settings.heading": "Settings",
+  "settings.access": "Access",
   "settings.loading": "Fetching the settings…",
   "settings.loadError": "The settings could not be fetched",
   "settings.saved": "Saved",
@@ -97,13 +112,12 @@ export const en = {
   "settings.prints": "Prints",
   "settings.adhesion": "Pause to check that the print holds on the plate",
   "settings.adhesion.hint":
-    "Once, a few layers into the supports, so that no line is left on the model. The print then waits for you to resume or cancel it. If Mariner is not sure where the supports are, it does not pause. You can choose otherwise for each print when you start it from the page.",
+    "Once, a few layers into the supports, so that no line is left on the model. The print then waits for you to resume or stop it. If Mariner is not sure where the supports are, it does not pause. You can choose otherwise for each print when you start it from the page.",
   "file.adhesion": "Pause to check that it holds",
-  "file.adhesion.hint":
-    "Once, early on, in the supports. Then resume or cancel.",
-  "adhesion.paused": "Go and see whether the print holds on the plate",
+  "file.adhesion.hint": "Once, early on, in the supports. Then resume or stop.",
+  "adhesion.paused": "Does the print hold on the plate?",
   "adhesion.paused.text":
-    "Mariner paused it in the supports for that. If they hold everywhere, resume. If some are missing or have come off, cancel: you save the resin and the time. The print stays paused until you decide.",
+    "Go and look: Mariner paused it in the supports for that. If they hold everywhere, resume. If some are missing or have come off, stop: you save the resin and the time. The print stays paused until then.",
   "adhesion.searching":
     "Looking in the file for where to pause to check that the print holds.",
   "adhesion.planned":
@@ -343,7 +357,7 @@ export const en = {
   "homeAssistant.warmNotValid":
     "Nothing was changed: the temperatures are from 10 to 50\u00a0°C, the lowest first, held for 1 to 30 minutes and for less than the heater stays on.",
   "homeAssistant.save": "Save and try",
-  "homeAssistant.remove": "Remove the link and its token",
+  "homeAssistant.remove": "Remove the link",
   "homeAssistant.sent":
     "Saved. A trial message was handed to Home Assistant: it should reach you in a moment.",
   "homeAssistant.works": "Saved. Home Assistant answers.",
@@ -377,9 +391,9 @@ export const en = {
     "A one-time code is set up: it is asked for, besides the password, when signing in from the Internet.",
   "settings.code.localOnly":
     "It is set up and removed from the local network alone.",
-  "settings.code.setUp": "Set up a one-time code",
+  "settings.code.setUp": "Set up the code",
   "settings.code.again": "Replace the phone",
-  "settings.code.remove": "Remove the one-time code",
+  "settings.code.remove": "Remove the code",
   "settings.code.how":
     "In an application that gives one-time codes (Aegis, FreeOTP, Google Authenticator…), add an account with this key, then type the code it gives.",
   "settings.code.open": "Open in the phone's application",
@@ -433,9 +447,9 @@ export const en = {
   "journal.check": "To check:",
   "journal.times": ", {count} times",
   "signIn.tried.one":
-    "{count} wrong password was sent since your previous visit. See Settings, Recent sign-ins.",
+    "{count} wrong password was sent since your previous visit. See Settings, Access, Recent sign-ins.",
   "signIn.tried.many":
-    "{count} wrong passwords were sent since your previous visit. See Settings, Recent sign-ins.",
+    "{count} wrong passwords were sent since your previous visit. See Settings, Access, Recent sign-ins.",
   "internet.again": "Try again",
   "access.key.again.what":
     "Back on the local network? Ask Mariner again where this page is opened from.",
@@ -553,9 +567,9 @@ export const en = {
   "journal.tried.more":
     "{count} wrong passwords or more were sent since your previous visit.",
   "signIn.tried.more":
-    "{count} wrong passwords or more were sent since your previous visit. See Settings, Recent sign-ins.",
+    "{count} wrong passwords or more were sent since your previous visit. See Settings, Access, Recent sign-ins.",
   "signIn.tried.lost":
-    "Wrong passwords were sent since your previous visit, too many for Mariner to keep count. See Settings, Recent sign-ins.",
+    "Wrong passwords were sent since your previous visit, too many for Mariner to keep count. See Settings, Access, Recent sign-ins.",
   "journal.tried.lost":
     "Wrong passwords were sent since your previous visit, too many for Mariner to keep count.",
   "settings.password": "Password",
@@ -573,6 +587,7 @@ export const en = {
   "appearance.ground.light": "Light",
   "appearance.ground.device": "As the device",
   "appearance.colours": "Colours",
+  "appearance.theme.pearl": "Pearl",
   "appearance.theme.cyan": "Turquoise",
   "appearance.theme.saturn": "Orange",
   "appearance.theme.yellow": "Yellow",
@@ -613,6 +628,7 @@ export const en = {
 
   // Printer state
   "status.idle": "Ready",
+  "status.waiting": "Waiting",
   "status.printing": "Printing",
   "status.paused": "Paused",
   "status.completed": "Completed",
@@ -736,23 +752,19 @@ export const en = {
     "Layer {layer}, as the screen of the printer lights it.",
   "views.layer.coming": "The picture of the layer is on its way…",
   "views.layer.none": "The layers of this file cannot be shown.",
-  "views.object": "Object",
-  "views.object.alt": "The object, lit up to the height reached",
-  "views.object.caption":
-    "About how far the object is: its picture, lit up to the height reached.",
-  "views.object.none": "This file has no picture of its object.",
   "error.layer_later":
     "Another layer was drawn just now. The next one comes in a moment.",
   "error.layer_not_shown": "The layers of this file cannot be shown.",
   "print.progress.unknown": "The printer does not say how far it is.",
   "print.progress": "Print progress",
-  "print.elapsed": "Elapsed (estimate)",
-  "print.remaining": "Remaining (estimate)",
+  "print.elapsed": "Running for {duration} (estimate)",
   "print.file": "File being printed",
-  "print.endsAt": "Expected to finish around",
-  "print.left": "{duration} left, ending around {time}",
-  "print.endsAt.observed": "from the pace so far",
-  "print.endsAt.file": "from the slicer's estimate",
+  "print.endsAt": "Ends around {time}",
+  "print.details": "Details",
+  "print.object": "The object is lit up to about the height reached.",
+  "print.left": "{duration} left",
+  "print.endsAt.observed": "The end is told from the pace so far.",
+  "print.endsAt.file": "The end is told from the slicer's estimate.",
   "print.layerAlone": "Layer {layer}",
   "print.layerOf": "Layer {layer} of {layers}",
   "dashboard.other": "Choose another file",
@@ -771,12 +783,14 @@ export const en = {
   "start.notYet": "Not yet",
   "start.yes": "Yes, print",
   "lastPrint.over.completed": "Print completed",
-  "lastPrint.over.stopped": "Print stopped before its end",
+  "lastPrint.over.stopped": "Print stopped",
   "lastPrint.over.unknown": "Print over: how it went is not known",
   "lastPrint.endedAt": "Ended at {time}",
-  "lastPrint.again": "Print the same file again",
+  "lastPrint.again": "Print again",
   "printAgain.title": "Print again",
   "printAgain.all": "See them all",
+  "prints.once": "Once",
+  "prints.times": "{count} times",
   "prints.last": "Last on {date}",
   "prints.changedSince":
     "The file was changed since: it may not print the same.",
@@ -802,6 +816,7 @@ export const en = {
   "history.off.title": "No history is kept",
   "history.off.text":
     "The configuration of Mariner says to keep none (history_enabled).",
+  "history.began": "Started on {date}",
   "history.fileGone": "The file is no longer there.",
   "history.totals": "Totals",
   "history.prints": "Prints",
@@ -835,9 +850,9 @@ export const en = {
   // Files
   "files.heading": "Files",
   "files.show": "Show",
-  "files.show.all": "All files",
-  "files.show.recent": "Printed lately",
-  "files.show.frequent": "Printed often",
+  "files.show.all": "All",
+  "files.show.recent": "Recent",
+  "files.show.frequent": "Frequent",
   "files.search": "Part of a name",
   "files.none.recent":
     "No file printed before is here. Each is added by itself once its print has ended.",
@@ -890,10 +905,13 @@ export const en = {
     "Type a whole number of 6 digits at most, or leave it empty.",
   "upkeep.save": "Save",
   "upkeep.saved": "Saved.",
-  "upkeep.film.changed": "The film was changed",
-  "upkeep.screen.changed": "The screen was changed",
-  "upkeep.filter.changed": "The filter was changed",
   "upkeep.changed": "Noted: changed on {date}.",
+  "upkeep.good": "Still good",
+  "upkeep.good.noted": "Noted: you will be reminded again a little later.",
+  "upkeep.isChanged": "Changed",
+  "upkeep.reminder.set": "Set a reminder",
+  "upkeep.reminder.edit": "Change the reminder",
+  "upkeep.isDue": "(to look at)",
   "upkeep.undo": "Take that back",
   "upkeep.undone": "Taken back: the count goes on from before.",
   "upkeep.open": "See the upkeep",
@@ -920,6 +938,7 @@ export const en = {
   "resins.remove.named": "Remove {name}",
   "files.free": "{size} free",
   "move.open": "Rename or move",
+  "move.openFolder": "Rename or move this folder",
   "move.title.file": "Rename or move this file",
   "move.title.folder": "Rename or move this folder",
   "move.text": "What was printed stays in the history, under the new name.",
@@ -958,7 +977,7 @@ export const en = {
   "files.empty": "This folder is empty.",
   "files.up": "Up to the folder above",
   "files.openFolder": "Open folder {name}",
-  "files.printable": "Printable",
+  "files.notPrintable": "Not printable",
   "files.printTime": "Print time: {time}",
   "files.newFolder.in": "Create a folder in {path}.",
   "files.newFolder.name": "Folder name",
@@ -987,8 +1006,8 @@ export const en = {
     "It is made for a screen of {file}; this printer's measures {printer}, from what was printed or set here. If you agree, slice the model again with this printer chosen in the slicer.",
   "file.vat":
     "This print takes more resin than the vat holds ({volume} ml): it will need topping up along the way.",
-  "file.print": "Start print",
-  "file.print.anyway": "Start print anyway",
+  "file.print": "Print",
+  "file.print.anyway": "Print anyway",
   "file.starting": "Starting…",
   "warmth.title": "The temperature is {degrees}",
   "warmth.unknown": "Temperature not known",
@@ -1070,6 +1089,7 @@ export const en = {
   "printerOff.delete": "Delete anyway",
 
   // Shared
+  "common.more": "More",
   "common.cancel": "Cancel",
   "common.close": "Close",
   "toasts.region": "Messages",

@@ -15,14 +15,14 @@ import { PasswordField } from "@/components/PasswordField";
 import { toast } from "@/components/ui/sonner";
 import { api, ApiError, type Passkey, type PasskeysAnswer } from "@/lib/api";
 import { useAccess } from "@/lib/access";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { forCreate, supported, toB64url } from "@/lib/webauthn";
 
 const KEY = ["passkeys"];
 // Stands for what is put in its place, to tell the text around it.
 const HERE = "\u0000";
-const wraps = "h-auto min-h-11 whitespace-normal";
 
 /** What the browser says when the device does not make the key. */
 function deviceRefusal(failure: unknown): TextKey | null {
@@ -183,8 +183,8 @@ export function AccessKeys() {
       was ? { ...was, keys } : was,
     );
 
-  const wording = (refusal: Refusal | null): string | null =>
-    !refusal ? null : (refusal.words ?? errorText(refusal.why, t, lang));
+  const wording = (refusal: Refusal | null): ReactNode =>
+    !refusal ? null : (refusal.words ?? <ErrorLine error={refusal.why} />);
 
   const refuse = (more: Omit<Refusal, "said">) => {
     setRefused({ ...more, said: ++said.current });
@@ -435,12 +435,7 @@ export function AccessKeys() {
           {t("settings.keys.unread")}
         </p>
         <div>
-          <Button
-            type="button"
-            variant="secondary"
-            className={wraps}
-            onClick={() => refetch()}
-          >
+          <Button type="button" variant="secondary" onClick={() => refetch()}>
             {t("files.error.retry")}
           </Button>
         </div>
@@ -511,7 +506,6 @@ export function AccessKeys() {
               <Button
                 type="button"
                 variant="secondary"
-                className={wraps}
                 data-key-remove={key.id}
                 aria-label={t("settings.keys.remove.named", {
                   name: key.name,
@@ -534,7 +528,7 @@ export function AccessKeys() {
         <p className="text-base leading-relaxed [overflow-wrap:anywhere]">
           {address ? (
             <Placed text={t("settings.keys.notHere", { name: HERE })}>
-              <a href={`${address}/settings`} className={linkClass}>
+              <a href={`${address}/settings/access`} className={linkClass}>
                 {address}
               </a>
             </Placed>
@@ -637,7 +631,7 @@ export function AccessKeys() {
                       text={t("settings.keys.wrongOrigin.open", { name: HERE })}
                     >
                       <a
-                        href={`${data.address}/settings`}
+                        href={`${data.address}/settings/access`}
                         className={linkClass}
                       >
                         {data.address}
@@ -656,11 +650,7 @@ export function AccessKeys() {
               {waiting ? t("settings.keys.waiting") : ""}
             </p>
             <div>
-              <Button
-                type="submit"
-                className={wraps}
-                aria-disabled={adding || undefined}
-              >
+              <Button type="submit" aria-disabled={adding || undefined}>
                 {t("settings.keys.add")}
               </Button>
             </div>
@@ -792,17 +782,12 @@ export function AccessKeys() {
                 <Button
                   type="button"
                   variant="ghost"
-                  className={wraps}
                   aria-disabled={onlyBusy || undefined}
                   onClick={cancelOnly}
                 >
                   {t("common.cancel")}
                 </Button>
-                <Button
-                  type="submit"
-                  className={wraps}
-                  aria-disabled={onlyBusy || undefined}
-                >
+                <Button type="submit" aria-disabled={onlyBusy || undefined}>
                   {t(
                     shownChange
                       ? "settings.keys.only.on.confirm"
@@ -899,17 +884,12 @@ export function AccessKeys() {
                 <Button
                   type="button"
                   variant="ghost"
-                  className={wraps}
                   aria-disabled={removeBusy || undefined}
                   onClick={cancel}
                 >
                   {t("common.cancel")}
                 </Button>
-                <Button
-                  type="submit"
-                  className={wraps}
-                  aria-disabled={removeBusy || undefined}
-                >
+                <Button type="submit" aria-disabled={removeBusy || undefined}>
                   {t("settings.keys.remove.confirm")}
                 </Button>
               </DialogFooter>

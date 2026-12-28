@@ -31,6 +31,8 @@ The message names the file. It goes from Mariner to Home Assistant, which
 sends it on in its own way: to the application on a phone, through the services
 of the phone's maker.
 
+.. _help-home-assistant-link:
+
 Setting it up
 -------------
 
@@ -52,7 +54,7 @@ needs ``https://``, with a certificate this computer recognises. If your Home
 Assistant answers on the usual port of the web rather than on 8123, write the
 address whole: ``http://homeassistant.local`` is taken as it is.
 
-This is set up from the local network alone. **Remove the link and its token**
+This is set up from the local network alone. **Remove the link**
 undoes it. The token goes on being good in Home Assistant until you delete it
 there.
 
@@ -340,6 +342,8 @@ is. This automation of Home Assistant switches it off then, with your own names:
          - action: light.turn_off
            target:
              entity_id: light.printer_strip
+
+.. _help-switches:
 
 The switches on the home page
 -----------------------------

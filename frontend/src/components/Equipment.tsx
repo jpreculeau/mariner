@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Fan, Flame, Lightbulb, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,8 @@ import {
   type EquipmentToConfirm,
 } from "@/lib/api";
 import { useFocusWithin } from "@/hooks/use-focus-within";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine, WhatToDo } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { problemText } from "@/lib/homeAssistant";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -45,7 +46,7 @@ interface Asked {
 /** What went wrong with the last thing asked, and of which. */
 interface Wrong {
   kind: EquipmentKind;
-  text: string;
+  text: ReactNode;
   /** What it was asked to be, where it may still come to be so. */
   on?: boolean;
 }
@@ -155,7 +156,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
       } else setAwaited({ kind, on });
     } catch (failure) {
       if (!saidByThePage(failure)) {
-        setWrong({ kind, text: errorText(failure, t, lang), on });
+        setWrong({ kind, text: <ErrorLine error={failure} />, on });
       }
     } finally {
       underWay.current = false;
@@ -186,7 +187,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
     .join(" · ");
 
   return (
-    <section aria-label={t("equipment.title")} className="card p-5">
+    <section aria-label={t("equipment.title")} className="card p-4.5">
       {folded ? (
         <h2>
           <button
@@ -310,6 +311,13 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
                     className="mt-1 text-base leading-relaxed text-danger"
                   >
                     {wrong.text}
+                    {/* What Mariner refused has its own way to the guide. */}
+                    {typeof wrong.text === "string" && (
+                      <>
+                        {" "}
+                        <WhatToDo at="home-assistant.help-switches" />
+                      </>
+                    )}
                   </p>
                 )}
               </li>
@@ -318,7 +326,8 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
         </ul>
         {data.problem && !wrong && (
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {t(problemText(data.problem))}
+            {t(problemText(data.problem))}{" "}
+            <WhatToDo at="home-assistant.help-switches" />
           </p>
         )}
       </div>

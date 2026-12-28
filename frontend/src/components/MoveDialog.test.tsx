@@ -209,7 +209,10 @@ describe("MoveDialog", () => {
     fireEvent.click(save());
     third.close();
     await act(async () => refuse(new ApiError(409, "Taken.", "other_code")));
-    expect(toast.error).toHaveBeenCalledWith("Taken.");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Taken.",
+      expect.stringMatching(/^errors\.error-/),
+    );
   });
 
   it("stays as it is while there is a reason to", () => {

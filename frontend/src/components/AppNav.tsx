@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import { FolderOpen, History, Printer, Settings } from "lucide-react";
+import { HelpButton } from "@/components/Help";
 import { StatusIndicator } from "@/components/StatusIndicator";
+import { useWaiting } from "@/hooks/use-waiting";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { api, mapPrinterState } from "@/lib/api";
 import { hasJustEnded } from "@/lib/prints";
@@ -44,6 +46,9 @@ export function AppNav() {
     hasJustEnded(last)
       ? last.outcome
       : null;
+  // Ready, but not for anything else.
+  const { data: queue } = useWaiting();
+  const waits = status === "idle" && (queue?.waiting || queue?.sending);
   const model = kept?.settings.printer_profile;
   // Written in the page by the server: there before the settings are.
   const written = document
@@ -65,7 +70,8 @@ export function AppNav() {
           className="fixed inset-x-3.5 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl rounded-lg border bg-card p-1.5 shadow-lg lg:static lg:mx-0 lg:max-w-none lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none [@media(max-height:24rem)]:static [@media(max-height:24rem)]:order-last [@media(max-height:24rem)]:w-full lg:[@media(max-height:24rem)]:order-none lg:[@media(max-height:24rem)]:w-auto"
         >
           {navItems.map((item) => {
-            const isActive = pathname === item.to;
+            const isActive =
+              pathname === item.to || pathname.startsWith(`${item.to}/`);
             return (
               <Link
                 key={item.to}
@@ -74,7 +80,7 @@ export function AppNav() {
                 className={cn(
                   "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 border-transparent text-[min(0.875rem,4vw)] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:min-h-11 lg:flex-none lg:flex-row lg:gap-2 lg:rounded-lg lg:px-4 lg:text-base",
                   isActive
-                    ? "bg-primary text-primary-foreground focus-visible:ring-primary-foreground"
+                    ? "chosen"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -86,7 +92,10 @@ export function AppNav() {
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-1 lg:shrink-0">
           {/* Not what Mariner last said once it has stopped answering. */}
-          {status && <StatusIndicator status={over ?? status} />}
+          {status && (
+            <StatusIndicator status={waits ? "waiting" : (over ?? status)} />
+          )}
+          <HelpButton />
         </div>
       </div>
     </header>

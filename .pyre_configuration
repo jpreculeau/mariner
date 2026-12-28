@@ -19,6 +19,7 @@
   ],
   "exclude": [
     ".*\/dist\/.*",
+    ".*\/docs\/_guide\/.*",
     ".*\/frontend\/.*"
   ],
   "strict": true

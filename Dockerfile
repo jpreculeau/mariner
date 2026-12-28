@@ -8,6 +8,13 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
+# The guide the page shows, the same for all as well.
+FROM --platform=$BUILDPLATFORM python:3.13-slim AS guide-builder
+WORKDIR /build
+COPY docs/ ./docs/
+RUN pip install --no-cache-dir -r docs/requirements.txt && \
+    docs/_guide/build.sh /build/guide
+
 # Stage 2: Build Python package
 FROM python:3.11-slim AS python-builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -33,6 +40,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=python-builder /build/.venv /opt/venvs/mariner3d
 COPY --from=frontend-builder /build/frontend/dist /opt/venvs/mariner3d/dist
+COPY --from=guide-builder /build/guide /opt/venvs/mariner3d/dist/guide
 COPY config.toml /etc/mariner/config.toml
 COPY LICENSE.txt /usr/share/doc/mariner3d/LICENSE.txt
 

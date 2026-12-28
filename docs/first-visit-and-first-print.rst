@@ -42,6 +42,8 @@ yet, and whoever opens the page first chooses it. Choose it from the terminal
 before anyone else does, with ``sudo mariner set-password``: see
 :doc:`password-and-settings`.
 
+.. _help-printer-answers:
+
 Check that the printer answers
 ------------------------------
 
@@ -59,7 +61,8 @@ At the top right of the page a word says what the printer is doing:
 If the page says **Mariner cannot be reached**, the board is not switched on or
 not on the network. The page tries again by itself every few seconds.
 
-Every screen of the page, button by button, is described in :doc:`screens`.
+Every screen of the page, button by button, is described in :doc:`screens`. This guide is
+in Mariner too: the question mark at the top of the page opens it where you are.
 
 Send a file
 -----------
@@ -78,7 +81,7 @@ page says that it is not a file the printer can print. Some printers reached
 over the network take other kinds: see :doc:`supported-printers`.
 
 Once sent, the file is in the list, with its print time, its size and its
-date. A file Mariner can print is marked **Printable**.
+date. A file the printer cannot print is marked **Not printable**.
 
 Start a print
 -------------
@@ -87,16 +90,15 @@ Get the printer ready as its manual says (the resin and the build plate
 included). Press the file in the list. A window opens with the name of the
 file, a preview of the print, and its figures: **Layers**, **Print time**,
 **Height**, when it **Would end around** if started now and, where the file says
-how much, the **Resin needed**. Press **Start print**: the page
-asks whether the plate is empty, the vat filled and the lid closed. Press **Yes, print**. The
+how much, the **Resin needed**. Press **Print**: the page asks whether the plate is empty, the vat filled and the lid closed. Press **Yes, print**. The
 page says **Print started** and takes you back to the home page.
 
 Follow the print
 ----------------
 
-The home page shows the state **Printing**, when the print is **Expected to finish around**,
-a progress bar, the layer it is at, and **Elapsed (estimate)** and **Remaining
-(estimate)**, with the name of the file being printed. It updates itself every
+The home page shows the state **Printing**, how far the print is over a progress bar, around
+when it ends, how long is left and the name of the file being printed. **Details** opens on
+the rest, such as the layer it is at. It updates itself every
 5 seconds, on a phone as well as on a computer.
 
 Pause and resume

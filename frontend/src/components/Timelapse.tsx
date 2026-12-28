@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { PROBLEMS } from "@/lib/cameras";
 import { api, type CameraSettings, type TimelapseProblem } from "@/lib/api";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 
 const FIELD =
@@ -143,7 +144,7 @@ export function Timelapse({ cameras }: { cameras: CameraSettings["cameras"] }) {
       </div>
       <Button
         type="submit"
-        className="h-auto min-h-11 justify-self-start whitespace-normal"
+        className="justify-self-start"
         aria-disabled={busy || !valid}
       >
         {t("timelapse.save")}
@@ -153,9 +154,11 @@ export function Timelapse({ cameras }: { cameras: CameraSettings["cameras"] }) {
           role={outcome === "saved" ? "status" : "alert"}
           className={`text-base leading-relaxed ${outcome === "saved" ? "" : "text-danger"}`}
         >
-          {outcome === "saved"
-            ? t("timelapse.saved")
-            : errorText(outcome.failure, t, lang)}
+          {outcome === "saved" ? (
+            t("timelapse.saved")
+          ) : (
+            <ErrorLine error={outcome.failure} />
+          )}
         </p>
       )}
     </form>

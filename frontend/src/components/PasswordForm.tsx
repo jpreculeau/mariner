@@ -1,3 +1,4 @@
+import { ErrorLine } from "@/components/WhatToDo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
@@ -7,7 +8,6 @@ import { PasswordField } from "@/components/PasswordField";
 import { SignInAlertsContext } from "@/components/signInAlerts";
 import { useAccess } from "@/lib/access";
 import { ApiError } from "@/lib/api";
-import { errorText } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { usePageTitle } from "@/hooks/use-page-title";
 
@@ -165,11 +165,11 @@ export function PasswordForm({
   };
 
   const error = (on: Field) =>
-    refused?.on !== on
-      ? null
-      : typeof refused.why === "string"
-        ? t(refused.why)
-        : errorText(refused.why.failure, t, lang);
+    refused?.on !== on ? null : typeof refused.why === "string" ? (
+      t(refused.why)
+    ) : (
+      <ErrorLine error={refused.why.failure} />
+    );
 
   // With a key to sign in with, the screen is not the one that says that
   // nothing can be done from the Internet.
@@ -315,12 +315,10 @@ export function PasswordForm({
         </p>
       )}
 
-      {/* Its words wrap: on one line they pushed the page wider than a
-          phone's screen. */}
       <Button
         type="submit"
         size="lg"
-        className="h-auto min-h-11 gap-2 whitespace-normal px-4"
+        className="gap-2 px-4"
         aria-disabled={busy}
       >
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}

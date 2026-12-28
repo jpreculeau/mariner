@@ -6,6 +6,7 @@ import {
   waitFor,
   act,
 } from "@testing-library/react";
+import { fromMore } from "@/test/more";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { FileDetailDialog } from "./FileDetailDialog";
@@ -57,7 +58,7 @@ let showOther: () => void;
 
 /** Ask to delete the file on screen and say yes to the question. */
 async function deleteConfirmed() {
-  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  fireEvent.click(fromMore("Delete"));
   fireEvent.click(
     await screen.findByRole("button", { name: "Delete the file" }),
   );
@@ -71,7 +72,7 @@ const printable = {
 
 /** Press what prints the file, and say yes to the question. */
 async function startConfirmed(name = "Yes, print") {
-  fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+  fireEvent.click(screen.getByRole("button", { name: "Print" }));
   const yes = await screen.findByRole("button", { name });
   await waitFor(() => expect(yes).not.toHaveAttribute("aria-disabled", "true"));
   fireEvent.click(yes);
@@ -101,7 +102,7 @@ describe("FileDetailDialog", () => {
     vi.spyOn(api, "folders").mockResolvedValue({ folders: [] });
     vi.spyOn(api, "move").mockResolvedValue({ path: "other.txt" });
     const onOpenChange = renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: "Rename or move" }));
+    fireEvent.click(fromMore("Rename or move"));
     fireEvent.change(await screen.findByRole("textbox", { name: "Name" }), {
       target: { value: "other" },
     });
@@ -109,6 +110,25 @@ describe("FileDetailDialog", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(vi.mocked(api.move).mock.calls[0][0]).toBe("model.txt");
   });
+
+  it.each(["Rename or move", "Delete"])(
+    "gives focus back to the menu %s was picked from",
+    async (name) => {
+      vi.spyOn(api, "folders").mockResolvedValue({ folders: [] });
+      renderDialog();
+      const picked = fromMore(name);
+      picked.focus();
+      fireEvent.click(picked);
+      await waitFor(() =>
+        expect(screen.getAllByRole("dialog")).toHaveLength(1),
+      );
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "More" })).toHaveFocus(),
+      );
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    },
+  );
 
   it("closes once the file is deleted", async () => {
     vi.spyOn(api, "deleteFile").mockResolvedValue();
@@ -166,6 +186,7 @@ describe("FileDetailDialog", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
         "model.txt is in use by the print in progress.",
+        expect.stringMatching(/^errors\.error-/),
       ),
     );
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -256,6 +277,7 @@ describe("FileDetailDialog", () => {
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
           "The printer is not answering.",
+          expect.stringMatching(/^errors\.error-/),
         ),
       );
       expect(screen.queryByText("Delete anyway")).toBeNull();
@@ -293,6 +315,7 @@ describe("FileDetailDialog", () => {
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
           "The printer is not answering.",
+          expect.stringMatching(/^errors\.error-/),
         ),
       );
       expect(screen.queryByText("Delete anyway")).toBeNull();
@@ -311,7 +334,10 @@ describe("FileDetailDialog", () => {
       fireEvent.click(await screen.findByText("Delete anyway"));
 
       await waitFor(() =>
-        expect(toast.error).toHaveBeenCalledWith("model.txt is being printed."),
+        expect(toast.error).toHaveBeenCalledWith(
+          "model.txt is being printed.",
+          expect.stringMatching(/^errors\.error-/),
+        ),
       );
       expect(screen.queryByText("Delete anyway")).toBeNull();
       expect(onOpenChange).not.toHaveBeenCalled();
@@ -323,7 +349,7 @@ describe("FileDetailDialog", () => {
       vi.spyOn(api, "deleteFile").mockResolvedValue();
       renderDialog();
 
-      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      fireEvent.click(fromMore("Delete"));
 
       const question = await screen.findByRole("dialog", {
         name: "Delete this file?",
@@ -337,7 +363,7 @@ describe("FileDetailDialog", () => {
       vi.spyOn(api, "deleteFile").mockResolvedValue();
       const onOpenChange = renderDialog();
 
-      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      fireEvent.click(fromMore("Delete"));
       await screen.findByRole("dialog", { name: "Delete this file?" });
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
@@ -390,6 +416,7 @@ describe("FileDetailDialog", () => {
           changed: false,
           can_undo: false,
           limit: 30000,
+          remind_at: 30000,
           due: false,
           while_printing: false,
           counted_to: null,
@@ -435,7 +462,7 @@ describe("FileDetailDialog", () => {
     it("drops the question when another file is shown", async () => {
       vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
       const { rerender } = render(dialogFor(printable, vi.fn()));
-      fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+      fireEvent.click(screen.getByRole("button", { name: "Print" }));
       await screen.findByText("Print dragon.ctb?");
       rerender(dialogFor({ ...printable, path: "b.ctb" }, vi.fn()));
       await waitFor(() =>
@@ -443,11 +470,18 @@ describe("FileDetailDialog", () => {
       );
     });
 
+    it("has its button go to the next line before its word is cut", () => {
+      renderPrintable();
+      const print = screen.getByRole("button", { name: "Print" });
+      expect(print).not.toHaveClass("min-w-0");
+      expect(print.parentElement).toHaveClass("flex-wrap");
+    });
+
     it("says that the print was started and closes", async () => {
       vi.spyOn(api, "printerCommand").mockResolvedValue();
       const onOpenChange = renderPrintable();
 
-      fireEvent.click(screen.getByRole("button", { name: "Start print" }));
+      fireEvent.click(screen.getByRole("button", { name: "Print" }));
       await screen.findByRole("dialog", { name: "Print dragon.ctb?" });
       // Nothing prints before that was answered.
       expect(api.printerCommand).not.toHaveBeenCalled();
@@ -564,7 +598,7 @@ describe("FileDetailDialog", () => {
       expect(warning).toHaveTextContent(
         "a screen of 4098 × 2560 pixels; this printer's has 3840 × 2400,",
       );
-      await startConfirmed("Start print anyway");
+      await startConfirmed("Print anyway");
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     });
 
@@ -577,7 +611,7 @@ describe("FileDetailDialog", () => {
         ),
       );
       // It is no reason to think twice about the file.
-      expect(screen.getByRole("button", { name: "Start print" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Print" })).toBeVisible();
     });
 
     it("warns of a screen of another size", async () => {
@@ -609,6 +643,7 @@ describe("FileDetailDialog", () => {
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
           "A print is already under way.",
+          expect.stringMatching(/^errors\.error-/),
         ),
       );
       expect(onOpenChange).not.toHaveBeenCalled();
@@ -665,7 +700,10 @@ describe("FileDetailDialog", () => {
       await deleteConfirmed();
 
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-      expect(toast.error).toHaveBeenCalledWith("This file is no longer there.");
+      expect(toast.error).toHaveBeenCalledWith(
+        "This file is no longer there.",
+        expect.stringMatching(/^errors\.error-/),
+      );
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ["files"] });
     });
 
@@ -679,7 +717,10 @@ describe("FileDetailDialog", () => {
       await startConfirmed();
 
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-      expect(toast.error).toHaveBeenCalledWith("This file is no longer there.");
+      expect(toast.error).toHaveBeenCalledWith(
+        "This file is no longer there.",
+        expect.stringMatching(/^errors\.error-/),
+      );
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ["files"] });
     });
   });
@@ -702,6 +743,7 @@ describe("FileDetailDialog", () => {
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
       expect(toast.error).toHaveBeenCalledWith(
         "A folder has this name, not a file.",
+        expect.stringMatching(/^errors\.error-/),
       );
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ["files"] });
     });
@@ -737,7 +779,7 @@ describe("FileDetailDialog", () => {
       .spyOn(api, "deleteFile")
       .mockReturnValue(new Promise(() => {}));
     renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(fromMore("Delete"));
     const confirm = await screen.findByRole("button", {
       name: "Delete the file",
     });

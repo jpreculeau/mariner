@@ -405,6 +405,8 @@ les fichiers qui s'y trouvent ne sont pas lus à l'avance au démarrage, et un
 dossier qui contient une telle chaîne ne peut pas être supprimé depuis un
 trancheur.
 
+.. _help-not-printable:
+
 .. rubric:: Un fichier est dans la liste mais ne peut pas être imprimé
 
 Mariner lit chaque fichier avant que la page web propose de l'imprimer. Un
@@ -487,14 +489,14 @@ Clés d'accès et connexion
 
 Pour savoir comment elles fonctionnent, voir :ref:`Clés d'accès`.
 
-.. rubric:: Le bouton « Se connecter avec une clé d'accès » n'est pas affiché
+.. rubric:: Le bouton « Utiliser une clé d'accès » n'est pas affiché
 
 Le bouton ne s'affiche que lorsqu'un mot de passe est choisi, que Mariner garde
 au moins une clé d'accès, que la page est ouverte au nom public de Mariner, et
 que le navigateur peut se connecter avec une clé. Vérifiez chaque point :
 
 * **Aucune clé n'est encore gardée**, ou Mariner n'a pas pu utiliser son fichier
-  de clés. Connectez-vous avec le mot de passe et regardez sous **Réglages**,
+  de clés. Connectez-vous avec le mot de passe et regardez sous **Réglages**, **Accès**,
   **Clés d'accès**. Si la liste dit « Aucune clé d'accès pour le moment. » alors
   que vous avez ajouté des clés, voir « Quand Mariner ne peut pas utiliser son
   fichier de clés » dans :ref:`Clés d'accès`.
@@ -518,7 +520,7 @@ utilisez-en un autre, ou connectez-vous depuis le réseau local. »
 usage unique sont refusés depuis Internet. Connectez-vous avec une clé d'accès,
 ou depuis le réseau local avec le mot de passe. Pour pouvoir de nouveau utiliser
 le mot de passe depuis l'extérieur, connectez-vous depuis le réseau local et
-désactivez le réglage, sous **Réglages**, **Clés d'accès**. Seulement s'il ne
+désactivez le réglage, sous **Réglages**, **Accès**, **Clés d'accès**. Seulement s'il ne
 reste aucun moyen de se connecter, ``sudo mariner reset-passkeys`` sur le
 Raspberry Pi qui fait tourner Mariner le désactive et supprime toutes les clés.
 Cela abaisse la protection et n'est que rarement la seule issue : depuis chez
@@ -532,7 +534,7 @@ Mariner dit la même chose quelle que soit la raison ; le journal la donne
 de la liste de Mariner, elle est pour un autre Mariner, ou la page est ouverte à
 un port qui n'est ni ``public_port`` ni celui sur lequel Mariner sert le HTTPS
 (voir :doc:`internet`). Connectez-vous autrement, regardez la liste sous
-**Réglages**, **Clés d'accès**, et ajoutez de nouveau la clé si elle n'y est pas.
+**Réglages**, **Accès**, **Clés d'accès**, et ajoutez de nouveau la clé si elle n'y est pas.
 La page ajoute une phrase à chaque refus de ce genre, quelle que soit la raison :
 « Si cet appareil ne détient aucune clé d'accès pour ce Mariner, utilisez le mot
 de passe ou un autre appareil. » là où le mot de passe peut servir, et « Si cet
@@ -544,8 +546,7 @@ C'est une piste, pas le diagnostic.
 409, ``passkey_sign_in_expired``) demande seulement d'appuyer de nouveau sur le
 bouton.
 
-Après trop de connexions échouées depuis Internet, le bouton **Se connecter avec
-une clé d'accès** dit « Trop de connexions refusées depuis Internet : la
+Après trop de connexions échouées depuis Internet, le bouton **Utiliser une clé d'accès** dit « Trop de connexions refusées depuis Internet : la
 connexion y est fermée pour l'instant. Réessayez plus tard, ou connectez-vous
 depuis le réseau local. » (le formulaire du mot de passe le dit avec ses propres
 mots : voir :doc:`internet`).
@@ -557,7 +558,7 @@ nouveau. » (erreur 401, ``passkey_copied``) est ce qu'il dit : voir
 
 .. rubric:: Une clé d'accès ne peut pas être ajoutée
 
-Sous **Réglages**, **Clés d'accès**, la page dit pourquoi :
+Sous **Réglages**, **Accès**, **Clés d'accès**, la page dit pourquoi :
 
 * « Pour ajouter une clé d'accès, il faut un nom public pour Mariner, avec un
   certificat que les navigateurs acceptent. Une seule commande met les deux en
@@ -866,8 +867,8 @@ mariner3d-setup-pi --only firewall``, et confirmez-le. Voir :doc:`internet`.
 Demander de l'aide
 ------------------
 
-Quand l'imprimante ne répond pas ou refuse un fichier, ouvrez **Réglages** et allez à
-sa dernière partie, **Diagnostic** (la page d'accueil y renvoie quand l'imprimante ne
+Quand l'imprimante ne répond pas ou refuse un fichier, ouvrez **Réglages**, **Ordinateur**, et allez à
+**Diagnostic** (la page d'accueil y renvoie quand l'imprimante ne
 répond pas ; voir :doc:`screens`). Elle montre si le port série s'est ouvert, ce que
 l'imprimante a dit en dernier, si l'alimentation est en sous-tension à cet instant (une
 baisse passée n'est pas gardée), et la place libre.

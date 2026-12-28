@@ -41,8 +41,8 @@
     --popover: 0 0% 100%;
     --popover-foreground: 208.7 36.5% 12.4%;
 
-    --primary: 174 72.2% 43.7%;
-    --primary-foreground: 208.7 36.5% 12.4%;
+    --primary: 232.1 31% 33.5%;
+    --primary-foreground: 0 0% 100%;
 
     --secondary: 260 13.6% 91.4%;
     --secondary-foreground: 208.7 36.5% 12.4%;
@@ -58,9 +58,9 @@
     /* What is not on, or not reached. */
     --off: 220 17.6% 83.3%;
 
-    --signal: 174 72.2% 43.7%;
-    --signal-ink: 174.4 87.3% 21.6%;
-    --success: 174.4 87.3% 21.6%;
+    --signal: 231.6 32.7% 61.6%;
+    --signal-ink: 232.1 31% 33.5%;
+    --success: 232.1 31% 33.5%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
@@ -71,7 +71,11 @@
     --border: 255 14.8% 89.4%;
     /* The edge of a field or of a switch (3:1). */
     --input: 214.6 10.5% 48.6%;
-    --ring: 174.4 87.3% 21.6%;
+    --ring: 232.1 31% 33.5%;
+    /* An object: what is printed, from its top to its foot; what is not. */
+    --piece-top: 252.7 42.6% 76.1%;
+    --piece-foot: 227 33.3% 43.5%;
+    --piece-left: 219.1 10.4% 56.7%;
 
     /* Cards; what stands in them; pictures. Buttons and fields are as round
        as they are high. */
@@ -102,7 +106,7 @@
     --popover: 213.3 25% 14.1%;
     --popover-foreground: 315 14.3% 94.5%;
 
-    --primary: 174 72.2% 43.7%;
+    --primary: 284 30.6% 90.4%;
     --primary-foreground: 208.7 36.5% 12.4%;
 
     --secondary: 211.3 21.1% 21.4%;
@@ -116,9 +120,9 @@
 
     --off: 215 16.9% 27.8%;
 
-    --signal: 174 72.2% 43.7%;
-    --signal-ink: 173.9 63.7% 57.8%;
-    --success: 173.9 63.7% 57.8%;
+    --signal: 212.1 44.3% 81%;
+    --signal-ink: 262.8 40.8% 86.1%;
+    --success: 262.8 40.8% 86.1%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
@@ -128,7 +132,10 @@
 
     --border: 212.7 20.4% 21.2%;
     --input: 214.6 11% 53.7%;
-    --ring: 173.9 63.7% 57.8%;
+    --ring: 262.8 40.8% 86.1%;
+    --piece-top: 326.3 47.1% 93.3%;
+    --piece-foot: 212.6 49.6% 77.5%;
+    --piece-left: 214 11.9% 49.4%;
   }
 }
 
@@ -149,8 +156,108 @@
     );
   }
 
-  /* The commands of the rainbow go through it, and its switches and gauges
-     share it out. */
+  /* The page one is on, and what is picked among a few: a tint of the colour,
+     which is left whole to the one command that matters. */
+  .chosen {
+    border-color: hsl(var(--signal-ink));
+    background-color: hsl(var(--secondary));
+    background-color: color-mix(
+      in srgb,
+      hsl(var(--primary)) 20%,
+      hsl(var(--card))
+    );
+    color: hsl(var(--signal-ink));
+  }
+
+  [data-theme="contrast"] .chosen {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+
+  /* A row of tabs that goes on beyond the screen fades where it does. */
+  .tabs {
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 1rem,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+  }
+
+  @media (min-width: 1024px) {
+    .tabs {
+      mask-image: none;
+    }
+  }
+
+  /* Buttons side by side: each as wide as its words, and a share of what is
+     left; one under the other where they do not fit. */
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .buttons > button {
+    flex: 1 1 auto;
+    padding-inline: 1rem;
+  }
+
+  /* A colour given to the light and shade of an object, by its shape. */
+  .piece {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(hsl(var(--piece-top)), hsl(var(--piece-foot)));
+    mix-blend-mode: multiply;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+    forced-color-adjust: none;
+  }
+
+  [data-theme="rainbow"] .piece {
+    background: linear-gradient(
+      #ff5a5a 0% 16.67%,
+      #ff9a3d 16.67% 33.33%,
+      #ffe14d 33.33% 50%,
+      #3fbf6a 50% 66.67%,
+      #4b8bff 66.67% 83.33%,
+      #a565e0 83.33% 100%
+    );
+  }
+
+  [data-theme="bear"] .piece {
+    background: linear-gradient(
+      #7a4a1c 0% 14.29%,
+      #d56300 14.29% 28.57%,
+      #fedd63 28.57% 42.86%,
+      #fee6b8 42.86% 57.14%,
+      #ffffff 57.14% 71.43%,
+      #8a8a8a 71.43% 85.71%,
+      #2a2422 85.71% 100%
+    );
+  }
+
+  /* Its layers show where it is small: larger, it is looked at. */
+  .piece-box {
+    container-type: size;
+  }
+
+  @container (max-width: 130px) {
+    .piece-layers {
+      mask-image: repeating-linear-gradient(#000 0 3.9%, transparent 3.9% 5%);
+    }
+  }
+
+  .piece.piece-left {
+    background: hsl(var(--piece-left));
+    mix-blend-mode: normal;
+    opacity: 0.55;
+  }
+
+  /* The main command of the rainbow goes through it, and its switches and
+     gauges share it out. */
   [data-theme="rainbow"] .bg-primary {
     background-image: linear-gradient(
       100deg,
@@ -175,6 +282,14 @@
     --signal: 216.3 100% 71.8%;
   }
 
+  [data-theme="rainbow"] .signals > :nth-child(odd) .gauge {
+    --signal: 216.3 100% 76.3%;
+  }
+
+  [data-theme="rainbow"] .signals > :nth-child(even) .gauge {
+    --signal: 271.1 80% 79.6%;
+  }
+
   /* A paw in the corner of the large cards, for the look of it. */
   [data-theme="bear"] .card-lit {
     background-image:
@@ -189,7 +304,136 @@
       auto;
   }
 
-  /* What moves in a switch: a pearl. */
+  /* A page of the documentation, in the help. */
+  .guide {
+    max-width: 46rem;
+    line-height: 1.65;
+    overflow-wrap: break-word;
+
+    & > *,
+    & [tabindex="-1"] {
+      outline: none;
+    }
+    & h1,
+    & h2,
+    & h3,
+    & .rubric {
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 1.75rem 0 0.5rem;
+    }
+    & h1 {
+      font-size: 1.625rem;
+      margin-top: 0;
+    }
+    & h2 {
+      font-size: 1.375rem;
+    }
+    & h3,
+    & .rubric {
+      font-size: 1.125rem;
+    }
+    & p,
+    & ul,
+    & ol,
+    & dl,
+    & pre,
+    & table,
+    & figure {
+      margin: 0.75rem 0;
+    }
+    & ul,
+    & ol {
+      padding-left: 1.375rem;
+    }
+    & ul {
+      list-style: disc;
+    }
+    & ol {
+      list-style: decimal;
+    }
+    & li > p {
+      margin: 0.25rem 0;
+    }
+    & dt {
+      font-weight: 600;
+    }
+    & dd {
+      margin-left: 1.125rem;
+    }
+    & a {
+      color: hsl(var(--signal-ink));
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    & code,
+    & pre {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+    }
+    & pre {
+      overflow-x: auto;
+      padding: 0.875rem 1rem;
+      border-radius: 0.875rem;
+      background: hsl(var(--muted));
+    }
+    & img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 0.875rem;
+    }
+    & .admonition {
+      margin: 1rem 0;
+      padding: 0.25rem 1rem;
+      border-radius: 0.875rem;
+      background: hsl(var(--card));
+      border: 1px solid hsl(var(--border));
+    }
+    & .admonition-title {
+      font-weight: 600;
+    }
+    & table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    & th,
+    & td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid hsl(var(--border));
+    }
+    & td p {
+      margin: 0.25rem 0;
+    }
+    & tr.guide-asked {
+      border-radius: 0.875rem;
+      box-shadow: 0 0 0 2px hsl(var(--signal));
+    }
+    /* One under the other where they have no room side by side. */
+    @media (max-width: 40rem) {
+      & thead {
+        display: none;
+      }
+      & tr,
+      & td {
+        display: block;
+      }
+      & tr {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid hsl(var(--border));
+      }
+      & td {
+        border: 0;
+        padding: 0.125rem 0.75rem;
+      }
+      & colgroup {
+        display: none;
+      }
+    }
+  }
+
   .pearl {
     background-image: radial-gradient(
       circle at 35% 30%,
@@ -337,17 +581,27 @@ textarea::placeholder {
     flex: 1 1 auto;
     font-size: min(0.875rem, 3.2vw);
   }
+  [data-font="opendyslexic"] header [role="status"] span {
+    font-size: min(0.875rem, 3.2vw);
+  }
+}
+
+/* The words of a button stay on one line, except with these letters: on a
+   phone they would be cut, or push the page wider than its screen. */
+[data-font="opendyslexic"] .button {
+  max-width: 100%;
+  white-space: normal;
 }
 
 /* What is chosen or pressed is not told by its colour alone: it has an edge
    that every theme sets apart from the page. */
-:is([aria-current="page"], [aria-pressed="true"]) {
+:is([aria-current="page"], [aria-pressed="true"], [aria-selected="true"]) {
   border-color: hsl(var(--signal-ink));
 }
 
 /* With colours forced by the system, everything has an edge. */
 @media (forced-colors: active) {
-  :is([aria-current="page"], [aria-pressed="true"]) {
+  :is([aria-current="page"], [aria-pressed="true"], [aria-selected="true"]) {
     text-decoration: underline;
   }
 }
@@ -373,7 +627,8 @@ textarea::placeholder {
   line-height: 1.25;
 }
 
-[data-theme="contrast"] :is([aria-current="page"], [aria-pressed="true"]) {
+[data-theme="contrast"] :is([aria-current="page"], [aria-pressed="true"]),
+[data-theme="contrast"] [aria-selected="true"] {
   text-decoration: underline;
   text-decoration-thickness: 3px;
   text-underline-offset: 4px;

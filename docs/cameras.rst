@@ -48,7 +48,7 @@ sold for it, not the one that comes with most camera modules.
 
       $ rpicam-still --list-cameras
 
-#. In **Settings**, **Cameras**, choose **On the ribbon connector of the
+#. In **Settings**, **Equipment**, **Cameras**, choose **On the ribbon connector of the
    Raspberry Pi**, give the camera a name, and add it. The number is 0 unless
    several cameras are plugged in: it is the one the command above shows.
 
@@ -60,7 +60,7 @@ A camera on the network
 
 This is any device or program that gives a single picture, in JPEG, at an
 address: many network cameras do, as do programs such as motion or
-mjpg-streamer. In **Settings**, **Cameras**, choose the network, give the
+mjpg-streamer. In **Settings**, **Equipment**, **Cameras**, choose the network, give the
 camera a name and that address, for example
 ``http://camera.local/picture.jpg``. Open the address in a browser first: it
 has to show one still picture, not a page nor a video.
@@ -76,7 +76,7 @@ A timelapse of each print
 -------------------------
 
 One of the cameras can take the pictures of a timelapse: a short video in which
-the print grows. It is off until you choose the camera. In **Settings**,
+the print grows. It is off until you choose the camera. In **Settings**, **Equipment**,
 **Cameras**, under **Timelapse of the prints**, choose the **Camera of the
 timelapse** and the **Length of the video, in seconds** (15 to begin with), and
 save. The videos are made by a program that you install once:
@@ -121,6 +121,8 @@ opened Mariner to it. Think of what else the camera sees.
 Cameras are added and removed, and the timelapse is set, from the local network alone, by who is signed
 in, as Mariner then asks the addresses it was given. There are four at most.
 To change one, remove it and add it again.
+
+.. _help-no-picture:
 
 When there is no picture
 ------------------------

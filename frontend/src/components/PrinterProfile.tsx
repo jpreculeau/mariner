@@ -16,7 +16,8 @@ import {
   type PrinterProfile as Profile,
   type PrinterProfiles,
 } from "@/lib/api";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import {
   FIELD,
@@ -82,7 +83,7 @@ export function PrinterProfile({
       <div className="grid justify-items-start gap-3 border-t pt-4">
         <Heading className="text-base font-semibold">{title}</Heading>
         <p role="alert" className="text-base text-danger">
-          {errorText(error, t, lang)}
+          <ErrorLine error={error} />
         </p>
         <Button variant="secondary" onClick={() => refetch()}>
           {t("files.error.retry")}
@@ -264,21 +265,16 @@ export function PrinterProfile({
       </div>
       {failure != null && (
         <p role="alert" className="text-base leading-relaxed text-danger">
-          {errorText(failure, t, lang)}
+          <ErrorLine error={failure} />
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <Button
-          type="submit"
-          className="h-auto min-h-11 whitespace-normal"
-          aria-disabled={saving || !changed}
-        >
+        <Button type="submit" aria-disabled={saving || !changed}>
           {t("profile.use")}
         </Button>
         <Button
           variant="secondary"
           type="button"
-          className="h-auto min-h-11 whitespace-normal"
           onClick={() => setTyping(null)}
         >
           {t("profile.add")}
@@ -287,7 +283,6 @@ export function PrinterProfile({
           <Button
             variant="secondary"
             type="button"
-            className="h-auto min-h-11 whitespace-normal"
             onClick={() => setTyping(shown)}
           >
             {t("profile.edit")}
@@ -297,7 +292,6 @@ export function PrinterProfile({
           <Button
             variant="secondary"
             type="button"
-            className="h-auto min-h-11 whitespace-normal"
             onClick={() => setRemoving(shown)}
           >
             {t("profile.remove")}
@@ -314,18 +308,12 @@ export function PrinterProfile({
         <Button
           variant="secondary"
           type="button"
-          className="h-auto min-h-11 whitespace-normal"
           onClick={() => file.current?.click()}
         >
           {t("profile.import")}
         </Button>
         {current && !changed && (
-          <Button
-            variant="secondary"
-            type="button"
-            className="h-auto min-h-11 whitespace-normal"
-            onClick={save}
-          >
+          <Button variant="secondary" type="button" onClick={save}>
             {t("profile.export")}
           </Button>
         )}
@@ -333,7 +321,6 @@ export function PrinterProfile({
           <Button
             variant="ghost"
             type="button"
-            className="h-auto min-h-11 whitespace-normal"
             aria-disabled={saving}
             onClick={onLater}
           >

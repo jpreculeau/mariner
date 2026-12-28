@@ -129,7 +129,7 @@ La connexion
 
    * - Cette connexion a pris trop de temps, ou a déjà servi. Recommencez.
      - ``passkey_sign_in_expired``
-     - Appuyez de nouveau sur « Se connecter avec une clé d'accès ». Voir :ref:`Clés d'accès et connexion`.
+     - Appuyez de nouveau sur « Utiliser une clé d'accès ». Voir :ref:`Clés d'accès et connexion`.
 
    * - *un nombre* clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.
      - ``passkeys_full``

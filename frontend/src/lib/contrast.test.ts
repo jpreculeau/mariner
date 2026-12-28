@@ -146,6 +146,12 @@ describe.each(PAGE_OF_EACH)(
           ).toBeGreaterThanOrEqual(read);
         }
       }
+      // What is chosen, on its tint of the colour (`.chosen`).
+      const chosen =
+        id === "contrast"
+          ? contrast(c["primary-foreground"], c.primary)
+          : contrast(c["signal-ink"], over(c.primary, c.card, 0.2));
+      expect(chosen).toBeGreaterThanOrEqual(read);
       // The edge of what is on, on what is not.
       expect(contrast(c["signal-ink"], c.off)).toBeGreaterThanOrEqual(seen);
       // The word "Printing", on 17% of the colour over a card.
@@ -182,14 +188,45 @@ describe("a theme", () => {
     }
   });
 
-  it("has an icon of its colour", () => {
-    for (const { id } of themes) {
+  it("has an icon of its colour, as its objects are", () => {
+    for (const theme of themes) {
       const icon = readFileSync(
-        resolve(__dirname, `../../public/favicon-${id}.svg`),
+        resolve(__dirname, `../../public/favicon-${theme.id}.svg`),
         "utf-8",
       );
-      expect(icon.includes("#45e6c8"), id).toBe(id === "cyan");
+      const [, accent] = /id="accent"[^>]*>([^]*?)<\/linearGradient>/.exec(
+        icon,
+      )!;
+      const bands = new RegExp(`"${theme.id}"\\] \\.piece \\{([^}]*)\\}`).exec(
+        css,
+      );
+      // It stands on a dark ground, whatever the page's.
+      const dark = coloursOf(theme, "dark");
+      const wanted = bands
+        ? bands[1].match(/#[0-9a-f]{6}/g)!
+        : [dark["piece-top"], dark["piece-foot"]];
+      const drawn = [...new Set(accent.match(/#[0-9a-f]{6}/g))];
+      expect(drawn, theme.id).toEqual([...new Set(wanted)]);
     }
+  });
+
+  it("gives its objects the colour of its buttons, not that of its signals", () => {
+    const of = (id: string, page: Page) => {
+      const c = coloursOf(
+        themes.find((theme) => theme.id === id)!,
+        page,
+      );
+      return [c["piece-top"], c["piece-foot"]];
+    };
+    // Whiter at the top on the dark page; on the light one, darker below.
+    expect(of("cyan", "dark")).toEqual(["#7ddad1", "#1fc0b0"]);
+    expect(of("cyan", "light")).toEqual(["#18a799", "#0e8075"]);
+    // Blues too deep to be seen on a dark page.
+    expect(of("elegoo", "dark")).toEqual(["#9eb2ff", "#5276ff"]);
+    expect(of("phrozen", "dark")[1]).toBe("#d6964a");
+    // What was chosen for them.
+    expect(of("pearl", "light")).toEqual(["#b3a8dc", "#4a5a94"]);
+    expect(of("contrast", "dark")).toEqual(["#ffe100", "#ffe100"]);
   });
 });
 
@@ -210,13 +247,28 @@ function ruleOf(selector: string): string {
 }
 
 describe("what the stylesheet does not leave to the colours", () => {
+  it("draws an object in layers where it is small, and there alone", () => {
+    expect(css).toMatch(/\.piece-box \{\s*container-type: size/);
+    expect(css).toMatch(
+      /@container \(max-width: 130px\) \{\s*\.piece-layers \{\s*mask-image/,
+    );
+    expect(css.match(/\.piece-layers/g)).toHaveLength(1);
+  });
+
   it("gives what is chosen an edge, and a line where the system has the colours", () => {
-    const chosen = ':is([aria-current="page"], [aria-pressed="true"])';
+    const chosen =
+      ':is([aria-current="page"], [aria-pressed="true"], [aria-selected="true"])';
     // `signal-ink` is told from every ground: see above.
     expect(ruleOf(chosen)).toContain("border-color: hsl(var(--signal-ink))");
     const forced = css.slice(css.indexOf("everything has an edge"));
     expect(forced.slice(0, forced.indexOf("}"))).toMatch(
       /forced-colors: active[^]*aria-pressed[^]*text-decoration: underline/,
+    );
+  });
+
+  it("cuts no word of a button in the widest typeface", () => {
+    expect(ruleOf('[data-font="opendyslexic"] .button')).toMatch(
+      /max-width: 100%;\s*white-space: normal/,
     );
   });
 
@@ -231,9 +283,13 @@ describe("what the stylesheet does not leave to the colours", () => {
     const own = '[data-theme="contrast"]';
     expect(ruleOf(own)).toMatch(/--edge: hsl[^]*font-size: 114%/);
     expect(ruleOf(`${own} .border`)).toContain("border-width: 2px");
-    expect(
-      ruleOf(`${own} :is([aria-current="page"], [aria-pressed="true"])`),
-    ).toContain("text-decoration: underline");
+    // The tab one is on too.
+    expect(css).toContain(
+      `\n${own} :is([aria-current="page"], [aria-pressed="true"]),`,
+    );
+    expect(ruleOf(`${own} [aria-selected="true"]`)).toContain(
+      "text-decoration: underline",
+    );
     expect(ruleOf(`${own} .card-lit`)).toContain("background-image: none");
     expect(ruleOf(`${own} :is(.shadow-lg, .shadow-md)`)).toContain(
       "box-shadow: none",

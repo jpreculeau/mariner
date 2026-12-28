@@ -48,7 +48,7 @@ qui accompagne la plupart des modules.
 
       $ rpicam-still --list-cameras
 
-#. Dans **Réglages**, **Caméras**, choisissez **Sur le connecteur à nappe du Raspberry
+#. Dans **Réglages**, **Équipements**, **Caméras**, choisissez **Sur le connecteur à nappe du Raspberry
    Pi**, donnez un nom à la caméra, et ajoutez-la. Le numéro est 0, sauf si plusieurs
    caméras sont branchées : c'est celui que montre la commande ci-dessus.
 
@@ -60,7 +60,7 @@ Une caméra sur le réseau
 
 C'est tout appareil ou programme qui donne une image seule, en JPEG, à une adresse :
 beaucoup de caméras réseau le font, comme des programmes tels que motion ou mjpg-streamer.
-Dans **Réglages**, **Caméras**, choisissez le réseau, donnez à la caméra un nom et cette
+Dans **Réglages**, **Équipements**, **Caméras**, choisissez le réseau, donnez à la caméra un nom et cette
 adresse, par exemple ``http://camera.local/picture.jpg``. Ouvrez d'abord l'adresse dans un
 navigateur : elle doit montrer une seule image fixe, pas une page ni une vidéo.
 
@@ -76,7 +76,7 @@ Un timelapse de chaque impression
 
 L'une des caméras peut prendre les images d'un timelapse : une courte vidéo où l'on voit
 l'impression grandir. Il est coupé tant que vous ne choisissez pas la caméra. Dans
-**Réglages**, **Caméras**, sous **Timelapse des impressions**, choisissez la **Caméra du
+**Réglages**, **Équipements**, **Caméras**, sous **Timelapse des impressions**, choisissez la **Caméra du
 timelapse** et la **Durée de la vidéo, en secondes** (15 au départ), puis enregistrez. Les
 vidéos sont faites par un programme à installer une fois :
 
@@ -121,6 +121,8 @@ ouvert Mariner. Pensez à ce que la caméra voit d'autre.
 Les caméras s'ajoutent et se retirent, et le timelapse se règle, depuis le réseau local seulement, une fois connecté,
 car Mariner interroge ensuite les adresses qu'on lui a données. Il y en a quatre au plus.
 Pour en changer une, retirez-la et ajoutez-la de nouveau.
+
+.. _help-no-picture:
 
 Quand il n'y a pas d'image
 --------------------------

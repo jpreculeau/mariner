@@ -31,13 +31,13 @@ export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
     return (
       <section
         aria-label={t("dashboard.lastPrint.title")}
-        className="card card-lit p-5 text-center"
+        className="card card-lit p-4.5 text-center"
       >
         {!print.file_gone && (
           <Thumbnail
             file={file}
             large
-            className="mb-4 h-[min(26vh,17rem)] w-full bg-transparent"
+            className="mb-4 h-[min(26vh,17rem)] w-full rounded-none bg-transparent"
           />
         )}
         <h2 className="flex items-center justify-center gap-2 text-2xl">
@@ -54,7 +54,7 @@ export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
         {!print.file_gone && (
           <Button
             size="lg"
-            className="mt-5 h-auto min-h-[3.375rem] w-full whitespace-normal py-2"
+            className="mt-5 w-full"
             onClick={() => onAgain(file)}
           >
             <RotateCw aria-hidden />
@@ -66,7 +66,7 @@ export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
     );
   }
   return (
-    <section aria-label={t("dashboard.lastPrint.title")} className="card p-5">
+    <section aria-label={t("dashboard.lastPrint.title")} className="card p-4.5">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <OutcomeIcon outcome={print.outcome} />
         <h2 className="text-lg">{t("dashboard.lastPrint.title")}</h2>

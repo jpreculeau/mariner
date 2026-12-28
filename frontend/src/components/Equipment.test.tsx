@@ -265,6 +265,12 @@ describe("Equipment", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This is not set up.",
     );
+    // One way to what to do about it: that of the failure.
+    expect(
+      screen
+        .getAllByRole("link", { name: "What to do?" })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["?help=errors.error-equipment_not_set_up"]);
   });
 
   it("offers both where nothing is known, and says why", async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import {
@@ -23,10 +23,13 @@ import {
   Loader2,
 } from "lucide-react";
 import { api, ApiError, type FileEntry } from "@/lib/api";
+import { ErrorLine, WhatToDo } from "@/components/WhatToDo";
+import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { outcomesOf, resinOf } from "@/lib/prints";
 import { MisfitWarning } from "@/components/MisfitWarning";
+import { More } from "@/components/More";
 import { MoveDialog } from "@/components/MoveDialog";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
 import { StartDialog } from "@/components/StartDialog";
@@ -50,7 +53,7 @@ export function FileDetailDialog({
   // Why the server refused a deletion that the user may still confirm. It
   // is always about the file on screen: it is set only for that file, and
   // withdrawn as soon as another one is shown or the dialog is closed.
-  const [printerOffReason, setPrinterOffReason] = useState<string | null>(null);
+  const [printerOffReason, setPrinterOffReason] = useState<ReactNode>(null);
   // Whether the reader is being asked if the file is really to be deleted.
   const [askingToDelete, setAskingToDelete] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -78,7 +81,10 @@ export function FileDetailDialog({
   // that showed it is old.
   const refused = (failure: unknown, path: string): boolean => {
     if (!saidByThePage(failure)) {
-      toast.error(errorText(failure, words.current.t, words.current.lang));
+      toast.error(
+        errorText(failure, words.current.t, words.current.lang),
+        helpForError(failure),
+      );
     }
     if (
       !(failure instanceof ApiError) ||
@@ -134,9 +140,7 @@ export function FileDetailDialog({
         shownPathNow.current === path
       ) {
         // The printer sent nothing back: the user decides.
-        setPrinterOffReason(
-          errorText(err, words.current.t, words.current.lang),
-        );
+        setPrinterOffReason(<ErrorLine error={err} />);
         return;
       }
       // The server says why, e.g. the file is being printed. Unless the
@@ -171,28 +175,21 @@ export function FileDetailDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle className="break-all font-mono text-base">
+          <DialogTitle className="break-all text-lg">
             {file.filename}
           </DialogTitle>
           <DialogDescription>
             {file.can_be_printed
               ? t("file.details.printable")
               : t("file.details.other")}
+            {!file.can_be_printed && (
+              <span className="mt-1 block">
+                {t("files.notPrintable")}.{" "}
+                <WhatToDo at="troubleshooting.help-not-printable" />
+              </span>
+            )}
           </DialogDescription>
         </DialogHeader>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          className="gap-1.5 justify-self-start"
-          aria-disabled={busy}
-          onClick={() => {
-            if (!busy) setMoving(true);
-          }}
-        >
-          <Pencil className="h-3.5 w-3.5" aria-hidden />
-          {t("move.open")}
-        </Button>
 
         {file.can_be_printed && (
           <>
@@ -209,22 +206,11 @@ export function FileDetailDialog({
               {/* Asked for once the details are known, under an address
                   of its own: a file replaced under the same name does not
                   show the picture of the one before. */}
-              {details && (
-                <img
-                  key={previewUrl}
-                  src={previewUrl}
-                  alt={t("file.preview")}
-                  className="h-full w-full object-contain"
-                  onError={(e) => {
-                    const el = e.target as HTMLImageElement;
-                    el.style.display = "none";
-                  }}
-                />
-              )}
+              {details && <Preview key={previewUrl} url={previewUrl} />}
             </div>
 
             {details && (
-              <dl className="grid grid-cols-[repeat(auto-fill,minmax(max(min(100%,calc(7.5rem*var(--letters))),calc((100%-1.5rem)/3)),1fr))] gap-3">
+              <dl className="grid grid-cols-[repeat(auto-fill,minmax(max(min(100%,calc(7.25rem*var(--letters))),calc((100%-1.5rem)/3)),1fr))] gap-3">
                 <MetaItem
                   icon={Layers}
                   label={t("file.layers")}
@@ -285,28 +271,38 @@ export function FileDetailDialog({
           </>
         )}
 
-        {/* Apart, and deleting on the quieter side: one cannot be undone. */}
-        <DialogFooter className="gap-2 sm:justify-between sm:gap-0">
-          <Button
-            variant="ghost"
-            className="gap-2 text-muted-foreground"
-            aria-disabled={busy}
-            onClick={() => {
-              if (!busy) setAskingToDelete(true);
-            }}
+        {/* In sight however long the rest is. */}
+        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 flex-row flex-wrap items-center justify-between border-t bg-card px-6 py-3 sm:justify-between">
+          <More
+            label={t("common.more")}
+            busy={busy ? t("file.deleting") : undefined}
           >
-            {busy ? spinner : <Trash2 className="h-4 w-4" aria-hidden />}
-            {busy ? t("file.deleting") : t("file.delete")}
-          </Button>
+            <Button
+              variant="ghost"
+              className="justify-start"
+              onClick={() => setMoving(true)}
+            >
+              <Pencil aria-hidden />
+              {t("move.open")}
+            </Button>
+            <Button
+              variant="ghost"
+              className="justify-start text-danger"
+              onClick={() => setAskingToDelete(true)}
+            >
+              <Trash2 aria-hidden />
+              {t("file.delete")}
+            </Button>
+          </More>
           {file.can_be_printed && (
             <Button
-              className="gap-2"
+              className="flex-1 sm:flex-none"
               aria-disabled={busy}
               onClick={() => {
                 if (!busy) setStarting(true);
               }}
             >
-              <Play className="h-4 w-4" aria-hidden />
+              <Play aria-hidden />
               {t("file.print")}
             </Button>
           )}
@@ -376,6 +372,21 @@ export function FileDetailDialog({
   );
 }
 
+/** As the slicer drew it: this is where one checks what will be printed. */
+function Preview({ url }: { url: string }) {
+  const { t } = useI18n();
+  const [missing, setMissing] = useState(false);
+  if (missing) return null;
+  return (
+    <img
+      src={url}
+      alt={t("file.preview")}
+      className="max-h-full max-w-full rounded-sm object-contain"
+      onError={() => setMissing(true)}
+    />
+  );
+}
+
 function MetaItem({
   icon: Icon,
   label,
@@ -386,10 +397,10 @@ function MetaItem({
   value: string;
 }) {
   return (
-    <div className="rounded-md border bg-card p-2 text-center">
+    <div className="rounded-md bg-muted p-2 text-center">
       <Icon className="mx-auto h-4 w-4 text-muted-foreground" aria-hidden />
-      <dt className="mt-1 text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-mono text-sm font-medium">{value}</dd>
+      <dt className="mt-1 text-sm text-muted-foreground">{label}</dt>
+      <dd className="font-medium tabular-nums">{value}</dd>
     </div>
   );
 }

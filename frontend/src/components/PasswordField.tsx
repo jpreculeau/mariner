@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { forwardRef, type ReactNode } from "react";
 
 interface PasswordFieldProps {
   id: string;
@@ -13,7 +13,7 @@ interface PasswordFieldProps {
   autoFocus?: boolean;
   value: string;
   /** Why it was not taken, if it was not. */
-  error: string | null;
+  error: ReactNode;
   /** Changes each time it is said: said again, it is announced again. */
   errorSaid?: number;
   onChange: (value: string) => void;

@@ -163,7 +163,7 @@ describe("Index", () => {
     renderIndex();
     expect(await screen.findByText("Layer 150")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
-    expect(screen.queryByText("Remaining (estimate)")).toBeNull();
+    expect(screen.queryByText(/ left$/)).toBeNull();
   });
 
   it("asks which printer this is, but not during a print", async () => {
@@ -227,7 +227,7 @@ describe("Index", () => {
         adhesion_check: check,
       });
       renderIndex();
-      await screen.findByRole("progressbar");
+      await screen.findByRole("button", { name: "Stop" });
       return screen
         .getAllByRole("status")
         .map((area) => area.textContent)
@@ -239,7 +239,9 @@ describe("Index", () => {
         { progress: "paused", pause_at: 11 },
         "PAUSED",
       );
-      expect(said).toContain("Go and see whether the print holds on the plate");
+      expect(said).toContain("Does the print hold on the plate?");
+      // The one thing to look at.
+      expect(screen.queryByRole("progressbar")).toBeNull();
       expect(screen.getByRole("button", { name: /Resume/ })).toBeVisible();
       expect(screen.getByRole("button", { name: "Stop" })).toBeVisible();
     });
@@ -315,7 +317,7 @@ describe("Index", () => {
     // Where to look further.
     expect(
       screen.getByRole("link", { name: "See the diagnostics" }),
-    ).toHaveAttribute("href", "/settings#diagnostics");
+    ).toHaveAttribute("href", "/settings/computer#diagnostics");
   });
 
   it("shows the last print between two prints, in the local currency", async () => {
@@ -364,6 +366,7 @@ describe("Index", () => {
           changed: false,
           can_undo: false,
           limit: 30000,
+          remind_at: 30000,
           due: true,
           while_printing: false,
           counted_to: null,
@@ -533,7 +536,7 @@ describe("Index", () => {
     const lastPrint = vi.spyOn(api, "lastPrint");
     renderIndex();
     expect(
-      await screen.findByText("from the slicer's estimate"),
+      await screen.findByText(/from the slicer's estimate/),
     ).toBeInTheDocument();
     expect(lastPrint).not.toHaveBeenCalled();
   });
@@ -782,7 +785,10 @@ describe("Index", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("The printer did not answer."),
+      expect(toast.error).toHaveBeenCalledWith(
+        "The printer did not answer.",
+        expect.stringMatching(/^errors\.error-/),
+      ),
     );
     expect(toast.success).not.toHaveBeenCalled();
     // And the button can be pressed again.
@@ -916,7 +922,7 @@ describe("Index", () => {
     expect(document.title).toBe("Accueil · Mariner");
     expect(screen.getByText(/^Couche 847 sur 2\s140$/)).toBeInTheDocument();
     // Figures as French writes them.
-    expect(screen.getByText("1 h 20 min")).toBeInTheDocument();
+    expect(screen.getByText(/1 h 20 min/)).toBeInTheDocument();
     expect(
       screen.getByRole("progressbar", { name: "Avancement de l'impression" }),
     ).toHaveAttribute("aria-valuetext", "39,6\u00a0%");

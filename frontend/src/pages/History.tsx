@@ -1,16 +1,25 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, TriangleAlert } from "lucide-react";
+import { useNavigate } from "react-router";
+import { ChevronDown, Loader2, RotateCw, TriangleAlert } from "lucide-react";
 import { ObjectReached } from "@/components/ObjectReached";
 import { OutcomeIcon, PrintFigures } from "@/components/PrintFigures";
+import { StartDialog } from "@/components/StartDialog";
 import { Thumbnail } from "@/components/Thumbnail";
 import { TimelapseVideo } from "@/components/TimelapseVideo";
 import { layersOf, outcomesOf } from "@/lib/prints";
 import { Button } from "@/components/ui/button";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
+import { usePrintStatus } from "@/hooks/use-print-status";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { api, type LastPrint, type PrintHistory } from "@/lib/api";
-import { errorText, saidByThePage } from "@/lib/errors";
+import {
+  api,
+  type FileEntry,
+  type LastPrint,
+  type PrintHistory,
+} from "@/lib/api";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
 function Totals({ history }: { history: PrintHistory }) {
@@ -51,7 +60,7 @@ function Printed({ print }: { print: LastPrint }) {
     can_be_printed: true,
     last_modified: print.end_time,
   };
-  const size = "h-20 w-20";
+  const size = "h-14 w-14";
   if (print.outcome !== "stopped" || !print.layer_count || missing) {
     return <Thumbnail file={file} className={size} />;
   }
@@ -68,46 +77,104 @@ function Printed({ print }: { print: LastPrint }) {
   );
 }
 
+/** One print: a line, which opens on the rest and on printing it again. */
+function Print({
+  print,
+  onAgain,
+}: {
+  print: LastPrint;
+  onAgain?: (file: FileEntry) => void;
+}) {
+  const { t, moment, duration, number, money } = useI18n();
+  const file: FileEntry = {
+    filename: print.filename.replace(/^.*\//, ""),
+    path: print.filename,
+    can_be_printed: true,
+    last_modified: print.end_time,
+  };
+  const inShort = [
+    t(`lastPrint.${print.outcome}`),
+    print.duration_secs !== null && duration(print.duration_secs),
+    print.resin_cost !== null &&
+      (print.resin_currency
+        ? money(print.resin_cost, print.resin_currency)
+        : number(print.resin_cost, 2)),
+  ].filter(Boolean);
+  return (
+    <li>
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-4 rounded-lg px-4.5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          {!print.file_gone && <Printed print={print} />}
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold [overflow-wrap:anywhere]">
+              {file.filename}
+            </span>
+            <span className="mt-0.5 flex items-center gap-1.5 text-sm">
+              <OutcomeIcon outcome={print.outcome} />
+              <span className="min-w-0">{inShort.join(" · ")}</span>
+            </span>
+          </span>
+          <ChevronDown
+            className="h-5 w-5 shrink-0 text-muted-foreground group-open:rotate-180"
+            aria-hidden
+          />
+        </summary>
+        <div className="grid gap-3 px-4.5 pb-4.5">
+          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {file.path !== file.filename && (
+              <span className="block">{file.path}</span>
+            )}
+            {t("history.began", { date: moment(print.begin_time) })}
+          </p>
+          {print.file_gone && (
+            <p className="text-sm text-muted-foreground">
+              {t("history.fileGone")}
+            </p>
+          )}
+          <PrintFigures figures={print} layers={layersOf(print)} />
+          <TimelapseVideo print={print} />
+          {onAgain && !print.file_gone && (
+            <Button
+              variant="secondary"
+              className="justify-self-start"
+              onClick={() => onAgain(file)}
+            >
+              <RotateCw aria-hidden />
+              {t("lastPrint.again")}
+            </Button>
+          )}
+        </div>
+      </details>
+    </li>
+  );
+}
+
 function Prints({ history }: { history: PrintHistory }) {
-  const { t, moment } = useI18n();
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [again, setAgain] = useState<FileEntry | null>(null);
+  const watched = usePrintStatus(false).data?.only_watched;
   return (
     <section>
       <h2 id="history-prints" className="sr-only">
         {t("history.prints")}
       </h2>
-      <ul aria-labelledby="history-prints" className="divide-y card">
+      <ul aria-labelledby="history-prints" className="card divide-y">
         {history.prints.map((print) => (
-          <li
+          <Print
             key={`${print.begin_time} ${print.end_time} ${print.filename}`}
-            className="flex gap-4 p-4"
-          >
-            {!print.file_gone && <Printed print={print} />}
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold [overflow-wrap:anywhere]">
-                {print.filename}
-              </p>
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                <OutcomeIcon outcome={print.outcome} />
-                <span>{t(`lastPrint.${print.outcome}`)}</span>
-                <span className="text-muted-foreground">
-                  {moment(print.begin_time)}
-                </span>
-              </div>
-              {print.file_gone && (
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t("history.fileGone")}
-                </p>
-              )}
-              <PrintFigures
-                figures={print}
-                layers={layersOf(print)}
-                as="line"
-              />
-              <TimelapseVideo print={print} />
-            </div>
-          </li>
+            print={print}
+            onAgain={watched ? undefined : setAgain}
+          />
         ))}
       </ul>
+      {again && (
+        <StartDialog
+          file={again}
+          onClose={() => setAgain(null)}
+          onStarted={() => navigate("/")}
+        />
+      )}
     </section>
   );
 }
@@ -170,7 +237,7 @@ export default function History() {
         <TriangleAlert className="h-8 w-8 text-danger" aria-hidden />
         <h2 className="mt-3 text-xl">{t("history.error.title")}</h2>
         <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-          {errorText(error, t, lang)}
+          <ErrorLine error={error} />
         </p>
         <Button variant="secondary" className="mt-4" onClick={() => refetch()}>
           {t("history.error.retry")}
@@ -195,7 +262,7 @@ export default function History() {
   }
 
   return (
-    <div className="container py-6" {...focus.area}>
+    <div className="container pb-6 pt-1 lg:pt-6" {...focus.area}>
       <div className="mb-6">
         <h1 className="text-2xl font-semibold">{t("history.heading")}</h1>
         {data && data.kept_at_most > 0 && (

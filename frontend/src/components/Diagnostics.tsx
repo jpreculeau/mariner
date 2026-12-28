@@ -1,3 +1,4 @@
+import { ErrorLine } from "@/components/WhatToDo";
 import { Fragment, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, RefreshCw } from "lucide-react";
@@ -13,7 +14,6 @@ import {
   seenText,
   voltageText,
 } from "@/lib/diagnostics";
-import { errorText } from "@/lib/errors";
 import { saveAs } from "@/lib/save";
 import { useI18n } from "@/lib/i18n";
 
@@ -154,7 +154,7 @@ export function Diagnostics() {
       </p>
       {isError && (
         <p role="alert" className="text-base font-medium text-danger">
-          {t("diagnostics.unread")} {errorText(error, t, lang)}
+          {t("diagnostics.unread")} <ErrorLine error={error} />
         </p>
       )}
       {data && (

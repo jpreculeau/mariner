@@ -10,9 +10,16 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { FilmNotice, Upkeep, UpkeepDue } from "./Upkeep";
+import { toast } from "@/components/ui/sonner";
 import { api, ApiError, type UpkeepPart } from "@/lib/api";
 
+vi.mock("@/components/ui/sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
+
 const part = (more: Partial<UpkeepPart> = {}): UpkeepPart => ({
+  // In what is counted: layers for the film, seconds for the others.
+  remind_at: more.limit ? more.limit * (more.id ? 3600 : 1) : null,
   id: "film",
   used: 12450,
   secs: 63 * 3600,
@@ -114,11 +121,11 @@ describe("the upkeep, in the settings", () => {
     expect(item).toHaveTextContent("2.0 h that Home Assistant does not");
     expect(item).toHaveTextContent("the printer's own");
     expect(item).toHaveTextContent("the rest is added once Home Assistant");
-    expect(screen.queryByRole("button", { name: /was changed/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Changed/ })).toBeNull();
     unmount();
     draw(<Upkeep />, part({ ...fan, limit: 200, changed: true }));
     expect(await screen.findByText("300 h in all.")).toBeInTheDocument();
-    expect(button("The filter was changed")).toBeInTheDocument();
+    expect(button(/^Changed \(Fan/)).toBeInTheDocument();
   });
 
   it("keeps after how much to remind, or that there is no reminder", async () => {
@@ -164,8 +171,8 @@ describe("the upkeep, in the settings", () => {
       .mockReturnValueOnce(new Promise((resolve) => (done = resolve)))
       .mockResolvedValue({ parts: [part()] });
     await screen.findByRole("listitem");
-    fireEvent.click(button("The film was changed"));
-    fireEvent.click(button("The film was changed"));
+    fireEvent.click(button(/^Changed \(Film/));
+    fireEvent.click(button(/^Changed \(Film/));
     expect(note.mock.calls).toEqual([["film", { changed: true }]]);
     await act(async () =>
       done({ parts: [part({ used: 0, changed: true, can_undo: true })] }),
@@ -179,7 +186,7 @@ describe("the upkeep, in the settings", () => {
     fireEvent.click(button(/Take that back/));
     await waitFor(() => expect(item).toHaveTextContent("12,450 layers"));
     expect(note).toHaveBeenLastCalledWith("film", { undo: true });
-    expect(button("The film was changed")).toHaveFocus();
+    expect(button(/^Changed \(Film/)).toHaveFocus();
     expect(screen.queryByRole("button", { name: /Take that back/ })).toBeNull();
   });
 
@@ -189,7 +196,7 @@ describe("the upkeep, in the settings", () => {
       new ApiError(404, "Gone.", "upkeep_not_found"),
     );
     await screen.findByRole("listitem");
-    fireEvent.click(button("The film was changed"));
+    fireEvent.click(button(/^Changed \(Film/));
     expect(await screen.findByRole("alert")).toHaveTextContent("Gone.");
   });
 
@@ -224,8 +231,28 @@ describe("the reminders", () => {
     expect(said).not.toHaveTextContent("faint");
     expect(within(said).getByRole("link")).toHaveAttribute(
       "href",
-      "/settings#upkeep",
+      "/settings/upkeep",
     );
+  });
+
+  it("go once it was said that it is still good", async () => {
+    vi.mocked(toast.success).mockClear();
+    draw(<UpkeepDue />, part({ limit: 1, due: true }));
+    const note = vi
+      .spyOn(api, "noteUpkeep")
+      .mockResolvedValue({ parts: [part({ limit: 1, remind_at: 13_695 })] });
+    fireEvent.click(await screen.findByRole("button", { name: /^Still good/ }));
+    await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+    expect(note.mock.calls).toEqual([["film", { good: true }]]);
+    expect(toast.success).toHaveBeenCalledWith(
+      "Noted: you will be reminded again a little later.",
+    );
+  });
+
+  it("are not asked about before they are due", async () => {
+    draw(<Upkeep />, part({ limit: 20000 }));
+    await screen.findByRole("listitem");
+    expect(screen.queryByRole("button", { name: /^Still good/ })).toBeNull();
   });
 
   it("come to a dashboard that is left open", async () => {

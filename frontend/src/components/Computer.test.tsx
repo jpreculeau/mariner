@@ -96,7 +96,10 @@ describe("the computer Mariner runs on", () => {
     render(<Computer />);
     fireEvent.click(await ask("Shut down"));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("It did not accept."),
+      expect(toast.error).toHaveBeenCalledWith(
+        "It did not accept.",
+        expect.stringMatching(/^errors\.error-/),
+      ),
     );
     expect(toast.success).not.toHaveBeenCalled();
   });

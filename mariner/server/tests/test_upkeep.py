@@ -101,6 +101,7 @@ class UpkeepTest(TestCase):
                 "changed": False,
                 "can_undo": False,
                 "limit": None,
+                "remind_at": None,
                 "due": False,
                 "while_printing": False,
                 "counted_to": None,
@@ -270,6 +271,56 @@ class UpkeepTest(TestCase):
         self._print(30, exposure=(120.0, 120.0, 0))
         expect(self._parts()["screen"]["due"]).to_equal(True)
 
+    def test_what_is_still_good_is_reminded_of_a_little_later(self) -> None:
+        self._print(30)
+        self._say("film", limit=30)
+        film = self._parts()["film"]
+        expect((film["due"], film["remind_at"])).to_equal((True, 30))
+        self._say("film", good=True)
+        film = self._parts()["film"]
+        # A tenth more of what was asked for; nothing else changes.
+        expect((film["due"], film["remind_at"])).to_equal((False, 33))
+        expect((film["used"], film["limit"], film["changed"])).to_equal((30, 30, False))
+        # Said again before it is due, it puts nothing off.
+        self._say("film", good=True)
+        expect(self._parts()["film"]["remind_at"]).to_equal(33)
+        self._start_again()
+        self._print(3)
+        expect(self._parts()["film"]["due"]).to_equal(True)
+        self._say("film", good=True)
+        expect(self._parts()["film"]["remind_at"]).to_equal(36)
+
+    def test_what_was_put_off_goes_with_the_part_and_with_the_number(self) -> None:
+        self._print(30)
+        for then in ({"changed": True}, {"limit": 20}):
+            self._say("film", limit=20)
+            if self._parts()["film"]["due"]:
+                self._say("film", good=True)
+            self._say("film", **then)
+            expect(self._parts()["film"]["remind_at"]).to_equal(20)
+            self._say("film", undo=True)
+
+    def test_what_was_put_off_comes_back_with_the_part(self) -> None:
+        self._print(30)
+        self._say("film", limit=30)
+        self._say("film", good=True)
+        self._say("film", changed=True)
+        self._say("film", undo=True)
+        film = self._parts()["film"]
+        expect((film["due"], film["remind_at"])).to_equal((False, 33))
+        # Not after another number was set meanwhile.
+        self._say("film", changed=True)
+        self._say("film", limit=20)
+        self._say("film", undo=True)
+        expect(self._parts()["film"]["remind_at"]).to_equal(20)
+
+    def test_it_is_put_off_in_hours_for_the_screen(self) -> None:
+        self._say("screen", limit=1)
+        self._print(30, exposure=(120.0, 120.0, 0))
+        self._say("screen", good=True)
+        screen = self._parts()["screen"]
+        expect((screen["used"], screen["remind_at"])).to_equal((3600, 3960))
+
     def test_what_makes_no_sense_changes_nothing(self) -> None:
         self._say("film", limit=40)
         for wrong in (
@@ -280,6 +331,8 @@ class UpkeepTest(TestCase):
             {"limit": 10_000_001},
             {"changed": False},
             {"undo": 1},
+            {"good": False},
+            {"good": True, "changed": True},
             {"other": True},
             {"limit": 5, "changed": True},
         ):
@@ -309,6 +362,15 @@ class UpkeepTest(TestCase):
             json.dumps({**good, "fan_to": "x"}),
             json.dumps({**good, "parts": {}}),
             json.dumps({k: v for k, v in good.items() if k != "fan_to"}),
+            json.dumps(
+                {
+                    **good,
+                    "parts": {
+                        **good["parts"],
+                        "film": {**good["parts"]["film"], "good_until": "x"},
+                    },
+                }
+            ),
         ):
             kept.write_text(damaged)
             with self.assertLogs("mariner.server.upkeep", "WARNING"):

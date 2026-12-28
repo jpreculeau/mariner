@@ -74,10 +74,14 @@ export default {
         },
         off: "hsl(var(--off))",
       },
+      spacing: {
+        // What stands round the words of a card.
+        4.5: "1.125rem",
+      },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 6px)",
-        sm: "calc(var(--radius) - 12px)",
+        md: "calc(var(--radius) - 8px)",
+        sm: "calc(var(--radius) - 14px)",
       },
       keyframes: {
         "accordion-down": {

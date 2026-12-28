@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
 
 interface PrinterOffDialogProps {
   /** Why the server refused; shown as is. Null keeps the dialog closed. */
-  reason: string | null;
+  reason: ReactNode;
   /** The name of the file the question is about, where it may not be
    *  the one the reader has in mind: one of several being sent. */
   about?: string;

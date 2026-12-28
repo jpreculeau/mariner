@@ -1,4 +1,5 @@
 import type { CameraNow } from "@/lib/api";
+import { WhatToDo } from "@/components/WhatToDo";
 import { PROBLEMS } from "@/lib/cameras";
 import { useCameraPicture } from "@/hooks/use-camera-picture";
 import { useCameras } from "@/hooks/use-cameras";
@@ -24,7 +25,8 @@ export function CameraPicture({ camera }: { camera: CameraNow }) {
               problem
                 ? (PROBLEMS[problem] ?? PROBLEMS.failed)
                 : "cameras.taking",
-            )}
+            )}{" "}
+            {problem && <WhatToDo at="cameras.help-no-picture" />}
           </p>
         </div>
       )}
@@ -44,7 +46,7 @@ export function CameraPictures() {
   const { data } = useCameras();
   if (!data?.cameras.length) return null;
   return (
-    <section aria-label={t("cameras.title")} className="card p-5">
+    <section aria-label={t("cameras.title")} className="card p-4.5">
       <h2 className="mb-4 text-base font-semibold">{t("cameras.title")}</h2>
       <div className="grid gap-6 sm:grid-cols-2">
         {data.cameras.map((camera) => (

@@ -341,7 +341,7 @@ describe("Diagnostics", () => {
       await screen.findByRole("heading", { level: 3, name: "Ordinateur" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Sous-tension\s: utilisez/)).toBeVisible();
-    expect(screen.getByText("Impression en cours, il y a 4 s")).toBeVisible();
+    expect(screen.getByText("En cours, il y a 4 s")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Télécharger le rapport" }),
     ).toBeVisible();

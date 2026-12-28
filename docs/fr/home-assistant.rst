@@ -31,6 +31,8 @@ Un message n'est envoyé que s'il y a quelque chose à faire :
 Le message donne le nom du fichier. Il va de Mariner à Home Assistant, qui le transmet à
 sa façon : à l'application d'un téléphone, par les services du fabricant du téléphone.
 
+.. _help-home-assistant-link:
+
 Le configurer
 -------------
 
@@ -53,7 +55,7 @@ certificat que ce Raspberry Pi reconnaît. Si votre Home Assistant répond sur l
 habituel du web et non sur le 8123, écrivez l'adresse en entier :
 ``http://homeassistant.local`` est prise telle quelle.
 
-Cela se configure depuis le réseau local seulement. **Retirer le lien et son jeton**
+Cela se configure depuis le réseau local seulement. **Retirer le lien**
 l'annule. Le jeton reste valable dans Home Assistant tant que vous ne l'y supprimez pas.
 
 La température
@@ -202,14 +204,14 @@ l'air qui est mesuré : la résine se réchauffe plus lentement.
 Rien ne change quand il fait assez chaud : l'impression part tout de suite. Sinon, la
 page demande quoi faire :
 
-- **Chauffer puis lancer** : Mariner allume le chauffage, et lance l'impression tout seul
+- **Chauffer puis imprimer** : Mariner allume le chauffage, et lance l'impression tout seul
   une fois la bonne température tenue assez longtemps. Sans chauffage, le bouton est
-  **Attendre puis lancer**. Vérifiez d'abord que le plateau est vide, la cuve remplie et
+  **Attendre puis imprimer**. Vérifiez d'abord que le plateau est vide, la cuve remplie et
   le capot fermé : Mariner ne les voit pas, et l'imprimante part sans personne à côté.
-- **Lancer maintenant** : quelle que soit la température. C'est le seul proposé quand il
+- **Imprimer maintenant** : quelle que soit la température. C'est le seul proposé quand il
   fait trop chaud, quand le capteur ne dit rien, et depuis Internet.
 
-La page d'accueil montre l'impression en attente, avec **Abandonner** et **Lancer
+La page d'accueil montre l'impression en attente, avec **Abandonner** et **Imprimer
 maintenant**. Une seule impression attend à la fois, aussi longtemps que le chauffage peut
 rester allumé pour une impression, et jamais plus d'une heure.
 
@@ -350,6 +352,8 @@ elle est. Cette automatisation de Home Assistant l'éteint alors, avec vos propr
          - action: light.turn_off
            target:
              entity_id: light.printer_strip
+
+.. _help-switches:
 
 Les interrupteurs de la page d'accueil
 --------------------------------------

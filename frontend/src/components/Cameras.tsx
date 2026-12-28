@@ -7,7 +7,8 @@ import { Timelapse } from "@/components/Timelapse";
 import { CAMERAS_KEY, useCameras } from "@/hooks/use-cameras";
 import { api, type CameraSettings } from "@/lib/api";
 import { useAccess } from "@/lib/access";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 
 const KEY = ["camera-settings"];
@@ -108,7 +109,7 @@ export function Cameras() {
     return (
       <div className="grid justify-items-start gap-3">
         <p role="alert" className="text-base text-danger">
-          {errorText(error, t, lang)}
+          <ErrorLine error={error} />
         </p>
         <Button variant="secondary" onClick={() => refetch()}>
           {t("files.error.retry")}
@@ -260,7 +261,7 @@ export function Cameras() {
           )}
           <Button
             type="submit"
-            className="h-auto min-h-11 justify-self-start whitespace-normal"
+            className="justify-self-start"
             aria-disabled={busy}
           >
             {t("cameras.add")}
@@ -273,9 +274,11 @@ export function Cameras() {
           role={outcome.wrong ? "alert" : "status"}
           className={`text-base leading-relaxed ${outcome.wrong ? "text-danger" : ""}`}
         >
-          {typeof outcome.text === "string"
-            ? t(outcome.text)
-            : errorText(outcome.text.failure, t, lang)}
+          {typeof outcome.text === "string" ? (
+            t(outcome.text)
+          ) : (
+            <ErrorLine error={outcome.text.failure} />
+          )}
         </p>
       )}
       {data.cameras.length > 0 && (

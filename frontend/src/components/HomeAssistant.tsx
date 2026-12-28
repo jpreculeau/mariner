@@ -9,7 +9,8 @@ import {
   type HomeAssistantTrial,
 } from "@/lib/api";
 import { useAccess } from "@/lib/access";
-import { errorText, saidByThePage } from "@/lib/errors";
+import { ErrorLine, WhatToDo } from "@/components/WhatToDo";
+import { saidByThePage } from "@/lib/errors";
 import { problemText } from "@/lib/homeAssistant";
 import { formatMoment, useI18n, type TextKey } from "@/lib/i18n";
 
@@ -296,7 +297,7 @@ export function HomeAssistant() {
     return (
       <div className="grid justify-items-start gap-3">
         <p role="alert" className="text-base text-danger">
-          {errorText(error, t, lang)}
+          <ErrorLine error={error} />
         </p>
         <Button variant="secondary" onClick={() => refetch()}>
           {t("files.error.retry")}
@@ -459,7 +460,7 @@ export function HomeAssistant() {
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
-          className="h-auto min-h-11 gap-2 whitespace-normal"
+          className="gap-2"
           aria-disabled={doing !== "nothing"}
         >
           {doing === "saving" && (
@@ -471,7 +472,6 @@ export function HomeAssistant() {
           <Button
             type="button"
             variant="secondary"
-            className="h-auto min-h-11 whitespace-normal"
             aria-disabled={doing !== "nothing"}
             onClick={remove}
           >
@@ -485,9 +485,19 @@ export function HomeAssistant() {
           role={outcome.wrong ? "alert" : "status"}
           className={`text-base leading-relaxed ${outcome.wrong ? "text-danger" : ""}`}
         >
-          {typeof outcome.text === "string"
-            ? t(outcome.text)
-            : errorText(outcome.text.failure, t, lang)}
+          {typeof outcome.text === "string" ? (
+            <>
+              {t(outcome.text)}
+              {outcome.wrong && (
+                <>
+                  {" "}
+                  <WhatToDo at="home-assistant.help-home-assistant-link" />
+                </>
+              )}
+            </>
+          ) : (
+            <ErrorLine error={outcome.text.failure} />
+          )}
           {warmth &&
             ` ${t("homeAssistant.warmth", {
               degrees: `${number(warmth.degrees, 1)}\u00a0${warmth.unit}`,
@@ -502,7 +512,12 @@ export function HomeAssistant() {
               date: formatMoment(lang, last.at),
             },
           )}{" "}
-          {last.problem && t(problemText(last.problem))}
+          {last.problem && (
+            <>
+              {t(problemText(last.problem))}{" "}
+              <WhatToDo at="home-assistant.help-home-assistant-link" />
+            </>
+          )}
         </p>
       )}
     </form>
