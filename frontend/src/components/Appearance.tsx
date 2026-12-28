@@ -70,7 +70,7 @@ function sampleOf({ id, colour, on, signal }: PrinterTheme): string {
   if (id === "rainbow") {
     return "linear-gradient(#ff8f8f, #ffb866, #ffe873, #7fdc9b, #86b8ff, #cba2f5)";
   }
-  const other = id === "contrast" ? on.dark : (signal ?? colour.dark);
+  const other = id === "contrast" ? on.dark : (signal ?? colour).dark;
   return `linear-gradient(90deg, ${colour.dark} 50%, ${other} 50%)`;
 }
 

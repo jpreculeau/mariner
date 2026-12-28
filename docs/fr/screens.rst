@@ -86,7 +86,8 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   impression. **L'impression continue peut-être.** La page garde ce qu'elle en savait :
   l'avancement, la couche, et l'heure où elle devait finir. Il n'y a rien à presser tant
   que rien ne répond. Au bout de 12 heures, ce n'est plus affiché pour une imprimante
-  qui reste muette.
+  qui reste muette. Avec une caméra, une ligne dit si quelque chose bouge encore
+  (:doc:`cameras`).
 
 Mariner suit une impression jusqu'à sa fin, même cette page fermée. Une impression
 arrêtée depuis cette page ou depuis un trancheur est **Arrêtée** ; celle qui est

@@ -16,6 +16,7 @@ import { PrintWaiting } from "@/components/PrintWaiting";
 import { PrintAgain } from "@/components/PrintAgain";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
+import { StillMoving } from "@/components/StillMoving";
 import { StartDialog } from "@/components/StartDialog";
 import { ReceivedFile } from "@/components/ReceivedFile";
 import { WhatToDo } from "@/components/WhatToDo";
@@ -60,23 +61,31 @@ function LostSight({
   const { t, clock } = useI18n();
   return (
     <section className="grid gap-5 card p-4.5" aria-labelledby="lost-sight">
-      <div role="status" className="flex gap-3 rounded-md border p-4">
+      <div className="flex gap-3 rounded-md border p-4">
         <WifiOff className="mt-1 h-5 w-5 shrink-0 text-warning" aria-hidden />
         <div className="min-w-0">
-          <h2 id="lost-sight" className="text-lg font-semibold">
-            {t("dashboard.lost.title", { time: clock(seen.seen_at) })}
-          </h2>
-          <p className="mt-1 leading-relaxed">
-            {t(
-              mapPrinterState(seen.state) === "paused"
-                ? "dashboard.lost.paused"
-                : "dashboard.lost.text",
-            )}{" "}
-            {t(
-              unreachable ? "dashboard.unreachable.text" : "dashboard.lost.why",
-            )}{" "}
-            <WhatToDo at={unreachable ? "errors.error-network" : SILENT} />
-          </p>
+          <div role="status">
+            <h2 id="lost-sight" className="text-lg font-semibold">
+              {t("dashboard.lost.title", { time: clock(seen.seen_at) })}
+            </h2>
+            <p className="mt-1 leading-relaxed">
+              {t(
+                mapPrinterState(seen.state) === "paused"
+                  ? "dashboard.lost.paused"
+                  : "dashboard.lost.text",
+              )}{" "}
+              {t(
+                unreachable
+                  ? "dashboard.unreachable.text"
+                  : "dashboard.lost.why",
+              )}{" "}
+              <WhatToDo at={unreachable ? "errors.error-network" : SILENT} />
+            </p>
+          </div>
+          {/* Not read aloud again each time the minute of it changes. */}
+          {!unreachable && mapPrinterState(seen.state) === "printing" && (
+            <StillMoving />
+          )}
         </div>
       </div>
       <PrintProgress

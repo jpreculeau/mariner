@@ -15,6 +15,7 @@ import http.client
 import json
 import logging
 import os
+import random
 import re
 import secrets
 import socket
@@ -40,9 +41,12 @@ Camera = Mapping[str, Any]
 RIBBON, NETWORK = "ribbon", "network"
 MOST_CAMERAS = 4
 
-# A new picture of each this often, for as long after somebody looked.
+# A new picture of each at least this often, for as long after somebody looked.
 EVERY_SECS = 20.0
 LOOKED_WITHIN_SECS = 30.0
+# At no set pace: in step with the layers, a plate that goes up and down would
+# be at the same place in every picture.
+LEAST_SECS = 10.0
 
 _KEPT_AS = "cameras.json"
 _LONGEST_NAME = 40
@@ -372,6 +376,11 @@ class Shot(NamedTuple):
     taken_at: int
     picture: Optional[bytes]
     problem: Optional[str]
+    # How long until the next.
+    wait: float = EVERY_SECS
+
+    def is_due(self) -> bool:
+        return time.monotonic() - self.tried >= self.wait
 
 
 _shots: Dict[str, Shot] = {}
@@ -393,7 +402,8 @@ def _shoot(camera: Camera) -> Shot:
     before = _shots.get(camera["id"])
     if problem is not None and (before is None or before.problem != problem):
         logger.warning("The camera %r gives no picture: %s", camera["name"], problem)
-    return Shot(time.monotonic(), int(time.time()), picture, problem)
+    wait = random.uniform(LEAST_SECS, EVERY_SECS)  # nosec B311
+    return Shot(time.monotonic(), int(time.time()), picture, problem, wait)
 
 
 def look() -> None:
@@ -409,7 +419,7 @@ def look() -> None:
             # Taken for a timelapse, and shown from there.
             continue
         last = _shots.get(camera["id"])
-        if last is None or time.monotonic() - last.tried >= EVERY_SECS:
+        if last is None or last.is_due():
             _shots[camera["id"]] = _shoot(camera)
 
 

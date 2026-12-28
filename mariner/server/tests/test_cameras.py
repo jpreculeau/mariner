@@ -1,5 +1,6 @@
 import json
 import pathlib
+import random
 import socket
 import stat
 import tempfile
@@ -326,6 +327,32 @@ class CamerasTest(TestCase):
             cameras.look()
             expect(len(there.asked)).to_equal(2)
             expect(self.client.get(url).status_code).to_equal(404)
+
+    def test_the_pictures_are_not_taken_in_step_with_the_layers(self) -> None:
+        # In step, a plate that moves would be at the same place in each. It is
+        # seen on its way as often as it is: that is for how long it moves.
+        moves, taken = 8.0, []
+        with freeze_time("2026-01-01 12:00:00") as clock:
+            began = time.time()
+
+            def slow(camera: cameras.Camera) -> bytes:
+                taken.append(time.time() - began)
+                clock.tick(2.5)
+                return PICTURE
+
+            self._network("http://192.0.2.7/picture.jpg")
+            random.seed(7)
+            with patch.object(cameras, "take", slow):
+                while len(taken) < 600:
+                    cameras._looked_at = time.monotonic()
+                    cameras.look()
+                    clock.tick(1)
+        between = [after - one for one, after in zip(taken, taken[1:])]
+        expect(max(between) <= cameras.EVERY_SECS + 2.5 + 1).to_equal(True)
+        for layer in range(10, 61):
+            for start in range(layer):
+                seen = sum((at + start) % layer < moves for at in taken)
+                expect(seen > len(taken) * moves / layer / 2).to_equal(True)
 
     def test_a_camera_that_fails_holds_up_no_other_and_is_said_once(self) -> None:
         with freeze_time("2026-01-01 12:00:00") as clock:

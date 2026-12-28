@@ -5,6 +5,7 @@
 
 ### 🚀 Features
 
+- When the printer stops answering during a print and there is a camera, the page says whether something still moves in its pictures, and since when or when last. A hint alone: nothing is started or stopped by it, and the pictures are compared in the browser. Not tried on a real print yet
 - The page carries its guide, in English and in French: the question mark at the top opens it at the screen you are on, it can be searched, and **What to do?** beside a message leads to what it says of it. It is this documentation, made with the package: it is read without the Internet, and is that of the version installed
 - The settings are in eight tabs, each with an address of its own (`/settings/printer`, `/settings/computer`…). What was typed in one is kept while another is looked at
 - The small pictures of an object are drawn in the colour of the buttons, as is the icon of the page, in lines like the layers of a print; the window of a file keeps the picture of the slicer

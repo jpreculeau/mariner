@@ -80,6 +80,7 @@ answer it says **Connecting to the printer…**.
   **The print may be going on.** The page keeps what it last knew of it: how far it was,
   the layer, and around when it was to end. There is nothing to press until it answers
   again. After 12 hours, this is no longer shown for a printer that stays silent.
+  With a camera, a line says whether something still moves (:doc:`cameras`).
 
 Mariner follows a print to its end with
 this page closed too. A print stopped from this page or from a slicer is

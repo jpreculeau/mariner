@@ -14,7 +14,7 @@ Ce que vous voyez
 -----------------
 
 Chaque caméra a son image sur la page d'accueil, avec son nom et l'heure de la prise.
-L'image est renouvelée toutes les 20 secondes tant que quelqu'un a la page ouverte ; une
+L'image est renouvelée toutes les 10 à 20 secondes tant que quelqu'un a la page ouverte ; une
 demi-minute après le dernier regard, Mariner cesse d'en prendre et oublie celles qu'il a.
 Seule la dernière de chaque caméra est gardée : aucune n'est enregistrée, sauf si vous
 demandez `Un timelapse de chaque impression`_, et aucune n'est envoyée ailleurs qu'à la
@@ -26,6 +26,24 @@ tout le reste sur l'ordinateur.
 
 Une caméra qui ne donne pas d'image dit pourquoi à la place, et elle est essayée de
 nouveau au tour suivant.
+
+Quand l'imprimante cesse de répondre pendant une impression, la page d'accueil dit
+aussi ce que montrent les images, quelques minutes après son ouverture :
+
+* **La caméra voit quelque chose bouger**, et quand pour la dernière fois :
+  l'impression semble continuer.
+* **La caméra ne voit rien bouger depuis** une certaine heure : c'est peut-être
+  une longue couche, comme le sont les premières. Au bout d'un quart d'heure, si l'image
+  montre le plateau, l'impression est sans doute arrêtée.
+* **La caméra ne permet pas de dire si quelque chose bouge encore** : il fait trop
+  sombre, la lumière change trop, ou les images sont trop peu nombreuses ou toujours
+  les mêmes.
+
+C'est un indice, tiré de ce qui change d'une image à l'autre ; allez quand même voir
+l'imprimante. Si la caméra écrit l'heure dans ses images, désactivez-le dans ses
+réglages : de grands chiffres peuvent passer pour un mouvement. Rien n'est lancé, mis en pause ni arrêté pour autant. Les images sont
+comparées dans votre navigateur, tant que la page est ouverte. Cela n'a pas encore été
+essayé sur une vraie impression.
 
 Une caméra sur le connecteur à nappe
 ------------------------------------

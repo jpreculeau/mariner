@@ -233,7 +233,7 @@ export const fr: Record<TextKey, string> = {
   "equipment.confirm.leave": "Ne rien changer",
   "cameras.title": "Caméras",
   "cameras.intro":
-    "Facultatif. Une image de l'imprimante sur la page d'accueil, renouvelée toutes les 20 secondes tant que quelqu'un la regarde. Rien n'est pris le reste du temps.",
+    "Facultatif. Une image de l'imprimante sur la page d'accueil, renouvelée toutes les 10 à 20 secondes tant que quelqu'un la regarde. Rien n'est pris le reste du temps.",
   "cameras.localOnly":
     "Les caméras s'ajoutent et se retirent depuis le réseau local seulement.",
   "cameras.kind": "Où est la caméra\u00a0?",
@@ -668,6 +668,16 @@ export const fr: Record<TextKey, string> = {
   "dashboard.lost.title": "Dernière nouvelle à {time}",
   "dashboard.lost.text": "L'impression continue peut-être.",
   "dashboard.lost.paused": "L'impression était en pause.",
+  "dashboard.lost.looking":
+    "La caméra cherche si quelque chose bouge\u00a0: réponse dans quelques minutes, en gardant cette page ouverte.",
+  "dashboard.lost.moving":
+    "La caméra voit quelque chose bouger, la dernière fois à {time}\u00a0: l'impression semble continuer.",
+  "dashboard.lost.still":
+    "La caméra ne voit rien bouger depuis {time}. C'est peut-être une longue couche\u00a0: attendez encore quelques minutes.",
+  "dashboard.lost.stopped":
+    "La caméra ne voit rien bouger depuis {time}. Si elle montre le plateau, l'impression est sans doute arrêtée.",
+  "dashboard.lost.unsure":
+    "La caméra ne permet pas de dire si quelque chose bouge encore.",
   "dashboard.lost.why":
     "L'imprimante ne répond plus\u00a0: allez la voir, et vérifiez son câble ou son réseau.",
   "dashboard.offline.text":

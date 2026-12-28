@@ -864,6 +864,30 @@ describe("Index", () => {
     expect(screen.queryByText("Printer not answering")).toBeNull();
   });
 
+  it.each([
+    ["PRINTING", true],
+    ["PAUSED", false],
+  ])(
+    "has the camera say whether a print goes on that was %s: %s",
+    async (state, said) => {
+      vi.spyOn(api, "cameras").mockResolvedValue({
+        cameras: [{ id: "a", name: "Vat", taken_at: null, problem: null }],
+      });
+      vi.spyOn(api, "printStatus").mockResolvedValue({
+        state: "CLOSED",
+        selected_file: "",
+        progress: 0,
+        last_seen: { ...printing, state, ends_at: null, seen_at: 1767277920 },
+      });
+      renderIndex();
+      await screen.findByRole("heading", { name: /^Last heard of at/ });
+      await screen.findByText("Vat");
+      expect(
+        screen.queryByText(/looking for something that moves/) !== null,
+      ).toBe(said);
+    },
+  );
+
   it("says how a command went in the language of the page as it is then", async () => {
     // Changed while the printer was answering.
     function Switch() {

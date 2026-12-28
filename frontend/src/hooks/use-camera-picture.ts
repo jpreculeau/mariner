@@ -32,5 +32,5 @@ export function useCameraPicture({ id, taken_at, problem }: CameraNow) {
     staleTime: Infinity,
   });
   const url = usePictureUrl(data?.picture);
-  return problem || !url || !data ? null : { url, at: data.at };
+  return problem || !url || !data ? null : { url, ...data };
 }

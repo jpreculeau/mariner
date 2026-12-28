@@ -226,7 +226,7 @@ export const en = {
   "equipment.confirm.leave": "Leave it",
   "cameras.title": "Cameras",
   "cameras.intro":
-    "Optional. A picture of the printer on the home page, renewed every 20 seconds while somebody looks at it. Nothing is taken the rest of the time.",
+    "Optional. A picture of the printer on the home page, renewed every 10 to 20 seconds while somebody looks at it. Nothing is taken the rest of the time.",
   "cameras.localOnly":
     "Cameras are added and removed from the local network alone.",
   "cameras.kind": "Where is the camera?",
@@ -649,6 +649,16 @@ export const en = {
   "dashboard.lost.title": "Last heard of at {time}",
   "dashboard.lost.text": "The print may be going on.",
   "dashboard.lost.paused": "The print was paused.",
+  "dashboard.lost.looking":
+    "The camera is looking for something that moves: an answer comes in a few minutes, with this page open.",
+  "dashboard.lost.moving":
+    "The camera sees something move, last at {time}: the print seems to go on.",
+  "dashboard.lost.still":
+    "The camera has seen nothing move since {time}. It can be a long layer: wait for some more minutes.",
+  "dashboard.lost.stopped":
+    "The camera has seen nothing move since {time}. If it sees the plate, the print has probably stopped.",
+  "dashboard.lost.unsure":
+    "The camera cannot tell whether something still moves.",
   "dashboard.lost.why":
     "The printer does not answer any more: go and see it, and check its cable or its network.",
   "dashboard.offline.text":

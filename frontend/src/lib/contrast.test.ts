@@ -266,6 +266,16 @@ describe("what the stylesheet does not leave to the colours", () => {
     );
   });
 
+  it("draws no line round a page of the guide that focus is put on", () => {
+    expect(css).toMatch(/\.guide \{\s*outline: none;/);
+  });
+
+  it("sets the object apart where a band of it is as the card", () => {
+    expect(css).toMatch(
+      /\[data-theme="bear"\] \.piece-box \{\s*filter: drop-shadow\(/,
+    );
+  });
+
   it("cuts no word of a button in the widest typeface", () => {
     expect(ruleOf('[data-font="opendyslexic"] .button')).toMatch(
       /max-width: 100%;\s*white-space: normal/,

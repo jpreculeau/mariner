@@ -239,6 +239,11 @@
     );
   }
 
+  /* Some of its bands are as light as the card, or as dark: they have an edge. */
+  [data-theme="bear"] .piece-box {
+    filter: drop-shadow(0 0 1px hsl(var(--foreground) / 0.7));
+  }
+
   /* Its layers show where it is small: larger, it is looked at. */
   .piece-box {
     container-type: size;
@@ -306,6 +311,7 @@
 
   /* A page of the documentation, in the help. */
   .guide {
+    outline: none;
     max-width: 46rem;
     line-height: 1.65;
     overflow-wrap: break-word;

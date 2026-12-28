@@ -14,7 +14,7 @@ What you see
 ------------
 
 Each camera has its picture on the home page, with its name and the time it
-was taken. The picture is renewed every 20 seconds for as long as somebody has
+was taken. The picture is renewed every 10 to 20 seconds for as long as somebody has
 the page open; half a minute after the last look, Mariner stops taking
 pictures and forgets those it has. Only the last one of each camera is held:
 none is saved, unless you ask for `A timelapse of each print`_, and none is
@@ -26,6 +26,23 @@ the lowest claim on the computer.
 
 A camera that gives no picture says why in its place, and is tried again at
 the next turn.
+
+When the printer stops answering during a print, the home page also says what
+the pictures tell, a few minutes after it is opened:
+
+* **The camera sees something move**, and when it last did: the print seems to
+  go on.
+* **The camera has seen nothing move since** a time: it can be a long layer, as
+  the first ones are. After a quarter of an hour, if the picture shows the plate,
+  the print has probably stopped.
+* **The camera cannot tell whether something still moves**: it is too dark, the
+  light changes too much, or the pictures are too few or always the same.
+
+It is a hint, from what differs between one picture and the next; go and see the
+printer all the same. If the camera writes the time in its pictures, switch that
+off in its settings: large figures can pass for a movement. Nothing is started, paused or stopped by it. The
+pictures are compared in your browser, for as long as the page is open. This was
+not tried on a real print yet.
 
 A camera on the ribbon connector
 --------------------------------
