@@ -712,9 +712,17 @@ def _unavailable() -> Dict[str, str]:
     }
 
 
-# Reached without being signed in: they are what signs in.
-_OPEN_PATHS = ("/api/csrf_token",)
-_OPEN_PREFIXES = ("/api/auth/",)
+# Reached without being signed in: they are what signs in. One by one, so
+# that an address added beside them is shut until it is written here.
+_OPEN_PATHS = (
+    "/api/csrf_token",
+    "/api/auth/state",
+    "/api/auth/setup",
+    "/api/auth/login",
+    "/api/auth/logout",
+    "/api/auth/passkeys/signin/start",
+    "/api/auth/passkeys/signin/finish",
+)
 
 
 def refusal(
@@ -732,7 +740,7 @@ def refusal(
     """
     if not path.startswith("/api/"):
         return None
-    if path in _OPEN_PATHS or path.startswith(_OPEN_PREFIXES):
+    if path in _OPEN_PATHS:
         return None
     if out_of_reach():
         return _unavailable()

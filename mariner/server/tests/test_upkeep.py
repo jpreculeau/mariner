@@ -166,6 +166,8 @@ class UpkeepTest(TestCase):
         expect(self.store.worn()[0].layers).to_equal(10)
         self.store.finish_task(TaskStatus.STOPPED)
         expect(self.store.worn()[0].layers).to_equal(10)
+        printed = self.store.printed("a.ctb")
+        expect(printed and printed.stopped).to_equal(1)
 
     def test_a_count_that_cannot_be_read_starts_again_from_the_history(self) -> None:
         self._print(10)

@@ -482,11 +482,14 @@ def note_status(
             printer_access.forget_last_printing()
         progress = 0.0
         print_details = {}
-    elif sliced_model_file is None:
+    elif sliced_model_file is None or (
+        print_status.total_bytes is None and print_status.layer is None
+    ):
         # A print is running from a file that cannot be read here: started
         # from the printer's own screen, removed since, or in a format
         # variant this build does not parse. The bytes the printer has
-        # consumed still say how far along it is.
+        # consumed still say how far along it is. Or the file is here, but
+        # the printer gives neither bytes nor layer to find in it.
         total_bytes = print_status.total_bytes or 0
         progress = (
             100.0 * (print_status.current_byte or 0) / total_bytes

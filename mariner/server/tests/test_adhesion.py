@@ -35,7 +35,7 @@ class AdhesionTest(TestCase):
         contents = STAIRS.read_bytes()
         _get_config.cache_clear()
         self.addCleanup(_get_config.cache_clear)
-        self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
+        self.setUpPyfakefs()
         for name in ("foobar.ctb", "other.ctb"):
             self.fs.create_file(f"/mnt/usb_share/{name}", contents=contents)
         self.printer = Mock(spec=ChiTuPrinter)

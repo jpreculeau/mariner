@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from typing import Iterator, List, Tuple, cast
 from unittest import TestCase
+from unittest.mock import patch
 
 from pyexpect import expect
 
@@ -83,6 +84,8 @@ class ProblemNotesTest(TestCase):
 class InstallTest(TestCase):
     def test_noting_problems_is_set_up_once(self) -> None:
         mariner_logger = logging.getLogger("mariner")
+        # Another test may have set it up already.
+        self.enterContext(patch.object(mariner_logger, "handlers", []))
         before = list(mariner_logger.handlers)
         self.addCleanup(
             lambda: [

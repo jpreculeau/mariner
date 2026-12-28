@@ -110,7 +110,9 @@ check_contents() {
     ' \./etc/mariner/config\.toml$' \
     ' \./etc/mariner/config\.d/$' \
     ' \./opt/venvs/mariner3d/dist/index\.html$' \
+    ' \./opt/venvs/mariner3d/dist/assets/index-.*\.js\.gz$' \
     ' \./opt/venvs/mariner3d/dist/guide/en/contents\.json$' \
+    ' \./opt/venvs/mariner3d/dist/guide/en/contents\.json\.gz$' \
     ' \./opt/venvs/mariner3d/dist/guide/fr/contents\.json$' \
     ' \./(usr/)?lib/systemd/system/mariner3d\.service$' \
     ' \./(usr/)?lib/systemd/system/mariner3d-acme-renew\.service$' \

@@ -20,7 +20,7 @@ from pyexpect import expect
 
 from mariner import config
 from mariner.exceptions import PrintAlreadyRunning
-from mariner.printer import PrinterState
+from mariner.printer import PrinterState, PrintStatus
 from mariner.server import (
     diagnostics,
     home_assistant,
@@ -142,6 +142,51 @@ class SendingTest(TestCase):
         go.set()
         self._sent()
         expect(self._starts()).to_equal(1)
+
+    def test_a_file_here_is_not_held_by_what_the_printer_does_not_say(self) -> None:
+        # It prints from its own memory.
+        free, usage = printer_access.Usage.FREE, printer_access.usage_of
+        self.fake.status = printing(3, Filename="/local/elsewhere.ctb")
+        expect(usage(self.file)).to_equal(free)
+        # The one it is known to print keeps its name and its place.
+        printer_access.forget_everything()
+        self.fake.status = printing(3, Filename="/local/stairs.ctb")
+        known = pathlib.Path(shutil.copy(self.file, self.files))
+        expect(usage(known)).to_equal(printer_access.Usage.PRINTING)
+        # Switched off.
+        printer_access.forget_everything()
+        with patch("mariner.server.links.sdcp.resolve", side_effect=OSError):
+            expect(printer_access.read_status()[0].state).to_equal(PrinterState.CLOSED)
+            expect(usage(self.file)).to_equal(free)
+
+    def test_a_file_being_sent_is_kept_whatever_else_is_printed(self) -> None:
+        shutil.copy(self.file, self.files / "other.ctb")
+        go = self._held_up()
+        self.client.post(START + "parts/stairs.ctb")
+        self.begun.wait(10)
+        other = (PrintStatus(state=PrinterState.PRINTING), "other.ctb")
+        with patch.object(printer_access, "_recent_status", return_value=other):
+            said = self.client.post("/api/delete_file?filename=parts/stairs.ctb")
+        go.set()
+        self._sent()
+        expect(said.status_code).to_equal(409)
+        expect(said.get_json()["code"]).to_equal("print_just_started")
+        expect(self.file.exists()).to_equal(True)
+
+    def test_where_a_watched_printer_reads_its_files_is_not_known(self) -> None:
+        silent = PrintStatus(state=PrinterState.CLOSED, silent=True)
+        unsaid = PrintStatus(state=PrinterState.PRINTING)
+        usage = printer_access.Usage
+        for kind in (links.SERIAL, "sdcp_first", "halot", "anycubic", "Serial"):
+            with patch.object(config, "get_printer_link", return_value=(kind, "x")):
+                for status, told in (
+                    (silent, usage.PRINTER_UNREACHABLE),
+                    (unsaid, usage.UNIDENTIFIED_PRINT),
+                ):
+                    with patch.object(
+                        printer_access, "_recent_status", return_value=(status, "")
+                    ):
+                        expect(printer_access.usage_of(self.file)).to_equal(told)
 
     def test_giving_it_up(self) -> None:
         go = self._held_up()

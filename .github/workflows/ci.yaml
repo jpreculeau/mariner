@@ -4,6 +4,8 @@ name: CI
 # yamllint disable-line rule:truthy
 on:
   pull_request:
+  # And before a release publishes anything (release.yaml).
+  workflow_call:
   # Once a week as well: an advisory that appears against a dependency is
   # seen without waiting for a change to be proposed.
   schedule:
@@ -119,6 +121,8 @@ jobs:
         run: docs/_guide/build.sh docs/_build/guide
 
   codecov:
+    # Not for a release, which would wait for it and tell it nothing new.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     needs: [backend-build, frontend-build]
     steps:

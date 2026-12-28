@@ -4,7 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Mariner 2 is a web application for controlling MSLA 3D printers based on ChiTu controllers remotely. It consists of a Python Flask backend and a React TypeScript frontend that communicate via REST APIs.
+Meepearl is a web application for controlling resin (MSLA) 3D printers remotely: those based on ChiTu controllers over a serial cable, and others over the network. It consists of a Python Flask backend and a React TypeScript frontend that communicate via REST APIs.
+
+It continues Mariner 2 (`mariner3d/mariner`), whose work is still taken in by merges.
+
+## Rules of this fork
+
+- Only the name that is shown is Meepearl. The command `mariner`, the package `mariner3d`, the services, the folders, the settings and the names in the code keep theirs. `docs/contributing.rst` says how the work of the original is taken in.
+- These change the most there: `mariner/printer.py`, `mariner/config.py`, `mariner/server/api.py`, `mariner/server/providers/`, `mariner/file_formats/` and `frontend/src/lib/api.ts`. Keep them close to the original: small additions, nothing moved, renamed or put in another layout.
+- New routes, screens and tests go in new files. In a merge, keep the pages as they are here, and leave out what was removed here.
+- The printer is spoken to through `mariner/server/printer_access.py` alone. What speaks to a printer over the network is in `mariner/server/links/`, one module for each protocol.
+- Decide who may ask a new address, and write it in the table of `mariner/server/tests/test_routes.py`, which fails without it. Under `/api/` it is shut to who is not signed in, unless `auth._OPEN_PATHS` names it; elsewhere nothing shuts it by itself.
+- Every text of the page is in `frontend/src/lib/i18n/en.ts` and `fr.ts`, and every page of the documentation in `docs/` and `docs/fr/`: tests compare them. What a user sees change is written in `CHANGELOG.md`, by hand.
+- Nothing prints, moves or heats without a person having asked for it.
 
 ## Architecture
 

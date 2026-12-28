@@ -256,6 +256,9 @@ l'ancien nom dans un texte de la page, d'un message ou de la documentation,
 Les anciennes entrées du journal des modifications, les remerciements et la
 licence le gardent.
 
+``CLAUDE.md``, à la racine du dépôt, dit quels fichiers doivent rester proches de
+ceux de l'original, et ce qui va dans des fichiers à part.
+
 
 Documentation
 -------------

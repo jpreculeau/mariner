@@ -221,6 +221,9 @@ the old name to a text of the page, of a message or of the documentation, write
 Meepearl instead; ``git grep -w "Mariner 2"`` finds most of them. Old entries of
 the changelog, the credits and the license keep it.
 
+``CLAUDE.md``, at the root of the repository, says which files are to stay close to
+those of the original, and what goes in files of its own.
+
 
 Documentation
 -------------

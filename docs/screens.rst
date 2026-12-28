@@ -229,6 +229,7 @@ why. If the printer does not answer, the page cannot tell whether it is
 printing that file, and asks first (**Printer not answering**): **Replace
 anyway** goes on, **Cancel** keeps the file in place. Go on only if the printer
 is switched off: if it is printing the file, the print is ruined.
+A printer Meepearl sends the file to prints from its own memory: the page does not ask.
 
 .. _help-file:
 
@@ -255,6 +256,7 @@ so. What is being printed keeps its name and its place until the print is over, 
 a folder this page is sending a file into. A file another device is sending to a folder
 that is moved meanwhile is refused, and has to be sent again. If the printer does not answer, the page asks first
 (**Printer not answering**), and **Save anyway** goes on: do so only if the printer is off.
+A printer Meepearl sends the file to prints from its own memory: the page does not ask.
 
 **Print** asks the question described in `Before a print starts`_, then takes you to the
 home page.

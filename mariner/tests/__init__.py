@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from flask import Flask
+from flask.testing import _get_werkzeug_version
 
 from mariner import config
 
@@ -59,3 +60,7 @@ from mariner.server.providers.sdcp import history as _history  # noqa: E402
 # Kept for the tests of the real one (test_sdcp_history).
 REAL_DEFAULT_PATH = _history.default_path
 setattr(_history, "default_path", lambda: Path(_apart) / "sdcp_history.json")
+
+# Flask looks for it once, with the first test client: among files that are
+# pretended, it would not be found.
+_get_werkzeug_version()

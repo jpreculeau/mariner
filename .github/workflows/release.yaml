@@ -36,6 +36,12 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+  # Every check a change goes through, on the very commit of the tag: what
+  # publishes waits for it.
+  checks:
+    needs: version
+    uses: ./.github/workflows/ci.yaml
+
   # Made by the workflow, and the script it runs, that a build on demand
   # also goes through (build-deb-on-demand.yaml).
   build-deb:
@@ -165,6 +171,18 @@ jobs:
                 "import mariner.server, mariner.cli, Crypto.Cipher.AES"
             '
 
+      # What dist/build-deb.sh checks of the packages it makes. Nothing in
+      # it is run: this does not need the emulation.
+      - name: Check the package as the others are
+        run: |
+          set -euo pipefail
+          source dist/build-deb.sh --lib
+          for deb in output/mariner3d_*_armhf.deb; do
+            check_contents "$deb"
+            check_scripts "$deb"
+            check_dependencies "$deb"
+          done
+
       - name: Upload .deb artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -275,7 +293,7 @@ jobs:
           path: output/*.rpm
 
   build-container:
-    needs: version
+    needs: [version, checks]
     runs-on: ubuntu-latest
     # Pushes the image to ghcr.io with the workflow's own token.
     permissions:
@@ -328,7 +346,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   release:
-    needs: [build-deb, build-deb-armhf, build-rpm, build-container]
+    needs: [checks, build-deb, build-deb-armhf, build-rpm, build-container]
     runs-on: ubuntu-latest
     # Creates the GitHub release the packages are downloaded from.
     permissions:

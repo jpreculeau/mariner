@@ -110,10 +110,6 @@ def _holds(folder: str, name: str) -> bool:
     return True
 
 
-def _holds_a_password(folder: str) -> bool:
-    return _holds(folder, passwords.KEPT_AS)
-
-
 _SERVICE_ACCOUNT = "mariner"
 
 

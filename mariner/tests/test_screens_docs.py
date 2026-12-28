@@ -10,6 +10,7 @@ from the code, and each is on the page. Nothing is run and nothing is built.
 
 import pathlib
 import re
+from functools import lru_cache
 from typing import Dict, List, Set
 from unittest import TestCase
 
@@ -45,6 +46,7 @@ ASKS_FIRST = (
 )
 
 
+@lru_cache(maxsize=None)
 def texts(lang: str = "en") -> Dict[str, str]:
     """key -> the text in *lang*, as a reader sees it (quotes and \\uXXXX unescaped)."""
     found = {}
@@ -73,8 +75,12 @@ def texts(lang: str = "en") -> Dict[str, str]:
 
 def says(text: str, shown: str) -> bool:
     """Whether *text* is *shown*, a blank of which may be any name."""
-    pieces = [re.escape(piece) for piece in BLANK.split(shown)]
-    return re.fullmatch(".+".join(pieces), text) is not None
+    return _as_said(shown).fullmatch(text) is not None
+
+
+@lru_cache(maxsize=None)
+def _as_said(shown: str) -> "re.Pattern[str]":
+    return re.compile(".+".join(re.escape(piece) for piece in BLANK.split(shown)))
 
 
 def sources() -> str:

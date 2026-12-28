@@ -12,7 +12,7 @@ import time
 from contextlib import contextmanager
 from typing import Any, Callable, Dict, Iterator, List, Tuple, cast
 from unittest import IsolatedAsyncioTestCase
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import png
 from freezegun import freeze_time
@@ -287,6 +287,23 @@ class SDCPBridgeTest(TestCase):
                 )
                 self.bridge.snapshot_status()
                 expect(self.bridge.rest_told).to_equal(told)
+
+    def test_a_print_of_a_file_that_is_not_here_is_told_as_the_printer_does(
+        self,
+    ) -> None:
+        self.printer_mock.get_selected_file.return_value = "elsewhere.ctb"
+        for layer, count, shown in (
+            (50, 100, (50, 100)),
+            (101, 100, (100, 100)),
+            (50, None, (0, 0)),
+            (None, 100, (0, 0)),
+        ):
+            printer_access.forget_everything()
+            self.printer_mock.get_print_status.return_value = PrintStatus(
+                state=PrinterState.PRINTING, layer=layer, layer_count=count
+            )
+            info = self.bridge.snapshot_status()["PrintInfo"]
+            expect((info["CurrentLayer"], info["TotalLayer"])).to_equal(shown)
 
     def test_status_while_printing_reports_layers(self) -> None:
         self.printer_mock.get_selected_file.return_value = "foobar.ctb"
@@ -2141,6 +2158,35 @@ class ServiceHousekeepingTest(IsolatedAsyncioTestCase):
                 "req-1",
             )
         service._uploads.terminate.assert_called_once_with("abc", "192.168.1.20")
+
+    async def test_each_command_of_a_slicer_does_what_it_says(self) -> None:
+        # To take one for another would lose a print. The numbers are written
+        # as slicers send them.
+        name = {"Filename": "/local/a.ctb", "StartLayer": 0}
+        files = {"FileList": ["/local/a.ctb"], "FolderList": ["/local/b"]}
+        for number, sent, method, given in (
+            (128, name, "start_print", ("/local/a.ctb", 0)),
+            (129, {}, "pause_print", ()),
+            (130, {}, "stop_print", ()),
+            (131, {}, "resume_print", ()),
+            (259, files, "delete", (["/local/a.ctb"], ["/local/b"])),
+        ):
+            service = self._service()
+            service._bridge = Mock(spec=PrinterBridge)
+            # An answer of its own, to know it by.
+            getattr(service._bridge, method).return_value = 7
+            answer = Mock(wraps=_no_reply)
+            with patch.object(service, "_reply", answer), patch.object(
+                service, "_broadcast_status", Mock(wraps=_no_reply)
+            ):
+                await service._dispatch(
+                    cast(Any, _OpenWebSocket()), number, sent, "req-1"
+                )
+            expect(service._bridge.method_calls).to_equal(
+                [getattr(call, method)(*given)]
+            )
+            told = {"Ack": 0, "ErrData": 7} if method == "delete" else {"Ack": 7}
+            expect(answer.call_args.args[1:]).to_equal((number, told, "req-1"))
 
     async def test_a_command_cannot_add_lines_to_the_debug_log(self) -> None:
         # A client may send text where an object is expected.

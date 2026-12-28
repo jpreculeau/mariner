@@ -486,6 +486,31 @@ class BuildScriptTest(TestCase):
             )
         expect("dpkg-buildpackage" in SCRIPT.read_text()).to_equal(True)
 
+    def test_nothing_is_published_before_every_check_has_passed(self) -> None:
+        import yaml
+
+        # The checks of a change, on the commit of the tag.
+        jobs = yaml.safe_load(_workflow("release.yaml"))["jobs"]
+        expect(jobs["checks"]["uses"]).to_equal("./.github/workflows/ci.yaml")
+        checks = yaml.safe_load(_workflow("ci.yaml"))
+        # PyYAML reads the key `on` as True.
+        expect("workflow_call" in checks.get("on", checks.get(True))).to_equal(True)
+        publish = [
+            name
+            for name, job in jobs.items()
+            if "write" in job.get("permissions", {}).values()
+        ]
+        expect(sorted(publish)).to_equal(["build-container", "release"])
+        for name in publish:
+            expect((name, "checks" in jobs[name]["needs"])).to_equal((name, True))
+
+    def test_the_armhf_package_is_checked_as_the_others_are(self) -> None:
+        armhf = _job(_workflow("release.yaml"), "build-deb-armhf", "build-rpm")
+        made, checked = armhf.split("source dist/build-deb.sh --lib", 1)
+        expect("dpkg-buildpackage" in made).to_equal(True)
+        for check in ("check_contents", "check_scripts", "check_dependencies"):
+            expect((check, f'{check} "$deb"' in checked)).to_equal((check, True))
+
     def test_a_build_on_demand_publishes_nothing(self) -> None:
         import yaml
 
@@ -1239,7 +1264,9 @@ class PolkitRuleShippedTest(TestCase):
                 "etc/mariner/config.toml": "",
                 "etc/mariner/config.d": None,
                 "opt/venvs/mariner3d/dist/index.html": "",
+                "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
                 "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
+                "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
                 "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
@@ -1261,7 +1288,9 @@ class PolkitRuleShippedTest(TestCase):
             wanted: Dict[str, Optional[str]] = {
                 "etc/mariner/config.toml": "",
                 "opt/venvs/mariner3d/dist/index.html": "",
+                "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
                 "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
+                "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
                 "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
@@ -2637,7 +2666,9 @@ class CertificateWrapperShippedTest(TestCase):
                 "etc/mariner/config.toml": "",
                 "etc/mariner/config.d": None,
                 "opt/venvs/mariner3d/dist/index.html": "",
+                "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
                 "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
+                "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
                 "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
@@ -2737,7 +2768,9 @@ class FirewallShippedTest(TestCase):
                 "etc/mariner/config.toml": "",
                 "etc/mariner/config.d": None,
                 "opt/venvs/mariner3d/dist/index.html": "",
+                "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
                 "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
+                "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
                 "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",

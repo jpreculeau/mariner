@@ -1,9 +1,12 @@
 import contextlib
+import gzip
 import tempfile
 from pathlib import Path
 from unittest import TestCase
 
 from pyexpect import expect
+from werkzeug.test import Client
+from whitenoise import WhiteNoise
 
 from mariner.server import app
 
@@ -82,3 +85,25 @@ class FrontendAssetsPathTest(TestCase):
 
     def test_the_folder_of_the_packages_is_the_one_they_install_to(self) -> None:
         expect(app.PACKAGED_PAGE_DIRECTORY).to_equal(Path("/opt/venvs/mariner3d/dist"))
+
+
+class CompressedPageTest(TestCase):
+    def test_what_the_build_compressed_is_sent_to_who_accepts_it(self) -> None:
+        text = b"console.log('Meepearl');" * 99
+        with tempfile.TemporaryDirectory() as folder:
+            name = "/assets/index-Q-zpu2Rs.js"
+            file = Path(folder + name)
+            file.parent.mkdir()
+            file.write_bytes(text)
+            Path(f"{file}.gz").write_bytes(gzip.compress(text))
+            served = WhiteNoise(None, add_headers_function=app.add_static_headers)
+            served.add_files(folder)
+            client = Client(served)
+            small = client.get(name, headers={"Accept-Encoding": "gzip"})
+            plain = client.get(name)
+        expect(small.headers["Content-Encoding"]).to_equal("gzip")
+        expect(gzip.decompress(small.data)).to_equal(text)
+        expect(plain.data).to_equal(text)
+        for answer in (small, plain):
+            expect("immutable" in answer.headers["Cache-Control"]).to_equal(True)
+            expect(answer.headers["Vary"]).to_equal("Accept-Encoding")

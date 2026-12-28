@@ -370,7 +370,11 @@ class HistoryStore:
             task.already_print_layer = task.total_layer or task.already_print_layer
         else:
             task.status = status
-        self._printed.note(_ended(task))
+        # Counted already, if a power cut undid the end of this print in the
+        # history alone. In this order: cut short between the two, the print
+        # is not missing from the first count.
+        if not self._wear.has(task.task_id):
+            self._printed.note(_ended(task))
         self._wear.note(_done(task))
         home_assistant.tell(
             _ENDS.get(task.status, home_assistant.Event.PRINT_ENDED),

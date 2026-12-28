@@ -249,6 +249,8 @@ savoir si elle imprime ce fichier, et demande d'abord (**L'imprimante ne répond
 pas**) : **Remplacer quand même** continue, **Annuler** garde le fichier en place.
 Ne continuez que si l'imprimante est éteinte : si elle imprime le fichier, l'impression
 est ratée.
+Une imprimante à qui Meepearl envoie le fichier imprime depuis sa propre mémoire : la page ne demande
+rien.
 
 .. _help-file:
 
@@ -278,6 +280,8 @@ envoie un fichier. Si un autre appareil envoie un fichier dans un dossier dépla
 entre-temps, ce fichier est refusé et doit être envoyé de nouveau. Si l'imprimante ne répond pas, la page demande d'abord
 (**L'imprimante ne répond pas**), et **Enregistrer quand même** continue : seulement si
 l'imprimante est éteinte.
+Une imprimante à qui Meepearl envoie le fichier imprime depuis sa propre mémoire : la page ne demande
+rien.
 
 **Imprimer** pose la question décrite dans `Avant de lancer une impression`_, puis vous
 mène à la page d'accueil.

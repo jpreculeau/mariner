@@ -2,7 +2,7 @@ import pathlib
 import tempfile
 from typing import Any, Callable, List
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from pyexpect import expect
 
@@ -13,6 +13,7 @@ from mariner.exceptions import (
     PrinterBusy,
     UnexpectedPrinterResponse,
 )
+from mariner.file_formats import SlicedModelFile
 from mariner.file_formats.sl1 import SL1File
 from mariner.file_formats.utils import get_file_format
 from mariner.printer import PrinterState, PrintStatus
@@ -259,6 +260,16 @@ class PrusaSl1Test(TestCase):
         )
         expect(told(current_byte=0, total_bytes=9)).to_equal((0.0, {}))
         expect(told(current_byte=3, total_bytes=12)).to_equal((25.0, {}))
+
+    def test_a_file_that_is_here_does_not_stand_for_what_is_not_told(self) -> None:
+        # Without a layer nor bytes, its first layer would be shown, and an
+        # end counted from there.
+        here = Mock(spec=SlicedModelFile)
+        with patch("mariner.server.api.recorder", return_value=None), patch(
+            "mariner.server.api._read_selected_file", return_value=here
+        ):
+            shown = PrintStatus(state=PrinterState.PRINTING, percent=42.0)
+            expect(api.note_status(shown, "a.sl1")).to_equal((42.0, {}))
 
     def test_what_it_prints(self) -> None:
         with patch("mariner.config.get_printer_link", return_value=("prusa_sl1", "")):

@@ -752,23 +752,35 @@ def usage_of(path: Path) -> Usage:
     and is another one. Otherwise the path is in use, for one of the reasons
     the result tells apart. Refusing a harmless change costs a
     retry; allowing a harmful one costs the print.
+
+    A printer that Meepearl sends its files to prints from its own memory:
+    what it does not say clearly, or at all, keeps nothing here from changing.
+    Only the file being sent to it is read, and the one it is known to print
+    keeps its name and its place while it does. Where a printer that is only
+    watched reads its files is not known.
     """
     if not os.path.lexists(path):
         return Usage.FREE
 
+    # Being sent, it is read here, whatever the printer is doing.
+    under_way = sending.path_under_way()
+    if under_way is not None and _concerns(under_way, path):
+        return Usage.JUST_STARTED
+
     status, selected_file = _recent_status()
+    has_its_own = config.get_printer_link()[0] in links.SENT_TO
 
     if status.state in _ACTIVE_STATES:
         printing = resolve_in_files_directory(selected_file) if selected_file else None
-        if printing is None or not os.path.lexists(printing):
+        if printing is not None and os.path.lexists(printing):
+            return Usage.PRINTING if _concerns(printing, path) else Usage.FREE
+        if not has_its_own:
             return Usage.UNIDENTIFIED_PRINT
-        return Usage.PRINTING if _concerns(printing, path) else Usage.FREE
 
-    # Being sent, it is about to be printed.
-    started = sending.path_under_way() or file_just_started()
+    started = file_just_started()
     if started is not None and _concerns(started, path):
         return Usage.JUST_STARTED
-    if is_confirmed_idle(status):
+    if has_its_own or is_confirmed_idle(status):
         return Usage.FREE
     return Usage.PRINTER_UNREACHABLE if status.silent else Usage.PRINTER_UNCLEAR
 

@@ -39,7 +39,7 @@ class FollowerTest(TestCase):
         contents = STAIRS.read_bytes()
         _get_config.cache_clear()
         self.addCleanup(_get_config.cache_clear)
-        self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
+        self.setUpPyfakefs()
         self.fs.create_file("/mnt/usb_share/foobar.ctb", contents=contents)
         self.printer_mock = Mock(spec=ChiTuPrinter)
         self.printer_mock.__enter__ = Mock(return_value=self.printer_mock)

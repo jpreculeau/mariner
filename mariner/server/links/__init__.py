@@ -39,6 +39,8 @@ _PRINTS: Dict[str, FrozenSet[str]] = {
     **dict.fromkeys(WATCHED, frozenset()),
 }
 KINDS: Tuple[str, ...] = (SERIAL, *_OVER_THE_NETWORK)
+# Those Meepearl sends its files to: they print from their own memory.
+SENT_TO: FrozenSet[str] = frozenset(_OVER_THE_NETWORK) - frozenset(WATCHED)
 # Those that may ask for a password.
 WITH_PASSWORD = ("prusa_sl1", "halot")
 _LONGEST_ADDRESS = 253

@@ -148,6 +148,9 @@ Uploads
 
 Printer and prints
 
+- With a printer Meepearl sends its files to over the network, which prints from its own memory, a file can be replaced, renamed or removed while the printer is off, says nothing clear or prints a file that is not here. The one being sent and the one it is known to print stay as they are
+- A print whose end was lost by the history in a power cut is no longer counted twice for its file
+- The progress of a printer that gives a percentage and no layer is shown as it gives it, where the first layer and a wrong end were; slicers are told the layers of a print whose file is not here
 - Let only one request at a time talk to the printer's serial port
 - Refuse to replace or delete the file being printed, or a folder holding it, however the print was started
 - Protect a file from the moment its print is started through Meepearl, for half a minute or until the printer reports the print; not when the print cannot have started
@@ -279,6 +282,8 @@ Installation and what is kept
 
 ### ⚙️ Miscellaneous Tasks
 
+- The page and its guide are sent compressed: a third of what they were to load
+- A release publishes nothing before every check of a change has passed on its commit, and its 32-bit packages are looked at like the others
 - The page is built by Vite 8 and tested by Vitest 5, with Node.js 22.13 or newer; it still runs in the same browsers as before
 - The checks now refuse a change when a package the page ships carries an advisory rated high; a styling package nothing used is gone
 - A release builds the page once, before the packages are made, with the Node.js it asks for

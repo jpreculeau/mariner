@@ -134,6 +134,7 @@ class PrinterBridge:
         self.printer_answered: bool = True
         # The layer under way, where the printer says so itself.
         self.told_layer: Optional[int] = None
+        self.told_layer_count: Optional[int] = None
         # Whether it said, counters included, that it is printing nothing.
         self.rest_told: bool = False
         # The screen that the file being printed was made for, if known.
@@ -149,6 +150,7 @@ class PrinterBridge:
         status, selected = shared_status()
         self.printer_answered = status.state != PrinterState.CLOSED
         self.told_layer = status.layer
+        self.told_layer_count = status.layer_count
         self.rest_told = status.state == PrinterState.IDLE and status.counters_seen
         return (
             status.state,
@@ -192,6 +194,10 @@ class PrinterBridge:
                 if total_layer:
                     progress = max(0.0, min(1.0, (current_layer - 1) / total_layer))
                     current_ticks = int(total_ticks * progress)
+            elif self.told_layer and self.told_layer_count:
+                # The file is not here: what the printer says of it is.
+                total_layer = self.told_layer_count
+                current_layer = min(self.told_layer, total_layer)
 
         payload = {
             "CurrentStatus": [int(machine_status)],
