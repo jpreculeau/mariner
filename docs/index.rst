@@ -28,7 +28,8 @@ Meepearl provides the following features:
 - Inspect ``.ctb``, ``.cbddlp``, ``.fdg`` and ``.photon`` files, and ``.sl1`` and ``.sl1s`` ones for the printers that print them: including
   image preview, print time, slicing settings and other metadata.
 
-To set Meepearl up, start with :doc:`requirements`.
+To set Meepearl up, start with :doc:`requirements`. To print, and for each task in a few steps,
+see :doc:`how-to`.
 
 .. toctree::
    :hidden:
@@ -40,6 +41,7 @@ To set Meepearl up, start with :doc:`requirements`.
    install
    setup-script
    first-visit-and-first-print
+   how-to
    screens
    password-and-settings
    https

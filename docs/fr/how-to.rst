@@ -1,0 +1,337 @@
+Imprimer, et faire tout le reste
+================================
+
+Cette page s'adresse à qui n'a jamais imprimé en résine, et à qui veut faire une chose
+précise sans tout lire. La première partie mène un modèle de l'ordinateur au plateau, une
+étape après l'autre. Chacune des suivantes est une tâche, en quelques étapes. Meepearl doit
+être installé et vous devez pouvoir vous connecter : sinon, commencez par :doc:`requirements`,
+puis :doc:`first-visit-and-first-print`. Chaque bouton est décrit dans :doc:`screens`.
+
+.. contents:: Sur cette page
+   :local:
+   :depth: 1
+
+Imprimer un modèle, du trancheur au plateau
+-------------------------------------------
+
+Une imprimante à résine éclaire une résine liquide à travers un écran, une fine couche à la
+fois. Le modèle pend la tête en bas sous un plateau qui monte un peu après chaque couche. Un
+*trancheur* est le logiciel qui découpe votre modèle en couches : Lychee Slicer, ChiTuBox
+et d'autres.
+
+.. warning::
+
+   La résine liquide irrite la peau et les yeux. Chaque fois que vous en manipulez, portez des
+   gants en nitrile et des lunettes de protection, et aérez la pièce. L'alcool qui lave un
+   modèle s'enflamme facilement : tenez-le loin des flammes, des étincelles et des chauffages.
+   Ne versez ni résine ni liquide de lavage dans l'évier : faites durcir les restes au soleil,
+   dehors, dans un récipient ouvert et loin de toute flamme, puis jetez-les selon les règles
+   de votre commune. Ce que dit le fabricant de la résine
+   passe avant tout.
+
+1. Trancher le modèle
+~~~~~~~~~~~~~~~~~~~~~
+
+Sur votre ordinateur, ouvrez le modèle dans le trancheur et
+choisissez le modèle exact de votre imprimante : le fichier est fait pour son écran.
+Choisissez la résine, ou tapez les temps d'exposition que donne son fabricant. Inclinez le
+modèle et ajoutez des supports, qui le tiennent au plateau, puis tranchez.
+
+2. Envoyer le fichier
+~~~~~~~~~~~~~~~~~~~~~
+
+Dans Lychee Slicer, ouvrez les réglages de l'imprimante, appuyez
+sur *Discover* à côté de *Ethernet/Wifi*, et Meepearl est trouvé ; cela se fait une seule
+fois. Ensuite, *Send wirelessly to* envoie le fichier. :doc:`sdcp-clients` le montre image
+par image, pour ChiTuBox aussi. Depuis un autre trancheur, enregistrez le fichier et
+envoyez-le depuis la page de Meepearl : **Fichiers**, **Envoyer un fichier**.
+
+3. Préparer l'imprimante
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Le plateau est propre, vide et bien vissé. La cuve ne contient
+aucun morceau durci, et elle est remplie d'une résine bien secouée, sous son repère. Le capot
+est fermé. La première fois, réglez le plateau comme le dit le manuel de l'imprimante.
+
+4. Ouvrir Meepearl
+~~~~~~~~~~~~~~~~~~
+
+Le fichier qui vient d'arriver est sur la page d'accueil, avec
+l'heure à laquelle il finirait et la résine nécessaire.
+
+.. figure:: ../_static/screens/home-received.fr.webp
+   :alt: La page d'accueil avec un fichier qui vient d'arriver : un phare, l'heure de fin, la résine nécessaire et le bouton Imprimer
+   :width: 300px
+
+5. Lancer l'impression
+~~~~~~~~~~~~~~~~~~~~~~
+
+Appuyez sur **Imprimer**. La page montre ce qu'elle sait, et demande ce qu'elle ne voit
+pas : la dernière impression retirée, la cuve remplie, le capot fermé. Allez voir, puis
+appuyez sur **Oui, imprimer**.
+
+.. figure:: ../_static/screens/print-question.fr.webp
+   :alt: La question avant une impression : la résine demandée, la température, l'heure de fin, la résine dans la cuve, et les boutons Oui, imprimer et Pas encore
+   :width: 300px
+
+6. Suivre d'où vous êtes
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+La page d'accueil dit où en est l'impression et quand elle
+finit. Vous pouvez la fermer : l'impression continue sans elle.
+
+.. figure:: ../_static/screens/home-printing.fr.webp
+   :alt: La page d'accueil pendant une impression : 41 %, l'heure de fin, le temps restant, et les boutons Pause et Arrêter
+   :width: 300px
+
+7. Voir qu'elle est finie
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Quand l'impression est finie, la page d'accueil affiche **Impression terminée**.
+
+.. figure:: ../_static/screens/home-ended.fr.webp
+   :alt: La page d'accueil après une impression : Impression terminée, sa durée, ses couches et la résine utilisée
+   :width: 300px
+
+8. Retirer le modèle
+~~~~~~~~~~~~~~~~~~~~
+
+Gardez vos gants. Laissez le modèle égoutter, dévissez le plateau et décollez
+le modèle avec une spatule. Lavez-le comme le dit le fabricant de la résine, laissez-le
+sécher, retirez les supports, puis durcissez-le sous une lumière ultraviolette. Refermez le
+capot : la lumière du jour durcit la résine restée dans la cuve.
+
+9. Regarder la cuve avant l'impression suivante
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+S'il manque un morceau au modèle, il est souvent collé au fond de la cuve, où l'impression
+suivante l'écraserait, percerait le film et abîmerait l'écran. Avec vos gants et vos
+lunettes, videz la cuve à travers un filtre, puis décollez le morceau doucement, avec une
+spatule en plastique, sans rayer le film.
+
+Refaire une impression
+----------------------
+
+1. Sur la page d'accueil, sous **Réimprimer**, appuyez sur l'une des trois dernières
+   impressions. Pour une plus ancienne, appuyez sur **Tout voir**, ou ouvrez **Historique**,
+   la ligne de l'impression, puis **Réimprimer**.
+2. Répondez à la question, comme pour une première impression.
+
+.. figure:: ../_static/screens/history.fr.webp
+   :alt: Une ligne de l'historique ouverte : sa durée, ses couches, sa résine et son coût
+   :width: 300px
+
+Vérifier tôt que l'impression tient
+-----------------------------------
+
+Une impression qui se décolle du plateau le fait dans ses premiers millimètres. Meepearl peut
+faire une pause, une seule fois, dans les supports, pour que vous alliez voir.
+
+1. Dans la question avant l'impression, cochez **Faire une pause pour vérifier l'accroche**. Pour l'avoir
+   cochée à chaque impression : **Réglages**, **Imprimante**.
+2. Quand la page demande **L'impression tient-elle au plateau ?**, allez regarder sous le
+   plateau.
+3. Si les supports sont tous là, appuyez sur **Reprendre**. Sinon, appuyez sur **Arrêter** : vous
+   économisez la résine et les heures qui restaient.
+
+.. figure:: ../_static/screens/home-check.fr.webp
+   :alt: La page demande si l'impression tient au plateau, avec les boutons Reprendre et Arrêter
+   :width: 300px
+
+C'est pour les fichiers ``.ctb``, et il n'y a pas de pause là où Meepearl n'est pas sûr
+d'être dans les supports.
+
+Mettre en pause ou arrêter
+--------------------------
+
+* **Pause** agit tout de suite, et **Reprendre** continue. Une pause peut laisser une ligne sur
+  le modèle : faites-la dans les supports plutôt que dans le modèle.
+* **Arrêter** demande d'abord. Une impression arrêtée ne peut pas être reprise : elle se relance
+  depuis la première couche.
+
+.. figure:: ../_static/screens/stop-question.fr.webp
+   :alt: La question avant d'arrêter une impression, avec les boutons Arrêter l'impression et Continuer l'impression
+   :width: 300px
+
+Imprimer quand il fait froid
+----------------------------
+
+Une résine froide est épaisse, et les impressions ratent. Avec un capteur et une prise que
+commande Home Assistant, Meepearl peut chauffer d'abord et imprimer une fois qu'il fait bon.
+
+.. warning::
+
+   Meepearl n'est pas un dispositif de sécurité. Prenez un chauffage fait pour rester allumé
+   sans surveillance, avec son propre thermostat, et tenez-le loin de la résine et de l'alcool.
+
+1. Une seule fois : reliez Home Assistant, comme dans `Être prévenu sur son téléphone`_.
+   Puis, dans **Réglages**, **Équipements**, nommez le capteur, le chauffage et la
+   **Minuterie qui limite le chauffage**, qui le coupe si Meepearl s'arrête. Cochez
+   **Attendre la bonne température avant de lancer une impression**, et appuyez sur **Enregistrer et essayer**.
+   :doc:`home-assistant` montre comment faire la minuterie.
+2. Ensuite, quand il fait trop froid, la question avant une impression propose
+   **Chauffer puis imprimer**.
+3. La page d'accueil montre la température pendant que l'impression attend. S'il ne fait pas
+   assez chaud à temps, une heure au plus, l'impression n'est pas lancée et la page dit
+   pourquoi. **Abandonner** met fin à l'attente.
+
+.. figure:: ../_static/screens/print-cold.fr.webp
+   :alt: La question quand il fait trop froid : elle dit la température, avec les boutons Chauffer puis imprimer, Imprimer maintenant et Pas encore
+   :width: 300px
+
+.. figure:: ../_static/screens/home-waiting.fr.webp
+   :alt: La page d'accueil pendant que l'impression attend la bonne température
+   :width: 300px
+
+Changer de résine
+-----------------
+
+1. Mettez des gants et des lunettes. L'imprimante éteinte ou au repos, reversez la résine à
+   travers un filtre, et nettoyez la cuve.
+2. Remplissez la cuve avec l'autre résine.
+3. Dans **Réglages**, **Résines**, choisissez-la sous **Résine dans la cuve**, ou faites-le dans
+   la question avant la prochaine impression. Si elle n'est pas encore dans la liste, donnez
+   son nom et sa couleur, puis appuyez sur **Ajouter**.
+
+Chaque impression garde alors le nom de sa résine dans l'historique.
+
+.. figure:: ../_static/screens/settings-resins.fr.webp
+   :alt: L'onglet Résines des réglages : la résine dans la cuve, et la liste des résines
+   :width: 300px
+
+Ranger les fichiers
+-------------------
+
+1. Ouvrez **Fichiers**. **Récents** et **Fréquents** montrent ce qui a été imprimé ; le champ
+   **Chercher un nom** cherche un nom.
+2. Appuyez sur un fichier pour voir son image et ses chiffres.
+3. Le menu ``⋯`` de sa fenêtre contient **Renommer ou déplacer** et **Supprimer**. Un fichier supprimé
+   ne peut pas être récupéré.
+4. Le menu ``⋯`` de la page contient **Nouveau dossier**.
+
+.. figure:: ../_static/screens/files.fr.webp
+   :alt: La page des fichiers : un dossier et quatre fichiers, chacun avec son image, sa durée et sa taille
+   :width: 300px
+
+.. figure:: ../_static/screens/file.fr.webp
+   :alt: La fenêtre d'un fichier : son image, ses couches, sa durée, sa hauteur et le bouton Imprimer
+   :width: 300px
+
+Entretenir l'imprimante
+-----------------------
+
+Meepearl compte ce qui s'use : le film de la cuve, l'écran et, si une ventilation est
+reliée, son filtre.
+
+1. Dans **Réglages**, **Entretien**, appuyez sur **Ajouter un rappel** sous une pièce, tapez au
+   bout de combien vous voulez être prévenu, puis appuyez sur **Enregistrer**.
+2. Quand le rappel arrive, allez regarder. Appuyez sur **Encore bon** pour être prévenu plus
+   tard, ou sur **Je l'ai changé** une fois la pièce changée.
+
+.. figure:: ../_static/screens/settings-upkeep.fr.webp
+   :alt: L'onglet Entretien des réglages : une jauge pour le film de la cuve et une pour l'écran
+   :width: 300px
+
+Voir l'imprimante depuis une autre pièce
+----------------------------------------
+
+1. Prenez une caméra qui donne une image sur le réseau, ou un module caméra pour Raspberry
+   Pi : éteignez le Raspberry Pi et débranchez son alimentation avant de brancher le module.
+   :doc:`cameras` montre les deux.
+2. Dans **Réglages**, **Équipements**, sous **Caméras**, donnez son nom et l'endroit où elle
+   est, puis appuyez sur **Ajouter cette caméra**.
+3. Son image est sur la page d'accueil. Pour une vidéo de chaque impression, choisissez la
+   **Caméra du timelapse** et appuyez sur **Enregistrer le timelapse**. Il faut un programme à
+   installer une fois : voir :doc:`cameras`.
+
+.. figure:: ../_static/screens/settings-cameras.fr.webp
+   :alt: La partie des réglages où une caméra s'ajoute
+   :width: 300px
+
+Être prévenu sur son téléphone
+------------------------------
+
+Avec Home Assistant et son application sur votre téléphone, Meepearl envoie un message quand
+une impression est finie, s'arrête d'elle-même, vous attend, ou quand l'imprimante ne répond
+plus.
+
+1. Dans Home Assistant, créez un utilisateur réservé à Meepearl, qui ne soit pas
+   administrateur, et un jeton d'accès pour cet utilisateur.
+2. Dans **Réglages**, **Équipements**, remplissez **Adresse de Home Assistant**,
+   **Jeton d'accès de longue durée** et **Notification à utiliser (facultatif)**.
+3. Appuyez sur **Enregistrer et essayer** : un message d'essai arrive sur votre téléphone.
+
+:doc:`home-assistant` dit où trouver chacun d'eux.
+
+.. figure:: ../_static/screens/settings-equipment.fr.webp
+   :alt: L'onglet Équipements des réglages, à la liaison avec Home Assistant
+   :width: 300px
+
+Mettre la page sur l'écran d'accueil du téléphone
+-------------------------------------------------
+
+* Sur un iPhone, dans Safari : le bouton de partage, puis *Sur l'écran d'accueil*.
+* Sur Android, dans Chrome : le menu, puis *Ajouter à l'écran d'accueil*.
+
+La page s'ouvre alors depuis son icône. Dans **Réglages**, **Apparence**, choisissez son
+fond, clair ou sombre, ses couleurs, ses lettres et sa langue ; le navigateur de chaque
+appareil garde ses propres choix.
+
+.. figure:: ../_static/screens/settings-appearance.fr.webp
+   :alt: L'onglet Apparence des réglages : le fond de la page et les couleurs
+   :width: 300px
+
+Quand quelque chose ne va pas
+-----------------------------
+
+La page donne un message
+   Appuyez sur **Que faire ?** à côté : le guide s'ouvre au bon
+   endroit. Le point d'interrogation en haut l'ouvre à l'écran où vous êtes.
+
+L'imprimante ne répond pas
+   Vérifiez qu'elle est allumée, puis son câble. **Voir le diagnostic** montre ce que Meepearl en a su en dernier.
+
+Elle a cessé de répondre pendant une impression
+   La page garde où elle en était. Allez
+   voir avant d'éteindre quoi que ce soit : l'imprimante continue peut-être.
+
+L'impression est ratée
+   Meepearl ne voit pas qu'un modèle s'est décollé : vous seul le
+   pouvez. Arrêtez-la, mettez des gants et des lunettes, videz la cuve à travers un filtre, et
+   regardez les supports, les premières couches et la température.
+
+.. figure:: ../_static/screens/home-offline.fr.webp
+   :alt: La page d'accueil quand l'imprimante ne répond pas, avec le bouton Voir le diagnostic
+   :width: 300px
+
+.. figure:: ../_static/screens/home-silent.fr.webp
+   :alt: La page d'accueil quand l'imprimante a cessé de répondre pendant une impression : l'heure de la dernière nouvelle, et où elle en était
+   :width: 300px
+
+:doc:`troubleshooting` va plus loin.
+
+Tout éteindre
+-------------
+
+1. Attendez la fin de l'impression.
+2. Dans **Réglages**, **Ordinateur**, appuyez sur **Éteindre**, et attendez que le voyant du
+   Raspberry Pi ne clignote plus.
+3. Éteignez l'imprimante. Si elle alimente le Raspberry Pi, cela le coupe aussi : l'étape 2
+   évite d'abîmer sa carte.
+
+.. figure:: ../_static/screens/settings-computer.fr.webp
+   :alt: L'onglet Ordinateur des réglages, avec les boutons Redémarrer et Éteindre
+   :width: 300px
+
+Ce qui n'a pas encore été essayé sur une vraie impression
+---------------------------------------------------------
+
+Ces parties n'ont été essayées qu'avec une imprimante simulée. Restez près de l'imprimante la
+première fois que vous vous en servez :
+
+* la pause pour vérifier que l'impression tient ;
+* le chauffage avant une impression ;
+* le timelapse, et ce que la caméra dit d'une imprimante qui ne répond plus ;
+* les imprimantes jointes par le réseau (voir :doc:`supported-printers`).
+
+Page suivante : :doc:`screens`.

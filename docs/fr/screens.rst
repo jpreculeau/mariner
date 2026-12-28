@@ -12,6 +12,9 @@ Les messages que la page affiche quand quelque chose ne va pas sont dans :doc:`e
 La barre de navigation
 ----------------------
 
+.. figure:: ../_static/screens/home-computer.fr.webp
+   :alt: La page d'accueil pendant une impression, sur un ordinateur : le menu en haut, l'avancement à gauche, la couche en cours à droite
+
 En haut de chaque page se trouvent le nom de l'imprimante, ou son modèle si aucun nom
 n'est donné, et un mot qui dit ce qu'elle fait : **Prête**, **En cours**, **En pause**,
 **Attend** (la bonne température, ou la fin de l'envoi du fichier), **Hors ligne** ou,
@@ -22,6 +25,10 @@ barre du haut. La page où vous êtes est signalée.
 
 L'aide
 ~~~~~~
+
+.. figure:: ../_static/screens/help.fr.webp
+   :alt: Le guide, ouvert par-dessus la page
+   :width: 300px
 
 Le point d'interrogation en haut à droite, **Aide sur cet écran**, ouvre ce guide par-dessus
 la page : d'abord ce qui est dit de l'écran où vous êtes, puis **Tout le guide**. **Chercher
@@ -37,6 +44,10 @@ la page, et c'est celui de la version que vous avez.
 
 La page d'accueil
 -----------------
+
+.. figure:: ../_static/screens/home-ready.fr.webp
+   :alt: La page d'accueil au repos : Prête à imprimer, le bouton Choisir un fichier, et les interrupteurs des équipements
+   :width: 300px
 
 Elle montre ce qui sert sur le moment : un fichier qui vient d'arriver, une impression en
 cours, ou comment s'est passée la dernière. La
@@ -134,6 +145,10 @@ réessaie toute seule. Aucun mot d'état n'est alors affiché.
 Avant de lancer une impression
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. figure:: ../_static/screens/print-question.fr.webp
+   :alt: La question avant une impression : la résine demandée, la température, l'heure de fin, la résine dans la cuve, et les boutons Oui, imprimer et Pas encore
+   :width: 300px
+
 Quoi que la page lance, d'ici ou depuis les fichiers, elle pose d'abord une question. Elle
 montre ce que Meepearl sait de l'impression : que le fichier est fait pour votre imprimante,
 ou pour une autre ; la résine qu'elle demande, et si une cuve pleine suffit quand la cuve
@@ -172,6 +187,10 @@ une autre raison, la question reste ouverte et la page dit pourquoi.
 Arrêter l'impression
 ~~~~~~~~~~~~~~~~~~~~
 
+.. figure:: ../_static/screens/stop-question.fr.webp
+   :alt: La question avant d'arrêter une impression, avec les boutons Arrêter l'impression et Continuer l'impression
+   :width: 300px
+
 **Arrêter** demande d'abord : **Arrêter cette impression ?**, avec le
 nom du fichier et l'avancement. **Continuer l'impression** la laisse se poursuivre.
 **Arrêter l'impression** l'arrête, et la page affiche **Impression arrêtée**. Cela ne
@@ -182,6 +201,14 @@ couche.
 
 Les fichiers
 ------------
+
+.. figure:: ../_static/screens/files.fr.webp
+   :alt: La page des fichiers : un dossier et quatre fichiers, chacun avec son image, sa durée et sa taille
+   :width: 300px
+
+.. figure:: ../_static/screens/files-menu.fr.webp
+   :alt: Le menu de la page des fichiers, ouvert : Nouveau dossier et Afficher les fichiers cachés
+   :width: 300px
 
 La page a pour titre **Fichiers**, avec, dans un dossier, son nom dessous. À côté se trouvent **Envoyer un fichier** et le menu ``⋯`` (**Autres actions**), qui
 contient ce qui sert moins souvent. Dessous, trois boutons disent quels fichiers sont
@@ -257,6 +284,10 @@ rien.
 Un fichier
 ----------
 
+.. figure:: ../_static/screens/file.fr.webp
+   :alt: La fenêtre d'un fichier : son image, ses couches, sa durée, sa hauteur et le bouton Imprimer
+   :width: 300px
+
 Appuyez sur un fichier de la liste. Une fenêtre s'ouvre avec son nom. Pour un fichier
 que l'imprimante peut imprimer, elle montre un aperçu de l'impression et ses
 chiffres : **Couches**, **Durée d'impression**, **Hauteur**, l'heure à
@@ -314,6 +345,10 @@ continuez que si l'imprimante est éteinte.
 Vérifier l'accroche d'une impression
 ------------------------------------
 
+.. figure:: ../_static/screens/home-check.fr.webp
+   :alt: La page demande si l'impression tient au plateau, avec les boutons Reprendre et Arrêter
+   :width: 300px
+
 Une impression qui se décolle du plateau le fait en général dans ses premiers
 millimètres, et l'imprimante continue jusqu'au bout pour rien. Meepearl peut la mettre
 en pause une seule fois, au début, pour que vous alliez voir. C'est désactivé tant que
@@ -346,6 +381,10 @@ plus avant la pause, ou si ``[follow] enabled`` vaut ``false``.
 
 L'historique
 ------------
+
+.. figure:: ../_static/screens/history.fr.webp
+   :alt: Une ligne de l'historique ouverte : sa durée, ses couches, sa résine et son coût
+   :width: 300px
 
 La page a pour titre **Historique des impressions**. Elle liste les impressions finies,
 la plus récente d'abord, quel que soit l'endroit d'où elles ont été lancées, et il n'y
@@ -396,6 +435,14 @@ vous revenez à cet onglet, tant que vous restez dans les réglages.
 Réglages : Entretien
 ~~~~~~~~~~~~~~~~~~~~
 
+.. figure:: ../_static/screens/settings-upkeep.fr.webp
+   :alt: L'onglet Entretien des réglages : une jauge pour le film de la cuve et une pour l'écran
+   :width: 300px
+
+.. figure:: ../_static/screens/home-upkeep.fr.webp
+   :alt: La page d'accueil quand un rappel d'entretien est arrivé
+   :width: 300px
+
 Ce qui s'use est compté ici, sans rien avoir à faire.
 
 - **Film de la cuve** : les couches imprimées, celles des impressions ratées ou arrêtées
@@ -438,6 +485,10 @@ n'avoir aucun rappel.
 
 Réglages : Imprimante
 ~~~~~~~~~~~~~~~~~~~~~
+
+.. figure:: ../_static/screens/settings-printer.fr.webp
+   :alt: L'onglet Imprimante des réglages : son nom et son modèle
+   :width: 300px
 
 Le champ **Nom affiché pour l'imprimante** (64 caractères au plus) et le bouton
 **Enregistrer le nom**. Le nom s'affiche en haut de chaque page. S'il est vide, c'est
@@ -485,6 +536,10 @@ départ : voir `Vérifier l'accroche d'une impression`_.
 Réglages : Home Assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. figure:: ../_static/screens/settings-equipment.fr.webp
+   :alt: L'onglet Équipements des réglages, à la liaison avec Home Assistant
+   :width: 300px
+
 Dans l'onglet **Équipements**. Le lien avec Home Assistant, pour un message quand une impression a besoin de vous :
 huit champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
 **Notification à utiliser (facultatif)**, **Script à lancer à chaque événement (facultatif)**,
@@ -509,6 +564,10 @@ Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.
 Réglages : Caméras
 ~~~~~~~~~~~~~~~~~~
 
+.. figure:: ../_static/screens/settings-cameras.fr.webp
+   :alt: La partie des réglages où une caméra s'ajoute
+   :width: 300px
+
 Dans l'onglet **Équipements**. Les caméras dont l'image est sur la page d'accueil, chacune avec ce qu'elle voit en ce
 moment et un bouton pour la retirer. Pour en ajouter une, choisissez où elle est, sur le
 réseau ou **Sur le connecteur à nappe du Raspberry Pi**, remplissez **Nom de la caméra** et
@@ -521,6 +580,10 @@ timelapse**. Depuis Internet, rien de cela ne peut être changé. Voir :doc:`cam
 
 Réglages : Résines
 ~~~~~~~~~~~~~~~~~~
+
+.. figure:: ../_static/screens/settings-resins.fr.webp
+   :alt: L'onglet Résines des réglages : la résine dans la cuve, et la liste des résines
+   :width: 300px
 
 Facultatif : rien n'en est montré ailleurs tant qu'aucune résine n'est ajoutée. Donnez le
 **Nom de la résine** et sa **Couleur**, puis appuyez sur **Ajouter**. La première est
@@ -535,6 +598,10 @@ de la liste ; les impressions faites avec elle gardent son nom.
 
 Réglages : Fichiers
 ~~~~~~~~~~~~~~~~~~~
+
+.. figure:: ../_static/screens/settings-files.fr.webp
+   :alt: L'onglet Fichiers des réglages : les fichiers et les trancheurs
+   :width: 300px
 
 Une seule case, **Ne pas demander quand l'imprimante ne répond pas**. Cochée, remplacer
 ou supprimer un fichier se fait quand l'imprimante est muette, sans la question
@@ -560,6 +627,10 @@ a été lancé.
 
 Réglages : Mot de passe
 ~~~~~~~~~~~~~~~~~~~~~~~
+
+.. figure:: ../_static/screens/settings-access.fr.webp
+   :alt: L'onglet Accès des réglages, au changement du mot de passe
+   :width: 300px
 
 Dans l'onglet **Accès**. Trois champs, **Mot de passe actuel**, **Nouveau mot de passe** et **Répéter le nouveau
 mot de passe**, et le bouton **Changer le mot de passe**. Une fois changé, la page
@@ -609,6 +680,10 @@ qu'il faut regarder si vous pensez que quelqu'un d'autre a essayé votre mot de 
 Réglages : Apparence
 ~~~~~~~~~~~~~~~~~~~~
 
+.. figure:: ../_static/screens/settings-appearance.fr.webp
+   :alt: L'onglet Apparence des réglages : le fond de la page et les couleurs
+   :width: 300px
+
 Chaque choix est fait tout de suite, signalé par une coche et gardé par le navigateur.
 
 * **Fond de la page** : **Sombre**, tant que vous n'avez rien choisi, **Clair**, ou **Comme
@@ -648,6 +723,10 @@ jour depuis sa page.
 
 Réglages : Ordinateur
 ~~~~~~~~~~~~~~~~~~~~~
+
+.. figure:: ../_static/screens/settings-computer.fr.webp
+   :alt: L'onglet Ordinateur des réglages, avec les boutons Redémarrer et Éteindre
+   :width: 300px
 
 C'est l'ordinateur qui fait tourner Meepearl (le Raspberry Pi). **Redémarrer** et
 **Éteindre** demandent d'abord ; **Annuler** ne fait rien. La page affiche **L'ordinateur

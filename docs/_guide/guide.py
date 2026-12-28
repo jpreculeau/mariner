@@ -83,7 +83,7 @@ class GuideBuilder(StandaloneHTMLBuilder):
             lang=self.config.language,
             name=html.escape(pagename),
             title=addctx["title"],
-            # The pictures are the same in every language: one folder for all.
+            # One folder for all: a picture of a screen has its language in its name.
             body=addctx["body"].replace('src="_images/', 'src="../images/'),
         )
         Path(self.outdir, f"{pagename}.html").write_text(text, encoding="utf-8")

@@ -426,6 +426,8 @@
       max-width: 100%;
       height: auto;
       border-radius: 0.875rem;
+      /* A picture of the page has the ground of the page. */
+      border: 1px solid hsl(var(--input));
     }
     & .admonition {
       margin: 1rem 0;

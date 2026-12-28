@@ -31,7 +31,8 @@ Meepearl offre les fonctionnalités suivantes :
 - Aperçu des fichiers ``.ctb``, ``.cbddlp``, ``.fdg`` et ``.photon``, et ``.sl1`` et ``.sl1s`` pour les imprimantes qui les impriment : image,
   durée d'impression, réglages de tranchage et autres informations.
 
-Pour installer Meepearl, commencez par :doc:`requirements`.
+Pour installer Meepearl, commencez par :doc:`requirements`. Pour imprimer, et pour chaque
+tâche en quelques étapes, voyez :doc:`how-to`.
 
 .. toctree::
    :hidden:
@@ -43,6 +44,7 @@ Pour installer Meepearl, commencez par :doc:`requirements`.
    install
    setup-script
    first-visit-and-first-print
+   how-to
    screens
    password-and-settings
    https

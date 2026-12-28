@@ -169,8 +169,33 @@ class ScreensDocumentationTest(TestCase):
             if line.startswith("   ") and line.strip() and line.strip()[0] != ":"
         ]
         at = entries.index("screens")
-        expect(entries[at - 1]).to_equal("first-visit-and-first-print")
+        expect(entries[at - 2]).to_equal("first-visit-and-first-print")
+        expect(entries[at - 1]).to_equal("how-to")
         expect(entries[at + 1]).to_equal("password-and-settings")
+
+    def test_the_how_to_leads_from_the_first_print_to_this_page(self) -> None:
+        for page, following in (
+            ("first-visit-and-first-print.rst", "Next: :doc:`how-to`."),
+            ("how-to.rst", "Next: :doc:`screens`."),
+        ):
+            last = _flat(text_of(page).rstrip().split("\n\n")[-1])
+            expect((page, last)).to_equal((page, following))
+
+    def test_every_word_in_bold_of_the_how_to_is_a_text_of_the_page(self) -> None:
+        for page, lang in (("how-to.rst", "en"), ("fr/how-to.rst", "fr")):
+            found = bold_exact(page)
+            expect(len(found) >= 50).to_equal(True)
+            for one in found:
+                expect((page, one, bool(keys_of(one, lang)))).to_equal(
+                    (page, one, True)
+                )
+
+    def test_the_how_to_names_the_same_buttons_in_both_languages(self) -> None:
+        pages = (bold_exact("how-to.rst"), bold_exact("fr/how-to.rst"))
+        expect(len(pages[0])).to_equal(len(pages[1]))
+        for one, other in zip(*pages):
+            same = keys_of(one, "en") & keys_of(other, "fr")
+            expect((one, other, bool(same))).to_equal((one, other, True))
 
     def test_the_first_print_points_to_the_page(self) -> None:
         expect(":doc:`screens`" in text_of("first-visit-and-first-print.rst")).to_equal(

@@ -32,6 +32,10 @@ not go as expected`_ at the end of this page.
 Sign in
 -------
 
+.. figure:: /_static/screens/sign-in.en.webp
+   :alt: The page that asks for the password
+   :width: 300px
+
 The page shows **Sign in to Meepearl**. Type the password you chose in the
 terminal in the field **Password**, and press **Sign in**. A password that is
 not the right one is answered with **This is not the password.** and you can
@@ -46,6 +50,10 @@ before anyone else does, with ``sudo mariner set-password``: see
 
 Check that the printer answers
 ------------------------------
+
+.. figure:: /_static/screens/home-ready.en.webp
+   :alt: The home page at rest: Ready to print, the button Choose a file, and the switches of the equipment
+   :width: 300px
 
 Once you are in, you are on the **Home** page. The menu, at the bottom of the screen on a
 phone and at the top on a computer, has **Home**, **Files**, **History** and **Settings**.
@@ -86,6 +94,10 @@ date. A file the printer cannot print is marked **Not printable**.
 Start a print
 -------------
 
+.. figure:: /_static/screens/print-question.en.webp
+   :alt: The question before a print: the resin it takes, the temperature, when it would end, the resin in the vat, and the buttons Yes, print and Not yet
+   :width: 300px
+
 Get the printer ready as its manual says (the resin and the build plate
 included). Press the file in the list. A window opens with the name of the
 file, a preview of the print, and its figures: **Layers**, **Print time**,
@@ -95,6 +107,10 @@ page says **Print started** and takes you back to the home page.
 
 Follow the print
 ----------------
+
+.. figure:: /_static/screens/home-printing.en.webp
+   :alt: The home page during a print: 41 %, when it ends, how long is left, and the buttons Pause and Stop
+   :width: 300px
 
 The home page shows the state **Printing**, how far the print is over a progress bar, around
 when it ends, how long is left and the name of the file being printed. **Details** opens on
@@ -137,4 +153,4 @@ If something does not go as expected
 * The password is lost: :doc:`password-and-settings` says how to choose
   another.
 
-Next: :doc:`screens`.
+Next: :doc:`how-to`.

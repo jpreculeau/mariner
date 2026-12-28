@@ -58,6 +58,7 @@ GUIDE = (
     "install",
     "setup-script",
     "first-visit-and-first-print",
+    "how-to",
     "screens",
     "password-and-settings",
 )

@@ -33,6 +33,10 @@ quelque chose ne se passe pas comme prévu`_ à la fin de cette page.
 Se connecter
 ------------
 
+.. figure:: ../_static/screens/sign-in.fr.webp
+   :alt: La page qui demande le mot de passe
+   :width: 300px
+
 La page affiche **Connexion à Meepearl**. Dans le champ **Mot de passe**, tapez le
 mot de passe choisi dans le terminal, puis appuyez sur **Se connecter**. Un mot
 de passe qui n'est pas le bon reçoit pour réponse **Ce n'est pas le mot de passe.**,
@@ -47,6 +51,10 @@ set-password`` : voir :doc:`password-and-settings`.
 
 Vérifier que l'imprimante répond
 --------------------------------
+
+.. figure:: ../_static/screens/home-ready.fr.webp
+   :alt: La page d'accueil au repos : Prête à imprimer, le bouton Choisir un fichier, et les interrupteurs des équipements
+   :width: 300px
 
 Une fois connecté, vous êtes sur la page **Accueil**. Le menu, en bas de l'écran sur un
 téléphone et en haut sur un ordinateur, propose **Accueil**, **Fichiers**, **Historique** et
@@ -93,6 +101,10 @@ taille et sa date. Un fichier que l'imprimante ne peut pas imprimer porte la men
 Lancer une impression
 ---------------------
 
+.. figure:: ../_static/screens/print-question.fr.webp
+   :alt: La question avant une impression : la résine demandée, la température, l'heure de fin, la résine dans la cuve, et les boutons Oui, imprimer et Pas encore
+   :width: 300px
+
 Préparez l'imprimante comme le dit son manuel (la résine et le plateau compris).
 Appuyez sur le fichier dans la liste. Une fenêtre s'ouvre avec le nom du fichier,
 un aperçu de l'impression et ses chiffres : **Couches**, **Durée d'impression**,
@@ -103,6 +115,10 @@ page affiche **Impression lancée** et vous ramène à la page d'accueil.
 
 Suivre l'impression
 -------------------
+
+.. figure:: ../_static/screens/home-printing.fr.webp
+   :alt: La page d'accueil pendant une impression : 41 %, l'heure de fin, le temps restant, et les boutons Pause et Arrêter
+   :width: 300px
 
 La page d'accueil affiche l'état **En cours**, l'avancement au-dessus d'une barre de
 progression, vers quelle heure elle finit, le temps qui reste et le nom du fichier imprimé.
@@ -148,4 +164,4 @@ Si quelque chose ne se passe pas comme prévu
 * Le mot de passe est perdu : :doc:`la page du mot de passe et des réglages <password-and-settings>` explique comment en
   choisir un autre.
 
-Page suivante : :doc:`screens`.
+Page suivante : :doc:`how-to`.

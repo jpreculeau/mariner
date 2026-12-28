@@ -11,6 +11,9 @@ messages the page gives when something goes wrong are in :doc:`errors`.
 The navigation bar
 ------------------
 
+.. figure:: /_static/screens/home-computer.en.webp
+   :alt: The home page during a print, on a computer: the menu at the top, the progress at the left, the layer under way at the right
+
 At the top of every page are the name of the printer, or its model where no name was
 given, and a word that says what it is doing: **Ready**, **Printing**, **Paused**,
 **Waiting** (for the right temperature, or for the file to be sent), **Offline**, or, for
@@ -21,6 +24,10 @@ on is marked.
 
 The help
 ~~~~~~~~
+
+.. figure:: /_static/screens/help.en.webp
+   :alt: The guide, open over the page
+   :width: 300px
 
 The question mark at the top right, **Help on this screen**, opens this guide over the
 page: first what is told of the screen you are on, then **The whole guide**. **Search the
@@ -35,6 +42,10 @@ the page, and is the one of the version you have.
 
 The home page
 -------------
+
+.. figure:: /_static/screens/home-ready.en.webp
+   :alt: The home page at rest: Ready to print, the button Choose a file, and the switches of the equipment
+   :width: 300px
 
 It shows what is of use at the moment: a file that has just come, a print under way, or
 how the last one went. The page asks the printer again every 5 seconds. Until the first
@@ -123,6 +134,10 @@ reached** and tries again by itself. No state word is shown then.
 Before a print starts
 ~~~~~~~~~~~~~~~~~~~~~
 
+.. figure:: /_static/screens/print-question.en.webp
+   :alt: The question before a print: the resin it takes, the temperature, when it would end, the resin in the vat, and the buttons Yes, print and Not yet
+   :width: 300px
+
 Whatever the page starts, from here or from the files, it asks one question first. It shows
 what Meepearl knows of the print: that the file was made for your printer, or for another
 one; the resin it takes, and whether a full vat holds enough where the vat is known; the
@@ -159,6 +174,10 @@ reason, the question stays open and the page says why.
 Stopping the print
 ~~~~~~~~~~~~~~~~~~
 
+.. figure:: /_static/screens/stop-question.en.webp
+   :alt: The question before a print is stopped, with the buttons Stop the print and Keep printing
+   :width: 300px
+
 **Stop** asks first: **Stop this print?**, with the name of the file
 and how far it is. **Keep printing** goes on with it. **Stop the print**
 stops it, and the page says **Print stopped**. This cannot be taken back: a
@@ -168,6 +187,14 @@ print that was stopped is started again from the first layer.
 
 The files
 ---------
+
+.. figure:: /_static/screens/files.en.webp
+   :alt: The page of the files: a folder and four files, each with its picture, its print time and its size
+   :width: 300px
+
+.. figure:: /_static/screens/files-menu.en.webp
+   :alt: The menu of the page of the files, open: New folder and Show hidden files
+   :width: 300px
 
 The page is headed **Files**, with, in a folder, its name under it. Beside it are **Upload a file** and the menu ``⋯`` (**More actions**), which holds what is of use less often. Under
 them, three buttons say which files are listed; the one in use is coloured:
@@ -236,6 +263,10 @@ A printer Meepearl sends the file to prints from its own memory: the page does n
 One file
 --------
 
+.. figure:: /_static/screens/file.en.webp
+   :alt: The window of a file: its picture, its layers, its print time, its height and the button Print
+   :width: 300px
+
 Press a file in the list. A window opens with its name. For a file the printer
 can print it shows a preview of the print and its figures: **Layers**,
 **Print time**, **Height**, the time it **Would end around** if started now and,
@@ -286,6 +317,10 @@ goes on: the same warning as above, go on only if the printer is off.
 Checking that a print holds
 ---------------------------
 
+.. figure:: /_static/screens/home-check.en.webp
+   :alt: The page asks whether the print holds on the plate, with the buttons Resume and Stop
+   :width: 300px
+
 A print that comes off the plate usually does so in its first millimetres, and
 the printer goes on to the end for nothing. Meepearl can pause it once, early
 on, for you to go and see. It is off unless you switch it on: for every print
@@ -316,6 +351,10 @@ or more before the pause, or if ``[follow] enabled`` is ``false``.
 
 The history
 -----------
+
+.. figure:: /_static/screens/history.en.webp
+   :alt: A line of the history opened: its duration, its layers, its resin and its cost
+   :width: 300px
 
 The page is headed **Print history**. It lists the prints that have ended,
 newest first, whoever started them, and there is nothing to fill in: Meepearl
@@ -363,6 +402,14 @@ you stay in the settings.
 Settings: Upkeep
 ~~~~~~~~~~~~~~~~
 
+.. figure:: /_static/screens/settings-upkeep.en.webp
+   :alt: The tab Upkeep of the settings: a gauge for the film of the vat and one for the screen
+   :width: 300px
+
+.. figure:: /_static/screens/home-upkeep.en.webp
+   :alt: The home page when a reminder of the upkeep has come
+   :width: 300px
+
 What wears is counted here, and nothing has to be done for it.
 
 - **Film of the vat**: the layers printed, those of prints that failed or were stopped
@@ -402,6 +449,10 @@ reminder.
 
 Settings: Printer
 ~~~~~~~~~~~~~~~~~
+
+.. figure:: /_static/screens/settings-printer.en.webp
+   :alt: The tab Printer of the settings: its name and its model
+   :width: 300px
 
 The field **Name shown for the printer** (64 characters at most) and the
 button **Save the name**. The name is shown at the top of every page. Left empty, the
@@ -446,6 +497,10 @@ begin with: see `Checking that a print holds`_.
 Settings: Home Assistant
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. figure:: /_static/screens/settings-equipment.en.webp
+   :alt: The tab Equipment of the settings, at the link to Home Assistant
+   :width: 300px
+
 In the tab **Equipment**. The link to Home Assistant, for a message when a print needs you: eight fields,
 **Address of Home Assistant**, **Long-lived access token**, **Notification to
 use (optional)**, **Script to run at each event (optional)**, **Temperature
@@ -467,6 +522,10 @@ fields. See :doc:`home-assistant`.
 Settings: Cameras
 ~~~~~~~~~~~~~~~~~
 
+.. figure:: /_static/screens/settings-cameras.en.webp
+   :alt: The part of the settings where a camera is added
+   :width: 300px
+
 In the tab **Equipment**. The cameras whose pictures are on the home page, each with what it sees now and
 a button to remove it. To add one, choose where it is, on the network or **On
 the ribbon connector of the Raspberry Pi**, fill in **Name of the camera** and
@@ -480,6 +539,10 @@ the Internet none of this can be changed. See :doc:`cameras`.
 Settings: Resins
 ~~~~~~~~~~~~~~~~
 
+.. figure:: /_static/screens/settings-resins.en.webp
+   :alt: The tab Resins of the settings: the resin in the vat, and the list of the resins
+   :width: 300px
+
 Optional: nothing about it is shown elsewhere until a resin is added. Give the **Name of
 the resin** and its **Colour**, and press **Add**. The first one is taken to be in the vat.
 **Resin in the vat** says which one is; change it when you fill the vat with another, here
@@ -492,6 +555,10 @@ prints made with it keep its name.
 
 Settings: Files
 ~~~~~~~~~~~~~~~
+
+.. figure:: /_static/screens/settings-files.en.webp
+   :alt: The tab Files of the settings: files and slicers
+   :width: 300px
 
 One box, **Do not ask when the printer does not answer**. Ticked, replacing or
 deleting a file goes ahead when the printer is silent, without the question
@@ -516,6 +583,10 @@ asks you to restart it the way it was started.
 
 Settings: Password
 ~~~~~~~~~~~~~~~~~~
+
+.. figure:: /_static/screens/settings-access.en.webp
+   :alt: The tab Access of the settings, at the change of the password
+   :width: 300px
 
 In the tab **Access**. Three fields, **Current password**, **New password** and **Repeat the new
 password**, and the button **Change the password**. Once changed, the page
@@ -563,6 +634,10 @@ where to look if you think someone else tried your password.
 Settings: Appearance
 ~~~~~~~~~~~~~~~~~~~~
 
+.. figure:: /_static/screens/settings-appearance.en.webp
+   :alt: The tab Appearance of the settings: the background and the colours
+   :width: 300px
+
 Each choice is made at once, marked with a check, and kept by the browser.
 
 * **Background**: **Dark**, which it is until you choose, **Light**, or **As the device**,
@@ -599,6 +674,10 @@ its page.
 
 Settings: Computer
 ~~~~~~~~~~~~~~~~~~
+
+.. figure:: /_static/screens/settings-computer.en.webp
+   :alt: The tab Computer of the settings, with the buttons Restart and Shut down
+   :width: 300px
 
 This is the computer Meepearl runs on. **Restart** and **Shut down** each ask first; **Cancel**
 does nothing. The page says **The computer is restarting. This page comes back by

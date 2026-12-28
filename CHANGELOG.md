@@ -5,6 +5,7 @@
 
 ### 🚀 Features
 
+- The guide has a page to print with, step by step from the slicer to the plate, then each task in a few steps (`docs/how-to.rst`), and pictures of the screens as they are, in English and in French. It says which parts were not tried on a real print yet
 - A flaw can be reported in private: `SECURITY.md` says how, and which versions are fixed
 - A version comes as a draft whose list of packages is signed by hand before it is out, with an attestation of where each file was built and the lists of what Meepearl is made of (CycloneDX); the guide says how to check a file. A package of a version is not made without a key to check updates with. What the page is made of is in the package with its licences (`licenses/page.md`)
 - Browsers can be told to go to the public name over HTTPS alone (`[https] strict_transport`, off unless asked for)

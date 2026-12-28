@@ -145,7 +145,11 @@ def literals_of(pattern: "re.Pattern[str]", text: str) -> Set[str]:
 
 
 def pictures(text: str) -> List[str]:
-    return [one.lstrip("/.") for one in IMAGE.findall(text)]
+    """Their files; a screen, taken in each language, is one picture."""
+    return [
+        re.sub(r"\.(en|fr)\.webp$", ".webp", one.lstrip("/."))
+        for one in IMAGE.findall(text)
+    ]
 
 
 # A line of a directive's options (``:widths: 50 18 32``), not a role.
@@ -289,6 +293,30 @@ class DocsParityTest(TestCase):
             )
             expect((name, pictures(french(name)))).to_equal(
                 (name, pictures(english(name)))
+            )
+
+    def test_each_page_shows_the_screens_in_its_own_language(self) -> None:
+        shown = set()
+        for lang, of in (("en", english), ("fr", french)):
+            for name in sorted(stems(FRENCH)):
+                for one in IMAGE.findall(of(name)):
+                    if "/screens/" not in one:
+                        continue
+                    expect((name, one.endswith(f".{lang}.webp"))).to_equal((name, True))
+                    shown.add(one.rsplit("/", 1)[1])
+        # Each is there, and none is there for nothing.
+        there = {one.name for one in (DOCS / "_static" / "screens").iterdir()}
+        expect(len(there) > 40).to_equal(True)
+        expect(sorted(shown)).to_equal(sorted(there))
+
+    def test_each_picture_says_what_it_shows_to_who_does_not_see_it(self) -> None:
+        for page in (*DOCS.glob("*.rst"), *FRENCH.glob("*.rst")):
+            text = page.read_text()
+            said = re.findall(
+                r"\.\. (?:\|[^|]+\| )?(?:image|figure):: \S+\n +:alt: \S", text
+            )
+            expect((page.name, len(said))).to_equal(
+                (page.name, len(IMAGE.findall(text)))
             )
 
     def test_each_french_page_has_the_warnings_and_lists_of_the_english_one(
