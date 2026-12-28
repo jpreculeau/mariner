@@ -1,6 +1,6 @@
 [Unit]
 Description=Renewal of the certificate of Meepearl's public name
-Documentation=https://github.com/jpreculeau/mariner
+Documentation=https://github.com/jpreculeau/meepearl
 Wants=network-online.target
 After=network-online.target
 ConditionPathExists=/etc/mariner3d-acme/renew.conf

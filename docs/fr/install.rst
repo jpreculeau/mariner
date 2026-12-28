@@ -54,7 +54,7 @@ Où le prendre
 Depuis la page des versions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-La `page des versions <https://github.com/jpreculeau/mariner/releases>`_ (*releases*)
+La `page des versions <https://github.com/jpreculeau/meepearl/releases>`_ (*releases*)
 de ce fork liste les fichiers de chaque version. Prenez celui de votre version et
 de votre architecture.
 
@@ -208,7 +208,7 @@ fournit EL9, que dnf installe comme dépendance. Fedora n'est pas une cible
 testée.
 
 Téléchargez le ``.rpm`` de votre architecture (``x86_64`` ou ``aarch64``) sur la
-`page des versions <https://github.com/jpreculeau/mariner/releases>`_ et
+`page des versions <https://github.com/jpreculeau/meepearl/releases>`_ et
 installez-le :
 
 .. code-block:: console
@@ -230,7 +230,7 @@ publiée sur le GitHub Container Registry :
        -v mariner-state:/var/lib/mariner \
        -p 5000:5000 \
        -p 5443:5443 \
-       ghcr.io/jpreculeau/mariner
+       ghcr.io/jpreculeau/meepearl
 
 L'image lit le port série de l'imprimante à ``/dev/serial0`` (le
 ``serial_port`` de son ``config.toml``) : l'option de périphérique lui donne
@@ -246,7 +246,7 @@ Pour récupérer l'image avant de la lancer :
 
 .. code-block:: console
 
-   $ docker pull ghcr.io/jpreculeau/mariner
+   $ docker pull ghcr.io/jpreculeau/meepearl
 
 .. note::
    Sur un Raspberry Pi relié à l'imprimante, prenez le paquet : il met aussi en
@@ -256,7 +256,7 @@ Pour récupérer l'image avant de la lancer :
    disque, monté sur ``/mnt/usb_share`` pour que le compte du conteneur puisse y
    écrire. Les commandes que le paquet utilise pour le disque sont dans
    ``dist/scripts/gadget-start``, dans les sources : mettez les nombres
-   qu'affiche ``docker run --rm --entrypoint id ghcr.io/jpreculeau/mariner`` à
+   qu'affiche ``docker run --rm --entrypoint id ghcr.io/jpreculeau/meepearl`` à
    la place de ``$(id -u mariner)`` et de ``$(id -g mariner)``.
 
    La page demande à la première personne qui l'ouvre de choisir le mot de

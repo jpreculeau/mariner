@@ -49,7 +49,7 @@ describe("the update of Meepearl", () => {
     expect(await screen.findByText("Version 2.1.0 is there.")).toBeVisible();
     expect(screen.getByRole("link", { name: "What is new" })).toHaveAttribute(
       "href",
-      "https://github.com/jpreculeau/mariner/releases/tag/v2.1.0",
+      "https://github.com/jpreculeau/meepearl/releases/tag/v2.1.0",
     );
     expect(install).not.toHaveBeenCalled();
     await press("Update");

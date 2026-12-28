@@ -106,7 +106,7 @@ Revenir à la version précédente
 Le paquet n'a pas de commande pour revenir en arrière, et le dépôt du projet n'a
 pas de méthode testée pour le faire. Ce que vous pouvez faire : installer
 l'ancien fichier, pris sur la `page des versions
-<https://github.com/jpreculeau/mariner/releases>`_, comme l'explique la section
+<https://github.com/jpreculeau/meepearl/releases>`_, comme l'explique la section
 :ref:`L'installer`, et lire ce que ``apt`` liste avant de confirmer. Le dépôt du
 projet ne dit pas si une ancienne version lit les réglages et les données
 qu'une version plus récente a écrits : c'est pourquoi vous gardez d'abord une
@@ -339,7 +339,7 @@ de passe et les réglages pendant ce temps :
 
 .. code-block:: console
 
-   $ docker pull ghcr.io/jpreculeau/mariner
+   $ docker pull ghcr.io/jpreculeau/meepearl
    $ docker stop mariner
    $ docker rm mariner
 

@@ -15,7 +15,7 @@ Version:        %{_version}
 Release:        1%{?dist}
 Summary:        Web application for controlling MSLA 3D Printers
 License:        MIT
-URL:            https://github.com/jpreculeau/mariner
+URL:            https://github.com/jpreculeau/meepearl
 Source0:        mariner-%{version}.tar.gz
 
 BuildRequires:  python3.12-devel

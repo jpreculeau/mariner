@@ -1,6 +1,6 @@
 [Unit]
 Description=Update of Meepearl to a newer, signed version
-Documentation=https://github.com/jpreculeau/mariner
+Documentation=https://github.com/jpreculeau/meepearl
 Wants=network-online.target
 After=network-online.target
 

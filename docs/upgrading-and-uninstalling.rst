@@ -94,7 +94,7 @@ Going back to the version before
 
 The package has no command to go back, and the repository has no tested way to
 do it. What you can do is install the older file from the
-`releases page <https://github.com/jpreculeau/mariner/releases>`_ the way
+`releases page <https://github.com/jpreculeau/meepearl/releases>`_ the way
 :ref:`Installing it` says, and read what ``apt`` lists before you confirm. The
 repository does not say whether an older version reads the settings and the
 records a newer one wrote: that is why you keep a copy first.
@@ -314,7 +314,7 @@ settings through it:
 
 .. code-block:: console
 
-   $ docker pull ghcr.io/jpreculeau/mariner
+   $ docker pull ghcr.io/jpreculeau/meepearl
    $ docker stop mariner
    $ docker rm mariner
 

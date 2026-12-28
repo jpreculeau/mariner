@@ -52,7 +52,7 @@ Where to take it
 From the releases page
 ~~~~~~~~~~~~~~~~~~~~~~
 
-The `releases page <https://github.com/jpreculeau/mariner/releases>`_ of this
+The `releases page <https://github.com/jpreculeau/meepearl/releases>`_ of this
 fork lists the files of each release. Take the one for your release and your
 architecture.
 
@@ -193,7 +193,7 @@ RPM packages are built for EL9 and run on the ``python3.12`` that EL9 ships,
 which dnf installs as a dependency. Fedora is not a tested target.
 
 Download the ``.rpm`` for your architecture (``x86_64`` or ``aarch64``) from
-the `releases page <https://github.com/jpreculeau/mariner/releases>`_ and
+the `releases page <https://github.com/jpreculeau/meepearl/releases>`_ and
 install it:
 
 .. code-block:: console
@@ -215,7 +215,7 @@ Container Registry:
        -v mariner-state:/var/lib/mariner \
        -p 5000:5000 \
        -p 5443:5443 \
-       ghcr.io/jpreculeau/mariner
+       ghcr.io/jpreculeau/meepearl
 
 The image reads the printer's serial port at ``/dev/serial0`` (the
 ``serial_port`` of its ``config.toml``), so the device option gives it your host's
@@ -231,7 +231,7 @@ To fetch the image ahead of running it:
 
 .. code-block:: console
 
-   $ docker pull ghcr.io/jpreculeau/mariner
+   $ docker pull ghcr.io/jpreculeau/meepearl
 
 .. note::
    On a Raspberry Pi wired to the printer, take the package: it also sets up
@@ -241,7 +241,7 @@ To fetch the image ahead of running it:
    ``/mnt/usb_share`` so that the account of the container can write to it.
    The commands the package uses for the drive are in
    ``dist/scripts/gadget-start``, in the source: put the numbers that
-   ``docker run --rm --entrypoint id ghcr.io/jpreculeau/mariner`` prints in
+   ``docker run --rm --entrypoint id ghcr.io/jpreculeau/meepearl`` prints in
    place of ``$(id -u mariner)`` and ``$(id -g mariner)``.
 
    The page asks whoever opens it first to choose the password: open it as

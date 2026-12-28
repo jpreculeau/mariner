@@ -34,7 +34,7 @@ import urllib.request
 from pathlib import Path
 from typing import Callable, Dict, IO, Iterator, List, NamedTuple, Optional, Tuple
 
-RELEASES = "https://github.com/jpreculeau/mariner/releases"
+RELEASES = "https://github.com/jpreculeau/meepearl/releases"
 LIST_NAME = "mariner3d-update.txt"
 KEYS = Path("/usr/lib/mariner3d/update-keys")
 STORE = Path("/var/lib/mariner3d-update")

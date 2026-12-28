@@ -172,9 +172,9 @@ class UpgradeDocumentationTest(TestCase):
         for port in set(re.findall(r"\b(5\d{3})\b", text)):
             expect((port, port in ("5000", "5443"))).to_equal((port, True))
         install = text_of("install.rst")
-        for name in ("--name mariner", "mariner-state", "ghcr.io/jpreculeau/mariner"):
+        for name in ("--name mariner", "mariner-state", "ghcr.io/jpreculeau/meepearl"):
             expect((name, name in install)).to_equal((name, True))
-        for name in ("mariner-state", "ghcr.io/jpreculeau/mariner"):
+        for name in ("mariner-state", "ghcr.io/jpreculeau/meepearl"):
             expect((name, name in text)).to_equal((name, True))
 
     def test_the_backups_it_restores_are_those_the_script_makes(self) -> None:

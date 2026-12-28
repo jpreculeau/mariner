@@ -251,7 +251,7 @@ class PageBuildTest(TestCase):
         expect("docker run" in job).to_equal(False)
 
 
-FORK = "github.com/jpreculeau/mariner"
+FORK = "github.com/jpreculeau/meepearl"
 NOREPLY = "jpreculeau <jpreculeau@users.noreply.github.com>"
 
 

@@ -64,7 +64,7 @@ UNIT_LINES = [
     "[Unit]",
     "Description=Meepearl's firewall: from addresses that are not local,"
     " Meepearl's HTTPS port alone",
-    "Documentation=https://github.com/jpreculeau/mariner",
+    "Documentation=https://github.com/jpreculeau/meepearl",
     "DefaultDependencies=no",
     "After=local-fs.target nftables.service",
     "Before=network-pre.target",
@@ -83,7 +83,7 @@ UNIT_LINES = [
 UNDO_LINES = [
     "[Unit]",
     "Description=Meepearl's firewall: taken away when its trial was not confirmed",
-    "Documentation=https://github.com/jpreculeau/mariner",
+    "Documentation=https://github.com/jpreculeau/meepearl",
     "[Service]",
     "Type=oneshot",
     "ExecStart=/usr/lib/mariner3d/firewall-load",

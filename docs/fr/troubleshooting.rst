@@ -912,5 +912,5 @@ Regardez aussi s'il y a des erreurs dans les messages du noyau Linux :
 
 Relisez attentivement le :doc:`guide d'installation <requirements>` et, si rien
 de tout cela n'aide, `ouvrez un ticket sur GitHub
-<https://github.com/jpreculeau/mariner/issues/new/choose>`_ en joignant le rapport décrit
+<https://github.com/jpreculeau/meepearl/issues/new/choose>`_ en joignant le rapport décrit
 sous :ref:`Demander de l'aide` !

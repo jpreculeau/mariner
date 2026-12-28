@@ -2,7 +2,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Troubleshooting
-    url: https://jpreculeau.github.io/mariner/troubleshooting.html
+    url: https://jpreculeau.github.io/meepearl/troubleshooting.html
     about: >-
       Before filing an issue, please read the Troubleshooting section of
       the documentation.

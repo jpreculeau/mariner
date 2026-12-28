@@ -27,7 +27,7 @@ from pyexpect import expect
 from mariner.tests.test_first_steps_docs import DOCS, ROOT
 
 FRENCH: Path = DOCS / "fr"
-SITE = "https://jpreculeau.github.io/mariner/"
+SITE = "https://jpreculeau.github.io/meepearl/"
 
 NOT_YET_IN_FRENCH: Set[str] = set()
 

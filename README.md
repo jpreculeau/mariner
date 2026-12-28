@@ -8,15 +8,15 @@
 
 Monitor, upload and print over WiFi, from any browser.
 
-[![CI](https://github.com/jpreculeau/mariner/actions/workflows/ci.yaml/badge.svg)](https://github.com/jpreculeau/mariner/actions/workflows/ci.yaml)
-[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jpreculeau.github.io/mariner/)
+[![CI](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml/badge.svg)](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml)
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jpreculeau.github.io/meepearl/)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/downloads/)
 [![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
 
-[Documentation](https://jpreculeau.github.io/mariner/) ·
-[Installation](https://jpreculeau.github.io/mariner/install.html) ·
-[Supported printers](https://jpreculeau.github.io/mariner/supported-printers.html) ·
-[Troubleshooting](https://jpreculeau.github.io/mariner/troubleshooting.html) ·
+[Documentation](https://jpreculeau.github.io/meepearl/) ·
+[Installation](https://jpreculeau.github.io/meepearl/install.html) ·
+[Supported printers](https://jpreculeau.github.io/meepearl/supported-printers.html) ·
+[Troubleshooting](https://jpreculeau.github.io/meepearl/troubleshooting.html) ·
 [En français](README.fr.md)
 
 <img src="docs/_static/screenshot.png" alt="Meepearl web interface" width="860">
@@ -41,7 +41,7 @@ Monitor, upload and print over WiFi, from any browser.
   printer had network support built in, plus native support for UVtools transfers.
 
 For more details on the feature set, refer to the
-[documentation](https://jpreculeau.github.io/mariner/).
+[documentation](https://jpreculeau.github.io/meepearl/).
 
 ## Supported printers
 
@@ -54,19 +54,19 @@ Meepearl works with a wide range of MSLA printers, including models from:
 | Voxelab | | |
 
 See the full list of [supported
-printers](https://jpreculeau.github.io/mariner/supported-printers.html) for
+printers](https://jpreculeau.github.io/meepearl/supported-printers.html) for
 the models that have been tested. If you have access to other printers and want
 to contribute, please open an issue. We're happy to support more printers!
 
 ## Installation
 
 Meepearl runs on a Raspberry Pi (or similar board) wired to the printer. The
-[guide](https://jpreculeau.github.io/mariner/requirements.html) takes you from
+[guide](https://jpreculeau.github.io/meepearl/requirements.html) takes you from
 what to buy to the first print: the board and the cables, the wiring, the card,
 the package, the USB drive and the serial port, and the first visit.
 
 Download the package for your system from the
-[releases page](https://github.com/jpreculeau/mariner/releases) of this fork
+[releases page](https://github.com/jpreculeau/meepearl/releases) of this fork
 and install it from the file.
 
 **Debian / Raspberry Pi OS**
@@ -115,11 +115,11 @@ docker run -d \
     -v mariner-state:/var/lib/mariner \
     -p 5000:5000 \
     -p 5443:5443 \
-    ghcr.io/jpreculeau/mariner
+    ghcr.io/jpreculeau/meepearl
 ```
 
 The image is published to GitHub Container Registry as
-`ghcr.io/jpreculeau/mariner`. The `mariner-state` volume keeps Meepearl's
+`ghcr.io/jpreculeau/meepearl`. The `mariner-state` volume keeps Meepearl's
 password and settings; change `/dev/ttyUSB0` to your serial port.
 
 Once the package is installed, the helper script configures the boot partition,
@@ -139,7 +139,7 @@ Let's Encrypt for the name you reach Meepearl by from the Internet.
 firewall --undo`): from addresses that are not local, only Meepearl's page
 answers. `--check` only looks
 at what is left to do to be reached from the Internet. See [Local network and
-Internet](https://jpreculeau.github.io/mariner/internet.html).
+Internet](https://jpreculeau.github.io/meepearl/internet.html).
 
 ## Development
 
@@ -167,13 +167,13 @@ poetry run green && poetry run black . && poetry run flake8 && poetry run pyre c
 ```
 
 See the [contributing
-guide](https://jpreculeau.github.io/mariner/contributing.html) for the full
+guide](https://jpreculeau.github.io/meepearl/contributing.html) for the full
 development workflow.
 
 ## Documentation
 
 The documentation is published on [GitHub
-Pages](https://jpreculeau.github.io/mariner/) and covers hardware setup,
+Pages](https://jpreculeau.github.io/meepearl/) and covers hardware setup,
 software installation, troubleshooting and contributing.
 
 [This blog

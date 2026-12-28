@@ -18,7 +18,7 @@
 # up to *.mariner.bak on first run.
 #
 # Supported platforms: Raspberry Pi OS, Armbian.
-# See https://github.com/jpreculeau/mariner for details.
+# See https://github.com/jpreculeau/meepearl for details.
 
 set -euo pipefail
 

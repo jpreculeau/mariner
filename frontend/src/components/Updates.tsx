@@ -9,7 +9,7 @@ import { en } from "@/lib/i18n/en";
 
 const KEY = ["updates"];
 const EVERY_MS = 3000;
-const RELEASES = "https://github.com/jpreculeau/mariner/releases/tag/v";
+const RELEASES = "https://github.com/jpreculeau/meepearl/releases/tag/v";
 
 /** How the last update ended, in words, if there is something to say. */
 function ending(phase: string | null): TextKey | null {

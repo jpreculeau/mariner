@@ -54,7 +54,7 @@ from mariner.tests.test_certificate_docs import _flat
 ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
 PAGE: pathlib.Path = ROOT / "docs" / "errors.rst"
 PAGE_FR: pathlib.Path = ROOT / "docs" / "fr" / "errors.rst"
-SITE = "https://jpreculeau.github.io/mariner/"
+SITE = "https://jpreculeau.github.io/meepearl/"
 INDEX: pathlib.Path = ROOT / "docs" / "index.rst"
 I18N: pathlib.Path = ROOT / "frontend" / "src" / "lib" / "i18n"
 ERRORS_TS: pathlib.Path = ROOT / "frontend" / "src" / "lib" / "errors.ts"

@@ -4,7 +4,7 @@ Contributing
 .. highlight:: bash
 
 Contributions to Meepearl are welcome! Both code and documentation are hosted on
-our `GitHub repository <https://github.com/jpreculeau/mariner>`_.  If you
+our `GitHub repository <https://github.com/jpreculeau/meepearl>`_.  If you
 are not familiar with GitHub and Pull Requests, we recommend for you to read
 `GitHub's documentation
 <https://docs.github.com/en/github/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests>`_.
@@ -14,9 +14,9 @@ This document will guide you through setting up your development environment to
 :ref:`write documentation <Documentation>`.
 
 Before diving into the sections below, make sure you have a checkout of the
-`mariner git repository <https://github.com/jpreculeau/mariner>`_::
+`git repository <https://github.com/jpreculeau/meepearl>`_::
 
-   $ git clone https://github.com/jpreculeau/mariner.git
+   $ git clone https://github.com/jpreculeau/meepearl.git
 
 
 Development
@@ -202,18 +202,38 @@ on the page of the run, kept for 7 days, with a version such as
 A release is made by the same script, ``dist/build-deb.sh``.
 
 
+Taking in the work of the original project
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Meepearl continues `Mariner 2 <https://github.com/mariner3d/mariner>`_, and what
+is done there is taken in here by a merge, for its authors to stay in the
+history::
+
+   $ git remote add upstream https://github.com/mariner3d/mariner.git
+   $ git fetch upstream
+   $ git log --oneline HEAD..upstream/master
+   $ git merge upstream/master
+
+Only the name that is shown has changed: the package ``mariner3d``, the command
+``mariner``, the folders, the settings and the names in the code are those of the
+original, and are to stay so for these merges to be easy. Where a merge brings
+the old name to a text of the page, of a message or of the documentation, write
+Meepearl instead; ``git grep -w "Mariner 2"`` finds most of them. Old entries of
+the changelog, the credits and the license keep it.
+
+
 Documentation
 -------------
 
 All of Meepearl's documentation (including this document!) is hosted on the
-mariner repository itself under the ``docs/`` directory, formatted with
+repository itself under the ``docs/`` directory, formatted with
 `reStructuredText
 <https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html>`_.
 It is in two languages: English in ``docs/``, French in ``docs/fr/``, with the
 same file names. A page that is in French says what the English page says: the
 tests check that the headings, the commands and the links are the same. The
 documentation is published on GitHub Pages, English at the root of
-https://jpreculeau.github.io/mariner/ and French under ``/fr/``, by the workflow
+https://jpreculeau.github.io/meepearl/ and French under ``/fr/``, by the workflow
 ``.github/workflows/docs-pages.yaml``, each time a change to ``docs/`` reaches
 ``master``.
 
@@ -222,7 +242,7 @@ the GitHub UI itself and submit those as Pull Requests without requiring any
 local development.
 
 You can also make changes to the documentation and preview them locally. All you
-need is a local checkout of the ``mariner`` repository from GitHub and `Python
+need is a local checkout of the repository from GitHub and `Python
 3.11 (or newer) <https://www.python.org/downloads/>`_. Install what the
 documentation is built with, from the root of the repository, in a virtual
 environment (on Windows, activate it with ``.venv\Scripts\activate``)::

@@ -1,6 +1,6 @@
 [Unit]
 Description=mariner3d Printer Controller
-Documentation=https://github.com/jpreculeau/mariner
+Documentation=https://github.com/jpreculeau/meepearl
 After=network.target
 # Does nothing unless the power went off during an update. Only the .deb
 # package has it.

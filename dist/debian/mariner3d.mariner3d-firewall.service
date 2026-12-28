@@ -1,6 +1,6 @@
 [Unit]
 Description=Meepearl's firewall: from addresses that are not local, Meepearl's HTTPS port alone
-Documentation=https://github.com/jpreculeau/mariner
+Documentation=https://github.com/jpreculeau/meepearl
 # No Conflicts=shutdown.target: with DefaultDependencies=no it is not there,
 # so the table is not dropped when the computer shuts down or restarts, and
 # nothing is open between the stop of the network and the end of the shutdown.

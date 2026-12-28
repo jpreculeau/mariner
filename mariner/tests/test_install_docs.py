@@ -494,7 +494,7 @@ class InstallDocumentationTest(TestCase):
             expect((step, step in text)).to_equal((step, True))
         # the same steps as the section on Docker and the other systems says
         for step in (
-            "docker pull ghcr.io/jpreculeau/mariner",
+            "docker pull ghcr.io/jpreculeau/meepearl",
             "sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm",
             "sudo apt install ./mariner3d_",
             "sudo apt purge alejandro-md-keyring",

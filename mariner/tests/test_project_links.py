@@ -8,15 +8,16 @@ read the folder); no page is built here.
 The READMEs, the pages, the templates of issues, the workflows and the
 metadata of the project give the addresses of this fork and of its site, not
 those of the project it comes from or of services that are not used. The
-original's name stays where it is owed: the credit of the READMEs, the
-licence, the Debian and RPM files that record who wrote what.
+original's name stays where it is owed or of use: the credit of the READMEs,
+how its work is taken in (``contributing.rst``), the licence, the Debian and
+RPM files that record who wrote what.
 """
 
 import pathlib
 import re
 import runpy
 import tomllib
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Pattern
 from unittest import TestCase
 
 from pyexpect import expect
@@ -24,7 +25,7 @@ from pyexpect import expect
 from mariner.tests.test_first_steps_docs import DOCS, ROOT
 
 TEMPLATE: pathlib.Path = DOCS / "_templates" / "breadcrumbs.html"
-SITE = "https://jpreculeau.github.io/mariner/"
+SITE = "https://jpreculeau.github.io/meepearl/"
 READMES: List[pathlib.Path] = [ROOT / "README.md", ROOT / "README.fr.md"]
 FILES_OF_THE_FORK: List[pathlib.Path] = (
     READMES
@@ -45,6 +46,11 @@ NOT_USED = (
 # changelog of the project) none of which is among FILES_OF_THE_FORK but
 # pyproject.toml.
 THE_ORIGINAL = ("mariner3d/mariner", "luizribeiro")
+# And in the section on how its work is taken in, up to the next one.
+TAKEN_IN: Pattern[str] = re.compile(
+    r"^(Taking in the work of|Reprendre les travaux du) .*?(?=^Documentation$)",
+    re.MULTILINE | re.DOTALL,
+)
 
 
 def conf_of(folder: pathlib.Path) -> Dict[str, Any]:
@@ -158,6 +164,9 @@ class ProjectLinksTest(TestCase):
             if path.name == "pyproject.toml":
                 continue
             text = without_the_credit(path) if path in READMES else path.read_text()
+            if path.name == "contributing.rst":
+                text, taken_out = TAKEN_IN.subn("", text)
+                expect(taken_out).to_equal(1)
             found = [one for one in THE_ORIGINAL if one in text]
             expect((str(path), found)).to_equal((str(path), []))
         for readme in READMES:
@@ -189,7 +198,7 @@ class ProjectLinksTest(TestCase):
             poetry = tomllib.load(handle)["tool"]["poetry"]
         expect(poetry["homepage"]).to_equal(SITE)
         expect(poetry["documentation"]).to_equal(SITE)
-        expect(poetry["repository"]).to_equal("https://github.com/jpreculeau/mariner")
+        expect(poetry["repository"]).to_equal("https://github.com/jpreculeau/meepearl")
 
     def test_a_person_who_files_an_issue_is_sent_to_the_fork_and_its_site(self) -> None:
         config = (ROOT / ".github" / "ISSUE_TEMPLATE" / "config.yml").read_text()

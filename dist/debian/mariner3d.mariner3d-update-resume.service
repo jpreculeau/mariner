@@ -1,6 +1,6 @@
 [Unit]
 Description=End of an update of Meepearl that a power cut stopped
-Documentation=https://github.com/jpreculeau/mariner
+Documentation=https://github.com/jpreculeau/meepearl
 ConditionPathExists=/var/lib/mariner3d-update/under-way
 # Each start of Meepearl asks for it: where nothing can be installed, it leaves
 # the owner the time to put that right.

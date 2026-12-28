@@ -839,5 +839,5 @@ Also check the message buffer of the Linux kernel for errors:
 
 Carefully read the :doc:`installation guide <requirements>` once again and, if none of that
 helps, `file an issue on GitHub
-<https://github.com/jpreculeau/mariner/issues/new/choose>`_, and attach the
+<https://github.com/jpreculeau/meepearl/issues/new/choose>`_, and attach the
 report described under :ref:`Asking for help`!

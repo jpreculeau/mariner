@@ -8,15 +8,15 @@
 
 Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel navigateur.
 
-[![CI](https://github.com/jpreculeau/mariner/actions/workflows/ci.yaml/badge.svg)](https://github.com/jpreculeau/mariner/actions/workflows/ci.yaml)
-[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jpreculeau.github.io/mariner/)
+[![CI](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml/badge.svg)](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml)
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jpreculeau.github.io/meepearl/)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/downloads/)
 [![Licence MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
 
-[Documentation](https://jpreculeau.github.io/mariner/fr/) ·
-[Installation](https://jpreculeau.github.io/mariner/fr/install.html) ·
-[Imprimantes prises en charge](https://jpreculeau.github.io/mariner/fr/supported-printers.html) ·
-[Dépannage](https://jpreculeau.github.io/mariner/fr/troubleshooting.html) ·
+[Documentation](https://jpreculeau.github.io/meepearl/fr/) ·
+[Installation](https://jpreculeau.github.io/meepearl/fr/install.html) ·
+[Imprimantes prises en charge](https://jpreculeau.github.io/meepearl/fr/supported-printers.html) ·
+[Dépannage](https://jpreculeau.github.io/meepearl/fr/troubleshooting.html) ·
 [English](README.md)
 
 <img src="docs/_static/screenshot.png" alt="Interface web de Meepearl" width="860">
@@ -44,7 +44,7 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
   directement.
 
 Pour en savoir plus sur les fonctionnalités, lisez la
-[documentation](https://jpreculeau.github.io/mariner/fr/).
+[documentation](https://jpreculeau.github.io/meepearl/fr/).
 
 ## Imprimantes prises en charge
 
@@ -58,20 +58,20 @@ de ces marques :
 | Voxelab | | |
 
 La [liste des imprimantes prises en
-charge](https://jpreculeau.github.io/mariner/fr/supported-printers.html) donne les modèles qui ont été essayés. Vous avez accès à d'autres
+charge](https://jpreculeau.github.io/meepearl/fr/supported-printers.html) donne les modèles qui ont été essayés. Vous avez accès à d'autres
 imprimantes et vous voulez contribuer ? Ouvrez un ticket. Nous serons ravis
 d'en prendre en charge davantage !
 
 ## Installation
 
 Meepearl tourne sur un Raspberry Pi (ou un ordinateur monocarte semblable) relié à
-l'imprimante. Le [guide](https://jpreculeau.github.io/mariner/fr/requirements.html)
+l'imprimante. Le [guide](https://jpreculeau.github.io/meepearl/fr/requirements.html)
 vous conduit de ce qu'il faut acheter jusqu'à la première
 impression : le Raspberry Pi et les câbles, le branchement, la carte microSD, le
 paquet, le disque USB et le port série, puis la première visite.
 
 Téléchargez le paquet de votre système sur la
-[page des versions](https://github.com/jpreculeau/mariner/releases) de ce fork,
+[page des versions](https://github.com/jpreculeau/meepearl/releases) de ce fork,
 puis installez-le depuis le fichier.
 
 **Debian / Raspberry Pi OS**
@@ -120,11 +120,11 @@ docker run -d \
     -v mariner-state:/var/lib/mariner \
     -p 5000:5000 \
     -p 5443:5443 \
-    ghcr.io/jpreculeau/mariner
+    ghcr.io/jpreculeau/meepearl
 ```
 
 L'image est publiée sur GitHub Container Registry sous le nom
-`ghcr.io/jpreculeau/mariner`. Le volume `mariner-state` garde le mot de passe et
+`ghcr.io/jpreculeau/meepearl`. Le volume `mariner-state` garde le mot de passe et
 les réglages de Meepearl ; remplacez `/dev/ttyUSB0` par votre port série.
 
 Une fois le paquet installé, le script d'installation configure la partition de
@@ -146,7 +146,7 @@ Internet. `--only firewall` met un pare-feu en route pour 5 minutes, à l'essai
 par `--only firewall --undo`) : depuis les adresses qui ne sont pas locales,
 seule la page de Meepearl répond. `--check` regarde seulement ce qui reste à
 faire pour que Meepearl soit joignable depuis Internet. Voir [Réseau local et
-Internet](https://jpreculeau.github.io/mariner/fr/internet.html).
+Internet](https://jpreculeau.github.io/meepearl/fr/internet.html).
 
 ## Développement
 
@@ -173,13 +173,13 @@ Tests, vérification du style et des types :
 poetry run green && poetry run black . && poetry run flake8 && poetry run pyre check
 ```
 
-Le [guide de contribution](https://jpreculeau.github.io/mariner/fr/contributing.html)
+Le [guide de contribution](https://jpreculeau.github.io/meepearl/fr/contributing.html)
 décrit tout le travail de développement.
 
 ## Documentation
 
 La documentation est publiée sur [GitHub
-Pages](https://jpreculeau.github.io/mariner/fr/) et couvre le matériel,
+Pages](https://jpreculeau.github.io/meepearl/fr/) et couvre le matériel,
 l'installation, le dépannage et la contribution.
 
 [Cet article de

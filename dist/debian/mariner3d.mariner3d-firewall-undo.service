@@ -1,6 +1,6 @@
 [Unit]
 Description=Meepearl's firewall: taken away when its trial was not confirmed
-Documentation=https://github.com/jpreculeau/mariner
+Documentation=https://github.com/jpreculeau/meepearl
 
 [Service]
 # Follow, not off: the unit is not enabled during a trial, so this takes the

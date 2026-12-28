@@ -2,7 +2,7 @@
 name: "Documentation on GitHub Pages"
 
 # The guide, built from docs/ (English, at the root of the site) and docs/fr/
-# (French, under /fr/), and published to https://jpreculeau.github.io/mariner/.
+# (French, under /fr/), and published to https://jpreculeau.github.io/meepearl/.
 # It runs when a change to the guide reaches master, or by "Run workflow": that
 # button offers every branch, so each job checks that it is on master.
 
