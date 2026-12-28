@@ -278,6 +278,9 @@ is over, stops by itself, waits for you, or when the printer no longer answers.
 
 :doc:`home-assistant` says where to find each of these.
 
+With an iPhone and no Home Assistant, the printer can be shown in Apple's Home instead, which
+tells of less: see :doc:`homekit`. For other programs, see :doc:`mqtt`.
+
 .. figure:: /_static/screens/settings-equipment.en.webp
    :alt: The tab Equipment of the settings, at the link to Home Assistant
    :width: 300px

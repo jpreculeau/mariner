@@ -617,6 +617,8 @@ Other
 
        The link to Home Assistant is answered on the local network alone, not from the Internet.
 
+       The link to HomeKit is answered on the local network alone, not from the Internet.
+
        The link to MQTT is answered on the local network alone, not from the Internet.
 
        The setting up of cameras is answered on the local network alone, not from the Internet.

@@ -43,6 +43,8 @@ Ce qui est réservé au réseau local
   configurés se commandent depuis la page d'accueil pour qui est connecté, depuis
   Internet aussi : y allumer le chauffage demande alors une confirmation (voir
   :doc:`home-assistant`).
+- **Le lien avec HomeKit** (``/api/homekit``), même une fois connecté : il montre le code qui
+  appaire un iPhone (voir :doc:`homekit`).
 - **Le lien avec MQTT** (``/api/mqtt``), même une fois connecté : lui aussi fait parler
   Meepearl à un autre ordinateur (voir :doc:`mqtt`).
 - **Programmer une impression**, ou la faire attendre la bonne température : l'imprimante se

@@ -279,6 +279,19 @@ export interface SettingsResponse {
   ask_which_printer: boolean;
 }
 
+/** The printer in Apple's Home. */
+export interface HomeKitLink {
+  enabled: boolean;
+  /** Not on a 32-bit system: what it takes does not come with the package. */
+  possible: boolean;
+  /** Null while it is not known: it takes a moment to be there. */
+  paired: boolean | null;
+  /** What to type on the iPhone, until one is paired. */
+  code: string | null;
+  problem: string | null;
+  prints_followed: boolean;
+}
+
 /** Why an MQTT broker does not take what it is told. */
 export type MqttProblem =
   "unreachable" | "no_answer" | "certificate" | "not_secured" | "refused";
@@ -1402,6 +1415,15 @@ export const api = {
 
   async tryHomeAssistant(): Promise<HomeAssistantTrial> {
     return post("/api/home_assistant/test");
+  },
+
+  async homeKit(): Promise<HomeKitLink> {
+    return apiFetch<HomeKitLink>("/api/homekit");
+  },
+
+  /** The names it has in Home are in *language*. */
+  async saveHomeKit(enabled: boolean, language: string): Promise<HomeKitLink> {
+    return post<HomeKitLink>("/api/homekit", { enabled, language });
   },
 
   async mqtt(): Promise<MqttLink> {

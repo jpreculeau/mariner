@@ -39,6 +39,8 @@ What is kept for the local network
   has Meepearl speak to another computer. The heater and the fan set up there can be
   switched from the home page by who is signed in, from the Internet too: switching the
   heater on is then to be confirmed (see :doc:`home-assistant`).
+- **The link to HomeKit** (``/api/homekit``), even signed in: it shows the code that pairs an
+  iPhone (see :doc:`homekit`).
 - **The link to MQTT** (``/api/mqtt``), even signed in: it too has Meepearl speak to
   another computer (see :doc:`mqtt`).
 - **Setting a print for later**, or having it wait until it is warm: the printer would start

@@ -609,6 +609,21 @@ un message d'essai et dit comment cela s'est passé. Une fois relié, **Retirer 
 l'annule, après une question.
 Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.
 
+.. _help-settings-homekit:
+
+Réglages : HomeKit
+~~~~~~~~~~~~~~~~~~
+
+.. figure:: ../_static/screens/settings-homekit.fr.webp
+   :alt: La partie des réglages qui affiche le code à taper sur l'iPhone
+   :width: 300px
+
+Dans l'onglet **Équipements**. Facultatif : montre l'imprimante dans l'application Maison d'un
+iPhone ou d'un iPad, qui peut alors vous dire qu'une impression est finie ou que l'imprimante a
+besoin de vous. Appuyez sur **Montrer dans Maison**, et tapez sur l'iPhone le code qui
+s'affiche. **Retirer de Maison** l'annule, après une question si un téléphone est appairé. Voir
+:doc:`homekit`.
+
 .. _help-settings-mqtt:
 
 Réglages : MQTT

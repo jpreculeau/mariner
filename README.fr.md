@@ -32,11 +32,13 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 - Commande à distance de l'imprimante : lancer une impression, la mettre en
   pause, la reprendre ou l'arrêter.
 - Impression finie à l'heure que vous choisissez, et heure de fin corrigée par la durée réelle
-  de vos impressions passées.
+  de vos impressions passées. Pas encore essayé sur une vraie impression : restez près de la
+  première.
 - Liste des fichiers prêts à être imprimés, et réimpression depuis l'historique.
 - Imprimante vue par une caméra, et timelapse de chaque impression.
-- Chauffage, ventilation, lumière et messages par Home Assistant, ou suivi depuis tout
-  programme qui parle MQTT.
+- Chauffage, ventilation, lumière et messages par Home Assistant, ou suivi depuis Maison
+  d'Apple ou tout programme qui parle MQTT. Maison a été essayée avec un programme qui se
+  comporte comme un iPhone, pas encore avec un iPhone.
 - Rappels pour changer le film, l'écran ou le filtre.
 - Aperçu des fichiers `.ctb`, `.cbddlp`, `.fdg` et `.photon` : image, durée
   d'impression et réglages de tranchage.
@@ -81,6 +83,7 @@ n'est pas nécessaire de savoir programmer.
 | Une **Elegoo Saturn 3 Ultra** avec le premier SDCP, une **Creality Halot**, ou une **Anycubic** avec Wi-Fi | Si la page donne le même état, le même fichier et la même couche que l'écran de l'imprimante. Meepearl ne fait que les suivre : avec votre aide, il pourrait les piloter |
 | Une imprimante à carte ChiTu, par son câble, qui **n'est pas dans la liste** de celles qui ont été essayées | Si elle répond et imprime |
 | Une **caméra sur le connecteur à nappe** d'un Raspberry Pi, ou un **Pi Zero W** ou un **Pi 1** | Si les images, le timelapse et le paquet y fonctionnent |
+| Un **iPhone** ou un **iPad**, et Meepearl sur un système 64 bits | Si l'imprimante peut être ajoutée à Maison, et si Maison prévient d'une impression : [comment faire](https://jpreculeau.github.io/meepearl/fr/homekit.html) |
 | N'importe quelle imprimante à résine | Ce que contient sa cuve et les chiffres de son écran, pour [son profil](https://jpreculeau.github.io/meepearl/fr/supported-printers.html) |
 
 Une imprimante jointe par le réseau ne demande ni Raspberry Pi ni branchement : un ordinateur
@@ -103,7 +106,9 @@ docker run --rm --name meepearl \
 3. Regardez si la page d'accueil dit la même chose que l'écran de l'imprimante.
 4. Envoyez un petit fichier, tranché pour votre imprimante. Lancez-le, mettez-le en pause,
    reprenez-le, puis arrêtez-le. Si tout s'est bien passé, laissez-en un autre aller jusqu'au
-   bout.
+   bout. Une imprimante que Meepearl ne fait que suivre n'a aucun de ces boutons : lancez
+   l'impression depuis son propre écran, et regardez si la page donne le même état, le même
+   fichier et la même couche, jusqu'à la fin.
 
 **Restez à côté de l'imprimante**, comme pour toute première impression, avec son écran et son
 interrupteur à portée de main. Rien n'est gardé après Ctrl+C : ni les fichiers, ni les réglages.

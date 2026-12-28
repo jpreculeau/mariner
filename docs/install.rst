@@ -253,6 +253,9 @@ sessions and the settings changed from its page: without it they are lost
 each time the container is made again, and whoever opens the page first
 chooses a new password. See :doc:`password-and-settings`.
 
+For the printer to be shown in Apple's Home, the container has to be on the network
+of its host: see :doc:`homekit`.
+
 To fetch the image ahead of running it:
 
 .. code-block:: console

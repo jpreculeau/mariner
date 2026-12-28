@@ -285,6 +285,9 @@ plus.
 
 :doc:`home-assistant` dit où trouver chacun d'eux.
 
+Avec un iPhone et sans Home Assistant, l'imprimante peut être montrée dans Maison, d'Apple, qui en
+dit moins : voir :doc:`homekit`. Pour d'autres programmes, voir :doc:`mqtt`.
+
 .. figure:: ../_static/screens/settings-equipment.fr.webp
    :alt: L'onglet Équipements des réglages, à la liaison avec Home Assistant
    :width: 300px

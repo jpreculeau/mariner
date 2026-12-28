@@ -293,6 +293,29 @@ export const en = {
     "The program that makes the video is missing. On the computer Meepearl runs on: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
     "The video of a print could not be made. Its pictures are kept, and it is tried again when Meepearl starts again.",
+  "homekit.title": "HomeKit",
+  "homekit.intro":
+    "Show the printer in the Home application of an iPhone or an iPad. Home can then tell you that a print began or ended, and that the printer needs you. Nothing in Home can move or start the printer.",
+  "homekit.localOnly":
+    "The link to HomeKit is set up from the local network alone.",
+  "homekit.notPossible":
+    "HomeKit takes a 64-bit system, and this computer has a 32-bit one.",
+  "homekit.setUp": "Show it in Home",
+  "homekit.starting": "Getting ready. This takes a few seconds.",
+  "homekit.code":
+    "On the iPhone, open Home, press +, then Add Accessory, then More options. Choose the printer and type this code:",
+  "homekit.code.hint":
+    "Home says that the accessory is not certified: that is so of anything not sold with Apple's label. Press Add Anyway.",
+  "homekit.paired":
+    "The printer is in Home. To be told, open the accessory there, then its settings, and turn the notifications on.",
+  "homekit.problem":
+    "The printer cannot be shown in Home just now. Meepearl tries again by itself; its journal says more.",
+  "homekit.notFollowed":
+    "Prints are not followed: Home will not be told what happens to them.",
+  "homekit.remove": "Remove from Home",
+  "homekit.remove.title": "Remove the printer from Home?",
+  "homekit.remove.text":
+    "The iPhone will no longer reach it. Then delete the accessory in Home too; the automations made there with it go as well.",
   "mqtt.title": "MQTT",
   "mqtt.intro":
     "Tell an MQTT broker what the printer is doing, for openHAB, Node-RED, Matterbridge or Home Assistant. Meepearl only speaks there: nothing sent to the broker can move or start the printer.",

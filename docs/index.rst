@@ -49,6 +49,7 @@ see :doc:`how-to`.
    network-printing
    sdcp-clients
    home-assistant
+   homekit
    mqtt
    cameras
    configuration

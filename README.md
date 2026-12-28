@@ -30,11 +30,12 @@ Monitor, upload and print over WiFi, from any browser.
 - Remotely check print status: progress, current layer, time left.
 - Remotely control the printer: start prints, pause/resume and stop.
 - Have a print over at the time you choose, and get an end time corrected by how long
-  your past prints really took.
+  your past prints really took. Not tried on a real print yet: stay near the first one.
 - Browse the files available for printing, and print again from the history.
 - See the printer through a camera, and make a timelapse of each print.
 - Heat, air and light the printer, and get messages, through Home Assistant; or follow it
-  from any program that speaks MQTT.
+  from Apple's Home, or from any program that speaks MQTT. Home was tried with a program
+  that does as an iPhone does, not with an iPhone yet.
 - Know when to change the film, the screen or the filter.
 - Inspect `.ctb`, `.cbddlp`, `.fdg` and `.photon` files: image preview, print
   time and slicing settings.
@@ -78,6 +79,7 @@ program.
 | An **Elegoo Saturn 3 Ultra** with the first SDCP, a **Creality Halot**, or an **Anycubic** with Wi-Fi | Whether the page tells the same state, file and layer as the printer's screen. Meepearl only watches these: with your help, it could drive them |
 | A printer with a ChiTu board, by its cable, that is **not in the list** of those tested | Whether it answers and prints |
 | A **camera on the ribbon connector** of a Raspberry Pi, or a **Pi Zero W** or **Pi 1** | Whether the pictures, the timelapse and the package work there |
+| An **iPhone** or an **iPad**, and Meepearl on a 64-bit system | Whether the printer can be added to Home, and whether Home tells of a print: [how](https://jpreculeau.github.io/meepearl/homekit.html) |
 | Any resin printer | What its vat holds, and the figures of its screen, for [its profile](https://jpreculeau.github.io/meepearl/supported-printers.html) |
 
 A printer reached over the network needs no Raspberry Pi and no wiring: a computer
@@ -99,7 +101,9 @@ docker run --rm --name meepearl \
    address and press **Save and try**.
 3. See whether the home page says what the printer's screen says.
 4. Send a small file, sliced for your printer. Start it, pause it, resume it, then stop it.
-   If all went well, let another one go to its end.
+   If all went well, let another one go to its end. A printer that Meepearl only watches has
+   none of these buttons: start the print from its own screen, and see whether the page tells
+   the same state, file and layer, up to the end.
 
 **Stay beside the printer**, as for any first print, with its own screen and its switch
 within reach. Nothing is kept once you press Ctrl+C: neither the files nor the settings.

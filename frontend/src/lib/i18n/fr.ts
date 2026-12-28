@@ -300,6 +300,29 @@ export const fr: Record<TextKey, string> = {
     "Le programme qui fait la vidéo manque. Sur l'ordinateur où tourne Meepearl\u00a0: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
     "La vidéo d'une impression n'a pas pu être faite. Ses images sont gardées, et un nouvel essai aura lieu au prochain démarrage de Meepearl.",
+  "homekit.title": "HomeKit",
+  "homekit.intro":
+    "Montrer l'imprimante dans l'application Maison d'un iPhone ou d'un iPad. Maison peut alors vous dire qu'une impression commence ou finit, et que l'imprimante a besoin de vous. Rien dans Maison ne peut faire bouger l'imprimante ni lancer une impression.",
+  "homekit.localOnly":
+    "Le lien avec HomeKit se règle seulement depuis le réseau local.",
+  "homekit.notPossible":
+    "HomeKit demande un système 64 bits, et celui de cet ordinateur est en 32 bits.",
+  "homekit.setUp": "Montrer dans Maison",
+  "homekit.starting": "Préparation, quelques secondes.",
+  "homekit.code":
+    "Sur l'iPhone, ouvrez Maison, touchez +, puis Ajouter un accessoire, puis Plus d'options. Choisissez l'imprimante et tapez ce code\u00a0:",
+  "homekit.code.hint":
+    "Maison dit que l'accessoire n'est pas certifié\u00a0: c'est le cas de tout ce qui n'est pas vendu avec le label d'Apple. Touchez Ajouter quand même.",
+  "homekit.paired":
+    "L'imprimante est dans Maison. Pour être prévenu, ouvrez-y l'accessoire, puis ses réglages, et activez les notifications.",
+  "homekit.problem":
+    "L'imprimante ne peut pas être montrée dans Maison pour l'instant. Meepearl réessaie tout seul\u00a0; son journal en dit plus.",
+  "homekit.notFollowed":
+    "Les impressions ne sont pas suivies\u00a0: Maison ne saura pas ce qui leur arrive.",
+  "homekit.remove": "Retirer de Maison",
+  "homekit.remove.title": "Retirer l'imprimante de Maison\u00a0?",
+  "homekit.remove.text":
+    "L'iPhone ne pourra plus la joindre. Supprimez ensuite aussi l'accessoire dans Maison\u00a0; les automatisations faites avec lui partent aussi.",
   "mqtt.title": "MQTT",
   "mqtt.intro":
     "Dire à un courtier MQTT ce que fait l'imprimante, pour openHAB, Node-RED, Matterbridge ou Home Assistant. Meepearl ne fait qu'y parler\u00a0: rien de ce qui est envoyé au courtier ne peut faire bouger l'imprimante ni lancer une impression.",

@@ -268,6 +268,9 @@ sessions et les réglages changés depuis sa page : sans lui, ils sont perdus �
 chaque fois que le conteneur est refait, et la première personne qui ouvre la
 page choisit un nouveau mot de passe. Voir :doc:`password-and-settings`.
 
+Pour montrer l'imprimante dans Maison d'Apple, le conteneur doit être sur le réseau
+de sa machine hôte : voir :doc:`homekit`.
+
 Pour récupérer l'image avant de la lancer :
 
 .. code-block:: console

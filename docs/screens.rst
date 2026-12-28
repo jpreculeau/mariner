@@ -563,6 +563,20 @@ them, sends a trial message and says how it went. Once linked,
 **Remove the link** undoes it, after a question. From the Internet there are no
 fields. See :doc:`home-assistant`.
 
+.. _help-settings-homekit:
+
+Settings: HomeKit
+~~~~~~~~~~~~~~~~~
+
+.. figure:: /_static/screens/settings-homekit.en.webp
+   :alt: The part of the settings that shows the code to type on the iPhone
+   :width: 300px
+
+In the tab **Equipment**. Optional: shows the printer in the Home application of an iPhone or an
+iPad, which can then tell you that a print is over or that the printer needs you. Press **Show
+it in Home**, and type on the iPhone the code that shows. **Remove from Home** undoes it, after
+a question once a phone is paired. See :doc:`homekit`.
+
 .. _help-settings-mqtt:
 
 Settings: MQTT

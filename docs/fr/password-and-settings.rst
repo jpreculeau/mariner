@@ -696,7 +696,8 @@ scripts), même si tout le reste a été fait. Regardez dans ce dossier. Si les
 fichiers de Meepearl s'y trouvent (``password``, ``one-time-code``,
 ``access-keys``, ``access-keys.unreadable``, ``access-keys-only``,
 ``session.key``, ``https-key.pem``,
-``home_assistant.json``, ``cameras.json``, ``settings.json``), supprimez-les
+``home_assistant.json``, ``mqtt.json``, ``homekit.keys``, ``cameras.json``,
+``settings.json``), supprimez-les
 à la main : ils peuvent contenir un
 mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent
 (``sign-ins``, ``signed-out.json``, ``sdcp_history.json``,
@@ -845,6 +846,9 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
   (voir :doc:`supported-printers`) ;
 - ``home_assistant.json`` : le lien avec Home Assistant, avec son jeton (voir
   :doc:`home-assistant`) : il est aussi secret que le mot de passe ;
+- ``homekit.json`` : si l'imprimante est montrée dans l'application Maison d'Apple, et
+  ``homekit.keys``, ce qui prouve qu'un iPhone est appairé (voir :doc:`homekit`) : aussi secret
+  que le mot de passe ;
 - ``mqtt.json`` : le lien avec MQTT, avec son mot de passe (voir :doc:`mqtt`) ;
 - ``cameras.json`` : les caméras (voir :doc:`cameras`), avec le mot de passe qu'une
   adresse peut contenir ;
@@ -884,8 +888,10 @@ passe (depuis la page ou avec ``mariner set-password``) : Meepearl fabrique alo
 une nouvelle clé de session (``session.key``) et toute session faite avec
 l'ancienne est refusée. Ce dossier ne contient pas que le mot de passe : configurez
 un nouveau code à usage unique, supprimez les clés d'accès que vous ne reconnaissez
-pas, remplacez le jeton de Home Assistant et les mots de passe des caméras et de
-l'imprimante, supprimez ``https-certificate.pem`` et ``https-key.pem`` pour que
+pas, remplacez le jeton de Home Assistant et les mots de passe du courtier MQTT, des
+caméras et de l'imprimante, retirez l'imprimante de l'application Maison et montrez-l'y de
+nouveau (**Retirer de Maison**, puis **Montrer dans Maison** : cela fait de nouvelles
+clés), supprimez ``https-certificate.pem`` et ``https-key.pem`` pour que
 d'autres soient faits au prochain démarrage (un certificat à vous se redemande à
 celui qui l'a délivré), et remplacez le mot de passe ou la clé de votre fournisseur
 DNS si le script d'installation en a reçu un : il est gardé ailleurs sur la carte.

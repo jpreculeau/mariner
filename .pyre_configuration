@@ -16,6 +16,8 @@
     {"site-package": "pyre_extensions"},
     {"site-package": "Crypto"},
     {"site-package": "paho"},
+    {"site-package": "pyhap"},
+    {"site-package": "ifaddr"},
     {"site-package": "pyfakefs"},
     {"site-package": "pyexpect"},
     {"site-package": "freezegun"}

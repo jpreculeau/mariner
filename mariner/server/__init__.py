@@ -33,6 +33,7 @@ from mariner.server import (
     home_assistant,
     light,
     https,
+    homekit,
     mqtt,
     origin,
     printer_models,
@@ -73,6 +74,7 @@ flask_app.register_blueprint(updating.updating_api)
 flask_app.register_blueprint(upkeep.upkeep_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
 flask_app.register_blueprint(mqtt.mqtt_api)
+flask_app.register_blueprint(homekit.homekit_api)
 flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)
 flask_app.register_blueprint(timelapse.timelapse_api)
@@ -405,6 +407,7 @@ def main() -> None:
     start_providers()
     home_assistant.start()
     mqtt.start()
+    homekit.start()
     following.start()
     thermometer.start()
     heating.start()

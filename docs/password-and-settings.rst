@@ -631,7 +631,8 @@ command leaves a folder alone, it ends as failed (status 1, which matters only
 to scripts), even though everything else was done. Look in that folder. If
 Meepearl's files are there (``password``, ``one-time-code``, ``access-keys``,
 ``access-keys.unreadable``, ``access-keys-only``, ``session.key``, ``https-key.pem``,
-``home_assistant.json``, ``cameras.json``, ``settings.json``), remove
+``home_assistant.json``, ``mqtt.json``, ``homekit.keys``, ``cameras.json``,
+``settings.json``), remove
 them by hand: they may hold a password or
 another secret. Other files there (``sign-ins``, ``signed-out.json``,
 ``sdcp_history.json``, ``printed_files.json``) do no harm and
@@ -774,6 +775,8 @@ resets everything they clear). The folder Meepearl reads holds:
   page (see :doc:`supported-printers`);
 - ``home_assistant.json``: the link to Home Assistant, with its token (see
   :doc:`home-assistant`): it is as secret as the password is;
+- ``homekit.json``: whether the printer is shown in Apple's Home, and ``homekit.keys``, what
+  proves that an iPhone is paired (see :doc:`homekit`): as secret as the password is;
 - ``mqtt.json``: the link to MQTT, with its password (see :doc:`mqtt`);
 - ``cameras.json``: the cameras (see :doc:`cameras`), with the password an
   address may hold;
@@ -808,8 +811,9 @@ you would keep the password. If a copy may have got out, change the password
 (from the page or with ``mariner set-password``): Meepearl then makes a new
 key and every session made with the old one is refused. The password is not all
 there is in it: set up a new one-time code, remove the access keys you do not
-know, replace the token of Home Assistant and the passwords of the cameras and
-of the printer, delete ``https-certificate.pem`` and ``https-key.pem`` for new ones
+know, replace the token of Home Assistant and the passwords of the MQTT broker, of
+the cameras and of the printer, take the printer out of the Home application and show
+it there again (**Remove from Home**, then **Show it in Home**: this makes new keys), delete ``https-certificate.pem`` and ``https-key.pem`` for new ones
 to be made at the next start (a certificate of your own is asked for again from
 who gave it), and replace the password or key of your DNS provider if the
 set-up script was given one: it is kept elsewhere on the card.

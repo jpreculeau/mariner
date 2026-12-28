@@ -639,7 +639,8 @@ se termine en échec (code 1, ce qui ne compte que pour les scripts), même si t
 le reste a été fait. Regardez dans ce dossier. Si les fichiers de Meepearl s'y
 trouvent (``password``, ``one-time-code``, ``access-keys``,
 ``access-keys.unreadable``, ``access-keys-only``, ``session.key``, ``https-key.pem``,
-``home_assistant.json``, ``cameras.json``, ``settings.json``), supprimez-les
+``home_assistant.json``, ``mqtt.json``, ``homekit.keys``, ``cameras.json``,
+``settings.json``), supprimez-les
 à la main : ils peuvent contenir un
 mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent (``sign-ins``,
 ``signed-out.json``, ``sdcp_history.json``) ne font aucun mal

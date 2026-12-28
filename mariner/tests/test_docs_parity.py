@@ -310,7 +310,7 @@ class DocsParityTest(TestCase):
         expect(sorted(shown)).to_equal(sorted(there))
 
     def test_each_picture_says_what_it_shows_to_who_does_not_see_it(self) -> None:
-        for page in (*DOCS.glob("*.rst"), *FRENCH.glob("*.rst")):
+        for page in [*DOCS.glob("*.rst"), *FRENCH.glob("*.rst")]:
             text = page.read_text()
             said = re.findall(
                 r"\.\. (?:\|[^|]+\| )?(?:image|figure):: \S+\n +:alt: \S", text

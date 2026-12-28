@@ -21,6 +21,8 @@ aiohttp = "^3.14"
 flask = "^3.0"
 flask-caching = "^2.1"
 Flask-WTF = "^1.2"
+# Not where its parts have no wheel: on 32-bit ARM they would be compiled.
+HAP-python = { version = "^6.0", markers = "platform_machine != 'armv6l' and platform_machine != 'armv7l' and platform_machine != 'armv8l'" }
 paho-mqtt = "^2.1"
 pypng = "^0.0.21"
 pyre-extensions = "^0.0.29"
