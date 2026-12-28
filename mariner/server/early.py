@@ -549,7 +549,7 @@ def _say_turned_away(address: object) -> None:
     if _turned_away["said_at"] and now - _turned_away["said_at"] < 60:
         return
     logger.warning(
-        "Too many connections from the Internet: %d turned away, the last " "from %s",
+        "Too many connections: %d turned away, the last from %s",
         _turned_away["count"],
         address,
     )

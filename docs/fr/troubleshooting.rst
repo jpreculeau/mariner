@@ -654,13 +654,14 @@ Pour le dossier que Meepearl lit, la commande dit plutôt pourquoi sa page est
 fermée et ce qu'il faut faire. Voir :ref:`Quand une commande laisse un dossier
 intact`.
 
-.. rubric:: « Trop de codes à usage unique erronés… » à la connexion depuis Internet (erreur 403, ``code_locked``)
+.. rubric:: « La connexion depuis Internet avec le mot de passe est fermée, après trop de tentatives échouées… » à la connexion depuis Internet (erreur 403, ``code_locked``)
 
-Le message entier est « Trop de codes à usage unique erronés ont été envoyés avec
-le bon mot de passe : quelqu'un d'autre le connaît peut-être. La connexion depuis
-Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte
+Le message entier est « La connexion depuis Internet avec le mot de passe est
+fermée, après trop de tentatives échouées, jusqu'à ce que quelqu'un se connecte
 depuis le réseau local. Une clé d'accès permet toujours de se connecter ; les
 autres moyens d'en sortir sont dans la documentation, rubrique Dépannage. »
+La page n'en dit pas plus à un inconnu ; le journal des connexions, si
+(« Bon mot de passe, mauvais code à usage unique »).
 Dix codes à usage unique erronés ont été envoyés avec le bon mot de passe, sans connexion entre-temps : ce sont soit les erreurs du propriétaire
 lui-même (un code mal saisi, ou utilisé une seconde fois), soit quelqu'un qui
 connaît le mot de passe. La connexion depuis Internet avec le mot de passe est

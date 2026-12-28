@@ -8,3 +8,4 @@ scripts/firewall-load usr/lib/mariner3d/
 scripts/update usr/lib/mariner3d/
 update-keys usr/lib/mariner3d/
 polkit/50-mariner3d.rules usr/share/polkit-1/rules.d/
+polkit/50-mariner3d-update.rules usr/share/polkit-1/rules.d/

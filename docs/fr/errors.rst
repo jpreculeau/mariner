@@ -43,7 +43,7 @@ La connexion
      - ``code_not_set``
      - Connectez-vous depuis le réseau local et configurez le code à usage unique dans les réglages, ou lancez ``sudo mariner set-code`` sur le Raspberry Pi. Voir :ref:`Le code à usage unique`.
 
-   * - Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe : quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter ; les autres moyens d'en sortir sont dans la documentation, rubrique Dépannage.
+   * - La connexion depuis Internet avec le mot de passe est fermée, après trop de tentatives échouées, jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter ; les autres moyens d'en sortir sont dans la documentation, rubrique Dépannage.
      - ``code_locked``
      - Connectez-vous depuis le réseau local : la connexion depuis Internet avec le mot de passe se rouvre alors. Entre-temps, une clé d'accès permet toujours de se connecter. Voir :ref:`Le code à usage unique`.
 

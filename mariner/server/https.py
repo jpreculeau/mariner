@@ -36,6 +36,26 @@ def address(host: str, port: int) -> Optional[str]:
     return f"https://{name}" + ("" if port == _USUAL_PORT else f":{port}")
 
 
+# Said to a browser at the public name, for the year that follows.
+STRICT: Tuple[str, str] = ("Strict-Transport-Security", "max-age=31536000")
+
+
+def is_strict_for(scheme: str, host: str) -> bool:
+    """Whether a browser that asked for *host* is told to keep to HTTPS.
+
+    Where the owner wants it, and at the public name alone: an address, or
+    the name of the computer, has the certificate Meepearl made, which a
+    browser that was told would no longer let its owner go past.
+    """
+    parts = origin.name_and_port(host)
+    return (
+        scheme == "https"
+        and config.get_https_strict()
+        and parts is not None
+        and parts[0].lower().rstrip(".") == config.get_public_name()
+    )
+
+
 def is_for_the_page(path: str) -> bool:
     """Whether *path* is one of the page's own, not a slicer's."""
     return not path.startswith(_IN_THE_CLEAR)

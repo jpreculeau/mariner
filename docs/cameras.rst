@@ -44,6 +44,11 @@ off in its settings: large figures can pass for a movement. Nothing is started, 
 pictures are compared in your browser, for as long as the page is open. This was
 not tried on a real print yet.
 
+Point it at the printer alone. In the European Union, a camera that also shows
+people other than your household, in a shared workshop or in the street, falls
+under the rules on personal data: tell them that it is there, and do not keep
+pictures of them.
+
 A camera on the ribbon connector
 --------------------------------
 

@@ -70,8 +70,8 @@ Dès que Meepearl a HTTPS, l'adresse en clair se contente de renvoyer les
 navigateurs vers le port 5443 : si ce port n'est pas joignable, la page ne peut
 plus s'ouvrir du tout, et le navigateur dit seulement que le site est
 injoignable. C'est le cas d'un conteneur créé avant cette version, avec
-``-p 5000:5000`` seul : recréez-le avec ``-p 5443:5443`` en plus (voir
-:doc:`install`). Publiez le port sous son propre numéro, ou réglez ``port`` sous
+le port 5000 seul : recréez-le avec les deux, comme dans :doc:`install`.
+Publiez le port sous son propre numéro, ou réglez ``port`` sous
 ``[https]`` sur le numéro sous lequel il est publié : Meepearl renvoie les
 navigateurs vers le port qu'on lui indique. Il en va de même d'un pare-feu, ou
 d'un relais, qui ne laisse passer que le port 5000. Là où HTTPS n'est pas
@@ -131,6 +131,32 @@ par un mot de passe : personne n'est là pour le taper quand Meepearl démarre.
 fichier du certificat contient le certificat, suivi de ceux des autorités qui le
 séparent de la racine, s'il y en a. Si la paire est inutilisable, Meepearl le dit
 dans son journal et sert la page avec un certificat à lui plutôt qu'en clair.
+
+Le nom public en HTTPS seulement
+--------------------------------
+
+Quelqu'un qui partage votre Wi-Fi, dans un café ou chez vous, peut répondre à la
+place de Meepearl quand l'adresse est tapée sans ``https://``. On peut dire à un
+navigateur de ne plus jamais y aller en clair :
+
+.. code-block:: toml
+
+   [https]
+   strict_transport = true
+
+C'est dit au seul ``public_name``, en HTTPS, et le navigateur s'y tient pendant un
+an à compter de sa dernière visite. Sachez ce que cela change avant de l'activer :
+
+- quand le certificat a expiré, ou n'est pas de ceux que les navigateurs
+  acceptent, le navigateur ne propose plus de continuer quand même : ouvrez la page
+  à l'adresse du Raspberry Pi, et remettez le certificat en ordre ;
+- l'adresse en clair, avec son port (``http://``, le nom, ``:5000``), ne mène plus à
+  la page sous ce nom : ouvrez celle en ``https://`` ;
+- le désactiver ne suffit pas pour les navigateurs à qui cela a été dit : faites
+  oublier le site à chacun.
+
+C'est pourquoi il est désactivé tant que vous ne le demandez pas. L'adresse du
+Raspberry Pi et son nom local ne sont jamais concernés.
 
 Un autre port, ou pas de HTTPS
 ------------------------------

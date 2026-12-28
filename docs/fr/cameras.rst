@@ -45,6 +45,11 @@ réglages : de grands chiffres peuvent passer pour un mouvement. Rien n'est lan
 comparées dans votre navigateur, tant que la page est ouverte. Cela n'a pas encore été
 essayé sur une vraie impression.
 
+Dirigez-la vers l'imprimante seule. Dans l'Union européenne, une caméra qui montre
+aussi d'autres personnes que celles de votre foyer, dans un atelier partagé ou dans la
+rue, relève des règles sur les données personnelles : dites-leur qu'elle est là, et ne
+gardez pas d'images d'elles.
+
 Une caméra sur le connecteur à nappe
 ------------------------------------
 

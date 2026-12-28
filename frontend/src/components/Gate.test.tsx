@@ -1184,7 +1184,11 @@ describe("Gate", () => {
     it("says that sign-in is closed until somebody signs in at home", async () => {
       from({ code_set: true });
       vi.spyOn(api, "signIn").mockRejectedValue(
-        new ApiError(403, "Too many wrong one-time codes…", "code_locked"),
+        new ApiError(
+          403,
+          "Signing in from the Internet is closed…",
+          "code_locked",
+        ),
       );
       vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
       renderGate();
@@ -1193,7 +1197,7 @@ describe("Gate", () => {
       type("Code à usage unique", "287082");
       fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        /fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local/,
+        /fermée, après trop de tentatives échouées, jusqu'à ce que quelqu'un se connecte depuis le réseau local/,
       );
     });
 

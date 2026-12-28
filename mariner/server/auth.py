@@ -130,11 +130,34 @@ def clear_password() -> None:
 
 
 def check_password(candidate: str) -> bool:
+    return _record_of(candidate) is not None
+
+
+def _record_of(candidate: str) -> Optional[Dict[str, Any]]:
+    """What is kept of the password, if *candidate* is that one."""
+    record = _record()
     try:
-        return passwords.matches(_record(), candidate)
+        return record if passwords.matches(record, candidate) else None
     except UnicodeError:
         # Half of a pair of characters: nothing that was ever chosen.
-        return False
+        return None
+
+
+def _raise_the_cost(record: Dict[str, Any], password: str) -> None:
+    """Keep the hash of an earlier version at the cost of this one: only
+    when the password is typed can it be made again."""
+    raised = passwords.raised(record, password)
+    if raised is None:
+        return
+    try:
+        with _password_lock:
+            # Unless it was changed or cleared meanwhile.
+            if _record() == record:
+                with state.keeping():
+                    state.write(passwords.KEPT_AS, json.dumps(raised).encode("ascii"))
+    except OSError as error:
+        # It still opens as it is; the next time will do.
+        logger.warning("Could not keep the password at today's cost: %s", error)
 
 
 # -- a password that is lost ------------------------------------------------
@@ -1414,13 +1437,14 @@ def login() -> Response:
         )
     if from_internet and wrong_codes() >= WRONG_CODES_BEFORE_CLOSING:
         _note_a_closing_not_told()
-        # Somebody has the password and is guessing at the code.
+        # Somebody has the password and is guessing at the code. That the
+        # password is the right one is for the log and the journal, not
+        # for them.
         return _refuse(
             "code_locked",
             "Sign-In Closed From The Internet",
-            "Too many wrong one-time codes were sent with the right password: "
-            "somebody else may know it. Signing in from the Internet with "
-            "the password is closed until somebody signs in from the local "
+            "Signing in from the Internet with the password is closed, after "
+            "too many failed attempts, until somebody signs in from the local "
             "network. An access key still signs in; the other ways out are in "
             "the documentation, under Troubleshooting.",
             403,
@@ -1437,7 +1461,8 @@ def login() -> Response:
         note_internet_success(claimed_at)
         return _wait_answer(wait)
     current = generation()
-    right = current is not None and check_password(given[0])
+    record = _record_of(given[0]) if current is not None else None
+    right = record is not None
     knows_the_password = right
     if from_internet:
         # Both are looked at whichever is wrong, and which one was is not
@@ -1474,7 +1499,7 @@ def login() -> Response:
     elif not right:
         logger.warning("Wrong password from %s", request.remote_addr)
         journal.note("wrong_password", request.remote_addr)
-    if not right or current is None:
+    if not right or current is None or record is None:
         return _refuse(
             "wrong_password",
             "Wrong Password",
@@ -1484,6 +1509,9 @@ def login() -> Response:
         )
     note_success(count)
     note_internet_success(claimed_at)
+    # Not before the code was looked at too: the time it takes would tell
+    # that the password was the right one.
+    _raise_the_cost(record, given[0])
     _use_the_key_that_is_kept()
     # The owner's own slips, or a guesser sent away by the owner's return.
     _count_wrong_codes(to=0)

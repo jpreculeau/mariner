@@ -5,8 +5,8 @@ cannot be kept from being leaned on; it can be kept from falling, and its
 owner from being shut out at home:
 
 - the Internet holds only part of the connections Meepearl takes at once,
-  and one address of it a small share: the local network always finds
-  room;
+  and one address of it a small share: the local network finds room
+  whatever comes from there;
 - one address, and the Internet as a whole, open only so many new
   connections in a while: each one over HTTPS costs the computer work;
 - a connection from the Internet that asks nothing is not kept, and one
@@ -15,8 +15,10 @@ owner from being shut out at home:
   the Internet has only a few requests answered of those it sends at once.
 
 Addresses of the local network (see ``mariner.server.provenance``) are
-under none of this. Nothing here knows of the web server: the figures,
-and who comes in.
+under one of these alone: one device holds only part of the connections,
+so that a single one gone wrong does not keep the others out. This very
+computer is under none. Nothing here knows of the web server: the
+figures, and who comes in.
 """
 
 import time
@@ -29,6 +31,10 @@ from mariner.server import provenance
 # address of it (a browser opens six).
 FROM_INTERNET = 24
 PER_ADDRESS = 8
+# From one device of the local network: with all of the Internet's, it
+# still leaves room for another. Several browsers may be on it, or a relay
+# that speaks for all of the house.
+PER_LOCAL_ADDRESS = 36
 # New connections within this long.
 KNOCKS_WITHIN_SECS = 10.0
 KNOCKS_PER_ADDRESS = 30
@@ -77,7 +83,9 @@ class Door:
         *held*: where the connections open at this moment come from.
         """
         if provenance.is_local(address):
-            return True
+            return provenance.is_this_computer(address) or (
+                sum(1 for one in held if one == address) < PER_LOCAL_ADDRESS
+            )
         moment = time.monotonic() if now is None else now
         name = provenance.place_of(address)
         outside = [

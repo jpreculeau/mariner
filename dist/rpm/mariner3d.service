@@ -47,6 +47,17 @@ ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
 RestrictRealtime=true
+# No right of the administrator's, none of the system calls a service has no
+# use for, and no sight of the programs of other accounts. ProtectClock and
+# PrivateDevices are left out on purpose: both take the serial port away.
+CapabilityBoundingSet=
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectKernelLogs=true
+ProtectProc=invisible
 
 [Install]
 WantedBy=multi-user.target

@@ -50,6 +50,11 @@ _MD5: re.Pattern[str] = re.compile(r"[0-9a-fA-F]{32}")
 # client is gone. Chunks are about 1 MB, seconds apart on the slowest link.
 IDLE_TRANSFER_SECS = 300.0
 
+# Transfers under way at once, from one client and in all: each holds a file
+# open and part of the drive. A slicer sends one.
+TRANSFERS_PER_CLIENT = 8
+TRANSFERS = 32
+
 # A transfer belongs to the client that sent its first chunk, known by its
 # address, and goes by the id that client chose.
 _SessionKey = Tuple[str, str]
@@ -257,6 +262,13 @@ class UploadManager:
             if session is None or offset == 0:
                 if session is not None:
                     self._discard(key, session)
+                if self._is_full(key[0]):
+                    logger.warning(
+                        "SDCP: too many transfers under way, refusing %s", safe_name
+                    )
+                    return ChunkResult(
+                        ok=False, error=constants.UploadError.FILE_OPEN_FAILED
+                    )
                 try:
                     # Its own random name, not the client's id: a transfer
                     # that reuses an id must not reopen the file of one that
@@ -344,6 +356,11 @@ class UploadManager:
             self._sessions.pop(key, None)
 
         return self._finalize(session)
+
+    def _is_full(self, client: str) -> bool:
+        """Whether *client* may not begin another. ``self._lock`` is held."""
+        theirs = sum(1 for address, _ in self._sessions if address == client)
+        return theirs >= TRANSFERS_PER_CLIENT or len(self._sessions) >= TRANSFERS
 
     def _abandon(self, key: _SessionKey) -> None:
         """Drop whatever was received so far for *key*, if anything."""

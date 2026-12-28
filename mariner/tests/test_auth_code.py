@@ -223,6 +223,20 @@ class SignInFromTheInternetTest(_FromPlaces):
         # Which of the two was wrong is not told.
         expect(wrong_code.get_json()).to_equal(wrong_password.get_json())
 
+    def test_nor_by_the_time_it_takes(self) -> None:
+        # A hash of an earlier version is made again at a sign-in, which
+        # takes a while: not before the code was the right one too.
+        secret = _set_up()
+        kept = self.root / "s" / passwords.KEPT_AS
+        before = kept.read_bytes()
+        with patch.object(passwords, "SCRYPT_N", 2**5):
+            self._sign_in(self._from(INTERNET), code="000000")
+            expect(kept.read_bytes()).to_equal(before)
+            code = _code(secret, 30)
+            signed_in = self._sign_in(self._from(INTERNET), code=code)
+        expect(signed_in.status_code).to_equal(200)
+        expect(json.loads(kept.read_bytes())["n"]).to_equal(2**5)
+
     def test_a_code_sent_with_a_wrong_password_still_serves(self) -> None:
         # The owner's slip of the finger does not cost half a minute.
         secret = _set_up()
@@ -461,8 +475,11 @@ class PasswordKnownTest(_FromPlaces):
         expect(closed.get_json()["code"]).to_equal("code_locked")
         # The password is what is closed: an access key still signs in.
         expect(closed.get_json()["description"]).to_contain(
-            "Signing in from the Internet with the password is closed until"
+            "Signing in from the Internet with the password is closed, after "
+            "too many failed attempts, until"
         )
+        # That the password was the right one is not told to who sent it.
+        expect("right password" in closed.get_json()["description"]).to_equal(False)
         # The way out that is open, and where the others are told.
         expect(closed.get_json()["description"]).to_contain(
             "An access key still signs in; the other ways out are in the "

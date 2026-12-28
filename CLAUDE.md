@@ -14,7 +14,7 @@ It continues Mariner 2 (`mariner3d/mariner`), whose work is still taken in by me
 - These change the most there: `mariner/printer.py`, `mariner/config.py`, `mariner/server/api.py`, `mariner/server/providers/`, `mariner/file_formats/` and `frontend/src/lib/api.ts`. Keep them close to the original: small additions, nothing moved, renamed or put in another layout.
 - New routes, screens and tests go in new files. In a merge, keep the pages as they are here, and leave out what was removed here.
 - The printer is spoken to through `mariner/server/printer_access.py` alone. What speaks to a printer over the network is in `mariner/server/links/`, one module for each protocol.
-- Decide who may ask a new address, and write it in the table of `mariner/server/tests/test_routes.py`, which fails without it. Under `/api/` it is shut to who is not signed in, unless `auth._OPEN_PATHS` names it; elsewhere nothing shuts it by itself.
+- Decide who may ask a new address, and write it in the table of `mariner/server/tests/test_routes.py`, which fails without it. Under `/api/` it is shut to who is not signed in, unless `auth._OPEN_PATHS` names it; elsewhere nothing asks for a password (`/uvtools/` is limited to the local network).
 - Every text of the page is in `frontend/src/lib/i18n/en.ts` and `fr.ts`, and every page of the documentation in `docs/` and `docs/fr/`: tests compare them. What a user sees change is written in `CHANGELOG.md`, by hand.
 - Nothing prints, moves or heats without a person having asked for it.
 

@@ -227,7 +227,7 @@ def keep_requests_on_one_line() -> None:
 
 
 # Connections taken at once. Those of the Internet are held to part of
-# them (``mariner.server.load``): the local network always finds room.
+# them, and so is each device of the house (``mariner.server.load``).
 CONNECTION_LIMIT = 64
 CHANNEL_TIMEOUT_SECONDS = 60
 
@@ -488,6 +488,10 @@ def main() -> None:
             # A connection that says nothing is closed after this long, or up
             # to half as long again. It holds one of the few there are.
             channel_timeout=CHANNEL_TIMEOUT_SECONDS,
+            # select(), which it uses unless told, ends the whole program
+            # once anything of Meepearl's holds more than a thousand files
+            # and connections open.
+            asyncore_use_poll=True,
         )
     except OSError as error:
         if had:

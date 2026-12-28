@@ -2,6 +2,7 @@
 
 import tempfile
 from pathlib import Path
+from typing import Optional
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -264,6 +265,32 @@ class PublicNameTest(TestCase):
                 expect(https.address("saturn.example.org:80", 5443)).to_equal(
                     "https://saturn.example.org:8443"
                 )
+
+
+class StrictTransportTest(TestCase):
+    """Telling browsers to keep to HTTPS at the public name."""
+
+    def _told(self, base: str, wanted: bool = True) -> Optional[str]:
+        with patch.object(
+            config, "get_public_name", return_value="saturn.example.org"
+        ), patch.object(config, "get_https_strict", return_value=wanted):
+            answer = app.test_client().get("/api/auth/session", base_url=base)
+        return answer.headers.get("Strict-Transport-Security")
+
+    def test_it_is_told_at_the_public_name_over_https_where_it_is_wanted(self) -> None:
+        for base in ("https://saturn.example.org", "https://Saturn.example.org:8443"):
+            expect(self._told(base)).to_equal("max-age=31536000")
+
+    def test_it_is_told_nowhere_else(self) -> None:
+        # An address has a certificate no browser trusts: told, it would no
+        # longer let its owner in.
+        for base in (
+            "http://saturn.example.org",
+            "https://192.168.1.50:5443",
+            "https://printer.local:5443",
+        ):
+            expect(self._told(base)).to_equal(None)
+        expect(self._told("https://saturn.example.org", wanted=False)).to_equal(None)
 
 
 class FromTheInternetTest(TestCase):

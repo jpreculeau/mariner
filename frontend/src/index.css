@@ -406,6 +406,11 @@
       text-decoration: underline;
       text-underline-offset: 4px;
     }
+    /* A heading leads back to the list of the page: it is no link to follow. */
+    & :is(h1, h2, h3) > a {
+      color: inherit;
+      text-decoration: none;
+    }
     & code,
     & pre {
       font-family: var(--font-mono);

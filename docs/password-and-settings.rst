@@ -9,9 +9,10 @@ Choosing the password
 ---------------------
 
 The first time the page is opened, it asks for a password to be chosen: type
-it twice, at least 14 characters: a few words make a good one, and nothing
-is asked of what it is made of (the handful everybody tries first are
-refused). A shorter one chosen with an earlier version still opens the page;
+it twice, at least 14 characters. Three or four words that have nothing to do
+with each other make a good one. What everybody tries first is refused: a row of
+keys, a few characters over and over, or one or two of the usual words, such as
+the name of a printer, with a few digits. A shorter one chosen with an earlier version still opens the page;
 the next one chosen has to be longer. It is chosen from the local network
 or with ``sudo mariner set-password``, never from the Internet (see
 :doc:`internet`). Whoever opens the page first
@@ -804,7 +805,13 @@ A copy of this directory is a way in: with ``session.key`` a session can be
 made without knowing the password. Keep backups and images of the card where
 you would keep the password. If a copy may have got out, change the password
 (from the page or with ``mariner set-password``): Meepearl then makes a new
-key and every session made with the old one is refused.
+key and every session made with the old one is refused. The password is not all
+there is in it: set up a new one-time code, remove the access keys you do not
+know, replace the token of Home Assistant and the passwords of the cameras and
+of the printer, delete ``https-certificate.pem`` and ``https-key.pem`` for new ones
+to be made at the next start (a certificate of your own is asked for again from
+who gave it), and replace the password or key of your DNS provider if the
+set-up script was given one: it is kept elsewhere on the card.
 
 If Meepearl cannot use this directory, or the password kept in it (they
 belong to another account, after a copy made as ``root`` or a Docker mount;

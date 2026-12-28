@@ -465,7 +465,7 @@ export const en = {
   "access.key.again.failed":
     "Meepearl could not be reached. Try again in a moment.",
   "error.code_locked":
-    "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.",
+    "Signing in from the Internet with the password is closed, after too many failed attempts, until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.",
   "settings.code.key": "Key to type",
   "settings.code.open.hint":
     "The link works if this page is open on the phone itself.",

@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from pyexpect import expect
 
-from mariner.server import early, load, tls
+from mariner.server import CONNECTION_LIMIT, early, load, tls
 from mariner.server.tests.running import run_checked
 from mariner.tests.logs import expect_warnings
 
@@ -25,10 +25,23 @@ class DoorTest(TestCase):
     def setUp(self) -> None:
         self.door = load.Door()
 
-    def test_the_local_network_always_comes_in(self) -> None:
-        crowd = [OUTSIDE] * 500 + [HOME] * 50
+    def test_the_local_network_comes_in_whatever_the_internet_does(self) -> None:
+        crowd = [OUTSIDE] * 500 + [HOME] * (load.PER_LOCAL_ADDRESS - 1)
         for moment in range(500):
             expect(self.door.admits(HOME, crowd, now=moment / 100)).to_equal(True)
+
+    def test_one_device_of_the_house_leaves_room_for_the_others(self) -> None:
+        held = [HOME] * load.PER_LOCAL_ADDRESS
+        expect(self.door.admits(HOME, held, now=0.0)).to_equal(False)
+        expect(self.door.admits("192.168.1.21", held, now=0.0)).to_equal(True)
+        expect(load.FROM_INTERNET + load.PER_LOCAL_ADDRESS < CONNECTION_LIMIT).to_equal(
+            True
+        )
+
+    def test_this_computer_is_held_to_nothing(self) -> None:
+        # A relay on it speaks for everybody.
+        for here in ("127.0.0.1", "::1"):
+            expect(self.door.admits(here, [here] * 60, now=0.0)).to_equal(True)
 
     def test_one_address_of_the_internet_holds_only_so_many(self) -> None:
         held = [OUTSIDE] * (load.PER_ADDRESS - 1)

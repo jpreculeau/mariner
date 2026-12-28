@@ -120,8 +120,8 @@ jobs:
               apt-get install -y --no-install-recommends \
                 ca-certificates curl git python3 python3-venv
 
-              curl -sSL https://install.python-poetry.org | python3 -
-              export PATH="/root/.local/bin:$PATH"
+              source dist/build-deb.sh --lib
+              install_poetry python3
 
               VERSION='"${{ steps.version.outputs.version }}"'
               CODENAME='"${{ matrix.codename }}"'
@@ -133,8 +133,9 @@ jobs:
               test -f frontend/dist/guide/fr/contents.json
               poetry build
 
-              # Pin runtime dependencies to poetry.lock (see the build-deb job).
-              poetry self add poetry-plugin-export
+              # Pin runtime dependencies to poetry.lock (see dist/build-deb.sh).
+              # Without the fingerprints here: piwheels compiles its own files
+              # for ARMv6, which are not those of the lock.
               poetry export --only main --without-hashes \
                 --format requirements.txt --output dist/requirements.txt
             '
@@ -255,16 +256,15 @@ jobs:
                 systemd-rpm-macros git
 
               # Poetry on the interpreter the package is built for.
-              curl -sSL https://install.python-poetry.org | python3.12 -
-              export PATH="/root/.local/bin:$PATH"
+              source dist/build-deb.sh --lib
+              install_poetry python3.12
 
               # Update version and build sdist
               poetry version "$VERSION"
               poetry build
 
-              # Pin runtime dependencies to poetry.lock (see the .deb job).
-              poetry self add poetry-plugin-export
-              poetry export --only main --without-hashes \
+              # Pin runtime dependencies to poetry.lock (see dist/build-deb.sh).
+              poetry export --only main \
                 --format requirements.txt --output dist/requirements.txt
 
               # The page, built before this step
@@ -292,70 +292,64 @@ jobs:
           name: rpm-${{ matrix.arch }}
           path: output/*.rpm
 
-  build-container:
-    needs: [version, checks]
+  # What Meepearl is made of, as tools that look for known flaws read it. Apart
+  # from the job that publishes: these programs are not in Meepearl's own locks,
+  # and have nothing to write with here.
+  components:
+    needs: version
     runs-on: ubuntu-latest
-    # Pushes the image to ghcr.io with the workflow's own token.
-    permissions:
-      contents: read
-      packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          fetch-depth: 0
+          node-version: "22"
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+      - name: List the components
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # The version of the tag, which is not the one in the sources.
+          sed -i "s/^version = .*/version = \"$VERSION\"/" pyproject.toml
+          npm --prefix frontend version --no-git-tag-version "$VERSION"
+          mkdir -p output
+          python3 -m venv /tmp/sbom
+          /tmp/sbom/bin/pip install --quiet cyclonedx-bom==9.0.2
+          /tmp/sbom/bin/cyclonedx-py poetry --only main \
+            --output-file output/mariner3d-server.cdx.json
+          # Not `npm sbom`, which leaves React out.
+          (cd frontend && npx --yes @cyclonedx/cyclonedx-npm@7.0.1 \
+            --package-lock-only --omit dev \
+            --output-file ../output/mariner3d-page.cdx.json)
+          grep --quiet '"name": "flask"' output/mariner3d-server.cdx.json
+          grep --quiet '"name": "react"' output/mariner3d-page.cdx.json
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-
-      - name: Extract version from tag
-        id: version
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Generate Docker metadata
-        id: meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+      - name: Upload the lists
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          images: |
-            ghcr.io/${{ github.repository }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=raw,value=latest
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push multi-platform image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64,linux/arm/v7
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          name: components
+          path: output/*.cdx.json
 
   release:
-    needs: [checks, build-deb, build-deb-armhf, build-rpm, build-container]
+    needs: [checks, build-deb, build-deb-armhf, build-rpm, components]
     runs-on: ubuntu-latest
-    # Creates the GitHub release the packages are downloaded from.
+    # Creates the GitHub release the packages are downloaded from, and says on
+    # GitHub's behalf that this workflow built them.
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - name: Download all artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: "{mariner3d-*,deb-*,rpm-*}"
+          pattern: "{mariner3d-*,deb-*,rpm-*,components}"
           path: packages-raw
           merge-multiple: false
 
@@ -368,7 +362,7 @@ jobs:
           set -euo pipefail
           mkdir -p packages
           shopt -s nullglob
-          files=(packages-raw/*/*.deb packages-raw/*/*.rpm)
+          files=(packages-raw/*/*.deb packages-raw/*/*.rpm packages-raw/*/*.cdx.json)
           debs=(packages-raw/*/*.deb)
           if [ "${#debs[@]}" -eq 0 ]; then
             echo "ERROR: no .deb under packages-raw" >&2
@@ -382,12 +376,21 @@ jobs:
             fi
             cp "$file" packages/
           done
+          # The list a Meepearl reads to update itself, for its owner to sign.
+          dist/make-update-list "${GITHUB_REF_NAME#v}" packages
           ls -la packages
 
-      - name: Create GitHub Release
+      - name: Attest where the files come from
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: packages/*
+
+      # A draft: the version is out once its list is signed, on a computer
+      # that is not GitHub's (docs/contributing.rst). The Docker image is made
+      # then (publish-image.yaml).
+      - name: Create the draft of the GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          files: |
-            packages/*.deb
-            packages/*.rpm
+          draft: true
+          files: packages/*
           generate_release_notes: true

@@ -434,6 +434,8 @@ class StartupTest(TestCase):
             serve = self._started()
         # Only who is signed in gets a body taken in.
         self.assertLessEqual(serve.call_args.kwargs["connection_limit"], 64)
+        # select() counts no further than a thousand: past it, all would end.
+        self.assertTrue(serve.call_args.kwargs["asyncore_use_poll"])
 
     def test_uploads_wait_on_the_drive_not_in_memory(self) -> None:
         # The web server keeps an upload in a temporary file until it is

@@ -17,7 +17,7 @@ authors = [
 mariner = 'mariner.cli:main'
 
 [tool.poetry.dependencies]
-aiohttp = "^3.9"
+aiohttp = "^3.14"
 flask = "^3.0"
 flask-caching = "^2.1"
 Flask-WTF = "^1.2"
@@ -43,5 +43,5 @@ pyre-check = "0.9.25"
 pre-commit = "^4.5.1"
 
 [build-system]
-requires = ["poetry>=1.0.10"]
-build-backend = "poetry.masonry.api"
+requires = ["poetry-core==2.4.0"]
+build-backend = "poetry.core.masonry.api"

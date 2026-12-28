@@ -167,6 +167,28 @@ ce compte ne peut pas être renommé depuis sa propre session, qui est celle où
 vous êtes. Préparez de nouveau la carte microSD avec un autre nom de compte
 (voir :doc:`flash-the-card`), puis refaites cette page depuis le début.
 
+Vérifier d'abord le fichier
+---------------------------
+
+Ce n'est pas obligatoire, mais vous pouvez vous assurer qu'un fichier est bien celui
+que ce projet a fabriqué. La page des versions propose aussi
+``mariner3d-update.txt``, la liste des fichiers ``.deb`` avec leurs empreintes, et sa
+signature, ``mariner3d-update.txt.sig``. Téléchargez les deux à côté du paquet, avec
+une clé du projet (un fichier ``.pem`` de `dist/update-keys
+<https://github.com/jpreculeau/meepearl/tree/master/dist/update-keys>`_), puis :
+
+.. code-block:: console
+
+   $ openssl pkeyutl -verify -rawin -pubin -inkey <key>.pem -in mariner3d-update.txt -sigfile mariner3d-update.txt.sig
+   $ sha256sum mariner3d_<version>-1+trixie_arm64.deb
+   $ cat mariner3d-update.txt
+
+La première commande dit ``Signature Verified Successfully`` (signature vérifiée), et
+l'empreinte que donne la deuxième est dans la liste, sur la ligne de votre version de
+Debian et de votre architecture. Pour n'importe quel fichier, le ``.rpm`` compris, la
+commande de GitHub dit s'il a été fabriqué par le workflow de ce projet : ``gh
+attestation verify <file> --repo jpreculeau/meepearl``.
+
 Installer un fichier plus récent
 --------------------------------
 
@@ -228,14 +250,18 @@ publiée sur le GitHub Container Registry :
        --device /dev/ttyUSB0:/dev/serial0 \
        -v /mnt/usb_share:/mnt/usb_share \
        -v mariner-state:/var/lib/mariner \
-       -p 5000:5000 \
-       -p 5443:5443 \
+       -p 0.0.0.0:5000:5000 \
+       -p 0.0.0.0:5443:5443 \
        ghcr.io/jpreculeau/meepearl
 
 L'image lit le port série de l'imprimante à ``/dev/serial0`` (le
 ``serial_port`` de son ``config.toml``) : l'option de périphérique lui donne
 donc le port de votre machine hôte, ici ``/dev/ttyUSB0``, sous ce nom.
 Changez la partie de gauche pour votre port.
+
+Gardez le ``0.0.0.0:`` devant les ports : sans lui, un visiteur venu en IPv6 peut
+passer pour un ordinateur de la maison (voir
+:ref:`Quand Internet passe pour le réseau local`).
 
 Le volume ``mariner-state`` garde le mot de passe de Meepearl, la clé de ses
 sessions et les réglages changés depuis sa page : sans lui, ils sont perdus à

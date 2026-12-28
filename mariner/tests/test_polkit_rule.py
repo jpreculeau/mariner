@@ -11,6 +11,7 @@ from mariner.tests.folders import remove_tree
 
 ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
 RULE: pathlib.Path = ROOT / "dist" / "polkit" / "50-mariner3d.rules"
+UPDATE_RULE: pathlib.Path = RULE.with_name("50-mariner3d-update.rules")
 
 # What polkit does with the rule, played with a stand-in for its `polkit`
 # object: the rules are collected, then each is asked about every
@@ -96,8 +97,12 @@ class PolkitRuleTest(TestCase):
             ("mariner", manage, {**update, "unit": "mariner3d-update-resume.service"}),
             ("mariner", "org.freedesktop.systemd1.manage-unit-files", update),
         ]
-        _, answers = _ask(asked)
+        _, answers = _ask(asked, UPDATE_RULE)
         expect(answers).to_equal(["yes"] + [None] * 6)
+        # Which is a file of its own, for the packages that have the service:
+        # where there is none, the name is free for anything to take.
+        _, answers = _ask(asked)
+        expect(answers).to_equal([None] * 7)
 
     def test_nobody_else_is_given_it(self) -> None:
         users = ["root", "pi", "marinerx", "Meepearl", ""]
@@ -105,25 +110,27 @@ class PolkitRuleTest(TestCase):
         expect(answers).to_equal([None] * len(users))
 
     def test_it_is_one_rule_that_grants_or_stays_silent(self) -> None:
-        text = RULE.read_text()
-        expect(text.count("polkit.addRule(")).to_equal(1)
-        # It never refuses and never asks to authenticate: what it does
-        # not grant is left to the rest of the system.
-        expect("polkit.Result.NO" in text).to_equal(False)
-        expect("AUTH_" in text).to_equal(False)
-        expect(re.findall(r"polkit\.Result\.\w+", text)).to_equal(
-            ["polkit.Result.YES"] * 2
-        )
+        for rule in (RULE, UPDATE_RULE):
+            text = rule.read_text()
+            expect(text.count("polkit.addRule(")).to_equal(1)
+            # It never refuses and never asks to authenticate: what it does
+            # not grant is left to the rest of the system.
+            expect("polkit.Result.NO" in text).to_equal(False)
+            expect("AUTH_" in text).to_equal(False)
+            expect(re.findall(r"polkit\.Result\.\w+", text)).to_equal(
+                ["polkit.Result.YES"]
+            )
 
     def test_it_is_written_in_the_javascript_polkit_understands(self) -> None:
         # polkit's interpreter is old: no arrow functions, let or const,
         # nor template strings.
-        text = RULE.read_text()
+        text = RULE.read_text() + UPDATE_RULE.read_text()
         for newer in ("=>", "let ", "const ", "`"):
             expect((newer, newer in text)).to_equal((newer, False))
 
     def test_it_says_in_plain_words_what_it_grants(self) -> None:
-        expect(RULE.read_text().lstrip().startswith("//")).to_equal(True)
+        for rule in (RULE, UPDATE_RULE):
+            expect(rule.read_text().lstrip().startswith("//")).to_equal(True)
 
 
 class RefusingRuleTest(TestCase):

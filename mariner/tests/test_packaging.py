@@ -42,6 +42,22 @@ class ServiceUnitTest(TestCase):
         expect(service["CacheDirectory"]).to_equal("mariner")
         expect(service["CacheDirectoryMode"]).to_equal("0700")
 
+    def test_no_right_or_call_it_has_no_use_for_is_left_to_it(self) -> None:
+        service = _service(UNITS[0])
+        expect(service["CapabilityBoundingSet"]).to_equal("")
+        expect(service["SystemCallFilter"]).to_equal("@system-service")
+        # A call that is not let through is refused, not the end of Meepearl.
+        expect(service["SystemCallErrorNumber"]).to_equal("EPERM")
+        # The way to Home Assistant and to the printer, to the login manager,
+        # and the question of which addresses this computer has.
+        expect(service["RestrictAddressFamilies"].split()).to_equal(
+            ["AF_UNIX", "AF_INET", "AF_INET6", "AF_NETLINK"]
+        )
+        # Either would take the serial port away: ProtectClock lists one
+        # device that may be used, and all the others are then shut.
+        for harmful in ("ProtectClock", "PrivateDevices", "DevicePolicy"):
+            expect((harmful, harmful in service)).to_equal((harmful, False))
+
     def test_it_is_started_again_when_it_stops(self) -> None:
         # Also how it is restarted from the page, after a change of
         # settings: it stops, and is started again.
@@ -222,7 +238,7 @@ class PageBuildTest(TestCase):
         release = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
         for job, following in (
             ("build-deb-armhf", "build-rpm"),
-            ("build-rpm", "build-container"),
+            ("build-rpm", "components"),
         ):
             text = release.split(f"\n  {job}:", 1)[1].split(f"\n  {following}:", 1)[0]
             in_the_distribution = text.split("docker run", 1)[1]
@@ -264,7 +280,8 @@ def _control_field(name: str) -> str:
 # What each job of a workflow may do beyond reading the repository.
 _JOBS_THAT_WRITE = {
     "build-container": {"contents": "read", "packages": "write"},
-    "release": {"contents": "write"},
+    # Creates the draft, and attests where its files come from.
+    "release": {"contents": "write", "id-token": "write", "attestations": "write"},
     # Publishes the documentation: the page, and the token that proves to
     # the host of the pages whose workflow asks.
     "deploy-pages": {"pages": "write", "id-token": "write"},
@@ -402,12 +419,17 @@ class PackageIdentityTest(TestCase):
         # The registry of the place the code is in takes the workflow's
         # own token; any other would need an account and a secret this
         # repository does not have, and the release would stop there.
-        release = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
-        job = release.split("\n  build-container:", 1)[1].split("\n  release:", 1)[0]
+        release = _workflow("release.yaml")
+        job = _workflow("publish-image.yaml").split("\n  build-container:", 1)[1]
         listed = job.split("images: |\n", 1)[1].split("tags:", 1)[0]
         images = [line.strip() for line in listed.splitlines() if line.strip()]
         expect(images).to_equal(["ghcr.io/${{ github.repository }}"])
-        expect("DOCKERHUB" in release).to_equal(False)
+        expect("DOCKERHUB" in release + job).to_equal(False)
+        # Once the owner publishes the version, not when it is a draft.
+        expect("docker/build-push-action" in release).to_equal(False)
+        expect(
+            "  release:\n    types: [published]\n" in _workflow("publish-image.yaml")
+        ).to_equal(True)
 
     def test_the_install_instructions_use_the_downloaded_file(self) -> None:
         # Installing from a file needs no repository, key or source line
@@ -491,7 +513,10 @@ class BuildScriptTest(TestCase):
 
         # The checks of a change, on the commit of the tag.
         jobs = yaml.safe_load(_workflow("release.yaml"))["jobs"]
-        expect(jobs["checks"]["uses"]).to_equal("./.github/workflows/ci.yaml")
+        image = yaml.safe_load(_workflow("publish-image.yaml"))["jobs"]
+        for workflow in (jobs, image):
+            expect(workflow["checks"]["uses"]).to_equal("./.github/workflows/ci.yaml")
+        jobs["build-container"] = image["build-container"]
         checks = yaml.safe_load(_workflow("ci.yaml"))
         # PyYAML reads the key `on` as True.
         expect("workflow_call" in checks.get("on", checks.get(True))).to_equal(True)
@@ -504,9 +529,17 @@ class BuildScriptTest(TestCase):
         for name in publish:
             expect((name, "checks" in jobs[name]["needs"])).to_equal((name, True))
 
+    def test_a_release_waits_for_its_list_to_be_signed(self) -> None:
+        # By its owner, on another computer: until then nobody is given it.
+        release = _workflow("release.yaml").split("\n  release:\n", 1)[1]
+        made = release.index("dist/make-update-list")
+        attested = release.index("actions/attest-build-provenance@")
+        drafted = release.index("draft: true")
+        expect(made < attested < drafted).to_equal(True)
+
     def test_the_armhf_package_is_checked_as_the_others_are(self) -> None:
         armhf = _job(_workflow("release.yaml"), "build-deb-armhf", "build-rpm")
-        made, checked = armhf.split("source dist/build-deb.sh --lib", 1)
+        made, checked = armhf.rsplit("source dist/build-deb.sh --lib", 1)
         expect("dpkg-buildpackage" in made).to_equal(True)
         for check in ("check_contents", "check_scripts", "check_dependencies"):
             expect((check, f'{check} "$deb"' in checked)).to_equal((check, True))
@@ -973,6 +1006,25 @@ class BuildScriptTest(TestCase):
         expect(self._python_version("2.0.0")).to_equal("2.0.0")
         expect(self._python_version("1.2.3")).to_equal("1.2.3")
 
+    def test_the_image_is_made_with_the_tools_the_packages_are_made_with(self) -> None:
+        image = (ROOT / "Dockerfile").read_text()
+        for tool, variable in (
+            ("poetry", "POETRY_VERSION"),
+            ("poetry-plugin-export", "POETRY_EXPORT_VERSION"),
+        ):
+            pinned = re.search(rf"^{variable}=(\S+)$", SCRIPT.read_text(), re.M)
+            assert pinned is not None
+            expect((tool, f" {tool}=={pinned[1]}" in image)).to_equal((tool, True))
+
+    def test_nothing_is_built_with_the_last_poetry_there_is(self) -> None:
+        release = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
+        for text in (release, SCRIPT.read_text()):
+            expect("install.python-poetry.org" in text).to_equal(False)
+            expect("poetry self add" in text).to_equal(False)
+        # The fingerprints of the lock go with the versions, but for ARMv6.
+        expect("--without-hashes" in SCRIPT.read_text()).to_equal(False)
+        expect(release.count("--without-hashes")).to_equal(1)
+
     def test_the_rules_unpack_the_file_poetry_makes(self) -> None:
         # Poetry's file is mariner-<python version>.tar.gz; the rules know
         # the Debian version, and spell it the same way.
@@ -990,6 +1042,7 @@ class BuildScriptTest(TestCase):
 
 DEBIAN: pathlib.Path = ROOT / "dist" / "debian"
 RULE_PLACE = "usr/share/polkit-1/rules.d/50-mariner3d.rules"
+UPDATE_RULE_PLACE = "usr/share/polkit-1/rules.d/50-mariner3d-update.rules"
 # What the renewal of the certificate adds to the package, by place.
 ACME_PLACES = {
     "lib/systemd/system/mariner3d-acme-renew.service": "",
@@ -1232,6 +1285,9 @@ class PolkitRuleShippedTest(TestCase):
         expect(
             "polkit/50-mariner3d.rules usr/share/polkit-1/rules.d/" in installed
         ).to_equal(True)
+        expect(
+            "polkit/50-mariner3d-update.rules usr/share/polkit-1/rules.d/" in installed
+        ).to_equal(True)
         expect((DEBIAN.parent / "polkit" / "50-mariner3d.rules").is_file()).to_equal(
             True
         )
@@ -1244,6 +1300,9 @@ class PolkitRuleShippedTest(TestCase):
         expect(
             "%{_datadir}/polkit-1/rules.d/50-mariner3d.rules" in files.splitlines()
         ).to_equal(True)
+        # Not the one of the update: this package has no such service.
+        expect("50-mariner3d-update" in spec).to_equal(False)
+        expect("mariner3d-update.service" in spec).to_equal(False)
 
     def test_the_package_recommends_what_answers_for_the_rule(self) -> None:
         # Recommended, not required: without it the buttons are refused,
@@ -1278,8 +1337,41 @@ class PolkitRuleShippedTest(TestCase):
             expect(done.returncode).to_equal(1)
             expect("50-mariner3d" in done.stderr).to_equal(True)
             wanted[RULE_PLACE] = ""
+            wanted[UPDATE_RULE_PLACE] = ""
             with_rule = _make_deb(pathlib.Path(folder) / "with", wanted, {})
             expect(_check("check_contents", with_rule).returncode).to_equal(0)
+
+    def test_a_version_is_not_made_without_a_key_to_check_updates_with(self) -> None:
+        # It could not be updated from its page, ever.
+        wanted: Dict[str, Optional[str]] = {
+            "etc/mariner/config.toml": "",
+            "etc/mariner/config.d": None,
+            "opt/venvs/mariner3d/dist/index.html": "",
+            "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
+            "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
+            "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
+            "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
+            "lib/systemd/system/mariner3d.service": "",
+            "usr/sbin/mariner3d-setup-pi": "",
+            "usr/lib/mariner3d/update-keys/README": "",
+            RULE_PLACE: "",
+            UPDATE_RULE_PLACE: "",
+            **ACME_PLACES,
+            **FIREWALL_PLACES,
+        }
+        version = {"Version": "2.0.0-1+trixie"}
+        with tempfile.TemporaryDirectory() as folder:
+            top = pathlib.Path(folder)
+            done = _check("check_contents", _make_deb(top / "none", wanted, version))
+            expect(done.returncode).to_equal(1)
+            expect("dist/update-keys" in done.stderr).to_equal(True)
+            # A build to try may do without.
+            trial = {"Version": "2.0.0~dev7-1+trixie"}
+            done = _check("check_contents", _make_deb(top / "trial", wanted, trial))
+            expect((done.stderr, done.returncode)).to_equal(("", 0))
+            wanted["usr/lib/mariner3d/update-keys/meepearl-1.pem"] = ""
+            done = _check("check_contents", _make_deb(top / "one", wanted, version))
+            expect((done.stderr, done.returncode)).to_equal(("", 0))
 
     def test_the_check_of_the_contents_fails_without_the_folder_of_drop_ins(
         self,
@@ -1295,6 +1387,7 @@ class PolkitRuleShippedTest(TestCase):
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
                 RULE_PLACE: "",
+                UPDATE_RULE_PLACE: "",
                 **ACME_PLACES,
                 **FIREWALL_PLACES,
             }
@@ -1345,7 +1438,7 @@ def _make_deb(
             place.write_text(text)
     control = {
         "Package": "mariner3d",
-        "Version": "1.0",
+        "Version": "1.0~dev1",
         "Architecture": "all",
         "Maintainer": "x <x@example.org>",
         "Description": "test",
@@ -2673,6 +2766,7 @@ class CertificateWrapperShippedTest(TestCase):
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
                 RULE_PLACE: "",
+                UPDATE_RULE_PLACE: "",
                 **FIREWALL_PLACES,
             }
             expected = {
@@ -2775,6 +2869,7 @@ class FirewallShippedTest(TestCase):
                 "lib/systemd/system/mariner3d.service": "",
                 "usr/sbin/mariner3d-setup-pi": "",
                 RULE_PLACE: "",
+                UPDATE_RULE_PLACE: "",
                 **ACME_PLACES,
             }
             for index, (place, _) in enumerate(FIREWALL_PLACES.items()):

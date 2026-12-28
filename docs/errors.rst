@@ -45,7 +45,7 @@ Signing in
      - ``code_not_set``
      - Sign in from the local network and set up the one-time code in the settings, or run ``sudo mariner set-code`` on the computer. See :ref:`The one-time code`.
 
-   * - Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.
+   * - Signing in from the Internet with the password is closed, after too many failed attempts, until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.
      - ``code_locked``
      - Sign in from the local network: signing in from the Internet with the password then opens again. Meanwhile an access key still signs in. See :ref:`The one-time code`.
 

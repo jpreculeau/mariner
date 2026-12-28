@@ -20,7 +20,11 @@ redirige vers lui, une partie de ce qu'il fait reste réservée au réseau local
      chez certains fournisseurs d'accès, des inconnus passent pour des
      ordinateurs de la maison ;
    - gardez l'horloge du Raspberry Pi à l'heure (elle l'est, sur un Raspberry Pi
-     qui accède à Internet) : le code à usage unique en dépend.
+     qui accède à Internet) : le code à usage unique en dépend ;
+   - gardez le système lui-même à jour, pas seulement Meepearl : ``sudo apt
+     update``, puis ``sudo apt full-upgrade``. Le paquet
+     ``unattended-upgrades`` (``sudo apt install unattended-upgrades``) installe
+     tout seul les corrections de sécurité.
 
 Ce qui est réservé au réseau local
 ----------------------------------
@@ -690,7 +694,13 @@ Meepearl ne peut pas empêcher des inconnus de peser sur sa porte. Il les empêc
 de vous fermer l'accès chez vous, et de faire tomber Meepearl :
 
 - sur les 64 connexions qu'il accepte à la fois, Internet en occupe 24 au plus,
-  et une adresse 8 : le réseau local trouve toujours de la place ;
+  et une adresse 8 : ce qui vient de là ne prend jamais la place du réseau
+  local ;
+- un appareil du réseau local en occupe 36 au plus, pour qu'un seul appareil
+  déréglé ne ferme pas l'accès aux autres. Un relais installé sur un autre
+  ordinateur de la maison compte pour un seul appareil, quels que soient ceux pour
+  qui il parle : réglez-le pour garder ouvertes ses connexions à Meepearl, et en
+  petit nombre ;
 - une adresse ouvre 30 nouvelles connexions en dix secondes au plus, tout
   Internet 150 : chacune en HTTPS coûte un peu de travail au Raspberry Pi ;
 - une connexion venue d'Internet qui ne demande rien en dix secondes est fermée,
@@ -709,8 +719,11 @@ de vous fermer l'accès chez vous, et de faire tomber Meepearl :
   coupé.
 
 Les connexions refusées sont comptées dans le journal, une ligne par minute au
-plus. De tout cela, les adresses du réseau local ne connaissent que la minute
-accordée à un lecteur qui ne lit rien.
+plus. De tout cela, les adresses du réseau local ne connaissent que les 36
+connexions d'un appareil et la minute accordée à un lecteur qui ne lit rien. Le
+port de SDCP, auquel parlent les trancheurs, accepte 64 connexions, dont 16 d'un
+même appareil, ferme celles qui ne demandent rien en une demi-minute, et reçoit
+8 fichiers à la fois d'un même appareil.
 
 Un petit ordinateur a tout de même ses limites : un flot assez large remplit la
 ligne elle-même, et plus rien ne répond de l'extérieur tant qu'il ne s'arrête
@@ -762,7 +775,7 @@ dit au démarrage.
 Quand Internet passe pour le réseau local
 -----------------------------------------
 
-Trois configurations font passer des visiteurs pour des visiteurs locaux, et
+Quatre configurations font passer des visiteurs pour des visiteurs locaux, et
 ``not_local`` est là pour elles. Pour savoir si la vôtre en est une : redirigez
 le port, ouvrez la page depuis un téléphone **en données mobiles, pas sur le
 Wi-Fi de la maison**, et regardez. Si la page demande le code à usage unique (ou
@@ -790,3 +803,9 @@ le Raspberry Pi` propose le même test.
   et utilisez un VPN.
 - **Un tunnel ou un relais sur ce Raspberry Pi même** (cloudflared, un proxy
   inverse) : tout arrive de ``127.0.0.1``. Réglez ``not_local = ["127.0.0.1"]``.
+- **Docker, en IPv6.** Là où les ports sont publiés sans adresse
+  (``-p 5443:5443``), un visiteur venu en IPv6 arrive avec l'adresse du pont de
+  Docker lui-même, ``172.17.0.1`` le plus souvent. Publiez-les en IPv4 seulement,
+  comme le fait :doc:`install` (``-p 0.0.0.0:5443:5443``). S'il vous faut IPv6,
+  réglez ``not_local = ["172.17.0.1"]`` : les trancheurs qui viennent en IPv6 sont
+  alors refusés aussi.

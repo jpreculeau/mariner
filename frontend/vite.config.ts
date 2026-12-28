@@ -38,6 +38,8 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
+    // What the page is made of, with the licences that ask to go with it.
+    license: { fileName: "licenses/page.md" },
     // The browsers the page has always run in. Left to itself, the
     // build tool now aims at newer ones only, and a phone or tablet
     // a few years old would be shown a page without its layout.

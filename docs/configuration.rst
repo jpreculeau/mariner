@@ -231,6 +231,9 @@ Meepearl serves its page over HTTPS by itself. :doc:`https` shows what the brows
    * - ``[https] key``
      - not set
      - The path of the key of that certificate. Both files have to be readable by Meepearl's account, the key by nobody else.
+   * - ``[https] strict_transport``
+     - ``false``
+     - Whether browsers are told to go to ``public_name`` over HTTPS alone, for a year from their last visit. See :ref:`HTTPS alone at the public name` before you switch it on. Anything else than ``true`` is taken for false, and the log says so.
 
 The [internet] section
 ~~~~~~~~~~~~~~~~~~~~~~

@@ -4,7 +4,8 @@ name: CI
 # yamllint disable-line rule:truthy
 on:
   pull_request:
-  # And before a release publishes anything (release.yaml).
+  # And before a release publishes anything (release.yaml,
+  # publish-image.yaml).
   workflow_call:
   # Once a week as well: an advisory that appears against a dependency is
   # seen without waiting for a change to be proposed.
@@ -120,9 +121,29 @@ jobs:
       - name: Build the guide of the page, in both
         run: docs/_guide/build.sh docs/_build/guide
 
+  # The Docker image, made and started: a release publishes it.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: docker build --tag meepearl .
+      - name: Start it, and ask for its page
+        run: |
+          set -euo pipefail
+          docker run --detach --name meepearl -p 127.0.0.1:5443:5443 meepearl
+          for _ in $(seq 30); do
+            page=$(curl --silent --insecure --fail https://127.0.0.1:5443/ || true)
+            if grep --quiet '<title>' <<<"$page"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs meepearl
+          exit 1
+
   codecov:
     # Not for a release, which would wait for it and tell it nothing new.
-    if: github.event_name != 'push'
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     needs: [backend-build, frontend-build]
     steps:

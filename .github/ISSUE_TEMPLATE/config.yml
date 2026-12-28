@@ -1,6 +1,10 @@
 ---
 blank_issues_enabled: false
 contact_links:
+  - name: A security flaw
+    url: https://github.com/jpreculeau/meepearl/security/advisories/new
+    about: >-
+      Report it in private, not in an issue. See SECURITY.md.
   - name: Troubleshooting
     url: https://jpreculeau.github.io/meepearl/troubleshooting.html
     about: >-

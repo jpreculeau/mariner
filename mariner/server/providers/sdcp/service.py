@@ -11,7 +11,7 @@ import socket
 import threading
 import time
 import warnings
-from typing import Any, Dict, List, Optional, Set, cast
+from typing import Any, Dict, List, Optional, Set, Tuple, cast
 
 from aiohttp import WSMsgType, multipart, web
 from pyre_extensions import none_throws
@@ -28,7 +28,7 @@ from mariner.server.providers.sdcp.history import (
     TaskStatus,
     recorder,
 )
-from mariner.server.providers.sdcp.uploads import UploadManager
+from mariner.server.providers.sdcp.uploads import IDLE_TRANSFER_SECS, UploadManager
 from mariner.server.wear import Exposure
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -36,6 +36,24 @@ logger: logging.Logger = logging.getLogger(__name__)
 # aiohttp rejects bodies over client_max_size. Chunks are ~1MB plus multipart
 # overhead; allow generous headroom for clients that use a larger packet size.
 MAX_UPLOAD_BODY: int = 16 * 1024 * 1024
+
+# Connections held at once, and how long one is kept that asks for nothing,
+# from its beginning or after an answer (a slicer that listens for the
+# status is not one of these). A slicer opens a few. Each is a file held
+# open, of which the whole of Meepearl has only so many. One device holds
+# part of them alone, for the others to find room.
+CONNECTION_LIMIT: int = 64
+CONNECTIONS_PER_CLIENT: int = 16
+IDLE_CONNECTION_SECS: float = 30.0
+# How long the rest of a request can take to come: past it, the transfer it
+# is part of would have been given up on.
+UPLOAD_BODY_SECS: float = IDLE_TRANSFER_SECS
+# How long a client can leave unread what it is sent. The others wait for
+# it meanwhile.
+SEND_SECS: float = 5.0
+
+# What a slicer can call the printer. The name goes in one datagram.
+MAX_NAME_LENGTH: int = 64
 
 # How long a finished print stays in the status as STOPPED or COMPLETE. The
 # client asks for its details on every status push (a few seconds apart) and
@@ -80,6 +98,66 @@ def _not_for_other_sites(response: Any) -> None:
     for name, value in origin.ANSWER_HEADERS.items():
         if name not in response.headers:
             response.headers[name] = value
+
+
+def _from(transport: Any) -> str:
+    """The address at the other end of *transport*."""
+    peer = transport.get_extra_info("peername") if transport is not None else None
+    return str(peer[0]) if peer else ""
+
+
+_turned_away: refusals.Sparingly = refusals.Sparingly()
+
+
+class _Admission(asyncio.Protocol):
+    """Who a connection meets first: handed over to the server if there is
+    room for it, closed if there is not.
+
+    Looked at here and not when the connection is accepted, where neither
+    its address nor the others accepted with it are known.
+    """
+
+    def __init__(self, server: web.Server) -> None:
+        self._server = server
+
+    def connection_made(self, transport: asyncio.BaseTransport) -> None:
+        opened = cast(asyncio.Transport, transport)
+        address = _from(opened)
+        held = [_from(one.transport) for one in self._server.connections]
+        if (
+            len(held) >= CONNECTION_LIMIT
+            or held.count(address) >= CONNECTIONS_PER_CLIENT
+        ):
+            unwritten = _turned_away.unwritten("connections")
+            if unwritten is not None:
+                logger.warning(
+                    "SDCP: too many connections, one from %s was turned away "
+                    "(%d more since this was last said)",
+                    address,
+                    unwritten,
+                )
+            opened.abort()
+            return
+        handler = self._server()
+        opened.set_protocol(handler)
+        handler.connection_made(opened)
+
+
+class _Port(web.TCPSite):
+    """The port, with room for so many connections and no more."""
+
+    def __init__(self, runner: web.AppRunner, host: str, port: int) -> None:
+        super().__init__(runner, host, port)
+        self._where: Tuple[str, int] = (host, port)
+
+    async def start(self) -> None:
+        # What the site makes of a connection, for those there is room for.
+        # BaseSite notes the site; the rest is what TCPSite would have done.
+        await web.BaseSite.start(self)
+        server: web.Server = none_throws(self._runner.server)
+        self._server = await asyncio.get_running_loop().create_server(
+            lambda: _Admission(server), *self._where
+        )
 
 
 @web.middleware
@@ -147,6 +225,8 @@ class SDCPService:
         # The address each connected client speaks from, which is what its
         # file transfers are known by.
         self._addresses: Dict[web.WebSocketResponse, str] = {}
+        # What each speaks through, to cut off one that reads nothing.
+        self._transports: Dict[web.WebSocketResponse, Any] = {}
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._thread: Optional[threading.Thread] = None
         self._last_status: Optional[Dict[str, Any]] = None
@@ -227,9 +307,13 @@ class SDCPService:
 
     async def _start_http(self, port: int) -> Optional[web.AppRunner]:
         silence_upload_parser()
-        runner = web.AppRunner(self._application(), access_log=None)
+        runner = web.AppRunner(
+            self._application(),
+            access_log=None,
+            keepalive_timeout=IDLE_CONNECTION_SECS,
+        )
         await runner.setup()
-        site = web.TCPSite(runner, "0.0.0.0", port)
+        site = _Port(runner, "0.0.0.0", port)
         try:
             await site.start()
         except OSError as exc:
@@ -281,6 +365,7 @@ class SDCPService:
         await ws.prepare(request)
         self._clients.add(ws)
         self._addresses[ws] = request.remote or ""
+        self._transports[ws] = request.transport
         logger.info("SDCP: client connected from %s", request.remote)
 
         try:
@@ -314,6 +399,7 @@ class SDCPService:
         finally:
             self._clients.discard(ws)
             self._addresses.pop(ws, None)
+            self._transports.pop(ws, None)
             logger.info("SDCP: client disconnected from %s", request.remote)
         return ws
 
@@ -411,6 +497,10 @@ class SDCPService:
 
         if cmd == constants.Cmd.CHANGE_NAME:
             name = str(data.get("Name", "")).strip()
+            if len(name) > MAX_NAME_LENGTH or not name.isprintable():
+                logger.warning("SDCP: refusing a printer name: %.200r", name)
+                await self._reply(ws, cmd, {"Ack": 1}, request_id)
+                return
             if name:
                 # Runtime only: the display name lives in config.toml, which
                 # the service does not rewrite.
@@ -646,12 +736,11 @@ class SDCPService:
                 continue
             try:
                 payload = await self._status_payload()
+                if payload != self._last_status:
+                    self._last_status = payload
+                    await self._broadcast(messages.status(payload))
             except Exception:
                 logger.exception("SDCP: status poll failed")
-                continue
-            if payload != self._last_status:
-                self._last_status = payload
-                await self._broadcast(messages.status(payload))
 
     async def _broadcast(self, message: Dict[str, Any]) -> None:
         for ws in list(self._clients):
@@ -664,9 +753,26 @@ class SDCPService:
         if ws.closed:
             self._clients.discard(ws)
             return
+        sending = asyncio.ensure_future(ws.send_str(text))
         try:
-            await ws.send_str(text)
-        except (ConnectionResetError, RuntimeError) as exc:
+            # Not cancelled when it takes too long: aiohttp has all who send
+            # to one client wait on one thing, and each would be cancelled
+            # with it, what tells the others the status included. It ends by
+            # itself once the connection is cut.
+            await asyncio.wait_for(asyncio.shield(sending), SEND_SECS)
+        except asyncio.TimeoutError:
+            sending.add_done_callback(
+                lambda ended: ended.cancelled() or ended.exception()
+            )
+            logger.warning(
+                "SDCP: a client reads nothing of what it is sent, cut off: %s",
+                self._addresses.get(ws, ""),
+            )
+            self._clients.discard(ws)
+            transport = self._transports.pop(ws, None)
+            if transport is not None:
+                transport.abort()
+        except (ConnectionError, RuntimeError) as exc:
             logger.debug("SDCP: dropping client: %s", exc)
             self._clients.discard(ws)
 
@@ -675,7 +781,7 @@ class SDCPService:
     async def _handle_upload(self, request: web.Request) -> web.Response:
         form: Any
         try:
-            form = await request.post()
+            form = await asyncio.wait_for(request.post(), UPLOAD_BODY_SECS)
         except Exception as exc:
             logger.warning("SDCP: malformed upload request: %r", exc)
             return web.json_response(

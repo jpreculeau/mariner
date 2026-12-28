@@ -606,13 +606,13 @@ also says "Everything else was done: only that folder was not touched.",
 nothing more is needed. For the folder Meepearl reads, the command says instead why its
 page is shut and what to do. See :ref:`When a command leaves a folder alone`.
 
-.. rubric:: "Too many wrong one-time codes…" when signing in from the Internet (error 403, ``code_locked``)
+.. rubric:: "Signing in from the Internet with the password is closed, after too many failed attempts…" when signing in from the Internet (error 403, ``code_locked``)
 
-The whole message is "Too many wrong one-time codes were sent with the right
-password: somebody else may know it. Signing in from the Internet with the
-password is closed until somebody signs in from the local network. An access
-key still signs in; the other ways out are in the documentation, under
-Troubleshooting." Ten wrong one-time codes were sent with the right password,
+The whole message is "Signing in from the Internet with the password is closed,
+after too many failed attempts, until somebody signs in from the local network.
+An access key still signs in; the other ways out are in the documentation, under
+Troubleshooting." The page does not say more to a stranger; the journal of
+sign-ins does ("Right password, wrong one-time code"). Ten wrong one-time codes were sent with the right password,
 with no sign-in between: either the owner's own slips (a code mistyped, or
 used a second time) or somebody who knows the password. Signing in from the
 Internet with the password is closed, and any of these opens it again:

@@ -233,6 +233,42 @@ télécharger demande d'être connecté à GitHub ; il arrive sous forme de ``.
 
 Une version publiée est faite par le même script, ``dist/build-deb.sh``.
 
+Publier une version
+~~~~~~~~~~~~~~~~~~~
+
+Une version est signée avec une clé qui ne va jamais sur GitHub : quelqu'un qui
+s'emparerait du compte ne pourrait pas faire installer à un Meepearl ce qu'il a
+fabriqué. Deux clés sont créées une fois, sur un ordinateur à vous, chacune sous un
+mot de passe, la seconde gardée ailleurs pour le jour où la première est perdue :
+
+::
+
+   $ openssl genpkey -algorithm ed25519 -aes256 -out meepearl-1.key
+   $ openssl pkey -in meepearl-1.key -pubout -out meepearl-1.pem
+
+Seuls les fichiers ``.pem``, qui sont publics, vont dans ``dist/update-keys``. Sans
+aucun, le paquet d'une version ne se fabrique pas.
+
+Envoyer une étiquette comme ``v2.0.0`` lance toutes les vérifications, fabrique les
+paquets et laisse une version **en brouillon**, que personne d'autre ne voit.
+Téléchargez-y ``mariner3d-update.txt``, vérifiez d'où il vient, puis signez-le :
+
+::
+
+   $ gh attestation verify mariner3d-update.txt --repo jpreculeau/meepearl
+   $ openssl pkeyutl -sign -rawin -inkey meepearl-1.key -in mariner3d-update.txt -out mariner3d-update.txt.sig
+
+Ajoutez ``mariner3d-update.txt.sig`` au brouillon et publiez-le : c'est seulement
+alors que les Meepearl installés la trouvent, et que l'image Docker de cette version
+est fabriquée et publiée. La signature est celle des paquets ; elle ne couvre pas
+l'image.
+
+Ce qui sert à fabriquer les paquets est figé : Poetry et son module à une version, et
+ce dont Meepearl dépend aux fichiers mêmes que nomme ``poetry.lock``, par leurs
+empreintes. Les paquets pour ``armhf`` font exception : leurs éléments viennent
+compilés pour le Pi Zero W de `piwheels <https://www.piwheels.org/>`_, dont les
+fichiers ne sont pas ceux du verrou ; seules leurs versions sont figées.
+
 
 Reprendre les travaux du projet d'origine
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

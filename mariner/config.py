@@ -418,6 +418,15 @@ def get_https_key() -> Optional[str]:
     return own[1] if own else None
 
 
+def get_https_strict() -> bool:
+    """Whether browsers are told to go to the public name over HTTPS alone.
+
+    ``strict_transport`` under ``[https]``. Off unless asked for: a browser
+    that was told keeps to it for a year.
+    """
+    return _https().get("strict_transport") is True
+
+
 def _internet() -> MutableMapping[str, object]:
     section = _get_config().get("internet")
     return section if isinstance(section, dict) else {}
@@ -573,6 +582,13 @@ def ignored_settings() -> List[str]:
         found.append(
             f"[https] port = {_https()['port']!r} is not a port (a whole "
             f"number from 1 to 65535): {DEFAULT_HTTPS_PORT} is used"
+        )
+    if "strict_transport" in _https() and not isinstance(
+        _https()["strict_transport"], bool
+    ):
+        found.append(
+            f"[https] strict_transport = {_https()['strict_transport']!r} is "
+            "neither true nor false: it stays off"
         )
     if ("certificate" in _https() or "key" in _https()) and not _own_certificate():
         found.append(

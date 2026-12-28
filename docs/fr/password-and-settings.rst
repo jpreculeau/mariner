@@ -10,10 +10,11 @@ Choisir le mot de passe
 -----------------------
 
 La première fois que la page est ouverte, elle demande de choisir un mot de
-passe : tapez-le deux fois, avec au moins 14 caractères. Quelques mots en font
-un bon mot de passe, et rien n'est exigé sur sa composition (les quelques mots
-de passe que tout le monde essaie en premier sont refusés). Un mot de passe plus
-court, choisi avec une version antérieure, ouvre toujours la page ; le prochain
+passe : tapez-le deux fois, avec au moins 14 caractères. Trois ou quatre
+mots sans rapport entre eux en font un bon. Ce que tout le monde essaie en premier
+est refusé : une rangée de touches, quelques caractères répétés, ou un ou deux
+mots courants, comme le nom d'une imprimante, avec quelques chiffres. Un mot de
+passe plus court, choisi avec une version antérieure, ouvre toujours la page ; le prochain
 mot de passe choisi devra être plus long. On le choisit depuis le réseau local
 ou avec ``sudo mariner set-password``, jamais depuis Internet (voir
 :doc:`internet`). La
@@ -880,7 +881,13 @@ sauvegardes et les images de la carte microSD là où vous garderiez le mot de
 passe. Si une copie a pu tomber entre de mauvaises mains, changez le mot de
 passe (depuis la page ou avec ``mariner set-password``) : Meepearl fabrique alors
 une nouvelle clé de session (``session.key``) et toute session faite avec
-l'ancienne est refusée.
+l'ancienne est refusée. Ce dossier ne contient pas que le mot de passe : configurez
+un nouveau code à usage unique, supprimez les clés d'accès que vous ne reconnaissez
+pas, remplacez le jeton de Home Assistant et les mots de passe des caméras et de
+l'imprimante, supprimez ``https-certificate.pem`` et ``https-key.pem`` pour que
+d'autres soient faits au prochain démarrage (un certificat à vous se redemande à
+celui qui l'a délivré), et remplacez le mot de passe ou la clé de votre fournisseur
+DNS si le script d'installation en a reçu un : il est gardé ailleurs sur la carte.
 
 Si Meepearl ne peut pas utiliser ce dossier, ou le mot de passe qui s'y trouve
 (ils appartiennent à un autre compte, après une copie faite avec ``root`` ou un

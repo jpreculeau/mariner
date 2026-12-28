@@ -155,6 +155,28 @@ from its own session, which is the one you are in. Prepare the card again
 with another account name (see :doc:`flash-the-card`), then go through this
 page again.
 
+Checking the file first
+-----------------------
+
+You need not, but you can make sure that a file is the one this project made.
+The releases page also has ``mariner3d-update.txt``, the list of the ``.deb``
+files with their fingerprints, and its signature, ``mariner3d-update.txt.sig``.
+Download both next to the package, with a key of the project (a ``.pem`` file
+of `dist/update-keys
+<https://github.com/jpreculeau/meepearl/tree/master/dist/update-keys>`_), then:
+
+.. code-block:: console
+
+   $ openssl pkeyutl -verify -rawin -pubin -inkey <key>.pem -in mariner3d-update.txt -sigfile mariner3d-update.txt.sig
+   $ sha256sum mariner3d_<version>-1+trixie_arm64.deb
+   $ cat mariner3d-update.txt
+
+The first command says ``Signature Verified Successfully``, and the fingerprint
+the second gives is in the list, on the line of your Debian release and
+architecture. For any file, the ``.rpm`` too, GitHub's own command tells
+whether it was built by this project's workflow: ``gh attestation verify <file>
+--repo jpreculeau/meepearl``.
+
 Installing a newer file
 -----------------------
 
@@ -213,14 +235,18 @@ Container Registry:
        --device /dev/ttyUSB0:/dev/serial0 \
        -v /mnt/usb_share:/mnt/usb_share \
        -v mariner-state:/var/lib/mariner \
-       -p 5000:5000 \
-       -p 5443:5443 \
+       -p 0.0.0.0:5000:5000 \
+       -p 0.0.0.0:5443:5443 \
        ghcr.io/jpreculeau/meepearl
 
 The image reads the printer's serial port at ``/dev/serial0`` (the
 ``serial_port`` of its ``config.toml``), so the device option gives it your host's
 port, here ``/dev/ttyUSB0``, under that name: change the left part to your
 port.
+
+Keep the ``0.0.0.0:`` before the ports: without it, a visitor who comes over
+IPv6 can pass for a computer of your house (see
+:ref:`When the Internet looks local`).
 
 The ``mariner-state`` volume keeps Meepearl's password, the key of its
 sessions and the settings changed from its page: without it they are lost

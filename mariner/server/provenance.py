@@ -129,6 +129,12 @@ def is_local(address: object) -> bool:
     return False
 
 
+def is_this_computer(address: object) -> bool:
+    """Whether *address* is that of a program on this very computer."""
+    read = _read(address)
+    return read is not None and read.is_loopback
+
+
 def local_only(what: str) -> Dict[str, str]:
     return {
         "code": "local_network_only",

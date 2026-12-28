@@ -397,6 +397,8 @@ def _no_room(what: str) -> Tuple[Response, int]:
 def add_protective_headers(response: Response) -> Response:
     for name, value in PROTECTIVE_HEADERS.items():
         response.headers.setdefault(name, value)
+    if https.is_strict_for(request.scheme, request.host):
+        response.headers.setdefault(*https.STRICT)
     if request.path.startswith(origin.GUARDED_PREFIXES):
         # The state of the printer and of the files changes by the second.
         response.headers.setdefault("Cache-Control", "no-store")

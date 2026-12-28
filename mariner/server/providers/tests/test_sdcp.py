@@ -47,7 +47,11 @@ from mariner.server.home_assistant import Event
 from mariner.server.printer_access import FileInUse
 from mariner.server.providers.sdcp import uploads
 from mariner.server.providers.sdcp.thumbnails import png_to_bmp
-from mariner.server.providers.sdcp.uploads import UploadManager
+from mariner.server.providers.sdcp.uploads import (
+    TRANSFERS,
+    TRANSFERS_PER_CLIENT,
+    UploadManager,
+)
 
 
 def _refusing_when(condition: Any, usage: Any = None) -> Any:
@@ -1402,9 +1406,10 @@ class UploadManagerTest(TestCase):
         total: int = 8,
         client: str = "",
         md5: str = "",
+        upload_uuid: str = "default",
     ) -> Any:
         return self.manager.handle_chunk(
-            upload_uuid="default",
+            upload_uuid=upload_uuid,
             filename=filename,
             offset=offset,
             total_size=total,
@@ -1454,6 +1459,22 @@ class UploadManagerTest(TestCase):
         expect(self._send(4, b"BBBB", client="10.0.0.2").completed).to_equal(True)
         expect(self._stored("model.ctb")).to_equal(b"BBBBBBBB")
         expect(os.listdir("/mnt/usb_share")).to_equal(["model.ctb"])
+
+    def test_so_many_at_once_from_one_client_and_no_more(self) -> None:
+        # Each holds a file open and part of the drive.
+        def begin(client: str, number: int) -> bool:
+            return self._send(0, b"AAAA", client=client, upload_uuid=f"id-{number}").ok
+
+        for number in range(TRANSFERS_PER_CLIENT):
+            expect(begin("10.0.0.1", number)).to_equal(True)
+        expect(begin("10.0.0.1", 99)).to_equal(False)
+        # Begun again, one of them takes no more room than it had.
+        expect(begin("10.0.0.1", 0)).to_equal(True)
+        # Another client has room of its own, up to so many in all.
+        others = [begin(f"10.0.1.{n}", 0) for n in range(TRANSFERS)]
+        expect(others.count(True)).to_equal(TRANSFERS - TRANSFERS_PER_CLIENT)
+        expect(self.manager.terminate("id-0", "10.0.0.1")).to_equal(0)
+        expect(begin("10.0.0.1", 99)).to_equal(True)
 
     def test_terminate_ends_the_transfer_of_the_client_that_asks_only(self) -> None:
         self._send(0, b"AAAA", client="10.0.0.1")

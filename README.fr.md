@@ -118,8 +118,8 @@ docker run -d \
     --device /dev/ttyUSB0:/dev/serial0 \
     -v /mnt/usb_share:/mnt/usb_share \
     -v mariner-state:/var/lib/mariner \
-    -p 5000:5000 \
-    -p 5443:5443 \
+    -p 0.0.0.0:5000:5000 \
+    -p 0.0.0.0:5443:5443 \
     ghcr.io/jpreculeau/meepearl
 ```
 

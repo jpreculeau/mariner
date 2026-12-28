@@ -241,6 +241,9 @@ Meepearl sert sa page en HTTPS tout seul. :doc:`La page HTTPS <https>` montre ce
    * - ``[https] key``
      - non défini
      - Le chemin de la clé de ce certificat. Les deux fichiers doivent être lisibles par le compte de Meepearl, la clé par personne d'autre.
+   * - ``[https] strict_transport``
+     - ``false``
+     - Dit aux navigateurs de n'aller à ``public_name`` qu'en HTTPS, pendant un an à compter de leur dernière visite. Lisez :ref:`Le nom public en HTTPS seulement` avant de l'activer. Toute autre valeur que ``true`` compte comme false, et le journal le dit.
 
 La section [internet]
 ~~~~~~~~~~~~~~~~~~~~~

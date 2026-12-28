@@ -100,6 +100,19 @@ python_version() {
   printf '%s\n' "${1//\~/.}"
 }
 
+# Poetry, and the plugin that writes the lock as pip reads it, to the version:
+# what is released on the day of a build is not what makes it. The Dockerfile
+# names the same two. PYTHON is the interpreter to put them on.
+POETRY_VERSION=2.4.3
+POETRY_EXPORT_VERSION=1.10.2
+install_poetry() {
+  local python=$1
+  "$python" -m venv /opt/poetry
+  /opt/poetry/bin/pip install --quiet --no-cache-dir \
+    "poetry==$POETRY_VERSION" "poetry-plugin-export==$POETRY_EXPORT_VERSION"
+  export PATH="/opt/poetry/bin:$PATH"
+}
+
 # The package has what the printer's owner needs, wherever the files that
 # make it put them. The unit is in /lib/systemd/system on bookworm and in
 # /usr/lib/systemd/system on trixie.
@@ -122,12 +135,20 @@ check_contents() {
     ' \./(usr/)?lib/systemd/system/mariner3d-firewall-undo\.service$' \
     ' \./usr/lib/mariner3d/firewall-load$' \
     ' \./usr/sbin/mariner3d-setup-pi$' \
-    ' \./usr/share/polkit-1/rules\.d/50-mariner3d\.rules$'; do
+    ' \./usr/share/polkit-1/rules\.d/50-mariner3d\.rules$' \
+    ' \./usr/share/polkit-1/rules\.d/50-mariner3d-update\.rules$'; do
     if ! grep -Eq "$pattern" <<<"$listing"; then
       echo "ERROR: $deb does not contain a file matching:$pattern" >&2
       missing=1
     fi
   done
+  # A version that carries no key could never be updated from its page, nor be
+  # given one afterwards. A build to try, which has a `~`, may do without.
+  if [[ "$(dpkg-deb -f "$deb" Version)" != *~* ]] &&
+    ! grep -Eq ' \./usr/lib/mariner3d/update-keys/[^/]+\.pem$' <<<"$listing"; then
+    echo "ERROR: $deb has no key to check updates with (dist/update-keys)" >&2
+    missing=1
+  fi
   return "$missing"
 }
 
@@ -445,8 +466,7 @@ main() {
     pkg-config python3 python3-dev python3-pip \
     python3-venv python3-virtualenv zlib1g-dev
 
-  curl -sSL https://install.python-poetry.org | python3 -
-  export PATH="/root/.local/bin:$PATH"
+  install_poetry python3
 
   poetry version "$pyversion"
   # Distinct Debian revisions per codename so the file names of the builds
@@ -468,9 +488,9 @@ main() {
 
   # Pin runtime dependencies to poetry.lock. dh-virtualenv resolves with
   # pip and ignores the lock, so without this the packaged venv drifts from
-  # the tested set on any new upstream release.
-  poetry self add poetry-plugin-export
-  poetry export --only main --without-hashes \
+  # the tested set on any new upstream release. With the fingerprints of
+  # their files, so that pip takes the very ones that were tested.
+  poetry export --only main \
     --format requirements.txt --output dist/requirements.txt
 
   # dpkg-buildpackage runs from dist/ where debian/ lives, and puts the

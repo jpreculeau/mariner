@@ -18,7 +18,11 @@ it), part of what it does stays for the local network alone.
    - read `When the Internet looks local`_: on some routers, and behind
      some providers, strangers look like computers of the house;
    - keep the computer's clock right (it is, on a computer that reaches
-     the Internet): the one-time code depends on it.
+     the Internet): the one-time code depends on it;
+   - keep the system itself up to date, not Meepearl alone: ``sudo apt
+     update``, then ``sudo apt full-upgrade``. The package
+     ``unattended-upgrades`` (``sudo apt install unattended-upgrades``) puts
+     the security fixes in by itself.
 
 What is kept for the local network
 ----------------------------------
@@ -642,7 +646,12 @@ Meepearl cannot keep strangers from leaning on its door. It keeps them from
 shutting you out at home, and from bringing it down:
 
 - of the 64 connections it takes at once, the Internet holds 24 at most,
-  and one address 8: the local network always finds room;
+  and one address 8: what comes from there never takes the room of the
+  local network;
+- one device of the local network holds 36 at most, so that one gone wrong
+  does not keep the others out. A relay on another computer of the house counts
+  as one device, whoever it speaks for: have it keep its connections to Meepearl
+  open, and few;
 - one address opens 30 new connections in ten seconds at most, the whole
   Internet 150: each one over HTTPS costs the computer some work;
 - a connection from the Internet that asks nothing within ten seconds is
@@ -660,8 +669,11 @@ shutting you out at home, and from bringing it down:
   cut.
 
 Connections turned away are counted in the log, a line a minute at most.
-Of all this, addresses of the local network know only the minute given to
-a reader that reads nothing.
+Of all this, addresses of the local network know only the 36 connections of
+one device and the minute given to a reader that reads nothing. The port of
+SDCP, which slicers speak to, takes 64 connections, 16 of them from one device,
+closes those that ask for nothing within half a minute, and takes in 8 files at a
+time from one device.
 
 A small computer still has its limits: a flood wide enough fills the line
 itself, and then nothing answers from outside until it stops. Home is not
@@ -706,7 +718,7 @@ log says so at start.
 When the Internet looks local
 -----------------------------
 
-Three set-ups make visitors look like local ones, and ``not_local`` is
+Four set-ups make visitors look like local ones, and ``not_local`` is
 there for them. To know whether yours is one: forward the port, open the
 page from a phone **on mobile data, not on the house's Wi-Fi**, and look.
 If the page asks for the one-time code (or says that none is set up), all
@@ -732,3 +744,9 @@ read the address that wrong password came from. The check described in
 - **A tunnel or a relay on this very computer** (cloudflared, a reverse
   proxy): everything arrives from ``127.0.0.1``. Set
   ``not_local = ["127.0.0.1"]``.
+- **Docker, over IPv6.** Where the ports are published without an address
+  (``-p 5443:5443``), a visitor who comes over IPv6 arrives with the address of
+  Docker's own bridge, ``172.17.0.1`` most often. Publish them over IPv4 alone,
+  as :doc:`install` does (``-p 0.0.0.0:5443:5443``). If you need IPv6, set
+  ``not_local = ["172.17.0.1"]``: slicers that come over IPv6 are then
+  refused too.

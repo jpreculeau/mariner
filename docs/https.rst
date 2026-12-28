@@ -65,8 +65,8 @@ The port of HTTPS must be reachable
 Once Meepearl has HTTPS, the address in the clear only sends browsers on to
 port 5443: if that port cannot be reached, the page cannot be opened at
 all, and the browser says only that the site cannot be reached. This is the
-case of a container made before this version, with ``-p 5000:5000`` alone:
-make it again with ``-p 5443:5443`` as well (see :doc:`install`).
+case of a container made before this version, with the port 5000 alone:
+make it again with both, as in :doc:`install`.
 Publish the port under its own number, or set ``port`` under ``[https]`` to
 the number it is published under: Meepearl sends browsers to the port it is
 told. The same goes for a firewall, or a relay, that lets through port 5000
@@ -125,6 +125,32 @@ nobody is there to type it when Meepearl starts. The certificate file holds the 
 by those of the authorities between it and the root, if any. If the pair
 cannot be used, Meepearl says so in its log and serves the page with a
 certificate of its own rather than in the clear.
+
+HTTPS alone at the public name
+------------------------------
+
+Somebody on the same Wi-Fi as you, at a café or at home, can answer in the
+place of Meepearl when the address is typed without ``https://``. A browser can be
+told never to go there in the clear again:
+
+.. code-block:: toml
+
+   [https]
+   strict_transport = true
+
+It is told at ``public_name`` alone, over HTTPS, and keeps to it for a year from
+its last visit. Know what it changes before you switch it on:
+
+- when the certificate has run out, or is not one browsers trust, the browser
+  no longer offers to go on all the same: open the page at the address of the
+  Pi instead, and put the certificate right;
+- the address in the clear, with its port (``http://`` the name ``:5000``), no
+  longer sends to the page at that name: open the ``https://`` one;
+- switching it off is not enough for the browsers that were told: have each
+  forget the site.
+
+For this it is off unless you ask for it. The address of the Pi and its local
+name are never concerned.
 
 Another port, or no HTTPS
 -------------------------

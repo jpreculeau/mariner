@@ -201,6 +201,37 @@ on the page of the run, kept for 7 days, with a version such as
 
 A release is made by the same script, ``dist/build-deb.sh``.
 
+Publishing a version
+~~~~~~~~~~~~~~~~~~~~
+
+A version is signed with a key that never goes on GitHub, so that whoever took over
+the account could not have a Meepearl install what they made. Two keys are made
+once, on a computer of yours, each under a password, the second kept
+elsewhere for the day the first is lost::
+
+   $ openssl genpkey -algorithm ed25519 -aes256 -out meepearl-1.key
+   $ openssl pkey -in meepearl-1.key -pubout -out meepearl-1.pem
+
+Only the ``.pem`` files, which are public, go in ``dist/update-keys``. A package of
+a version is not made without one.
+
+Pushing a tag such as ``v2.0.0`` runs every check, builds the packages and leaves
+a **draft** release, which nobody else sees. Download ``mariner3d-update.txt``
+from it and see where it comes from, then sign it::
+
+   $ gh attestation verify mariner3d-update.txt --repo jpreculeau/meepearl
+   $ openssl pkeyutl -sign -rawin -inkey meepearl-1.key -in mariner3d-update.txt -out mariner3d-update.txt.sig
+
+Add ``mariner3d-update.txt.sig`` to the draft and publish it: only then do the
+Meepearls in place find it, and only then is the Docker image of that version made
+and published. The signature is that of the packages; it does not cover the image.
+
+What the packages are built with is pinned: Poetry and its plugin to a version, and
+what Meepearl depends on to the very files ``poetry.lock`` names, by their
+fingerprints. The packages for ``armhf`` are the exception: their parts come
+compiled for the Pi Zero W from `piwheels <https://www.piwheels.org/>`_, whose files
+are not those of the lock, so that only their versions are pinned.
+
 
 Taking in the work of the original project
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

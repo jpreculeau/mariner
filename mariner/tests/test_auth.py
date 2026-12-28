@@ -84,17 +84,57 @@ class PasswordTest(_WithState):
     def test_it_is_checked_with_the_cost_it_was_set_with(self) -> None:
         # The cost can be raised in a later version without locking out
         # whoever set a password before.
-        auth.set_password(PASSWORD)
+        generation = auth.set_password(PASSWORD)
+        kept = self.root / "s" / "password"
+        before = kept.read_bytes()
         with patch.object(passwords, "SCRYPT_N", 2**5):
+            expect(auth.check_password("not this one, no")).to_equal(False)
             expect(auth.check_password(PASSWORD)).to_equal(True)
+            # Looking at it writes nothing.
+            expect(kept.read_bytes()).to_equal(before)
+            self._raise_the_cost()
+            # Still the same password: nobody is signed out.
+            after = json.loads(kept.read_bytes())
+            expect(after["n"]).to_equal(2**5)
+            expect(auth.generation()).to_equal(generation)
+            expect(auth.check_password(PASSWORD)).to_equal(True)
+        # Never made cheaper, nor made again for nothing.
+        self._raise_the_cost()
+        expect(json.loads(kept.read_bytes())).to_equal(after)
+
+    def _raise_the_cost(self) -> None:
+        record = auth._record()
+        assert record is not None
+        auth._raise_the_cost(record, PASSWORD)
+
+    def test_a_drive_that_cannot_be_written_does_not_keep_anyone_out(self) -> None:
+        auth.set_password(PASSWORD)
+        with (
+            patch.object(passwords, "SCRYPT_N", 2**5),
+            patch.object(state, "write", side_effect=OSError("read-only")),
+        ):
+            self._raise_the_cost()
+        expect(auth.check_password(PASSWORD)).to_equal(True)
+
+    def test_a_password_changed_meanwhile_is_not_put_back(self) -> None:
+        auth.set_password(PASSWORD)
+        old = auth._record()
+        auth.set_password("another one, longer!")
+        assert old is not None
+        with patch.object(passwords, "SCRYPT_N", 2**5):
+            auth._raise_the_cost(old, PASSWORD)
+        expect(auth.check_password(PASSWORD)).to_equal(False)
+        expect(auth.check_password("another one, longer!")).to_equal(True)
 
     def test_the_real_cost_is_one_a_small_board_can_pay(self) -> None:
-        # And high enough to slow down whoever holds the file: the cost
-        # scrypt is advised at for a password typed by hand.
+        # And high enough to slow down whoever holds the file: one of the
+        # costs OWASP advises. No more than 4 for the last, or a version
+        # gone back to would not know the password.
         self.addCleanup(patch.stopall)
         patch.stopall()
-        expect(passwords.SCRYPT_N).to_equal(2**14)
+        expect(passwords.SCRYPT_N).to_equal(2**15)
         expect(passwords.SCRYPT_R).to_equal(8)
+        expect(passwords.SCRYPT_P).to_equal(3)
 
     def test_one_everybody_tries_first_is_refused(self) -> None:
         for common in (
@@ -105,12 +145,41 @@ class PasswordTest(_WithState):
             "Meepearl Meepearl",
             "azertyuiopqsdfgh",
             "correct horse battery staple",
-            # One key held down.
+            # One key held down, or a few over and over.
             "aaaaaaaaaaaaaaaa",
+            "20262026202620",
+            "qwerty!@#$%^&*",
+            "admin!@#$%^&*(",
+            # A row of keys, either way.
+            "abcdefghijklmn",
+            "98765432109876",
+            "azertyuiop1234",
+            # The usual words, repeated or with a few digits.
+            "passwordpassword1",
+            "password1234567890",
+            "meepearl123456",
+            "Meepearl!2026!!",
+            "iloveyouiloveyou",
+            "dragon-soleil-1984",
         ):
             with self.assertRaises(auth.PasswordNotAllowed) as refused:
                 auth.set_password(common)
             expect(refused.exception.code).to_equal("password_too_common")
+
+    def test_one_that_holds_such_a_word_among_others_is_taken(self) -> None:
+        for good in (
+            "password of the cellar",
+            "dragon monkey sunshine princess",
+            "wrong horse battery staple",
+            "mariner839104712",
+            "83920174653829",
+            "chat bleu sous la pluie",
+            "!?;:/&%$#@+=(){}",
+            "K!?;:/&%$#@+=(){}7",
+            "d[(&>*m@C*~]\\ED",
+        ):
+            auth.set_password(good)
+            expect(auth.check_password(good)).to_equal(True)
 
     def test_setting_one_tells_which_it_is(self) -> None:
         # So that who set it is signed in under that one, and no other.
@@ -129,7 +198,7 @@ class PasswordTest(_WithState):
                 auth.set_password(short)
         expect(auth.has_password()).to_equal(False)
         # Counted in characters, not in bytes.
-        auth.set_password("éè" * 7)
+        auth.set_password("éèàùçêëîïôöûüÿ")
 
     def test_one_too_long_to_be_one_is_refused(self) -> None:
         # Hashing is paid for by Meepearl, for whoever sends it.

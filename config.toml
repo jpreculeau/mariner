@@ -81,6 +81,9 @@ spool_directory = "/var/tmp"
 # for itself. Both readable by Meepearl's account, the key by nobody else.
 #certificate = "/etc/mariner/printer.pem"
 #key = "/etc/mariner/printer.key"
+# Have browsers keep to HTTPS at public_name (below), for a year from their
+# last visit. Only with a certificate they trust, that is renewed in time.
+#strict_transport = false
 
 [internet]
 # Some of what Meepearl does is kept for the local network: what serves
