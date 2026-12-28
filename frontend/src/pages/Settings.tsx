@@ -24,6 +24,7 @@ import { Computer } from "@/components/Computer";
 import { Diagnostics } from "@/components/Diagnostics";
 import { Cameras } from "@/components/Cameras";
 import { HomeAssistant } from "@/components/HomeAssistant";
+import { Mqtt } from "@/components/Mqtt";
 import { OneTimeCode } from "@/components/OneTimeCode";
 import { SignIns } from "@/components/SignIns";
 import { Upkeep } from "@/components/Upkeep";
@@ -519,6 +520,9 @@ export default function Settings() {
           <Panel name="equipment" tab={tab}>
             <Part title={t("homeAssistant.title")}>
               <HomeAssistant />
+            </Part>
+            <Part title={t("mqtt.title")}>
+              <Mqtt />
             </Part>
             <Part title={t("cameras.title")}>
               <Cameras />

@@ -649,6 +649,8 @@ def shown() -> Dict[str, Any]:
     waiting = ended_as = None
     if wait is not None:
         steady_in = None
+        start_at = wait.start_at
+        is_late = wait.warms and start_at is not None and time.monotonic() >= start_at
         if wait.warm_since is not None:
             starts_at = wait.warm_since + 60 * wait.held["warm_minutes"]
             if wait.start_at is not None:
@@ -664,13 +666,7 @@ def shown() -> Dict[str, Any]:
             "ends_at": _by_the_clock(wait.over_at),
             # When it is to start, if that was given; None if once it is warm.
             # Nor any more once it is past, and only the cold holds it up.
-            "starts_at": (
-                None
-                if wait.start_at is not None
-                and wait.warms
-                and time.monotonic() >= wait.start_at
-                else _by_the_clock(wait.start_at)
-            ),
+            "starts_at": None if is_late else _by_the_clock(wait.start_at),
             # Whether it is made warm, or waits to be, before it starts.
             "warms": wait.warms,
             # Whether the heater is still to come on for it, should it be cold.

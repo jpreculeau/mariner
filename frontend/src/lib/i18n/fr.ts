@@ -300,6 +300,47 @@ export const fr: Record<TextKey, string> = {
     "Le programme qui fait la vidéo manque. Sur l'ordinateur où tourne Meepearl\u00a0: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
     "La vidéo d'une impression n'a pas pu être faite. Ses images sont gardées, et un nouvel essai aura lieu au prochain démarrage de Meepearl.",
+  "mqtt.title": "MQTT",
+  "mqtt.intro":
+    "Dire à un courtier MQTT ce que fait l'imprimante, pour openHAB, Node-RED, Matterbridge ou Home Assistant. Meepearl ne fait qu'y parler\u00a0: rien de ce qui est envoyé au courtier ne peut faire bouger l'imprimante ni lancer une impression.",
+  "mqtt.localOnly":
+    "Le lien avec MQTT se règle seulement depuis le réseau local.",
+  "mqtt.setUp": "Régler MQTT",
+  "mqtt.host": "Adresse du courtier",
+  "mqtt.host.hint": "Un nom ou une adresse seule, par exemple 192.168.1.20",
+  "mqtt.port": "Port",
+  "mqtt.port.hint": "1883, ou 8883 pour une connexion sécurisée",
+  "mqtt.secured": "Connexion sécurisée (TLS)",
+  "mqtt.user": "Utilisateur (facultatif)",
+  "mqtt.user.hint":
+    "Le mieux est un compte fait pour Meepearl, qui ne peut écrire que sous son sujet et sous homeassistant/device.",
+  "mqtt.password": "Mot de passe (facultatif)",
+  "mqtt.password.hint": "Gardé par Meepearl, et jamais montré ensuite",
+  "mqtt.password.kept":
+    "Un mot de passe est gardé. Tapez-en un autre pour le remplacer.",
+  "mqtt.password.again":
+    "Celui qui est gardé n'est pas donné à un autre courtier\u00a0: tapez-le à nouveau.",
+  "mqtt.topic": "Sujet",
+  "mqtt.topic.hint":
+    "Tout ce que dit Meepearl commence par lui\u00a0: meepearl/state, par exemple. À chaque Meepearl le sien.",
+  "mqtt.discovery": "Apparaître tout seul dans Home Assistant",
+  "mqtt.addressNeeded":
+    "Donnez l'adresse du courtier, et un port de 1 à 65535.",
+  "mqtt.works": "Enregistré. Le courtier répond.",
+  "mqtt.removed":
+    "Le lien est supprimé, avec ce que Meepearl avait laissé sur le courtier s'il répond.",
+  "mqtt.problem.unreachable":
+    "Aucun courtier à cette adresse. Vérifiez l'adresse et le port, et qu'il est en marche.",
+  "mqtt.problem.no_answer":
+    "Il y a quelque chose à cette adresse, mais qui ne répond pas comme un courtier. Vérifiez le port, et si la connexion est sécurisée.",
+  "mqtt.problem.certificate":
+    "Le certificat de ce courtier n'est pas reconnu. Utilisez le nom pour lequel il a été fait ou, sur le réseau local, une connexion non sécurisée.",
+  "mqtt.problem.not_secured":
+    "Cette adresse n'est pas sur le réseau local\u00a0: la connexion doit être sécurisée. Le mot de passe n'a pas été envoyé.",
+  "mqtt.problem.refused":
+    "Le courtier refuse Meepearl. Vérifiez l'utilisateur et le mot de passe.",
+  "mqtt.problem.failed":
+    "Cela n'a pas marché. Le journal de Meepearl en dit plus.",
   "homeAssistant.title": "Home Assistant",
   "homeAssistant.intro":
     "Facultatif. Home Assistant vous envoie un message quand une impression est terminée, s'arrête d'elle-même, est en pause pour que vous la vérifiiez, ou quand l'imprimante ne répond plus. Rien ne sort de Meepearl tant que ceci n'est pas rempli.",
@@ -1233,6 +1274,8 @@ export const fr: Record<TextKey, string> = {
   "error.equipment_not_set_up":
     "Cet équipement n'est pas configuré dans les réglages de Meepearl.",
   "error.equipment_not_valid": "Il faut dire allumé ou éteint.",
+  "error.mqtt_not_valid":
+    "Rien n'a été changé. Vérifiez l'adresse, le port, l'utilisateur et le sujet.",
   "error.home_assistant_not_valid":
     "Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.",
   "error.restart_not_available":

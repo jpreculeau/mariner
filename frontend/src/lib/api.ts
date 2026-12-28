@@ -279,6 +279,25 @@ export interface SettingsResponse {
   ask_which_printer: boolean;
 }
 
+/** Why an MQTT broker does not take what it is told. */
+export type MqttProblem =
+  "unreachable" | "no_answer" | "certificate" | "not_secured" | "refused";
+
+export interface MqttLink {
+  enabled: boolean;
+  host: string;
+  port: number;
+  secured: boolean;
+  user: string;
+  topic: string;
+  /** Whether Home Assistant is to make a device of it by itself. */
+  discovery: boolean;
+  language: string;
+  password_set: boolean;
+  prints_followed: boolean;
+  last: { at: number; problem: string | null } | null;
+}
+
 /** Why Home Assistant did not do what it was asked. */
 export type HomeAssistantProblem =
   | "unreachable"
@@ -1383,6 +1402,24 @@ export const api = {
 
   async tryHomeAssistant(): Promise<HomeAssistantTrial> {
     return post("/api/home_assistant/test");
+  },
+
+  async mqtt(): Promise<MqttLink> {
+    return apiFetch<MqttLink>("/api/mqtt");
+  },
+
+  async saveMqtt(
+    changes: Partial<
+      Omit<MqttLink, "password_set" | "prints_followed" | "last"> & {
+        password: string;
+      }
+    >,
+  ): Promise<MqttLink> {
+    return post<MqttLink>("/api/mqtt", changes);
+  },
+
+  async tryMqtt(): Promise<{ problem: string | null }> {
+    return post("/api/mqtt/test");
   },
 
   /** The heater, the fan and the light, as Home Assistant says they are. */

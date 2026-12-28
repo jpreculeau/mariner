@@ -293,6 +293,44 @@ export const en = {
     "The program that makes the video is missing. On the computer Meepearl runs on: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
     "The video of a print could not be made. Its pictures are kept, and it is tried again when Meepearl starts again.",
+  "mqtt.title": "MQTT",
+  "mqtt.intro":
+    "Tell an MQTT broker what the printer is doing, for openHAB, Node-RED, Matterbridge or Home Assistant. Meepearl only speaks there: nothing sent to the broker can move or start the printer.",
+  "mqtt.localOnly": "The link to MQTT is set up from the local network alone.",
+  "mqtt.setUp": "Set up MQTT",
+  "mqtt.host": "Address of the broker",
+  "mqtt.host.hint": "A name or an address alone, for example 192.168.1.20",
+  "mqtt.port": "Port",
+  "mqtt.port.hint": "1883, or 8883 for a secured connection",
+  "mqtt.secured": "Secured connection (TLS)",
+  "mqtt.user": "User (optional)",
+  "mqtt.user.hint":
+    "One made for Meepearl, that may only write under its topic and homeassistant/device, is best.",
+  "mqtt.password": "Password (optional)",
+  "mqtt.password.hint": "Kept by Meepearl, and never shown again",
+  "mqtt.password.kept": "One is kept. Type another to replace it.",
+  "mqtt.password.again":
+    "The one that is kept is not given to another broker: type it again.",
+  "mqtt.topic": "Topic",
+  "mqtt.topic.hint":
+    "What Meepearl says begins with it: meepearl/state, for example. Each Meepearl needs its own.",
+  "mqtt.discovery": "Appear by itself in Home Assistant",
+  "mqtt.addressNeeded":
+    "Give the address of the broker, and a port from 1 to 65535.",
+  "mqtt.works": "Saved. The broker answers.",
+  "mqtt.removed":
+    "The link is removed, and so is what Meepearl had left on the broker if it answers.",
+  "mqtt.problem.unreachable":
+    "There is no broker at this address. Check the address and the port, and that it is running.",
+  "mqtt.problem.no_answer":
+    "Something is there but does not answer as a broker does. Check the port and whether the connection is secured.",
+  "mqtt.problem.certificate":
+    "The certificate of this broker is not recognised. Use the name it was made for or, on the local network, a connection that is not secured.",
+  "mqtt.problem.not_secured":
+    "This address is not on the local network: the connection has to be secured. The password was not sent.",
+  "mqtt.problem.refused":
+    "The broker refuses Meepearl. Check the user and the password.",
+  "mqtt.problem.failed": "It did not work. The journal of Meepearl says more.",
   "homeAssistant.title": "Home Assistant",
   "homeAssistant.intro":
     "Optional. Home Assistant sends you a message when a print is finished, stops by itself, is paused for you to check it, or when the printer goes silent. Nothing leaves Meepearl until this is filled in.",
@@ -1197,6 +1235,8 @@ export const en = {
   "error.no_timelapse": "There is no video of this print any more.",
   "error.equipment_not_set_up": "This is not set up in Meepearl's settings.",
   "error.equipment_not_valid": "On or off is to be said.",
+  "error.mqtt_not_valid":
+    "This was not taken. Check the address, the port, the user and the topic.",
   "error.home_assistant_not_valid":
     "This was not taken. Check the address, the token and the names.",
   "error.restart_not_available":

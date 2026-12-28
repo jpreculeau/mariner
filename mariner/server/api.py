@@ -58,6 +58,7 @@ from mariner.server import (
     diagnostics,
     film,
     home_assistant,
+    how_it_goes,
     layer_picture,
     links,
     printer_access,
@@ -609,6 +610,8 @@ def note_status(
                 **print_details,
             }
         )
+
+    how_it_goes.note(print_status.state, selected_file, progress, print_details)
 
     history = recorder()
     if history is not None:

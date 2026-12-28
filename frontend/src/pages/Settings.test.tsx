@@ -259,7 +259,7 @@ describe("Settings", () => {
     expect(under).toEqual({
       Upkeep: ["Upkeep"],
       Printer: ["Printer", "Prints"],
-      Equipment: ["Home Assistant", "Cameras"],
+      Equipment: ["Home Assistant", "MQTT", "Cameras"],
       Resins: ["Resins"],
       Files: ["Files", "Slicers"],
       Access: ["Password", "Access keys", "One-time code", "Recent sign-ins"],

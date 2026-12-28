@@ -614,11 +614,23 @@ _started = False
 file_arrived = threading.Event()
 
 
+# Others who are told of the same, whatever is set up here: see ``mqtt``. None
+# of them waits nor fails.
+_listeners: List[Callable[[Event, str], None]] = []
+
+
+def heard_by(listener: Callable[[Event, str], None]) -> None:
+    if listener not in _listeners:
+        _listeners.append(listener)
+
+
 def tell(event: Event, file: str, expected: bool = False) -> None:
     """Have Home Assistant told of *event*, later, by another thread.
 
     Never waits nor fails: this is called in the middle of following a print.
     """
+    for listener in _listeners:
+        listener(event, file)
     if not _started:
         return
     if event is Event.FILE_RECEIVED:
@@ -708,6 +720,7 @@ def forget() -> None:
     """As if Meepearl had just been started. For tests."""
     global _last, _started
     _last, _started = None, False
+    _listeners.clear()
     file_arrived.clear()
     while not _waiting.empty():
         _waiting.get_nowait()

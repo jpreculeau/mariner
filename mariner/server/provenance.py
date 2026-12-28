@@ -40,6 +40,7 @@ _HOST_COMMANDS = "/api/host/"
 _DIAGNOSTICS = "/api/diagnostics"
 _HOME_ASSISTANT = "/api/home_assistant"
 _CAMERAS = "/api/cameras/settings"
+_MQTT = "/api/mqtt"
 
 # A home's prefix changes now and then: asked again after this long.
 _OWN_KEPT_SECS = 60.0
@@ -150,6 +151,8 @@ def refusal(path: str, address: object) -> Optional[Dict[str, str]]:
         return None if is_local(address) else local_only("The diagnostic report")
     if path == _HOME_ASSISTANT or path.startswith(_HOME_ASSISTANT + "/"):
         return None if is_local(address) else local_only("The link to Home Assistant")
+    if path == _MQTT or path.startswith(_MQTT + "/"):
+        return None if is_local(address) else local_only("The link to MQTT")
     if path == _CAMERAS or path.startswith(_CAMERAS + "/"):
         return None if is_local(address) else local_only("The setting up of cameras")
     for_slicers = path == _FOR_SLICERS or path.startswith(_FOR_SLICERS + "/")

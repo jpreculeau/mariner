@@ -58,6 +58,8 @@ SIGNED_IN_AT_HOME: FrozenSet[str] = frozenset(
     /api/diagnostics
     /api/home_assistant
     /api/home_assistant/test
+    /api/mqtt
+    /api/mqtt/test
     /api/host/reboot
     /api/host/shutdown
     """.split()
