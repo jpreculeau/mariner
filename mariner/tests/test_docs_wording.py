@@ -19,7 +19,7 @@ from pyexpect import expect
 
 from mariner.tests.test_first_steps_docs import DOCS, ROOT
 
-PAGES = (
+PAGES: List[Path] = (
     [ROOT / "README.md", ROOT / "README.fr.md"]
     + sorted(DOCS.glob("*.rst"))
     + sorted((DOCS / "fr").glob("*.rst"))
@@ -45,15 +45,21 @@ BANNED = (
     "défaut corrigé",
     "corrigé dans",
 )
-TICKET_LINK = re.compile(r"github\.com/(mariner3d|luizribeiro)/[\w.-]+/(issues|pull)")
-TICKET_NUMBER = re.compile(r"issue #\d+")
+TICKET_LINK: re.Pattern[str] = re.compile(
+    r"github\.com/(mariner3d|luizribeiro)/[\w.-]+/(issues|pull)"
+)
+TICKET_NUMBER: re.Pattern[str] = re.compile(r"issue #\d+")
 
-FRENCH_PAGES = [ROOT / "README.fr.md"] + sorted((DOCS / "fr").glob("*.rst"))
-LITERAL_DIRECTIVE = re.compile(r"\.\. (code-block|code|sourcecode|parsed-literal)::")
+FRENCH_PAGES: List[Path] = [ROOT / "README.fr.md"] + sorted((DOCS / "fr").glob("*.rst"))
+LITERAL_DIRECTIVE: re.Pattern[str] = re.compile(
+    r"\.\. (code-block|code|sourcecode|parsed-literal)::"
+)
 # What is written as is: ``a``, `a <url>`_, `a`, and the roles :doc:`a`.
-INLINE_LITERAL = re.compile(r"(:[\w:-]+:)?``.+?``|(:[\w:-]+:)?`[^`]+`_{0,2}", re.S)
+INLINE_LITERAL: re.Pattern[str] = re.compile(
+    r"(:[\w:-]+:)?``.+?``|(:[\w:-]+:)?`[^`]+`_{0,2}", re.S
+)
 # An ordinary space or a line break where a no-break space belongs.
-BREAKABLE = re.compile(r"[ \n][»:;?!]|«[ \n]")
+BREAKABLE: re.Pattern[str] = re.compile(r"[ \n][»:;?!]|«[ \n]")
 
 
 def prose_paragraphs(page: Path) -> Iterator[str]:

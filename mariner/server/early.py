@@ -38,7 +38,7 @@ import struct
 import tempfile
 import termios
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Protocol, Tuple, cast
 
 from waitress import create_server
 from waitress.channel import ClientDisconnected, HTTPChannel
@@ -54,9 +54,12 @@ logger: logging.Logger = logging.getLogger(__name__)
 # Left free where uploads wait: as Meepearl is installed that drive is the
 # system's own, and filled to the last byte more than uploads would stop
 # working.
-KEPT_FREE_BYTES = 64 * 1024 * 1024
+KEPT_FREE_BYTES: int = 64 * 1024 * 1024
 # Where a file is sent: the only requests with a body of any size.
-UPLOAD_PREFIXES = ("/api/upload_file", origin.SLICER_PREFIX + "upload/")
+UPLOAD_PREFIXES: Tuple[str, str] = (
+    "/api/upload_file",
+    origin.SLICER_PREFIX + "upload/",
+)
 
 # Why a request (its method, path and headers, and the address it came
 # from) is not answered until its sender signs in; None if it is. Set by
@@ -89,7 +92,7 @@ class _Refused(Error):
     def __init__(self, code: int, body: Dict[str, str]) -> None:
         super().__init__(json.dumps(body))
         self.code = code
-        self.reason = _REASONS[code]
+        self.reason: str = _REASONS[code]
 
     def to_response(self, ident: Optional[str] = None) -> Any:
         headers = [("Content-Type", "application/json")]
@@ -149,6 +152,14 @@ def _too_large_body() -> Dict[str, str]:
     }
 
 
+class _RequestLine(Protocol):
+    """What the web server's reader sets on itself as it reads."""
+
+    command: str
+    path: str
+    url_scheme: str
+
+
 class _Parser(HTTPRequestParser):
     # Whose request this is, for the log. Set by the channel.
     peer: Optional[str] = None
@@ -157,9 +168,10 @@ class _Parser(HTTPRequestParser):
 
     def parse_header(self, header_plus: bytes) -> None:
         super().parse_header(header_plus)
+        line = cast(_RequestLine, self)
         if self.secured:
             # What the application is told the request came by.
-            self.url_scheme = "https"
+            line.url_scheme = "https"
         if (
             self.error is not None
             or self.content_length > self.adj.max_request_body_size
@@ -179,25 +191,25 @@ class _Parser(HTTPRequestParser):
         }
         # Wherever it is sent: a body is stored whether or not anything
         # at that address would read it.
-        refusal = origin.body_refusal(self.path, headers)
+        refusal = origin.body_refusal(line.path, headers)
         if refusal is not None:
             self._log(refusal.code, headers)
             self._refuse(403, refusal.body())
             return
-        not_local = provenance.refusal(self.path, self.peer)
+        not_local = provenance.refusal(line.path, self.peer)
         if not_local is not None:
             self._log(not_local["code"], headers)
             self._refuse(403, not_local)
             return
         if plain_refusal is not None and not self.secured:
-            in_the_clear = plain_refusal(self.path, headers)
+            in_the_clear = plain_refusal(line.path, headers)
             if in_the_clear is not None:
                 self._log(in_the_clear.get("code", "https_required"), headers)
                 self._refuse(403, in_the_clear)
                 return
         if password_refusal is not None:
             not_signed_in = password_refusal(
-                self.command, self.path, headers, self.peer
+                line.command, line.path, headers, self.peer
             )
             if not_signed_in is not None:
                 # Not written to the log: it is what a page left open
@@ -207,7 +219,7 @@ class _Parser(HTTPRequestParser):
                 return
         # Below this the web server keeps a body in memory, not in a file.
         kept_in_memory = self.adj.inbuf_overflow
-        if not self.path.startswith(UPLOAD_PREFIXES) and (
+        if not line.path.startswith(UPLOAD_PREFIXES) and (
             self.chunked or self.content_length >= kept_in_memory
         ):
             self._log("request_too_large", headers)
@@ -223,7 +235,8 @@ class _Parser(HTTPRequestParser):
             self._refuse(507, no_room)
 
     def _log(self, code: str, headers: Dict[str, str]) -> None:
-        refusals.log("Web", self.peer, code, headers, self.command, self.path)
+        line = cast(_RequestLine, self)
+        refusals.log("Web", self.peer, code, headers, line.command, line.path)
 
     def _refuse(self, code: int, body: Dict[str, str]) -> None:
         self.error = _Refused(code, body)

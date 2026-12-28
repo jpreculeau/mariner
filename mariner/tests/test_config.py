@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from typing import List
+from typing import Callable, List
 from unittest.mock import patch
 
 from pyexpect import expect
@@ -552,7 +552,7 @@ class StateDirectoriesTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def _usable_when(self, answer: bool):
+    def _usable_when(self, answer: bool) -> Callable[[str], bool]:
         def usable(folder: str) -> bool:
             self.asked.append(folder)
             return answer
@@ -806,8 +806,8 @@ class DropInsTest(TestCase):
         self._packaged()
         self._drop_in("10-a.toml", "[http]\nport = 6001\n")
         self._drop_in("20-b.toml", "[http]\nmax_upload_size_mb = 9\n")
-        opened = []
-        real = config._load_drop_in
+        opened: List[str] = []
+        real: Callable[[str, int], object] = config._load_drop_in
 
         def counted(path: str, owner_uid: int) -> object:
             opened.append(path)
@@ -831,8 +831,8 @@ class DropInsTest(TestCase):
 
     def test_a_file_that_cannot_be_opened_is_not_read(self) -> None:
         self._packaged()
-        path = self._drop_in("10-locked.toml", "[http]\nport = 6001\n")
-        real_open = os.open
+        path: str = self._drop_in("10-locked.toml", "[http]\nport = 6001\n")
+        real_open: Callable[..., int] = os.open
 
         def refuse(name: str, *arguments: object, **keywords: object) -> int:
             if name == path:

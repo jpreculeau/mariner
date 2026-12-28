@@ -1,18 +1,20 @@
 import pathlib
 import re
 from types import SimpleNamespace
+from typing import List, Tuple, cast
 from unittest import TestCase
 
 from pyexpect import expect
+from pyre_extensions import none_throws
 
 from mariner import internet_check
 from mariner.tests.test_certificate_docs import _flat, _section, _usage
 
-ROOT = pathlib.Path(__file__).parent.parent.parent
-SETUP = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
-LOAD = (ROOT / "dist" / "scripts" / "firewall-load").read_text()
-CHECK = (ROOT / "mariner" / "internet_check.py").read_text()
-POSTRM = (ROOT / "dist" / "debian" / "mariner3d.postrm").read_text()
+ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+SETUP: str = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+LOAD: str = (ROOT / "dist" / "scripts" / "firewall-load").read_text()
+CHECK: str = (ROOT / "mariner" / "internet_check.py").read_text()
+POSTRM: str = (ROOT / "dist" / "debian" / "mariner3d.postrm").read_text()
 CERTIFICATE = "A certificate from Let's Encrypt"
 FIREWALL = "A firewall for the Internet"
 CHECKING = "Checking from this computer"
@@ -156,7 +158,9 @@ class FirewallDocumentationTest(TestCase):
     ) -> None:
         body = SETUP.split("say_firewall_next() {", 1)[1].split("\n}\n", 1)[0]
         printed = re.findall(r'^  echo "(.*)"$', body, re.M)
-        printed.append(re.search(r'else\n    echo "(.*)"\n', body).group(1))
+        printed.append(
+            none_throws(re.search(r'else\n    echo "(.*)"\n', body)).group(1)
+        )
         expect(len(printed)).to_equal(7)
         for page in ("internet.rst", "fr/internet.rst"):
             lines = (ROOT / "docs" / page).read_text().splitlines()
@@ -206,7 +210,7 @@ class FirewallDocumentationTest(TestCase):
             expect((word, f"`{word}`" in bullet)).to_equal((word, True))
             expect((word, f"``{word}``" in pages)).to_equal((word, True))
 
-        def run(command: list) -> tuple:
+        def run(command: List[str]) -> Tuple[int, str]:
             return (
                 (3, "")
                 if "is-active" in command
@@ -214,7 +218,13 @@ class FirewallDocumentationTest(TestCase):
             )
 
         env = SimpleNamespace(run=run)
-        shown = _flat(" ".join(internet_check.check_firewall(env)[0].render()))
+        shown = _flat(
+            " ".join(
+                internet_check.check_firewall(cast(internet_check.Surroundings, env))[
+                    0
+                ].render()
+            )
+        )
         expect(
             f'"{shown}"' in _flat(_section("troubleshooting.rst", TROUBLE))
         ).to_equal(True)
@@ -324,7 +334,7 @@ class FirewallDocumentationTest(TestCase):
         message = re.search(
             r"A VPN interface \(\$name\).*? local_networks\.", _script()
         )
-        said = message.group(0).replace("$name", "tailscale0")
+        said = none_throws(message).group(0).replace("$name", "tailscale0")
         for page, title in (
             ("internet.rst", FIREWALL),
             ("fr/internet.rst", "Un pare-feu pour Internet"),
@@ -514,8 +524,8 @@ class FirewallDocumentationTest(TestCase):
     def test_the_changelog_has_the_bullets_among_the_features_of_the_unreleased(
         self,
     ) -> None:
-        lines = (ROOT / "CHANGELOG.md").read_text().splitlines()
-        unreleased_ends = [
+        lines: List[str] = (ROOT / "CHANGELOG.md").read_text().splitlines()
+        unreleased_ends: int = [
             n for n, line in enumerate(lines) if line.startswith("## ") and n > 0
         ][0]
 

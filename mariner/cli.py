@@ -562,7 +562,7 @@ _CODE_RESET = "code_reset_cli"
 _PASSKEYS_RESET = "passkeys_reset_cli"
 
 
-_JOURNAL_LARGEST = 1024 * 1024
+_JOURNAL_LARGEST: int = 1024 * 1024
 
 
 def _journal_entries(folder: str) -> Optional[List[Dict[str, object]]]:
@@ -624,7 +624,8 @@ def _note_in_journal(folder: str, what: str) -> None:
             "it could not be read."
         )
         return
-    latest = max([one["n"] for one in entries if isinstance(one.get("n"), int)] or [0])
+    numbers = (one.get("n") for one in entries)
+    latest = max([number for number in numbers if isinstance(number, int)] or [0])
     entries.append(
         {
             "at": int(time.time()),
@@ -733,7 +734,7 @@ def _reset_code() -> int:
 
 # What mariner.server.passkeys calls SET_ASIDE_AS and ONLY_AS: said again
 # here, for the commands do not load the server (a test keeps them equal).
-_SET_ASIDE_AS = webauthn.KEPT_AS + ".unreadable"
+_SET_ASIDE_AS: str = webauthn.KEPT_AS + ".unreadable"
 _ONLY_AS = "access-keys-only"
 
 

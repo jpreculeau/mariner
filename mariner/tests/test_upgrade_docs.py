@@ -34,15 +34,15 @@ KEEP = "Keeping what matters"
 PURGED = "What a purge removes"
 STAYS = "What stays after a purge"
 UNDO = "Undoing the firewall and the certificate first"
-POSTRM_TEXT = (ROOT / "dist" / "debian" / "mariner3d.postrm").read_text()
+POSTRM_TEXT: str = (ROOT / "dist" / "debian" / "mariner3d.postrm").read_text()
 # What the postrm does, without its comments (they name /var/lib/mariner to
 # say that it is left alone).
-POSTRM = "\n".join(
+POSTRM: str = "\n".join(
     line for line in POSTRM_TEXT.splitlines() if not line.strip().startswith("#")
 )
-SERVICE = (ROOT / "dist" / "debian" / "mariner3d.service").read_text()
-DOCKERFILE = (ROOT / "Dockerfile").read_text()
-SCRIPT = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+SERVICE: str = (ROOT / "dist" / "debian" / "mariner3d.service").read_text()
+DOCKERFILE: str = (ROOT / "Dockerfile").read_text()
+SCRIPT: str = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
 # The one file of /etc that a purge takes and the postrm does not name: the
 # package installs config.toml under etc/ (mariner3d.install), so it is a
 # configuration file, which dpkg itself removes on a purge. The repository only
@@ -51,7 +51,7 @@ SCRIPT = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
 # in /etc/mariner along"); no built package was inspected.
 DPKG_REMOVES = {"/etc/mariner/config.toml"}
 # The commands that erase, whatever follows them.
-ERASING = re.compile(
+ERASING: re.Pattern[str] = re.compile(
     r"^\$ (?:sudo )?"
     r"(?:rm|rmdir|apt purge|docker volume rm|tar -x\w*|cp [^ ]+\.mariner\.bak)\b"
 )

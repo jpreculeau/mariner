@@ -17,7 +17,9 @@ from mariner.server.providers.sdcp.history import (
     TaskStatus,
 )
 
-_STAIRS = pathlib.Path(__file__).parents[2] / "file_formats" / "tests" / "stairs.ctb"
+_STAIRS: pathlib.Path = (
+    pathlib.Path(__file__).parents[2] / "file_formats" / "tests" / "stairs.ctb"
+)
 
 
 class MisfitTest(TestCase):

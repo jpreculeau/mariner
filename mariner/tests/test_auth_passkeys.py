@@ -4,7 +4,12 @@ import errno
 import json
 import os
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import (
+    Any,
+    Dict,
+    Optional,
+    Tuple,
+)
 from unittest.mock import patch
 
 from pyexpect import expect
@@ -980,7 +985,7 @@ class ReadFailsAtEachStepTest(_Setup):
     "unavailable" (or what it says anyway), and never that something was
     not kept or an error page."""
 
-    FILES = (passwords.KEPT_AS, webauthn.KEPT_AS)
+    FILES: Tuple[str, str] = (passwords.KEPT_AS, webauthn.KEPT_AS)
 
     def _at_each_read(self, prepare: Any, call: Any) -> None:
         fired = 0

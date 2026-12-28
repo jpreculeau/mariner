@@ -28,7 +28,7 @@ OWN_SLIPS = 3
 _SLIPS_WITHIN_SECS = 300
 # What a stranger can have noted as often as wished: kept apart from what
 # the owner looks for, so that it pushes none of it out.
-_NOISE = (_WRONG, "sign_in_closed", "passkey_refused")
+_NOISE: Tuple[str, str, str] = (_WRONG, "sign_in_closed", "passkey_refused")
 # What can be noted. The page words each of them.
 WHATS = (
     "signed_in",
@@ -196,16 +196,17 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
     }
     with _lock:
         looked = _read()
-        assert _events is not None
+        events = _events
+        assert events is not None
         # Where the file could not be looked at, or something waits to be
         # written, the entry is a line of its own: it may be renumbered.
         apart = _unread or not looked or bool(_waiting)
         # Its place among the others: two can come within one second.
-        latest = max([one.get("n", 0) for one in _events + _wrong] or [0])
+        latest = max([one.get("n", 0) for one in events + _wrong] or [0])
         entry["n"] = latest + 1
         if what not in _NOISE:
-            _events.append(entry)
-            del _events[:-KEPT]
+            events.append(entry)
+            del events[:-KEPT]
         elif (
             not apart
             and _wrong
@@ -232,7 +233,7 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
         try:
             # As remembered here, with the entry just put in: read at the
             # top, and not again before it is written.
-            held = sorted(_events + _wrong, key=lambda one: one.get("n", 0))
+            held = sorted(events + _wrong, key=lambda one: one.get("n", 0))
             state.write(KEPT_AS, json.dumps(held).encode("ascii"))
             del _waiting[:]
             # Another process may replace the file between the check and

@@ -27,7 +27,9 @@ from mariner.server.providers.uvtools import UVToolsProvider
 from mariner.server.utils import read_sliced_model_file
 from mariner.tests.logs import expect_warnings
 
-STAIRS = pathlib.Path(__file__).parents[2] / "file_formats" / "tests" / "stairs.ctb"
+STAIRS: pathlib.Path = (
+    pathlib.Path(__file__).parents[2] / "file_formats" / "tests" / "stairs.ctb"
+)
 
 
 class FollowerTest(TestCase):

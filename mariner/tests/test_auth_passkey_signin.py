@@ -4,11 +4,12 @@ routes, and what is written down."""
 import hashlib
 import json
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 from unittest.mock import patch
 
 from flask import session
 from pyexpect import expect
+from pyre_extensions import none_throws
 
 from mariner import totp, webauthn
 from mariner.server import auth, journal, passkeys, state
@@ -342,12 +343,12 @@ class LetInTest(_Setup):
         _keep()
         old = self._signed_in(INTERNET)
         expect(self._opens(old)).to_equal(200)
-        record = json.loads(state.read(totp.KEPT_AS))
+        record = json.loads(none_throws(state.read(totp.KEPT_AS)))
         secret = record["secret"]
         _only_keys_from_the_internet(True)
         passkeys.set_only(False)
         # The code that served is not taken twice: let it be another one.
-        record = json.loads(state.read(totp.KEPT_AS))
+        record = json.loads(none_throws(state.read(totp.KEPT_AS)))
         record["last"] -= 1
         state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
         auth.forget_code_seen()
@@ -385,7 +386,7 @@ class LetInTest(_Setup):
     def test_an_unreadable_count_ends_every_session_of_the_code(self) -> None:
         coded = self._signed_in(INTERNET)
         expect(self._opens(coded)).to_equal(200)
-        record = json.loads(state.read(totp.KEPT_AS))
+        record = json.loads(none_throws(state.read(totp.KEPT_AS)))
         record["ended"] = "x"
         state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
         expect(self._opens(coded)).to_equal(401)
@@ -398,7 +399,7 @@ class LetInTest(_Setup):
         _only_keys_from_the_internet(True)
         passkeys.set_only(False)
         # The code signs in again, and the session carries a count above 0.
-        record = json.loads(state.read(totp.KEPT_AS))
+        record = json.loads(none_throws(state.read(totp.KEPT_AS)))
         secret = record["secret"]
         record["last"] -= 1
         state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
@@ -412,7 +413,7 @@ class LetInTest(_Setup):
         expect(response.status_code).to_equal(200)
         stamped.environ_base["HTTP_X_MARINER_KEY"] = response.get_json()["page_key"]
         expect(self._opens(stamped)).to_equal(200)
-        record = json.loads(state.read(totp.KEPT_AS))
+        record = json.loads(none_throws(state.read(totp.KEPT_AS)))
         expect(record["ended"] >= 1).to_equal(True)
         record["ended"] = "x"
         state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
@@ -707,9 +708,9 @@ class FinishTest(_Keyed):
         client = self._from(LOCAL)
         challenge = self._ask(client)
         body = self._answer(challenge)
-        real_generation = auth.generation
-        real_look = auth._for_signing_in_with_a_key
-        cannot_tell = [False]
+        real_generation: Callable[[], Optional[str]] = auth.generation
+        real_look: Callable[[], object] = auth._for_signing_in_with_a_key
+        cannot_tell: List[bool] = [False]
 
         def look() -> Any:
             # The checks that come first still see the password in place.
@@ -805,7 +806,7 @@ class FinishTest(_Keyed):
         ):
             with self.subTest(given=given):
                 client = self._from(LOCAL)
-                response = self._sign_in_with_a_key(client, **given)
+                response = self._sign_in_with_a_key(client, None, **given)
                 expect(response.status_code).to_equal(200)
 
     def test_with_no_password_a_key_signs_nobody_in(self) -> None:
@@ -1377,7 +1378,7 @@ class JournalTest(_Keyed):
         expect(refused[0]["count"]).to_equal(3)
 
 
-ONLY = BASE + "/only"
+ONLY: str = BASE + "/only"
 
 
 class OnlyFromInternetRouteTest(_Keyed):
@@ -1720,13 +1721,13 @@ class OnlyFromInternetRouteTest(_Keyed):
         self,
     ) -> None:
         home = self._signed_in(LOCAL)
-        secret = _set_up()
+        secret: str = _set_up()
         late: Dict[str, Any] = {}
-        real = passkeys.set_only
+        real: Callable[[bool], None] = passkeys.set_only
 
         def sign_in_then_set(wanted: bool) -> None:
             # A sign-in with the code lands after the first count.
-            record = json.loads(state.read(totp.KEPT_AS))
+            record = json.loads(none_throws(state.read(totp.KEPT_AS)))
             record["last"] -= 1
             state.write(totp.KEPT_AS, json.dumps(record).encode("ascii"))
             auth.forget_code_seen()
@@ -1807,7 +1808,7 @@ class OnlyFromInternetRouteTest(_Keyed):
         coded = self._signed_in(INTERNET)
         home = self._signed_in(LOCAL)
         before = self._whats()
-        real = auth.end_code_sessions
+        real: Callable[[], None] = auth.end_code_sessions
         calls: List[int] = []
 
         def first_only() -> None:

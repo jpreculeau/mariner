@@ -4,7 +4,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Dict, List, cast
 
 from flask.testing import FlaskClient
 from unittest import TestCase
@@ -165,7 +165,7 @@ class PasswordTest(_WithState):
 
 
 class AttemptsTest(_WithState):
-    def _claims(self, times: int, now: float) -> list:
+    def _claims(self, times: int, now: float) -> List[int]:
         return [auth.claim_attempt("others", now=now) for _ in range(times)]
 
     def test_a_few_wrong_ones_cost_nothing(self) -> None:
@@ -206,7 +206,7 @@ class AttemptsTest(_WithState):
         import threading
 
         self._claims(3, now=100.0)
-        got = []
+        got: List[int] = []
 
         def claim() -> None:
             got.append(auth.claim_attempt("others", now=101.0))
@@ -341,8 +341,8 @@ class FirstVisitTest(_WithClient):
     ) -> None:
         # The folder is there, so that there is something to look in.
         state.write("elsewhere", b"x")
-        looks: list = []
-        real = os.lstat
+        looks: List[int] = []
+        real: Callable[..., os.stat_result] = os.lstat
 
         def second_look_fails(path: Any, *args: Any, **kwargs: Any) -> Any:
             # The first look is the route's own; the second is the one
@@ -461,14 +461,14 @@ class FirstVisitTest(_WithClient):
         import threading
         import time
 
-        slow = passwords.scrypt
+        slow: Callable[..., bytes] = passwords.scrypt
 
         def hashed(*args: Any) -> bytes:
             time.sleep(0.05)
             return slow(*args)
 
-        clients = [self.application.test_client() for _ in range(4)]
-        answers: list = [None] * 4
+        clients: List[FlaskClient] = [self.application.test_client() for _ in range(4)]
+        answers: List[Any] = [None] * 4
 
         def choose(index: int) -> None:
             answers[index] = clients[index].post(
@@ -525,7 +525,7 @@ class SignInTest(_WithClient):
         restored.start()
         self.addCleanup(restored.stop)
         state.remove("session.key")
-        real = state.write
+        real: Callable[[str, bytes], None] = state.write
 
         def write(name: str, content: bytes) -> None:
             if name == "session.key":
@@ -712,7 +712,7 @@ class StayingSignedOutTest(_WithClient):
         self.post("/api/auth/login", password=PASSWORD)
         before = kept.read_bytes()
         auth.forget_signed_out()
-        real_open = os.open
+        real_open: Callable[..., int] = os.open
 
         def failing(path: Any, *args: Any, **kwargs: Any) -> Any:
             if os.path.basename(str(path)) == auth._SIGNED_OUT_AS:
@@ -746,7 +746,7 @@ class StayingSignedOutTest(_WithClient):
     def test_signing_out_is_not_answered_done_when_the_list_cannot_be_written(
         self,
     ) -> None:
-        real = os.replace
+        real: Callable[..., None] = os.replace
 
         def replace(source: Any, target: Any, *args: Any, **kwargs: Any) -> Any:
             if os.path.basename(str(target)) == auth._SIGNED_OUT_AS:
@@ -859,7 +859,7 @@ class PrinterMemoryTest(_WithClient):
     # The two tests run in this order (by name, in one class): the second
     # sees what the first left behind, if anything.
     def test_a_print_seen_by_a_read_is_remembered(self) -> None:
-        printer = printer_access.ChiTuPrinter.return_value
+        printer = cast(Mock, printer_access.ChiTuPrinter).return_value
         printer.get_print_status.return_value = PrintStatus(
             state=PrinterState.PRINTING, counters_seen=True
         )
@@ -903,7 +903,7 @@ class ChangeTest(_WithClient):
             self.application.config["SECRET_KEY"],
         )
         state.write("session.key", b"o" * 32)
-        real = state.write
+        real: Callable[[str, bytes], None] = state.write
 
         def write(name: str, content: bytes) -> None:
             if name == "session.key":
@@ -1247,7 +1247,7 @@ class NothingKeptTest(_WithClient):
         expect("asked for" in said[0]).to_equal(False)
 
     def test_the_folder_is_named_again_a_while_later(self) -> None:
-        folder = self.root / "kept-here-by-mariner"
+        folder: Path = self.root / "kept-here-by-mariner"
 
         def named() -> int:
             return len(
@@ -1484,7 +1484,7 @@ class SignedOutListTest(_WithState):
     def test_one_that_cannot_be_read_just_now_is_not_one_that_is_damaged(self) -> None:
         auth._note_signed_out("abc")
         auth.forget_signed_out()
-        real = os.open
+        real: Callable[..., int] = os.open
 
         def fails(path: Any, *args: Any, **kwargs: Any) -> Any:
             if os.path.basename(str(path)) == auth._SIGNED_OUT_AS:
@@ -1690,7 +1690,7 @@ class ReadFailsDuringTheCheckTest(_WithClient):
     def _fails_after_the_gate(self, name: str, function: str) -> None:
         """Once the page is known not to be shut, the first call of
         *function* on the file *name* fails."""
-        real_gate = auth.out_of_reach
+        real_gate: Callable[[], bool] = auth.out_of_reach
 
         def gate() -> bool:
             answer = real_gate()
@@ -1750,7 +1750,7 @@ class ReadFailsDuringTheCheckTest(_WithClient):
         self.post("/api/auth/logout")
         self.post("/api/auth/login", password=PASSWORD)
         auth.forget_signed_out()
-        real_open = os.open
+        real_open: Callable[..., int] = os.open
 
         def cannot_read_the_list(path: Any, *args: Any, **kwargs: Any) -> Any:
             if os.path.basename(str(path)) == auth._SIGNED_OUT_AS:
@@ -1770,8 +1770,8 @@ class ReadFailsDuringTheCheckTest(_WithClient):
     def test_signing_out_clears_the_session_when_the_password_cannot_be_read(
         self,
     ) -> None:
-        real_open = os.open
-        reads: list = []
+        real_open: Callable[..., int] = os.open
+        reads: List[int] = []
 
         def second_read_fails(path: Any, *args: Any, **kwargs: Any) -> Any:
             # The first read is the one that picks the session of the
@@ -1796,8 +1796,8 @@ class ReadFailsDuringTheCheckTest(_WithClient):
         with self.client.session_transaction() as held:
             before = dict(held)
         key = self.client.environ_base["HTTP_X_MARINER_KEY"]
-        real_open = os.open
-        reads: list = []
+        real_open: Callable[..., int] = os.open
+        reads: List[int] = []
 
         def third_read_fails(path: Any, *args: Any, **kwargs: Any) -> Any:
             # The reads are: picking the session of the request, the
@@ -1855,7 +1855,7 @@ class _ReadsFailInTurn(_WithClient):
                 answered = call()
         return fault, answered
 
-    def _requests(self, client: Any) -> dict:
+    def _requests(self, client: Any) -> Dict[str, Callable[[], Any]]:
         return {
             "print_status": lambda: client.get("/api/print_status"),
             "settings": lambda: client.get("/api/settings"),

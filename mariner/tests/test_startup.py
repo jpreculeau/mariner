@@ -3,7 +3,7 @@ import logging
 import os
 import socket
 import tempfile
-from typing import Any, Callable, List
+from typing import Any, Callable, Dict, List, Optional
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
 
@@ -15,13 +15,14 @@ from mariner.tests.logs import expect_warnings
 
 # The check of the ports as written, before the set-up of the tests below
 # stands in for it.
-_PORTS_CHECKED = getattr(server, "_check_ports_are_free", None)
+_PORTS_CHECKED: Optional[object] = getattr(server, "_check_ports_are_free", None)
 
 
 class StartupTest(TestCase):
     def setUp(self) -> None:
         # The ports of the machine the tests run on are not looked at: the
         # tests that do look at them say so.
+        self.asked_on_the_boot_drive: MagicMock = MagicMock()
         if _PORTS_CHECKED is not None:
             checked = patch.object(server, "_check_ports_are_free")
             checked.start()
@@ -196,7 +197,9 @@ class StartupTest(TestCase):
             with patch.object(
                 server.auth, "refusal", return_value={"code": "x"}
             ) as refusal:
-                answer = server.early.password_refusal(
+                password_refusal = server.early.password_refusal
+                assert password_refusal is not None
+                answer = password_refusal(
                     "POST",
                     "/api/upload_file",
                     {"Cookie": "a=b", "X-Mariner-Key": "the key"},
@@ -263,7 +266,7 @@ class StartupTest(TestCase):
                 listed = os.path.join(folder, server.auth._SIGNED_OUT_AS)
                 with open(listed, "rb") as file:
                     before = file.read()
-                real = os.replace
+                real: Callable[[Any, Any], None] = os.replace
 
                 def not_the_key(source: Any, target: Any) -> Any:
                     if os.path.basename(str(target)) == "session.key":
@@ -293,7 +296,7 @@ class StartupTest(TestCase):
                 listed = os.path.join(folder, server.auth._SIGNED_OUT_AS)
                 with open(listed, "rb") as file:
                     before = file.read()
-                real = os.replace
+                real: Callable[[Any, Any], None] = os.replace
 
                 def not_the_key(source: Any, target: Any) -> Any:
                     if os.path.basename(str(target)) == "session.key":
@@ -508,14 +511,15 @@ class StartupTest(TestCase):
             server.tls, "context"
         ):
             self._started()
-        refused = server.early.plain_refusal(
-            "/api/upload_file", {"Host": "saturn.local:5050"}
-        )
+        plain_refusal = server.early.plain_refusal
+        assert plain_refusal is not None
+        refused = plain_refusal("/api/upload_file", {"Host": "saturn.local:5050"})
+        assert refused is not None
         expect(refused["code"]).to_equal("https_required")
         expect("https://saturn.local:5443" in refused["description"]).to_equal(True)
-        expect(
-            server.early.plain_refusal("/uvtools/upload/x.ctb", {"Host": "saturn"})
-        ).to_equal(None)
+        expect(plain_refusal("/uvtools/upload/x.ctb", {"Host": "saturn"})).to_equal(
+            None
+        )
 
     def test_https_is_said_to_be_served_once_the_ports_are_had(self) -> None:
         # Not before: one of them may be taken.
@@ -652,6 +656,8 @@ class PortsTakenTest(TestCase):
     """Starting with a port that another program holds."""
 
     def setUp(self) -> None:
+        self.started: Dict[str, MagicMock] = {}
+        self.logged: str = ""
         self.warned = expect_warnings(self, "mariner.server")
         for name in ("password_refusal", "plain_refusal", "UPLOAD_PREFIXES"):
             self.addCleanup(setattr, server.early, name, getattr(server.early, name))

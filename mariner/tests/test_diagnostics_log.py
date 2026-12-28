@@ -2,7 +2,7 @@ import ast
 import json
 import logging
 from pathlib import Path
-from typing import Iterator, List, Tuple
+from typing import Iterator, List, Tuple, cast
 from unittest import TestCase
 
 from pyexpect import expect
@@ -117,9 +117,10 @@ def _logging_calls() -> Iterator[Tuple[str, ast.Call, ast.expr]]:
             if "log" not in named.lower():
                 continue
             where = f"{path.relative_to(root)}:{node.lineno}"
-            if node.func.attr in _LEVELS and node.args:
+            method = cast(ast.Attribute, node.func).attr
+            if method in _LEVELS and node.args:
                 yield where, node, node.args[0]
-            elif node.func.attr == "log" and len(node.args) > 1:
+            elif method == "log" and len(node.args) > 1:
                 yield where, node, node.args[1]
 
 

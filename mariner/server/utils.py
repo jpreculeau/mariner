@@ -8,7 +8,18 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple, Type, TypeVar, Union, cast
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Tuple,
+    Type,
+    TypeVar,
+    Union,
+    cast,
+)
 
 import png
 from flask_caching import Cache
@@ -113,7 +124,7 @@ def _read_version(
 # the next start, and files can be sent only to leave some: the folder is
 # kept near this size, and this number of entries, by dropping those
 # written longest ago.
-MAX_CACHE_BYTES = 64 * 1024 * 1024
+MAX_CACHE_BYTES: int = 64 * 1024 * 1024
 MAX_CACHE_ENTRIES = 4096
 _BLOCK = 4096
 _WRITES_PER_SCAN = 16
@@ -272,7 +283,8 @@ def _write(key: str, stored: Tuple[Version, object]) -> bool:
 def _remember(kind: str, key: str, stored: Tuple[Version, object]) -> None:
     if _write(key, stored):
         _kept_here.pop(key, None)
-        _make_room(str(cache.cache._get_filename(key)))
+        # A cache in files, which the type checker does not know of.
+        _make_room(str(cast(Any, cache.cache)._get_filename(key)))
     elif kind == "details":
         _kept_here.pop(key, None)
         if len(_kept_here) >= _MAX_KEPT_HERE:
@@ -337,7 +349,8 @@ def read_cached_sliced_model_file(path: Path) -> SlicedModelFile:
 def preview_at_hand(path: Path) -> Optional[bytes]:
     """The preview of the file at *path* if it was rendered already."""
     stored = _remembered(_key("preview", path), _version_of(path))
-    return stored[1] if stored and isinstance(stored[1], bytes) else None
+    held = stored[1] if stored else None
+    return held if isinstance(held, bytes) else None
 
 
 def read_cached_preview(path: Path) -> bytes:

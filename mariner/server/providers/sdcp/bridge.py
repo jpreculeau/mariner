@@ -10,7 +10,7 @@ import os
 import shutil
 import uuid as uuid_module
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple, Type
 
 from mariner import config
 from mariner.file_formats.utils import get_file_extension
@@ -51,6 +51,8 @@ from mariner.server.utils import (
 )
 
 logger: logging.Logger = logging.getLogger(__name__)
+
+_FAILURES: Tuple[Type[Exception], ...] = _TRANSIENT_ERRORS + (OSError,)
 
 # Hardware the protocol can describe but that most MSLA printers do not
 # have. Reported only when config says the machine is fitted with it, since
@@ -127,7 +129,7 @@ class PrinterBridge:
         # and every attribute report would otherwise cost a serial round trip.
         self._firmware_version: Optional[str] = None
         # And of the printer reached that way.
-        self._firmware_of = config.get_printer_link()
+        self._firmware_of: Tuple[str, str] = config.get_printer_link()
         # Whether the last status read was an answer of the printer.
         self.printer_answered: bool = True
         # The layer under way, where the printer says so itself.
@@ -462,7 +464,7 @@ class PrinterBridge:
         """Run *command* and give the ack code for how it went."""
         try:
             command()
-        except _TRANSIENT_ERRORS + (OSError,) as exc:
+        except _FAILURES as exc:
             logger.warning("SDCP: %s failed: %r", action, exc)
             return int(constants.PrintCtrlAck.BUSY)
         return int(constants.PrintCtrlAck.OK)

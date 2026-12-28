@@ -95,7 +95,7 @@ def find_stretch(
             if not wanted():
                 return None
             layer = reader.layer(number)
-            areas = [points * reader.point_mm2 for points in layer.points]
+            areas: List[float] = [points * reader.point_mm2 for points in layer.points]
             if not areas:
                 return None
             fits = _looks_like_supports(areas)

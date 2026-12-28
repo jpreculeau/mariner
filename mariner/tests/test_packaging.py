@@ -7,14 +7,15 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
+from typing import Any, Dict, List, Mapping, Optional
 from unittest import TestCase
 
 from pyexpect import expect
 
 from mariner.server import EXIT_PORT_TAKEN
 
-ROOT = pathlib.Path(__file__).parent.parent.parent
-UNITS = [
+ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+UNITS: List[pathlib.Path] = [
     ROOT / "dist" / "debian" / "mariner3d.service",
     ROOT / "dist" / "rpm" / "mariner3d.service",
 ]
@@ -446,8 +447,8 @@ class PackageIdentityTest(TestCase):
             )
 
 
-WORKFLOWS = ROOT / ".github" / "workflows"
-SCRIPT = ROOT / "dist" / "build-deb.sh"
+WORKFLOWS: pathlib.Path = ROOT / ".github" / "workflows"
+SCRIPT: pathlib.Path = ROOT / "dist" / "build-deb.sh"
 
 
 def _workflow(name: str) -> str:
@@ -962,7 +963,7 @@ class BuildScriptTest(TestCase):
         )
 
 
-DEBIAN = ROOT / "dist" / "debian"
+DEBIAN: pathlib.Path = ROOT / "dist" / "debian"
 RULE_PLACE = "usr/share/polkit-1/rules.d/50-mariner3d.rules"
 # What the renewal of the certificate adds to the package, by place.
 ACME_PLACES = {
@@ -996,7 +997,7 @@ POSTRM_PURGE = [
 ]
 # Every line of the postrm that is not a comment or blank, as it must be:
 # the purge branch as above, the other branches, and nothing else anywhere.
-POSTRM_CODE = [
+POSTRM_CODE: List[str] = [
     "#!/bin/sh",
     "set -e",
     'case "$1" in',
@@ -1234,7 +1235,7 @@ class PolkitRuleShippedTest(TestCase):
 
     def test_the_check_of_the_contents_fails_without_the_rule(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            wanted: dict = {
+            wanted: Dict[str, Optional[str]] = {
                 "etc/mariner/config.toml": "",
                 "etc/mariner/config.d": None,
                 "opt/venvs/mariner3d/dist/index.html": "",
@@ -1257,7 +1258,7 @@ class PolkitRuleShippedTest(TestCase):
         self,
     ) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            wanted: dict = {
+            wanted: Dict[str, Optional[str]] = {
                 "etc/mariner/config.toml": "",
                 "opt/venvs/mariner3d/dist/index.html": "",
                 "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
@@ -1300,7 +1301,9 @@ def _script() -> str:
     return SCRIPT.read_text()
 
 
-def _make_deb(top: pathlib.Path, files: dict, fields: dict) -> pathlib.Path:
+def _make_deb(
+    top: pathlib.Path, files: Mapping[str, Optional[str]], fields: Mapping[str, str]
+) -> pathlib.Path:
     # A package with only what a check looks at, made by dpkg itself.
     (top / "DEBIAN").mkdir(parents=True)
     for name, text in files.items():
@@ -1341,7 +1344,7 @@ def _check(function: str, deb: pathlib.Path) -> "subprocess.CompletedProcess[str
     )
 
 
-HELPER = DEBIAN / "python-depends"
+HELPER: pathlib.Path = DEBIAN / "python-depends"
 
 
 class PythonDependsTest(TestCase):
@@ -2262,7 +2265,7 @@ def _printed(text: str) -> list[str]:
 
 # What starts, restarts or enables something by systemctl, service or
 # invoke-rc.d (deb-systemd-helper and deb-systemd-invoke are other commands).
-_STARTS_BY_ANOTHER_WAY = re.compile(
+_STARTS_BY_ANOTHER_WAY: re.Pattern[str] = re.compile(
     r"(^|[^-A-Za-z0-9])(systemctl|service|invoke-rc\.d)\s.*(start|restart|enable)(\s|$)"
 )
 
@@ -2422,9 +2425,9 @@ class MaintainerScriptTest(TestCase):
         expect('configure "$@"' in self._postinst()).to_equal(True)
 
 
-ACME_SERVICE = DEBIAN / "mariner3d.mariner3d-acme-renew.service"
-ACME_TIMER = DEBIAN / "mariner3d.mariner3d-acme-renew.timer"
-ACME_WRAPPER = ROOT / "dist" / "scripts" / "acme-certificate"
+ACME_SERVICE: pathlib.Path = DEBIAN / "mariner3d.mariner3d-acme-renew.service"
+ACME_TIMER: pathlib.Path = DEBIAN / "mariner3d.mariner3d-acme-renew.timer"
+ACME_WRAPPER: pathlib.Path = ROOT / "dist" / "scripts" / "acme-certificate"
 
 
 def _unit(path: pathlib.Path) -> configparser.ConfigParser:
@@ -2630,7 +2633,7 @@ class CertificateWrapperShippedTest(TestCase):
 
     def test_the_check_of_the_contents_wants_the_units_and_the_wrapper(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            wanted: dict = {
+            wanted: Dict[str, Optional[str]] = {
                 "etc/mariner/config.toml": "",
                 "etc/mariner/config.d": None,
                 "opt/venvs/mariner3d/dist/index.html": "",
@@ -2664,9 +2667,9 @@ class CertificateWrapperShippedTest(TestCase):
             expect(_check("check_contents", deb).returncode).to_equal(0)
 
 
-FIREWALL_LOAD = ROOT / "dist" / "scripts" / "firewall-load"
-FIREWALL_UNIT = DEBIAN / "mariner3d.mariner3d-firewall.service"
-FIREWALL_UNDO = DEBIAN / "mariner3d.mariner3d-firewall-undo.service"
+FIREWALL_LOAD: pathlib.Path = ROOT / "dist" / "scripts" / "firewall-load"
+FIREWALL_UNIT: pathlib.Path = DEBIAN / "mariner3d.mariner3d-firewall.service"
+FIREWALL_UNDO: pathlib.Path = DEBIAN / "mariner3d.mariner3d-firewall-undo.service"
 
 
 class FirewallShippedTest(TestCase):
@@ -2730,7 +2733,7 @@ class FirewallShippedTest(TestCase):
 
     def test_the_check_of_the_contents_wants_the_program_and_both_units(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            wanted: dict = {
+            wanted: Dict[str, Optional[str]] = {
                 "etc/mariner/config.toml": "",
                 "etc/mariner/config.d": None,
                 "opt/venvs/mariner3d/dist/index.html": "",
@@ -2787,7 +2790,7 @@ class DocsPagesWorkflowTest(TestCase):
     nothing else: from the default branch alone, with the right to publish
     held by the one job that does."""
 
-    def _document(self) -> dict:
+    def _document(self) -> Dict[Any, Any]:
         import yaml
 
         return yaml.safe_load(_workflow("docs-pages.yaml"))

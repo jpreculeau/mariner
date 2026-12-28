@@ -13,7 +13,9 @@ from mariner.server import app as application, auth, profiles, settings, state
 from mariner.server.fit import misfit
 from mariner.tests.logs import expect_warnings
 
-_STAIRS = pathlib.Path(__file__).parents[2] / "file_formats" / "tests" / "stairs.ctb"
+_STAIRS: pathlib.Path = (
+    pathlib.Path(__file__).parents[2] / "file_formats" / "tests" / "stairs.ctb"
+)
 
 WRITTEN = b"""
 brand = "Maker"

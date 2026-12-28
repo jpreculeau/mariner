@@ -45,7 +45,7 @@ _LONGEST_NAME = 255
 
 # Its states, in its words. The others are neither a print nor surely rest.
 _AT_REST = ("Ready", "Finished", "Stopped")
-_STATES = {
+_STATES: Dict[str, PrinterState] = {
     "Printing": PrinterState.PRINTING,
     # It waits for somebody, before the print or during it.
     "Pour in resin": PrinterState.PAUSED,
@@ -90,7 +90,7 @@ def _within(told: Dict[str, Any], *names: str) -> Any:
 class PrusaSl1Printer:
     def __init__(self, address: str, port: int = PORT) -> None:
         self._address = address
-        self._password = config.get_printer_link_password()
+        self._password: str = config.get_printer_link_password()
         self._http = Http(
             address, port, (USER, self._password) if self._password else None
         )

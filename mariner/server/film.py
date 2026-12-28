@@ -21,7 +21,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 
 PICTURES_PER_SEC = 25
 # Left free on the drive, whatever is wanted: Meepearl is not alone on it.
-SPARED_BYTES = 500 * 1024 * 1024
+SPARED_BYTES: int = 500 * 1024 * 1024
 # With fewer pictures there is nothing to see.
 FEWEST_PICTURES = 10
 
@@ -35,7 +35,7 @@ _MOST_PIXELS = 16_000_000
 # Far longer than a Pi Zero takes for a minute of video.
 _LONGEST_SECS = 3600.0
 # As the history names a print.
-_NAME = re.compile(r"[0-9a-f]{32}")
+_NAME: re.Pattern[str] = re.compile(r"[0-9a-f]{32}")
 
 
 def _place() -> Path:

@@ -24,7 +24,7 @@ _KEPT_AS = "resins.json"
 # More than a shelf holds.
 AT_MOST = 50
 _LONGEST_NAME = 60
-_COLOUR = re.compile(r"#[0-9a-f]{6}")
+_COLOUR: re.Pattern[str] = re.compile(r"#[0-9a-f]{6}")
 
 _change_lock = threading.Lock()
 

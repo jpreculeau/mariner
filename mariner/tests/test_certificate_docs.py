@@ -4,9 +4,9 @@ from unittest import TestCase
 
 from pyexpect import expect
 
-ROOT = pathlib.Path(__file__).parent.parent.parent
-SETUP = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
-ACME = (ROOT / "dist" / "scripts" / "acme-certificate").read_text()
+ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+SETUP: str = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+ACME: str = (ROOT / "dist" / "scripts" / "acme-certificate").read_text()
 SECTION_TITLE = "A certificate from Let's Encrypt"
 
 

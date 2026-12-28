@@ -8,6 +8,7 @@ navigation, the states of the printer and the ways of sorting the list come
 from the code, and each is on the page. Nothing is run and nothing is built.
 """
 
+import pathlib
 import re
 from typing import Dict, List, Set
 from unittest import TestCase
@@ -19,20 +20,20 @@ from mariner.tests.test_first_steps_docs import DOCS, ROOT, text_of
 
 PAGE = "screens.rst"
 FR_PAGE = "fr/screens.rst"
-SRC = ROOT / "frontend" / "src"
-CATALOGUES = {
+SRC: pathlib.Path = ROOT / "frontend" / "src"
+CATALOGUES: Dict[str, str] = {
     "en": (SRC / "lib" / "i18n" / "en.ts").read_text(),
     "fr": (SRC / "lib" / "i18n" / "fr.ts").read_text(),
 }
-EN = CATALOGUES["en"]
-SETTINGS = (SRC / "pages" / "Settings.tsx").read_text()
-NAV = (SRC / "components" / "AppNav.tsx").read_text()
-STATUS = (SRC / "components" / "StatusIndicator.tsx").read_text()
-SORT = (SRC / "lib" / "fileSort.ts").read_text()
-THEMES = (SRC / "lib" / "themes.ts").read_text()
-FONTS = (SRC / "lib" / "fonts.ts").read_text()
-LANGUAGES = (SRC / "lib" / "i18n" / "core.ts").read_text()
-BLANK = re.compile(r"\{\w+\}")
+EN: str = CATALOGUES["en"]
+SETTINGS: str = (SRC / "pages" / "Settings.tsx").read_text()
+NAV: str = (SRC / "components" / "AppNav.tsx").read_text()
+STATUS: str = (SRC / "components" / "StatusIndicator.tsx").read_text()
+SORT: str = (SRC / "lib" / "fileSort.ts").read_text()
+THEMES: str = (SRC / "lib" / "themes.ts").read_text()
+FONTS: str = (SRC / "lib" / "fonts.ts").read_text()
+LANGUAGES: str = (SRC / "lib" / "i18n" / "core.ts").read_text()
+BLANK: re.Pattern[str] = re.compile(r"\{\w+\}")
 
 # What the page says about the menus and the dialogs, by key.
 ASKS_FIRST = (

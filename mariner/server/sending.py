@@ -43,9 +43,11 @@ READY_EVERY_SECS = 1.0
 
 class _Sending:
     def __init__(self, name: str, path: Path, asked_as: Optional[str]) -> None:
-        self.id = asked_as or secrets.token_hex(8)
-        self.name, self.path = name, path
-        self.sent, self.size = 0, path.stat().st_size
+        self.id: str = asked_as or secrets.token_hex(8)
+        self.name: str = name
+        self.path: Path = path
+        self.sent = 0
+        self.size: int = path.stat().st_size
         self.given_up = False
         # About to be started: it is too late to give up.
         self.starting = False
@@ -79,7 +81,7 @@ def begin(
     path: Path,
     send: Send,
     is_ready: Callable[[], bool],
-    start: Callable[[], None],
+    start: Callable[[], object],
     when_over: Optional[Over] = None,
     asked_as: Optional[str] = None,
 ) -> None:
@@ -94,7 +96,8 @@ def begin(
     with _lock:
         if _current is not None:
             raise PrintAlreadyRunning()
-        sending = _current = _Sending(name, path, asked_as)
+        sending: _Sending = _Sending(name, path, asked_as)
+        _current = sending
         _ended = None
         _last_name = name
 

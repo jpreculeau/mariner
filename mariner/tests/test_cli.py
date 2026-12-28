@@ -11,7 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from typing import List
+from typing import Callable, Iterator, List, Tuple, Union
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -64,8 +64,13 @@ class CommandLineTest(TestCase):
         self.addCleanup(cost.stop)
         self.out = io.StringIO()
 
-    def _run(self, *arguments: str, typed: tuple = (), euid: int = 1000) -> int:
-        answers = iter(typed)
+    def _run(
+        self,
+        *arguments: str,
+        typed: Tuple[Union[str, Callable[[], str]], ...] = (),
+        euid: int = 1000,
+    ) -> int:
+        answers: Iterator[Union[str, Callable[[], str]]] = iter(typed)
 
         def answer(prompt: str = "") -> str:
             # What is typed may depend on what was shown.
@@ -435,8 +440,8 @@ class CommandLineTest(TestCase):
     ) -> None:
         # The folder of the service, which this account may not enter.
         self._run("set-password", typed=("long enough now!", "long enough now!"))
-        kept = passwords.kept_path(str(self.state))
-        real = os.lstat
+        kept: str = passwords.kept_path(str(self.state))
+        real: Callable[..., os.stat_result] = os.lstat
 
         def lstat(path: object, *more: object, **named: object) -> os.stat_result:
             if str(path) == kept:
@@ -670,8 +675,8 @@ class CommandLineTest(TestCase):
         # The other way round, keys would be taken with the password allowed
         # again: harmless, but the safe state is the closed one.
         self._keep_keys()
-        order = []
-        real = os.unlink
+        order: List[str] = []
+        real: Callable[..., None] = os.unlink
 
         def unlink(path: object, *more: object, **named: object) -> None:
             order.append(os.path.basename(str(path)))
@@ -687,7 +692,7 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         self._keep_keys(aside=False)
-        real = os.unlink
+        real: Callable[..., None] = os.unlink
 
         def unlink(path: object, *more: object, **named: object) -> None:
             if os.path.basename(str(path)) == passkeys.ONLY_AS:
@@ -717,7 +722,7 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         self._keep_keys(aside=False)
-        real = os.unlink
+        real: Callable[..., None] = os.unlink
 
         def unlink(path: object, *more: object, **named: object) -> None:
             if os.path.basename(str(path)) == webauthn.KEPT_AS:
@@ -735,7 +740,7 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         self._keep_keys()
-        real = os.unlink
+        real: Callable[..., None] = os.unlink
 
         def unlink(path: object, *more: object, **named: object) -> None:
             if os.path.basename(str(path)) == passkeys.SET_ASIDE_AS:
@@ -754,7 +759,7 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         self._keep_keys(only=False)
-        real = os.unlink
+        real: Callable[..., None] = os.unlink
 
         def unlink(path: object, *more: object, **named: object) -> None:
             if os.path.basename(str(path)) == passkeys.SET_ASIDE_AS:
@@ -774,8 +779,8 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         self._keep_keys(aside=False)
-        real_unlink = os.unlink
-        real_holds = cli._holds
+        real_unlink: Callable[..., None] = os.unlink
+        real_holds: Callable[[str, str], bool] = cli._holds
         stopped: List[bool] = []
 
         def unlink(path: object, *more: object, **named: object) -> None:
@@ -802,7 +807,7 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         self._keep_keys()
-        real_holds = cli._holds
+        real_holds: Callable[[str, str], bool] = cli._holds
 
         def holds(folder: str, name: str) -> bool:
             if name == totp.KEPT_AS:
@@ -1001,7 +1006,7 @@ class CommandLineTest(TestCase):
     def test_set_password_says_so_when_the_old_one_cannot_be_removed(self) -> None:
         self.state.mkdir(mode=0o700)
         old = self._old_ones("password")
-        real = os.unlink
+        real: Callable[..., None] = os.unlink
 
         def unlink(path, *arguments, **keywords):  # type: ignore
             if str(path) == str(old / "password"):
@@ -1188,7 +1193,11 @@ class CommandLineTest(TestCase):
 
     # -- the resets clear every folder -----------------------------------------
 
-    _KEYS = (webauthn.KEPT_AS, passkeys.SET_ASIDE_AS, passkeys.ONLY_AS)
+    _KEYS: Tuple[str, str, str] = (
+        webauthn.KEPT_AS,
+        passkeys.SET_ASIDE_AS,
+        passkeys.ONLY_AS,
+    )
 
     def _records_in(self, folder: Path) -> List[str]:
         """What is in *folder*, but the journal that a reset adds a line to."""
@@ -1253,7 +1262,7 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         own = self._both(totp.KEPT_AS)
-        real = os.unlink
+        real: Callable[..., None] = os.unlink
 
         def unlink(path, *arguments, **keywords):  # type: ignore
             if str(path) == str(self.state / totp.KEPT_AS):
@@ -1270,8 +1279,8 @@ class CommandLineTest(TestCase):
     def test_reset_password_changes_nothing_when_a_folder_cannot_be_looked_into(
         self,
     ) -> None:
-        own = self._both("password")
-        real = cli._holds
+        own: Path = self._both("password")
+        real: Callable[[str, str], bool] = cli._holds
 
         def holds(folder: str, name: str) -> bool:
             if str(folder) == str(own):
@@ -1371,7 +1380,9 @@ class CommandLineTest(TestCase):
         (self.root / "own").symlink_to(victim)
         return victim
 
-    def _left_alone(self, victim: Path, names: tuple, status: int, said: str) -> None:
+    def _left_alone(
+        self, victim: Path, names: Tuple[str, ...], status: int, said: str
+    ) -> None:
         expect(status).to_equal(1)
         expect(sorted(os.listdir(victim))).to_equal(sorted(names))
         out = self.out.getvalue()

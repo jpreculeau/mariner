@@ -25,7 +25,7 @@ import threading
 import time
 from contextlib import closing
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Mapping, NamedTuple, Optional
+from typing import Any, Dict, Generator, List, Mapping, NamedTuple, Optional
 from urllib.parse import urlsplit
 
 from flask import Blueprint, Response, jsonify, make_response, request
@@ -53,12 +53,12 @@ _LONGEST_NAME = 40
 _LONGEST_ADDRESS = 1000
 # The connectors of a Pi, counted as its camera tool does.
 _NUMBERS = range(4)
-_ADDRESS = re.compile(r"[!-~]+")
+_ADDRESS: re.Pattern[str] = re.compile(r"[!-~]+")
 
 _STEP_SECS = 5.0
 # For the whole of a picture, however slowly it comes.
 _PICTURE_SECS = 15.0
-_LARGEST_PICTURE = 4 * 1024 * 1024
+_LARGEST_PICTURE: int = 4 * 1024 * 1024
 _JPEG, _JPEG_END = b"\xff\xd8\xff", b"\xff\xd9"
 # Wide enough to see a print that fails, and light enough for a Pi Zero.
 _WIDTH, _HEIGHT = 1280, 960
@@ -146,7 +146,8 @@ def cameras() -> List[Camera]:
         return []
     try:
         kept = json.loads(raw)
-        return [{**_checked(one), "id": str(one["id"])} for one in kept][:MOST_CAMERAS]
+        found: List[Camera] = [{**_checked(one), "id": str(one["id"])} for one in kept]
+        return found[:MOST_CAMERAS]
     except (ValueError, TypeError, KeyError, RecursionError):
         if not _told_unreadable:
             _told_unreadable = True
@@ -303,7 +304,7 @@ def take(camera: Camera) -> bytes:
     return picture
 
 
-def _burst_from_ribbon(camera: Camera) -> Iterator[bytes]:
+def _burst_from_ribbon(camera: Camera) -> Generator[bytes, None, None]:
     memory = _IN_MEMORY if os.access(_IN_MEMORY, os.W_OK) else None
     with _ribbon, tempfile.TemporaryDirectory("-mariner", dir=memory) as made:
         folder = Path(made)
@@ -344,7 +345,7 @@ def _burst_from_ribbon(camera: Camera) -> Iterator[bytes]:
             process.wait()
 
 
-def burst(camera: Camera) -> Iterator[bytes]:
+def burst(camera: Camera) -> Generator[bytes, None, None]:
     """Pictures one after the other, for as long as they are asked for and
     not much longer. To be closed: it can hold the camera."""
     if camera["kind"] == RIBBON:

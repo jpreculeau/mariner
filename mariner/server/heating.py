@@ -47,9 +47,9 @@ _KEPT_AS = "heating"
 
 class Heating:
     def __init__(self) -> None:
-        self._started_at = time.monotonic()
-        self._in_use = home_assistant.a_heater(state.read(_KEPT_AS))
-        self._kept = self._in_use
+        self._started_at: float = time.monotonic()
+        self._in_use: Optional[str] = home_assistant.a_heater(state.read(_KEPT_AS))
+        self._kept: Optional[str] = self._in_use
         # Until when a print is waited for, and what is left of the tries.
         self._waiting_until: Optional[float] = None
         self._tries = 0

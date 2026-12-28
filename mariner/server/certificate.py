@@ -33,7 +33,7 @@ KEY_AS = "https-key.pem"
 _LASTS_DAYS = 397
 # Made again when it has less than this left.
 _RENEWED_BEFORE_DAYS = 30
-_A_NAME = re.compile(r"[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
+_A_NAME: re.Pattern[str] = re.compile(r"[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
 
 
 def _names() -> List[str]:

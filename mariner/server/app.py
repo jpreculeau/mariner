@@ -8,7 +8,15 @@ import sys
 import tempfile
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, Optional, Tuple, Union, cast
+from typing import (
+    Any,
+    Dict,
+    Mapping,
+    Optional,
+    Tuple,
+    Union,
+    cast,
+)
 from urllib.parse import quote
 
 from flask import Flask, Response, jsonify, make_response, redirect, request, session
@@ -59,7 +67,7 @@ def get_frontend_assets_path() -> str:
 # page's scripts come from Meepearl alone, so that text which found its way
 # into the page, a file name say, cannot run as one. Styles are looser: the
 # interface sets some in place. Its typefaces are its own files.
-CONTENT_SECURITY_POLICY = "; ".join(
+CONTENT_SECURITY_POLICY: str = "; ".join(
     (
         "default-src 'self'",
         "script-src 'self'",
@@ -79,7 +87,7 @@ CONTENT_SECURITY_POLICY = "; ".join(
     )
 )
 
-PROTECTIVE_HEADERS = {
+PROTECTIVE_HEADERS: Dict[str, str] = {
     # A file is what its type says, whatever its contents look like.
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -101,7 +109,9 @@ def add_static_headers(headers: Any, path: str, url: str) -> None:
 
 
 # What the build names its files: "/assets/index-Q-zpu2Rs.js".
-_NAMED_AFTER_ITS_CONTENT = re.compile(r"^/assets/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$")
+_NAMED_AFTER_ITS_CONTENT: re.Pattern[str] = re.compile(
+    r"^/assets/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$"
+)
 
 
 frontend_dist_directory: str = get_frontend_assets_path()
@@ -184,7 +194,7 @@ def usable_cache_directory(wanted: str) -> str:
 
 
 # What a form adds around the file it carries.
-UPLOAD_OVERHEAD_BYTES = 1024 * 1024
+UPLOAD_OVERHEAD_BYTES: int = 1024 * 1024
 
 app.config.from_mapping(
     # Checked by Flask against the length a request announces, and as its
@@ -192,6 +202,11 @@ app.config.from_mapping(
     MAX_CONTENT_LENGTH=config.get_max_upload_bytes()
     + UPLOAD_OVERHEAD_BYTES,
 )
+
+
+def _headers() -> Mapping[str, str]:
+    """The headers of the request, which are read as a mapping is."""
+    return cast(Mapping[str, str], request.headers)
 
 
 @app.before_request
@@ -204,14 +219,14 @@ def refuse_other_sites() -> Optional[Tuple[Response, int]]:
     here so that it holds under any other. For a request without one this
     is the only check.
     """
-    refusal = origin.request_refusal(request.path, request.headers)
+    refusal = origin.request_refusal(request.path, _headers())
     if refusal is None:
         return None
     refusals.log(
         "Web",
         request.remote_addr,
         refusal.code,
-        request.headers,
+        _headers(),
         request.method,
         request.path,
     )
@@ -234,7 +249,7 @@ def keep_to_the_local_network() -> Optional[Tuple[Response, int]]:
         "Web",
         request.remote_addr,
         refused["code"],
-        request.headers,
+        _headers(),
         request.method,
         request.path,
     )
@@ -267,7 +282,7 @@ def ask_for_https() -> Optional[Union[Response, Tuple[Response, int]]]:
                     "Web",
                     request.remote_addr,
                     missing.code,
-                    request.headers,
+                    _headers(),
                     request.method,
                     request.path,
                 )
@@ -276,12 +291,13 @@ def ask_for_https() -> Optional[Union[Response, Tuple[Response, int]]]:
         # written as an address is (a line end in it is no header's).
         asked = quote(request.path, safe="/:@!$&'()*+,;=~-._")
         query = request.query_string.decode("latin-1")
-        return redirect(where + asked + ("?" + query if query else ""), code=307)
+        there = where + asked + ("?" + query if query else "")
+        return cast(Response, redirect(there, code=307))
     refusals.log(
         "Web",
         request.remote_addr,
         "https_required",
-        request.headers,
+        _headers(),
         request.method,
         request.path,
     )

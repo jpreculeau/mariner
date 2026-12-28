@@ -21,7 +21,9 @@ from mariner.server.providers.sdcp.history import forget_recorder
 from mariner.server.supports import Stretch
 from mariner.server.utils import read_sliced_model_file
 
-STAIRS = pathlib.Path(__file__).parents[2] / "file_formats" / "tests" / "stairs.ctb"
+STAIRS: pathlib.Path = (
+    pathlib.Path(__file__).parents[2] / "file_formats" / "tests" / "stairs.ctb"
+)
 
 START = "/api/printer/command/start_print?filename="
 
@@ -206,7 +208,8 @@ class AdhesionTest(TestCase):
         expect(self._pauses()).to_equal(0)
 
     def test_the_file_is_still_being_read(self) -> None:
-        reading, read = threading.Event(), threading.Event()
+        reading: threading.Event = threading.Event()
+        read: threading.Event = threading.Event()
 
         def slow(path: pathlib.Path, wanted: Any) -> Optional[Stretch]:
             reading.set()
@@ -300,7 +303,7 @@ class AdhesionTest(TestCase):
         self._says(PrinterState.PRINTING, 11)
         self.clock.tick(5)
         seen = printer_access.shared_status()
-        answer = self.printer.get_print_status.return_value
+        answer: PrintStatus = self.printer.get_print_status.return_value
 
         def forgotten_meanwhile() -> PrintStatus:
             adhesion.forget()

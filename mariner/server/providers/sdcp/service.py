@@ -552,10 +552,11 @@ class SDCPService:
         The page's own status reads tell the same recorder what they see,
         and ``following`` does when neither is there.
         """
-        if self._recorder is None:
+        history = self._recorder
+        if history is None:
             return
         info = payload.get("PrintInfo") or {}
-        self._recorder.observe(
+        history.observe(
             # The print's own state, not the displayed machine status: that
             # reads "transferring" during an upload mid-print.
             printing=int(info.get("Status") or 0) != int(constants.PrintStatus.IDLE),

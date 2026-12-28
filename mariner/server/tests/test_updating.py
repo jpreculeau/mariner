@@ -1,6 +1,5 @@
 import json
 import pathlib
-import shutil
 import subprocess
 import tempfile
 import time
@@ -14,6 +13,7 @@ from mariner.exceptions import UnexpectedPrinterResponse, UpdateUnderWay
 from mariner.printer import PrinterState, PrintStatus
 from mariner.server import printer_access, state, updating
 from mariner.server.app import app
+from mariner.tests.folders import remove_tree
 from mariner.tests.logs import expect_warnings
 
 IDLE = PrintStatus(state=PrinterState.IDLE, counters_seen=True)
@@ -25,7 +25,7 @@ class UpdatingTest(TestCase):
     def setUp(self) -> None:
         self.warned = expect_warnings(self, "mariner.server.updating")
         base = pathlib.Path(tempfile.mkdtemp(prefix="mariner-updating-"))
-        self.addCleanup(shutil.rmtree, base)
+        self.addCleanup(remove_tree, base)
         for name in ("keys", "state", "files"):
             (base / name).mkdir()
         (base / "keys" / "one.pem").touch()

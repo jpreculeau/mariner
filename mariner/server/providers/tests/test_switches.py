@@ -1,5 +1,6 @@
 from unittest import TestCase
 from unittest.mock import patch
+from typing import List
 
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect
@@ -9,7 +10,7 @@ from mariner.server import providers
 
 
 class ProviderSwitchTest(TestCase):
-    def _registered(self) -> list:
+    def _registered(self) -> List[str]:
         app = Flask(__name__)
         providers.register_providers(app, CSRFProtect(app))
         return sorted(app.blueprints)

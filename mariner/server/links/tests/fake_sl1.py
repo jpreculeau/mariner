@@ -136,8 +136,10 @@ class FakeSl1:
 
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True
-        self.port = self._server.server_address[1]
-        serving = threading.Thread(target=self._server.serve_forever, args=(0.02,))
+        self.port: int = self._server.server_address[1]
+        serving: threading.Thread = threading.Thread(
+            target=self._server.serve_forever, args=(0.02,)
+        )
         serving.start()
 
         def stop() -> None:

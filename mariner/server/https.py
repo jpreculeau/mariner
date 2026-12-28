@@ -8,13 +8,13 @@ refused, so that none of it goes where whoever shares the network can
 read it.
 """
 
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 from mariner import config
 from mariner.server import origin
 
 # Where slicers send and fetch: see mariner.server.providers.
-_IN_THE_CLEAR = origin.SLICER_PREFIXES
+_IN_THE_CLEAR: Tuple[str, ...] = origin.SLICER_PREFIXES
 _USUAL_PORT = 443
 
 

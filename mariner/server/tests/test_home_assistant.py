@@ -5,7 +5,7 @@ import ssl
 import stat
 import tempfile
 from pathlib import Path
-from typing import Any, List
+from typing import Any, List, Mapping
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -388,6 +388,7 @@ class SendingTest(_Linked):
         expect(self.slept).to_equal(list(home_assistant.AGAIN_AFTER_SECS))
 
     def test_what_is_removed_while_waiting_is_not_told(self) -> None:
+        removed: Mapping[str, object]
         for removed in ({"notify": ""}, {"script": ""}, {"enabled": False}):
             self._link(script="script.printer")
             self.there.instead = (503, {})
@@ -492,6 +493,10 @@ class SendingTest(_Linked):
 
 
 class TryingTest(_Linked):
+    def setUp(self) -> None:
+        super().setUp()
+        self.temperature: Any = None
+
     def _try(self) -> Any:
         answer = self.client.post("/api/home_assistant/test")
         expect(answer.status_code).to_equal(200)

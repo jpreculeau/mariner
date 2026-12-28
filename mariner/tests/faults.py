@@ -2,7 +2,7 @@
 
 import errno
 import os
-from typing import Any, Callable
+from typing import Any, Callable, List, Optional, Set
 
 
 def failing_once(
@@ -10,7 +10,7 @@ def failing_once(
 ) -> Callable[..., Any]:
     """*real*, except that the first call on a path named *target_name*
     fails with *err*; every other call goes through."""
-    fired = []
+    fired: List[int] = []
 
     def fake(path: Any, *args: Any, **kwargs: Any) -> Any:
         if not fired and os.path.basename(str(path)) == target_name:
@@ -31,8 +31,8 @@ class FailingAtRead:
         self, k: int, names: Any = (), err: int = errno.EIO, under: Any = None
     ) -> None:
         self.k = k
-        self.names = set(names)
-        self.under = None if under is None else str(under)
+        self.names: Set[str] = set(names)
+        self.under: Optional[str] = None if under is None else str(under)
         self.err = err
         self.seen = 0
         self.fired = False

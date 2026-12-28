@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -40,7 +40,7 @@ class Fakes:
 
     def __init__(self) -> None:
         self.state: Optional[str] = "/state"
-        self.held = {passwords.KEPT_AS, totp.KEPT_AS}
+        self.held: Union[Set[str], Exception] = {passwords.KEPT_AS, totp.KEPT_AS}
         self.journal: Optional[List[Dict[str, Any]]] = []
         self.name: Optional[str] = NAME
         self.https = True
@@ -87,9 +87,10 @@ class Fakes:
 
         def holds(folder: str, name: str) -> bool:
             self.asked.append(("holds", folder, name))
-            if isinstance(self.held, Exception):
-                raise self.held
-            return name in self.held
+            held = self.held
+            if isinstance(held, Exception):
+                raise held
+            return name in held
 
         def journal(folder: str) -> Optional[List[Dict[str, Any]]]:
             self.asked.append(("journal", folder))
@@ -605,6 +606,7 @@ class SeenFromTheInternetTest(TestCase):
         self.assertEqual(result.status, OK)
         self.assertIn("198.51.100.8", says(result))
         self.assertNotIn("192.168.1.9", says(result))
+        assert fakes.journal is not None
         fakes.journal.reverse()
         self.assertEqual(self.check(fakes).status, OK)
 
@@ -929,7 +931,7 @@ class SafetyTest(TestCase):
             fakes.state = folder
             fakes.drop_in = True
             seen_paths: List[str] = []
-            real_open = open
+            real_open: Callable[..., Any] = open
 
             def watching(path: Any, *a: Any, **k: Any) -> Any:
                 seen_paths.append(str(path))
@@ -1021,7 +1023,7 @@ class HandshakeWithLocalServerTest(TestCase):
         cls.server_context.load_cert_chain(cls.cert, key)
 
     def serve_once(self) -> int:
-        listener = socket.create_server(("127.0.0.1", 0))
+        listener: socket.socket = socket.create_server(("127.0.0.1", 0))
         port = listener.getsockname()[1]
 
         def answer() -> None:
@@ -1037,7 +1039,7 @@ class HandshakeWithLocalServerTest(TestCase):
         return port
 
     def handshake(self, port: int, name: str) -> Handshake:
-        real = ssl.create_default_context
+        real: Callable[[], ssl.SSLContext] = ssl.create_default_context
 
         def trusting_only_the_served_certificate() -> ssl.SSLContext:
             context = real()

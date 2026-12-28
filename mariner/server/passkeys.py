@@ -19,7 +19,16 @@ import secrets
 import threading
 import time
 import unicodedata
-from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    FrozenSet,
+    List,
+    Mapping,
+    Optional,
+    Tuple,
+)
 
 from mariner import config, webauthn
 from mariner.printer import has_control_character
@@ -50,17 +59,17 @@ SIGN_IN_AT_MOST = 32
 SIGN_IN_PER_PLACE = 4
 # Where a record that could not be read goes before a new one takes its
 # place, for whoever wants to know what it held.
-SET_ASIDE_AS = webauthn.KEPT_AS + ".unreadable"
+SET_ASIDE_AS: str = webauthn.KEPT_AS + ".unreadable"
 # How long it stays there: time enough to notice and bring it back by
 # hand, and not for ever, for what nobody looks at any more.
-SET_ASIDE_FOR_SECS = 30 * 24 * 3600
+SET_ASIDE_FOR_SECS: int = 30 * 24 * 3600
 # Where the choice "access keys only from the Internet" is kept: a file of
 # its own, there or not. Not with the settings the page changes without
 # asking for the password.
 ONLY_AS = "access-keys-only"
 # In a name: what turns the writing round or cannot be seen (Cf), halves
 # of characters (Cs), characters of private use (Co) or of no use (Cn).
-_NOT_IN_A_NAME = frozenset({"Cf", "Cs", "Co", "Cn"})
+_NOT_IN_A_NAME: FrozenSet[str] = frozenset({"Cf", "Cs", "Co", "Cn"})
 
 # What is said of these, at most a line a minute for each kind.
 _said = refusals.Sparingly()

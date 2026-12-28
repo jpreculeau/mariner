@@ -95,7 +95,8 @@ class Follower(threading.Thread):
         if adhesion.under_way() and not self._unanswered:
             return True
         known = last_known()
-        if known is None or history.observed_at is None:
+        observed_at = history.observed_at
+        if known is None or observed_at is None:
             # Nothing yet, or a command since that may have changed it all.
             return True
         state = known[0].state
@@ -111,7 +112,7 @@ class Follower(threading.Thread):
             interval = config.get_follow_printing_secs()
         for _ in range(1, self._unanswered):
             interval = min(2 * interval, SILENT_INTERVAL_SECS)
-        return now - history.observed_at >= interval
+        return now - observed_at >= interval
 
 
 def start() -> None:

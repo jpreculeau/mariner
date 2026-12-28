@@ -427,7 +427,7 @@ class LastOpenErrorTest(TestCase):
         try:
             connection.connect()
             board.open_fails = None
-            expect(connection.connect()).not_to_equal(None)
+            expect(connection.connect() is None).to_equal(False)
         finally:
             connection.release()
 

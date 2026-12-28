@@ -2,7 +2,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, List
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -89,8 +89,8 @@ class SettingsTest(_WithState):
         import threading
 
         settings.change({"assume_printer_off": True})
-        seen_off = []
-        stop = threading.Event()
+        seen_off: List[int] = []
+        stop: threading.Event = threading.Event()
 
         def watch() -> None:
             while not stop.is_set():

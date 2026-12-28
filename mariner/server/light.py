@@ -42,7 +42,7 @@ LOOKS_TO_OBEY = 6
 
 # Hues, in degrees, all of them asked as deep as can be.
 PRINTING, GO_AND_SEE, FINISHED = 30, 0, 120
-_COLOURS = (PRINTING, GO_AND_SEE, FINISHED)
+_COLOURS: Tuple[int, int, int] = (PRINTING, GO_AND_SEE, FINISHED)
 # How far a light may be from what it was asked: few make a green or a red as
 # deep as that, and some say the one they make. In degrees, then in percent.
 _MADE_WITHIN = (60.0, 50.0)
@@ -240,14 +240,15 @@ class Light:
         return self._shown
 
     def _still_ours(self, said: Dict[str, Any]) -> bool:
-        assert self._shown is not None
+        shown = self._shown
+        assert shown is not None
         lit = _colour(said)
         if self._taken is not None:
             return _near(lit, self._taken, _SAME_WITHIN)
         # Some lights take a while to say what they were told, and say what
         # they were meanwhile.
         self._looks -= 1
-        if _near(lit, [self._shown, 100], _MADE_WITHIN):
+        if _near(lit, [shown, 100], _MADE_WITHIN):
             if self._looks <= 0 or not _near(lit, self._before, _SAME_WITHIN):
                 self._taken = lit
                 return True

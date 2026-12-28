@@ -65,7 +65,7 @@ class Authenticator:
         # A key kept in step between the devices of one account: it does
         # not count.
         self.synced = synced
-        self.identifier = hashlib.sha256(kind.encode("ascii")).digest()
+        self.identifier: bytes = hashlib.sha256(kind.encode("ascii")).digest()
         self.count = 0
         if kind == "es256":
             self.key: Any = ECC.generate(curve="P-256")

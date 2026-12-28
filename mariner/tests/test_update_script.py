@@ -18,13 +18,16 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from unittest import TestCase
 from unittest.mock import patch
 
 from pyexpect import expect
+from mariner.tests.folders import remove_tree
 
-SCRIPT = pathlib.Path(__file__).parent.parent.parent / "dist" / "scripts" / "update"
+SCRIPT: pathlib.Path = (
+    pathlib.Path(__file__).parent.parent.parent / "dist" / "scripts" / "update"
+)
 HERE = ("trixie", "arm64")
 LATEST = "latest/download"
 
@@ -52,6 +55,7 @@ class _System:
 
     def __init__(self, base: pathlib.Path, update: Any) -> None:
         self.update = update
+        self.real_run: Callable[..., Tuple[int, str]] = update.run
         self.base = base
         self.version = "2.0.0-1+trixie"
         # What dpkg says of it: "ii " is whole.
@@ -104,7 +108,8 @@ class _System:
 
     def _maybe_off(self, what: str) -> None:
         self.ran.append(what)
-        if self.off_at is not None and len(self.ran) > self.off_at:
+        off_at = self.off_at
+        if off_at is not None and len(self.ran) > off_at:
             raise PowerCut()
 
     def run(self, command: List[str], secs: float = 60) -> Tuple[int, str]:
@@ -166,7 +171,7 @@ class UpdateScriptTest(TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.keys = pathlib.Path(tempfile.mkdtemp(prefix="mariner-update-keys-"))
-        cls.addClassCleanup(shutil.rmtree, cls.keys)
+        cls.addClassCleanup(remove_tree, cls.keys)
         for name in ("key", "spare", "other"):
             private = str(cls.keys / f"{name}.private")
             _openssl("genpkey", "-algorithm", "ed25519", "-out", private)
@@ -176,7 +181,7 @@ class UpdateScriptTest(TestCase):
     def setUp(self) -> None:
         self.update = _load()
         base = pathlib.Path(tempfile.mkdtemp(prefix="mariner-update-test-"))
-        self.addCleanup(shutil.rmtree, base)
+        self.addCleanup(remove_tree, base)
         for name in ("keys", "store", "tmp"):
             (base / name).mkdir()
         for path in self.keys.iterdir():
@@ -184,7 +189,6 @@ class UpdateScriptTest(TestCase):
         for name in ("key.pem", "spare.pem"):
             shutil.copy(self.keys / name, base / "keys")
         self.system = system = _System(base, self.update)
-        system.real_run = self.update.run  # type: ignore[attr-defined]
         self.real_fetch = self.update.fetch
         for name, value in {
             "KEYS": base / "keys",
@@ -239,7 +243,8 @@ class UpdateScriptTest(TestCase):
     def _cut_at(self, what: str, times: int = 1) -> None:
         """The power goes off the *times*-th time the file of the update that
         *what* names is about to be written or taken away."""
-        real, left = self.update.settle, [times]
+        real: Callable[[pathlib.Path], None] = self.update.settle
+        left: List[int] = [times]
 
         def settle(path: pathlib.Path) -> None:
             real(path)
@@ -270,7 +275,7 @@ class UpdateScriptTest(TestCase):
         expect((self.update.STORE / "under-way").exists()).to_equal(False)
 
     def test_nothing_else_installs_meanwhile(self) -> None:
-        lock = self.update.FRONTEND_LOCK
+        lock: pathlib.Path = self.update.FRONTEND_LOCK
         lock.touch()
         # Another process: a lock of this one would not keep it off.
         holds = "import fcntl,sys;f=open(sys.argv[1],'w');fcntl.lockf(f,fcntl.LOCK_EX);"
@@ -283,14 +288,15 @@ class UpdateScriptTest(TestCase):
             assert other.stdout is not None and other.stdin is not None
             other.stdout.readline()
             self.update.main(["install"])
+            assert other.stdin is not None
             other.stdin.close()
         self._is_untouched("failed")
-        tries = (
+        tries: str = (
             "import fcntl,sys;fcntl.lockf(open(sys.argv[1],'w'),"
             "fcntl.LOCK_EX|fcntl.LOCK_NB)"
         )
-        kept_off = []
-        real = self.system.run
+        kept_off: List[bool] = []
+        real: Callable[..., Tuple[int, str]] = self.system.run
 
         def run(command: List[str], secs: float = 60) -> Tuple[int, str]:
             if "--install" in command:
@@ -304,11 +310,11 @@ class UpdateScriptTest(TestCase):
         self.update.main(["install"])
         expect((self._state()[0], kept_off)).to_equal(("done", [True]))
         # And dpkg, started by the one that holds it, is told so.
-        code, said = self.system.real_run(["env"])  # type: ignore[attr-defined]
+        code, said = self.system.real_run(["env"])
         expect("DPKG_FRONTEND_LOCKED=1" in said.splitlines()).to_equal(True)
 
     def test_what_dpkg_refused_to_begin_with_is_left_as_it_was(self) -> None:
-        real = self.system.run
+        real: Callable[..., Tuple[int, str]] = self.system.run
 
         def run(command: List[str], secs: float = 60) -> Tuple[int, str]:
             if "--install" in command:
@@ -372,7 +378,7 @@ class UpdateScriptTest(TestCase):
 
     def test_the_way_back_is_checked_again_before_it_is_taken(self) -> None:
         self.system.broken = ["2.1.0-1+trixie"]
-        real_write = self.update.write
+        real_write: Callable[[pathlib.Path, Dict[str, str]], None] = self.update.write
 
         def write(path: pathlib.Path, content: Dict[str, str]) -> None:
             real_write(path, content)
@@ -387,7 +393,7 @@ class UpdateScriptTest(TestCase):
 
     def test_up_is_up_and_in_place(self) -> None:
         self.system.publish("2.1.0")
-        real = self.system.run
+        real: Callable[..., Tuple[int, str]] = self.system.run
 
         def run(command: List[str], secs: float = 60) -> Tuple[int, str]:
             done = real(command, secs)
@@ -448,7 +454,7 @@ class UpdateScriptTest(TestCase):
 
     def test_the_new_one_unreadable_after_a_power_cut_the_old_one_is_back(self) -> None:
         self.system.off_at = 10**6
-        real = self.system.run
+        real: Callable[..., Tuple[int, str]] = self.system.run
 
         def cut(command: List[str], secs: float = 60) -> Tuple[int, str]:
             if "--install" in command:
@@ -614,7 +620,7 @@ class UpdateScriptTest(TestCase):
 class MakeListTest(TestCase):
     """The list as it is made for a release, read by what installs it."""
 
-    TOOL = SCRIPT.parent.parent / "make-update-list"
+    TOOL: pathlib.Path = SCRIPT.parent.parent / "make-update-list"
 
     def _make(self, folder: pathlib.Path) -> Any:
         return subprocess.run(
@@ -647,7 +653,7 @@ class FetchTest(TestCase):
     def setUp(self) -> None:
         self.update = _load()
         base = pathlib.Path(tempfile.mkdtemp(prefix="mariner-update-test-"))
-        self.addCleanup(shutil.rmtree, base)
+        self.addCleanup(remove_tree, base)
         self.to = base / "file"
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -701,7 +707,7 @@ class FetchTest(TestCase):
 class PackagingTest(TestCase):
     """What the program counts on, in the package that carries it."""
 
-    DEBIAN = SCRIPT.parent.parent / "debian"
+    DEBIAN: pathlib.Path = SCRIPT.parent.parent / "debian"
 
     def _unit(self, name: str) -> List[str]:
         path = self.DEBIAN / f"mariner3d.{name}.service"

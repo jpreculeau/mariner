@@ -294,7 +294,7 @@ class ReportTest(_WithReport):
         expect(body["printer"]["state"]).to_equal(None)
         files = body["room"]["files"]
         expect(0 < files["free_bytes"] <= files["total_bytes"]).to_equal(True)
-        expect(body["room"]["spool"]).not_to_equal(None)
+        expect(body["room"]["spool"]).different(None)
 
     def test_what_cannot_be_read_is_null_and_never_an_error(self) -> None:
         missing = self.root / "nowhere"
@@ -331,7 +331,7 @@ class ReportTest(_WithReport):
 
         expect(body["computer"]).to_equal(None)
         expect(body["printer"]).to_equal(None)
-        expect(body["room"]["files"]).not_to_equal(None)
+        expect(body["room"]["files"]).different(None)
 
     def test_a_name_that_is_not_plain_words_is_not_shown(self) -> None:
         for text in (b"host.example:8080", b"x" * 81, b"two\nlines", b""):

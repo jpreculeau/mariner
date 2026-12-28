@@ -11,7 +11,7 @@ script and the workflows are read as text, never run.
 
 import pathlib
 import re
-from typing import List, Set
+from typing import List, Set, Tuple
 from unittest import TestCase
 
 from pyexpect import expect
@@ -19,20 +19,22 @@ from pyexpect import expect
 from mariner.tests.test_certificate_docs import _flat, _section
 from mariner.tests.test_command_reference import script_options
 
-ROOT = pathlib.Path(__file__).parent.parent.parent
-DOCS = ROOT / "docs"
-SCRIPT = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
-CONFIG_PY = (ROOT / "mariner" / "config.py").read_text()
-CONFIG_TOML = (ROOT / "config.toml").read_text()
-RELEASE = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
-ON_DEMAND = (ROOT / ".github" / "workflows" / "build-deb-on-demand.yaml").read_text()
-CONTROL = (ROOT / "dist" / "debian" / "control").read_text()
+ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+DOCS: pathlib.Path = ROOT / "docs"
+SCRIPT: str = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+CONFIG_PY: str = (ROOT / "mariner" / "config.py").read_text()
+CONFIG_TOML: str = (ROOT / "config.toml").read_text()
+RELEASE: str = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
+ON_DEMAND: str = (
+    ROOT / ".github" / "workflows" / "build-deb-on-demand.yaml"
+).read_text()
+CONTROL: str = (ROOT / "dist" / "debian" / "control").read_text()
 
 REQUIREMENTS = "requirements.rst"
 HARDWARE = "hardware-setup.rst"
 FLASH = "flash-the-card.rst"
-PAGES = (REQUIREMENTS, HARDWARE, FLASH)
-CHAIN = (
+PAGES: Tuple[str, str, str] = (REQUIREMENTS, HARDWARE, FLASH)
+CHAIN: Tuple[Tuple[str, str], Tuple[str, str], Tuple[str, str]] = (
     (REQUIREMENTS, "hardware-setup"),
     (HARDWARE, "flash-the-card"),
     (FLASH, "install"),

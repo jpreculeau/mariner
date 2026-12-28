@@ -43,8 +43,8 @@ class ChunkResult:
     format_failed: bool = False
 
 
-_UPLOAD_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
-_MD5 = re.compile(r"[0-9a-fA-F]{32}")
+_UPLOAD_ID: re.Pattern[str] = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_MD5: re.Pattern[str] = re.compile(r"[0-9a-fA-F]{32}")
 
 # A transfer that has received nothing for this long is given up on: the
 # client is gone. Chunks are about 1 MB, seconds apart on the slowest link.

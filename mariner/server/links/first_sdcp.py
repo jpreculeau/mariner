@@ -17,7 +17,7 @@ PORT = 3000
 ANSWER_SECS = 2.0
 # A datagram can be lost, and nobody says so.
 _TRIES = 2
-_MOST_BYTES = 16 * 1024
+_MOST_BYTES: int = 16 * 1024
 _ASKED = b"M99999"
 _READY = 0
 # Between prints: none yet, or the last one is over.

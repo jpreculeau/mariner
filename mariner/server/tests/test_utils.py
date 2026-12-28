@@ -16,6 +16,11 @@ from mariner.server.utils import retry
 from mariner.tests.logs import expect_warnings
 
 
+def _cache_folder() -> str:
+    # The cache is the one kept in files: the type of it does not say so.
+    return vars(utils.cache.cache)["_path"]
+
+
 class RetryTest(TestCase):
     num_attempts: int = 0
 
@@ -247,7 +252,7 @@ class CachedReadsTest(TestCase):
         expect(_CountingFormat.reads).to_equal(2)
 
     def _entries(self) -> int:
-        return len(os.listdir(utils.cache.cache._path))
+        return len(os.listdir(_cache_folder()))
 
     def test_a_replaced_file_takes_the_place_of_the_one_before(self) -> None:
         # What is remembered must not grow with every new slice sent under
@@ -310,14 +315,14 @@ class CachedReadsTest(TestCase):
         folder = Path(self.directory.name)
         key = utils._key("details", self.path)
         expect(key).to_equal(utils._key("details", Path(str(self.path))))
-        expect(key).not_to_equal(utils._key("preview", self.path))
+        expect(key).different(utils._key("preview", self.path))
         # Names are not folded together in any way: what one filesystem
         # holds for the same name, another holds for two files, and one
         # file answered for with what was read of another is the worse
         # mistake. A name spelled in another case costs one more read.
         for other in ("MODEL.CTB", "modeL.ctb", "mode\u017f.ctb", "\u212aodel.ctb"):
-            expect(key).not_to_equal(utils._key("details", folder / other))
-        expect(utils._key("details", folder / "Maße.ctb")).not_to_equal(
+            expect(key).different(utils._key("details", folder / other))
+        expect(utils._key("details", folder / "Maße.ctb")).different(
             utils._key("details", folder / "Masse.ctb")
         )
         # A name that is not valid text still has a key.
@@ -378,10 +383,10 @@ class CachedReadsTest(TestCase):
         return room
 
     def _count(self) -> int:
-        return len(os.listdir(utils.cache.cache._path))
+        return len(os.listdir(_cache_folder()))
 
     def _size(self) -> int:
-        folder = utils.cache.cache._path
+        folder = _cache_folder()
         return sum(os.path.getsize(os.path.join(folder, n)) for n in os.listdir(folder))
 
     def test_what_is_remembered_is_limited_in_size(self) -> None:
@@ -447,7 +452,7 @@ class CachedReadsTest(TestCase):
 
     def test_a_cache_that_fails_is_left_alone_for_a_while(self) -> None:
         # Each failed write logs at length and can leave a file behind.
-        folder = Path(utils.cache.cache._path)
+        folder = Path(_cache_folder())
         (folder / "tmpabc.__wz_cache").write_bytes(b"")
         paths = [self.path.with_name(f"{number}.ctb") for number in range(3)]
         for path in paths:
@@ -474,7 +479,7 @@ class CachedReadsTest(TestCase):
     def test_the_entry_just_written_is_not_the_one_dropped(self) -> None:
         # Should the clock have stepped back since the others were written.
         utils.read_cached_sliced_model_file(self.path)
-        folder = utils.cache.cache._path
+        folder = _cache_folder()
         ahead = time.time_ns() + 86_400 * 10**9
         for name in os.listdir(folder):
             os.utime(os.path.join(folder, name), ns=(ahead, ahead))
@@ -487,7 +492,7 @@ class CachedReadsTest(TestCase):
             expect(_CountingFormat.reads).to_equal(0)
 
     def test_a_cache_folder_that_went_missing_is_made_again(self) -> None:
-        folder = utils.cache.cache._path
+        folder = _cache_folder()
         utils.read_cached_sliced_model_file(self.path)
         for name in os.listdir(folder):
             os.remove(os.path.join(folder, name))
@@ -497,7 +502,7 @@ class CachedReadsTest(TestCase):
         expect(len(os.listdir(folder))).to_equal(1)
 
     def test_emptying_removes_everything_kept_there(self) -> None:
-        folder = Path(utils.cache.cache._path)
+        folder = Path(_cache_folder())
         utils.read_cached_sliced_model_file(self.path)
         # What a write that failed leaves behind.
         (folder / "tmpabc.__wz_cache").write_bytes(b"x")

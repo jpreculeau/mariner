@@ -4,7 +4,8 @@ import json
 import socket
 import threading
 import time
-from typing import Any, Callable, List
+from types import ModuleType
+from typing import Any, Callable, List, Optional
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -19,7 +20,8 @@ from mariner.server.app import app
 from mariner.server.links import NotSent, anycubic, first_sdcp, halot
 from mariner.server.links.watched import as_name
 
-IDLE, BUSY = PrinterState.IDLE, PrinterState.PRINTING
+IDLE: PrinterState = PrinterState.IDLE
+BUSY: PrinterState = PrinterState.PRINTING
 
 
 def _told(status: PrintStatus) -> Any:
@@ -27,7 +29,7 @@ def _told(status: PrintStatus) -> Any:
 
 
 class _Watched(TestCase):
-    module: Any
+    module: Optional[ModuleType] = None
 
     def setUp(self) -> None:
         self.enterContext(
@@ -40,7 +42,7 @@ class _Watched(TestCase):
 
 
 class FirstSdcpTest(_Watched):
-    module = first_sdcp
+    module: Optional[ModuleType] = first_sdcp
 
     def setUp(self) -> None:
         super().setUp()
@@ -115,13 +117,15 @@ class FirstSdcpTest(_Watched):
 
 
 class AnycubicTest(_Watched):
-    module = anycubic
+    module: Optional[ModuleType] = anycubic
+    asked: bytes
 
     def setUp(self) -> None:
         super().setUp()
         self.enterContext(patch.object(anycubic, "ANSWER_SECS", 0.4))
         self.server = socket.create_server(("127.0.0.1", 0))
         self.addCleanup(self.server.close)
+        self.asked = b""
         self.printer = anycubic.AnycubicPrinter("p.lan", self.server.getsockname()[1])
 
     def _say(self, *pieces: bytes, then: Callable[[], object] = lambda: None) -> None:
@@ -209,7 +213,9 @@ class AnycubicTest(_Watched):
 
 
 class HalotTest(_Watched):
-    module = halot
+    module: Optional[ModuleType] = halot
+    runner: web.AppRunner
+    port: int
 
     def setUp(self) -> None:
         super().setUp()
@@ -218,7 +224,12 @@ class HalotTest(_Watched):
         self.asked: List[Any] = []
         self.elsewhere = False
         self.went: List[str] = []
-        loop, ready = asyncio.new_event_loop(), threading.Event()
+        loop: asyncio.AbstractEventLoop = asyncio.new_event_loop()
+        ready: threading.Event = threading.Event()
+
+        made: web.Application = web.Application()
+        self.runner = web.AppRunner(made, shutdown_timeout=0.1)
+        self.port = 0
 
         async def talk(request: web.Request) -> web.StreamResponse:
             if self.elsewhere:
@@ -233,22 +244,21 @@ class HalotTest(_Watched):
             return ws
 
         async def begin() -> None:
-            made = web.Application()
             made.router.add_get("/{any:.*}", talk)
-            self.runner = web.AppRunner(made, shutdown_timeout=0.1)
             await self.runner.setup()
             site = web.TCPSite(self.runner, "127.0.0.1", 0)
             await site.start()
             self.port = self.runner.addresses[0][1]
-            ready.set()
 
         def run() -> None:
             loop.run_until_complete(begin())
+            # Only once it runs for good: stopped before, it would never be.
+            loop.call_soon(ready.set)
             loop.run_forever()
             loop.run_until_complete(self.runner.cleanup())
             loop.close()
 
-        serving = threading.Thread(target=run, daemon=True)
+        serving: threading.Thread = threading.Thread(target=run, daemon=True)
         serving.start()
         ready.wait(5)
 

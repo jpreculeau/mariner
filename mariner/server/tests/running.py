@@ -1,7 +1,7 @@
 """Run a real server for a test, and fail the test if the server falls."""
 
 import threading
-from typing import Any, List
+from typing import Any, Dict, List
 from unittest import TestCase
 
 
@@ -14,7 +14,7 @@ def run_checked(test: TestCase, server: Any) -> List[BaseException]:
     Returns the list those errors are put in.
     """
     raised: List[BaseException] = []
-    state = {"closing": False}
+    state: Dict[str, bool] = {"closing": False}
 
     def run() -> None:
         try:

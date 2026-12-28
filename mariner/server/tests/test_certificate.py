@@ -6,6 +6,7 @@ import stat
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Tuple
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
@@ -22,7 +23,7 @@ class CertificateTest(TestCase):
         self.addCleanup(temporary.cleanup)
         self.folder = Path(temporary.name)
 
-    def _made(self) -> tuple:
+    def _made(self) -> Tuple[str, str]:
         made = certificate.self_signed(self.folder)
         assert made is not None
         return made

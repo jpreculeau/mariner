@@ -39,7 +39,7 @@ import ipaddress
 import re
 import socket
 from dataclasses import dataclass
-from typing import List, Mapping, Optional, Tuple
+from typing import Dict, List, Mapping, Optional, Tuple
 from urllib.parse import urlsplit
 
 from mariner import config
@@ -54,7 +54,7 @@ class Refusal:
     title: str
     description: str
 
-    def body(self) -> dict:
+    def body(self) -> Dict[str, str]:
         return {
             "code": self.code,
             "title": self.title,
@@ -87,9 +87,9 @@ _FOREIGN_NAME = Refusal(
 # Names that only resolve within a local network.
 _LOCAL_SUFFIXES = (".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain")
 _LABEL = r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?"
-_NAME = re.compile(rf"{_LABEL}(\.{_LABEL})*")
+_NAME: re.Pattern[str] = re.compile(rf"{_LABEL}(\.{_LABEL})*")
 _DEFAULT_PORTS = {"http": "80", "https": "443"}
-_SCHEME = re.compile(r"[a-z][a-z0-9+.-]*")
+_SCHEME: re.Pattern[str] = re.compile(r"[a-z][a-z0-9+.-]*")
 
 
 def name_and_port(host: str) -> Optional[Tuple[str, str]]:
@@ -137,7 +137,7 @@ def _is_allowed_name(name: str) -> bool:
     )
 
 
-def _allowed_hosts() -> list:
+def _allowed_hosts() -> List[str]:
     # The name Meepearl has on the Internet is one of its own.
     public = config.get_public_name()
     return config.get_http_allowed_hosts() + ([public] if public else [])
@@ -261,9 +261,9 @@ def site_refusal(headers: Mapping[str, str]) -> Optional[Refusal]:
 # take it from here.
 SLICER_PREFIX = "/uvtools/"
 # What acts on the printer or the files, or tells about them.
-GUARDED_PREFIXES = ("/api/", SLICER_PREFIX)
+GUARDED_PREFIXES: Tuple[str, str] = ("/api/", SLICER_PREFIX)
 # What is made for slicers, and acts on a GET.
-SLICER_PREFIXES = (SLICER_PREFIX,)
+SLICER_PREFIXES: Tuple[str] = (SLICER_PREFIX,)
 
 # Sent with Meepearl's answers that are data: not for other sites to load,
 # and what their type says whatever their contents look like.

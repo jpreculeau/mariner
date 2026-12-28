@@ -4,8 +4,9 @@
 
 import pathlib
 import runpy
+from typing import Dict, List, Union
 
-_docs = pathlib.Path(__file__).resolve().parent.parent
+_docs: pathlib.Path = pathlib.Path(__file__).resolve().parent.parent
 
 globals().update(
     {
@@ -24,7 +25,7 @@ html_static_path = ["../_static"]
 templates_path = ["../_templates"]
 
 # The pages of the English tree, which is the folder above.
-html_context = {
+html_context: Dict[str, Union[List[str], str]] = {
     "other_language_name": "English",
     "other_language_dir": "../",
     "other_language_pages": sorted(page.stem for page in _docs.glob("*.rst")),

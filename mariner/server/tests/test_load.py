@@ -265,7 +265,7 @@ class SilentVisitorTest(_Served):
 
 class ReaderThatDoesNotReadTest(_Served):
     # More than the computer's own buffers swallow.
-    BODY = b"x" * (24 * 1024 * 1024)
+    BODY: bytes = b"x" * (24 * 1024 * 1024)
     SETTINGS = {
         "threads": 1,
         "outbuf_high_watermark": 65536,
@@ -311,6 +311,8 @@ class ReaderThatDoesNotReadTest(_Served):
 @skipUnless(shutil.which("openssl"), "needs the openssl command")
 class SilentVisitorOverTlsTest(_Served):
     SETTINGS = {"cleanup_interval": 1, "asyncore_loop_timeout": 1}
+    # pyre-ignore[13]: set by _settings, which setUp calls
+    certificate: str
 
     def _settings(self) -> Dict[str, Any]:
         from mariner.server.tests.test_tls import _certificate
@@ -368,7 +370,7 @@ class DeafCrowdFromTheInternetTest(_Served):
     """With the figures Meepearl runs with: its own number of threads, its
     own limits, an answer the size of the page's script."""
 
-    BODY = b"x" * 460_000
+    BODY: bytes = b"x" * 460_000
 
     def test_readers_that_read_nothing_do_not_make_home_wait(self) -> None:
         # One packet asks for the page's script a hundred times over; who

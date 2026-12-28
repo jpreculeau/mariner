@@ -7,9 +7,10 @@ from typing import Any, List, Optional, Sequence, Tuple
 from unittest import TestCase
 
 from pyexpect import expect
+from mariner.tests.folders import remove_tree
 
-ROOT = pathlib.Path(__file__).parent.parent.parent
-RULE = ROOT / "dist" / "polkit" / "50-mariner3d.rules"
+ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+RULE: pathlib.Path = ROOT / "dist" / "polkit" / "50-mariner3d.rules"
 
 # What polkit does with the rule, played with a stand-in for its `polkit`
 # object: the rules are collected, then each is asked about every
@@ -145,7 +146,7 @@ class RefusingRuleTest(TestCase):
                 break
             lines.append(line[3:])
         folder = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, folder)
+        self.addCleanup(remove_tree, folder)
         written = pathlib.Path(folder) / "rule.js"
         written.write_text("\n".join(lines))
         return written

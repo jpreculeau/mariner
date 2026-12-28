@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import (
     Callable,
     ContextManager,
+    FrozenSet,
     Iterator,
     List,
     Optional,
@@ -36,7 +37,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 
 # Path separators would let a name escape its directory. The rest cannot be
 # stored on the FAT filesystem the printer reads the files from.
-_FORBIDDEN_CHARACTERS = frozenset("/\\" + ':*?"<>|')
+_FORBIDDEN_CHARACTERS: FrozenSet[str] = frozenset("/\\" + ':*?"<>|')
 
 # The longest name Linux filesystems accept. Deliberately conservative: FAT
 # counts in UTF-16 units and could store somewhat longer non-ASCII names.
@@ -280,7 +281,7 @@ def is_macos_companion(path: Union[str, Path]) -> bool:
     ``model.ctb`` in a file called ``._model.ctb``. It has the extension of
     a model and is not one.
     """
-    if not os.path.basename(path).startswith("._"):
+    if not os.path.basename(str(path)).startswith("._"):
         return False
     if not os.path.isfile(path):
         # Opening what is not a file could wait without end.
@@ -319,7 +320,7 @@ def walk(
     below ``MAX_WALK_DEPTH``; what lies deeper is reported to *onerror* as
     a folder that could not be read, as is any folder that cannot.
     """
-    waiting = [(os.fspath(top), 0)]
+    waiting = [(str(top), 0)]
     while waiting:
         folder, depth = waiting.pop()
         try:

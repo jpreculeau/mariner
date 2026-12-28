@@ -4,7 +4,7 @@ import dataclasses
 import pathlib
 import struct
 import tempfile
-from typing import Any, Type
+from typing import Any, Type, cast
 from unittest import TestCase
 
 from pyexpect import expect
@@ -32,7 +32,7 @@ from mariner.file_formats.photon import (
 from mariner.file_formats.reading import MalformedFile
 from mariner.file_formats.utils import UnsupportedFileFormat, get_file_format
 
-SAMPLES = pathlib.Path(__file__).parent.absolute()
+SAMPLES: pathlib.Path = pathlib.Path(__file__).parent.absolute()
 
 # Sample, parser, header, preview header.
 PLAIN = (
@@ -131,7 +131,7 @@ class MalformedFileTest(TestCase):
             for value in (nan, inf, -inf, -1.0):
                 contents = bytearray((SAMPLES / sample).read_bytes())
                 if param is None:
-                    start = _offset_of(header, where)
+                    start = _offset_of(header, cast(str, where))
                     weight = _offset_of(header, "weight_grams")
                 else:
                     base = struct.unpack_from(

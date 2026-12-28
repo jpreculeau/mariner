@@ -1,7 +1,7 @@
 import os
 import pathlib
 import tempfile
-from typing import Any
+from typing import Any, Callable
 from unittest import TestCase
 from unittest.mock import call, patch, MagicMock
 
@@ -127,7 +127,7 @@ class CacheBootstrapperRobustnessTest(TestCase):
         self, preview: MagicMock, sliced: MagicMock
     ) -> None:
         # A damaged directory entry, after the drive was unplugged mid-write.
-        real_stat = os.stat
+        real_stat: Callable[..., os.stat_result] = os.stat
 
         def failing_stat(path: Any, *args: Any, **kwargs: Any) -> Any:
             if str(path).endswith("a.ctb"):

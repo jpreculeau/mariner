@@ -25,7 +25,7 @@ from mariner.server.links import NotAPrinterAddress, NotSent, resolve
 CONNECT_SECS = 4.0
 ANSWER_SECS = 6.0
 MOST_BYTES = 1_000_000
-PIECE_BYTES = 256 * 1024
+PIECE_BYTES: int = 256 * 1024
 # To take a piece, and to see to the whole file once it has it.
 PIECE_SECS = 60.0
 _TOLD_EVERY_SECS = 0.5
@@ -34,7 +34,7 @@ _TOLD_EVERY_SECS = 0.5
 _ERRORS = (OSError, http.client.HTTPException, NotAPrinterAddress, ValueError)
 
 
-_SAID = re.compile(r'(\w+)=(?:"([^"\r\n]{0,500})"|([^\s",]{1,100}))')
+_SAID: re.Pattern[str] = re.compile(r'(\w+)=(?:"([^"\r\n]{0,500})"|([^\s",]{1,100}))')
 
 
 class Answer(NamedTuple):
@@ -66,11 +66,12 @@ class _Challenge:
             name.lower(): quoted or plain
             for name, quoted, plain in _SAID.findall(asked)
         }
-        self.realm, self.nonce = said.get("realm", ""), said.get("nonce", "")
-        self.opaque = said.get("opaque")
-        self.qop = "auth" in re.split(r"[ ,]+", said.get("qop", ""))
+        self.realm: str = said.get("realm", "")
+        self.nonce: str = said.get("nonce", "")
+        self.opaque: Optional[str] = said.get("opaque")
+        self.qop: bool = "auth" in re.split(r"[ ,]+", said.get("qop", ""))
         # Anything else would ask for the password itself, or for more.
-        self.is_known = (
+        self.is_known: bool = (
             asked.lower().startswith("digest ")
             and bool(self.nonce)
             and said.get("algorithm", "MD5").upper() == "MD5"
@@ -113,7 +114,9 @@ class Http:
     def __init__(
         self, address: str, port: int, who: Optional[Tuple[str, str]] = None
     ) -> None:
-        self._address, self._port, self._who = address, port, who
+        self._address: str = address
+        self._port: int = port
+        self._who: Optional[Tuple[str, str]] = who
         self._challenge: Optional[_Challenge] = None
 
     @contextmanager
@@ -241,7 +244,7 @@ class Http:
 def _no_longer_than(sock: socket.socket, secs: float) -> Iterator[None]:
     """However slowly the answer comes: a time for each byte is not enough."""
 
-    is_cut = threading.Event()
+    is_cut: threading.Event = threading.Event()
 
     def cut() -> None:
         is_cut.set()

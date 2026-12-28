@@ -1,3 +1,4 @@
+import http.client
 import json
 import pathlib
 import random
@@ -6,11 +7,16 @@ import stat
 import tempfile
 import threading
 import time
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, Union
 from unittest import TestCase
 from unittest.mock import patch
 
 from freezegun import freeze_time
+from freezegun.api import (
+    FrozenDateTimeFactory,
+    StepTickTimeFactory,
+    TickingDateTimeFactory,
+)
 from pyexpect import expect
 
 from mariner.server import cameras, state
@@ -195,8 +201,8 @@ class CamerasTest(TestCase):
         expect(there.asked).to_equal([])
 
     def test_one_that_drips_is_hung_up_on(self) -> None:
-        there = NetworkCamera(self)
-        over = threading.Event()
+        there: NetworkCamera = NetworkCamera(self)
+        over: threading.Event = threading.Event()
         self.addCleanup(over.set)
 
         def drip() -> None:
@@ -237,7 +243,7 @@ class CamerasTest(TestCase):
     def test_time_that_ran_out_before_the_connection_counts(self) -> None:
         there = NetworkCamera(self)
         self._network(there.address)
-        connect = cameras.connect
+        connect: Callable[[http.client.HTTPConnection], None] = cameras.connect
 
         def slowly(connection: Any) -> None:
             time.sleep(0.1)
@@ -331,9 +337,11 @@ class CamerasTest(TestCase):
     def test_the_pictures_are_not_taken_in_step_with_the_layers(self) -> None:
         # In step, a plate that moves would be at the same place in each. It is
         # seen on its way as often as it is: that is for how long it moves.
-        moves, taken = 8.0, []
+        moves = 8.0
+        taken: List[float] = []
+        clock: Union[FrozenDateTimeFactory, StepTickTimeFactory, TickingDateTimeFactory]
         with freeze_time("2026-01-01 12:00:00") as clock:
-            began = time.time()
+            began: float = time.time()
 
             def slow(camera: cameras.Camera) -> bytes:
                 taken.append(time.time() - began)

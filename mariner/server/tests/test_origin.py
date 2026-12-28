@@ -1,4 +1,4 @@
-from typing import Dict
+from typing import Dict, List
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -24,7 +24,7 @@ class CrossSiteTest(TestCase):
         # could otherwise start, stop or delete: nothing asks who is asking.
         for site in ("cross-site", "same-site", "CROSS-SITE", "anything-else"):
             refusal = _refusal({"Sec-Fetch-Site": site})
-            expect(refusal).not_to_equal(None)
+            expect(refusal).different(None)
             expect(none_throws(refusal).code).to_equal("cross_site_request")
 
     def test_a_browser_that_only_says_where_the_page_is_from(self) -> None:
@@ -139,7 +139,7 @@ class CrossSiteTest(TestCase):
 
 
 class UnusableEntriesTest(TestCase):
-    def _named(self, hosts: list, origins: list) -> list:
+    def _named(self, hosts: List[str], origins: List[str]) -> List[str]:
         with patch.object(
             origin.config, "get_http_allowed_hosts", return_value=hosts
         ), patch.object(
@@ -287,7 +287,7 @@ class HostTest(TestCase):
             return_value=["Printer.Example.org"],
         ):
             expect(_refusal({}, "printer.example.org:5050")).to_equal(None)
-            expect(_refusal({}, "other.example.org")).not_to_equal(None)
+            expect(_refusal({}, "other.example.org")).different(None)
 
     def test_any_name_can_be_allowed(self) -> None:
         with patch.object(origin.config, "get_http_allowed_hosts", return_value=["*"]):
@@ -307,7 +307,7 @@ class HostTest(TestCase):
             "mariner.local:80a",
             "[::1]x",
         ):
-            expect(_refusal({}, host)).not_to_equal(None)
+            expect(_refusal({}, host)).different(None)
 
     def test_the_name_comes_before_the_site(self) -> None:
         refusal = _refusal({"Sec-Fetch-Site": "cross-site"}, "evil.example")

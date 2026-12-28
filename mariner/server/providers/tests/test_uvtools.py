@@ -1,6 +1,6 @@
 import os
 import pathlib
-from typing import Any
+from typing import Any, Callable, List
 from unittest.mock import Mock, patch
 
 from flask.testing import FlaskClient
@@ -181,15 +181,15 @@ class UVToolsProviderTest(TestCase):
         # Not held whole in memory first: a file can be larger than what
         # the board has.
         payload = bytes(range(256)) * 4096 * 3
-        written = []
-        real_open = open
+        written: List[int] = []
+        real_open: Callable[..., Any] = open
 
         def recording_open(
             path: Any, mode: str = "r", *args: Any, **kwargs: Any
         ) -> Any:
             file = real_open(path, mode, *args, **kwargs)
             if "w" in mode and str(path).endswith(".part"):
-                real_write = file.write
+                real_write: Callable[[bytes], int] = file.write
 
                 def write(data: bytes) -> int:
                     written.append(len(data))
@@ -546,7 +546,7 @@ class UVToolsProviderTest(TestCase):
         # written. The check made as it is moved into place must catch it.
         from mariner.server.providers import uvtools
 
-        real_write = uvtools._write_as_it_arrives
+        real_write: Callable[[Any, pathlib.Path], int] = uvtools._write_as_it_arrives
 
         def write_while_a_print_starts(stream: Any, path: pathlib.Path) -> int:
             written = real_write(stream, path)

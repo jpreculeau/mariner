@@ -28,6 +28,6 @@ class ExceptionsTest(TestCase):
             expect(bool(error.get_description())).to_equal(True)
 
     def test_the_two_refusals_to_print_say_different_things(self) -> None:
-        expect(PrintAlreadyRunning().get_description()).not_to_equal(
+        expect(PrintAlreadyRunning().get_description()).different(
             PrintJustStarted().get_description()
         )

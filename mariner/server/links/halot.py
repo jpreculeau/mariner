@@ -22,13 +22,13 @@ from mariner.server.links.watched import MOST_LAYERS, WatchedPrinter, as_name
 PORT = 18188
 CONNECT_SECS = 4.0
 ANSWER_SECS = 6.0
-_MOST_BYTES = 64 * 1024
+_MOST_BYTES: int = 64 * 1024
 # It may tell other things before it answers.
 _MOST_MESSAGES = 20
 _ASKED = "GET_PRINT_STATUS"
-_KEY = bytes.fromhex("6138356539643638")
+_KEY: bytes = bytes.fromhex("6138356539643638")
 _AT_REST = ("PRINT_GENERAL", "PRINT_COMPLETE")
-_STATES = {
+_STATES: Dict[str, PrinterState] = {
     "PRINT_PROCESSING": PrinterState.PRINTING,
     # A pause: a print that is stopped is said to end.
     "PRINT_STOP": PrinterState.PAUSED,
@@ -60,7 +60,7 @@ class HalotPrinter(WatchedPrinter):
     def __init__(self, address: str, port: int = PORT) -> None:
         super().__init__(address)
         self._port = port
-        self._token = token_of(config.get_printer_link_password())
+        self._token: str = token_of(config.get_printer_link_password())
 
     async def _status(self, ip: str) -> Dict[str, Any]:
         """What it answers. Raises _Unreached if there is no way to it."""
@@ -76,6 +76,7 @@ class HalotPrinter(WatchedPrinter):
                     ws = await session.ws_connect(
                         f"ws://{ip}:{self._port}/",
                         max_msg_size=_MOST_BYTES,
+                        # pyre-ignore[28]: pyre does not see the fields of attrs.
                         timeout=aiohttp.ClientWSTimeout(ws_close=1.0),
                     )
             except (aiohttp.ClientError, OSError) as error:

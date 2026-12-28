@@ -49,7 +49,7 @@ from mariner.tests.test_first_steps_docs import (
 INSTALL = "install.rst"
 SETUP = "setup-script.rst"
 FIRST = "first-visit-and-first-print.rst"
-PAGES = (INSTALL, SETUP, FIRST)
+PAGES: Tuple[str, str, str] = (INSTALL, SETUP, FIRST)
 # The whole guide, in reading order; the last is the page that follows it.
 GUIDE = (
     "requirements",
@@ -62,21 +62,21 @@ GUIDE = (
     "password-and-settings",
 )
 
-BUILD_DEB = (ROOT / ".github" / "workflows" / "build-deb.yaml").read_text()
-BUILD_SCRIPT = (ROOT / "dist" / "build-deb.sh").read_text()
-POSTINST = (ROOT / "dist" / "debian" / "mariner3d.postinst").read_text()
-RULES = (ROOT / "dist" / "debian" / "rules").read_text()
-DASHBOARD = (ROOT / "frontend" / "src" / "pages" / "Index.tsx").read_text()
-DOCKERFILE = (ROOT / "Dockerfile").read_text()
-SPEC = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
-PASSWORDS = (ROOT / "mariner" / "passwords.py").read_text()
-LABELS = (ROOT / "frontend" / "src" / "lib" / "i18n" / "en.ts").read_text()
-LABELS_FR = (ROOT / "frontend" / "src" / "lib" / "i18n" / "fr.ts").read_text()
+BUILD_DEB: str = (ROOT / ".github" / "workflows" / "build-deb.yaml").read_text()
+BUILD_SCRIPT: str = (ROOT / "dist" / "build-deb.sh").read_text()
+POSTINST: str = (ROOT / "dist" / "debian" / "mariner3d.postinst").read_text()
+RULES: str = (ROOT / "dist" / "debian" / "rules").read_text()
+DASHBOARD: str = (ROOT / "frontend" / "src" / "pages" / "Index.tsx").read_text()
+DOCKERFILE: str = (ROOT / "Dockerfile").read_text()
+SPEC: str = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+PASSWORDS: str = (ROOT / "mariner" / "passwords.py").read_text()
+LABELS: str = (ROOT / "frontend" / "src" / "lib" / "i18n" / "en.ts").read_text()
+LABELS_FR: str = (ROOT / "frontend" / "src" / "lib" / "i18n" / "fr.ts").read_text()
 FIRST_FR = "fr/first-visit-and-first-print.rst"
 # The units of the package: dh_installsystemd drops the package's name from
 # the front of the file's name (mariner3d.mariner3d-acme-renew.timer), and
 # keeps the unit of the service itself as mariner3d.service.
-UNITS = {
+UNITS: Set[str] = {
     (
         "mariner3d.service"
         if path.name == "mariner3d.service"
@@ -86,10 +86,10 @@ UNITS = {
     for path in (ROOT / "dist" / "debian").glob(pattern)
 }
 # What the output of the script and of the package is read in.
-PRINTED = re.sub(r'"\s*\\\n\s*"', " ", SCRIPT) + POSTINST + CLI
+PRINTED: str = re.sub(r'"\s*\\\n\s*"', " ", SCRIPT) + POSTINST + CLI
 # The pages that were folded into these three (their names are not written
 # whole here: no page may name them, and this file is one of the pages).
-GONE = ("software" + "-setup", "wrapping" + "-up")
+GONE: Tuple[str, str] = ("software" + "-setup", "wrapping" + "-up")
 
 # What the manual steps of the old page said, step by step. Each must still be
 # on the page of the script, and each is checked against the script's own text

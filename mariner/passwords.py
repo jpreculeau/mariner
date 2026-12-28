@@ -10,7 +10,14 @@ import hashlib
 import hmac
 import os
 import secrets
-from typing import Any, Dict, Mapping, Optional, Tuple
+from typing import (
+    Any,
+    Dict,
+    FrozenSet,
+    Mapping,
+    Optional,
+    Tuple,
+)
 
 # Long enough to stand being guessed at from the Internet, and nothing
 # asked of what it is made of: a few words do. One chosen before, when
@@ -22,7 +29,7 @@ MAX_LENGTH = 1024
 # The cost advised for a password typed by hand: about a tenth of a second
 # and 16 MB on a small board. Kept with each hash, so that it can be
 # raised later without locking out whoever set a password before.
-SCRYPT_N = 2**14
+SCRYPT_N: int = 2**14
 SCRYPT_R = 8
 SCRYPT_P = 1
 HASH_BYTES = 32
@@ -32,7 +39,7 @@ KEPT_AS = "password"
 
 # What everybody tries first, in the languages of the page. Not a judge of
 # passwords: only the handful that are no password at all.
-_TOO_COMMON = frozenset(
+_TOO_COMMON: FrozenSet[str] = frozenset(
     """
     password password1 password123 passw0rd 12345678 123456789 1234567890
     11111111 00000000 87654321 qwertyui qwertyuiop qwerty123 azertyui

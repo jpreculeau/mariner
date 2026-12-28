@@ -13,7 +13,7 @@ what was set up can be switched. How each is limited is for ``heating`` and
 import logging
 import threading
 import time
-from typing import Any, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from flask import Blueprint, Response, jsonify, make_response, request
 
@@ -25,7 +25,11 @@ from mariner.server.providers.sdcp.history import recorder
 logger: logging.Logger = logging.getLogger(__name__)
 
 HEATER, FAN, LIGHT = "heater", "fan", "light"
-_SWITCHES = {HEATER: heating.switch, FAN: fan.switch, LIGHT: light.switch}
+_SWITCHES: Dict[str, Callable[[home_assistant.Held, bool], None]] = {
+    HEATER: heating.switch,
+    FAN: fan.switch,
+    LIGHT: light.switch,
+}
 
 # How long an answer of Home Assistant's serves, and how long its silence:
 # finding that out can take seconds.

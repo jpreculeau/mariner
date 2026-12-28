@@ -14,7 +14,13 @@ import re
 import ssl
 import threading
 import time
-from typing import Any, Optional, Type
+from typing import (
+    Any,
+    Optional,
+    Tuple,
+    Type,
+    cast,
+)
 
 from waitress.channel import HTTPChannel
 
@@ -22,9 +28,9 @@ logger: logging.Logger = logging.getLogger(__name__)
 
 # Encrypted bytes that wait for the client to take them: past this much,
 # nothing more is encrypted until some have gone.
-_MOST_WAITING = 256 * 1024
+_MOST_WAITING: int = 256 * 1024
 # What is read from the engine at a time.
-_READ_AT_ONCE = 64 * 1024
+_READ_AT_ONCE: int = 64 * 1024
 # How long a connection that is to be closed may go on sending what is
 # left for its client.
 _LONGEST_FAREWELL_SECS = 30
@@ -50,8 +56,8 @@ class Watched:
 
     def __init__(self, live: ssl.SSLContext, certificate: str, key: str) -> None:
         self._live = live
-        self._files = (certificate, key)
-        self._in_use = self._stamp()
+        self._files: Tuple[str, str] = (certificate, key)
+        self._in_use: object = self._stamp()
         # What was last said to be unusable: said once.
         self._refused: object = None
 
@@ -97,20 +103,20 @@ _RELIED_ON = (
     "parser_class",
 )
 # What a browser that asked in the clear is told, in the clear.
-_NOT_IN_THE_CLEAR_TEXT = (
+_NOT_IN_THE_CLEAR_TEXT: bytes = (
     "This port of Meepearl speaks HTTPS: the address begins with "
     "https://, not http://.\r\n"
     "Ce port de Meepearl parle HTTPS\u202f: l'adresse commence par "
     "https://, et non par http://.\r\n"
 ).encode("utf-8")
-_NOT_IN_THE_CLEAR = (
+_NOT_IN_THE_CLEAR: bytes = (
     b"HTTP/1.1 400 Bad Request\r\n"
     b"Content-Type: text/plain; charset=utf-8\r\n"
     b"Content-Length: " + str(len(_NOT_IN_THE_CLEAR_TEXT)).encode("ascii") + b"\r\n"
     b"Connection: close\r\n"
     b"\r\n" + _NOT_IN_THE_CLEAR_TEXT
 )
-_REQUEST = re.compile(rb"[A-Z]{3,8} \S+ HTTP/1\.[01]\r?\n")
+_REQUEST: re.Pattern[bytes] = re.compile(rb"[A-Z]{3,8} \S+ HTTP/1\.[01]\r?\n")
 
 
 class _Closed(Exception):
@@ -347,4 +353,4 @@ def secured(base: Type[HTTPChannel], using: ssl.SSLContext) -> Type[HTTPChannel]
                 self._waiting = self._waiting[sent:]
 
     Secured.__name__ = f"Secured{base.__name__}"
-    return Secured
+    return cast(Type[HTTPChannel], Secured)

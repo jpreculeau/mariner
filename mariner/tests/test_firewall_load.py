@@ -19,16 +19,18 @@ import re
 import shlex
 import shutil
 import subprocess
+from typing import Any, cast
 from unittest import TestCase
 
 from pyexpect import expect
 
 from mariner.tests import test_setup_script as setup
+from mariner.tests.folders import remove_tree
 
-DIST = pathlib.Path(__file__).parent.parent.parent / "dist"
-SCRIPT = DIST / "scripts" / "firewall-load"
-UNIT = DIST / "debian" / "mariner3d.mariner3d-firewall.service"
-UNDO_UNIT = DIST / "debian" / "mariner3d.mariner3d-firewall-undo.service"
+DIST: pathlib.Path = pathlib.Path(__file__).parent.parent.parent / "dist"
+SCRIPT: pathlib.Path = DIST / "scripts" / "firewall-load"
+UNIT: pathlib.Path = DIST / "debian" / "mariner3d.mariner3d-firewall.service"
+UNDO_UNIT: pathlib.Path = DIST / "debian" / "mariner3d.mariner3d-firewall-undo.service"
 
 # Where the package puts the Python of Meepearl (dh-virtualenv: see
 # dist/debian/mariner3d.install and .links), inside the root of the test.
@@ -100,7 +102,7 @@ class _FirewallWorld(setup._World):
         super().__init__({}, user=user)
         for entry in self.bin.iterdir():
             entry.unlink()
-        self.control = self.base / "control"
+        self.control: pathlib.Path = self.base / "control"
         self.control.mkdir()
         (self.root / "run").mkdir()
         self._stub("id", f'[ "$1" = -u ] && echo {user}\nexit 0')
@@ -197,7 +199,7 @@ class _FirewallWorld(setup._World):
         setup._check_test_root(self.root, self.base)
         done = subprocess.run(
             [setup._tool("bash"), str(SCRIPT), *arguments],
-            **self._options(extra_env),
+            **cast("dict[str, Any]", self._options(extra_env)),
         )
         return done.returncode, done.stdout, done.stderr
 
@@ -209,7 +211,7 @@ class _FirewallWorld(setup._World):
 class _FirewallTest(TestCase):
     def setUp(self) -> None:
         self.world = _FirewallWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
 
     def run_it(
         self, *arguments: str, extra_env: dict[str, str] | None = None
@@ -242,7 +244,7 @@ class LoadTest(_FirewallTest):
         # nothing; and where it prints nothing without saying anything.
         for status_of_python, text in ((1, ""), (0, ""), (1, RULES), (0, "\n")):
             world = _FirewallWorld()
-            self.addCleanup(shutil.rmtree, world.base, True)
+            self.addCleanup(remove_tree, world.base, True)
             world.set_exit("python", status_of_python)
             world.rules_are(text)
             world.table_there()
@@ -297,7 +299,7 @@ class LoadTest(_FirewallTest):
             expect((arguments, status, stdout, stderr)).to_equal(
                 (arguments, 1, "", NO_NFT)
             )
-            expect(self.world.seen()).not_to_contain(PYTHON_CALL)
+            expect(PYTHON_CALL in self.world.seen()).to_equal(False)
 
 
 class RemoveTest(_FirewallTest):
@@ -356,7 +358,7 @@ class RemoveTest(_FirewallTest):
             self.world.forget_calls()
             status, stdout, stderr = self.run_it(*arguments)
             expect((arguments, status, stdout, stderr)).to_equal((arguments, 0, "", ""))
-            expect(self.world.seen()).not_to_contain(PYTHON_CALL)
+            expect(PYTHON_CALL in self.world.seen()).to_equal(False)
 
 
 class LockAndRefusalsTest(_FirewallTest):
@@ -378,7 +380,7 @@ class LockAndRefusalsTest(_FirewallTest):
 
     def test_not_root_is_refused(self) -> None:
         world = _FirewallWorld(user=1000)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         for arguments in ((), ("try",), ("off",)):
             status, stdout, stderr = world.run(*arguments)
             expect((arguments, status, stdout)).to_equal((arguments, 1, ""))
@@ -408,8 +410,8 @@ class LockAndRefusalsTest(_FirewallTest):
             expect((arguments, status, stdout)).to_equal((arguments, 2, ""))
             expect(stderr.startswith("Usage: firewall-load")).to_equal(True)
         expect(self.world.calls()).to_equal([])
-        expect(sorted(self.world.snapshot())).not_to_contain(
-            "run/mariner3d-firewall.lock"
+        expect("run/mariner3d-firewall.lock" in sorted(self.world.snapshot())).to_equal(
+            False
         )
 
 
@@ -418,7 +420,7 @@ class StandInsTest(TestCase):
 
     def setUp(self) -> None:
         self.world = _FirewallWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
 
     def stand_in(
         self, name: str, *arguments: str, text: str = ""

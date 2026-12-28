@@ -9,14 +9,17 @@ is there at the end of the run.
 import glob
 import os
 import tempfile
-from typing import List
+from typing import Dict, List, Tuple
 
 # Where Meepearl keeps things when run as a service, and where run by hand.
-PLACES_NEVER_MADE = ("/var/lib/mariner", os.path.expanduser("~/.mariner"))
+PLACES_NEVER_MADE: Tuple[str, str] = (
+    "/var/lib/mariner",
+    os.path.expanduser("~/.mariner"),
+)
 
 # Where temporary files go at the start: a test that sends them elsewhere
 # for the rest of the run (``tempfile.tempdir`` is global) must put it back.
-TEMPDIR_AT_START = tempfile.gettempdir()
+TEMPDIR_AT_START: str = tempfile.gettempdir()
 
 
 def state_folders() -> List[str]:
@@ -31,5 +34,7 @@ def state_folders() -> List[str]:
     )
 
 
-STATE_FOLDERS_AT_START = state_folders()
-EXISTED_AT_START = {path: os.path.lexists(path) for path in PLACES_NEVER_MADE}
+STATE_FOLDERS_AT_START: List[str] = state_folders()
+EXISTED_AT_START: Dict[str, bool] = {
+    path: os.path.lexists(path) for path in PLACES_NEVER_MADE
+}

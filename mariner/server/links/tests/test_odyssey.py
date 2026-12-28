@@ -259,8 +259,8 @@ class OdysseyTest(TestCase):
     def test_given_up_while_it_sees_to_the_file(self) -> None:
         # Its answer does not come.
         self.fake.pause_secs = 0.0
-        size = self.file.stat().st_size
-        gives_up = threading.Event()
+        size: int = self.file.stat().st_size
+        gives_up: threading.Event = threading.Event()
 
         def told(sent: int, _: int) -> bool:
             if sent == size:

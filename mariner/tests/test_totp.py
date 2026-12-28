@@ -8,7 +8,7 @@ from pyexpect import expect
 from mariner import totp
 
 # The secret of the standard's own examples.
-SECRET = base64.b32encode(b"12345678901234567890").decode("ascii")
+SECRET: str = base64.b32encode(b"12345678901234567890").decode("ascii")
 
 
 class CodeTest(TestCase):

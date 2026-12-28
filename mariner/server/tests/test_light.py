@@ -1,6 +1,6 @@
 import pathlib
 import tempfile
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional, cast
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -171,7 +171,7 @@ class LightTest(TestCase):
             with self.subTest(change=change):
                 self._print()
                 expect(self._look(2)).to_equal([self._colour(PRINTING)])
-                self._strip(**change)
+                self._strip(**cast(Dict[str, Any], change))
                 # Seen at once, even as the print changes too.
                 self.printer = PrinterState.PAUSED
                 expect(self._look(20)).to_equal([])

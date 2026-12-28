@@ -26,7 +26,7 @@ COOKIE_NAME = "mariner_session"
 # HTTPS, for this host alone and for all of its paths: another program
 # of the computer, served in the clear or under another path, can no
 # longer set one of this name.
-SECURED_COOKIE_NAME = "__Host-" + COOKIE_NAME
+SECURED_COOKIE_NAME: str = "__Host-" + COOKIE_NAME
 # What is tried of a request's cookies: more than a browser sends under
 # every path and form of the name there is. Each costs a signature.
 _MOST_TRIED = 32

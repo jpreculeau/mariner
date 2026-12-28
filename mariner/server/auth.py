@@ -544,7 +544,7 @@ def signed_in_with(held: Mapping[str, Any], strict: bool = False) -> bool:
 # own. So signing in also gives the page a key, which it keeps where only
 # pages of this very address can read, and sends with each request; the
 # session holds its hash.
-KEY_HEADER = sessions.KEY_HEADER
+KEY_HEADER: str = sessions.KEY_HEADER
 _KEY_AS = "key"
 # Asked for by the browser itself, for a picture in the page: it sends no
 # key. Looking only.
@@ -683,7 +683,7 @@ def _sign_in(
 
 # The folder that cannot be used is named in the log, which the answer
 # points to: now and then while it lasts, not at every request.
-_UNAVAILABLE_SAID_EVERY = 15 * 60.0
+_UNAVAILABLE_SAID_EVERY: float = 15 * 60.0
 _unavailable_said = refusals.Sparingly(_UNAVAILABLE_SAID_EVERY)
 
 
@@ -1013,9 +1013,10 @@ def _count_wrong_codes(
                 return told
             _wrong_codes_pending = 0
             _wrong_codes_seen = to
-            if known is not None and known[0] is not None:
+            known_secret = known[0] if known is not None else None
+            if known is not None and known_secret is not None:
                 # The count and what it applies to are set together.
-                _wrong_codes_seen_of = (_identity_of(known[0]), known[1])
+                _wrong_codes_seen_of = (_identity_of(known_secret), known[1])
             return to
         now = was + 1 if to is None else to
         _wrong_codes_pending = 0
@@ -1382,6 +1383,7 @@ def login() -> Response:
         return make_response(jsonify(body), status_of(body))
     from_internet = _from_internet()
     claimed_at = time.monotonic()
+    only_keys: Optional[bool] = False
     if from_internet:
         only_keys = passkeys.only_from_internet_if_told()
         if only_keys is None:
@@ -2145,7 +2147,11 @@ def passkey_sign_in_finish() -> Response:
         len(text) > _PASSKEY_TEXT_AT_MOST for text in (*given, handle or "")
     ):
         return _passkey_malformed()
-    challenge, identifier = given[0], given[1]
+    challenge: str = given[0]
+    identifier = given[1]
+    client: bytes
+    data: bytes
+    signature: bytes
     try:
         client, data, signature = (passkeys.decode(text) for text in given[2:])
         user_handle = passkeys.decode(handle) if handle else None

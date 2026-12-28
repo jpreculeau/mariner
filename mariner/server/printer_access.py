@@ -42,7 +42,17 @@ import time
 from contextlib import contextmanager, nullcontext
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, ContextManager, Dict, Iterator, Optional, Tuple, Type
+from typing import (
+    Any,
+    Callable,
+    ContextManager,
+    Dict,
+    Iterator,
+    Optional,
+    Tuple,
+    Type,
+    cast,
+)
 
 import serial
 from pyre_extensions import none_throws
@@ -72,7 +82,7 @@ TRANSIENT_ERRORS: Tuple[Type[Exception], ...] = (
     serial.SerialException,
 )
 
-_ACTIVE_STATES = (
+_ACTIVE_STATES: Tuple[PrinterState, PrinterState, PrinterState] = (
     PrinterState.STARTING_PRINT,
     PrinterState.PRINTING,
     PrinterState.PAUSED,
@@ -130,14 +140,14 @@ _just_started: Optional[Tuple[Path, float]] = None
 # What was last known of a print, for as long as the printer has not said since
 # that it is over: when, by the clock and by the time that went by, and what the
 # page was told. Too long ago, it says nothing of now.
-LAST_PRINTING_MAX_AGE_SECS = 12 * 3600.0
+LAST_PRINTING_MAX_AGE_SECS: float = 12 * 3600.0
 _last_printing: Optional[Tuple[float, float, Dict[str, Any]]] = None
 # When a print was started from here that the printer has not spoken of since:
 # nothing to show, but no rest either.
 _last_started: Optional[float] = None
 # When a print was last told to stop from here, until it is at rest
 # or another begins: the printer may speak of it for a while, as the plate goes up.
-_STOPPING_SECS = 5 * 60.0
+_STOPPING_SECS: float = 5 * 60.0
 _stop_asked: Optional[float] = None
 # Whether it was known since Meepearl started: until then, the history tells.
 _printing_known = False
@@ -146,7 +156,8 @@ _printing_known = False
 def note_printing(told: Dict[str, Any]) -> None:
     """The printer was just seen printing: *told* is what the page is told."""
     global _last_printing, _last_started, _printing_known
-    if _stop_asked is not None and time.monotonic() - _stop_asked < _STOPPING_SECS:
+    stop_asked = _stop_asked
+    if stop_asked is not None and time.monotonic() - stop_asked < _STOPPING_SECS:
         return
     _last_printing = (time.time(), time.monotonic(), told)
     _last_started = None
@@ -339,7 +350,7 @@ _held_back = False
 
 def no_print_begins() -> ContextManager[Any]:
     """While this is held, no print is started from here, nor a file changed."""
-    return _change_lock
+    return cast(ContextManager[Any], _change_lock)
 
 
 def hold_back(held: bool) -> None:
@@ -426,8 +437,9 @@ def launch(
             raise PrintJustStarted()
         if only_if is not None:
             only_if(status)
-        path = none_throws(resolve_in_files_directory(relative_path))
-        version, link = _version(path), config.get_printer_link()
+        path: Path = none_throws(resolve_in_files_directory(relative_path))
+        version: Tuple[int, int] = _version(path)
+        link: Tuple[str, str] = config.get_printer_link()
 
         def still_so(status: PrintStatus) -> None:
             if config.get_printer_link() != link:

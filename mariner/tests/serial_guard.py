@@ -6,12 +6,12 @@ whoever runs it (``/dev/serial0``), and leaves it open at exit. A test
 of the printer gives it a stand-in port instead.
 """
 
-from typing import Any, List, Optional
+from typing import Any, Callable, List, Optional
 from unittest import TestCase, TestResult
 
 import serial
 
-_real_open = serial.Serial.open
+_real_open: Callable[..., None] = serial.Serial.open
 
 # Each refusal, looked at when the test that caused it is over: an
 # application that swallows ``RealPortOpened`` (``except Exception``, a 500
@@ -42,7 +42,7 @@ def _no_refusal_since(before: int) -> None:
         )
 
 
-_run = TestCase.run
+_run: Callable[..., Optional[TestResult]] = TestCase.run
 
 
 def _run_checked(self: TestCase, result: Optional[TestResult] = None) -> Any:

@@ -2,7 +2,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 from unittest.mock import Mock, patch
 
 from pyexpect import expect
@@ -83,9 +83,9 @@ class PrinterAccessTest(TestCase):
     # ---- one conversation with the printer at a time ----
 
     def test_only_one_session_talks_to_the_printer_at_a_time(self) -> None:
-        first_is_inside = threading.Event()
-        release_first = threading.Event()
-        second_got_in = threading.Event()
+        first_is_inside: threading.Event = threading.Event()
+        release_first: threading.Event = threading.Event()
+        second_got_in: threading.Event = threading.Event()
 
         def first() -> None:
             with printer_access.printer_session():
@@ -129,8 +129,8 @@ class PrinterAccessTest(TestCase):
 
     def _while_a_conversation_is_under_way(self, check: Any) -> None:
         """Run *check* while another thread is talking to the printer."""
-        talking = threading.Event()
-        hang_up = threading.Event()
+        talking: threading.Event = threading.Event()
+        hang_up: threading.Event = threading.Event()
 
         def talk() -> None:
             with printer_access.printer_session():
@@ -150,7 +150,7 @@ class PrinterAccessTest(TestCase):
             talker.join()
 
     def test_storing_a_new_file_does_not_wait_for_the_printer(self) -> None:
-        ran = []
+        ran: List[bool] = []
 
         def store_a_new_file() -> None:
             with printer_access.unless_in_use(Path("/mnt/usb_share/new.ctb")):
@@ -165,8 +165,8 @@ class PrinterAccessTest(TestCase):
         # A poll is waiting for a printer that is off. A file check that
         # arrives meanwhile must not ask the printer a second time once the
         # poll is done: the poll's answer is right there.
-        asked = threading.Event()
-        give_up = threading.Event()
+        asked: threading.Event = threading.Event()
+        give_up: threading.Event = threading.Event()
 
         def slow_silent_printer() -> PrintStatus:
             asked.set()
@@ -174,7 +174,7 @@ class PrinterAccessTest(TestCase):
             return PrintStatus(state=PrinterState.CLOSED, silent=True)
 
         self.printer_mock.get_print_status.side_effect = slow_silent_printer
-        answers = []
+        answers: List[printer_access.Usage] = []
 
         poll = threading.Thread(target=printer_access.read_status)
         poll.start()
@@ -199,7 +199,7 @@ class PrinterAccessTest(TestCase):
         # them. A new file, which needs nothing from the printer, must not
         # be made to wait behind that deletion.
         self._printer_reports(PrinterState.IDLE, "")
-        stored = []
+        stored: List[bool] = []
 
         def delete_an_existing_file() -> None:
             with printer_access.unless_in_use(Path("/mnt/usb_share/model.ctb")):
@@ -214,7 +214,7 @@ class PrinterAccessTest(TestCase):
                 stored.append(True)
             deleters.append(deleter)
 
-        deleters: list = []
+        deleters: List[threading.Thread] = []
         self._while_a_conversation_is_under_way(store_a_new_file)
         expect(stored).to_equal([True])
         for deleter in deleters:
@@ -233,7 +233,7 @@ class PrinterAccessTest(TestCase):
     ) -> None:
         # Otherwise an answer read just before a print was started could be
         # stored just after, and say "idle" for a second too long.
-        free_when_stored = []
+        free_when_stored: List[bool] = []
 
         def try_to_talk() -> None:
             got_it = printer_access._serial_lock.acquire(blocking=False)
@@ -518,7 +518,7 @@ class PrinterAccessTest(TestCase):
         with self.assertRaises(FileNotSelected):
             printer_access.start_print("model.ctb")
 
-        ran = []
+        ran: List[bool] = []
         with printer_access.unless_in_use(
             Path("/mnt/usb_share/model.ctb"), even_if_unreachable=True
         ):
@@ -651,7 +651,7 @@ class PrinterAccessTest(TestCase):
     def test_the_file_is_checked_with_file_changes_held_off(self) -> None:
         # Checked earlier, it could be deleted before the command goes out.
         self._printer_still_says_idle()
-        changes_possible = []
+        changes_possible: List[bool] = []
 
         def check(name: str) -> str:
             def try_to_change() -> None:
@@ -724,14 +724,14 @@ class PrinterAccessTest(TestCase):
 
     def test_unless_in_use_runs_the_block_for_a_free_file(self) -> None:
         self._printer_reports(PrinterState.PRINTING, "model.ctb")
-        ran = []
+        ran: List[bool] = []
         with printer_access.unless_in_use(Path("/mnt/usb_share/sub/part.ctb")):
             ran.append(True)
         expect(ran).to_equal([True])
 
     def test_unless_in_use_refuses_the_file_being_printed(self) -> None:
         self._printer_reports(PrinterState.PRINTING, "model.ctb")
-        ran = []
+        ran: List[bool] = []
         with self.assertRaises(printer_access.FileInUse) as raised:
             with printer_access.unless_in_use(Path("/mnt/usb_share/model.ctb")):
                 ran.append(True)
@@ -758,7 +758,7 @@ class PrinterAccessTest(TestCase):
 
     def test_a_silent_printer_can_be_overridden_on_request(self) -> None:
         self._printer_reports(PrinterState.CLOSED, "")
-        ran = []
+        ran: List[bool] = []
         with printer_access.unless_in_use(
             Path("/mnt/usb_share/model.ctb"), even_if_unreachable=True
         ):
@@ -815,7 +815,7 @@ class PrinterAccessTest(TestCase):
     def test_an_override_does_not_hold_up_new_files_while_it_asks(self) -> None:
         # A silent printer takes seconds to give up on. Meanwhile, storing
         # a file under a new name must go through.
-        stored = threading.Event()
+        stored: threading.Event = threading.Event()
 
         def store_a_new_file() -> None:
             with printer_access.unless_in_use(Path("/mnt/usb_share/new.ctb")):
@@ -909,9 +909,9 @@ class PrinterAccessTest(TestCase):
 
     def test_no_print_can_start_while_a_guarded_change_is_under_way(self) -> None:
         self._printer_reports(PrinterState.IDLE, "")
-        inside_guard = threading.Event()
-        leave_guard = threading.Event()
-        print_started = threading.Event()
+        inside_guard: threading.Event = threading.Event()
+        leave_guard: threading.Event = threading.Event()
+        print_started: threading.Event = threading.Event()
 
         def change_the_file() -> None:
             with printer_access.unless_in_use(Path("/mnt/usb_share/model.ctb")):

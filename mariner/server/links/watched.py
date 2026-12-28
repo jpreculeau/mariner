@@ -48,8 +48,11 @@ class WatchedPrinter:
     def _not_told(self, *_: object) -> NoReturn:
         raise CommandNotSent("")
 
-    start_printing = pause_printing = resume_printing = _not_told
-    stop_printing = reboot = _not_told
+    start_printing: Callable[..., NoReturn] = _not_told
+    pause_printing: Callable[..., NoReturn] = _not_told
+    resume_printing: Callable[..., NoReturn] = _not_told
+    stop_printing: Callable[..., NoReturn] = _not_told
+    reboot: Callable[..., NoReturn] = _not_told
 
     def send(self, path: Path, told: Callable[[int, int], bool]) -> None:
         raise NotSent()

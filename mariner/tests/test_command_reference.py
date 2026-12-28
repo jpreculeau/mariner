@@ -11,17 +11,17 @@ usage text of each program, are held to them both ways.
 import ast
 import pathlib
 import re
-from typing import Dict, List, Set
+from typing import Dict, List, Set, cast
 from unittest import TestCase
 
 from pyexpect import expect
 
 from mariner.tests.test_certificate_docs import _flat, _section
 
-ROOT = pathlib.Path(__file__).parent.parent.parent
-CLI = (ROOT / "mariner" / "cli.py").read_text()
-SCRIPT = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
-PAGE = ROOT / "docs" / "commands.rst"
+ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+CLI: str = (ROOT / "mariner" / "cli.py").read_text()
+SCRIPT: str = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+PAGE: pathlib.Path = ROOT / "docs" / "commands.rst"
 # The page in each language, and the titles of its sections (the French page
 # has the headings of the English one, level for level).
 PAGES = {"commands.rst": "en", "fr/commands.rst": "fr"}
@@ -43,7 +43,7 @@ TITLES = {
         "refuses": "Ce que le script refuse",
     },
 }
-INDEX = ROOT / "docs" / "index.rst"
+INDEX: pathlib.Path = ROOT / "docs" / "index.rst"
 
 # As in test_config_reference.py: at the start of a word.
 BANNED = (
@@ -81,7 +81,7 @@ def dispatched() -> Set[str]:
         ):
             words = [
                 one.value
-                for one in node.comparators[0].elts
+                for one in cast(ast.List, node.comparators[0]).elts
                 if isinstance(one, ast.Constant)
             ]
             found.add(" ".join(["mariner"] + words))

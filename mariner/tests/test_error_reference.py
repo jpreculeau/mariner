@@ -44,21 +44,21 @@ import functools
 import itertools
 import pathlib
 import re
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, cast
 from unittest import TestCase
 
 from pyexpect import expect
 
 from mariner.tests.test_certificate_docs import _flat
 
-ROOT = pathlib.Path(__file__).parent.parent.parent
-PAGE = ROOT / "docs" / "errors.rst"
-PAGE_FR = ROOT / "docs" / "fr" / "errors.rst"
+ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+PAGE: pathlib.Path = ROOT / "docs" / "errors.rst"
+PAGE_FR: pathlib.Path = ROOT / "docs" / "fr" / "errors.rst"
 SITE = "https://jpreculeau.github.io/mariner/"
-INDEX = ROOT / "docs" / "index.rst"
-I18N = ROOT / "frontend" / "src" / "lib" / "i18n"
-ERRORS_TS = ROOT / "frontend" / "src" / "lib" / "errors.ts"
-API_TS = ROOT / "frontend" / "src" / "lib" / "api.ts"
+INDEX: pathlib.Path = ROOT / "docs" / "index.rst"
+I18N: pathlib.Path = ROOT / "frontend" / "src" / "lib" / "i18n"
+ERRORS_TS: pathlib.Path = ROOT / "frontend" / "src" / "lib" / "errors.ts"
+API_TS: pathlib.Path = ROOT / "frontend" / "src" / "lib" / "api.ts"
 BANNED = (
     r"vulnerab",
     r"exploit",
@@ -109,7 +109,7 @@ def _sources() -> List[pathlib.Path]:
 class _Module:
     def __init__(self, path: pathlib.Path) -> None:
         self.path = path
-        self.tree = ast.parse(path.read_text())
+        self.tree: ast.Module = ast.parse(path.read_text())
         self.constants: Dict[str, str] = {}
         self.functions: Dict[str, ast.FunctionDef] = {}
         self.parent: Dict[ast.AST, ast.AST] = {}
@@ -126,7 +126,8 @@ class _Module:
             ):
                 # Sentences first, so a constant may be built of another.
                 if isinstance(node.value, ast.Constant):
-                    self.constants[node.targets[0].id] = str(node.value.value)
+                    name = cast(ast.Name, node.targets[0]).id
+                    self.constants[name] = str(cast(ast.Constant, node.value).value)
         for node in self.tree.body:
             if (
                 isinstance(node, ast.Assign)
@@ -136,7 +137,7 @@ class _Module:
             ):
                 made = self.words(node.value)
                 if len(made) == 1:
-                    self.constants[node.targets[0].id] = made[0]
+                    self.constants[cast(ast.Name, node.targets[0]).id] = made[0]
 
     def function_of(self, node: ast.AST) -> Optional[ast.FunctionDef]:
         while node in self.parent:
@@ -159,7 +160,7 @@ class _Module:
             ):
                 at = names.index(name)
                 if at < len(node.args) and isinstance(node.args[at], ast.Constant):
-                    given.append(str(node.args[at].value))
+                    given.append(str(cast(ast.Constant, node.args[at]).value))
                 else:
                     return []
         return given
@@ -217,7 +218,7 @@ def _exception_words(modules: Dict[str, _Module]) -> Dict[str, List[str]]:
                     for inside in ast.walk(method):
                         if isinstance(inside, ast.Return) and inside.value:
                             found[node.name] = modules["exceptions.py"].words(
-                                inside.value
+                                cast(ast.expr, inside.value)
                             )
     return found
 
@@ -268,14 +269,14 @@ def server_answers() -> Dict[str, Set[str]]:
                     and len(args) >= 3
                     and isinstance(args[0], ast.Constant)
                 ):
-                    add(args[0].value, module.words(args[2]))
+                    add(cast(ast.Constant, args[0]).value, module.words(args[2]))
                 if (
                     name in ("PasswordNotAllowed", "Refused")
                     and module.path.name in ("passwords.py", "passkeys.py")
                     and len(args) >= 2
                     and isinstance(args[0], ast.Constant)
                 ):
-                    add(args[0].value, module.words(args[1]))
+                    add(cast(ast.Constant, args[0]).value, module.words(args[1]))
             if isinstance(node, ast.Dict):
                 keys = {
                     key.value: value
@@ -288,7 +289,10 @@ def server_answers() -> Dict[str, Set[str]]:
                         [code.value]
                         if isinstance(code, ast.Constant)
                         else (
-                            [code.body.value, code.orelse.value]
+                            [
+                                cast(ast.Constant, code.body).value,
+                                cast(ast.Constant, code.orelse).value,
+                            ]
                             if isinstance(code, ast.IfExp)
                             else []
                         )
@@ -306,7 +310,10 @@ def server_answers() -> Dict[str, Set[str]]:
                         and isinstance(value, ast.Tuple)
                         and isinstance(value.elts[0], ast.Constant)
                     ):
-                        add(value.elts[0].value, module.words(value.elts[2]))
+                        add(
+                            cast(ast.Constant, value.elts[0]).value,
+                            module.words(value.elts[2]),
+                        )
                 for key, value in zip(node.keys, node.values):
                     if (
                         isinstance(key, ast.Attribute)
@@ -438,7 +445,7 @@ def words_of_the_french_reader(code: str) -> Set[str]:
 
 # -- the page ------------------------------------------------------------------
 
-_ITALIC = re.compile(r"(?<![\\*])\*(?=\S)(.+?)(?<=[^\s\\])\*(?!\*)")
+_ITALIC: re.Pattern[str] = re.compile(r"(?<![\\*])\*(?=\S)(.+?)(?<=[^\s\\])\*(?!\*)")
 
 
 def page_rows(page: pathlib.Path = PAGE) -> Dict[str, List[str]]:

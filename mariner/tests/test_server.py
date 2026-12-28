@@ -10,7 +10,8 @@ import tempfile
 import threading
 import time
 import unittest
-from typing import Any, List, Optional, Tuple
+from types import FunctionType
+from typing import Any, Callable, Dict, List, Optional, Tuple, cast
 from unittest.mock import patch, ANY, MagicMock, Mock
 
 from flask.testing import FlaskClient
@@ -21,6 +22,8 @@ from pyfakefs.fake_filesystem_unittest import TestCase
 from pyre_extensions import none_throws
 from jinja2 import TemplateNotFound
 from werkzeug.datastructures import FileStorage
+from werkzeug.test import TestResponse
+from whitenoise import WhiteNoise
 
 from mariner import config
 from mariner.config import _get_config
@@ -96,6 +99,8 @@ class MarinerServerTest(TestCase):
             / "tests"
             / "stairs.ctb"
         )
+        # Set for good once the page is asked for.
+        self.page_response: TestResponse = MagicMock()
         with open(path, "rb") as file:
             self.ctb_file_contents = file.read()
 
@@ -281,6 +286,7 @@ class MarinerServerTest(TestCase):
     def test_nothing_was_last_seen_once_stopped_elsewhere_or_another_printer(
         self,
     ) -> None:
+        over: Callable[[], None]
         for over in (printer_access.stop_print, printer_access.forget_printer):
             printer_access.forget_status()
             self._prints()
@@ -288,9 +294,8 @@ class MarinerServerTest(TestCase):
             over()
             self._says(PrinterState.CLOSED, silent=True)
             said = self.client.get("/api/print_status").get_json()
-            expect((over.__name__, "last_seen" in said)).to_equal(
-                (over.__name__, False)
-            )
+            name = cast(FunctionType, over).__name__
+            expect((name, "last_seen" in said)).to_equal((name, False))
 
     def test_a_print_stopped_from_here_is_not_last_seen(self) -> None:
         self._prints()
@@ -351,7 +356,7 @@ class MarinerServerTest(TestCase):
         def accepts(*_: Any, **__: Any) -> Any:
             # No print can begin meanwhile, from anywhere else.
             taken: List[bool] = []
-            lock = printer_access._change_lock
+            lock: threading._RLock = printer_access._change_lock
 
             def take() -> None:
                 taken.append(lock.acquire(blocking=False))
@@ -1514,7 +1519,7 @@ class MarinerServerTest(TestCase):
     def test_static_files_carry_the_headers_too(self) -> None:
         from mariner.server.app import add_static_headers
 
-        headers: dict = {}
+        headers: Dict[str, str] = {}
         add_static_headers(headers, "/opt/dist/assets/index.js", "/assets/index.js")
         expect(headers["X-Content-Type-Options"]).to_equal("nosniff")
         expect(headers["Cross-Origin-Resource-Policy"]).to_equal("same-origin")
@@ -1541,7 +1546,7 @@ class MarinerServerTest(TestCase):
             add_static_headers(headers, "/opt/dist" + not_kept, not_kept)
             expect(headers["Cache-Control"]).to_equal("max-age=60, public")
         # And that is what serves them, for the page alone.
-        served_by = self.client.application.wsgi_app
+        served_by = cast(WhiteNoise, self.client.application.wsgi_app)
         expect(served_by.add_headers_function).to_equal(add_static_headers)
         expect(served_by.allow_all_origins).to_equal(False)
 
@@ -1675,7 +1680,7 @@ class MarinerServerTest(TestCase):
         # whole form, file included.
         application = self.client.application
         first = application.before_request_funcs[None][0]
-        expect(first.__name__).to_equal("refuse_other_sites")
+        expect(cast(FunctionType, first).__name__).to_equal("refuse_other_sites")
         with patch.dict(application.config, {"WTF_CSRF_ENABLED": True}):
             response = self.client.post(
                 "/api/delete_file?filename=foobar.ctb",
@@ -1837,7 +1842,7 @@ class MarinerServerTest(TestCase):
         with open(config.get_files_directory().joinpath(*parts), "rb") as file:
             return file.read()
 
-    def _leftovers(self, directory: str = "/mnt/usb_share") -> list:
+    def _leftovers(self, directory: str = "/mnt/usb_share") -> List[str]:
         return [name for name in os.listdir(directory) if name.endswith(".part")]
 
     @staticmethod
@@ -1963,7 +1968,7 @@ class MarinerServerTest(TestCase):
             state=PrinterState.IDLE, counters_seen=True
         )
         self.printer_mock.get_selected_file.return_value = "foobar.ctb"
-        real_save = FileStorage.save
+        real_save: Callable[..., None] = FileStorage.save
 
         def save_while_a_print_starts(
             storage: FileStorage, destination: str, *args: Any, **kwargs: Any
@@ -2723,7 +2728,7 @@ class MarinerServerTest(TestCase):
         """Names that differ by their case alone are one entry, and giving it
         the other is said to be done without being so."""
         self.fs.is_case_sensitive = False
-        rename = os.rename
+        rename: Callable[..., None] = os.rename
 
         def as_linux_does(old: Any, new: Any) -> None:
             if os.path.lexists(new) and os.path.samefile(old, new):
@@ -3213,6 +3218,8 @@ class MarinerServerTest(TestCase):
 
     def test_a_picture_for_a_list_is_not_made_during_a_print(self) -> None:
         url = "/api/file_preview?filename=foobar.ctb"
+        # Said here for the type checker: the loop always gives it.
+        known = (PrintStatus(state=PrinterState.PAUSED), 1.0)
         for doing in (
             PrinterState.STARTING_PRINT,
             PrinterState.PRINTING,

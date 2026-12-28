@@ -7,7 +7,7 @@ import socket
 import tempfile
 import threading
 import time
-from typing import Callable, List
+from typing import Callable, List, Tuple
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -288,7 +288,8 @@ class SdcpPrinterTest(TestCase):
             self.printer.send(path, told)
 
     def test_a_file_goes_in_pieces(self) -> None:
-        path, steps = self._file(2500), []
+        path = self._file(2500)
+        steps: List[Tuple[int, int]] = []
 
         def told(sent: int, size: int) -> bool:
             steps.append((sent, size))
@@ -347,7 +348,7 @@ class SdcpPrinterTest(TestCase):
         )
 
     def test_it_stops_in_the_middle_of_a_piece(self) -> None:
-        answered = threading.Event()
+        answered: threading.Event = threading.Event()
 
         async def slowly(*_: object) -> None:
             await asyncio.sleep(20)

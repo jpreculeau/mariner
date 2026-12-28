@@ -18,28 +18,31 @@ no page is built here; the text is read.
 """
 
 import re
-from typing import List, Set, Tuple
+from pathlib import Path
+from typing import Dict, List, Set, Tuple
 from unittest import TestCase
 
 from pyexpect import expect
 
 from mariner.tests.test_first_steps_docs import DOCS, ROOT
 
-FRENCH = DOCS / "fr"
+FRENCH: Path = DOCS / "fr"
 SITE = "https://jpreculeau.github.io/mariner/"
 
 NOT_YET_IN_FRENCH: Set[str] = set()
 
-UNDERLINE = re.compile(r"([=\-~^\"'`#*+._:])\1{2,}")
-URL = re.compile(r"https?://[^\s<>`)\]]+")
-IMAGE = re.compile(r"\.\. (?:\|[^|]+\| )?(?:image|figure):: (\S+)")
-INLINE = re.compile(r"``([^`]+)``")
-DIRECTIVE = re.compile(r"^\s*\.\. (?:\|[^|]+\| )?([\w-]+)::", re.MULTILINE)
-LIST_ITEM = re.compile(r"^\s*(?:[*-]|#\.|\d+\.) ", re.MULTILINE)
-PAGE_LINK = re.compile(r":doc:`(?:[^`<]*<)?/?([\w-]+)>?`")
+UNDERLINE: re.Pattern[str] = re.compile(r"([=\-~^\"'`#*+._:])\1{2,}")
+URL: re.Pattern[str] = re.compile(r"https?://[^\s<>`)\]]+")
+IMAGE: re.Pattern[str] = re.compile(r"\.\. (?:\|[^|]+\| )?(?:image|figure):: (\S+)")
+INLINE: re.Pattern[str] = re.compile(r"``([^`]+)``")
+DIRECTIVE: re.Pattern[str] = re.compile(
+    r"^\s*\.\. (?:\|[^|]+\| )?([\w-]+)::", re.MULTILINE
+)
+LIST_ITEM: re.Pattern[str] = re.compile(r"^\s*(?:[*-]|#\.|\d+\.) ", re.MULTILINE)
+PAGE_LINK: re.Pattern[str] = re.compile(r":doc:`(?:[^`<]*<)?/?([\w-]+)>?`")
 
 
-def stems(folder) -> Set[str]:
+def stems(folder: Path) -> Set[str]:
     return {page.stem for page in folder.glob("*.rst")}
 
 
@@ -146,16 +149,18 @@ def pictures(text: str) -> List[str]:
 
 
 # A line of a directive's options (``:widths: 50 18 32``), not a role.
-OPTION = re.compile(r"^[ \t]*:[\w-]+:(?:[ \t].*)?$", re.MULTILINE)
+OPTION: re.Pattern[str] = re.compile(r"^[ \t]*:[\w-]+:(?:[ \t].*)?$", re.MULTILINE)
 # What is not worded: the address a link goes to, a picture's file, the
 # number of a numbered list.
-TARGET = re.compile(r"<[^<>`]*>")
-PICTURE_LINE = re.compile(r"^\s*\.\. (?:\|[^|]+\| )?(?:image|figure):: .*$", re.M)
-ITEM_NUMBER = re.compile(r"^\s*\d+\.\s", re.MULTILINE)
-THOUSANDS = re.compile(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))")
-DECIMAL_COMMA = re.compile(r"(?<=\d),(?=\d)")
+TARGET: re.Pattern[str] = re.compile(r"<[^<>`]*>")
+PICTURE_LINE: re.Pattern[str] = re.compile(
+    r"^\s*\.\. (?:\|[^|]+\| )?(?:image|figure):: .*$", re.M
+)
+ITEM_NUMBER: re.Pattern[str] = re.compile(r"^\s*\d+\.\s", re.MULTILINE)
+THOUSANDS: re.Pattern[str] = re.compile(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))")
+DECIMAL_COMMA: re.Pattern[str] = re.compile(r"(?<=\d),(?=\d)")
 # Not the 3 of a name such as mariner3d.
-NUMBER = re.compile(r"(?<![^\W\d])\d+(?:\.\d+)*")
+NUMBER: re.Pattern[str] = re.compile(r"(?<![^\W\d])\d+(?:\.\d+)*")
 
 
 # Where the French legitimately has other numbers than the English, said once
@@ -168,7 +173,7 @@ NUMBER = re.compile(r"(?<![^\W\d])\d+(?:\.\d+)*")
 #   message with "3 minutes"; the French quotes the French message, which does
 #   not give the delay (the page says "trois minutes" a few lines further).
 # - setup-script: as for https, the 4 GB and 2 GB of the commented commands.
-DIFFERENT_NUMBERS = {
+DIFFERENT_NUMBERS: Dict[Tuple[str, str], Tuple[List[str], List[str]]] = {
     ("https", "Another port, or no HTTPS"): (["1024"], []),
     ("setup-script", "The options you need"): (["2", "4"], []),
     ("password-and-settings", "Adding an access key"): ([], ["3"]),
@@ -311,10 +316,12 @@ class DocsParityTest(TestCase):
             )
 
 
-README = ROOT / "README.md"
-README_FR = ROOT / "README.fr.md"
-MARKDOWN_LITERAL = re.compile(r"`([^`]+)`")
-MARKDOWN_LINK = re.compile(r"\]\(([^)\s]+)\)|(?:src|href)=\"([^\"]+)\"")
+README: Path = ROOT / "README.md"
+README_FR: Path = ROOT / "README.fr.md"
+MARKDOWN_LITERAL: re.Pattern[str] = re.compile(r"`([^`]+)`")
+MARKDOWN_LINK: re.Pattern[str] = re.compile(
+    r"\]\(([^)\s]+)\)|(?:src|href)=\"([^\"]+)\""
+)
 
 
 def outside_of_blocks(text: str) -> List[str]:

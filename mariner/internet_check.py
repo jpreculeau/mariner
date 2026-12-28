@@ -25,15 +25,26 @@ import socket
 import ssl
 import subprocess
 import textwrap
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    List,
+    NamedTuple,
+    Optional,
+    Tuple,
+    Union,
+)
 
 OK = "ok:"
 TODO = "to do:"
 UNKNOWN = "cannot tell from here:"
-WORDS = (OK, TODO, UNKNOWN)
+WORDS: Tuple[str, str, str] = (OK, TODO, UNKNOWN)
 
 LOCAL_HOST = "127.0.0.1"
-_SHARED_BY_PROVIDERS = ipaddress.ip_network("100.64.0.0/10")
+_SHARED_BY_PROVIDERS: Union[ipaddress.IPv4Network, ipaddress.IPv6Network] = (
+    ipaddress.ip_network("100.64.0.0/10")
+)
 # What mariner.server.journal calls KEPT_AS and _WRONG, said again here (a test
 # keeps them equal): this module does not load the application. The journal is
 # a JSON list of entries with "at" (seconds), "what", "from" (an address) and
@@ -48,7 +59,7 @@ FIREWALL_SERVICE = "mariner3d-firewall.service"
 FIREWALL_TRIAL = "mariner3d-firewall-undo.timer"
 FIREWALL_TABLE = ("inet", "mariner3d")
 FEWEST_DAYS_LEFT = 15
-RECENT_SECS = 30 * 60
+RECENT_SECS: int = 30 * 60
 _DAY = 86400.0
 _LONGEST_ADDRESS = 64
 

@@ -8,9 +8,9 @@ from unittest import TestCase
 
 from pyexpect import expect
 
-ROOT = pathlib.Path(__file__).parent.parent.parent
-PAGE = ROOT / "frontend" / "src"
-GUIDES = {"en": ROOT / "docs", "fr": ROOT / "docs" / "fr"}
+ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+PAGE: pathlib.Path = ROOT / "frontend" / "src"
+GUIDES: Dict[str, pathlib.Path] = {"en": ROOT / "docs", "fr": ROOT / "docs" / "fr"}
 # What docs/_guide/conf.py leaves out: it is for who changes Meepearl.
 LEFT_OUT = "contributing"
 

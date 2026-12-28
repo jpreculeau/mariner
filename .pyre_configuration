@@ -11,6 +11,8 @@
     {"site-package": "werkzeug"},
     {"site-package": "whitenoise"},
     {"site-package": "waitress"},
+    {"site-package": "jinja2"},
+    {"site-package": "itsdangerous"},
     {"site-package": "pyre_extensions"},
     {"site-package": "Crypto"},
     {"site-package": "pyfakefs"},
@@ -22,5 +24,6 @@
     ".*\/docs\/_guide\/.*",
     ".*\/frontend\/.*"
   ],
+  "python_version": "3.11",
   "strict": true
 }

@@ -66,7 +66,7 @@ from mariner.server.utils import read_cached_sliced_model_file
 logger: logging.Logger = logging.getLogger(__name__)
 
 # How much of an upload is read and written at a time.
-_PIECE_BYTES = 1024 * 1024
+_PIECE_BYTES: int = 1024 * 1024
 
 
 def _write_as_it_arrives(stream: IO[bytes], path: Path) -> int:
@@ -82,9 +82,10 @@ def _write_as_it_arrives(stream: IO[bytes], path: Path) -> int:
         while True:
             piece = stream.read(_PIECE_BYTES)
             if not piece:
-                return received
+                break
             received += len(piece)
             file.write(piece)
+    return received
 
 
 class UVToolsProvider(NetworkPrintProvider):
@@ -210,6 +211,7 @@ class UVToolsProvider(NetworkPrintProvider):
         if os.path.isdir(dest):
             # A folder already has that name; a file cannot take its place.
             abort(400)
+        received = 0
         try:
             # Checked first so a refusal comes before anything is written,
             # and again by the guard as the file is moved into place.
@@ -242,6 +244,7 @@ class UVToolsProvider(NetworkPrintProvider):
         return jsonify({"success": True, "filename": safe_name})
 
     def _print_file(self, filename: str) -> Union[str, Response]:
+        relative = ""
         try:
             relative = start_print(filename)
         except NotPrintable as error:

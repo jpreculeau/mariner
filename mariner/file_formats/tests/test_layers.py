@@ -1,6 +1,6 @@
 import pathlib
 import tempfile
-from typing import List
+from typing import Any, Dict, List
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -11,7 +11,7 @@ from mariner.file_formats.layers import LayerReader, UnreadableLayers, resting_o
 from mariner.file_formats.reading import MalformedFile
 from mariner.file_formats.tests.drawing import HEIGHT, WIDTH, ctb_file, draw, run
 
-HERE = pathlib.Path(__file__).parent
+HERE: pathlib.Path = pathlib.Path(__file__).parent
 
 
 class RealFilesTest(TestCase):
@@ -154,13 +154,14 @@ class DrawnFilesTest(TestCase):
 
     def test_a_screen_that_cannot_be(self) -> None:
         drawn = [draw([])]
-        for header in (
+        headers: List[Dict[str, Any]] = [
             {"resolution_x": 0},
             {"resolution_y": layers.MAX_SCREEN_SIDE + 1},
             {"bed_size_x_mm": 0.0},
             {"bed_size_x_mm": float("nan")},
             {"bed_size_x_mm": float("inf")},
-        ):
+        ]
+        for header in headers:
             self.path.write_bytes(ctb_file(drawn, **header))
             with self.subTest(header), open(self.path, "rb") as file:
                 with self.assertRaises((MalformedFile, UnreadableLayers)):

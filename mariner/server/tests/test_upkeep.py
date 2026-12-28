@@ -1,7 +1,7 @@
 import json
 import tempfile
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Callable, Dict, List, Tuple
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -193,7 +193,7 @@ class UpkeepTest(TestCase):
         for _ in range(8):
             self._print(10)
         self._say("film", changed=True)
-        read = Path.read_bytes
+        read: Callable[[Path], bytes] = Path.read_bytes
 
         def not_now(path: Path) -> bytes:
             if path.name == "wear.json":
@@ -491,6 +491,8 @@ class UpkeepTest(TestCase):
     def test_the_days_read_before_a_failure_are_not_asked_again(self) -> None:
         self._set_up_fan()
         self._count()
+        real: Callable[..., List[Tuple[float, str]]]
+        asked: List[float]
         real, asked = home_assistant.history_of, []
 
         def third_fails(*given: Any) -> Any:
@@ -511,6 +513,8 @@ class UpkeepTest(TestCase):
         self._set_up_fan()
         self._count()
         self.there.past[FAN] = [(self.now - 60, "on")]
+        real: Callable[..., List[Tuple[float, str]]]
+        others: List[Callable[..., None]]
         real, others = home_assistant.history_of, [upkeep.count_fan]
 
         def meanwhile(*given: Any) -> Any:

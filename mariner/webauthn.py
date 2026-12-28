@@ -28,8 +28,8 @@ from Crypto.Signature import DSS, eddsa, pkcs1_15
 KEPT_AS = "access-keys"
 
 # Far more than a browser sends; what is longer is not read at all.
-_CLIENT_DATA_AT_MOST = 8 * 1024
-_ATTESTATION_AT_MOST = 64 * 1024
+_CLIENT_DATA_AT_MOST: int = 8 * 1024
+_ATTESTATION_AT_MOST: int = 64 * 1024
 _SIGNATURE_AT_MOST = 1024
 _IDENTIFIER_AT_MOST = 1023
 _RSA_BITS_AT_LEAST = 2048
@@ -48,7 +48,7 @@ _WITH_EXTENSIONS = 0x80
 ES256 = -7
 EDDSA = -8
 RS256 = -257
-ALGORITHMS = (ES256, EDDSA, RS256)
+ALGORITHMS: Tuple[int, int, int] = (ES256, EDDSA, RS256)
 
 
 class Refused(Exception):

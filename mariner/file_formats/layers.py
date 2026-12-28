@@ -180,7 +180,7 @@ def _shrunk(data: bytes, width: int, height: int, step: int) -> Picture:
 
 def _gather(spans: List[Span]) -> Layer:
     """*spans*, in the order of the rows, gathered into those that touch."""
-    parent = list(range(len(spans)))
+    parent: List[int] = list(range(len(spans)))
 
     def root(i: int) -> int:
         while parent[i] != i:
@@ -240,17 +240,18 @@ class LayerReader:
 
     def __init__(self, file: BinaryIO, path: pathlib.Path) -> None:
         self._file = file
-        self._bytes_left = MAX_BYTES_READ
+        self._bytes_left: int = MAX_BYTES_READ
         file_format = get_file_format(str(path))
-        self._encrypted = file_format is CTBEncryptedFile
+        self._encrypted: bool = file_format is CTBEncryptedFile
         if self._encrypted:
             _, settings = read_settings(file)
-            self._seed = settings.layer_xor_key
-            self._table = settings.layer_table_offset
+            self._seed: int = settings.layer_xor_key
+            self._table: int = settings.layer_table_offset
             entry = CTBLayerPointer.get_size()
-            self.bottom_count = settings.bottom_layer_count
-            self.layer_count = settings.layer_count
-            self._width, self._height = settings.resolution_x, settings.resolution_y
+            self.bottom_count: int = settings.bottom_layer_count
+            self.layer_count: int = settings.layer_count
+            self._width: int = settings.resolution_x
+            self._height: int = settings.resolution_y
             screen_mm2 = settings.display_width * settings.display_height
         elif file_format is CTBFile:
             header = read_struct(file, CTBHeader, 0, "header")
@@ -271,7 +272,7 @@ class LayerReader:
         ):
             raise MalformedFile(f"the screen is {self._width} by {self._height}")
         # The area of a point of the screen, in square millimetres.
-        self.point_mm2 = screen_mm2 / (self._width * self._height)
+        self.point_mm2: float = screen_mm2 / (self._width * self._height)
         # Also refuses what is not a number.
         if not 0 < self.point_mm2 < 1:
             raise UnreadableLayers("the file does not tell the size of its screen")

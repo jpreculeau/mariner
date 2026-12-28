@@ -3,6 +3,7 @@ import pathlib
 import shutil
 import tempfile
 import threading
+from typing import Callable
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -13,7 +14,7 @@ from mariner.file_formats.layers import UnreadableLayers
 from mariner.server import app as application
 from mariner.server import layer_picture
 
-HERE = pathlib.Path(__file__).parents[2] / "file_formats" / "tests"
+HERE: pathlib.Path = pathlib.Path(__file__).parents[2] / "file_formats" / "tests"
 
 
 class LayerPictureTest(TestCase):
@@ -31,7 +32,7 @@ class LayerPictureTest(TestCase):
                 side_effect=lambda: self.now,
             )
         )
-        real = layer_picture._drawn
+        real: Callable[..., bytes] = layer_picture._drawn
 
         def drawn(*given: object) -> bytes:
             self.now += self.took
@@ -82,7 +83,8 @@ class LayerPictureTest(TestCase):
             layer_picture.draw(self.path, 1)
 
     def test_one_is_drawn_at_a_time(self) -> None:
-        begun, finish = threading.Event(), threading.Event()
+        begun: threading.Event = threading.Event()
+        finish: threading.Event = threading.Event()
 
         def drawn(*_: object) -> bytes:
             begun.set()

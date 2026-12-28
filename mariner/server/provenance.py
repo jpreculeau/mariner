@@ -35,7 +35,7 @@ _Address = Union[ipaddress.IPv4Address, ipaddress.IPv6Address]
 LOCAL: Tuple[_Network, ...] = local_networks.LOCAL
 
 # What serves slicers: see mariner.server.providers.
-_FOR_SLICERS = origin.SLICER_PREFIX.rstrip("/")
+_FOR_SLICERS: str = origin.SLICER_PREFIX.rstrip("/")
 _HOST_COMMANDS = "/api/host/"
 _DIAGNOSTICS = "/api/diagnostics"
 _HOME_ASSISTANT = "/api/home_assistant"

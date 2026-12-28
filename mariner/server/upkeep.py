@@ -33,25 +33,25 @@ logger: logging.Logger = logging.getLogger(__name__)
 
 _KEPT_AS = "upkeep.json"
 FILM, SCREEN, FILTER = "film", "screen", "filter"
-PARTS = (FILM, SCREEN, FILTER)
+PARTS: Tuple[str, str, str] = (FILM, SCREEN, FILTER)
 
 EVERY_SECS: float = 3600.0
 # For the network to be there, and the clock to be right, after a start.
 FIRST_AFTER_SECS: float = 90.0
 # Without an answer for this long, it is said up to when the fan is counted.
-LATE_SECS = 3 * EVERY_SECS
+LATE_SECS: float = 3 * EVERY_SECS
 # Home Assistant takes some seconds to write down what happened.
 WRITTEN_WITHIN_SECS = 60
 # How long somebody who says that the filter was changed waits for that history.
 WAITED_FOR_SECS: float = 5.0
-_DAY = 24 * 3600
+_DAY: int = 24 * 3600
 # Beyond, it is not asked: it keeps ten days unless told otherwise.
-ASKED_BACK_SECS = 31 * _DAY
+ASKED_BACK_SECS: int = 31 * _DAY
 # Looked at and found good, it is to be looked at again after this much of what
 # it was to be reminded after.
 _GOOD_FOR = 0.1
 # In layers for the film, in hours for the others.
-_MOST = {FILM: 10_000_000, SCREEN: 1_000_000, FILTER: 1_000_000}
+_MOST: Dict[str, int] = {FILM: 10_000_000, SCREEN: 1_000_000, FILTER: 1_000_000}
 
 Kept = Dict[str, Any]
 
@@ -241,12 +241,12 @@ def _within(kept: Kept, sums: Dict[str, float]) -> Kept:
 
 
 # For each: what is counted, how long it was in use, and what is not known.
-_COUNTS = {
+_COUNTS: Dict[str, Tuple[str, str, Optional[str]]] = {
     FILM: ("layers", "print_secs", None),
     SCREEN: ("exposed_secs", "exposed_secs", "unexposed_layers"),
 }
 _BY_PLUG = ("fan_secs", "fan_secs", "fan_unknown_secs")
-_WHILE_PRINTING = ("print_secs", "print_secs", None)
+_WHILE_PRINTING: Tuple[str, str, None] = ("print_secs", "print_secs", None)
 
 
 def _of(part: str) -> Optional[Tuple[str, str, Optional[str]]]:
@@ -277,8 +277,9 @@ def _one(part: str, kept: Kept) -> Optional[Dict[str, Any]]:
     counted = _of(part)
     if counted is None:
         return None
+    sums: Dict[str, float]
     sums, prints_since = _sums(kept)
-    mark = kept["parts"][part]
+    mark: Dict[str, Any] = kept["parts"][part]
 
     def done(what: Optional[str]) -> float:
         return max(0.0, sums[what] - mark["at"].get(what, 0)) if what else 0

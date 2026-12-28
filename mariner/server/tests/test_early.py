@@ -4,7 +4,7 @@ import json
 import shutil
 import socket
 import time
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Tuple, cast
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -482,7 +482,9 @@ class EarlyRefusalTest(TestCase):
         )
         self.addCleanup(server.close)
         listening = [
-            one for one in server.map.values() if hasattr(one, "channel_class")
+            one
+            for one in cast(Any, server).map.values()
+            if hasattr(one, "channel_class")
         ]
         expect(len(listening)).to_equal(2)
         for one in listening:

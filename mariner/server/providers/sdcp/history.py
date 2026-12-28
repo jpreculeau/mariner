@@ -138,7 +138,7 @@ class HistoryStore:
         self._lock = threading.Lock()
         self._tasks = []
         self.last_closed_at = 0
-        self._saved_at = time.monotonic()
+        self._saved_at: float = time.monotonic()
         self._load()
         self._printed = PrintedFiles(
             path.with_name("printed_files.json"),
@@ -634,9 +634,10 @@ class PrintRecorder:
                 self._looked_away = True
             self.observed_at = now
             if printing:
-                if self._is_another_print(filename, layer):
+                idle_since = self._idle_since
+                if self._is_another_print(filename, layer) and idle_since is not None:
                     # Started before the end of the other was settled.
-                    self._close(now - self._idle_since, longest_gap)
+                    self._close(now - idle_since, longest_gap)
                 self._printing_seen = now
                 self._looked_away = False
                 if not filename:
@@ -659,23 +660,25 @@ class PrintRecorder:
             # time. Meepearl cannot see the difference between a finished
             # print and one cancelled on the printer, so it infers it from
             # the layers reached.
-            if self._idle_since is None:
-                self._idle_since = now
+            idle_since = self._idle_since
+            if idle_since is None:
+                idle_since = self._idle_since = now
             self._idle_observations += 1
             wait = max(two_polls, MIN_IDLE_SECONDS)
             if (
                 self._idle_observations >= IDLE_SAMPLES_BEFORE_CLOSE
-                and now - self._idle_since >= wait
+                and now - idle_since >= wait
             ):
-                self._close(now - self._idle_since, longest_gap)
+                self._close(now - idle_since, longest_gap)
 
     def unseen_for(self) -> float:
         """For how many seconds the print under way was not seen going on; 0
         where there is none."""
         with self._lock:
-            if self._printing_seen is None or self.store.open_task_id() is None:
+            seen = self._printing_seen
+            if seen is None or self.store.open_task_id() is None:
                 return 0.0
-            return time.monotonic() - self._printing_seen
+            return time.monotonic() - seen
 
     def print_started(self) -> None:
         """Meepearl has started a print: whatever task is open was another."""
@@ -683,7 +686,8 @@ class PrintRecorder:
             two_polls = 2 * config.get_sdcp_poll_interval_secs()
             now = time.monotonic()
             # The printer took the new print: the other one is over by now.
-            idle_secs = 0.0 if self._idle_since is None else now - self._idle_since
+            idle_since = self._idle_since
+            idle_secs = 0.0 if idle_since is None else now - idle_since
             self._close(idle_secs, max(two_polls, MAX_UNWATCHED_SECONDS))
             self._reset_idle()
 
@@ -707,8 +711,9 @@ class PrintRecorder:
             self.observed_at is not None and now - self.observed_at > longest_gap
         )
         left = self.store.layers_left()
-        if self._printing_seen is not None and left is not None:
-            gap = now - idle_secs - self._printing_seen
+        seen = self._printing_seen
+        if seen is not None and left is not None:
+            gap = now - idle_secs - seen
             ended = int(time.time() - idle_secs)
             too_many = left > max(gap * MAX_LAYERS_PER_SECOND, LAYERS_READ_LATE)
             if too_many and (gap <= longest_gap or not looked_away):

@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import time
 from contextlib import closing
-from typing import Any, Iterator, List, Optional
+from typing import Any, Callable, Iterator, List, Optional, Type
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
@@ -69,7 +69,7 @@ class Plate:
     def __init__(self, heights: List[Optional[float]]) -> None:
         self.heights = heights
         self.asked = 0
-        self.state = PrinterState.PRINTING
+        self.state: PrinterState = PrinterState.PRINTING
 
     def height(self) -> Optional[float]:
         return self.heights[min(self.asked, len(self.heights)) - 1]
@@ -154,7 +154,7 @@ class ShootingTest(Kept):
 
     def test_the_best_so_far_is_kept_if_the_print_or_the_camera_stops(self) -> None:
         self.plate.heights = [5.0, 7.0, 9.0]
-        read = self.plate.read_status
+        read: Callable[[], object] = self.plate.read_status
 
         def ends() -> Any:
             if self.plate.asked == 3:
@@ -236,7 +236,7 @@ class ShootingTest(Kept):
         expect((self._pictures(), self.plate.asked)).to_equal(([], 0))
         # Nor of one that is paused meanwhile.
         self.plate.state = PrinterState.PRINTING
-        read = self.plate.read_status
+        read: Callable[[], object] = self.plate.read_status
 
         def paused_then() -> Any:
             if self.plate.asked == 3:
@@ -339,13 +339,13 @@ exec sleep 20"""
         )
         cameras.add(RIBBON)
         folder: List[pathlib.Path] = []
-        made = tempfile.TemporaryDirectory
+        made: Type[tempfile.TemporaryDirectory[str]] = tempfile.TemporaryDirectory
 
         def once_ready(*args: Any, **more: Any) -> Any:
             folder.append(made(*args, **more))  # type: ignore[arg-type]
             return folder[0]
 
-        real = subprocess.Popen
+        real: Type[subprocess.Popen[bytes]] = subprocess.Popen
 
         def run(*args: Any, **more: Any) -> Any:
             process = real(*args, **more)
@@ -562,7 +562,9 @@ class VideoTest(Kept):
         )
         return done.stdout.decode().strip()
 
-    @skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs ffmpeg")
+    @skipUnless(
+        bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "needs ffmpeg"
+    )
     def test_a_large_picture_is_made_smaller_whichever_way_it_stands(self) -> None:
         # The memory of a small computer is what the size costs.
         for size, made in (("1600x1200", "1280,960"), ("400x5120", "100,1280")):
@@ -570,7 +572,9 @@ class VideoTest(Kept):
             timelapse.look()
             expect(self._size(task_id)).to_equal(made)
 
-    @skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs ffmpeg")
+    @skipUnless(
+        bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "needs ffmpeg"
+    )
     def test_pictures_too_large_to_be_held_make_no_video(self) -> None:
         task_id = self._ended(content=self._real("4100x4000"))
         timelapse.look()
@@ -679,7 +683,9 @@ class VideoTest(Kept):
         timelapse.look()
         expect((self.root / "oom").read_text().strip()).to_equal("1000")
 
-    @skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs ffmpeg")
+    @skipUnless(
+        bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "needs ffmpeg"
+    )
     def test_a_real_video_is_made_of_real_pictures(self) -> None:
         # Of an odd size, that the format does not take as it is.
         task_id = self._ended(content=self._real("321x241"))

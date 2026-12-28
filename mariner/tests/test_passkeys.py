@@ -231,6 +231,7 @@ class NamesTest(_WithState):
         """A record set aside just now; when the folder says it was."""
         state.write(webauthn.KEPT_AS, b"{ not a record")
         passkeys.add(_found("one"), "Phone", passkeys.user_id())
+        # pyre-ignore[16]: pyre cannot read the platform check around st_ctime
         return (self.root / "s" / passkeys.SET_ASIDE_AS).lstat().st_ctime
 
     def test_what_was_set_aside_is_done_away_with_after_thirty_days(self) -> None:
@@ -251,6 +252,7 @@ class NamesTest(_WithState):
         long_ago = kept.stat().st_mtime - 40 * 86400
         os.utime(kept, (long_ago, long_ago))
         passkeys.add(_found("one"), "Phone", passkeys.user_id())
+        # pyre-ignore[16]: pyre cannot read the platform check around st_ctime
         since = (self.root / "s" / passkeys.SET_ASIDE_AS).lstat().st_ctime
         with patch("time.time", return_value=since + 86400):
             passkeys.listed()
@@ -287,7 +289,8 @@ class NamesTest(_WithState):
         # Not while ``add`` is setting a record aside at this very moment.
         since = self._set_aside()
         held: Dict[str, bool] = {}
-        real_since, real_remove = state.since, state.remove
+        real_since: Callable[[str], Optional[float]] = state.since
+        real_remove: Callable[[str], None] = state.remove
 
         def looking(name: str) -> Optional[float]:
             held["since"] = passkeys._lock.locked()
@@ -769,9 +772,11 @@ class SignInChallengeTest(_WithState):
 
     def test_two_threads_never_take_the_same_challenge(self) -> None:
         for _ in range(20):
-            challenge = passkeys.challenge_to_sign_in("192.0.2.7", False, now=100.0)
+            challenge: str = passkeys.challenge_to_sign_in(
+                "192.0.2.7", False, now=100.0
+            )
             got: List[bool] = []
-            start = threading.Barrier(8)
+            start: threading.Barrier = threading.Barrier(8)
 
             def take() -> None:
                 start.wait()
@@ -805,8 +810,8 @@ class SignedWithTest(_WithState):
 
     def _check(self, device: Optional[Authenticator] = None, **changed: Any) -> Any:
         """The check the page makes: what the device signs for a challenge."""
-        challenge = webauthn.new_challenge()
-        sent = (device or self.phone).get(challenge, **changed)
+        challenge: str = webauthn.new_challenge()
+        sent: Dict[str, bytes] = (device or self.phone).get(challenge, **changed)
 
         def check(key: Any) -> int:
             return webauthn.asserted(

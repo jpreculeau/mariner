@@ -3,10 +3,19 @@ import shutil
 import tempfile
 import threading
 import time
-from typing import Any, Dict, List, Optional
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Union,
+    cast,
+)
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+from flask import Response
 from pyexpect import expect
 
 from mariner import config
@@ -25,7 +34,7 @@ from mariner.server.links.tests.fake_sdcp import AT_REST, FakePrinter, printing
 from mariner.server.providers.sdcp.bridge import PrinterBridge
 from mariner.server.providers.uvtools import UVToolsProvider
 
-HERE = pathlib.Path(__file__).parents[3] / "file_formats" / "tests"
+HERE: pathlib.Path = pathlib.Path(__file__).parents[3] / "file_formats" / "tests"
 
 
 def sdcp_class() -> Any:
@@ -89,8 +98,9 @@ class SendingTest(TestCase):
 
     def _held_up(self) -> threading.Event:
         """Have the first piece wait until this is set."""
-        go, cls = threading.Event(), sdcp_class()
-        real = cls.send
+        go: threading.Event = threading.Event()
+        cls = sdcp_class()
+        real: Callable[..., None] = cls.send
 
         def send(printer: Any, path: pathlib.Path, told: Any) -> None:
             def slowly(sent: int, size: int) -> bool:
@@ -145,12 +155,15 @@ class SendingTest(TestCase):
         expect(self._shown()).to_equal({"waiting": None, "ended": None})
         expect(self.told).to_equal([])
 
-    TAKING_IT = {**AT_REST, "CurrentStatus": [2]}
+    TAKING_IT: Dict[str, Union[Dict[str, Union[int, str]], List[int]]] = {
+        **AT_REST,
+        "CurrentStatus": [2],
+    }
 
     def _once_sent(self, status: Any) -> None:
         """Have the printer say *status* from the time it has the file."""
         cls = sdcp_class()
-        real = cls.send
+        real: Callable[..., None] = cls.send
 
         def send(printer: Any, path: pathlib.Path, told: Any) -> None:
             real(printer, path, told)
@@ -229,7 +242,7 @@ class SendingTest(TestCase):
         expect(self._starts()).to_equal(0)
 
     def test_given_up_at_the_last_moment(self) -> None:
-        start = printer_access._start_now
+        start: Callable[..., str] = printer_access._start_now
 
         def given_up_first(*args: Any) -> str:
             expect(sending.give_up()).to_equal(True)
@@ -241,8 +254,8 @@ class SendingTest(TestCase):
         expect(self._starts()).to_equal(0)
 
     def test_a_stop_between_the_last_look_and_the_command(self) -> None:
-        commit = sending.commit
-        stops = threading.Thread(target=printer_access.stop_print)
+        commit: Callable[[], None] = sending.commit
+        stops: threading.Thread = threading.Thread(target=printer_access.stop_print)
 
         def then_stopped() -> None:
             commit()
@@ -274,8 +287,10 @@ class SendingTest(TestCase):
                 expect(bridge.firmware_version()).to_equal(version)
 
     def test_a_print_stopped_as_it_begins(self) -> None:
-        cls, about, go = sdcp_class(), threading.Event(), threading.Event()
-        real = cls.start_printing
+        cls = sdcp_class()
+        about: threading.Event = threading.Event()
+        go: threading.Event = threading.Event()
+        real: Callable[..., None] = cls.start_printing
 
         def start(printer: Any, name: str) -> None:
             about.set()
@@ -416,7 +431,7 @@ class SendingTest(TestCase):
         self.fake.status = printing(3, Filename="parts/stairs.ctb", CurrentLayer=201)
         shutil.copy(self.file, self.files / "stairs.ctb")
         with app.app_context():
-            said = UVToolsProvider()._print_status()
+            said = cast(Response, UVToolsProvider()._print_status())
             expect(said.get_json()["progress"]).to_equal(50.0)
         told = PrinterBridge().snapshot_status()["PrintInfo"]
         expect((told["CurrentLayer"], told["TotalLayer"])).to_equal((201, 400))

@@ -17,12 +17,14 @@ import warnings
 from pathlib import Path
 from unittest.mock import patch
 
+from flask import Flask
+
 from mariner import config
 
-_apart = tempfile.mkdtemp(prefix="mariner-tests-")
+_apart: str = tempfile.mkdtemp(prefix="mariner-tests-")
 # The folder of the tests' own, for the checks made at the end of a run.
-APART = _apart
-atexit.register(shutil.rmtree, _apart, ignore_errors=True)
+APART: str = _apart
+atexit.register(lambda: shutil.rmtree(_apart, ignore_errors=True))
 # In place: the list is shared with ``mariner.server.state``.
 config.STATE_FALLBACKS[:] = [_apart + "/state"]
 
@@ -42,7 +44,7 @@ with patch.object(
 # parses is sent to the tests' folder all the same.
 from mariner.server import utils as _utils  # noqa: E402
 
-_application = mariner.server.app.app
+_application: Flask = mariner.server.app.app
 if not str(_application.config["CACHE_DIR"]).startswith(_apart + os.sep):
     _application.config["CACHE_DIR"] = os.path.join(_apart, "cache", "parsed")
     os.makedirs(_application.config["CACHE_DIR"], mode=0o700, exist_ok=True)
@@ -56,4 +58,4 @@ from mariner.server.providers.sdcp import history as _history  # noqa: E402
 
 # Kept for the tests of the real one (test_sdcp_history).
 REAL_DEFAULT_PATH = _history.default_path
-_history.default_path = lambda: Path(_apart) / "sdcp_history.json"
+setattr(_history, "default_path", lambda: Path(_apart) / "sdcp_history.json")

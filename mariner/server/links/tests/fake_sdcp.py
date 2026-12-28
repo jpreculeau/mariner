@@ -51,9 +51,9 @@ class FakePrinter:
         self.naming.bind(("127.0.0.1", 0))
         self.named = 0
         threading.Thread(target=self._name_itself, daemon=True).start()
-        self._loop = asyncio.new_event_loop()
+        self._loop: asyncio.events.AbstractEventLoop = asyncio.new_event_loop()
         self._runner: Optional[web.AppRunner] = None
-        ready = threading.Event()
+        ready: threading.Event = threading.Event()
 
         def run() -> None:
             asyncio.set_event_loop(self._loop)
@@ -70,11 +70,12 @@ class FakePrinter:
         app.router.add_get("/websocket", self._websocket)
         app.router.add_post("/uploadFile/upload", self._upload)
         app.router.add_get("/elsewhere", self._elsewhere)
-        self._runner = web.AppRunner(app, shutdown_timeout=0.1)
-        await self._runner.setup()
-        site = web.TCPSite(self._runner, "127.0.0.1", 0)
+        runner = web.AppRunner(app, shutdown_timeout=0.1)
+        self._runner = runner
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
         await site.start()
-        self.port = self._runner.addresses[0][1]
+        self.port = runner.addresses[0][1]
 
     def _name_itself(self) -> None:
         while True:
@@ -133,7 +134,8 @@ class FakePrinter:
         form = await request.post()
         file = form["File"]
         assert isinstance(file, web.FileField)
-        if self.refuses_after is not None and len(self.pieces) >= self.refuses_after:
+        refuses_after = self.refuses_after
+        if refuses_after is not None and len(self.pieces) >= refuses_after:
             return web.json_response({"code": "111111", "success": False})
         self.pieces.append(
             {name: str(value) for name, value in form.items() if name != "File"}

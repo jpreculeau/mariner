@@ -4,7 +4,7 @@ import multiprocessing
 import os
 import socket
 import tempfile
-from typing import Any, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from flask import Response, abort, make_response, render_template
 from jinja2 import TemplateNotFound
@@ -237,7 +237,7 @@ CHANNEL_TIMEOUT_SECONDS = 60
 # other: restarting does not free a port, and a restart every few seconds only
 # repeats the same line in the log.
 EXIT_PORT_TAKEN = 75
-_PORT_ERRORS = (errno.EADDRINUSE, errno.EACCES)
+_PORT_ERRORS: Tuple[int, int] = (errno.EADDRINUSE, errno.EACCES)
 
 
 def use_spool_directory() -> None:
@@ -466,8 +466,8 @@ def main() -> None:
         logger.warning("Configuration: %s", ignored)
     use_spool_directory()
     # Whether the ports were had: what goes wrong after is something else.
-    had = []
-    said = listening.pop("once_listening", None)
+    had: List[bool] = []
+    said: Optional[Callable[[], None]] = listening.pop("once_listening", None)
 
     def once_listening() -> None:
         had.append(True)

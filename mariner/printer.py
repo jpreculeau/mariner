@@ -8,7 +8,14 @@ import unicodedata
 from dataclasses import dataclass
 from enum import Enum
 from types import TracebackType
-from typing import Callable, Match, Optional, Tuple, Type
+from typing import (
+    Callable,
+    FrozenSet,
+    Match,
+    Optional,
+    Tuple,
+    Type,
+)
 
 import serial
 
@@ -35,11 +42,11 @@ except ImportError:  # pragma: no cover - Windows has no termios
 
 
 # What opening a serial device that is not there fails with.
-_NO_SUCH_DEVICE = frozenset({errno.ENOENT, errno.ENODEV, errno.ENXIO})
+_NO_SUCH_DEVICE: FrozenSet[int] = frozenset({errno.ENOENT, errno.ENODEV, errno.ENXIO})
 
 # Control characters (C0, DEL and C1, which includes NEL), and the LINE and
 # PARAGRAPH SEPARATOR characters.
-_LINE_BREAKING_CATEGORIES = frozenset({"Cc", "Zl", "Zp"})
+_LINE_BREAKING_CATEGORIES: FrozenSet[str] = frozenset({"Cc", "Zl", "Zp"})
 
 
 def has_control_character(value: str) -> bool:

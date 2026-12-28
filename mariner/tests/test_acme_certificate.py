@@ -18,13 +18,15 @@ import shlex
 import shutil
 import tempfile
 import subprocess
+from typing import Dict
 from unittest import TestCase
 
 from pyexpect import expect
 
 from mariner.tests import test_setup_script as setup
+from mariner.tests.folders import remove_tree
 
-SCRIPT = (
+SCRIPT: pathlib.Path = (
     pathlib.Path(__file__).parent.parent.parent
     / "dist"
     / "scripts"
@@ -75,7 +77,7 @@ UNAUTHORIZED_HINT = (
     "Let's Encrypt did not find the right record in the DNS: the DNS provider"
     " can be slow to show it. Run the same command again later."
 )
-HINTS = {
+HINTS: Dict[str, str] = {
     "rateLimited": (
         "Let's Encrypt asks to wait before trying again: see the time in the"
         " lines above."
@@ -127,7 +129,7 @@ class _AcmeWorld(setup._World):
             f'case "$*" in "-n 9" | "-w 1500 9") exec {_real("flock")} -n 9 ;; esac\n'
         )
         flock.chmod(0o755)
-        self.control = self.base / "control"
+        self.control: pathlib.Path = self.base / "control"
         self.control.mkdir()
         self.set_lego()
         self._checked("rm", "-rf|-f", real="rm")
@@ -329,7 +331,7 @@ class _AcmeWorld(setup._World):
 class _AcmeTest(TestCase):
     def setUp(self) -> None:
         self.world = _AcmeWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
         self.world.seed()
 
     def run_it(
@@ -343,9 +345,9 @@ class StandInsTest(TestCase):
 
     def setUp(self) -> None:
         self.world = _AcmeWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
         self.elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
-        self.addCleanup(shutil.rmtree, self.elsewhere, True)
+        self.addCleanup(remove_tree, self.elsewhere, True)
 
     def stand_in(
         self, name: str, *arguments: str, root: str | None = None

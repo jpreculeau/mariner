@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Callable, List
 from unittest.mock import patch
 
 from pyexpect import expect
@@ -21,7 +22,7 @@ from mariner.server.files import (
 )
 
 # Deeper than Python lets a function call itself.
-DEPTH = sys.getrecursionlimit() + 200
+DEPTH: int = sys.getrecursionlimit() + 200
 
 
 class DeepFoldersTest(unittest.TestCase):
@@ -112,11 +113,11 @@ class WalkTest(unittest.TestCase):
 
     def test_a_folder_that_cannot_be_read_is_reported_and_passed(self) -> None:
         (self.root / "other").mkdir()
-        real_scandir = os.scandir
+        real_scandir: Callable[..., object] = os.scandir
         # Each of the two in turn: whichever comes first, the other is
         # still gone through.
         for failing, passing in (("sub", "other"), ("other", "sub")):
-            errors: list = []
+            errors: List[OSError] = []
 
             def scandir(path: object, failing: str = failing) -> object:
                 if str(path).endswith(failing):

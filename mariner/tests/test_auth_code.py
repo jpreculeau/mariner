@@ -5,7 +5,7 @@ import errno
 import json
 import os
 import time
-from typing import Any
+from typing import Any, Callable, List, Optional, Tuple
 from unittest.mock import patch
 
 from pyexpect import expect
@@ -186,9 +186,9 @@ class SignInFromTheInternetTest(_FromPlaces):
         self,
     ) -> None:
         client = self._from(LOCAL)
-        real_generation = auth.generation
-        real_claim = auth.claim_attempt
-        cannot_tell = [False]
+        real_generation: Callable[[], Optional[str]] = auth.generation
+        real_claim: Callable[[str], int] = auth.claim_attempt
+        cannot_tell: List[bool] = [False]
 
         def claim(count: str) -> Any:
             # The checks before this one still see the password in place.
@@ -500,7 +500,7 @@ class PasswordKnownTest(_FromPlaces):
     def test_they_are_counted_even_where_nothing_can_be_kept(self) -> None:
         # A card gone read-only: the page stays open, and so must this.
         _set_up()
-        real = state.write
+        real: Callable[[str, bytes], None] = state.write
 
         def not_the_code(name: str, content: bytes) -> None:
             if name == totp.KEPT_AS:
@@ -724,9 +724,9 @@ class CountUnreadableTest(_FromPlaces):
     def _read_fails_after(self, noted: str) -> None:
         """The first read of the code's record fails once *noted* has been
         written in the journal."""
-        stack = contextlib.ExitStack()
+        stack: contextlib.ExitStack[Any] = contextlib.ExitStack()
         self.addCleanup(stack.close)
-        real_note = journal.note
+        real_note: Callable[..., None] = journal.note
 
         def note(what: str, *more: Any, **named: Any) -> Any:
             answer = real_note(what, *more, **named)
@@ -869,8 +869,8 @@ class ChangeFromTheInternetUnreadableTest(_FromPlaces):
         be read; until the returned function is called."""
         stack = contextlib.ExitStack()
         self.addCleanup(stack.close)
-        real_open = os.open
-        down = [False]
+        real_open: Callable[..., int] = os.open
+        down: List[bool] = [False]
 
         def fake(path: Any, *args: Any, **kwargs: Any) -> Any:
             if down[0] and os.path.basename(str(path)) == totp.KEPT_AS:
@@ -878,7 +878,7 @@ class ChangeFromTheInternetUnreadableTest(_FromPlaces):
             return real_open(path, *args, **kwargs)
 
         stack.enter_context(patch("os.open", side_effect=fake))
-        real = getattr(*calls)
+        real: Callable[..., object] = getattr(*calls)
 
         def wrapped(*args: Any, **named: Any) -> Any:
             answer = real(*args, **named)
@@ -957,7 +957,7 @@ class ReadFailsAtEachStepTest(_FromPlaces):
     "unavailable" (or what it says anyway), and never that something was
     not kept or an error page."""
 
-    FILES = (passwords.KEPT_AS, totp.KEPT_AS)
+    FILES: Tuple[str, str] = (passwords.KEPT_AS, totp.KEPT_AS)
 
     def _at_each_read(self, prepare: Any, call: Any) -> None:
         fired = 0
@@ -995,7 +995,7 @@ class ReadFailsAtEachStepTest(_FromPlaces):
     def test_confirming_the_code(self) -> None:
         client = self._from(LOCAL)
         self._sign_in(client)
-        secrets: list = []
+        secrets: List[str] = []
 
         def prepare() -> None:
             secrets[:] = [auth.start_code()]
@@ -1028,9 +1028,9 @@ class OnlyFromInternetUnknownTest(_FromPlaces):
 
     def _fails_after(self, owner: Any, name: str) -> None:
         """The first look at the setting fails once *owner.name* was called."""
-        stack = contextlib.ExitStack()
+        stack: contextlib.ExitStack[Any] = contextlib.ExitStack()
         self.addCleanup(stack.close)
-        real = getattr(owner, name)
+        real: Callable[..., object] = getattr(owner, name)
 
         def wrapped(*args: Any, **named: Any) -> Any:
             answer = real(*args, **named)

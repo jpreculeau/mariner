@@ -20,7 +20,7 @@ import itertools
 import re
 import time
 from collections import deque
-from typing import Any, Deque, Dict, List, Optional, Tuple
+from typing import Any, Deque, Dict, Iterator, List, Optional, Tuple
 
 from mariner.file_formats.utils import get_file_extension, get_supported_extensions
 
@@ -37,17 +37,19 @@ _ANSWER_NAMES_A_FILE = ("M23", "M6030", "M4006")
 # How a reply to one of them opens, when what follows may be a file name.
 # Only these words are kept of it, so that a name written after them with no
 # mark between is not.
-_OPENINGS = re.compile(r"(?:File selected|File opened|ErrN|Error|Er|ok)(?![A-Za-z])")
+_OPENINGS: re.Pattern[str] = re.compile(
+    r"(?:File selected|File opened|ErrN|Error|Er|ok)(?![A-Za-z])"
+)
 # The whole answers that cannot carry a file name: each is matched in full,
 # and a name cannot take any of these shapes.
 _NUMBER = r"-?\d+(?:\.\d+)?"
 # As "V4.5.0_1.0", "V4.3.4_LCDC" or "V4.5.1_1.1_e25_LCDE1": numbers, then
 # short words with a few digits, with no dot after a word, so that no name
 # with an extension fits.
-FIRMWARE_VERSION = re.compile(
+FIRMWARE_VERSION: re.Pattern[str] = re.compile(
     r"V\d+(?:\.\d+)*(?:_(?:\d+(?:\.\d+)*|[A-Za-z]{1,5}\d{0,3}))*"
 )
-_KNOWN_ANSWERS = re.compile(
+_KNOWN_ANSWERS: re.Pattern[str] = re.compile(
     # "ok", alone or with fields such as "B:0/0", "Z:1.500", "N:0".
     rf"ok(?: [A-Za-z]:{_NUMBER}(?:/{_NUMBER})*)*"
     # Printed bytes, and no print.
@@ -62,7 +64,7 @@ Entry = Dict[str, Any]
 # Told apart by a number, to put the two lists in order again.
 _steady: Deque[Tuple[int, Entry]] = deque(maxlen=_STEADY_KEPT)
 _other: Deque[Tuple[int, Entry]] = deque(maxlen=_OTHER_KEPT)
-_numbers = itertools.count()
+_numbers: Iterator[int] = itertools.count()
 
 
 def printable(text: str, limit: int) -> str:

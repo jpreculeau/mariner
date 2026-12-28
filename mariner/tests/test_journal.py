@@ -6,7 +6,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, List
+from typing import Any, Callable, List
 from unittest.mock import patch
 
 from pyexpect import expect
@@ -408,7 +408,7 @@ class JournalTest(_WithState):
         state.forget()
         journal.forget()
         kept = self.root / "s" / journal.KEPT_AS
-        real_lstat = os.lstat
+        real_lstat: Callable[..., os.stat_result] = os.lstat
 
         def cannot_look(path: Any, *args: Any, **kwargs: Any) -> Any:
             if os.path.basename(str(path)) == journal.KEPT_AS:
@@ -490,7 +490,7 @@ class JournalTest(_WithState):
         expect([one["n"] for one in written]).to_equal([1, 2, 3, 4])
 
     def test_a_repeated_wrong_password_is_not_folded_while_lines_wait(self) -> None:
-        real = os.replace
+        real: Callable[..., None] = os.replace
 
         def not_written(source: Any, target: Any, *more: Any, **named: Any) -> Any:
             if os.path.basename(str(target)) == journal.KEPT_AS:
@@ -518,7 +518,7 @@ class JournalTest(_WithState):
             journal.note("code_set", LOCAL, now=200.0)
         # The writing made as soon as the file is looked at fails; the
         # one of the note that follows works.
-        real = os.replace
+        real: Callable[..., None] = os.replace
         failed: List[int] = []
 
         def once(source: Any, target: Any, *more: Any, **named: Any) -> Any:

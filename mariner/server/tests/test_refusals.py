@@ -1,3 +1,4 @@
+from typing import List
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -136,8 +137,8 @@ class LogTest(TestCase):
         # Threads take turns so often that, unguarded, the count goes wrong.
         self.addCleanup(sys.setswitchinterval, sys.getswitchinterval())
         sys.setswitchinterval(1e-6)
-        said = refusals.Sparingly()
-        written = []
+        said: refusals.Sparingly = refusals.Sparingly()
+        written: List[int] = []
 
         def knock() -> None:
             for _ in range(2000):

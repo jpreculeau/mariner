@@ -16,17 +16,17 @@ import pathlib
 import re
 import runpy
 import tomllib
-from typing import Any, Dict
+from typing import Any, Dict, List
 from unittest import TestCase
 
 from pyexpect import expect
 
 from mariner.tests.test_first_steps_docs import DOCS, ROOT
 
-TEMPLATE = DOCS / "_templates" / "breadcrumbs.html"
+TEMPLATE: pathlib.Path = DOCS / "_templates" / "breadcrumbs.html"
 SITE = "https://jpreculeau.github.io/mariner/"
-READMES = [ROOT / "README.md", ROOT / "README.fr.md"]
-FILES_OF_THE_FORK = (
+READMES: List[pathlib.Path] = [ROOT / "README.md", ROOT / "README.fr.md"]
+FILES_OF_THE_FORK: List[pathlib.Path] = (
     READMES
     + sorted(DOCS.rglob("*.rst"))
     + [ROOT / "pyproject.toml"]
@@ -51,7 +51,7 @@ def conf_of(folder: pathlib.Path) -> Dict[str, Any]:
     return runpy.run_path(str(folder / "conf.py"))
 
 
-def stems(folder: pathlib.Path) -> list:
+def stems(folder: pathlib.Path) -> List[str]:
     return sorted(page.stem for page in folder.glob("*.rst"))
 
 
@@ -115,7 +115,7 @@ class DocsBuildTest(TestCase):
 
 
 class ContributingPageTest(TestCase):
-    text = " ".join((DOCS / "contributing.rst").read_text().split())
+    text: str = " ".join((DOCS / "contributing.rst").read_text().split())
 
     def test_the_development_server_finds_mariner_at_the_port_the_page_sets(
         self,

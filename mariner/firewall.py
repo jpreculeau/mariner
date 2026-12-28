@@ -52,7 +52,7 @@ _ICMPV6 = (
     "\t\ticmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, "
     "nd-router-advert } ip6 hoplimit 255 accept"
 )
-_CHAINS = (
+_CHAINS: Tuple[str, ...] = (
     "",
     "\tchain input {",
     "\t\ttype filter hook input priority filter; policy accept;",

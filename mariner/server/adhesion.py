@@ -69,12 +69,12 @@ class _Check:
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self.progress = Progress.SEARCHING
+        self.progress: Progress = Progress.SEARCHING
         self.stretch: Optional[Stretch] = None
         # The last layer it was seen printing.
         self.printed: Optional[int] = None
         # When the printer last answered.
-        self.answered_at = time.monotonic()
+        self.answered_at: float = time.monotonic()
 
 
 # Never held while the printer is spoken to or a file is read.

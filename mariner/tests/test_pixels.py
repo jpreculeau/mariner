@@ -1,4 +1,5 @@
 import io
+from typing import Any, List
 from unittest import TestCase
 
 import png
@@ -7,7 +8,7 @@ from pyexpect import expect
 from mariner.tests.pixels import decode_png
 
 
-def _encode(rows: list, compression: int) -> bytes:
+def _encode(rows: List[Any], compression: int) -> bytes:
     out = io.BytesIO()
     png.Writer(4, 2, greyscale=False, bitdepth=8, compression=compression).write(
         out, rows
@@ -16,7 +17,7 @@ def _encode(rows: list, compression: int) -> bytes:
 
 
 class DecodePNGTest(TestCase):
-    ROWS = [
+    ROWS: List[List[int]] = [
         [10, 20, 30] * 4,
         [200, 100, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     ]
@@ -34,6 +35,5 @@ class DecodePNGTest(TestCase):
     def test_another_pixel_gives_another_digest(self) -> None:
         changed = [list(row) for row in self.ROWS]
         changed[1][11] += 1
-        expect(decode_png(_encode(changed, 6)).pixel_digest).not_to_equal(
-            decode_png(_encode(self.ROWS, 6)).pixel_digest
-        )
+        digest = decode_png(_encode(changed, 6)).pixel_digest
+        expect(digest == decode_png(_encode(self.ROWS, 6)).pixel_digest).to_equal(False)

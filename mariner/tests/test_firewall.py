@@ -8,7 +8,7 @@ import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import _patch, patch
 
 from pyexpect import expect
 
@@ -98,7 +98,7 @@ class _Settings:
         not_local: Optional[List[str]] = None,
         own_ipv6: Optional[List[str]] = None,
     ) -> None:
-        self.patches = [
+        self.patches: List["_patch[Any]"] = [
             patch.object(config, "get_https_port", return_value=port),
             patch.object(
                 config, "get_local_networks", return_value=local_networks or []

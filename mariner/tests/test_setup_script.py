@@ -22,13 +22,15 @@ import subprocess
 import tempfile
 import termios
 import time
+from typing import Any, Callable, Dict, List, Mapping, Tuple, cast
 from unittest import TestCase, mock
 
 from pyexpect import expect
 
 from mariner import passwords
+from mariner.tests.folders import remove_tree
 
-SCRIPT = (
+SCRIPT: pathlib.Path = (
     pathlib.Path(__file__).parent.parent.parent
     / "dist"
     / "scripts"
@@ -110,19 +112,19 @@ NOT_UNDER_ROOT = r"(?<!\$ROOT)(?<!\$\{ROOT\})"
 # When the guard flags a new line, the line is rewritten to go through $ROOT
 # (or reworded): the exemptions below are not widened to let it through.
 # (After ${BOOT} the rule on BOOT looks at what comes before.)
-ABSOLUTE_PATH = re.compile(
+ABSOLUTE_PATH: re.Pattern[str] = re.compile(
     NOT_UNDER_ROOT + r"(?<!\$\{BOOT\})(?<![\w.)\]])/(?=[A-Za-z.])"
 )
 # `~` and $HOME are the home of root, as the tests are run: not the folder of
 # the test. (`=~` is the operator of [[ ]], with a blank in front.)
-HOME_FOLDER = re.compile(r"(?<![\w$])(?<!\s=)~|\$HOME\b|\$\{HOME")
+HOME_FOLDER: re.Pattern[str] = re.compile(r"(?<![\w$])(?<!\s=)~|\$HOME\b|\$\{HOME")
 # $BOOT is the name of the folder only: the root folder has to come first.
-BOOT_WITHOUT_ROOT = re.compile(NOT_UNDER_ROOT + r"\$\{?BOOT\b")
+BOOT_WITHOUT_ROOT: re.Pattern[str] = re.compile(NOT_UNDER_ROOT + r"\$\{?BOOT\b")
 # `command -p` looks for the commands in the real folders of the system.
-COMMAND_P = re.compile(r"\bcommand\s+-\w*p")
+COMMAND_P: re.Pattern[str] = re.compile(r"\bcommand\s+-\w*p")
 # ROOT is given its value once, at the top, and by that line alone.
 ROOT_LINE = 'ROOT="${MARINER3D_ROOT:-}"'
-ROOT_CHANGED = re.compile(
+ROOT_CHANGED: re.Pattern[str] = re.compile(
     r"(?<![\w$])(?:MARINER3D_)?ROOT\+?="
     r"|\$\{ROOT:?="
     r"|\b(?:unset|local|declare|typeset|readonly|export|read|for|mapfile|readarray"
@@ -130,13 +132,13 @@ ROOT_CHANGED = re.compile(
 )
 # Going up by `..` leaves the folder of the test: $ROOT/../etc is the real
 # /etc. (`...` in a message is not a path.)
-PARENT = re.compile(r"(?<![.\w])\.\.(?![.\w])")
+PARENT: re.Pattern[str] = re.compile(r"(?<![.\w])\.\.(?![.\w])")
 # Changing folder would make a relative path mean something else.
-FOLDER_CHANGE = re.compile(r"(?<![\w-])(cd|pushd)(?![\w-])")
+FOLDER_CHANGE: re.Pattern[str] = re.compile(r"(?<![\w-])(cd|pushd)(?![\w-])")
 # What is allowed to name a real path, cut out before the line is looked at:
 # the words of a message (when they run no command), and the places that
 # only give or swallow bytes.
-NARROW_EXEMPTIONS = (
+NARROW_EXEMPTIONS: Tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]] = (
     re.compile(r'\b(?:log|echo) "(?:[^"\\`$]|\$(?!\())*"'),
     re.compile(r"/dev/null\b"),
     re.compile(r"\bif=/dev/zero\b"),
@@ -435,12 +437,12 @@ ARMBIAN = 'BOARD_NAME="Orange Pi Zero"\nBOARDFAMILY=sun8i\n'
 ARMBIAN_ENV = "overlays=usbhost2\nextraargs=quiet\nconsole=serial\n"
 FSTAB = "proc /proc proc defaults 0 0\nUUID=1234 / ext4 defaults 0 1\n"
 FSTAB_LINE = "/piusb.bin /mnt/usb_share vfat users,gid=993,umask=002,utf8 0 2\n"
-RASPBERRY = {
+RASPBERRY: Dict[str, str] = {
     "proc/device-tree/model": PI_ZERO,
     "boot/firmware/config.txt": CONFIG,
     "boot/firmware/cmdline.txt": CMDLINE,
 }
-ARMBIAN_SYSTEM = {
+ARMBIAN_SYSTEM: Dict[str, str] = {
     "etc/armbian-release": ARMBIAN,
     "boot/armbianEnv.txt": ARMBIAN_ENV,
     "etc/fstab": FSTAB,
@@ -450,7 +452,7 @@ ARMBIAN_SYSTEM = {
 class StubAndGuardTest(TestCase):
     def _world(self) -> "_World":
         world = _World(RASPBERRY)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         return world
 
     def test_the_dd_stand_in_refuses_a_file_outside_the_test_root(self) -> None:
@@ -458,7 +460,7 @@ class StubAndGuardTest(TestCase):
         # this test: never the script.
         world = self._world()
         elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
-        self.addCleanup(shutil.rmtree, elsewhere, True)
+        self.addCleanup(remove_tree, elsewhere, True)
         target = elsewhere / "x"
         target.write_text("kept")
         for of in (str(target), str(world.root / ".." / "bin" / "x"), "x"):
@@ -504,10 +506,10 @@ class StubAndGuardTest(TestCase):
         # The guard alone is called: nothing is run.
         world = self._world()
         elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="other-"))
-        self.addCleanup(shutil.rmtree, elsewhere, True)
+        self.addCleanup(remove_tree, elsewhere, True)
         (elsewhere / "root").mkdir()
         unprefixed = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
-        self.addCleanup(shutil.rmtree, unprefixed, True)
+        self.addCleanup(remove_tree, unprefixed, True)
         link = world.base / "link"
         link.symlink_to("/etc")
         for root, base in (
@@ -669,7 +671,7 @@ class StubAndGuardTest(TestCase):
     def test_the_mv_stand_in_refuses_everything_without_a_root(self) -> None:
         world = self._world()
         elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
-        self.addCleanup(shutil.rmtree, elsewhere, True)
+        self.addCleanup(remove_tree, elsewhere, True)
         (elsewhere / "x").write_text("kept")
         for root in ("", "/"):
             done = self._stand_in(
@@ -716,7 +718,7 @@ class StubAndGuardTest(TestCase):
     def test_the_install_stand_in_refuses_a_place_outside_the_test_root(self) -> None:
         world = self._world()
         elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
-        self.addCleanup(shutil.rmtree, elsewhere, True)
+        self.addCleanup(remove_tree, elsewhere, True)
         (world.root / "link").symlink_to(elsewhere)
         form = ("-d", "-o", "mariner", "-g", "mariner", "-m", "0700")
         for target in (
@@ -773,7 +775,7 @@ class StubAndGuardTest(TestCase):
         status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
         expect(status).to_equal(1)
         elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
-        self.addCleanup(shutil.rmtree, elsewhere, True)
+        self.addCleanup(remove_tree, elsewhere, True)
         (world.root / "var" / "lib").mkdir(parents=True)
         # A link to a real folder, and a link to nothing.
         for target in (elsewhere, elsewhere / "nothing"):
@@ -790,7 +792,7 @@ class StubAndGuardTest(TestCase):
         folder = world.root / "var" / "lib" / "mariner"
         folder.mkdir(parents=True)
         elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
-        self.addCleanup(shutil.rmtree, elsewhere, True)
+        self.addCleanup(remove_tree, elsewhere, True)
         (elsewhere / "kept").write_text("kept")
         (folder / "password").symlink_to(elsewhere / "kept")
         status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
@@ -816,12 +818,12 @@ class StubAndGuardTest(TestCase):
             "mariner:x:993:993::/nonexistent:/usr/sbin/nologin\n"
         )
         other = _World(RASPBERRY, {"uid": 1001, "passwd": 0, "mariner-unit": 1})
-        self.addCleanup(shutil.rmtree, other.base, True)
+        self.addCleanup(remove_tree, other.base, True)
         expect(self._stand_in(other, "getent", "passwd", "mariner").stdout).to_equal(
             "mariner:x:1001:1001::/nonexistent:/usr/sbin/nologin\n"
         )
         missing = _World(RASPBERRY, {"passwd": 2, "no-mariner": 1})
-        self.addCleanup(shutil.rmtree, missing.base, True)
+        self.addCleanup(remove_tree, missing.base, True)
         expect(
             self._stand_in(missing, "getent", "passwd", "mariner").returncode
         ).to_equal(2)
@@ -862,7 +864,7 @@ _INSIDE_ROOT = (
 # It reads two lines, and keeps the first in the file Meepearl keeps its
 # password in, when they are the same. An exit code set by the test stands
 # for a failure or a Ctrl-C: nothing is read nor written then.
-_MARINER = (
+_MARINER: str = (
     '[ "$1" = set-password ] && [ "$#" -eq 1 ] || { echo "mariner: only'
     ' set-password is allowed here: $*" >&2; exit 97; }\n'
     '[ -t 0 ] || { echo "mariner: no terminal" >&2; exit 97; }\n'
@@ -885,18 +887,18 @@ class _World:
     def __init__(
         self,
         files: dict[str, str],
-        stubs: dict[str, int | str] | None = None,
+        stubs: Mapping[str, int | str] | None = None,
         user: int = 0,
     ) -> None:
         # One folder for everything, made for this test alone: tests are run
         # side by side, and nothing here has a name that another could take.
         self.base = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
-        self.root = self.base / "root"
-        self.bin = self.base / "bin"
-        self.calls_log = self.base / "calls.log"
-        self.home = self.base / "home"
+        self.root: pathlib.Path = self.base / "root"
+        self.bin: pathlib.Path = self.base / "bin"
+        self.calls_log: pathlib.Path = self.base / "calls.log"
+        self.home: pathlib.Path = self.base / "home"
         # What the stand-in `mariner set-password` exits with, when it is not 0.
-        self.mariner_exit_file = shlex.quote(str(self.base / "mariner-exit"))
+        self.mariner_exit_file: str = shlex.quote(str(self.base / "mariner-exit"))
         self.root.mkdir()
         self.home.mkdir()
         self.bin.mkdir()
@@ -905,7 +907,7 @@ class _World:
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(text.encode())
-        answers = {
+        answers: dict[str, int | str] = {
             "is-enabled": 0,
             "is-active": 0,
             "list-unit-files": 0,
@@ -1074,7 +1076,7 @@ class _World:
             raise AssertionError(f"HOME {env['HOME']} is not in {self.base}")
         return env
 
-    def _options(self, extra_env: dict[str, str] | None = None) -> dict[str, object]:
+    def _options(self, extra_env: dict[str, str] | None = None) -> dict[str, Any]:
         """How every run is started: no terminal on its input, and a session
         of its own (so none on its output or error either, nor from the one
         the tests are run in)."""
@@ -1189,6 +1191,9 @@ class _World:
 
 
 class _ScriptTest(TestCase):
+    # pyre-ignore[13]: set by the helper each test calls first
+    world: _World
+
     def _run(
         self,
         *arguments: str,
@@ -1198,7 +1203,7 @@ class _ScriptTest(TestCase):
         env: dict[str, str] | None = None,
     ) -> tuple[int, str, str]:
         self.world = _World(RASPBERRY if files is None else files, stubs, user)
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
         only = () if "--only" in arguments else ("--only", "usb")
         return self.world.run(*only, *arguments, extra_env=env)
 
@@ -1335,10 +1340,10 @@ class PasswordTest(_ScriptTest):
     def _world(
         self,
         files: dict[str, str] | None = None,
-        stubs: dict[str, int | str] | None = None,
+        stubs: Mapping[str, int | str] | None = None,
     ) -> "_World":
         self.world = _World(RASPBERRY if files is None else files, stubs)
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
         self.world.page_says()
         return self.world
 
@@ -1351,7 +1356,9 @@ class PasswordTest(_ScriptTest):
             )
         ]
 
-    def _nothing_was_changed(self, world: "_World", before: dict) -> None:
+    def _nothing_was_changed(
+        self, world: "_World", before: dict[str, bytes | None]
+    ) -> None:
         expect(world.snapshot()).to_equal(before)
         expect(
             [c for c in world.calls() if not c.startswith(("id", "getent"))]
@@ -1664,7 +1671,9 @@ class PasswordTest(_ScriptTest):
         expect(calls.index("mariner set-password") < calls.index(ENABLE)).to_equal(True)
         expect(world.read("var/lib/mariner/password")).to_equal(SECRET + "\n")
 
-    def _says(self, page: "str | int", stubs: dict | None = None) -> tuple:
+    def _says(
+        self, page: "str | int", stubs: Mapping[str, int | str] | None = None
+    ) -> tuple[int, str, str]:
         world = self._world(stubs=stubs)
         # "@BASE@" stands for this test's own folder: a payload that is run
         # writes there, where the check below looks.
@@ -1787,7 +1796,7 @@ class PasswordTest(_ScriptTest):
 class DryRunTest(_ScriptTest):
     def test_it_changes_nothing_when_asked_to_only_say(self) -> None:
         world = _World(RASPBERRY)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         before = world.snapshot()
         status, stdout, _ = world.run_usb("--dry-run")
         expect(status).to_equal(0)
@@ -1905,7 +1914,7 @@ class TestOnlyRootTest(_ScriptTest):
     def test_the_test_root_is_refused_under_sudo(self) -> None:
         # Under sudo the variable would come from whoever typed the command.
         world = _World(RASPBERRY)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         before = world.snapshot()
         status, stdout, stderr = world.run(extra_env={"SUDO_USER": "x"})
         expect((status, stdout)).to_equal((1, ""))
@@ -1931,7 +1940,7 @@ class SizeOptionTest(_ScriptTest):
             ("--size", "10 --force"),
         ):
             world = _World(RASPBERRY)
-            self.addCleanup(shutil.rmtree, world.base, True)
+            self.addCleanup(remove_tree, world.base, True)
             before = world.snapshot()
             status, stdout, stderr = world.run(*arguments)
             expect((arguments, status)).to_equal((arguments, 1))
@@ -2223,7 +2232,7 @@ class SourcedScriptTest(_ScriptTest):
     def test_reading_it_from_another_script_does_nothing(self) -> None:
         # So that a later test, or script, can use one of its functions.
         world = _World(RASPBERRY)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         before = world.snapshot()
         done = subprocess.run(
             [
@@ -2305,7 +2314,7 @@ DROPIN_TEXT = (
     'key = "/etc/mariner/tls/privkey.pem"\n\n'
     f'[internet]\npublic_name = "{CERT_DOMAIN}"\n'
 )
-CERT_FILES = {
+CERT_FILES: Dict[str, str] = {
     **RASPBERRY,
     "etc/os-release": TRIXIE,
     "var/lib/mariner/password": "x\n",
@@ -2338,11 +2347,13 @@ class _CertWorld(_World):
         from mariner.tests import test_acme_certificate as acme
 
         super().__init__(CERT_FILES if files is None else files)
-        self.control = self.base / "control"
+        self.control: pathlib.Path = self.base / "control"
         self.control.mkdir()
         (self.bin / "cmp").symlink_to(_tool("cmp"))
-        acme._AcmeWorld._checked(self, "rm", "-f", real="rm")
-        acme._AcmeWorld._checked(self, "chmod", "", real="chmod", modes=True)
+        # Borrowed from a world that is not a parent of this one.
+        checked = cast(Callable[..., None], acme._AcmeWorld._checked)
+        checked(self, "rm", "-f", real="rm")
+        checked(self, "chmod", "", real="chmod", modes=True)
         control = shlex.quote(str(self.control))
         self._stub(
             "install",
@@ -2520,7 +2531,7 @@ class _CertWorld(_World):
 class CertificateStandInsTest(TestCase):
     def setUp(self) -> None:
         self.world = _CertWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
 
     def stand_in(self, name: str, *arguments: str, typed: str = "") -> tuple[int, str]:
         return self.world._at_a_terminal(
@@ -2592,7 +2603,7 @@ class CertificateStandInsTest(TestCase):
 
     def test_the_rm_and_chmod_stand_ins_stay_in_the_test_root(self) -> None:
         elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
-        self.addCleanup(shutil.rmtree, elsewhere, True)
+        self.addCleanup(remove_tree, elsewhere, True)
         (elsewhere / "x").write_text("kept")
         for name, arguments in (
             ("rm", ("-f", str(elsewhere / "x"))),
@@ -2671,10 +2682,10 @@ class CertificateStandInsTest(TestCase):
 
 class CertificateUndoStandInsTest(TestCase):
     def test_the_systemctl_stand_in_of_the_undo_knows_two_forms_only(self) -> None:
-        world = _CertWorld()
-        self.addCleanup(shutil.rmtree, world.base, True)
+        world: _CertWorld = _CertWorld()
+        self.addCleanup(remove_tree, world.base, True)
         world.undo_systemctl()
-        systemctl = str(world.bin / "systemctl")
+        systemctl: str = str(world.bin / "systemctl")
 
         def call(*arguments: str) -> int:
             return subprocess.run(
@@ -2704,7 +2715,7 @@ class CertificateUndoStandInsTest(TestCase):
 class CertificateTest(TestCase):
     def setUp(self) -> None:
         self.world = _CertWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
 
     def go(
         self,
@@ -2870,7 +2881,7 @@ class CertificateTest(TestCase):
             "lego version v4.30.0\n",
         ):
             world = _CertWorld(lego=version)
-            self.addCleanup(shutil.rmtree, world.base, True)
+            self.addCleanup(remove_tree, world.base, True)
             world.credentials()
             status, _, _ = self.go(world=world)
             expect((version, status)).to_equal((version, 0))
@@ -2883,7 +2894,7 @@ class CertificateTest(TestCase):
             ("", 1, False),
         ):
             world = _CertWorld(lego=dev)
-            self.addCleanup(shutil.rmtree, world.base, True)
+            self.addCleanup(remove_tree, world.base, True)
             world.set_dpkg(package, status)
             world.credentials()
             status_, stdout, stderr = self.go(world=world)
@@ -2893,14 +2904,14 @@ class CertificateTest(TestCase):
                     (package, True)
                 )
         world = _CertWorld(lego=dev)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world.credentials()
         expect(self.go(world=world)[0]).to_equal(1)
 
     def test_a_lego_with_a_version_is_never_asked_about_its_package(self) -> None:
         for version in (LEGO_NEW, LEGO_OLD):
             world = _CertWorld(lego=version)
-            self.addCleanup(shutil.rmtree, world.base, True)
+            self.addCleanup(remove_tree, world.base, True)
             world.set_dpkg("4.35.2-3~bpo13+1")
             world.credentials()
             self.go(world=world)
@@ -3018,7 +3029,7 @@ class CertificateTest(TestCase):
     def test_a_too_old_candidate_takes_the_source_away_again(self) -> None:
         for policy in (POLICY_OLD, POLICY_NONE):
             world = _CertWorld(lego=None, policy=policy)
-            self.addCleanup(shutil.rmtree, world.base, True)
+            self.addCleanup(remove_tree, world.base, True)
             world.credentials()
             before = world.snapshot()
             status, stdout, stderr = self.go("--add-backports", world=world)
@@ -3039,14 +3050,14 @@ class CertificateTest(TestCase):
 
     def test_a_source_that_was_there_before_is_never_removed(self) -> None:
         world = _CertWorld(lego=None, policy=POLICY_OLD)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world.credentials()
         world.put(SOURCE_FILE, "mine\n")
         world.put("etc/apt/sources.list", "deb http://x trixie-backports main\n")
         self.go("--add-backports", world=world)
         expect(world.read(SOURCE_FILE)).to_equal("mine\n")
         world2 = _CertWorld(lego=None, policy=POLICY_OLD)
-        self.addCleanup(shutil.rmtree, world2.base, True)
+        self.addCleanup(remove_tree, world2.base, True)
         world2.credentials()
         world2.put(
             "etc/apt/sources.list.d/theirs.sources", "Suites: trixie-backports\n"
@@ -3058,7 +3069,7 @@ class CertificateTest(TestCase):
 
     def test_a_lego_that_is_still_old_after_the_install_stops_it(self) -> None:
         world = _CertWorld(lego=None)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world.after_install(LEGO_OLD)
         world.credentials()
         status, stdout, stderr = self.go("--add-backports", world=world)
@@ -3110,7 +3121,7 @@ class CertificateTest(TestCase):
         self,
     ) -> None:
         world = _CertWorld(ask_help=ASK_HELP_PLAIN)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         status, _, _ = self.go(typed=f"{CERT_LOGIN}\n{CERT_PASSWORD}\n", world=world)
         expect(status).to_equal(0)
         expect(
@@ -3285,7 +3296,7 @@ class CertificateTest(TestCase):
         _, stdout, _ = self.go()
         expect("one-time code" in stdout).to_equal(False)
         world = _CertWorld()
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world.credentials()
         (world.root / "var/lib/mariner/one-time-code").symlink_to("nowhere")
         _, stdout, _ = self.go(world=world)
@@ -3565,7 +3576,7 @@ class CertificateTest(TestCase):
     def test_a_first_run_that_fails_leaves_no_settings(self) -> None:
         for name in ("trial-exit", "real-exit"):
             world = _CertWorld()
-            self.addCleanup(shutil.rmtree, world.base, True)
+            self.addCleanup(remove_tree, world.base, True)
             world.credentials()
             world.set(name, "1\n")
             status, stdout, stderr = self.go(world=world)
@@ -3704,6 +3715,8 @@ class CertificateTest(TestCase):
         "then run the command again."
     )
     BOTH = ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD")
+    # pyre-ignore[13]: set by the helper each test calls first
+    said: str
 
     def _wrong_password_typed(self) -> str:
         """A good set-up, then the password deleted and typed again, and a
@@ -3866,7 +3879,7 @@ class CertificateTest(TestCase):
 
     def test_a_dry_run_says_what_it_would_do_and_changes_nothing(self) -> None:
         world = _CertWorld(lego=None)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         before = world.snapshot()
         status, stdout, stderr = self.go(
             "--add-backports", "--email", CERT_EMAIL, "--dry-run", world=world
@@ -3960,7 +3973,7 @@ class CertificateTextTest(TestCase):
 
     def test_what_the_certificate_part_adds_to_usage_fits_in_80_columns(self) -> None:
         world = _World(RASPBERRY)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         status, stdout, _ = world.run("--help")
         expect(status).to_equal(0)
         done = subprocess.CompletedProcess([], 0, stdout, "")
@@ -4142,7 +4155,7 @@ FW_NOTHING_WAITS = (
     " was restarted, or none was started): the firewall is not kept. Run the"
     " firewall part again: sudo mariner3d-setup-pi --only firewall."
 )
-FW_UNDO_CALLS = [
+FW_UNDO_CALLS: List[str] = [
     FW_IS_WAITING,
     f"systemctl stop {FW_UNDO_TIMER}",
     f"systemctl disable --now {FW_UNIT}",
@@ -4180,7 +4193,7 @@ class _FirewallWorld(_World):
         super().__init__(
             {**RASPBERRY, "etc/os-release": TRIXIE} if files is None else files
         )
-        self.control = self.base / "control"
+        self.control: pathlib.Path = self.base / "control"
         self.control.mkdir()
         for name, text in {
             "nft-tables": "table inet filter\n",
@@ -4317,7 +4330,7 @@ class _FirewallWorld(_World):
 class FirewallStandInsTest(TestCase):
     def setUp(self) -> None:
         self.world = _FirewallWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
 
     def call(self, program: str, *arguments: str, stdin: str = "") -> tuple[int, str]:
         done = subprocess.run(
@@ -4416,7 +4429,7 @@ class FirewallStandInsTest(TestCase):
 class FirewallTest(TestCase):
     def setUp(self) -> None:
         self.world = _FirewallWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
 
     def go(
         self, *arguments: str, world: "_FirewallWorld | None" = None, only: bool = True
@@ -4455,7 +4468,7 @@ class FirewallTest(TestCase):
     # What is refused, before anything is changed. Each is a way to be
     # refused: (what is done to the world, what is said).
 
-    def scenarios(self) -> dict[str, tuple]:
+    def scenarios(self) -> dict[str, tuple[Callable[[], object], str]]:
         w = self.world
         return {
             "no program": (
@@ -4565,7 +4578,7 @@ class FirewallTest(TestCase):
 
     def test_refused_when_not_root(self) -> None:
         world = _FirewallWorld()
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world._stub("id", "echo 1000; exit 0")
         status, _, stderr = self.go(world=world)
         expect((status, "must be run as root" in stderr)).to_equal((1, True))
@@ -4579,7 +4592,7 @@ class FirewallTest(TestCase):
 
     def test_the_certificate_part_still_checks_trixie(self) -> None:
         world = _CertWorld()
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world.put("etc/os-release", BOOKWORM)
         status, _, stderr = world.run("--only", "certificate", "--domain", CERT_DOMAIN)
         expect(status).to_equal(1)
@@ -4930,7 +4943,7 @@ class FirewallTest(TestCase):
         for name in self.scenarios():
             with self.subTest(name=name):
                 world = _FirewallWorld()
-                self.addCleanup(shutil.rmtree, world.base, True)
+                self.addCleanup(remove_tree, world.base, True)
                 self.world = world
                 change, said = self.scenarios()[name]
                 change()
@@ -5018,7 +5031,7 @@ class FirewallTest(TestCase):
         for name in ("nft refuses", "open connection"):
             with self.subTest(name=name):
                 world = _FirewallWorld()
-                self.addCleanup(shutil.rmtree, world.base, True)
+                self.addCleanup(remove_tree, world.base, True)
                 self.world = world
                 (world.root / "sys/class/net/wg0").mkdir(parents=True)
                 world.set("nft-tables", "table ip nat\n")
@@ -5328,7 +5341,7 @@ class FirewallTest(TestCase):
 class FirewallTextTest(TestCase):
     def test_usage_has_the_part_and_fits_in_80_columns(self) -> None:
         world = _World(RASPBERRY)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         status, stdout, _ = world.run("--help")
         expect(status).to_equal(0)
         lines = stdout.splitlines()
@@ -5418,7 +5431,9 @@ def _said(stderr: str) -> str:
     )
 
 
-def _seed_the_state_of_mariner(world: _World) -> dict[str, bytes]:
+def _seed_the_state_of_mariner(
+    world: "_FirewallWorld | _CertWorld",
+) -> dict[str, bytes]:
     """Meepearl's own state and settings, which no undo touches."""
     world.put("var/lib/mariner/password", "the hash\n")
     world.put("var/lib/mariner/one-time-code", "the code\n")
@@ -5436,7 +5451,7 @@ def _seed_the_state_of_mariner(world: _World) -> dict[str, bytes]:
 class FirewallConfirmTest(TestCase):
     def setUp(self) -> None:
         self.world = _FirewallWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
         self.world.set("timer-active", "0")  # A trial is waiting.
 
     def go(
@@ -5543,7 +5558,7 @@ class FirewallConfirmTest(TestCase):
         for name in ("no program", "no account"):
             with self.subTest(name=name):
                 world = _FirewallWorld()
-                self.addCleanup(shutil.rmtree, world.base, True)
+                self.addCleanup(remove_tree, world.base, True)
                 world.set("timer-active", "0")
                 if name == "no program":
                     (world.root / FW_PROGRAM).unlink()
@@ -5557,7 +5572,7 @@ class FirewallConfirmTest(TestCase):
                 expect(world.snapshot()).to_equal(before)
                 expect(world.changes()).to_equal([])
         world = _FirewallWorld()
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world._stub("id", "echo 1000; exit 0")
         status, _, stderr = self.go(world=world)
         expect((status, "must be run as root" in stderr)).to_equal((1, True))
@@ -5637,9 +5652,9 @@ class FirewallConfirmTest(TestCase):
 class UndoTest(TestCase):
     def setUp(self) -> None:
         self.fw = _FirewallWorld()
-        self.addCleanup(shutil.rmtree, self.fw.base, True)
+        self.addCleanup(remove_tree, self.fw.base, True)
         self.cert = _CertWorld()
-        self.addCleanup(shutil.rmtree, self.cert.base, True)
+        self.addCleanup(remove_tree, self.cert.base, True)
         self.cert.undo_systemctl()
         self.cert.put(DROPIN, DROPIN_TEXT)
         self.cert.put("etc/mariner3d-acme/credentials/BOOKMYNAME_USERNAME", "me", 0o600)
@@ -5650,13 +5665,17 @@ class UndoTest(TestCase):
         self.cert.put("etc/mariner/tls/privkey.pem", "FAKE-KEY\n", 0o600)
         self.cert.put(SOURCE_FILE, SOURCE_TEXT)
 
-    def firewall(self, *arguments: str, world: "_FirewallWorld | None" = None):
+    def firewall(
+        self, *arguments: str, world: "_FirewallWorld | None" = None
+    ) -> tuple[int, str, str]:
         status, stdout, stderr = (world or self.fw).run(
             "--only", "firewall", "--undo", *arguments
         )
         return status, stdout, _said(stderr)
 
-    def certificate(self, *arguments: str, world: "_CertWorld | None" = None):
+    def certificate(
+        self, *arguments: str, world: "_CertWorld | None" = None
+    ) -> tuple[int, str, str]:
         status, stdout, stderr = (world or self.cert).run(
             "--only", "certificate", "--undo", *arguments
         )
@@ -5719,7 +5738,7 @@ class UndoTest(TestCase):
         ):
             with self.subTest(control=control):
                 world = _FirewallWorld()
-                self.addCleanup(shutil.rmtree, world.base, True)
+                self.addCleanup(remove_tree, world.base, True)
                 world.set("timer-active", "0")
                 world.set(control, "1")
                 status, stdout, stderr = self.firewall(world=world)
@@ -5787,7 +5806,7 @@ class UndoTest(TestCase):
         for name in ("no program", "no account"):
             with self.subTest(name=name):
                 world = _FirewallWorld()
-                self.addCleanup(shutil.rmtree, world.base, True)
+                self.addCleanup(remove_tree, world.base, True)
                 if name == "no program":
                     (world.root / FW_PROGRAM).unlink()
                     said = "The package is not complete: reinstall mariner3d."
@@ -5799,7 +5818,7 @@ class UndoTest(TestCase):
                 expect((status, said in stderr)).to_equal((1, True))
                 expect((world.snapshot(), world.shown())).to_equal((before, []))
         world = _FirewallWorld()
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world._stub("id", "echo 1000; exit 0")
         status, _, stderr = self.firewall(world=world)
         expect((status, "must be run as root" in stderr)).to_equal((1, True))
@@ -5847,7 +5866,7 @@ class UndoTest(TestCase):
         ):
             with self.subTest(control=control):
                 world = _CertWorld()
-                self.addCleanup(shutil.rmtree, world.base, True)
+                self.addCleanup(remove_tree, world.base, True)
                 world.undo_systemctl()
                 world.put(DROPIN, DROPIN_TEXT)
                 world.set(control, "1")
@@ -5860,7 +5879,7 @@ class UndoTest(TestCase):
                 ).to_equal(CERT_UNDO_CALLS)
                 expect(CERT_UNDONE in stdout).to_equal(False)
         world = _CertWorld()
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world.undo_systemctl()
         world.put(DROPIN, DROPIN_TEXT)
         world._stub("rm", "exit 1")
@@ -5882,7 +5901,7 @@ class UndoTest(TestCase):
         ):
             with self.subTest(flag=flag):
                 world = _CertWorld()
-                self.addCleanup(shutil.rmtree, world.base, True)
+                self.addCleanup(remove_tree, world.base, True)
                 world.put(DROPIN, DROPIN_TEXT)
                 before = world.snapshot()
                 status, stdout, stderr = self.certificate(*flag, world=world)
@@ -5892,7 +5911,7 @@ class UndoTest(TestCase):
 
     def test_undo_certificate_needs_the_account_and_root(self) -> None:
         world = _CertWorld()
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world.put(DROPIN, DROPIN_TEXT)
         (world.bin / "mariner").unlink()
         before = world.snapshot()
@@ -5911,7 +5930,7 @@ class UndoTest(TestCase):
     def test_undo_certificate_asks_for_nothing_of_the_trial_part(self) -> None:
         # Not trixie, no password chosen, no lego: it still works.
         world = _CertWorld()
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world.undo_systemctl()
         world.put(DROPIN, DROPIN_TEXT)
         world.put("etc/os-release", BOOKWORM)
@@ -5926,7 +5945,7 @@ class UndoTest(TestCase):
         for only in (("--only", "usb"), ("--only", "password"), ()):
             with self.subTest(only=only):
                 world = _CertWorld()
-                self.addCleanup(shutil.rmtree, world.base, True)
+                self.addCleanup(remove_tree, world.base, True)
                 before = world.snapshot()
                 status, stdout, stderr = world.run(*only, "--undo")
                 expect((status, "Usage:" in stdout)).to_equal((1, True))
@@ -6023,7 +6042,7 @@ class UndoTest(TestCase):
 class UndoTextTest(TestCase):
     def test_usage_has_the_three_forms_and_fits_in_80_columns(self) -> None:
         world = _World(RASPBERRY)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         status, stdout, _ = world.run("--help")
         expect(status).to_equal(0)
         lines = stdout.splitlines()
@@ -6076,7 +6095,7 @@ class _CheckWorld(_FirewallWorld):
 class CheckTest(TestCase):
     def setUp(self) -> None:
         self.world = _CheckWorld()
-        self.addCleanup(shutil.rmtree, self.world.base, True)
+        self.addCleanup(remove_tree, self.world.base, True)
 
     def test_check_runs_the_command_and_gives_its_status(self) -> None:
         for status in (0, 1, 3):
@@ -6127,7 +6146,7 @@ class CheckTest(TestCase):
 
     def test_check_needs_root(self) -> None:
         world = _CheckWorld(user=1000)
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         status, stdout, stderr = world.run("--check")
         expect((status, stdout)).to_equal((1, ""))
         expect("this script must be run as root" in stderr).to_equal(True)
@@ -6144,7 +6163,7 @@ class CheckTest(TestCase):
         # Not Debian 13, no nft, no program for the firewall, and an account
         # named mariner that is a login account.
         world = _CheckWorld({**RASPBERRY, "etc/os-release": "ID=debian\n"})
-        self.addCleanup(shutil.rmtree, world.base, True)
+        self.addCleanup(remove_tree, world.base, True)
         world.remove("nft")
         (world.root / FW_PROGRAM).unlink()
         world._stub(

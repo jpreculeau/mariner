@@ -28,11 +28,11 @@ _PATTERN_CHARS = 200
 _MODEL = Path("/proc/device-tree/model")
 _OS_RELEASE = Path("/etc/os-release")
 _HWMON = Path("/sys/class/hwmon")
-_WORDS = re.compile(r"[A-Za-z0-9 .,()+/_-]{1,80}")
+_WORDS: re.Pattern[str] = re.compile(r"[A-Za-z0-9 .,()+/_-]{1,80}")
 # Only the short names: a name under /dev/serial/by-id has the serial number
 # of the adapter in it.
-_DEVICE = re.compile(r"/dev/(?:tty(?:AMA|S|USB|ACM)\d{1,3}|serial\d)")
-_PRETTY_NAME = re.compile(r'PRETTY_NAME="?([^"\n]*)"?', re.MULTILINE)
+_DEVICE: re.Pattern[str] = re.compile(r"/dev/(?:tty(?:AMA|S|USB|ACM)\d{1,3}|serial\d)")
+_PRETTY_NAME: re.Pattern[str] = re.compile(r'PRETTY_NAME="?([^"\n]*)"?', re.MULTILINE)
 
 Note = Dict[str, Any]
 
@@ -55,17 +55,14 @@ class ProblemNotes(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         self.since_start += 1
         pattern = record.msg if isinstance(record.msg, str) else "(not a text)"
+        kind = record.exc_info[0] if record.exc_info else None
         self._notes.append(
             {
                 "at": int(record.created),
                 "level": record.levelname,
                 "where": record.name,
                 "what": pattern[:_PATTERN_CHARS],
-                "error": (
-                    record.exc_info[0].__name__
-                    if record.exc_info and record.exc_info[0]
-                    else None
-                ),
+                "error": kind.__name__ if kind else None,
             }
         )
 
@@ -131,7 +128,7 @@ def _computer() -> Dict[str, Any]:
 
 # As the printers reached over the network tell it: not in four numbers, as an
 # address is.
-_VERSION = re.compile(
+_VERSION: re.Pattern[str] = re.compile(
     r"[Vv]?[0-9]{1,5}(\.[0-9]{1,5}){1,2}([+-]?[A-Za-z][0-9A-Za-z.+-]{0,20})?"
 )
 

@@ -7,7 +7,12 @@ between them agrees.
 
 import socket
 import time
-from typing import List, Optional, Tuple
+from typing import (
+    Dict,
+    List,
+    Optional,
+    Tuple,
+)
 
 from mariner.exceptions import UnexpectedPrinterResponse
 from mariner.printer import PrinterState, PrintStatus
@@ -22,7 +27,7 @@ _ASKED = b"getstatus,"
 _END = b",end"
 # What it writes the names in.
 _ENCODING = "gbk"
-_STATES = {
+_STATES: Dict[str, PrinterState] = {
     "stop": PrinterState.IDLE,
     "finish": PrinterState.IDLE,
     "print": PrinterState.PRINTING,

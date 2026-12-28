@@ -4,7 +4,7 @@ import struct
 import tempfile
 import zipfile
 import zlib
-from typing import Dict, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -115,14 +115,15 @@ class SL1FileTest(TestCase):
 
     def test_what_is_no_such_file(self) -> None:
         no_height = CONFIG.replace("layerHeight", "other").encode()
-        for changes in (
+        each: List[Dict[str, Optional[bytes]]] = [
             {"config.ini": None},
             {"config.ini": no_height},
             {"config.ini": b"a = 1\n" * 200_000},
             {f"stairs0000{n}.png": None for n in range(3)},
             {"stairs00000.png": b"\x89PNG"},
             {"stairs00000.png": b"x" * 100},
-        ):
+        ]
+        for changes in each:
             with self.subTest(changes=list(changes)):
                 write_sl1(self.path, changes)
                 with self.assertRaises(MalformedFile):
@@ -144,12 +145,13 @@ class SL1FileTest(TestCase):
             + struct.pack(">L", zlib.crc32(kind + content))
             for kind, content in ((b"IHDR", header), (b"IDAT", packed), (b"IEND", b""))
         )
-        for changes in (
+        each: List[Dict[str, Optional[bytes]]] = [
             {small: None, large: None},
             {small: picture(1025, 1)},
             {small: cut},
             {small: b"x" * 50},
-        ):
+        ]
+        for changes in each:
             write_sl1(self.path, changes)
             with self.assertRaises(MalformedFile):
                 SL1File.read_preview(self.path)
@@ -163,7 +165,7 @@ class SL1FileTest(TestCase):
         whole = write_sl1(self.path).read_bytes()
         wrongs = [b"", b"PK", whole[: len(whole) // 2], whole[:-10]]
         # Anywhere in the table, and in the first entry.
-        for at in (*range(0, 80, 3), *range(len(whole) - 400, len(whole), 7)):
+        for at in [*range(0, 80, 3), *range(len(whole) - 400, len(whole), 7)]:
             wrong = bytearray(whole)
             wrong[at] = 0xFF
             wrongs.append(bytes(wrong))
@@ -187,7 +189,8 @@ class SL1FileTest(TestCase):
                 with zipfile.ZipFile(self.path, "a", packed_as) as archive:
                     archive.writestr(name, b"any")
                 with self.subTest(name, packed_as=packed_as), patch(
-                    "zipfile._get_decompressor", side_effect=zipfile._get_decompressor
+                    "zipfile._get_decompressor",
+                    side_effect=vars(zipfile)["_get_decompressor"],
                 ) as unpacks:
                     with self.assertRaises(MalformedFile):
                         read(self.path)

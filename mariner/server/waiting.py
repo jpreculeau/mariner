@@ -101,17 +101,20 @@ class _Wait:
         heats: bool,
         may_switch_off: bool,
     ) -> None:
-        self.id = secrets.token_hex(8)
-        self.held, self.name, self.version = held, name, version
+        self.id: str = secrets.token_hex(8)
+        self.held: Held = held
+        self.name: str = name
+        self.version: _Version = version
         self.check_adhesion = check_adhesion
         self.said = said
-        self.heats, self.may_switch_off = heats, may_switch_off
+        self.heats: bool = heats
+        self.may_switch_off: bool = may_switch_off
         # Over a little before the heater would be switched off for good.
         lasts = 60.0 * longest_minutes(held) - 45
-        self.over_at = time.monotonic() + lasts
+        self.over_at: float = time.monotonic() + lasts
         self.ends_at = int(time.time() + lasts)
         self.warm_since: Optional[float] = None
-        self.looked_at = time.monotonic()
+        self.looked_at: float = time.monotonic()
         self.sensor_missed = self.printer_missed = self.heater_missed = 0
 
 
@@ -447,7 +450,7 @@ def start_by_hand(
         # A file that cannot be printed takes the place of none.
         printable_relative_path(filename)
     with _lock:
-        wait = _current
+        wait: Optional[_Wait] = _current
         if wanted is not None:
             if wait is None or wait.id != wanted:
                 raise Refused("wait_over")

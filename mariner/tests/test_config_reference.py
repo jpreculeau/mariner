@@ -12,7 +12,7 @@ import os
 import pathlib
 import re
 import tempfile
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple, cast
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -22,13 +22,13 @@ from pyexpect import expect
 from mariner import config
 from mariner.tests.test_certificate_docs import _flat
 
-ROOT = pathlib.Path(__file__).parent.parent.parent
-CONFIG_SOURCE = (ROOT / "mariner" / "config.py").read_text()
-SETTINGS_SOURCE = (ROOT / "mariner" / "server" / "settings.py").read_text()
-PAGE = ROOT / "docs" / "configuration.rst"
-PAGE_FR = ROOT / "docs" / "fr" / "configuration.rst"
-INDEX = ROOT / "docs" / "index.rst"
-SHIPPED = ROOT / "config.toml"
+ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+CONFIG_SOURCE: str = (ROOT / "mariner" / "config.py").read_text()
+SETTINGS_SOURCE: str = (ROOT / "mariner" / "server" / "settings.py").read_text()
+PAGE: pathlib.Path = ROOT / "docs" / "configuration.rst"
+PAGE_FR: pathlib.Path = ROOT / "docs" / "fr" / "configuration.rst"
+INDEX: pathlib.Path = ROOT / "docs" / "index.rst"
+SHIPPED: pathlib.Path = ROOT / "config.toml"
 
 Setting = Tuple[Optional[str], str]  # (section or None for the top, key)
 
@@ -216,15 +216,16 @@ def collect(source: str) -> Collected:
         for one in ast.walk(tree)
         if isinstance(one, (ast.FunctionDef, ast.AsyncFunctionDef))
     }
-    result = Collected()
+    result: Collected = Collected()
     result.getters = sorted(name for name in functions if name.startswith("get_"))
 
     # Functions that return a section: `_https()` and the like.
     helpers: Dict[str, str] = {}
+    name: str
     for name, function in functions.items():
         if name == "_get_config":
             continue
-        roots = {
+        roots: Set[str] = {
             target.id
             for one in ast.walk(function)
             if isinstance(one, ast.Assign) and _is_root(one.value, set())
@@ -290,7 +291,7 @@ def collect(source: str) -> Collected:
             and isinstance(node.func, ast.Name)
             and node.func.id in functions
         }
-        params = [argument.arg for argument in function.args.args]
+        params: List[str] = [argument.arg for argument in function.args.args]
         roots = set()
         for one in ast.walk(function):
             if isinstance(one, ast.Assign) and _is_root(one.value, set()):
@@ -307,7 +308,7 @@ def collect(source: str) -> Collected:
                 on = _get_of(one.value)
                 key = _first_literal(one.value) if on is not None else None
                 if on is not None and key and _is_root(on, roots):
-                    sections[one.targets[0].id] = key
+                    sections[cast(ast.Name, one.targets[0]).id] = key
                     section_calls.add(id(one.value))
 
         def section_of(node: ast.AST) -> Optional[str]:
@@ -354,7 +355,7 @@ def collect(source: str) -> Collected:
                 ):
                     result.problems.append(
                         f"{name}: a key of the settings is read as a table "
-                        f"(line {node.lineno})"
+                        f"(line {cast(ast.Call, node).lineno})"
                     )
             if isinstance(node, ast.Subscript):
                 read(node.value, node.slice, node)
@@ -397,14 +398,14 @@ def collect(source: str) -> Collected:
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
                 if node.func.id in functions:
                     passes.append((name, node.func.id, len(node.args), node))
-                if node.func.id != "isinstance":
+                if cast(ast.Name, node.func).id != "isinstance":
                     for argument in node.args:
                         if _is_root(argument, roots) or section_of(argument):
                             maybe.append(
                                 (
                                     getattr(argument, "id", None),
                                     f"{name}: a table of the settings is "
-                                    f"passed to {node.func.id}()",
+                                    f"passed to {cast(ast.Name, node.func).id}()",
                                 )
                             )
         for variable, problem in maybe:
@@ -419,7 +420,7 @@ def collect(source: str) -> Collected:
                 and len(one.targets) == 1
                 and isinstance(one.targets[0], ast.Name)
             ):
-                variable = one.targets[0].id
+                variable = cast(ast.Name, one.targets[0]).id
                 if variable not in used_as_table and name not in helpers:
                     found.add((None, sections[variable]))
 
@@ -454,7 +455,7 @@ def collect(source: str) -> Collected:
     return result
 
 
-COLLECTED = collect(CONFIG_SOURCE)
+COLLECTED: Collected = collect(CONFIG_SOURCE)
 
 
 def _all_settings(collected: Collected) -> Dict[Setting, List[str]]:
@@ -512,12 +513,17 @@ def _defaults(
 
 # -- reading the page -------------------------------------------------------
 
-NAME = re.compile(r"^``(?:\[(\w+)\] )?(\w+)``$")
+NAME: re.Pattern[str] = re.compile(r"^``(?:\[(\w+)\] )?(\w+)``$")
 
 
 class Entry:
-    def __init__(self, section: Optional[str], key: str, default: str, text: str):
-        self.section, self.key, self.default, self.text = section, key, default, text
+    def __init__(
+        self, section: Optional[str], key: str, default: str, text: str
+    ) -> None:
+        self.section: Optional[str] = section
+        self.key: str = key
+        self.default: str = default
+        self.text: str = text
 
 
 def _rows(text: str, header: str = "Setting") -> List[List[str]]:
@@ -687,7 +693,15 @@ class DefaultsTest(TestCase):
 class PageChecks:
     """What holds of the page in each language; a subclass says which page."""
 
-    path = PAGE
+    path: pathlib.Path = PAGE
+    # pyre-ignore[13]: pyre does not see a mixin's setUp as a constructor
+    text: str
+    # pyre-ignore[13]: pyre does not see a mixin's setUp as a constructor
+    entries: List[Entry]
+    # pyre-ignore[13]: pyre does not see a mixin's setUp as a constructor
+    found: Dict[Setting, List[str]]
+    # pyre-ignore[13]: pyre does not see a mixin's setUp as a constructor
+    defaults: Dict[Setting, Any]
     header = "Setting"
     shipped_says = "The file Meepearl installs sets"
 
@@ -819,9 +833,9 @@ class PageTest(PageChecks, TestCase):
         pages: List[str] = []
         for node in tree.body:
             if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-                if node.targets[0].id == "_READ_AT_START":
+                if cast(ast.Name, node.targets[0]).id == "_READ_AT_START":
                     waiting = list(ast.literal_eval(node.value))
-                if node.targets[0].id == "_SWITCHES":
+                if cast(ast.Name, node.targets[0]).id == "_SWITCHES":
                     pages = list(ast.literal_eval(node.value))
         expect(waiting).to_equal(["uvtools_enabled", "sdcp_enabled"])
         flat = _flat(self.text)
@@ -844,7 +858,7 @@ class PageTest(PageChecks, TestCase):
 
 
 class FrenchPageTest(PageChecks, TestCase):
-    path = PAGE_FR
+    path: pathlib.Path = PAGE_FR
     header = "Réglage"
     shipped_says = "Le fichier qu'installe Meepearl règle"
 

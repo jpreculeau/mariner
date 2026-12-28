@@ -16,7 +16,7 @@ class NetworkCamera:
     def __init__(self, test: TestCase) -> None:
         self.status = 200
         self.headers: Dict[str, str] = {}
-        self.picture = PICTURE
+        self.picture: bytes = PICTURE
         # What it says of its length, when it is not the truth; nothing if < 0.
         self.length: Optional[int] = None
         self.meanwhile: Callable[[], object] = lambda: None
@@ -48,7 +48,7 @@ class NetworkCamera:
         self.server.daemon_threads = True
         self.server.handle_error = lambda *_: None  # type: ignore[method-assign]
         self.address = f"http://127.0.0.1:{self.server.server_address[1]}/now.jpg"
-        serving = threading.Thread(
+        serving: threading.Thread = threading.Thread(
             target=self.server.serve_forever, args=(0.01,), daemon=True
         )
         serving.start()

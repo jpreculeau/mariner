@@ -30,12 +30,12 @@ from mariner.file_formats.reading import (
 MAX_SETTINGS_BYTES = 1_000_000
 MAX_PREVIEW_BYTES = 4_000_000
 # An entry of the table of an archive takes some 60 bytes.
-MAX_TABLE_BYTES = 100 * MAX_LAYER_COUNT
+MAX_TABLE_BYTES: int = 100 * MAX_LAYER_COUNT
 # Besides the layers: the settings, the previews.
-MAX_ENTRIES = MAX_LAYER_COUNT + 100
+MAX_ENTRIES: int = MAX_LAYER_COUNT + 100
 # What slicers write. Unpacked by the others, a kilobyte can fill the memory
 # before the first byte of it is given.
-_PACKED_AS = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+_PACKED_AS: Tuple[int, int] = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
 
 # Of anything told in a number: a year in seconds, and more.
 _MOST = 1e8
@@ -46,7 +46,7 @@ _ENTRY_MAGIC = b"PK\x01\x02"
 _ZIP64_MAGIC = b"PK\x06\x07"
 _ZIP64_BYTES = 20
 _LONGEST_COMMENT = 0xFFFF
-_LINE = re.compile(r"([A-Za-z0-9_]+) *= *(.*)")
+_LINE: re.Pattern[str] = re.compile(r"([A-Za-z0-9_]+) *= *(.*)")
 _PNG_HEADER = struct.Struct(">8sL4s2L")
 _PNG_INTERLACED_AT = 28
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"

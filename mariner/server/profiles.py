@@ -22,8 +22,8 @@ from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner import config
 
-_SHIPPED = Path(__file__).resolve().parent.parent / "profiles"
-_LARGEST_FILE = 8 * 1024
+_SHIPPED: Path = Path(__file__).resolve().parent.parent / "profiles"
+_LARGEST_FILE: int = 8 * 1024
 _LONGEST_NAME = 64
 _MOST_SOURCES = 8
 _LONGEST_SOURCE = 300
@@ -31,10 +31,10 @@ _MOST_PIXELS = 100_000
 _LONGEST_SIDE_MM = 5_000.0
 _LARGEST_VAT_ML = 100_000.0
 
-_PIXELS = re.compile(r"([0-9]{1,6})x([0-9]{1,6})")
+_PIXELS: re.Pattern[str] = re.compile(r"([0-9]{1,6})x([0-9]{1,6})")
 _MM = r"([0-9]{1,4}(?:\.[0-9]{1,3})?)"
-_VOLUME = re.compile(rf"{_MM}x{_MM}x{_MM}")
-_SOURCE = re.compile(r"https://[!-~]+")
+_VOLUME: re.Pattern[str] = re.compile(rf"{_MM}x{_MM}x{_MM}")
+_SOURCE: re.Pattern[str] = re.compile(r"https://[!-~]+")
 
 
 class NotAProfile(ValueError):
@@ -78,7 +78,7 @@ def _vat_ml(given: Any) -> float:
     if (
         isinstance(given, bool)
         or not isinstance(given, (int, float))
-        or not 0 < given <= _LARGEST_VAT_ML
+        or not 0.0 < given <= _LARGEST_VAT_ML
     ):
         raise NotAProfile("vat_ml is a number of millilitres", "vat_ml")
     return float(given)
@@ -110,7 +110,7 @@ def _built_in(given: Any) -> List[str]:
 
 
 _NEEDED = ("brand", "model", "resolution", "xyz_size")
-_FIELDS = (*_NEEDED, "vat_ml", "built_in", "sources")
+_FIELDS: Tuple[str, ...] = (*_NEEDED, "vat_ml", "built_in", "sources")
 
 
 def checked(given: Any) -> Dict[str, Any]:

@@ -3,7 +3,7 @@
 import socket
 import threading
 from typing import Any, List, Optional
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from pyexpect import expect
 
@@ -16,6 +16,9 @@ HERE = "192.168.1.20"
 
 
 class PublicNameTest(_Setup):
+    # pyre-ignore[13]: set by _asked, which each test calls first
+    greeted: MagicMock
+
     def _asked(
         self,
         found: Any = (HERE,),
@@ -67,7 +70,7 @@ class PublicNameTest(_Setup):
                 expect(self._asked(found).get_json()["leads"]).to_equal(leads)
 
     def test_a_slow_answer_is_not_waited_for_nor_asked_twice(self) -> None:
-        go = threading.Event()
+        go: threading.Event = threading.Event()
         asked: List[str] = []
 
         def slow(name: str) -> List[str]:

@@ -101,7 +101,7 @@ class HomeAssistant:
         # Whoever asked may have hung up before being answered.
         self.server.handle_error = lambda *_: None  # type: ignore[method-assign]
         self.address = f"http://127.0.0.1:{self.server.server_address[1]}"
-        serving = threading.Thread(
+        serving: threading.Thread = threading.Thread(
             target=self.server.serve_forever, args=(0.01,), daemon=True
         )
         serving.start()

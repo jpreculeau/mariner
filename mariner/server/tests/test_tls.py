@@ -11,7 +11,7 @@ import threading
 import time
 import warnings
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Tuple
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
@@ -22,8 +22,8 @@ from mariner.server import early, tls
 from mariner.server.tests.running import run_checked
 from mariner.tests.logs import expect_warnings
 
-LARGE = 5 * 1024 * 1024
-HUGE = 24 * 1024 * 1024
+LARGE: int = 5 * 1024 * 1024
+HUGE: int = 24 * 1024 * 1024
 
 
 def _certificate(folder: Path) -> Tuple[str, str]:
@@ -332,7 +332,7 @@ class SecuredConnectionTest(TestCase):
         # looked at is what makes it possible, a connection closed by a
         # thread that holds the engine.
         closed_holding_the_engine: List[bool] = []
-        really_close = HTTPChannel.handle_close
+        really_close: Callable[[Any], None] = HTTPChannel.handle_close
 
         def close(channel: Any) -> None:
             closed_holding_the_engine.append(channel._tls_lock._is_owned())
@@ -397,7 +397,7 @@ class SecuredConnectionTest(TestCase):
         # The server thread may still be finishing the last answer. Set the
         # values in that thread, under the lock of the channel, so that
         # nothing it does can cross them; wait until it has done so.
-        done = threading.Event()
+        done: threading.Event = threading.Event()
         errors: List[BaseException] = []
 
         def apply() -> None:

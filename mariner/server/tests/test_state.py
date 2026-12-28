@@ -1,16 +1,17 @@
 import errno
 import os
-import shutil
 import stat
 import tempfile
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
+from typing import Callable, ContextManager
 
 from pyexpect import expect
 
 from mariner.server import state
 from mariner.tests.faults import failing_once
+from mariner.tests.folders import remove_tree
 from mariner.tests.logs import expect_warnings, messages
 
 
@@ -292,7 +293,7 @@ class DegradedTest(TestCase):
                 made = state.directory()
         # With nowhere else, a folder of the temporary directory is made:
         # it is not left there.
-        self.addCleanup(shutil.rmtree, made, ignore_errors=True)
+        self.addCleanup(remove_tree, made, ignore_errors=True)
         expect(made.name.startswith("mariner-state-")).to_equal(True)
         expect(state.is_makeshift()).to_equal(True)
 
@@ -311,7 +312,7 @@ class DegradedTest(TestCase):
         # What cannot be kept then is said when it is asked for.
         self._configured(self.root / "state")
         state.write("anything", b"x")
-        real = os.access
+        real: Callable[..., bool] = os.access
 
         def access(path: object, mode: int) -> bool:
             return not (mode & os.W_OK) and real(path, mode)  # type: ignore
@@ -350,7 +351,7 @@ class DegradedTest(TestCase):
         self,
     ) -> None:
         self._started_anew_having_only_read()
-        real = os.access
+        real: Callable[..., bool] = os.access
 
         def access(path: object, mode: int) -> bool:
             return not (mode & os.W_OK) and real(path, mode)  # type: ignore
@@ -550,7 +551,7 @@ class SetAsideTest(TestCase):
         self._within_three_seconds(lambda: state.set_aside("thing", "thing.aside"))
         expect(state.exists("thing.aside")).to_equal(True)
 
-    def _seen_as(self, name: str, **changed: int) -> object:
+    def _seen_as(self, name: str, **changed: int) -> ContextManager[object]:
         """``os.lstat`` that tells of the file called *name* as it is, but
         with what is in *changed* (``st_mode``, ``st_uid``) put otherwise."""
         real = os.lstat
@@ -576,7 +577,7 @@ class SetAsideTest(TestCase):
         # with O_NONBLOCK.
         state.directory()
         os.mkfifo(self.root / "s" / "thing")
-        pipe = self.root / "s" / "thing.aside"
+        pipe: Path = self.root / "s" / "thing.aside"
 
         def release() -> None:
             # Lets a reader that is waiting go, if the test has failed.

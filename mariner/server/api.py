@@ -462,6 +462,7 @@ def note_status(
     What is remembered of the print (its layer, its pace, its place in the
     history) moves on with it. The printer is not asked anything more.
     """
+    print_details: Dict[str, Any]
     sliced_model_file: Optional[SlicedModelFile] = None
     if print_status.state not in (PrinterState.IDLE, PrinterState.CLOSED):
         sliced_model_file = _read_selected_file(selected_file)
@@ -784,7 +785,7 @@ def printed_files() -> Response:
 
 # A file that came longer ago than this, and before the last print, is not
 # offered on the dashboard any more.
-_RECEIVED_WITHIN_SECS = 24 * 3600
+_RECEIVED_WITHIN_SECS: int = 24 * 3600
 # No more than these are opened to find one that can be printed.
 _LOOKED_AT = 5
 
@@ -1184,6 +1185,7 @@ def move() -> Response:
     destination = resolve_entry_in_files_directory(str(parent / name))
     if destination is None:
         abort(400)
+    root = None
     try:
         with _guard_for_this_request()(path):
             move_entry(path, destination)
@@ -1309,6 +1311,7 @@ def show_layer_picture() -> Response:
     layer = request.args.get("layer", type=int)
     if layer is None or layer < 1 or not os.path.isfile(path):
         abort(400)
+    picture = None
     try:
         picture = layer_picture.draw(path, layer - 1)
     except layer_picture.Later:
@@ -1384,6 +1387,7 @@ def _started_or_waiting(filename: str) -> Optional[Response]:
 
 @api.route("/printer/command/<command>", methods=["POST"])
 def printer_command(command: str) -> Union[str, Response]:
+    printer_command = None
     try:
         printer_command = PrinterCommand(command)
     except ValueError:

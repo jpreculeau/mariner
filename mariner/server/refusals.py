@@ -8,7 +8,14 @@ import json
 import logging
 import threading
 import time
-from typing import Dict, Hashable, Mapping, Optional, Tuple
+from typing import (
+    Dict,
+    FrozenSet,
+    Hashable,
+    Mapping,
+    Optional,
+    Tuple,
+)
 from urllib.parse import urlsplit
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -60,7 +67,7 @@ said = Sparingly()
 
 # What a browser, a player of sound or video or a reader of feeds says
 # with a request, and a slicer has no cause to.
-NOT_SAID_BY_SLICERS = frozenset(
+NOT_SAID_BY_SLICERS: FrozenSet[str] = frozenset(
     ("accept-language", "range", "icy-metadata", "purpose", "sec-purpose")
 )
 

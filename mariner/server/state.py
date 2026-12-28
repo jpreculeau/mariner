@@ -13,7 +13,7 @@ import secrets
 import stat
 import tempfile
 from pathlib import Path
-from typing import Iterator, List, Optional, Tuple
+from typing import Any, Iterator, List, Optional, Tuple, cast
 
 from mariner import config
 
@@ -141,15 +141,16 @@ def directory() -> Path:
 
     chosen = config.state_directory_to_write(_FALLBACKS, usable)
     if chosen is not None:
-        _directory = Path(chosen)
+        made = Path(chosen)
+        _directory = made
         if len(asked) == 1:
             _makeshift = False
-            return _directory
+            return made
         _makeshift = was_there
         logger.warning(
             "Not keeping settings in %r; using %r%s",
             wanted,
-            str(_directory),
+            str(made),
             (
                 ". What was kept there cannot be read: Meepearl's page "
                 "stays shut until that folder belongs to the account "
@@ -158,17 +159,18 @@ def directory() -> Path:
                 else ""
             ),
         )
-        return _directory
-    _directory = Path(tempfile.mkdtemp(prefix="mariner-state-"))
+        return made
+    made = Path(tempfile.mkdtemp(prefix="mariner-state-"))
+    _directory = made
     _makeshift = True
     logger.warning(
         "Not keeping settings in %r; using %r, which does not outlast a "
         "restart of the computer. Meepearl's page stays shut until it has "
         "a folder to keep its password in",
         wanted,
-        str(_directory),
+        str(made),
     )
-    return _directory
+    return made
 
 
 def _checked(name: str) -> str:
@@ -340,7 +342,8 @@ def since(name: str) -> Optional[float]:
         _checked(name)
         return None
     try:
-        return os.lstat(folder / _checked(name)).st_ctime
+        # The type checker does not know of st_ctime.
+        return cast(Any, os.lstat(folder / _checked(name))).st_ctime
     except OSError:
         return None
 

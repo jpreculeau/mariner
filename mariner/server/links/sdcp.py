@@ -49,20 +49,20 @@ CONNECT_SECS = 4.0
 ANSWER_SECS = 6.0
 # A piece of a file, on a slow Wi-Fi.
 PIECE_SECS = 60.0
-PIECE_BYTES = 1024 * 1024
+PIECE_BYTES: int = 1024 * 1024
 # What it says of itself takes a few thousand bytes.
-MOST_BYTES = 64 * 1024
+MOST_BYTES: int = 64 * 1024
 # It may tell other things before it answers, as many as this.
 MOST_MESSAGES = 50
 # No number it tells is larger.
 MOST = 10_000_000
 LONGEST_NAME = 255
-DISCOVERY_PORT = constants.DEFAULT_DISCOVERY_PORT
+DISCOVERY_PORT: int = constants.DEFAULT_DISCOVERY_PORT
 NAMED_WITHIN_SECS = 1.0
 ASKED_AGAIN_SECS = 60.0
-_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_NAME: re.Pattern[str] = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
-_STATES = {
+_STATES: Dict[Doing, PrinterState] = {
     Doing.HOMING: PrinterState.STARTING_PRINT,
     Doing.DROPPING: PrinterState.PRINTING,
     Doing.EXPOSURING: PrinterState.PRINTING,
@@ -219,6 +219,7 @@ async def _not_followed(*_: object) -> None:
 async def _post(
     session: aiohttp.ClientSession, url: str, form: aiohttp.FormData
 ) -> Tuple[int, Dict[str, Any]]:
+    # pyre-ignore[16]: pyre does not see what aiohttp has under a condition.
     async with session.post(url, data=form, allow_redirects=False) as answer:
         body = b""
         async for part in answer.content.iter_any():
@@ -232,7 +233,8 @@ class SdcpPrinter:
     """A printer that speaks SDCP, as ``printer_access`` uses one."""
 
     def __init__(self, address: str, port: int = constants.DEFAULT_SERVER_PORT) -> None:
-        self._address, self._port = address, port
+        self._address: str = address
+        self._port: int = port
         self._selected = ""
 
     def __enter__(self) -> "SdcpPrinter":
@@ -251,11 +253,11 @@ class SdcpPrinter:
         """
 
         try:
-            ip = resolve(self._address)
+            ip: str = resolve(self._address)
         except (NotAPrinterAddress, OSError) as error:
             logger.debug("There is no printer at that address: %r", error)
             raise CommandNotSent("") from error
-        mainboard = _mainboard_at(self._address, ip)
+        mainboard: str = _mainboard_at(self._address, ip)
 
         async def connected() -> T:
             begun = False
@@ -271,6 +273,7 @@ class SdcpPrinter:
                         ws = await session.ws_connect(
                             f"ws://{ip}:{self._port}" f"{constants.WEBSOCKET_PATH}",
                             max_msg_size=MOST_BYTES,
+                            # pyre-ignore[28]: pyre does not see the fields of attrs.
                             timeout=aiohttp.ClientWSTimeout(ws_close=1.0),
                         )
                     async with ws, asyncio.timeout(ANSWER_SECS):

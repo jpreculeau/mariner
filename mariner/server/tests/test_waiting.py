@@ -3,7 +3,7 @@ import pathlib
 import tempfile
 import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -36,7 +36,10 @@ PRINTING = PrintStatus(state=PrinterState.PRINTING, counters_seen=True)
 
 
 class WaitingTest(TestCase):
+
     def setUp(self) -> None:
+        # What a file on its way to the printer is told, once it is there.
+        self.refused = False
         self.warned = expect_warnings(
             self,
             "mariner.server.waiting",
@@ -457,7 +460,7 @@ class WaitingTest(TestCase):
     def _at_the_last_moment(self, happens: Any, why: str, heater: str = "off") -> None:
         self._wait()
         self._warm_enough()
-        launch = waiting._launch
+        launch: Callable[..., None] = waiting._launch
 
         def and_then(wait: Any) -> None:
             happens()
@@ -518,6 +521,8 @@ class WaitingTest(TestCase):
 
     def _over_the_network(self) -> Tuple[threading.Event, threading.Event]:
         """When the file is on its way, and what lets it arrive."""
+        going: threading.Event
+        arrives: threading.Event
         going, arrives = threading.Event(), threading.Event()
 
         def send(path: Any, told: Any) -> None:
@@ -637,10 +642,12 @@ class WaitingTest(TestCase):
 
     def test_given_up_as_it_is_launched(self) -> None:
         going, arrives = self._over_the_network()
-        wait = self._wait()
+        wait: str = self._wait()
         said: List[Any] = []
-        cancels = threading.Thread(target=lambda: said.append(self._cancel(wait)))
-        launch = printer_access.launch
+        cancels: threading.Thread = threading.Thread(
+            target=lambda: said.append(self._cancel(wait))
+        )
+        launch: Callable[..., Tuple[str, bool]] = printer_access.launch
 
         def slowly(*args: Any) -> Any:
             cancels.start()
@@ -670,8 +677,8 @@ class WaitingTest(TestCase):
 
     def test_given_up_on_its_way_when_it_is_too_late(self) -> None:
         self._over_the_network()[1].set()
-        wait = self._wait()
-        commit = sending.commit
+        wait: str = self._wait()
+        commit: Callable[[], None] = sending.commit
 
         def too_late() -> None:
             commit()
@@ -708,9 +715,9 @@ class WaitingTest(TestCase):
         self._refused(self._cancel(wait), "wait_over")
 
     def test_giving_it_up_while_it_is_looked_at(self) -> None:
-        wait = self._wait()
+        wait: str = self._wait()
         self._warm_enough()
-        launch = waiting._launch
+        launch: Callable[..., None] = waiting._launch
 
         def and_then(which: Any) -> None:
             self._cancel(wait)

@@ -19,6 +19,7 @@
 
 import datetime
 import pathlib
+from typing import Dict, List, Union
 
 project = "Meepearl"
 # Luiz Ribeiro started this project and its documentation in 2020;
@@ -57,7 +58,7 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "fr"]
 # What the template of the breadcrumbs (_templates/breadcrumbs.html) needs to
 # link a page to the same page of the other language: the pages the other tree
 # has, and where it is from the page. A page it does not have sends to its index.
-html_context = {
+html_context: Dict[str, Union[List[str], str]] = {
     "other_language_name": "Français",
     "other_language_dir": "fr/",
     "other_language_pages": sorted(

@@ -30,7 +30,7 @@ _OVER_THE_NETWORK: Dict[str, Tuple[str, str]] = {
     "anycubic": ("mariner.server.links.anycubic", "AnycubicPrinter"),
 }
 # Of the kinds of file Meepearl reads, those printed where it is not said here.
-_CHITU = frozenset({".ctb", ".cbddlp", ".fdg", ".photon"})
+_CHITU: FrozenSet[str] = frozenset({".ctb", ".cbddlp", ".fdg", ".photon"})
 # Those that are asked what they do, and told nothing.
 WATCHED = ("sdcp_first", "halot", "anycubic")
 _PRINTS: Dict[str, FrozenSet[str]] = {
@@ -38,7 +38,7 @@ _PRINTS: Dict[str, FrozenSet[str]] = {
     "prusa_sl1": frozenset({".sl1", ".sl1s"}),
     **dict.fromkeys(WATCHED, frozenset()),
 }
-KINDS = (SERIAL, *_OVER_THE_NETWORK)
+KINDS: Tuple[str, ...] = (SERIAL, *_OVER_THE_NETWORK)
 # Those that may ask for a password.
 WITH_PASSWORD = ("prusa_sl1", "halot")
 _LONGEST_ADDRESS = 253

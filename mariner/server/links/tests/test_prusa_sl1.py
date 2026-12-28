@@ -1,6 +1,6 @@
 import pathlib
 import tempfile
-from typing import Any
+from typing import Any, Callable, List
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -176,7 +176,8 @@ class PrusaSl1Test(TestCase):
 
     def test_an_answer_lost_as_it_begins(self) -> None:
         self.printer.send(self.file, lambda *_: True)
-        real, lost = self.printer.get_print_status, [UnexpectedPrinterResponse("")]
+        real: Callable[[], object] = self.printer.get_print_status
+        lost: List[UnexpectedPrinterResponse] = [UnexpectedPrinterResponse("")]
 
         def status() -> Any:
             if lost:
@@ -204,7 +205,7 @@ class PrusaSl1Test(TestCase):
         expect(self.fake.state).to_equal("Stopped")
 
     def test_the_print_it_tells_of_is_the_one_asked_about(self) -> None:
-        real = self.printer._ask
+        real: Callable[[str, str], object] = self.printer._ask
 
         def ask(method: str, path: str) -> Any:
             if path == "/api/v1/job":

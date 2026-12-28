@@ -10,7 +10,7 @@ import struct
 import tempfile
 import time
 from contextlib import contextmanager
-from typing import Any, Dict, Iterator, List, Tuple, cast
+from typing import Any, Callable, Dict, Iterator, List, Tuple, cast
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import Mock, patch
 
@@ -314,7 +314,7 @@ class SDCPBridgeTest(TestCase):
         store = HistoryStore(pathlib.Path(tempfile.gettempdir()) / "watched.json")
         uploads = Mock(spec=UploadManager)
         uploads.is_transferring.return_value = False
-        service = SDCPService.__new__(SDCPService)
+        service: SDCPService = SDCPService.__new__(SDCPService)
         service._bridge = self.bridge
         service._uploads = uploads
         service._recorder = PrintRecorder(store)
@@ -835,11 +835,11 @@ class SDCPBridgeTest(TestCase):
 
     def test_delete_does_not_hold_the_printer_while_a_folder_is_removed(self) -> None:
         self.fs.create_file("/mnt/usb_share/batch/a.ctb", contents=b"x")
-        held = []
-        real_rmtree = shutil.rmtree
+        held: List[bool] = []
+        real_rmtree: Callable[..., None] = cast(Callable[..., None], shutil.rmtree)
 
         def rmtree(path: Any, *args: Any, **kwargs: Any) -> None:
-            held.append(printer_access._change_lock._is_owned())
+            held.append(cast(Any, printer_access._change_lock)._is_owned())
             real_rmtree(path, *args, **kwargs)
 
         with patch("mariner.server.providers.sdcp.bridge.shutil.rmtree", rmtree):
@@ -1199,7 +1199,7 @@ class UploadManagerTest(TestCase):
         # A serial conversation can take seconds; holding the lock across it
         # would freeze every connected client.
         manager: Any = None
-        observed = []
+        observed: List[bool] = []
 
         @contextmanager
         def unless_in_use(path: pathlib.Path) -> Iterator[None]:
@@ -1458,7 +1458,7 @@ class UploadManagerTest(TestCase):
         self,
     ) -> None:
         self.fs.create_file("/mnt/usb_share/model.ctb", contents=b"old")
-        asked = []
+        asked: List[Any] = []
 
         @contextmanager
         def guard(path: Any) -> Iterator[None]:
@@ -1806,7 +1806,9 @@ class ServiceUploadTest(IsolatedAsyncioTestCase):
     async def test_the_address_of_the_client_goes_with_each_chunk(self) -> None:
         service = SDCPService.__new__(SDCPService)
         service._uploads = Mock(spec=UploadManager)
-        service._uploads.handle_chunk.return_value = uploads.ChunkResult(ok=True)
+        cast(Mock, service._uploads.handle_chunk).return_value = uploads.ChunkResult(
+            ok=True
+        )
 
         async def run_now(function: Any, *args: Any) -> Any:
             return function(*args)
@@ -1818,7 +1820,7 @@ class ServiceUploadTest(IsolatedAsyncioTestCase):
             )
             await service._handle_upload(cast(Any, request))
 
-        sent = service._uploads.handle_chunk.call_args.kwargs
+        sent = cast(Mock, service._uploads.handle_chunk).call_args.kwargs
         expect(sent["client"]).to_equal("192.168.1.20")
         expect(sent["upload_uuid"]).to_equal("default")
         expect(sent["data"]).to_equal(b"AAAA")
@@ -1847,10 +1849,10 @@ class ServiceOddMessagesTest(IsolatedAsyncioTestCase):
                 await service._handle_text(cast(Any, socket), text)
 
     async def test_inner_data_that_is_not_an_object_counts_as_empty(self) -> None:
-        service = SDCPService.__new__(SDCPService)
+        service: SDCPService = SDCPService.__new__(SDCPService)
 
         async def noop(*args: Any) -> None:
-            service._seen.append(args[2])
+            cast(Any, service)._seen.append(args[2])
 
         service._seen = []  # type: ignore[attr-defined]
         service._dispatch = noop  # type: ignore[method-assign]
@@ -1984,7 +1986,8 @@ class ServiceCrossSiteTest(IsolatedAsyncioTestCase):
         application = service._application()
         expect(list(application.middlewares)).to_equal([refuse_other_sites])
         paths = sorted(
-            route.resource.canonical for route in application.router.routes()
+            none_throws(route.resource).canonical
+            for route in application.router.routes()
         )
         expect(len(paths) >= 3).to_equal(True)
 
@@ -2052,7 +2055,7 @@ class ServiceHousekeepingTest(IsolatedAsyncioTestCase):
         async def run_now(function: Any, *args: Any) -> Any:
             return function(*args)
 
-        service._in_executor = run_now
+        service._in_executor = cast(Any, run_now)
         return service
 
     async def test_unfinished_transfers_are_dropped_with_no_client_connected(
@@ -2089,7 +2092,7 @@ class ServiceHousekeepingTest(IsolatedAsyncioTestCase):
     async def test_the_service_reads_the_firmware_version_as_it_starts(self) -> None:
         service = self._service()
         service._bridge = Mock(spec=PrinterBridge)
-        runner = Mock()
+        runner: Mock = Mock()
         runner.cleanup = Mock(wraps=_no_reply)
 
         async def http_started(port: int) -> Any:

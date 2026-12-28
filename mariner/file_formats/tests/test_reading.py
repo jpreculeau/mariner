@@ -1,7 +1,7 @@
 import struct
 import tempfile
 from dataclasses import dataclass
-from typing import Any, List
+from typing import Any, BinaryIO, List, cast
 from unittest import TestCase
 
 from pyexpect import expect
@@ -312,7 +312,8 @@ class ReadLayerEndsTest(TestCase):
         # which other requests waited.
         count = 20_000
         file = _CountingFile(self._file([(10, 5)] * count, tail=100))
-        expect(reading.read_layer_ends(file, _Layer, 4, count)).to_equal([15] * count)
+        ends = reading.read_layer_ends(cast(BinaryIO, file), _Layer, 4, count)
+        expect(ends).to_equal([15] * count)
         expect(file.reads <= 10).to_equal(True)
 
     def test_a_long_table_is_not_held_whole_in_memory(self) -> None:

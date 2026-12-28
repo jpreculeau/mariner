@@ -5,7 +5,7 @@ import pwd
 import stat
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Dict, List, MutableMapping, Optional, Tuple
+from typing import Any, Callable, Dict, List, MutableMapping, Optional, Tuple, cast
 
 import ipaddress
 import re
@@ -103,7 +103,7 @@ def _load_drop_in(path: str, owner_uid: int) -> Tuple[Optional[Dict[str, Any]], 
         if file is None:
             os.close(descriptor)
     try:
-        return toml.loads(text), ""
+        return cast(Dict[str, Any], toml.loads(text)), ""
     except Exception as error:  # the library raises more than its own error
         return None, f"it is not TOML ({_written_out(error)})"
 
@@ -253,7 +253,7 @@ def _get_config() -> MutableMapping[str, object]:
     settings: Dict[str, Any] = {}
     for filename in base:
         with open(filename, "r") as file:
-            settings = toml.loads(file.read())
+            settings = cast(Dict[str, Any], toml.loads(file.read()))
     for _, sets in read:
         settings = _merged(settings, sets)
     _passed_over[:] = lines
@@ -465,7 +465,9 @@ def get_host_commands_from_internet() -> bool:
     return _internet().get("host_commands", False) is True
 
 
-_A_NAME = re.compile(r"(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
+_A_NAME: re.Pattern[str] = re.compile(
+    r"(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}"
+)
 DEFAULT_PUBLIC_PORT = 443
 
 

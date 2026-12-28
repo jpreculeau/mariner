@@ -11,7 +11,7 @@ from mariner.file_formats.tests.drawing import Box, ctb_file, draw
 from mariner.server import supports
 from mariner.server.supports import Stretch, find_stretch
 
-TESTS = pathlib.Path(__file__).parents[2] / "file_formats" / "tests"
+TESTS: pathlib.Path = pathlib.Path(__file__).parents[2] / "file_formats" / "tests"
 
 RAFT: List[Box] = [(20, 20, 380, 280)]
 

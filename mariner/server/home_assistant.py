@@ -153,7 +153,7 @@ _NUMBERS = {
 _USUAL_PORT = 8123
 _LONGEST_ADDRESS = 200
 # As a header carries it: nothing in it can end the line.
-_TOKEN = re.compile(r"[A-Za-z0-9._~+/=-]{1,2000}")
+_TOKEN: re.Pattern[str] = re.compile(r"[A-Za-z0-9._~+/=-]{1,2000}")
 # The kinds of entity each setting may name.
 _KINDS = {
     "notify": ("notify",),
@@ -179,7 +179,7 @@ _TIMEOUT_SECS = 10.0
 AGAIN_AFTER_SECS: Tuple[float, ...] = (10.0, 60.0)
 HELD_AT_MOST = 50
 # Of an answer that is read: what a sensor says takes a few hundred bytes.
-_LONGEST_ANSWER = 64 * 1024
+_LONGEST_ANSWER: int = 64 * 1024
 
 
 class NotValid(ValueError):

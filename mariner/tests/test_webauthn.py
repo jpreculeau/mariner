@@ -2,7 +2,7 @@
 and believed only when everything in it holds."""
 
 import json
-from typing import Any
+from typing import Any, Tuple
 from unittest import TestCase
 
 from pyexpect import expect
@@ -18,7 +18,7 @@ from mariner.tests.authenticator import (
     cbor,
 )
 
-ORIGINS = (ORIGIN,)
+ORIGINS: Tuple[str] = (ORIGIN,)
 
 
 def _refused(test: TestCase, code: str, call: Any, *given: Any, **named: Any) -> None:
@@ -111,7 +111,7 @@ class RegisteredTest(TestCase):
 
     def test_a_challenge_is_new_each_time(self) -> None:
         expect(len(self.challenge)).to_equal(43)
-        expect(webauthn.new_challenge()).not_to_equal(self.challenge)
+        expect(webauthn.new_challenge()).different(self.challenge)
 
     def test_a_key_of_each_kind_is_taken(self) -> None:
         for kind, algorithm in (("es256", -7), ("eddsa", -8), ("rs256", -257)):

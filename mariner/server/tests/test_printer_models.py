@@ -1,7 +1,7 @@
 import json
 import tempfile
 import threading
-from typing import Any, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Tuple
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -208,7 +208,8 @@ class PrinterModelsTest(TestCase):
     def test_the_list_and_the_one_in_use_change_together_or_not_at_all(self) -> None:
         self._add(a_model())
         self._use(a_model())
-        write = state.write
+        write: Callable[..., None] = state.write
+        full: str
         for full in ("printer_models.json", "settings.json"):
 
             def fails(name: str, *more: Any) -> None:

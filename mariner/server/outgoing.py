@@ -13,7 +13,7 @@ from urllib.parse import SplitResult
 
 from mariner.server import provenance
 
-_HOST = re.compile(r"[a-z0-9]([a-z0-9._-]*[a-z0-9])?")
+_HOST: re.Pattern[str] = re.compile(r"[a-z0-9]([a-z0-9._-]*[a-z0-9])?")
 
 
 class Problem(Exception):

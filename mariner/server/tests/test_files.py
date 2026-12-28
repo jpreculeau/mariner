@@ -2,7 +2,7 @@ import os
 import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, List, Tuple
 from unittest.mock import patch
 
 from pyexpect import expect
@@ -482,7 +482,7 @@ class ReplacingTest(TestCase):
         self.setUpPyfakefs(additional_skip_names=["importlib.metadata"])
         self.fs.create_file("/data/model.ctb", contents=b"old")
 
-    def _names(self) -> list:
+    def _names(self) -> List[str]:
         return sorted(os.listdir("/data"))
 
     def test_moves_the_new_contents_into_place(self) -> None:
@@ -511,7 +511,7 @@ class ReplacingTest(TestCase):
             first.write_bytes(b"AAAA")
             with replacing(destination) as second:
                 second.write_bytes(b"BBBB")
-                expect(first).not_to_equal(second)
+                expect(first).different(second)
                 expect(first.read_bytes()).to_equal(b"AAAA")
             expect(destination.read_bytes()).to_equal(b"BBBB")
         # The last one to finish wins, whole.
@@ -526,7 +526,7 @@ class ReplacingTest(TestCase):
         expect((Path("/data") / name).read_bytes()).to_equal(b"new")
 
     def test_the_guard_wraps_the_final_move(self) -> None:
-        events = []
+        events: List[Tuple[str, Path, bytes]] = []
 
         @contextmanager
         def guard(path: Path) -> Iterator[None]:
@@ -564,9 +564,9 @@ class RealFilesystemReplacingTest(TestCase):
         import tempfile
 
         with tempfile.TemporaryDirectory() as directory:
-            destination = Path(directory) / "model.ctb"
-            barrier = threading.Barrier(2)
-            errors = []
+            destination: Path = Path(directory) / "model.ctb"
+            barrier: threading.Barrier = threading.Barrier(2)
+            errors: List[Exception] = []
 
             def upload(byte: bytes) -> None:
                 try:
@@ -620,7 +620,7 @@ class ScratchFilesTest(TestCase):
         second = scratch_path_beside(Path("/mnt/usb_share/sub/model.ctb"))
         expect(first.parent).to_equal(Path("/mnt/usb_share/sub"))
         expect(is_scratch_file(first.name)).to_equal(True)
-        expect(first).not_to_equal(second)
+        expect(first).different(second)
 
     def test_remove_stale_scratch_files(self) -> None:
         self.fs.create_file("/mnt/usb_share/.upload-aaaa.part", contents=b"x")
