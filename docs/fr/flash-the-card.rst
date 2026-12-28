@@ -3,7 +3,7 @@ Préparer la carte microSD
 
 À la fin de cette page, le Raspberry Pi démarrera depuis une carte qui contient
 Raspberry Pi OS, il aura rejoint votre réseau, et vous aurez ouvert une session
-dessus avec ``ssh``. La page suivante y installe Mariner.
+dessus avec ``ssh``. La page suivante y installe Meepearl.
 
 Le système à mettre sur la carte
 --------------------------------
@@ -11,8 +11,8 @@ Le système à mettre sur la carte
 Utilisez **Raspberry Pi OS Lite (64-bit)**, basé sur Debian 13 (``trixie``) : le
 Raspberry Pi tourne sans écran, la version Lite suffit donc, et la version
 complète convient aussi. Dans Raspberry Pi Imager, il se trouve sous *Raspberry
-Pi OS (other)* (les autres versions de Raspberry Pi OS). Le paquet de Mariner
-est fait pour ``trixie`` et pour ``bookworm``, et les parties de Mariner qui
+Pi OS (other)* (les autres versions de Raspberry Pi OS). Le paquet de Meepearl
+est fait pour ``trixie`` et pour ``bookworm``, et les parties de Meepearl qui
 obtiennent un certificat et mettent en place un pare-feu ont besoin de Debian 13
 ou d'un système qui en dérive : ``trixie`` est le choix qui ne laisse rien de
 côté. Le système 64 bits est celui qui prend le paquet ``arm64``.
@@ -30,13 +30,13 @@ ces quatre éléments, car les pages suivantes s'appuient dessus :
      - Pourquoi les pages suivantes en ont besoin
    * - Le nom d'hôte
      - Il donne le nom par lequel vous joignez le Raspberry Pi : un Raspberry Pi
-       nommé ``printer`` se joint à l'adresse ``printer.local``. La page de Mariner est
+       nommé ``printer`` se joint à l'adresse ``printer.local``. La page de Meepearl est
        alors à ``https://printer.local:5443/`` (voir :doc:`HTTPS <https>`), et
        vous tapez ce nom dans ``ssh``.
    * - Le compte (un nom d'utilisateur et un mot de passe)
      - C'est le compte avec lequel vous vous connectez par ``ssh``, et celui
        dont ``sudo`` demande le mot de passe dans les commandes des pages
-       suivantes. Ne l'appelez pas ``mariner`` : le paquet de Mariner crée
+       suivantes. Ne l'appelez pas ``mariner`` : le paquet de Meepearl crée
        lui-même un compte de ce nom, et ne fonctionnera pas sous un compte que
        vous auriez créé.
    * - Le réseau Wi-Fi (son nom, son mot de passe et son pays)

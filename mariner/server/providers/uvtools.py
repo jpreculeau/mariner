@@ -6,9 +6,9 @@ UVTools sends raw binary file bodies (not multipart) and substitutes
 the HTTP status code, so successful responses return 200 with a short
 JSON body.
 
-Recommended UVTools configuration for Mariner
+Recommended UVTools configuration for Meepearl
 ----------------------------------------------
-Host : <Mariner IP>
+Host : <Meepearl IP>
 Port : the one in the clear, under ``[http]`` (5050 when no configuration
        sets one): not the port of the page over HTTPS
 Extensions : ctb;cbddlp;fdg;photon
@@ -368,7 +368,7 @@ class UVToolsProvider(NetworkPrintProvider):
 
     def _printer_info(self) -> Union[str, Response]:
         info = {
-            "name": config.get_printer_display_name() or "Mariner",
+            "name": config.get_printer_display_name() or "Meepearl",
             "extensions": list(printed_extensions()),
         }
 

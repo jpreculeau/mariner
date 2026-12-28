@@ -1,7 +1,7 @@
-"""What Mariner keeps from one start to the next, and nobody else reads.
+"""What Meepearl keeps from one start to the next, and nobody else reads.
 
 The key that signs sessions, the password's hash, the settings changed
-from the page. All in one folder of the account Mariner runs under,
+from the page. All in one folder of the account Meepearl runs under,
 closed to every other: what is there says who may drive the printer.
 """
 
@@ -40,7 +40,7 @@ _unkept_for_a_read = False
 NOT_WRITTEN = {
     "code": "state_not_written",
     "title": "Not Kept",
-    "description": "Mariner could not keep this: the folder it keeps its "
+    "description": "Meepearl could not keep this: the folder it keeps its "
     "password and settings in cannot be written. The drive may be full or "
     "read-only. Nothing was changed.",
 }
@@ -62,7 +62,7 @@ def is_makeshift() -> bool:
     must not open the door: see ``mariner.server.auth``.
     """
     if _directory is not None:
-        # Looked at each time: given to another account while Mariner
+        # Looked at each time: given to another account while Meepearl
         # runs, by a restore say, it is out of reach from then on.
         return _makeshift or not _still_usable(_directory)
     # Not yet looked for, and not made for the sake of asking: the one
@@ -123,11 +123,11 @@ def directory() -> Path:
 
     The one the configuration names; failing that one in the home of the
     account; failing that one that lasts until the computer restarts, so
-    that Mariner starts all the same.
+    that Meepearl starts all the same.
     """
     global _directory, _makeshift
     if _directory is not None:
-        # Even gone: another is not taken in its place while Mariner
+        # Even gone: another is not taken in its place while Meepearl
         # runs (see ``is_makeshift``).
         return _directory
     wanted = config.get_state_directory()
@@ -151,9 +151,9 @@ def directory() -> Path:
             wanted,
             str(_directory),
             (
-                ". What was kept there cannot be read: Mariner's page "
+                ". What was kept there cannot be read: Meepearl's page "
                 "stays shut until that folder belongs to the account "
-                "Mariner runs under and can be written"
+                "Meepearl runs under and can be written"
                 if was_there
                 else ""
             ),
@@ -163,7 +163,7 @@ def directory() -> Path:
     _makeshift = True
     logger.warning(
         "Not keeping settings in %r; using %r, which does not outlast a "
-        "restart of the computer. Mariner's page stays shut until it has "
+        "restart of the computer. Meepearl's page stays shut until it has "
         "a folder to keep its password in",
         wanted,
         str(_directory),
@@ -187,7 +187,7 @@ def _existing() -> Optional[Path]:
     The one that is found is the one in use from then on, as if
     something had been kept in it: at a start where everything is
     already kept, nothing is written for a long time, and what holds
-    while Mariner runs (see ``is_makeshift``) must hold all the same.
+    while Meepearl runs (see ``is_makeshift``) must hold all the same.
     """
     global _directory, _makeshift
     if _directory is not None:
@@ -453,7 +453,7 @@ def session_key() -> bytes:
     """The key sessions are signed with, the same at every start.
 
     Made the first time. A page left open then goes on working after
-    Mariner restarts, and whoever is signed in stays so.
+    Meepearl restarts, and whoever is signed in stays so.
     """
     global _unkept_key, _unkept_for_a_read
     if _unkept_key is not None and not _unkept_for_a_read:
@@ -493,7 +493,7 @@ def new_session_key() -> bytes:
         write("session.key", key)
         _unkept_key = None
     except OSError as error:
-        # Sessions then end when Mariner stops, as they used to. The one
+        # Sessions then end when Meepearl stops, as they used to. The one
         # that is kept, which this one replaces, is not read back.
         logger.warning("The key of sessions could not be kept: %s", error)
         _unkept_key = key

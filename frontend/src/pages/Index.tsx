@@ -49,13 +49,13 @@ type PrintCommand = "pause_print" | "resume_print" | "cancel_print";
 const isUnderWay = (state: string) =>
   ["printing", "paused"].includes(mapPrinterState(state));
 
-/** How far a print was when it, or Mariner, was last heard of. */
+/** How far a print was when it, or Meepearl, was last heard of. */
 function LostSight({
   seen,
   unreachable,
 }: {
   seen: LastSeen;
-  /** It is Mariner that does not answer, and not the printer. */
+  /** It is Meepearl that does not answer, and not the printer. */
   unreachable: boolean;
 }) {
   const { t, clock } = useI18n();
@@ -118,11 +118,11 @@ export default function Index() {
   const { data, dataUpdatedAt, isLoading, error } = usePrintStatus(5000);
 
   const status: PrinterStatus = data ? mapPrinterState(data.state) : "offline";
-  // Mariner itself did not answer.
+  // Meepearl itself did not answer.
   const unanswered = Boolean(error || !data);
 
   // The last finished print, shown only when nothing is printing now.
-  // Asked again and again: Mariner writes a print down some seconds after
+  // Asked again and again: Meepearl writes a print down some seconds after
   // the printer is seen ready, so the first answer may miss it.
   const { data: lastPrint } = useQuery({
     queryKey: ["lastPrint"],
@@ -234,7 +234,7 @@ export default function Index() {
   }
 
   if (error || !data) {
-    // Mariner itself did not answer: not the same as a printer that does
+    // Meepearl itself did not answer: not the same as a printer that does
     // not, and not the same thing to check.
     return (
       <div className="container pb-6 pt-1 lg:pt-6">

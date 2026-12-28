@@ -1,10 +1,10 @@
 """Holding when strangers lean on the door.
 
-Reached from the Internet, Mariner is spoken to by whoever finds it. It
+Reached from the Internet, Meepearl is spoken to by whoever finds it. It
 cannot be kept from being leaned on; it can be kept from falling, and its
 owner from being shut out at home:
 
-- the Internet holds only part of the connections Mariner takes at once,
+- the Internet holds only part of the connections Meepearl takes at once,
   and one address of it a small share: the local network always finds
   room;
 - one address, and the Internet as a whole, open only so many new
@@ -25,7 +25,7 @@ from typing import Dict, Iterable, List, Optional
 from mariner.server import provenance
 
 # Connections held at once: from the whole Internet, well under half of
-# what Mariner takes (``mariner.server.CONNECTION_LIMIT``), and from one
+# what Meepearl takes (``mariner.server.CONNECTION_LIMIT``), and from one
 # address of it (a browser opens six).
 FROM_INTERNET = 24
 PER_ADDRESS = 8
@@ -39,19 +39,19 @@ FIRST_REQUEST_SECS = 10.0
 IDLE_SECS = 30.0
 # How long what was asked for can go unread, not a byte of it, before
 # its reader is taken for gone: on the local network, and from the
-# Internet, where what waits on a reader is one of the few threads Mariner
+# Internet, where what waits on a reader is one of the few threads Meepearl
 # answers with.
 STALLED_SECS = 60.0
 STALLED_FROM_INTERNET_SECS = 3.0
 # How many requests one connection from the Internet has answered of those
 # it sent in one go; it is closed after them. A browser sends one at a
-# time. A packet can hold a hundred, each for the largest thing Mariner
+# time. A packet can hold a hundred, each for the largest thing Meepearl
 # serves, from a reader that then reads nothing.
 ASKED_AT_ONCE = 4
 
 
 class Door:
-    """Who comes in. One for all the ports Mariner listens on."""
+    """Who comes in. One for all the ports Meepearl listens on."""
 
     def __init__(self) -> None:
         # When each address of the Internet last knocked, and was let in.

@@ -2,7 +2,7 @@ Imprimantes prises en charge
 ============================
 
 Notre communauté a confirmé que les imprimantes suivantes fonctionnent avec
-Mariner :
+Meepearl :
 
 - Anycubic Photon
 - Elegoo Mars
@@ -19,14 +19,14 @@ Mariner :
 - Peopoly Phenom L
 - EPAX E10/X10
 
-D'autres imprimantes fonctionnent probablement avec Mariner, sans aucune
-modification du logiciel. Dites-nous si vous réussissez à utiliser Mariner avec
+D'autres imprimantes fonctionnent probablement avec Meepearl, sans aucune
+modification du logiciel. Dites-nous si vous réussissez à utiliser Meepearl avec
 une autre imprimante !
 
 Imprimantes jointes par le réseau
 ---------------------------------
 
-Mariner peut aussi parler à une imprimante qui a sa propre connexion au réseau, sans câble
+Meepearl peut aussi parler à une imprimante qui a sa propre connexion au réseau, sans câble
 entre les deux. **Cette liaison n'a encore été essayée sur aucune vraie imprimante** : les
 échanges suivent le protocole publié et sont vérifiés contre une imprimante simulée. Restez à côté
 de la vôtre pour la première impression, et dites-nous ce qu'il en a été.
@@ -44,7 +44,7 @@ de la vôtre pour la première impression, et dites-nous ce qu'il en a été.
    * - Odyssey
      - ``"odyssey"``
      - Celles qui utilisent `Odyssey <https://github.com/Open-Resin-Alliance/Odyssey>`_, le micrologiciel
-       libre de l'Open Resin Alliance, sur le port 12357. Elles impriment des fichiers ``.sl1``, et Mariner ne prend alors que ceux-là
+       libre de l'Open Resin Alliance, sur le port 12357. Elles impriment des fichiers ``.sl1``, et Meepearl ne prend alors que ceux-là
    * - Prusa SL1 et SL1S
      - ``"prusa_sl1"``
      - Celles de Prusa, par leur propre interface de réseau. La SL1 imprime des fichiers ``.sl1``, et la SL1S des
@@ -56,14 +56,14 @@ de la vôtre pour la première impression, et dites-nous ce qu'il en a été.
 Choisissez-le dans les réglages de la page (voir :doc:`screens`) ou dans :doc:`le fichier de
 configuration <configuration>`. Ensuite :
 
-- l'imprimante imprime depuis sa propre mémoire. Mariner lui envoie d'abord le fichier, ce
+- l'imprimante imprime depuis sa propre mémoire. Meepearl lui envoie d'abord le fichier, ce
   qui prend de quelques secondes à quelques minutes ; la page d'accueil montre où il en est,
   et l'envoi peut être abandonné. L'impression commence quand le fichier est entièrement
   arrivé, si l'imprimante se dit toujours au repos ;
 - la couche en cours est celle que l'imprimante annonce ;
-- l'imprimante doit être sur le réseau local : Mariner ne parle à aucune autre adresse.
+- l'imprimante doit être sur le réseau local : Meepearl ne parle à aucune autre adresse.
   Donnez-lui une adresse fixe dans votre box ;
-- Mariner ne la redémarre pas, et ne montre pas sa caméra.
+- Meepearl ne la redémarre pas, et ne montre pas sa caméra.
 
 D'autres sont **seulement suivies** : ce qu'on sait de la façon de leur parler suffit pour dire ce
 qu'elles font, pas pour être sûr de l'effet d'une commande. La page montre l'impression en cours,
@@ -75,7 +75,7 @@ sans bouton pour la lancer, la suspendre ou l'arrêter, ni pour envoyer un fichi
 
    * - Imprimante
      - ``link``
-     - Ce que Mariner montre
+     - Ce que Meepearl montre
    * - Elegoo Saturn 3 Ultra, avec le premier SDCP
      - ``"sdcp_first"``
      - L'état, le fichier et la couche
@@ -90,7 +90,7 @@ sans bouton pour la lancer, la suspendre ou l'arrêter, ni pour envoyer un fichi
 Profils d'imprimante
 --------------------
 
-Un profil dit ce qui est vrai de toutes les imprimantes d'un même modèle. Mariner est
+Un profil dit ce qui est vrai de toutes les imprimantes d'un même modèle. Meepearl est
 fourni avec celui de la plupart des imprimantes ci-dessus, dans le dossier
 ``mariner/profiles`` de son dépôt, un fichier par modèle ; choisissez le vôtre dans les
 réglages de la page, ou ajoutez-le (voir :doc:`screens`). Un fichier se présente ainsi :
@@ -113,14 +113,14 @@ réglages de la page, ou ajoutez-le (voir :doc:`screens`). Un fichier se prése
   pas connue ;
 - ``built_in`` : ce que l'imprimante possède déjà, parmi ``"heater"`` (chauffage),
   ``"fan"`` (ventilation) et ``"light"`` (lumière), comme dans ``built_in = ["heater"]``. À
-  omettre s'il n'y a rien. Mariner ne demande alors rien à ce sujet dans sa liaison avec Home
+  omettre s'il n'y a rien. Meepearl ne demande alors rien à ce sujet dans sa liaison avec Home
   Assistant. Il ne le commande pas : aucun moyen documenté de le faire n'est connu ;
-- ``sources`` : les adresses ``https`` où vérifier ces valeurs. Mariner ne les ouvre
+- ``sources`` : les adresses ``https`` où vérifier ces valeurs. Meepearl ne les ouvre
   jamais.
 
 Il ne peut rien contenir d'autre : un profil ne change aucun autre réglage.
 
-Pour que le vôtre soit fourni avec Mariner, ouvrez une *pull request* qui ajoute son
+Pour que le vôtre soit fourni avec Meepearl, ouvrez une *pull request* qui ajoute son
 fichier, nommé d'après la marque et le modèle (``elegoo-saturn-s.toml``). Chaque valeur
 doit se trouver à l'une de ses ``sources`` : la page ou la notice du fabricant, ou les
 profils d'imprimantes d'un trancheur. Pour la cuve, que les fabricants indiquent

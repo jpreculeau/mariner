@@ -7,7 +7,7 @@ which has to be undone, then after an unpacking cut half way.
 
 Only for a container that is thrown away. The versions are the same package
 under other numbers, signed with a key made here. There is no systemd in the
-container: `systemctl` is stood for, and answers as Mariner would.
+container: `systemctl` is stood for, and answers as Meepearl would.
 """
 
 import importlib.machinery

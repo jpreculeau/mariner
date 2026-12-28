@@ -3,7 +3,7 @@
 It takes minutes: whoever asked for the print is answered at once, and the page
 shows how far it is. One file at a time. The print is started once, when the
 whole file is there and the printer still says that it is at rest: otherwise
-nothing moves, and that is said. A Mariner that starts again starts no print.
+nothing moves, and that is said. A Meepearl that starts again starts no print.
 """
 
 import logging
@@ -60,7 +60,7 @@ class _Ended(NamedTuple):
 _lock = threading.Lock()
 _current: Optional[_Sending] = None
 _ended: Optional[_Ended] = None
-# The file sent last, as Mariner names it: the printer leaves out its folder.
+# The file sent last, as Meepearl names it: the printer leaves out its folder.
 _last_name = ""
 
 

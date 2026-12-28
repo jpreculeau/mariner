@@ -1,4 +1,4 @@
-"""The guide Mariner carries with it: every place the page sends to is there,
+"""The guide Meepearl carries with it: every place the page sends to is there,
 in both languages (frontend/src/lib/help.ts, docs/_guide)."""
 
 import pathlib
@@ -11,7 +11,7 @@ from pyexpect import expect
 ROOT = pathlib.Path(__file__).parent.parent.parent
 PAGE = ROOT / "frontend" / "src"
 GUIDES = {"en": ROOT / "docs", "fr": ROOT / "docs" / "fr"}
-# What docs/_guide/conf.py leaves out: it is for who changes Mariner.
+# What docs/_guide/conf.py leaves out: it is for who changes Meepearl.
 LEFT_OUT = "contributing"
 
 
@@ -84,7 +84,7 @@ class HelpPlacesTest(TestCase):
 
 
 class HelpIsCarriedTest(TestCase):
-    """Built with the page, wherever Mariner is packaged: it is read without
+    """Built with the page, wherever Meepearl is packaged: it is read without
     the Internet, and is that of the version installed."""
 
     MADE = "docs/_guide/build.sh"

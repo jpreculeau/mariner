@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 
 export const CAMERAS_KEY = ["cameras"];
 
-/** The cameras there are. Asking has Mariner take a new picture of each. */
+/** The cameras there are. Asking has Meepearl take a new picture of each. */
 export function useCameras(enabled = true) {
   return useQuery({
     queryKey: CAMERAS_KEY,

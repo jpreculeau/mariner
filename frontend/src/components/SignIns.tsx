@@ -25,7 +25,7 @@ const KNOWN: Record<string, TextKey> = {
 };
 
 /**
- * The last sign-ins and attempts Mariner remembers: for its owner to see
+ * The last sign-ins and attempts Meepearl remembers: for its owner to see
  * that somebody has been at the door.
  */
 export function SignIns() {

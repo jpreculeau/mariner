@@ -1,9 +1,9 @@
 Impression par SDCP
 ===================
 
-Mariner parle **SDCP v3.0.0**, le protocole qu'utilisent les cartes contrôleurs
+Meepearl parle **SDCP v3.0.0**, le protocole qu'utilisent les cartes contrôleurs
 réseau ChiTu : les trancheurs et les gestionnaires d'imprimantes qui le
-prennent en charge traitent donc Mariner comme si l'imprimante avait le réseau
+prennent en charge traitent donc Meepearl comme si l'imprimante avait le réseau
 intégré. Vous tranchez, vous choisissez l'imprimante, et le fichier est sur la
 machine : ni clé USB, ni interface web.
 
@@ -19,18 +19,18 @@ réseau`.
 Avant de commencer
 ------------------
 
-* Mariner tourne et votre ordinateur peut l'atteindre. Le fournisseur SDCP est
+* Meepearl tourne et votre ordinateur peut l'atteindre. Le fournisseur SDCP est
   activé par défaut : il n'y a rien à activer.
 * L'ordinateur qui fait tourner le trancheur et le Raspberry Pi qui fait
-  tourner Mariner sont sur le même sous-réseau, et le réseau laisse passer la
+  tourner Meepearl sont sur le même sous-réseau, et le réseau laisse passer la
   diffusion UDP. La découverte envoie une diffusion ``M99999`` sur le port 3000 :
   un réseau d'invités, l'isolation des clients et des VLAN séparés cachent donc
   l'imprimante.
 * Les ports 3000 (découverte) et 3030 (commandes et envois) sont libres. Le
-  protocole les fixe. Si l'un des deux est pris, Mariner écrit une erreur dans
+  protocole les fixe. Si l'un des deux est pris, Meepearl écrit une erreur dans
   son journal au démarrage et continue de servir l'interface web sans SDCP.
 
-Les clients affichent l'imprimante sous le nom que Mariner annonce, qui est par
+Les clients affichent l'imprimante sous le nom que Meepearl annonce, qui est par
 défaut le nom d'affichage de l'imprimante. La marque, le modèle, la résolution
 et le volume d'impression viennent du modèle choisi dans les réglages de la page, sinon
 de ``config.toml``. Sans rien de configuré
@@ -69,7 +69,7 @@ Lychee Slicer
       :alt: Réglages d'imprimante de Lychee, avec le réseau non configuré
       :align: center
 
-2. Lychee trouve Mariner et remplit le nom et l'adresse IP. Le panneau gagne les
+2. Lychee trouve Meepearl et remplit le nom et l'adresse IP. Le panneau gagne les
    boutons **Upload a file** (envoyer un fichier) et **Upload and print**
    (envoyer et imprimer).
 
@@ -97,13 +97,13 @@ ChiTuBox
 --------
 
 ChiTuBox parle aux imprimantes par **ChituManager**, qui est installé avec le
-trancheur. Vous y ajoutez Mariner une fois, puis vous envoyez depuis le
+trancheur. Vous y ajoutez Meepearl une fois, puis vous envoyez depuis le
 trancheur.
 
 Ajouter l'imprimante
 ~~~~~~~~~~~~~~~~~~~~
 
-1. Ouvrez ChituManager et choisissez **Manage** (gérer). Mariner répond à la
+1. Ouvrez ChituManager et choisissez **Manage** (gérer). Meepearl répond à la
    recherche sur le réseau local et apparaît sous **Add Printer** (ajouter une
    imprimante), avec son nom et son adresse IP.
 
@@ -118,7 +118,7 @@ Ajouter l'imprimante
       :alt: Confirmation que l'imprimante a été ajoutée
       :align: center
 
-3. Cliquez sur la tuile de l'imprimante pour voir ce que Mariner annonce : la
+3. Cliquez sur la tuile de l'imprimante pour voir ce que Meepearl annonce : la
    version du protocole, le micrologiciel, l'identifiant de la carte contrôleur
    comme numéro de série, la résolution de l'écran d'exposition et le volume
    d'impression.
@@ -127,7 +127,7 @@ Ajouter l'imprimante
       :alt: Panneau de détails de l'imprimante, avec le protocole V3.0.0 et le volume d'impression
       :align: center
 
-   Le numéro de série est l'identifiant de la carte contrôleur de Mariner, tiré
+   Le numéro de série est l'identifiant de la carte contrôleur de Meepearl, tiré
    de l'identifiant de machine du Raspberry Pi : il reste le même d'un
    redémarrage à l'autre. C'est ce qui permet au client de se souvenir de
    l'imprimante.
@@ -158,7 +158,7 @@ Envoyer le fichier à l'imprimante
 
    .. warning::
       Rien sur l'imprimante ne vérifie que le plateau est propre et de niveau,
-      ni que la cuve contient de la résine. Mariner lance ce que le client lui
+      ni que la cuve contient de la résine. Meepearl lance ce que le client lui
       demande de lancer : assurez-vous donc que la machine est prête avant de
       confirmer.
 
@@ -182,11 +182,11 @@ essaie d'envoyer un autre fichier.
    :align: center
 
 Les fichiers envoyés arrivent dans le même dossier que celui qu'utilise
-l'interface web : ils apparaissent donc dans la liste des fichiers de Mariner
+l'interface web : ils apparaissent donc dans la liste des fichiers de Meepearl
 et sur le disque USB de l'imprimante :
 
 .. figure:: ../_static/sdcp/mariner-files-after-upload.png
-   :alt: Le fichier envoyé, dans la liste des fichiers de Mariner
+   :alt: Le fichier envoyé, dans la liste des fichiers de Meepearl
    :align: center
 
 
@@ -200,7 +200,7 @@ DragonFruit Slicer
       :align: center
 
 2. L'envoi du plateau ouvre une étape **Upload to SDCP 3.0.0** (envoi vers
-   SDCP). Mariner reçoit le fichier par morceaux, puis lit ses
+   SDCP). Meepearl reçoit le fichier par morceaux, puis lit ses
    métadonnées : c'est ce qu'attend l'étape *Processing on device* (traitement
    sur l'appareil).
 
@@ -216,16 +216,16 @@ DragonFruit Slicer
       :align: center
 
 4. Si le lancement de l'impression échoue, l'envoi, lui, a réussi : le fichier
-   est sur la machine et figure dans la liste des fichiers de Mariner. Lancez-le
+   est sur la machine et figure dans la liste des fichiers de Meepearl. Lancez-le
    depuis l'interface web, ou depuis la liste de fichiers du client.
 
    .. figure:: ../_static/sdcp/dragonfruit-failed.png
       :alt: Envoi terminé, mais l'étape de lancement de l'impression a échoué
       :align: center
 
-   Mariner lance une impression à partir du ``Filename`` que porte la
+   Meepearl lance une impression à partir du ``Filename`` que porte la
    commande 128. Un client qui envoie la commande sans ce nom de fichier, ou avec un identifiant que
-   Mariner ne peut pas ramener à un fichier, reçoit un refus plutôt qu'une
+   Meepearl ne peut pas ramener à un fichier, reçoit un refus plutôt qu'une
    impression du mauvais fichier.
 
 
@@ -236,11 +236,11 @@ Dépannage de SDCP
    La découverte est une diffusion UDP sur le port 3000. Vérifiez que les deux
    machines sont sur le même sous-réseau, que le réseau n'isole pas les clients
    les uns des autres, et qu'aucun pare-feu du Raspberry Pi ne rejette l'UDP
-   3000 ni le TCP 3030. Cherchez dans le journal de Mariner un message disant
+   3000 ni le TCP 3030. Cherchez dans le journal de Meepearl un message disant
    que l'un des deux ports est déjà utilisé.
 
 **Le client montre l'imprimante, mais les détails sont vides ou nuls.**
-   Mariner ne peut pas demander à une carte contrôleur ChiTu, par la liaison
+   Meepearl ne peut pas demander à une carte contrôleur ChiTu, par la liaison
    série, sa marque, la résolution de son écran ni son volume d'impression. Il
    tire la résolution d'un fichier tranché quand il en a un, et annonce sinon
    des zéros. Choisissez le modèle de votre imprimante dans la page
@@ -256,7 +256,7 @@ Dépannage de SDCP
       :alt: Un client affichant un avertissement matériel à côté d'une imprimante au repos
       :align: center
 
-   Mariner annonce toujours ``ErrorNumber`` 0 (aucune erreur) et annonce zéro
+   Meepearl annonce toujours ``ErrorNumber`` 0 (aucune erreur) et annonce zéro
    pour le matériel qu'il ne peut pas lire par la liaison série : l'état de
    l'écran d'exposition, l'état du film de la cuve et la température de la LED
    UV. L'avertissement est la lecture que le client fait de ces zéros, et les
@@ -269,11 +269,11 @@ Dépannage de SDCP
    exactement comme le fait l'interface web.
 
 **Il manque des impressions dans l'historique.**
-   L'historique se construit en surveillant l'imprimante, tant que Mariner tourne.
-   Une impression qui s'est déroulée pendant que Mariner était éteint n'est pas
+   L'historique se construit en surveillant l'imprimante, tant que Meepearl tourne.
+   Une impression qui s'est déroulée pendant que Meepearl était éteint n'est pas
    enregistrée ; avec ``[follow] enabled = false``, celle qui s'est déroulée sans
    client connecté et page d'accueil fermée ne l'est pas non plus. Ce qui est enregistré est
-   gardé dans le dossier d'état de Mariner et survit à un redémarrage ;
+   gardé dans le dossier d'état de Meepearl et survit à un redémarrage ;
    ``history_path`` le garde ailleurs.
 
 **Une entrée de l'historique montre un espace réservé gris au lieu d'une vignette.**
@@ -287,7 +287,7 @@ Dépannage de SDCP
    ChituManager garde aussi les images téléchargées dans un dossier qu'il vide à
    chaque démarrage, et il ne les télécharge pas de nouveau. Après un
    redémarrage de ChituManager, les entrées qu'il connaissait déjà retrouvent
-   l'espace réservé. C'est le comportement du client ; Mariner continue de
+   l'espace réservé. C'est le comportement du client ; Meepearl continue de
    servir les vignettes.
 
 **Le champ « Material » affiche « - » et certains poids valent 0 g.**
@@ -298,7 +298,7 @@ Dépannage de SDCP
    est estimé d'après la part des couches atteintes.
 
 **L'imprimante affiche « Stopped » ou « Completed » après une impression.**
-   Pendant une minute après la fin d'une impression, Mariner annonce comment
+   Pendant une minute après la fin d'une impression, Meepearl annonce comment
    elle s'est terminée (« Stopped » : arrêtée, « Completed » : terminée),
    et c'est à ce moment que ChituManager l'ajoute à son historique. Ensuite,
    l'imprimante est de nouveau au repos. Un client qui n'était pas connecté à

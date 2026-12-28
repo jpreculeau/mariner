@@ -29,7 +29,7 @@ _OVER_THE_NETWORK: Dict[str, Tuple[str, str]] = {
     "halot": ("mariner.server.links.halot", "HalotPrinter"),
     "anycubic": ("mariner.server.links.anycubic", "AnycubicPrinter"),
 }
-# Of the kinds of file Mariner reads, those printed where it is not said here.
+# Of the kinds of file Meepearl reads, those printed where it is not said here.
 _CHITU = frozenset({".ctb", ".cbddlp", ".fdg", ".photon"})
 # Those that are asked what they do, and told nothing.
 WATCHED = ("sdcp_first", "halot", "anycubic")
@@ -111,7 +111,7 @@ def open_link(kind: str, address: str) -> Any:
     if kind not in _OVER_THE_NETWORK:
         if kind not in _told:
             _told.add(kind)
-            logger.warning("Mariner knows of no way to a printer called %.40r", kind)
+            logger.warning("Meepearl knows of no way to a printer called %.40r", kind)
         raise CommandNotSent("")
     module, name = _OVER_THE_NETWORK[kind]
     return getattr(importlib.import_module(module), name)(address)
@@ -142,7 +142,7 @@ def resolve(address: str) -> str:
 
 
 def _is_ours(ip: str) -> bool:
-    """Whether *ip* is this computer: Mariner would be speaking to itself."""
+    """Whether *ip* is this computer: Meepearl would be speaking to itself."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as asked:
         try:
             asked.bind((ip, 0))

@@ -2,7 +2,7 @@
 # firewall-load — puts the kernel in line with one rule: outside a 5-minute
 # trial, the table `inet mariner3d` exists if and only if
 # mariner3d-firewall.service is enabled, and what it holds is always made
-# again from Mariner's settings. No state file of our own.
+# again from Meepearl's settings. No state file of our own.
 #
 #   firewall-load         follow the service: loaded when it is enabled,
 #                         taken away when it is not (what the unit runs on
@@ -56,19 +56,19 @@ load() {
     exit 1
   }
   if ! rules=$("$PYTHON" -I -m mariner.firewall rules); then
-    echo "Mariner's firewall rules could not be made: nothing was loaded." >&2
+    echo "Meepearl's firewall rules could not be made: nothing was loaded." >&2
     exit 1
   fi
   if [ -z "${rules//[[:space:]]/}" ]; then
-    echo "Mariner's firewall rules could not be made: nothing was loaded." >&2
+    echo "Meepearl's firewall rules could not be made: nothing was loaded." >&2
     exit 1
   fi
   if ! printf '%s\n' "$rules" | nft -c -f -; then
-    echo "nft refused Mariner's firewall rules: nothing was loaded." >&2
+    echo "nft refused Meepearl's firewall rules: nothing was loaded." >&2
     exit 1
   fi
   if ! printf '%s\n' "$rules" | nft -f -; then
-    echo "nft could not load Mariner's firewall rules." >&2
+    echo "nft could not load Meepearl's firewall rules." >&2
     exit 1
   fi
 }
@@ -78,7 +78,7 @@ remove() {
   command -v nft >/dev/null 2>&1 || return 0
   if nft list table inet mariner3d >/dev/null 2>&1; then
     if ! nft delete table inet mariner3d; then
-      echo "nft could not remove the table of Mariner's firewall." >&2
+      echo "nft could not remove the table of Meepearl's firewall." >&2
       exit 1
     fi
   fi

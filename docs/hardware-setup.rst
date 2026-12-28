@@ -9,9 +9,9 @@ What the two links are for
 --------------------------
 
 * **USB** is how the printer gets its files. The board shows the printer a USB
-  drive, a file named ``/piusb.bin`` that Mariner fills with the files to
+  drive, a file named ``/piusb.bin`` that Meepearl fills with the files to
   print. The printer reads them as it would from a USB stick.
-* **Serial** is how Mariner talks to the printer: it sends the commands (start,
+* **Serial** is how Meepearl talks to the printer: it sends the commands (start,
   pause, stop and so on) and reads what the printer answers. On the board it
   is the port the software calls ``/dev/serial0``, used at ``115200``.
 
@@ -104,7 +104,7 @@ An outside guide
 
 This `blog post
 <https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/>`_ is an
-outside guide, not maintained with Mariner. It shows the same wiring in detail
+outside guide, not maintained with Meepearl. It shows the same wiring in detail
 for an Elegoo Mars Pro, and can serve as an example for another printer.
 
 Next: :doc:`flash-the-card`.

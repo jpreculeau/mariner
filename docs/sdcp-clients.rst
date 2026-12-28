@@ -1,8 +1,8 @@
 Printing over SDCP
 ==================
 
-Mariner speaks **SDCP v3.0.0**, the protocol ChiTu network mainboards use, so
-slicers and printer managers that support it treat Mariner as if the printer
+Meepearl speaks **SDCP v3.0.0**, the protocol ChiTu network mainboards use, so
+slicers and printer managers that support it treat Meepearl as if the printer
 had network support built in. You slice, pick the printer, and the file is on
 the machine: no USB stick, no web interface.
 
@@ -17,17 +17,17 @@ each step. The protocol details live in :ref:`Network Printing`.
 Before you start
 ----------------
 
-* Mariner is running and reachable from your desktop. The SDCP provider is
+* Meepearl is running and reachable from your desktop. The SDCP provider is
   enabled by default; nothing needs to be turned on.
-* The computer running the slicer and the machine running Mariner are on the
+* The computer running the slicer and the machine running Meepearl are on the
   same subnet, and the network allows UDP broadcast. Discovery sends an
   ``M99999`` broadcast on port 3000, so guest networks, client isolation and
   separate VLANs will hide the printer.
 * Ports 3000 (discovery) and 3030 (control and uploads) are free. They are
-  fixed by the protocol. If either is taken, Mariner logs an error at startup
+  fixed by the protocol. If either is taken, Meepearl logs an error at startup
   and carries on serving the web interface without SDCP.
 
-Clients show the printer under the name Mariner reports, which defaults to the
+Clients show the printer under the name Meepearl reports, which defaults to the
 printer's display name. Brand, model, resolution and build volume come from
 the model chosen in the page's settings, else from ``config.toml``. With nothing configured and no sliced file to measure, a
 client shows empty or zero values:
@@ -63,7 +63,7 @@ Lychee Slicer
       :alt: Lychee printer settings with the network not configured
       :align: center
 
-2. Lychee finds Mariner and fills in the name and IP address. The panel gains
+2. Lychee finds Meepearl and fills in the name and IP address. The panel gains
    **Upload a file** and **Upload and print** buttons.
 
    .. figure:: /_static/sdcp/lychee-connected.png
@@ -89,12 +89,12 @@ ChiTuBox
 --------
 
 ChiTuBox talks to printers through **ChituManager**, which is installed
-alongside the slicer. You add Mariner there once, then send from the slicer.
+alongside the slicer. You add Meepearl there once, then send from the slicer.
 
 Adding the printer
 ~~~~~~~~~~~~~~~~~~
 
-1. Open ChituManager and select **Manage**. Mariner answers the LAN scan and
+1. Open ChituManager and select **Manage**. Meepearl answers the LAN scan and
    appears under **Add Printer** with its name and IP address.
 
    .. figure:: /_static/sdcp/chitumanager-discover.png
@@ -107,7 +107,7 @@ Adding the printer
       :alt: Confirmation that the printer was added
       :align: center
 
-3. Click the card to inspect what Mariner reports: protocol version, firmware,
+3. Click the card to inspect what Meepearl reports: protocol version, firmware,
    the mainboard ID as the serial number, the exposure screen resolution and
    the build volume.
 
@@ -115,7 +115,7 @@ Adding the printer
       :alt: Printer details panel showing protocol V3.0.0 and the build volume
       :align: center
 
-   The serial number is Mariner's mainboard ID, derived from the host machine
+   The serial number is Meepearl's mainboard ID, derived from the host machine
    ID so it stays the same across restarts. That is what lets the client
    remember the printer.
 
@@ -144,7 +144,7 @@ Sending a file
 
    .. warning::
       Nothing on the printer checks that the plate is clean, levelled and that
-      the vat has resin in it. Mariner starts whatever the client asks it to
+      the vat has resin in it. Meepearl starts whatever the client asks it to
       start, so make sure the machine is ready before confirming.
 
 Watching the print
@@ -166,10 +166,10 @@ to send another file.
    :align: center
 
 Uploaded files land in the same directory the web interface uses, so they show
-up in Mariner's file manager and on the printer's USB share:
+up in Meepearl's file manager and on the printer's USB share:
 
 .. figure:: /_static/sdcp/mariner-files-after-upload.png
-   :alt: The uploaded file listed in Mariner's file manager
+   :alt: The uploaded file listed in Meepearl's file manager
    :align: center
 
 
@@ -182,7 +182,7 @@ DragonFruit Slicer
       :alt: The slicer export panel with CTB output selected
       :align: center
 
-2. Sending the plate opens an **Upload to SDCP 3.0.0** step. Mariner receives
+2. Sending the plate opens an **Upload to SDCP 3.0.0** step. Meepearl receives
    the file in chunks and then reads its metadata, which is what the
    *Processing on device* stage is waiting for.
 
@@ -197,15 +197,15 @@ DragonFruit Slicer
       :align: center
 
 4. If starting the print fails, the upload itself still succeeded: the file is
-   on the machine and listed in Mariner's file manager. Start it from the web
+   on the machine and listed in Meepearl's file manager. Start it from the web
    interface, or from the client's own file list.
 
    .. figure:: /_static/sdcp/dragonfruit-failed.png
       :alt: Upload complete but the start-print step failed
       :align: center
 
-   Mariner starts a print from the ``Filename`` that command 128 carries. A
-   client that sends the command without one, or with an identifier Mariner
+   Meepearl starts a print from the ``Filename`` that command 128 carries. A
+   client that sends the command without one, or with an identifier Meepearl
    cannot map back to a file, gets a refusal rather than a print of the wrong
    file.
 
@@ -216,11 +216,11 @@ Troubleshooting SDCP
 **The printer never appears in the client.**
    Discovery is a UDP broadcast on port 3000. Check that both machines are on
    the same subnet, that the network does not isolate clients from each other,
-   and that no firewall on the Mariner host drops UDP 3000 or TCP 3030. Check
-   Mariner's log for a message about either port already being in use.
+   and that no firewall on the Meepearl host drops UDP 3000 or TCP 3030. Check
+   Meepearl's log for a message about either port already being in use.
 
 **The client shows the printer but the details are empty or zero.**
-   Mariner cannot ask a ChiTu board over serial for its brand, screen
+   Meepearl cannot ask a ChiTu board over serial for its brand, screen
    resolution or build volume. It derives the resolution from a sliced file
    when it has one, and otherwise reports zeros. Choose the model of your
    printer in the page (**Settings**, **Printer**), or pin ``brand_name``,
@@ -234,7 +234,7 @@ Troubleshooting SDCP
       :alt: A client showing a hardware warning next to an idle printer
       :align: center
 
-   Mariner always reports ``ErrorNumber`` 0 (no error) and reports zero for the
+   Meepearl always reports ``ErrorNumber`` 0 (no error) and reports zero for the
    hardware it cannot read over the serial link: exposure screen state, release
    film state and UV LED temperature. The warning is the client's reading of
    those zeros, and prints run normally.
@@ -246,10 +246,10 @@ Troubleshooting SDCP
    it.
 
 **Print history is missing jobs.**
-   History is built by watching the printer, for as long as Mariner runs. A
-   print that ran while Mariner was off is not recorded, nor, with
+   History is built by watching the printer, for as long as Meepearl runs. A
+   print that ran while Meepearl was off is not recorded, nor, with
    ``[follow] enabled = false``, one that ran with no client connected and
-   Mariner's page closed. What is recorded is kept in Mariner's state directory and
+   Meepearl's page closed. What is recorded is kept in Meepearl's state directory and
    outlasts a restart; ``history_path`` keeps it elsewhere.
 
 **A history entry shows a grey placeholder instead of a thumbnail.**
@@ -262,7 +262,7 @@ Troubleshooting SDCP
    ChituManager also keeps the downloaded images in a folder it empties every
    time it starts, and it does not download them again. After a restart of
    ChituManager, entries it already knew go back to the placeholder. This is
-   how the client behaves; Mariner keeps serving the thumbnails.
+   how the client behaves; Meepearl keeps serving the thumbnails.
 
 **Material shows "-" and some weights read 0 g.**
    Weights come from the resin volume and weight the slicer wrote into the
@@ -271,7 +271,7 @@ Troubleshooting SDCP
    did not finish is estimated from the share of layers it reached.
 
 **The printer shows "Stopped" or "Completed" after a print.**
-   For a minute after a print ends, Mariner reports how it ended, which is when
+   For a minute after a print ends, Meepearl reports how it ended, which is when
    ChituManager adds it to its history. After that the printer reads idle again.
    A client that was not connected at the time still adds the print the next
    time it connects.

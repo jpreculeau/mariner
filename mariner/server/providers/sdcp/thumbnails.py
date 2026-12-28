@@ -10,7 +10,7 @@ page never looks. ChiTu firmware serves BMP thumbnails, so the client was
 only ever written for those.
 
 So the address ends in ``.bmp``, and what is behind it really is a BMP: the
-PNG preview Mariner already renders, re-encoded here.
+PNG preview Meepearl already renders, re-encoded here.
 """
 
 import functools

@@ -505,10 +505,10 @@ class CachedReadsTest(TestCase):
         expect(os.listdir(folder)).to_equal([])
 
     def test_a_file_parsed_before_a_start_is_parsed_again(self) -> None:
-        # What a parse holds depends on the Mariner that made it: one made
+        # What a parse holds depends on the Meepearl that made it: one made
         # before an upgrade may lack what the new one reads, resin figures
         # say, and would be answered as 0 ml. The cache lives on disk, so
-        # the start leaves none of what an earlier Mariner kept.
+        # the start leaves none of what an earlier Meepearl kept.
         utils.read_cached_sliced_model_file(self.path)
         utils.empty_cache()
         utils.read_cached_sliced_model_file(self.path)

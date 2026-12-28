@@ -7,9 +7,9 @@ again if no print begins. Never on during a print.
 Somebody can switch it on or off from the page, at any time: on, it is limited
 and goes off as when a file arrives; off, it stays off.
 
-Mariner is no safety device: it can stop at any time, and so can the network.
-So a timer of Home Assistant's own runs while the heater is wanted. Mariner
-starts it again and again; once Mariner no longer does, it runs out, and an
+Meepearl is no safety device: it can stop at any time, and so can the network.
+So a timer of Home Assistant's own runs while the heater is wanted. Meepearl
+starts it again and again; once Meepearl no longer does, it runs out, and an
 automation there switches the heater off. Nothing is switched on unless that
 timer was seen running.
 
@@ -137,7 +137,7 @@ class Heating:
         return self._in_use is not None and not (self._asked_off or self._off_by_hand)
 
     def goes_off(self) -> Tuple[Optional[str], Optional[float]]:
-        """When Mariner will have it switched off, if it will: with what is
+        """When Meepearl will have it switched off, if it will: with what is
         going on ("print"), or in so many seconds."""
         waiting_until = self._waiting_until
         if not self.is_wanted():
@@ -280,7 +280,7 @@ def goes_off() -> Tuple[Optional[str], Optional[float]]:
 
 
 def forget() -> None:
-    """As if Mariner had just started. For tests."""
+    """As if Meepearl had just started. For tests."""
     _the.forget()
 
 

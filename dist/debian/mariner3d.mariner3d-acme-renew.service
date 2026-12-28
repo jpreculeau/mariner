@@ -1,5 +1,5 @@
 [Unit]
-Description=Renewal of the certificate of Mariner's public name
+Description=Renewal of the certificate of Meepearl's public name
 Documentation=https://github.com/jpreculeau/mariner
 Wants=network-online.target
 After=network-online.target

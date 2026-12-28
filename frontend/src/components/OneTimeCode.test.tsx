@@ -10,7 +10,7 @@ vi.mock("@/components/ui/sonner", () => ({
 }));
 
 const SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
-const URI = `otpauth://totp/Mariner:Saturn?secret=${SECRET}&issuer=Mariner`;
+const URI = `otpauth://totp/Meepearl:Saturn?secret=${SECRET}&issuer=Meepearl`;
 
 const retry = vi.fn();
 const renderIt = (more: Partial<AccessState> = {}) =>

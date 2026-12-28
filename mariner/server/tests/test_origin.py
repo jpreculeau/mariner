@@ -76,7 +76,7 @@ class CrossSiteTest(TestCase):
             expect(_refusal({"Origin": own})).to_equal(None)
 
     def test_a_page_at_an_address_listed_as_mariner_s_is_let_through(self) -> None:
-        # Behind a relay that asks Mariner under another name or port than
+        # Behind a relay that asks Meepearl under another name or port than
         # the browser used. The whole address is listed: under the same
         # name, another port or https is another program's page.
         listed = ["https://Printer.lan:8443/", "http://printer.lan"]
@@ -101,7 +101,7 @@ class CrossSiteTest(TestCase):
                 expect(none_throws(refusal).code).to_equal("cross_site_request")
 
     def test_a_relay_that_passes_the_name_on_without_a_port(self) -> None:
-        # In front of Mariner, serving the page over https: the browser
+        # In front of Meepearl, serving the page over https: the browser
         # says https and no port, and so does the name passed on.
         with patch.object(
             origin.config,
@@ -168,7 +168,7 @@ class UnusableEntriesTest(TestCase):
             expect(f"allowed_hosts entry {entry!r}" in line).to_equal(True)
 
     def test_an_address_among_the_names_is_not_needed(self) -> None:
-        # Not wrong: Mariner answers to any address as it is.
+        # Not wrong: Meepearl answers to any address as it is.
         for address in ("fe80::1", "[::1]", "10.0.0.7"):
             expect(self._named([address], [])).to_equal([])
 
@@ -262,7 +262,7 @@ class HostTest(TestCase):
 
     def test_a_name_from_the_wider_web_is_refused(self) -> None:
         # A site can have its own name answer with the address of the
-        # printer; the browser then takes its pages and Mariner for one
+        # printer; the browser then takes its pages and Meepearl for one
         # site. The name it asks for gives it away.
         for host in (
             "evil.example",

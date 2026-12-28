@@ -1,5 +1,5 @@
 """Tests of `dist/scripts/acme-certificate`, the program that gets and renews
-the certificate of Mariner's public name with lego, as root.
+the certificate of Meepearl's public name with lego, as root.
 
 It is never run as it is. Every run goes through `_AcmeWorld.run`, which is
 the `_World` of the tests of the set-up script (the folder that stands for
@@ -1284,7 +1284,7 @@ class DeployTest(_AcmeTest):
         expect(stdout.splitlines()).to_equal(
             [
                 f"The certificate for {DOMAIN} is in place.",
-                "Restart Mariner for it to use the certificate:"
+                "Restart Meepearl for it to use the certificate:"
                 " sudo systemctl restart mariner3d",
             ]
         )

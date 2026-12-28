@@ -2,7 +2,7 @@ Running the set-up script
 =========================
 
 By the end of this page the board will show the printer a USB drive, will use
-its serial port to talk to the printer, and Mariner will be running with the
+its serial port to talk to the printer, and Meepearl will be running with the
 password you chose. The package ships a script, ``mariner3d-setup-pi``, that
 does all of it; the end of the page gives the same steps by hand.
 
@@ -45,9 +45,9 @@ order:
    its serial port as a console. It picks the right files for a Raspberry Pi
    or for Armbian, and the right boot folder (``/boot/firmware`` or ``/boot``);
    on a Raspberry Pi 3A+ it uses peripheral mode.
-#. **The password.** It asks for Mariner's password, twice: at least 14
+#. **The password.** It asks for Meepearl's password, twice: at least 14
    characters, not shown as you type.
-#. **The start.** It starts Mariner, and switches it on for every start of the
+#. **The start.** It starts Meepearl, and switches it on for every start of the
    board. It then gives the address to open.
 
 It writes a line for each thing it does. These are examples of the first
@@ -75,12 +75,12 @@ Then the password:
 
 .. code-block:: console
 
-   [mariner-setup] Choose Mariner's password: at least 14 characters, typed twice, not shown.
-   New password for Mariner:
+   [mariner-setup] Choose Meepearl's password: at least 14 characters, typed twice, not shown.
+   New password for Meepearl:
    Again:
 
-The password is typed to Mariner itself: it does not pass through the script.
-Mariner then says that the password was set, and that every browser that was
+The password is typed to Meepearl itself: it does not pass through the script.
+Meepearl then says that the password was set, and that every browser that was
 signed in has to sign in again:
 
 .. code-block:: console
@@ -93,13 +93,13 @@ script ends with these two:
 
 .. code-block:: console
 
-   Mariner is running: open <address> from a computer or phone on this network (the browser warns once about the certificate) and sign in with the password you chose.
+   Meepearl is running: open <address> from a computer or phone on this network (the browser warns once about the certificate) and sign in with the password you chose.
    Reboot to apply the boot-time changes: sudo reboot
 
 The first one is a single line: it reminds you of the browser's warning, and of
 the password to sign in with. ``<address>`` is the address of the page:
 ``https://<name>.local:5443/``, with the name of the board you gave in the
-Imager. The script takes the port from Mariner's own settings, so it says the
+Imager. The script takes the port from Meepearl's own settings, so it says the
 one you set. The same address with ``http`` and port 5000
 (``http://<name>.local:5000/``) sends the browser on to it. The next page opens
 it.
@@ -116,7 +116,7 @@ it:
 
 The ``ssh`` session ends. Wait a minute or two, then open a new one with the
 same ``ssh`` command as before. Once the board is back, the printer sees the
-drive, and Mariner is running.
+drive, and Meepearl is running.
 
 A dry run
 ~~~~~~~~~
@@ -185,13 +185,13 @@ Parts for the Internet
 ~~~~~~~~~~~~~~~~~~~~~~
 
 Two more parts are never done unless you ask for them with ``--only``, once the
-password is chosen. Neither is needed to use Mariner at home.
+password is chosen. Neither is needed to use Meepearl at home.
 
 * ``--only certificate`` gets a certificate from Let's Encrypt for the name you
-  reach Mariner by from the Internet, on Debian 13 (trixie) or Raspberry Pi OS
+  reach Meepearl by from the Internet, on Debian 13 (trixie) or Raspberry Pi OS
   based on it. See :ref:`A certificate from Let's Encrypt`.
 * ``--only firewall`` puts a firewall on this computer for the Internet: from
-  addresses that are not local, Mariner's page alone answers. It is put on for
+  addresses that are not local, Meepearl's page alone answers. It is put on for
   5 minutes as a trial, and kept with ``--only firewall --confirm`` from a new
   ssh session; see :ref:`A firewall for the Internet`.
 
@@ -216,7 +216,7 @@ same as the script's, and the script is the one to follow when they differ.
 USB Gadget Setup
 ~~~~~~~~~~~~~~~~
 
-In order to make the printer see the files uploaded to Mariner, we need to
+In order to make the printer see the files uploaded to Meepearl, we need to
 set up the `USB Gadget driver
 <https://www.kernel.org/doc/html/latest/driver-api/usb/gadget.html>`_ as a Mass
 Storage device. This section will guide you through that process.
@@ -354,10 +354,10 @@ on another serial port than ``ttyS0`` needs that port's own
 The password and the start
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Mariner keeps its password in a folder of its own, and it is chosen before
-Mariner is started for the first time: otherwise whoever opens the page first
+Meepearl keeps its password in a folder of its own, and it is chosen before
+Meepearl is started for the first time: otherwise whoever opens the page first
 would choose it. Make the folder if it is not there yet, choose the password
-(at least 14 characters, typed twice, not shown), then start Mariner and switch
+(at least 14 characters, typed twice, not shown), then start Meepearl and switch
 it on for every start of the board:
 
 .. code-block:: console

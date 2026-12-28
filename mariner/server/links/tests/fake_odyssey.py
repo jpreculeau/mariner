@@ -1,4 +1,4 @@
-"""A printer that runs Odyssey, as far as Mariner speaks to it."""
+"""A printer that runs Odyssey, as far as Meepearl speaks to it."""
 
 import json
 import threading

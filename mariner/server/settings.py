@@ -1,8 +1,8 @@
-"""The settings that can be changed from Mariner's page.
+"""The settings that can be changed from Meepearl's page.
 
 A few, of those in the configuration file: the ones somebody is likely to
-want without opening a terminal. They are kept in the folder Mariner
-keeps for itself and come before what the file says, which Mariner's
+want without opening a terminal. They are kept in the folder Meepearl
+keeps for itself and come before what the file says, which Meepearl's
 account often cannot write.
 """
 
@@ -38,7 +38,7 @@ _SWITCHES = (
     # Asked which printer this is, somebody put it off.
     "printer_later",
 )
-# Read when Mariner starts: changed, they wait for the next start.
+# Read when Meepearl starts: changed, they wait for the next start.
 _READ_AT_START = ("uvtools_enabled", "sdcp_enabled")
 
 
@@ -184,7 +184,7 @@ def change(given: Any) -> Dict[str, Any]:
         return current()
 
 
-# What Mariner was started with, of the settings read at start.
+# What Meepearl was started with, of the settings read at start.
 _running: Dict[str, Any] = {}
 
 
@@ -200,7 +200,7 @@ def _ask_which_printer() -> bool:
 
 
 def _waiting_for_restart() -> List[str]:
-    """The names of the settings kept that Mariner runs without, as yet."""
+    """The names of the settings kept that Meepearl runs without, as yet."""
     now = current()
     return [
         name for name in _READ_AT_START if now[name] != _running.get(name, now[name])
@@ -212,17 +212,17 @@ def _restart_needed() -> bool:
 
 
 def _can_restart() -> bool:
-    """Whether something starts Mariner again when it stops.
+    """Whether something starts Meepearl again when it stops.
 
     A service does (systemd names each run). Run by hand, or in a
-    container whose policy is not known from inside, Mariner would stop
+    container whose policy is not known from inside, Meepearl would stop
     and stay stopped.
     """
     return bool(os.environ.get("INVOCATION_ID"))
 
 
 def _stop_soon() -> None:
-    """Stop once the answer has left; the service starts Mariner again."""
+    """Stop once the answer has left; the service starts Meepearl again."""
 
     def stop() -> None:
         logger.warning("Stopping, to be started again: asked from the page")
@@ -262,7 +262,7 @@ def show() -> Response:
 def save() -> Response:
     given = request.get_json(silent=True)
     if isinstance(given, dict) and "printer_link" in given:
-        # What Mariner speaks to is not to be chosen from afar.
+        # What Meepearl speaks to is not to be chosen from afar.
         if not provenance.is_local(request.remote_addr):
             return make_response(
                 jsonify(provenance.local_only("The way to the printer")), 403
@@ -291,7 +291,7 @@ def save() -> Response:
     if waiting:
         # Names only: the values are not told.
         logger.warning(
-            "Mariner goes on running with the old value of %s until it restarts",
+            "Meepearl goes on running with the old value of %s until it restarts",
             ", ".join(waiting),
         )
     return _shown()
@@ -303,7 +303,7 @@ def restart() -> Response:
         body = {
             "code": "restart_not_available",
             "title": "Restart By Hand",
-            "description": "Mariner is not run as a service here, so nothing "
+            "description": "Meepearl is not run as a service here, so nothing "
             "would start it again: restart it the way it was started.",
         }
         return make_response(jsonify(body), 409)

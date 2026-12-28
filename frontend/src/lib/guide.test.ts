@@ -35,7 +35,7 @@ describe("a page of the guide", () => {
     );
   });
 
-  it("is told from Mariner's own page, given for what is not there", async () => {
+  it("is told from Meepearl's own page, given for what is not there", async () => {
     answers('<!DOCTYPE html><div id="root"></div>');
     await expect(guidePage("en", "files")).rejects.toThrow(NoGuide);
     await expect(guideContents("en")).rejects.toThrow(NoGuide);

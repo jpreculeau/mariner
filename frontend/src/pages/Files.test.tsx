@@ -115,7 +115,7 @@ describe("Files", () => {
       .mockRejectedValue(
         new ApiError(
           401,
-          "Sign in with Mariner's password first.",
+          "Sign in with Meepearl's password first.",
           "login_required",
         ),
       );
@@ -492,7 +492,7 @@ describe("Files", () => {
     vi.spyOn(api, "listFiles").mockRejectedValue(
       new ApiError(
         401,
-        "Sign in with Mariner's password first.",
+        "Sign in with Meepearl's password first.",
         "login_required",
       ),
     );
@@ -504,7 +504,7 @@ describe("Files", () => {
 
   it("says that the files could not be listed, and lets the reader try again", async () => {
     vi.spyOn(api, "listFiles").mockRejectedValue(
-      new ApiError(0, "Mariner cannot be reached.", "network"),
+      new ApiError(0, "Meepearl cannot be reached.", "network"),
     );
     renderFiles();
 
@@ -890,7 +890,7 @@ describe("Files", () => {
         pick(renderFiles(), new File(["x"], "model.STL"));
         expect(send).not.toHaveBeenCalled();
         expect(toast.error).toHaveBeenCalledWith(
-          "This is not a file the printer can print. Mariner takes: .ctb, .fdg.",
+          "This is not a file the printer can print. Meepearl takes: .ctb, .fdg.",
           expect.stringMatching(/^errors\.error-/),
         );
       } finally {

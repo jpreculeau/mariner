@@ -34,9 +34,12 @@ describe("PrinterLinkForm", () => {
   it("asks for an address over the network alone", () => {
     show();
     expect(screen.queryByLabelText("Address of the printer")).toBeNull();
-    fireEvent.change(screen.getByLabelText("How Mariner reaches the printer"), {
-      target: { value: "sdcp" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("How Meepearl reaches the printer"),
+      {
+        target: { value: "sdcp" },
+      },
+    );
     expect(screen.getByLabelText("Address of the printer")).toBeRequired();
     expect(screen.getByText(/not been tried on a real printer/)).toBeVisible();
   });
@@ -48,9 +51,12 @@ describe("PrinterLinkForm", () => {
     answers("IDLE");
     show("odyssey", "p.lan");
     expect(screen.queryByLabelText("Password of the printer")).toBeNull();
-    fireEvent.change(screen.getByLabelText("How Mariner reaches the printer"), {
-      target: { value: "prusa_sl1" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("How Meepearl reaches the printer"),
+      {
+        target: { value: "prusa_sl1" },
+      },
+    );
     const field = screen.getByLabelText("Password of the printer");
     expect(field).toHaveAttribute("type", "password");
     fireEvent.change(field, { target: { value: "s3cret" } });

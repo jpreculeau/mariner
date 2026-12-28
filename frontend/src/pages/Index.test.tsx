@@ -213,7 +213,7 @@ describe("Index", () => {
     vi.spyOn(api, "printStatus").mockResolvedValue(printing);
     renderIndex();
     await screen.findByRole("progressbar");
-    expect(document.title).toBe("Home · Mariner");
+    expect(document.title).toBe("Home · Meepearl");
   });
 
   describe("the pause to check that the print holds", () => {
@@ -272,14 +272,14 @@ describe("Index", () => {
     );
   });
 
-  it("does not say that Mariner cannot be reached when it answered that the session is over", async () => {
+  it("does not say that Meepearl cannot be reached when it answered that the session is over", async () => {
     // The form to sign in is about to say so; this would be false.
     const asked = vi
       .spyOn(api, "printStatus")
       .mockRejectedValue(
         new ApiError(
           401,
-          "Sign in with Mariner's password first.",
+          "Sign in with Meepearl's password first.",
           "login_required",
         ),
       );
@@ -287,16 +287,18 @@ describe("Index", () => {
     await waitFor(() => expect(asked).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByText("Mariner cannot be reached")).toBeNull();
+    expect(screen.queryByText("Meepearl cannot be reached")).toBeNull();
   });
 
-  it("says that Mariner cannot be reached, and what to check", async () => {
+  it("says that Meepearl cannot be reached, and what to check", async () => {
     vi.spyOn(api, "printStatus").mockRejectedValue(
-      new ApiError(0, "Mariner cannot be reached.", "network"),
+      new ApiError(0, "Meepearl cannot be reached.", "network"),
     );
     renderIndex();
     expect(
-      await screen.findByRole("heading", { name: "Mariner cannot be reached" }),
+      await screen.findByRole("heading", {
+        name: "Meepearl cannot be reached",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(
@@ -581,7 +583,7 @@ describe("Index", () => {
   });
 
   it("keeps asking for the last print while the printer is ready", async () => {
-    // Mariner writes a print down some seconds after the printer is seen
+    // Meepearl writes a print down some seconds after the printer is seen
     // ready again: the first answer is still about the print before it.
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -711,7 +713,7 @@ describe("Index", () => {
       expect(content).toHaveFocus();
     });
 
-    it("give focus to the page when Mariner answers no more", async () => {
+    it("give focus to the page when Meepearl answers no more", async () => {
       renderIndex();
       const file = await screen.findByRole("button", { name: /dragon\.ctb/ });
       file.focus();
@@ -764,7 +766,7 @@ describe("Index", () => {
       .mockRejectedValue(
         new ApiError(
           401,
-          "Sign in with Mariner's password first.",
+          "Sign in with Meepearl's password first.",
           "login_required",
         ),
       );
@@ -820,15 +822,15 @@ describe("Index", () => {
   });
 
   it("does not go on showing a state it no longer knows", async () => {
-    // Mariner stopped answering during a print: what it last said of the
+    // Meepearl stopped answering during a print: what it last said of the
     // printer is not what the printer is doing now, and is given its time.
     vi.spyOn(api, "printStatus")
       .mockResolvedValueOnce(printing)
       .mockRejectedValue(
-        new ApiError(0, "Mariner cannot be reached.", "network"),
+        new ApiError(0, "Meepearl cannot be reached.", "network"),
       );
     vi.spyOn(api, "printerCommand").mockRejectedValue(
-      new ApiError(0, "Mariner cannot be reached.", "network"),
+      new ApiError(0, "Meepearl cannot be reached.", "network"),
     );
     renderIndex();
 
@@ -838,7 +840,7 @@ describe("Index", () => {
       await screen.findByRole("heading", { name: /^Last heard of at / }),
     ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "The print may be going on. Check that the computer running Mariner",
+      "The print may be going on. Check that the computer running Meepearl",
     );
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
     // Nothing to press that could not be carried out.
@@ -943,7 +945,7 @@ describe("Index", () => {
         "n'a pas accepté la commande",
       ),
     );
-    expect(document.title).toBe("Accueil · Mariner");
+    expect(document.title).toBe("Accueil · Meepearl");
     expect(screen.getByText(/^Couche 847 sur 2\s140$/)).toBeInTheDocument();
     // Figures as French writes them.
     expect(screen.getByText(/1 h 20 min/)).toBeInTheDocument();
@@ -971,7 +973,7 @@ describe("Index", () => {
     }
   });
 
-  it("gives focus a place to go when Mariner stops answering", async () => {
+  it("gives focus a place to go when Meepearl stops answering", async () => {
     const content = withContent();
     try {
       const status = vi.spyOn(api, "printStatus").mockResolvedValue(printing);
@@ -980,7 +982,7 @@ describe("Index", () => {
       const pause = await screen.findByRole("button", { name: "Pause" });
       pause.focus();
       status.mockRejectedValue(
-        new ApiError(0, "Mariner cannot be reached.", "network"),
+        new ApiError(0, "Meepearl cannot be reached.", "network"),
       );
 
       fireEvent.click(pause);

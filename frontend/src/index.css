@@ -255,6 +255,39 @@
     }
   }
 
+  /* The pearl of the figurine, or its place while a print goes up to it. */
+  .figurine-pearl,
+  .figurine-ring {
+    top: 5.3%;
+    width: 34%;
+    forced-color-adjust: none;
+  }
+
+  .figurine-pearl {
+    background:
+      radial-gradient(
+        ellipse 13% 7.5% at 34% 30%,
+        rgb(255 255 255 / 0.9) 90%,
+        transparent
+      ),
+      radial-gradient(
+        circle at 36% 32%,
+        #fffdfb,
+        #efe0ea 32%,
+        #b9cde4 58%,
+        #8d8bb8 80%
+      );
+  }
+
+  .figurine-ring {
+    border: 2px solid hsl(var(--piece-left));
+  }
+
+  /* Some of its bands are as light as the page, or as dark. */
+  [data-theme="bear"] .figurine {
+    filter: drop-shadow(0 0 1px hsl(var(--foreground) / 0.7));
+  }
+
   .piece.piece-left {
     background: hsl(var(--piece-left));
     mix-blend-mode: normal;

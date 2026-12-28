@@ -9,14 +9,14 @@ network. Nothing is connected or installed yet.
 The printer
 -----------
 
-Mariner controls resin (MSLA) 3D printers whose controller board is a ChiTu
+Meepearl controls resin (MSLA) 3D printers whose controller board is a ChiTu
 board. Most printers of that kind should work. The :doc:`list of tested
 printers <supported-printers>` shows the ones that have been confirmed.
 
 The board
 ---------
 
-Mariner runs on a small computer board that you wire to the printer. The
+Meepearl runs on a small computer board that you wire to the printer. The
 set-up script that comes with the package (``mariner3d-setup-pi``, used on
 the :doc:`setup-script` page) accepts two kinds of board:
 
@@ -34,20 +34,20 @@ do it: look for yours in the `list of Raspberry Pi specifications
 documentation of your board. The board also needs a way onto your network
 (this guide uses Wi-Fi) and a serial port to talk to the printer.
 
-The Mariner package is built for 64-bit systems (``arm64``, which a Raspberry
+The Meepearl package is built for 64-bit systems (``arm64``, which a Raspberry
 Pi running 64-bit Raspberry Pi OS needs) and also for 32-bit ones
 (``armhf``). This guide uses the 64-bit one: see :doc:`flash-the-card`.
 
 The microSD card
 ----------------
 
-The card holds the system of the board, Mariner, and the files you will print.
+The card holds the system of the board, Meepearl, and the files you will print.
 The files to print are kept in one large file, ``/piusb.bin``, that the board
 shows to the printer as a USB drive. The set-up script creates it at the
 size of 2048 MB (2 GB), and writes all of it at once, so the card loses that
 much room as soon as the script has run. The card therefore needs room for:
 
-#. the system and Mariner (the size of the system image is given where you
+#. the system and Meepearl (the size of the system image is given where you
    download it);
 #. plus 2048 MB for the drive shown to the printer;
 #. plus a margin.
@@ -71,7 +71,7 @@ The board is joined to the printer twice:
   printer's controller board. It must be a cable that carries data: some cables
   only carry power. This is how the printer sees the files to print;
 * a **serial connection** (a few wires) between the board's serial port and
-  the serial port of the printer's controller board. This is how Mariner sends
+  the serial port of the printer's controller board. This is how Meepearl sends
   commands to the printer.
 
 :doc:`hardware-setup` explains both.
@@ -82,7 +82,7 @@ A computer on the same network
 You need a computer, tablet or phone on the same network as the board, for two
 things:
 
-* to open Mariner's page in a browser, once it runs;
+* to open Meepearl's page in a browser, once it runs;
 * to reach the board with ``ssh``, so as to type the commands of the next
   pages from your own computer: no screen or keyboard has to be plugged into
   the board.
@@ -103,7 +103,7 @@ for a password, nothing shows as you type it: type it and press Enter.
 
 Nothing more than typing a few commands over ``ssh``. The next pages give them
 one by one, and say what each one does. The set-up script asks you to choose
-a password for Mariner (at least 14 characters) and tells you what to do
+a password for Meepearl (at least 14 characters) and tells you what to do
 next. The words that may be new to you are in the :doc:`glossary`.
 
 Next: :doc:`hardware-setup`.

@@ -5,7 +5,7 @@ import { navigation, secureAddress } from "./https";
 const at = (href: string) => new URL(href);
 
 describe("where the page is over HTTPS", () => {
-  it("is the same place in the page, at the address Mariner gave", () => {
+  it("is the same place in the page, at the address Meepearl gave", () => {
     expect(
       secureAddress(
         "https://printer.local:5443",
@@ -14,7 +14,7 @@ describe("where the page is over HTTPS", () => {
     ).toBe("https://printer.local:5443/files?sort=name#top");
   });
 
-  it("is none for an address that is not Mariner's own", () => {
+  it("is none for an address that is not Meepearl's own", () => {
     // Whatever answered in the clear is not taken at its word.
     expect(
       secureAddress("https://elsewhere.example", at("http://printer.local/")),
@@ -29,7 +29,7 @@ describe("where the page is over HTTPS", () => {
   );
 });
 
-describe("a page left open in the clear, once Mariner has HTTPS", () => {
+describe("a page left open in the clear, once Meepearl has HTTPS", () => {
   const realFetch = globalThis.fetch;
   afterEach(() => {
     globalThis.fetch = realFetch;
@@ -40,14 +40,14 @@ describe("a page left open in the clear, once Mariner has HTTPS", () => {
     new Response(
       JSON.stringify({
         code: "https_required",
-        description: "Mariner's page is served over HTTPS.",
+        description: "Meepearl's page is served over HTTPS.",
         address,
       }),
       { status: 403 },
     );
 
   it("goes to the page over HTTPS by itself", async () => {
-    // Else it says for ever that Mariner cannot be reached.
+    // Else it says for ever that Meepearl cannot be reached.
     const go = vi.spyOn(navigation, "replace").mockImplementation(() => {});
     globalThis.fetch = vi
       .fn()
@@ -58,7 +58,7 @@ describe("a page left open in the clear, once Mariner has HTTPS", () => {
     );
   });
 
-  it("stays where it is when the address is not Mariner's", async () => {
+  it("stays where it is when the address is not Meepearl's", async () => {
     const go = vi.spyOn(navigation, "replace").mockImplementation(() => {});
     globalThis.fetch = vi
       .fn()

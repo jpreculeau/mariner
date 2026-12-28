@@ -19,7 +19,7 @@ function ending(phase: string | null): TextKey | null {
   return null;
 }
 
-/** The version of Mariner and its update; nothing where it cannot be made. */
+/** The version of Meepearl and its update; nothing where it cannot be made. */
 export function Updates({
   around,
 }: {

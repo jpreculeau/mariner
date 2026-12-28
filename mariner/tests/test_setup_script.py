@@ -52,7 +52,7 @@ REAL_PATH_ALLOWED = (
         "the line put in fstab",
     ),
     # The text of the APT source that the certificate part writes, and of
-    # the file it gives Mariner: read by the system, they name the real
+    # the file it gives Meepearl: read by the system, they name the real
     # places. Each is one constant, and everything else goes through $ROOT.
     (
         "KEYRING_FOLDER=/usr/share/keyrings",
@@ -64,7 +64,7 @@ REAL_PATH_ALLOWED = (
     ),
     (
         "TLS_FOLDER=/etc/mariner/tls",
-        "the place of the pair, written in the file for Mariner",
+        "the place of the pair, written in the file for Meepearl",
     ),
     # What to look for in the lines of fstab: the same real paths.
     (
@@ -74,7 +74,7 @@ REAL_PATH_ALLOWED = (
     ),
 )
 REFUSED_WITHOUT_A_TERMINAL = (
-    "Mariner's password is typed at a terminal: run this command in one, with"
+    "Meepearl's password is typed at a terminal: run this command in one, with"
     " its output not sent elsewhere (when the command is given to ssh, add -t)."
     " Nothing was changed. For the rest alone: --only usb"
 )
@@ -350,7 +350,7 @@ class SetupScriptTextTest(TestCase):
     def test_it_does_nothing_when_it_is_read_by_another_script(self) -> None:
         expect('[ "${BASH_SOURCE[0]}" = "$0" ]' in SCRIPT.read_text()).to_equal(True)
 
-    # The part of the script that asks for Mariner's password.
+    # The part of the script that asks for Meepearl's password.
 
     def test_the_password_file_it_looks_for_is_the_one_mariner_keeps(self) -> None:
         expect(
@@ -859,7 +859,7 @@ _INSIDE_ROOT = (
     'if [ -L "{path}" ]; then echo "{what} on a link: {path}" >&2; exit 99; fi\n'
 )
 # `mariner set-password` as the tests have it: no terminal, no answer (97).
-# It reads two lines, and keeps the first in the file Mariner keeps its
+# It reads two lines, and keeps the first in the file Meepearl keeps its
 # password in, when they are the same. An exit code set by the test stands
 # for a failure or a Ctrl-C: nothing is read nor written then.
 _MARINER = (
@@ -1330,7 +1330,7 @@ INSTALL = f"install -d -o mariner -g mariner -m 0700 {FOLDER}"
 
 
 class PasswordTest(_ScriptTest):
-    """The part that asks for Mariner's password and starts it."""
+    """The part that asks for Meepearl's password and starts it."""
 
     def _world(
         self,
@@ -1439,15 +1439,15 @@ class PasswordTest(_ScriptTest):
         expect(self._changes()).to_equal([INSTALL, "mariner set-password", ENABLE])
         expect(world.read("var/lib/mariner/password")).to_equal(SECRET + "\n")
         expect(
-            "Choose Mariner's password: at least 14 characters, typed twice, not shown."
-            in output
+            "Choose Meepearl's password: at least 14 characters, typed twice, "
+            "not shown." in output
         ).to_equal(True)
         expect(
-            "Mariner is running: open https://testpi.local:5443/ from a computer or"
+            "Meepearl is running: open https://testpi.local:5443/ from a computer or"
             " phone on this network (the browser warns once about the"
             " certificate) and sign in with the password you chose." in output
         ).to_equal(True)
-        # What was typed is nowhere but in the file Mariner keeps it in.
+        # What was typed is nowhere but in the file Meepearl keeps it in.
         expect(SECRET in output).to_equal(False)
         expect(SECRET in world.calls_log.read_text()).to_equal(False)
         for path in world.root.rglob("*"):
@@ -1463,7 +1463,7 @@ class PasswordTest(_ScriptTest):
             status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
             expect((code, status)).to_equal((code, 1))
             expect(
-                "No password was chosen: Mariner was not started."
+                "No password was chosen: Meepearl was not started."
                 " Run: sudo mariner3d-setup-pi --only password" in output
             ).to_equal(True)
             expect(
@@ -1490,7 +1490,7 @@ class PasswordTest(_ScriptTest):
         expect(self._changes()).to_equal([ENABLE])
         expect("To change it: sudo mariner set-password" in stdout).to_equal(True)
         expect(world.read("var/lib/mariner/password")).to_equal("kept\n")
-        expect("Mariner is running" in stdout).to_equal(True)
+        expect("Meepearl is running" in stdout).to_equal(True)
 
     def test_an_existing_folder_is_left_alone(self) -> None:
         world = self._world({**RASPBERRY, "var/lib/mariner/other": ""})
@@ -1620,14 +1620,14 @@ class PasswordTest(_ScriptTest):
             status, output = world.run_at_a_terminal(typed=TYPED)
             expect((stubs, status)).to_equal((stubs, 0))
             lines = output.splitlines()
-            running = [line for line in lines if "Mariner is running" in line]
+            running = [line for line in lines if "Meepearl is running" in line]
             expect((stubs, len(running))).to_equal((stubs, 1))
             expect((stubs, "http://" in output)).to_equal((stubs, False))
             expect(
                 (
                     stubs,
                     " ".join(output.split()).count(
-                        "Mariner is running: open its page from a computer or phone"
+                        "Meepearl is running: open its page from a computer or phone"
                         " on this network (port 5443, over HTTPS; the browser"
                         " warns once about the certificate) and sign in with the"
                         " password you chose."
@@ -1677,7 +1677,7 @@ class PasswordTest(_ScriptTest):
         # Fresh folder, so absent before: a payload the script ran leaves it here.
         expect((world.base / "pwned").exists()).to_equal(False)
         lines = output.splitlines()
-        running = [line for line in lines if line.startswith("Mariner is running")]
+        running = [line for line in lines if line.startswith("Meepearl is running")]
         expect(len(running)).to_equal(1)
         return status, running[0], output
 
@@ -1685,25 +1685,25 @@ class PasswordTest(_ScriptTest):
         for page, said in (
             (
                 "https 5443\n",
-                "Mariner is running: open https://testpi.local:5443/ from a"
+                "Meepearl is running: open https://testpi.local:5443/ from a"
                 " computer or phone on this network (the browser warns once"
                 " about the certificate) and sign in with the password you chose.",
             ),
             (
                 "https 65535\n",
-                "Mariner is running: open https://testpi.local:65535/ from a"
+                "Meepearl is running: open https://testpi.local:65535/ from a"
                 " computer or phone on this network (the browser warns once"
                 " about the certificate) and sign in with the password you chose.",
             ),
             (
                 "https 8443\n",
-                "Mariner is running: open https://testpi.local:8443/ from a"
+                "Meepearl is running: open https://testpi.local:8443/ from a"
                 " computer or phone on this network (the browser warns once"
                 " about the certificate) and sign in with the password you chose.",
             ),
             (
                 "http 5000\n",
-                "Mariner is running: open http://testpi.local:5000/ from a"
+                "Meepearl is running: open http://testpi.local:5000/ from a"
                 " computer or phone on this network and sign in with the"
                 " password you chose.",
             ),
@@ -1719,13 +1719,13 @@ class PasswordTest(_ScriptTest):
         for page, said in (
             (
                 "https 5443\n",
-                "Mariner is running: open its page from a computer or phone on"
+                "Meepearl is running: open its page from a computer or phone on"
                 " this network (port 5443, over HTTPS; the browser warns once"
                 " about the certificate) and sign in with the password you chose.",
             ),
             (
                 "http 5000\n",
-                "Mariner is running: open its page from a computer or phone on"
+                "Meepearl is running: open its page from a computer or phone on"
                 " this network (port 5000) and sign in with the password you"
                 " chose.",
             ),
@@ -1737,7 +1737,7 @@ class PasswordTest(_ScriptTest):
         self,
     ) -> None:
         said = (
-            "Mariner is running: open its page from a computer or phone on this"
+            "Meepearl is running: open its page from a computer or phone on this"
             ' network (its address is given under "Where the page is" in the'
             " HTTPS page of the documentation) and sign in with the password"
             " you chose."
@@ -2300,7 +2300,7 @@ MARKER = "etc/mariner3d-acme/credentials.verified"
 DROPIN = "etc/mariner/config.d/50-certificate.toml"
 DROPIN_TEXT = (
     "# Written by mariner3d-setup-pi --only certificate. Delete it to go back"
-    " to Mariner's own certificate.\n"
+    " to Meepearl's own certificate.\n"
     '[https]\ncertificate = "/etc/mariner/tls/fullchain.pem"\n'
     'key = "/etc/mariner/tls/privkey.pem"\n\n'
     f'[internet]\npublic_name = "{CERT_DOMAIN}"\n'
@@ -2320,7 +2320,7 @@ CERT_CHECKED = (
     "lego",
     "acme-certificate",
 )
-NOT_ASKED = "Choose Mariner's password first: sudo mariner3d-setup-pi --only password"
+NOT_ASKED = "Choose Meepearl's password first: sudo mariner3d-setup-pi --only password"
 
 
 class _CertWorld(_World):
@@ -3267,11 +3267,11 @@ class CertificateTest(TestCase):
         self.world.credentials()
         _, stdout, _ = self.go()
         for line in (
-            f"Mariner's page has a certificate from Let's Encrypt for "
+            f"Meepearl's page has a certificate from Let's Encrypt for "
             f"{CERT_DOMAIN}, renewed by itself (sudo systemctl list-timers "
             f"mariner3d-acme-renew.timer).",
             "For the Internet: on the router, forward port 443 (TCP) to this "
-            "computer's port 5443 (Mariner's HTTPS port unless you changed it) "
+            "computer's port 5443 (Meepearl's HTTPS port unless you changed it) "
             "— that port alone. Then open https://printer.example.org/.",
             "Set up the one-time code first, from home: sudo mariner set-code. "
             "Until then nobody signs in from the Internet with the password.",
@@ -3299,7 +3299,7 @@ class CertificateTest(TestCase):
         status, stdout, stderr = self.go("--email", CERT_EMAIL)
         expect(status).to_equal(1)
         expect(
-            "The trial did not work: nothing was put in place. Mariner keeps "
+            "The trial did not work: nothing was put in place. Meepearl keeps "
             "the certificate it had." in stdout + stderr
         ).to_equal(True)
         expect(
@@ -3339,6 +3339,22 @@ class CertificateTest(TestCase):
             [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
         ).to_equal(["systemctl enable --now mariner3d-acme-renew.timer"])
         expect(self.world.read(DROPIN)).to_equal(DROPIN_TEXT)
+
+    def test_what_a_version_before_wrote_beside_the_settings_restarts_nothing(
+        self,
+    ) -> None:
+        self.world.credentials()
+        self.go()
+        before = DROPIN_TEXT.replace("Meepearl's own", "Mariner's own")
+        expect(before != DROPIN_TEXT).to_equal(True)
+        (self.world.root / DROPIN).write_text(before)
+        self.world.forget_calls()
+        status, _, _ = self.go()
+        expect(status).to_equal(0)
+        expect(
+            [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
+        ).to_equal(["systemctl enable --now mariner3d-acme-renew.timer"])
+        expect(self.world.read(DROPIN)).to_equal(before)
 
     # The credentials are trusted only when a trial has passed with them.
 
@@ -4058,19 +4074,19 @@ FW_SAID_WHEN_KEPT = (
     "confirm from this session: it stays open whatever the firewall does.\n"
     "If the new session does not open, do nothing: after the 5 minutes the\n"
     "firewall is taken away by itself, the one you had kept too: there is then\n"
-    "no firewall of Mariner's. Find why the session did not open, then run this\n"
+    "no firewall of Meepearl's. Find why the session did not open, then run this\n"
     "again.\n"
 )
 FW_VPN_WARNING = (
     "A VPN interface ({name}) is here. The firewall goes by the address a\n"
     "connection comes from: from a private address (10.x, 192.168.x, fd\u2026) not\n"
     "under [internet] not_local, nothing is limited, as at home; from another\n"
-    "one (such as 100.x), Mariner's page alone, unless its network is under\n"
+    "one (such as 100.x), Meepearl's page alone, unless its network is under\n"
     "[internet] local_networks.\n"
 )
 FW_NO_PORT = (
-    "Mariner's firewall rules have no HTTPS port: the open connections cannot"
-    " be told from visits of Mariner's page."
+    "Meepearl's firewall rules have no HTTPS port: the open connections cannot"
+    " be told from visits of Meepearl's page."
 )
 FW_SS_LOST = (
     "ss gave lines this program does not understand: the open connections"
@@ -4082,7 +4098,7 @@ def fw_open(peer: str) -> str:
     """What is said of a connection that the firewall would cut."""
     return (
         f"A connection is open from {peer}, which the firewall would limit to\n"
-        "Mariner's page: new connections from there would be refused.\n"
+        "Meepearl's page: new connections from there would be refused.\n"
         "If it is your own session from home, it came by the Internet (IPv6)"
         " address\n"
         "of this computer: open a new session by its local address (for example\n"
@@ -4117,7 +4133,7 @@ FW_CONFIRM_CALLS = [
     f"systemctl start {FW_UNIT}",
 ]
 FW_KEPT = (
-    "The firewall is kept: from addresses that are not local, only Mariner's"
+    "The firewall is kept: from addresses that are not local, only Meepearl's"
     " page answers.\n"
     "To take it away: sudo mariner3d-setup-pi --only firewall --undo\n"
 )
@@ -4133,7 +4149,7 @@ FW_UNDO_CALLS = [
     FW_IS_KEPT,
     "firewall-load ",
 ]
-FW_UNDONE = "Mariner's firewall was taken away.\n"
+FW_UNDONE = "Meepearl's firewall was taken away.\n"
 RENEW_TIMER = "mariner3d-acme-renew.timer"
 CERT_UNDO_CALLS = [
     f"systemctl disable --now {RENEW_TIMER}",
@@ -4141,17 +4157,17 @@ CERT_UNDO_CALLS = [
     "systemctl try-restart mariner3d.service",
 ]
 CERT_UNDONE = (
-    "Mariner's page uses its own certificate again: browsers warn about it once\n"
+    "Meepearl's page uses its own certificate again: browsers warn about it once\n"
     "more. The Let's Encrypt certificate is no longer renewed.\n"
     "The public name that the certificate part had set is gone with it: unless\n"
     "public_name is written in /etc/mariner/config.toml, signing in with an\n"
     "access key, and from the Internet by that name, is off until the certificate\n"
     "part is run again.\n"
-    "If the router forwards a port to this computer for Mariner, remove that rule.\n"
+    "If the router forwards a port to this computer for Meepearl, remove that rule.\n"
     "Kept: the login and password of the DNS provider, the settings and the\n"
     "certificates (in /etc/mariner3d-acme, /var/lib/mariner3d-acme and\n"
     "/etc/mariner/tls). Running the certificate part again takes them up.\n"
-    "sudo apt purge mariner3d removes them, and Mariner with them.\n"
+    "sudo apt purge mariner3d removes them, and Meepearl with them.\n"
 )
 
 
@@ -4480,12 +4496,12 @@ class FirewallTest(TestCase):
             "ufw": (
                 lambda: w.put("etc/ufw/ufw.conf", "# x\nENABLED=yes\nLOGLEVEL=low\n"),
                 "Another firewall manager (ufw) is in charge on this computer:"
-                " add Mariner's rule there instead.",
+                " add Meepearl's rule there instead.",
             ),
             "firewalld": (
                 lambda: w.set("firewalld", "0"),
                 "Another firewall manager (firewalld) is in charge on this"
-                " computer: add Mariner's rule there instead.",
+                " computer: add Meepearl's rule there instead.",
             ),
             "settings": (
                 lambda: (
@@ -4500,15 +4516,15 @@ class FirewallTest(TestCase):
             ),
             "no rules": (
                 lambda: w.set("rules-exit", "1"),
-                "Mariner's firewall rules could not be made.",
+                "Meepearl's firewall rules could not be made.",
             ),
             "blank rules": (
                 lambda: w.set("rules", " \n\t\n"),
-                "Mariner's firewall rules could not be made.",
+                "Meepearl's firewall rules could not be made.",
             ),
             "nft refuses": (
                 lambda: w.set("nft-check-exit", "1"),
-                "nft refused Mariner's firewall rules.",
+                "nft refused Meepearl's firewall rules.",
             ),
             "open connection": (
                 lambda: self.established(
@@ -4706,7 +4722,7 @@ class FirewallTest(TestCase):
             ),
             # Link-local, with its zone: named without it.
             ("0 0 [fe80::5%eth0]:22 [fe80::1%eth0]:40222", "", "fe80::1"),
-            # 100.64.0.0/10 is not local to Mariner unless said.
+            # 100.64.0.0/10 is not local to Meepearl unless said.
             ("0 0 192.168.1.20:22 100.64.1.2:51514", "", "100.64.1.2"),
         ):
             with self.subTest(established=established):
@@ -4857,7 +4873,7 @@ class FirewallTest(TestCase):
         status, _, stderr = self.go()
         expect((status, stderr)).to_equal((0, ""))
         expect(self.peers_asked()).to_equal([])
-        # 5443 is no longer Mariner's port: someone listening there is cut.
+        # 5443 is no longer Meepearl's port: someone listening there is cut.
         self.established("0 0 192.168.1.20:5443 203.0.113.9:40000\n", listen)
         self.refused("A connection is open from 203.0.113.9, which")
 
@@ -5403,7 +5419,7 @@ def _said(stderr: str) -> str:
 
 
 def _seed_the_state_of_mariner(world: _World) -> dict[str, bytes]:
-    """Mariner's own state and settings, which no undo touches."""
+    """Meepearl's own state and settings, which no undo touches."""
     world.put("var/lib/mariner/password", "the hash\n")
     world.put("var/lib/mariner/one-time-code", "the code\n")
     world.put(
@@ -5698,7 +5714,7 @@ class UndoTest(TestCase):
             ),
             (
                 "load-follow-exit",
-                "The table of Mariner's firewall could not be taken away.",
+                "The table of Meepearl's firewall could not be taken away.",
             ),
         ):
             with self.subTest(control=control):
@@ -5827,7 +5843,7 @@ class UndoTest(TestCase):
     def test_undo_certificate_goes_on_after_a_step_that_fails(self) -> None:
         for control, said in (
             ("undo-disable-exit", "mariner3d-acme-renew.timer could not be disabled."),
-            ("undo-restart-exit", "Mariner could not be restarted:"),
+            ("undo-restart-exit", "Meepearl could not be restarted:"),
         ):
             with self.subTest(control=control):
                 world = _CertWorld()
@@ -5850,7 +5866,7 @@ class UndoTest(TestCase):
         world._stub("rm", "exit 1")
         status, stdout, stderr = self.certificate(world=world)
         expect((status, "could not be removed" in stderr)).to_equal((1, True))
-        # The drop-in is still there: Mariner is not restarted for nothing.
+        # The drop-in is still there: Meepearl is not restarted for nothing.
         expect(
             [c for c in world.shown() if not c.startswith(("id", "getent"))]
         ).to_equal(CERT_UNDO_CALLS[:2])

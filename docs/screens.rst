@@ -1,7 +1,7 @@
 A tour of the screens
 =====================
 
-By the end of this page you will know every screen of Mariner's page: what it
+By the end of this page you will know every screen of Meepearl's page: what it
 shows, what each button does, what it asks before it acts, and what cannot be
 undone. It is written for someone who opens the page for the first time, on a
 phone. Signing in is in :doc:`first-visit-and-first-print`. The password, the
@@ -28,7 +28,7 @@ help** finds the places that have all the words you type. **Close** takes you ba
 page as you left it, and so does going back with the browser, one place at a time.
 
 Beside a message that something is wrong, **What to do?** opens the guide at what it says
-of it. The guide is part of Mariner: it is read without the Internet, in the language of
+of it. The guide is part of Meepearl: it is read without the Internet, in the language of
 the page, and is the one of the version you have.
 
 .. _help-home:
@@ -75,17 +75,17 @@ answer it says **Connecting to the printer…**.
   stands.
 * **Offline**: the page says **Printer not answering**. Check that the printer
   is switched on and that its cable is plugged in. **See the diagnostics** shows what
-  Mariner last heard of it.
-* **Last heard of at 10:32 AM**: the printer, or Mariner, stopped answering during a print.
+  Meepearl last heard of it.
+* **Last heard of at 10:32 AM**: the printer, or Meepearl, stopped answering during a print.
   **The print may be going on.** The page keeps what it last knew of it: how far it was,
   the layer, and around when it was to end. There is nothing to press until it answers
   again. After 12 hours, this is no longer shown for a printer that stays silent.
   With a camera, a line says whether something still moves (:doc:`cameras`).
 
-Mariner follows a print to its end with
+Meepearl follows a print to its end with
 this page closed too. A print stopped from this page or from a slicer is
 **Stopped**; one stopped on the printer's own screen within its last few
-layers reads **Completed**. Where Mariner cannot tell how the print ended,
+layers reads **Completed**. Where Meepearl cannot tell how the print ended,
 because it was off or the printer did not answer then, or because it cannot
 read the file, it says so, with the file alone.
 
@@ -115,7 +115,7 @@ See :doc:`home-assistant`.
 Between prints, a part headed **Cameras** shows what your
 cameras see, once you added one (see :doc:`cameras`).
 
-If Mariner itself does not answer and no print was under way, the page says **Mariner cannot be
+If Meepearl itself does not answer and no print was under way, the page says **Meepearl cannot be
 reached** and tries again by itself. No state word is shown then.
 
 .. _help-before-print:
@@ -124,7 +124,7 @@ Before a print starts
 ~~~~~~~~~~~~~~~~~~~~~
 
 Whatever the page starts, from here or from the files, it asks one question first. It shows
-what Mariner knows of the print: that the file was made for your printer, or for another
+what Meepearl knows of the print: that the file was made for your printer, or for another
 one; the resin it takes, and whether a full vat holds enough where the vat is known; the
 temperature, where a sensor is named; and when it would end. What is not known is not said.
 
@@ -136,7 +136,7 @@ The box **Pause to check that it holds** is for this print alone: it starts as
 the settings say, and changing it here changes nothing for the next one. See
 `Checking that a print holds`_.
 
-Then comes what Mariner cannot see: **Is the plate empty, the vat filled, and the lid
+Then comes what Meepearl cannot see: **Is the plate empty, the vat filled, and the lid
 closed?**, or, where it knows what was printed last, **Is the last print (dragon.ctb)
 taken off the plate, the vat filled, and the lid closed?** **Yes, print** starts the print,
 **Not yet** starts nothing.
@@ -174,7 +174,7 @@ them, three buttons say which files are listed; the one in use is coloured:
   the last one printed first, with their pictures.
 * **Frequent**: those of them printed more than once, most often first.
 
-Mariner counts the prints of a file by its name and its folder, and goes on counting when
+Meepearl counts the prints of a file by its name and its folder, and goes on counting when
 the file is sliced again under the same name. It remembers the last 500 files printed,
 for longer than the history does. No file is
 counted where ``[sdcp] history_enabled`` is ``false``.
@@ -258,11 +258,11 @@ home page.
 
 If the file was sliced for a printer with another screen, the window says
 **This file seems to be for another printer**, with what differs, and in the question that
-comes next the button that starts the print reads **Print anyway**. Mariner has nothing to be told for this:
+comes next the button that starts the print reads **Print anyway**. Meepearl has nothing to be told for this:
 it learns the screen of your printer from the prints that completed on it.
 Before the first one it says nothing, unless the model of the printer is
 chosen (see `Settings: Printer`_) or ``[sdcp] resolution`` or ``xyz_size`` is
-set. If you put Mariner on a printer with another screen, it may
+set. If you put Meepearl on a printer with another screen, it may
 warn wrongly until a first print completes there: start the print anyway. It warns in this window and in the question that comes before a print, not for a print started
 from a slicer or on the printer's own screen.
 
@@ -282,12 +282,12 @@ Checking that a print holds
 ---------------------------
 
 A print that comes off the plate usually does so in its first millimetres, and
-the printer goes on to the end for nothing. Mariner can pause it once, early
+the printer goes on to the end for nothing. Meepearl can pause it once, early
 on, for you to go and see. It is off unless you switch it on: for every print
 in the settings, or for one print in the question that comes before it.
 
 * Where: a few layers into the supports, since a pause can leave a line on
-  what is being printed. Mariner finds them by the shape of the layers in the
+  what is being printed. Meepearl finds them by the shape of the layers in the
   file: a raft, then many small sections that keep their size and carry
   something.
 * When it does not pause: when it is not sure. A model printed flat on the
@@ -299,12 +299,12 @@ in the settings, or for one print in the question that comes before it.
 * What you do: the home page asks **Does the print hold on the plate?** Go
   and look. If the supports hold everywhere, press **Resume**. If some are
   missing or have come off, press **Stop**. The print stays paused
-  until you decide, and Mariner does not pause it again.
+  until you decide, and Meepearl does not pause it again.
 
-It is for the prints started from Mariner: from this page, or, with the
+It is for the prints started from Meepearl: from this page, or, with the
 setting on, from a slicer. A print started on the printer's own screen is not
 paused. Files other than ``.ctb`` are not either, and nothing is paused if
-Mariner restarts in between, if the printer stops answering for half a minute
+Meepearl restarts in between, if the printer stops answering for half a minute
 or more before the pause, or if ``[follow] enabled`` is ``false``.
 
 .. _help-history:
@@ -313,7 +313,7 @@ The history
 -----------
 
 The page is headed **Print history**. It lists the prints that have ended,
-newest first, whoever started them, and there is nothing to fill in: Mariner
+newest first, whoever started them, and there is nothing to fill in: Meepearl
 writes each one down by itself. The one under way is on the home page.
 
 * Each print is a line, with a picture of what it printed while its file is there: of one
@@ -367,7 +367,7 @@ What wears is counted here, and nothing has to be done for it.
   Home Assistant or is the printer's own (see :doc:`home-assistant`). While Home Assistant
   has not answered for some hours, up to when it is counted is said as well.
 
-Each says since when it counts: what was done before is not known. Mariner begins with the
+Each says since when it counts: what was done before is not known. Meepearl begins with the
 prints that its history has.
 
 To be reminded, press **Set a reminder**, type after how much, and press **Save**. The number is yours to choose,
@@ -384,7 +384,7 @@ is for when you looked and there is nothing to change: you are reminded again a 
 later, after a tenth more of the number you chose. **Changed** is for when you have changed
 it: that count starts again. **Take that back** undoes it. **Changed** is here at any other
 time too. The filter has
-its button once a reminder is saved for it: until then Mariner does not know that there is
+its button once a reminder is saved for it: until then Meepearl does not know that there is
 one.
 
 A program reads all this at ``GET /api/upkeep``, and says one thing at a time at
@@ -412,17 +412,17 @@ its brand, its name, the pixels of its screen, its build volume and, if you know
 what its vat holds; **Add and use** does both. A field that cannot be taken says so,
 and nothing else is lost. **Import a profile** takes the same from a file, and shows
 what it says before anything is changed. What you add is marked "(added by you)",
-and an update of Mariner leaves it alone.
+and an update of Meepearl leaves it alone.
 
-**Change this model** corrects a model, one that comes with Mariner too: yours is
+**Change this model** corrects a model, one that comes with Meepearl too: yours is
 then offered in its place. That is how to give what the vat holds, for the page to say
 when a print takes more. Of the profiles that come with
-Mariner, only the Saturn S's says it: 500 ml, measured by an owner on a Saturn and
+Meepearl, only the Saturn S's says it: 500 ml, measured by an owner on a Saturn and
 not published by ELEGOO. **Remove this model** takes away what you added; one that
-comes with Mariner is then as it was. **Export this profile** saves the one in use, to
+comes with Meepearl is then as it was. **Export this profile** saves the one in use, to
 pass on. How such a file is written: :ref:`Printer profiles`.
 
-At the end, **How Mariner reaches the printer**: by its cable, or over the network for a
+At the end, **How Meepearl reaches the printer**: by its cable, or over the network for a
 printer that allows it (see :ref:`Printers reached over the network`). Give the
 **Address of the printer**, and the **Password of the printer** where it has one, then **Save and try** says at once whether the printer
 answers. This is shown on the local network alone.
@@ -495,11 +495,11 @@ Settings: Slicers
 In the tab **Files**. Two boxes, **UVtools** and **Lychee and ChiTuBox (SDCP)**: each lets its slicers send
 files and commands without the password. Untick what you do not use; see
 :doc:`network-printing`. A change waits for a restart: a notice at the top
-says **This change takes effect when Mariner is started again.** With it comes
-the button **Restart Mariner**, which asks nothing; the button then says
-**Restarting…**, the page says **Mariner is restarting. This page comes back
-by itself.** and, when it is up, **Mariner is back.** A print under way goes
-on; a file being sent is lost. Where Mariner is not run as a service, the page
+says **This change takes effect when Meepearl is started again.** With it comes
+the button **Restart Meepearl**, which asks nothing; the button then says
+**Restarting…**, the page says **Meepearl is restarting. This page comes back
+by itself.** and, when it is up, **Meepearl is back.** A print under way goes
+on; a file being sent is lost. Where Meepearl is not run as a service, the page
 asks you to restart it the way it was started.
 
 .. _help-settings-password:
@@ -520,10 +520,10 @@ Settings: Access keys
 
 In the tab **Access**. Lists your access keys, each with its button **Remove**. The button **Add an
 access key**, with the field **Name of the key (optional)**, shows only on the
-page opened at Mariner's public name, over HTTPS; elsewhere this part says what
+page opened at Meepearl's public name, over HTTPS; elsewhere this part says what
 is missing: the name, with **Copy the command** for the one that sets it up, the
 certificate, or where the name leads. The box **Only access keys from
-the Internet** refuses the password there; it shows once Mariner has a public
+the Internet** refuses the password there; it shows once Meepearl has a public
 name. Adding, removing and that box ask for the password. See
 :doc:`password-and-settings`, and :doc:`internet` for the public name.
 
@@ -563,7 +563,7 @@ Each choice is made at once, marked with a check, and kept by the browser.
   who sees little: black and white alone, thick edges, larger letters, and what is chosen
   is underlined.
 * **Brands**: colours close to those of *Elegoo*, *Anycubic*, *Phrozen*, *Prusa* and
-  *Formlabs*, which have no tie with Mariner.
+  *Formlabs*, which have no tie with Meepearl.
 * **Typeface**: *Outfit, Atkinson Hyperlegible* (**Round titles, and text whose letters
   cannot be confused**), *Atkinson Hyperlegible* (**Letters drawn to be told apart, in the
   titles too**) or *OpenDyslexic* (**Weighted letters, for dyslexic readers**).
@@ -578,11 +578,11 @@ has it. Before signing in, the palette at the top right has the same choices.
 
 .. _help-settings-version:
 
-Settings: Mariner's version
-~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Settings: Meepearl's version
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 In the tab **Computer**. **Look for a newer version**, and **Update** once there is one: see
-:ref:`Updating from the page`. This part is there only where Mariner can be updated from
+:ref:`Updating from the page`. This part is there only where Meepearl can be updated from
 its page.
 
 .. _help-settings-diagnostics:
@@ -590,8 +590,8 @@ its page.
 Settings: Diagnostics
 ~~~~~~~~~~~~~~~~~~~~~
 
-In the tab **Computer**. What Mariner knows of the printer and of the computer it runs on, to see why
-the printer does not answer or refuses a file: the version of Mariner; the
+In the tab **Computer**. What Meepearl knows of the printer and of the computer it runs on, to see why
+the printer does not answer or refuses a file: the version of Meepearl; the
 model, the system and the power supply of the computer (**Under-voltage: use a
 power supply made for the Raspberry Pi.** when it is under voltage at that
 moment, **No under-voltage right now** when it is not: the value is the one of
@@ -599,12 +599,12 @@ the moment, and a drop in the past is not kept); the serial port
 and whether it opened; what the printer was last seen doing and its firmware;
 the free space of the drive of the files and of the folder uploads wait in. It
 ends with two tables, **Last exchanges with the printer** and **Last problems
-Mariner noted**, or **None since Mariner started.** A command sent without
+Meepearl noted**, or **None since Meepearl started.** A command sent without
 waiting for an answer, such as a restart of the printer, shows as **(sent;
 none expected)**.
 
 It is read when the tab opens, and again when you press **Read again**; the
-page says when. Nothing is asked of the printer for it while Mariner knows that
+page says when. Nothing is asked of the printer for it while Meepearl knows that
 a print is on, or without a recent state of the printer (seen ready less than
 10 seconds ago). Where the firmware is missing, **Not asked: the printer has
 not been seen lately. Open the home page, then come straight back to this
@@ -620,7 +620,7 @@ answer. From the Internet this part is refused; see :doc:`internet`.
 Settings: Computer
 ~~~~~~~~~~~~~~~~~~
 
-This is the computer Mariner runs on. **Restart** and **Shut down** each ask first; **Cancel**
+This is the computer Meepearl runs on. **Restart** and **Shut down** each ask first; **Cancel**
 does nothing. The page says **The computer is restarting. This page comes back by
 itself.** or **The computer is shutting down.** A computer that is shut down
 cannot be started again from this page.
@@ -629,7 +629,7 @@ While a print is under way, or was when the printer stopped answering, the page 
 it would be lost, and goes on only once you tick **I accept that the print is lost**. A
 printer reached over the network prints on once it was sent the whole file: nothing more
 is asked then.
-Neither can be done while Mariner is being updated. From the Internet, there are no
+Neither can be done while Meepearl is being updated. From the Internet, there are no
 buttons, and the page says **The computer is shut down or restarted from the local network
 alone.**, unless ``host_commands`` is turned on in the configuration file
 (:doc:`internet`).

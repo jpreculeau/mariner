@@ -152,7 +152,7 @@ class PrintedFilesTest(TestCase):
     def test_a_print_under_way_is_counted_once_it_has_ended(self) -> None:
         path = self.path.with_name("history.json")
         HistoryStore(path).start_task("a.ctb", 10)
-        # Mariner is upgraded meanwhile.
+        # Meepearl is upgraded meanwhile.
         store = HistoryStore(path)
         expect(store.printed("a.ctb")).to_equal(None)
         store.finish_task(TaskStatus.COMPLETED)

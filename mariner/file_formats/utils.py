@@ -25,7 +25,7 @@ EXTENSION_TO_FILE_FORMAT: Mapping[str, Type[SlicedModelFile]] = {
 
 
 class UnsupportedFileFormat(ValueError):
-    """The name does not end in the extension of a format Mariner reads."""
+    """The name does not end in the extension of a format Meepearl reads."""
 
 
 def get_file_extension(filename: str) -> str:

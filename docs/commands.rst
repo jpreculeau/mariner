@@ -1,12 +1,12 @@
 Command reference
 =================
 
-Mariner comes with two programs you type at a terminal. ``mariner`` is the
-program itself: with nothing after it, it starts Mariner, and with a word after
+Meepearl comes with two programs you type at a terminal. ``mariner`` is the
+program itself: with nothing after it, it starts Meepearl, and with a word after
 it, it sets or clears the password, the one-time code or the access keys, or
 looks at what is left to do to be reached from the Internet.
 ``mariner3d-setup-pi`` is the set-up script that comes with the package: it
-prepares the board, asks for the password, starts Mariner, and on request gets a
+prepares the board, asks for the password, starts Meepearl, and on request gets a
 certificate or puts a firewall on. This page lists every command and every
 option of both, says what each one does, and points to the page that explains
 the subject.
@@ -28,15 +28,15 @@ The commands
    * - Command
      - What it does
    * - ``mariner``
-     - Starts Mariner and keeps running. This is what the service does: the
+     - Starts Meepearl and keeps running. This is what the service does: the
        package's service runs ``/usr/bin/mariner`` under the account named
        ``mariner``, and restarts it when it stops. You rarely run it yourself.
    * - ``mariner set-password``
-     - Chooses Mariner's password, typed at this terminal. See
+     - Chooses Meepearl's password, typed at this terminal. See
        :ref:`Choosing the password`.
    * - ``mariner reset-password``
      - Clears a password that is lost. Until a new one is chosen, whoever
-       opens Mariner's page first chooses it. See :ref:`A password that is
+       opens Meepearl's page first chooses it. See :ref:`A password that is
        lost`.
    * - ``mariner set-code``
      - Sets up the one-time code that is asked, besides the password, when
@@ -59,13 +59,13 @@ whoever has the computer in hand. Run with ``sudo``, or under the ``mariner``
 account, they act on the folder the service keeps its records in
 (``/var/lib/mariner`` unless the settings name another: see
 :doc:`configuration`), whichever account typed them. Run by another account,
-without ``sudo``, they act on the folder that account's own Mariner uses: the
+without ``sudo``, they act on the folder that account's own Meepearl uses: the
 folder the settings name, and, where it cannot be made, ``~/.mariner/state`` in
 that account's home. For the installed service, use ``sudo``. If a command
 cannot look into the folder, or cannot write to it, it says so, says whether
 ``sudo`` would help, and changes nothing.
 
-None of them needs Mariner to be running, and none of them starts it. Before
+None of them needs Meepearl to be running, and none of them starts it. Before
 doing anything, each one says which settings files it passed over, if any (see
 :doc:`configuration`).
 
@@ -73,19 +73,19 @@ What each command asks and does
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``mariner set-password``
-   Asks "New password for Mariner:" and "Again:". Nothing is shown as you type.
+   Asks "New password for Meepearl:" and "Again:". Nothing is shown as you type.
    The password has at least 14 characters; if the two are not the same, or the
    password is not allowed, it says so and changes nothing. Once kept, every
    browser that was signed in has to sign in again. If an older password is
-   left in a folder Mariner no longer reads, it is removed too. When there is
+   left in a folder Meepearl no longer reads, it is removed too. When there is
    no folder yet for the service, it points to ``sudo mariner3d-setup-pi --only
    password``, which makes the folder and asks for the password.
 
 ``mariner reset-password``
-   Asks nothing. Removes the password from every folder Mariner may keep it in,
-   and ends the sessions that were open. The next visit to Mariner's page
+   Asks nothing. Removes the password from every folder Meepearl may keep it in,
+   and ends the sessions that were open. The next visit to Meepearl's page
    chooses a new password, or run ``mariner set-password``. A line is added to
-   Mariner's journal of sign-ins.
+   Meepearl's journal of sign-ins.
 
 ``mariner set-code``
    Shows a key, and an address, to give to an application that makes one-time
@@ -96,7 +96,7 @@ What each command asks and does
    Internet.
 
 ``mariner reset-code``
-   Asks nothing. Removes the one-time code from every folder Mariner may keep
+   Asks nothing. Removes the one-time code from every folder Meepearl may keep
    it in, and adds a line to the journal of sign-ins.
 
 ``mariner reset-passkeys``
@@ -130,7 +130,7 @@ remove.
    * - ``password``
      - Written by ``set-password``; removed by ``reset-password``.
    * - ``session.key``
-     - Removed by ``set-password`` and ``reset-password``: Mariner makes a new
+     - Removed by ``set-password`` and ``reset-password``: Meepearl makes a new
        one at its next start, so every session that was open ends.
    * - ``one-time-code``
      - Written by ``set-code``; removed by ``reset-code``.
@@ -160,8 +160,8 @@ and changes nothing. It can be run again at any time: what is already done is
 left as it is. See :ref:`Automated setup` for how it fits in the installation.
 
 Without ``--only``, it does the USB drive and the serial port, then asks for
-Mariner's password (at least 14 characters, typed twice, not shown) and starts
-Mariner. That needs a terminal: when the command is given to ``ssh``, add
+Meepearl's password (at least 14 characters, typed twice, not shown) and starts
+Meepearl. That needs a terminal: when the command is given to ``ssh``, add
 ``-t``. The certificate and the firewall are never done unless asked for with
 ``--only``.
 
@@ -228,11 +228,11 @@ The parts
      - Sets up the USB drive the printer sees and the serial port. A restart
        is needed afterwards. See :ref:`Automated setup`.
    * - ``password``
-     - Asks for Mariner's password (it is not asked again once chosen), then
-       starts Mariner and gives the address to open.
+     - Asks for Meepearl's password (it is not asked again once chosen), then
+       starts Meepearl and gives the address to open.
    * - ``certificate``
      - Gets a certificate from Let's Encrypt for the name given with
-       ``--domain``, puts it in Mariner's page and renews it by itself. Done
+       ``--domain``, puts it in Meepearl's page and renews it by itself. Done
        only when asked for, once the password is chosen. See :ref:`A
        certificate from Let's Encrypt`.
    * - ``firewall``

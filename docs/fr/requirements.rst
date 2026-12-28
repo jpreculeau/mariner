@@ -10,7 +10,7 @@ installé.
 L'imprimante
 ------------
 
-Mariner commande les imprimantes 3D à résine (MSLA) dont la carte contrôleur
+Meepearl commande les imprimantes 3D à résine (MSLA) dont la carte contrôleur
 (la carte électronique qui commande l'imprimante) est une carte ChiTu. La
 plupart des imprimantes de ce type devraient fonctionner. La :doc:`liste des imprimantes testées <supported-printers>`
 montre celles dont le fonctionnement est confirmé.
@@ -18,7 +18,7 @@ montre celles dont le fonctionnement est confirmé.
 Le Raspberry Pi
 ---------------
 
-Mariner tourne sur un petit ordinateur que vous reliez à l'imprimante. Le
+Meepearl tourne sur un petit ordinateur que vous reliez à l'imprimante. Le
 script d'installation fourni avec le paquet, ``mariner3d-setup-pi`` (voir
 :doc:`setup-script`), accepte deux sortes d'ordinateurs :
 
@@ -38,7 +38,7 @@ dans la documentation de votre ordinateur. Il lui faut aussi un moyen d'accéder
 à votre réseau (ce guide utilise le Wi-Fi) et un port série pour parler à
 l'imprimante.
 
-Le paquet de Mariner est construit pour les systèmes 64 bits (``arm64``, celui
+Le paquet de Meepearl est construit pour les systèmes 64 bits (``arm64``, celui
 qu'il faut à un Raspberry Pi sous Raspberry Pi OS 64 bits) et aussi pour les
 systèmes 32 bits (``armhf``). Ce guide utilise celui en 64 bits : voir
 :doc:`flash-the-card`.
@@ -46,14 +46,14 @@ systèmes 32 bits (``armhf``). Ce guide utilise celui en 64 bits : voir
 La carte microSD
 ----------------
 
-La carte contient le système du Raspberry Pi, Mariner et les fichiers que
+La carte contient le système du Raspberry Pi, Meepearl et les fichiers que
 vous imprimerez. Les fichiers à imprimer sont gardés dans un gros fichier,
 ``/piusb.bin``, que le Raspberry Pi montre à l'imprimante comme un disque
 USB. Le script d'installation le crée à la taille de 2048 Mo (2 Go) et l'écrit
 en entier d'un coup : la carte perd donc cette place dès que le script a tourné.
 La carte doit donc avoir de la place pour :
 
-#. le système et Mariner (la taille de l'image du système est donnée là où vous
+#. le système et Meepearl (la taille de l'image du système est donnée là où vous
    la téléchargez) ;
 #. plus 2048 Mo pour le disque montré à l'imprimante ;
 #. plus une marge.
@@ -81,7 +81,7 @@ Le Raspberry Pi est relié deux fois à l'imprimante :
   l'imprimante voit les fichiers à imprimer ;
 * une **liaison série** (quelques fils) entre le port série du Raspberry Pi
   et le port série de la carte contrôleur de l'imprimante. C'est ainsi que
-  Mariner envoie ses commandes à l'imprimante.
+  Meepearl envoie ses commandes à l'imprimante.
 
 Voir :doc:`hardware-setup` pour le détail des deux.
 
@@ -91,7 +91,7 @@ Un ordinateur sur le même réseau
 Il vous faut un ordinateur, une tablette ou un téléphone sur le même réseau que
 le Raspberry Pi, pour deux choses :
 
-* ouvrir la page de Mariner dans un navigateur, une fois qu'il tourne ;
+* ouvrir la page de Meepearl dans un navigateur, une fois qu'il tourne ;
 * joindre le Raspberry Pi avec ``ssh`` (un programme, déjà présent sur la plupart
   des ordinateurs, qui ouvre depuis votre ordinateur un terminal sur le
   Raspberry Pi), afin de taper les commandes des pages suivantes depuis votre
@@ -115,7 +115,7 @@ s'affiche pendant que vous le tapez : tapez-le et appuyez sur Entrée.
 
 Il n'y a rien de plus à savoir faire que taper quelques commandes avec ``ssh``. Les
 pages suivantes les donnent une à une et disent ce que fait chacune. Le script
-d'installation vous demande de choisir un mot de passe pour Mariner (au moins
+d'installation vous demande de choisir un mot de passe pour Meepearl (au moins
 14 caractères) et vous dit ce qu'il faut faire ensuite. Les mots nouveaux sont
 expliqués dans le :doc:`glossaire <glossary>`.
 

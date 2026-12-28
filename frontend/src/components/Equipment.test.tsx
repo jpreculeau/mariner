@@ -256,7 +256,7 @@ describe("Equipment", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
-  it("says when Mariner itself refuses", async () => {
+  it("says when Meepearl itself refuses", async () => {
     draw(now([heater()]));
     vi.spyOn(api, "switchEquipment").mockRejectedValue(
       new ApiError(404, "This is not set up.", "equipment_not_set_up"),
@@ -299,7 +299,7 @@ describe("Equipment", () => {
     });
     fireEvent.click(await theSwitch("Heater"));
     await screen.findByRole("alert");
-    // Mariner asked again, and it went off.
+    // Meepearl asked again, and it went off.
     vi.mocked(api.equipment).mockResolvedValue(now([heater()]));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(11_000);
@@ -321,7 +321,7 @@ describe("Equipment", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  it("takes back that Mariner was not reached once the plug did it", async () => {
+  it("takes back that Meepearl was not reached once the plug did it", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     draw(now([heater()]));
     vi.spyOn(api, "switchEquipment").mockRejectedValue(

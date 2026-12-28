@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/_static/logo.png" alt="mariner 2 logo" width="140">
+<img src="docs/_static/logo.png" alt="Meepearl logo" width="140">
 
-# mariner 2
+# Meepearl
 
 **Remote control for MSLA resin 3D printers based on ChiTu controllers.**
 
@@ -19,7 +19,7 @@ Monitor, upload and print over WiFi, from any browser.
 [Troubleshooting](https://jpreculeau.github.io/mariner/troubleshooting.html) ·
 [En français](README.fr.md)
 
-<img src="docs/_static/screenshot.png" alt="Mariner 2 web interface" width="860">
+<img src="docs/_static/screenshot.png" alt="Meepearl web interface" width="860">
 
 </div>
 
@@ -36,7 +36,7 @@ Monitor, upload and print over WiFi, from any browser.
 - Drive a printer over the network too: SDCP v3, or Odyssey and the Prusa SL1
   with their `.sl1` and
   `.sl1s` files. Not tried on a real one yet.
-- Network printing: send files straight from your slicer. Mariner speaks
+- Network printing: send files straight from your slicer. Meepearl speaks
   SDCP v3.0.0, so Lychee Slicer and ChiTuBox discover and drive it as if the
   printer had network support built in, plus native support for UVtools transfers.
 
@@ -45,7 +45,7 @@ For more details on the feature set, refer to the
 
 ## Supported printers
 
-Mariner 2 works with a wide range of MSLA printers, including models from:
+Meepearl works with a wide range of MSLA printers, including models from:
 
 | | | |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ to contribute, please open an issue. We're happy to support more printers!
 
 ## Installation
 
-Mariner 2 runs on a Raspberry Pi (or similar board) wired to the printer. The
+Meepearl runs on a Raspberry Pi (or similar board) wired to the printer. The
 [guide](https://jpreculeau.github.io/mariner/requirements.html) takes you from
 what to buy to the first print: the board and the cables, the wiring, the card,
 the package, the USB drive and the serial port, and the first visit.
@@ -119,13 +119,13 @@ docker run -d \
 ```
 
 The image is published to GitHub Container Registry as
-`ghcr.io/jpreculeau/mariner`. The `mariner-state` volume keeps Mariner's
+`ghcr.io/jpreculeau/mariner`. The `mariner-state` volume keeps Meepearl's
 password and settings; change `/dev/ttyUSB0` to your serial port.
 
 Once the package is installed, the helper script configures the boot partition,
 USB gadget and serial port on Raspberry Pi OS and Armbian, then asks for
-Mariner's password (at a terminal; over SSH, an ordinary session is one),
-starts Mariner and gives the address to open. Reboot after it:
+Meepearl's password (at a terminal; over SSH, an ordinary session is one),
+starts Meepearl and gives the address to open. Reboot after it:
 
 ```shell
 sudo mariner3d-setup-pi
@@ -133,10 +133,10 @@ sudo mariner3d-setup-pi
 
 `--only usb` does the drive and the serial port alone, `--only password` the
 password and the start alone. `--only certificate` gets a certificate from
-Let's Encrypt for the name you reach Mariner by from the Internet.
+Let's Encrypt for the name you reach Meepearl by from the Internet.
 `--only firewall` puts a firewall on for 5 minutes as a trial (kept with
 `--only firewall --confirm` from a new ssh session, taken away with `--only
-firewall --undo`): from addresses that are not local, only Mariner's page
+firewall --undo`): from addresses that are not local, only Meepearl's page
 answers. `--check` only looks
 at what is left to do to be reached from the Internet. See [Local network and
 Internet](https://jpreculeau.github.io/mariner/internet.html).
@@ -183,7 +183,7 @@ Pro.
 
 ## License
 
-MIT. Mariner 2 is by [jpreculeau](https://github.com/jpreculeau), a fork of
+MIT. Meepearl is by [jpreculeau](https://github.com/jpreculeau), a fork of
 [mariner3d/mariner](https://github.com/mariner3d/mariner). Mariner was started
-by [Luiz Ribeiro](https://github.com/luizribeiro) in 2020; Mariner 2 continues
-the project. See [LICENSE.txt](LICENSE.txt).
+by [Luiz Ribeiro](https://github.com/luizribeiro) in 2020; Meepearl, called
+Mariner 2 up to version 0.6.1, continues the project. See [LICENSE.txt](LICENSE.txt).

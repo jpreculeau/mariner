@@ -1,15 +1,15 @@
 Network Printing
 ================
 
-Mariner can receive files and commands from external slicer tools over the
+Meepearl can receive files and commands from external slicer tools over the
 network. This lets you send a sliced model directly from your desktop to the
-printer without opening the Mariner web interface.
+printer without opening the Meepearl web interface.
 
 The feature is built on a **provider** system: each supported tool gets its own
 endpoints speaking the protocol that tool expects. A provider either adds
-routes to Mariner's own web port, or runs its own listeners when the protocol
+routes to Meepearl's own web port, or runs its own listeners when the protocol
 dictates its ports. Both providers are enabled by default. Either can be
-switched off in ``/etc/mariner/config.toml``, after which Mariner must be
+switched off in ``/etc/mariner/config.toml``, after which Meepearl must be
 restarted:
 
 .. code-block:: toml
@@ -35,7 +35,7 @@ UVtools
 ~~~~~~~
 
 `UVtools <https://github.com/sn4k3/UVtools>`_ is a popular MSLA/DLP slicer
-utility with built-in support for sending files to remote printers. Mariner
+utility with built-in support for sending files to remote printers. Meepearl
 exposes a set of endpoints that UVtools can talk to natively.
 
 Configuring UVtools
@@ -45,9 +45,9 @@ Configuring UVtools
 2. Click the **+** button to add a new remote printer.
 3. Fill in the fields:
 
-   :Name: Any label you like (e.g. ``Mariner``).
-   :Host: The IP address or hostname of your Mariner instance.
-   :Port: The port Mariner listens on: ``5000`` on a packaged install, as
+   :Name: Any label you like (e.g. ``Meepearl``).
+   :Host: The IP address or hostname of your Meepearl instance.
+   :Port: The port Meepearl listens on: ``5000`` on a packaged install, as
       set in ``/etc/mariner/config.toml``, and ``5050`` when no
       configuration file sets one.
    :Extensions: ``ctb;cbddlp;fdg;photon``
@@ -103,7 +103,7 @@ Using it
 ^^^^^^^^
 
 Once configured, open a sliced file in UVtools and use **File > Send To >
-<your printer name>**. UVtools uploads the file directly to Mariner's file
+<your printer name>**. UVtools uploads the file directly to Meepearl's file
 storage. Hold **Shift** while clicking the menu item to upload *and*
 immediately start printing.
 
@@ -115,9 +115,9 @@ SDCP (Lychee, ChiTuBox)
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 SDCP (Smart Device Control Protocol) is the protocol ChiTu network-capable
-mainboards speak natively. Mariner implements the device side of **SDCP
+mainboards speak natively. Meepearl implements the device side of **SDCP
 v3.0.0**, so clients that support it (Lychee Slicer and ChiTuBox among them) discover and drive
-Mariner as though the printer had network support built in.
+Meepearl as though the printer had network support built in.
 
 There is nothing to configure in the client: it finds the printer by
 broadcasting on the local network. Slice, then use the client's send-to-printer
@@ -129,7 +129,7 @@ and DragonFruit Slicer, with screenshots of each step.
 What it provides
 ^^^^^^^^^^^^^^^^
 
-* **Discovery**: Mariner answers the ``M99999`` UDP broadcast on port 3000
+* **Discovery**: Meepearl answers the ``M99999`` UDP broadcast on port 3000
   with its name, model, and mainboard ID.
 * **Control channel**: a WebSocket on port 3030 at ``/websocket`` carrying
   commands, live status, and printer attributes.
@@ -160,17 +160,17 @@ Supported commands
    * - 320 / 321
      - Print history and task details, with model thumbnails
 
-Commands for hardware Mariner cannot reach are answered honestly rather than
+Commands for hardware Meepearl cannot reach are answered honestly rather than
 faked: video stream (386) reports that no camera exists, and time-lapse (387)
 reports failure.
 
 Print history
 ^^^^^^^^^^^^^
 
-Mariner keeps no record of past prints on its own, so the provider builds one
+Meepearl keeps no record of past prints on its own, so the provider builds one
 by watching the printer. A task opens when a print is first observed running
 and closes when the printer goes idle. Each task carries the model preview
-Mariner already renders for the web interface, served from the same port as
+Meepearl already renders for the web interface, served from the same port as
 the rest of the service, so clients that show a job history display the model
 image alongside it.
 
@@ -179,11 +179,11 @@ it survives a restart without growing without limit.
 
 Two things follow from history being observation driven:
 
-* Mariner looks at the printer every few seconds, whether or not a client is
+* Meepearl looks at the printer every few seconds, whether or not a client is
   connected or the page is open (see ``[follow]`` in :doc:`configuration`), so
   a print is recorded from its beginning to its end. One that ran while
-  Mariner was off is not recorded.
-* A print cancelled from Mariner or from a client is recorded as stopped. One
+  Meepearl was off is not recorded.
+* A print cancelled from Meepearl or from a client is recorded as stopped. One
   cancelled on the printer's own screen cannot be told from a finished one over
   the serial link: a task that reached its last few layers is
   recorded as completed and anything that ended earlier as stopped. Where it
@@ -194,7 +194,7 @@ A task's thumbnail is left empty once its file is deleted, rather than
 pointing at an address that would fail to load.
 
 .. note::
-   Mariner reads the printer over a serial link that has no notion of the
+   Meepearl reads the printer over a serial link that has no notion of the
    lift/drop phases SDCP models, so an active print always reports the
    ``EXPOSURING`` sub-status. Layer progress is derived from the print file,
    matching what the web UI shows.
@@ -224,7 +224,7 @@ its brand, names, resolution and build volume come before those written here:
    history_path = ""         # defaults into the state directory
 
 .. note::
-   The history is kept with what Mariner keeps from one start to the next
+   The history is kept with what Meepearl keeps from one start to the next
    (``directory`` under ``[state]``, ``/var/lib/mariner`` by default), so it
    outlives a restart. Set ``history_path`` to keep it elsewhere.
 
@@ -235,7 +235,7 @@ across restarts, which is what lets clients remember the printer. Pin
 .. note::
    Ports 3000 and 3030 are fixed by the protocol: clients assume them and the
    discovery reply carries no port number. If either port is already in use,
-   Mariner logs an error and continues serving the web interface normally.
+   Meepearl logs an error and continues serving the web interface normally.
 
 .. note::
    SDCP's own status polling only runs while a client is connected. It shares
@@ -247,17 +247,17 @@ How it works
 
 A provider does one of two things, depending on what its protocol demands.
 
-Providers that can live on Mariner's own web port register a Flask blueprint
+Providers that can live on Meepearl's own web port register a Flask blueprint
 under their URL prefix (``/uvtools/``). Providers whose protocol dictates its
 own ports and transports, such as SDCP with its UDP discovery and WebSocket,
 start their own listeners on a background thread instead. Either way the
-provider translates between the external protocol and Mariner's printer and
+provider translates between the external protocol and Meepearl's printer and
 file management code.
 
 Provider routes are exempt from CSRF protection so that headless HTTP clients
 can call them without needing a browser session.
 
-Uploaded files go to the same directory that the Mariner web UI uses
+Uploaded files go to the same directory that the Meepearl web UI uses
 (``/mnt/usb_share`` by default), so they appear in both the web file browser
 and on the printer's USB drive.
 
@@ -272,7 +272,7 @@ create a module under ``mariner/server/providers/``, subclass
 
 Which methods you implement depends on how the protocol works:
 
-* **Routes on Mariner's web port.** Implement ``register_routes()`` and add
+* **Routes on Meepearl's web port.** Implement ``register_routes()`` and add
   rules to the blueprint you are handed. It is registered under ``/<name>/``,
   exempted from CSRF, and excluded from the single-page-app fallback
   automatically. See ``providers/uvtools.py``.

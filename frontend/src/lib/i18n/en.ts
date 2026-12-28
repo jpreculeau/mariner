@@ -32,11 +32,11 @@ export const en = {
   "title.settings": "Settings",
   "nav.settings": "Settings",
 
-  "access.checking": "Opening Mariner…",
-  "access.refused.title": "Mariner did not open its page",
-  "access.shut.title": "Mariner cannot open its page",
+  "access.checking": "Opening Meepearl…",
+  "access.refused.title": "Meepearl did not open its page",
+  "access.shut.title": "Meepearl cannot open its page",
   "access.shut.text":
-    "It cannot use the folder it keeps its password in, or the password kept there, so it lets nobody in rather than anybody. On the computer it runs on, Mariner's log says which folder: give it and what it holds to the account Mariner runs under, make sure it can be written, and restart Mariner. This page then opens by itself.",
+    "It cannot use the folder it keeps its password in, or the password kept there, so it lets nobody in rather than anybody. On the computer it runs on, Meepearl's log says which folder: give it and what it holds to the account Meepearl runs under, make sure it can be written, and restart Meepearl. This page then opens by itself.",
   "access.key.signIn": "Use an access key",
   "access.key.or": "or with the password",
   "access.key.waiting": "Follow your device…",
@@ -44,13 +44,13 @@ export const en = {
     "You are not signed in: cancelled, refused by the browser, or the device took too long.",
   "access.key.failed": "The device could not sign in.",
   "access.key.refused.password":
-    "If this device holds no access key for this Mariner, use the password or another device.",
+    "If this device holds no access key for this Meepearl, use the password or another device.",
   "access.key.refused.noPassword":
-    "If this device holds no access key for this Mariner, use another device, or sign in from the local network.",
+    "If this device holds no access key for this Meepearl, use another device, or sign in from the local network.",
   "access.key.only":
-    "From the Internet, you can sign in to Mariner only with an access key.",
+    "From the Internet, you can sign in to Meepearl only with an access key.",
   "access.key.openPublic":
-    "Open Mariner at its public name to sign in with an access key, or sign in from the local network.",
+    "Open Meepearl at its public name to sign in with an access key, or sign in from the local network.",
   "access.key.unsupported":
     "This browser cannot use access keys: use another browser, or sign in from the local network.",
   "access.key.noCode":
@@ -62,12 +62,12 @@ export const en = {
   "access.key.closed":
     "Too many failed sign-ins from the Internet: signing in from there is closed for now. Try again later, or sign in from the local network.",
   "signIn.signedOut": "Your session is over. Sign in again.",
-  "signIn.heading": "Sign in to Mariner",
+  "signIn.heading": "Sign in to Meepearl",
   "signIn.password": "Password",
   "signIn.submit": "Sign in",
   "signIn.submitting": "Signing in…",
   "signIn.lost":
-    "Password lost? On the computer Mariner runs on, run “sudo mariner reset-password”, or put an empty file named “reset-password” on the boot drive of its card and restart it. A new one is then chosen here.",
+    "Password lost? On the computer Meepearl runs on, run “sudo mariner reset-password”, or put an empty file named “reset-password” on the boot drive of its card and restart it. A new one is then chosen here.",
   "signIn.code": "One-time code",
   "signIn.code.hint": "The six digits your phone gives.",
   "signIn.code.missing": "Type the code your phone gives.",
@@ -75,14 +75,14 @@ export const en = {
     "This is not the password, or not the code of the moment. A code works once: if it has already served, wait for the next one.",
   "internet.noCode.heading": "Signing in from the Internet is not set up",
   "internet.noCode.text":
-    "From the Internet, Mariner asks for a one-time code besides the password, and none is set up. Sign in from the local network and set it up in the settings.",
-  "internet.notSetUp.heading": "Mariner is not set up yet",
+    "From the Internet, Meepearl asks for a one-time code besides the password, and none is set up. Sign in from the local network and set it up in the settings.",
+  "internet.notSetUp.heading": "Meepearl is not set up yet",
   "internet.notSetUp.text":
     "Its password is chosen from the local network, not from the Internet.",
   "choose.heading": "Choose a password",
   "choose.intro":
     "It will be asked of anyone who opens this page. Slicers (Lychee, ChiTuBox, UVtools) send files without it: their access can be switched off in the settings.",
-  "choose.cleared": "Mariner's password was cleared. Choose a new one.",
+  "choose.cleared": "Meepearl's password was cleared. Choose a new one.",
   "choose.new": "New password",
   "choose.hint": "At least 14 characters. A few words make a good one.",
   "choose.repeat": "Repeat the password",
@@ -105,19 +105,19 @@ export const en = {
     "Slicers send files and start prints over the network without the password: they cannot give one. Switch off what you do not use.",
   "settings.uvtools": "UVtools",
   "settings.uvtools.hint":
-    "Files and commands sent by UVtools, on the port Mariner keeps in the clear for slicers.",
+    "Files and commands sent by UVtools, on the port Meepearl keeps in the clear for slicers.",
   "settings.sdcp": "Lychee and ChiTuBox (SDCP)",
   "settings.sdcp.hint":
     "The network printing Lychee Slicer and ChiTuBox speak: discovery, files and commands on ports 3000 and 3030.",
   "settings.prints": "Prints",
   "settings.adhesion": "Pause to check that the print holds on the plate",
   "settings.adhesion.hint":
-    "Once, a few layers into the supports, so that no line is left on the model. The print then waits for you to resume or stop it. If Mariner is not sure where the supports are, it does not pause. You can choose otherwise for each print when you start it from the page.",
+    "Once, a few layers into the supports, so that no line is left on the model. The print then waits for you to resume or stop it. If Meepearl is not sure where the supports are, it does not pause. You can choose otherwise for each print when you start it from the page.",
   "file.adhesion": "Pause to check that it holds",
   "file.adhesion.hint": "Once, early on, in the supports. Then resume or stop.",
   "adhesion.paused": "Does the print hold on the plate?",
   "adhesion.paused.text":
-    "Go and look: Mariner paused it in the supports for that. If they hold everywhere, resume. If some are missing or have come off, stop: you save the resin and the time. The print stays paused until then.",
+    "Go and look: Meepearl paused it in the supports for that. If they hold everywhere, resume. If some are missing or have come off, stop: you save the resin and the time. The print stays paused until then.",
   "adhesion.searching":
     "Looking in the file for where to pause to check that the print holds.",
   "adhesion.planned":
@@ -134,16 +134,16 @@ export const en = {
   "settings.assumeOff.hint":
     "Replacing or deleting a file then goes ahead when the printer is silent, as if you had confirmed that it is switched off. A file being printed is still protected when the printer does answer.",
   "settings.restartNeeded":
-    "This change takes effect when Mariner is started again.",
+    "This change takes effect when Meepearl is started again.",
   "settings.restartByHand":
-    "Restart Mariner the way it was started for it to take effect.",
-  "settings.restart": "Restart Mariner",
+    "Restart Meepearl the way it was started for it to take effect.",
+  "settings.restart": "Restart Meepearl",
   "settings.restarting": "Restarting…",
   "settings.restarted":
-    "Mariner is restarting. This page comes back by itself.",
-  "settings.back": "Mariner is back.",
+    "Meepearl is restarting. This page comes back by itself.",
+  "settings.back": "Meepearl is back.",
   "settings.notBack":
-    "Mariner is not back yet. Check that it is running, then reload this page.",
+    "Meepearl is not back yet. Check that it is running, then reload this page.",
   "profile.title": "Model of the printer",
   "profile.intro":
     "Slicers then show the right printer, and a file made for another one is told before its first print.",
@@ -220,7 +220,7 @@ export const en = {
   "equipment.confirm.away":
     "You are not on the local network. Make sure that nothing near the heater can catch fire, and that it can safely be on with nobody there.",
   "equipment.confirm.printing":
-    "A print is under way: its fumes will no longer be drawn away. Mariner will not switch the fan on again during this print.",
+    "A print is under way: its fumes will no longer be drawn away. Meepearl will not switch the fan on again during this print.",
   "equipment.confirm.heating":
     "The heater is on: the fumes of the resin will no longer be drawn away.",
   "equipment.confirm.leave": "Leave it",
@@ -274,7 +274,7 @@ export const en = {
   "timelapse.intro":
     "Optional. A picture is taken from layer to layer, with the plate up, and a video is made of them once the print is over. It is in the history with its print, and goes with it.",
   "timelapse.notFollowed":
-    "Mariner does not follow the prints: the configuration file switched that off. No timelapse can be made.",
+    "Meepearl does not follow the prints: the configuration file switched that off. No timelapse can be made.",
   "timelapse.camera": "Camera of the timelapse",
   "timelapse.none": "No timelapse",
   "timelapse.secs": "Length of the video, in seconds",
@@ -290,16 +290,16 @@ export const en = {
   "timelapse.problem.no_room":
     "No more pictures are taken: less than 500 MB are left on the drive.",
   "timelapse.problem.no_video_tool":
-    "The program that makes the video is missing. On the computer Mariner runs on: sudo apt install ffmpeg",
+    "The program that makes the video is missing. On the computer Meepearl runs on: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
-    "The video of a print could not be made. Its pictures are kept, and it is tried again when Mariner starts again.",
+    "The video of a print could not be made. Its pictures are kept, and it is tried again when Meepearl starts again.",
   "homeAssistant.title": "Home Assistant",
   "homeAssistant.intro":
-    "Optional. Home Assistant sends you a message when a print is finished, stops by itself, is paused for you to check it, or when the printer goes silent. Nothing leaves Mariner until this is filled in.",
+    "Optional. Home Assistant sends you a message when a print is finished, stops by itself, is paused for you to check it, or when the printer goes silent. Nothing leaves Meepearl until this is filled in.",
   "homeAssistant.localOnly":
     "The link to Home Assistant is set up and removed from the local network alone.",
   "homeAssistant.notFollowed":
-    "Mariner does not follow prints: the configuration file switches that off. Only the arrival of a file can be told.",
+    "Meepearl does not follow prints: the configuration file switches that off. Only the arrival of a file can be told.",
   "homeAssistant.address": "Address of Home Assistant",
   "homeAssistant.address.hint": "For example homeassistant.local",
   "homeAssistant.token": "Long-lived access token",
@@ -324,11 +324,11 @@ export const en = {
   "homeAssistant.heater_timer.hint":
     "Made in Home Assistant, with the automation given in the documentation, for example timer.printer_heater",
   "homeAssistant.heating":
-    "Mariner is not a safety device. The heater must have its own thermostat and its own protection, and the timer of Home Assistant must switch it off should Mariner stop. Try that once before relying on it.",
+    "Meepearl is not a safety device. The heater must have its own thermostat and its own protection, and the timer of Home Assistant must switch it off should Meepearl stop. Try that once before relying on it.",
   "homeAssistant.onFile": "Switch the heater on when a file arrives",
   "homeAssistant.wait": "Switch it off if nothing is printed after (minutes)",
   "homeAssistant.timerNeeded":
-    "Nothing was changed: the heater needs a timer of Home Assistant, which switches it off should Mariner stop.",
+    "Nothing was changed: the heater needs a timer of Home Assistant, which switches it off should Meepearl stop.",
   "homeAssistant.fan": "Fan to keep on with the printer (optional)",
   "homeAssistant.fan.hint":
     "Its plug in Home Assistant, for example switch.printer_fan",
@@ -336,7 +336,7 @@ export const en = {
   "homeAssistant.fan_timer.hint":
     "Made in Home Assistant, with the automation given in the documentation, for example timer.printer_fan",
   "homeAssistant.airing":
-    "The fan goes on when the printer answers, when the heater goes on and when a print begins. It is the timer of Home Assistant that switches it off, once the printer is off: Mariner may well be off by then.",
+    "The fan goes on when the printer answers, when the heater goes on and when a print begins. It is the timer of Home Assistant that switches it off, once the printer is off: Meepearl may well be off by then.",
   "homeAssistant.after":
     "Switch it off this long after the printer is off (minutes)",
   "homeAssistant.light": "Light by the printer (optional)",
@@ -345,7 +345,7 @@ export const en = {
   "homeAssistant.ofResin":
     "While it prints, the light is close to the colour of the resin in the vat",
   "homeAssistant.follows":
-    "Give it the colour of the print: amber while it goes on, green for half an hour once it is finished, red when the printer is to be seen to. It is then put back as it was. If you change it meanwhile, Mariner leaves it alone until the next print.",
+    "Give it the colour of the print: amber while it goes on, green for half an hour once it is finished, red when the printer is to be seen to. It is then put back as it was. If you change it meanwhile, Meepearl leaves it alone until the next print.",
   "homeAssistant.fanTimerNeeded":
     "Nothing was changed: the fan needs a timer of Home Assistant, which switches it off after the printer.",
   "homeAssistant.waitNotValid":
@@ -381,7 +381,7 @@ export const en = {
     "This sensor gives no temperature, or none just now. Check its name and its battery.",
   "homeAssistant.problem.no_timer": "A timer did not start. Check its name.",
   "homeAssistant.problem.not_followed":
-    "Mariner does not follow prints, and would not know when to switch the heater off.",
+    "Meepearl does not follow prints, and would not know when to switch the heater off.",
   "homeAssistant.problem.failed":
     "Home Assistant answered with an error. Its log says more.",
   "settings.code": "One-time code",
@@ -452,11 +452,11 @@ export const en = {
     "{count} wrong passwords were sent since your previous visit. See Settings, Access, Recent sign-ins.",
   "internet.again": "Try again",
   "access.key.again.what":
-    "Back on the local network? Ask Mariner again where this page is opened from.",
+    "Back on the local network? Ask Meepearl again where this page is opened from.",
   "access.key.again.same":
     "Nothing has changed: this page is still opened from the Internet.",
   "access.key.again.failed":
-    "Mariner could not be reached. Try again in a moment.",
+    "Meepearl could not be reached. Try again in a moment.",
   "error.code_locked":
     "Too many wrong one-time codes were sent with the right password: somebody else may know it. Signing in from the Internet with the password is closed until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.",
   "settings.code.key": "Key to type",
@@ -472,12 +472,12 @@ export const en = {
   "settings.code.password.missing": "Type the password.",
   "settings.keys": "Access keys",
   "settings.keys.intro":
-    "An access key lets your phone or computer sign you in with its own lock (fingerprint, face or unlock code) instead of the password and the one-time code. Adding one needs this page to be open at Mariner's public name, with a certificate the browser accepts without a warning.",
+    "An access key lets your phone or computer sign you in with its own lock (fingerprint, face or unlock code) instead of the password and the one-time code. Adding one needs this page to be open at Meepearl's public name, with a certificate the browser accepts without a warning.",
   "settings.keys.loading": "Reading the access keys…",
   "settings.keys.unread": "The access keys could not be read.",
   "settings.keys.notPossible":
-    "Adding an access key needs a public name for Mariner, with a certificate that browsers accept. One command sets both up.",
-  "settings.keys.name.field": "Name for Mariner",
+    "Adding an access key needs a public name for Meepearl, with a certificate that browsers accept. One command sets both up.",
+  "settings.keys.name.field": "Name for Meepearl",
   "settings.keys.name.help":
     "A name of yours, in a domain you own. Anyone can find it in the public lists of certificates. Nothing is opened to the Internet.",
   "settings.keys.name.wrong":
@@ -488,7 +488,7 @@ export const en = {
   "settings.keys.dns.wrong": "One word, of small letters and digits.",
   "settings.keys.command": "The command",
   "settings.keys.command.how":
-    "Type it on the computer that runs Mariner, at its keyboard or over SSH. It asks there for the login of your DNS provider, which this page never sees. It makes a trial first, and can take twenty minutes. Mariner then restarts: come back to this page.",
+    "Type it on the computer that runs Meepearl, at its keyboard or over SSH. It asks there for the login of your DNS provider, which this page never sees. It makes a trial first, and can take twenty minutes. Meepearl then restarts: come back to this page.",
   "settings.keys.command.copy": "Copy the command",
   "settings.keys.command.copied": "Copied.",
   "settings.keys.command.notCopied":
@@ -503,16 +503,16 @@ export const en = {
   "settings.keys.state.untrusted":
     "The certificate is not one that browsers accept for {name}. This command gets one.",
   "settings.keys.state.unreachable": "The certificate could not be looked at.",
-  "settings.keys.state.here": "{name} leads to Mariner.",
+  "settings.keys.state.here": "{name} leads to Meepearl.",
   "settings.keys.state.nowhere":
     "{name} leads nowhere yet. In the DNS of your home (the router, AdGuard Home, Pi-hole…), make it lead to {address}.",
   "settings.keys.state.elsewhere":
     "{name} leads elsewhere than to this computer. That is right if your router sends it here. Otherwise, in the DNS of your home, make it lead to {address}.",
   "settings.keys.state.unknown": "Where {name} leads could not be found out.",
   "settings.keys.notHere": "To add an access key, open this page at {name}.",
-  "settings.keys.wrongOrigin.open": "The address Mariner expects: {name}",
+  "settings.keys.wrongOrigin.open": "The address Meepearl expects: {name}",
   "settings.keys.notHere.noName":
-    "To add an access key, open this page at Mariner's public name, over HTTPS.",
+    "To add an access key, open this page at Meepearl's public name, over HTTPS.",
   "settings.keys.notSecure":
     "This page is open over plain HTTP. Browsers make access keys only on a page opened over HTTPS.",
   "settings.keys.unsupported":
@@ -533,7 +533,7 @@ export const en = {
   "settings.keys.cancelled":
     "Cancelled, refused by the browser, or the device took too long. If the browser showed a certificate warning for this page, access keys cannot be made here.",
   "settings.keys.alreadyHere":
-    "This device already holds an access key for Mariner.",
+    "This device already holds an access key for Meepearl.",
   "settings.keys.failed": "The device could not make the key.",
   "settings.keys.full":
     "You have {count} access keys, the most allowed. Remove one to add another.",
@@ -541,7 +541,7 @@ export const en = {
   "settings.keys.removed": "The access key was removed.",
   "settings.keys.remove.title": "Remove the access key “{name}”?",
   "settings.keys.remove.what":
-    "Type the password to remove it. Mariner will no longer accept it; the device keeps it in its own list, where you can delete it.",
+    "Type the password to remove it. Meepearl will no longer accept it; the device keeps it in its own list, where you can delete it.",
   "settings.keys.remove.confirm": "Remove the key",
   "settings.keys.removing": "Removing…",
   "settings.keys.only.label": "Only access keys from the Internet",
@@ -569,9 +569,9 @@ export const en = {
   "signIn.tried.more":
     "{count} wrong passwords or more were sent since your previous visit. See Settings, Access, Recent sign-ins.",
   "signIn.tried.lost":
-    "Wrong passwords were sent since your previous visit, too many for Mariner to keep count. See Settings, Access, Recent sign-ins.",
+    "Wrong passwords were sent since your previous visit, too many for Meepearl to keep count. See Settings, Access, Recent sign-ins.",
   "journal.tried.lost":
-    "Wrong passwords were sent since your previous visit, too many for Mariner to keep count.",
+    "Wrong passwords were sent since your previous visit, too many for Meepearl to keep count.",
   "settings.password": "Password",
   "settings.password.current": "Current password",
   "settings.password.repeat": "Repeat the new password",
@@ -598,7 +598,7 @@ export const en = {
   "appearance.theme.contrast": "High visibility",
   "appearance.brands": "Brands",
   "appearance.brands.hint":
-    "Colours close to those of these brands, which have no tie with Mariner.",
+    "Colours close to those of these brands, which have no tie with Meepearl.",
   "appearance.typeface": "Typeface",
   "appearance.language": "Language",
   "font.outfit.hint": "Round titles, and text whose letters cannot be confused",
@@ -611,10 +611,10 @@ export const en = {
   "power.heading": "Computer",
   "power.reboot": "Restart",
   "power.shutdown": "Shut down",
-  "power.reboot.title": "Restart the computer running Mariner?",
+  "power.reboot.title": "Restart the computer running Meepearl?",
   "power.reboot.text":
     "This page stops answering, and comes back by itself in a minute or two.",
-  "power.shutdown.title": "Shut down the computer running Mariner?",
+  "power.shutdown.title": "Shut down the computer running Meepearl?",
   "power.shutdown.text": "It cannot be started again from this page.",
   "power.asking": "One moment…",
   "power.losing":
@@ -624,7 +624,7 @@ export const en = {
     "The computer is restarting. This page comes back by itself.",
   "power.shuttingDown": "The computer is shutting down.",
   "power.noAnswer":
-    "Mariner did not answer: the computer may be going down, or may not have been asked. Check before unplugging it.",
+    "Meepearl did not answer: the computer may be going down, or may not have been asked. Check before unplugging it.",
 
   // Printer state
   "status.idle": "Ready",
@@ -638,9 +638,9 @@ export const en = {
 
   // Dashboard
   "dashboard.connecting": "Connecting to the printer…",
-  "dashboard.unreachable.title": "Mariner cannot be reached",
+  "dashboard.unreachable.title": "Meepearl cannot be reached",
   "dashboard.unreachable.text":
-    "Check that the computer running Mariner is switched on and on the network. This page tries again by itself.",
+    "Check that the computer running Meepearl is switched on and on the network. This page tries again by itself.",
   "dashboard.idle.title": "Ready to print",
   "dashboard.idle.text":
     "Send a file from your slicer: it shows here. Or choose one of those that are here already.",
@@ -662,26 +662,26 @@ export const en = {
   "dashboard.lost.why":
     "The printer does not answer any more: go and see it, and check its cable or its network.",
   "dashboard.offline.text":
-    "Check that the printer is switched on and that its cable to the computer running Mariner is plugged in.",
+    "Check that the printer is switched on and that its cable to the computer running Meepearl is plugged in.",
   "dashboard.offline.diagnostics": "See the diagnostics",
 
   // Settings: diagnostics
-  "updates.title": "Mariner's version",
+  "updates.title": "Meepearl's version",
   "updates.check": "Look for a newer version",
   "updates.looked": "This is the newest version.",
   "updates.available": "Version {version} is there.",
   "updates.news": "What is new",
   "updates.install": "Update",
   "updates.what":
-    "Mariner starts again on the new version, in a few minutes. If it does not start, the version before is put back. No print can start meanwhile.",
+    "Meepearl starts again on the new version, in a few minutes. If it does not start, the version before is put back. No print can start meanwhile.",
   "updates.under_way": "The update is under way. Leave the printer on.",
-  "updates.done": "Mariner was updated to version {version}.",
+  "updates.done": "Meepearl was updated to version {version}.",
   "updates.undone":
     "The new version did not start: version {version} was put back.",
   "updates.broken":
-    "Neither version starts as it should. Install Mariner again by hand.",
+    "Neither version starts as it should. Install Meepearl again by hand.",
   "updates.interrupted":
-    "The update was interrupted. Restart the computer Mariner runs on: it goes on from there.",
+    "The update was interrupted. Restart the computer Meepearl runs on: it goes on from there.",
   "updates.no_space":
     "There is not enough room on the card. Nothing was installed.",
   "updates.no_way_back":
@@ -695,7 +695,7 @@ export const en = {
   "updates.failed": "The update stopped before it changed anything. Try again.",
   "settings.diagnostics": "Diagnostics",
   "diagnostics.intro":
-    "What Mariner knows of the printer and of the computer it runs on, to see why the printer does not answer or refuses a file. Nothing secret is in it: no password, code, key or Internet address.",
+    "What Meepearl knows of the printer and of the computer it runs on, to see why the printer does not answer or refuses a file. Nothing secret is in it: no password, code, key or Internet address.",
   "diagnostics.loading": "Reading…",
   "diagnostics.readAt": "Read at {time}",
   "diagnostics.unread": "The diagnostics could not be read.",
@@ -703,12 +703,12 @@ export const en = {
   "diagnostics.download": "Download the report",
   "diagnostics.download.hint":
     "A text file to attach when asking for help. File names are left out.",
-  "diagnostics.report.title": "Mariner diagnostic report",
+  "diagnostics.report.title": "Meepearl diagnostic report",
   "diagnostics.report.made": "Made on",
   "diagnostics.notKnown": "Not known",
-  "diagnostics.none": "None since Mariner started.",
-  "diagnostics.mariner": "Mariner",
-  "diagnostics.version": "Mariner version",
+  "diagnostics.none": "None since Meepearl started.",
+  "diagnostics.mariner": "Meepearl",
+  "diagnostics.version": "Meepearl version",
   "diagnostics.computer": "Computer",
   "diagnostics.model": "Model",
   "diagnostics.system": "System",
@@ -746,8 +746,8 @@ export const en = {
   "diagnostics.exchanges.sent": "(sent; none expected)",
   "diagnostics.exchanges.portError": "Port error: {error}",
   "diagnostics.ms": "{ms} ms",
-  "diagnostics.problems": "Last problems Mariner noted",
-  "diagnostics.problems.total": "{count} in all since Mariner started.",
+  "diagnostics.problems": "Last problems Meepearl noted",
+  "diagnostics.problems.total": "{count} in all since Meepearl started.",
   "diagnostics.problems.when": "When",
   "diagnostics.problems.level": "Level",
   "diagnostics.problems.where": "Where",
@@ -825,7 +825,7 @@ export const en = {
   "history.empty.text": "Each print is added here by itself once it has ended.",
   "history.off.title": "No history is kept",
   "history.off.text":
-    "The configuration of Mariner says to keep none (history_enabled).",
+    "The configuration of Meepearl says to keep none (history_enabled).",
   "history.began": "Started on {date}",
   "history.fileGone": "The file is no longer there.",
   "history.totals": "Totals",
@@ -872,9 +872,9 @@ export const en = {
   "files.folder": "Folder: {path}",
   "upkeep.title": "Upkeep",
   "upkeep.intro":
-    "What Mariner counts of what wears. Set after how much to be reminded: it is a reminder to go and look, and never keeps a print from starting.",
+    "What Meepearl counts of what wears. Set after how much to be reminded: it is a reminder to go and look, and never keeps a print from starting.",
   "upkeep.notFollowed":
-    "Nothing is counted: Mariner is set not to keep the history of prints.",
+    "Nothing is counted: Meepearl is set not to keep the history of prints.",
   "upkeep.film": "Film of the vat",
   "upkeep.screen": "Screen",
   "upkeep.filter": "Fan and charcoal filter",
@@ -1025,14 +1025,14 @@ export const en = {
   "warmth.too_hot": "That is above the {to}\u00a0°C you set for printing.",
   "warmth.temperature_unknown": "The sensor does not say how warm it is.",
   "warmth.heats":
-    "Mariner can switch the heater on, and start the print by itself once it has stayed warm enough.",
+    "Meepearl can switch the heater on, and start the print by itself once it has stayed warm enough.",
   "warmth.waits":
-    "Mariner can start the print by itself once it has stayed warm enough.",
+    "Meepearl can start the print by itself once it has stayed warm enough.",
   "warmth.now": "Print now",
   "warmth.heat": "Heat, then print",
   "warmth.wait": "Wait, then print",
   "warmth.waiting": "The print starts once it is warm enough",
-  "link.kind": "How Mariner reaches the printer",
+  "link.kind": "How Meepearl reaches the printer",
   "link.serial": "By cable, on its serial port",
   "link.sdcp": "Over the network, with SDCP v3",
   "link.odyssey": "Over the network, with Odyssey",
@@ -1041,7 +1041,7 @@ export const en = {
   "link.halot": "Only watched, a Creality Halot",
   "link.anycubic": "Only watched, an Anycubic with Wi-Fi",
   "watched.text":
-    "This printer is only watched: Mariner shows what it does, and sends it nothing. Use its screen, or the software it came with.",
+    "This printer is only watched: Meepearl shows what it does, and sends it nothing. Use its screen, or the software it came with.",
   "link.password": "Password of the printer",
   "link.password.hint":
     "The one its screen shows with its network settings. Leave it empty if the printer asks for none.",
@@ -1050,7 +1050,7 @@ export const en = {
   "link.password.kept": "One is kept. Leave this empty to go on with it.",
   "link.address": "Address of the printer",
   "link.address.hint":
-    "Its IP address, as its screen shows it. Mariner has not been tried on a real printer over the network yet: stay near it for the first print.",
+    "Its IP address, as its screen shows it. Meepearl has not been tried on a real printer over the network yet: stay near it for the first print.",
   "link.save": "Save and try",
   "link.answers": "Saved. The printer answers.",
   "link.silent":
@@ -1081,7 +1081,7 @@ export const en = {
   "waiting.why.settings_changed": "The settings were changed meanwhile.",
   "waiting.why.heater_off": "The heater was switched off meanwhile.",
   "waiting.why.heater_silent": "The heater no longer said whether it was on.",
-  "waiting.why.restarted": "Mariner stopped meanwhile.",
+  "waiting.why.restarted": "Meepearl stopped meanwhile.",
   "waiting.why.failed": "Something went wrong on the way. The log says what.",
   "waiting.why.unsure":
     "The printer was told to print, and its answer was lost. Go and see it.",
@@ -1111,13 +1111,13 @@ export const en = {
 
   // What went wrong, by the code the server gives
   "error.network":
-    "Mariner cannot be reached. Check that the computer running it is switched on and on the network.",
+    "Meepearl cannot be reached. Check that the computer running it is switched on and on the network.",
   "error.unknown": "Something went wrong (error {status}).",
   "error.wrong_password": "This is not the password.",
   "error.too_many_attempts":
     "Too many failed attempts. Try again in {seconds} s.",
   "error.code_not_set":
-    "Signing in from the Internet takes a one-time code besides the password, and none is set up. Set it up from the local network, in Mariner's settings.",
+    "Signing in from the Internet takes a one-time code besides the password, and none is set up. Set it up from the local network, in Meepearl's settings.",
   "error.wrong_code":
     "This is not the code of the moment. Check that the phone took the key in, and that its clock is right.",
   "error.sign_in_closed":
@@ -1125,7 +1125,7 @@ export const en = {
   "error.password_too_common":
     "This password is among the first anyone would try. Choose another.",
   "error.state_unavailable":
-    "Mariner cannot use the folder it keeps its password in, or the password kept there, so its page stays shut.",
+    "Meepearl cannot use the folder it keeps its password in, or the password kept there, so its page stays shut.",
   "error.password_too_short": "A password has at least 14 characters.",
   "error.password_too_long": "A password has at most 1024 characters.",
   "error.password_missing": "No password was given.",
@@ -1133,15 +1133,15 @@ export const en = {
     "A password has already been chosen. Sign in with it.",
   "error.password_not_set": "No password has been chosen yet.",
   "error.https_required":
-    "Mariner's page is served over HTTPS, and answers nothing of its own in the clear. Open it at its https:// address.",
+    "Meepearl's page is served over HTTPS, and answers nothing of its own in the clear. Open it at its https:// address.",
   "error.local_network_only":
     "This is done from the local network alone, not from the Internet.",
   "error.state_not_written":
-    "Mariner could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.",
+    "Meepearl could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.",
   "error.login_required": "Sign in first.",
   "error.setting_not_valid": "This setting was not taken.",
   "error.profile_not_valid":
-    "This file is not a printer profile Mariner can read. Nothing was changed.",
+    "This file is not a printer profile Meepearl can read. Nothing was changed.",
   "error.profile_exists":
     "Nothing was changed: there is already a model of this brand and name. Change that one, or give this one another name.",
   "error.profiles_full":
@@ -1156,15 +1156,15 @@ export const en = {
   "error.timelapse_not_valid":
     "The timelapse was not changed. Check the camera and the length.",
   "error.no_timelapse": "There is no video of this print any more.",
-  "error.equipment_not_set_up": "This is not set up in Mariner's settings.",
+  "error.equipment_not_set_up": "This is not set up in Meepearl's settings.",
   "error.equipment_not_valid": "On or off is to be said.",
   "error.home_assistant_not_valid":
     "This was not taken. Check the address, the token and the names.",
   "error.restart_not_available":
-    "Mariner is not run as a service here: restart it the way it was started.",
+    "Meepearl is not run as a service here: restart it the way it was started.",
   "error.token_refused": "This page is out of date. Reload it and try again.",
-  "error.file_too_large": "This file is larger than Mariner accepts.",
-  "error.request_too_large": "This request is larger than Mariner accepts.",
+  "error.file_too_large": "This file is larger than Meepearl accepts.",
+  "error.request_too_large": "This request is larger than Meepearl accepts.",
   "error.upload_not_stored":
     "There is not enough space to store this file. Free some space and send it again.",
   "error.folder_too_deep": "Folders cannot be nested any deeper than this.",
@@ -1176,7 +1176,7 @@ export const en = {
   "error.upkeep_not_valid":
     "Nothing was changed: reload the page and try again.",
   "error.upkeep_not_found":
-    "This is not something Mariner follows for this printer.",
+    "This is not something Meepearl follows for this printer.",
   "error.already_waiting":
     "Another print is waiting for the right temperature already. Give it up first, on the home page.",
   "error.wait_not_set_up":
@@ -1205,17 +1205,17 @@ export const en = {
   "error.transfer_in_progress":
     "A file is being sent into this folder. Try again once it is in.",
   "error.not_moved":
-    "The name or the folder could not be changed: the name may be too long, or the drive read-only. Mariner's log says more.",
+    "The name or the folder could not be changed: the name may be too long, or the drive read-only. Meepearl's log says more.",
   "error.folder_exists": "A folder or a file of this name is already there.",
   "error.name_not_allowed":
     'This name cannot be used. Leave out apostrophes, slashes and the characters \\ : * ? " < > |, do not end it with a dot, and keep it under 255 characters.',
   "error.name_is_a_folder": "A folder has this name, not a file.",
   "error.upload_unanswered":
-    "Mariner did not answer after the file was sent. Look at the list: the file may be there.",
+    "Meepearl did not answer after the file was sent. Look at the list: the file may be there.",
   "error.only_watched":
-    "This printer is only watched: Mariner shows what it does, and sends it nothing. Use its screen, or the software it came with.",
+    "This printer is only watched: Meepearl shows what it does, and sends it nothing. Use its screen, or the software it came with.",
   "error.type_not_supported":
-    "This is not a file the printer can print. Mariner takes: {kinds}.",
+    "This is not a file the printer can print. Meepearl takes: {kinds}.",
   "error.folder_gone":
     "This folder is no longer there: it was removed or renamed since the list was shown.",
   "error.file_gone":
@@ -1223,11 +1223,11 @@ export const en = {
   "error.folder_not_created":
     "The folder could not be made: its name may be too long, or the drive full.",
   "error.printer_not_answering":
-    "The printer did not answer, so Mariner cannot tell whether this file is being printed. It was left untouched.",
+    "The printer did not answer, so Meepearl cannot tell whether this file is being printed. It was left untouched.",
   "error.printer_answer_unclear":
-    "Mariner could not get a clear answer from the printer, so this file was left untouched. Try again in a moment.",
+    "Meepearl could not get a clear answer from the printer, so this file was left untouched. Try again in a moment.",
   "error.host_command_refused":
-    "The computer running Mariner did not accept the command.",
+    "The computer running Meepearl did not accept the command.",
   "error.print_in_progress":
     "The printer is already printing. Wait for the print to finish, or cancel it first.",
   "error.print_would_be_lost":
@@ -1243,9 +1243,9 @@ export const en = {
   "error.printer_error":
     "The printer did not accept the command. Check that it is switched on and that its cable is plugged in.",
   "error.malformed":
-    "What was sent is not what Mariner expects. Reload the page and try again.",
+    "What was sent is not what Meepearl expects. Reload the page and try again.",
   "error.passkeys_unavailable":
-    "Access keys need a public name for Mariner, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Mariner.",
+    "Access keys need a public name for Meepearl, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Meepearl.",
   "error.passkeys_not_here":
     "Access keys are made with the page opened at its public name over HTTPS, not at an address.",
   "error.passkeys_full":
@@ -1255,13 +1255,13 @@ export const en = {
   "error.passkey_name_invalid":
     "This name cannot be used: {count} characters at most, on one line, with no invisible or very recent character (some emoji).",
   "error.signed_out_not_kept":
-    "This browser is signed out, but Mariner could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.",
+    "This browser is signed out, but Meepearl could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.",
   "error.passkey_already_there": "This access key is kept already.",
   "error.passkey_not_found": "This access key is no longer kept.",
   "error.passkey_wrong_origin":
-    "The access key was made at another address than the one Mariner expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Mariner's configuration to the port the router listens on, restart Mariner, and start again.",
+    "The access key was made at another address than the one Meepearl expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Meepearl's configuration to the port the router listens on, restart Meepearl, and start again.",
   "error.passkey_wrong_site":
-    "The access key was made for another name than Mariner's. Start again from its public name.",
+    "The access key was made for another name than Meepearl's. Start again from its public name.",
   "error.passkey_wrong_challenge":
     "The access key does not answer what was asked. Start again.",
   "error.passkey_wrong_type":
@@ -1269,7 +1269,7 @@ export const en = {
   "error.passkey_user_not_verified":
     "The device did not check who was there (a finger, a face or its code). Use one that does, or set up its lock.",
   "error.passkey_key_not_supported":
-    "This device makes a kind of key Mariner does not take. Try another device.",
+    "This device makes a kind of key Meepearl does not take. Try another device.",
   "error.passkey_malformed":
     "What the browser sent for the access key cannot be read. Start again.",
   "error.passkey_sign_in_expired":
@@ -1282,39 +1282,39 @@ export const en = {
   "error.passkeys_none":
     "Add an access key first: with none, nobody could sign in from the Internet.",
   "error.passkeys_only":
-    "From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.",
+    "From the Internet, you can sign in to Meepearl only with an access key. Use one, or sign in from the local network.",
   "error.passkey_session_needed":
     "From the Internet, this would sign this page out: sign in with an access key first, or turn it on from the local network.",
   "error.paused_cannot_stop":
     "This printer does not stop a print that is paused. Resume the print, then stop it; or stop it from the printer's screen.",
-  "error.update_local_only": "Mariner is only updated from the local network.",
-  "error.update_not_possible": "This Mariner cannot be updated from its page.",
-  "error.update_under_way": "Mariner is being updated. Wait until it is over.",
+  "error.update_local_only": "Meepearl is only updated from the local network.",
+  "error.update_not_possible": "This Meepearl cannot be updated from its page.",
+  "error.update_under_way": "Meepearl is being updated. Wait until it is over.",
   "error.update_printing":
-    "The printer is printing. Update Mariner once it is over.",
+    "The printer is printing. Update Meepearl once it is over.",
   "error.update_print_waiting":
-    "A print is waiting to start. Update Mariner once it is over, or cancel it.",
+    "A print is waiting to start. Update Meepearl once it is over, or cancel it.",
   "error.update_heater_on":
-    "The heater is on. Switch it off, then update Mariner.",
+    "The heater is on. Switch it off, then update Meepearl.",
   "error.update_printer_silent":
     "The printer does not say that it is at rest. Check that it is switched on, then try again.",
   "error.update_not_started":
-    "The computer Mariner runs on did not start the update.",
+    "The computer Meepearl runs on did not start the update.",
   "error.update_looking":
     "A newer version is being looked for already. Wait a moment, then try again.",
   "error.update_unreachable":
-    "The newer versions could not be looked for. Check that the computer Mariner runs on can reach the Internet.",
+    "The newer versions could not be looked for. Check that the computer Meepearl runs on can reach the Internet.",
   "error.update_untrusted":
-    "What was found is not signed by the makers of Mariner. Nothing was installed.",
+    "What was found is not signed by the makers of Meepearl. Nothing was installed.",
   "error.printer_busy":
     "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
   "error.file_unreadable": "This file cannot be read as a file to print.",
   "error.file_read_failed": "This file could not be read from the drive.",
-  "error.internal_error": "Mariner ran into an error. Its log says more.",
+  "error.internal_error": "Meepearl ran into an error. Its log says more.",
   "error.cross_site_request":
-    "Mariner refused this request as coming from another site.",
+    "Meepearl refused this request as coming from another site.",
   "error.host_not_allowed":
-    "Mariner does not answer to the name this page was opened under.",
+    "Meepearl does not answer to the name this page was opened under.",
 } as const;
 
 export type TextKey = keyof typeof en;

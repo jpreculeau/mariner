@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import { FolderOpen, History, Printer, Settings } from "lucide-react";
 import { HelpButton } from "@/components/Help";
+import { Figurine } from "@/components/Figurine";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { useWaiting } from "@/hooks/use-waiting";
 import { usePrintStatus } from "@/hooks/use-print-status";
@@ -56,15 +57,18 @@ export function AppNav() {
     ?.getAttribute("content");
   const name =
     (kept ? kept.settings.printer_display_name : written) ||
-    (model ? fullName(model) : "Mariner 2");
+    (model ? fullName(model) : "Meepearl");
 
   return (
     // Neither stays in sight on a screen too low to show much beside them.
     <header className="sticky top-0 z-40 bg-background [@media(max-height:24rem)]:static">
       <div className="container flex min-h-16 items-center gap-x-4 lg:flex-wrap lg:gap-y-1 lg:py-2 [@media(max-height:24rem)]:flex-wrap">
-        <p className="min-w-[30%] flex-1 truncate font-display text-xl font-semibold lg:min-w-0 lg:max-w-64 lg:flex-none">
-          {name}
-        </p>
+        <div className="flex min-w-[30%] flex-1 items-center gap-1.5 lg:min-w-0 lg:max-w-64 lg:flex-none">
+          <Figurine small className="-ml-1.5 h-8 shrink-0" />
+          <p className="min-w-0 truncate font-display text-xl font-semibold">
+            {name}
+          </p>
+        </div>
         <nav
           aria-label={t("nav.main")}
           className="fixed inset-x-3.5 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl rounded-lg border bg-card p-1.5 shadow-lg lg:static lg:mx-0 lg:max-w-none lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none [@media(max-height:24rem)]:static [@media(max-height:24rem)]:order-last [@media(max-height:24rem)]:w-full lg:[@media(max-height:24rem)]:order-none lg:[@media(max-height:24rem)]:w-auto"
@@ -91,7 +95,7 @@ export function AppNav() {
           })}
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-1 lg:shrink-0">
-          {/* Not what Mariner last said once it has stopped answering. */}
+          {/* Not what Meepearl last said once it has stopped answering. */}
           {status && (
             <StatusIndicator status={waits ? "waiting" : (over ?? status)} />
           )}

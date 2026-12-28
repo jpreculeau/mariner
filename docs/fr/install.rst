@@ -1,8 +1,8 @@
-Installer Mariner
-=================
+Installer Meepearl
+==================
 
-À la fin de cette page, le paquet de Mariner sera installé sur le Raspberry Pi.
-Mariner ne tourne pas encore : la page suivante le met en place et le démarre.
+À la fin de cette page, le paquet de Meepearl sera installé sur le Raspberry Pi.
+Meepearl ne tourne pas encore : la page suivante le met en place et le démarre.
 Toutes les commandes ci-dessous se tapent dans la session ``ssh`` que vous avez
 ouverte à la fin de la page précédente (:doc:`flash-the-card`), sauf celle qui
 copie un fichier, qui le précise.
@@ -15,7 +15,7 @@ copie un fichier, qui le précise.
 Quel fichier
 ------------
 
-Mariner se présente sous la forme d'un fichier ``.deb``, le genre de paquet que
+Meepearl se présente sous la forme d'un fichier ``.deb``, le genre de paquet que
 Debian et Raspberry Pi OS installent. Un ``.deb`` est fait pour une version de
 Debian et une architecture, et le nom du fichier dit lesquelles :
 
@@ -135,18 +135,18 @@ Tapez ``./mariner3d_`` puis appuyez sur la touche Tab, et le shell complète le
 reste du nom. ``sudo`` demande le mot de passe de votre compte. ``apt`` liste ce
 qu'il va installer, et vous demande de confirmer.
 
-Vers la fin de ce qu'il affiche, une ligne de Mariner rappelle l'étape
+Vers la fin de ce qu'il affiche, une ligne de Meepearl rappelle l'étape
 suivante :
 
 .. code-block:: console
 
-   mariner3d: to choose Mariner's password and start it: sudo mariner3d-setup-pi
+   mariner3d: to choose Meepearl's password and start it: sudo mariner3d-setup-pi
 
-Cette ligne dit, en anglais : « pour choisir le mot de passe de Mariner et le
+Cette ligne dit, en anglais : « pour choisir le mot de passe de Meepearl et le
 démarrer : sudo mariner3d-setup-pi ». C'est la commande de la page suivante.
 
-L'installation a créé un compte sous lequel Mariner tourne. Elle n'a pas démarré
-Mariner, et ne l'a pas activé au démarrage du Raspberry Pi : Mariner ne tourne
+L'installation a créé un compte sous lequel Meepearl tourne. Elle n'a pas démarré
+Meepearl, et ne l'a pas activé au démarrage du Raspberry Pi : Meepearl ne tourne
 pas tant que son mot de passe n'est pas choisi. Pour le voir, tapez :
 
 .. code-block:: console
@@ -162,7 +162,7 @@ Si l'installation affiche aussi, avant cette ligne,
 package makes. » (le compte « mariner » n'est pas le compte système
 que crée ce paquet ; <n> est un numéro),
 c'est qu'un compte de ce nom existait déjà : c'est celui que vous avez créé dans
-Raspberry Pi Imager. Le script ne mettra pas Mariner en place sous ce compte, et
+Raspberry Pi Imager. Le script ne mettra pas Meepearl en place sous ce compte, et
 ce compte ne peut pas être renommé depuis sa propre session, qui est celle où
 vous êtes. Préparez de nouveau la carte microSD avec un autre nom de compte
 (voir :doc:`flash-the-card`), puis refaites cette page depuis le début.
@@ -173,10 +173,10 @@ Installer un fichier plus récent
 Un fichier plus récent s'installe avec la même commande. Vos réglages dans
 ``/etc/mariner`` restent. Si vous avez modifié ``/etc/mariner/config.toml`` et
 que le nouveau paquet en apporte un autre, ``dpkg`` demande quoi en faire :
-appuyez sur Entrée pour garder le vôtre. Un Mariner qui tournait est redémarré
-sur la nouvelle version ; un Mariner que vous aviez arrêté reste arrêté.
+appuyez sur Entrée pour garder le vôtre. Un Meepearl qui tournait est redémarré
+sur la nouvelle version ; un Meepearl que vous aviez arrêté reste arrêté.
 Pour savoir ce qu'il faut sauvegarder d'abord, comment revenir en arrière et
-comment désinstaller Mariner, voir :doc:`upgrading-and-uninstalling`.
+comment désinstaller Meepearl, voir :doc:`upgrading-and-uninstalling`.
 
 Si vous aviez le paquet d'origine
 ---------------------------------
@@ -184,7 +184,7 @@ Si vous aviez le paquet d'origine
 Si vous aviez le paquet d'origine, installé depuis son propre dépôt, installez
 celui-ci par-dessus comme ci-dessus : vos réglages dans ``/etc/mariner``
 restent (si apt demande quoi faire de ``config.toml``, appuyez sur Entrée pour
-garder le vôtre). Une fois ce paquet-ci installé par-dessus, Mariner continue de
+garder le vôtre). Une fois ce paquet-ci installé par-dessus, Meepearl continue de
 tourner et garde son mot de passe. Supprimez ensuite le trousseau de clés de
 l'ancien dépôt, pour qu'un ``apt upgrade`` ultérieur ne ramène pas le paquet
 d'origine :
@@ -218,7 +218,7 @@ installez-le :
 Docker
 ~~~~~~
 
-Mariner est disponible sous la forme d'une image Docker multi-architecture,
+Meepearl est disponible sous la forme d'une image Docker multi-architecture,
 publiée sur le GitHub Container Registry :
 
 .. code-block:: console
@@ -237,7 +237,7 @@ L'image lit le port série de l'imprimante à ``/dev/serial0`` (le
 donc le port de votre machine hôte, ici ``/dev/ttyUSB0``, sous ce nom.
 Changez la partie de gauche pour votre port.
 
-Le volume ``mariner-state`` garde le mot de passe de Mariner, la clé de ses
+Le volume ``mariner-state`` garde le mot de passe de Meepearl, la clé de ses
 sessions et les réglages changés depuis sa page : sans lui, ils sont perdus à
 chaque fois que le conteneur est refait, et la première personne qui ouvre la
 page choisit un nouveau mot de passe. Voir :doc:`password-and-settings`.
@@ -250,7 +250,7 @@ Pour récupérer l'image avant de la lancer :
 
 .. note::
    Sur un Raspberry Pi relié à l'imprimante, prenez le paquet : il met aussi en
-   place le disque que voit l'imprimante. L'image ne contient que Mariner : avec
+   place le disque que voit l'imprimante. L'image ne contient que Meepearl : avec
    Docker, vous préparez vous-même la machine hôte : la fonction gadget USB et
    le port série, comme le dit la section :ref:`Faire la même chose à la main`, et le
    disque, monté sur ``/mnt/usb_share`` pour que le compte du conteneur puisse y

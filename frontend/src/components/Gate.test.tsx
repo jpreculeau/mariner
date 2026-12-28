@@ -60,7 +60,7 @@ describe("Gate", () => {
     vi.spyOn(api, "authState").mockReturnValue(new Promise(() => {}));
     renderGate();
     expect(screen.queryByText("the printer's page")).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("Opening Mariner…");
+    expect(screen.getByRole("status")).toHaveTextContent("Opening Meepearl…");
   });
 
   describe("at the first visit", () => {
@@ -77,7 +77,7 @@ describe("Gate", () => {
         await screen.findByRole("heading", { name: "Choose a password" }),
       ).toBeInTheDocument();
       expect(screen.queryByText("the printer's page")).toBeNull();
-      expect(document.title).toBe("Choose a password · Mariner");
+      expect(document.title).toBe("Choose a password · Meepearl");
       // Typed twice: it cannot be read back.
       expect(screen.getByLabelText("New password")).toHaveAttribute(
         "autocomplete",
@@ -154,9 +154,9 @@ describe("Gate", () => {
     it("asks for it", async () => {
       renderGate();
       expect(
-        await screen.findByRole("heading", { name: "Sign in to Mariner" }),
+        await screen.findByRole("heading", { name: "Sign in to Meepearl" }),
       ).toBeInTheDocument();
-      expect(document.title).toBe("Sign in · Mariner");
+      expect(document.title).toBe("Sign in · Meepearl");
       const field = screen.getByLabelText("Password");
       expect(field).toHaveAttribute("autocomplete", "current-password");
       expect(field).toHaveAttribute("type", "password");
@@ -169,7 +169,7 @@ describe("Gate", () => {
         new ApiError(401, "This is not the password.", "wrong_password"),
       );
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "not the one");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -191,7 +191,7 @@ describe("Gate", () => {
         .spyOn(api, "signIn")
         .mockReturnValue(new Promise(() => {}));
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "secret words");
       const button = screen.getByRole("button", { name: "Sign in" });
       fireEvent.click(button);
@@ -205,7 +205,7 @@ describe("Gate", () => {
     it("opens the page with the right one", async () => {
       vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "secret words");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       expect(await screen.findByText("the printer's page")).toBeInTheDocument();
@@ -216,7 +216,7 @@ describe("Gate", () => {
         .spyOn(api, "signIn")
         .mockResolvedValue({ passwords: 0, codes: 0 });
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       expect(signIn).not.toHaveBeenCalled();
     });
@@ -244,7 +244,7 @@ describe("Gate", () => {
       fireEvent.click(screen.getByRole("button", { name: "ask" }));
 
       expect(
-        await screen.findByRole("heading", { name: "Sign in to Mariner" }),
+        await screen.findByRole("heading", { name: "Sign in to Meepearl" }),
       ).toBeInTheDocument();
       expect(screen.queryByText("the printer's page")).toBeNull();
     } finally {
@@ -252,15 +252,15 @@ describe("Gate", () => {
     }
   });
 
-  it("says that Mariner cannot be reached, and lets it be tried again", async () => {
+  it("says that Meepearl cannot be reached, and lets it be tried again", async () => {
     const state = vi
       .spyOn(api, "authState")
       .mockRejectedValue(
-        new ApiError(0, "Mariner cannot be reached.", "network"),
+        new ApiError(0, "Meepearl cannot be reached.", "network"),
       );
     renderGate();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Mariner cannot be reached",
+      "Meepearl cannot be reached",
     );
     state.mockResolvedValue({ password_set: true, signed_in: true });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -277,12 +277,12 @@ describe("Gate", () => {
     });
     renderGate();
     expect(
-      await screen.findByRole("heading", { name: "Connexion à Mariner" }),
+      await screen.findByRole("heading", { name: "Connexion à Meepearl" }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Mot de passe")).toBeInTheDocument();
   });
 
-  it("says that it is shut when Mariner cannot reach what it keeps", async () => {
+  it("says that it is shut when Meepearl cannot reach what it keeps", async () => {
     // Not for want of a password: nothing is offered to be chosen.
     vi.spyOn(api, "authState").mockResolvedValue({
       password_set: true,
@@ -291,11 +291,11 @@ describe("Gate", () => {
     });
     renderGate();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Mariner cannot open its page",
+      "Meepearl cannot open its page",
     );
     expect(screen.queryByLabelText("Password")).toBeNull();
     expect(screen.queryByLabelText("New password")).toBeNull();
-    expect(document.title).toBe("Mariner cannot open its page · Mariner");
+    expect(document.title).toBe("Meepearl cannot open its page · Meepearl");
   });
 
   it("puts focus in the page once signed in", async () => {
@@ -307,7 +307,7 @@ describe("Gate", () => {
     });
     vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     type("Password", "secret words");
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await screen.findByText("the printer's page");
@@ -332,7 +332,7 @@ describe("Gate", () => {
       signed_in: false,
     });
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No password was given.",
@@ -362,7 +362,7 @@ describe("Gate", () => {
       await screen.findByText("the printer's page");
       state.mockResolvedValue({ password_set: true, signed_in: false });
       fireEvent.click(screen.getByRole("button", { name: "ask" }));
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       expect(
         screen.getByText("Your session is over. Sign in again."),
       ).toBeInTheDocument();
@@ -377,7 +377,7 @@ describe("Gate", () => {
       signed_in: false,
     });
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     expect(screen.queryByText(/Your session is over/)).toBeNull();
   });
 
@@ -385,16 +385,16 @@ describe("Gate", () => {
     const state = vi
       .spyOn(api, "authState")
       .mockRejectedValue(
-        new ApiError(0, "Mariner cannot be reached.", "network"),
+        new ApiError(0, "Meepearl cannot be reached.", "network"),
       );
     renderGate();
     await screen.findByRole("alert");
-    expect(document.title).toBe("Mariner cannot be reached · Mariner");
+    expect(document.title).toBe("Meepearl cannot be reached · Meepearl");
     state.mockReturnValue(new Promise(() => {}));
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     // Said, where the same message unchanged would say nothing.
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Opening Mariner…",
+      "Opening Meepearl…",
     );
   });
 
@@ -416,7 +416,7 @@ describe("Gate", () => {
     vi.spyOn(api, "authState").mockRejectedValue(
       new ApiError(
         403,
-        "Mariner does not answer to the name printer.example. Add it to allowed_hosts.",
+        "Meepearl does not answer to the name printer.example. Add it to allowed_hosts.",
         "host_not_allowed",
       ),
     );
@@ -425,10 +425,10 @@ describe("Gate", () => {
     expect(alert).toHaveTextContent("Add it to allowed_hosts");
     expect(alert).not.toHaveTextContent("switched on");
     // The tab says the same as the page.
-    expect(document.title).toBe("Mariner did not open its page · Mariner");
+    expect(document.title).toBe("Meepearl did not open its page · Meepearl");
   });
 
-  it("tries again by itself while Mariner cannot be reached", async () => {
+  it("tries again by itself while Meepearl cannot be reached", async () => {
     // As its message says: someone who opened the page while the
     // computer was starting is let in when it has.
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -436,7 +436,7 @@ describe("Gate", () => {
       const state = vi
         .spyOn(api, "authState")
         .mockRejectedValue(
-          new ApiError(0, "Mariner cannot be reached.", "network"),
+          new ApiError(0, "Meepearl cannot be reached.", "network"),
         );
       renderGate();
       await screen.findByRole("alert");
@@ -455,14 +455,14 @@ describe("Gate", () => {
       const state = vi
         .spyOn(api, "authState")
         .mockRejectedValue(
-          new ApiError(0, "Mariner cannot be reached.", "network"),
+          new ApiError(0, "Meepearl cannot be reached.", "network"),
         );
       renderGate();
       await screen.findByRole("alert");
       state.mockReturnValue(new Promise(() => {}));
       await vi.advanceTimersByTimeAsync(5500);
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "Mariner cannot be reached",
+        "Meepearl cannot be reached",
       );
       expect(screen.queryByRole("status")).toBeNull();
     } finally {
@@ -479,7 +479,7 @@ describe("Gate", () => {
       new ApiError(401, "This is not the password.", "wrong_password"),
     );
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     type("Password", "not the one");
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await screen.findByRole("alert");
@@ -520,7 +520,7 @@ describe("Gate", () => {
         </LanguageProvider>
       </QueryClientProvider>,
     );
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     client.setQueryData(["files", "."], { files: [], directories: [] });
     type("Password", "secret words");
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -529,14 +529,14 @@ describe("Gate", () => {
 
     client.setQueryData(["files", "."], { files: [], directories: [] });
     await act(() => leave());
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     expect(client.getQueryData(["files", "."])).toBeUndefined();
   });
 
   it("a sign-out that is not kept still leaves the page signed out and says why", async () => {
     // The browser is signed out at once; only keeping it failed.
     const sentence =
-      "This browser is signed out, but Mariner could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.";
+      "This browser is signed out, but Meepearl could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.";
     vi.spyOn(api, "authState").mockResolvedValue({
       password_set: true,
       signed_in: true,
@@ -572,7 +572,7 @@ describe("Gate", () => {
         said = failure;
       }),
     );
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     expect(said).toBeInstanceOf(ApiError);
     expect((said as ApiError).code).toBe("signed_out_not_kept");
     expect((said as ApiError).message).toBe(sentence);
@@ -598,7 +598,7 @@ describe("Gate", () => {
     type("Repeat the password", "secret words");
     fireEvent.click(screen.getByRole("button", { name: "Set the password" }));
     expect(
-      await screen.findByRole("heading", { name: "Sign in to Mariner" }),
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" }),
     ).toBeInTheDocument();
   });
 
@@ -630,7 +630,7 @@ describe("Gate", () => {
   });
 
   it("goes on asking while the page is shut", async () => {
-    // Put right and restarted, Mariner opens it without a reload.
+    // Put right and restarted, Meepearl opens it without a reload.
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const state = vi.spyOn(api, "authState").mockResolvedValue({
@@ -643,7 +643,7 @@ describe("Gate", () => {
       state.mockResolvedValue({ password_set: true, signed_in: false });
       await vi.advanceTimersByTimeAsync(5500);
       expect(
-        await screen.findByRole("heading", { name: "Sign in to Mariner" }),
+        await screen.findByRole("heading", { name: "Sign in to Meepearl" }),
       ).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
@@ -652,7 +652,7 @@ describe("Gate", () => {
 
   it("keeps the keyboard's place when another try is asked for", async () => {
     vi.spyOn(api, "authState").mockRejectedValue(
-      new ApiError(0, "Mariner cannot be reached.", "network"),
+      new ApiError(0, "Meepearl cannot be reached.", "network"),
     );
     renderGate();
     const again = await screen.findByRole("button", { name: "Try again" });
@@ -674,7 +674,7 @@ describe("Gate", () => {
       .spyOn(api, "authState")
       .mockResolvedValue({ password_set: true, signed_in: false });
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     state.mockResolvedValue({ password_set: true, signed_in: true });
     act(() => {
       window.dispatchEvent(
@@ -691,7 +691,7 @@ describe("Gate", () => {
     vi.spyOn(api, "authState").mockReturnValue(new Promise(() => {}));
     renderGate();
     expect(
-      screen.getByRole("heading", { level: 1, name: "Opening Mariner…" }),
+      screen.getByRole("heading", { level: 1, name: "Opening Meepearl…" }),
     ).toBeInTheDocument();
   });
 
@@ -702,7 +702,7 @@ describe("Gate", () => {
       signed_in: false,
     });
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     const first = await screen.findByRole("alert");
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -722,7 +722,7 @@ describe("Gate", () => {
       .mockResolvedValue({ password_set: true, signed_in: false });
     vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     // Asked again, and slow to answer.
     state.mockReturnValue(
       new Promise((resolve) => {
@@ -780,7 +780,7 @@ describe("Gate", () => {
       renderWithLeave();
       await screen.findByText("the printer's page");
       await act(() => leave());
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       expect(screen.queryByText(/Your session is over/)).toBeNull();
     });
 
@@ -792,7 +792,7 @@ describe("Gate", () => {
       });
       vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
       renderWithLeave();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "secret words");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await screen.findByText("the printer's page");
@@ -823,10 +823,10 @@ describe("Gate", () => {
       signed_in: false,
     });
     vi.spyOn(api, "signIn").mockRejectedValue(
-      new ApiError(0, "Mariner cannot be reached.", "network"),
+      new ApiError(0, "Meepearl cannot be reached.", "network"),
     );
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     type("Password", "secret words");
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -856,7 +856,7 @@ describe("Gate", () => {
       new ApiError(401, "No password has been chosen yet.", "password_not_set"),
     );
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     type("Password", "secret words");
     state.mockResolvedValue({ password_set: false, signed_in: false });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -876,7 +876,7 @@ describe("Gate", () => {
     const state = vi
       .spyOn(api, "authState")
       .mockRejectedValue(
-        new ApiError(0, "Mariner cannot be reached.", "network"),
+        new ApiError(0, "Meepearl cannot be reached.", "network"),
       );
     renderGate();
     const again = await screen.findByRole("button", { name: "Try again" });
@@ -889,7 +889,7 @@ describe("Gate", () => {
     );
   });
 
-  it("gives the keyboard a place when a form gives way to Mariner being shut", async () => {
+  it("gives the keyboard a place when a form gives way to Meepearl being shut", async () => {
     const state = vi
       .spyOn(api, "authState")
       .mockResolvedValue({ password_set: true, signed_in: false });
@@ -904,15 +904,15 @@ describe("Gate", () => {
       );
       throw new ApiError(
         503,
-        "Mariner cannot use the folder.",
+        "Meepearl cannot use the folder.",
         "state_unavailable",
       );
     });
     renderGate();
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     type("Password", "secret words");
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await screen.findByText(/Mariner cannot open its page/);
+    await screen.findByText(/Meepearl cannot open its page/);
     await waitFor(() =>
       expect(document.activeElement).toBe(document.getElementById("content")),
     );
@@ -944,7 +944,7 @@ describe("Gate", () => {
       fireEvent.click(screen.getByRole("button", { name: "ask" }));
       await screen.findByRole("heading", { name: "Choose a password" });
       expect(
-        screen.getByText("Mariner's password was cleared. Choose a new one."),
+        screen.getByText("Meepearl's password was cleared. Choose a new one."),
       ).toBeInTheDocument();
       expect(screen.getByLabelText("New password")).toHaveAccessibleDescription(
         /was cleared/,
@@ -961,7 +961,7 @@ describe("Gate", () => {
       expect(screen.queryByText(/was cleared/)).toBeNull();
     });
 
-    it("gives the keyboard a place when Mariner shuts", async () => {
+    it("gives the keyboard a place when Meepearl shuts", async () => {
       const state = vi
         .spyOn(api, "authState")
         .mockResolvedValue({ password_set: true, signed_in: true });
@@ -976,7 +976,7 @@ describe("Gate", () => {
       const ask = screen.getByRole("button", { name: "ask" });
       ask.focus();
       fireEvent.click(ask);
-      await screen.findByText(/Mariner cannot open its page/);
+      await screen.findByText(/Meepearl cannot open its page/);
       await waitFor(() =>
         expect(document.activeElement).toBe(document.getElementById("content")),
       );
@@ -984,7 +984,7 @@ describe("Gate", () => {
 
     it("keeps nothing of what was fetched under a page that shut", async () => {
       // Drawn again as it was when the page opens, it would say for a
-      // moment that Mariner cannot be reached.
+      // moment that Meepearl cannot be reached.
       const client = new QueryClient({
         defaultOptions: { queries: { retry: false } },
       });
@@ -1014,7 +1014,7 @@ describe("Gate", () => {
         unavailable: true,
       });
       fireEvent.click(screen.getByRole("button", { name: "ask" }));
-      await screen.findByText(/Mariner cannot open its page/);
+      await screen.findByText(/Meepearl cannot open its page/);
       await waitFor(() =>
         expect(client.getQueryData(["print_status"])).toBeUndefined(),
       );
@@ -1085,7 +1085,7 @@ describe("Gate", () => {
     });
     await waitFor(() => expect(state).toHaveBeenCalledTimes(2));
     await act(() => leave());
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
 
     await act(async () => {
       answer({ password_set: true, signed_in: true });
@@ -1110,7 +1110,7 @@ describe("Gate", () => {
         .spyOn(api, "signIn")
         .mockResolvedValue({ passwords: 0, codes: 0 });
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       const code = screen.getByLabelText("One-time code");
       expect(code).toHaveAttribute("autocomplete", "one-time-code");
       expect(code).toHaveAttribute("inputmode", "numeric");
@@ -1128,7 +1128,7 @@ describe("Gate", () => {
         .spyOn(api, "signIn")
         .mockResolvedValue({ passwords: 0, codes: 0 });
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "correct horse battery");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -1151,7 +1151,7 @@ describe("Gate", () => {
       );
       vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
       renderGate();
-      await screen.findByRole("heading", { name: "Connexion à Mariner" });
+      await screen.findByRole("heading", { name: "Connexion à Meepearl" });
       type("Mot de passe", "correct horse battery");
       type("Code à usage unique", "000000");
       fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
@@ -1172,7 +1172,7 @@ describe("Gate", () => {
         new ApiError(401, "This is not the password.", "wrong_password"),
       );
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "correct horse battery");
       type("One-time code", "287082");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -1188,7 +1188,7 @@ describe("Gate", () => {
       );
       vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
       renderGate();
-      await screen.findByRole("heading", { name: "Connexion à Mariner" });
+      await screen.findByRole("heading", { name: "Connexion à Meepearl" });
       type("Mot de passe", "correct horse battery");
       type("Code à usage unique", "287082");
       fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
@@ -1221,7 +1221,7 @@ describe("Gate", () => {
         code_set: true,
       });
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       expect(screen.queryByLabelText("One-time code")).toBeNull();
     });
 
@@ -1247,7 +1247,7 @@ describe("Gate", () => {
       renderGate();
       expect(
         await screen.findByRole("heading", {
-          name: "Mariner is not set up yet",
+          name: "Meepearl is not set up yet",
         }),
       ).toBeInTheDocument();
       expect(screen.queryByLabelText("New password")).toBeNull();
@@ -1265,7 +1265,7 @@ describe("Gate", () => {
       const alarm = vi.spyOn(toast, "error");
       const said = vi.spyOn(toast, "notice");
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "correct horse battery");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await waitFor(() =>
@@ -1284,7 +1284,7 @@ describe("Gate", () => {
       vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 10 });
       const said = vi.spyOn(toast, "error");
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "correct horse battery");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await waitFor(() =>
@@ -1307,7 +1307,7 @@ describe("Gate", () => {
       });
       const said = vi.spyOn(toast, "notice");
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "correct horse battery");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await waitFor(() =>
@@ -1329,12 +1329,12 @@ describe("Gate", () => {
       });
       const said = vi.spyOn(toast, "notice");
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "correct horse battery");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await waitFor(() =>
         expect(said).toHaveBeenCalledWith(
-          "Wrong passwords were sent since your previous visit, too many for Mariner to keep count. See Settings, Access, Recent sign-ins.",
+          "Wrong passwords were sent since your previous visit, too many for Meepearl to keep count. See Settings, Access, Recent sign-ins.",
         ),
       );
     });
@@ -1351,7 +1351,7 @@ describe("Gate", () => {
       });
       const said = vi.spyOn(toast, "notice");
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "correct horse battery");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await screen.findByText("the printer's page");
@@ -1366,7 +1366,7 @@ describe("Gate", () => {
       vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
       const said = vi.spyOn(toast, "error");
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       type("Password", "correct horse battery");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       await screen.findByText("the printer's page");
@@ -1382,7 +1382,7 @@ describe("Gate", () => {
       });
       vi.spyOn(api, "signIn").mockResolvedValue({ passwords: 0, codes: 0 });
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       const asked = state.mock.calls.length;
       state.mockResolvedValue({ password_set: true, signed_in: true });
       type("Password", "correct horse battery");
@@ -1475,7 +1475,7 @@ describe("Gate", () => {
     ])("does not offer it when %s", async (_why, more) => {
       state(more);
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       expect(screen.queryByRole("button", { name: BUTTON })).toBeNull();
       expect(screen.queryByText("or with the password")).toBeNull();
       expect(screen.getByLabelText("Password")).toBeInTheDocument();
@@ -1489,7 +1489,7 @@ describe("Gate", () => {
       });
       state();
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       expect(screen.queryByRole("button", { name: BUTTON })).toBeNull();
       expect(screen.queryByText("or with the password")).toBeNull();
     });
@@ -1507,17 +1507,17 @@ describe("Gate", () => {
       await shown();
       expect(
         screen.getByText(
-          "From the Internet, you can sign in to Mariner only with an access key.",
+          "From the Internet, you can sign in to Meepearl only with an access key.",
         ),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("heading", { name: "Sign in to Mariner" }),
+        screen.getByRole("heading", { name: "Sign in to Meepearl" }),
       ).toBeInTheDocument();
-      expect(document.title).toBe("Sign in · Mariner");
+      expect(document.title).toBe("Sign in · Meepearl");
       expect(screen.queryByLabelText("Password")).toBeNull();
       expect(screen.queryByLabelText("One-time code")).toBeNull();
       expect(screen.queryByText("or with the password")).toBeNull();
-      expect(screen.queryByText(/Open Mariner at its public name/)).toBeNull();
+      expect(screen.queryByText(/Open Meepearl at its public name/)).toBeNull();
       expect(screen.queryByText(/This browser cannot use/)).toBeNull();
     });
 
@@ -1525,11 +1525,11 @@ describe("Gate", () => {
       state({ password_here: false, passkeys_here: false });
       renderGate();
       await screen.findByText(
-        "From the Internet, you can sign in to Mariner only with an access key.",
+        "From the Internet, you can sign in to Meepearl only with an access key.",
       );
       expect(
         screen.getByText(
-          "Open Mariner at its public name to sign in with an access key, or sign in from the local network.",
+          "Open Meepearl at its public name to sign in with an access key, or sign in from the local network.",
         ),
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: BUTTON })).toBeNull();
@@ -1544,7 +1544,7 @@ describe("Gate", () => {
       state({ password_here: false });
       renderGate();
       await screen.findByText(
-        "From the Internet, you can sign in to Mariner only with an access key.",
+        "From the Internet, you can sign in to Meepearl only with an access key.",
       );
       expect(
         screen.getByText(
@@ -1761,9 +1761,9 @@ describe("Gate", () => {
       await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     });
 
-    describe("when Mariner refuses", () => {
+    describe("when Meepearl refuses", () => {
       it.each<[string, number, string, string?]>([
-        ["state_unavailable", 503, "Mariner cannot reach what it keeps."],
+        ["state_unavailable", 503, "Meepearl cannot reach what it keeps."],
         ["passkeys_unavailable", 409, "Access keys need a public name."],
         ["passkeys_not_here", 409, "Open the public name."],
         [
@@ -1779,7 +1779,7 @@ describe("Gate", () => {
           "Too many attempts. Wait 5 seconds.",
           "Too many attempts. Try again in 5 s.",
         ],
-        ["malformed", 400, "What was sent is not what Mariner expects."],
+        ["malformed", 400, "What was sent is not what Meepearl expects."],
         ["passkey_sign_in_expired", 409, "This sign-in took too long."],
         ["passkey_copied", 401, "This access key counts backwards."],
       ])("says %s in its own words", async (code, status, words, said) => {
@@ -1862,7 +1862,7 @@ describe("Gate", () => {
         click();
         const alert = await screen.findByRole("alert");
         expect(alert).toHaveTextContent(
-          "This access key was not accepted. If this device holds no access key for this Mariner, use the password or another device.",
+          "This access key was not accepted. If this device holds no access key for this Meepearl, use the password or another device.",
         );
       });
 
@@ -1881,7 +1881,7 @@ describe("Gate", () => {
         click();
         const alert = await screen.findByRole("alert");
         expect(alert).toHaveTextContent(
-          "This access key was not accepted. If this device holds no access key for this Mariner, use another device, or sign in from the local network.",
+          "This access key was not accepted. If this device holds no access key for this Meepearl, use another device, or sign in from the local network.",
         );
         expect(alert).not.toHaveTextContent("use the password");
       });
@@ -1909,12 +1909,12 @@ describe("Gate", () => {
       vi.spyOn(api, "signIn").mockRejectedValue(
         new ApiError(
           403,
-          "From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.",
+          "From the Internet, you can sign in to Meepearl only with an access key. Use one, or sign in from the local network.",
           "passkeys_only",
         ),
       );
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       const asked = said.mock.calls.length;
       said.mockResolvedValue({
         password_set: true,
@@ -1934,7 +1934,7 @@ describe("Gate", () => {
       // The form gives way to the sentence.
       expect(
         await screen.findByText(
-          "From the Internet, you can sign in to Mariner only with an access key.",
+          "From the Internet, you can sign in to Meepearl only with an access key.",
         ),
       ).toBeInTheDocument();
       expect(screen.queryByLabelText("Password")).toBeNull();
@@ -1945,19 +1945,19 @@ describe("Gate", () => {
       vi.spyOn(api, "signIn").mockRejectedValue(
         new ApiError(
           403,
-          "From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.",
+          "From the Internet, you can sign in to Meepearl only with an access key. Use one, or sign in from the local network.",
           "passkeys_only",
         ),
       );
       renderGate();
-      await screen.findByRole("heading", { name: "Sign in to Mariner" });
+      await screen.findByRole("heading", { name: "Sign in to Meepearl" });
       // Still the stale answer: the form is there when it is said.
       said.mockReturnValue(new Promise(() => {}));
       type("Password", "correct horse battery");
       type("One-time code", "287082");
       fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "From the Internet, you can sign in to Mariner only with an access key. Use one",
+        "From the Internet, you can sign in to Meepearl only with an access key. Use one",
       );
     });
 
@@ -1972,7 +1972,7 @@ describe("Gate", () => {
         renderGate();
         const button = await shown();
         expect(
-          screen.getByRole("heading", { name: "Sign in to Mariner" }),
+          screen.getByRole("heading", { name: "Sign in to Meepearl" }),
         ).toBeInTheDocument();
         expect(
           screen.queryByRole("heading", {
@@ -2028,7 +2028,7 @@ describe("Gate", () => {
         click();
         const alert = await screen.findByRole("alert");
         expect(alert).toHaveTextContent(
-          "This access key was not accepted. If this device holds no access key for this Mariner, use another device, or sign in from the local network.",
+          "This access key was not accepted. If this device holds no access key for this Meepearl, use another device, or sign in from the local network.",
         );
         expect(alert).not.toHaveTextContent("use the password");
       });
@@ -2047,7 +2047,7 @@ describe("Gate", () => {
       it("puts it in the password field when there is no key button", async () => {
         state({ passkeys_set: false });
         renderGate();
-        await screen.findByRole("heading", { name: "Sign in to Mariner" });
+        await screen.findByRole("heading", { name: "Sign in to Meepearl" });
         expect(document.activeElement).toBe(screen.getByLabelText("Password"));
       });
     });
@@ -2066,7 +2066,7 @@ describe("Gate", () => {
         fireEvent.click(button);
       };
       const heading = () =>
-        screen.getByRole("heading", { name: "Sign in to Mariner", level: 1 });
+        screen.getByRole("heading", { name: "Sign in to Meepearl", level: 1 });
 
       it("puts focus on the heading of the form with a key button that replaces the keys-only screen", async () => {
         const said = state(keysOnly);
@@ -2336,7 +2336,7 @@ describe("Gate", () => {
 
     describe("what Try again says it tries", () => {
       const WHAT =
-        "Back on the local network? Ask Mariner again where this page is opened from.";
+        "Back on the local network? Ask Meepearl again where this page is opened from.";
       const SAME =
         "Nothing has changed: this page is still opened from the Internet.";
       const keysOnly = {
@@ -2386,7 +2386,7 @@ describe("Gate", () => {
         state({ password_set: false, from_internet: true, code_set: false });
         renderGate();
         await screen.findByRole("heading", {
-          name: "Mariner is not set up yet",
+          name: "Meepearl is not set up yet",
         });
         expect(again()).toHaveAccessibleDescription(WHAT);
       });
@@ -2410,7 +2410,7 @@ describe("Gate", () => {
           await waitFor(() => expect(live()).toHaveTextContent(SAME));
         });
 
-        it("says that Mariner could not be reached", async () => {
+        it("says that Meepearl could not be reached", async () => {
           const said = state(bare);
           renderGate();
           await heading();
@@ -2419,7 +2419,7 @@ describe("Gate", () => {
           fireEvent.click(again());
           await waitFor(() =>
             expect(live()).toHaveTextContent(
-              "Mariner could not be reached. Try again in a moment.",
+              "Meepearl could not be reached. Try again in a moment.",
             ),
           );
         });
@@ -2467,7 +2467,7 @@ describe("Gate", () => {
         expect(screen.queryByText(SAME)).toBeNull();
       });
 
-      it("says so when Mariner could not be asked", async () => {
+      it("says so when Meepearl could not be asked", async () => {
         // What was there stays shown when asking again fails: without a
         // word, the press would seem to have done nothing.
         const said = state(keysOnly);
@@ -2477,7 +2477,7 @@ describe("Gate", () => {
         fireEvent.click(again());
         await waitFor(() =>
           expect(live()).toHaveTextContent(
-            "Mariner could not be reached. Try again in a moment.",
+            "Meepearl could not be reached. Try again in a moment.",
           ),
         );
         expect(screen.queryByText(SAME)).toBeNull();
@@ -2513,14 +2513,14 @@ describe("Gate", () => {
         }
       };
 
-      it("no longer says that Mariner could not be reached once it has answered", async () => {
+      it("no longer says that Meepearl could not be reached once it has answered", async () => {
         const said = state(keysOnly);
         renderGate();
         await shown();
         said.mockRejectedValue(new ApiError(0, "down", "network"));
         fireEvent.click(again());
         await waitFor(() =>
-          expect(live()).toHaveTextContent("Mariner could not be reached."),
+          expect(live()).toHaveTextContent("Meepearl could not be reached."),
         );
         // It answers again, asked by the page itself: the sentence would
         // no longer be true.
@@ -2539,7 +2539,7 @@ describe("Gate", () => {
         await waitFor(() => expect(live()).toBeEmptyDOMElement());
       });
 
-      it("says nothing when Mariner cannot be asked and nothing was pressed", async () => {
+      it("says nothing when Meepearl cannot be asked and nothing was pressed", async () => {
         const said = state(keysOnly);
         renderGate();
         await shown();
@@ -2574,7 +2574,7 @@ describe("Gate", () => {
         expect(live()).toBeEmptyDOMElement();
       });
 
-      it("says nothing when Mariner answers without having been asked from here", async () => {
+      it("says nothing when Meepearl answers without having been asked from here", async () => {
         const said = state(keysOnly);
         renderGate();
         await shown();
@@ -2587,7 +2587,7 @@ describe("Gate", () => {
         expect(live()).toBeEmptyDOMElement();
       });
 
-      it("keeps saying that nothing has changed when Mariner answers without having been asked from here", async () => {
+      it("keeps saying that nothing has changed when Meepearl answers without having been asked from here", async () => {
         const said = state(keysOnly);
         renderGate();
         await shown();
@@ -2610,7 +2610,7 @@ describe("Gate", () => {
         await screen.findByText(/No access key can be used now/);
         fireEvent.click(again());
         await waitFor(() => expect(live()).toHaveTextContent(SAME));
-        // Later, asked by something else, Mariner answers otherwise: the
+        // Later, asked by something else, Meepearl answers otherwise: the
         // screen is another, and the sentence was about the one before.
         said.mockResolvedValue({
           password_set: true,
@@ -2631,7 +2631,7 @@ describe("Gate", () => {
         state(keysOnly);
         renderGate();
         await screen.findByText(
-          /Redemandez à Mariner d'où cette page est ouverte\./,
+          /Redemandez à Meepearl d'où cette page est ouverte\./,
         );
         fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
         await screen.findByText(
@@ -2769,7 +2769,7 @@ describe("Gate", () => {
           ),
         ).toBeInTheDocument();
         expect(
-          screen.queryByText(/Open Mariner at its public name/),
+          screen.queryByText(/Open Meepearl at its public name/),
         ).toBeNull();
         expect(screen.queryByRole("button", { name: BUTTON })).toBeNull();
       });
@@ -2781,7 +2781,7 @@ describe("Gate", () => {
           "No access key can be used now: sign in from the local network.",
         );
         expect(
-          screen.queryByText(/Open Mariner at its public name/),
+          screen.queryByText(/Open Meepearl at its public name/),
         ).toBeNull();
         expect(screen.queryByText(/This browser cannot use/)).toBeNull();
       });
@@ -2791,7 +2791,7 @@ describe("Gate", () => {
         renderGate();
         expect(
           await screen.findByText(
-            "Open Mariner at its public name to sign in with an access key, or sign in from the local network.",
+            "Open Meepearl at its public name to sign in with an access key, or sign in from the local network.",
           ),
         ).toBeInTheDocument();
       });
@@ -2813,12 +2813,12 @@ describe("Gate", () => {
         vi.spyOn(api, "signIn").mockRejectedValue(
           new ApiError(
             403,
-            "From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.",
+            "From the Internet, you can sign in to Meepearl only with an access key. Use one, or sign in from the local network.",
             "passkeys_only",
           ),
         );
         renderGate();
-        await screen.findByRole("heading", { name: "Sign in to Mariner" });
+        await screen.findByRole("heading", { name: "Sign in to Meepearl" });
         said.mockResolvedValue({
           password_set: true,
           signed_in: false,
@@ -2835,7 +2835,7 @@ describe("Gate", () => {
           expect(screen.queryByLabelText("Password")).toBeNull(),
         );
         const heading = screen.getByRole("heading", {
-          name: "Sign in to Mariner",
+          name: "Sign in to Meepearl",
           level: 1,
         });
         await waitFor(() => expect(document.activeElement).toBe(heading));
@@ -2846,7 +2846,7 @@ describe("Gate", () => {
         only();
         renderGate();
         const heading = await screen.findByRole("heading", {
-          name: "Sign in to Mariner",
+          name: "Sign in to Meepearl",
         });
         await shown();
         expect(document.activeElement).not.toBe(heading);

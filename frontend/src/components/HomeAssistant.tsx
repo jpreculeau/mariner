@@ -206,7 +206,7 @@ export function HomeAssistant() {
     queryClient.setQueryData<HomeAssistantLink>(KEY, kept);
     // The fan may be another, or be followed no more.
     queryClient.invalidateQueries({ queryKey: ["upkeep"] });
-    // Typed once: kept by Mariner from then on.
+    // Typed once: kept by Meepearl from then on.
     setTyped((before) => ({ ...before, token: "" }));
   };
 

@@ -137,7 +137,7 @@ def _as_it_was(said: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 class Light:
     def __init__(self) -> None:
         self._looked = False
-        # The last print there was when Mariner was started: if it goes on, the
+        # The last print there was when Meepearl was started: if it goes on, the
         # light may have been lit for it before.
         self._found: Optional[str] = None
         self._begin_with("")
@@ -217,7 +217,7 @@ class Light:
     ) -> Optional[int]:
         """The colour there is reason for. What decides it is all here."""
         if task.finished:
-            # Only after a print it was lit for: Mariner started since, or a
+            # Only after a print it was lit for: Meepearl started since, or a
             # light just named, is no reason to light it.
             if self._shown is None or time.time() - task.end_time > END_SHOWN_SECS:
                 return None

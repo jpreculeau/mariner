@@ -1,10 +1,10 @@
-"""The last words between Mariner and the printer, kept in memory.
+"""The last words between Meepearl and the printer, kept in memory.
 
 For the diagnostics page, to see why the printer does not answer or refuses
 a file. An entry is put into shape when it is noted, so that what is kept
 is never a file name, nor a value given to a command: only the verb of the
 command, the shape of a file name (its extension when it is one of those
-Mariner reads, its length, whether it is in a folder, whether it is
+Meepearl reads, its length, whether it is in a folder, whether it is
 ASCII) and what the printer said back: in full when it has one of the known
 forms that cannot carry a name, otherwise only how it begins, when that is
 one of its usual words, and its length.

@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 """make-update-list — writes the list that lets a published version be
-installed from Mariner's page.
+installed from Meepearl's page.
 
   make-update-list <version> <folder of the .deb files>
 

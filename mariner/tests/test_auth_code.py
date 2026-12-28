@@ -67,7 +67,7 @@ class CodeKeptTest(_WithState):
         expect(auth.check_code(after)).to_equal(False)
 
     def test_a_code_set_up_from_a_terminal_serves_at_once(self) -> None:
-        # ``mariner set-code`` while Mariner runs: what is remembered of
+        # ``mariner set-code`` while Meepearl runs: what is remembered of
         # the last code of the old secret is nothing to the new one.
         old = _set_up()
         expect(auth.check_code(_code(old, 30))).to_equal(True)
@@ -387,7 +387,7 @@ class SettingItUpTest(_FromPlaces):
     def test_starting_gives_what_the_phone_takes_in(self) -> None:
         with_name = self.client.post("/api/auth/code/start").get_json()
         expect(len(with_name["secret"])).to_equal(32)
-        expect(with_name["uri"].startswith("otpauth://totp/Mariner:")).to_equal(True)
+        expect(with_name["uri"].startswith("otpauth://totp/Meepearl:")).to_equal(True)
         expect(with_name["secret"] in with_name["uri"]).to_equal(True)
         expect(auth.code_is_set()).to_equal(False)
 
@@ -513,7 +513,7 @@ class PasswordKnownTest(_FromPlaces):
             expect(self._guess().get_json()["code"]).to_equal("code_locked")
 
     def test_a_code_set_up_from_a_terminal_starts_from_nothing_too(self) -> None:
-        # ``mariner reset-code`` then ``set-code`` while Mariner runs,
+        # ``mariner reset-code`` then ``set-code`` while Meepearl runs,
         # after the Internet was closed: the new phone's code opens.
         _set_up()
         for _ in range(auth.WRONG_CODES_BEFORE_CLOSING):
@@ -573,7 +573,7 @@ class PasswordKnownTest(_FromPlaces):
         )
 
     def test_a_password_set_from_a_terminal_opens_the_internet_again(self) -> None:
-        # ``sudo mariner set-password`` while Mariner runs: the guesser no
+        # ``sudo mariner set-password`` while Meepearl runs: the guesser no
         # longer has it, and nobody need sign in at home besides.
         secret = _set_up()
         for _ in range(auth.WRONG_CODES_BEFORE_CLOSING):
@@ -590,7 +590,7 @@ class PasswordKnownTest(_FromPlaces):
             self._guess()
         record = passwords.record_for("another one, longer!")
         state.write(passwords.KEPT_AS, json.dumps(record).encode("ascii"))
-        # As a Mariner just started: nothing but what is kept.
+        # As a Meepearl just started: nothing but what is kept.
         auth._wrong_codes_seen = None
         opened = self._open_again(secret, "another one, longer!")
         expect(opened.status_code).to_equal(200)

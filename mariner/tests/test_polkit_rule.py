@@ -99,7 +99,7 @@ class PolkitRuleTest(TestCase):
         expect(answers).to_equal(["yes"] + [None] * 6)
 
     def test_nobody_else_is_given_it(self) -> None:
-        users = ["root", "pi", "marinerx", "Mariner", ""]
+        users = ["root", "pi", "marinerx", "Meepearl", ""]
         _, answers = _ask([(user, GRANTED[0]) for user in users])
         expect(answers).to_equal([None] * len(users))
 

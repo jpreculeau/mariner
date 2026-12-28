@@ -299,7 +299,7 @@ class SendingTest(_Linked):
         self._link()
         for event in (Event.FILE_RECEIVED, Event.PRINT_STARTED, Event.PRINT_ENDED):
             home_assistant.send(event, "part.ctb")
-        # Stopped from Mariner: whoever did knows.
+        # Stopped from Meepearl: whoever did knows.
         home_assistant.send(Event.PRINT_STOPPED, "part.ctb", expected=True)
         expect(self.there.asked).to_equal([])
 

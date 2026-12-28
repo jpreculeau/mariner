@@ -1,5 +1,5 @@
 [Unit]
-Description=Update of Mariner to a newer, signed version
+Description=Update of Meepearl to a newer, signed version
 Documentation=https://github.com/jpreculeau/mariner
 Wants=network-online.target
 After=network-online.target

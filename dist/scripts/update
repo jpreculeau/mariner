@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""update — puts a newer, signed version of Mariner in place, or puts the
+"""update — puts a newer, signed version of Meepearl in place, or puts the
 version before it back.
 
   update check    say which version there is ("available 2.1.0", "none"):
@@ -38,7 +38,7 @@ RELEASES = "https://github.com/jpreculeau/mariner/releases"
 LIST_NAME = "mariner3d-update.txt"
 KEYS = Path("/usr/lib/mariner3d/update-keys")
 STORE = Path("/var/lib/mariner3d-update")
-# Where Mariner answers. It is written by its account: read as such.
+# Where Meepearl answers. It is written by its account: read as such.
 ANSWER = Path("/var/lib/mariner/update-answer")
 
 PACKAGE = "mariner3d"
@@ -339,13 +339,13 @@ def settle(path: Path) -> None:
 
 
 def tell(phase: str, version: str = "", asked: str = "") -> None:
-    """Say where it is: Mariner reads it, and shows it."""
+    """Say where it is: Meepearl reads it, and shows it."""
     print(f"{phase} {version}".rstrip(), file=sys.stderr)
     write(STORE / "state", {"phase": phase, "version": version, "asked": asked})
 
 
 def answered(expected: str) -> bool:
-    """Whether Mariner's answer is this one. Whatever is there, nothing of it
+    """Whether Meepearl's answer is this one. Whatever is there, nothing of it
     is used: it is compared, and that is all."""
     try:
         file = os.open(ANSWER, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -369,7 +369,7 @@ def wait_for(holds: Callable[[], bool], secs: float) -> bool:
 
 
 def is_up(package: Package) -> bool:
-    """Whether that version of Mariner starts, says so, and stays up."""
+    """Whether that version of Meepearl starts, says so, and stays up."""
     asked = secrets.token_hex(16)
     tell("checking", package.version, asked)
     run(["systemctl", "daemon-reload"])
@@ -531,7 +531,7 @@ def finish() -> None:
     ):
         end("broken")
     else:
-        # Half way still: tried again the next time Mariner starts.
+        # Half way still: tried again the next time Meepearl starts.
         tell("broken")
 
 
@@ -576,7 +576,7 @@ def main(arguments: List[str]) -> int:
                     raise
     except Refused as error:
         print(str(error))
-        # The update restarts Mariner, which asks for the end of an update.
+        # The update restarts Meepearl, which asks for the end of an update.
         if str(error) == "none" or (str(error), arguments) == ("under_way", ["resume"]):
             return 0
         return 1

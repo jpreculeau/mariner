@@ -1,7 +1,7 @@
 Cameras
 =======
 
-Mariner can show a picture of the printer on its home page, from one or more
+Meepearl can show a picture of the printer on its home page, from one or more
 cameras, so that you see how a print goes without walking to it. Cameras are
 optional: until you add one, nothing is taken and nothing is asked of any
 device.
@@ -15,7 +15,7 @@ What you see
 
 Each camera has its picture on the home page, with its name and the time it
 was taken. The picture is renewed every 10 to 20 seconds for as long as somebody has
-the page open; half a minute after the last look, Mariner stops taking
+the page open; half a minute after the last look, Meepearl stops taking
 pictures and forgets those it has. Only the last one of each camera is held:
 none is saved, unless you ask for `A timelapse of each print`_, and none is
 sent anywhere but to the page.
@@ -69,8 +69,8 @@ sold for it, not the one that comes with most camera modules.
    Raspberry Pi**, give the camera a name, and add it. The number is 0 unless
    several cameras are plugged in: it is the one the command above shows.
 
-The package lets Mariner's account use the camera. On an installation made by
-hand, add that account to the group ``video`` and restart Mariner.
+The package lets Meepearl's account use the camera. On an installation made by
+hand, add that account to the group ``video`` and restart Meepearl.
 
 A camera on the network
 -----------------------
@@ -86,7 +86,7 @@ has to show one still picture, not a page nor a video.
 - An address outside your local network has to begin with ``https://``.
 - An address that sends on to another is not followed: give the last one.
 - A name and a password before the host (``http://name:password@...``) are not
-  taken. A password after ``?`` is: Mariner then keeps it for its own account
+  taken. A password after ``?`` is: Meepearl then keeps it for its own account
   alone, does not show it again and does not write it in its log.
 
 A timelapse of each print
@@ -107,7 +107,7 @@ many layers, as many as the length asks for, with the plate at the top of its
 lift, so that the model shows and stays in its place. The print is neither
 paused nor slowed down. A printer that does not say how high its plate is has
 its pictures taken all the same, with the plate wherever it is. A print whose
-file Mariner cannot read has one every 30 seconds, whatever the length asked for.
+file Meepearl cannot read has one every 30 seconds, whatever the length asked for.
 
 Once the print is over and no other is under way, the video is made. That takes
 a few minutes on a small Raspberry Pi. The video is checked, then the pictures
@@ -126,17 +126,17 @@ print that was stopped has its video too, from ten pictures on.
   in less than a second shows the model at the same height each time.
 - **Light.** The camera needs to see through the lid, or be under it, and some
   light that does not cure the resin.
-- Mariner has to follow the prints, as it does unless ``[follow] enabled`` or
+- Meepearl has to follow the prints, as it does unless ``[follow] enabled`` or
   ``[sdcp] history_enabled`` is ``false``.
 
 Who can see and change them
 ---------------------------
 
 The pictures and the videos are shown to whoever is signed in, from the Internet too if you
-opened Mariner to it. Think of what else the camera sees.
+opened Meepearl to it. Think of what else the camera sees.
 
 Cameras are added and removed, and the timelapse is set, from the local network alone, by who is signed
-in, as Mariner then asks the addresses it was given. There are four at most.
+in, as Meepearl then asks the addresses it was given. There are four at most.
 To change one, remove it and add it again.
 
 .. _help-no-picture:

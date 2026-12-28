@@ -1,7 +1,7 @@
 Mot de passe et Réglages
 ========================
 
-Mariner demande un mot de passe avant d'afficher sa page ou de faire quoi que ce
+Meepearl demande un mot de passe avant d'afficher sa page ou de faire quoi que ce
 soit de ce que la page permet : lister, envoyer et supprimer des fichiers,
 lancer, mettre en pause et annuler une impression, éteindre le Raspberry Pi,
 changer les réglages.
@@ -18,41 +18,41 @@ mot de passe choisi devra être plus long. On le choisit depuis le réseau local
 ou avec ``sudo mariner set-password``, jamais depuis Internet (voir
 :doc:`internet`). La
 première personne qui ouvre la page le choisit : faites-le donc juste après
-avoir installé Mariner, avant de laisser l'imprimante branchée sur le réseau.
+avoir installé Meepearl, avant de laisser l'imprimante branchée sur le réseau.
 
 Pour ne laisser aucune chance à personne d'autre, choisissez-le depuis un
-terminal du Raspberry Pi qui fait tourner Mariner, avant même d'ouvrir la page :
+terminal du Raspberry Pi qui fait tourner Meepearl, avant même d'ouvrir la page :
 
 .. code-block:: console
 
    $ sudo mariner set-password
-   New password for Mariner:
+   New password for Meepearl:
    Again:
    The password was set (in /var/lib/mariner).
    Every browser that was signed in has to sign in again.
 
 Le terminal répond en anglais : il demande le nouveau mot de passe (« New
-password for Mariner: »), puis une seconde fois (« Again: »), et confirme que le
+password for Meepearl: »), puis une seconde fois (« Again: »), et confirme que le
 mot de passe est choisi (« The password was set »). Chaque navigateur qui était
 connecté doit se connecter de nouveau (« Every browser that was signed in has to
 sign in again. »).
 
 La même commande remplace un mot de passe à tout moment, et déconnecte tous les
-navigateurs. Elle écrit le mot de passe dans le dossier que Mariner lit, et dit
-lequel. Là où Mariner n'est pas installé comme service (un programme que le
+navigateurs. Elle écrit le mot de passe dans le dossier que Meepearl lit, et dit
+lequel. Là où Meepearl n'est pas installé comme service (un programme que le
 système démarre tout seul) mais lancé à la main sous votre propre compte,
 lancez-la avec ce compte (``mariner set-password``, sans ``sudo``), pour qu'elle
 agisse sur le dossier que ce compte utilise. S'il n'y a pas encore de dossier où
-écrire et que Mariner est installé comme service, la commande dit « There is no
+écrire et que Meepearl est installé comme service, la commande dit « There is no
 /var/lib/mariner yet: run sudo mariner3d-setup-pi --only password, which makes
 it and asks for the password. » (il n'y a pas encore de /var/lib/mariner :
 lancez sudo mariner3d-setup-pi --only password, qui crée ce dossier et demande
-le mot de passe). Là où Mariner n'est pas installé comme service, elle dit
-plutôt « There is no /var/lib/mariner yet: start Mariner once first, then run
-this command again with sudo. If Mariner runs by hand under an account of yours,
+le mot de passe). Là où Meepearl n'est pas installé comme service, elle dit
+plutôt « There is no /var/lib/mariner yet: start Meepearl once first, then run
+this command again with sudo. If Meepearl runs by hand under an account of yours,
 run this command as that account. » (il n'y a pas encore de /var/lib/mariner :
-démarrez d'abord Mariner une fois, puis relancez cette commande avec sudo. Si
-Mariner tourne à la main sous un de vos comptes, lancez cette commande avec ce
+démarrez d'abord Meepearl une fois, puis relancez cette commande avec sudo. Si
+Meepearl tourne à la main sous un de vos comptes, lancez cette commande avec ce
 compte).
 
 Là où le paquet est installé, les commandes agissent pour le service : lancées
@@ -61,26 +61,26 @@ en tant que root (l'administrateur, ce que donne sudo) ou avec le compte
 ``config.toml`` (ni un dans le dossier d'où vous les lancez, ni un dans le
 dossier personnel de root), et n'utilisent pas de dossier de secours. Sans ce
 compte, ou quand c'est un compte avec lequel quelqu'un se connecte (numéroté
-1000 ou plus), Mariner est lancé à la main : les commandes, même avec root,
+1000 ou plus), Meepearl est lancé à la main : les commandes, même avec root,
 lisent le premier trouvé de ``./config.toml``, ``~/.mariner/config.toml`` et
-``/etc/mariner/config.toml``, comme le fait Mariner.
+``/etc/mariner/config.toml``, comme le fait Meepearl.
 
-Si un ancien mot de passe est resté dans le dossier de secours d'un Mariner
+Si un ancien mot de passe est resté dans le dossier de secours d'un Meepearl
 lancé à la main (``~/.mariner/state``, voir `Où cela est gardé`_), la commande le
 supprime et le dit, par exemple « The old password left in
 /home/you/.mariner/state was removed. » (l'ancien mot de passe resté dans ce
-dossier a été supprimé). Sinon Mariner le relirait si le dossier qu'il utilise
+dossier a été supprimé). Sinon Meepearl le relirait si le dossier qu'il utilise
 disparaissait. Il en va de même d'un ancien ``session.key``, qu'elle appelle
 « session key ».
 
-Si le dossier appartient à un autre compte que celui sous lequel Mariner
+Si le dossier appartient à un autre compte que celui sous lequel Meepearl
 tourne, la commande n'y écrit pas. Elle affiche comment remettre les choses en
 ordre, et rien n'est changé :
 
 .. code-block:: console
 
-   /var/lib/mariner belongs to another account than the one Mariner
-   runs under: Mariner does not use it, its page stays shut.
+   /var/lib/mariner belongs to another account than the one Meepearl
+   runs under: Meepearl does not use it, its page stays shut.
    To put it right:
        sudo chown -R mariner:mariner /var/lib/mariner
        sudo chmod 700 /var/lib/mariner
@@ -88,11 +88,11 @@ ordre, et rien n'est changé :
    Nothing was changed.
 
 Ce message dit que le dossier appartient à un autre compte que celui sous lequel
-Mariner tourne, que Mariner ne l'utilise donc pas et que sa page reste fermée ;
+Meepearl tourne, que Meepearl ne l'utilise donc pas et que sa page reste fermée ;
 puis il donne les deux commandes qui y remédient, demande de relancer la commande
 et précise que rien n'a été changé.
 
-La commande nomme le compte sous lequel Mariner tourne : ``mariner`` là où ce
+La commande nomme le compte sous lequel Meepearl tourne : ``mariner`` là où ce
 compte existe (le service), sinon votre propre compte.
 
 Si ce dossier est atteint par un lien (un raccourci vers un autre dossier), la
@@ -102,13 +102,13 @@ dans ``config.toml``, et ne change rien. Si le dossier de secours
 *laissé intact* : voir `Quand une commande laisse un dossier intact`_.
 
 Le mot de passe n'est pas gardé tel qu'on le tape, mais sous forme de
-*condensat* (*hash*), dont personne, pas même Mariner, ne peut retrouver le mot
+*condensat* (*hash*), dont personne, pas même Meepearl, ne peut retrouver le mot
 de passe. On peut le remplacer, jamais le retrouver.
 
 Le code à usage unique
 ----------------------
 
-Depuis Internet, le mot de passe ne suffit pas : Mariner demande aussi un *code
+Depuis Internet, le mot de passe ne suffit pas : Meepearl demande aussi un *code
 à usage unique*, six chiffres qu'une application de votre téléphone donne et qui
 changent toutes les trente secondes. Sur le réseau local, le mot de passe seul
 suffit pour se connecter. Voir :doc:`internet` pour ce qui
@@ -123,14 +123,14 @@ Pour le configurer, au choix :
   TOTP), ajoutez un compte et tapez la clé, ou ouvrez le lien sur le téléphone
   lui-même ; tapez ensuite le code que donne l'application, pour vérifier
   qu'elle a bien pris la clé ;
-- ou depuis un terminal du Raspberry Pi qui fait tourner Mariner :
+- ou depuis un terminal du Raspberry Pi qui fait tourner Meepearl :
 
   .. code-block:: console
 
      $ sudo mariner set-code
 
   Cette commande affiche la même clé et demande le même premier code. Elle garde
-  le code dans le dossier que Mariner lit, dit « The one-time code is set up (in
+  le code dans le dossier que Meepearl lit, dit « The one-time code is set up (in
   /var/lib/mariner). » (le code à usage unique est configuré) et supprime un
   ancien code resté dans le dossier de secours, en disant « The old one-time
   code left in … was removed. » (l'ancien code resté dans … a été supprimé).
@@ -142,10 +142,10 @@ passe et configure le code sur un autre téléphone ; les codes de l'ancien
 téléphone cessent de fonctionner dès que le premier code du nouveau est donné.
 Pour se passer du code : **Retirer le code** (le mot de passe est
 demandé aussi), ou ``sudo mariner reset-code``. Cette commande efface le code
-dans tous les dossiers où Mariner peut le garder, dit « The one-time code was
+dans tous les dossiers où Meepearl peut le garder, dit « The one-time code was
 done away with (in …). » (le code à usage unique a été supprimé) pour chacun,
-puis « Mariner reads … » (Mariner lit …), et, quand elle a retiré le code du
-dossier que Mariner lit, une ligne est ajoutée aux :ref:`connexions récentes
+puis « Meepearl reads … » (Meepearl lit …), et, quand elle a retiré le code du
+dossier que Meepearl lit, une ligne est ajoutée aux :ref:`connexions récentes
 <Connexions récentes>` de la page. Sans code, personne ne se connecte depuis
 Internet. Remplacé ou retiré, un code déconnecte pour de bon quiconque s'était
 connecté depuis Internet avec lui : le navigateur d'un téléphone perdu ne revient
@@ -166,31 +166,31 @@ Clés d'accès
 Une *clé d'accès* (les navigateurs disent *passkey*) permet à votre téléphone ou
 à votre ordinateur de vous connecter avec son propre verrou : empreinte, visage
 ou code de déverrouillage. Elle tient lieu du mot de passe et du code à usage
-unique ensemble, depuis Internet aussi. Mariner ne garde que ce qu'il lui faut
+unique ensemble, depuis Internet aussi. Meepearl ne garde que ce qu'il lui faut
 pour vérifier une clé, rien qui pourrait se connecter à sa place.
 
 Chez vous, le mot de passe suffit pour se connecter : une clé d'accès évite de le
-taper. Elle sert surtout quand Mariner est joint depuis Internet.
+taper. Elle sert surtout quand Meepearl est joint depuis Internet.
 
 Ce qu'il faut pour une clé d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- **Un nom public pour Mariner** : ``public_name`` sous ``[internet]`` dans
+- **Un nom public pour Meepearl** : ``public_name`` sous ``[internet]`` dans
   ``config.toml`` (voir :doc:`internet`) : un nom de domaine qui
   vous appartient (``printer.example.org``) ou un nom qu'un service vous donne
-  pour suivre une connexion domestique dont l'adresse change. Pour joindre Mariner
+  pour suivre une connexion domestique dont l'adresse change. Pour joindre Meepearl
   depuis Internet, il mène à votre box Internet (le routeur), qui transmet la
   connexion. Pour ne l'utiliser que chez vous, c'est le DNS de la maison (la box,
   AdGuard Home, Pi-hole…) qui le fait mener à l'ordinateur qui fait tourner
-  Mariner : rien n'est ouvert sur Internet. Un navigateur
+  Meepearl : rien n'est ouvert sur Internet. Un navigateur
   crée une clé pour un nom, jamais pour une adresse : sans nom public, aucune clé ne peut être créée.
 - **La page ouverte à ce nom, en HTTPS, avec un certificat que le navigateur
   accepte sans avertissement.** Cela veut dire un certificat délivré par une
-  autorité pour ce nom (Let's Encrypt et ses semblables), pas celui que Mariner
-  fabrique pour lui-même, et un certificat que le compte de Mariner peut lire :
+  autorité pour ce nom (Let's Encrypt et ses semblables), pas celui que Meepearl
+  fabrique pour lui-même, et un certificat que le compte de Meepearl peut lire :
   voir :doc:`la page HTTPS <https>`. Là où la box écoute sur un autre port que
   443, l'adresse contient le port (voir :doc:`internet`) ; le port
-  HTTPS propre à Mariner (5443 sauf réglage) convient aussi, et une clé créée sur tout autre port est refusée.
+  HTTPS propre à Meepearl (5443 sauf réglage) convient aussi, et une clé créée sur tout autre port est refusée.
 - **Le mot de passe**, demandé à chaque ajout ou suppression d'une clé, et à
   chaque changement du réglage « Clés d'accès seules depuis Internet ».
 - **Un appareil qui garde la clé sur lui et vérifie que c'est bien vous** (un
@@ -203,13 +203,13 @@ Ce qu'il faut pour une clé d'accès
 
 **Réglages**, **Accès**, **Clés d'accès** dit ce qui manque, et ce qui le règle. Sans nom, la
 page écrit la commande qui met en place le nom et son certificat ensemble : tapez
-le nom dans **Nom pour Mariner**, appuyez sur **Copier la commande**, et tapez-la
-sur l'ordinateur qui fait tourner Mariner (voir
+le nom dans **Nom pour Meepearl**, appuyez sur **Copier la commande**, et tapez-la
+sur l'ordinateur qui fait tourner Meepearl (voir
 :ref:`Un certificat de Let's Encrypt`).
 La page ne demande jamais l'identifiant de votre fournisseur DNS : c'est la commande
 qui le fait. Une fois le nom en place, et tant que la page
 est ouverte à une autre adresse, **Ce qui est prêt** dit jusqu'à quand le
-certificat est valable, et si le nom mène à Mariner, d'après ce que sait
+certificat est valable, et si le nom mène à Meepearl, d'après ce que sait
 l'ordinateur qui le fait tourner ; votre téléphone peut recevoir une autre réponse.
 Ouverte à ce nom, la page ne parle que d'un certificat qui ne convient pas.
 Un appareil sans verrou ne se voit qu'à l'essai : voir :doc:`troubleshooting`.
@@ -229,7 +229,7 @@ plus bas.
 Ajouter une clé d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-1. Ouvrez Mariner à son nom public et connectez-vous. Si la page est ouverte à
+1. Ouvrez Meepearl à son nom public et connectez-vous. Si la page est ouverte à
    une autre adresse, **Réglages**, **Accès**, **Clés d'accès** dit « Pour ajouter une clé
    d'accès, ouvrez cette page à l'adresse » et donne l'adresse à ouvrir à la
    place. Si cette adresse ne s'ouvre pas depuis chez vous (voir plus haut),
@@ -249,7 +249,7 @@ Ajouter une clé d'accès
 6. La page dit « La clé d'accès a été ajoutée. » et la clé apparaît dans la liste.
 
 Ajoutez-en une pour chaque appareil depuis lequel vous vous connectez. Un
-appareil qui détient déjà une clé pour Mariner n'en reçoit pas une seconde (« Cet appareil détient déjà une clé d'accès pour Mariner. »). Dix clés au plus : avec dix, la page
+appareil qui détient déjà une clé pour Meepearl n'en reçoit pas une seconde (« Cet appareil détient déjà une clé d'accès pour Meepearl. »). Dix clés au plus : avec dix, la page
 dit « Vous avez 10 clés d'accès, le maximum. Supprimez-en une pour en ajouter une autre. »
 
 Une fois que vous appuyez sur « Ajouter une clé d'accès », l'appareil a trois minutes
@@ -257,9 +257,9 @@ pour servir : une clé laissée inachevée plus longtemps est refusée
 (« Cette clé d'accès n'est plus en cours de création : cela a pris trop de temps, ou quelque chose a changé entre-temps. Recommencez. »), et rien n'est gardé. Appuyez de nouveau sur le
 bouton.
 
-Quand Mariner refuse une clé à la dernière étape, après que le téléphone ou
+Quand Meepearl refuse une clé à la dernière étape, après que le téléphone ou
 l'ordinateur l'a créée, l'appareil peut encore en détenir sa moitié : une clé que
-Mariner ne connaît pas. Elle ne fait aucun mal si on la laisse, et on peut la
+Meepearl ne connaît pas. Elle ne fait aucun mal si on la laisse, et on peut la
 supprimer dans les réglages de l'appareil ou du gestionnaire de mots de passe. Si
 l'appareil propose cette clé à la connexion, la page dit « Cette clé d'accès n'a pas été acceptée. » :
 choisissez-en une autre.
@@ -270,7 +270,7 @@ clé, la liste dit « Aucune clé d'accès pour le moment. »
 
 Un téléphone qu'on remplace n'emporte pas toujours ses clés : certains les
 copient sur le nouveau téléphone par le compte du téléphone, d'autres non. Si le
-nouveau n'en a aucune pour Mariner, ajoutez-en une depuis lui, puis supprimez la
+nouveau n'en a aucune pour Meepearl, ajoutez-en une depuis lui, puis supprimez la
 clé de l'ancien.
 
 Se connecter avec une clé d'accès
@@ -280,14 +280,14 @@ Sur l'écran de connexion, **Utiliser une clé d'accès** se trouve au-dessus du
 passe, avec « ou avec le mot de passe » dessous. Appuyez dessus et suivez l'appareil. Ni le mot de passe ni le code à usage unique ne sont demandés, depuis Internet non plus, et une clé fonctionne depuis Internet même quand aucun code à usage unique
 n'est configuré.
 
-Le bouton n'apparaît que lorsqu'un mot de passe est choisi, que Mariner garde au
+Le bouton n'apparaît que lorsqu'un mot de passe est choisi, que Meepearl garde au
 moins une clé, que la page est ouverte au nom public et que le navigateur peut se
 connecter avec une clé. S'il n'apparaît pas, voir :doc:`troubleshooting`.
 
-Si l'appareil n'a pas de clé pour ce Mariner, le navigateur le dit lui-même, ou la
-page dit « Connexion non effectuée : annulée, refusée par le navigateur, ou l'appareil a mis trop de temps. » S'il propose une clé que Mariner ne garde pas
+Si l'appareil n'a pas de clé pour ce Meepearl, le navigateur le dit lui-même, ou la
+page dit « Connexion non effectuée : annulée, refusée par le navigateur, ou l'appareil a mis trop de temps. » S'il propose une clé que Meepearl ne garde pas
 (une clé supprimée depuis, par exemple), la page dit « Cette clé d'accès n'a pas été acceptée. » et,
-là où le mot de passe peut servir, « Si cet appareil ne détient aucune clé d'accès pour ce Mariner, utilisez le mot de passe ou un autre appareil. »
+là où le mot de passe peut servir, « Si cet appareil ne détient aucune clé d'accès pour ce Meepearl, utilisez le mot de passe ou un autre appareil. »
 
 Supprimer une clé d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -296,7 +296,7 @@ Dans **Réglages**, **Accès**, **Clés d'accès**, appuyez sur **Supprimer** à
 côté de la clé, tapez le mot de passe et appuyez sur
 **Supprimer la clé**. Ensuite :
 
-- Mariner n'accepte plus la clé, et un navigateur qui s'était connecté avec elle
+- Meepearl n'accepte plus la clé, et un navigateur qui s'était connecté avec elle
   n'obtient plus de réponse depuis Internet, quel que soit l'endroit où il
   s'était connecté. Chez vous, il reste connecté : pour le déconnecter partout,
   changez le mot de passe ;
@@ -318,7 +318,7 @@ Avant de l'activer, ayez une clé sur deux appareils (un téléphone et un
 ordinateur, par exemple) : avec une seule clé, perdre cet appareil ne laisse
 plus personne se connecter de l'extérieur avant que le réglage soit désactivé
 chez vous (voir `Téléphone perdu`_). Vérifiez aussi que vous pouvez ouvrir
-Mariner à son nom public depuis l'extérieur de la maison.
+Meepearl à son nom public depuis l'extérieur de la maison.
 
 Pour l'activer, cochez la case, tapez le mot de passe et appuyez sur
 **N'accepter que les clés**. Pour le désactiver, décochez la case, tapez
@@ -326,7 +326,7 @@ le mot de passe et appuyez sur **Accepter le mot de passe**. Quelques
 autres choses à savoir :
 
 - il ne peut être activé que si au moins une clé est gardée (« Ajoutez d'abord une clé d'accès. »)
-  et que Mariner a un nom public ;
+  et que Meepearl a un nom public ;
 - depuis Internet, il ne peut être activé que depuis une page connectée avec une
   clé d'accès ; sinon la page dit « Depuis Internet, cela vous déconnecterait de cette page : connectez-vous d'abord avec une clé d'accès, ou activez cette option depuis le réseau local. » ;
 - l'activer déconnecte pour de bon tous les navigateurs qui s'étaient connectés
@@ -335,14 +335,14 @@ autres choses à savoir :
   déconnectez-vous dans ce navigateur ou changez le mot de passe). Désactiver le
   réglage permet de nouveau au mot de passe et au code de se connecter depuis
   Internet, dans une nouvelle session : aucune session antérieure ne revient, et
-  redémarrer Mariner ou lancer ``mariner reset-passkeys`` n'en ramène aucune non
+  redémarrer Meepearl ou lancer ``mariner reset-passkeys`` n'en ramène aucune non
   plus. Les sessions ouvertes sur le réseau local et celles ouvertes avec une clé
   d'accès ne sont pas touchées ;
 - tant qu'il est activé, la dernière clé ne peut pas être supprimée :
   « C'est la dernière clé d'accès, et depuis Internet seules les clés d'accès permettent de se connecter. Désactivez d'abord cette option, ou ajoutez une autre clé. » ;
-- quiconque ouvre la page de Mariner apprend si des clés d'accès sont utilisées
+- quiconque ouvre la page de Meepearl apprend si des clés d'accès sont utilisées
   et, vue d'Internet, si seules les clés d'accès sont acceptées : l'écran de
-  connexion dit alors « Depuis Internet, Mariner n'accepte que la connexion par clé d'accès. » Quelles clés existent n'est jamais
+  connexion dit alors « Depuis Internet, Meepearl n'accepte que la connexion par clé d'accès. » Quelles clés existent n'est jamais
   dit.
 
 Téléphone perdu
@@ -353,7 +353,7 @@ Supprimez sa clé : depuis chez vous, ou depuis un autre appareil connecté
 plus rien.
 
 Si « Clés d'accès seules depuis Internet » est activé et que le téléphone perdu détenait
-votre seule clé, Mariner ne laisse pas supprimer cette dernière clé tant que le
+votre seule clé, Meepearl ne laisse pas supprimer cette dernière clé tant que le
 réglage est activé. Procédez donc dans cet ordre :
 
 1. chez vous, connectez-vous avec le mot de passe et désactivez le réglage ;
@@ -376,9 +376,9 @@ autre appareil) l'en déconnecte pour de bon ; remplacer ou retirer le code à
 usage unique aussi. Chez vous, il reste connecté jusqu'à ce que le mot de passe
 soit changé.
 
-Pour effacer toutes les clés d'un coup, ou pour repartir de zéro quand Mariner ne
+Pour effacer toutes les clés d'un coup, ou pour repartir de zéro quand Meepearl ne
 peut pas utiliser son fichier de clés (voir plus bas) et que vous ne voulez pas
-vous connecter d'abord, lancez ceci sur le Raspberry Pi qui fait tourner Mariner
+vous connecter d'abord, lancez ceci sur le Raspberry Pi qui fait tourner Meepearl
 (voici ce qu'elle affiche quand le réglage était activé et qu'un code à usage
 unique est configuré) :
 
@@ -386,14 +386,14 @@ unique est configuré) :
 
    $ sudo mariner reset-passkeys
    The access keys were removed (in /var/lib/mariner).
-   Mariner reads /var/lib/mariner.
+   Meepearl reads /var/lib/mariner.
    The password and the one-time code sign in from the Internet again.
    If too many wrong one-time codes had closed that, sign in
    once from the local network first.
    Browsers signed out when the setting was turned on stay signed out.
    The devices keep their own copy of each key: delete it there.
 
-Le terminal répond en anglais : les clés ont été supprimées, Mariner lit
+Le terminal répond en anglais : les clés ont été supprimées, Meepearl lit
 /var/lib/mariner, et le mot de passe et le code à usage unique permettent de
 nouveau de se connecter depuis Internet. Si trop de codes erronés avaient fermé
 cette connexion, connectez-vous d'abord une fois depuis le réseau local. Les
@@ -413,7 +413,7 @@ laisse le mot de passe, le code à usage unique et le réseau local comme ils so
 Elle ne termine aucune session d'elle-même : les navigateurs restent connectés
 chez vous, mais un navigateur qui s'était connecté depuis Internet avec une clé
 n'obtient plus de réponse de là, puisque la clé n'existe plus. Les navigateurs
-que le réglage avait déconnectés le restent. Elle fonctionne que Mariner tourne
+que le réglage avait déconnectés le restent. Elle fonctionne que Meepearl tourne
 ou non, et le dit quand il n'y avait rien à supprimer. Si elle ne peut pas tout
 supprimer, elle le dit, ainsi que ce qui reste là où une partie a été supprimée
 (les clés peuvent déjà avoir disparu, avec le réglage encore activé : personne ne
@@ -421,8 +421,8 @@ se connecte alors depuis Internet tant qu'il n'est pas supprimé ; relancez la
 commande avec ``sudo``). Les appareils gardent leur propre copie de chaque clé, à
 effacer dans les réglages du téléphone, de l'ordinateur ou de son gestionnaire de
 mots de passe : elle n'ouvre rien en attendant. La commande efface les clés dans
-tous les dossiers où Mariner peut les garder, nomme chaque dossier, puis dit
-« Mariner reads … ». Quand elle a supprimé des clés du dossier que Mariner lit,
+tous les dossiers où Meepearl peut les garder, nomme chaque dossier, puis dit
+« Meepearl reads … ». Quand elle a supprimé des clés du dossier que Meepearl lit,
 une ligne est notée dans les :ref:`connexions récentes <Connexions récentes>` de
 la page.
 
@@ -467,24 +467,24 @@ augmente à chaque utilisation. Celui-ci n'a pas augmenté, ce qui peut signifie
 que la clé a été copiée. La page dit « Le compteur de cette clé d'accès a reculé : il en existe peut-être une copie. Connectez-vous autrement, supprimez-la dans les réglages et enregistrez-la à nouveau. » Faites donc cela :
 connectez-vous avec le mot de passe ou une autre clé, supprimez la clé dans
 **Réglages**, **Accès**, **Clés d'accès**, et ajoutez-la de nouveau depuis l'appareil.
-Mariner ne supprime pas la clé de lui-même : c'est à vous de décider.
+Meepearl ne supprime pas la clé de lui-même : c'est à vous de décider.
 
-Quand Mariner ne peut pas utiliser son fichier de clés
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Quand Meepearl ne peut pas utiliser son fichier de clés
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Mariner garde les clés dans le fichier ``access-keys`` de son dossier d'état
+Meepearl garde les clés dans le fichier ``access-keys`` de son dossier d'état
 (voir `Où cela est gardé`_). S'il ne peut pas utiliser ce fichier (il est abîmé,
 il appartient à un autre compte, ou il est ouvert à d'autres comptes), vos clés
 ne permettent plus de se connecter, et la liste n'en montre aucune : « Aucune
 clé d'accès pour le moment. » Là où le fichier appartient à un autre compte ou
-est ouvert à d'autres comptes, le journal système de Mariner (``journalctl -u
+est ouvert à d'autres comptes, le journal système de Meepearl (``journalctl -u
 mariner3d``) dit qu'il peut être lu ou écrit par un autre compte et qu'il n'est
 pas utilisé. Un fichier abîmé n'est signalé dans le journal que lorsque la
 prochaine clé est ajoutée (voir plus bas).
 
 Si le fichier est seulement sur le mauvais compte ou trop ouvert (après une
 copie faite avec ``root``, par exemple), il n'est pas perdu. Rendez-le au compte
-de Mariner, fermé aux autres comptes, avant d'ajouter une clé :
+de Meepearl, fermé aux autres comptes, avant d'ajouter une clé :
 
 .. code-block:: console
 
@@ -494,7 +494,7 @@ de Mariner, fermé aux autres comptes, avant d'ajouter une clé :
 (avec le dossier d'état et le compte de votre installation, s'ils sont
 différents). Vos clés permettent de nouveau de se connecter aussitôt.
 
-S'il est abîmé, Mariner n'écrit pas par-dessus. Quand vous ajoutez une clé
+S'il est abîmé, Meepearl n'écrit pas par-dessus. Quand vous ajoutez une clé
 ensuite, il met l'ancien fichier de côté sous le nom ``access-keys.unreadable``
 dans le même dossier, fermé aux autres comptes, le dit dans son journal système
 et commence un nouveau fichier. Il ne relit jamais l'ancien, et le supprime la
@@ -539,7 +539,7 @@ envoyés l'un après l'autre depuis un même endroit ne font qu'une ligne, avec
 leur nombre ; ils sont gardés à part du reste, pour qu'une foule d'entre eux ne
 chasse pas la connexion que vous cherchez. Chaque ligne dit quand, et d'où : le
 réseau local ou Internet, et l'adresse. Au-dessus de la liste, et dans un
-message quand vous vous connectez, Mariner dit combien de mots de passe erronés
+message quand vous vous connectez, Meepearl dit combien de mots de passe erronés
 ont été envoyés entre vos deux dernières visites (sans compter vos propres
 erreurs juste avant de vous connecter) et, à part, combien de fois le bon mot de
 passe est venu avec un mauvais code. Si ce n'était pas vous (un code mal saisi,
@@ -555,7 +555,7 @@ Se connecter et se déconnecter
 ------------------------------
 
 Une fois connecté, un navigateur le reste pendant un mois à partir de sa dernière
-visite, à travers les redémarrages de Mariner et du Raspberry Pi. **Réglages**,
+visite, à travers les redémarrages de Meepearl et du Raspberry Pi. **Réglages**,
 **Accès**, **Se déconnecter** met fin pour de bon à la session de ce navigateur : son
 cookie ne sert plus à rien ensuite, même copié. Changer le mot de passe
 (**Réglages**, **Accès**, **Mot de passe**) demande l'actuel et déconnecte tous les autres
@@ -568,7 +568,7 @@ et une clé d'accès refusée aussi. Le compteur repart de zéro à la première
 tentative réussie. Le compteur est tenu pour chaque ordinateur (par son
 adresse), pour que les mots de passe erronés d'un autre ne vous fassent pas
 attendre. Seuls quelques ordinateurs ont à la fois un compteur à eux ; au-delà,
-les autres en partagent un. Là où Mariner est réglé pour écouter en IPv6, les
+les autres en partagent un. Là où Meepearl est réglé pour écouter en IPv6, les
 ordinateurs d'un même réseau partagent un compteur : un ordinateur peut se
 donner autant d'adresses IPv6 qu'il veut.
 
@@ -579,14 +579,14 @@ Les trancheurs envoient des fichiers et lancent des impressions par le réseau, 
 aucun ne sait donner de mot de passe. Leurs deux interfaces ne sont donc **pas**
 derrière lui :
 
-- UVtools, sur le port où Mariner écoute en clair (``/uvtools/...``, port 5000
+- UVtools, sur le port où Meepearl écoute en clair (``/uvtools/...``, port 5000
   sauf réglage contraire sous ``[http]``) ;
 - SDCP, que parlent Lychee Slicer et ChiTuBox, sur le port UDP 3000 et le port TCP 3030.
 
 Toute personne de votre réseau peut s'en servir tant qu'elles sont activées, et
 ce qui y passe n'est pas chiffré (la page elle-même l'est : voir :doc:`la page
 HTTPS <https>`). Désactivez celles que vous n'utilisez pas, sous **Réglages**,
-**Fichiers**, **Trancheurs** (Mariner doit alors être redémarré, ce que la page propose de
+**Fichiers**, **Trancheurs** (Meepearl doit alors être redémarré, ce que la page propose de
 faire), ou dans ``config.toml`` :
 
 .. code-block:: toml
@@ -603,10 +603,10 @@ Les autres programmes du même Raspberry Pi
 ------------------------------------------
 
 Un navigateur distingue les sites par leur nom, pas par leur port : le cookie qui
-dit que vous êtes connecté à Mariner est aussi envoyé à la page de tout autre
+dit que vous êtes connecté à Meepearl est aussi envoyé à la page de tout autre
 programme servi par le même Raspberry Pi (la page d'une caméra, un filtre
 réseau). Pour qu'un tel programme ne puisse pas s'en servir, la connexion donne
-aussi à la page de Mariner une clé que le navigateur garde pour cette seule page
+aussi à la page de Meepearl une clé que le navigateur garde pour cette seule page
 et qui accompagne chacune de ses requêtes ; le cookie sans la clé n'ouvre rien,
 sauf l'aperçu d'un fichier. Dans un navigateur réglé pour ne rien garder, la clé
 dure autant que l'onglet : recharger la page redemande le mot de passe.
@@ -617,36 +617,36 @@ Un mot de passe perdu
 Il ne peut pas être relu : on l'efface, et un nouveau est choisi à la visite
 suivante. Pour l'effacer, il faut avoir le Raspberry Pi sous la main, et le faire de l'une de ces deux façons.
 
-Depuis un terminal du Raspberry Pi qui fait tourner Mariner (par SSH, par
+Depuis un terminal du Raspberry Pi qui fait tourner Meepearl (par SSH, par
 exemple) :
 
 .. code-block:: console
 
    $ sudo mariner reset-password
    The password was cleared (in /var/lib/mariner).
-   Mariner reads /var/lib/mariner.
-   Until a new one is chosen, whoever opens Mariner's page first chooses it. To choose it here instead, run: mariner set-password
+   Meepearl reads /var/lib/mariner.
+   Until a new one is chosen, whoever opens Meepearl's page first chooses it. To choose it here instead, run: mariner set-password
 
 - Quand elle a réussi, la commande dit où le mot de passe a été effacé, puis
-  quel dossier Mariner lit, comme ci-dessus. La dernière ligne dit que, tant
+  quel dossier Meepearl lit, comme ci-dessus. La dernière ligne dit que, tant
   qu'un nouveau mot de passe n'est pas choisi, la première personne qui ouvre la
   page le choisit, et que mariner set-password permet de le choisir ici.
 - « No
   password was set (looked in …). » veut dire que ce compte n'en a trouvé aucun
   à effacer. Sauf si la page est fermée (voir plus bas), la commande dit alors
-  « Open Mariner's page to choose one, or run: mariner set-password » (ouvrez la
-  page de Mariner pour en choisir un, ou lancez cette commande) et « If Mariner
+  « Open Meepearl's page to choose one, or run: mariner set-password » (ouvrez la
+  page de Meepearl pour en choisir un, ou lancez cette commande) et « If Meepearl
   runs under another account than this one, run this command as that account. »
-  (si Mariner tourne sous un autre compte, lancez la commande avec ce compte).
-  Si la page demande toujours de se connecter, Mariner tourne sous un autre
+  (si Meepearl tourne sous un autre compte, lancez la commande avec ce compte).
+  Si la page demande toujours de se connecter, Meepearl tourne sous un autre
   compte : pour une installation faite à la main, relancez la commande avec
   votre propre compte, sans ``sudo``.
 - « … was left alone » est expliqué dans
   `Quand une commande laisse un dossier intact`_.
 
-La commande efface le mot de passe dans tous les dossiers où Mariner peut le
+La commande efface le mot de passe dans tous les dossiers où Meepearl peut le
 garder (voir `Où cela est gardé`_), dit où il a été effacé, puis quel dossier
-Mariner lit. Quand le dossier que Mariner lit appartient à un autre compte, est
+Meepearl lit. Quand le dossier que Meepearl lit appartient à un autre compte, est
 atteint par un lien, ou n'est pas un dossier du tout, la page reste fermée : la
 commande le dit et affiche comment y remédier, au lieu de « Until a new one is
 chosen… », puisque personne ne peut choisir de mot de passe là. Elle fait de même
@@ -661,7 +661,7 @@ Sans terminal : éteignez le Raspberry Pi, mettez sa carte microSD dans un autr
 ordinateur, et créez un fichier vide nommé ``reset-password`` (ou
 ``reset-password.txt``) sur la première partition de la carte, la petite, que
 tout système affiche (``bootfs``). Remettez la carte et démarrez le Raspberry
-Pi : Mariner efface le mot de passe. Installé comme service, il peut ne pas
+Pi : Meepearl efface le mot de passe. Installé comme service, il peut ne pas
 avoir le droit d'écrire sur cette partition : il laisse alors le fichier là et
 se souvient de lui avoir obéi, et le fichier est ignoré dès lors, jusqu'à ce que
 vous le créiez de nouveau. Supprimez-le quand la carte sera de nouveau dans un
@@ -678,21 +678,21 @@ Les commandes ne regardent pas dans un dossier atteint par un lien ou appartenan
 .. code-block:: console
 
    /home/you/.mariner/state was left alone: it belongs to another account.
-   If Mariner's records are there, remove them by hand.
+   If Meepearl's records are there, remove them by hand.
    Everything else was done: only that folder was not touched.
 
 Ce message dit que le dossier a été laissé intact parce qu'il appartient à un
-autre compte, de supprimer à la main les fichiers de Mariner qui s'y trouvent, et
+autre compte, de supprimer à la main les fichiers de Meepearl qui s'y trouvent, et
 que tout le reste a été fait : seul ce dossier n'a pas été touché.
 
 (« it is reached through a link » à la place de « it belongs to another account »
 pour un lien.) Cela n'est dit que du dossier de secours (``~/.mariner/state``).
-Pour le dossier que Mariner lit lui-même, la commande dit plutôt pourquoi sa page
+Pour le dossier que Meepearl lit lui-même, la commande dit plutôt pourquoi sa page
 est fermée et que faire, comme plus haut. La dernière ligne est là quand quelque
 chose a été fait et que tout le reste s'est bien passé. Là où une commande laisse
 un dossier intact, elle se termine en échec (code 1, ce qui ne compte que pour les
 scripts), même si tout le reste a été fait. Regardez dans ce dossier. Si les
-fichiers de Mariner s'y trouvent (``password``, ``one-time-code``,
+fichiers de Meepearl s'y trouvent (``password``, ``one-time-code``,
 ``access-keys``, ``access-keys.unreadable``, ``access-keys-only``,
 ``session.key``, ``https-key.pem``,
 ``home_assistant.json``, ``cameras.json``, ``settings.json``), supprimez-les
@@ -700,14 +700,14 @@ fichiers de Mariner s'y trouvent (``password``, ``one-time-code``,
 mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent
 (``sign-ins``, ``signed-out.json``, ``sdcp_history.json``,
 ``printed_files.json``) ne font aucun mal et peuvent aussi être supprimés. Si c'est un lien que vous avez
-fait pour garder les affaires de Mariner ailleurs, nommez plutôt le vrai dossier
-sous ``[state]`` dans ``config.toml`` : Mariner ne suit pas les liens. Sinon,
+fait pour garder les affaires de Meepearl ailleurs, nommez plutôt le vrai dossier
+sous ``[state]`` dans ``config.toml`` : Meepearl ne suit pas les liens. Sinon,
 supprimez le lien lui-même, pas ce vers quoi il mène : ``rm`` suivi de son nom,
 sans ``/`` à la fin (par exemple ``rm /home/you/.mariner/state``).
 
 Une commande qui ne peut pas du tout regarder dans le dossier (ce compte n'en a
-pas le droit) dit « This account may not look into the folder Mariner keeps
-things in. » (ce compte n'a pas le droit de regarder dans le dossier où Mariner
+pas le droit) dit « This account may not look into the folder Meepearl keeps
+things in. » (ce compte n'a pas le droit de regarder dans le dossier où Meepearl
 garde ses affaires) et « Nothing was changed. Run this command with sudo. »
 (rien n'a été changé ; lancez cette commande avec sudo). Quand un fichier ne peut
 pas être supprimé, la commande dit pourquoi et ce qui reste. Elle ajoute « Run
@@ -716,11 +716,11 @@ que le compte n'est pas root ; sinon, elle ajoute « Remove it by hand. »
 (supprimez-le à la main).
 
 Quand les commandes d'effacement ont supprimé quelque chose du dossier que
-Mariner lit, elles ajoutent une ligne aux :ref:`connexions récentes <Connexions
+Meepearl lit, elles ajoutent une ligne aux :ref:`connexions récentes <Connexions
 récentes>` de la page, avec « Cet ordinateur » comme lieu. Si le journal ne
 peut pas être lu, il est laissé tel quel et la commande dit « This was not noted
-in Mariner's journal of sign-ins: it could not be read. » (cela n'a pas été noté
-dans le journal des connexions de Mariner : il n'a pas pu être lu).
+in Meepearl's journal of sign-ins: it could not be read. » (cela n'a pas été noté
+dans le journal des connexions de Meepearl : il n'a pas pu être lu).
 
 Réglages
 --------
@@ -742,25 +742,25 @@ terminal :
        prévus pour une autre : voir :doc:`screens`. Non choisi, c'est ce que dit
        ``config.toml`` sous ``[sdcp]`` qui sert.
    * - Faire une pause pour vérifier l'accroche au plateau
-     - Met chaque impression lancée par Mariner en pause une seule fois, au
+     - Met chaque impression lancée par Meepearl en pause une seule fois, au
        début, dans ses supports : voir :doc:`screens`. Désactivé au départ.
    * - UVtools
      - Sert les adresses auxquelles UVtools envoie ses fichiers et ses
-       commandes. Prend effet au prochain démarrage de Mariner.
+       commandes. Prend effet au prochain démarrage de Meepearl.
    * - Lychee et ChiTuBox (SDCP)
      - Répond à la découverte de Lychee Slicer et de ChiTuBox et prend leurs fichiers et leurs
-       commandes. Prend effet au prochain démarrage de Mariner.
+       commandes. Prend effet au prochain démarrage de Meepearl.
    * - Ne pas demander quand l'imprimante ne répond pas
      - Remplacer ou supprimer un fichier quand l'imprimante est muette demande
        normalement si elle est éteinte, parce qu'une imprimante muette ne peut
-       pas dire si elle imprime ce fichier. Avec ce réglage activé, Mariner
+       pas dire si elle imprime ce fichier. Avec ce réglage activé, Meepearl
        continue comme si vous aviez répondu oui. Un fichier qu'une imprimante
        qui, *elle*, répond est en train d'imprimer reste protégé.
 
 Ce qui est changé ici passe avant ce que dit ``config.toml``. Tout le reste se
 règle dans ``config.toml`` seulement.
 
-Là où Mariner est installé comme service, *Redémarrer Mariner* l'arrête et le
+Là où Meepearl est installé comme service, *Redémarrer Meepearl* l'arrête et le
 service le relance ; une impression en cours continue, un fichier en cours
 d'envoi est perdu. Lancé à la main ou dans un conteneur, redémarrez-le de la
 façon dont il a été lancé.
@@ -768,7 +768,7 @@ façon dont il a été lancé.
 Réglages dans des fichiers séparés
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Là où le paquet est installé, Mariner lit les fichiers nommés ``*.toml`` dans
+Là où le paquet est installé, Meepearl lit les fichiers nommés ``*.toml`` dans
 ``/etc/mariner/config.d`` après ``/etc/mariner/config.toml``, dans l'ordre de
 leurs noms (``10-name.toml`` avant ``20-other.toml`` ; l'ordre est celui des
 caractères, donc commencez chaque nom par deux chiffres : ``9-x.toml`` viendrait
@@ -784,7 +784,7 @@ le dernier fichier l'emporte là où deux règlent la même clé. Par exemple
    max_upload_size_mb = 4096
 
 Rien d'autre dans ``config.toml`` ne change. Le service et les commandes
-``sudo mariner ...`` les lisent de la même façon ; un Mariner lancé à la main
+``sudo mariner ...`` les lisent de la même façon ; un Meepearl lancé à la main
 avec un ``config.toml`` à lui (dans le dossier d'où il est lancé, ou dans
 ``~/.mariner``) ne lit aucun fichier de ce dossier.
 
@@ -792,7 +792,7 @@ Un fichier n'est lu que si c'est un fichier ordinaire (pas un lien), qu'il
 appartient à root et qu'aucun autre compte ne peut y écrire ; le dossier doit aussi appartenir à root, et être fermé en écriture aux autres comptes. Les fichiers dont le
 nom ne se termine pas par ``.toml`` ou commence par un point
 (``10-name.toml.dpkg-old``, ``.draft.toml``) sont laissés de côté sans un mot. Un
-fichier qui n'est pas lu pour une autre raison n'arrête pas Mariner, qui démarre
+fichier qui n'est pas lu pour une autre raison n'arrête pas Meepearl, qui démarre
 avec le reste, et la raison est dite dans une ligne comme
 « /etc/mariner/config.d/10-name.toml is not read: it does not belong to root »
 (ce fichier n'est pas lu : il n'appartient pas à root) : dans le journal au
@@ -807,35 +807,35 @@ Où cela est gardé
 
 Dans le *dossier d'état*, ``/var/lib/mariner`` sauf si ``directory`` sous
 ``[state]`` dans ``config.toml`` en nomme un autre. Il appartient au compte sous
-lequel Mariner tourne et aucun autre compte ne peut le lire. Installé comme
-service, Mariner et les commandes ``sudo mariner ...`` lisent seulement
+lequel Meepearl tourne et aucun autre compte ne peut le lire. Installé comme
+service, Meepearl et les commandes ``sudo mariner ...`` lisent seulement
 ``/etc/mariner/config.toml`` ; lancé à la main, le premier trouvé de
 ``./config.toml``, ``~/.mariner/config.toml`` et ``/etc/mariner/config.toml``.
 
-Mariner n'utilise **qu'un** dossier, le dossier que Mariner lit : ce dossier
-d'état ou, quand le dossier d'état n'existe pas et ne peut pas être créé (Mariner
+Meepearl n'utilise **qu'un** dossier, le dossier que Meepearl lit : ce dossier
+d'état ou, quand le dossier d'état n'existe pas et ne peut pas être créé (Meepearl
 lancé à la main, sans droit sur ``/var/lib``), le dossier de secours,
 ``~/.mariner/state``, dans le dossier personnel du compte sous lequel il tourne.
-Le dossier de secours n'est utilisé que lorsque Mariner est lancé à la main,
+Le dossier de secours n'est utilisé que lorsque Meepearl est lancé à la main,
 jamais par le service installé depuis le paquet ni par les commandes qui agissent
-pour lui : un dossier qui existe mais que Mariner ne peut pas utiliser n'est pas
+pour lui : un dossier qui existe mais que Meepearl ne peut pas utiliser n'est pas
 abandonné pour lui (voir plus bas). Un dossier atteint par un lien, ou qui
-appartient à un autre compte, n'est pas utilisé non plus : Mariner ne suit pas le
+appartient à un autre compte, n'est pas utilisé non plus : Meepearl ne suit pas le
 lien, sa page reste fermée, et le mot de passe et les réglages ne sont lus dans
 aucun autre dossier en attendant. Les commandes du terminal (``set-password``,
 ``set-code``, ``reset-password``, ``reset-code`` et ``reset-passkeys``)
-suivent la même règle : elles écrivent là où Mariner lit, et disent de quel
-dossier il s'agit, dans une ligne comme « Mariner reads /var/lib/mariner. »
+suivent la même règle : elles écrivent là où Meepearl lit, et disent de quel
+dossier il s'agit, dans une ligne comme « Meepearl reads /var/lib/mariner. »
 Chacune supprime aussi, dans l'autre des deux dossiers, ce qu'un passage
 précédent y a laissé sous les mêmes noms (``set-password`` un ancien ``password``
 et ``session.key``, ``set-code`` un ancien ``one-time-code``, les commandes
-d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
+d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 
 - ``password`` : le condensat du mot de passe ;
 - ``session.key`` : la clé qui signe le cookie de la personne connectée.
-  Supprimez-la et redémarrez Mariner pour déconnecter tout le monde ;
+  Supprimez-la et redémarrez Meepearl pour déconnecter tout le monde ;
 - ``https-key.pem`` et ``https-certificate.pem`` : la clé et le certificat que
-  Mariner a faits pour son propre HTTPS (voir :doc:`https`). La clé est aussi
+  Meepearl a faits pour son propre HTTPS (voir :doc:`https`). La clé est aussi
   secrète que le mot de passe ;
 - ``signed-out.json`` : les sessions dont on s'est déconnecté, jusqu'au moment où elles se seraient terminées d'elles-mêmes ;
 - ``settings.json`` : les réglages changés depuis la page, avec le mot de passe de
@@ -854,9 +854,9 @@ d'effacement tout ce qu'elles effacent). Le dossier que Mariner lit contient :
 - ``one-time-code`` : le secret du code à usage unique, avec le dernier code qui
   a servi et le nombre de codes erronés. Quiconque le lit peut fabriquer les
   codes : il est aussi secret que le mot de passe ;
-- ``access-keys`` : les clés d'accès, avec ce dont Mariner a besoin pour les
+- ``access-keys`` : les clés d'accès, avec ce dont Meepearl a besoin pour les
   vérifier et rien qui pourrait se connecter à leur place (voir :ref:`Clés d'accès`).
-  ``access-keys.unreadable`` est le même fichier mis de côté quand Mariner n'a pas
+  ``access-keys.unreadable`` est le même fichier mis de côté quand Meepearl n'a pas
   pu l'utiliser, jusqu'à ce que trente jours aient passé ;
 - ``access-keys-only`` : présent quand « Clés d'accès seules depuis Internet » est activé,
   et absent quand il est désactivé ;
@@ -878,19 +878,19 @@ Une copie de ce dossier est une porte d'entrée : avec ``session.key``, une
 session peut être fabriquée sans connaître le mot de passe. Gardez les
 sauvegardes et les images de la carte microSD là où vous garderiez le mot de
 passe. Si une copie a pu tomber entre de mauvaises mains, changez le mot de
-passe (depuis la page ou avec ``mariner set-password``) : Mariner fabrique alors
+passe (depuis la page ou avec ``mariner set-password``) : Meepearl fabrique alors
 une nouvelle clé de session (``session.key``) et toute session faite avec
 l'ancienne est refusée.
 
-Si Mariner ne peut pas utiliser ce dossier, ou le mot de passe qui s'y trouve
+Si Meepearl ne peut pas utiliser ce dossier, ou le mot de passe qui s'y trouve
 (ils appartiennent à un autre compte, après une copie faite avec ``root`` ou un
-montage Docker ; le dossier a été déplacé ; ou, au démarrage de Mariner, la
+montage Docker ; le dossier a été déplacé ; ou, au démarrage de Meepearl, la
 carte microSD (ou le support qui porte ce dossier) est en lecture seule), il ne
 se rabat pas sur « pas encore de mot de passe » : sa page dit qu'elle ne peut
 pas s'ouvrir et ne laisse entrer personne, et les interfaces des trancheurs
-restent éteintes, jusqu'à ce que le dossier soit remis en ordre et Mariner
+restent éteintes, jusqu'à ce que le dossier soit remis en ordre et Meepearl
 redémarré. Le journal système (``journalctl -u mariner3d``) nomme le dossier.
-Une carte ou un support qui passe en lecture seule pendant que Mariner tourne ne
+Une carte ou un support qui passe en lecture seule pendant que Meepearl tourne ne
 ferme pas la page — on peut toujours suivre et arrêter une impression — mais
 plus rien ne peut être gardé : enregistrer un réglage ou changer le mot de passe
 le dit. Par exemple :
@@ -904,7 +904,7 @@ le dit. Par exemple :
 Le service peut écrire sous ``/var/lib/mariner`` et ``/var/cache/mariner`` et lit
 les dossiers personnels des utilisateurs sans y écrire. Il ne peut pas acquérir de
 droits qu'il n'avait pas au démarrage (``NoNewPrivileges``) : éteindre le
-Raspberry Pi depuis la page passe par les droits donnés au compte de Mariner, pas par un appel à ``sudo``. Si vous réglez ``files_directory``, ``spool_directory`` ou le
+Raspberry Pi depuis la page passe par les droits donnés au compte de Meepearl, pas par un appel à ``sudo``. Si vous réglez ``files_directory``, ``spool_directory`` ou le
 dossier d'état sous ``/home``, autorisez-le avec un fichier complémentaire
 (``sudo systemctl edit mariner3d``) :
 
@@ -930,7 +930,7 @@ Un script se connecte comme le fait la page, et garde le cookie qu'on lui donne�
    $ curl -s --cacert mariner.pem -b jar -H 'X-Mariner-Key: u3Jk...' \
          https://printer.local:5443/api/print_status
 
-``mariner.pem`` est le certificat de Mariner, copié comme le dit :doc:`la page
+``mariner.pem`` est le certificat de Meepearl, copié comme le dit :doc:`la page
 HTTPS <https>`. La réponse à la connexion porte la clé à envoyer avec chaque
 requête à partir de là (``X-Mariner-Key``), et le jeton à envoyer avec celles qui
 changent quelque chose (``X-CSRFToken``). Sans le cookie et la clé ensemble, les
@@ -938,6 +938,6 @@ adresses de la page répondent ``401`` avec le code ``login_required``, ou
 ``password_not_set`` quand aucun mot de passe n'a encore été choisi. Autres
 réponses auxquelles un script doit s'attendre : ``429`` ``too_many_attempts``
 après des mots de passe erronés, avec le nombre de secondes à attendre dans
-``Retry-After`` ; ``503`` ``state_unavailable`` tant que Mariner ne peut pas
+``Retry-After`` ; ``503`` ``state_unavailable`` tant que Meepearl ne peut pas
 utiliser son dossier d'état ; ``500`` ``state_not_written`` quand un mot de passe
 ou un réglage n'a pas pu y être gardé.

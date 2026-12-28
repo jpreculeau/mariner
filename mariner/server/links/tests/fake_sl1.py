@@ -1,4 +1,4 @@
-"""A Prusa SL1, as far as Mariner speaks to it."""
+"""A Prusa SL1, as far as Meepearl speaks to it."""
 
 import hashlib
 import json

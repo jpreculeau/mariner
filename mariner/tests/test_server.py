@@ -841,7 +841,7 @@ class MarinerServerTest(TestCase):
     def test_listing_a_file_the_drive_fails_on_keeps_its_name_on_one_log_line(
         self,
     ) -> None:
-        # Not a name Mariner would store, but one that can be on the drive.
+        # Not a name Meepearl would store, but one that can be on the drive.
         name = "x\u2028FORGED entry.ctb"
         self.fs.create_file(f"/mnt/usb_share/{name}", contents="whatever")
         self.fs.remove("/mnt/usb_share/foobar.ctb")
@@ -1561,7 +1561,7 @@ class MarinerServerTest(TestCase):
             # Not left to hang a request thread if the command does.
             expect(run.call_args.kwargs["timeout"] <= 30).to_equal(True)
 
-            # Refused: the account Mariner runs under may not have the right.
+            # Refused: the account Meepearl runs under may not have the right.
             with patch("mariner.server.api.subprocess.run") as run, self.assertLogs(
                 "mariner.server.api", level="WARNING"
             ) as logs:
@@ -1752,7 +1752,7 @@ class MarinerServerTest(TestCase):
                     )
                 expect(response.status_code).to_equal(200)
             # Without the token it is refused as before, in words the
-            # page can show: a token goes stale when Mariner restarts.
+            # page can show: a token goes stale when Meepearl restarts.
             response = self.client.post("/api/printer/command/cancel_print")
             expect(response.status_code).to_equal(400)
             body = response.get_json()
@@ -1762,11 +1762,11 @@ class MarinerServerTest(TestCase):
             expect("/api/csrf_token" in body["description"]).to_equal(True)
 
     def test_a_page_whose_token_went_stale_can_ask_for_a_new_one(self) -> None:
-        # After Mariner restarted, say: the page then sends its request
+        # After Meepearl restarted, say: the page then sends its request
         # again without the person having to reload it.
         application = self.client.application
         with patch.dict(application.config, {"WTF_CSRF_ENABLED": True}):
-            stale = {"X-CSRFToken": "made by the Mariner that is gone"}
+            stale = {"X-CSRFToken": "made by the Meepearl that is gone"}
             response = self.client.post(
                 "/api/create_directory?path=.&name=new", headers=stale
             )
@@ -2267,14 +2267,14 @@ class MarinerServerTest(TestCase):
         expect(body["code"]).to_equal("printer_answer_unclear")
         expect(body["title"]).to_equal("Printer Answer Unclear")
         expect(body["description"]).to_equal(
-            "Mariner could not get a clear answer from the printer, so there "
+            "Meepearl could not get a clear answer from the printer, so there "
             "is no telling whether foobar.ctb is being printed, and it was "
             "left untouched. Try again in a moment."
         )
         expect(body["can_be_overridden"]).to_equal(False)
 
     def test_a_serial_port_that_could_not_be_used_cannot_be_overridden(self) -> None:
-        # Mariner's own trouble (no permission, too many open files): the
+        # Meepearl's own trouble (no permission, too many open files): the
         # printer was never asked, so it cannot be taken to be off.
         printer_access.forget_everything()
         self.printer_mock.get_print_status.return_value = PrintStatus(
@@ -2361,7 +2361,7 @@ class MarinerServerTest(TestCase):
         reset_mock.assert_called_once_with()
 
     def test_print_status_when_the_file_being_printed_is_not_here(self) -> None:
-        # Started from the printer's own screen, from a file Mariner cannot
+        # Started from the printer's own screen, from a file Meepearl cannot
         # see. The dashboard must keep working, without layer details.
         self._printer_is_printing("elsewhere.ctb")
         response = self.client.get("/api/print_status")
@@ -2650,7 +2650,7 @@ class MarinerServerTest(TestCase):
 
     def test_create_directory_no_deeper_than_any_use_calls_for(self) -> None:
         # A chain of a thousand folders, made a request at a time, used to
-        # keep Mariner from starting again.
+        # keep Meepearl from starting again.
         path = "."
         for level in range(1, 17):
             response = self.client.post(f"/api/create_directory?path={path}&name=d")
@@ -2929,7 +2929,7 @@ class MarinerServerTest(TestCase):
         # One line, with no stack trace, however many ask.
         expect(len(logged.records)).to_equal(1)
         expect(logged.records[0].exc_info).to_equal(None)
-        # It names the folder Mariner really looks in, which depends on
+        # It names the folder Meepearl really looks in, which depends on
         # how it was installed; visitors are not told it.
         from mariner.server.app import frontend_dist_directory
 
@@ -3021,7 +3021,7 @@ class MarinerServerTest(TestCase):
         expect([last[name] for name in names]).to_equal([None] * 4)
 
     def test_a_print_of_unknown_layers_is_not_called_stopped(self) -> None:
-        # A file Mariner cannot read: it could not see the last layer.
+        # A file Meepearl cannot read: it could not see the last layer.
         self._record("removed.ctb", 0, total=0)
         expect(self._last_print()["outcome"]).to_equal("unknown")
 

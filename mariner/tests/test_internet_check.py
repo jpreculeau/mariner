@@ -457,8 +457,8 @@ class FirewallTest(TestCase):
         self.assertEqual(
             self.check(Fakes()).lines,
             (
-                "Mariner's firewall is on and loaded.",
-                "After changing Mariner's settings: "
+                "Meepearl's firewall is on and loaded.",
+                "After changing Meepearl's settings: "
                 "sudo mariner3d-setup-pi --only firewall",
             ),
         )

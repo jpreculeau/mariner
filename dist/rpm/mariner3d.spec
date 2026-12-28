@@ -38,7 +38,7 @@ Requires:       openssl
 Requires:       polkit
 
 %description
-Mariner 2 is a web interface for remotely controlling MSLA resin 3D printers
+Meepearl is a web interface for remotely controlling MSLA resin 3D printers
 that use ChiTu-based controllers. It supports multiple file formats including
 CTB, CBDDLP, FDG, and Photon files, with encrypted CTB support.
 

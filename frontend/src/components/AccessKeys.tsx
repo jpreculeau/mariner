@@ -73,7 +73,7 @@ interface AfterClose {
 const NOWHERE: AfterClose = { keys: [], page: false };
 
 /**
- * The access keys of this Mariner: the lock of a phone or computer used
+ * The access keys of this Meepearl: the lock of a phone or computer used
  * in place of the password and the one-time code. Seen and removed from
  * anywhere; made only where the page is open at the public name.
  */
@@ -216,8 +216,8 @@ export function AccessKeys() {
         typed,
         name.trim() || t("settings.keys.name.default", { date: today }),
       );
-      // Mariner's own answer, turned into what the browser takes: said as
-      // Mariner's when it cannot be, not as the device's.
+      // Meepearl's own answer, turned into what the browser takes: said as
+      // Meepearl's when it cannot be, not as the device's.
       let publicKey: PublicKeyCredentialCreationOptions;
       try {
         publicKey = forCreate(options);
@@ -444,7 +444,7 @@ export function AccessKeys() {
   }
 
   // At home no router changes the port: where the name leads straight to
-  // Mariner, the address for the Internet does not open.
+  // Meepearl, the address for the Internet does not open.
   const address =
     (named?.leads === "here" ? named.at_home : null) ?? data.address;
   const canAdd = data.possible && data.usable_here && supported();

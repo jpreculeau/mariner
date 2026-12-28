@@ -1,4 +1,4 @@
-"""Hashing Mariner's password, and nothing else.
+"""Hashing Meepearl's password, and nothing else.
 
 Apart from the server so that the commands which set or clear the
 password can be run without loading it: run by an administrator, the
@@ -16,7 +16,7 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 # asked of what it is made of: a few words do. One chosen before, when
 # eight were asked for, still opens.
 MIN_LENGTH = 14
-# Hashing is paid for by Mariner, for whoever sends one.
+# Hashing is paid for by Meepearl, for whoever sends one.
 MAX_LENGTH = 1024
 
 # The cost advised for a password typed by hand: about a tenth of a second
@@ -114,7 +114,7 @@ def _cost(record: Mapping[str, Any]) -> Optional[Tuple[int, int, int]]:
     for value in (n, r, p):
         if not isinstance(value, int) or isinstance(value, bool) or value < 1:
             return None
-    # Within what Mariner would ever have written: a record is not
+    # Within what Meepearl would ever have written: a record is not
     # trusted to say how much memory to take.
     if n & (n - 1) or n > 2**17 or r > 16 or p > 4:  # type: ignore[operator]
         return None

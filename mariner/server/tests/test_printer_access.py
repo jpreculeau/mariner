@@ -73,7 +73,7 @@ class PrinterAccessTest(TestCase):
     def _printer_reports_without_forgetting(
         self, state: PrinterState, selected: str
     ) -> None:
-        # What the printer would say if asked, while Mariner still
+        # What the printer would say if asked, while Meepearl still
         # remembers its previous answer.
         self.printer_mock.get_print_status.return_value = PrintStatus(
             state=state, current_byte=10, total_bytes=100, counters_seen=True
@@ -387,7 +387,7 @@ class PrinterAccessTest(TestCase):
         expect(self.printer_mock.get_print_status.call_count).to_equal(2)
 
     def test_talking_to_the_printer_forgets_the_remembered_status(self) -> None:
-        # Otherwise a command sent through Mariner would go unnoticed until
+        # Otherwise a command sent through Meepearl would go unnoticed until
         # the remembered status expired. The fake printer is changed directly
         # here, not through a helper that forgets the status itself.
         self._printer_reports(PrinterState.IDLE, "")
@@ -400,7 +400,7 @@ class PrinterAccessTest(TestCase):
         self._in_use(Path("/mnt/usb_share/model.ctb"))
         expect(self.printer_mock.get_print_status.call_count).to_equal(2)
 
-    # ---- a print Mariner has just started ----
+    # ---- a print Meepearl has just started ----
 
     def _printer_still_says_idle(self) -> None:
         # Changed directly: nothing here forgets what start_print remembered.
@@ -976,7 +976,7 @@ STARTING = "ok B:0/0 X:0.000 Y:0.000 Z:5.000 F:0/0 D:0/100/0"
 
 
 class FirmwareVersionTest(unittest.TestCase):
-    """What Mariner may ask of the printer for the diagnostics, and when.
+    """What Meepearl may ask of the printer for the diagnostics, and when.
 
     The real printer class talks to a scripted board here: what counts is
     what goes over the wire, and that nothing does when a print may be on.

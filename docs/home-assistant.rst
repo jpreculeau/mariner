@@ -2,11 +2,11 @@ Home Assistant
 ==============
 
 `Home Assistant <https://www.home-assistant.io/>`_ is a home automation
-program that runs on a computer of yours. Linked to it, Mariner has it send a
+program that runs on a computer of yours. Linked to it, Meepearl has it send a
 message to your phone when a print needs you, can note how warm it is during
 each print, can have a heater switched off after it and a fan kept on with the
 printer, can have a light follow the print, all three with a switch on the
-home page, and can start your own automations. The link is optional, and off until you set it up: Mariner sends
+home page, and can start your own automations. The link is optional, and off until you set it up: Meepearl sends
 nothing before that.
 
 .. contents:: On this page
@@ -19,7 +19,7 @@ What you are told
 A message is sent only when there is something to do:
 
 - a print is finished, and can be taken off the plate;
-- a print stopped before its end, other than from Mariner's page or a slicer;
+- a print stopped before its end, other than from Meepearl's page or a slicer;
 - a print was paused for you to see that it holds on the plate (see
   :doc:`screens`);
 - the printer has not answered for two minutes in the middle of a print;
@@ -27,7 +27,7 @@ A message is sent only when there is something to do:
 - the fan, if you named one, does not say that it is on while the heater is in
   use or a print is under way.
 
-The message names the file. It goes from Mariner to Home Assistant, which
+The message names the file. It goes from Meepearl to Home Assistant, which
 sends it on in its own way: to the application on a phone, through the services
 of the phone's maker.
 
@@ -36,14 +36,14 @@ of the phone's maker.
 Setting it up
 -------------
 
-#. In Home Assistant, make a user for Mariner under **Settings**, **People**,
+#. In Home Assistant, make a user for Meepearl under **Settings**, **People**,
    **Users**: not an administrator, and with local access only.
 #. Signed in as that user, open its profile, then **Security**, and make a
    long-lived access token. Copy it: it is shown once.
 #. Find the name of the notification to use, for example ``notify.my_phone``.
    Both kinds are taken: a notification entity, and an older action such as
    ``notify.mobile_app_my_phone``.
-#. In Mariner's settings, under **Home Assistant**, fill in the address, the
+#. In Meepearl's settings, under **Home Assistant**, fill in the address, the
    token and the notification, and press **Save and try**. A trial message
    should reach you.
 
@@ -62,7 +62,7 @@ How warm it was
 ---------------
 
 Resin prints badly in the cold. Name a temperature sensor of Home Assistant in
-the settings, for example ``sensor.workshop_temperature``, and Mariner reads it
+the settings, for example ``sensor.workshop_temperature``, and Meepearl reads it
 every minute while a print is under way, never otherwise. The lowest and the
 highest are shown with the print, on the home page and in the history. They are
 those of the air where the sensor is, not of the resin.
@@ -76,29 +76,29 @@ The heater
 
 .. warning::
 
-   Mariner is not a safety device, and neither is Home Assistant. A program
+   Meepearl is not a safety device, and neither is Home Assistant. A program
    stops, a network fails, a plug stays stuck on. Whatever heats the printer
    must be made to be left on unattended, with a thermostat and a protection
    against overheating of its own that depend on neither, on a plug that can
    carry it. Keep it away from resin and alcohol, with a smoke detector nearby.
 
 Name the plug of the heater in the settings, for example
-``switch.printer_heater``, and Mariner has it switched off when a print is over:
-finished, stopped, or ended without Mariner seeing how. It is also switched off
+``switch.printer_heater``, and Meepearl has it switched off when a print is over:
+finished, stopped, or ended without Meepearl seeing how. It is also switched off
 when the printer has not been seen printing for two minutes. It is not switched
-on again by itself during a print. Mariner asks until the plug says it is off;
+on again by itself during a print. Meepearl asks until the plug says it is off;
 if it still does not after three times, you are told, provided a notification
 or a script is named.
 
-Mariner leaves alone a plug that you switch on by hand in Home Assistant, until
+Meepearl leaves alone a plug that you switch on by hand in Home Assistant, until
 a print begins.
 
 The timer that limits it
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-If Mariner stops during a print, nobody asks for the heater to be switched off.
+If Meepearl stops during a print, nobody asks for the heater to be switched off.
 So a timer of Home Assistant is needed with it. While the heater is wanted,
-Mariner starts that timer for 20 minutes, and again every 5 minutes. Once it no
+Meepearl starts that timer for 20 minutes, and again every 5 minutes. Once it no
 longer does, the timer runs out and Home Assistant switches the heater off by
 itself. That part is yours to add, in ``configuration.yaml``, with your own names:
 
@@ -144,14 +144,14 @@ again meanwhile.
 
 The second automation is for a restart of Home Assistant, which forgets a timer
 that was running. The heater is then switched off 20 minutes after each restart
-of Home Assistant, even one you switched on by hand, unless Mariner sees a print.
+of Home Assistant, even one you switched on by hand, unless Meepearl sees a print.
 
 Try it before relying on it. In Home Assistant, switch the heater on, then start
 the timer for ten seconds from the developer tools: the heater must go off.
-Mariner can see that the timer runs, not that the automation is there.
+Meepearl can see that the timer runs, not that the automation is there.
 
 If you want a limit as well when the heater is switched on by hand in Home
-Assistant, or at the plug, add this one. It leaves alone what Mariner switches on,
+Assistant, or at the plug, add this one. It leaves alone what Meepearl switches on,
 whose timer runs already:
 
 .. code-block:: yaml
@@ -183,9 +183,9 @@ not switched on if the timer does not run, nor during a print. Each file that
 arrives begins that time again.
 
 Tick it only if the heater can safely come on while nobody is there: whoever
-sends a file to Mariner switches it on.
+sends a file to Meepearl switches it on.
 
-If Mariner restarts while it waits for a print, the heater is switched off a few
+If Meepearl restarts while it waits for a print, the heater is switched off a few
 minutes later.
 
 Printing once it is warm enough
@@ -200,10 +200,10 @@ warms up more slowly.
 Nothing changes when it is warm enough: a print starts at once. When it is not, the
 page asks what to do:
 
-- **Heat, then print**: Mariner switches the heater on, and starts the print by itself
+- **Heat, then print**: Meepearl switches the heater on, and starts the print by itself
   once the temperature has been right for long enough. Without a heater the button is
   **Wait, then print**. Make sure first that the plate is clear, the vat filled and the
-  cover closed: Mariner cannot see them, and the printer starts with nobody next to it.
+  cover closed: Meepearl cannot see them, and the printer starts with nobody next to it.
 - **Print now**: whatever the temperature. It is the only one offered when it is too hot,
   when the sensor says nothing, and from the Internet.
 
@@ -211,14 +211,14 @@ The home page shows the print that waits, with **Give up** and **Print now**. On
 waits at a time, for as long as the heater may stay on for a print, and never for more
 than an hour.
 
-Whenever Mariner is not sure, it does not start the print, and says why on the
+Whenever Meepearl is not sure, it does not start the print, and says why on the
 home page and in a message:
 
 - it got too hot, or the temperature was not reached, or not held, in time;
 - the sensor, the printer or the heater did not answer, three times in a row;
 - the file was replaced, moved or deleted, or these settings were changed;
 - the heater was switched off, from here or elsewhere, or another print was started;
-- Mariner was stopped: a print that waited is never started after that.
+- Meepearl was stopped: a print that waited is never started after that.
 
 It is not tried again, and a heater switched on for that print is switched off, unless
 another print is under way.
@@ -231,20 +231,20 @@ What the printer has of its own
 
 Some printers have a heater, a fan or a light of their own, and look after them
 themselves. Tick them under **What the printer has of its own** when you add or change the
-model of your printer (see :doc:`screens`): nothing is then asked about them here. Mariner
+model of your printer (see :doc:`screens`): nothing is then asked about them here. Meepearl
 does not switch them, for want of a documented way to do it, and because nothing would be
-known to switch such a heater off should Mariner stop.
+known to switch such a heater off should Meepearl stop.
 
 The fan
 -------
 
 Name the plug of what draws the fumes away, for example ``switch.printer_fan`` (a
-``fan.`` entity does as well), and Mariner has it switched on when something
+``fan.`` entity does as well), and Meepearl has it switched on when something
 begins: the printer answers, the heater goes on, a print starts. If it does not say
 that it is on, it is asked three times.
 
-Mariner never switches it off by itself. It may be powered by the printer, and go
-off with it: a timer of Home Assistant's own does it, which Mariner starts again
+Meepearl never switches it off by itself. It may be powered by the printer, and go
+off with it: a timer of Home Assistant's own does it, which Meepearl starts again
 every 5 minutes for as long as the printer answers or the heater is in use. Once
 the printer is off, the timer runs out, and Home Assistant switches the fan off. How
 long that takes is yours to set, from 5 to 240 minutes, 30 to begin with; the fan can
@@ -288,7 +288,7 @@ it: the word can be there once only.
              entity_id: timer.printer_fan
 
 Switched off by hand, the fan stays off until something else begins: another
-print, the heater, the printer switched on again after two minutes off, or Mariner
+print, the heater, the printer switched on again after two minutes off, or Meepearl
 started again while the printer is on.
 
 If something else already switches your fan along with the printer, such as the
@@ -316,18 +316,18 @@ white, grey or black resin leaves the light amber, for the reason below.
 
 The end is shown for half an hour. The light is then put back as it was before the
 print, off or with its own colour. Switch it off or give it another colour meanwhile,
-and Mariner leaves it alone until the next print. It follows within 10 seconds.
+and Meepearl leaves it alone until the next print. It follows within 10 seconds.
 
 None of these colours has blue in it, and none is white: the resin for these printers
 hardens in violet light, and what hardens it takes in much less of the light of longer
 wavelengths. Keep the lid on all the same.
 
-Mariner does not remember how the light was once it is started again: a print that is
+Meepearl does not remember how the light was once it is started again: a print that is
 under way then ends, as a rule, with the light off, and a light that showed the end of
 a print stays as it is until you change it. It does not put an
 effect back either, nor the light if you remove the link while a print goes on.
 
-If Mariner is powered by the printer, it goes off with it, and the light stays as it
+If Meepearl is powered by the printer, it goes off with it, and the light stays as it
 is. This automation of Home Assistant switches it off then, with your own names:
 
 .. code-block:: yaml
@@ -359,7 +359,7 @@ to switch it on and one to switch it off.
   the time you set (60 minutes to begin with). The fan goes on with it. From the
   Internet, you are asked to confirm.
 - **The heater, off**: at once, whatever its timer does, during a print as well. It is
-  asked until the plug says that it is off, and Mariner does not switch it on again
+  asked until the plug says that it is off, and Meepearl does not switch it on again
   during that print.
 - **The fan, on**: its timer is started too, so that it does not stay on for good. If
   the timer does not start, the fan goes on all the same, and the page says so.
@@ -368,7 +368,7 @@ to switch it on and one to switch it off.
 - **The light**: on or off, with no question asked.
 
 Home Assistant is asked only while the page is open and in view, every 10 seconds,
-once for all those who look. Mariner takes no name from the page: only what is set
+once for all those who look. Meepearl takes no name from the page: only what is set
 up can be switched. Unlike the link itself, the switches work from the Internet too,
 for who is signed in.
 
@@ -389,7 +389,7 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
    * - ``print_started``
      - A print began, wherever it was started from.
    * - ``print_launched``
-     - A print that waited until it was warm enough was started by Mariner.
+     - A print that waited until it was warm enough was started by Meepearl.
    * - ``print_not_launched``
      - A print that waited, or whose file was sent to the printer first, was not started. The home page says why.
    * - ``print_finished``
@@ -397,7 +397,7 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
    * - ``print_stopped``
      - It stopped before its end, whoever stopped it.
    * - ``print_ended``
-     - It is over, and Mariner did not see how: it was off, for instance.
+     - It is over, and Meepearl did not see how: it was off, for instance.
    * - ``check_pause``
      - It was paused for its hold on the plate to be checked.
    * - ``printer_silent``
@@ -427,13 +427,13 @@ is finished:
 try** checks that the script exists, and does not run it.
 
 An event can come late, or not at all: when Home Assistant cannot be reached,
-Mariner tries again after 10 seconds, then after 60, then gives up. Nothing
+Meepearl tries again after 10 seconds, then after 60, then gives up. Nothing
 that must be safe can rest on it alone.
 
-What Mariner does with it
--------------------------
+What Meepearl does with it
+--------------------------
 
-Mariner calls Home Assistant's `REST API
+Meepearl calls Home Assistant's `REST API
 <https://developers.home-assistant.io/docs/api/rest/>`_ with the token. MQTT,
 the other way in, needs a broker besides Home Assistant; this needs nothing
 more on either side. No other action is called than the notification,
@@ -441,10 +441,10 @@ more on either side. No other action is called than the notification,
 the heater, ``homeassistant.turn_on`` and ``homeassistant.turn_off`` for the fan and for the
 switch of the light, ``light.turn_on`` and ``light.turn_off`` for a light that follows
 the print, and ``timer.start`` and ``timer.cancel`` for their timers. Of what Home Assistant
-knows, only the things named in the settings are asked for. Mariner does not fire events of Home
+knows, only the things named in the settings are asked for. Meepearl does not fire events of Home
 Assistant's own, which would take an administrator's token.
 
-The token is kept in ``home_assistant.json``, in the folder Mariner keeps its
+The token is kept in ``home_assistant.json``, in the folder Meepearl keeps its
 password in, which its account alone can read. It is not shown again, nor
 written in the log, and it is forgotten when the address changes.
 

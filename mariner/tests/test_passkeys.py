@@ -599,7 +599,7 @@ class WhereTest(_WithState):
 
     def test_the_name_is_it_whatever_port_comes_with_it(self) -> None:
         # What comes after the name is what the relay or the router in front
-        # of Mariner chose to pass on, and need not be the port the browser
+        # of Meepearl chose to pass on, and need not be the port the browser
         # used: one may drop it, another put its own. Where keys are offered
         # goes by the name alone; what a browser signs is held to
         # ``origins()`` when a key is made or used.

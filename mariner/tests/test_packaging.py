@@ -115,7 +115,7 @@ class WorkflowsTest(TestCase):
 
 class CertificateToolTest(TestCase):
     """The page is served over HTTPS with a certificate made by ``openssl``:
-    wherever Mariner is installed from, the command comes with it."""
+    wherever Meepearl is installed from, the command comes with it."""
 
     def test_the_debian_package_asks_for_it(self) -> None:
         control = (ROOT / "dist" / "debian" / "control").read_text()
@@ -434,7 +434,7 @@ class PackageIdentityTest(TestCase):
                 (path.name, True)
             )
             expect((path.name, "first" in told.lower())).to_equal((path.name, False))
-            # What to do should the removal offer to take Mariner away
+            # What to do should the removal offer to take Meepearl away
             # too, and at the question dpkg asks about changed settings.
             until = end + 700
             after = text[end:until].lower()
@@ -584,8 +584,8 @@ class BuildScriptTest(TestCase):
         wants = "/etc/systemd/system/multi-user.target.wants/mariner3d.service"
         installed = names.index("Install it")
         in_order = [
-            ("Mariner is not enabled by a new installation", f"test ! -e {wants}"),
-            ("Mariner has no state folder yet", "test ! -e /var/lib/mariner"),
+            ("Meepearl is not enabled by a new installation", f"test ! -e {wants}"),
+            ("Meepearl has no state folder yet", "test ! -e /var/lib/mariner"),
             (
                 "The account of the service is a system account",
                 'test "$(id -u mariner)" -lt 1000',
@@ -625,11 +625,11 @@ class BuildScriptTest(TestCase):
                 "/opt/venvs/mariner3d/bin/python -I -m mariner.firewall rules",
             ),
             (
-                "An installation over an enabled Mariner keeps it enabled",
+                "An installation over an enabled Meepearl keeps it enabled",
                 f"ln -s /usr/lib/systemd/system/mariner3d.service {wants}",
             ),
             (
-                "An installation over a Mariner its owner disabled keeps it disabled",
+                "An installation over a Meepearl its owner disabled keeps it disabled",
                 f"rm -f {wants}",
             ),
             (
@@ -680,7 +680,7 @@ class BuildScriptTest(TestCase):
             "printer.example.org >/tmp/out 2>&1 || status=$?",
             "cat /tmp/out",
             'test "$status" -eq 1',
-            'grep -F "Choose Mariner\'s password first" /tmp/out',
+            'grep -F "Choose Meepearl\'s password first" /tmp/out',
         ):
             expect((text, text in asks)).to_equal((text, True))
         # The firewall: its program and its two units are shipped (the undo
@@ -755,7 +755,7 @@ class BuildScriptTest(TestCase):
     def test_a_built_package_is_loaded_with_what_it_has(self) -> None:
         # The check that the program loads may only name what the program
         # is installed with. lxml comes with the tool that runs the tests,
-        # not with Mariner: a check asking for it fails on a good package.
+        # not with Meepearl: a check asking for it fails on a good package.
         import tomllib
 
         project = tomllib.loads((ROOT / "pyproject.toml").read_text())
@@ -1171,7 +1171,7 @@ class PostrmTextTest(TestCase):
         end = next(i for i in range(start, len(lines)) if lines[i] == ";;")
         first = start + 1
         expect(lines[first:end]).to_equal([NFT_LINE])
-        # The one place nft is named, and only the table of Mariner.
+        # The one place nft is named, and only the table of Meepearl.
         named = [line for line in lines if re.search(r"\bnft\b", line)]
         expect(named).to_equal([NFT_LINE])
         expect(NFT_LINE).to_equal(
@@ -1486,7 +1486,7 @@ _OUR_RESTART = """\
 if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ]; then
   systemctl --system daemon-reload >/dev/null || true
   deb-systemd-invoke try-restart mariner3d.service || \\
-    echo "mariner3d: Mariner did not start again" >&2
+    echo "mariner3d: Meepearl did not start again" >&2
 fi
 """
 _OUR_PURGE = """\
@@ -1584,7 +1584,7 @@ def _check_scripts_in(folder: pathlib.Path) -> "subprocess.CompletedProcess[str]
 
 class CheckMaintainerScriptsTest(TestCase):
     """The scripts debhelper makes from the rules are looked at, not only
-    the rules: a build whose package would start Mariner by itself fails."""
+    the rules: a build whose package would start Meepearl by itself fails."""
 
     def _fixture(self, **changes: str) -> "subprocess.CompletedProcess[str]":
         with tempfile.TemporaryDirectory() as folder:
@@ -1947,7 +1947,7 @@ class CheckMaintainerScriptsTest(TestCase):
         }.items():
             expect((name, postrm != good)).to_equal((name, True))
             self._fails_saying(
-                "postrm does not take Mariner's firewall table away", postrm=postrm
+                "postrm does not take Meepearl's firewall table away", postrm=postrm
             )
 
     def test_it_fails_on_a_second_start_inside_a_debhelper_block(self) -> None:
@@ -2088,7 +2088,7 @@ class CheckMaintainerScriptsTest(TestCase):
             'echo "did not start again" >&2; systemctl start mariner3d.service',
         ):
             text = self._postinst().replace(
-                'echo "mariner3d: Mariner did not start again" >&2', more
+                'echo "mariner3d: Meepearl did not start again" >&2', more
             )
             expect(text != self._postinst()).to_equal(True)
             self._fails_saying("starts, restarts or enables something", postinst=text)
@@ -2402,7 +2402,7 @@ class MaintainerScriptTest(TestCase):
 
     def test_an_upgrade_without_a_password_says_how_to_choose_one(self) -> None:
         text = self._postinst()
-        line = "mariner3d: to choose Mariner's password: sudo mariner set-password"
+        line = "mariner3d: to choose Meepearl's password: sudo mariner set-password"
         expect(text.count(line)).to_equal(1)
         before, after = text.split('if [ -z "${2:-}" ]; then', 1)
         hint, rest = after.split("\n  else\n", 1)
@@ -2436,7 +2436,7 @@ def _unit(path: pathlib.Path) -> configparser.ConfigParser:
 
 class CertificateRenewalUnitsTest(TestCase):
     """The daily look at the certificate: shipped, never switched on by the
-    package, and never able to pull Mariner in."""
+    package, and never able to pull Meepearl in."""
 
     def test_the_service_runs_the_renewal_once_and_ends(self) -> None:
         service = _unit(ACME_SERVICE)["Service"]
@@ -2449,7 +2449,7 @@ class CertificateRenewalUnitsTest(TestCase):
         self,
     ) -> None:
         # The login and password of the DNS provider are in files only root
-        # can read: no User= here, unlike the unit of Mariner.
+        # can read: no User= here, unlike the unit of Meepearl.
         service = _unit(ACME_SERVICE)["Service"]
         expect("User" in service).to_equal(False)
         expect("Group" in service).to_equal(False)
@@ -2542,10 +2542,10 @@ class CertificateRenewalUnitsTest(TestCase):
 
     def test_the_descriptions_say_what_they_do_and_no_more(self) -> None:
         expect(_unit(ACME_SERVICE)["Unit"]["Description"]).to_equal(
-            "Renewal of the certificate of Mariner's public name"
+            "Renewal of the certificate of Meepearl's public name"
         )
         expect(_unit(ACME_TIMER)["Unit"]["Description"]).to_equal(
-            "Daily look at the certificate of Mariner's public name"
+            "Daily look at the certificate of Meepearl's public name"
         )
 
     def test_the_debian_package_does_not_install_them_by_the_list_of_files(
@@ -2670,7 +2670,7 @@ FIREWALL_UNDO = DEBIAN / "mariner3d.mariner3d-firewall-undo.service"
 
 
 class FirewallShippedTest(TestCase):
-    """The program that loads Mariner's firewall and its two units come with
+    """The program that loads Meepearl's firewall and its two units come with
     the package, and nothing in it enables or starts them: only the owner's
     set-up command will."""
 

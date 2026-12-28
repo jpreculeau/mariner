@@ -1,5 +1,5 @@
-# Configuration of the guide that Mariner carries with it: the same pages as
-# the site, without its theme, for the page of Mariner to show (see build.sh).
+# Configuration of the guide that Meepearl carries with it: the same pages as
+# the site, without its theme, for the page of Meepearl to show (see build.sh).
 
 import pathlib
 import runpy
@@ -17,7 +17,7 @@ html_static_path = []
 html_permalinks = False
 html_theme = "basic"
 
-# For who changes Mariner, not for who prints with it. The site has it, and
+# For who changes Meepearl, not for who prints with it. The site has it, and
 # its links are checked there: here they are left as text.
 exclude_patterns = [*_site["exclude_patterns"], "_guide", "contributing.rst"]
 suppress_warnings = ["toc.excluded", "ref.doc"]

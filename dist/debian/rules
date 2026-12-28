@@ -10,10 +10,10 @@ DEB_DEBIAN_DIR=$(dir $(firstword $(MAKEFILE_LIST)))
 DEB_UPSTREAM_VERSION=$(shell dpkg-parsechangelog -l$(DEB_DEBIAN_DIR)/changelog \
                                | sed -rne 's,^Version: ([^+-]+).*,\1,p')
 
-# Mariner itself is neither enabled nor started by a new installation:
+# Meepearl itself is neither enabled nor started by a new installation:
 # nothing listens until its owner has chosen the password.
 # mariner3d-setup-pi asks for the password, then starts it. After an upgrade,
-# postinst starts again a Mariner that was running (see there).
+# postinst starts again a Meepearl that was running (see there).
 # The USB gadget is the drive the printer reads from. --no-start keeps
 # dpkg from starting it before the user has set it up, and
 # --no-stop-on-upgrade keeps an upgrade from stopping it, which would pull
@@ -28,8 +28,8 @@ DEB_UPSTREAM_VERSION=$(shell dpkg-parsechangelog -l$(DEB_DEBIAN_DIR)/changelog \
 # files of one base name (the service and the timer of the renewal share one;
 # the undo unit has a name of its own), and the undo unit is static: it has
 # no [Install] and debhelper has nothing to enable for it.
-# The update of Mariner is started from its page, and its end after a power
-# cut by Mariner's own service. Neither is stopped by an upgrade: the upgrade
+# The update of Meepearl is started from its page, and its end after a power
+# cut by Meepearl's own service. Neither is stopped by an upgrade: the upgrade
 # is what it is doing.
 override_dh_installsystemd:
 	dh_installsystemd --no-enable --no-start --no-stop-on-upgrade

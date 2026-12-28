@@ -1,11 +1,11 @@
-"""What Mariner remembers of who signed in, and who tried.
+"""What Meepearl remembers of who signed in, and who tried.
 
 For its owner to see, in the page's settings, that somebody has been at
 the door: the last sign-ins, the wrong passwords and the access keys
 refused, the changes made to the password, the one-time code and the
 access keys, with when and where from. Never what was typed.
 
-Kept with the rest of what Mariner keeps, the latest only. Where it
+Kept with the rest of what Meepearl keeps, the latest only. Where it
 cannot be written, it is remembered until the next start.
 """
 
@@ -66,7 +66,7 @@ _said_unkept = False
 _unread = False
 # What was noted while the file, read before, could not be looked at: held
 # in memory and not written, then put after what the file holds at the
-# next look that works, in case it was changed beside Mariner meanwhile.
+# next look that works, in case it was changed beside Meepearl meanwhile.
 _waiting: List[Dict[str, Any]] = []
 # Which file that was, as this process last read or wrote it (see
 # ``state.version``): another that changes it is read again.
@@ -98,7 +98,7 @@ def _is_one(entry: object) -> bool:
 
 def _read() -> bool:
     """Read what is kept, and again when the file was changed beside
-    Mariner (by a command in a terminal, say). Called with the lock held.
+    Meepearl (by a command in a terminal, say). Called with the lock held.
 
     A file gone, or garbage, is an empty journal, as at the start: nothing
     is written back of what was remembered. An error when looking at the
@@ -251,7 +251,7 @@ def note(what: str, address: object, now: Optional[float] = None) -> None:
                 _said_unkept = True
                 logger.warning(
                     "The journal of sign-ins could not be kept (%s): it is "
-                    "remembered until Mariner next starts",
+                    "remembered until Meepearl next starts",
                     error,
                 )
 

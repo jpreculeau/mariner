@@ -440,7 +440,7 @@ def start() -> None:
 
 
 def forget() -> None:
-    """As if Mariner had just been started. For tests."""
+    """As if Meepearl had just been started. For tests."""
     global _looked_at, _told_unreadable
     _looked_at, _told_unreadable = None, False
     _shots.clear()
@@ -508,7 +508,7 @@ def _settings() -> Response:
     return jsonify({"cameras": shown, "most": MOST_CAMERAS})
 
 
-# From the local network alone, as they have Mariner speak to another device:
+# From the local network alone, as they have Meepearl speak to another device:
 # see ``provenance``.
 @cameras_api.route("/settings", methods=["GET"])
 def show_settings() -> Response:

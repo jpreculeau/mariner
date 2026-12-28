@@ -2,13 +2,13 @@
 
 A print that comes off the plate goes on to its end for nothing, resin and
 hours lost, and is best seen in its first millimetres. When asked to, for all
-prints or for one, Mariner pauses the print once, in layers of nothing but
+prints or for one, Meepearl pauses the print once, in layers of nothing but
 supports (see ``supports``), and leaves it so: whoever comes and looks resumes
 it, or cancels it.
 
 What it never does: pause a print it was not started for, pause twice, or
 pause late. Past the layers that were found to do, there is no pause. Nothing
-is kept from one start of Mariner to the next, so a restart drops the pause.
+is kept from one start of Meepearl to the next, so a restart drops the pause.
 
 ``following`` is what looks at the print and calls ``look``.
 """
@@ -79,7 +79,7 @@ class _Check:
 
 # Never held while the printer is spoken to or a file is read.
 _lock = threading.Lock()
-# That of the last print started from Mariner, until it ends. Guarded by _lock.
+# That of the last print started from Meepearl, until it ends. Guarded by _lock.
 _check: Optional[_Check] = None
 # One file is read at a time: two would take twice the memory.
 _searching = threading.Lock()
@@ -104,7 +104,7 @@ def forget() -> None:
 
 
 def print_started(relative_path: str, wanted: Optional[bool]) -> None:
-    """Mariner started a print, to be checked if *wanted* or the settings say."""
+    """Meepearl started a print, to be checked if *wanted* or the settings say."""
     global _check
     path = resolve_in_files_directory(relative_path)
     if wanted is None:

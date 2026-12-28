@@ -285,7 +285,7 @@ describe("Cameras", () => {
     expect(asked).not.toHaveBeenCalled();
   });
 
-  it("offers to ask again when Mariner does not say", async () => {
+  it("offers to ask again when Meepearl does not say", async () => {
     vi.spyOn(api, "cameraSettings")
       .mockRejectedValueOnce(new ApiError(500, "Broken", "internal_error"))
       .mockResolvedValue(none);

@@ -107,8 +107,8 @@ class ConfigurationTest(TestCase):
     def test_the_account_of_the_service_is_one_nobody_signs_in_with(self) -> None:
         # The package makes a system account, numbered under 1000. Someone
         # whose own account has that name, on a computer without the
-        # package, runs Mariner by hand: their folders and settings stay
-        # those of a Mariner run by hand, for the commands as for Mariner.
+        # package, runs Meepearl by hand: their folders and settings stay
+        # those of a Meepearl run by hand, for the commands as for Meepearl.
         from types import SimpleNamespace
 
         for uid, service in ((110, 110), (999, 999), (1000, None), (1001, None)):
@@ -134,7 +134,7 @@ class ConfigurationTest(TestCase):
         expect(config.get_http_host()).to_equal("0.0.0.0")
         expect(config.get_http_port()).to_equal(5050)
 
-        # Not in /tmp: any account can make a folder there before Mariner
+        # Not in /tmp: any account can make a folder there before Meepearl
         # does, and what is there is gone at each restart.
         expect(config.get_cache_directory()).to_equal("/var/cache/mariner")
         expect(config.get_state_directory()).to_equal("/var/lib/mariner")
@@ -1006,7 +1006,7 @@ class DropInsOnTheRealFilesystemTest(unittest.TestCase):
 
     def test_a_pipe_named_like_a_drop_in_is_not_read_and_does_not_wait(self) -> None:
         # Opened for reading without O_NONBLOCK, it would wait for ever
-        # for someone to write to it, and Mariner would never start.
+        # for someone to write to it, and Meepearl would never start.
         pipe = os.path.join(self.folder, "10-pipe.toml")
         os.mkfifo(pipe, 0o644)
         good = self._write("20-good.toml", "")
@@ -1015,7 +1015,7 @@ class DropInsOnTheRealFilesystemTest(unittest.TestCase):
         expect(lines).to_equal([f"{pipe} is not read: it is not a file"])
 
     def test_no_file_is_left_open_whatever_was_found(self) -> None:
-        # Mariner runs for months: a file left open at each look would
+        # Meepearl runs for months: a file left open at each look would
         # one day be one too many.
         self._write("10-good.toml", "[http]\nport = 6001\n")
         self._write("20-bad.toml", "this is = = not toml\n")

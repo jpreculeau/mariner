@@ -404,7 +404,7 @@ class SDCPService:
             return
 
         if cmd in (constants.Cmd.STOP_FEEDING, constants.Cmd.SKIP_PREHEATING):
-            # ChiTu boards driven by Mariner have neither feature; accepting
+            # ChiTu boards driven by Meepearl have neither feature; accepting
             # the command keeps clients from treating it as a hard failure.
             await self._reply(ws, cmd, {"Ack": 0}, request_id)
             return

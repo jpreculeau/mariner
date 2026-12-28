@@ -1,8 +1,8 @@
-Installing Mariner
-==================
+Installing Meepearl
+===================
 
-By the end of this page the Mariner package will be installed on the board.
-Mariner does not run yet: the next page sets it up and starts it. Every command
+By the end of this page the Meepearl package will be installed on the board.
+Meepearl does not run yet: the next page sets it up and starts it. Every command
 below is typed in the ``ssh`` session you opened at the end of
 :doc:`flash-the-card`, except the one that copies a file, which says so.
 
@@ -14,7 +14,7 @@ below is typed in the ``ssh`` session you opened at the end of
 Which file
 ----------
 
-Mariner comes as a ``.deb`` file, the kind of package that Debian and Raspberry
+Meepearl comes as a ``.deb`` file, the kind of package that Debian and Raspberry
 Pi OS install. A ``.deb`` is made for one Debian release and one architecture,
 and the name of the file says which:
 
@@ -128,15 +128,15 @@ Type ``./mariner3d_`` and press the Tab key, and the shell completes the rest
 of the name. ``sudo`` asks for the password of your account. ``apt`` lists
 what it will install, and asks you to confirm.
 
-Near the end of what it prints, a line from Mariner reminds you of the next
+Near the end of what it prints, a line from Meepearl reminds you of the next
 step:
 
 .. code-block:: console
 
-   mariner3d: to choose Mariner's password and start it: sudo mariner3d-setup-pi
+   mariner3d: to choose Meepearl's password and start it: sudo mariner3d-setup-pi
 
-The installation made an account for Mariner to run under. It did not start
-Mariner, and did not switch it on for the start of the board: Mariner does not
+The installation made an account for Meepearl to run under. It did not start
+Meepearl, and did not switch it on for the start of the board: Meepearl does not
 run until its password is chosen. To see it, type:
 
 .. code-block:: console
@@ -150,7 +150,7 @@ after ``preset:`` does not count), and on the ``Active:`` line ``inactive
 If the installation also prints, before that line, that the account "mariner"
 (uid <n>) is not the system account this package makes, an account of that
 name already existed: it is the one you made in Raspberry Pi Imager. The
-script will not set Mariner up under it, and that account cannot be renamed
+script will not set Meepearl up under it, and that account cannot be renamed
 from its own session, which is the one you are in. Prepare the card again
 with another account name (see :doc:`flash-the-card`), then go through this
 page again.
@@ -161,16 +161,16 @@ Installing a newer file
 A newer file is installed with the same command. Your settings in
 ``/etc/mariner`` stay. If you changed ``/etc/mariner/config.toml`` and the new
 package carries another one, ``dpkg`` asks what to do with it: press Enter to
-keep yours. A Mariner that was running is started again on the new version;
+keep yours. A Meepearl that was running is started again on the new version;
 one you had stopped stays stopped. :doc:`upgrading-and-uninstalling` says what to
-keep first, how to go back, and how to remove Mariner.
+keep first, how to go back, and how to remove Meepearl.
 
 Coming from the original package
 --------------------------------
 
 If you had the original package, installed from its own repository, install
 this one over it as above: your settings in ``/etc/mariner`` stay (if apt asks
-what to do with ``config.toml``, press Enter to keep yours). Mariner keeps
+what to do with ``config.toml``, press Enter to keep yours). Meepearl keeps
 running, and keeps its password, once this one is installed over it. Once this
 one is installed, remove that repository's keyring, so that a later
 ``apt upgrade`` does not bring the original package back:
@@ -203,7 +203,7 @@ install it:
 Docker
 ~~~~~~
 
-Mariner is available as a multi-architecture Docker image, published to GitHub
+Meepearl is available as a multi-architecture Docker image, published to GitHub
 Container Registry:
 
 .. code-block:: console
@@ -222,7 +222,7 @@ The image reads the printer's serial port at ``/dev/serial0`` (the
 port, here ``/dev/ttyUSB0``, under that name: change the left part to your
 port.
 
-The ``mariner-state`` volume keeps Mariner's password, the key of its
+The ``mariner-state`` volume keeps Meepearl's password, the key of its
 sessions and the settings changed from its page: without it they are lost
 each time the container is made again, and whoever opens the page first
 chooses a new password. See :doc:`password-and-settings`.
@@ -235,7 +235,7 @@ To fetch the image ahead of running it:
 
 .. note::
    On a Raspberry Pi wired to the printer, take the package: it also sets up
-   the drive the printer sees. The image holds Mariner alone, so with Docker
+   the drive the printer sees. The image holds Meepearl alone, so with Docker
    you prepare the host yourself: the USB gadget and the serial port, as
    :ref:`Doing the same by hand` says, and the drive, mounted on
    ``/mnt/usb_share`` so that the account of the container can write to it.

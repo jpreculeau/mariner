@@ -3,7 +3,7 @@ Contribuer
 
 .. highlight:: bash
 
-Les contributions à Mariner 2 sont les bienvenues ! Le code comme la
+Les contributions à Meepearl sont les bienvenues ! Le code comme la
 documentation sont hébergés dans notre `dépôt GitHub
 <https://github.com/jpreculeau/mariner>`_. Si vous ne connaissez pas GitHub ni
 les Pull Requests (les demandes de fusion), nous vous conseillons de lire `la
@@ -12,7 +12,7 @@ documentation de GitHub
 (en anglais).
 
 Ce document vous guide dans la mise en place de votre environnement de
-développement, pour :ref:`développer Mariner lui-même <Développement>` et pour
+développement, pour :ref:`développer Meepearl lui-même <Développement>` et pour
 :ref:`écrire de la documentation <Documentation>`.
 
 Avant de passer aux sections ci-dessous, assurez-vous d'avoir une copie du
@@ -26,7 +26,7 @@ Avant de passer aux sections ci-dessous, assurez-vous d'avoir une copie du
 Développement
 -------------
 
-Mariner 2 est développé en grande partie avec `Python
+Meepearl est développé en grande partie avec `Python
 <https://www.python.org/>`_, `TypeScript <https://www.typescriptlang.org/>`_ et
 `React <https://reactjs.org/>`_.
 
@@ -49,18 +49,18 @@ dépendances Python requises, grâce à ``poetry`` :
 Backend
 ~~~~~~~
 
-Le code du backend de mariner répond aux requêtes HTTP du frontend et
+Le code du backend de Meepearl répond aux requêtes HTTP du frontend et
 communique avec l'imprimante. C'est le cœur de tout, et il est écrit en Python.
 Tout le code se trouve dans le dossier ``mariner`` du dépôt Git.
 
-Pour lancer mariner en local, utilisez la commande suivante :
+Pour lancer Meepearl en local, utilisez la commande suivante :
 
 ::
 
    $ poetry run mariner
 
 .. note::
-   Avant de lancer mariner en local, il faut d'abord construire les ressources
+   Avant de lancer Meepearl en local, il faut d'abord construire les ressources
    statiques du frontend. Suivez les instructions de la section :ref:`Frontend
    <Frontend>` ci-dessous.
 
@@ -86,7 +86,7 @@ En plus des tests, vérifiez que votre code :
   pyre``
 
 Si vous ne connaissez pas le typage de Python, il est recommandé de vous y
-familiariser d'abord, car le code de mariner est `strictement typé
+familiariser d'abord, car le code de Meepearl est `strictement typé
 <https://pyre-check.org/docs/types-in-python/#strict-mode>`_ (en anglais). La
 `PEP 484 <https://www.python.org/dev/peps/pep-0484/>`_ (en anglais) donne un bon
 aperçu des bases, et la `documentation du module
@@ -97,7 +97,7 @@ elle aussi une excellente ressource.
 Frontend
 ~~~~~~~~
 
-Le code du frontend de mariner est surtout écrit en `TypeScript
+Le code du frontend de Meepearl est surtout écrit en `TypeScript
 <https://www.typescriptlang.org/>`_ avec `React <https://reactjs.org/>`_.
 L'interface est construite avec `Tailwind CSS <https://tailwindcss.com/>`_ et
 les composants `shadcn/ui <https://ui.shadcn.com/>`_. Les données sont
@@ -129,7 +129,7 @@ avec Sphinx installé (``pip install -r docs/requirements.txt``) :
 
    $ docs/_guide/build.sh
 
-Vous pouvez alors lancer mariner en local avec ``poetry run
+Vous pouvez alors lancer Meepearl en local avec ``poetry run
 mariner``, comme le décrit la section :ref:`Backend <Backend>`.
 
 Pour le développement, vous pouvez lancer le serveur de développement de Vite,
@@ -139,10 +139,10 @@ qui fait passer les requêtes d'API au backend Flask :
 
    $ npm run dev
 
-Le serveur de développement parle à Mariner en clair, ce que Mariner refuse dès
+Le serveur de développement parle à Meepearl en clair, ce que Meepearl refuse dès
 qu'il sert sa page en HTTPS, et il envoie ses requêtes au port 5050. Le
-``config.toml`` à la racine du dépôt, d'où vous lancez Mariner, est celui
-qu'installe le paquet : port 5000, en HTTPS. (Mariner lancé à la main lit le
+``config.toml`` à la racine du dépôt, d'où vous lancez Meepearl, est celui
+qu'installe le paquet : port 5000, en HTTPS. (Meepearl lancé à la main lit le
 premier fichier trouvé parmi ``./config.toml``, ``~/.mariner/config.toml`` et
 ``/etc/mariner/config.toml`` ; sur un ordinateur où le paquet est installé, un
 lancement en root lit ``/etc/mariner/config.toml`` seul, comme le fait le
@@ -208,7 +208,7 @@ depuis votre dépôt local :
 
    $ pre-commit install
 
-Une fois le hook installé, chaque commit dans votre dépôt mariner local lance
+Une fois le hook installé, chaque commit dans votre dépôt Meepearl local lance
 les vérifications de style, ESLint, Prettier et tsc ;
 ``pre-commit install --hook-type pre-push`` ajoute les vérifications plus lentes
 avant chaque push. pyre et green ne tournent que dans la GitHub Action.
@@ -237,7 +237,7 @@ Une version publiée est faite par le même script, ``dist/build-deb.sh``.
 Documentation
 -------------
 
-Toute la documentation de mariner (ce document compris !) est hébergée dans le
+Toute la documentation de Meepearl (ce document compris !) est hébergée dans le
 dépôt de mariner lui-même, sous le dossier ``docs/``, au format
 `reStructuredText
 <https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html>`_

@@ -155,8 +155,8 @@ class RegistrationTest(_Setup):
     def test_the_name_of_the_printer_is_the_name_the_browser_shows(self) -> None:
         client = self._signed_in()
         options = self._start(client).get_json()
-        expect(options["rp"]["name"]).to_equal("Mariner")
-        expect(options["user"]["displayName"]).to_equal("Mariner")
+        expect(options["rp"]["name"]).to_equal("Meepearl")
+        expect(options["user"]["displayName"]).to_equal("Meepearl")
         with patch("mariner.config.get_printer_display_name", return_value="Saturn"):
             options = self._start(client).get_json()
         expect(options["rp"]["name"]).to_equal("Saturn")
@@ -614,7 +614,7 @@ class WhoMayTest(_Setup):
         expect(passkeys.count()).to_equal(0)
 
     def test_without_a_public_name_there_is_nothing_to_make(self) -> None:
-        # Opened at a name Mariner answers to all the same.
+        # Opened at a name Meepearl answers to all the same.
         client = self._signed_in(host="localhost")
         with patch("mariner.config.get_public_name", return_value=None):
             for answer in (
@@ -624,13 +624,13 @@ class WhoMayTest(_Setup):
                 expect(answer.status_code).to_equal(409)
                 expect(answer.get_json()["code"]).to_equal("passkeys_unavailable")
                 expect(answer.get_json()["description"]).to_equal(
-                    "Access keys need a public name for Mariner, written like "
+                    "Access keys need a public name for Meepearl, written like "
                     "printer.example.org: no https://, no port, and not a "
                     "number such as 192.168.1.20. Set public_name under "
-                    "[internet] in its configuration, then restart Mariner."
+                    "[internet] in its configuration, then restart Meepearl."
                 )
                 # The configuration is read once, at start.
-                expect("restart Mariner" in answer.get_json()["description"]).to_equal(
+                expect("restart Meepearl" in answer.get_json()["description"]).to_equal(
                     True
                 )
             listed = self._get(client)

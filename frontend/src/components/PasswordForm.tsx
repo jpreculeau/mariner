@@ -120,7 +120,7 @@ export function PasswordForm({
         : signIn(password, withCode ? code : undefined));
       setCode("");
     } catch (failure) {
-      // Mariner is shut: the screen that replaces the form says it.
+      // Meepearl is shut: the screen that replaces the form says it.
       if (failure instanceof ApiError && failure.code === "state_unavailable") {
         return;
       }

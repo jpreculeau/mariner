@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Makes the guide Mariner carries with it, in both languages, into the built
+# Makes the guide Meepearl carries with it, in both languages, into the built
 # page: run once the page is built, with docs/requirements.txt installed.
 #
 #   docs/_guide/build.sh [FOLDER]      frontend/dist/guide unless said

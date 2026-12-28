@@ -1,7 +1,7 @@
 The first visit and the first print
 ===================================
 
-By the end of this page you will have opened Mariner's page, signed in, seen
+By the end of this page you will have opened Meepearl's page, signed in, seen
 that the printer answers, sent a file, and run a print: started it, followed
 it, paused it and stopped it. The commands of the earlier pages are not needed
 for this: you work in a browser.
@@ -21,7 +21,7 @@ board's numeric address in its place, such as ``https://192.168.1.20:5443/``.
 The same address with ``http`` and port 5000 sends the browser on to this one.
 
 The first time, the browser warns that the connection is not private, or that
-the certificate is not trusted. This is expected: Mariner makes its own
+the certificate is not trusted. This is expected: Meepearl makes its own
 certificate, and the connection is encrypted all the same. :doc:`https` says
 how to go on, in :ref:`The warning of the browser`, and how to have the
 browser stop warning.
@@ -32,7 +32,7 @@ not go as expected`_ at the end of this page.
 Sign in
 -------
 
-The page shows **Sign in to Mariner**. Type the password you chose in the
+The page shows **Sign in to Meepearl**. Type the password you chose in the
 terminal in the field **Password**, and press **Sign in**. A password that is
 not the right one is answered with **This is not the password.** and you can
 type it again.
@@ -58,22 +58,22 @@ At the top right of the page a word says what the printer is doing:
   board is plugged in. If it stays that way, see :doc:`troubleshooting`.
 * **Printing** and **Paused** are a print that is under way.
 
-If the page says **Mariner cannot be reached**, the board is not switched on or
+If the page says **Meepearl cannot be reached**, the board is not switched on or
 not on the network. The page tries again by itself every few seconds.
 
 Every screen of the page, button by button, is described in :doc:`screens`. This guide is
-in Mariner too: the question mark at the top of the page opens it where you are.
+in Meepearl too: the question mark at the top of the page opens it where you are.
 
 Send a file
 -----------
 
-Press **Files** in the navigation. The page lists the files Mariner holds, and
+Press **Files** in the navigation. The page lists the files Meepearl holds, and
 says **This folder is empty.** when there are none. To send a file, press
 **Upload a file** and choose the file on your computer, or drop one or several
 files on the list (**Drop files here to upload them**). The page shows the
 progress of the upload.
 
-Mariner takes four kinds of file: ``.ctb``, ``.cbddlp``, ``.fdg`` and
+Meepearl takes four kinds of file: ``.ctb``, ``.cbddlp``, ``.fdg`` and
 ``.photon``. A printer reads only one of them, though. In your slicer, choose
 your printer's model: the slicer then makes the kind of file that printer
 reads. Slice your model, and send the file it makes. For any other kind the
@@ -123,7 +123,7 @@ If something does not go as expected
   :doc:`errors` lists those messages, with what to do about each.
 * For a printer that does not answer, a drive the printer does not see, or a
   print that stops, see :doc:`troubleshooting`.
-* If the page does not open, check that Mariner runs. In the ``ssh`` session:
+* If the page does not open, check that Meepearl runs. In the ``ssh`` session:
 
   .. code-block:: console
 
@@ -132,7 +132,7 @@ If something does not go as expected
   The text says ``active (running)`` when it runs. If it says ``inactive`` or
   ``failed``, the log tells why: ``journalctl -u mariner3d -e`` shows its last
   lines; press ``q`` to leave it. A browser that cannot reach the page while
-  Mariner runs is the case of :doc:`https`, in :ref:`The port of HTTPS must be
+  Meepearl runs is the case of :doc:`https`, in :ref:`The port of HTTPS must be
   reachable`.
 * The password is lost: :doc:`password-and-settings` says how to choose
   another.

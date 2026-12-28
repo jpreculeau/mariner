@@ -1,14 +1,14 @@
 What the page says when something goes wrong
 ============================================
 
-When a request does not go through, Mariner's page says why in a few words,
+When a request does not go through, Meepearl's page says why in a few words,
 beside what you were doing: in a small message that goes away by itself, or
 under the form you were filling in. This page lists those words, with what to
 do next.
 
 The words are in English here. When the interface is set to French, it says
 the same things in French, in its own words. Most English messages are the
-ones Mariner itself gives, so they can be a little fuller than the French ones:
+ones Meepearl itself gives, so they can be a little fuller than the French ones:
 they name the file, or give a number. The few that the page words itself, in
 every language, are shown here as the page shows them.
 
@@ -41,7 +41,7 @@ Signing in
      - ``too_many_attempts``
      - Wait for the time the words give, then try again. See :ref:`Signing in and out`.
 
-   * - Signing in from the Internet takes a one-time code besides the password, and none is set up. Set it up from the local network, in Mariner's settings.
+   * - Signing in from the Internet takes a one-time code besides the password, and none is set up. Set it up from the local network, in Meepearl's settings.
      - ``code_not_set``
      - Sign in from the local network and set up the one-time code in the settings, or run ``sudo mariner set-code`` on the computer. See :ref:`The one-time code`.
 
@@ -57,15 +57,15 @@ Signing in
      - ``sign_in_closed``
      - Wait for the time the words give, or sign in from the local network. See :ref:`Signing in from the Internet`.
 
-   * - Sign in with Mariner's password first.
+   * - Sign in with Meepearl's password first.
      - ``login_required``
      - Sign in with the password, then do it again. See :ref:`Signing in and out`.
 
    * - No password has been chosen yet.
      - ``password_not_set``
-     - Open Mariner's page in a browser and choose a password there, or run ``sudo mariner set-password`` on the computer. See :ref:`Choosing the password`.
+     - Open Meepearl's page in a browser and choose a password there, or run ``sudo mariner set-password`` on the computer. See :ref:`Choosing the password`.
 
-   * - A password has already been chosen. Sign in with it; if it is lost, Mariner's documentation says how to start over.
+   * - A password has already been chosen. Sign in with it; if it is lost, Meepearl's documentation says how to start over.
      - ``password_already_set``
      - Sign in with the password. If it is lost, see :ref:`A password that is lost`.
 
@@ -89,15 +89,15 @@ Signing in
      - ``password_too_short``
      - Choose a longer password: at least 14 characters. See :ref:`Choosing the password`.
 
-   * - This browser is signed out, but Mariner could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.
+   * - This browser is signed out, but Meepearl could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.
      - ``signed_out_not_kept``
-     - Free room on the drive where Mariner keeps its password and settings, or make that folder writable, then sign out again. See :doc:`password-and-settings`.
+     - Free room on the drive where Meepearl keeps its password and settings, or make that folder writable, then sign out again. See :doc:`password-and-settings`.
 
-   * - Mariner cannot use the folder it keeps its password in, or the password kept there, so its page stays shut. On the computer it runs on, Mariner's log says which folder: give it and what it holds to the account Mariner runs under and make sure it can be written, then restart Mariner.
+   * - Meepearl cannot use the folder it keeps its password in, or the password kept there, so its page stays shut. On the computer it runs on, Meepearl's log says which folder: give it and what it holds to the account Meepearl runs under and make sure it can be written, then restart Meepearl.
      - ``state_unavailable``
-     - The words say what to do, on the computer Mariner runs on. See :doc:`password-and-settings`.
+     - The words say what to do, on the computer Meepearl runs on. See :doc:`password-and-settings`.
 
-   * - This page was opened before Mariner last restarted, or its session ended. Reload the page and try again. (A script first asks /api/csrf_token for a token, and sends it as X-CSRFToken with the cookie that came with it.)
+   * - This page was opened before Meepearl last restarted, or its session ended. Reload the page and try again. (A script first asks /api/csrf_token for a token, and sends it as X-CSRFToken with the cookie that came with it.)
      - ``token_refused``
      - Reload the page and try again. A script first asks for a token, as the words say. See :doc:`troubleshooting`.
 
@@ -111,7 +111,7 @@ Signing in
      - ``passkey_copied``
      - Sign in another way, remove the key in Settings and add it again. See :ref:`Access keys in the journal`.
 
-   * - Give a name of at most 40 characters, on one line, with no character that cannot be seen or that this Mariner does not know.
+   * - Give a name of at most 40 characters, on one line, with no character that cannot be seen or that this Meepearl does not know.
      - ``passkey_name_invalid``
      - Give a shorter name, on one line, with ordinary characters. See :ref:`Adding an access key`.
 
@@ -147,9 +147,9 @@ Signing in
 
    * - Access keys are used with the page opened at its public name over HTTPS, *the public name*, and not at an IP address or another name.
      - ``passkeys_not_here``
-     - Open the page at Mariner's public name over HTTPS, then use or add the key. See :ref:`What an access key needs`.
+     - Open the page at Meepearl's public name over HTTPS, then use or add the key. See :ref:`What an access key needs`.
 
-   * - From the Internet, you can sign in to Mariner only with an access key. Use one, or sign in from the local network.
+   * - From the Internet, you can sign in to Meepearl only with an access key. Use one, or sign in from the local network.
      - ``passkeys_only``
      - Sign in with an access key, or from the local network with the password. See :ref:`Access keys and signing in`.
 
@@ -157,17 +157,17 @@ Signing in
      - ``passkeys_only_last_key``
      - Turn "only access keys from the Internet" off first, or add another key. See :ref:`Only access keys from the Internet`.
 
-   * - Access keys need a public name for Mariner, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Mariner.
+   * - Access keys need a public name for Meepearl, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Meepearl.
      - ``passkeys_unavailable``
-     - Set ``public_name`` under ``[internet]`` in the configuration file, then restart Mariner. See :ref:`The [internet] section`.
+     - Set ``public_name`` under ``[internet]`` in the configuration file, then restart Meepearl. See :ref:`The [internet] section`.
 
-   * - The access key was made at another address than the one Mariner expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Mariner's configuration to the port the router listens on, restart Mariner, and start again.
+   * - The access key was made at another address than the one Meepearl expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Meepearl's configuration to the port the router listens on, restart Meepearl, and start again.
      - ``passkey_wrong_origin``
-     - Open the page at the public name, or set ``public_port``, restart Mariner and start again. See :ref:`What an access key needs`.
+     - Open the page at the public name, or set ``public_port``, restart Meepearl and start again. See :ref:`What an access key needs`.
 
-   * - The access key was made for another name than Mariner's. Start again from its public name.
+   * - The access key was made for another name than Meepearl's. Start again from its public name.
      - ``passkey_wrong_site``
-     - Start again from Mariner's public name. See :ref:`What an access key needs`.
+     - Start again from Meepearl's public name. See :ref:`What an access key needs`.
 
    * - The access key does not answer what was asked. Start again.
      - ``passkey_wrong_challenge``
@@ -185,7 +185,7 @@ Signing in
      - ``passkey_user_not_verified``
      - Use a device that checks who is there with a finger, a face or its code, or set up the lock of this one. See :ref:`What an access key needs`.
 
-   * - This device makes a kind of key Mariner does not take. Try another device.
+   * - This device makes a kind of key Meepearl does not take. Try another device.
      - ``passkey_key_not_supported``
      - Try another device. See :ref:`What an access key needs`.
 
@@ -202,7 +202,7 @@ Files and uploads
 
    * - Files can be *a size* MB at most.
 
-       This file is larger than Mariner accepts.
+       This file is larger than Meepearl accepts.
      - ``file_too_large``
      - Send a smaller file. The largest size is set by ``max_upload_size_mb`` under ``[http]``. See :doc:`configuration`.
 
@@ -212,9 +212,9 @@ Files and uploads
 
    * - *the file's name* could not be stored. Check that the drive has room for it.
 
-       There is not enough room where Mariner keeps a file while it arrives\ *: how much room is free there*. A file sent from the web page needs twice its size there, one sent by a slicer its size.
+       There is not enough room where Meepearl keeps a file while it arrives\ *: how much room is free there*. A file sent from the web page needs twice its size there, one sent by a slicer its size.
      - ``upload_not_stored``
-     - For the first words, free room on the drive the files are kept on. For the second, free room on the drive of the computer Mariner runs on (``/var/tmp`` unless ``spool_directory`` under ``[http]`` names another place). Then send the file again. See :doc:`troubleshooting`.
+     - For the first words, free room on the drive the files are kept on. For the second, free room on the drive of the computer Meepearl runs on (``/var/tmp`` unless ``spool_directory`` under ``[http]`` names another place). Then send the file again. See :doc:`troubleshooting`.
 
    * - Folders can be *a number* deep at most. Make this one higher up.
 
@@ -231,9 +231,9 @@ Files and uploads
      - Reload the page and try again. A program that asks for it finds how in
        :doc:`screens`.
 
-   * - This is not something Mariner follows for this printer.
+   * - This is not something Meepearl follows for this printer.
      - ``upkeep_not_found``
-     - Set the fan up first (see :doc:`home-assistant`), or have Mariner keep the
+     - Set the fan up first (see :doc:`home-assistant`), or have Meepearl keep the
        history of prints (see :doc:`configuration`).
 
    * - Nothing was changed: *what a resin needs*.
@@ -272,9 +272,9 @@ Files and uploads
      - ``transfer_in_progress``
      - Wait until the file is in, then try again. See :ref:`File Names`.
 
-   * - The name or the folder could not be changed: the name may be too long, or the drive read-only. Mariner's log says more.
+   * - The name or the folder could not be changed: the name may be too long, or the drive read-only. Meepearl's log says more.
      - ``not_moved``
-     - Try a shorter name. If that changes nothing, look at Mariner's log. See :ref:`File Names`.
+     - Try a shorter name. If that changes nothing, look at Meepearl's log. See :ref:`File Names`.
 
    * - This name cannot be used. Leave out apostrophes, slashes and the characters \\ : \* ? " < > \|, do not end it with a dot, and keep it under 255 characters.
      - ``name_not_allowed``
@@ -284,15 +284,15 @@ Files and uploads
      - ``name_is_a_folder``
      - Give the file another name. See :ref:`File Names`.
 
-   * - Mariner did not answer after the file was sent. Look at the list: the file may be there.
+   * - Meepearl did not answer after the file was sent. Look at the list: the file may be there.
      - ``upload_unanswered``
      - Look at the list of files: the file may be there. If it is not, send it again. See :ref:`File Names`.
 
-   * - This printer is only watched: Mariner shows what it does, and sends it nothing. Use its screen, or the software it came with.
+   * - This printer is only watched: Meepearl shows what it does, and sends it nothing. Use its screen, or the software it came with.
      - ``only_watched``
      - Start, pause or stop the print from its own screen. See :ref:`Printers reached over the network`.
 
-   * - This is not a file the printer can print. Mariner takes: *the kinds of file taken*.
+   * - This is not a file the printer can print. Meepearl takes: *the kinds of file taken*.
      - ``type_not_supported``
      - Send a file in one of the kinds the words list. See :ref:`File Names`.
 
@@ -304,17 +304,17 @@ Files and uploads
      - ``file_gone``
      - Reload the list of files and try again. See :ref:`File Names`.
 
-   * - The folder could not be made: its name may be too long, or the drive full. Mariner's log says more.
+   * - The folder could not be made: its name may be too long, or the drive full. Meepearl's log says more.
      - ``folder_not_created``
-     - Use a shorter name, or free room on the drive, then try again. Mariner's log says more. See :ref:`Other Issues`.
+     - Use a shorter name, or free room on the drive, then try again. Meepearl's log says more. See :ref:`Other Issues`.
 
-   * - *the file's name* cannot be read: it is incomplete, damaged, or of a kind Mariner does not know. Transfer it again from the slicer.
+   * - *the file's name* cannot be read: it is incomplete, damaged, or of a kind Meepearl does not know. Transfer it again from the slicer.
      - ``file_unreadable``
      - Transfer the file again from the slicer. See :ref:`Other Issues`.
 
-   * - Mariner failed to read *the file's name*. Try again; if it keeps failing, the logs say why.
+   * - Meepearl failed to read *the file's name*. Try again; if it keeps failing, the logs say why.
      - ``file_read_failed``
-     - Try again. If it keeps failing, Mariner's log says why: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
+     - Try again. If it keeps failing, Meepearl's log says why: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
 
 Printing and the printer
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -333,9 +333,9 @@ Printing and the printer
      - ``printer_not_answering``
      - Check that the printer is on and its cable is plugged in, then try again. See :doc:`troubleshooting`.
 
-   * - Mariner could not get a clear answer from the printer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Try again in a moment, or store the file under another name.
+   * - Meepearl could not get a clear answer from the printer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Try again in a moment, or store the file under another name.
 
-       Mariner could not get a clear answer from the printer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Try again in a moment.
+       Meepearl could not get a clear answer from the printer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Try again in a moment.
      - ``printer_answer_unclear``
      - Try again in a moment. If it lasts, see :ref:`Other Issues`.
 
@@ -419,27 +419,27 @@ Printing and the printer
      - ``paused_cannot_stop``
      - Resume the print, then stop it. See :ref:`Printers reached over the network`.
 
-   * - Mariner is only updated from the local network.
+   * - Meepearl is only updated from the local network.
      - ``update_local_only``
      - Ask from the local network. See :ref:`Updating from the page`.
 
-   * - This Mariner cannot be updated from its page.
+   * - This Meepearl cannot be updated from its page.
      - ``update_not_possible``
      - Install the newer file by hand. See :ref:`Updating from the page`.
 
-   * - Mariner is being updated. Wait until it is over.
+   * - Meepearl is being updated. Wait until it is over.
      - ``update_under_way``
      - Wait a few minutes. See :ref:`Updating from the page`.
 
-   * - The printer is printing. Update Mariner once it is over.
+   * - The printer is printing. Update Meepearl once it is over.
      - ``update_printing``
      - Wait until the print is over. See :ref:`Updating from the page`.
 
-   * - A print is waiting to start. Update Mariner once it is over, or cancel it.
+   * - A print is waiting to start. Update Meepearl once it is over, or cancel it.
      - ``update_print_waiting``
      - Wait, or cancel the print that waits. See :ref:`Updating from the page`.
 
-   * - The heater is on. Switch it off, then update Mariner.
+   * - The heater is on. Switch it off, then update Meepearl.
      - ``update_heater_on``
      - Switch the heater off on the home page. See :ref:`Updating from the page`.
 
@@ -447,7 +447,7 @@ Printing and the printer
      - ``update_printer_silent``
      - Check the printer, then try again. See :ref:`Updating from the page`.
 
-   * - The computer Mariner runs on did not start the update.
+   * - The computer Meepearl runs on did not start the update.
      - ``update_not_started``
      - Check that ``polkitd`` is installed. See :ref:`Updating from the page`.
 
@@ -455,11 +455,11 @@ Printing and the printer
      - ``update_looking``
      - Wait a moment. See :ref:`Updating from the page`.
 
-   * - The newer versions could not be looked for. Check that the computer Mariner runs on can reach the Internet.
+   * - The newer versions could not be looked for. Check that the computer Meepearl runs on can reach the Internet.
      - ``update_unreachable``
      - Check the connection, then try again. See :ref:`Updating from the page`.
 
-   * - What was found is not signed by the makers of Mariner. Nothing was installed.
+   * - What was found is not signed by the makers of Meepearl. Nothing was installed.
      - ``update_untrusted``
      - Do not install it by hand. Try again later. See :ref:`Updating from the page`.
 
@@ -506,13 +506,13 @@ Changing settings
      - ``profile_not_chosen``
      - Choose the model of the printer in the page's settings first. See :doc:`screens`.
 
-   * - This is not set up in Mariner's settings.
+   * - This is not set up in Meepearl's settings.
      - ``equipment_not_set_up``
      - The heater or the fan was removed from the settings meanwhile. Load the page again, or name it again. See :doc:`home-assistant`.
 
    * - On or off is to be said.
      - ``equipment_not_valid``
-     - Only a program that calls Mariner sees this: ``on`` is to be ``true`` or ``false``. See :doc:`home-assistant`.
+     - Only a program that calls Meepearl sees this: ``on`` is to be ``true`` or ``false``. See :doc:`home-assistant`.
 
    * - Nothing was changed: *the reason*.
      - ``home_assistant_not_valid``
@@ -534,11 +534,11 @@ Changing settings
      - ``no_picture``
      - Wait a few seconds, or see on the home page what is wrong with it. See :doc:`cameras`.
 
-   * - Mariner is not run as a service here, so nothing would start it again: restart it the way it was started.
+   * - Meepearl is not run as a service here, so nothing would start it again: restart it the way it was started.
      - ``restart_not_available``
-     - Restart Mariner yourself, the way it was started. See :ref:`Taking a change into account`.
+     - Restart Meepearl yourself, the way it was started. See :ref:`Taking a change into account`.
 
-   * - Mariner could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.
+   * - Meepearl could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.
      - ``state_not_written``
      - Free room on the drive, or make the folder writable, then do it again: nothing was changed. See :doc:`password-and-settings`.
 
@@ -553,9 +553,9 @@ The computer
      - Code
      - What to do
 
-   * - The computer Mariner runs on did not accept the command. Mariner may not have the right to stop or restart it.
+   * - The computer Meepearl runs on did not accept the command. Meepearl may not have the right to stop or restart it.
      - ``host_command_refused``
-     - Mariner's log has the reason: ``sudo journalctl -u mariner3d``. With the package, the right to stop and restart the computer comes through ``polkit``: check that ``polkitd`` is installed. See :doc:`internet`.
+     - Meepearl's log has the reason: ``sudo journalctl -u mariner3d``. With the package, the right to stop and restart the computer comes through ``polkit``: check that ``polkitd`` is installed. See :doc:`internet`.
 
 Printing from a slicer
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -583,11 +583,11 @@ Other
      - Code
      - What to do
 
-   * - Mariner's page is served over HTTPS, and answers nothing of its own in the clear: use *the address to use* instead.
+   * - Meepearl's page is served over HTTPS, and answers nothing of its own in the clear: use *the address to use* instead.
 
-       Mariner's page is served over HTTPS, and answers nothing of its own in the clear.
+       Meepearl's page is served over HTTPS, and answers nothing of its own in the clear.
      - ``https_required``
-     - Open Mariner's page at its https:// address. See :doc:`https`.
+     - Open Meepearl's page at its https:// address. See :doc:`https`.
 
    * - Stopping or restarting the computer is answered on the local network alone, not from the Internet.
 
@@ -605,25 +605,25 @@ Other
      - ``local_network_only``
      - Do it from a computer on the local network. See :ref:`What is local`.
 
-   * - This request comes from a page that is not Mariner's and was not served.
+   * - This request comes from a page that is not Meepearl's and was not served.
      - ``cross_site_request``
-     - Open Mariner's own page and do it from there. See :doc:`https`.
+     - Open Meepearl's own page and do it from there. See :doc:`https`.
 
-   * - Mariner answers to its address and to names of the local network. To reach it under another name, add that name to allowed_hosts under [http] in its configuration.
+   * - Meepearl answers to its address and to names of the local network. To reach it under another name, add that name to allowed_hosts under [http] in its configuration.
      - ``host_not_allowed``
-     - Open the page by Mariner's address or a name of the local network, or add the name to ``allowed_hosts`` under ``[http]``. See :ref:`The [http] section`.
+     - Open the page by Meepearl's address or a name of the local network, or add the name to ``allowed_hosts`` under ``[http]``. See :ref:`The [http] section`.
 
    * - Send what the browser gave as text, in a JSON object.
      - ``malformed``
      - Reload the page and try again. See :doc:`troubleshooting`.
 
-   * - Mariner ran into an error. Its log says more.
+   * - Meepearl ran into an error. Its log says more.
      - ``internal_error``
-     - Mariner's log says more: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
+     - Meepearl's log says more: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
 
-   * - Mariner cannot be reached. Check that the computer running it is switched on and on the network.
+   * - Meepearl cannot be reached. Check that the computer running it is switched on and on the network.
      - ``network``
-     - Check that the computer running Mariner is switched on and on the network. See :doc:`troubleshooting`.
+     - Check that the computer running Meepearl is switched on and on the network. See :doc:`troubleshooting`.
 
    * - Something went wrong (error *a number*).
      - ``unknown``

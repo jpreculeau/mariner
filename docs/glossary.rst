@@ -6,24 +6,24 @@ The words that the other pages use, and that you may not know yet.
 .. glossary::
 
    access key
-     A way to sign in to Mariner from the Internet with your phone or computer
+     A way to sign in to Meepearl from the Internet with your phone or computer
      and its own lock (fingerprint, face or unlock code). It stands for the
      password and the one-time code together. Browsers call it a *passkey*: the
      same thing under another name. See :doc:`password-and-settings`.
 
    architecture
-     The kind of processor a computer has. Mariner's package is made for
+     The kind of processor a computer has. Meepearl's package is made for
      ``arm64`` (a Raspberry Pi on 64-bit Raspberry Pi OS), ``amd64`` (an
      ordinary 64-bit computer) or ``armhf`` (32-bit Raspberry Pi OS). See
      :doc:`install`.
 
    board
-     The small computer that runs Mariner and is wired to the printer, such as
+     The small computer that runs Meepearl and is wired to the printer, such as
      a Raspberry Pi. See :doc:`hardware-setup`.
 
    certificate
      A file that proves to your browser who is on the other end of a
-     connection. Mariner makes its own, so the browser warns that it is not
+     connection. Meepearl makes its own, so the browser warns that it is not
      trusted at first. The connection is encrypted all the same. See
      :doc:`https`.
 
@@ -39,17 +39,17 @@ The words that the other pages use, and that you may not know yet.
 
    firewall
      A set of rules in the system that decides which network connections are
-     let in and which are refused. Mariner can put one on its computer, so that
+     let in and which are refused. Meepearl can put one on its computer, so that
      from outside the local network only its HTTPS page answers. See
      :doc:`internet`.
 
    hash
      The result of a calculation on a password that cannot be turned back into
-     the password. Mariner keeps a hash, so it cannot read the password back.
+     the password. Meepearl keeps a hash, so it cannot read the password back.
      See :doc:`password-and-settings`.
 
    HTTPS
-     The way a browser talks to Mariner's page: the connection is encrypted, so
+     The way a browser talks to Meepearl's page: the connection is encrypted, so
      what goes across the network cannot be read by others. See :doc:`https`.
 
    layer
@@ -67,16 +67,16 @@ The words that the other pages use, and that you may not know yet.
 
    package
      A file that holds a program and what it needs, ready to install with one
-     command. Mariner comes as a package. See :doc:`install`.
+     command. Meepearl comes as a package. See :doc:`install`.
 
    port
      A number that tells a computer which program a connection is for. By
-     default Mariner answers on port 5443 for its HTTPS page and on port 5000
+     default Meepearl answers on port 5443 for its HTTPS page and on port 5000
      for the address without HTTPS. See :doc:`https`.
 
    public name
      The name on the Internet that leads to your router, and from there to
-     Mariner. See :doc:`password-and-settings`.
+     Meepearl. See :doc:`password-and-settings`.
 
    router
      The box that connects your home network to the Internet. Its own page
@@ -85,7 +85,7 @@ The words that the other pages use, and that you may not know yet.
 
    serial port
      A connection that sends data one bit after the other, over a few wires.
-     Mariner talks to the printer through one, at ``/dev/serial0`` on the
+     Meepearl talks to the printer through one, at ``/dev/serial0`` on the
      board. See :doc:`hardware-setup`.
 
    slicer

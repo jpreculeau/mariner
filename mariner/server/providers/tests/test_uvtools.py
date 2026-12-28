@@ -139,7 +139,7 @@ class UVToolsProviderTest(TestCase):
         # Over plain HTTP, which is how the printer is reached, a browser
         # says nothing of the site for a link followed or a picture
         # loaded: such a request looks like a slicer's but for the name
-        # the browser gives itself, which a page cannot change. Mariner's
+        # the browser gives itself, which a page cannot change. Meepearl's
         # own page never asks for these addresses.
         browser = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/153.0"}
         for url in (
@@ -672,6 +672,6 @@ class UVToolsProviderTest(TestCase):
         response = self.client.get("/uvtools/info")
         expect(response.status_code).to_equal(200)
         data = response.get_json()
-        expect(data["name"]).to_equal("Mariner")
+        expect(data["name"]).to_equal("Meepearl")
         expect(data["firmware"]).to_equal("V4.9.2")
         expect(".ctb" in data["extensions"]).to_equal(True)

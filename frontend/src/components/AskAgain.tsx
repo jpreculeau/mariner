@@ -4,7 +4,7 @@ import { useAccess } from "@/lib/access";
 import { useI18n } from "@/lib/i18n";
 
 /**
- * The button that asks Mariner again where the page is opened from, with
+ * The button that asks Meepearl again where the page is opened from, with
  * what it tries said above it, and said below it when the answer changes
  * nothing. Where the screen already says why to ask, `withWhat` is false.
  */
@@ -21,17 +21,17 @@ export function AskAgain({ withWhat = true }: { withWhat?: boolean }) {
     keysSet,
     keysHere,
   } = useAccess();
-  // What the press came to, where it changed nothing to see: Mariner said
+  // What the press came to, where it changed nothing to see: Meepearl said
   // the same, or could not be asked (what was shown then stays shown).
   const [said, setSaid] = useState<"same" | "failed" | null>(null);
-  // How the screen stood when the button was pressed, and when Mariner
+  // How the screen stood when the button was pressed, and when Meepearl
   // had last answered, or last failed to.
   const pressed = useRef<{
     stood: string;
     at?: number;
     failedAt?: number;
   } | null>(null);
-  // The answer Mariner had last given when it could not be reached.
+  // The answer Meepearl had last given when it could not be reached.
   const failedSince = useRef<number | null>(null);
   const stands = [
     access,
@@ -51,7 +51,7 @@ export function AskAgain({ withWhat = true }: { withWhat?: boolean }) {
       if (!was) setSaid((now) => (now === "same" ? null : now));
     }
     if (!was) {
-      // Nothing was asked from here. But where it was said that Mariner
+      // Nothing was asked from here. But where it was said that Meepearl
       // could not be reached, and it has answered since (the page asks
       // again by itself), that is no longer true.
       if (failedSince.current !== null && answeredAt !== failedSince.current) {

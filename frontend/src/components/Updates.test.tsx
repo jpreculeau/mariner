@@ -26,7 +26,7 @@ function show(given: UpdatesNow) {
 const press = async (name: string) =>
   fireEvent.click(await screen.findByRole("button", { name }));
 
-describe("the update of Mariner", () => {
+describe("the update of Meepearl", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -83,7 +83,7 @@ describe("the update of Mariner", () => {
   });
 
   it.each([
-    ["done", "Mariner was updated to version 2.1.0."],
+    ["done", "Meepearl was updated to version 2.1.0."],
     ["undone", "version 2.1.0 was put back"],
     ["interrupted", "goes on from there"],
     ["untrusted", "not signed by the makers"],
@@ -102,7 +102,7 @@ describe("the update of Mariner", () => {
     },
   );
 
-  it("goes on being followed by the Mariner that comes back", async () => {
+  it("goes on being followed by the Meepearl that comes back", async () => {
     show(now({ under_way: true, phase: "checking", version: "2.1.0" }));
     expect(await screen.findByText(/Leave the printer on/)).toBeVisible();
   });

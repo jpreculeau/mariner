@@ -13,7 +13,7 @@
 #
 # Run by hand: the first found of
 #   * ./config.toml (the running directory)
-#   * ~/.mariner/config.toml (home directory) of the account Mariner runs as
+#   * ~/.mariner/config.toml (home directory) of the account Meepearl runs as
 #   * /etc/mariner/config.toml
 #
 # The config is formatted in the TOML format, see https://toml.io/en/ for
@@ -46,14 +46,14 @@ baudrate = 115200
 host = "0.0.0.0"
 # TCP port on which to listen
 port = 5000
-# Names Mariner answers to, besides its IP address and the names of a local
+# Names Meepearl answers to, besides its IP address and the names of a local
 # network (one word, the name of this computer, or a name ending in .local,
 # .lan, .home, .home.arpa, .internal or .localdomain). Needed only to reach
 # it under another name, given here without a port; "*" allows any name,
 # which lets a web site that points its own name at the printer drive it.
 #allowed_hosts = ["printer.example.org"]
-# Addresses at which Mariner's page is served, when a relay (nginx, Caddy)
-# stands in front of it and asks Mariner under another name, port or scheme
+# Addresses at which Meepearl's page is served, when a relay (nginx, Caddy)
+# stands in front of it and asks Meepearl under another name, port or scheme
 # than the browser used. Each as the browser shows it, scheme included.
 #allowed_origins = ["https://printer.example.org"]
 # Largest file accepted, in megabytes, from the web page and from slicers.
@@ -67,23 +67,23 @@ spool_directory = "/var/tmp"
 [cache]
 # Directory in which cached information such as file metadata and thumbnails
 # will be stored. Emptied at each start. Default is /var/cache/mariner, which
-# the service is given; if it cannot be used Mariner says so in the log and
+# the service is given; if it cannot be used Meepearl says so in the log and
 # uses a folder of its own under /tmp.
 #directory = "/var/cache/mariner"
 
 [https]
-# Mariner serves its page over HTTPS by itself, on this port; the port under
+# Meepearl serves its page over HTTPS by itself, on this port; the port under
 # [http] stays for slicers and sends browsers on. Set enabled to false only
 # where something else encrypts the connection (a relay on this computer).
 #enabled = true
 #port = 5443
-# A certificate of your own and its key, in place of the one Mariner makes
-# for itself. Both readable by Mariner's account, the key by nobody else.
+# A certificate of your own and its key, in place of the one Meepearl makes
+# for itself. Both readable by Meepearl's account, the key by nobody else.
 #certificate = "/etc/mariner/printer.pem"
 #key = "/etc/mariner/printer.key"
 
 [internet]
-# Some of what Mariner does is kept for the local network: what serves
+# Some of what Meepearl does is kept for the local network: what serves
 # slicers (they give no password), and stopping or restarting the computer.
 # Local is this computer, the private ranges (10.x, 172.16-31.x, 192.168.x),
 # and over IPv6 the network this computer is in.
@@ -97,14 +97,14 @@ spool_directory = "/var/tmp"
 #not_local = ["192.168.1.1"]
 # Let who is signed in stop or restart the computer from the Internet.
 #host_commands = false
-# The name Mariner is reached under from the Internet: answered to besides
+# The name Meepearl is reached under from the Internet: answered to besides
 # its address and local names.
 #public_name = "printer.example.org"
-# The port the router listens on for HTTPS, where it is not Mariner's own.
+# The port the router listens on for HTTPS, where it is not Meepearl's own.
 #public_port = 443
 
 [state]
-# Directory in which Mariner keeps what must outlast a restart, for itself
+# Directory in which Meepearl keeps what must outlast a restart, for itself
 # alone: the key that signs sessions, the password's hash, the secret of
 # the one-time code, the journal of sign-ins, the settings changed from its
 # page, the history of prints shown to slicers. Default is
@@ -113,7 +113,7 @@ spool_directory = "/var/tmp"
 #directory = "/var/lib/mariner"
 
 # Interfaces for slicers. Both are on unless switched off here or in the
-# page's settings, which come first. Neither is behind Mariner's password:
+# page's settings, which come first. Neither is behind Meepearl's password:
 # slicers cannot give one. Switch off what you do not use.
 [uvtools]
 # Routes UVtools sends files and commands to, on the port of the web page.

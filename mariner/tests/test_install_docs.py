@@ -1,4 +1,4 @@
-"""The pages that install Mariner and make the first visit hold to the repository.
+"""The pages that install Meepearl and make the first visit hold to the repository.
 
 ``install.rst``, ``setup-script.rst`` and ``first-visit-and-first-print.rst``
 end the guide that ``requirements.rst``, ``hardware-setup.rst`` and
@@ -382,7 +382,7 @@ class InstallDocumentationTest(TestCase):
                         "[mariner-setup] ",
                         "[dry-run] ",
                         "mariner3d:",
-                        "Mariner ",
+                        "Meepearl ",
                         "New ",
                         "Again",
                         "Reboot",
@@ -458,8 +458,8 @@ class InstallDocumentationTest(TestCase):
             for published in re.findall(r"-p (\d+:\d+)", text):
                 expect(published.split(":")[0]).to_equal(published.split(":")[1])
                 found.add(published.split(":")[0])
-        expect(("not a port of Mariner", sorted(found - ports))).to_equal(
-            ("not a port of Mariner", [])
+        expect(("not a port of Meepearl", sorted(found - ports))).to_equal(
+            ("not a port of Meepearl", [])
         )
         expect(found).to_equal(ports)
 
@@ -619,7 +619,7 @@ class InstallDocumentationTest(TestCase):
         text = by_hand()
         typed = script_commands("make_state_folder", "choose_password", "start_mariner")
         expect(len(typed)).to_equal(3)
-        # the password is chosen before Mariner is started, as in the script
+        # the password is chosen before Meepearl is started, as in the script
         expect(typed[1].endswith("mariner set-password")).to_equal(True)
         expect(typed[2].endswith("enable --now mariner3d.service")).to_equal(True)
         at = [text.index("$ " + one) for one in typed + ["sudo reboot"]]
@@ -666,7 +666,7 @@ class InstallDocumentationTest(TestCase):
         expect("are examples" in text).to_equal(True)
 
     def test_install_says_what_is_true_of_the_package(self) -> None:
-        # the line of Mariner's own unit: neither enabled nor started
+        # the line of Meepearl's own unit: neither enabled nor started
         expect(
             re.search(
                 r"^\tdh_installsystemd --no-enable --no-start --no-stop-on-upgrade$",
@@ -679,7 +679,7 @@ class InstallDocumentationTest(TestCase):
         expect("--name mariner-usb-gadget --no-start" in RULES).to_equal(True)
         text = _flat(text_of(INSTALL))
         expect("started nothing" in text or "switched nothing" in text).to_equal(False)
-        expect("did not start Mariner" in text).to_equal(True)
+        expect("did not start Meepearl" in text).to_equal(True)
         expect("did not switch it on" in text).to_equal(True)
         expect("signed in to a GitHub account" in text).to_equal(True)
         expect(

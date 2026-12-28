@@ -1,4 +1,4 @@
-"""What Mariner always takes for local: this computer itself, the private
+"""What Meepearl always takes for local: this computer itself, the private
 ranges of a home or an office, and over IPv6 the link-local and unique-local
 ranges. Not 100.64.0.0/10: a VPN of the Tailscale kind gives such addresses,
 and so does a provider that shares one address among its customers, whose

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { Figurine } from "@/components/Figurine";
 import { ObjectReached } from "@/components/ObjectReached";
 import { Progress } from "@/components/ui/progress";
 import { api } from "@/lib/api";
@@ -40,6 +41,8 @@ export function PrintProgress({ job }: PrintProgressProps) {
   // Some printers say that they print, and no more.
   const known = !job.progressUnknown;
   const pictured = job.fileName !== "" && missing !== job.fileName;
+  // Without a picture of the object, the figurine goes up in its place.
+  const stands = !pictured && known;
   const left = known && job.remainingTime > 0 ? job.remainingTime : 0;
 
   // Read by who wants to know more: none of it changes what is to be done.
@@ -73,7 +76,7 @@ export function PrintProgress({ job }: PrintProgressProps) {
     <div
       className={cn(
         "grid items-center gap-x-4 lg:justify-items-center lg:text-center",
-        pictured &&
+        (pictured || stands) &&
           "grid-cols-[minmax(4rem,2fr)_minmax(9rem,5fr)] lg:grid-cols-1",
       )}
     >
@@ -90,6 +93,14 @@ export function PrintProgress({ job }: PrintProgressProps) {
                 : progress / 100
             }
             onMissing={() => setMissing(job.fileName)}
+          />
+        </div>
+      )}
+      {stands && (
+        <div className="flex h-32 w-full items-center justify-center lg:mb-2 lg:h-[min(30vh,16rem)]">
+          <Figurine
+            reached={progress / 100}
+            className="w-full max-w-32 lg:max-w-[min(30vh,16rem)]"
           />
         </div>
       )}

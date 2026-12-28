@@ -1,16 +1,16 @@
 Impression en réseau
 ====================
 
-Mariner peut recevoir des fichiers et des commandes d'un trancheur, par le
+Meepearl peut recevoir des fichiers et des commandes d'un trancheur, par le
 réseau. Vous envoyez ainsi un modèle tranché, depuis votre ordinateur,
-directement à l'imprimante, sans ouvrir l'interface web de Mariner.
+directement à l'imprimante, sans ouvrir l'interface web de Meepearl.
 
 Cette fonction repose sur des **fournisseurs** : chaque outil pris en charge a
 ses propres adresses, qui parlent le protocole que cet outil attend. Un
-fournisseur ajoute soit des adresses au port web de Mariner lui-même, soit ses
+fournisseur ajoute soit des adresses au port web de Meepearl lui-même, soit ses
 propres points d'écoute quand le protocole impose ses ports. Les deux
 fournisseurs sont activés par défaut. Vous pouvez désactiver l'un ou l'autre
-dans ``/etc/mariner/config.toml`` ; Mariner doit ensuite être redémarré :
+dans ``/etc/mariner/config.toml`` ; Meepearl doit ensuite être redémarré :
 
 .. code-block:: toml
 
@@ -36,7 +36,7 @@ UVtools
 
 `UVtools <https://github.com/sn4k3/UVtools>`_ est un utilitaire populaire pour
 les imprimantes MSLA/DLP, qui sait envoyer des fichiers à des imprimantes
-distantes. Mariner expose un ensemble d'adresses auxquelles UVtools parle
+distantes. Meepearl expose un ensemble d'adresses auxquelles UVtools parle
 directement.
 
 Configurer UVtools
@@ -46,9 +46,9 @@ Configurer UVtools
 2. Cliquez sur le bouton **+** pour ajouter une imprimante distante.
 3. Remplissez les champs (leurs noms sont ceux d'UVtools, en anglais) :
 
-   :Name: Le nom de votre choix (par exemple ``Mariner``).
-   :Host: L'adresse IP ou le nom du Raspberry Pi qui fait tourner Mariner.
-   :Port: Le port sur lequel Mariner écoute : ``5000`` avec une installation
+   :Name: Le nom de votre choix (par exemple ``Meepearl``).
+   :Host: L'adresse IP ou le nom du Raspberry Pi qui fait tourner Meepearl.
+   :Port: Le port sur lequel Meepearl écoute : ``5000`` avec une installation
       par le paquet, comme le règle ``/etc/mariner/config.toml``, et ``5050``
       quand aucun fichier de configuration n'en fixe un.
    :Extensions: ``ctb;cbddlp;fdg;photon``
@@ -105,7 +105,7 @@ L'utiliser
 
 Une fois UVtools configuré, ouvrez un fichier tranché et choisissez **File >
 Send To > <nom de votre imprimante>**. UVtools envoie le fichier directement
-dans le dossier des fichiers de Mariner. Maintenez la touche **Shift** (Maj)
+dans le dossier des fichiers de Meepearl. Maintenez la touche **Shift** (Maj)
 enfoncée en cliquant sur l'élément de menu pour envoyer le fichier *et* lancer
 aussitôt l'impression.
 
@@ -117,9 +117,9 @@ SDCP (Lychee, ChiTuBox)
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 SDCP (Smart Device Control Protocol) est le protocole que parlent nativement
-les cartes contrôleurs ChiTu capables de réseau. Mariner met en œuvre le côté
+les cartes contrôleurs ChiTu capables de réseau. Meepearl met en œuvre le côté
 appareil de **SDCP v3.0.0** : les clients qui le prennent en charge (Lychee
-Slicer et ChiTuBox entre autres) découvrent et pilotent Mariner comme si l'imprimante avait le
+Slicer et ChiTuBox entre autres) découvrent et pilotent Meepearl comme si l'imprimante avait le
 réseau intégré.
 
 Il n'y a rien à configurer dans le client : il trouve l'imprimante en émettant
@@ -129,10 +129,10 @@ d'envoi vers l'imprimante, puis choisissez l'imprimante par son nom.
 :ref:`Impression par SDCP` détaille ce parcours dans Lychee Slicer, ChiTuBox et
 DragonFruit Slicer, avec des captures d'écran de chaque étape.
 
-Ce que Mariner offre
-^^^^^^^^^^^^^^^^^^^^
+Ce que Meepearl offre
+^^^^^^^^^^^^^^^^^^^^^
 
-* **Découverte** : Mariner répond à la diffusion UDP ``M99999`` sur le port 3000
+* **Découverte** : Meepearl répond à la diffusion UDP ``M99999`` sur le port 3000
   avec son nom, son modèle et l'identifiant de sa carte contrôleur.
 * **Canal de commande** : un WebSocket sur le port 3030, à ``/websocket``, qui
   porte les commandes, l'état en direct et les attributs de l'imprimante.
@@ -164,18 +164,18 @@ Commandes prises en charge
      - Historique des impressions et détail des tâches, avec les vignettes des
        modèles
 
-Les commandes qui visent un matériel que Mariner ne peut pas atteindre reçoivent
+Les commandes qui visent un matériel que Meepearl ne peut pas atteindre reçoivent
 une réponse honnête, sans rien simuler : le flux vidéo (386) répond qu'il n'y a
 pas de caméra, et le time-lapse (387) répond par un échec.
 
 Historique des impressions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Mariner ne garde, de lui-même, aucune trace des impressions passées ; le fournisseur en
+Meepearl ne garde, de lui-même, aucune trace des impressions passées ; le fournisseur en
 construit donc une en surveillant l'imprimante. Une tâche s'ouvre quand une
 impression est vue pour la première fois en cours, et se ferme quand
 l'imprimante redevient inactive. Chaque tâche porte l'aperçu du modèle que
-Mariner calcule déjà pour l'interface web, servi par le même port que le reste
+Meepearl calcule déjà pour l'interface web, servi par le même port que le reste
 du service : les clients qui montrent un historique des travaux affichent ainsi
 l'image du modèle à côté.
 
@@ -184,11 +184,11 @@ récentes : il survit donc à un redémarrage sans grossir sans limite.
 
 Deux choses découlent d'un historique fondé sur l'observation :
 
-* Mariner regarde l'imprimante toutes les quelques secondes, qu'un client soit
+* Meepearl regarde l'imprimante toutes les quelques secondes, qu'un client soit
   connecté ou non, que la page soit ouverte ou non (voir ``[follow]`` dans
   :doc:`configuration`) : une impression est donc enregistrée du début à la fin.
-  Celle qui s'est déroulée pendant que Mariner était éteint ne l'est pas.
-* Une impression annulée depuis Mariner ou depuis un client est enregistrée
+  Celle qui s'est déroulée pendant que Meepearl était éteint ne l'est pas.
+* Une impression annulée depuis Meepearl ou depuis un client est enregistrée
   comme arrêtée. Celle qui est annulée sur l'écran de l'imprimante ne se
   distingue pas, par la liaison série, d'une impression terminée : une tâche qui a
   atteint ses toutes dernières couches est enregistrée comme terminée, et toute
@@ -200,7 +200,7 @@ La vignette d'une tâche est laissée vide une fois son fichier supprimé, plut�
 que de pointer vers une adresse qui ne se chargerait pas.
 
 .. note::
-   Mariner lit l'imprimante par une liaison série qui ne connaît pas les phases
+   Meepearl lit l'imprimante par une liaison série qui ne connaît pas les phases
    de montée et de descente que décrit SDCP : une impression en
    cours annonce donc toujours le sous-état ``EXPOSURING``. La progression par
    couche est tirée du fichier d'impression, comme l'affiche l'interface web.
@@ -236,25 +236,25 @@ de modèle est par défaut le nom d'affichage de l'imprimante ; la version du
 micrologiciel est lue sur l'imprimante quand la valeur est vide ; la résolution
 est tirée d'un fichier tranché quand elle n'est pas fixée ; l'identifiant de la
 carte contrôleur compte seize caractères hexadécimaux et est tiré de
-l'ordinateur qui fait tourner Mariner quand il n'est pas fixé ; mettre la valeur de l'historique à false
+l'ordinateur qui fait tourner Meepearl quand il n'est pas fixé ; mettre la valeur de l'historique à false
 n'enregistre aucun historique ; seules les tâches les plus récentes sont
 gardées ; le chemin de l'historique est par défaut dans le dossier d'état.
 
 .. note::
-   L'historique est gardé avec ce que Mariner garde d'un démarrage au suivant
+   L'historique est gardé avec ce que Meepearl garde d'un démarrage au suivant
    (``directory`` sous ``[state]``, ``/var/lib/mariner`` par défaut) : il
    survit donc à un redémarrage. Réglez ``history_path`` pour le garder
    ailleurs.
 
 L'identifiant de la carte contrôleur est tiré de l'identifiant de machine
-(machine-id) du Raspberry Pi qui fait tourner Mariner, pour rester le même d'un redémarrage à l'autre : c'est
+(machine-id) du Raspberry Pi qui fait tourner Meepearl, pour rester le même d'un redémarrage à l'autre : c'est
 ce qui permet aux clients de se souvenir de l'imprimante. Fixez ``mainboard_id``
 si vous avez besoin d'une valeur précise.
 
 .. note::
    Les ports 3000 et 3030 sont fixés par le protocole : les clients les
    supposent, et la réponse de découverte ne porte aucun numéro de port. Si
-   l'un des deux est déjà utilisé, Mariner écrit une erreur dans son journal et
+   l'un des deux est déjà utilisé, Meepearl écrit une erreur dans son journal et
    continue de servir normalement l'interface web.
 
 .. note::
@@ -268,20 +268,20 @@ Comment cela fonctionne
 
 Un fournisseur fait l'une de deux choses, selon ce que son protocole exige.
 
-Les fournisseurs qui peuvent vivre sur le port web de Mariner enregistrent un
+Les fournisseurs qui peuvent vivre sur le port web de Meepearl enregistrent un
 *blueprint* Flask sous leur préfixe d'adresse (``/uvtools/``). Ceux dont le
 protocole impose ses propres ports et ses propres transports, comme SDCP avec sa
 découverte UDP et son WebSocket, lancent plutôt leurs propres points d'écoute
 dans un fil d'exécution en arrière-plan. Dans les deux cas, le fournisseur
-traduit entre le protocole extérieur et le code de Mariner qui gère
+traduit entre le protocole extérieur et le code de Meepearl qui gère
 l'imprimante et les fichiers.
 
 Les adresses des fournisseurs sont exemptées de la protection CSRF, pour que des
 clients HTTP sans interface puissent les appeler sans session de navigateur.
 
 Les fichiers envoyés vont dans le même dossier que celui qu'utilise l'interface
-web de Mariner (``/mnt/usb_share`` par défaut) : ils apparaissent donc à la fois
-dans la liste des fichiers de la page de Mariner et sur le disque USB de l'imprimante.
+web de Meepearl (``/mnt/usb_share`` par défaut) : ils apparaissent donc à la fois
+dans la liste des fichiers de la page de Meepearl et sur le disque USB de l'imprimante.
 
 
 Ajouter d'autres fournisseurs
@@ -294,7 +294,7 @@ nouvel outil, créez un module sous ``mariner/server/providers/``, dérivez
 
 Les méthodes à écrire dépendent du fonctionnement du protocole :
 
-* **Des adresses sur le port web de Mariner.** Écrivez ``register_routes()`` et
+* **Des adresses sur le port web de Meepearl.** Écrivez ``register_routes()`` et
   ajoutez des règles au blueprint qu'on vous donne. Il est enregistré sous
   ``/<name>/``, exempté de CSRF et exclu automatiquement du repli de
   l'application monopage. Voir ``providers/uvtools.py``.

@@ -28,9 +28,9 @@ class CodeTest(TestCase):
 
     def test_the_address_given_to_an_application_names_mariner(self) -> None:
         expect(totp.uri(SECRET, "Saturn Plus")).to_equal(
-            "otpauth://totp/Mariner:Saturn%20Plus?secret="
+            "otpauth://totp/Meepearl:Saturn%20Plus?secret="
             + SECRET
-            + "&issuer=Mariner&algorithm=SHA1&digits=6&period=30"
+            + "&issuer=Meepearl&algorithm=SHA1&digits=6&period=30"
         )
 
     def test_the_secret_is_shown_in_groups_to_be_typed(self) -> None:

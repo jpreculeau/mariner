@@ -58,7 +58,7 @@ export function PrinterModelForm({
   const written = (text = "") =>
     text.replace(".", number(1.5, 1).replace(/\d/g, ""));
   // What is typed outlives this form, which goes with what is around it: when
-  // Mariner does not answer for a while, or a print begins.
+  // Meepearl does not answer for a while, or a print begins.
   const [restored] = useState(() =>
     queryClient.getQueryData<ModelDraft>(MODEL_DRAFT),
   );

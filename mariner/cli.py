@@ -1,4 +1,4 @@
-"""``mariner``: start Mariner, or set or clear its password, its
+"""``mariner``: start Meepearl, or set or clear its password, its
 one-time code or its access keys.
 
 The commands about the password, the code and the keys are for whoever has the
@@ -19,10 +19,10 @@ from typing import Callable, Dict, List, Optional, Tuple, Union
 
 from mariner import config, internet_check, passwords, totp, webauthn
 
-_USAGE = """usage: mariner                  start Mariner
-       mariner set-password     choose Mariner's password, typed here
+_USAGE = """usage: mariner                  start Meepearl
+       mariner set-password     choose Meepearl's password, typed here
        mariner reset-password   clear a password that is lost: the next
-                                visit to Mariner's page chooses one
+                                visit to Meepearl's page chooses one
        mariner set-code         set up the one-time code asked, besides
                                 the password, from the Internet
        mariner reset-code       do away with it: nobody then signs in
@@ -50,7 +50,7 @@ def _fallbacks() -> List[str]:
 
 
 def _folders() -> List[str]:
-    """The folders Mariner may keep its password in, the first first.
+    """The folders Meepearl may keep its password in, the first first.
 
     The one the configuration names, then the one it falls back on in
     the home of its account when it cannot make that one: where it is
@@ -68,9 +68,9 @@ def _reset_password() -> int:
             # Said by what follows: nobody chooses a password in a page that
             # stays shut, and set-password would not write there either.
             return
-        print("Open Mariner's page to choose one, or run: mariner set-password")
+        print("Open Meepearl's page to choose one, or run: mariner set-password")
         print(
-            "If Mariner runs under another account than this one, run this "
+            "If Meepearl runs under another account than this one, run this "
             "command as that account."
         )
 
@@ -80,7 +80,7 @@ def _reset_password() -> int:
             # set-password would not write in that folder either.
             return
         print(
-            "Until a new one is chosen, whoever opens Mariner's page first "
+            "Until a new one is chosen, whoever opens Meepearl's page first "
             "chooses it. To choose it here instead, run: mariner set-password"
         )
 
@@ -118,7 +118,7 @@ _SERVICE_ACCOUNT = "mariner"
 
 
 def _runs_under_another_account() -> bool:
-    """Whether Mariner is installed as a service of its own account."""
+    """Whether Meepearl is installed as a service of its own account."""
     try:
         return pwd.getpwnam(_SERVICE_ACCOUNT).pw_uid != os.geteuid()
     except KeyError:
@@ -137,8 +137,8 @@ def _say_the_setup_script_makes_it() -> None:
 
 
 def _mariner_could_make_it() -> bool:
-    """Whether Mariner could make the folder it asks for, as far as this
-    command can tell: it can only where it runs under the account Mariner
+    """Whether Meepearl could make the folder it asks for, as far as this
+    command can tell: it can only where it runs under the account Meepearl
     runs under. Under another, what this one cannot make says nothing of
     what the service is given at its start, and the answer is yes."""
     if _service_uid() != os.geteuid():
@@ -147,9 +147,9 @@ def _mariner_could_make_it() -> bool:
 
 
 def _service_uid() -> Optional[int]:
-    """The uid of the account Mariner runs under, or None if it cannot be known.
+    """The uid of the account Meepearl runs under, or None if it cannot be known.
 
-    The service's account if there is one, else this one: run by hand, Mariner
+    The service's account if there is one, else this one: run by hand, Meepearl
     runs under the account of whoever started it. Run as root with no account
     of the service, that is some other account that cannot be told: None.
     """
@@ -185,10 +185,10 @@ _ABSENT, _SAFE, _LINK, _OTHER = "absent", "safe", "link", "other"
 
 
 def _standing(folder: str) -> str:
-    """Whether Mariner's records in *folder* may be looked into and removed.
+    """Whether Meepearl's records in *folder* may be looked into and removed.
 
     ``_ABSENT``: nothing to do (not there, or not a folder). ``_SAFE``: a
-    folder Mariner itself would use. ``_LINK``: there, but reached through a
+    folder Meepearl itself would use. ``_LINK``: there, but reached through a
     link. ``_OTHER``: a folder of an account that is not the service's, nor
     this one's, nor root's when run as root. Not changing anything.
 
@@ -256,7 +256,7 @@ def _say_left_alone(left: List[Tuple[str, str]], rest_done: bool = False) -> Non
         )
         print(f"{folder} was left alone: {why}.")
     if left:
-        print("If Mariner's records are there, remove them by hand.")
+        print("If Meepearl's records are there, remove them by hand.")
         if rest_done:
             print("Everything else was done: only that folder was not touched.")
 
@@ -282,8 +282,8 @@ def _used_by_the_service(folder: str) -> bool:
 
 def _say_how_to_put_it_right(wanted: str) -> None:
     account = _service_account_name()
-    print(f"{wanted} belongs to another account than the one Mariner")
-    print("runs under: Mariner does not use it, its page stays shut.")
+    print(f"{wanted} belongs to another account than the one Meepearl")
+    print("runs under: Meepearl does not use it, its page stays shut.")
     print("To put it right:")
     print(f"    sudo chown -R {account}:{account} {wanted}")
     print(f"    sudo chmod 700 {wanted}")
@@ -291,7 +291,7 @@ def _say_how_to_put_it_right(wanted: str) -> None:
 
 
 def _folder_to_write() -> Optional[str]:
-    """The folder Mariner keeps things in, made if this account may.
+    """The folder Meepearl keeps things in, made if this account may.
 
     The one the server reads: the first that is the service's (see
     ``config.state_directory_to_write``).
@@ -299,9 +299,9 @@ def _folder_to_write() -> Optional[str]:
     wanted = _folders()[0]
     if os.path.lexists(wanted):
         if os.path.realpath(wanted) != os.path.abspath(wanted):
-            # Mariner does not use it, for where a link could lead, and
+            # Meepearl does not use it, for where a link could lead, and
             # looks in no other while it is there.
-            print(f"{wanted} is reached through a link, which Mariner does not")
+            print(f"{wanted} is reached through a link, which Meepearl does not")
             print("follow: its page stays shut. Name the folder itself under")
             print("[state] in the configuration.")
             return None
@@ -313,7 +313,7 @@ def _folder_to_write() -> Optional[str]:
             # Said by what keeps things: it is not a folder.
             return wanted
         if not _used_by_the_service(wanted):
-            # Mariner refuses it and looks in no other while it is there.
+            # Meepearl refuses it and looks in no other while it is there.
             _say_how_to_put_it_right(wanted)
             return None
     return config.state_directory_to_write(_fallbacks(), _used_by_the_service)
@@ -396,7 +396,7 @@ def _say_not_kept(problem: Union[str, OSError]) -> None:
 
 
 def _cannot_look() -> int:
-    print("This account may not look into the folder Mariner keeps things in.")
+    print("This account may not look into the folder Meepearl keeps things in.")
     print("Nothing was changed. Run this command with sudo.")
     return 1
 
@@ -419,7 +419,7 @@ def _clear_old_ones(old: List[str], label: str) -> int:
             except OSError:
                 is_file = False
             if is_file:
-                print("Mariner would use it again if the folder it uses went away.")
+                print("Meepearl would use it again if the folder it uses went away.")
             print(_what_to_do(error))
             continue
         print(f"The old {what} left in {os.path.dirname(path)} was removed.")
@@ -440,7 +440,7 @@ def _set_password() -> int:
         print("Nothing was changed.")
         return 1
     if directory is None and not _mariner_could_make_it():
-        # Starting Mariner would not make it either.
+        # Starting Meepearl would not make it either.
         print("Nothing was changed.")
         _say_what_mariner_reads(None)
         return 1
@@ -448,9 +448,9 @@ def _set_password() -> int:
         if _for_the_service():
             _say_the_setup_script_makes_it()
         else:
-            print(f"There is no {_folders()[0]} yet: start Mariner once first, then")
+            print(f"There is no {_folders()[0]} yet: start Meepearl once first, then")
             print(
-                f"run this command again{_with_sudo()}. If Mariner runs by hand under"
+                f"run this command again{_with_sudo()}. If Meepearl runs by hand under"
             )
             print("an account of yours, run this command as that account.")
         return 1
@@ -463,7 +463,7 @@ def _set_password() -> int:
     except PermissionError:
         return _cannot_look()
     try:
-        first = getpass.getpass("New password for Mariner: ")
+        first = getpass.getpass("New password for Meepearl: ")
         second = getpass.getpass("Again: ")
     except (EOFError, KeyboardInterrupt):
         # Left at the prompt.
@@ -620,7 +620,8 @@ def _note_in_journal(folder: str, what: str) -> None:
     entries = _journal_entries(folder)
     if entries is None:
         print(
-            "This was not noted in Mariner's journal of sign-ins: it could not be read."
+            "This was not noted in Meepearl's journal of sign-ins: "
+            "it could not be read."
         )
         return
     latest = max([one["n"] for one in entries if isinstance(one.get("n"), int)] or [0])
@@ -635,7 +636,7 @@ def _note_in_journal(folder: str, what: str) -> None:
     )
     problem = _keep(folder, _JOURNAL, entries)
     if problem is not None:
-        print(f"This was not noted in Mariner's journal of sign-ins ({problem}).")
+        print(f"This was not noted in Meepearl's journal of sign-ins ({problem}).")
 
 
 _TRIES = 3
@@ -650,10 +651,12 @@ def _set_code() -> int:
                 if _for_the_service():
                     _say_the_setup_script_makes_it()
                 else:
-                    print(f"There is no {_folders()[0]} yet: start Mariner once first,")
+                    print(
+                        f"There is no {_folders()[0]} yet: start Meepearl once first,"
+                    )
                     print(f"then run this command again{_with_sudo()}.")
             else:
-                # Starting Mariner would not make it either.
+                # Starting Meepearl would not make it either.
                 _say_what_mariner_reads(None)
         return 1
     if _refuse_a_file(directory, "The code"):
@@ -676,7 +679,7 @@ def _set_code() -> int:
     print()
     print("or, on the phone itself, open:")
     print()
-    print(f"    {totp.uri(secret, 'Mariner')}")
+    print(f"    {totp.uri(secret, 'Meepearl')}")
     print()
     step = None
     for _ in range(_TRIES):
@@ -755,7 +758,7 @@ def _reset_passkeys() -> int:
         # themselves once the key is gone, and at home nothing changes.
         #
         # What is said of the setting and the code is said of the folder
-        # Mariner reads; where it reads none, of what was changed.
+        # Meepearl reads; where it reads none, of what was changed.
         if read is not None:
             says = [read] if _ONLY_AS in removed.get(read, []) else []
         else:
@@ -779,7 +782,7 @@ def _reset_passkeys() -> int:
                     "The password and the one-time code sign in from the "
                     "Internet again."
                 )
-                # Not looked up: the count of wrong codes is Mariner's to read.
+                # Not looked up: the count of wrong codes is Meepearl's to read.
                 print("If too many wrong one-time codes had closed that, sign in")
                 print("once from the local network first.")
                 print(
@@ -836,18 +839,18 @@ def _reset(
     after: Optional[Callable[[str], None]] = None,
     noted_as: Optional[str] = None,
 ) -> int:
-    """Remove *names* from EVERY folder Mariner may keep them in.
+    """Remove *names* from EVERY folder Meepearl may keep them in.
 
-    One left in a folder Mariner does not read now would be read again if
+    One left in a folder Meepearl does not read now would be read again if
     the folder it reads went away. Steps: look into every folder first (one
     that cannot be looked into: nothing is removed anywhere); remove, in the
     order of *names*, in each folder that holds some, going on with the next
     folder when a file cannot go (*failed* says it); say, per folder, what was
-    removed (*said*); say which folder Mariner reads; and, if all went well,
+    removed (*said*); say which folder Meepearl reads; and, if all went well,
     *finish*. *nothing* says that nothing was set (and is told whether the
-    folder Mariner should read is left alone, so that its page is shut).
+    folder Meepearl should read is left alone, so that its page is shut).
     *after* is called with each
-    folder emptied of *names*. When some were removed from the folder Mariner
+    folder emptied of *names*. When some were removed from the folder Meepearl
     reads, *noted_as* is added to the journal of sign-ins there.
     """
     try:
@@ -902,8 +905,8 @@ def _reset(
         for directory, gone in removed.items():
             if gone and os.path.abspath(directory) == os.path.abspath(read):
                 _note_in_journal(directory, noted_as)
-    # The first folder, where Mariner reads none, is told by what was said
-    # of what Mariner reads, which says what to do: not said twice.
+    # The first folder, where Meepearl reads none, is told by what was said
+    # of what Meepearl reads, which says what to do: not said twice.
     wanted = os.path.abspath(_folders()[0])
     to_say = [
         (one, standing)
@@ -930,18 +933,18 @@ def _is_not_a_folder(path: str) -> bool:
 
 
 def _say_what_mariner_reads(read: Optional[str]) -> None:
-    """Say which folder Mariner reads: never makes one."""
+    """Say which folder Meepearl reads: never makes one."""
     if read is not None:
-        print(f"Mariner reads {read}.")
+        print(f"Meepearl reads {read}.")
         return
     wanted = _folders()[0]
     if os.path.lexists(wanted):
         if os.path.realpath(wanted) != os.path.abspath(wanted):
-            print(f"{wanted} is reached through a link, which Mariner does not")
+            print(f"{wanted} is reached through a link, which Meepearl does not")
             print("follow: its page stays shut. Name the folder itself under")
             print("[state] in the configuration.")
         elif _is_not_a_folder(wanted):
-            print(f"{wanted} is not a folder: Mariner does not use it,")
+            print(f"{wanted} is not a folder: Meepearl does not use it,")
             print("its page stays shut.")
             print("Remove it, or name a folder under [state] in the configuration.")
         else:
@@ -949,12 +952,12 @@ def _say_what_mariner_reads(read: Optional[str]) -> None:
     elif _service_uid() is None:
         # Root, and no account of the service: whether the folder can be made,
         # and the home it falls back on, are root's, not the server's.
-        print("Which folder Mariner reads cannot be told from here: it depends")
-        print("on the account Mariner runs under.")
+        print("Which folder Meepearl reads cannot be told from here: it depends")
+        print("on the account Meepearl runs under.")
     elif config.state_directory_can_be_made(wanted):
-        print(f"Mariner has not made {wanted} yet: nothing is set.")
+        print(f"Meepearl has not made {wanted} yet: nothing is set.")
     else:
-        print("Mariner has no folder to read: nothing is set.")
+        print("Meepearl has no folder to read: nothing is set.")
 
 
 def _could_not_remove_all(
@@ -980,7 +983,7 @@ def _could_not_remove_all(
 
 
 def _end_sessions(directory: str) -> None:
-    """Have Mariner make a new key for sessions at its next start.
+    """Have Meepearl make a new key for sessions at its next start.
 
     What was signed with the old one, or could be forged from a copy of
     the folder, is then of no use. Sessions end at once all the same:
@@ -1025,7 +1028,7 @@ def _say_what_the_settings_passed_over() -> None:
     """Say, before a command, which settings files are not read.
 
     A drop-in that was skipped may be the one that names the folder the
-    command acts on. Mariner itself says it in its log at start.
+    command acts on. Meepearl itself says it in its log at start.
     """
     for line in config.passed_over():
         print(line, file=sys.stderr)

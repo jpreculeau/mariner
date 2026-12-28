@@ -1,4 +1,4 @@
-"""Mariner's firewall: what the nftables table says, from the settings."""
+"""Meepearl's firewall: what the nftables table says, from the settings."""
 
 import io
 import os
@@ -34,10 +34,10 @@ def _table(
         return [] if these is None else [f"\t\telements = {{ {these} }}"]
 
     lines = [
-        "# Mariner's firewall, made from Mariner's settings by",
-        "# /usr/lib/mariner3d/firewall-load. Only this table is Mariner's.",
-        "# From addresses Mariner takes for local: everything, as before.",
-        "# From any other address: Mariner's HTTPS port alone.",
+        "# Meepearl's firewall, made from Meepearl's settings by",
+        "# /usr/lib/mariner3d/firewall-load. Only this table is Meepearl's.",
+        "# From addresses Meepearl takes for local: everything, as before.",
+        "# From any other address: Meepearl's HTTPS port alone.",
         "table inet mariner3d",
         "delete table inet mariner3d",
         "table inet mariner3d {",
@@ -211,7 +211,7 @@ class RulesTest(TestCase):
             "8.8.8.8 accept",
             "everything",
         ]
-        # The settings reader refuses them, as it does for the rest of Mariner.
+        # The settings reader refuses them, as it does for the rest of Meepearl.
         fake = {"internet": {"local_networks": hostile, "not_local": hostile}}
         with patch.object(config, "_get_config", return_value=fake):
             expect(config.get_local_networks()).to_equal([])
@@ -297,7 +297,7 @@ class LooserThanMarinerTest(TestCase):
         expect(opened > 40).to_equal(True)
 
     def test_global_ipv6_is_not_opened(self) -> None:
-        # Mariner takes the Pi's own /64 for local; the firewall leaves it out.
+        # Meepearl takes the Pi's own /64 for local; the firewall leaves it out.
         with _Settings(own_ipv6=["2a01:e0a:1:2::1"]):
             expect(provenance.is_local("2a01:e0a:1:2::9")).to_equal(True)
             expect(firewall.opens("2a01:e0a:1:2::9")).to_equal(False)

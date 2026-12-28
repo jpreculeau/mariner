@@ -191,7 +191,7 @@ function Panel({ title, text }: { title: string; text: string }) {
   );
 }
 
-/** The prints that ended, as Mariner saw them: nothing here is filled in. */
+/** The prints that ended, as Meepearl saw them: nothing here is filled in. */
 export default function History() {
   const { t, lang } = useI18n();
   usePageTitle(t("title.history"));

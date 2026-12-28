@@ -1,5 +1,5 @@
 [Unit]
-Description=Mariner's firewall: taken away when its trial was not confirmed
+Description=Meepearl's firewall: taken away when its trial was not confirmed
 Documentation=https://github.com/jpreculeau/mariner
 
 [Service]

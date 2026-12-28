@@ -16,7 +16,7 @@ replacing or removing a file: is the printer reading it right now? See
 ``usage_of`` and ``unless_in_use``.
 
 The answer comes from the printer itself, so it is the same whether the print
-was started from Mariner, from a slicer or from the printer's own screen. When
+was started from Meepearl, from a slicer or from the printer's own screen. When
 the printer does not give a clear answer, the question cannot be settled, and
 an existing file is treated as in use until it can be.
 
@@ -109,7 +109,7 @@ _SHARED_STATUS_SECS = 2.5
 _FIRMWARE_STATUS_MAX_AGE_SECS = 10.0
 
 # For a moment after being told to print, the printer still reports that it
-# is idle. A file Mariner has just started printing is treated as in use for
+# is idle. A file Meepearl has just started printing is treated as in use for
 # this long, or until the printer reports a print itself.
 _START_GRACE_SECS = 30.0
 
@@ -122,7 +122,7 @@ _memory_lock = threading.Lock()
 # The last status read and when. Guarded by _memory_lock.
 _last_status: Optional[Tuple[float, PrintStatus, str]] = None
 
-# The file Mariner last started printing and when, until the printer reports
+# The file Meepearl last started printing and when, until the printer reports
 # a print itself or the grace period runs out. Only one: no other print is
 # started meanwhile (see ``start_print``). Guarded by _memory_lock.
 _just_started: Optional[Tuple[Path, float]] = None
@@ -139,7 +139,7 @@ _last_started: Optional[float] = None
 # or another begins: the printer may speak of it for a while, as the plate goes up.
 _STOPPING_SECS = 5 * 60.0
 _stop_asked: Optional[float] = None
-# Whether it was known since Mariner started: until then, the history tells.
+# Whether it was known since Meepearl started: until then, the history tells.
 _printing_known = False
 
 
@@ -193,7 +193,7 @@ class Usage(Enum):
     FREE = "free"
     # The printer is reading it, or something inside it.
     PRINTING = "printing"
-    # Mariner sent the command to print it a moment ago, and the printer
+    # Meepearl sent the command to print it a moment ago, and the printer
     # has yet to report that print. Cancelling does not lift this: nothing
     # the printer says in that moment tells a print that was stopped from
     # one that is about to begin.
@@ -333,7 +333,7 @@ def is_printing(status: PrintStatus) -> bool:
     return status.state in _ACTIVE_STATES
 
 
-# Set while Mariner is being updated: no print begins.
+# Set while Meepearl is being updated: no print begins.
 _held_back = False
 
 
@@ -377,7 +377,7 @@ def start_print(
     print command was written (``CommandNotSent``).
 
     Raises ``PrintAlreadyRunning``, sending no print command, if the
-    printer reports a print under way, and ``PrintJustStarted`` if Mariner
+    printer reports a print under way, and ``PrintJustStarted`` if Meepearl
     started one a moment ago that the printer has yet to report: the
     printer might select the new file while still reading the old one, and
     the file it then names would no longer be the one to protect.
@@ -523,7 +523,7 @@ def _query_printer() -> Tuple[PrintStatus, str]:
 
 
 def _named_here(told: str) -> str:
-    """The name Mariner has for the file that the printer calls *told*: one
+    """The name Meepearl has for the file that the printer calls *told*: one
     that was sent the file does not know the folder it came from."""
     if not told or config.get_printer_link()[0] == links.SERIAL:
         return told
@@ -564,7 +564,7 @@ def read_status() -> Tuple[PrintStatus, str]:
             _last_status = (time.monotonic(), status, selected_file)
             if status.state in _ACTIVE_STATES:
                 # The printer now reports a print itself, and names its
-                # file. What Mariner assumed since it started one is no
+                # file. What Meepearl assumed since it started one is no
                 # longer needed, whoever asked.
                 _just_started = None
         if status.state == PrinterState.CLOSED:
@@ -625,7 +625,7 @@ def _may_ask_firmware() -> bool:
     """Whether a command that is no part of a print may go to the printer.
 
     Only when the printer positively said a short while ago that it is idle,
-    and Mariner has not told it to print since.
+    and Meepearl has not told it to print since.
     """
     known = last_known()
     return (
@@ -673,7 +673,7 @@ def _recent_status() -> Tuple[PrintStatus, str]:
 
 
 def file_just_started() -> Optional[Path]:
-    """The file Mariner started printing, while the printer has yet to say so.
+    """The file Meepearl started printing, while the printer has yet to say so.
 
     Forgotten by ``read_status`` as soon as the printer reports a print,
     and after the grace period if the printer never does.
@@ -765,7 +765,7 @@ def usage_of(path: Path) -> Usage:
 def unless_in_use(path: Path, *, even_if_unreachable: bool = False) -> Iterator[None]:
     """Run the block only if *path* is free, raising FileInUse otherwise.
 
-    Starting a print through Mariner is held off for the whole block, so a
+    Starting a print through Meepearl is held off for the whole block, so a
     print cannot begin on *path* between the check and the change the block
     makes. Keep the block short, a rename or a single removal.
 

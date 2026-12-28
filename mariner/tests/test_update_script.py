@@ -1,4 +1,4 @@
-"""Tests of `dist/scripts/update`, the program that updates Mariner as root.
+"""Tests of `dist/scripts/update`, the program that updates Meepearl as root.
 
 It is never run as it is: it is loaded as a module, with folders of the test in
 place of those of the system, and nothing it would run is run but `openssl`,
@@ -48,7 +48,7 @@ def _openssl(*arguments: str) -> None:
 
 
 class _System:
-    """A computer with Mariner installed, and the releases it can see."""
+    """A computer with Meepearl installed, and the releases it can see."""
 
     def __init__(self, base: pathlib.Path, update: Any) -> None:
         self.update = update
@@ -578,7 +578,7 @@ class UpdateScriptTest(TestCase):
     def test_one_at_a_time(self) -> None:
         with self.update.alone():
             expect(self.update.main(["install"])).to_equal(1)
-            # What Mariner's service asks for each time it starts.
+            # What Meepearl's service asks for each time it starts.
             expect(self.update.main(["resume"])).to_equal(0)
         expect(self.system.ran).to_equal([])
 
@@ -726,12 +726,12 @@ class PackagingTest(TestCase):
             for line in (
                 f"ExecStart=/usr/lib/mariner3d/update {what}",
                 "StateDirectory=mariner3d-update",
-                # For Mariner to read in it.
+                # For Meepearl to read in it.
                 "StateDirectoryMode=0755",
                 "PrivateTmp=true",
             ):
                 expect((name, line, line in unit)).to_equal((name, line, True))
-        # Each start of Mariner asks for it.
+        # Each start of Meepearl asks for it.
         condition = "ConditionPathExists=/var/lib/mariner3d-update/under-way"
         resumes = self._unit("mariner3d-update-resume")
         for line in (condition, "StartLimitIntervalSec=1h", "StartLimitBurst=3"):

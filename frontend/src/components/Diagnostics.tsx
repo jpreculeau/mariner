@@ -68,7 +68,7 @@ const th = "py-2 pr-4 font-medium";
 const td = "py-2 pr-4 align-top [overflow-wrap:anywhere]";
 
 /**
- * What Mariner knows of the printer and of the computer, and the report
+ * What Meepearl knows of the printer and of the computer, and the report
  * to attach to a request for help. Read when the page opens and when asked
  * again, not by itself.
  */

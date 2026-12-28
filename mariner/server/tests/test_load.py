@@ -365,7 +365,7 @@ class WebServerStillMadeTheSameTest(TestCase):
 
 
 class DeafCrowdFromTheInternetTest(_Served):
-    """With the figures Mariner runs with: its own number of threads, its
+    """With the figures Meepearl runs with: its own number of threads, its
     own limits, an answer the size of the page's script."""
 
     BODY = b"x" * 460_000

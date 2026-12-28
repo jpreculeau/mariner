@@ -102,7 +102,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
     return () => clearTimeout(waited);
   }, [awaited, obeyed, t]);
 
-  // Late, or asked again by Mariner, but it did: nothing is wrong any more.
+  // Late, or asked again by Meepearl, but it did: nothing is wrong any more.
   const obeyedLate =
     wrong?.on !== undefined &&
     stateOf(wrong.kind) === (wrong.on ? "on" : "off");
@@ -311,7 +311,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
                     className="mt-1 text-base leading-relaxed text-danger"
                   >
                     {wrong.text}
-                    {/* What Mariner refused has its own way to the guide. */}
+                    {/* What Meepearl refused has its own way to the guide. */}
                     {typeof wrong.text === "string" && (
                       <>
                         {" "}

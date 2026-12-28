@@ -1,7 +1,7 @@
 """Tests of `dist/scripts/firewall-load`, the program that puts the kernel in
 line with one rule: outside a 5-minute trial, the table `inet mariner3d`
 exists if and only if `mariner3d-firewall.service` is enabled, and what it
-holds is always made again from Mariner's settings.
+holds is always made again from Meepearl's settings.
 
 It is never run as it is. Every run goes through `_FirewallWorld.run`, which
 is the `_World` of the tests of the set-up script (the folder that stands for
@@ -9,7 +9,7 @@ the system, `MARINER3D_ROOT`, and the guard that refuses any other folder)
 with a `PATH` that holds only stand-ins: `nft`, `systemctl`, `flock` and `id`.
 They write down what they are given in `calls.log` (and `nft` what it is
 given on its input, in the folder `control`), and refuse every form that the
-program does not use. The program of Mariner's own Python is a stand-in too,
+program does not use. The program of Meepearl's own Python is a stand-in too,
 at the path the package gives it, inside the folder of the test.
 """
 
@@ -30,7 +30,7 @@ SCRIPT = DIST / "scripts" / "firewall-load"
 UNIT = DIST / "debian" / "mariner3d.mariner3d-firewall.service"
 UNDO_UNIT = DIST / "debian" / "mariner3d.mariner3d-firewall-undo.service"
 
-# Where the package puts the Python of Mariner (dh-virtualenv: see
+# Where the package puts the Python of Meepearl (dh-virtualenv: see
 # dist/debian/mariner3d.install and .links), inside the root of the test.
 PYTHON = "opt/venvs/mariner3d/bin/python"
 MARK = "RULES-MARK-7f3a"
@@ -42,11 +42,11 @@ RULES = (
     "\tchain input { tcp dport 5050 accept }\n"
     "}\n"
 )
-NOT_MADE = "Mariner's firewall rules could not be made: nothing was loaded.\n"
-REFUSED = "nft refused Mariner's firewall rules: nothing was loaded.\n"
-NOT_LOADED = "nft could not load Mariner's firewall rules.\n"
+NOT_MADE = "Meepearl's firewall rules could not be made: nothing was loaded.\n"
+REFUSED = "nft refused Meepearl's firewall rules: nothing was loaded.\n"
+NOT_LOADED = "nft could not load Meepearl's firewall rules.\n"
 NO_NFT = "nft is not installed\n"
-NOT_DELETED = "nft could not remove the table of Mariner's firewall.\n"
+NOT_DELETED = "nft could not remove the table of Meepearl's firewall.\n"
 
 PYTHON_CALL = "python -I -m mariner.firewall rules"
 IS_ENABLED = "systemctl is-enabled --quiet mariner3d-firewall.service"
@@ -60,8 +60,8 @@ DELETE = "nft delete table inet mariner3d"
 EXEMPTED: tuple[str, ...] = ()
 UNIT_LINES = [
     "[Unit]",
-    "Description=Mariner's firewall: from addresses that are not local,"
-    " Mariner's HTTPS port alone",
+    "Description=Meepearl's firewall: from addresses that are not local,"
+    " Meepearl's HTTPS port alone",
     "Documentation=https://github.com/jpreculeau/mariner",
     "DefaultDependencies=no",
     "After=local-fs.target nftables.service",
@@ -80,7 +80,7 @@ UNIT_LINES = [
 ]
 UNDO_LINES = [
     "[Unit]",
-    "Description=Mariner's firewall: taken away when its trial was not confirmed",
+    "Description=Meepearl's firewall: taken away when its trial was not confirmed",
     "Documentation=https://github.com/jpreculeau/mariner",
     "[Service]",
     "Type=oneshot",

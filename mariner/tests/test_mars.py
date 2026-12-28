@@ -338,7 +338,7 @@ class ChiTuPrinterTest(TestCase):
         expect(status.silent).to_equal(False)
 
     def test_an_answer_that_came_too_late_to_be_read_is_not_silence(self) -> None:
-        # The printer answers just after Mariner stopped listening. What it
+        # The printer answers just after Meepearl stopped listening. What it
         # sent is thrown away unread, but it did send something.
         self.serial_port_mock.readline.return_value = b""
         for late in ("left over after the last line", "waiting before the next"):
@@ -493,7 +493,7 @@ class ChiTuPrinterTest(TestCase):
     def test_a_port_that_cannot_be_opened_for_another_reason_is_not_silence(
         self,
     ) -> None:
-        # Too many open files, no permission, port busy: Mariner's trouble,
+        # Too many open files, no permission, port busy: Meepearl's trouble,
         # which says nothing about the printer.
         for error in (
             serial.SerialException(errno.EMFILE, "could not open port"),

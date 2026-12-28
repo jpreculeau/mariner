@@ -40,7 +40,7 @@ def choose_frontend_assets_path(
     packages install it; the ``frontend/dist`` folder of the sources the
     package (*package_folder*) is in, built in place; where the packages
     install it (*packaged*). A folder counts if it holds an ``index.html``.
-    The folder Mariner is started from plays no part. Where there is none,
+    The folder Meepearl is started from plays no part. Where there is none,
     the folder the page will be in once built: the sources'.
     """
     built = Path(package_folder).resolve().parent / "frontend" / "dist"
@@ -56,7 +56,7 @@ def get_frontend_assets_path() -> str:
 
 
 # What the page may load and do, said to the browser with every answer. The
-# page's scripts come from Mariner alone, so that text which found its way
+# page's scripts come from Meepearl alone, so that text which found its way
 # into the page, a file name say, cannot run as one. Styles are looser: the
 # interface sets some in place. Its typefaces are its own files.
 CONTENT_SECURITY_POLICY = "; ".join(
@@ -83,9 +83,9 @@ PROTECTIVE_HEADERS = {
     # A file is what its type says, whatever its contents look like.
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
-    # The address of a page of Mariner's is not told to other sites.
+    # The address of a page of Meepearl's is not told to other sites.
     "Referrer-Policy": "same-origin",
-    # Pictures and data are for Mariner's own pages to load.
+    # Pictures and data are for Meepearl's own pages to load.
     "Cross-Origin-Resource-Policy": "same-origin",
     "Content-Security-Policy": CONTENT_SECURITY_POLICY,
 }
@@ -124,10 +124,10 @@ app.wsgi_app.add_files(frontend_dist_directory)
 
 
 def _can_hold_the_cache(wanted: str) -> bool:
-    """Whether *wanted* is a folder Mariner may fill and empty as it likes."""
+    """Whether *wanted* is a folder Meepearl may fill and empty as it likes."""
     real = os.path.realpath(wanted)
     if real != os.path.abspath(wanted):
-        # Reached through a link: what is there may not be Mariner's.
+        # Reached through a link: what is there may not be Meepearl's.
         return False
     models = config.get_files_directory().resolve()
     if Path(real) == models or models in Path(real).parents:
@@ -166,13 +166,13 @@ def usable_cache_directory(wanted: str) -> str:
     loaded as it is found. So *wanted* is not used if it is reached through
     a link, is where the models are, or belongs to another account. Nor if
     it cannot be made or written: a cache directory left by a run under
-    another account must not keep Mariner from starting.
+    another account must not keep Meepearl from starting.
     """
     if _can_hold_the_cache(wanted):
         return wanted
     fallback = _own_folder()
     # Not worth a warning where nothing was asked for: run outside its
-    # service, Mariner has no folder under /var/cache.
+    # service, Meepearl has no folder under /var/cache.
     asked_for = not wanted.startswith(config.DEFAULT_CACHE_DIRECTORY)
     logger.log(
         logging.WARNING if asked_for else logging.INFO,
@@ -199,7 +199,7 @@ def refuse_other_sites() -> Optional[Tuple[Response, int]]:
     """Turn away what a page from elsewhere has a browser send.
 
     See ``mariner.server.origin``. For a request that has a body, the
-    web server Mariner runs under has already made this check before
+    web server Meepearl runs under has already made this check before
     taking the body in (see ``mariner.server.early``); it is made again
     here so that it holds under any other. For a request without one this
     is the only check.
@@ -224,7 +224,7 @@ def refuse_other_sites() -> Optional[Tuple[Response, int]]:
 def keep_to_the_local_network() -> Optional[Tuple[Response, int]]:
     """Keep for the local network what is not for the Internet.
 
-    See ``mariner.server.provenance``. As above, the web server Mariner
+    See ``mariner.server.provenance``. As above, the web server Meepearl
     runs under has already refused a request that has a body.
     """
     refused = provenance.refusal(request.path, request.remote_addr)
@@ -245,7 +245,7 @@ def keep_to_the_local_network() -> Optional[Tuple[Response, int]]:
 def ask_for_https() -> Optional[Union[Response, Tuple[Response, int]]]:
     """Answer nothing of the page's own in the clear, once it has HTTPS.
 
-    See ``mariner.server.https``. As above, the web server Mariner runs
+    See ``mariner.server.https``. As above, the web server Meepearl runs
     under has already refused a request that has a body.
     """
     port = app.config.get("HTTPS_PORT")
@@ -292,7 +292,7 @@ def ask_for_https() -> Optional[Union[Response, Tuple[Response, int]]]:
 def ask_for_the_password() -> Optional[Tuple[Response, int]]:
     """Answer the page's own addresses only to who is signed in.
 
-    See ``mariner.server.auth``. As above, the web server Mariner runs
+    See ``mariner.server.auth``. As above, the web server Meepearl runs
     under has already made this check for a request that has a body.
     """
     refused = auth.refusal(
@@ -339,21 +339,21 @@ def _name_asked_for() -> str:
 
 
 def _name_not_allowed_page() -> Response:
-    """What to do about it, for someone who opened Mariner in a browser."""
+    """What to do about it, for someone who opened Meepearl in a browser."""
     name = html.escape(_name_asked_for())
     page = f"""<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Mariner: name not allowed</title></head>
+<head><meta charset="utf-8"><title>Meepearl: name not allowed</title></head>
 <body>
-<h1>Mariner does not answer to this name</h1>
-<p>You reached Mariner as <code>{name}</code>. It answers to its IP address
+<h1>Meepearl does not answer to this name</h1>
+<p>You reached Meepearl as <code>{name}</code>. It answers to its IP address
 and to names of a local network, so that a web site cannot point a name of
 its own at your printer and drive it through your browser.</p>
 <p>If this is a name you gave the printer yourself, add it to
-<code>/etc/mariner/config.toml</code> and restart Mariner:</p>
+<code>/etc/mariner/config.toml</code> and restart Meepearl:</p>
 <pre>[http]
 allowed_hosts = ["{name}"]</pre>
-<p>If it is not, or you do not know it, do not: open Mariner by its IP
+<p>If it is not, or you do not know it, do not: open Meepearl by its IP
 address.</p>
 </body>
 </html>
@@ -407,7 +407,7 @@ def unexpected_error(error: Exception) -> Union[Response, Tuple[Response, int]]:
     body = {
         "code": "internal_error",
         "title": "Unexpected Error",
-        "description": "Mariner ran into an error it did not expect. "
+        "description": "Meepearl ran into an error it did not expect. "
         "Its logs say what happened.",
     }
     return jsonify(body), 500
@@ -417,13 +417,13 @@ def unexpected_error(error: Exception) -> Union[Response, Tuple[Response, int]]:
 def token_refused(error: CSRFError) -> Tuple[Response, int]:
     """Say what to do when the page's token is not taken.
 
-    Most often the page was open when Mariner restarted: the token it
-    holds was made by the Mariner that is gone.
+    Most often the page was open when Meepearl restarted: the token it
+    holds was made by the Meepearl that is gone.
     """
     body = {
         "code": "token_refused",
         "title": "Page Out Of Date",
-        "description": "This page was opened before Mariner last restarted, "
+        "description": "This page was opened before Meepearl last restarted, "
         "or its session ended. Reload the page and try again. (A script "
         "first asks /api/csrf_token for a token, and sends it as "
         "X-CSRFToken with the cookie that came with it.)",
@@ -449,11 +449,11 @@ app.config.from_mapping(
         "DEBUG": False,
         # The cookie that goes with the token is kept from what another
         # site has the browser post or load. It must still come along
-        # when a link to Mariner is followed from another site ("Lax", not
+        # when a link to Meepearl is followed from another site ("Lax", not
         # "Strict"): the page would otherwise be given a new token, and
         # the tabs already open would hold one that is refused.
         "SESSION_COOKIE_SAMESITE": "Lax",
-        # A name of Mariner's own, kept from scripts. Kept a month from
+        # A name of Meepearl's own, kept from scripts. Kept a month from
         # the last visit: who is signed in stays so.
         "SESSION_COOKIE_NAME": sessions.COOKIE_NAME,
         "SESSION_COOKIE_HTTPONLY": True,
@@ -469,7 +469,7 @@ app.config.from_mapping(
         "SESSION_REFRESH_EACH_REQUEST": False,
         # Left to itself the token is refused after an hour: a page left
         # open on a long print could then not pause or stop it. It still
-        # ends when Mariner restarts, or a month after the cookie that
+        # ends when Meepearl restarts, or a month after the cookie that
         # goes with it was made; the page then asks for a new one.
         "WTF_CSRF_TIME_LIMIT": None,
         # Over HTTPS the token would also be refused to who does not say
@@ -486,12 +486,12 @@ app.config.from_mapping(
         "CACHE_DIR": usable_cache_directory(
             os.path.join(config.get_cache_directory(), "parsed")
         ),
-        # Not relied on: what Mariner keeps there is stored without expiry.
+        # Not relied on: what Meepearl keeps there is stored without expiry.
         "CACHE_DEFAULT_TIMEOUT": 300,
         # No limit to the number of entries. Past one, the cache drops
         # entries in no useful order, and a file whose entry was dropped is
         # read again in full at every listing. What is kept is bounded
-        # otherwise: by its size and by a number of entries of Mariner's
+        # otherwise: by its size and by a number of entries of Meepearl's
         # own, and emptied at each start (see mariner.server.utils).
         "CACHE_THRESHOLD": 0,
         # Replaced at start by the key that is kept (mariner.server.state):

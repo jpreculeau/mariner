@@ -1,9 +1,9 @@
 """Having the air drawn away while the printer is on, through Home Assistant.
 
-The computer Mariner runs on may well be powered by the printer, and go off
-with it. So Mariner never switches the fan off: it starts a timer of Home
+The computer Meepearl runs on may well be powered by the printer, and go off
+with it. So Meepearl never switches the fan off: it starts a timer of Home
 Assistant's own again and again for as long as the printer answers. Once
-Mariner no longer does, whatever the reason, the timer runs out and an
+Meepearl no longer does, whatever the reason, the timer runs out and an
 automation there switches the fan off. A cable that is loose for a moment
 changes nothing.
 
@@ -187,7 +187,7 @@ def stays_for() -> Optional[str]:
 
 
 def forget() -> None:
-    """As if Mariner had just started. For tests."""
+    """As if Meepearl had just started. For tests."""
     _the.forget()
 
 

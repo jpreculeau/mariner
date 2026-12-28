@@ -1,7 +1,7 @@
 Password and Settings
 =====================
 
-Mariner asks for a password before it shows its page or does anything the
+Meepearl asks for a password before it shows its page or does anything the
 page does: listing, sending and deleting files, starting, pausing and
 cancelling a print, shutting the computer down, changing settings.
 
@@ -15,61 +15,61 @@ refused). A shorter one chosen with an earlier version still opens the page;
 the next one chosen has to be longer. It is chosen from the local network
 or with ``sudo mariner set-password``, never from the Internet (see
 :doc:`internet`). Whoever opens the page first
-chooses it, so do it right after installing Mariner, before the printer is
+chooses it, so do it right after installing Meepearl, before the printer is
 left on the network.
 
 To leave nobody the chance, choose it from a terminal on the computer
-Mariner runs on, before opening the page at all:
+Meepearl runs on, before opening the page at all:
 
 .. code-block:: console
 
    $ sudo mariner set-password
-   New password for Mariner:
+   New password for Meepearl:
    Again:
    The password was set (in /var/lib/mariner).
    Every browser that was signed in has to sign in again.
 
 The same command replaces a password at any time, and signs every browser
-out. It writes the password in the folder Mariner reads and says which one.
-Where Mariner is not installed as a service but run by hand under your
+out. It writes the password in the folder Meepearl reads and says which one.
+Where Meepearl is not installed as a service but run by hand under your
 own account, run it as that account (``mariner set-password``, without
 ``sudo``), so that it works on the folder that account uses. If there is no
-folder to write in yet and Mariner is installed as a service, the command
+folder to write in yet and Meepearl is installed as a service, the command
 says "There is no /var/lib/mariner yet: run sudo mariner3d-setup-pi --only
-password, which makes it and asks for the password." Where Mariner is not
+password, which makes it and asks for the password." Where Meepearl is not
 installed as a service, it says instead "There is no /var/lib/mariner yet:
-start Mariner once first, then run this command again with sudo. If Mariner
+start Meepearl once first, then run this command again with sudo. If Meepearl
 runs by hand under an account of yours, run this command as that account."
 
 Where the package is installed, the commands act for the service: run as root
 or as the account ``mariner``, they read ``/etc/mariner/config.toml`` and no
 other ``config.toml`` (not one in the folder you run them from, nor one in
 root's home), and use no spare folder. Without that account, or where it is an
-account someone signs in with (numbered 1000 or more), Mariner is run by hand:
+account someone signs in with (numbered 1000 or more), Meepearl is run by hand:
 the commands, as root too, read the first found of ``./config.toml``,
-``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``, as Mariner does.
+``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``, as Meepearl does.
 
-If an old password was left in the spare folder of a Mariner run by hand
+If an old password was left in the spare folder of a Meepearl run by hand
 (``~/.mariner/state``, see `Where this is kept`_), the command removes it and says so, for instance
-"The old password left in /home/you/.mariner/state was removed." Else Mariner
+"The old password left in /home/you/.mariner/state was removed." Else Meepearl
 would read it again if the folder it uses went away. The same goes for an
 old ``session.key``, which it calls "session key".
 
-If the folder belongs to another account than the one Mariner runs under, the
+If the folder belongs to another account than the one Meepearl runs under, the
 command does not write in it. It prints how to put it right, and nothing is
 changed:
 
 .. code-block:: console
 
-   /var/lib/mariner belongs to another account than the one Mariner
-   runs under: Mariner does not use it, its page stays shut.
+   /var/lib/mariner belongs to another account than the one Meepearl
+   runs under: Meepearl does not use it, its page stays shut.
    To put it right:
        sudo chown -R mariner:mariner /var/lib/mariner
        sudo chmod 700 /var/lib/mariner
    then run this command again.
    Nothing was changed.
 
-The command names the account Mariner runs under: ``mariner`` where that
+The command names the account Meepearl runs under: ``mariner`` where that
 account exists (the service), else your own account.
 
 If that folder is reached through a link, the command says so, asks you to
@@ -79,12 +79,12 @@ another account, it is *left alone*: see `When a command leaves a folder
 alone`_.
 
 The password is not kept as it is typed, but as a *hash* from which it cannot
-be read back, not even by Mariner. It can be replaced, never recovered.
+be read back, not even by Meepearl. It can be replaced, never recovered.
 
 The one-time code
 -----------------
 
-From the Internet, the password is not enough: Mariner also asks for a
+From the Internet, the password is not enough: Meepearl also asks for a
 *one-time code*, six digits that an application of your phone gives and
 that change every half minute. On the local network the password alone
 signs in. See :doc:`internet` for what else changes from outside. An
@@ -99,14 +99,14 @@ To set it up, either:
   add an account and type the key, or open the link on the phone itself;
   then type the code the application gives, to check that it took the key
   in;
-- or from a terminal on the computer Mariner runs on:
+- or from a terminal on the computer Meepearl runs on:
 
   .. code-block:: console
 
      $ sudo mariner set-code
 
   which shows the same key and asks for the same first code. It keeps the
-  code in the folder Mariner reads, says "The one-time code is set up (in
+  code in the folder Meepearl reads, says "The one-time code is set up (in
   /var/lib/mariner)." and removes an old code left in the spare folder, with
   "The old one-time code left in … was removed.". As for the password, a
   folder of another account is refused and the command prints how to put it
@@ -116,10 +116,10 @@ To set it up, either:
 password and sets the code up on another phone; the old phone's codes stop
 working once the new phone's first code is given. To do away with the code:
 **Remove the code** (it asks for the password too), or
-``sudo mariner reset-code``. It clears the code in every folder Mariner
+``sudo mariner reset-code``. It clears the code in every folder Meepearl
 may keep it in, says "The one-time code was done away with (in …)." for
-each, then "Mariner reads …", and, when it removed the code from the folder
-Mariner reads, it is noted in the :ref:`Recent sign-ins` of the page. Without
+each, then "Meepearl reads …", and, when it removed the code from the folder
+Meepearl reads, it is noted in the :ref:`Recent sign-ins` of the page. Without
 a code, nobody signs in from the Internet. Replaced or removed, a code signs
 out whoever had signed in from the Internet with it, for good: the browser of
 a phone that was lost does not come back when the next code is set up.
@@ -138,29 +138,29 @@ Access keys
 An *access key* (browsers call it a *passkey*) lets your phone or computer
 sign you in with its own lock: fingerprint, face or unlock code. It stands
 for the password and the one-time code together, from the Internet as well.
-Mariner keeps only what it needs to check a key, nothing that could sign in
+Meepearl keeps only what it needs to check a key, nothing that could sign in
 in its place.
 
 At home, the password alone signs you in: an access key saves you typing it. It
-is above all for Mariner reached from the Internet.
+is above all for Meepearl reached from the Internet.
 
 What an access key needs
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-- **A public name for Mariner**: ``public_name`` under ``[internet]`` in
+- **A public name for Meepearl**: ``public_name`` under ``[internet]`` in
   ``config.toml`` (see :doc:`internet`): a domain name that you own
   (``printer.example.org``) or one that a service gives you to follow a home
-  connection whose address changes. To use Mariner from the Internet, it leads to
+  connection whose address changes. To use Meepearl from the Internet, it leads to
   your router, which passes the connection on. To use it at home alone, the DNS of
   your home (the router, AdGuard Home, Pi-hole…) makes it lead to the computer that
-  runs Mariner: nothing is opened to the Internet. A browser makes a key for a name, never for
+  runs Meepearl: nothing is opened to the Internet. A browser makes a key for a name, never for
   an address: with no public name, no key can be made.
 - **The page open at that name, over HTTPS, with a certificate the browser
   accepts without a warning.** That means a certificate from an authority
-  for that name (Let's Encrypt and the like), not the one Mariner makes for
-  itself, and one that Mariner's account can read: see :doc:`https`. Where
+  for that name (Let's Encrypt and the like), not the one Meepearl makes for
+  itself, and one that Meepearl's account can read: see :doc:`https`. Where
   the router listens on another port than 443, the address has the port in
-  it (see :doc:`internet`); Mariner's own HTTPS port (5443 unless set) works
+  it (see :doc:`internet`); Meepearl's own HTTPS port (5443 unless set) works
   too, and a key made at any other port is refused.
 - **The password**, asked each time a key is added or removed, and each
   time the setting "Only access keys from the Internet" is changed.
@@ -173,13 +173,13 @@ What an access key needs
 
 **Settings**, **Access**, **Access keys** says which of these is missing, and what puts it
 right. Without a name, it writes the command that sets up the name and its
-certificate together: type the name in **Name for Mariner**, press **Copy the
-command**, and type it on the computer that runs Mariner (see
+certificate together: type the name in **Name for Meepearl**, press **Copy the
+command**, and type it on the computer that runs Meepearl (see
 :ref:`A certificate from Let's Encrypt`).
 The page never asks for the login of your DNS provider: the command does. Once
 the name is set, and while the page is open at another address, **What is ready**
 says until when the certificate lasts, and
-whether the name leads to Mariner, as the computer that runs it is told; your
+whether the name leads to Meepearl, as the computer that runs it is told; your
 phone may be told otherwise. Open at the name, the page speaks only of a
 certificate that will not do. A device without a lock shows only when you try:
 see :doc:`troubleshooting`.
@@ -198,7 +198,7 @@ data, for instance): see "Adding an access key" below.
 Adding an access key
 ~~~~~~~~~~~~~~~~~~~~
 
-1. Open Mariner at its public name and sign in. Where the page is open at
+1. Open Meepearl at its public name and sign in. Where the page is open at
    another address, **Settings**, **Access**, **Access keys** says "To add an access
    key, open this page at" and gives the address to open instead. If that
    address does not open from home (see above), open it from outside the
@@ -218,8 +218,8 @@ Adding an access key
 6. The page says "The access key was added." and the key shows in the list.
 
 Add one for each device you sign in from. A device that already holds a key
-for Mariner is not made to hold a second ("This device already holds an
-access key for Mariner."). Ten keys at most: with ten, the page says "You
+for Meepearl is not made to hold a second ("This device already holds an
+access key for Meepearl."). Ten keys at most: with ten, the page says "You
 have 10 access keys, the most allowed. Remove one to add another."
 
 Once you press "Add an access key", the device has three minutes to be
@@ -227,8 +227,8 @@ used: a key left unfinished for longer is refused ("This access key is no
 longer being made: it took more than 3 minutes, or something changed meanwhile. Start
 again."), and nothing is kept. Press the button again.
 
-When Mariner refuses a key at the last step, after the phone or the computer
-made it, the device may still hold its half of it: a key that Mariner does
+When Meepearl refuses a key at the last step, after the phone or the computer
+made it, the device may still hold its half of it: a key that Meepearl does
 not know. It does no harm if left, and it can be deleted in the settings of
 the device or of the password manager. If the device offers that key when
 signing in, the page says "This access key was not accepted.": choose
@@ -240,7 +240,7 @@ key yet."
 
 A phone that is replaced does not always take its keys along: some copy them
 to the new phone through the account of the phone, others do not. If the new
-phone has none for Mariner, add one from it, then remove the old phone's key.
+phone has none for Meepearl, add one from it, then remove the old phone's key.
 
 Signing in with an access key
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -251,16 +251,16 @@ device. Neither the password nor the one-time code is asked, from the
 Internet as well, and a key works from the Internet even where no one-time
 code is set up.
 
-The button shows only when a password is chosen, Mariner keeps at least one
+The button shows only when a password is chosen, Meepearl keeps at least one
 key, the page is open at the public name and the browser can sign in with a
 key. If it does not show, see :doc:`troubleshooting`.
 
-If the device has no key for this Mariner, the browser says so itself, or
+If the device has no key for this Meepearl, the browser says so itself, or
 the page says "You are not signed in: cancelled, refused by the browser, or
-the device took too long." If it offers a key that Mariner does not keep
+the device took too long." If it offers a key that Meepearl does not keep
 (one removed since, say), the page says "This access key was not accepted."
 and, where the password does serve, "If this device holds no access key for
-this Mariner, use the password or another device."
+this Meepearl, use the password or another device."
 
 Removing an access key
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -268,7 +268,7 @@ Removing an access key
 In **Settings**, **Access**, **Access keys**, press **Remove** next to the key, type
 the password and press **Remove the key**. Then:
 
-- Mariner no longer accepts the key, and a browser that was signed in with
+- Meepearl no longer accepts the key, and a browser that was signed in with
   it is no longer answered from the Internet, wherever it was signed in. At
   home it stays signed in: to close it everywhere, change the password;
 - the device keeps the key in its own list, where you can delete it (in the
@@ -288,7 +288,7 @@ Internet** is for who wants no password from outside at all. When it is on:
 Before you turn it on, have a key on two devices (a phone and a computer,
 say): with a single key, losing that device leaves nobody able to sign in
 from outside until the setting is turned off at home (see `Lost phone`_).
-Check also that you can open Mariner at its public name from outside the
+Check also that you can open Meepearl at its public name from outside the
 house.
 
 To turn it on, tick the box, type the password and press **Accept only
@@ -296,7 +296,7 @@ access keys**. To turn it off, untick the box, type the password and press
 **Accept the password again**. Some more things to know:
 
 - it can be turned on only when at least one key is kept ("Add an access key
-  first.") and Mariner has a public name;
+  first.") and Meepearl has a public name;
 - from the Internet it can be turned on only from a page that signed in
   with an access key; else the page says "From the Internet, this would
   sign this page out: sign in with an access key first, or turn it on from
@@ -306,15 +306,15 @@ access keys**. To turn it off, untick the box, type the password and press
   such a browser stays signed in (to sign it out there too, sign out in that
   browser or change the password). Turning the setting off lets the password
   and the code sign in again from the Internet, in a new session: no earlier
-  session comes back, and restarting Mariner or running ``mariner
+  session comes back, and restarting Meepearl or running ``mariner
   reset-passkeys`` brings none back either. Sessions opened on the local
   network and sessions opened with an access key are not touched;
 - while it is on, the last key cannot be removed: "This is the last access
   key, and from the Internet only access keys sign in. Turn that off first,
   or add another key.";
-- anyone who opens Mariner's page is told whether access keys are in use
+- anyone who opens Meepearl's page is told whether access keys are in use
   and, seen from the Internet, whether only access keys are accepted: the
-  sign-in screen then says "From the Internet, you can sign in to Mariner
+  sign-in screen then says "From the Internet, you can sign in to Meepearl
   only with an access key." Which keys there are is never told.
 
 Lost phone
@@ -324,7 +324,7 @@ Remove its key: from home, or from another device that is signed in
 (**Settings**, **Access**, **Access keys**, **Remove**). The key then opens nothing.
 
 If "Only access keys from the Internet" is on and the lost phone held your
-only key, Mariner does not let that last key be removed while the setting
+only key, Meepearl does not let that last key be removed while the setting
 is on. So, in this order:
 
 1. at home, sign in with the password and turn the setting off;
@@ -345,16 +345,16 @@ on another device) signs it out from there for good; so does replacing or
 removing the one-time code. At home it stays signed in until the password
 is changed.
 
-To wipe every key at once, or to start clean when Mariner cannot use its
+To wipe every key at once, or to start clean when Meepearl cannot use its
 record of keys (see below) and you do not want to sign in first, run on the
-computer Mariner runs on (this is what it prints when the setting was on and
+computer Meepearl runs on (this is what it prints when the setting was on and
 a one-time code is set up):
 
 .. code-block:: console
 
    $ sudo mariner reset-passkeys
    The access keys were removed (in /var/lib/mariner).
-   Mariner reads /var/lib/mariner.
+   Meepearl reads /var/lib/mariner.
    The password and the one-time code sign in from the Internet again.
    If too many wrong one-time codes had closed that, sign in
    once from the local network first.
@@ -374,15 +374,15 @@ password, the one-time code and the local network as they are. It ends no
 session by itself: browsers stay signed in at home, but one that was signed
 in from the Internet with a key is no longer answered from there, since the
 key is gone. Browsers that the setting had signed out stay signed out. It
-works whether Mariner is running or not, and says so when there was nothing
+works whether Meepearl is running or not, and says so when there was nothing
 to remove. If it cannot remove everything, it says so,
 and what is left where some of it was removed (the keys may be gone already,
 with the setting still on: nobody then signs in from the Internet until it
 is removed; run the command again with ``sudo``). The devices keep their own
 copy of each key, to delete in the settings of the phone, the computer or
 its password manager: it opens nothing meanwhile. It clears the keys in every
-folder Mariner may keep them in, names each folder, then says "Mariner
-reads …". When it removed keys from the folder Mariner reads, it is noted in
+folder Meepearl may keep them in, names each folder, then says "Meepearl
+reads …". When it removed keys from the folder Meepearl reads, it is noted in
 the :ref:`Recent sign-ins` of the page.
 
 Access keys and a password that is reset
@@ -426,17 +426,17 @@ that the key was copied. The page says "This access key counts backwards:
 there may be a copy of it. Sign in another way, remove it in Settings and
 register it again." So do that: sign in with the
 password or another key, remove the key from **Settings**, **Access**, **Access keys**,
-and add it again from the device. Mariner does not remove the key by
+and add it again from the device. Meepearl does not remove the key by
 itself: it is for you to decide.
 
-When Mariner cannot use its record of keys
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+When Meepearl cannot use its record of keys
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Mariner keeps the keys in the file ``access-keys`` of its state directory
+Meepearl keeps the keys in the file ``access-keys`` of its state directory
 (see `Where this is kept`_). If it cannot use that file (it is damaged, it
 belongs to another account, or it is open to other accounts), your keys no
 longer sign in, and the list shows none: "No access key yet." Where the
-file belongs to another account or is open to other accounts, Mariner's log
+file belongs to another account or is open to other accounts, Meepearl's log
 says that it can be read or written by another account and is not used. A
 damaged file is said in the log only when the next key is added (below).
 
@@ -451,7 +451,7 @@ If the file is only on the wrong account or too open (after a copy made as
 (with the state directory and the account of your installation, if they are
 not those). Your keys sign in again at once.
 
-If it is damaged, Mariner does not write over the file. When you next add a
+If it is damaged, Meepearl does not write over the file. When you next add a
 key, it moves the old file aside as ``access-keys.unreadable`` in the same
 directory, closed to other accounts, says so in its log and starts a new
 record. It never reads the old one again, and removes it the first time
@@ -493,7 +493,7 @@ address. Wrong passwords, or refused keys, sent one after the other from one
 place are one line, with how many; they are kept apart from the rest, so that
 a crowd of them does not push out the sign-in you are looking for. Each with
 when, and where from: the local network or the Internet, and the address.
-Above the list, and in a message when you sign in, Mariner says how many wrong
+Above the list, and in a message when you sign in, Meepearl says how many wrong
 passwords were sent between your last two visits (not counting your own
 slips just before signing in), and, apart, how many times the right password
 came with a wrong code. If that was not you (a code mistyped, or one used a
@@ -508,7 +508,7 @@ Signing in and out
 ------------------
 
 Once signed in, a browser stays so for a month from its last visit, through
-restarts of Mariner and of the computer. **Settings**, **Access**, **Sign out** ends that
+restarts of Meepearl and of the computer. **Settings**, **Access**, **Sign out** ends that
 browser's session for good: its cookie is of no use afterwards, even copied.
 Changing the password (**Settings**, **Access**, **Password**) asks for the
 current one and signs every other browser out: do that if a browser you do
@@ -520,7 +520,7 @@ access key that is refused. The count starts again at the first right
 one. The count is kept for each computer (by its address), so that someone
 else's wrong passwords do not keep you waiting. Only a few computers have a
 count of their own at a time; past that the rest share one. Where
-Mariner is made to listen over IPv6, the computers of one network share a
+Meepearl is made to listen over IPv6, the computers of one network share a
 count: a computer has as many such addresses as it likes.
 
 What the password does not cover
@@ -529,13 +529,13 @@ What the password does not cover
 Slicers send files and start prints over the network, and none of them can
 give a password. Their two interfaces are therefore **not** behind it:
 
-- UVtools, on the port Mariner listens on in the clear (``/uvtools/...``,
+- UVtools, on the port Meepearl listens on in the clear (``/uvtools/...``,
   port 5000 unless set otherwise under ``[http]``);
 - SDCP, which Lychee Slicer and ChiTuBox speak, on UDP port 3000 and TCP port 3030.
 
 Anyone on your network can use them while they are on, and what goes
 through them is not encrypted (the page itself is: see :doc:`https`). Switch off the ones
-you do not use, under **Settings**, **Files**, **Slicers** (Mariner then has to be
+you do not use, under **Settings**, **Files**, **Slicers** (Meepearl then has to be
 restarted, which the page offers to do), or in ``config.toml``:
 
 .. code-block:: toml
@@ -552,9 +552,9 @@ Other programs on the same computer
 -----------------------------------
 
 A browser tells sites apart by their name, not by their port: the cookie
-that says you are signed in to Mariner is also sent to the page of any other
+that says you are signed in to Meepearl is also sent to the page of any other
 program served from the same computer (a camera's page, a network filter).
-So that such a program cannot use it, signing in also gives Mariner's page a
+So that such a program cannot use it, signing in also gives Meepearl's page a
 key that the browser keeps for that page alone and that goes with each of
 its requests; the cookie without the key opens nothing, except the picture
 of a file. In a browser set to keep nothing, the key lasts as long as the
@@ -567,29 +567,29 @@ It cannot be read back: it is cleared, and a new one chosen at the next
 visit. Clearing it takes someone who has the computer in hand, in either of
 two ways.
 
-From a terminal on the computer Mariner runs on (over SSH, for instance):
+From a terminal on the computer Meepearl runs on (over SSH, for instance):
 
 .. code-block:: console
 
    $ sudo mariner reset-password
    The password was cleared (in /var/lib/mariner).
-   Mariner reads /var/lib/mariner.
-   Until a new one is chosen, whoever opens Mariner's page first chooses it. To choose it here instead, run: mariner set-password
+   Meepearl reads /var/lib/mariner.
+   Until a new one is chosen, whoever opens Meepearl's page first chooses it. To choose it here instead, run: mariner set-password
 
 - When it worked, it says where the password was cleared, then which folder
-  Mariner reads, as above.
+  Meepearl reads, as above.
 - "No password was set (looked in …)." means that this account found none
-  to clear. Unless the page is shut (see below), it then says "Open Mariner's
-  page to choose one, or run: mariner set-password" and "If Mariner runs
+  to clear. Unless the page is shut (see below), it then says "Open Meepearl's
+  page to choose one, or run: mariner set-password" and "If Meepearl runs
   under another account than this one, run this command as that account."
-  If the page still asks you to sign in, Mariner runs under another
+  If the page still asks you to sign in, Meepearl runs under another
   account: for an installation made by hand, run the command again as your
   own account, without ``sudo``.
 - "… was left alone" is explained in `When a command leaves a folder alone`_.
 
-The command clears the password in every folder Mariner may keep it in (see
-`Where this is kept`_), says where it was cleared, then which folder Mariner
-reads. When the folder Mariner reads is of another account, reached through
+The command clears the password in every folder Meepearl may keep it in (see
+`Where this is kept`_), says where it was cleared, then which folder Meepearl
+reads. When the folder Meepearl reads is of another account, reached through
 a link, or not a folder at all, the page stays shut: the command says so and
 prints how to put it right instead of "Until a new one is chosen…", since
 nobody can choose a password there. It does so too where it found nothing to
@@ -603,7 +603,7 @@ Without a terminal: switch the computer off, put its card in another
 computer, and make an empty file named ``reset-password`` (or
 ``reset-password.txt``) on the card's first drive, the small one that shows
 up under any system (``bootfs``). Put the card back and start the computer:
-Mariner clears the password. Installed as a service it may not write to that
+Meepearl clears the password. Installed as a service it may not write to that
 drive, so it leaves the file there and remembers having obeyed it: the file
 is passed over from then on, until it is written again. Remove it when the
 card is next in a computer.
@@ -619,38 +619,38 @@ is reached through a link or that belongs to another account. They say it:
 .. code-block:: console
 
    /home/you/.mariner/state was left alone: it belongs to another account.
-   If Mariner's records are there, remove them by hand.
+   If Meepearl's records are there, remove them by hand.
    Everything else was done: only that folder was not touched.
 
 ("it is reached through a link" for a link.) This is said only of the spare
-folder (``~/.mariner/state``). For the folder Mariner reads itself, the
+folder (``~/.mariner/state``). For the folder Meepearl reads itself, the
 command says instead why its page is shut and what to do, as above. The last
 line is there when something was done and everything else went well. Where a
 command leaves a folder alone, it ends as failed (status 1, which matters only
 to scripts), even though everything else was done. Look in that folder. If
-Mariner's files are there (``password``, ``one-time-code``, ``access-keys``,
+Meepearl's files are there (``password``, ``one-time-code``, ``access-keys``,
 ``access-keys.unreadable``, ``access-keys-only``, ``session.key``, ``https-key.pem``,
 ``home_assistant.json``, ``cameras.json``, ``settings.json``), remove
 them by hand: they may hold a password or
 another secret. Other files there (``sign-ins``, ``signed-out.json``,
 ``sdcp_history.json``, ``printed_files.json``) do no harm and
-may be removed too. If it is a link you made to keep Mariner's things elsewhere, name the
-real folder under ``[state]`` in ``config.toml`` instead: Mariner does not
+may be removed too. If it is a link you made to keep Meepearl's things elsewhere, name the
+real folder under ``[state]`` in ``config.toml`` instead: Meepearl does not
 follow links. Otherwise remove the link itself, not what it
 leads to: ``rm`` followed by its name, with no ``/`` at the end (for instance
 ``rm /home/you/.mariner/state``).
 
 A command that cannot look into the folder at all (this account may not)
-says "This account may not look into the folder Mariner keeps things in."
+says "This account may not look into the folder Meepearl keeps things in."
 and "Nothing was changed. Run this command with sudo." When a file cannot be
 removed, the command says why and what is left. It adds "Run this command
 with sudo." only where the refusal is one of rights and the account is not
 root; otherwise it adds "Remove it by hand."
 
-When the reset commands have removed something from the folder Mariner reads,
+When the reset commands have removed something from the folder Meepearl reads,
 they add a line to the :ref:`Recent sign-ins` of the page, with "This
 computer" as the place. If the journal cannot be read,
-it is left as it is and the command says "This was not noted in Mariner's
+it is left as it is and the command says "This was not noted in Meepearl's
 journal of sign-ins: it could not be read."
 
 Settings
@@ -673,32 +673,32 @@ terminal:
        another: see :doc:`screens`. Not chosen, what ``config.toml`` says under
        ``[sdcp]`` is used.
    * - Pause to check that the print holds on the plate
-     - Pauses each print started from Mariner once, early on, in its
+     - Pauses each print started from Meepearl once, early on, in its
        supports: see :doc:`screens`. Off to begin with.
    * - UVtools
      - Serves the addresses UVtools sends files and commands to. Takes
-       effect when Mariner is started again.
+       effect when Meepearl is started again.
    * - Lychee and ChiTuBox (SDCP)
      - Answers the discovery of Lychee Slicer and ChiTuBox and takes their files and commands. Takes
-       effect when Mariner is started again.
+       effect when Meepearl is started again.
    * - Do not ask when the printer does not answer
      - Replacing or deleting a file while the printer is silent normally
        asks whether it is switched off, because a silent printer cannot say
-       whether it is printing that file. With this on, Mariner goes ahead
+       whether it is printing that file. With this on, Meepearl goes ahead
        as if you had answered yes. A file that a printer which *does*
        answer is printing stays protected.
 
 What is changed here comes before what ``config.toml`` says. Everything else
 is set in ``config.toml`` only.
 
-Where Mariner is installed as a service, *Restart Mariner* stops it and the
+Where Meepearl is installed as a service, *Restart Meepearl* stops it and the
 service starts it again; a print under way goes on, a file being sent is
 lost. Run by hand or in a container, restart it the way it was started.
 
 Settings in separate files
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Where the package is installed, Mariner reads the files named ``*.toml`` in
+Where the package is installed, Meepearl reads the files named ``*.toml`` in
 ``/etc/mariner/config.d`` after ``/etc/mariner/config.toml``, in the order of
 their names (``10-name.toml`` before ``20-other.toml``; the order is that of
 the letters, so begin each name with two digits: ``9-x.toml`` would come after
@@ -714,7 +714,7 @@ instance ``/etc/mariner/config.d/10-name.toml``:
    max_upload_size_mb = 4096
 
 Nothing else of ``config.toml`` changes. The service and the ``sudo mariner
-...`` commands read them alike; a Mariner run by hand with a ``config.toml``
+...`` commands read them alike; a Meepearl run by hand with a ``config.toml``
 of its own (in the folder it runs from, or in ``~/.mariner``) reads no file
 of that folder.
 
@@ -723,7 +723,7 @@ and no other account can write to it; the folder must be root's too, and
 closed to writing for other accounts. Files whose names do not end in
 ``.toml`` or begin with a dot (``10-name.toml.dpkg-old``, ``.draft.toml``)
 are left alone without a word. A file that is not read for another reason
-does not stop Mariner, which starts with the rest, and is said in a line
+does not stop Meepearl, which starts with the rest, and is said in a line
 such as "/etc/mariner/config.d/10-name.toml is not read: it does not belong
 to root": in the log at start, on a line that begins "Configuration:"
 (``journalctl -u mariner3d``), and before the output of each ``mariner``
@@ -736,34 +736,34 @@ Where this is kept
 
 In the *state directory*, ``/var/lib/mariner`` unless ``directory`` under
 ``[state]`` in ``config.toml`` names another. It belongs to the account
-Mariner runs under and no other account can read it. Installed as a service,
-Mariner and the ``sudo mariner ...`` commands read ``/etc/mariner/config.toml``
+Meepearl runs under and no other account can read it. Installed as a service,
+Meepearl and the ``sudo mariner ...`` commands read ``/etc/mariner/config.toml``
 alone; run by hand, the first found of ``./config.toml``,
 ``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``.
 
-Mariner uses **one** folder only, the folder Mariner reads: this state
+Meepearl uses **one** folder only, the folder Meepearl reads: this state
 directory or, when the state directory is not there and cannot be made
-(Mariner run by hand, with no right on ``/var/lib``), the spare folder,
+(Meepearl run by hand, with no right on ``/var/lib``), the spare folder,
 ``~/.mariner/state``, in the home of the account it runs under. The
-spare folder is used only when Mariner is run by hand, never by the service
-installed from the package nor by the commands that act for it: a folder that is there but that Mariner
+spare folder is used only when Meepearl is run by hand, never by the service
+installed from the package nor by the commands that act for it: a folder that is there but that Meepearl
 cannot use is not given up for it (see below). A folder reached through a
-link, or one that belongs to another account, is not used either: Mariner
+link, or one that belongs to another account, is not used either: Meepearl
 does not follow the link, its page stays shut, and the password and settings
 are not read from any other folder meanwhile. The terminal commands
 (``set-password``, ``set-code``, ``reset-password``, ``reset-code`` and
-``reset-passkeys``) follow the same rule: they write where Mariner reads,
-and they say which folder that is, in a line such as "Mariner reads
+``reset-passkeys``) follow the same rule: they write where Meepearl reads,
+and they say which folder that is, in a line such as "Meepearl reads
 /var/lib/mariner." Each also removes from the other of the two folders what
 an earlier run left there under the same names (``set-password`` an old
 ``password`` and ``session.key``, ``set-code`` an old ``one-time-code``, the
-resets everything they clear). The folder Mariner reads holds:
+resets everything they clear). The folder Meepearl reads holds:
 
 - ``password``: the password's hash;
 - ``session.key``: the key that signs the cookie of who is signed in. Remove
-  it and restart Mariner to sign everyone out;
+  it and restart Meepearl to sign everyone out;
 - ``https-key.pem`` and ``https-certificate.pem``: the key and the certificate
-  Mariner made for its own HTTPS (see :doc:`https`). The key is as secret as the
+  Meepearl made for its own HTTPS (see :doc:`https`). The key is as secret as the
   password is;
 - ``signed-out.json``: the sessions that were signed out of, until they
   would have ended by themselves;
@@ -783,9 +783,9 @@ resets everything they clear). The folder Mariner reads holds:
 - ``one-time-code``: the secret of the one-time code, with the last code
   that served and the count of wrong ones. Whoever reads it can make the
   codes: it is as secret as the password is;
-- ``access-keys``: the access keys, with what Mariner needs to check them
+- ``access-keys``: the access keys, with what Meepearl needs to check them
   and nothing that could sign in in their place (see :ref:`Access keys`).
-  ``access-keys.unreadable`` is the same file set aside when Mariner could
+  ``access-keys.unreadable`` is the same file set aside when Meepearl could
   not use it, until thirty days have passed;
 - ``access-keys-only``: there when "Only access keys from the Internet" is
   on, and no longer when it is off;
@@ -803,16 +803,16 @@ Keep this directory when you move an installation; in Docker it is a volume.
 A copy of this directory is a way in: with ``session.key`` a session can be
 made without knowing the password. Keep backups and images of the card where
 you would keep the password. If a copy may have got out, change the password
-(from the page or with ``mariner set-password``): Mariner then makes a new
+(from the page or with ``mariner set-password``): Meepearl then makes a new
 key and every session made with the old one is refused.
 
-If Mariner cannot use this directory, or the password kept in it (they
+If Meepearl cannot use this directory, or the password kept in it (they
 belong to another account, after a copy made as ``root`` or a Docker mount;
-the directory was moved away; or, when Mariner starts, the drive is
+the directory was moved away; or, when Meepearl starts, the drive is
 read-only), it does not fall back on "no password yet": its page says that
 it cannot open and lets nobody in, and the slicers' interfaces stay off,
-until the directory is put right and Mariner restarted. The log names the
-directory. A drive that goes read-only while Mariner runs does not shut the
+until the directory is put right and Meepearl restarted. The log names the
+directory. A drive that goes read-only while Meepearl runs does not shut the
 page — a print can still be watched and stopped — but nothing more can be
 kept: saving a setting or changing the password says so. For instance:
 
@@ -825,7 +825,7 @@ kept: saving a setting or changing the password says so. For instance:
 The service may write under ``/var/lib/mariner`` and ``/var/cache/mariner``
 and reads the homes of users without writing to them. It cannot gain rights
 it was not started with (``NoNewPrivileges``): shutting the computer down
-from the page works through the rights given to Mariner's account, not
+from the page works through the rights given to Meepearl's account, not
 through a ``sudo`` wrapper. If you set
 ``files_directory``, ``spool_directory`` or the state directory under
 ``/home``, allow it with a drop-in (``sudo systemctl edit mariner3d``):
@@ -852,7 +852,7 @@ A script signs in like the page does, and keeps the cookie it is given:
    $ curl -s --cacert mariner.pem -b jar -H 'X-Mariner-Key: u3Jk...' \
          https://printer.local:5443/api/print_status
 
-``mariner.pem`` is Mariner's certificate, copied as :doc:`https` says.
+``mariner.pem`` is Meepearl's certificate, copied as :doc:`https` says.
 The answer to signing in carries the key to send with every request from
 then on (``X-Mariner-Key``), and the token to send with those that change
 something (``X-CSRFToken``). Without both the cookie and the key the page's
@@ -860,5 +860,5 @@ addresses answer ``401`` with the code ``login_required``, or
 ``password_not_set`` when no password has been chosen yet. Other answers a
 script should expect: ``429`` ``too_many_attempts`` after wrong passwords,
 with the seconds to wait in ``Retry-After``; ``503`` ``state_unavailable``
-while Mariner cannot use its state directory; ``500`` ``state_not_written``
+while Meepearl cannot use its state directory; ``500`` ``state_not_written``
 when a password or a setting could not be kept there.

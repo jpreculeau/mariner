@@ -1,4 +1,4 @@
-"""Whether Mariner's public name is ready for access keys.
+"""Whether Meepearl's public name is ready for access keys.
 
 An access key needs the page to be open at the public name, with a
 certificate the browser accepts. What is looked at here is what the owner
@@ -59,11 +59,11 @@ def overview() -> Dict[str, Any]:
     if name is None:
         return {"name": None}
     addresses = certificate.addresses()
-    # As a browser would, at Mariner's own door: nothing leaves.
+    # As a browser would, at Meepearl's own door: nothing leaves.
     shown = internet_check.real_handshake("127.0.0.1", config.get_https_port(), name)
     return {
         "name": name,
-        # The port Mariner serves on: at home, no router changes it.
+        # The port Meepearl serves on: at home, no router changes it.
         "at_home": passkeys.origins()[-1],
         "leads": _leads(name, addresses),
         "this_computer": addresses[0] if addresses else None,

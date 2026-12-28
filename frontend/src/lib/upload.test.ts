@@ -117,7 +117,7 @@ describe("sending a file", () => {
   });
 
   it("says a file is too large when the web server itself refused it", async () => {
-    // Past the limit the web server answers before Mariner does, in plain
+    // Past the limit the web server answers before Meepearl does, in plain
     // text.
     FakeXhr.answers = [{ status: 413, body: "Request Entity Too Large" }];
 
@@ -226,7 +226,7 @@ describe("sending a file", () => {
     expect(seen[0]).toBeLessThan(1);
   });
 
-  it("says that Mariner could not be reached when the connection drops", async () => {
+  it("says that Meepearl could not be reached when the connection drops", async () => {
     FakeXhr.answers = [{ status: 0, fails: true }];
 
     const failure = await api.uploadFile(file()).catch((error) => error);
@@ -271,10 +271,10 @@ describe("giving up on a file being sent", () => {
   });
 });
 
-describe("asking Mariner", () => {
+describe("asking Meepearl", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("says that Mariner could not be reached when the request fails", async () => {
+  it("says that Meepearl could not be reached when the request fails", async () => {
     // What a browser throws is in its own words and language.
     globalThis.fetch = vi
       .fn()

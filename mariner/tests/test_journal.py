@@ -1,4 +1,4 @@
-"""What Mariner remembers of who signed in, and who tried."""
+"""What Meepearl remembers of who signed in, and who tried."""
 
 import errno
 import json

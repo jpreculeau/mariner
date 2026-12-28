@@ -1,4 +1,4 @@
-"""The certificate Mariner's page is served with."""
+"""The certificate Meepearl's page is served with."""
 
 import os
 import shutil
@@ -74,8 +74,8 @@ class CertificateTest(TestCase):
         ).stdout
 
     def test_a_key_of_the_owner_s_under_a_password_is_not_asked_for(self) -> None:
-        # Nobody is there to type it when Mariner starts: said in the
-        # log, and the page served with a certificate of Mariner's own.
+        # Nobody is there to type it when Meepearl starts: said in the
+        # log, and the page served with a certificate of Meepearl's own.
         own = self.folder / "own"
         own.mkdir()
         cert, key = str(own / "c.pem"), str(own / "k.pem")

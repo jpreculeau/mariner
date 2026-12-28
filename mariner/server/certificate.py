@@ -1,9 +1,9 @@
-"""The certificate Mariner's page is served with.
+"""The certificate Meepearl's page is served with.
 
 The owner's own when the configuration names one. Otherwise one that
-Mariner makes for itself and keeps: no authority vouches for it, so a
+Meepearl makes for itself and keeps: no authority vouches for it, so a
 browser warns the first time, but what goes between the browser and
-Mariner (the password to begin with) is no longer readable by whoever
+Meepearl (the password to begin with) is no longer readable by whoever
 shares the network.
 
 Made with the ``openssl`` command of the system: nothing of Python's
@@ -97,7 +97,7 @@ def _usable(certificate: Path, key: Path) -> bool:
 
 
 def self_signed(folder: Path) -> Optional[Tuple[str, str]]:
-    """The certificate and key Mariner made for itself in *folder*.
+    """The certificate and key Meepearl made for itself in *folder*.
 
     Made if there is none that can be used; kept otherwise, so that a
     browser told to trust it is not asked again. None when it cannot be
@@ -109,7 +109,7 @@ def self_signed(folder: Path) -> Optional[Tuple[str, str]]:
     if shutil.which("openssl") is None:
         logger.warning(
             "The openssl command is not installed: no certificate can be "
-            "made, and Mariner's page is served without HTTPS"
+            "made, and Meepearl's page is served without HTTPS"
         )
         return None
     if certificate.exists() or key.exists():
@@ -142,7 +142,7 @@ def self_signed(folder: Path) -> Optional[Tuple[str, str]]:
                 "-days",
                 str(_LASTS_DAYS),
                 "-subj",
-                "/CN=Mariner",
+                "/CN=Meepearl",
                 "-addext",
                 "subjectAltName=" + ",".join(_names()),
                 "-addext",
@@ -170,7 +170,7 @@ def self_signed(folder: Path) -> Optional[Tuple[str, str]]:
     except OSError as error:
         logger.warning("The certificate could not be kept: %s", error)
         return None
-    logger.info("Made a certificate for Mariner's page in %s", folder)
+    logger.info("Made a certificate for Meepearl's page in %s", folder)
     return str(certificate), str(key)
 
 
@@ -178,7 +178,7 @@ def in_use(folder: Optional[Path] = None) -> Optional[Tuple[str, str]]:
     """The certificate and key to serve the page with, if it is to be.
 
     None when HTTPS is switched off, or when there is no way to have a
-    certificate. One Mariner makes is kept in *folder*: by default with
+    certificate. One Meepearl makes is kept in *folder*: by default with
     what else it keeps.
     """
     if not config.get_https_enabled():
@@ -194,7 +194,7 @@ def in_use(folder: Optional[Path] = None) -> Optional[Tuple[str, str]]:
             )
             logger.error(
                 "The certificate named in the configuration (%s, with its "
-                "key %s) cannot be used: %s.%s Mariner serves its page with a "
+                "key %s) cannot be used: %s.%s Meepearl serves its page with a "
                 "certificate of its own instead",
                 own_certificate,
                 own_key,

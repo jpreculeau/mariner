@@ -76,7 +76,7 @@ describe("ThemeSwitcher", () => {
   it("says that it has no tie with the brands", async () => {
     render(<ThemeSwitcher />);
     fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
-    expect(await screen.findByText(/no tie with Mariner/)).toBeInTheDocument();
+    expect(await screen.findByText(/no tie with Meepearl/)).toBeInTheDocument();
   });
 
   it("follows the printer, until another is chosen", async () => {

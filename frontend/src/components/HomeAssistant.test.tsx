@@ -556,7 +556,7 @@ describe("HomeAssistant", () => {
   it("says when prints are not followed", async () => {
     draw({ ...none, prints_followed: false });
     expect(
-      await screen.findByText(/Mariner does not follow prints/),
+      await screen.findByText(/Meepearl does not follow prints/),
     ).toBeInTheDocument();
   });
 

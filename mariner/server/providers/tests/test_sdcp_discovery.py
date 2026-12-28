@@ -27,7 +27,7 @@ class DiscoveryProtocolTest(TestCase):
         self.service = Mock()
         self.service.build_discovery_response.return_value = {
             "Id": "brand-id",
-            "Data": {"Name": "Mariner", "MainboardIP": "192.168.1.9"},
+            "Data": {"Name": "Meepearl", "MainboardIP": "192.168.1.9"},
         }
         self.protocol = _DiscoveryProtocol(self.service)
         self.transport = Mock()

@@ -24,7 +24,7 @@ vi.mock("@tanstack/react-query", async (original) => {
   return { ...real, QueryClient: Recorded };
 });
 
-/** The page once Mariner has said that it is signed in. */
+/** The page once Meepearl has said that it is signed in. */
 async function shown() {
   const rendered = render(<App />);
   await screen.findByRole("navigation");
@@ -75,7 +75,7 @@ describe("App", () => {
       signed_in: false,
     });
     render(<App />);
-    await screen.findByRole("heading", { name: "Sign in to Mariner" });
+    await screen.findByRole("heading", { name: "Sign in to Meepearl" });
     const event = new Event("drop", { bubbles: true, cancelable: true });
     Object.defineProperty(event, "dataTransfer", {
       value: { types: ["Files"] },
@@ -85,7 +85,7 @@ describe("App", () => {
   });
 
   it("on the files page a file dropped beside the list is held", async () => {
-    // Kept for the page whole: the browser would open it in place of Mariner.
+    // Kept for the page whole: the browser would open it in place of Meepearl.
     vi.mocked(api.listFiles).mockResolvedValue({ directories: [], files: [] });
     const upload = vi.spyOn(api, "uploadFile").mockResolvedValue();
     window.history.pushState({}, "", "/files");
@@ -141,7 +141,7 @@ describe("App", () => {
     expect(
       screen.getByRole("link", { name: "Back to the home page" }),
     ).toHaveAttribute("href", "/");
-    expect(document.title).toBe("Page not found · Mariner");
+    expect(document.title).toBe("Page not found · Meepearl");
   });
 
   it("puts focus in the content when another page is shown", async () => {
@@ -152,7 +152,7 @@ describe("App", () => {
     fireEvent.click(files);
 
     await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
-    expect(document.title).toBe("Files · Mariner");
+    expect(document.title).toBe("Files · Meepearl");
   });
 
   it("leaves focus on the tab of the settings that is opened", async () => {

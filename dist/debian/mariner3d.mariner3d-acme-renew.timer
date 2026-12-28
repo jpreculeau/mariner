@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily look at the certificate of Mariner's public name
+Description=Daily look at the certificate of Meepearl's public name
 
 [Timer]
 OnCalendar=daily

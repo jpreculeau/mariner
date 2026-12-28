@@ -1,12 +1,12 @@
 Référence des commandes
 =======================
 
-Mariner est livré avec deux programmes que vous tapez dans un terminal.
-``mariner`` est le programme lui-même : sans rien après lui, il démarre Mariner ;
+Meepearl est livré avec deux programmes que vous tapez dans un terminal.
+``mariner`` est le programme lui-même : sans rien après lui, il démarre Meepearl ;
 avec un mot après lui, il définit ou efface le mot de passe, le code à usage
 unique ou les clés d'accès, ou regarde ce qu'il reste à faire pour être joint
 depuis Internet. ``mariner3d-setup-pi`` est le script d'installation livré avec
-le paquet : il prépare le Raspberry Pi, demande le mot de passe, démarre Mariner
+le paquet : il prépare le Raspberry Pi, demande le mot de passe, démarre Meepearl
 et, sur demande, obtient un certificat ou met un pare-feu en place. Cette page
 liste chaque commande et chaque option des deux, dit ce que chacune fait et
 renvoie à la page qui explique le sujet.
@@ -28,15 +28,15 @@ Les commandes
    * - Commande
      - Ce qu'elle fait
    * - ``mariner``
-     - Démarre Mariner et reste en marche. C'est ce que fait le service : le
+     - Démarre Meepearl et reste en marche. C'est ce que fait le service : le
        service du paquet lance ``/usr/bin/mariner`` sous le compte nommé
        ``mariner``, et le relance quand il s'arrête. Vous le lancez rarement
        vous-même.
    * - ``mariner set-password``
-     - Choisit le mot de passe de Mariner, tapé dans ce terminal. Voir :ref:`Choisir le mot de passe`.
+     - Choisit le mot de passe de Meepearl, tapé dans ce terminal. Voir :ref:`Choisir le mot de passe`.
    * - ``mariner reset-password``
      - Efface un mot de passe perdu. Tant qu'un nouveau n'est pas choisi, la
-       première personne qui ouvre la page de Mariner le choisit. Voir :ref:`Un mot de passe perdu`.
+       première personne qui ouvre la page de Meepearl le choisit. Voir :ref:`Un mot de passe perdu`.
    * - ``mariner set-code``
      - Met en place le code à usage unique qui est demandé, en plus du mot de
        passe, pour se connecter depuis Internet. Voir :ref:`Le code à usage unique`.
@@ -59,14 +59,14 @@ d'accès sont pour celui qui a le Raspberry Pi sous la main. Lancées avec
 service garde ses données (``/var/lib/mariner``, sauf si les réglages en
 désignent un autre : voir :doc:`la référence de la configuration
 <configuration>`), quel que soit le compte qui les a tapées. Lancées par un autre
-compte, sans ``sudo``, elles agissent sur le dossier qu'utilise le Mariner propre
+compte, sans ``sudo``, elles agissent sur le dossier qu'utilise le Meepearl propre
 à ce compte : le dossier que désignent les réglages et, là où il ne peut pas être
 créé, ``~/.mariner/state`` dans le dossier personnel de ce compte. Pour le
 service installé, utilisez ``sudo``. Si une commande ne peut pas lire le
 dossier, ou ne peut pas y écrire, elle le dit, dit si ``sudo`` aiderait, et ne
 change rien.
 
-Aucune n'a besoin que Mariner soit en marche, et aucune ne le démarre. Avant de
+Aucune n'a besoin que Meepearl soit en marche, et aucune ne le démarre. Avant de
 faire quoi que ce soit, chacune dit quels fichiers de réglages elle a écartés,
 s'il y en a (voir :doc:`la référence de la configuration <configuration>`).
 
@@ -74,22 +74,22 @@ Ce que chaque commande demande et fait
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``mariner set-password``
-   Demande « New password for Mariner: » (nouveau mot de passe pour Mariner) et
+   Demande « New password for Meepearl: » (nouveau mot de passe pour Meepearl) et
    « Again: » (encore une fois). Rien ne s'affiche pendant que vous tapez. Le mot
    de passe compte au moins 14 caractères ; si les deux saisies ne sont pas
    identiques, ou si le mot de passe n'est pas permis, la commande le dit et ne
    change rien. Une fois le mot de passe gardé, chaque navigateur qui était
    connecté doit se connecter de nouveau. Si un ancien mot de passe reste dans un
-   dossier que Mariner ne lit plus, il est supprimé lui aussi. Quand le service
+   dossier que Meepearl ne lit plus, il est supprimé lui aussi. Quand le service
    n'a pas encore de dossier, la commande renvoie à ``sudo mariner3d-setup-pi
    --only password``, qui crée le dossier et demande le mot de passe.
 
 ``mariner reset-password``
-   Ne demande rien. Supprime le mot de passe de tous les dossiers où Mariner peut
+   Ne demande rien. Supprime le mot de passe de tous les dossiers où Meepearl peut
    le garder, et met fin aux sessions ouvertes. Le prochain visiteur de la page de
-   Mariner choisit un nouveau mot de passe ; vous pouvez aussi lancer
+   Meepearl choisit un nouveau mot de passe ; vous pouvez aussi lancer
    ``mariner set-password``.
-   Une ligne est ajoutée au journal des connexions de Mariner.
+   Une ligne est ajoutée au journal des connexions de Meepearl.
 
 ``mariner set-code``
    Affiche une clé, et une adresse, à donner à une application qui fabrique des
@@ -102,7 +102,7 @@ Ce que chaque commande demande et fait
 
 ``mariner reset-code``
    Ne demande rien. Supprime le code à usage unique de tous les dossiers où
-   Mariner peut le garder, et ajoute une ligne au journal des connexions.
+   Meepearl peut le garder, et ajoute une ligne au journal des connexions.
 
 ``mariner reset-passkeys``
    Ne demande rien. Supprime les clés d'accès, puis le réglage qui n'accepte que
@@ -137,7 +137,7 @@ Ce sont les fichiers, dans le dossier décrit plus haut, que les commandes
    * - ``password``
      - Écrit par ``set-password`` ; supprimé par ``reset-password``.
    * - ``session.key``
-     - Supprimé par ``set-password`` et ``reset-password`` : Mariner en fabrique
+     - Supprimé par ``set-password`` et ``reset-password`` : Meepearl en fabrique
        un nouveau à son prochain démarrage, si bien que toutes les sessions
        ouvertes prennent fin.
    * - ``one-time-code``
@@ -170,8 +170,8 @@ relancé à tout moment : ce qui est déjà fait est laissé tel quel. Voir :re
 en place automatique` pour sa place dans l'installation.
 
 Sans ``--only``, il met en place le disque USB et le port série, puis demande le mot de
-passe de Mariner (au moins 14 caractères, tapés deux fois, non affichés) et
-démarre Mariner. Cela demande un terminal : quand la commande est donnée à
+passe de Meepearl (au moins 14 caractères, tapés deux fois, non affichés) et
+démarre Meepearl. Cela demande un terminal : quand la commande est donnée à
 ``ssh``, ajoutez ``-t``. Le certificat et le pare-feu ne sont jamais faits sans
 être demandés avec ``--only``.
 
@@ -240,11 +240,11 @@ Les parties
      - Met en place le disque USB que voit l'imprimante et le port série. Un
        redémarrage est nécessaire ensuite. Voir :ref:`Mise en place automatique`.
    * - ``password``
-     - Demande le mot de passe de Mariner (il n'est pas redemandé une fois
-       choisi), puis démarre Mariner et donne l'adresse à ouvrir.
+     - Demande le mot de passe de Meepearl (il n'est pas redemandé une fois
+       choisi), puis démarre Meepearl et donne l'adresse à ouvrir.
    * - ``certificate``
      - Obtient un certificat de Let's Encrypt pour le nom donné avec
-       ``--domain``, le met dans la page de Mariner et le renouvelle tout seul.
+       ``--domain``, le met dans la page de Meepearl et le renouvelle tout seul.
        Fait seulement sur demande, une fois le mot de passe choisi. Voir :ref:`Un certificat de Let's Encrypt`.
    * - ``firewall``
      - Met en place un pare-feu pour Internet, à l'essai pendant 5 minutes : il se

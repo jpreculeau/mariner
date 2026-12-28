@@ -45,7 +45,7 @@ function useResins() {
     return done;
   };
 
-  // The one picked is shown at once. Of several picked while Mariner is
+  // The one picked is shown at once. Of several picked while Meepearl is
   // answering, the last one is sent.
   const [picked, setPicked] = useState<{ name: string | null } | null>(null);
   const toSend = useRef<typeof picked>(null);

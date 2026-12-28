@@ -13,12 +13,12 @@ export interface GuidePage {
   sections: GuideSection[];
 }
 
-/** The guide is not there: Mariner is run from its sources, say. */
+/** The guide is not there: Meepearl is run from its sources, say. */
 export class NoGuide extends Error {}
 
 async function fetched(lang: Lang, file: string): Promise<Response> {
   const answer = await fetch(`/guide/${lang}/${file}`);
-  // For a file that is not there, Mariner answers with its own page.
+  // For a file that is not there, Meepearl answers with its own page.
   if (!answer.ok) throw new NoGuide();
   return answer;
 }

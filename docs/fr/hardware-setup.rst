@@ -11,9 +11,9 @@ sa carte microSD se prépare à la page suivante.
 
 * **USB** : c'est ainsi que l'imprimante reçoit ses fichiers. Le Raspberry Pi
   montre à l'imprimante un disque USB, un fichier nommé ``/piusb.bin`` que
-  Mariner remplit avec les fichiers à imprimer. L'imprimante les lit comme elle
+  Meepearl remplit avec les fichiers à imprimer. L'imprimante les lit comme elle
   le ferait sur une clé USB.
-* **Série** : c'est ainsi que Mariner parle à l'imprimante. Il envoie les
+* **Série** : c'est ainsi que Meepearl parle à l'imprimante. Il envoie les
   commandes (lancer une impression, la mettre en pause, la reprendre,
   l'annuler, etc.) et lit ce que l'imprimante répond. Sur le Raspberry Pi,
   c'est le port que le logiciel appelle ``/dev/serial0``, utilisé à la vitesse
@@ -120,7 +120,7 @@ Un guide extérieur
 
 Cet `article de blog
 <https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/>`_ (en anglais)
-est un guide extérieur, qui n'est pas maintenu avec Mariner. Il montre le même
+est un guide extérieur, qui n'est pas maintenu avec Meepearl. Il montre le même
 câblage en détail pour une Elegoo Mars Pro, et peut servir d'exemple pour une
 autre imprimante.
 

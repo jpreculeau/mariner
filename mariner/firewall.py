@@ -1,13 +1,13 @@
-"""Mariner's firewall: the text of the nftables table, from the settings.
+"""Meepearl's firewall: the text of the nftables table, from the settings.
 
-Only this table is Mariner's. From the addresses Mariner takes for local
+Only this table is Meepearl's. From the addresses Meepearl takes for local
 (see mariner.local_networks) everything is accepted, as before; from any
-other address, Mariner's HTTPS port alone.
+other address, Meepearl's HTTPS port alone.
 
 What is written into the table is read by ``ipaddress`` or is an ``int``,
 never a settings string as it stands: nothing the settings hold can add to
-the syntax of nft. The firewall may be stricter than Mariner, never looser:
-the network this computer has an address in over IPv6, which Mariner takes
+the syntax of nft. The firewall may be stricter than Meepearl, never looser:
+the network this computer has an address in over IPv6, which Meepearl takes
 for local, is left out.
 
     python -m mariner.firewall rules
@@ -16,7 +16,7 @@ for local, is left out.
     python -m mariner.firewall page
 
 ``page`` prints one line, the scheme and the port a browser on the local
-network is given: ``https PORT`` when Mariner serves its page over HTTPS,
+network is given: ``https PORT`` when Meepearl serves its page over HTTPS,
 ``http PORT`` when it does not, from the getters the server itself uses.
 
 ``check`` exits 0 when every entry of ``[internet] local_networks`` and
@@ -40,10 +40,10 @@ _USAGE = (
 )
 
 _HEADER = (
-    "# Mariner's firewall, made from Mariner's settings by",
-    "# /usr/lib/mariner3d/firewall-load. Only this table is Mariner's.",
-    "# From addresses Mariner takes for local: everything, as before.",
-    "# From any other address: Mariner's HTTPS port alone.",
+    "# Meepearl's firewall, made from Meepearl's settings by",
+    "# /usr/lib/mariner3d/firewall-load. Only this table is Meepearl's.",
+    "# From addresses Meepearl takes for local: everything, as before.",
+    "# From any other address: Meepearl's HTTPS port alone.",
     "table inet mariner3d",
     "delete table inet mariner3d",
     "table inet mariner3d {",
@@ -192,7 +192,7 @@ def page() -> str:
     """``https PORT`` or ``http PORT``: how a browser on the network is
     given the page. Raises what the settings raise.
 
-    Known limit: with HTTPS on, but no certificate Mariner can make and keep,
+    Known limit: with HTTPS on, but no certificate Meepearl can make and keep,
     the server serves the page without HTTPS while this gives the https
     address; the log of the service says so.
     """
@@ -207,7 +207,7 @@ def main(argv: Sequence[str]) -> int:
         try:
             line = page()
         except Exception as problem:
-            print(f"Mariner's settings cannot be read: {problem}", file=sys.stderr)
+            print(f"Meepearl's settings cannot be read: {problem}", file=sys.stderr)
             return 1
         print(line)
         return 0
@@ -215,7 +215,7 @@ def main(argv: Sequence[str]) -> int:
         try:
             text = rules()
         except Exception as problem:
-            print(f"Mariner's settings cannot be read: {problem}", file=sys.stderr)
+            print(f"Meepearl's settings cannot be read: {problem}", file=sys.stderr)
             return 1
         sys.stdout.write(text)
         return 0
@@ -223,7 +223,7 @@ def main(argv: Sequence[str]) -> int:
         try:
             found = unreadable()
         except Exception as problem:
-            print(f"Mariner's settings cannot be read: {problem}", file=sys.stderr)
+            print(f"Meepearl's settings cannot be read: {problem}", file=sys.stderr)
             return 1
         for line in found:
             print(line, file=sys.stderr)
@@ -232,7 +232,7 @@ def main(argv: Sequence[str]) -> int:
         try:
             return 0 if args[1:] and all(opens(one) for one in args[1:]) else 1
         except Exception as problem:
-            print(f"Mariner's settings cannot be read: {problem}", file=sys.stderr)
+            print(f"Meepearl's settings cannot be read: {problem}", file=sys.stderr)
             return 1
     print(_USAGE, file=sys.stderr)
     return 2

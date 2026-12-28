@@ -1,4 +1,4 @@
-"""Translation layer between SDCP concepts and Mariner's printer/file code.
+"""Translation layer between SDCP concepts and Meepearl's printer/file code.
 
 Everything in here is blocking (serial I/O, filesystem walks). The asyncio
 service calls it through an executor so the event loop keeps serving the
@@ -68,8 +68,8 @@ OPTIONAL_DEVICES: Dict[str, str] = {
     "rotate_motor": "RotateMotorStatus",
 }
 
-# Mariner's printer state maps onto an SDCP top-level status plus a printing
-# sub-status. Mariner cannot see the lift/drop phases the protocol models, so
+# Meepearl's printer state maps onto an SDCP top-level status plus a printing
+# sub-status. Meepearl cannot see the lift/drop phases the protocol models, so
 # an active print always reports EXPOSURING.
 _STATE_MAP: Dict[PrinterState, Tuple[int, int]] = {
     PrinterState.IDLE: (
@@ -98,7 +98,7 @@ _STATE_MAP: Dict[PrinterState, Tuple[int, int]] = {
 def strip_storage_prefix(path: str) -> str:
     """Drop the ``/local/`` or ``/usb/`` prefix SDCP uses for storage roots.
 
-    Mariner has a single files directory, so both roots resolve to it.
+    Meepearl has a single files directory, so both roots resolve to it.
     """
     value = path or ""
     if not has_control_character(value):
@@ -239,7 +239,7 @@ class PrinterBridge:
             "MaximumVideoStreamAllowed": 0,
             "NetworkStatus": "eth",
             "UsbDiskStatus": 1,
-            # Mariner proxies files and print control but has no camera.
+            # Meepearl proxies files and print control but has no camera.
             "Capabilities": ["FILE_TRANSFER", "PRINT_CONTROL"],
             "SupportFileType": [
                 ext.lstrip(".").upper() for ext in printed_extensions()
@@ -255,7 +255,7 @@ class PrinterBridge:
         }
 
     def printer_name(self) -> str:
-        return config.get_printer_display_name() or "Mariner"
+        return config.get_printer_display_name() or "Meepearl"
 
     def firmware_version(self) -> str:
         """The board's real firmware version, e.g. ``V4.5.0_1.0_e13_LCDE1``.
@@ -307,7 +307,7 @@ class PrinterBridge:
     def _devices_status(self) -> Dict[str, int]:
         """The device self-check report.
 
-        Mariner cannot read any of these sensors over the ChiTu serial link,
+        Meepearl cannot read any of these sensors over the ChiTu serial link,
         so this reports "no fault detected" rather than inventing failures.
         Hardware that is not fitted is omitted instead of being reported as
         0, which the protocol defines as disconnected and clients surface as
@@ -558,7 +558,7 @@ class PrinterBridge:
 
         ChituManager draws every entry of the "/" listing as a storage card
         and opens it by name, so files listed here show up as storages that
-        open empty. Mariner has one files directory, offered as the internal
+        open empty. Meepearl has one files directory, offered as the internal
         storage.
         """
         try:

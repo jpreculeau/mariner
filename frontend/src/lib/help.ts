@@ -2,7 +2,7 @@ import { ApiError } from "@/lib/api";
 import { en } from "@/lib/i18n/en";
 
 /**
- * Where something is told in the guide that Mariner carries with it: a page
+ * Where something is told in the guide that Meepearl carries with it: a page
  * of the documentation, and a place in it. The places are the same in every
  * language: labels written in the pages (`.. _help-files:`), and for what
  * goes wrong the code of the error (see docs/_guide/guide.py). That each of

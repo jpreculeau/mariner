@@ -186,7 +186,7 @@ class FollowerTest(TestCase):
         self._pass(30)
         learnt = [((1440, 2560), (68.04, 120.96))]
         expect(store.screens_printed_on()).to_equal(learnt)
-        # Kept: Mariner starts again, and the file may be gone by then.
+        # Kept: Meepearl starts again, and the file may be gone by then.
         forget_recorder()
         expect(none_throws(recorder()).store.screens_printed_on()).to_equal(learnt)
 

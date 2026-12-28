@@ -295,7 +295,7 @@ def is_macos_companion(path: Union[str, Path]) -> bool:
 # How many folders deep a folder may be made. Far more than sorting models
 # calls for.
 MAX_FOLDER_DEPTH = 16
-# How many folders deep a walk goes. Mariner makes none that deep, but the
+# How many folders deep a walk goes. Meepearl makes none that deep, but the
 # drive can hold some made before the limit, or by other means.
 MAX_WALK_DEPTH = 64
 

@@ -1,13 +1,13 @@
-"""The access keys (passkeys) Mariner knows, and where they can be made.
+"""The access keys (passkeys) Meepearl knows, and where they can be made.
 
-What a phone or a computer made for this Mariner is kept here: its
+What a phone or a computer made for this Meepearl is kept here: its
 identifier and its public key, never anything that could sign. Checking
 what a browser sends is ``mariner.webauthn``; the routes are in
 ``mariner.server.auth``.
 
 A browser makes an access key for a NAME that it holds a trusted
 certificate for, never for an IP address: so none is made unless
-Mariner has a public name (``[internet] public_name``) and the page is
+Meepearl has a public name (``[internet] public_name``) and the page is
 opened at it.
 """
 
@@ -98,7 +98,7 @@ class Refused(Exception):
 
 
 def possible() -> bool:
-    """Whether access keys can be made at all: Mariner has a public name."""
+    """Whether access keys can be made at all: Meepearl has a public name."""
     return config.get_public_name() is not None
 
 
@@ -111,7 +111,7 @@ def origins() -> List[str]:
     """The addresses the page may be at when a key is made.
 
     The public port is the one the router listens on, the other the one
-    Mariner serves on: the page is opened at either. 443 is the browser's
+    Meepearl serves on: the page is opened at either. 443 is the browser's
     own and is not written.
     """
     name = rp_id()
@@ -137,7 +137,7 @@ def usable_here(host: Optional[str]) -> bool:
     """Whether the page is opened at the public name.
 
     By the name alone. The port that comes with it is what the router or
-    the relay in front of Mariner passes on, which need not be the one the
+    the relay in front of Meepearl passes on, which need not be the one the
     browser used: held to ``origins()`` here, keys would no longer be
     offered behind some of them. This decides only what is offered: what a
     browser signs is held to ``origins()`` when a key is made or used.
@@ -441,7 +441,7 @@ def clean_name(given: str) -> str:
         raise Refused(
             "passkey_name_invalid",
             f"Give a name of at most {NAME_AT_MOST} characters, on one line, "
-            "with no character that cannot be seen or that this Mariner "
+            "with no character that cannot be seen or that this Meepearl "
             "does not know.",
             400,
         )
@@ -452,7 +452,7 @@ def _keep(
     user: str, keys: List[Dict[str, Any]], record: Optional[Mapping[str, Any]] = None
 ) -> None:
     """Write the keys. What else the *record* held stays as it was: a
-    newer Mariner may keep more in it than this one knows of."""
+    newer Meepearl may keep more in it than this one knows of."""
     with state.keeping():
         state.write(
             webauthn.KEPT_AS,
@@ -689,7 +689,7 @@ def signed_with(
             if not same:
                 raise Refused(
                     "passkey_wrong_user",
-                    "This access key is not for this Mariner.",
+                    "This access key is not for this Meepearl.",
                     401,
                 )
         try:

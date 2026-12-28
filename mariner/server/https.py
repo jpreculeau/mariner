@@ -1,6 +1,6 @@
 """What is answered in the clear once the page is served over HTTPS.
 
-Mariner goes on listening in the clear: slicers speak nothing else, and
+Meepearl goes on listening in the clear: slicers speak nothing else, and
 an address typed without ``https://`` must lead somewhere. But nothing
 of the page's own is answered there: the page is sent on to HTTPS, and
 its addresses (the password, the session, commands to the printer) are
@@ -19,7 +19,7 @@ _USUAL_PORT = 443
 
 
 def address(host: str, port: int) -> Optional[str]:
-    """Where Mariner's page is over HTTPS, for who reached it at *host*.
+    """Where Meepearl's page is over HTTPS, for who reached it at *host*.
 
     None when *host*, the ``Host`` header of a request, is not one.
     """
@@ -47,7 +47,7 @@ def refusal(host: str, port: int) -> Dict[str, str]:
     body = {
         "code": "https_required",
         "title": "HTTPS Required",
-        "description": "Mariner's page is served over HTTPS, and answers "
+        "description": "Meepearl's page is served over HTTPS, and answers "
         "nothing of its own in the clear"
         + (f": use {where} instead." if where else "."),
     }

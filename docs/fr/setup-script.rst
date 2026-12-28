@@ -2,7 +2,7 @@ Lancer le script d'installation
 ===============================
 
 À la fin de cette page, le Raspberry Pi montrera à l'imprimante un disque USB,
-se servira de son port série pour parler à l'imprimante, et Mariner tournera avec
+se servira de son port série pour parler à l'imprimante, et Meepearl tournera avec
 le mot de passe que vous avez choisi. Le paquet contient un script,
 ``mariner3d-setup-pi``, qui fait tout cela ; la fin de cette page donne les
 mêmes étapes à la main.
@@ -52,9 +52,9 @@ cet ordre :
    d'utiliser son port série comme console. Il choisit les bons fichiers pour un
    Raspberry Pi ou pour Armbian, et le bon dossier de démarrage (``/boot/firmware``
    ou ``/boot``) ; sur un Raspberry Pi 3A+, il utilise le mode périphérique.
-#. **Le mot de passe.** Il demande le mot de passe de Mariner, deux fois : au moins
+#. **Le mot de passe.** Il demande le mot de passe de Meepearl, deux fois : au moins
    14 caractères, non affichés pendant la frappe.
-#. **Le démarrage.** Il démarre Mariner, et l'active à chaque démarrage du
+#. **Le démarrage.** Il démarre Meepearl, et l'active à chaque démarrage du
    Raspberry Pi. Il donne ensuite l'adresse à ouvrir.
 
 Il écrit une ligne pour chaque chose qu'il fait. Voici des exemples des premières
@@ -82,12 +82,12 @@ Puis le mot de passe :
 
 .. code-block:: console
 
-   [mariner-setup] Choose Mariner's password: at least 14 characters, typed twice, not shown.
-   New password for Mariner:
+   [mariner-setup] Choose Meepearl's password: at least 14 characters, typed twice, not shown.
+   New password for Meepearl:
    Again:
 
-Le mot de passe est tapé auprès de Mariner lui-même : il ne passe pas par le
-script. Mariner indique ensuite que le mot de passe est défini, et que chaque
+Le mot de passe est tapé auprès de Meepearl lui-même : il ne passe pas par le
+script. Meepearl indique ensuite que le mot de passe est défini, et que chaque
 navigateur qui était connecté doit se reconnecter :
 
 .. code-block:: console
@@ -100,13 +100,13 @@ avant la fin. Le script se termine par ces deux lignes :
 
 .. code-block:: console
 
-   Mariner is running: open <address> from a computer or phone on this network (the browser warns once about the certificate) and sign in with the password you chose.
+   Meepearl is running: open <address> from a computer or phone on this network (the browser warns once about the certificate) and sign in with the password you chose.
    Reboot to apply the boot-time changes: sudo reboot
 
 La première tient sur une seule ligne : elle rappelle l'avertissement du navigateur,
 et le mot de passe avec lequel se connecter. ``<address>`` est l'adresse de la page :
 ``https://<name>.local:5443/``, avec le nom d'hôte du Raspberry Pi, celui que vous avez donné
-dans Raspberry Pi Imager. Le script prend le port dans les réglages de Mariner :
+dans Raspberry Pi Imager. Le script prend le port dans les réglages de Meepearl :
 il affiche donc celui que vous avez réglé. La même adresse en ``http``, avec le
 port 5000 (``http://<name>.local:5000/``), renvoie le navigateur vers elle. La
 page suivante l'ouvre.
@@ -123,7 +123,7 @@ démarrage. Redémarrez-le :
 
 La session ``ssh`` se ferme. Attendez une minute ou deux, puis ouvrez une nouvelle
 session avec la même commande ``ssh`` qu'avant. Une fois le Raspberry Pi revenu,
-l'imprimante voit le disque, et Mariner tourne.
+l'imprimante voit le disque, et Meepearl tourne.
 
 Une simulation
 ~~~~~~~~~~~~~~
@@ -196,14 +196,14 @@ Les parties pour Internet
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Deux autres parties ne sont faites que si vous les demandez avec ``--only``, et
-seulement une fois le mot de passe choisi. Aucune n'est nécessaire pour utiliser Mariner chez
+seulement une fois le mot de passe choisi. Aucune n'est nécessaire pour utiliser Meepearl chez
 vous.
 
 * ``--only certificate`` obtient un certificat de Let's Encrypt pour le nom par
-  lequel vous joignez Mariner depuis Internet, sur Debian 13 (trixie) ou sur
+  lequel vous joignez Meepearl depuis Internet, sur Debian 13 (trixie) ou sur
   une version de Raspberry Pi OS qui en est issue. Voir :ref:`Un certificat de Let's Encrypt`.
 * ``--only firewall`` met un pare-feu sur ce Raspberry Pi pour Internet : depuis
-  les adresses qui ne sont pas locales, seule la page de Mariner répond. Il est mis
+  les adresses qui ne sont pas locales, seule la page de Meepearl répond. Il est mis
   en place pendant 5 minutes, à titre d'essai, puis gardé avec
   ``--only firewall --confirm`` depuis une nouvelle session ssh. Voir :ref:`Un pare-feu pour Internet`.
 
@@ -228,7 +228,7 @@ foi si elles diffèrent.
 Configuration du gadget USB
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Pour que l'imprimante voie les fichiers envoyés à Mariner, il faut configurer le
+Pour que l'imprimante voie les fichiers envoyés à Meepearl, il faut configurer le
 `pilote USB Gadget <https://www.kernel.org/doc/html/latest/driver-api/usb/gadget.html>`_
 en périphérique de stockage de masse (*Mass Storage*). Cette section vous guide
 dans cette étape.
@@ -370,10 +370,10 @@ le service ``serial-getty@<name>.service`` de ce port, à la place de celui ci-d
 Le mot de passe et le démarrage
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Mariner garde son mot de passe dans un dossier à lui, et il se choisit avant le
-premier démarrage de Mariner : sinon, la première personne qui ouvre la page le
+Meepearl garde son mot de passe dans un dossier à lui, et il se choisit avant le
+premier démarrage de Meepearl : sinon, la première personne qui ouvre la page le
 choisirait. Créez le dossier s'il n'existe pas encore, choisissez le mot de passe
-(au moins 14 caractères, tapés deux fois, non affichés), puis démarrez Mariner et
+(au moins 14 caractères, tapés deux fois, non affichés), puis démarrez Meepearl et
 activez-le à chaque démarrage du Raspberry Pi :
 
 .. code-block:: console

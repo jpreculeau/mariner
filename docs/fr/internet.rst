@@ -1,7 +1,7 @@
 Réseau local et Internet
 ========================
 
-Mariner est fait pour le réseau d'une maison ou d'un atelier. S'il doit tout de
+Meepearl est fait pour le réseau d'une maison ou d'un atelier. S'il doit tout de
 même être joint depuis Internet, par un port que votre box Internet (le routeur)
 redirige vers lui, une partie de ce qu'il fait reste réservée au réseau local.
 
@@ -9,7 +9,7 @@ redirige vers lui, une partie de ce qu'il fait reste réservée au réseau local
 
    Être joignable depuis Internet est nouveau dans cette version, et n'a été
    essayé que sur peu d'installations. Un VPN reste le moyen le plus sûr de
-   joindre Mariner de l'extérieur. Si vous redirigez tout de même un port :
+   joindre Meepearl de l'extérieur. Si vous redirigez tout de même un port :
 
    - redirigez **le port HTTPS seul** (5443 sur le Raspberry Pi). Jamais le port
      en clair (5000), ni celui de SDCP (3030) : ils sont réservés au réseau
@@ -35,12 +35,12 @@ Ce qui est réservé au réseau local
 - **Le rapport de diagnostic** (``/api/diagnostics``), même une fois connecté : il
   dit ce que sont l'imprimante et l'ordinateur.
 - **Le lien avec Home Assistant** (``/api/home_assistant``), même une fois connecté :
-  il fait parler Mariner à un autre ordinateur. Le chauffage et la ventilation qui y sont
+  il fait parler Meepearl à un autre ordinateur. Le chauffage et la ventilation qui y sont
   configurés se commandent depuis la page d'accueil pour qui est connecté, depuis
   Internet aussi : y allumer le chauffage demande alors une confirmation (voir
   :doc:`home-assistant`).
 - **L'ajout et le retrait des caméras** (``/api/cameras/settings``), même une fois
-  connecté : Mariner interroge ensuite les adresses qu'on lui a données. Leurs images
+  connecté : Meepearl interroge ensuite les adresses qu'on lui a données. Leurs images
   sont montrées à qui est connecté, depuis Internet aussi (voir :doc:`cameras`).
 
 Depuis une adresse qui n'est pas locale, ces demandes reçoivent pour réponse
@@ -51,18 +51,18 @@ même réponse que sur le réseau local.
 
 Sur une installation faite avec le paquet ``.deb`` ou ``.rpm``, les boutons
 « Éteindre » et « Redémarrer » s'appuient sur ``polkit``, qui donne au compte
-sous lequel Mariner tourne le droit d'arrêter et de redémarrer le Raspberry Pi,
-et rien d'autre. Il est installé avec le paquet (le paquet de Mariner recommande
+sous lequel Meepearl tourne le droit d'arrêter et de redémarrer le Raspberry Pi,
+et rien d'autre. Il est installé avec le paquet (le paquet de Meepearl recommande
 ``polkitd``, au sens d'apt : il est installé avec lui, sauf si l'installation des
 paquets recommandés a été désactivée). Là où il
 manque, ou quand le Raspberry Pi n'accepte pas la commande, la page dit
-« L'ordinateur qui fait tourner Mariner n'a pas accepté la commande. » (Mariner
+« L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande. » (Meepearl
 n'a peut-être pas le droit de l'arrêter ni de le redémarrer) et le journal en
 donne la raison ; voir :doc:`troubleshooting`.
 
 Le Raspberry Pi s'arrête ou redémarre alors tout de suite : les autres sessions
 ouvertes sur lui, une connexion ssh comprise, sont fermées sans avertissement.
-Pour retirer ce droit à Mariner, créez le fichier
+Pour retirer ce droit à Meepearl, créez le fichier
 ``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` avec les lignes ci-dessous
 (``sudo nano /etc/polkit-1/rules.d/10-mariner3d-refused.rules``, collez-les,
 enregistrez). Il est lu avant la règle que livre le paquet, et les deux boutons
@@ -85,7 +85,7 @@ sont de nouveau refusés, aussitôt :
 Se connecter depuis Internet
 ----------------------------
 
-- **Le mot de passe ne se choisit pas depuis là.** Sur un Mariner qui n'en a pas
+- **Le mot de passe ne se choisit pas depuis là.** Sur un Meepearl qui n'en a pas
   encore, un visiteur venu d'Internet est refusé (``local_network_only``) :
   choisissez-le depuis le réseau local, ou avec ``sudo mariner set-password``.
 - **Une clé d'accès remplace le mot de passe et le code à usage unique.** Là où
@@ -132,7 +132,7 @@ Se connecter depuis Internet
   connexion depuis le réseau local continue comme avant, avec ses propres
   compteurs : un inconnu peut vous empêcher de vous connecter de l'extérieur
   pendant un moment, jamais chez vous. Ces compteurs sont oubliés au redémarrage
-  de Mariner.
+  de Meepearl.
 - **Un bon mot de passe avec un mauvais code est compté à part, et gardé.** Sauf
   si c'était vous (un code mal saisi, ou utilisé une seconde fois : un code ne
   sert qu'une fois), cela veut dire que quelqu'un a le mot de passe et cherche le
@@ -150,7 +150,7 @@ Se connecter depuis Internet
   elle l'est par vingt connexions échouées en une heure, plus haut). Téléphone
   perdu ou changé : voir :doc:`password-and-settings`.
 - **Clés d'accès seules depuis Internet.** Une case à cocher dans les réglages de
-  la page (**Réglages**, **Accès**, **Clés d'accès**) qui fait que Mariner refuse le mot de
+  la page (**Réglages**, **Accès**, **Clés d'accès**) qui fait que Meepearl refuse le mot de
   passe et le code à usage unique depuis Internet, quiconque les tape : seules
   les clés d'accès y connectent. Sur le réseau local, le mot de passe fonctionne
   toujours. Les navigateurs connectés depuis Internet avec le mot de passe et le
@@ -170,15 +170,15 @@ Son nom et son certificat
    public_port = 443
 
    [https]
-   # Copies that Mariner's account can read: see "A certificate of your own"
+   # Copies that Meepearl's account can read: see "A certificate of your own"
    # in the page about HTTPS.
    certificate = "/etc/mariner/printer.example.org.fullchain.pem"
    key = "/etc/mariner/printer.example.org.privkey.pem"
 
-Le commentaire de ce bloc dit : des copies que le compte de Mariner peut lire ;
+Le commentaire de ce bloc dit : des copies que le compte de Meepearl peut lire ;
 voir « Votre propre certificat » dans la page sur HTTPS.
 
-- ``public_name`` est le nom que Mariner a sur Internet. Mariner répond à ce nom
+- ``public_name`` est le nom que Meepearl a sur Internet. Meepearl répond à ce nom
   sans avoir à l'ajouter sous ``allowed_hosts``.
 - ``public_port`` est le port sur lequel la box écoute, quand ce n'est pas celui
   vers lequel elle transmet (443 à l'extérieur, 5443 sur le Raspberry Pi, par
@@ -187,31 +187,31 @@ voir « Votre propre certificat » dans la page sur HTTPS.
   vers ce port. Il fait aussi partie de l'adresse à laquelle les clés d'accès
   sont créées : avec ``public_port = 8443``, ouvrez la page à
   ``https://printer.example.org:8443`` pour ajouter une clé. Avec 443, le port ne
-  s'écrit pas. Le port sur lequel Mariner sert lui-même le HTTPS (``port`` sous
+  s'écrit pas. Le port sur lequel Meepearl sert lui-même le HTTPS (``port`` sous
   ``[https]``, 5443 sauf réglage, ce qui donne
   ``https://printer.example.org:5443``) convient aussi pour ajouter une clé, là
   où il est joignable. Une clé créée alors que la page était ouverte à ce nom,
   mais avec un autre port, est refusée, et la page dit « La clé d'accès a été créée à une autre
-  adresse que celle que Mariner attend : son nom public, avec le port réglé dans
+  adresse que celle que Meepearl attend : son nom public, avec le port réglé dans
   public_port. Ouvrez la page à cette adresse, ou réglez public_port, sous
-  [internet] dans la configuration de Mariner, sur le port qu'écoute le routeur,
-  redémarrez Mariner, puis recommencez. » Certaines box ne répondent pas à un
+  [internet] dans la configuration de Meepearl, sur le port qu'écoute le routeur,
+  redémarrez Meepearl, puis recommencez. » Certaines box ne répondent pas à un
   ordinateur de la maison qui appelle le nom public de la maison : depuis chez
   vous, l'adresse peut ne pas s'ouvrir même quand elle est juste, et la clé
   s'ajoute alors depuis l'extérieur de la maison (un téléphone en données
   mobiles, connecté avec le mot de passe et le code à usage unique, qu'il faut
-  configurer d'abord). Derrière un relais qui chiffre devant Mariner, les clés
+  configurer d'abord). Derrière un relais qui chiffre devant Meepearl, les clés
   sont créées et utilisées à l'adresse que le navigateur affiche, qui est celle
-  que fabrique ``public_port`` ; le relais doit transmettre à Mariner le nom
+  que fabrique ``public_port`` ; le relais doit transmettre à Meepearl le nom
   public tel que le navigateur l'a donné (``proxy_set_header Host $http_host;``
   pour nginx), sinon les clés ne sont pas proposées.
 - Le certificat d'un nom public vient d'une autorité (Let's Encrypt et ses
   semblables) et est renouvelé tous les deux mois environ par un programme prévu pour cela.
-  Mariner relit les deux fichiers à quelques secondes d'intervalle et prend un
+  Meepearl relit les deux fichiers à quelques secondes d'intervalle et prend un
   certificat renouvelé sans être redémarré : les pages qui sont ouvertes restent
   ouvertes. Une paire inutilisable (écrite à moitié, une clé qui n'est pas celle
   du certificat) est signalée une fois dans le journal, et celle qui est en
-  service est gardée. Le compte de Mariner doit pouvoir lire les deux fichiers :
+  service est gardée. Le compte de Meepearl doit pouvoir lire les deux fichiers :
   voir :doc:`la page HTTPS <https>`, « Votre propre certificat », pour ce que le
   programme habituel (certbot) laisse à faire de ce côté. Le script d'installation
   peut aussi en obtenir un et le renouveler tout seul : voir
@@ -221,8 +221,8 @@ Un certificat de Let's Encrypt
 ------------------------------
 
 Un certificat que les navigateurs acceptent sans avertissement, pour le nom par
-lequel vous joignez Mariner depuis Internet : c'est à cela qu'il sert. C'est
-facultatif. Sans lui, Mariner garde son propre certificat, qui fonctionne, avec
+lequel vous joignez Meepearl depuis Internet : c'est à cela qu'il sert. C'est
+facultatif. Sans lui, Meepearl garde son propre certificat, qui fonctionne, avec
 l'avertissement la première fois (voir :doc:`https`).
 
 **Ce qu'il vous faut**
@@ -230,13 +230,13 @@ l'avertissement la première fois (voir :doc:`https`).
 - un nom à vous (un domaine, ou un sous-domaine tel que
   ``printer.example.org``) dont le DNS est tenu chez BookMyName, ou chez un autre
   fournisseur que lego connaît (voir `Un autre fournisseur DNS`_). Pour joindre
-  Mariner depuis Internet, il a un enregistrement qui pointe vers l'adresse publique de
+  Meepearl depuis Internet, il a un enregistrement qui pointe vers l'adresse publique de
   votre domicile ; pour ne l'utiliser que chez vous, il n'en faut pas (voir
   :ref:`Ce qu'il faut pour une clé d'accès`). Garder cet
   enregistrement à jour quand l'adresse de votre domicile change n'est pas ce que
-  fait Mariner ;
+  fait Meepearl ;
 - Debian 13 (trixie), ou une version de Raspberry Pi OS qui en est issue ;
-- le mot de passe de Mariner déjà choisi (``sudo mariner3d-setup-pi``, ou
+- le mot de passe de Meepearl déjà choisi (``sudo mariner3d-setup-pi``, ou
   ``--only password``).
 
 **La commande**
@@ -273,7 +273,7 @@ terminal (par ssh, une session ordinaire en est un ; quand la commande est donn
 #. Elle fait d'abord un essai avec le service de test de Let's Encrypt. Prouver
    le nom par le DNS peut prendre jusqu'à dix minutes.
 #. Elle obtient le certificat, et le met dans ``/etc/mariner/tls``.
-#. Elle dit à Mariner de l'utiliser, et redémarre Mariner quand c'est nouveau.
+#. Elle dit à Meepearl de l'utiliser, et redémarre Meepearl quand c'est nouveau.
 #. Elle active le renouvellement quotidien.
 
 Si une étape échoue, le programme le dit et s'arrête. Ce qui a été fait avant
@@ -285,7 +285,7 @@ et sont redemandées (pour un autre fournisseur, les fichiers sont laissés tels
 quels). Pour les taper de nouveau plus tard, supprimez les deux fichiers de
 ``/etc/mariner3d-acme/credentials`` et lancez la commande : l'essai est refait
 aussitôt. Un essai ou un certificat qui n'a pas été obtenu ne met rien en place :
-Mariner garde le certificat qu'il avait, et les réglages du renouvellement sont
+Meepearl garde le certificat qu'il avait, et les réglages du renouvellement sont
 remis comme ils étaient (ou ne sont pas laissés du tout, quand il n'y en avait
 pas). Si un certificat pour ce nom, valable 30 jours au moins, est déjà en place,
 il n'est pas redemandé, sauf si l'identifiant ou le mot de passe est nouveau, ou
@@ -315,10 +315,10 @@ commande, pour un autre nom, ou pour vérifier que tout est en place.
      - Ce que lego garde (son compte, le certificat et sa clé), et
        ``last.log``. Root seulement.
    * - ``/etc/mariner/tls/``
-     - La copie que Mariner lit : ``fullchain.pem`` et ``privkey.pem``. Root, et
-       le compte de Mariner.
+     - La copie que Meepearl lit : ``fullchain.pem`` et ``privkey.pem``. Root, et
+       le compte de Meepearl.
    * - ``/etc/mariner/config.d/50-certificate.toml``
-     - Dit à Mariner d'utiliser cette paire, et règle ``public_name`` sur votre
+     - Dit à Meepearl d'utiliser cette paire, et règle ``public_name`` sur votre
        nom. Tout le monde peut le lire.
 
 **Renouvellement**
@@ -338,7 +338,7 @@ Pour renouveler à la main, et lire ce que le programme a dit :
    $ sudo systemctl start mariner3d-acme-renew.service
    $ journalctl -u mariner3d-acme-renew
 
-Mariner prend le certificat renouvelé sans être redémarré. Une copie de la
+Meepearl prend le certificat renouvelé sans être redémarré. Une copie de la
 dernière sortie de lego est gardée dans ``/var/lib/mariner3d-acme/last.log``. Si
 cela ne fonctionne pas, voir :doc:`troubleshooting`.
 
@@ -364,19 +364,19 @@ commande ci-dessus avec ``--dns-provider`` et le nom du fournisseur.
 Revenir en arrière
 ~~~~~~~~~~~~~~~~~~
 
-Pour que Mariner utilise de nouveau son propre certificat :
+Pour que Meepearl utilise de nouveau son propre certificat :
 
 .. code-block:: shell-session
 
    $ sudo mariner3d-setup-pi --only certificate --undo
 
-Cette commande n'accepte ni nom ni autre option. La page de Mariner utilise de nouveau son
+Cette commande n'accepte ni nom ni autre option. La page de Meepearl utilise de nouveau son
 propre certificat : les navigateurs avertissent de nouveau. Le certificat n'est
 plus renouvelé. Le nom public que la partie certificat avait réglé disparaît avec
 le fichier : se connecter avec une clé d'accès, ou depuis Internet par ce nom, ne
 fonctionne donc plus jusqu'à ce que la partie certificat soit relancée, ou que
 ``public_name`` soit écrit dans ``/etc/mariner/config.toml``. Si votre box
-redirige un port vers ce Raspberry Pi pour Mariner et que Mariner ne doit plus
+redirige un port vers ce Raspberry Pi pour Meepearl et que Meepearl ne doit plus
 être joint, retirez la règle de redirection. L'identifiant et le mot de passe du
 fournisseur DNS, les réglages et les certificats sont gardés : relancer la partie
 certificat les reprend.
@@ -389,9 +389,9 @@ certificat les reprend.
    $ sudo rm /etc/mariner/config.d/50-certificate.toml
    $ sudo systemctl try-restart mariner3d
 
-Le script ne redémarre Mariner que si ce fichier était là, et seulement s'il
+Le script ne redémarre Meepearl que si ce fichier était là, et seulement s'il
 tourne. À la main, le redémarrage n'est nécessaire que si le fichier était là ;
-``try-restart`` laisse Mariner tranquille quand il est arrêté, comme le fait le
+``try-restart`` laisse Meepearl tranquille quand il est arrêté, comme le fait le
 script.
 
 Ce fichier réglait aussi ``public_name`` : mettez-le dans
@@ -412,17 +412,17 @@ dans `Se connecter depuis Internet`_.
 Un pare-feu pour Internet
 -------------------------
 
-Mariner peut mettre sur le Raspberry Pi un pare-feu qui lui est propre. C'est une
+Meepearl peut mettre sur le Raspberry Pi un pare-feu qui lui est propre. C'est une
 table du pare-feu du système (nftables) : depuis les adresses locales (voir `Ce
 qui est local`_), sauf celles qui sont sous ``not_local``, tout se passe comme
-avant ; depuis toute autre adresse, seule la page HTTPS de Mariner répond. Le
+avant ; depuis toute autre adresse, seule la page HTTPS de Meepearl répond. Le
 pare-feu se règle sur l'adresse d'où vient une connexion, non sur le chemin
 qu'elle emprunte : un VPN qui donne des adresses privées (un réseau WireGuard en
 ``10.x``, ou les adresses IPv6 de Tailscale) obtient tout, comme chez soi, sauf
 si son réseau est sous ``[internet] not_local`` ; un VPN qui donne d'autres
-adresses (comme les ``100.x`` de Tailscale) n'obtient que la page de Mariner,
+adresses (comme les ``100.x`` de Tailscale) n'obtient que la page de Meepearl,
 sauf si son réseau est sous ``[internet] local_networks``.
-Pour ne donner que la page de Mariner à un réseau d'adresses privées (pour les
+Pour ne donner que la page de Meepearl à un réseau d'adresses privées (pour les
 adresses IPv6 de Tailscale : ``fd7a:115c:a1e0::/48``), mettez-le sous
 ``not_local``. Ainsi, une règle de la box qui redirige plus que prévu, ou une
 adresse du Raspberry Pi qui peut être jointe sans la box (en IPv6), ne montre
@@ -432,7 +432,7 @@ Il utilise la liste de `Ce qui est local`_ : les mêmes réseaux, avec ``[inter
 local_networks`` et ``not_local`` tels qu'ils sont. Il y a une différence. Les
 ordinateurs de la maison qui joignent le Raspberry Pi par son adresse IPv6
 d'Internet sont traités par le pare-feu comme Internet : ils obtiennent la page
-de Mariner, et tout le reste est refusé aussitôt (une connexion TCP est coupée
+de Meepearl, et tout le reste est refusé aussitôt (une connexion TCP est coupée
 net, toute autre demande reçoit la réponse « administratively prohibited »,
 c'est-à-dire « interdit par l'administration »), si bien que la plupart des
 programmes essaient aussitôt l'adresse locale.
@@ -459,17 +459,17 @@ refuse :
 - **Un autre gestionnaire de pare-feu.** Si ufw est activé, ou si firewalld
   tourne, il dit « Another firewall manager (ufw) is in charge on this
   computer », c'est-à-dire qu'un autre gestionnaire de pare-feu s'occupe de ce
-  Raspberry Pi, et vous demande d'y ajouter plutôt la règle de Mariner. Deux
+  Raspberry Pi, et vous demande d'y ajouter plutôt la règle de Meepearl. Deux
   programmes qui écrivent les règles se contrarieraient.
 - **Des réglages illisibles.** Une entrée de ``[internet] local_networks`` ou de
   ``not_local`` qui n'est ni une adresse ni un réseau est énumérée sous
-  « Mariner's settings cannot be used as they are » (les réglages de Mariner ne
+  « Meepearl's settings cannot be used as they are » (les réglages de Meepearl ne
   peuvent pas être utilisés tels quels), et le script s'arrête : le pare-feu
   l'écarterait. Écrivez chacune comme une adresse ou un réseau, tel que
   ``192.168.1.0/24``, dans ``/etc/mariner/config.toml`` (ou dans le fichier de
   ``/etc/mariner/config.d`` qui la contient).
-- **Des règles que nft refuse.** Il dit « nft refused Mariner's firewall
-  rules. » (nft a refusé les règles du pare-feu de Mariner).
+- **Des règles que nft refuse.** Il dit « nft refused Meepearl's firewall
+  rules. » (nft a refusé les règles du pare-feu de Meepearl).
 - **Une connexion ouverte en ce moment que le pare-feu limiterait.** Il dit
   « A connection is open from » (une connexion est ouverte depuis) une adresse,
   et « new connections from there would be refused » (les nouvelles connexions
@@ -480,7 +480,7 @@ refuse :
   ``[internet] local_networks`` dans ``/etc/mariner/config.toml``. Si ce n'est
   pas le vôtre (un visiteur venu d'Internet), ne l'ajoutez pas : attendez que la
   connexion se soit fermée, ou fermez la redirection de ce port sur la box, puis
-  relancez la commande. Une simple visite de la page de Mariner depuis
+  relancez la commande. Une simple visite de la page de Meepearl depuis
   l'extérieur n'empêche pas le script de continuer.
 
 Il vérifie aussi que le paquet est complet, que le système est Debian 13, que
@@ -490,12 +490,12 @@ ouvertes.
 Deux choses qu'il se contente de dire. La première est « A VPN interface
 (tailscale0) is here. The firewall goes by the address a connection comes from:
 from a private address (10.x, 192.168.x, fd…) not under [internet] not_local,
-nothing is limited, as at home; from another one (such as 100.x), Mariner's page
+nothing is limited, as at home; from another one (such as 100.x), Meepearl's page
 alone, unless its network is under [internet] local_networks. » (avec le nom de
 l'interface), c'est-à-dire : une interface de VPN est là ; le pare-feu se règle
 sur l'adresse d'où vient une connexion ; depuis une adresse privée qui n'est pas
 sous [internet] not_local, rien n'est limité, comme chez soi ; depuis une
-autre, la page de Mariner seulement, sauf si son réseau est sous
+autre, la page de Meepearl seulement, sauf si son réseau est sous
 [internet] local_networks. La seconde est
 « Ports published by containers
 (Docker) are not covered by this firewall. » (les ports publiés par des
@@ -541,16 +541,16 @@ bon. Dans cet ordre :
    avec les réglages tels qu'ils sont maintenant), et ses dernières lignes sont
    « If the new session does not open, do nothing: after the 5 minutes the
    firewall is taken away by itself, the one you had kept too: there is then no
-   firewall of Mariner's. Find why the session did not open, then run this
+   firewall of Meepearl's. Find why the session did not open, then run this
    again. » (si la nouvelle session ne s'ouvre pas, ne faites rien : après les
    cinq minutes, le pare-feu est retiré tout seul, celui que vous aviez gardé
-   aussi : il n'y a alors plus de pare-feu de Mariner. Cherchez pourquoi la
+   aussi : il n'y a alors plus de pare-feu de Meepearl. Cherchez pourquoi la
    session ne s'est pas ouverte, puis relancez la commande).
 
 Si la nouvelle session s'ouvre et que la commande s'exécute, le pare-feu est
 gardé, et le script dit « The firewall is kept: from addresses that are not
-local, only Mariner's page answers. » (le pare-feu est gardé : depuis les
-adresses qui ne sont pas locales, seule la page de Mariner répond). Si vous ne
+local, only Meepearl's page answers. » (le pare-feu est gardé : depuis les
+adresses qui ne sont pas locales, seule la page de Meepearl répond). Si vous ne
 faites rien, le pare-feu est retiré tout seul après les 5 minutes. Un
 redémarrage du Raspberry Pi pendant un essai ne laisse aucun pare-feu, même
 quand l'essai portait sur un pare-feu que vous aviez gardé : relancez la partie
@@ -560,7 +560,7 @@ Quand le pare-feu est gardé
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Il est chargé à chaque démarrage du Raspberry Pi, avant que le réseau soit en
-place, et refait chaque fois à partir des réglages de Mariner. Après avoir changé
+place, et refait chaque fois à partir des réglages de Meepearl. Après avoir changé
 ``[https] port``, ``local_networks`` ou ``not_local``, relancez ``sudo
 mariner3d-setup-pi --only firewall``. Le script dit « The firewall you had kept
 is on trial again, with the settings as they are now. » : il faut le confirmer de
@@ -585,7 +585,7 @@ Ce que le pare-feu met en place
    * - Nom
      - Ce que c'est
    * - ``/usr/lib/mariner3d/firewall-load``
-     - Le programme qui fabrique les règles à partir des réglages de Mariner, les
+     - Le programme qui fabrique les règles à partir des réglages de Meepearl, les
        charge et les retire. Il vient avec le paquet.
    * - ``mariner3d-firewall.service``
      - Le service (un programme que le système démarre tout seul) qui charge la
@@ -606,7 +606,7 @@ Ce que le pare-feu ne couvre pas
 
 - Les ports publiés par des conteneurs, et le trafic qui ne fait que traverser le
   Raspberry Pi.
-- Seule la table de Mariner est à Mariner : les autres tables sont laissées telles
+- Seule la table de Meepearl est à Meepearl : les autres tables sont laissées telles
   quelles, et un autre gestionnaire de pare-feu est refusé.
 - Arrêter le service à la main (``sudo systemctl stop mariner3d-firewall``, ou la
   même chose pour ``nftables``) retire la table jusqu'au prochain démarrage du
@@ -618,7 +618,7 @@ Ce que le pare-feu ne couvre pas
   rester marqué comme gardé, et une installation ultérieure du paquet le
   chargerait alors de nouveau au démarrage suivant : lancez ``--undo`` avant de
   désinstaller si vous ne le voulez pas. ``sudo apt purge mariner3d`` (qui
-  supprime aussi Mariner lui-même) l'oublie.
+  supprime aussi Meepearl lui-même) l'oublie.
 
 Vérifier depuis le Raspberry Pi
 -------------------------------
@@ -643,7 +643,7 @@ Ce que la vérification examine
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #. Les réglages : qu'un nom public est réglé, et que HTTPS est activé.
-#. Que Mariner répond sur le Raspberry Pi, sur son port HTTPS.
+#. Que Meepearl répond sur le Raspberry Pi, sur son port HTTPS.
 #. Le certificat : que c'en est un auquel un navigateur fait confiance pour le
    nom public, et combien de jours il lui reste.
 #. Le renouvellement : que son minuteur est activé, là où la partie certificat a
@@ -658,9 +658,9 @@ Ce que la vérification examine
    publique de la box. Une adresse qu'un fournisseur partage entre ses clients
    donne ``to do:`` : elle ne peut pas être jointe depuis Internet.
 #. Le pare-feu : si un essai attend d'être confirmé, s'il est gardé, s'il est
-   chargé. Là où il l'est, la vérification ajoute : « After changing Mariner's
+   chargé. Là où il l'est, la vérification ajoute : « After changing Meepearl's
    settings: ``sudo mariner3d-setup-pi --only firewall`` » (après avoir changé
-   les réglages de Mariner). Si le nom mène à l'adresse IPv6 propre du Raspberry
+   les réglages de Meepearl). Si le nom mène à l'adresse IPv6 propre du Raspberry
    Pi et qu'aucun pare-feu n'est gardé, c'est à faire.
 #. Si un mot de passe erroné récent a été vu comme venant d'Internet : ``ok:`` si
    un mot de passe erroné quelconque des 30 dernières minutes a été vu comme
@@ -686,8 +686,8 @@ réseau local`_.
 Sous charge
 -----------
 
-Mariner ne peut pas empêcher des inconnus de peser sur sa porte. Il les empêche
-de vous fermer l'accès chez vous, et de faire tomber Mariner :
+Meepearl ne peut pas empêcher des inconnus de peser sur sa porte. Il les empêche
+de vous fermer l'accès chez vous, et de faire tomber Meepearl :
 
 - sur les 64 connexions qu'il accepte à la fois, Internet en occupe 24 au plus,
   et une adresse 8 : le réseau local trouve toujours de la place ;
@@ -734,11 +734,11 @@ Une adresse qui ne peut pas être lue n'est pas locale.
 de telles adresses, mais des fournisseurs qui partagent une adresse publique
 entre leurs clients aussi, et ces clients seraient alors traités comme des
 ordinateurs de votre maison. Si vous joignez
-Mariner par un tel VPN et voulez qu'il soit traité comme le réseau local,
+Meepearl par un tel VPN et voulez qu'il soit traité comme le réseau local,
 dites-le : ``local_networks = ["100.64.0.0/10"]``. Laissé tel quel, un VPN qui
 donne de telles adresses (les ``100.x`` de Tailscale) est traité comme Internet :
 le code à usage unique est demandé, ce qui ne fait pas de mal, et le pare-feu, si
-vous l'utilisez, ne laisse passer que la page de Mariner. Un VPN qui donne des
+vous l'utilisez, ne laisse passer que la page de Meepearl. Un VPN qui donne des
 adresses privées est local, comme chez soi, sauf si son réseau est sous
 ``[internet] not_local``.
 
@@ -786,7 +786,7 @@ le Raspberry Pi` propose le même test.
   ou les ordinateurs du réseau intermédiaire, arrivent avec de telles adresses.
   Énumérez ce réseau sous ``not_local`` (``not_local = ["10.0.0.0/8"]``, par
   exemple). Si c'est justement la plage que vos propres ordinateurs utilisent,
-  Mariner ne peut pas les distinguer des inconnus : ne redirigez pas de port là,
+  Meepearl ne peut pas les distinguer des inconnus : ne redirigez pas de port là,
   et utilisez un VPN.
 - **Un tunnel ou un relais sur ce Raspberry Pi même** (cloudflared, un proxy
   inverse) : tout arrive de ``127.0.0.1``. Réglez ``not_local = ["127.0.0.1"]``.

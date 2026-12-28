@@ -125,12 +125,12 @@ jobs:
           /opt/venvs/mariner3d/bin/python -c \
             "import mariner.server, mariner.cli, Crypto.Cipher.AES"
 
-      # What a new installation leaves alone: Mariner is not enabled and has
+      # What a new installation leaves alone: Meepearl is not enabled and has
       # no state folder yet, and its account is not one someone signs in with.
-      - name: Mariner is not enabled by a new installation
+      - name: Meepearl is not enabled by a new installation
         run: test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d.service
 
-      - name: Mariner has no state folder yet
+      - name: Meepearl has no state folder yet
         run: test ! -e /var/lib/mariner
 
       - name: The account of the service is a system account
@@ -167,7 +167,7 @@ jobs:
           mariner3d-setup-pi --dry-run --only certificate --domain printer.example.org >/tmp/out 2>&1 || status=$?
           cat /tmp/out
           test "$status" -eq 1
-          grep -F "Choose Mariner's password first" /tmp/out
+          grep -F "Choose Meepearl's password first" /tmp/out
 
       - name: Nothing of the certificate was made
         run: |
@@ -208,7 +208,7 @@ jobs:
 
       # Installed again over what its owner chose, from the folder that holds
       # the package.
-      - name: An installation over an enabled Mariner keeps it enabled
+      - name: An installation over an enabled Meepearl keeps it enabled
         run: |
           set -euo pipefail
           mkdir -p /etc/systemd/system/multi-user.target.wants
@@ -216,7 +216,7 @@ jobs:
           apt-get install -y --reinstall ./mariner3d_*.deb
           test -L /etc/systemd/system/multi-user.target.wants/mariner3d.service
 
-      - name: An installation over a Mariner its owner disabled keeps it disabled
+      - name: An installation over a Meepearl its owner disabled keeps it disabled
         run: |
           set -euo pipefail
           rm -f /etc/systemd/system/multi-user.target.wants/mariner3d.service

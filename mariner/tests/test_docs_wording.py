@@ -1,8 +1,8 @@
-"""The guide speaks of what Mariner does today, in its own words.
+"""The guide speaks of what Meepearl does today, in its own words.
 
 Both READMEs and every page of docs/ and of docs/fr/ are held to one rule of
 wording: no talk of weaknesses or of what used to be wrong, and no link to the
-tickets of the projects Mariner comes from. CHANGELOG.md is not held to it: it
+tickets of the projects Meepearl comes from. CHANGELOG.md is not held to it: it
 is the place that tells what changed.
 
 The French pages follow one more rule of typography: a no-break space (not an

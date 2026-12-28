@@ -1,6 +1,6 @@
-The public keys that the versions of Mariner are signed with, one `.pem` file
+The public keys that the versions of Meepearl are signed with, one `.pem` file
 each. The package carries them, and installs from its page nothing that none of
-them signed. While there is none, a Mariner cannot be updated from its page.
+them signed. While there is none, a Meepearl cannot be updated from its page.
 
 Two are better than one: the second takes over if the first is lost. A key that
 signed the version in place stays until the version after it: a version signed by

@@ -1,7 +1,7 @@
-"""The password that opens Mariner's page, and who is signed in.
+"""The password that opens Meepearl's page, and who is signed in.
 
 One password, for whoever is to drive the printer. It is kept as a hash
-that does not give it away, in the folder Mariner keeps for itself
+that does not give it away, in the folder Meepearl keeps for itself
 (``mariner.server.state``): it cannot be read back, only replaced.
 
 The interfaces slicers speak (UVtools, SDCP) know nothing of passwords
@@ -197,7 +197,7 @@ def clear_if_asked_on_the_boot_drive() -> bool:
                     state.write(_SEEN_AS, looks)
                 except OSError as error:
                     # It will be obeyed again at the next start; that
-                    # must not keep Mariner from starting now.
+                    # must not keep Meepearl from starting now.
                     logger.warning("Could not note %r as obeyed: %s", asked, error)
                 logger.warning(
                     "The password was cleared, as %r asked. The file could "
@@ -395,7 +395,7 @@ def signed_out_list_is_usable() -> bool:
     """Whether what was signed out of can be read, or there is none.
 
     When it is there and damaged, the sessions signed out of would all
-    work again: whoever starts Mariner then ends every session. A list
+    work again: whoever starts Meepearl then ends every session. A list
     that cannot be read just now is another matter, and is not told as
     damaged: it is looked at once more, and if it still cannot be read the
     OSError is raised.
@@ -472,7 +472,7 @@ _IN_MEMORY_ONLY = "in memory only"
 def _note_signed_out(number: str) -> str:
     """Note that the session of that number was signed out of; says which
     of ``_NOTED``, ``_NOT_READ`` (nothing is noted) or ``_IN_MEMORY_ONLY``
-    (until Mariner restarts) it came to."""
+    (until Meepearl restarts) it came to."""
     now = time.time()
     with _signed_out_lock:
         try:
@@ -498,7 +498,7 @@ def _note_signed_out(number: str) -> str:
         try:
             state.write(_SIGNED_OUT_AS, json.dumps(sessions_out).encode("ascii"))
         except OSError as error:
-            # Kept in memory all the same, until Mariner restarts.
+            # Kept in memory all the same, until Meepearl restarts.
             logger.warning("Could not keep what was signed out of: %s", error)
             return _IN_MEMORY_ONLY
     return _NOTED
@@ -539,7 +539,7 @@ def signed_in_with(held: Mapping[str, Any], strict: bool = False) -> bool:
 
 
 # The session's cookie is not enough. Cookies go by the name of the host
-# and not by its port: the browser sends Mariner's to the page of any
+# and not by its port: the browser sends Meepearl's to the page of any
 # other program on the same computer, which could send it back as its
 # own. So signing in also gives the page a key, which it keeps where only
 # pages of this very address can read, and sends with each request; the
@@ -697,18 +697,18 @@ def _unavailable() -> Dict[str, str]:
     folder = asked if in_use == asked else f"asked for: {asked}; in use: {in_use}"
     if _unavailable_said.unwritten(folder) is not None:
         logger.warning(
-            "Mariner cannot use the folder it keeps its password in (%s), "
+            "Meepearl cannot use the folder it keeps its password in (%s), "
             "or the password kept there: its page stays shut.",
             folder,
         )
     return {
         "code": "state_unavailable",
         "title": "Password Out Of Reach",
-        "description": "Mariner cannot use the folder it keeps its password "
+        "description": "Meepearl cannot use the folder it keeps its password "
         "in, or the password kept there, so its page stays shut. On the "
-        "computer it runs on, Mariner's log says which folder: give it and "
-        "what it holds to the account Mariner runs under and make sure it "
-        "can be written, then restart Mariner.",
+        "computer it runs on, Meepearl's log says which folder: give it and "
+        "what it holds to the account Meepearl runs under and make sure it "
+        "can be written, then restart Meepearl.",
     }
 
 
@@ -762,13 +762,13 @@ def _refusal_of(
         return {
             "code": "password_not_set",
             "title": "No Password Yet",
-            "description": "No password has been chosen for Mariner yet. "
+            "description": "No password has been chosen for Meepearl yet. "
             "Open its page in a browser and choose one.",
         }
     return {
         "code": "login_required",
         "title": "Sign In First",
-        "description": "Sign in with Mariner's password first.",
+        "description": "Sign in with Meepearl's password first.",
     }
 
 
@@ -900,7 +900,7 @@ def _last_step(
 WRONG_CODES_BEFORE_CLOSING = 10
 
 
-# The same as it stands since Mariner started, should it not be possible
+# The same as it stands since Meepearl started, should it not be possible
 # to keep it; None until it changes.
 _wrong_codes_seen: Optional[int] = None
 
@@ -923,10 +923,10 @@ _closing_not_told = False
 # letters-only ending), which neither an address with https:// or a port
 # nor a number such as 192.168.1.20 is.
 _PASSKEYS_NEED_A_NAME = (
-    "Access keys need a public name for Mariner, written like "
+    "Access keys need a public name for Meepearl, written like "
     "printer.example.org: no https://, no port, and not a number such as "
     "192.168.1.20. Set public_name under [internet] in its configuration, "
-    "then restart Mariner."
+    "then restart Meepearl."
 )
 
 # Where the record says which password its count is of.
@@ -1131,7 +1131,7 @@ def _signed_out_not_kept() -> Response:
     return _refuse(
         "signed_out_not_kept",
         "Signed Out, Not Kept",
-        "This browser is signed out, but Mariner could not keep it: the "
+        "This browser is signed out, but Meepearl could not keep it: the "
         "folder it keeps its password and settings in cannot be written. "
         "The drive may be full or read-only.",
         500,
@@ -1145,7 +1145,7 @@ def _use_the_key_that_is_kept() -> None:
     """Sign what follows with the key the next start will read.
 
     The commands about the password remove the key that is kept, and
-    cannot reach the one a running Mariner holds: signed with that one,
+    cannot reach the one a running Meepearl holds: signed with that one,
     who signs in now would be signed out at the next start.
     """
     # One at a time: of two signing in together, neither makes a key
@@ -1271,7 +1271,7 @@ def _only_keys_answer() -> Response:
     return _refuse(
         "passkeys_only",
         "Access Keys Only From The Internet",
-        "From the Internet, you can sign in to Mariner only with an "
+        "From the Internet, you can sign in to Meepearl only with an "
         "access key. Use one, or sign in from the local network.",
         403,
     )
@@ -1334,7 +1334,7 @@ def setup() -> Response:
         "password_already_set",
         "Password Already Chosen",
         "A password has already been chosen. Sign in with it; if it is "
-        "lost, Mariner's documentation says how to start over.",
+        "lost, Meepearl's documentation says how to start over.",
         409,
     )
     if has_password():
@@ -1399,7 +1399,7 @@ def login() -> Response:
             "No One-Time Code Set Up",
             "Signing in from the Internet takes a one-time code besides the "
             "password, and none is set up. Set it up from the local network, "
-            "in Mariner's settings.",
+            "in Meepearl's settings.",
             403,
         )
     if from_internet and wrong_codes() >= WRONG_CODES_BEFORE_CLOSING:
@@ -1676,7 +1676,7 @@ def code_start() -> Response:
         secret = start_code()
     except state.WriteFailed as error:
         return _not_kept(error)
-    name = config.get_printer_display_name() or "Mariner"
+    name = config.get_printer_display_name() or "Meepearl"
     return jsonify({"secret": secret, "uri": totp.uri(secret, name)})
 
 
@@ -1818,7 +1818,7 @@ def passkey_start() -> Response:
     except OSError as error:
         return _not_kept(error)
     session[_PASSKEY_AT] = challenge
-    shown = config.get_printer_display_name() or "Mariner"
+    shown = config.get_printer_display_name() or "Meepearl"
     return jsonify(passkeys.creation_options(challenge, user, shown))
 
 

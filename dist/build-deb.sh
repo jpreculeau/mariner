@@ -167,7 +167,7 @@ without_debhelper_blocks() {
 }
 
 # The scripts debhelper makes from the rules are looked at, not only the
-# rules: a package that would start Mariner by itself, or stop it on an
+# rules: a package that would start Meepearl by itself, or stop it on an
 # upgrade, fails here. DIR holds postinst, prerm and postrm as dpkg-deb -e
 # unpacks them. A block names a unit with or without quotes.
 check_maintainer_scripts() {
@@ -362,7 +362,7 @@ check_maintainer_scripts() {
   # A trial of the firewall may be waiting when the package goes, and the
   # program that would end it goes too: the postrm takes the table away.
   if ! grep -Eq "$nft_line" "$dir/postrm" 2>/dev/null; then
-    echo "ERROR: postrm does not take Mariner's firewall table away on a removal (is dist/debian/mariner3d.postrm used?)" >&2
+    echo "ERROR: postrm does not take Meepearl's firewall table away on a removal (is dist/debian/mariner3d.postrm used?)" >&2
     problems=1
   fi
 

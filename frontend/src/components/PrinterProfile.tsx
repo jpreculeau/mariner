@@ -30,7 +30,7 @@ import {
 } from "@/lib/printerModels";
 import { saveAs } from "@/lib/save";
 
-/** Which model the printer is: one that comes with Mariner, one added by hand,
+/** Which model the printer is: one that comes with Meepearl, one added by hand,
  * or one from a file, whose figures are shown before it is used. */
 export function PrinterProfile({
   current,

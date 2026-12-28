@@ -1,6 +1,6 @@
 """Where a request comes from: the local network, or the Internet.
 
-Once a port of the router is forwarded to it, Mariner is spoken to by
+Once a port of the router is forwarded to it, Meepearl is spoken to by
 anyone. Some of what it does is then kept for the local network:
 
 - slicers (UVtools, SDCP) give no password and never will: what serves
@@ -8,7 +8,7 @@ anyone. Some of what it does is then kept for the local network:
 - stopping or restarting the computer, unless the owner allows it;
 - the diagnostic report, which says what the printer and the computer are;
 - the link to Home Assistant and the setting up of cameras, which have
-  Mariner speak to another device.
+  Meepearl speak to another device.
 
 What is local: this computer itself, the private ranges of a home or an
 office, and over IPv6 the network this computer has an address in. Not

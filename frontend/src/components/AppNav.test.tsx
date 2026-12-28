@@ -43,7 +43,7 @@ describe("AppNav", () => {
     vi.spyOn(api, "printStatus").mockResolvedValue(status);
   });
 
-  it("says what the printer does, until Mariner answers no more", async () => {
+  it("says what the printer does, until Meepearl answers no more", async () => {
     const client = renderNav("/files");
     expect(
       await screen.findByRole("status", { name: "Printer: Printing" }),

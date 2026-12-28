@@ -33,9 +33,9 @@ SAID_BY_THE_SCRIPT = (
     "A connection is open from",
     "new connections from there would be refused",
     "ssh -4 pi@192.168.1.20",
-    "nft refused Mariner's firewall rules.",
-    "Mariner's settings cannot be used as they are",
-    "The firewall is kept: from addresses that are not local, only Mariner's "
+    "nft refused Meepearl's firewall rules.",
+    "Meepearl's settings cannot be used as they are",
+    "The firewall is kept: from addresses that are not local, only Meepearl's "
     "page answers.",
     "The firewall you had kept is on trial again, with the settings as they are now.",
     "Open a NEW ssh session to this computer, and in it run:",
@@ -44,7 +44,7 @@ SAID_BY_THE_SCRIPT = (
     "If the new session does not open, do nothing: after the 5 minutes the",
     "firewall is taken away by itself, and everything is as before.",
     "firewall is taken away by itself, the one you had kept too: there is then",
-    "no firewall of Mariner's. Find why the session did not open, then run this",
+    "no firewall of Meepearl's. Find why the session did not open, then run this",
     "connection comes from: from a private address (10.x, 192.168.x, fd…) not",
     "under [internet] not_local, nothing is limited, as at home; from another",
     "A VPN interface (",
@@ -58,7 +58,7 @@ SAID_BY_THE_CHECK = (
     "the firewall is kept but not loaded",
     "sudo systemctl restart",
     "journalctl -u",
-    "After changing Mariner's settings:",
+    "After changing Meepearl's settings:",
 )
 
 
@@ -227,7 +227,7 @@ class FirewallDocumentationTest(TestCase):
             "own session",
             "``[internet] local_networks``",
             "a VPN",
-            "A visit of Mariner's own page from outside does not stop it.",
+            "A visit of Meepearl's own page from outside does not stop it.",
             "Nothing was changed.",
         ):
             expect((sentence, sentence in section)).to_equal((sentence, True))
@@ -300,7 +300,7 @@ class FirewallDocumentationTest(TestCase):
             "If the new session does not open, do nothing: after the 5 minutes "
             "the firewall is taken away by itself, and everything is as before.",
             "the firewall is taken away by itself, the one you had kept too: "
-            "there is then no firewall of Mariner's.",
+            "there is then no firewall of Meepearl's.",
             "also when the trial was of a firewall you had kept",
             "run the firewall part again and confirm it",
         ):
@@ -317,7 +317,7 @@ class FirewallDocumentationTest(TestCase):
                 "goes by the address",
                 "not under [internet] not_local, nothing is limited, as at home",
                 "(such as 100.x)",
-                "Mariner's page alone",
+                "Meepearl's page alone",
             ):
                 expect((sentence, sentence in name)).to_equal((sentence, True))
         expect("goes by the address" in _script()).to_equal(True)
@@ -364,7 +364,7 @@ class FirewallDocumentationTest(TestCase):
             "The firewall may stay marked as kept, and a later installation of "
             "the package would then load it again at the next start: run "
             "``--undo`` before removing if you do not want that.",
-            "(which removes Mariner itself too) forgets it.",
+            "(which removes Meepearl itself too) forgets it.",
         ):
             expect((sentence, sentence in firewall)).to_equal((sentence, True))
         expect("The script checks everything it can" in firewall).to_equal(False)
@@ -373,8 +373,8 @@ class FirewallDocumentationTest(TestCase):
         going_back = _flat(_section("internet.rst", "Going back"))
         for sentence in (
             "sudo systemctl try-restart mariner3d",
-            "The script restarts Mariner only if that file was there, and only "
-            "when Mariner is running.",
+            "The script restarts Meepearl only if that file was there, and only "
+            "when Meepearl is running.",
             "the restart is needed only if the file was there",
         ):
             expect((sentence, sentence in going_back)).to_equal((sentence, True))
@@ -451,11 +451,11 @@ class FirewallDocumentationTest(TestCase):
             "tell from here:``",
             "If the name leads to this computer's own IPv6 address and no "
             "firewall is kept, that is to do.",
-            "After changing Mariner's settings",
+            "After changing Meepearl's settings",
         ):
             expect((sentence, sentence in section)).to_equal((sentence, True))
         expect("sudo mariner3d-setup-pi --only firewall" in section).to_equal(True)
-        expect("After changing Mariner's settings: " in CHECK).to_equal(True)
+        expect("After changing Meepearl's settings: " in CHECK).to_equal(True)
         expect("a provider shares among " in CHECK).to_equal(True)
 
     def test_the_page_about_local_points_to_the_check(self) -> None:

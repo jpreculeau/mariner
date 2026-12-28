@@ -2,12 +2,12 @@ Home Assistant
 ==============
 
 `Home Assistant <https://www.home-assistant.io/>`_ est un logiciel de domotique qui
-tourne sur un ordinateur à vous. Relié à lui, Mariner lui fait envoyer un message sur
+tourne sur un ordinateur à vous. Relié à lui, Meepearl lui fait envoyer un message sur
 votre téléphone quand une impression a besoin de vous, peut relever la température
 pendant chaque impression, peut faire éteindre un chauffage après elle, garder une
 ventilation allumée avec l'imprimante et faire suivre l'impression par une lumière, tous
 trois avec un interrupteur sur la page d'accueil, et peut lancer vos propres automatisations. Le lien est facultatif, et coupé tant que vous ne le
-configurez pas : Mariner n'envoie rien avant.
+configurez pas : Meepearl n'envoie rien avant.
 
 .. contents:: Sur cette page
    :local:
@@ -19,7 +19,7 @@ Ce qui vous est annoncé
 Un message n'est envoyé que s'il y a quelque chose à faire :
 
 - une impression est terminée, et peut être retirée du plateau ;
-- une impression s'est arrêtée avant la fin, autrement que depuis la page de Mariner
+- une impression s'est arrêtée avant la fin, autrement que depuis la page de Meepearl
   ou un trancheur ;
 - une impression a été mise en pause pour que vous vérifiiez qu'elle tient sur le
   plateau (voir :doc:`screens`) ;
@@ -28,7 +28,7 @@ Un message n'est envoyé que s'il y a quelque chose à faire :
 - la ventilation, si vous en avez nommé une, ne se dit pas allumée alors que le
   chauffage sert ou qu'une impression est en cours.
 
-Le message donne le nom du fichier. Il va de Mariner à Home Assistant, qui le transmet à
+Le message donne le nom du fichier. Il va de Meepearl à Home Assistant, qui le transmet à
 sa façon : à l'application d'un téléphone, par les services du fabricant du téléphone.
 
 .. _help-home-assistant-link:
@@ -36,7 +36,7 @@ sa façon : à l'application d'un téléphone, par les services du fabricant du
 Le configurer
 -------------
 
-#. Dans Home Assistant, créez un utilisateur pour Mariner sous **Paramètres**,
+#. Dans Home Assistant, créez un utilisateur pour Meepearl sous **Paramètres**,
    **Personnes**, **Utilisateurs** : pas administrateur, et avec un accès local
    seulement.
 #. Connecté avec cet utilisateur, ouvrez son profil, puis **Sécurité**, et créez un
@@ -44,7 +44,7 @@ Le configurer
 #. Trouvez le nom de la notification à utiliser, par exemple ``notify.my_phone``. Les
    deux sortes conviennent : une entité de notification, ou une action plus ancienne
    comme ``notify.mobile_app_my_phone``.
-#. Dans les réglages de Mariner, sous **Home Assistant**, remplissez l'adresse, le jeton
+#. Dans les réglages de Meepearl, sous **Home Assistant**, remplissez l'adresse, le jeton
    et la notification, et appuyez sur **Enregistrer et essayer**. Un message d'essai
    devrait vous parvenir.
 
@@ -62,7 +62,7 @@ La température
 --------------
 
 La résine s'imprime mal dans le froid. Nommez un capteur de température de Home
-Assistant dans les réglages, par exemple ``sensor.workshop_temperature``, et Mariner le
+Assistant dans les réglages, par exemple ``sensor.workshop_temperature``, et Meepearl le
 lit chaque minute pendant une impression, jamais autrement. La plus basse et la plus
 haute sont affichées avec l'impression, sur la page d'accueil et dans l'historique. Ce
 sont celles de l'air là où est le capteur, pas celles de la résine.
@@ -76,7 +76,7 @@ Le chauffage
 
 .. warning::
 
-   Mariner n'est pas un organe de sécurité, et Home Assistant non plus. Un logiciel
+   Meepearl n'est pas un organe de sécurité, et Home Assistant non plus. Un logiciel
    s'arrête, un réseau tombe, une prise reste collée. Ce qui chauffe l'imprimante doit
    être fait pour rester allumé sans surveillance, avec un thermostat et une protection
    contre la surchauffe à lui, qui ne dépendent ni de l'un ni de l'autre, sur une prise
@@ -84,23 +84,23 @@ Le chauffage
    détecteur de fumée à proximité.
 
 Nommez la prise du chauffage dans les réglages, par exemple
-``switch.printer_heater``, et Mariner la fait éteindre quand une impression est
-finie : terminée, arrêtée, ou finie sans que Mariner ait vu comment. Elle est aussi
+``switch.printer_heater``, et Meepearl la fait éteindre quand une impression est
+finie : terminée, arrêtée, ou finie sans que Meepearl ait vu comment. Elle est aussi
 éteinte quand l'imprimante n'a pas été vue en train d'imprimer depuis deux minutes.
-Elle n'est pas rallumée d'elle-même pendant une impression. Mariner le demande
+Elle n'est pas rallumée d'elle-même pendant une impression. Meepearl le demande
 jusqu'à ce que la prise se dise éteinte ; si elle ne le dit toujours pas après trois
 demandes, vous êtes prévenu, à condition qu'une notification ou un script soit
 nommé.
 
-Mariner laisse tranquille une prise que vous allumez à la main dans Home Assistant, tant
+Meepearl laisse tranquille une prise que vous allumez à la main dans Home Assistant, tant
 qu'aucune impression ne commence.
 
 La minuterie qui le limite
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Si Mariner s'arrête pendant une impression, plus personne ne demande l'extinction du
+Si Meepearl s'arrête pendant une impression, plus personne ne demande l'extinction du
 chauffage. Une minuterie de Home Assistant est donc nécessaire avec lui. Tant que le
-chauffage est voulu, Mariner lance cette minuterie pour 20 minutes, et la relance toutes
+chauffage est voulu, Meepearl lance cette minuterie pour 20 minutes, et la relance toutes
 les 5 minutes. Dès qu'il ne le fait plus, la minuterie arrive à son terme et Home
 Assistant éteint le chauffage de lui-même. Cette partie est à ajouter par vous, dans
 ``configuration.yaml``, avec vos propres noms :
@@ -147,15 +147,15 @@ minuterie est relancée entre-temps.
 
 La seconde automatisation sert quand Home Assistant redémarre : il oublie alors une
 minuterie en cours. Le chauffage est donc éteint 20 minutes après chaque redémarrage de
-Home Assistant, même si vous l'avez allumé à la main, sauf si Mariner voit une
+Home Assistant, même si vous l'avez allumé à la main, sauf si Meepearl voit une
 impression.
 
 Essayez-la avant de vous y fier. Dans Home Assistant, allumez le chauffage, puis lancez
 la minuterie pour dix secondes depuis les outils de développement : le chauffage doit
-s'éteindre. Mariner peut voir que la minuterie tourne, pas que l'automatisation existe.
+s'éteindre. Meepearl peut voir que la minuterie tourne, pas que l'automatisation existe.
 
 Si vous voulez aussi une limite quand le chauffage est allumé à la main dans Home
-Assistant, ou sur la prise, ajoutez celle-ci. Elle laisse tranquille ce que Mariner
+Assistant, ou sur la prise, ajoutez celle-ci. Elle laisse tranquille ce que Meepearl
 allume, dont la minuterie tourne déjà :
 
 .. code-block:: yaml
@@ -187,9 +187,9 @@ n'est pas allumé si la minuterie ne tourne pas, ni pendant une impression. Chaq
 qui arrive fait repartir ce temps.
 
 Ne cochez cette case que si le chauffage peut s'allumer sans danger en l'absence de tout
-le monde : quiconque envoie un fichier à Mariner l'allume.
+le monde : quiconque envoie un fichier à Meepearl l'allume.
 
-Si Mariner redémarre pendant qu'il attend une impression, le chauffage est éteint
+Si Meepearl redémarre pendant qu'il attend une impression, le chauffage est éteint
 quelques minutes plus tard.
 
 Imprimer une fois la bonne température atteinte
@@ -204,10 +204,10 @@ l'air qui est mesuré : la résine se réchauffe plus lentement.
 Rien ne change quand il fait assez chaud : l'impression part tout de suite. Sinon, la
 page demande quoi faire :
 
-- **Chauffer puis imprimer** : Mariner allume le chauffage, et lance l'impression tout seul
+- **Chauffer puis imprimer** : Meepearl allume le chauffage, et lance l'impression tout seul
   une fois la bonne température tenue assez longtemps. Sans chauffage, le bouton est
   **Attendre puis imprimer**. Vérifiez d'abord que le plateau est vide, la cuve remplie et
-  le capot fermé : Mariner ne les voit pas, et l'imprimante part sans personne à côté.
+  le capot fermé : Meepearl ne les voit pas, et l'imprimante part sans personne à côté.
 - **Imprimer maintenant** : quelle que soit la température. C'est le seul proposé quand il
   fait trop chaud, quand le capteur ne dit rien, et depuis Internet.
 
@@ -215,14 +215,14 @@ La page d'accueil montre l'impression en attente, avec **Abandonner** et **Impri
 maintenant**. Une seule impression attend à la fois, aussi longtemps que le chauffage peut
 rester allumé pour une impression, et jamais plus d'une heure.
 
-Dès que Mariner n'est pas sûr, il ne lance pas l'impression, et dit pourquoi sur la page
+Dès que Meepearl n'est pas sûr, il ne lance pas l'impression, et dit pourquoi sur la page
 d'accueil et dans un message :
 
 - il a fait trop chaud, ou la température n'a pas été atteinte ou tenue à temps ;
 - le capteur, l'imprimante ou le chauffage n'a pas répondu, trois fois de suite ;
 - le fichier a été remplacé, déplacé ou supprimé, ou ces réglages ont été changés ;
 - le chauffage a été éteint, ici ou ailleurs, ou une autre impression a été lancée ;
-- Mariner a été arrêté : une impression qui attendait n'est jamais lancée ensuite.
+- Meepearl a été arrêté : une impression qui attendait n'est jamais lancée ensuite.
 
 Il n'y a pas de second essai, et un chauffage allumé pour cette impression est éteint, sauf
 si une autre impression est en cours.
@@ -237,20 +237,20 @@ Ce que l'imprimante possède déjà
 Certaines imprimantes ont leur propre chauffage, leur propre ventilation ou leur propre
 lumière, et s'en occupent elles-mêmes. Cochez-les sous **Ce que l'imprimante possède déjà**
 quand vous ajoutez ou modifiez le modèle de votre imprimante (voir :doc:`screens`) : rien
-n'est alors demandé à leur sujet ici. Mariner ne les commande pas, faute de moyen documenté
-de le faire, et parce qu'on ne sait pas ce qui couperait un tel chauffage si Mariner
+n'est alors demandé à leur sujet ici. Meepearl ne les commande pas, faute de moyen documenté
+de le faire, et parce qu'on ne sait pas ce qui couperait un tel chauffage si Meepearl
 s'arrêtait.
 
 La ventilation
 --------------
 
 Nommez la prise de ce qui évacue les vapeurs, par exemple ``switch.printer_fan`` (une
-entité ``fan.`` convient aussi), et Mariner la fait allumer quand quelque chose
+entité ``fan.`` convient aussi), et Meepearl la fait allumer quand quelque chose
 commence : l'imprimante répond, le chauffage s'allume, une impression démarre. Si elle ne
 se dit pas allumée, elle est demandée trois fois.
 
-Mariner ne l'éteint jamais de lui-même. Il peut être alimenté par l'imprimante, et
-s'éteindre avec elle : une minuterie de Home Assistant s'en charge, que Mariner relance
+Meepearl ne l'éteint jamais de lui-même. Il peut être alimenté par l'imprimante, et
+s'éteindre avec elle : une minuterie de Home Assistant s'en charge, que Meepearl relance
 toutes les 5 minutes tant que l'imprimante répond ou que le chauffage sert. Une fois
 l'imprimante éteinte, la minuterie arrive à son terme, et Home Assistant éteint la
 ventilation. Vous fixez ce temps, de 5 à 240 minutes, 30 au départ ; la ventilation peut
@@ -294,7 +294,7 @@ ajoutez ``printer_fan`` dessous : ce mot ne peut y être qu'une fois.
              entity_id: timer.printer_fan
 
 Éteinte à la main, la ventilation le reste jusqu'à ce qu'autre chose commence : une autre
-impression, le chauffage, l'imprimante rallumée après deux minutes d'arrêt, ou Mariner
+impression, le chauffage, l'imprimante rallumée après deux minutes d'arrêt, ou Meepearl
 redémarré alors que l'imprimante est allumée.
 
 Si autre chose allume déjà votre ventilation avec l'imprimante, comme l'application du
@@ -325,19 +325,19 @@ pour la raison donnée plus bas.
 
 La fin est montrée pendant une demi-heure. La lumière est ensuite remise comme elle était
 avant l'impression, éteinte ou avec sa propre couleur. Si vous l'éteignez ou lui donnez
-une autre couleur entre-temps, Mariner n'y touche plus jusqu'à la prochaine impression.
+une autre couleur entre-temps, Meepearl n'y touche plus jusqu'à la prochaine impression.
 Elle suit en moins de 10 secondes.
 
 Aucune de ces couleurs ne contient de bleu, et aucune n'est blanche : la résine de ces
 imprimantes durcit à la lumière violette, et ce qui la fait durcir absorbe beaucoup moins
 la lumière de longueur d'onde plus grande. Gardez tout de même le capot en place.
 
-Mariner ne se souvient plus de l'état de la lumière une fois redémarré : une impression
+Meepearl ne se souvient plus de l'état de la lumière une fois redémarré : une impression
 alors en cours se termine en général lumière éteinte, et une lumière qui montrait la fin
 d'une impression reste comme elle est jusqu'à ce que vous la changiez. Il ne remet pas non plus un effet, ni la lumière si vous retirez
 le lien pendant une impression.
 
-Si Mariner est alimenté par l'imprimante, il s'éteint avec elle, et la lumière reste comme
+Si Meepearl est alimenté par l'imprimante, il s'éteint avec elle, et la lumière reste comme
 elle est. Cette automatisation de Home Assistant l'éteint alors, avec vos propres noms :
 
 .. code-block:: yaml
@@ -371,7 +371,7 @@ un pour l'éteindre.
   lui. Depuis Internet, une confirmation vous est demandée.
 - **Éteindre le chauffage** : tout de suite, quoi que fasse sa minuterie, pendant une
   impression aussi. L'extinction est redemandée jusqu'à ce que la prise se dise éteinte, et
-  Mariner ne le rallume pas pendant cette impression.
+  Meepearl ne le rallume pas pendant cette impression.
 - **Allumer la ventilation** : sa minuterie est lancée aussi, pour qu'elle ne reste pas
   allumée indéfiniment. Si la minuterie ne démarre pas, la ventilation s'allume quand
   même, et la page le dit.
@@ -380,7 +380,7 @@ un pour l'éteindre.
 - **La lumière** : allumée ou éteinte, sans rien demander.
 
 Home Assistant n'est interrogé que pendant que la page est ouverte et visible, toutes les
-10 secondes, une fois pour tous ceux qui regardent. Mariner ne reçoit aucun nom de la
+10 secondes, une fois pour tous ceux qui regardent. Meepearl ne reçoit aucun nom de la
 page : seul ce qui est configuré peut être commandé. Contrairement au lien lui-même, les
 interrupteurs marchent aussi depuis Internet, pour qui est connecté.
 
@@ -401,7 +401,7 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
    * - ``print_started``
      - Une impression a commencé, d'où qu'elle ait été lancée.
    * - ``print_launched``
-     - Une impression qui attendait la bonne température a été lancée par Mariner.
+     - Une impression qui attendait la bonne température a été lancée par Meepearl.
    * - ``print_not_launched``
      - Une impression qui attendait, ou dont le fichier était d'abord envoyé à l'imprimante, n'a pas été lancée. La page d'accueil dit pourquoi.
    * - ``print_finished``
@@ -409,7 +409,7 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
    * - ``print_stopped``
      - Elle s'est arrêtée avant la fin, qui que ce soit qui l'ait arrêtée.
    * - ``print_ended``
-     - Elle est finie, et Mariner n'a pas vu comment : il était éteint, par exemple.
+     - Elle est finie, et Meepearl n'a pas vu comment : il était éteint, par exemple.
    * - ``check_pause``
      - Elle a été mise en pause pour vérifier son accroche au plateau.
    * - ``printer_silent``
@@ -439,24 +439,24 @@ est terminée :
 **Enregistrer et essayer** vérifie que le script existe, sans le lancer.
 
 Un événement peut arriver en retard, ou pas du tout : quand Home Assistant est
-injoignable, Mariner réessaie après 10 secondes, puis après 60, puis abandonne. Rien de
+injoignable, Meepearl réessaie après 10 secondes, puis après 60, puis abandonne. Rien de
 ce qui touche à la sécurité ne peut reposer là-dessus seulement.
 
-Ce que Mariner en fait
-----------------------
+Ce que Meepearl en fait
+-----------------------
 
-Mariner appelle l'`API REST <https://developers.home-assistant.io/docs/api/rest/>`_ de
+Meepearl appelle l'`API REST <https://developers.home-assistant.io/docs/api/rest/>`_ de
 Home Assistant avec le jeton. MQTT, l'autre voie, demande un courtier en plus de Home
 Assistant ; ici, il ne faut rien de plus d'un côté ni de l'autre. Aucune autre action
 n'est appelée que la notification, ``script.turn_on`` pour le script,
 ``switch.turn_on`` et ``switch.turn_off`` pour le chauffage, ``homeassistant.turn_on`` et
 ``homeassistant.turn_off`` pour la ventilation et pour l'interrupteur de la lumière,
 ``light.turn_on`` et ``light.turn_off`` pour une lumière qui suit l'impression, et ``timer.start`` et ``timer.cancel`` pour
-leurs minuteries. De ce que Home Assistant connaît, seul ce qui est nommé dans les réglages est demandé. Mariner
+leurs minuteries. De ce que Home Assistant connaît, seul ce qui est nommé dans les réglages est demandé. Meepearl
 ne déclenche pas d'événements propres à Home Assistant, ce qui demanderait le jeton d'un
 administrateur.
 
-Le jeton est gardé dans ``home_assistant.json``, dans le dossier où Mariner garde son mot
+Le jeton est gardé dans ``home_assistant.json``, dans le dossier où Meepearl garde son mot
 de passe, que son compte est seul à pouvoir lire. Il n'est plus affiché, ni écrit dans le
 journal, et il est oublié quand l'adresse change.
 

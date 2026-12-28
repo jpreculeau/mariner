@@ -3,7 +3,7 @@ the fan and a light, through Home Assistant.
 
 What is shown is what Home Assistant says, never what was asked for. It is
 asked only when a page wants it, and one answer serves every page for a
-moment: Mariner may run on a small computer in the middle of a print.
+moment: Meepearl may run on a small computer in the middle of a print.
 
 The page names the heater, the fan or the light, and nothing of Home Assistant's: only
 what was set up can be switched. How each is limited is for ``heating`` and
@@ -123,7 +123,7 @@ def _now(anew: bool = False) -> Dict[str, Any]:
 
 
 def forget() -> None:
-    """As if Mariner had just started. For tests."""
+    """As if Meepearl had just started. For tests."""
     global _last
     _last = None
 
@@ -159,7 +159,7 @@ def show() -> Response:
 _NOT_SET_UP = {
     "code": "equipment_not_set_up",
     "title": "Not Set Up",
-    "description": "This is not set up in Mariner's settings.",
+    "description": "This is not set up in Meepearl's settings.",
 }
 _NOT_VALID = {
     "code": "equipment_not_valid",

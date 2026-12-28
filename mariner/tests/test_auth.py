@@ -131,7 +131,7 @@ class PasswordTest(_WithState):
         auth.set_password("éè" * 7)
 
     def test_one_too_long_to_be_one_is_refused(self) -> None:
-        # Hashing is paid for by Mariner, for whoever sends it.
+        # Hashing is paid for by Meepearl, for whoever sends it.
         with self.assertRaises(auth.PasswordNotAllowed):
             auth.set_password("a" * 1025)
         auth.set_password(PASSWORD)
@@ -426,7 +426,7 @@ class FirstVisitTest(_WithClient):
         expect(self.state_of()["signed_in"]).to_equal(False)
 
     def test_the_key_of_sessions_is_the_one_kept_when_one_is_chosen(self) -> None:
-        # ``mariner reset-password`` removed the key while Mariner ran:
+        # ``mariner reset-password`` removed the key while Meepearl ran:
         # signed with the one in memory, the session would end at the
         # next start.
         restored = patch.dict(self.application.config, {"SECRET_KEY": b"m" * 32})
@@ -508,7 +508,7 @@ class SignInTest(_WithClient):
         auth.set_password(PASSWORD)
 
     def test_the_key_of_sessions_is_the_one_kept_when_signing_in(self) -> None:
-        # ``mariner set-password`` removed the key while Mariner ran.
+        # ``mariner set-password`` removed the key while Meepearl ran.
         restored = patch.dict(self.application.config, {"SECRET_KEY": b"m" * 32})
         restored.start()
         self.addCleanup(restored.stop)
@@ -775,7 +775,7 @@ class StayingSignedOutTest(_WithClient):
         body = response.get_json()
         expect(body["code"]).to_equal("signed_out_not_kept")
         expect(body["description"]).to_equal(
-            "This browser is signed out, but Mariner could not keep it: the "
+            "This browser is signed out, but Meepearl could not keep it: the "
             "folder it keeps its password and settings in cannot be written. "
             "The drive may be full or read-only."
         )
@@ -1045,7 +1045,7 @@ class OtherCookiesTest(_WithClient):
         expect(self._signed_in(f"{many}; {self.own}")).to_equal(False)
 
     def test_one_that_is_signed_in_comes_before_one_that_is_not(self) -> None:
-        # Anyone is given a cookie Mariner signed, by asking for a token.
+        # Anyone is given a cookie Meepearl signed, by asking for a token.
         # Set by another program for a longer path, the browser sends it
         # first: taken, it would sign the reader out for as long as it
         # lasts.
@@ -1275,7 +1275,7 @@ class NothingKeptTest(_WithClient):
 
 class PageKeyTest(_WithClient):
     """Cookies go by the name of the host, not by its port: the page of
-    any other program on the same computer is sent Mariner's. What the
+    any other program on the same computer is sent Meepearl's. What the
     page itself keeps is not."""
 
     def setUp(self) -> None:

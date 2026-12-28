@@ -20,7 +20,7 @@ from mariner.server import state
 logger: logging.Logger = logging.getLogger(__name__)
 
 PICTURES_PER_SEC = 25
-# Left free on the drive, whatever is wanted: Mariner is not alone on it.
+# Left free on the drive, whatever is wanted: Meepearl is not alone on it.
 SPARED_BYTES = 500 * 1024 * 1024
 # With fewer pictures there is nothing to see.
 FEWEST_PICTURES = 10
@@ -111,7 +111,7 @@ def _carried_out(
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
     )
-    # Short of memory, the system is to stop this, never Mariner.
+    # Short of memory, the system is to stop this, never Meepearl.
     with contextlib.suppress(OSError):
         Path(f"/proc/{process.pid}/oom_score_adj").write_text("1000")
     try:

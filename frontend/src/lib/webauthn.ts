@@ -39,7 +39,7 @@ export function canSignIn(): boolean {
   );
 }
 
-/** What Mariner sends to have a key made: ids and challenge as text. */
+/** What Meepearl sends to have a key made: ids and challenge as text. */
 export interface CreationOptions {
   challenge: string;
   user: { id: string; name: string; displayName: string };
@@ -63,7 +63,7 @@ export function forCreate(
   } as unknown as PublicKeyCredentialCreationOptions;
 }
 
-/** What Mariner sends to have the device sign in: as text. */
+/** What Meepearl sends to have the device sign in: as text. */
 export interface RequestOptions {
   challenge: string;
   rpId: string;
@@ -74,7 +74,7 @@ export interface RequestOptions {
 
 /**
  * The same, as the browser takes it. No key is named: the device offers
- * the one it holds for this Mariner.
+ * the one it holds for this Meepearl.
  */
 export function forGet(
   options: RequestOptions,
@@ -88,7 +88,7 @@ export function forGet(
   };
 }
 
-/** What Mariner is sent to sign in: every part as base64url text. */
+/** What Meepearl is sent to sign in: every part as base64url text. */
 export interface AssertionBody {
   challenge: string;
   id: string;
@@ -98,7 +98,7 @@ export interface AssertionBody {
   userHandle: string | null;
 }
 
-/** What the device signed, as Mariner takes it. */
+/** What the device signed, as Meepearl takes it. */
 export function assertionBody(
   credential: PublicKeyCredential,
   challenge: string,
@@ -106,7 +106,7 @@ export function assertionBody(
   const response = credential.response as AuthenticatorAssertionResponse;
   const handle = response.userHandle;
   return {
-    // As it was given: Mariner looks for it as it is.
+    // As it was given: Meepearl looks for it as it is.
     challenge,
     id: toB64url(credential.rawId),
     client: toB64url(response.clientDataJSON),

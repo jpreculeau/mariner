@@ -1,7 +1,7 @@
 Supported Printers
 ==================
 
-The following printers have been confirmed to work with mariner by our
+The following printers have been confirmed to work with Meepearl by our
 community:
 
 - Anycubic Photon
@@ -19,13 +19,13 @@ community:
 - Peopoly Phenom L
 - EPAX E10/X10
 
-More printers probably work with mariner without any changes to the software.
-Let us know if you succeed on using mariner with any other printers!
+More printers probably work with Meepearl without any changes to the software.
+Let us know if you succeed on using Meepearl with any other printers!
 
 Printers reached over the network
 ---------------------------------
 
-Mariner can also speak to a printer that has a network connection of its own, with no
+Meepearl can also speak to a printer that has a network connection of its own, with no
 cable between the two. **This has not been tried on a real printer yet**: the exchanges follow
 the published protocol and are checked against a simulated printer. Stay near yours for the
 first print, and tell us how it went.
@@ -43,7 +43,7 @@ first print, and tell us how it went.
    * - Odyssey
      - ``"odyssey"``
      - Those that run `Odyssey <https://github.com/Open-Resin-Alliance/Odyssey>`_, the open firmware of
-       the Open Resin Alliance, on port 12357. They print ``.sl1`` files, and Mariner then takes these alone
+       the Open Resin Alliance, on port 12357. They print ``.sl1`` files, and Meepearl then takes these alone
    * - Prusa SL1 and SL1S
      - ``"prusa_sl1"``
      - Those of Prusa, through their own network interface. The SL1 prints ``.sl1`` files, and the SL1S
@@ -55,13 +55,13 @@ first print, and tell us how it went.
 Choose it in the page's settings (see :doc:`screens`) or in :doc:`the configuration file
 <configuration>`. Then:
 
-- the printer prints from its own memory. Mariner sends it the file first, which takes from
+- the printer prints from its own memory. Meepearl sends it the file first, which takes from
   seconds to minutes; the home page shows how far it is, and it can be given up. The print
   starts once the whole file is there, if the printer still says that it is at rest;
 - the layer under way is the one the printer tells;
 - the printer must be on the local network: another address is not spoken to. Give it a fixed
   address in your router;
-- Mariner does not restart it, and does not show its camera.
+- Meepearl does not restart it, and does not show its camera.
 
 Others are **only watched**: what is known of how they are spoken to is enough to say what they
 do, not to be sure of what a command leads to. The page shows the print under way, and has no
@@ -73,7 +73,7 @@ button to start, pause or stop it, nor to send a file.
 
    * - Printer
      - ``link``
-     - What Mariner shows
+     - What Meepearl shows
    * - Elegoo Saturn 3 Ultra, with the first SDCP
      - ``"sdcp_first"``
      - The state, the file and the layer
@@ -88,7 +88,7 @@ button to start, pause or stop it, nor to send a file.
 Printer profiles
 ----------------
 
-A profile says what is true of every printer of one model. Mariner comes with one
+A profile says what is true of every printer of one model. Meepearl comes with one
 for most of the printers above, in the folder ``mariner/profiles`` of its
 repository, one file for each model; choose yours in the page's settings, or add it
 there (see :doc:`screens`). A file looks like this:
@@ -108,15 +108,15 @@ there (see :doc:`screens`). A file looks like this:
 - ``vat_ml``: how many millilitres of resin the vat holds. Left out where it is
   not known;
 - ``built_in``: what the printer has of its own, among ``"heater"``, ``"fan"`` and
-  ``"light"``, as in ``built_in = ["heater"]``. Left out where there is none. Mariner then
+  ``"light"``, as in ``built_in = ["heater"]``. Left out where there is none. Meepearl then
   asks for nothing about it in its link to Home Assistant. It does not switch it: no
   documented way to do that is known;
-- ``sources``: the ``https`` addresses where these figures can be checked. Mariner
+- ``sources``: the ``https`` addresses where these figures can be checked. Meepearl
   never opens them.
 
 Nothing else can be in it: a profile changes no other setting.
 
-To have yours come with Mariner, open a pull request that adds its file, named
+To have yours come with Meepearl, open a pull request that adds its file, named
 after the brand and the model (``elegoo-saturn-s.toml``). Each figure must be found
 at one of its ``sources``: the maker's page or manual, or the printer profiles of a
 slicer. For the vat, which makers seldom say, a measurement up to its MAX line will

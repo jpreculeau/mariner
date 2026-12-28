@@ -161,13 +161,13 @@ def no_room_body(free: Optional[int], kept_free: int = 0) -> Dict[str, str]:
         room = f": {free // (1024 * 1024)} MB are free there"
         if kept_free:
             room += (
-                f", of which Mariner leaves {kept_free // (1024 * 1024)} MB "
+                f", of which Meepearl leaves {kept_free // (1024 * 1024)} MB "
                 "to the system"
             )
     return {
         "code": "upload_not_stored",
         "title": "File Not Stored",
-        "description": "There is not enough room where Mariner keeps a "
+        "description": "There is not enough room where Meepearl keeps a "
         f"file while it arrives{room}. A file sent from the web page needs "
         "twice its size there, one sent by a slicer its size.",
     }

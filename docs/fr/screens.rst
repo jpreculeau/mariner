@@ -1,7 +1,7 @@
 Visite des écrans
 ==================
 
-À la fin de cette page, vous connaîtrez chaque écran de la page de Mariner : ce
+À la fin de cette page, vous connaîtrez chaque écran de la page de Meepearl : ce
 qu'il montre, ce que fait chaque bouton, ce qu'il demande avant d'agir et ce qui ne
 peut pas être annulé. Elle s'adresse à quelqu'un qui ouvre la page pour la première
 fois, sur un téléphone. La connexion est décrite dans :doc:`la première visite et
@@ -30,7 +30,7 @@ ramène à la page comme vous l'aviez laissée ; revenir en arrière avec le na
 un endroit à la fois.
 
 À côté d'un message qui dit que quelque chose ne va pas, **Que faire ?** ouvre le guide à ce
-qu'il en dit. Le guide fait partie de Mariner : il se lit sans Internet, dans la langue de
+qu'il en dit. Le guide fait partie de Meepearl : il se lit sans Internet, dans la langue de
 la page, et c'est celui de la version que vous avez.
 
 .. _help-home:
@@ -81,18 +81,18 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   en est.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
   l'imprimante est allumée et que le câble de la liaison série est branché. **Voir le
-  diagnostic** montre ce que Mariner en a su en dernier.
-* **Dernière nouvelle à 10:32** : l'imprimante, ou Mariner, a cessé de répondre pendant une
+  diagnostic** montre ce que Meepearl en a su en dernier.
+* **Dernière nouvelle à 10:32** : l'imprimante, ou Meepearl, a cessé de répondre pendant une
   impression. **L'impression continue peut-être.** La page garde ce qu'elle en savait :
   l'avancement, la couche, et l'heure où elle devait finir. Il n'y a rien à presser tant
   que rien ne répond. Au bout de 12 heures, ce n'est plus affiché pour une imprimante
   qui reste muette. Avec une caméra, une ligne dit si quelque chose bouge encore
   (:doc:`cameras`).
 
-Mariner suit une impression jusqu'à sa fin, même cette page fermée. Une impression
+Meepearl suit une impression jusqu'à sa fin, même cette page fermée. Une impression
 arrêtée depuis cette page ou depuis un trancheur est **Arrêtée** ; celle qui est
 arrêtée sur l'écran de l'imprimante dans ses toutes dernières couches est dite
-**Terminée**. Si Mariner ne sait pas dire comment elle a fini, parce qu'il était
+**Terminée**. Si Meepearl ne sait pas dire comment elle a fini, parce qu'il était
 éteint ou que l'imprimante ne répondait pas à ce moment-là, ou parce qu'il ne sait
 pas lire le fichier, il le dit, avec le fichier seul.
 
@@ -124,7 +124,7 @@ une impression est en cours ou que le chauffage est allumé. Voir
 Entre les impressions, une partie intitulée **Caméras** montre ce que voient vos
 caméras, une fois que vous en avez ajouté une (voir :doc:`cameras`).
 
-Si Mariner lui-même ne répond pas et qu'aucune impression n'était en cours, la page affiche **Mariner est injoignable** et
+Si Meepearl lui-même ne répond pas et qu'aucune impression n'était en cours, la page affiche **Meepearl est injoignable** et
 réessaie toute seule. Aucun mot d'état n'est alors affiché.
 
 .. _help-before-print:
@@ -133,7 +133,7 @@ Avant de lancer une impression
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Quoi que la page lance, d'ici ou depuis les fichiers, elle pose d'abord une question. Elle
-montre ce que Mariner sait de l'impression : que le fichier est fait pour votre imprimante,
+montre ce que Meepearl sait de l'impression : que le fichier est fait pour votre imprimante,
 ou pour une autre ; la résine qu'elle demande, et si une cuve pleine suffit quand la cuve
 est connue ; la température, si un capteur est nommé ; et l'heure où elle finirait. Ce qui
 n'est pas connu n'est pas dit.
@@ -147,7 +147,7 @@ La case **Faire une pause pour vérifier l'accroche** ne vaut que pour cette
 impression : elle suit d'abord les réglages, et la changer ici ne change rien pour la
 suivante. Voir `Vérifier l'accroche d'une impression`_.
 
-Vient ensuite ce que Mariner ne peut pas voir : **Le plateau est vide, la cuve remplie et
+Vient ensuite ce que Meepearl ne peut pas voir : **Le plateau est vide, la cuve remplie et
 le capot fermé ?** ou, s'il connaît la dernière impression, **La dernière impression
 (dragon.ctb) est retirée du plateau, la cuve remplie et le capot fermé ?** **Oui, imprimer** lance l'impression, **Pas encore** ne lance rien.
 
@@ -188,7 +188,7 @@ listés ; celui qui sert est en couleur :
 * **Fréquents** : ceux d'entre eux imprimés plus d'une fois, le plus souvent
   d'abord.
 
-Mariner compte les impressions d'un fichier par son nom et son dossier, et continue de
+Meepearl compte les impressions d'un fichier par son nom et son dossier, et continue de
 compter si le fichier est tranché de nouveau sous le même nom. Il se souvient des 500
 derniers fichiers imprimés, plus longtemps que l'historique. Aucun fichier n'est compté si
 ``[sdcp] history_enabled`` vaut ``false``.
@@ -281,10 +281,10 @@ Si le fichier a été tranché pour une imprimante dont l'écran est différent,
 fenêtre affiche **Ce fichier semble prévu pour une autre imprimante**, avec ce qui
 diffère, et dans la question qui suit, le bouton qui lance l'impression devient
 **Imprimer quand même**. Vous n'avez rien à indiquer à
-Mariner : il apprend l'écran de votre imprimante grâce aux impressions qui s'y sont
+Meepearl : il apprend l'écran de votre imprimante grâce aux impressions qui s'y sont
 terminées. Avant la première, il ne dit rien, sauf si le modèle de l'imprimante est
 choisi (voir `Réglages : Imprimante`_) ou si ``[sdcp] resolution`` ou ``xyz_size``
-est réglé. Si vous branchez Mariner sur une imprimante dont l'écran est
+est réglé. Si vous branchez Meepearl sur une imprimante dont l'écran est
 différent, il peut avertir à tort jusqu'à ce qu'une première impression s'y termine : lancez-la
 quand même. L'avertissement apparaît dans cette fenêtre et dans la question posée avant de lancer, pas pour
 une impression lancée depuis un trancheur ou sur l'écran de l'imprimante.
@@ -306,13 +306,13 @@ Vérifier l'accroche d'une impression
 ------------------------------------
 
 Une impression qui se décolle du plateau le fait en général dans ses premiers
-millimètres, et l'imprimante continue jusqu'au bout pour rien. Mariner peut la mettre
+millimètres, et l'imprimante continue jusqu'au bout pour rien. Meepearl peut la mettre
 en pause une seule fois, au début, pour que vous alliez voir. C'est désactivé tant que
 vous ne l'activez pas : pour toutes les impressions dans les réglages, ou pour une
 seule dans la question posée avant de la lancer.
 
 * Où : quelques couches après le début des supports, parce qu'une pause peut
-  laisser une marque sur ce qui est en train d'être imprimé. Mariner les reconnaît à la
+  laisser une marque sur ce qui est en train d'être imprimé. Meepearl les reconnaît à la
   forme des couches du fichier : un radeau, puis beaucoup de petites sections qui
   gardent leur taille et qui portent quelque chose.
 * Quand il ne fait pas de pause : quand il n'est pas sûr. Une pièce posée à plat sur
@@ -325,12 +325,12 @@ seule dans la question posée avant de la lancer.
 * Ce que vous faites : la page d'accueil demande **L'impression tient-elle au
   plateau ?** Allez voir. Si les supports tiennent partout, appuyez sur **Reprendre**. S'il en
   manque ou s'ils se sont décollés, appuyez sur **Arrêter**. L'impression
-  reste en pause jusqu'à votre décision, et Mariner ne la remet pas en pause.
+  reste en pause jusqu'à votre décision, et Meepearl ne la remet pas en pause.
 
-Cela concerne les impressions lancées par Mariner : depuis cette page ou, si le réglage
+Cela concerne les impressions lancées par Meepearl : depuis cette page ou, si le réglage
 est activé, depuis un trancheur. Une impression lancée sur l'écran de l'imprimante n'est
 pas mise en pause. Les fichiers autres que ``.ctb`` non plus, et rien n'est mis en pause
-si Mariner redémarre entre-temps, si l'imprimante cesse de répondre une demi-minute ou
+si Meepearl redémarre entre-temps, si l'imprimante cesse de répondre une demi-minute ou
 plus avant la pause, ou si ``[follow] enabled`` vaut ``false``.
 
 .. _help-history:
@@ -340,7 +340,7 @@ L'historique
 
 La page a pour titre **Historique des impressions**. Elle liste les impressions finies,
 la plus récente d'abord, quel que soit l'endroit d'où elles ont été lancées, et il n'y
-a rien à remplir : Mariner note chacune tout seul. Celle qui est en cours est sur la
+a rien à remplir : Meepearl note chacune tout seul. Celle qui est en cours est sur la
 page d'accueil.
 
 * Chaque impression est une ligne, avec une image de ce qu'elle a imprimé tant que son
@@ -398,7 +398,7 @@ Ce qui s'use est compté ici, sans rien avoir à faire.
   :doc:`home-assistant`). Tant que Home Assistant n'a pas répondu depuis quelques heures, la
   page dit aussi jusqu'à quand c'est compté.
 
-Chacun dit depuis quand il compte : ce qui a été fait avant n'est pas connu. Mariner
+Chacun dit depuis quand il compte : ce qui a été fait avant n'est pas connu. Meepearl
 commence avec les impressions de son historique.
 
 Pour avoir un rappel, appuyez sur **Ajouter un rappel**, tapez après combien, puis appuyez
@@ -417,7 +417,7 @@ sert quand vous avez regardé et qu'il n'y a rien à changer : le rappel revien
 tard, après un dixième de plus du nombre choisi. **Changé** sert quand vous l'avez changé :
 ce compte repart de zéro. **Revenir en arrière** l'annule. **Changé** est ici le reste du
 temps aussi. Le filtre a son
-bouton une fois qu'un rappel est enregistré pour lui : avant, Mariner ne sait pas qu'il y en a
+bouton une fois qu'un rappel est enregistré pour lui : avant, Meepearl ne sait pas qu'il y en a
 un.
 
 Un programme lit tout cela à ``GET /api/upkeep``, et dit une chose à la fois à
@@ -447,14 +447,14 @@ et, si vous la connaissez, la contenance de sa cuve ; **Ajouter et utiliser** f
 deux. Un champ qui ne convient pas le dit, et rien d'autre n'est perdu. **Importer un
 profil** prend la même chose dans un fichier, et montre ce qu'il contient avant de
 changer quoi que ce soit. Ce que vous ajoutez porte la mention « (ajouté par vous) », et
-une mise à jour de Mariner n'y touche pas.
+une mise à jour de Meepearl n'y touche pas.
 
-**Modifier ce modèle** corrige un modèle, même fourni avec Mariner : le vôtre est alors
+**Modifier ce modèle** corrige un modèle, même fourni avec Meepearl : le vôtre est alors
 proposé à sa place. C'est ainsi qu'on donne la contenance de la cuve, pour que la page
 dise quand une impression demande plus. Parmi les profils fournis
-avec Mariner, seul celui de la Saturn S la donne : 500 ml, mesurés par un
+avec Meepearl, seul celui de la Saturn S la donne : 500 ml, mesurés par un
 utilisateur sur une Saturn et non publiés par ELEGOO. **Retirer ce modèle** enlève ce que vous avez
-ajouté ; un modèle fourni avec Mariner redevient alors ce qu'il était. **Exporter ce
+ajouté ; un modèle fourni avec Meepearl redevient alors ce qu'il était. **Exporter ce
 profil** enregistre celui qui sert, pour le transmettre. Comment s'écrit un tel fichier :
 :ref:`Profils d'imprimante`.
 
@@ -535,10 +535,10 @@ Dans l'onglet **Fichiers**. Deux cases, **UVtools** et **Lychee et ChiTuBox (SDC
 d'envoyer des fichiers et des commandes sans mot de passe. Décochez celles que vous
 n'utilisez pas ; voir :doc:`la page sur l'impression en réseau <network-printing>`. Une modification attend un redémarrage :
 un avis en haut affiche **Ce changement prendra effet au prochain démarrage de
-Mariner.** Il s'accompagne du bouton **Redémarrer Mariner**, qui ne demande rien ; le
-bouton affiche alors **Redémarrage…**, la page affiche **Mariner redémarre. Cette page
-revient toute seule.** et, quand il est de nouveau là, **Mariner est de retour.** Une
-impression en cours continue ; un fichier en cours d'envoi est perdu. Quand Mariner
+Meepearl.** Il s'accompagne du bouton **Redémarrer Meepearl**, qui ne demande rien ; le
+bouton affiche alors **Redémarrage…**, la page affiche **Meepearl redémarre. Cette page
+revient toute seule.** et, quand il est de nouveau là, **Meepearl est de retour.** Une
+impression en cours continue ; un fichier en cours d'envoi est perdu. Quand Meepearl
 n'est pas lancé comme un service, la page demande de le redémarrer de la façon dont il
 a été lancé.
 
@@ -560,11 +560,11 @@ Réglages : Clés d'accès
 
 Dans l'onglet **Accès**. Liste vos clés d'accès, chacune avec son bouton **Supprimer**. Le bouton **Ajouter une
 clé d'accès**, avec le champ **Nom de la clé (facultatif)**, n'apparaît que sur la page
-ouverte au nom public de Mariner, en HTTPS ; ailleurs, cette partie indique ce
+ouverte au nom public de Meepearl, en HTTPS ; ailleurs, cette partie indique ce
 qui manque : le nom, avec **Copier la commande** pour celle qui le met en place, le
 certificat, ou l'endroit où mène le nom. La case **Clés d'accès seules
 depuis Internet** refuse le mot de passe à cet endroit ; elle n'apparaît qu'une fois
-que Mariner a un nom public. Ajouter, supprimer et cette case demandent le mot
+que Meepearl a un nom public. Ajouter, supprimer et cette case demandent le mot
 de passe. Voir :doc:`password-and-settings`, et
 :doc:`internet` pour le nom public.
 
@@ -623,11 +623,11 @@ la propose. Avant la connexion, la palette en haut à droite offre les mêmes ch
 
 .. _help-settings-version:
 
-Réglages : Version de Mariner
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Réglages : Version de Meepearl
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Dans l'onglet **Ordinateur**. **Chercher une nouvelle version**, puis **Mettre à jour** s'il y en a une : voir
-:ref:`Mettre à jour depuis la page`. Cette partie n'est là que si Mariner peut être mis à
+:ref:`Mettre à jour depuis la page`. Cette partie n'est là que si Meepearl peut être mis à
 jour depuis sa page.
 
 .. _help-settings-diagnostics:
@@ -635,8 +635,8 @@ jour depuis sa page.
 Réglages : Diagnostic
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Dans l'onglet **Ordinateur**. Ce que Mariner sait de l'imprimante et de l'ordinateur qui le fait tourner, pour voir
-pourquoi l'imprimante ne répond pas ou refuse un fichier : la version de Mariner ; le
+Dans l'onglet **Ordinateur**. Ce que Meepearl sait de l'imprimante et de l'ordinateur qui le fait tourner, pour voir
+pourquoi l'imprimante ne répond pas ou refuse un fichier : la version de Meepearl ; le
 modèle, le système et l'alimentation de l'ordinateur (**Sous-tension : utilisez une
 alimentation prévue pour le Raspberry Pi.** quand elle est en sous-tension à cet
 instant, **Pas de sous-tension en ce moment** sinon : la valeur est celle de
@@ -644,12 +644,12 @@ l'instant, et une baisse passée n'est pas gardée) ; le port série et
 s'il s'est ouvert ; ce que l'imprimante a été vue faire en dernier et son micrologiciel ;
 la place libre du disque des fichiers et du dossier où attendent les envois. Elle se
 termine par deux tableaux, **Derniers échanges avec l'imprimante** et **Derniers
-problèmes notés par Mariner**, ou **Aucun depuis le démarrage de Mariner.** Une
+problèmes notés par Meepearl**, ou **Aucun depuis le démarrage de Meepearl.** Une
 commande envoyée sans attendre de réponse, comme le redémarrage de l'imprimante,
 s'affiche **(envoyée ; pas de réponse attendue)**.
 
 Elle est lue à l'ouverture de l'onglet, et de nouveau quand vous appuyez sur **Relire** ; la
-page dit à quel moment. Rien n'est demandé à l'imprimante pour cela tant que Mariner
+page dit à quel moment. Rien n'est demandé à l'imprimante pour cela tant que Meepearl
 sait qu'une impression est en cours, ou sans état récent de l'imprimante (vue prête il y
 a moins de 10 secondes). Quand le micrologiciel manque, **Non demandé : l'imprimante
 n'a pas été vue ces derniers instants. Ouvrez la page d'accueil, puis revenez aussitôt
@@ -665,7 +665,7 @@ Depuis Internet, cette partie est refusée ; voir :doc:`internet`.
 Réglages : Ordinateur
 ~~~~~~~~~~~~~~~~~~~~~
 
-C'est l'ordinateur qui fait tourner Mariner (le Raspberry Pi). **Redémarrer** et
+C'est l'ordinateur qui fait tourner Meepearl (le Raspberry Pi). **Redémarrer** et
 **Éteindre** demandent d'abord ; **Annuler** ne fait rien. La page affiche **L'ordinateur
 redémarre. Cette page revient toute seule.** ou **L'ordinateur s'éteint.** Un Raspberry Pi
 éteint ne peut pas être relancé depuis cette page.
@@ -674,7 +674,7 @@ Tant qu'une impression est en cours, ou l'était quand l'imprimante a cessé de 
 page dit qu'elle serait perdue, et ne continue que si vous cochez **J'accepte que
 l'impression soit perdue**. Une imprimante jointe par le réseau continue
 d'imprimer une fois qu'elle a reçu tout le fichier : rien de plus n'est alors demandé. Ni l'un ni l'autre n'est possible pendant
-une mise à jour de Mariner. Depuis Internet, il n'y a pas de boutons, et la page
+une mise à jour de Meepearl. Depuis Internet, il n'y a pas de boutons, et la page
 affiche **L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.**, sauf
 si ``host_commands`` est activé dans le fichier de configuration (voir :doc:`internet`).
 

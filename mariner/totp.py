@@ -79,8 +79,8 @@ def step_of(
 def uri(secret: str, name: str) -> str:
     """What an application is given to take *secret* in, under *name*."""
     return (
-        f"otpauth://totp/Mariner:{quote(name, safe='')}?secret={secret}"
-        f"&issuer=Mariner&algorithm=SHA1&digits={DIGITS}&period={PERIOD_SECS}"
+        f"otpauth://totp/Meepearl:{quote(name, safe='')}?secret={secret}"
+        f"&issuer=Meepearl&algorithm=SHA1&digits={DIGITS}&period={PERIOD_SECS}"
     )
 
 

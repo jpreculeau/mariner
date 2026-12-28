@@ -29,7 +29,7 @@ URL = "/api/cameras/settings/timelapse"
 
 
 class Kept(TestCase):
-    """What the tests here share: a folder, and Mariner as just started."""
+    """What the tests here share: a folder, and Meepearl as just started."""
 
     def setUp(self) -> None:
         self.warned = expect_warnings(

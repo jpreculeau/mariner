@@ -1,4 +1,4 @@
-"""What Mariner can tell of itself, for the diagnostics page.
+"""What Meepearl can tell of itself, for the diagnostics page.
 
 ``report`` is what the page shows and what it offers to download. Every
 field comes from a source named here and fits a pattern: nothing is copied
@@ -7,7 +7,7 @@ address or path can get in. A part that cannot be read is None.
 
 The problems it noted since it started: what it said at WARNING or above,
 in the log, as far as it is safe to show. The log itself is out of reach of
-the account Mariner runs under, and holds addresses.
+the account Meepearl runs under, and holds addresses.
 """
 
 import importlib.metadata
@@ -38,7 +38,7 @@ Note = Dict[str, Any]
 
 
 class ProblemNotes(logging.Handler):
-    """Keep the last problems the code of Mariner said, and count them all.
+    """Keep the last problems the code of Meepearl said, and count them all.
 
     Of a record only when, the level, the logger, the pattern of the message
     and the class of the exception are kept; never the values that fill the
@@ -78,7 +78,7 @@ problems = ProblemNotes()
 
 
 def note_problems() -> None:
-    """Start noting the problems of Mariner. Safe to call again."""
+    """Start noting the problems of Meepearl. Safe to call again."""
     mariner_logger = logging.getLogger("mariner")
     if problems not in mariner_logger.handlers:
         mariner_logger.addHandler(problems)

@@ -160,7 +160,7 @@ describe("FileDetailDialog", () => {
       .mockRejectedValue(
         new ApiError(
           401,
-          "Sign in with Mariner's password first.",
+          "Sign in with Meepearl's password first.",
           "login_required",
         ),
       );

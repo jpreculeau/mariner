@@ -35,6 +35,20 @@ describe("PrintProgress", () => {
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
 
+  it("puts the figurine where there is no picture, as far as it is printed", () => {
+    const { container, rerender } = render(<PrintProgress job={mockJob} />);
+    const figurine = () => container.querySelector("[data-reached]");
+    expect(container.querySelector("[data-pearl]")).toBeNull();
+    rerender(<PrintProgress job={{ ...mockJob, fileName: "" }} />);
+    expect(figurine()).toHaveStyle({ clipPath: "inset(60.4% 0 0 0)" });
+    rerender(
+      <PrintProgress
+        job={{ ...mockJob, fileName: "", progressUnknown: true }}
+      />,
+    );
+    expect(figurine()).toBeNull();
+  });
+
   it("says which layer it is at", () => {
     render(<PrintProgress job={mockJob} />);
     expect(screen.getByText("Layer 847 of 2,140")).toBeInTheDocument();

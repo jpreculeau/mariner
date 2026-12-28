@@ -18,7 +18,7 @@ import { useI18n } from "@/lib/i18n";
 
 type Action = "shutdown" | "reboot";
 
-/** In the settings: shuts down or restarts the computer Mariner runs on. */
+/** In the settings: shuts down or restarts the computer Meepearl runs on. */
 export function Computer() {
   const { t, lang } = useI18n();
   // Seen from the Internet, the computer refuses both unless its owner

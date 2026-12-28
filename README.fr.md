@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/_static/logo.png" alt="Logo de mariner 2" width="140">
+<img src="docs/_static/logo.png" alt="Logo de Meepearl" width="140">
 
-# mariner 2
+# Meepearl
 
 **Commande à distance des imprimantes 3D à résine MSLA équipées de contrôleurs ChiTu.**
 
@@ -19,7 +19,7 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 [Dépannage](https://jpreculeau.github.io/mariner/fr/troubleshooting.html) ·
 [English](README.md)
 
-<img src="docs/_static/screenshot.png" alt="Interface web de Mariner 2" width="860">
+<img src="docs/_static/screenshot.png" alt="Interface web de Meepearl" width="860">
 
 </div>
 
@@ -39,7 +39,7 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
   leurs fichiers `.sl1` et `.sl1s`.
   Pas encore essayé sur une vraie imprimante.
 - Impression en réseau : vos fichiers partent directement du trancheur.
-  Mariner parle SDCP v3.0.0 : Lychee Slicer et ChiTuBox le découvrent et le
+  Meepearl parle SDCP v3.0.0 : Lychee Slicer et ChiTuBox le découvrent et le
   pilotent comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge
   directement.
 
@@ -48,7 +48,7 @@ Pour en savoir plus sur les fonctionnalités, lisez la
 
 ## Imprimantes prises en charge
 
-Mariner 2 fonctionne avec un grand nombre d'imprimantes MSLA, dont des modèles
+Meepearl fonctionne avec un grand nombre d'imprimantes MSLA, dont des modèles
 de ces marques :
 
 | | | |
@@ -64,7 +64,7 @@ d'en prendre en charge davantage !
 
 ## Installation
 
-Mariner 2 tourne sur un Raspberry Pi (ou un ordinateur monocarte semblable) relié à
+Meepearl tourne sur un Raspberry Pi (ou un ordinateur monocarte semblable) relié à
 l'imprimante. Le [guide](https://jpreculeau.github.io/mariner/fr/requirements.html)
 vous conduit de ce qu'il faut acheter jusqu'à la première
 impression : le Raspberry Pi et les câbles, le branchement, la carte microSD, le
@@ -125,12 +125,12 @@ docker run -d \
 
 L'image est publiée sur GitHub Container Registry sous le nom
 `ghcr.io/jpreculeau/mariner`. Le volume `mariner-state` garde le mot de passe et
-les réglages de Mariner ; remplacez `/dev/ttyUSB0` par votre port série.
+les réglages de Meepearl ; remplacez `/dev/ttyUSB0` par votre port série.
 
 Une fois le paquet installé, le script d'installation configure la partition de
 démarrage, le disque USB et le port série sous Raspberry Pi OS et Armbian, puis
-demande le mot de passe de Mariner (il faut un terminal ;
-une session SSH ordinaire convient), démarre Mariner et donne l'adresse à ouvrir.
+demande le mot de passe de Meepearl (il faut un terminal ;
+une session SSH ordinaire convient), démarre Meepearl et donne l'adresse à ouvrir.
 Lancez-le ainsi, puis redémarrez le Raspberry Pi :
 
 ```shell
@@ -139,13 +139,13 @@ sudo mariner3d-setup-pi
 
 `--only usb` ne fait que le disque et le port série, `--only password` que le
 mot de passe et le démarrage. `--only certificate` obtient auprès de Let's
-Encrypt un certificat pour le nom par lequel vous joignez Mariner depuis
+Encrypt un certificat pour le nom par lequel vous joignez Meepearl depuis
 Internet. `--only firewall` met un pare-feu en route pour 5 minutes, à l'essai
 (rendu définitif par
 `--only firewall --confirm` depuis une nouvelle session ssh, retiré
 par `--only firewall --undo`) : depuis les adresses qui ne sont pas locales,
-seule la page de Mariner répond. `--check` regarde seulement ce qui reste à
-faire pour que Mariner soit joignable depuis Internet. Voir [Réseau local et
+seule la page de Meepearl répond. `--check` regarde seulement ce qui reste à
+faire pour que Meepearl soit joignable depuis Internet. Voir [Réseau local et
 Internet](https://jpreculeau.github.io/mariner/fr/internet.html).
 
 ## Développement
@@ -189,7 +189,7 @@ modifications faites à une Elegoo Mars Pro.
 
 ## Licence
 
-MIT. Mariner 2, développé par [jpreculeau](https://github.com/jpreculeau), est un fork de
+MIT. Meepearl, développé par [jpreculeau](https://github.com/jpreculeau), est un fork de
 [mariner3d/mariner](https://github.com/mariner3d/mariner). Mariner a été lancé
-par [Luiz Ribeiro](https://github.com/luizribeiro) en 2020 ; Mariner 2
-continue le projet. Voir [LICENSE.txt](LICENSE.txt).
+par [Luiz Ribeiro](https://github.com/luizribeiro) en 2020 ; Meepearl,
+appelé Mariner 2 jusqu'à la version 0.6.1, continue le projet. Voir [LICENSE.txt](LICENSE.txt).

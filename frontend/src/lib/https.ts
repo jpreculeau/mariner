@@ -1,5 +1,5 @@
 /**
- * A page left open at Mariner's address in the clear, once Mariner serves
+ * A page left open at Meepearl's address in the clear, once Meepearl serves
  * it over HTTPS: everything it asks for is refused there, with the address
  * the page now has. It goes there by itself.
  */
@@ -12,8 +12,8 @@ export const navigation = {
 };
 
 /**
- * Where the page shown at `from` is over HTTPS, given the address Mariner
- * answered with; null if that is not an address of Mariner's own. What
+ * Where the page shown at `from` is over HTTPS, given the address Meepearl
+ * answered with; null if that is not an address of Meepearl's own. What
  * answered in the clear is not taken at its word: only another port of
  * the same host, over HTTPS.
  */
@@ -34,7 +34,7 @@ export function secureAddress(
   return address.origin + from.pathname + from.search + from.hash;
 }
 
-/** Go there, if `body` is Mariner's refusal to answer in the clear. */
+/** Go there, if `body` is Meepearl's refusal to answer in the clear. */
 export function followToHttps(body: unknown): void {
   if (typeof body !== "object" || body === null) return;
   const refusal = body as { code?: unknown; address?: unknown };

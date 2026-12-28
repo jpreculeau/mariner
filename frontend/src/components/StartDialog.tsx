@@ -62,7 +62,7 @@ function Line({
 /** The second of two quick presses is not for what came in between. */
 const READ_WITHIN_MS = 700;
 
-/** What Mariner knows before the print: only what was looked at is ticked. */
+/** What Meepearl knows before the print: only what was looked at is ticked. */
 function Known({
   details,
   asked,
@@ -157,7 +157,7 @@ const canWait = (question: WarmthQuestion, fromInternet: boolean) =>
   question.code === "too_cold" && !fromInternet;
 
 /**
- * Asked before any print is started from the page: what Mariner knows of it,
+ * Asked before any print is started from the page: what Meepearl knows of it,
  * whether to wait where it is too cold, and what it cannot see.
  */
 export function StartDialog({

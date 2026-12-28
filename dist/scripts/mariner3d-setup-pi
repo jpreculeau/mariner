@@ -5,15 +5,15 @@
 #   usb       configures the USB gadget (mass storage) and UART serial so the
 #             board can upload files to, and talk to, the printer's ChiTu
 #             mainboard;
-#   password  asks for Mariner's password at the terminal, then starts
-#             Mariner and gives the address to open.
+#   password  asks for Meepearl's password at the terminal, then starts
+#             Meepearl and gives the address to open.
 # A third part is run on its own, once the password is chosen:
 #   certificate  gets a certificate from Let's Encrypt for the Internet name
 #             of the board, renewed by itself (--only certificate).
-#   firewall  checks that Mariner's firewall can be put on without cutting
+#   firewall  checks that Meepearl's firewall can be put on without cutting
 #             anyone off, then puts it on for a 5-minute trial that takes
 #             itself away (--only firewall).
-# Mariner starts once its password is chosen. Idempotent: safe to re-run
+# Meepearl starts once its password is chosen. Idempotent: safe to re-run
 # (a password already chosen is not asked again). All edited files are backed
 # up to *.mariner.bak on first run.
 #
@@ -42,7 +42,7 @@ PI_MODEL=
 ONLY=
 ONLY_GIVEN=0
 ADDRESS=
-# The scheme and the port of the page, as Mariner says them: empty if unknown.
+# The scheme and the port of the page, as Meepearl says them: empty if unknown.
 PAGE_SCHEME=
 PAGE_PORT=
 # The Python of the package's virtualenv (dh-virtualenv: /opt/venvs/mariner3d).
@@ -71,7 +71,7 @@ DROPIN_CHANGED=0
 # 1 when a renew.conf was there before this run changed it (and was put aside).
 RENEW_HAD=0
 KEYRING_NAME=
-# Written in the files that the system and Mariner read: the real places.
+# Written in the files that the system and Meepearl read: the real places.
 KEYRING_FOLDER=/usr/share/keyrings
 APT_SOURCE_URI=http://deb.debian.org/debian
 TLS_FOLDER=/etc/mariner/tls
@@ -91,13 +91,13 @@ Usage:
   sudo mariner3d-setup-pi --check
 
 Without --only, it does the USB drive and serial port, then asks for
-Mariner's password (at least 14 characters, typed twice, not shown) and
-starts Mariner. That needs a terminal (when the command is given to ssh,
+Meepearl's password (at least 14 characters, typed twice, not shown) and
+starts Meepearl. That needs a terminal (when the command is given to ssh,
 add -t).
 
 Options:
   --only PART  Do one part only: usb (the drive and the serial port),
-               password (the password, then start Mariner) or
+               password (the password, then start Meepearl) or
                certificate or firewall (see below; each is done only
                when asked for)
   --size MB    Size of /piusb.bin in MB (default: 2048)
@@ -111,7 +111,7 @@ Options:
 
 The certificate part (--only certificate; Debian 13 or Raspberry Pi OS based
 on it; after the password is chosen) gets a certificate from Let's Encrypt for
-the name given, puts it in Mariner's page and renews it by itself:
+the name given, puts it in Meepearl's page and renews it by itself:
   --domain NAME        The Internet name of the board, in lower case
   --dns-provider NAME  Where the name is kept (default: bookmyname). Its
                        login and password are asked at the terminal and kept
@@ -124,13 +124,13 @@ the name given, puts it in Mariner's page and renews it by itself:
                        and install lego from it, when lego 4.25.2 or later
                        is not there yet
 Run it again for another name, or to check that everything is in place.
-To go back to Mariner's own certificate: --only certificate --undo. Mariner
+To go back to Meepearl's own certificate: --only certificate --undo. Meepearl
 stops using the certificate and it is no longer renewed; the login and
 password of the DNS provider, the settings and the certificates are kept
 (sudo apt purge mariner3d removes them). It takes no name or other option.
 
 The firewall part (--only firewall; Debian 13 or Raspberry Pi OS based on it)
-limits the computers whose address is not local to Mariner's page. It checks
+limits the computers whose address is not local to Meepearl's page. It checks
 that no connection open now would be cut, then puts the firewall on for 5
 minutes as a trial: it is taken away by itself unless it is confirmed from a
 new ssh session opened by the computer's local address. It needs nftables
@@ -615,7 +615,7 @@ phase_usb() {
 }
 
 # ---------------------------------------------------------------------------
-# Mariner's password, and its start
+# Meepearl's password, and its start
 # ---------------------------------------------------------------------------
 
 password_is_set() {
@@ -660,7 +660,7 @@ check_before_changing() {
   check_account
   if [ "$DRY_RUN" -eq 0 ] && ! password_is_set \
       && ! { [ -t 0 ] && [ -t 1 ]; }; then
-    echo "Mariner's password is typed at a terminal: run this command in one," \
+    echo "Meepearl's password is typed at a terminal: run this command in one," \
          "with its output not sent elsewhere (when the command is given to ssh," \
          "add -t). Nothing was changed. For the rest alone: --only usb" >&2
     exit 1
@@ -668,23 +668,23 @@ check_before_changing() {
 }
 
 # Only when nothing is there, not even a link: a folder that exists keeps
-# its owner and its mode, and what is in the way is for Mariner to say.
+# its owner and its mode, and what is in the way is for Meepearl to say.
 make_state_folder() {
   if [ ! -e "$ROOT/var/lib/mariner" ] && [ ! -L "$ROOT/var/lib/mariner" ]; then
     run install -d -o mariner -g mariner -m 0700 "$ROOT/var/lib/mariner"
   fi
 }
 
-# The password is typed to Mariner itself, on this terminal: it does not pass
+# The password is typed to Meepearl itself, on this terminal: it does not pass
 # through this script.
 choose_password() {
   if password_is_set; then
     log "A password is already chosen. To change it: sudo mariner set-password"
     return
   fi
-  log "Choose Mariner's password: at least 14 characters, typed twice, not shown."
+  log "Choose Meepearl's password: at least 14 characters, typed twice, not shown."
   if ! run mariner set-password; then
-    echo "No password was chosen: Mariner was not started." \
+    echo "No password was chosen: Meepearl was not started." \
          "Run: sudo mariner3d-setup-pi --only password" >&2
     exit 1
   fi
@@ -716,12 +716,12 @@ phase_password() {
   make_state_folder
   choose_password
   start_mariner
-  # Said at the end, and only when Mariner was started.
+  # Said at the end, and only when Meepearl was started.
   if [ "$DRY_RUN" -eq 0 ]; then
     local name
     name=$(hostname 2>/dev/null) || name=
     name=${name%%.*}
-    # The scheme and the port Mariner itself gives its page, from the settings
+    # The scheme and the port Meepearl itself gives its page, from the settings
     # it reads: "https 5443". Only read: a failure here changes nothing, and
     # the set-up is done all the same. What it says goes into a sentence, so
     # nothing but that form is taken.
@@ -853,7 +853,7 @@ is_trixie() {
 check_certificate_part() {
   check_account
   if ! password_is_set; then
-    echo "Choose Mariner's password first: sudo mariner3d-setup-pi --only password. Nothing was changed." >&2
+    echo "Choose Meepearl's password first: sudo mariner3d-setup-pi --only password. Nothing was changed." >&2
     exit 1
   fi
   if [ -z "$DOMAIN" ] || ! is_a_name "$DOMAIN"; then
@@ -1026,7 +1026,7 @@ mark_credentials_verified() {
 stop_after_failed_trial() {
   local verified="$1" folder="$ROOT/etc/mariner3d-acme"
   put_renew_conf_back
-  echo "The trial did not work: nothing was put in place. Mariner keeps the certificate it had." >&2
+  echo "The trial did not work: nothing was put in place. Meepearl keeps the certificate it had." >&2
   if [ "$verified" -eq 0 ]; then
     if [ "$DNS_PROVIDER" = bookmyname ]; then
       rm -f "$folder/credentials/BOOKMYNAME_USERNAME" \
@@ -1139,12 +1139,12 @@ get_certificate() {
   [ "$in_place" -eq 0 ] || return 0
   if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run; then
     put_renew_conf_back
-    echo "The certificate could not be made: nothing was put in place. Mariner keeps the certificate it had." >&2
+    echo "The certificate could not be made: nothing was put in place. Meepearl keeps the certificate it had." >&2
     exit 1
   fi
 }
 
-# The file that tells Mariner to use the pair. Rewritten only when it differs.
+# The file that tells Meepearl to use the pair. Rewritten only when it differs.
 write_dropin() {
   local file="$ROOT/etc/mariner/config.d/50-certificate.toml" tmp
   tmp="$file.mariner.tmp"
@@ -1155,11 +1155,12 @@ write_dropin() {
     return
   fi
   {
-    printf '%s\n' "# Written by mariner3d-setup-pi --only certificate. Delete it to go back to Mariner's own certificate."
+    printf '%s\n' "# Written by mariner3d-setup-pi --only certificate. Delete it to go back to Meepearl's own certificate."
     printf '[https]\ncertificate = "%s/fullchain.pem"\nkey = "%s/privkey.pem"\n\n' "$TLS_FOLDER" "$TLS_FOLDER"
     printf '[internet]\npublic_name = "%s"\n' "$DOMAIN"
   } >"$tmp"
-  if cmp -s "$tmp" "$file"; then
+  # What it says beside the settings can differ from one version to the next.
+  if [ -f "$file" ] && cmp -s <(grep -v '^#' "$tmp") <(grep -v '^#' "$file"); then
     rm -f "$tmp"
     return
   fi
@@ -1220,7 +1221,7 @@ is_loopback() {
   [[ $1 == 127.* || $1 == ::1 ]]
 }
 
-# Mariner's HTTPS port, from the rules already made ("tcp dport 5443 accept"):
+# Meepearl's HTTPS port, from the rules already made ("tcp dport 5443 accept"):
 # the port that stays open to everyone. Nothing if the rules do not have it.
 fw_https_port() {
   local line
@@ -1250,7 +1251,7 @@ listening_ports() {
 # each once, from `ss -Htn state established` (Recv-Q Send-Q Local Peer): the
 # connections to a port that something listens on here, other than from this
 # computer itself, and other than to the port given as the third argument
-# (Mariner's page, which the firewall leaves open to everyone). What this
+# (Meepearl's page, which the firewall leaves open to everyone). What this
 # computer called out for is not one of them. A line that is not in the columns
 # expected fails (1).
 incoming_peers() {
@@ -1283,7 +1284,7 @@ check_no_connection_is_cut() {
   local listening established peer port found
   local -a peers
   port=$(fw_https_port) \
-    || refuse "Mariner's firewall rules have no HTTPS port: the open connections cannot be told from visits of Mariner's page."
+    || refuse "Meepearl's firewall rules have no HTTPS port: the open connections cannot be told from visits of Meepearl's page."
   command -v ss >/dev/null 2>&1 || refuse "ss is not installed (package iproute2)."
   listening=$(ss -Htnl) || refuse "ss could not list the listening ports."
   established=$(ss -Htn state established) || refuse "ss could not list the open connections."
@@ -1294,7 +1295,7 @@ check_no_connection_is_cut() {
   for peer in "${peers[@]}"; do
     if ! "$PYTHON" -I -m mariner.firewall local "$peer" >/dev/null 2>&1; then
       echo "A connection is open from $peer, which the firewall would limit to" >&2
-      echo "Mariner's page: new connections from there would be refused." >&2
+      echo "Meepearl's page: new connections from there would be refused." >&2
       echo "If it is your own session from home, it came by the Internet (IPv6) address" >&2
       echo "of this computer: open a new session by its local address (for example" >&2
       echo "ssh -4 pi@192.168.1.20) and run this again from there." >&2
@@ -1309,7 +1310,7 @@ check_no_connection_is_cut() {
   done
 }
 
-# Another program that makes the rules of the firewall: Mariner's would work
+# Another program that makes the rules of the firewall: Meepearl's would work
 # against it.
 check_no_other_firewall_manager() {
   local found=
@@ -1320,24 +1321,24 @@ check_no_other_firewall_manager() {
   fi
   if [ -n "$found" ]; then
     refuse "Another firewall manager ($found) is in charge on this computer:" \
-           "add Mariner's rule there instead."
+           "add Meepearl's rule there instead."
   fi
 }
 
 check_settings_and_rules() {
   local unreadable
   if ! unreadable=$("$PYTHON" -I -m mariner.firewall check 2>&1); then
-    echo "Mariner's settings cannot be used as they are, and the firewall would leave out what it does not understand:" >&2
+    echo "Meepearl's settings cannot be used as they are, and the firewall would leave out what it does not understand:" >&2
     printf '%s\n' "$unreadable" >&2
     echo "Write each network as an address or a network, such as 192.168.1.0/24, in /etc/mariner/config.toml. Nothing was changed." >&2
     exit 1
   fi
   if ! FW_RULES=$("$PYTHON" -I -m mariner.firewall rules) \
       || [ -z "${FW_RULES//[[:space:]]/}" ]; then
-    refuse "Mariner's firewall rules could not be made."
+    refuse "Meepearl's firewall rules could not be made."
   fi
   if ! printf '%s\n' "$FW_RULES" | nft -c -f - >/dev/null 2>&1; then
-    refuse "nft refused Mariner's firewall rules."
+    refuse "nft refused Meepearl's firewall rules."
   fi
 }
 
@@ -1351,7 +1352,7 @@ warn_about_the_firewall() {
         echo "A VPN interface ($name) is here. The firewall goes by the address a" >&2
         echo "connection comes from: from a private address (10.x, 192.168.x, fd…) not" >&2
         echo "under [internet] not_local, nothing is limited, as at home; from another" >&2
-        echo "one (such as 100.x), Mariner's page alone, unless its network is under" >&2
+        echo "one (such as 100.x), Meepearl's page alone, unless its network is under" >&2
         echo "[internet] local_networks." >&2 ;;
     esac
   done
@@ -1500,7 +1501,7 @@ phase_undo_firewall() {
   # Follows the service, which is now disabled: it takes away a table that a
   # trial left.
   run "$ROOT/usr/lib/mariner3d/firewall-load" || {
-    echo "The table of Mariner's firewall could not be taken away." >&2
+    echo "The table of Meepearl's firewall could not be taken away." >&2
     failed=1
   }
   [ "$failed" -eq 0 ] || exit 1
@@ -1517,7 +1518,7 @@ phase_undo_certificate() {
   if [ -e "$file" ] || [ -L "$file" ]; then
     if run rm -f "$file"; then
       run systemctl try-restart mariner3d.service || {
-        echo "Mariner could not be restarted: restart it with sudo systemctl restart mariner3d.service." >&2
+        echo "Meepearl could not be restarted: restart it with sudo systemctl restart mariner3d.service." >&2
         failed=1
       }
     else
@@ -1533,25 +1534,25 @@ phase_undo() {
 }
 
 say_firewall_kept() {
-  echo "The firewall is kept: from addresses that are not local, only Mariner's page answers."
+  echo "The firewall is kept: from addresses that are not local, only Meepearl's page answers."
   echo "To take it away: sudo mariner3d-setup-pi --only firewall --undo"
 }
 
 say_undone() {
   if wants firewall; then
-    echo "Mariner's firewall was taken away."
+    echo "Meepearl's firewall was taken away."
   else
-    echo "Mariner's page uses its own certificate again: browsers warn about it once"
+    echo "Meepearl's page uses its own certificate again: browsers warn about it once"
     echo "more. The Let's Encrypt certificate is no longer renewed."
     echo "The public name that the certificate part had set is gone with it: unless"
     echo "public_name is written in /etc/mariner/config.toml, signing in with an"
     echo "access key, and from the Internet by that name, is off until the certificate"
     echo "part is run again."
-    echo "If the router forwards a port to this computer for Mariner, remove that rule."
+    echo "If the router forwards a port to this computer for Meepearl, remove that rule."
     echo "Kept: the login and password of the DNS provider, the settings and the"
     echo "certificates (in /etc/mariner3d-acme, /var/lib/mariner3d-acme and"
     echo "/etc/mariner/tls). Running the certificate part again takes them up."
-    echo "sudo apt purge mariner3d removes them, and Mariner with them."
+    echo "sudo apt purge mariner3d removes them, and Meepearl with them."
   fi
 }
 
@@ -1567,7 +1568,7 @@ say_firewall_next() {
   echo "If the new session does not open, do nothing: after the 5 minutes the"
   if [ "$FW_WAS_KEPT" -eq 1 ]; then
     echo "firewall is taken away by itself, the one you had kept too: there is then"
-    echo "no firewall of Mariner's. Find why the session did not open, then run this"
+    echo "no firewall of Meepearl's. Find why the session did not open, then run this"
     echo "again."
   else
     echo "firewall is taken away by itself, and everything is as before."
@@ -1575,8 +1576,8 @@ say_firewall_next() {
 }
 
 say_certificate_next() {
-  echo "Mariner's page has a certificate from Let's Encrypt for $DOMAIN, renewed by itself (sudo systemctl list-timers mariner3d-acme-renew.timer)."
-  echo "For the Internet: on the router, forward port 443 (TCP) to this computer's port 5443 (Mariner's HTTPS port unless you changed it) — that port alone. Then open https://$DOMAIN/."
+  echo "Meepearl's page has a certificate from Let's Encrypt for $DOMAIN, renewed by itself (sudo systemctl list-timers mariner3d-acme-renew.timer)."
+  echo "For the Internet: on the router, forward port 443 (TCP) to this computer's port 5443 (Meepearl's HTTPS port unless you changed it) — that port alone. Then open https://$DOMAIN/."
   if [ ! -e "$ROOT/var/lib/mariner/one-time-code" ] && [ ! -L "$ROOT/var/lib/mariner/one-time-code" ]; then
     echo "Set up the one-time code first, from home: sudo mariner set-code. Until then nobody signs in from the Internet with the password."
   fi
@@ -1596,7 +1597,7 @@ say_what_next() {
     fi
     if [ -n "$ADDRESS" ]; then
       if [ -n "$warns" ]; then warns=" ($warns)"; fi
-      echo "Mariner is running: open $ADDRESS from a computer or phone on this" \
+      echo "Meepearl is running: open $ADDRESS from a computer or phone on this" \
            "network$warns and sign in with the password you chose."
     elif [ -n "$PAGE_SCHEME" ]; then
       if [ "$PAGE_SCHEME" = https ]; then
@@ -1604,10 +1605,10 @@ say_what_next() {
       else
         warns=" (port $PAGE_PORT)"
       fi
-      echo "Mariner is running: open its page from a computer or phone on this" \
+      echo "Meepearl is running: open its page from a computer or phone on this" \
            "network$warns and sign in with the password you chose."
     else
-      echo "Mariner is running: open its page from a computer or phone on this" \
+      echo "Meepearl is running: open its page from a computer or phone on this" \
            "network (its address is given under \"Where the page is\" in the" \
            "HTTPS page of the documentation) and sign in with the password" \
            "you chose."

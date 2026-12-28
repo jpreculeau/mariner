@@ -284,7 +284,7 @@ describe("SignIns", () => {
     renderIt();
     expect(
       await screen.findByText(
-        "Wrong passwords were sent since your previous visit, too many for Mariner to keep count.",
+        "Wrong passwords were sent since your previous visit, too many for Meepearl to keep count.",
       ),
     ).toBeInTheDocument();
   });
@@ -336,7 +336,7 @@ describe("SignIns", () => {
   });
 
   it("shows what it does not know of as it is named", async () => {
-    // Noted by a newer Mariner than this page.
+    // Noted by a newer Meepearl than this page.
     vi.spyOn(api, "journal").mockResolvedValue({
       wrong_since_last_visit: 0,
       wrong_codes_since_last_visit: 0,

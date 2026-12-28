@@ -45,7 +45,7 @@ export function HelpButton({ at = "home" }: { at?: HelpAt }) {
 }
 
 /**
- * The guide of the version that is installed, which Mariner serves itself:
+ * The guide of the version that is installed, which Meepearl serves itself:
  * it is read without the Internet. Laid over the page, which stays as it was.
  */
 export function Help() {
@@ -159,7 +159,7 @@ function Reading({ page, id }: { page: string; id?: string }) {
           className="guide"
           onClick={follow}
           // The pages of the documentation, made with the package and
-          // served by Mariner: nothing in them comes from elsewhere.
+          // served by Meepearl: nothing in them comes from elsewhere.
           dangerouslySetInnerHTML={{ __html: data }}
         />
       ) : (

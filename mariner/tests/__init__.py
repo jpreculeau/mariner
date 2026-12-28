@@ -1,6 +1,6 @@
 """Tests never read or write the home of whoever runs them.
 
-Mariner run by hand keeps its password and the key of its sessions in
+Meepearl run by hand keeps its password and the key of its sessions in
 a folder of the account's home: the tests would read them, and those of
 the commands would clear them.
 """
@@ -48,7 +48,7 @@ if not str(_application.config["CACHE_DIR"]).startswith(_apart + os.sep):
     os.makedirs(_application.config["CACHE_DIR"], mode=0o700, exist_ok=True)
     _utils.cache.init_app(_application)
 
-# The history of prints is kept in the folder Mariner keeps its state in,
+# The history of prints is kept in the folder Meepearl keeps its state in,
 # and finding it fixes it for the rest of the process: a test that reads the
 # printer's status must not do that, nor write there. The tests' own folder
 # takes its place.

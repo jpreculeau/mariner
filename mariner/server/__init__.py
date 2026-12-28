@@ -97,7 +97,7 @@ def _page_not_built() -> Response:
     """The answer where the page was never built: not a stack trace."""
     unwritten = refusals.said.unwritten("page not built")
     if unwritten is not None:
-        # The folder is the one looked in, which depends on how Mariner
+        # The folder is the one looked in, which depends on how Meepearl
         # was installed: said here, not to whoever asks for the page.
         logger.warning(
             "The page has not been built: no index.html in %s. Run "
@@ -173,7 +173,7 @@ class _OneLine(logging.Filter):
 
     The web server logs the path of a request it could not finish as the
     client sent it, and a path can hold a line break: the rest of it would
-    then read as a log line of its own. Mariner's own records are left
+    then read as a log line of its own. Meepearl's own records are left
     alone; they quote client text with ``%r`` where they carry any.
     """
 
@@ -198,7 +198,7 @@ class _NotAtEveryTask(logging.Filter):
     for each request: the web server's for one that waits its turn, and
     the one for a request sent without the page's token.
 
-    A stranger has them written by the thousand, which pushes Mariner's
+    A stranger has them written by the thousand, which pushes Meepearl's
     own lines out of a log that keeps only so much.
     """
 
@@ -231,7 +231,7 @@ def keep_requests_on_one_line() -> None:
 CONNECTION_LIMIT = 64
 CHANNEL_TIMEOUT_SECONDS = 60
 
-# The code Mariner ends with when a port it must listen on is in use, or
+# The code Meepearl ends with when a port it must listen on is in use, or
 # may not be bound. A code of its own (that of a temporary failure, EX_TEMPFAIL
 # of sysexits.h) so that the service's unit file can tell this stop from any
 # other: restarting does not free a port, and a restart every few seconds only
@@ -276,7 +276,7 @@ def _listening() -> Dict[str, Any]:
     if firewall.https_port_clashes():
         logger.error(
             "Configuration: [https] port and [http] port are both %d. "
-            "Mariner's page is served without HTTPS until they differ",
+            "Meepearl's page is served without HTTPS until they differ",
             port,
         )
         return in_the_clear
@@ -284,7 +284,7 @@ def _listening() -> Dict[str, Any]:
     if pair is None:
         if config.get_https_enabled():
             logger.warning(
-                "Mariner's page is served without HTTPS: what is typed in "
+                "Meepearl's page is served without HTTPS: what is typed in "
                 "it, its password included, can be read on the network"
             )
         return in_the_clear
@@ -302,7 +302,7 @@ def _listening() -> Dict[str, Any]:
     return {
         # Said once the ports are had: one of them may be taken.
         "once_listening": lambda: logger.info(
-            "Mariner's page is served over HTTPS on port %d", secured_port
+            "Meepearl's page is served over HTTPS on port %d", secured_port
         ),
         "listen": f"{at}:{port} {at}:{secured_port}",
         "tls": tls.context(*pair),
@@ -324,7 +324,7 @@ def _ports_wanted(listening: Dict[str, Any]) -> List[Tuple[str, int]]:
 
 
 def _check_ports_are_free(listening: Dict[str, Any]) -> None:
-    """End Mariner, before any work is done, if a port is in use.
+    """End Meepearl, before any work is done, if a port is in use.
 
     Each address is bound as the web server will bind it, and let go at
     once. The web server makes its own sockets when it starts, so a port
@@ -362,7 +362,7 @@ def _check_ports_are_free(listening: Dict[str, Any]) -> None:
 def _cannot_listen(at: str, error: OSError) -> None:
     if error.errno == errno.EACCES:
         advice = (
-            "A port under 1024 needs rights Mariner is not given: choose "
+            "A port under 1024 needs rights Meepearl is not given: choose "
             "1024 or above under [http] or [https] in the configuration"
         )
     else:
@@ -370,7 +370,7 @@ def _cannot_listen(at: str, error: OSError) -> None:
             "Another program may be using the port: change it under [http] "
             "or [https] in the configuration"
         )
-    logger.error("Mariner cannot listen on %s: %s. %s", at, error, advice)
+    logger.error("Meepearl cannot listen on %s: %s. %s", at, error, advice)
     raise SystemExit(EXIT_PORT_TAKEN if error.errno in _PORT_ERRORS else 1)
 
 
@@ -386,7 +386,7 @@ def main() -> None:
     keep_requests_on_one_line()
     diagnostics.note_problems()
 
-    # Before any work is done: a port in use ends Mariner here, not after
+    # Before any work is done: a port in use ends Meepearl here, not after
     # the cache was emptied and read again.
     listening = _listening()
     _check_ports_are_free(listening)
@@ -420,7 +420,7 @@ def main() -> None:
     try:
         usable = auth.signed_out_list_is_usable()
     except OSError as error:
-        # Looked at twice and still out of reach: Mariner starts all the
+        # Looked at twice and still out of reach: Meepearl starts all the
         # same, for the printer to be watched, and as with a damaged list
         # no session from before is good.
         logger.warning("What was signed out of is out of reach (%s)", error)
@@ -492,7 +492,7 @@ def main() -> None:
     except OSError as error:
         if had:
             # Not a port: said as it is, with where it came from.
-            logger.exception("Mariner stopped serving: %s", error)
+            logger.exception("Meepearl stopped serving: %s", error)
             raise SystemExit(1)
         # A port another program holds, most often.
         at = listening.get("listen") or f"{listening['host']}:{listening['port']}"

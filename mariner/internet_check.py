@@ -1,5 +1,5 @@
 """``mariner check-internet``: what can be seen from this computer of the way
-Mariner is open to the Internet, and what is left to do. Read-only.
+Meepearl is open to the Internet, and what is left to do. Read-only.
 
 Standard library only, and not the web application: this is run by whoever has
 the computer in hand, and must not depend on it loading.
@@ -83,7 +83,7 @@ class Surroundings(NamedTuple):
     https_port: int
     https_enabled: bool
     drop_ins: str
-    # The folder Mariner reads what it keeps in, or None where there is none
+    # The folder Meepearl reads what it keeps in, or None where there is none
     # to look in from here.
     state_folder: Optional[str]
     exists: Callable[[str], bool]
@@ -145,7 +145,7 @@ def check_settings(env: Surroundings) -> List[Result]:
         results.append(
             _result(
                 OK,
-                f"HTTPS is on: Mariner serves it on port {env.https_port}, "
+                f"HTTPS is on: Meepearl serves it on port {env.https_port}, "
                 f"the public port is {env.public_port}.",
             )
         )
@@ -160,7 +160,7 @@ def check_settings(env: Surroundings) -> List[Result]:
     return results
 
 
-# -- 2. Mariner answers here ------------------------------------------------------
+# -- 2. Meepearl answers here ------------------------------------------------------
 
 
 def check_it_answers(env: Surroundings) -> List[Result]:
@@ -177,12 +177,14 @@ def check_it_answers(env: Surroundings) -> List[Result]:
         return [
             _result(
                 TODO,
-                "Mariner does not answer on this computer, on port "
+                "Meepearl does not answer on this computer, on port "
                 f"{env.https_port}:",
                 "sudo systemctl status mariner3d.service",
             )
         ]
-    return [_result(OK, f"Mariner answers on this computer, on port {env.https_port}.")]
+    return [
+        _result(OK, f"Meepearl answers on this computer, on port {env.https_port}.")
+    ]
 
 
 # -- 3. the certificate ---------------------------------------------------------
@@ -196,7 +198,7 @@ def check_certificate(env: Surroundings, answers: bool = True) -> List[Result]:
         return [
             _result(
                 UNKNOWN,
-                "the certificate is not looked at: Mariner does not answer in HTTPS.",
+                "the certificate is not looked at: Meepearl does not answer in HTTPS.",
             )
         ]
     shown = env.handshake(LOCAL_HOST, env.https_port, name)
@@ -257,7 +259,7 @@ def check_signing_in(env: Surroundings) -> List[Result]:
         return [
             _result(
                 UNKNOWN,
-                "no folder of Mariner's to look in from here: if no password",
+                "no folder of Meepearl's to look in from here: if no password",
                 "is set yet, run: sudo mariner set-password",
             )
         ]
@@ -418,7 +420,7 @@ def check_firewall(env: Surroundings, own_ipv6: bool = False) -> List[Result]:
         return [
             _result(
                 UNKNOWN,
-                "whether the router forwards more than Mariner's port (a firewall",
+                "whether the router forwards more than Meepearl's port (a firewall",
                 "guards against that: sudo mariner3d-setup-pi --only firewall)",
             )
         ]
@@ -430,8 +432,8 @@ def check_firewall(env: Surroundings, own_ipv6: bool = False) -> List[Result]:
         return [
             _result(
                 OK,
-                "Mariner's firewall is on and loaded.",
-                "After changing Mariner's settings: "
+                "Meepearl's firewall is on and loaded.",
+                "After changing Meepearl's settings: "
                 "sudo mariner3d-setup-pi --only firewall",
             )
         ]
@@ -481,7 +483,7 @@ def _recent_wrong_passwords(
 def check_seen_from_outside(env: Surroundings) -> List[Result]:
     folder = env.state_folder
     if folder is None:
-        return [_result(UNKNOWN, "no folder of Mariner's to read its sign-ins in.")]
+        return [_result(UNKNOWN, "no folder of Meepearl's to read its sign-ins in.")]
     entries = env.read_journal(folder)
     if entries is None:
         return [
@@ -509,7 +511,7 @@ def check_seen_from_outside(env: Surroundings) -> List[Result]:
         return [
             _result(
                 OK,
-                f"Mariner saw a sign-in from {address} as coming from the Internet.",
+                f"Meepearl saw a sign-in from {address} as coming from the Internet.",
             )
         ]
     address = _printable(recent[-1]["from"])

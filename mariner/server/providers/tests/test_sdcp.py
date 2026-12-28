@@ -122,7 +122,7 @@ class MessageEnvelopeTest(TestCase):
         expect(message["Status"]).to_equal({"CurrentStatus": [0]})
 
     def test_attributes_envelope_has_no_id_field(self) -> None:
-        message = messages.attributes({"Name": "Mariner"})
+        message = messages.attributes({"Name": "Meepearl"})
         expect("Id" in message).to_equal(False)
         expect(message["Topic"]).to_equal(
             f"sdcp/attributes/{identity.get_mainboard_id()}"
@@ -723,7 +723,7 @@ class SDCPBridgeTest(TestCase):
         ).to_equal(True)
 
     def test_a_leftover_with_a_line_break_in_its_name_can_be_deleted(self) -> None:
-        # Mariner never stores such a name, but a stick prepared elsewhere
+        # Meepearl never stores such a name, but a stick prepared elsewhere
         # can carry one. It must not be stuck there, with or without the
         # storage prefix, as it is not from the other interfaces.
         self.fs.create_file("/mnt/usb_share/x\nold.ctb", contents=b"x")

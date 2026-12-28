@@ -2,12 +2,12 @@
 
 Cookies go by the name of the host, not by its port: another program on
 the same computer (the page of a camera, of a network filter) can set a
-cookie under the name Mariner uses. The browser then sends both, and
-which comes first is not Mariner's to choose. Taking the first, as is
+cookie under the name Meepearl uses. The browser then sends both, and
+which comes first is not Meepearl's to choose. Taking the first, as is
 usual, would let that other program sign everyone out for as long as its
 cookie lasts, and keep the page from acting at all.
 
-So every cookie of that name is tried. One Mariner did not sign is never
+So every cookie of that name is tried. One Meepearl did not sign is never
 taken: making one takes the key. Of those it signed, the one that goes
 with the key the page sent comes first, then one that is signed in:
 anyone is given a signed cookie by asking for a token, and neither that
@@ -30,7 +30,7 @@ SECURED_COOKIE_NAME = "__Host-" + COOKIE_NAME
 # What is tried of a request's cookies: more than a browser sends under
 # every path and form of the name there is. Each costs a signature.
 _MOST_TRIED = 32
-# Longer than this is not one of Mariner's.
+# Longer than this is not one of Meepearl's.
 _LONGEST = 4096
 
 # How far what a session holds, sent with a key, is let in: the higher
@@ -58,7 +58,7 @@ def read(application: Flask, cookie_header: str, key: str = "") -> Dict[str, Any
     """What the session of a request holds, from its ``Cookie`` header and
     the key sent with it.
 
-    Empty when it carries none that Mariner signed. Usable before there
+    Empty when it carries none that Meepearl signed. Usable before there
     is a request to speak of: by the web server, as headers come in.
     """
     interface = application.session_interface

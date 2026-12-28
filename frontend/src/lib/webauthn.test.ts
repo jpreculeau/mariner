@@ -80,8 +80,8 @@ describe("supported", () => {
 describe("forCreate", () => {
   const options = {
     challenge: "AQID",
-    rp: { id: "mariner.example", name: "Mariner" },
-    user: { id: "BAUG", name: "mariner", displayName: "Mariner" },
+    rp: { id: "mariner.example", name: "Meepearl" },
+    user: { id: "BAUG", name: "mariner", displayName: "Meepearl" },
     pubKeyCredParams: [{ type: "public-key", alg: -7 }],
     excludeCredentials: [
       { type: "public-key", id: "-__-" },

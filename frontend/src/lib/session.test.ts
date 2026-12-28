@@ -116,8 +116,8 @@ describe("being signed out", () => {
     },
   );
 
-  it("is told when Mariner says that what it keeps is out of reach", async () => {
-    // A page that is open shows that it is shut, not that Mariner
+  it("is told when Meepearl says that what it keeps is out of reach", async () => {
+    // A page that is open shows that it is shut, not that Meepearl
     // cannot be reached.
     globalThis.fetch = vi
       .fn()
@@ -160,7 +160,7 @@ describe("settings", () => {
     globalThis.fetch = realFetch;
   });
 
-  it("are fetched, changed and Mariner restarted at their addresses", async () => {
+  it("are fetched, changed and Meepearl restarted at their addresses", async () => {
     globalThis.fetch = vi.fn().mockImplementation(() =>
       Promise.resolve(
         json(200, {
@@ -288,7 +288,7 @@ describe("the key of the page", () => {
     vi.unstubAllGlobals();
   });
 
-  describe("what Mariner says of where the page stands", () => {
+  describe("what Meepearl says of where the page stands", () => {
     const realFetch = globalThis.fetch;
     afterEach(() => {
       globalThis.fetch = realFetch;

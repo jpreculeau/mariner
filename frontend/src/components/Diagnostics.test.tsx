@@ -83,11 +83,11 @@ describe("Diagnostics", () => {
       await screen.findByRole("heading", { level: 3, name: "Computer" }),
     ).toBeInTheDocument();
     for (const name of [
-      "Mariner",
+      "Meepearl",
       "Printer",
       "Free space",
       "Last exchanges with the printer",
-      "Last problems Mariner noted",
+      "Last problems Meepearl noted",
     ]) {
       expect(
         screen.getByRole("heading", { level: 3, name }),
@@ -204,7 +204,7 @@ describe("Diagnostics", () => {
 
     for (const name of [
       "Last exchanges with the printer",
-      "Last problems Mariner noted",
+      "Last problems Meepearl noted",
     ]) {
       const region = await screen.findByRole("region", { name });
       expect(region).toHaveAttribute("tabindex", "0");
@@ -231,12 +231,12 @@ describe("Diagnostics", () => {
     // A restart is not answered: not taken for silence.
     expect(rows[2]).toHaveTextContent("(sent; none expected)");
     const problems = screen.getByRole("table", {
-      name: "Last problems Mariner noted",
+      name: "Last problems Meepearl noted",
     });
     expect(within(problems).getAllByRole("row")[1]).toHaveTextContent(
       "Cannot open printer serial port %sOSError",
     );
-    expect(screen.getByText("5 in all since Mariner started.")).toBeVisible();
+    expect(screen.getByText("5 in all since Meepearl started.")).toBeVisible();
   });
 
   it("says when there is none of them", async () => {
@@ -249,7 +249,7 @@ describe("Diagnostics", () => {
     renderIt();
 
     await screen.findByRole("heading", { level: 3, name: "Computer" });
-    expect(screen.getAllByText("None since Mariner started.")).toHaveLength(2);
+    expect(screen.getAllByText("None since Meepearl started.")).toHaveLength(2);
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -306,7 +306,7 @@ describe("Diagnostics", () => {
       reader.onload = () => resolve(String(reader.result));
       reader.readAsText(made as Blob);
     });
-    expect(text).toContain("Mariner diagnostic report");
+    expect(text).toContain("Meepearl diagnostic report");
     expect(text).toContain("Model: Raspberry Pi 5 Model B Rev 1.0");
   });
 

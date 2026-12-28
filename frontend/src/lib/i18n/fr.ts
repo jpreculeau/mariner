@@ -33,11 +33,11 @@ export const fr: Record<TextKey, string> = {
   "title.settings": "Réglages",
   "nav.settings": "Réglages",
 
-  "access.checking": "Ouverture de Mariner…",
-  "access.refused.title": "Mariner n'a pas ouvert sa page",
-  "access.shut.title": "Mariner ne peut pas ouvrir sa page",
+  "access.checking": "Ouverture de Meepearl…",
+  "access.refused.title": "Meepearl n'a pas ouvert sa page",
+  "access.shut.title": "Meepearl ne peut pas ouvrir sa page",
   "access.shut.text":
-    "Il ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve\u00a0: plutôt que de laisser entrer n'importe qui, il ne laisse entrer personne. Sur l'ordinateur qui le fait tourner, le journal de Mariner indique le dossier\u00a0: donnez-le, avec ce qu'il contient, au compte de Mariner, vérifiez qu'il est accessible en écriture, puis redémarrez Mariner. Cette page s'ouvrira alors toute seule.",
+    "Il ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve\u00a0: plutôt que de laisser entrer n'importe qui, il ne laisse entrer personne. Sur l'ordinateur qui le fait tourner, le journal de Meepearl indique le dossier\u00a0: donnez-le, avec ce qu'il contient, au compte de Meepearl, vérifiez qu'il est accessible en écriture, puis redémarrez Meepearl. Cette page s'ouvrira alors toute seule.",
   "access.key.signIn": "Utiliser une clé d'accès",
   "access.key.or": "ou avec le mot de passe",
   "access.key.waiting": "Suivez les instructions de votre appareil…",
@@ -45,13 +45,13 @@ export const fr: Record<TextKey, string> = {
     "Connexion non effectuée\u202f: annulée, refusée par le navigateur, ou l'appareil a mis trop de temps.",
   "access.key.failed": "L'appareil n'a pas pu vous connecter.",
   "access.key.refused.password":
-    "Si cet appareil ne détient aucune clé d'accès pour ce Mariner, utilisez le mot de passe ou un autre appareil.",
+    "Si cet appareil ne détient aucune clé d'accès pour ce Meepearl, utilisez le mot de passe ou un autre appareil.",
   "access.key.refused.noPassword":
-    "Si cet appareil ne détient aucune clé d'accès pour ce Mariner, utilisez un autre appareil, ou connectez-vous depuis le réseau local.",
+    "Si cet appareil ne détient aucune clé d'accès pour ce Meepearl, utilisez un autre appareil, ou connectez-vous depuis le réseau local.",
   "access.key.only":
-    "Depuis Internet, Mariner n'accepte que la connexion par clé d'accès.",
+    "Depuis Internet, Meepearl n'accepte que la connexion par clé d'accès.",
   "access.key.openPublic":
-    "Ouvrez Mariner à son nom public pour vous connecter avec une clé d'accès, ou connectez-vous depuis le réseau local.",
+    "Ouvrez Meepearl à son nom public pour vous connecter avec une clé d'accès, ou connectez-vous depuis le réseau local.",
   "access.key.unsupported":
     "Ce navigateur ne peut pas utiliser de clés d'accès\u202f: utilisez-en un autre, ou connectez-vous depuis le réseau local.",
   "access.key.noCode":
@@ -63,12 +63,12 @@ export const fr: Record<TextKey, string> = {
   "access.key.closed":
     "Trop de connexions refusées depuis Internet\u202f: la connexion y est fermée pour l'instant. Réessayez plus tard, ou connectez-vous depuis le réseau local.",
   "signIn.signedOut": "Votre session est terminée. Reconnectez-vous.",
-  "signIn.heading": "Connexion à Mariner",
+  "signIn.heading": "Connexion à Meepearl",
   "signIn.password": "Mot de passe",
   "signIn.submit": "Se connecter",
   "signIn.submitting": "Connexion…",
   "signIn.lost":
-    "Mot de passe perdu\u202f? Sur l'ordinateur qui fait tourner Mariner, lancez «\u00a0sudo mariner reset-password\u00a0», ou déposez un fichier vide nommé «\u00a0reset-password\u00a0» sur la partition de démarrage de sa carte puis redémarrez-le. Un nouveau mot de passe se choisit alors ici.",
+    "Mot de passe perdu\u202f? Sur l'ordinateur qui fait tourner Meepearl, lancez «\u00a0sudo mariner reset-password\u00a0», ou déposez un fichier vide nommé «\u00a0reset-password\u00a0» sur la partition de démarrage de sa carte puis redémarrez-le. Un nouveau mot de passe se choisit alors ici.",
   "signIn.code": "Code à usage unique",
   "signIn.code.hint": "Les six chiffres donnés par votre téléphone.",
   "signIn.code.missing": "Saisissez le code donné par votre téléphone.",
@@ -77,15 +77,15 @@ export const fr: Record<TextKey, string> = {
   "internet.noCode.heading":
     "La connexion depuis Internet n'est pas configurée",
   "internet.noCode.text":
-    "Depuis Internet, Mariner demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Connectez-vous depuis le réseau local et configurez-le dans les réglages.",
-  "internet.notSetUp.heading": "Mariner n'est pas encore configuré",
+    "Depuis Internet, Meepearl demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Connectez-vous depuis le réseau local et configurez-le dans les réglages.",
+  "internet.notSetUp.heading": "Meepearl n'est pas encore configuré",
   "internet.notSetUp.text":
     "Son mot de passe se choisit depuis le réseau local, pas depuis Internet.",
   "choose.heading": "Choisir un mot de passe",
   "choose.intro":
     "Il sera demandé à toute personne qui ouvre cette page. Les trancheurs (Lychee, ChiTuBox, UVtools) envoient leurs fichiers sans lui\u00a0: leur accès se coupe dans les réglages.",
   "choose.cleared":
-    "Le mot de passe de Mariner a été effacé. Choisissez-en un nouveau.",
+    "Le mot de passe de Meepearl a été effacé. Choisissez-en un nouveau.",
   "choose.new": "Nouveau mot de passe",
   "choose.hint":
     "Au moins 14 caractères. Quelques mots font un bon mot de passe.",
@@ -109,20 +109,20 @@ export const fr: Record<TextKey, string> = {
     "Les trancheurs envoient des fichiers et lancent des impressions par le réseau sans le mot de passe\u00a0: ils ne savent pas en donner. Coupez ce que vous n'utilisez pas.",
   "settings.uvtools": "UVtools",
   "settings.uvtools.hint":
-    "Fichiers et commandes envoyés par UVtools, sur le port que Mariner garde en clair pour les trancheurs.",
+    "Fichiers et commandes envoyés par UVtools, sur le port que Meepearl garde en clair pour les trancheurs.",
   "settings.sdcp": "Lychee et ChiTuBox (SDCP)",
   "settings.sdcp.hint":
     "L'impression en réseau que parlent Lychee Slicer et ChiTuBox\u00a0: découverte, fichiers et commandes sur les ports 3000 et 3030.",
   "settings.prints": "Impressions",
   "settings.adhesion": "Faire une pause pour vérifier l'accroche au plateau",
   "settings.adhesion.hint":
-    "Une seule fois, quelques couches après le début des supports, pour ne laisser aucune marque sur la pièce. L'impression attend ensuite que vous la repreniez ou l'arrêtiez. Si Mariner n'est pas sûr de l'endroit où sont les supports, il ne fait pas de pause. Vous pouvez choisir autrement à chaque impression lancée depuis la page.",
+    "Une seule fois, quelques couches après le début des supports, pour ne laisser aucune marque sur la pièce. L'impression attend ensuite que vous la repreniez ou l'arrêtiez. Si Meepearl n'est pas sûr de l'endroit où sont les supports, il ne fait pas de pause. Vous pouvez choisir autrement à chaque impression lancée depuis la page.",
   "file.adhesion": "Faire une pause pour vérifier l'accroche",
   "file.adhesion.hint":
     "Une seule fois, au début, dans les supports. Ensuite, reprenez ou arrêtez.",
   "adhesion.paused": "L'impression tient-elle au plateau\u00a0?",
   "adhesion.paused.text":
-    "Allez voir\u00a0: Mariner l'a mise en pause dans les supports pour cela. S'ils tiennent partout, reprenez. S'il en manque ou s'ils se sont décollés, arrêtez\u00a0: vous économisez la résine et le temps. L'impression reste en pause d'ici là.",
+    "Allez voir\u00a0: Meepearl l'a mise en pause dans les supports pour cela. S'ils tiennent partout, reprenez. S'il en manque ou s'ils se sont décollés, arrêtez\u00a0: vous économisez la résine et le temps. L'impression reste en pause d'ici là.",
   "adhesion.searching":
     "Recherche dans le fichier de l'endroit où faire une pause pour vérifier l'accroche.",
   "adhesion.planned":
@@ -139,15 +139,15 @@ export const fr: Record<TextKey, string> = {
   "settings.assumeOff.hint":
     "Remplacer ou supprimer un fichier se fait alors sans question quand l'imprimante est muette, comme si vous aviez confirmé qu'elle est éteinte. Un fichier en cours d'impression reste protégé quand l'imprimante répond.",
   "settings.restartNeeded":
-    "Ce changement prendra effet au prochain démarrage de Mariner.",
+    "Ce changement prendra effet au prochain démarrage de Meepearl.",
   "settings.restartByHand":
-    "Redémarrez Mariner de la façon dont il a été lancé pour qu'il prenne effet.",
-  "settings.restart": "Redémarrer Mariner",
+    "Redémarrez Meepearl de la façon dont il a été lancé pour qu'il prenne effet.",
+  "settings.restart": "Redémarrer Meepearl",
   "settings.restarting": "Redémarrage…",
-  "settings.restarted": "Mariner redémarre. Cette page revient toute seule.",
-  "settings.back": "Mariner est de retour.",
+  "settings.restarted": "Meepearl redémarre. Cette page revient toute seule.",
+  "settings.back": "Meepearl est de retour.",
   "settings.notBack":
-    "Mariner n'est pas encore de retour. Vérifiez qu'il tourne, puis rechargez cette page.",
+    "Meepearl n'est pas encore de retour. Vérifiez qu'il tourne, puis rechargez cette page.",
   "profile.title": "Modèle de l'imprimante",
   "profile.intro":
     "Les trancheurs affichent alors la bonne imprimante, et un fichier prévu pour une autre est signalé dès la première impression.",
@@ -227,7 +227,7 @@ export const fr: Record<TextKey, string> = {
   "equipment.confirm.away":
     "Vous n'êtes pas sur le réseau local. Assurez-vous que rien près du chauffage ne peut prendre feu, et qu'il peut rester allumé sans personne sur place.",
   "equipment.confirm.printing":
-    "Une impression est en cours\u00a0: ses vapeurs ne seront plus évacuées. Mariner ne rallumera pas la ventilation pendant cette impression.",
+    "Une impression est en cours\u00a0: ses vapeurs ne seront plus évacuées. Meepearl ne rallumera pas la ventilation pendant cette impression.",
   "equipment.confirm.heating":
     "Le chauffage est allumé\u00a0: les vapeurs de résine ne seront plus évacuées.",
   "equipment.confirm.leave": "Ne rien changer",
@@ -281,7 +281,7 @@ export const fr: Record<TextKey, string> = {
   "timelapse.intro":
     "Facultatif. Une image est prise de couche en couche, plateau relevé, et une vidéo en est faite une fois l'impression finie. Elle est dans l'historique avec son impression, et disparaît avec elle.",
   "timelapse.notFollowed":
-    "Mariner ne suit pas les impressions\u00a0: le fichier de configuration a coupé ce suivi. Aucun timelapse ne peut être fait.",
+    "Meepearl ne suit pas les impressions\u00a0: le fichier de configuration a coupé ce suivi. Aucun timelapse ne peut être fait.",
   "timelapse.camera": "Caméra du timelapse",
   "timelapse.none": "Pas de timelapse",
   "timelapse.secs": "Durée de la vidéo, en secondes",
@@ -297,16 +297,16 @@ export const fr: Record<TextKey, string> = {
   "timelapse.problem.no_room":
     "Plus aucune image n'est prise\u00a0: il reste moins de 500\u00a0Mo sur le disque.",
   "timelapse.problem.no_video_tool":
-    "Le programme qui fait la vidéo manque. Sur l'ordinateur où tourne Mariner\u00a0: sudo apt install ffmpeg",
+    "Le programme qui fait la vidéo manque. Sur l'ordinateur où tourne Meepearl\u00a0: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
-    "La vidéo d'une impression n'a pas pu être faite. Ses images sont gardées, et un nouvel essai aura lieu au prochain démarrage de Mariner.",
+    "La vidéo d'une impression n'a pas pu être faite. Ses images sont gardées, et un nouvel essai aura lieu au prochain démarrage de Meepearl.",
   "homeAssistant.title": "Home Assistant",
   "homeAssistant.intro":
-    "Facultatif. Home Assistant vous envoie un message quand une impression est terminée, s'arrête d'elle-même, est en pause pour que vous la vérifiiez, ou quand l'imprimante ne répond plus. Rien ne sort de Mariner tant que ceci n'est pas rempli.",
+    "Facultatif. Home Assistant vous envoie un message quand une impression est terminée, s'arrête d'elle-même, est en pause pour que vous la vérifiiez, ou quand l'imprimante ne répond plus. Rien ne sort de Meepearl tant que ceci n'est pas rempli.",
   "homeAssistant.localOnly":
     "Le lien avec Home Assistant se configure et se retire depuis le réseau local seulement.",
   "homeAssistant.notFollowed":
-    "Mariner ne suit pas les impressions\u00a0: le fichier de configuration a coupé ce suivi. Seule l'arrivée d'un fichier peut être annoncée.",
+    "Meepearl ne suit pas les impressions\u00a0: le fichier de configuration a coupé ce suivi. Seule l'arrivée d'un fichier peut être annoncée.",
   "homeAssistant.address": "Adresse de Home Assistant",
   "homeAssistant.address.hint": "Par exemple homeassistant.local",
   "homeAssistant.token": "Jeton d'accès de longue durée",
@@ -332,11 +332,11 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.heater_timer.hint":
     "À créer dans Home Assistant, avec l'automatisation donnée dans la documentation, par exemple timer.chauffage_imprimante",
   "homeAssistant.heating":
-    "Mariner n'est pas un organe de sécurité. Le chauffage doit avoir son propre thermostat et sa propre protection, et la minuterie de Home Assistant doit l'éteindre si Mariner s'arrête. Essayez-le une fois avant de vous y fier.",
+    "Meepearl n'est pas un organe de sécurité. Le chauffage doit avoir son propre thermostat et sa propre protection, et la minuterie de Home Assistant doit l'éteindre si Meepearl s'arrête. Essayez-le une fois avant de vous y fier.",
   "homeAssistant.onFile": "Allumer le chauffage à l'arrivée d'un fichier",
   "homeAssistant.wait": "L'éteindre si rien n'est imprimé après (minutes)",
   "homeAssistant.timerNeeded":
-    "Rien n'a été changé\u00a0: le chauffage demande une minuterie de Home Assistant, qui l'éteint si Mariner s'arrête.",
+    "Rien n'a été changé\u00a0: le chauffage demande une minuterie de Home Assistant, qui l'éteint si Meepearl s'arrête.",
   "homeAssistant.fan":
     "Ventilation à garder allumée avec l'imprimante (facultatif)",
   "homeAssistant.fan.hint":
@@ -345,7 +345,7 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.fan_timer.hint":
     "À créer dans Home Assistant, avec l'automatisation donnée dans la documentation, par exemple timer.ventilation_imprimante",
   "homeAssistant.airing":
-    "La ventilation s'allume quand l'imprimante répond, quand le chauffage s'allume et quand une impression commence. C'est la minuterie de Home Assistant qui l'éteint, une fois l'imprimante éteinte\u00a0: Mariner peut l'être aussi à ce moment-là.",
+    "La ventilation s'allume quand l'imprimante répond, quand le chauffage s'allume et quand une impression commence. C'est la minuterie de Home Assistant qui l'éteint, une fois l'imprimante éteinte\u00a0: Meepearl peut l'être aussi à ce moment-là.",
   "homeAssistant.after":
     "L'éteindre après l'extinction de l'imprimante (minutes)",
   "homeAssistant.light": "Lumière près de l'imprimante (facultatif)",
@@ -354,7 +354,7 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.ofResin":
     "Pendant l'impression, la lumière se rapproche de la couleur de la résine de la cuve",
   "homeAssistant.follows":
-    "Lui donner la couleur de l'impression\u00a0: ambre tant qu'elle dure, verte une demi-heure une fois finie, rouge quand il faut aller voir l'imprimante. Elle est ensuite remise comme avant. Si vous la changez entre-temps, Mariner n'y touche plus jusqu'à la prochaine impression.",
+    "Lui donner la couleur de l'impression\u00a0: ambre tant qu'elle dure, verte une demi-heure une fois finie, rouge quand il faut aller voir l'imprimante. Elle est ensuite remise comme avant. Si vous la changez entre-temps, Meepearl n'y touche plus jusqu'à la prochaine impression.",
   "homeAssistant.fanTimerNeeded":
     "Rien n'a été changé\u00a0: la ventilation demande une minuterie de Home Assistant, qui l'éteint après l'imprimante.",
   "homeAssistant.waitNotValid":
@@ -392,7 +392,7 @@ export const fr: Record<TextKey, string> = {
   "homeAssistant.problem.no_timer":
     "Une minuterie n'a pas démarré. Vérifiez son nom.",
   "homeAssistant.problem.not_followed":
-    "Mariner ne suit pas les impressions, et ne saurait pas quand éteindre le chauffage.",
+    "Meepearl ne suit pas les impressions, et ne saurait pas quand éteindre le chauffage.",
   "homeAssistant.problem.failed":
     "Home Assistant a répondu par une erreur. Son journal en dit plus.",
   "settings.code": "Code à usage unique",
@@ -467,11 +467,11 @@ export const fr: Record<TextKey, string> = {
     "{count} mots de passe erronés ont été envoyés depuis votre visite précédente. Voir Réglages, Accès, Connexions récentes.",
   "internet.again": "Réessayer",
   "access.key.again.what":
-    "De retour sur le réseau local\u202f? Redemandez à Mariner d'où cette page est ouverte.",
+    "De retour sur le réseau local\u202f? Redemandez à Meepearl d'où cette page est ouverte.",
   "access.key.again.same":
     "Rien n'a changé\u202f: cette page est toujours ouverte depuis Internet.",
   "access.key.again.failed":
-    "Mariner n'a pas pu être joint. Réessayez dans un instant.",
+    "Meepearl n'a pas pu être joint. Réessayez dans un instant.",
   "error.code_locked":
     "Trop de codes à usage unique erronés ont été envoyés avec le bon mot de passe\u202f: quelqu'un d'autre le connaît peut-être. La connexion depuis Internet avec le mot de passe est fermée jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter\u202f; les autres moyens d'en sortir sont dans la documentation, rubrique Dépannage.",
   "settings.code.key": "Clé à saisir",
@@ -487,12 +487,12 @@ export const fr: Record<TextKey, string> = {
   "settings.code.password.missing": "Saisissez le mot de passe.",
   "settings.keys": "Clés d'accès",
   "settings.keys.intro":
-    "Une clé d'accès permet à votre téléphone ou à votre ordinateur de vous connecter avec son propre verrou (empreinte, visage ou code de déverrouillage), à la place du mot de passe et du code à usage unique. Pour en ajouter une, cette page doit être ouverte au nom public de Mariner, avec un certificat que le navigateur accepte sans avertissement.",
+    "Une clé d'accès permet à votre téléphone ou à votre ordinateur de vous connecter avec son propre verrou (empreinte, visage ou code de déverrouillage), à la place du mot de passe et du code à usage unique. Pour en ajouter une, cette page doit être ouverte au nom public de Meepearl, avec un certificat que le navigateur accepte sans avertissement.",
   "settings.keys.loading": "Lecture des clés d'accès…",
   "settings.keys.unread": "Les clés d'accès n'ont pas pu être lues.",
   "settings.keys.notPossible":
-    "Pour ajouter une clé d'accès, il faut un nom public pour Mariner, avec un certificat que les navigateurs acceptent. Une seule commande met les deux en place.",
-  "settings.keys.name.field": "Nom pour Mariner",
+    "Pour ajouter une clé d'accès, il faut un nom public pour Meepearl, avec un certificat que les navigateurs acceptent. Une seule commande met les deux en place.",
+  "settings.keys.name.field": "Nom pour Meepearl",
   "settings.keys.name.help":
     "Un nom à vous, dans un domaine qui vous appartient. Chacun peut le trouver dans les listes publiques de certificats. Rien n'est ouvert sur Internet.",
   "settings.keys.name.wrong":
@@ -503,7 +503,7 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.dns.wrong": "Un seul mot, en minuscules et chiffres.",
   "settings.keys.command": "La commande",
   "settings.keys.command.how":
-    "Tapez-la sur l'ordinateur qui fait tourner Mariner, à son clavier ou en SSH. Elle y demande l'identifiant de votre fournisseur DNS, que cette page ne voit jamais. Elle fait d'abord un essai, et peut prendre vingt minutes. Mariner redémarre ensuite\u00a0: revenez sur cette page.",
+    "Tapez-la sur l'ordinateur qui fait tourner Meepearl, à son clavier ou en SSH. Elle y demande l'identifiant de votre fournisseur DNS, que cette page ne voit jamais. Elle fait d'abord un essai, et peut prendre vingt minutes. Meepearl redémarre ensuite\u00a0: revenez sur cette page.",
   "settings.keys.command.copy": "Copier la commande",
   "settings.keys.command.copied": "Copiée.",
   "settings.keys.command.notCopied":
@@ -518,7 +518,7 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.state.untrusted":
     "Le certificat n'est pas de ceux que les navigateurs acceptent pour {name}. Cette commande en obtient un.",
   "settings.keys.state.unreachable": "Le certificat n'a pas pu être examiné.",
-  "settings.keys.state.here": "{name} mène à Mariner.",
+  "settings.keys.state.here": "{name} mène à Meepearl.",
   "settings.keys.state.nowhere":
     "{name} ne mène encore nulle part. Dans le DNS de votre maison (la box, AdGuard Home, Pi-hole…), faites-le mener à {address}.",
   "settings.keys.state.elsewhere":
@@ -527,9 +527,9 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.notHere":
     "Pour ajouter une clé d'accès, ouvrez cette page à l'adresse {name}.",
   "settings.keys.wrongOrigin.open":
-    "Adresse attendue par Mariner\u202f: {name}",
+    "Adresse attendue par Meepearl\u202f: {name}",
   "settings.keys.notHere.noName":
-    "Pour ajouter une clé d'accès, ouvrez cette page au nom public de Mariner, en HTTPS.",
+    "Pour ajouter une clé d'accès, ouvrez cette page au nom public de Meepearl, en HTTPS.",
   "settings.keys.notSecure":
     "Cette page est ouverte en HTTP simple. Les navigateurs ne créent de clés d'accès que sur une page ouverte en HTTPS.",
   "settings.keys.unsupported":
@@ -550,7 +550,7 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.cancelled":
     "Opération annulée, refusée par le navigateur, ou l'appareil a mis trop de temps. Si le navigateur a affiché un avertissement de certificat pour cette page, aucune clé d'accès ne peut y être créée.",
   "settings.keys.alreadyHere":
-    "Cet appareil détient déjà une clé d'accès pour Mariner.",
+    "Cet appareil détient déjà une clé d'accès pour Meepearl.",
   "settings.keys.failed": "L'appareil n'a pas pu créer la clé.",
   "settings.keys.full":
     "Vous avez {count} clés d'accès, le maximum. Supprimez-en une pour en ajouter une autre.",
@@ -559,7 +559,7 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.remove.title":
     "Supprimer la clé d'accès «\u00a0{name}\u00a0»\u202f?",
   "settings.keys.remove.what":
-    "Saisissez le mot de passe pour la supprimer. Mariner ne l'acceptera plus\u202f; l'appareil la garde dans sa propre liste, où vous pouvez l'effacer.",
+    "Saisissez le mot de passe pour la supprimer. Meepearl ne l'acceptera plus\u202f; l'appareil la garde dans sa propre liste, où vous pouvez l'effacer.",
   "settings.keys.remove.confirm": "Supprimer la clé",
   "settings.keys.removing": "Suppression…",
   "settings.keys.only.label": "Clés d'accès seules depuis Internet",
@@ -588,9 +588,9 @@ export const fr: Record<TextKey, string> = {
   "signIn.tried.more":
     "{count} mots de passe erronés ou plus ont été envoyés depuis votre visite précédente. Voir Réglages, Accès, Connexions récentes.",
   "signIn.tried.lost":
-    "Des mots de passe erronés ont été envoyés depuis votre visite précédente, trop nombreux pour que Mariner en garde le compte. Voir Réglages, Accès, Connexions récentes.",
+    "Des mots de passe erronés ont été envoyés depuis votre visite précédente, trop nombreux pour que Meepearl en garde le compte. Voir Réglages, Accès, Connexions récentes.",
   "journal.tried.lost":
-    "Des mots de passe erronés ont été envoyés depuis votre visite précédente, trop nombreux pour que Mariner en garde le compte.",
+    "Des mots de passe erronés ont été envoyés depuis votre visite précédente, trop nombreux pour que Meepearl en garde le compte.",
   "settings.password": "Mot de passe",
   "settings.password.current": "Mot de passe actuel",
   "settings.password.repeat": "Répéter le nouveau mot de passe",
@@ -632,11 +632,11 @@ export const fr: Record<TextKey, string> = {
   "power.reboot": "Redémarrer",
   "power.shutdown": "Éteindre",
   "power.reboot.title":
-    "Redémarrer l'ordinateur qui fait tourner Mariner\u00a0?",
+    "Redémarrer l'ordinateur qui fait tourner Meepearl\u00a0?",
   "power.reboot.text":
     "Cette page ne répond plus, puis revient toute seule en une minute ou deux.",
   "power.shutdown.title":
-    "Éteindre l'ordinateur qui fait tourner Mariner\u00a0?",
+    "Éteindre l'ordinateur qui fait tourner Meepearl\u00a0?",
   "power.shutdown.text": "Il ne peut pas être rallumé depuis cette page.",
   "power.asking": "Un instant…",
   "power.losing":
@@ -645,7 +645,7 @@ export const fr: Record<TextKey, string> = {
   "power.rebooting": "L'ordinateur redémarre. Cette page revient toute seule.",
   "power.shuttingDown": "L'ordinateur s'éteint.",
   "power.noAnswer":
-    "Mariner n'a pas répondu\u00a0: l'ordinateur est peut-être en train de s'arrêter, ou n'a peut-être pas reçu la demande. Vérifiez avant de le débrancher.",
+    "Meepearl n'a pas répondu\u00a0: l'ordinateur est peut-être en train de s'arrêter, ou n'a peut-être pas reçu la demande. Vérifiez avant de le débrancher.",
 
   "status.idle": "Prête",
   "status.waiting": "Attend",
@@ -657,9 +657,9 @@ export const fr: Record<TextKey, string> = {
   "status.label": "Imprimante : {status}",
 
   "dashboard.connecting": "Connexion à l'imprimante…",
-  "dashboard.unreachable.title": "Mariner est injoignable",
+  "dashboard.unreachable.title": "Meepearl est injoignable",
   "dashboard.unreachable.text":
-    "Vérifiez que l'ordinateur qui fait tourner Mariner est allumé et relié au réseau. Cette page réessaie toute seule.",
+    "Vérifiez que l'ordinateur qui fait tourner Meepearl est allumé et relié au réseau. Cette page réessaie toute seule.",
   "dashboard.idle.title": "Prête à imprimer",
   "dashboard.idle.text":
     "Envoyez un fichier depuis votre trancheur\u00a0: il s'affichera ici. Ou choisissez-en un déjà présent.",
@@ -681,25 +681,25 @@ export const fr: Record<TextKey, string> = {
   "dashboard.lost.why":
     "L'imprimante ne répond plus\u00a0: allez la voir, et vérifiez son câble ou son réseau.",
   "dashboard.offline.text":
-    "Vérifiez que l'imprimante est allumée et que son câble vers l'ordinateur qui fait tourner Mariner est branché.",
+    "Vérifiez que l'imprimante est allumée et que son câble vers l'ordinateur qui fait tourner Meepearl est branché.",
   "dashboard.offline.diagnostics": "Voir le diagnostic",
 
   // Réglages : diagnostic
-  "updates.title": "Version de Mariner",
+  "updates.title": "Version de Meepearl",
   "updates.check": "Chercher une nouvelle version",
   "updates.looked": "C'est la version la plus récente.",
   "updates.available": "La version {version} est disponible.",
   "updates.news": "Les nouveautés",
   "updates.install": "Mettre à jour",
   "updates.what":
-    "Mariner redémarre sur la nouvelle version, en quelques minutes. S'il ne démarre pas, la version d'avant est remise. Aucune impression ne peut commencer pendant ce temps.",
+    "Meepearl redémarre sur la nouvelle version, en quelques minutes. S'il ne démarre pas, la version d'avant est remise. Aucune impression ne peut commencer pendant ce temps.",
   "updates.under_way":
     "La mise à jour est en cours. Laissez l'imprimante allumée.",
-  "updates.done": "Mariner est passé à la version {version}.",
+  "updates.done": "Meepearl est passé à la version {version}.",
   "updates.undone":
     "La nouvelle version n'a pas démarré\u00a0: la version {version} a été remise.",
   "updates.broken":
-    "Aucune des deux versions ne démarre normalement. Réinstallez Mariner à la main.",
+    "Aucune des deux versions ne démarre normalement. Réinstallez Meepearl à la main.",
   "updates.interrupted":
     "La mise à jour a été interrompue. Redémarrez le Raspberry Pi\u00a0: elle reprendra où elle en était.",
   "updates.no_space":
@@ -716,7 +716,7 @@ export const fr: Record<TextKey, string> = {
     "La mise à jour s'est arrêtée avant de rien changer. Réessayez.",
   "settings.diagnostics": "Diagnostic",
   "diagnostics.intro":
-    "Ce que Mariner sait de l'imprimante et de l'ordinateur qui le fait tourner, pour voir pourquoi l'imprimante ne répond pas ou refuse un fichier. Rien de secret n'y figure\u00a0: ni mot de passe, ni code, ni clé, ni adresse Internet.",
+    "Ce que Meepearl sait de l'imprimante et de l'ordinateur qui le fait tourner, pour voir pourquoi l'imprimante ne répond pas ou refuse un fichier. Rien de secret n'y figure\u00a0: ni mot de passe, ni code, ni clé, ni adresse Internet.",
   "diagnostics.loading": "Lecture…",
   "diagnostics.readAt": "Lu à {time}",
   "diagnostics.unread": "Le diagnostic n'a pas pu être lu.",
@@ -724,12 +724,12 @@ export const fr: Record<TextKey, string> = {
   "diagnostics.download": "Télécharger le rapport",
   "diagnostics.download.hint":
     "Un fichier texte à joindre à une demande d'aide. Les noms de fichiers n'y figurent pas.",
-  "diagnostics.report.title": "Rapport de diagnostic de Mariner",
+  "diagnostics.report.title": "Rapport de diagnostic de Meepearl",
   "diagnostics.report.made": "Fait le",
   "diagnostics.notKnown": "Inconnu",
-  "diagnostics.none": "Aucun depuis le démarrage de Mariner.",
-  "diagnostics.mariner": "Mariner",
-  "diagnostics.version": "Version de Mariner",
+  "diagnostics.none": "Aucun depuis le démarrage de Meepearl.",
+  "diagnostics.mariner": "Meepearl",
+  "diagnostics.version": "Version de Meepearl",
   "diagnostics.computer": "Ordinateur",
   "diagnostics.model": "Modèle",
   "diagnostics.system": "Système",
@@ -768,9 +768,9 @@ export const fr: Record<TextKey, string> = {
   "diagnostics.exchanges.sent": "(envoyée\u00a0; pas de réponse attendue)",
   "diagnostics.exchanges.portError": "Erreur du port\u00a0: {error}",
   "diagnostics.ms": "{ms}\u00a0ms",
-  "diagnostics.problems": "Derniers problèmes notés par Mariner",
+  "diagnostics.problems": "Derniers problèmes notés par Meepearl",
   "diagnostics.problems.total":
-    "{count} en tout depuis le démarrage de Mariner.",
+    "{count} en tout depuis le démarrage de Meepearl.",
   "diagnostics.problems.when": "Quand",
   "diagnostics.problems.level": "Niveau",
   "diagnostics.problems.where": "Où",
@@ -852,7 +852,7 @@ export const fr: Record<TextKey, string> = {
     "Chaque impression s'ajoute ici toute seule une fois finie.",
   "history.off.title": "Aucun historique n'est gardé",
   "history.off.text":
-    "La configuration de Mariner demande de n'en garder aucun (history_enabled).",
+    "La configuration de Meepearl demande de n'en garder aucun (history_enabled).",
   "history.began": "Lancée le {date}",
   "history.fileGone": "Le fichier n'est plus là.",
   "history.totals": "Totaux",
@@ -899,9 +899,9 @@ export const fr: Record<TextKey, string> = {
   "files.folder": "Dossier : {path}",
   "upkeep.title": "Entretien",
   "upkeep.intro":
-    "Ce que Mariner compte de ce qui s'use. Indiquez après combien vous voulez un rappel\u00a0: il invite à aller regarder, et n'empêche jamais de lancer une impression.",
+    "Ce que Meepearl compte de ce qui s'use. Indiquez après combien vous voulez un rappel\u00a0: il invite à aller regarder, et n'empêche jamais de lancer une impression.",
   "upkeep.notFollowed":
-    "Rien n'est compté\u00a0: Mariner est réglé pour ne pas garder l'historique des impressions.",
+    "Rien n'est compté\u00a0: Meepearl est réglé pour ne pas garder l'historique des impressions.",
   "upkeep.film": "Film de la cuve",
   "upkeep.screen": "Écran",
   "upkeep.filter": "Ventilation et filtre à charbon",
@@ -1059,9 +1059,9 @@ export const fr: Record<TextKey, string> = {
   "warmth.temperature_unknown":
     "Le capteur ne dit pas quelle température il fait.",
   "warmth.heats":
-    "Mariner peut allumer le chauffage, puis lancer l'impression tout seul une fois la bonne température tenue.",
+    "Meepearl peut allumer le chauffage, puis lancer l'impression tout seul une fois la bonne température tenue.",
   "warmth.waits":
-    "Mariner peut lancer l'impression tout seul une fois la bonne température tenue.",
+    "Meepearl peut lancer l'impression tout seul une fois la bonne température tenue.",
   "warmth.now": "Imprimer maintenant",
   "warmth.heat": "Chauffer puis imprimer",
   "warmth.wait": "Attendre puis imprimer",
@@ -1075,7 +1075,7 @@ export const fr: Record<TextKey, string> = {
   "link.halot": "Seulement suivie, une Creality Halot",
   "link.anycubic": "Seulement suivie, une Anycubic avec Wi-Fi",
   "watched.text":
-    "Cette imprimante est seulement suivie\u00a0: Mariner montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
+    "Cette imprimante est seulement suivie\u00a0: Meepearl montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
   "link.password": "Mot de passe de l'imprimante",
   "link.password.hint":
     "Celui que son écran montre avec ses réglages de réseau. Laissez vide si l'imprimante n'en demande pas.",
@@ -1085,7 +1085,7 @@ export const fr: Record<TextKey, string> = {
     "Il y en a un de gardé. Laissez vide pour continuer avec lui.",
   "link.address": "Adresse de l'imprimante",
   "link.address.hint":
-    "Son adresse IP, telle que son écran l'affiche. Mariner n'a pas encore été essayé par le réseau sur une vraie imprimante\u00a0: restez à côté pour la première impression.",
+    "Son adresse IP, telle que son écran l'affiche. Meepearl n'a pas encore été essayé par le réseau sur une vraie imprimante\u00a0: restez à côté pour la première impression.",
   "link.save": "Enregistrer et essayer",
   "link.answers": "C'est enregistré. L'imprimante répond.",
   "link.silent":
@@ -1118,7 +1118,7 @@ export const fr: Record<TextKey, string> = {
   "waiting.why.settings_changed": "Les réglages ont été changés entre-temps.",
   "waiting.why.heater_off": "Le chauffage a été éteint entre-temps.",
   "waiting.why.heater_silent": "Le chauffage ne disait plus s'il était allumé.",
-  "waiting.why.restarted": "Mariner s'est arrêté entre-temps.",
+  "waiting.why.restarted": "Meepearl s'est arrêté entre-temps.",
   "waiting.why.failed": "Quelque chose s'est mal passé. Le journal dit quoi.",
   "waiting.why.unsure":
     "L'imprimante a reçu l'ordre d'imprimer, et sa réponse s'est perdue. Allez la voir.",
@@ -1144,13 +1144,13 @@ export const fr: Record<TextKey, string> = {
   "notFound.home": "Retour à la page d'accueil",
 
   "error.network":
-    "Mariner est injoignable. Vérifiez que l'ordinateur qui le fait tourner est allumé et relié au réseau.",
+    "Meepearl est injoignable. Vérifiez que l'ordinateur qui le fait tourner est allumé et relié au réseau.",
   "error.unknown": "Une erreur s'est produite (erreur {status}).",
   "error.wrong_password": "Ce n'est pas le mot de passe.",
   "error.too_many_attempts":
     "Trop de tentatives échouées. Réessayez dans {seconds}\u00a0s.",
   "error.code_not_set":
-    "Depuis Internet, la connexion demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Configurez-le depuis le réseau local, dans les réglages de Mariner.",
+    "Depuis Internet, la connexion demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Configurez-le depuis le réseau local, dans les réglages de Meepearl.",
   "error.wrong_code":
     "Ce n'est pas le code du moment. Vérifiez que le téléphone a bien pris la clé et que son horloge est à l'heure.",
   "error.sign_in_closed":
@@ -1158,7 +1158,7 @@ export const fr: Record<TextKey, string> = {
   "error.password_too_common":
     "Ce mot de passe fait partie des premiers que n'importe qui essaierait. Choisissez-en un autre.",
   "error.state_unavailable":
-    "Mariner ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve\u00a0: sa page reste fermée.",
+    "Meepearl ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve\u00a0: sa page reste fermée.",
   "error.password_too_short": "Un mot de passe compte au moins 14 caractères.",
   "error.password_too_long": "Un mot de passe compte au plus 1024 caractères.",
   "error.password_missing": "Aucun mot de passe n'a été donné.",
@@ -1166,15 +1166,15 @@ export const fr: Record<TextKey, string> = {
     "Un mot de passe a déjà été choisi. Connectez-vous avec celui-ci.",
   "error.password_not_set": "Aucun mot de passe n'a encore été choisi.",
   "error.https_required":
-    "La page de Mariner est servie en HTTPS et ne répond plus en clair. Ouvrez-la à son adresse en https://.",
+    "La page de Meepearl est servie en HTTPS et ne répond plus en clair. Ouvrez-la à son adresse en https://.",
   "error.local_network_only":
     "Cela se fait uniquement depuis le réseau local, pas depuis Internet.",
   "error.state_not_written":
-    "Mariner n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule. Rien n'a été modifié.",
+    "Meepearl n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule. Rien n'a été modifié.",
   "error.login_required": "Connectez-vous d'abord.",
   "error.setting_not_valid": "Ce réglage n'a pas été pris en compte.",
   "error.profile_not_valid":
-    "Ce fichier n'est pas un profil d'imprimante lisible par Mariner. Rien n'a été changé.",
+    "Ce fichier n'est pas un profil d'imprimante lisible par Meepearl. Rien n'a été changé.",
   "error.profile_exists":
     "Rien n'a été changé\u00a0: il y a déjà un modèle de cette marque et de ce nom. Modifiez-le, ou donnez un autre nom à celui-ci.",
   "error.profiles_full":
@@ -1190,17 +1190,17 @@ export const fr: Record<TextKey, string> = {
     "Le timelapse n'a pas été changé. Vérifiez la caméra et la durée.",
   "error.no_timelapse": "Il n'y a plus de vidéo de cette impression.",
   "error.equipment_not_set_up":
-    "Cet équipement n'est pas configuré dans les réglages de Mariner.",
+    "Cet équipement n'est pas configuré dans les réglages de Meepearl.",
   "error.equipment_not_valid": "Il faut dire allumé ou éteint.",
   "error.home_assistant_not_valid":
     "Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.",
   "error.restart_not_available":
-    "Mariner ne tourne pas ici comme un service\u00a0: redémarrez-le de la façon dont il a été lancé.",
+    "Meepearl ne tourne pas ici comme un service\u00a0: redémarrez-le de la façon dont il a été lancé.",
   "error.token_refused":
     "Cette page n'est plus à jour. Rechargez-la et réessayez.",
-  "error.file_too_large": "Ce fichier dépasse la taille que Mariner accepte.",
+  "error.file_too_large": "Ce fichier dépasse la taille que Meepearl accepte.",
   "error.request_too_large":
-    "Cette demande dépasse la taille que Mariner accepte.",
+    "Cette demande dépasse la taille que Meepearl accepte.",
   "error.upload_not_stored":
     "Il n'y a pas assez de place pour enregistrer ce fichier. Libérez de la place et envoyez-le de nouveau.",
   "error.folder_too_deep":
@@ -1211,8 +1211,8 @@ export const fr: Record<TextKey, string> = {
     "Rien n'a été changé\u00a0: il y a déjà trop de résines. Retirez-en une d'abord.",
   "error.resin_not_found": "Cette résine n'est plus dans la liste.",
   "error.upkeep_not_valid":
-    "Ce n'est pas noté\u00a0: Mariner ne l'a pas accepté. Rechargez la page et réessayez.",
-  "error.upkeep_not_found": "Mariner ne suit pas cela pour cette imprimante.",
+    "Ce n'est pas noté\u00a0: Meepearl ne l'a pas accepté. Rechargez la page et réessayez.",
+  "error.upkeep_not_found": "Meepearl ne suit pas cela pour cette imprimante.",
   "error.already_waiting":
     "Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur la page d'accueil.",
   "error.wait_not_set_up":
@@ -1242,17 +1242,17 @@ export const fr: Record<TextKey, string> = {
   "error.transfer_in_progress":
     "Un fichier est en cours d'envoi dans ce dossier. Réessayez une fois qu'il y est.",
   "error.not_moved":
-    "Le nom ou le dossier n'a pas pu être changé\u00a0: le nom est peut-être trop long, ou le disque en lecture seule. Le journal de Mariner en dit plus.",
+    "Le nom ou le dossier n'a pas pu être changé\u00a0: le nom est peut-être trop long, ou le disque en lecture seule. Le journal de Meepearl en dit plus.",
   "error.folder_exists": "Un dossier ou un fichier porte déjà ce nom.",
   "error.name_not_allowed":
     'Ce nom ne peut pas être utilisé. Évitez les apostrophes, les barres obliques et ces caractères\u00a0: \\\u00a0:\u00a0*\u00a0?\u00a0"\u00a0<\u00a0>\u00a0|\u00a0; ne le terminez pas par un point, et restez sous 255\u00a0caractères.',
   "error.name_is_a_folder": "Ce nom est celui d'un dossier, pas d'un fichier.",
   "error.upload_unanswered":
-    "Mariner n'a pas répondu après l'envoi du fichier. Regardez la liste\u00a0: le fichier y est peut-être.",
+    "Meepearl n'a pas répondu après l'envoi du fichier. Regardez la liste\u00a0: le fichier y est peut-être.",
   "error.only_watched":
-    "Cette imprimante est seulement suivie\u00a0: Mariner montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
+    "Cette imprimante est seulement suivie\u00a0: Meepearl montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
   "error.type_not_supported":
-    "Ce n'est pas un fichier que l'imprimante sait imprimer. Mariner accepte\u00a0: {kinds}.",
+    "Ce n'est pas un fichier que l'imprimante sait imprimer. Meepearl accepte\u00a0: {kinds}.",
   "error.folder_gone":
     "Ce dossier n'est plus là\u00a0: il a été supprimé ou renommé depuis l'affichage de la liste.",
   "error.file_gone":
@@ -1262,9 +1262,9 @@ export const fr: Record<TextKey, string> = {
   "error.printer_not_answering":
     "L'imprimante n'a pas répondu\u00a0: impossible de savoir si ce fichier est en cours d'impression. Il n'a pas été modifié.",
   "error.printer_answer_unclear":
-    "Mariner n'a pas obtenu de réponse claire de l'imprimante\u00a0: ce fichier n'a pas été modifié. Réessayez dans un instant.",
+    "Meepearl n'a pas obtenu de réponse claire de l'imprimante\u00a0: ce fichier n'a pas été modifié. Réessayez dans un instant.",
   "error.host_command_refused":
-    "L'ordinateur qui fait tourner Mariner n'a pas accepté la commande.",
+    "L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande.",
   "error.print_in_progress":
     "L'imprimante imprime déjà. Attendez la fin de l'impression ou annulez-la d'abord.",
   "error.print_would_be_lost":
@@ -1280,9 +1280,9 @@ export const fr: Record<TextKey, string> = {
   "error.printer_error":
     "L'imprimante n'a pas accepté la commande. Vérifiez qu'elle est allumée et que son câble est branché.",
   "error.malformed":
-    "Ce qui a été envoyé n'est pas ce que Mariner attend. Rechargez la page et réessayez.",
+    "Ce qui a été envoyé n'est pas ce que Meepearl attend. Rechargez la page et réessayez.",
   "error.passkeys_unavailable":
-    "Les clés d'accès exigent un nom public pour Mariner, écrit comme printer.example.org\u202f: sans https://, sans port, et pas un numéro comme 192.168.1.20. Réglez public_name sous [internet] dans sa configuration, puis redémarrez Mariner.",
+    "Les clés d'accès exigent un nom public pour Meepearl, écrit comme printer.example.org\u202f: sans https://, sans port, et pas un numéro comme 192.168.1.20. Réglez public_name sous [internet] dans sa configuration, puis redémarrez Meepearl.",
   "error.passkeys_not_here":
     "Une clé d'accès se crée et s'utilise avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
   "error.passkeys_full":
@@ -1292,13 +1292,13 @@ export const fr: Record<TextKey, string> = {
   "error.passkey_name_invalid":
     "Ce nom ne peut pas être utilisé\u202f: {count} caractères au plus, sur une seule ligne, sans caractère invisible ni trop récent (certains émojis).",
   "error.signed_out_not_kept":
-    "Ce navigateur est déconnecté, mais Mariner n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule.",
+    "Ce navigateur est déconnecté, mais Meepearl n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule.",
   "error.passkey_already_there": "Cette clé d'accès est déjà enregistrée.",
   "error.passkey_not_found": "Cette clé d'accès n'est plus enregistrée.",
   "error.passkey_wrong_origin":
-    "La clé d'accès a été créée à une autre adresse que celle que Mariner attend\u202f: son nom public, avec le port réglé dans public_port. Ouvrez la page à cette adresse, ou réglez public_port, sous [internet] dans la configuration de Mariner, sur le port qu'écoute le routeur, redémarrez Mariner, puis recommencez.",
+    "La clé d'accès a été créée à une autre adresse que celle que Meepearl attend\u202f: son nom public, avec le port réglé dans public_port. Ouvrez la page à cette adresse, ou réglez public_port, sous [internet] dans la configuration de Meepearl, sur le port qu'écoute le routeur, redémarrez Meepearl, puis recommencez.",
   "error.passkey_wrong_site":
-    "La clé d'accès a été créée pour un autre nom que celui de Mariner. Recommencez depuis son nom public.",
+    "La clé d'accès a été créée pour un autre nom que celui de Meepearl. Recommencez depuis son nom public.",
   "error.passkey_wrong_challenge":
     "La clé d'accès ne répond pas à ce qui était demandé. Recommencez.",
   "error.passkey_wrong_type":
@@ -1306,7 +1306,7 @@ export const fr: Record<TextKey, string> = {
   "error.passkey_user_not_verified":
     "L'appareil n'a pas vérifié qui était là (empreinte, visage ou code). Utilisez-en un qui le fait, ou activez son verrouillage.",
   "error.passkey_key_not_supported":
-    "Cet appareil crée un type de clé que Mariner n'accepte pas. Essayez-en un autre.",
+    "Cet appareil crée un type de clé que Meepearl n'accepte pas. Essayez-en un autre.",
   "error.passkey_malformed":
     "Ce que le navigateur a envoyé pour la clé d'accès est illisible. Recommencez.",
   "error.passkey_sign_in_expired":
@@ -1319,22 +1319,23 @@ export const fr: Record<TextKey, string> = {
   "error.passkeys_none":
     "Ajoutez d'abord une clé d'accès\u202f: sans elle, personne ne pourrait se connecter depuis Internet.",
   "error.passkeys_only":
-    "Depuis Internet, vous ne pouvez vous connecter à Mariner qu'avec une clé d'accès. Utilisez-en une, ou connectez-vous depuis le réseau local.",
+    "Depuis Internet, vous ne pouvez vous connecter à Meepearl qu'avec une clé d'accès. Utilisez-en une, ou connectez-vous depuis le réseau local.",
   "error.passkey_session_needed":
     "Depuis Internet, cela vous déconnecterait de cette page\u202f: connectez-vous d'abord avec une clé d'accès, ou activez cette option depuis le réseau local.",
   "error.paused_cannot_stop":
     "Cette imprimante n'arrête pas une impression en pause. Reprenez l'impression, puis arrêtez-la\u00a0; ou arrêtez-la depuis l'écran de l'imprimante.",
   "error.update_local_only":
-    "Mariner ne se met à jour que depuis le réseau local.",
+    "Meepearl ne se met à jour que depuis le réseau local.",
   "error.update_not_possible":
-    "Ce Mariner ne peut pas être mis à jour depuis sa page.",
-  "error.update_under_way": "Mariner se met à jour. Attendez que ce soit fini.",
+    "Ce Meepearl ne peut pas être mis à jour depuis sa page.",
+  "error.update_under_way":
+    "Meepearl se met à jour. Attendez que ce soit fini.",
   "error.update_printing":
-    "L'imprimante imprime. Mettez Mariner à jour quand ce sera fini.",
+    "L'imprimante imprime. Mettez Meepearl à jour quand ce sera fini.",
   "error.update_print_waiting":
-    "Une impression attend de commencer. Mettez Mariner à jour quand elle sera finie, ou annulez-la.",
+    "Une impression attend de commencer. Mettez Meepearl à jour quand elle sera finie, ou annulez-la.",
   "error.update_heater_on":
-    "Le chauffage est allumé. Éteignez-le, puis mettez Mariner à jour.",
+    "Le chauffage est allumé. Éteignez-le, puis mettez Meepearl à jour.",
   "error.update_printer_silent":
     "L'imprimante ne se dit pas au repos. Vérifiez qu'elle est allumée, puis réessayez.",
   "error.update_not_started": "Le Raspberry Pi n'a pas lancé la mise à jour.",
@@ -1343,16 +1344,16 @@ export const fr: Record<TextKey, string> = {
   "error.update_unreachable":
     "Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que le Raspberry Pi a accès à Internet.",
   "error.update_untrusted":
-    "Ce qui a été trouvé n'est pas signé par les auteurs de Mariner. Rien n'a été installé.",
+    "Ce qui a été trouvé n'est pas signé par les auteurs de Meepearl. Rien n'a été installé.",
   "error.printer_busy":
     "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":
     "Ce fichier ne peut pas être lu comme un fichier à imprimer.",
   "error.file_read_failed": "Ce fichier n'a pas pu être lu sur le disque.",
   "error.internal_error":
-    "Mariner a rencontré une erreur. Son journal en dit plus.",
+    "Meepearl a rencontré une erreur. Son journal en dit plus.",
   "error.cross_site_request":
-    "Mariner a refusé cette demande car elle semble venir d'un autre site.",
+    "Meepearl a refusé cette demande car elle semble venir d'un autre site.",
   "error.host_not_allowed":
-    "Mariner ne répond pas au nom sous lequel cette page a été ouverte.",
+    "Meepearl ne répond pas au nom sous lequel cette page a été ouverte.",
 };

@@ -7,7 +7,7 @@ encore.
 .. glossary::
 
    architecture
-     Le type de processeur d'un ordinateur. Le paquet de Mariner est fait pour
+     Le type de processeur d'un ordinateur. Le paquet de Meepearl est fait pour
      ``arm64`` (un Raspberry Pi sous Raspberry Pi OS 64 bits), ``amd64`` (un
      ordinateur 64 bits ordinaire) ou ``armhf`` (Raspberry Pi OS 32 bits). Voir
      :doc:`install`.
@@ -19,12 +19,12 @@ encore.
 
    certificat
      Un fichier qui prouve à votre navigateur qui se trouve à l'autre bout d'une
-     connexion. Mariner fabrique le sien : le navigateur avertit donc, au début,
+     connexion. Meepearl fabrique le sien : le navigateur avertit donc, au début,
      qu'il n'est pas de confiance. La connexion est chiffrée malgré tout. Voir
      :doc:`https`.
 
    clé d'accès (passkey)
-     Un moyen de se connecter à Mariner depuis Internet avec votre téléphone ou
+     Un moyen de se connecter à Meepearl depuis Internet avec votre téléphone ou
      votre ordinateur et son propre verrou (empreinte, visage ou code de
      déverrouillage). Elle remplace à la fois le mot de passe et le code à usage
      unique. Certains appareils l'appellent *passkey* : c'est la même chose sous un autre
@@ -37,7 +37,7 @@ encore.
 
    condensat (hash)
      Le résultat d'un calcul sur un mot de passe, qu'on ne peut pas retransformer
-     en mot de passe. Mariner garde un condensat : il ne peut donc pas relire le
+     en mot de passe. Meepearl garde un condensat : il ne peut donc pas relire le
      mot de passe. Voir :doc:`password-and-settings`.
 
    couche
@@ -57,7 +57,7 @@ encore.
      fichiers à imprimer. Voir :doc:`setup-script`.
 
    HTTPS
-     La façon dont un navigateur parle à la page de Mariner : la connexion est
+     La façon dont un navigateur parle à la page de Meepearl : la connexion est
      chiffrée, et ce qui passe sur le réseau ne peut donc pas être lu par
      d'autres. Voir :doc:`https`.
 
@@ -67,34 +67,34 @@ encore.
      code il est fait. Voir :doc:`install`.
 
    nom public
-     Le nom, sur Internet, qui mène à votre box Internet, et de là à Mariner.
+     Le nom, sur Internet, qui mène à votre box Internet, et de là à Meepearl.
      Voir :doc:`password-and-settings`.
 
    paquet
      Un fichier qui contient un programme et ce dont il a besoin, prêt à être
-     installé avec une seule commande. Mariner se présente sous forme de paquet.
+     installé avec une seule commande. Meepearl se présente sous forme de paquet.
      Voir :doc:`install`.
 
    pare-feu (firewall)
      Un ensemble de règles du système qui décide quelles connexions réseau sont
-     acceptées et lesquelles sont refusées. Mariner peut en mettre un en place
+     acceptées et lesquelles sont refusées. Meepearl peut en mettre un en place
      sur le Raspberry Pi qui le fait tourner, pour que, depuis l'extérieur du réseau local, seule sa
      page HTTPS réponde. Voir :doc:`internet`.
 
    port
      Un numéro qui dit à un ordinateur à quel programme une connexion est
-     destinée. Par défaut, Mariner répond sur le port 5443 pour sa page HTTPS et
+     destinée. Par défaut, Meepearl répond sur le port 5443 pour sa page HTTPS et
      sur le port 5000 pour l'adresse sans HTTPS. Voir :doc:`https`.
 
    port série
      Une liaison qui envoie les données un bit après l'autre, sur quelques
-     fils. Mariner parle à l'imprimante par un tel port : ``/dev/serial0`` sur le
+     fils. Meepearl parle à l'imprimante par un tel port : ``/dev/serial0`` sur le
      Raspberry Pi. Voir :doc:`hardware-setup`.
 
    Raspberry Pi
-     Le petit ordinateur qui fait tourner Mariner et qui est relié à
+     Le petit ordinateur qui fait tourner Meepearl et qui est relié à
      l'imprimante, ou tout ordinateur monocarte semblable. L'interface l'appelle
-     « l'ordinateur qui fait tourner Mariner ». Voir :doc:`hardware-setup`.
+     « l'ordinateur qui fait tourner Meepearl ». Voir :doc:`hardware-setup`.
 
    réseau local
      Le réseau de votre maison ou de votre atelier : les appareils qui partagent

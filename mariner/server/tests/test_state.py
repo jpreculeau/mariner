@@ -142,7 +142,7 @@ class KeptSecretTest(TestCase):
         expect(state.exists("thing")).to_equal(False)
 
     def test_the_session_key_is_the_same_from_one_start_to_the_next(self) -> None:
-        # A page left open goes on working after Mariner restarts.
+        # A page left open goes on working after Meepearl restarts.
         first = state.session_key()
         expect(len(first)).to_equal(32)
         state.forget()
@@ -261,7 +261,7 @@ class DegradedTest(TestCase):
     def test_a_folder_of_the_account_s_home_is_not_one_when_none_was_there(
         self,
     ) -> None:
-        # Mariner run by hand, outside its service: nothing was kept
+        # Meepearl run by hand, outside its service: nothing was kept
         # where the service would keep it.
         blocked = self.root / "a-file"
         blocked.write_bytes(b"x")
@@ -298,7 +298,7 @@ class DegradedTest(TestCase):
 
     def test_a_folder_that_changes_hands_while_mariner_runs_is_one(self) -> None:
         # Given to another account by a restore made as an administrator,
-        # after Mariner wrote into it: what it holds is out of reach.
+        # after Meepearl wrote into it: what it holds is out of reach.
         self._configured(self.root / "state")
         state.write("anything", b"x")
         expect(state.is_makeshift()).to_equal(False)
@@ -572,7 +572,7 @@ class SetAsideTest(TestCase):
     ) -> None:
         # A pipe put in the place of the file between the look and the
         # opening (the look is made to say "a file" here) must not hold
-        # Mariner up: opening a pipe to read waits for a writer, but not
+        # Meepearl up: opening a pipe to read waits for a writer, but not
         # with O_NONBLOCK.
         state.directory()
         os.mkfifo(self.root / "s" / "thing")

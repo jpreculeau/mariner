@@ -33,7 +33,7 @@ def service_uid(account: str = SERVICE_ACCOUNT) -> Optional[int]:
     except KeyError:
         return None
     # The package makes a system account. An account of that name that
-    # someone signs in with is theirs: Mariner run under it is run by hand.
+    # someone signs in with is theirs: Meepearl run under it is run by hand.
     return uid if uid < FIRST_ORDINARY_UID else None
 
 
@@ -53,7 +53,7 @@ def _refusal(found: "os.stat_result", owner_uid: int) -> Optional[str]:
     """Why what was looked at is not to be trusted with the settings, or None.
 
     Whoever can write to a settings file, or to the folder it is in, sets
-    what Mariner does: it must be root's and root's alone to change.
+    what Meepearl does: it must be root's and root's alone to change.
     """
     if found.st_uid != owner_uid:
         return "it does not belong to root"
@@ -126,7 +126,7 @@ def _read_drop_ins(
     Nothing is read from a folder that is not a real folder of *owner_uid*
     that nobody else can write in. Of the files in it, those named ``*.toml``
     that do not start with a dot, and that pass the same look. Nothing here
-    is fatal: Mariner starts with the rest.
+    is fatal: Meepearl starts with the rest.
     """
     try:
         found = os.lstat(folder)
@@ -271,7 +271,7 @@ def get_files_directory() -> Path:
     return Path(str(config.get("files_directory", "/mnt/usb_share")))
 
 
-# What was changed from Mariner's page, which comes before the file: see
+# What was changed from Meepearl's page, which comes before the file: see
 # mariner.server.settings, which fills this in.
 overrides: Dict[str, Any] = {}
 
@@ -379,7 +379,7 @@ def _https() -> MutableMapping[str, object]:
 
 
 def get_https_enabled() -> bool:
-    """Whether Mariner serves its page over HTTPS itself.
+    """Whether Meepearl serves its page over HTTPS itself.
 
     On unless it is plainly switched off: taken for off, something that is
     neither true nor false would put the page in the clear without anyone
@@ -470,10 +470,10 @@ DEFAULT_PUBLIC_PORT = 443
 
 
 def get_public_name() -> Optional[str]:
-    """The name Mariner is reached under from the Internet, if it has one.
+    """The name Meepearl is reached under from the Internet, if it has one.
 
     ``public_name`` under ``[internet]``, as in ``printer.example.org``:
-    Mariner answers to it besides its address and local names.
+    Meepearl answers to it besides its address and local names.
     """
     given = _internet().get("public_name")
     if not isinstance(given, str):
@@ -495,7 +495,7 @@ def get_public_port() -> int:
 
 
 def get_http_allowed_hosts() -> List[str]:
-    """Names Mariner answers to besides its address and local names.
+    """Names Meepearl answers to besides its address and local names.
 
     ``allowed_hosts`` under ``[http]``: a list of names, or ``"*"`` for any.
     """
@@ -511,10 +511,10 @@ def get_http_allowed_hosts() -> List[str]:
 
 
 def get_http_allowed_origins() -> List[str]:
-    """Addresses at which Mariner's page is served, besides its own.
+    """Addresses at which Meepearl's page is served, besides its own.
 
     ``allowed_origins`` under ``[http]``: whole addresses such as
-    ``"https://printer.example.org"``, for a relay in front of Mariner
+    ``"https://printer.example.org"``, for a relay in front of Meepearl
     that asks it under another name, port or scheme than the browser used.
     """
     http_config = _get_config().get("http")
@@ -575,7 +575,7 @@ def ignored_settings() -> List[str]:
     if ("certificate" in _https() or "key" in _https()) and not _own_certificate():
         found.append(
             "[https] certificate and [https] key go together, each the path "
-            "of a file: Mariner makes a certificate of its own instead"
+            "of a file: Meepearl makes a certificate of its own instead"
         )
     for name in ("local_networks", "not_local"):
         if name not in _internet():
@@ -675,7 +675,7 @@ def get_spool_directory() -> str:
 
 
 def get_state_directory() -> str:
-    """Where Mariner keeps what must outlast a restart, for itself alone.
+    """Where Meepearl keeps what must outlast a restart, for itself alone.
 
     The key of sessions, the password's hash, the settings changed from
     the page. ``directory`` under ``[state]``; the default is the folder
@@ -689,7 +689,7 @@ def get_state_directory() -> str:
 
 
 # Where things are kept when the state directory cannot be made: in the
-# home of the account Mariner runs under. For a Mariner run by hand, not for
+# home of the account Meepearl runs under. For a Meepearl run by hand, not for
 # the installed service, whose account has no home (see state_fallbacks).
 STATE_FALLBACKS: List[str] = ["~/.mariner/state"]
 
@@ -703,9 +703,9 @@ def state_fallbacks(for_the_service: bool) -> List[str]:
 
 
 def state_directory_can_be_made(wanted: str) -> bool:
-    """Whether Mariner would make and use a folder at *wanted*.
+    """Whether Meepearl would make and use a folder at *wanted*.
 
-    Nothing is made for asking. Mariner and the commands about the
+    Nothing is made for asking. Meepearl and the commands about the
     password go by this, so that they look in the same folder. One
     reached through a link is not used: it could lead to where another
     account reads or writes.
@@ -842,7 +842,7 @@ def get_sdcp_machine_name() -> str:
     model = _of_the_model("model", "machine_name")
     if model is not None:
         return model
-    return get_printer_display_name() or "Mariner"
+    return get_printer_display_name() or "Meepearl"
 
 
 def get_sdcp_firmware_version() -> str:
@@ -924,7 +924,7 @@ def get_sdcp_history_path() -> Optional[Path]:
     """Where print task history is kept, when a place is named for it.
 
     ``history_path`` under ``[sdcp]``. Left out, it is kept with what
-    Mariner keeps from one start to the next (see ``[state]``).
+    Meepearl keeps from one start to the next (see ``[state]``).
     """
     configured = _sdcp_config().get("history_path")
     if configured:

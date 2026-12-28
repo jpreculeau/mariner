@@ -25,7 +25,7 @@ describe("errorText", () => {
     // The server's are for a script: "open its page in a browser".
     const none = new ApiError(
       401,
-      "No password has been chosen for Mariner yet. Open its page in a browser and choose one.",
+      "No password has been chosen for Meepearl yet. Open its page in a browser and choose one.",
       "password_not_set",
     );
     expect(errorText(none, t("en"), "en")).toBe(
@@ -50,8 +50,8 @@ describe("errorText", () => {
     expect(errorText(bare, t("fr"), "fr")).toContain("erreur 502");
   });
 
-  it("says that Mariner cannot be reached, in the reader's language", () => {
-    const down = new ApiError(0, "Mariner cannot be reached.", "network");
+  it("says that Meepearl cannot be reached, in the reader's language", () => {
+    const down = new ApiError(0, "Meepearl cannot be reached.", "network");
     expect(errorText(down, t("en"), "en")).toContain("cannot be reached");
     expect(errorText(down, t("fr"), "fr")).toContain("injoignable");
     // Also for what a browser throws by itself.
@@ -78,7 +78,7 @@ describe("errorText", () => {
     );
     const broken = new ApiError(500, "KeyError: 'x'", "internal_error");
     expect(errorText(broken, t("en"), "en")).toBe(
-      "Mariner ran into an error. Its log says more.",
+      "Meepearl ran into an error. Its log says more.",
     );
   });
 
@@ -86,12 +86,12 @@ describe("errorText", () => {
     [
       "passkey_wrong_origin",
       "This was made on another site.",
-      "The access key was made at another address than the one Mariner expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Mariner's configuration to the port the router listens on, restart Mariner, and start again.",
+      "The access key was made at another address than the one Meepearl expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Meepearl's configuration to the port the router listens on, restart Meepearl, and start again.",
     ],
     [
       "passkey_wrong_site",
       "This key was made for another name.",
-      "The access key was made for another name than Mariner's. Start again from its public name.",
+      "The access key was made for another name than Meepearl's. Start again from its public name.",
     ],
     [
       "passkey_wrong_challenge",
@@ -106,7 +106,7 @@ describe("errorText", () => {
     [
       "passkey_key_not_supported",
       "This kind of key is not taken: x.",
-      "This device makes a kind of key Mariner does not take. Try another device.",
+      "This device makes a kind of key Meepearl does not take. Try another device.",
     ],
     [
       "passkey_user_not_verified",
@@ -145,7 +145,7 @@ describe("errorText", () => {
   describe("a kind of file the printer does not take", () => {
     const refused = new ApiError(
       400,
-      "This is not a file the printer can print. Mariner takes: .ctb, .fdg.",
+      "This is not a file the printer can print. Meepearl takes: .ctb, .fdg.",
       "type_not_supported",
     );
     const told = document.createElement("meta");
@@ -156,7 +156,7 @@ describe("errorText", () => {
       document.head.appendChild(told);
       try {
         expect(errorText(refused, t("fr"), "fr")).toBe(
-          "Ce n'est pas un fichier que l'imprimante sait imprimer. Mariner accepte\u00a0: .ctb, .fdg.",
+          "Ce n'est pas un fichier que l'imprimante sait imprimer. Meepearl accepte\u00a0: .ctb, .fdg.",
         );
       } finally {
         told.remove();
@@ -262,13 +262,13 @@ describe("errorText", () => {
   it("tells what a public name is, in the server's words and in French", () => {
     const said = new ApiError(
       409,
-      "Access keys need a public name for Mariner, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Mariner.",
+      "Access keys need a public name for Meepearl, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Meepearl.",
       "passkeys_unavailable",
     );
     expect(errorText(said, t("en"), "en")).toBe(said.message);
     expect(t("en")("error.passkeys_unavailable")).toBe(said.message);
     expect(errorText(said, t("fr"), "fr")).toBe(
-      "Les clés d'accès exigent un nom public pour Mariner, écrit comme printer.example.org\u202f: sans https://, sans port, et pas un numéro comme 192.168.1.20. Réglez public_name sous [internet] dans sa configuration, puis redémarrez Mariner.",
+      "Les clés d'accès exigent un nom public pour Meepearl, écrit comme printer.example.org\u202f: sans https://, sans port, et pas un numéro comme 192.168.1.20. Réglez public_name sous [internet] dans sa configuration, puis redémarrez Meepearl.",
     );
   });
 
@@ -310,7 +310,7 @@ describe("the limits in the texts about access keys", () => {
   it("tells a French reader that a sign-out was not kept", () => {
     const failure = new ApiError(500, "In English.", "signed_out_not_kept");
     expect(errorText(failure, t("fr"), "fr")).toBe(
-      "Ce navigateur est déconnecté, mais Mariner n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule.",
+      "Ce navigateur est déconnecté, mais Meepearl n'a pas pu l'enregistrer\u202f: le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule.",
     );
     expect(errorText(failure, t("en"), "en")).toBe("In English.");
   });
@@ -347,10 +347,10 @@ describe("the page's words about access keys, in French", () => {
 
   it("gives advice for a device whose key is not taken", () => {
     expect(t("fr")("error.passkey_key_not_supported")).toBe(
-      "Cet appareil crée un type de clé que Mariner n'accepte pas. Essayez-en un autre.",
+      "Cet appareil crée un type de clé que Meepearl n'accepte pas. Essayez-en un autre.",
     );
     expect(t("en")("error.passkey_key_not_supported")).toBe(
-      "This device makes a kind of key Mariner does not take. Try another device.",
+      "This device makes a kind of key Meepearl does not take. Try another device.",
     );
   });
 });
@@ -374,7 +374,7 @@ describe("saidByThePage", () => {
     expect(saidByThePage(new ApiError(status, "x", code))).toBe(false);
   });
 
-  it("is not for what is no refusal of Mariner's", () => {
+  it("is not for what is no refusal of Meepearl's", () => {
     expect(saidByThePage(new TypeError("Failed to fetch"))).toBe(false);
   });
 });

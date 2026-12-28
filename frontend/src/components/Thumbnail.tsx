@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * What a file prints, small, beside its name, which says it to those who do
- * not see it. An icon while the picture cannot be had: Mariner makes none
+ * not see it. An icon while the picture cannot be had: Meepearl makes none
  * for a list during a print.
  */
 export function Thumbnail({

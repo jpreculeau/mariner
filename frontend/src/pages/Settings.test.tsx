@@ -224,7 +224,7 @@ describe("Settings", () => {
     expect(
       await screen.findByLabelText("Name shown for the printer"),
     ).toHaveValue("Saturn");
-    expect(document.title).toBe("Printer · Settings · Mariner");
+    expect(document.title).toBe("Printer · Settings · Meepearl");
     fireEvent.click(screen.getByRole("tab", { name: "Files" }));
     const sdcp = screen.getByRole("checkbox", {
       name: "Lychee and ChiTuBox (SDCP)",
@@ -385,22 +385,22 @@ describe("Settings", () => {
 
     expect(
       await screen.findByText(
-        /This change takes effect when Mariner is started again\./,
+        /This change takes effect when Meepearl is started again\./,
       ),
     ).toBeInTheDocument();
     // Said with "Saved" too, where it is sure to be heard and seen: the
     // notice is at the top of the page, and the switch is one of safety.
     expect(toast.success).toHaveBeenCalledWith(
-      "Saved. This change takes effect when Mariner is started again.",
+      "Saved. This change takes effect when Meepearl is started again.",
     );
     const restartButton = screen.getByRole("button", {
-      name: "Restart Mariner",
+      name: "Restart Meepearl",
     });
     expect(restartButton).not.toHaveClass("whitespace-normal");
     fireEvent.click(restartButton);
     await waitFor(() => expect(restart).toHaveBeenCalledTimes(1));
     expect(toast.success).toHaveBeenCalledWith(
-      "Mariner is restarting. This page comes back by itself.",
+      "Meepearl is restarting. This page comes back by itself.",
     );
   });
 
@@ -413,10 +413,10 @@ describe("Settings", () => {
     renderSettings();
     await screen.findByLabelText("Name shown for the printer");
     expect(
-      screen.getByText(/Restart Mariner the way it was started/),
+      screen.getByText(/Restart Meepearl the way it was started/),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Restart Mariner" }),
+      screen.queryByRole("button", { name: "Restart Meepearl" }),
     ).toBeNull();
   });
 
@@ -529,7 +529,7 @@ describe("Settings", () => {
     const fetched = vi
       .spyOn(api, "settings")
       .mockRejectedValue(
-        new ApiError(0, "Mariner cannot be reached.", "network"),
+        new ApiError(0, "Meepearl cannot be reached.", "network"),
       );
     renderSettings();
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -548,7 +548,7 @@ describe("Settings", () => {
       .mockRejectedValue(
         new ApiError(
           401,
-          "Sign in with Mariner's password first.",
+          "Sign in with Meepearl's password first.",
           "login_required",
         ),
       );
@@ -564,7 +564,7 @@ describe("Settings", () => {
       .mockRejectedValue(
         new ApiError(
           401,
-          "Sign in with Mariner's password first.",
+          "Sign in with Meepearl's password first.",
           "login_required",
         ),
       );
@@ -603,7 +603,7 @@ describe("Settings", () => {
     expect(box.className).toContain("focus-visible:ring-offset-2");
   });
 
-  it("takes the notice away once Mariner is back from its restart", async () => {
+  it("takes the notice away once Meepearl is back from its restart", async () => {
     // Left there, it asked for another restart, and each one cuts a
     // file that is being sent.
     const fetched = vi.spyOn(api, "settings").mockResolvedValue({
@@ -613,12 +613,12 @@ describe("Settings", () => {
     vi.spyOn(api, "restart").mockResolvedValue();
     renderSettings();
     const button = await screen.findByRole("button", {
-      name: "Restart Mariner",
+      name: "Restart Meepearl",
     });
     // Gone for a moment, then back with nothing left to apply.
     fetched
       .mockRejectedValueOnce(
-        new ApiError(0, "Mariner cannot be reached.", "network"),
+        new ApiError(0, "Meepearl cannot be reached.", "network"),
       )
       .mockResolvedValue({ ...shown, restart_needed: false });
 
@@ -628,7 +628,7 @@ describe("Settings", () => {
       await screen.findByRole("button", { name: "Restarting…" }),
     ).toHaveAttribute("aria-disabled", "true");
     await waitFor(
-      () => expect(screen.queryByText(/takes effect when Mariner/)).toBeNull(),
+      () => expect(screen.queryByText(/takes effect when Meepearl/)).toBeNull(),
       { timeout: 6000 },
     );
   }, 10000);
@@ -660,7 +660,7 @@ describe("Settings", () => {
     );
   });
 
-  it("says that Mariner is back, and keeps the keyboard's place", async () => {
+  it("says that Meepearl is back, and keeps the keyboard's place", async () => {
     const content = document.createElement("main");
     content.id = "content";
     content.tabIndex = -1;
@@ -673,13 +673,13 @@ describe("Settings", () => {
       vi.spyOn(api, "restart").mockResolvedValue();
       renderSettings();
       const button = await screen.findByRole("button", {
-        name: "Restart Mariner",
+        name: "Restart Meepearl",
       });
       fetched.mockResolvedValue({ ...shown, restart_needed: false });
       button.focus();
       fireEvent.click(button);
       await waitFor(
-        () => expect(toast.success).toHaveBeenCalledWith("Mariner is back."),
+        () => expect(toast.success).toHaveBeenCalledWith("Meepearl is back."),
         { timeout: 6000 },
       );
       // The button went with the notice it was in. Once the settings
@@ -692,7 +692,7 @@ describe("Settings", () => {
     }
   }, 10000);
 
-  it("takes an answer that refuses for Mariner being back", async () => {
+  it("takes an answer that refuses for Meepearl being back", async () => {
     // The session did not outlast the restart: the form to sign in is
     // what shows, and "not back yet" would be false.
     const fetched = vi.spyOn(api, "settings").mockResolvedValue({
@@ -702,12 +702,12 @@ describe("Settings", () => {
     vi.spyOn(api, "restart").mockResolvedValue();
     renderSettings();
     const button = await screen.findByRole("button", {
-      name: "Restart Mariner",
+      name: "Restart Meepearl",
     });
     fetched.mockRejectedValue(
       new ApiError(
         401,
-        "Sign in with Mariner's password first.",
+        "Sign in with Meepearl's password first.",
         "login_required",
       ),
     );
@@ -726,7 +726,7 @@ describe("Settings", () => {
     expect(toast.error).not.toHaveBeenCalled();
   }, 10000);
 
-  it("says so when Mariner is not back within a minute", async () => {
+  it("says so when Meepearl is not back within a minute", async () => {
     const fetched = vi.spyOn(api, "settings").mockResolvedValue({
       ...shown,
       restart_needed: true,
@@ -734,10 +734,10 @@ describe("Settings", () => {
     vi.spyOn(api, "restart").mockResolvedValue();
     renderSettings();
     const button = await screen.findByRole("button", {
-      name: "Restart Mariner",
+      name: "Restart Meepearl",
     });
     fetched.mockRejectedValue(
-      new ApiError(0, "Mariner cannot be reached.", "network"),
+      new ApiError(0, "Meepearl cannot be reached.", "network"),
     );
     vi.useFakeTimers();
     try {
@@ -748,7 +748,7 @@ describe("Settings", () => {
     }
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        expect.stringContaining("Mariner is not back yet"),
+        expect.stringContaining("Meepearl is not back yet"),
       ),
     );
   });
@@ -758,7 +758,7 @@ describe("Settings", () => {
     vi.spyOn(api, "saveSettings").mockRejectedValue(
       new ApiError(
         401,
-        "Sign in with Mariner's password first.",
+        "Sign in with Meepearl's password first.",
         "login_required",
       ),
     );
@@ -807,7 +807,7 @@ describe("Settings", () => {
 
   it("says why when signing out did not work", async () => {
     vi.mocked(access.signOut).mockRejectedValue(
-      new ApiError(0, "Mariner cannot be reached.", "network"),
+      new ApiError(0, "Meepearl cannot be reached.", "network"),
     );
     renderSettings("access");
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
@@ -822,7 +822,7 @@ describe("Settings", () => {
       restart_needed: true,
     });
     renderSettings();
-    await screen.findByRole("button", { name: "Restart Mariner" });
+    await screen.findByRole("button", { name: "Restart Meepearl" });
     // The diagnostics have a status of their own: not the notice.
     expect(
       screen.getByText(/started again/).closest('[role="status"]'),
@@ -839,22 +839,22 @@ describe("Settings", () => {
       .mockRejectedValue(
         new ApiError(
           401,
-          "Sign in with Mariner's password first.",
+          "Sign in with Meepearl's password first.",
           "login_required",
         ),
       );
     renderSettings();
     fireEvent.click(
-      await screen.findByRole("button", { name: "Restart Mariner" }),
+      await screen.findByRole("button", { name: "Restart Meepearl" }),
     );
     await waitFor(() => expect(sent).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it("leaves it to the screen that says Mariner is shut to say so", async () => {
+  it("leaves it to the screen that says Meepearl is shut to say so", async () => {
     vi.spyOn(api, "saveSettings").mockRejectedValue(
-      new ApiError(503, "Mariner cannot use the folder.", "state_unavailable"),
+      new ApiError(503, "Meepearl cannot use the folder.", "state_unavailable"),
     );
     renderSettings("files");
     fireEvent.click(await screen.findByRole("checkbox", { name: "UVtools" }));
@@ -865,7 +865,7 @@ describe("Settings", () => {
 
   it("marks no field as wrong for what is not about a field", async () => {
     vi.spyOn(api, "changePassword").mockRejectedValue(
-      new ApiError(500, "Mariner could not keep this.", "state_not_written"),
+      new ApiError(500, "Meepearl could not keep this.", "state_not_written"),
     );
     renderSettings("access");
     await screen.findByLabelText("Current password");
@@ -876,7 +876,7 @@ describe("Settings", () => {
       screen.getByRole("button", { name: "Change the password" }),
     );
     const said = await screen.findByRole("alert");
-    expect(said).toHaveTextContent("Mariner could not keep this.");
+    expect(said).toHaveTextContent("Meepearl could not keep this.");
     // Read with the field focus went to.
     expect(
       screen.getByLabelText("Current password"),

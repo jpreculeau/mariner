@@ -245,7 +245,7 @@ class EarlyRefusalTest(TestCase):
 
     def test_a_request_without_a_body_is_left_to_the_application(self) -> None:
         # Nothing to spare the drive, and the application answers a person
-        # who opened Mariner under a foreign name with a page to read.
+        # who opened Meepearl under a foreign name with a page to read.
         status, _, body = self._exchange("GET / HTTP/1.1\nHost: evil.example\n")
         expect((status, body)).to_equal((200, b"served"))
         expect(self.called).to_equal(["/"])

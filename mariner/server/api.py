@@ -272,7 +272,7 @@ def _read_or_refuse(read: Callable[[Path], _T], path: Path) -> _T:
     """What *read* makes of the file at *path*, for a request about it.
 
     A file can be listed and still not be readable: cut short by a transfer
-    that failed, damaged, or made by a slicer version Mariner does not
+    that failed, damaged, or made by a slicer version Meepearl does not
     know. The client is told so in words it can show, and told apart from
     a read that failed for another reason.
     """
@@ -289,7 +289,7 @@ def _read_or_refuse(read: Callable[[Path], _T], path: Path) -> _T:
             "code": "file_unreadable",
             "title": "File Cannot Be Read",
             "description": f"{path.name} cannot be read: it is incomplete, "
-            "damaged, or of a kind Mariner does not know. Transfer it again "
+            "damaged, or of a kind Meepearl does not know. Transfer it again "
             "from the slicer.",
         }
         abort(make_response(jsonify(body), 422))
@@ -300,7 +300,7 @@ def _read_or_refuse(read: Callable[[Path], _T], path: Path) -> _T:
         body = {
             "code": "file_read_failed",
             "title": "File Could Not Be Read",
-            "description": f"Mariner failed to read {path.name}. Try again; "
+            "description": f"Meepearl failed to read {path.name}. Try again; "
             "if it keeps failing, the logs say why.",
         }
         abort(make_response(jsonify(body), 500))
@@ -352,7 +352,7 @@ _IN_USE_ANSWERS: Dict[Usage, Tuple[str, str, str]] = {
     Usage.PRINTER_UNCLEAR: (
         "printer_answer_unclear",
         "Printer Answer Unclear",
-        "Mariner could not get a clear answer from the printer, so there is "
+        "Meepearl could not get a clear answer from the printer, so there is "
         "no telling whether {name} is being printed, and it was left "
         "untouched. Try again in a moment",
     ),
@@ -433,7 +433,7 @@ def _refuse_early_if_in_use(destination: Path) -> None:
 def csrf_token() -> Response:
     """Give the page a token for its requests, as the page itself carries.
 
-    For a page whose own went stale while it was open: Mariner restarted,
+    For a page whose own went stale while it was open: Meepearl restarted,
     or the browser's session ended. Another site's page cannot read the
     answer.
     """
@@ -1079,7 +1079,7 @@ def _refuse_only_watched() -> NoReturn:
     _refuse(
         "only_watched",
         "Printer Only Watched",
-        "This printer is only watched: Mariner shows what it does, and sends it "
+        "This printer is only watched: Meepearl shows what it does, and sends it "
         "nothing. Use its screen, or the software it came with.",
         409,
     )
@@ -1092,7 +1092,7 @@ def _refuse_type() -> NoReturn:
     _refuse(
         "type_not_supported",
         "Kind Of File Not Taken",
-        f"This is not a file the printer can print. Mariner takes: {kinds}.",
+        f"This is not a file the printer can print. Meepearl takes: {kinds}.",
     )
 
 
@@ -1206,7 +1206,7 @@ def move() -> Response:
             "not_moved",
             "Not Moved",
             "The name or the folder could not be changed: the name may be too "
-            "long, or the drive read-only. Mariner's log says more.",
+            "long, or the drive read-only. Meepearl's log says more.",
         )
     os.sync()
     return jsonify({"path": destination.relative_to(root).as_posix()})
@@ -1246,7 +1246,7 @@ def create_directory() -> Union[str, Response]:
             "folder_not_created",
             "Folder Not Made",
             "The folder could not be made: its name may be too long, or "
-            "the drive full. Mariner's log says more.",
+            "the drive full. Meepearl's log says more.",
         )
     return jsonify({"success": True})
 
@@ -1447,7 +1447,7 @@ def _run_host_command(command: List[str]) -> None:
     """Run a command that stops or restarts the host; 503 if it is refused.
 
     The command returns at once when it is accepted. It is refused when the
-    account Mariner runs under has no right to it, which the answer must
+    account Meepearl runs under has no right to it, which the answer must
     say: started and forgotten, a refusal looked like a host that would
     not go down.
     """
@@ -1464,8 +1464,8 @@ def _run_host_command(command: List[str]) -> None:
     body = {
         "code": "host_command_refused",
         "title": "Command Refused",
-        "description": "The computer Mariner runs on did not accept the "
-        "command. Mariner may not have the right to stop or restart it.",
+        "description": "The computer Meepearl runs on did not accept the "
+        "command. Meepearl may not have the right to stop or restart it.",
     }
     abort(make_response(jsonify(body), 503))
 

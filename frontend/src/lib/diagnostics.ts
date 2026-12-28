@@ -9,7 +9,7 @@ type Exchange = Diagnostics["exchanges"][number];
 type Room = Diagnostics["room"]["files"];
 
 /**
- * How old the state of the printer may be for Mariner to ask its firmware
+ * How old the state of the printer may be for Meepearl to ask its firmware
  * on the strength of it: `_FIRMWARE_STATUS_MAX_AGE_SECS` in
  * `printer_access.py`. The dashboard reads the state every 5 seconds, so
  * opening it and coming straight back is well within this.

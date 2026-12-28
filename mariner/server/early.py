@@ -3,7 +3,7 @@
 The web server takes in the whole body of a request, and keeps it in a
 file, before it hands the request to the application. A check made by the
 application therefore comes after the body has been waited for and stored:
-an upload under a name Mariner does not answer to, or from another site,
+an upload under a name Meepearl does not answer to, or from another site,
 or larger than the room there is for it, was refused only once all of it
 had arrived.
 
@@ -21,7 +21,7 @@ The application makes the checks of name and site again, and alone for a
 request without a body: this reader belongs to one web server,
 and the application must not depend on being run by it.
 
-Here too, since Mariner can be reached from the Internet, what keeps it
+Here too, since Meepearl can be reached from the Internet, what keeps it
 standing when leaned on (the figures are in ``mariner.server.load``): who
 comes in (``_admitting``), the round that closes connections which ask
 nothing (``_tidying``), and the guard against a reader that reads nothing
@@ -51,7 +51,7 @@ from mariner.server import load, origin, provenance, refusals
 
 logger: logging.Logger = logging.getLogger(__name__)
 
-# Left free where uploads wait: as Mariner is installed that drive is the
+# Left free where uploads wait: as Meepearl is installed that drive is the
 # system's own, and filled to the last byte more than uploads would stop
 # working.
 KEPT_FREE_BYTES = 64 * 1024 * 1024
@@ -84,7 +84,7 @@ _REASONS = {
 
 
 class _Refused(Error):
-    """An answer the web server gives by itself, in Mariner's form."""
+    """An answer the web server gives by itself, in Meepearl's form."""
 
     def __init__(self, code: int, body: Dict[str, str]) -> None:
         super().__init__(json.dumps(body))
@@ -100,7 +100,7 @@ class _Refused(Error):
 def files_share_the_drive() -> bool:
     """Whether files are kept on the drive uploads wait on.
 
-    Not as Mariner is installed: files go to a drive of their own.
+    Not as Meepearl is installed: files go to a drive of their own.
     """
     try:
         waiting = os.stat(tempfile.gettempdir()).st_dev
@@ -297,7 +297,7 @@ class _Channel(HTTPChannel):
         What serves a request waits here, when much is left to send, for
         the reader to take some of it. One that asks for much and reads
         nothing would hold it for good, and a few of them everything
-        Mariner has to serve with. Past ``load.stalled_after`` without a
+        Meepearl has to serve with. Past ``load.stalled_after`` without a
         byte taken, the reader is taken for gone: nothing more is written
         for it (see ``write_soon``) and the connection is closed at the
         next round (see ``_tidying``).
@@ -485,15 +485,15 @@ def _check_the_web_server() -> None:
     """Say at start that the web server is no longer made the same.
 
     The guards of this module stand on names it does not promise to
-    keep. Renamed, they would be passed by without a word: Mariner would
+    keep. Renamed, they would be passed by without a word: Meepearl would
     start, and hold nothing.
     """
     for made, names in _RELIED_ON.items():
         for name in names:
             if not callable(getattr(made, name, None)):
                 raise RuntimeError(
-                    f"waitress is not made as Mariner expects: its "
-                    f"{made.__name__} has no {name}. Mariner needs a "
+                    f"waitress is not made as Meepearl expects: its "
+                    f"{made.__name__} has no {name}. Meepearl needs a "
                     "version of waitress it was tried with (3.0)"
                 )
 
@@ -549,7 +549,7 @@ def _tidying(
     usual: Callable[[float], None],
     also: Optional[Callable[[], None]] = None,
 ) -> Any:
-    """The web server's round of its connections, and Mariner's after it:
+    """The web server's round of its connections, and Meepearl's after it:
     those whose reader is gone, and those of the Internet that ask nothing
     (see ``mariner.server.load``). Run by the thread that closes."""
 

@@ -1,10 +1,10 @@
-Bienvenue dans la documentation de Mariner 2
-============================================
+Bienvenue dans la documentation de Meepearl
+===========================================
 
-Mariner 2 est une interface web pour commander à distance les imprimantes 3D
+Meepearl est une interface web pour commander à distance les imprimantes 3D
 MSLA équipées de `contrôleurs ChiTu <https://www.chitusystems.com/>`_.
 Ces contrôleurs équipent les imprimantes 3D de nombreuses marques, comme Elegoo
-et Phrozen : Mariner convient donc à un grand nombre de modèles.
+et Phrozen : Meepearl convient donc à un grand nombre de modèles.
 
 |Screenshot|
 
@@ -12,7 +12,7 @@ et Phrozen : Mariner convient donc à un grand nombre de modèles.
 Fonctionnalités
 ---------------
 
-Mariner 2 offre les fonctionnalités suivantes :
+Meepearl offre les fonctionnalités suivantes :
 
 - Compatible avec un :ref:`grand nombre d'imprimantes 3D MSLA
   <Imprimantes prises en charge>`.
@@ -20,7 +20,7 @@ Mariner 2 offre les fonctionnalités suivantes :
   :doc:`mot de passe <password-and-settings>`.
 - Envoi des fichiers à imprimer par le navigateur, en Wi-Fi.
 - :ref:`Impression en réseau` : vos fichiers partent directement du trancheur,
-  par le réseau. Mariner parle SDCP v3.0.0 : Lychee Slicer et ChiTuBox le
+  par le réseau. Meepearl parle SDCP v3.0.0 : Lychee Slicer et ChiTuBox le
   découvrent et le pilotent comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge
   directement.
 - Suivi à distance de l'impression : avancement, couche en cours, temps
@@ -31,7 +31,7 @@ Mariner 2 offre les fonctionnalités suivantes :
 - Aperçu des fichiers ``.ctb``, ``.cbddlp``, ``.fdg`` et ``.photon``, et ``.sl1`` et ``.sl1s`` pour les imprimantes qui les impriment : image,
   durée d'impression, réglages de tranchage et autres informations.
 
-Pour installer Mariner, commencez par :doc:`requirements`.
+Pour installer Meepearl, commencez par :doc:`requirements`.
 
 .. toctree::
    :hidden:
@@ -60,4 +60,4 @@ Pour installer Mariner, commencez par :doc:`requirements`.
    contributing
 
 .. |Screenshot| image:: ../_static/screenshot.png
-   :alt: L'interface web de Mariner 2
+   :alt: L'interface web de Meepearl

@@ -400,7 +400,7 @@ class UpkeepTest(TestCase):
         expect(found["since"]).to_equal(int(begins))
         # Asked again: not counted twice.
         expect(self._count()["used"]).to_equal(HOUR)
-        # Switched on by hand while Mariner was off for three days.
+        # Switched on by hand while Meepearl was off for three days.
         self.there.past[FAN] += [
             (begins + 10 * HOUR, "on"),
             (begins + 60 * HOUR, "off"),

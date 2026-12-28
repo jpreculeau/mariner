@@ -64,8 +64,8 @@ const answer = (more: Partial<PasskeysAnswer> = {}): PasskeysAnswer => ({
 
 const OPTIONS = {
   challenge: "AQID",
-  rp: { id: "mariner.example", name: "Mariner" },
-  user: { id: "BAUG", name: "mariner", displayName: "Mariner" },
+  rp: { id: "mariner.example", name: "Meepearl" },
+  user: { id: "BAUG", name: "mariner", displayName: "Meepearl" },
   pubKeyCredParams: [{ type: "public-key", alg: -7 }],
   excludeCredentials: [{ type: "public-key", id: "-__-" }],
 };
@@ -189,7 +189,7 @@ describe("AccessKeys", () => {
       answer({ possible: false, usable_here: false, public_name: null }),
     );
     renderIt();
-    await screen.findByLabelText("Name for Mariner");
+    await screen.findByLabelText("Name for Meepearl");
     expect(api.publicName).not.toHaveBeenCalled();
   });
 
@@ -204,10 +204,10 @@ describe("AccessKeys", () => {
     );
     renderIt();
     expect(
-      await screen.findByText(/needs a public name for Mariner/),
+      await screen.findByText(/needs a public name for Meepearl/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByLabelText("Name for Mariner")).toBeVisible();
+    expect(screen.getByLabelText("Name for Meepearl")).toBeVisible();
     expect(screen.queryByLabelText("Password")).toBeNull();
   });
 
@@ -274,7 +274,7 @@ describe("AccessKeys", () => {
   });
 
   describe("adding", () => {
-    it("asks the device, then tells Mariner what it made", async () => {
+    it("asks the device, then tells Meepearl what it made", async () => {
       const create = vi.fn().mockResolvedValue(made());
       browserCan(create);
       vi.spyOn(api, "passkeys").mockResolvedValue(answer());
@@ -350,7 +350,7 @@ describe("AccessKeys", () => {
       ],
       [
         "InvalidStateError",
-        "This device already holds an access key for Mariner.",
+        "This device already holds an access key for Meepearl.",
       ],
       ["SecurityError", "The device could not make the key."],
     ])(
@@ -406,7 +406,7 @@ describe("AccessKeys", () => {
       expect(start).not.toHaveBeenCalled();
     });
 
-    it("says what Mariner refused after the device made the key", async () => {
+    it("says what Meepearl refused after the device made the key", async () => {
       browserCan(vi.fn().mockResolvedValue(made()));
       vi.spyOn(api, "passkeys").mockResolvedValue(answer());
       vi.spyOn(api, "startPasskey").mockResolvedValue(OPTIONS);
@@ -419,11 +419,11 @@ describe("AccessKeys", () => {
       add();
       // The page's own words, which say what to do: the server's are bare.
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "The access key was made at another address than the one Mariner expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Mariner's configuration to the port the router listens on, restart Mariner, and start again.",
+        "The access key was made at another address than the one Meepearl expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Meepearl's configuration to the port the router listens on, restart Meepearl, and start again.",
       );
     });
 
-    it("shows the address Mariner expects when the key was made at another", async () => {
+    it("shows the address Meepearl expects when the key was made at another", async () => {
       browserCan(vi.fn().mockResolvedValue(made()));
       vi.spyOn(api, "passkeys").mockResolvedValue(
         answer({ address: "https://printer.example.org:8443" }),
@@ -438,7 +438,7 @@ describe("AccessKeys", () => {
       add();
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(
-        "The address Mariner expects: https://printer.example.org:8443",
+        "The address Meepearl expects: https://printer.example.org:8443",
       );
       expect(screen.getAllByRole("alert")).toHaveLength(1);
       expect(
@@ -463,7 +463,7 @@ describe("AccessKeys", () => {
       type("Current password", "pw");
       add();
       const alert = await screen.findByRole("alert");
-      expect(alert).not.toHaveTextContent("The address Mariner expects");
+      expect(alert).not.toHaveTextContent("The address Meepearl expects");
       expect(
         within(alert)
           .getAllByRole("link")
@@ -485,7 +485,7 @@ describe("AccessKeys", () => {
       type("Current password", "pw");
       add();
       const alert = await screen.findByRole("alert");
-      expect(alert).not.toHaveTextContent("The address Mariner expects");
+      expect(alert).not.toHaveTextContent("The address Meepearl expects");
       expect(
         within(alert)
           .getAllByRole("link")
@@ -842,7 +842,7 @@ describe("AccessKeys", () => {
         }),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/needs a public name for Mariner/),
+        screen.getByText(/needs a public name for Meepearl/),
       ).toBeInTheDocument();
       expect(screen.queryByLabelText("Current password")).toBeNull();
       expect(
@@ -1776,7 +1776,7 @@ describe("AccessKeys", () => {
       expect(container).toBeEmptyDOMElement();
     });
 
-    it("does not blame the device when Mariner's options cannot be used", async () => {
+    it("does not blame the device when Meepearl's options cannot be used", async () => {
       const create = vi.fn();
       browserCan(create);
       vi.spyOn(api, "passkeys").mockResolvedValue(answer());
@@ -2100,7 +2100,7 @@ describe("AccessKeys", () => {
         answer({ possible: false, usable_here: false, public_name: null }),
       );
       renderIt();
-      await screen.findByText(/needs a public name for Mariner/);
+      await screen.findByText(/needs a public name for Meepearl/);
       expect(screen.queryByRole("checkbox")).toBeNull();
       expect(screen.queryByText(SWITCH)).toBeNull();
     });
@@ -2204,7 +2204,7 @@ describe("AccessKeys", () => {
     });
 
     it("does not guess whether this page signed in with a key", async () => {
-      // Said by Mariner, when it is asked.
+      // Said by Meepearl, when it is asked.
       const set = vi
         .spyOn(api, "setKeysOnly")
         .mockRejectedValue(
@@ -2373,8 +2373,8 @@ describe("AccessKeys", () => {
         ["passkeys_none", 409, "Add an access key first."],
         ["passkey_session_needed", 409, "Sign in with an access key first."],
         ["passkeys_unavailable", 409, "Access keys need a public name."],
-        ["state_not_written", 500, "Mariner could not keep it."],
-        ["something_new", 500, "Something Mariner says."],
+        ["state_not_written", 500, "Meepearl could not keep it."],
+        ["something_new", 500, "Something Meepearl says."],
       ])(
         "puts %s in an alert of the dialog, not on the field",
         async (code, status, words) => {
@@ -2508,7 +2508,7 @@ describe("AccessKeys", () => {
   });
 
   describe("removing the last key while only keys are taken", () => {
-    it("puts what Mariner says in the free alert of the dialog, not on the password", async () => {
+    it("puts what Meepearl says in the free alert of the dialog, not on the password", async () => {
       vi.spyOn(api, "passkeys").mockResolvedValue(
         answer({ keys: [phone], only_from_internet: true }),
       );

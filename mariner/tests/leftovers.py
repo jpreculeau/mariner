@@ -11,7 +11,7 @@ import os
 import tempfile
 from typing import List
 
-# Where Mariner keeps things when run as a service, and where run by hand.
+# Where Meepearl keeps things when run as a service, and where run by hand.
 PLACES_NEVER_MADE = ("/var/lib/mariner", os.path.expanduser("~/.mariner"))
 
 # Where temporary files go at the start: a test that sends them elsewhere

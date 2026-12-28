@@ -255,8 +255,8 @@ class SecuredConnectionTest(TestCase):
                 answer += more
         head, _, body = answer.partition(b"\r\n\r\n")
         text = body.decode("utf-8")
-        english = text.index("This port of Mariner speaks HTTPS")
-        french = text.index("Ce port de Mariner parle HTTPS\u202f: l'adresse")
+        english = text.index("This port of Meepearl speaks HTTPS")
+        french = text.index("Ce port de Meepearl parle HTTPS\u202f: l'adresse")
         expect(english < french).to_equal(True)
         expect(b"charset=utf-8" in head).to_equal(True)
         expect(f"Content-Length: {len(body)}".encode() in head).to_equal(True)
@@ -547,7 +547,7 @@ class SecuredConnectionTest(TestCase):
 
 @skipUnless(shutil.which("openssl"), "needs the openssl command")
 class TwoPortsTest(TestCase):
-    """As Mariner listens: in the clear on one port, over TLS on another."""
+    """As Meepearl listens: in the clear on one port, over TLS on another."""
 
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
@@ -613,7 +613,7 @@ class ContextTest(TestCase):
         expect("waitress" in str(refused.exception)).to_equal(True)
 
     def test_what_is_looked_at_is_the_web_server_s_own_connection(self) -> None:
-        # Not only what Mariner's own kind of connection adds to it.
+        # Not only what Meepearl's own kind of connection adds to it.
         gone = patch.object(HTTPChannel, "received", None)
         gone.start()
         self.addCleanup(gone.stop)
@@ -633,7 +633,7 @@ class ContextTest(TestCase):
 @skipUnless(shutil.which("openssl"), "needs the openssl command")
 class RenewedCertificateTest(TestCase):
     """A certificate is renewed every other month or so, by a program of
-    its own: Mariner takes the new one without being restarted."""
+    its own: Meepearl takes the new one without being restarted."""
 
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()

@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 
 /**
  * Where this page stands with the password: finding out, unable to
- * (Mariner does not answer), shut (Mariner cannot reach what it keeps),
+ * (Meepearl does not answer), shut (Meepearl cannot reach what it keeps),
  * at the first visit (one is to be chosen), to sign in, or in.
  */
 export type Access =
@@ -10,14 +10,14 @@ export type Access =
 
 export interface AccessState {
   access: Access;
-  /** Ask Mariner again where the page stands. */
+  /** Ask Meepearl again where the page stands. */
   retry: () => void;
-  /** When Mariner last answered where the page stands (it changes with
+  /** When Meepearl last answered where the page stands (it changes with
    * every answer, even one that says the same). */
   answeredAt?: number;
-  /** When Mariner last could not be asked where the page stands. */
+  /** When Meepearl last could not be asked where the page stands. */
   failedAt?: number;
-  /** Why Mariner could not be asked, when `access` is "unreachable". */
+  /** Why Meepearl could not be asked, when `access` is "unreachable". */
   failure: unknown;
   /** Whether the page was signed in and no longer is, not by its own
    * doing: its session ended, or the password was changed or cleared
@@ -42,7 +42,7 @@ export interface AccessState {
   signIn: (password: string, code?: string) => Promise<void>;
   /**
    * Sign in with an access key of this device. Rejects with the reason:
-   * what Mariner refused, or what the device did. The signal ends
+   * what Meepearl refused, or what the device did. The signal ends
    * the wait for the device.
    */
   signInWithKey: (signal?: AbortSignal) => Promise<void>;

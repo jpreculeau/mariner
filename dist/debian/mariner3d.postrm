@@ -7,7 +7,7 @@ case "$1" in
     # What the certificate part of mariner3d-setup-pi keeps (the login and
     # password of the DNS provider, the settings and the certificate) goes
     # with the package when it is purged, and only then. Every path is
-    # written out. Mariner's own state (/var/lib/mariner) and its settings
+    # written out. Meepearl's own state (/var/lib/mariner) and its settings
     # (/etc/mariner/config.toml) are not touched here.
     rm -rf /etc/mariner3d-acme /var/lib/mariner3d-acme /etc/mariner/tls
     rm -f /etc/mariner/config.d/50-certificate.toml
@@ -22,7 +22,7 @@ case "$1" in
   remove)
     # A trial of the firewall may be waiting when the package goes, and the
     # program that would take its table away goes with the package. Only the
-    # table of Mariner is named, and only when nft is there.
+    # table of Meepearl is named, and only when nft is there.
     if command -v nft >/dev/null 2>&1; then nft delete table inet mariner3d 2>/dev/null || true; fi
   ;;
 

@@ -65,7 +65,7 @@ class PrintAlreadyRunning(MarinerException):
 
 
 class PrintJustStarted(PrintAlreadyRunning):
-    """A print was asked for a moment after Mariner started another.
+    """A print was asked for a moment after Meepearl started another.
 
     The printer has yet to report that first print, so there is nothing to
     cancel: the way out is to wait for the printer to report it, or for
@@ -86,16 +86,16 @@ class PrintJustStarted(PrintAlreadyRunning):
 
 
 class UpdateUnderWay(PrintAlreadyRunning):
-    """A print was asked for while Mariner is being updated."""
+    """A print was asked for while Meepearl is being updated."""
 
     def __str__(self) -> str:
-        return "Mariner is being updated."
+        return "Meepearl is being updated."
 
     def get_title(self) -> str:
         return "Update Under Way"
 
     def get_description(self) -> str:
-        return "Mariner is being updated. Wait until it is over."
+        return "Meepearl is being updated. Wait until it is over."
 
 
 class PrinterBusy(UnexpectedPrinterResponse):
@@ -158,7 +158,7 @@ class UnexpectedResponseLineNumber(MarinerException):
     def get_description(self) -> str:
         return (
             "The printer returned response for command "
-            + f"{repr(self.response)} when Mariner3D "
+            + f"{repr(self.response)} when Meepearl "
             + "expected Line"
             + "Number {self.expected}"
         )

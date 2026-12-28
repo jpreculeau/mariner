@@ -731,7 +731,7 @@ describe("api client", () => {
 
 describe("asking again after a failure", () => {
   it("does when nothing answered, a few times", () => {
-    const down = new ApiError(0, "Mariner cannot be reached.", "network");
+    const down = new ApiError(0, "Meepearl cannot be reached.", "network");
     expect(shouldRetry(0, down)).toBe(true);
     expect(shouldRetry(1, down)).toBe(true);
     expect(shouldRetry(3, down)).toBe(false);

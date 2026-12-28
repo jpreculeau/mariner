@@ -25,17 +25,17 @@ configure() {
   if [ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ]; then
     echo "mariner3d: the account \"$USER\" (uid $uid) is not the system account" >&2
     echo "  this package makes." >&2
-    echo "  The service runs under it and the mariner commands treat Mariner as run" >&2
+    echo "  The service runs under it and the mariner commands treat Meepearl as run" >&2
     echo "  by hand under it, so mariner3d-setup-pi will not set it up." >&2
     echo "  This account cannot be renamed from its own session. The simplest is" >&2
     echo "  to install the system again with another account name (on a Raspberry" >&2
     echo "  Pi: prepare the card again), then go through the installation again." >&2
   fi
   if [ -z "${2:-}" ]; then
-    echo "mariner3d: to choose Mariner's password and start it: sudo mariner3d-setup-pi"
+    echo "mariner3d: to choose Meepearl's password and start it: sudo mariner3d-setup-pi"
   else
     if [ ! -e /var/lib/mariner/password ] && [ ! -L /var/lib/mariner/password ]; then
-      echo "mariner3d: to choose Mariner's password: sudo mariner set-password"
+      echo "mariner3d: to choose Meepearl's password: sudo mariner set-password"
     fi
   fi
 }
@@ -56,14 +56,14 @@ esac
 
 #DEBHELPER#
 
-# After an upgrade, a Mariner that was running is started again on the new
+# After an upgrade, a Meepearl that was running is started again on the new
 # version; one its owner stopped stays stopped. A new installation starts
 # nothing (see the rules). debhelper starts no unit here, so it does not
 # reload the units either.
 if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ]; then
   systemctl --system daemon-reload >/dev/null || true
   deb-systemd-invoke try-restart mariner3d.service || \
-    echo "mariner3d: Mariner did not start again; see: journalctl -u mariner3d" >&2
+    echo "mariner3d: Meepearl did not start again; see: journalctl -u mariner3d" >&2
 fi
 
 exit 0

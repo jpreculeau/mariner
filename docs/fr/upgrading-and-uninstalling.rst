@@ -1,9 +1,9 @@
 Mettre à jour et désinstaller
 =============================
 
-Cette page concerne un Raspberry Pi sur lequel Mariner est installé et réglé.
+Cette page concerne un Raspberry Pi sur lequel Meepearl est installé et réglé.
 Elle dit quoi garder, comment installer une version plus récente, comment revenir
-en arrière, et comment retirer Mariner, en entier ou en partie. Chaque commande
+en arrière, et comment retirer Meepearl, en entier ou en partie. Chaque commande
 se tape dans la session ``ssh`` que vous avez ouverte à la fin de :doc:`la
 préparation de la carte microSD <flash-the-card>`,
 sauf celles qui disent qu'elles se tapent sur votre ordinateur.
@@ -11,12 +11,12 @@ sauf celles qui disent qu'elles se tapent sur votre ordinateur.
 Garder ce qui compte
 --------------------
 
-Mariner garde ses affaires à trois endroits :
+Meepearl garde ses affaires à trois endroits :
 
 * ``/etc/mariner`` : ses réglages, dans ``config.toml`` et dans les fichiers de
   ``config.d``.
 * ``/var/lib/mariner`` : le mot de passe, le code à usage unique, les clés
-  d'accès et les réglages que vous avez changés depuis la page (voir :ref:`Où cela est gardé`). Seul le compte de Mariner peut le lire : la copie ci-dessous
+  d'accès et les réglages que vous avez changés depuis la page (voir :ref:`Où cela est gardé`). Seul le compte de Meepearl peut le lire : la copie ci-dessous
   est donc aussi secrète que votre mot de passe.
 * Les fichiers que vous imprimez, dans ``/mnt/usb_share``, qui est le
   ``files_directory`` de ``config.toml``. L'imprimante les lit dans le
@@ -61,7 +61,7 @@ récent comme l'explique la section :ref:`Installer un fichier plus récent` : 
 la même commande que la première fois, et cette page ne la répète pas. Voici ce
 qu'elle fait à ce qui tourne :
 
-* Si Mariner tournait, il redémarre sur la nouvelle version. S'il était arrêté,
+* Si Meepearl tournait, il redémarre sur la nouvelle version. S'il était arrêté,
   il reste arrêté.
 * Le mot de passe et les réglages ne sont pas touchés. Si aucun mot de passe
   n'a encore été choisi, l'installation dit comment faire :
@@ -76,8 +76,8 @@ qu'elle fait à ce qui tourne :
 Mettre à jour depuis la page
 ----------------------------
 
-Un Mariner installé depuis un ``.deb`` publié, qui contient la clé dont ses
-versions sont signées, a une partie **Version de Mariner** dans les réglages de sa
+Un Meepearl installé depuis un ``.deb`` publié, qui contient la clé dont ses
+versions sont signées, a une partie **Version de Meepearl** dans les réglages de sa
 page. Sans cette clé, la partie n'y est pas, et il faut passer par
 :ref:`Installer une version plus récente`. Elle n'y est pas non plus avec Docker
 ou le ``.rpm``, ni si ``[state] directory`` a été changé (voir :doc:`configuration`).
@@ -112,8 +112,8 @@ projet ne dit pas si une ancienne version lit les réglages et les données
 qu'une version plus récente a écrits : c'est pourquoi vous gardez d'abord une
 copie.
 
-Pour remettre votre copie en place, arrêtez Mariner, extrayez la copie par-dessus
-les deux dossiers, puis redémarrez Mariner :
+Pour remettre votre copie en place, arrêtez Meepearl, extrayez la copie par-dessus
+les deux dossiers, puis redémarrez Meepearl :
 
 .. warning::
    Extraire la copie remplace ce qui est maintenant dans ``/etc/mariner`` et
@@ -142,7 +142,7 @@ Le pare-feu, qu'il soit gardé ou encore à l'essai :
 
 Cette commande arrête le minuteur de l'essai, éteint le pare-feu
 (``mariner3d-firewall.service``) et retire sa table. Elle se termine par le
-message « Mariner's firewall was taken away. » : le pare-feu de Mariner a été
+message « Meepearl's firewall was taken away. » : le pare-feu de Meepearl a été
 retiré.
 
 Le certificat :
@@ -152,10 +152,10 @@ Le certificat :
    $ sudo mariner3d-setup-pi --only certificate --undo
 
 Cette commande arrête le renouvellement (``mariner3d-acme-renew.timer``) et
-retire ``/etc/mariner/config.d/50-certificate.toml`` : la page de Mariner
+retire ``/etc/mariner/config.d/50-certificate.toml`` : la page de Meepearl
 utilise de nouveau son propre certificat, et les navigateurs avertissent de
 nouveau. Si votre box Internet (le routeur) redirige un port vers ce
-Raspberry Pi pour Mariner, retirez vous-même cette règle. Ajoutez ``--dry-run`` à
+Raspberry Pi pour Meepearl, retirez vous-même cette règle. Ajoutez ``--dry-run`` à
 l'une ou l'autre commande pour voir ce qu'elle ferait, sans le faire. Voir :ref:`Un pare-feu pour Internet` et :ref:`Un certificat de Let's Encrypt`.
 
 Désinstaller le paquet
@@ -173,7 +173,7 @@ le paquet :
 ``/opt/venvs/mariner3d``, les commandes ``mariner`` et ``mariner3d-setup-pi``,
 les services, les minuteurs et la règle ``polkit``. Il retire aussi la table du
 pare-feu s'il y en a une de chargée. Il garde vos réglages et tout ce que
-Mariner et le script ont fait. Pour retirer ceux-là aussi, purgez :
+Meepearl et le script ont fait. Pour retirer ceux-là aussi, purgez :
 
 .. warning::
    Une purge ne s'annule pas. Elle retire les réglages et le certificat listés
@@ -198,7 +198,7 @@ Ce qu'une purge retire
    * - ``/etc/mariner/config.d/50-certificate.toml``
      - Ce que la partie certificat a réglé.
    * - ``/etc/mariner/tls``
-     - Le certificat et sa clé, la copie que Mariner lit.
+     - Le certificat et sa clé, la copie que Meepearl lit.
    * - ``/etc/mariner3d-acme``
      - L'identifiant et le mot de passe du fournisseur DNS, et les réglages du
        renouvellement.
@@ -221,7 +221,7 @@ Ce qui reste après une purge
        changés depuis la page. Une installation ultérieure y retrouve le mot de
        passe, et le script n'en demande pas un autre.
    * - ``/var/cache/mariner``
-     - Ce que Mariner peut refaire.
+     - Ce que Meepearl peut refaire.
    * - ``/etc/mariner/config.d/``
      - Seulement quand vous y avez écrit vos propres fichiers de réglages.
        ``dpkg`` dit que le dossier n'est pas vide, et le laisse avec eux.
@@ -316,14 +316,14 @@ commande répond « not mounted » (non monté), c'est normal.
    $ sudo rm /piusb.bin
    $ sudo rmdir /mnt/usb_share
 
-Ce que Mariner a gardé
-~~~~~~~~~~~~~~~~~~~~~~
+Ce que Meepearl a gardé
+~~~~~~~~~~~~~~~~~~~~~~~
 
 .. warning::
    ``/var/lib/mariner`` contient votre mot de passe, votre code à usage unique
    et vos clés d'accès. Le supprimer les supprime, et la prochaine installation
    démarre sans mot de passe. ``/var/cache/mariner`` ne contient que ce que
-   Mariner peut refaire.
+   Meepearl peut refaire.
 
 .. code-block:: console
 
@@ -343,7 +343,7 @@ de passe et les réglages pendant ce temps :
    $ docker stop mariner
    $ docker rm mariner
 
-Pour supprimer Mariner et en rester là, tapez ces trois commandes et ne le
+Pour supprimer Meepearl et en rester là, tapez ces trois commandes et ne le
 lancez pas de nouveau. Le volume reste.
 
 .. warning::
@@ -359,4 +359,4 @@ Avec le RPM, installez le fichier plus récent avec la commande de la section
 :ref:`Les autres systèmes`, et désinstallez le paquet avec
 ``sudo dnf remove mariner3d``. Les parties pare-feu et certificat du script
 sont pour Debian 13 : sous Rocky Linux, RHEL et AlmaLinux, il n'y a rien à
-défaire. Si Mariner tournait, il est redémarré après une mise à jour.
+défaire. Si Meepearl tournait, il est redémarré après une mise à jour.

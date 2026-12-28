@@ -1,6 +1,6 @@
 """Access keys (passkeys), as browsers give them (WebAuthn).
 
-A phone, a computer or a security key holds a key made for this Mariner
+A phone, a computer or a security key holds a key made for this Meepearl
 alone, and signs with it once its owner has shown a finger, a face or the
 code of the device: nothing to remember, nothing a stranger can guess from
 afar, and nothing a page that only looks like this one can ask for.

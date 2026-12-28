@@ -1,7 +1,8 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Loader2, Lock, Printer, WifiOff } from "lucide-react";
+import { Loader2, Lock, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Figurine } from "@/components/Figurine";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { HelpButton } from "@/components/Help";
 import { AskAgain } from "@/components/AskAgain";
@@ -19,7 +20,7 @@ import { canSignIn } from "@/lib/webauthn";
 /**
  * Shows the page to who is signed in, and to anyone else what signs in.
  *
- * Nothing of the printer is drawn, or asked of Mariner, before that.
+ * Nothing of the printer is drawn, or asked of Meepearl, before that.
  */
 export function Gate({ children }: { children: ReactNode }) {
   const {
@@ -33,7 +34,7 @@ export function Gate({ children }: { children: ReactNode }) {
     codeSet,
   } = useAccess();
   const { t, lang } = useI18n();
-  // Mariner answered, to say that it will not: its reason is what helps
+  // Meepearl answered, to say that it will not: its reason is what helps
   // (a name it does not answer to, say), not "check that it is on".
   const refusedBy =
     failure instanceof ApiError && failure.status > 0 ? failure : null;
@@ -122,15 +123,8 @@ export function Gate({ children }: { children: ReactNode }) {
       <header className="border-b bg-card/80">
         <div className="container flex h-14 items-center justify-between">
           <div className="flex items-center gap-2">
-            <div
-              className="flex h-8 w-8 items-center justify-center rounded bg-primary"
-              aria-hidden
-            >
-              <Printer className="h-4 w-4 text-primary-foreground" />
-            </div>
-            <span className="font-display text-lg font-semibold">
-              Mariner 2
-            </span>
+            <Figurine small className="-ml-1.5 h-8 shrink-0" />
+            <span className="font-display text-lg font-semibold">Meepearl</span>
           </div>
           {/* The language and the typeface, before anything is typed. */}
           <div className="flex items-center gap-1">
@@ -179,7 +173,7 @@ export function Gate({ children }: { children: ReactNode }) {
                   </>
                 )}
               </p>
-              {/* Asking again shows "Opening Mariner…" meanwhile. */}
+              {/* Asking again shows "Opening Meepearl…" meanwhile. */}
               <Button
                 ref={againButton}
                 variant="secondary"

@@ -1,16 +1,16 @@
 """Who a request comes from, as far as its headers tell.
 
-Mariner does not ask who is asking: anything on the local network can use
+Meepearl does not ask who is asking: anything on the local network can use
 it. That makes two kinds of request from *outside* the network dangerous,
 both sent by a browser on the network at the bidding of a page from
 anywhere on the web.
 
 A request from another site
-    The page has the browser fetch an address of Mariner's: an image
+    The page has the browser fetch an address of Meepearl's: an image
     address or a link is enough for the routes that act on a GET, a form
     or a WebSocket for the others. Browsers say what site a request comes
     from, but not always. ``Sec-Fetch-Site`` is only sent to addresses
-    reached over HTTPS or on the machine itself, which Mariner's is not;
+    reached over HTTPS or on the machine itself, which Meepearl's is not;
     ``Origin`` is sent with a form posted, a WebSocket and a request a
     script reads the answer of, and not with a link followed or a picture
     loaded. Both are checked
@@ -20,7 +20,7 @@ A request from another site
 A browser on the routes made for slicers
     That leaves the GET a browser sends without a word of the site. On
     the routes made for slicers, which act on a GET, a browser is turned
-    away as such: it gives itself a name no page can change, and Mariner's
+    away as such: it gives itself a name no page can change, and Meepearl's
     own page never asks for those routes. So is what says other things
     that only browsers and players of sound and video say. That is a list
     of the programs known to follow a page's links, not a proof there are
@@ -29,7 +29,7 @@ A browser on the routes made for slicers
 
 A request under a foreign name
     The site has its own name answer with the address of the printer, so
-    that the browser takes the site's pages and Mariner for one site and
+    that the browser takes the site's pages and Meepearl for one site and
     lets the first read and drive the second. The browser then asks for
     that name, which is what gives it away: a printer is reached by its
     address or by a name of the local network.
@@ -65,7 +65,7 @@ class Refusal:
 _OTHER_SITE = Refusal(
     "cross_site_request",
     "Request From Another Site",
-    "This request comes from a page that is not Mariner's and was not served.",
+    "This request comes from a page that is not Meepearl's and was not served.",
 )
 
 _NOT_A_SLICER = Refusal(
@@ -79,7 +79,7 @@ _NOT_A_SLICER = Refusal(
 _FOREIGN_NAME = Refusal(
     "host_not_allowed",
     "Name Not Allowed",
-    "Mariner answers to its address and to names of the local network. To "
+    "Meepearl answers to its address and to names of the local network. To "
     "reach it under another name, add that name to allowed_hosts under "
     "[http] in its configuration.",
 )
@@ -138,7 +138,7 @@ def _is_allowed_name(name: str) -> bool:
 
 
 def _allowed_hosts() -> list:
-    # The name Mariner has on the Internet is one of its own.
+    # The name Meepearl has on the Internet is one of its own.
     public = config.get_public_name()
     return config.get_http_allowed_hosts() + ([public] if public else [])
 
@@ -159,10 +159,10 @@ def _site(address: str) -> Optional[Tuple[str, str, str]]:
 
 
 def _is_own_page(address: str, host: str) -> bool:
-    """Whether the page at *address* is one of Mariner's.
+    """Whether the page at *address* is one of Meepearl's.
 
     Served under the name and port the request asks for; or at an address
-    listed whole in ``allowed_origins``, for a relay in front of Mariner
+    listed whole in ``allowed_origins``, for a relay in front of Meepearl
     that asks it under another name or port than the browser used. A name
     in ``allowed_hosts`` may be asked for and is not thereby a friend:
     under the same name, another port is another program's page. A request
@@ -214,7 +214,7 @@ def browser_refusal(headers: Mapping[str, str]) -> Optional[Refusal]:
 
     To a browser, or to another program that loads the addresses a page
     gives it. This catches the ones known, not every one there could be:
-    what keeps the rest out is that Mariner is asked who is asking, once
+    what keeps the rest out is that Meepearl is asked who is asking, once
     it does that.
     """
     if is_browser(headers):
@@ -224,7 +224,7 @@ def browser_refusal(headers: Mapping[str, str]) -> Optional[Refusal]:
 
 
 def host_refusal(headers: Mapping[str, str]) -> Optional[Refusal]:
-    """Why the name a request asks for is not one Mariner answers to."""
+    """Why the name a request asks for is not one Meepearl answers to."""
     host = headers.get("Host")
     if host is None:
         # Only a program written for the purpose leaves it out.
@@ -265,7 +265,7 @@ GUARDED_PREFIXES = ("/api/", SLICER_PREFIX)
 # What is made for slicers, and acts on a GET.
 SLICER_PREFIXES = (SLICER_PREFIX,)
 
-# Sent with Mariner's answers that are data: not for other sites to load,
+# Sent with Meepearl's answers that are data: not for other sites to load,
 # and what their type says whatever their contents look like.
 ANSWER_HEADERS = {
     "Cross-Origin-Resource-Policy": "same-origin",
@@ -279,7 +279,7 @@ def request_refusal(path: str, headers: Mapping[str, str]) -> Optional[Refusal]:
     A foreign name is refused wherever the application answers (the
     page's own scripts and styles, which tell nothing, are served before
     it); a request from another site only where it would act or tell, so
-    that a link to Mariner on another page still opens it; a browser on
+    that a link to Meepearl on another page still opens it; a browser on
     the routes made for slicers.
     """
     refusal = host_refusal(headers)

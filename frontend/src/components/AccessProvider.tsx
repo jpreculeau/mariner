@@ -22,7 +22,7 @@ const RENEW_EVERY_MS = 12 * 60 * 60 * 1000;
 /**
  * Knows whether this page is signed in, and signs it in and out.
  *
- * Mariner is asked once; after that it says so itself, by refusing a
+ * Meepearl is asked once; after that it says so itself, by refusing a
  * request, when the session is over.
  */
 export function AccessProvider({ children }: { children: ReactNode }) {
@@ -30,11 +30,11 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const { data, error, refetch, dataUpdatedAt, errorUpdatedAt } = useQuery({
     queryKey: KEY,
     queryFn: () => api.authState(),
-    // Said at once when Mariner does not answer: the reader has a button
+    // Said at once when Meepearl does not answer: the reader has a button
     // to try again.
     retry: false,
     // Not asked again by itself once answered: a refusal tells. While
-    // Mariner cannot be reached it is, every few seconds: who opened the
+    // Meepearl cannot be reached it is, every few seconds: who opened the
     // page as the computer was starting is let in when it has.
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -47,7 +47,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   });
   // Whether the last answer was a failure, and whether the reader asked
   // for another try: tried by itself, the page goes on saying that
-  // Mariner cannot be reached; asked for, it shows that it is trying.
+  // Meepearl cannot be reached; asked for, it shows that it is trying.
   const failed = useRef<unknown>(null);
   const [asked, setAsked] = useState(false);
   if (data) failed.current = null;
@@ -101,7 +101,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     stood.current = access;
     if (access === "in") {
       // What was said while the page was not open no longer holds once
-      // it is: that Mariner is shut, say.
+      // it is: that Meepearl is shut, say.
       toast.dismiss();
       const { passwords, codes, orMore } = tried.current;
       tried.current = { passwords: 0, codes: 0 };
@@ -146,9 +146,9 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const codeSet = data?.code_set === true;
   const keysSet = data?.passkeys_set === true;
   const keysHere = data?.passkeys_here === true;
-  // Taken unless Mariner says it would refuse.
+  // Taken unless Meepearl says it would refuse.
   const passwordHere = data?.password_here !== false;
-  // Offered unless Mariner says it would refuse.
+  // Offered unless Meepearl says it would refuse.
   const hostCommands = data?.host_commands !== false;
   const value = useMemo<AccessState>(() => {
     const signedIn = async () => {

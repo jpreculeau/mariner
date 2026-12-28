@@ -3,7 +3,7 @@ Preparing the microSD card
 
 By the end of this page the board will start from a card that holds Raspberry
 Pi OS, will have joined your network, and you will have opened a session on it
-with ``ssh``. The next page installs Mariner there.
+with ``ssh``. The next page installs Meepearl there.
 
 The system to put on the card
 -----------------------------
@@ -11,8 +11,8 @@ The system to put on the card
 Use **Raspberry Pi OS Lite (64-bit)**, based on Debian 13 (``trixie``): the
 board runs without a screen, so the Lite version is enough, and the full
 version suits too. In Raspberry Pi Imager, it is under *Raspberry Pi OS
-(other)*. The Mariner package is made for ``trixie`` and for ``bookworm``, and
-the parts of Mariner that get a certificate and put a firewall on need Debian
+(other)*. The Meepearl package is made for ``trixie`` and for ``bookworm``, and
+the parts of Meepearl that get a certificate and put a firewall on need Debian
 13 or a system based on it: ``trixie`` is the choice that leaves nothing out.
 The 64-bit system is the one that takes the ``arm64`` package.
 
@@ -29,13 +29,13 @@ next pages rely on them:
      - Why the next pages need it
    * - The host name
      - It makes the name you reach the board by: a board called ``printer`` is
-       ``printer.local``. The page of Mariner is then at
+       ``printer.local``. The page of Meepearl is then at
        ``https://printer.local:5443/`` (see :doc:`https`), and you type this
        name in ``ssh``.
    * - The account (a user name and a password)
      - It is the account you sign in with over ``ssh``, and the one whose
        password ``sudo`` asks for in the commands of the next pages. Do not
-       call it ``mariner``: the Mariner package makes an account of that name
+       call it ``mariner``: the Meepearl package makes an account of that name
        for itself, and will not run under one you made.
    * - The Wi-Fi network (its name, its password and its country)
      - It is how the board reaches your network, and so how you reach it,

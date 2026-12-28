@@ -1,6 +1,6 @@
 #!/bin/bash
-# acme-certificate — gets and renews the certificate of Mariner's public name
-# from Let's Encrypt, with lego, and puts it where Mariner reads it.
+# acme-certificate — gets and renews the certificate of Meepearl's public name
+# from Let's Encrypt, with lego, and puts it where Meepearl reads it.
 #
 #   acme-certificate run [--staging]   get a certificate (with --staging: a
 #                                      trial on Let's Encrypt's test service,
@@ -228,7 +228,7 @@ remove_staging() {
   fi
 }
 
-# Put the certificate of the store where Mariner reads it. Mariner takes a
+# Put the certificate of the store where Meepearl reads it. Meepearl takes a
 # renewed pair by itself; it is restarted only when it had a pair that was not usable. (With no pair
 # at all, the set-up restarts it after writing the file that names the pair.)
 deploy() {
@@ -258,7 +258,7 @@ deploy() {
   echo "The certificate for $DOMAIN is in place."
   if [ "$present" -eq 1 ] && [ "$matched" -eq 0 ]; then
     systemctl try-restart mariner3d.service ||
-      echo "Restart Mariner for it to use the certificate: sudo systemctl restart mariner3d"
+      echo "Restart Meepearl for it to use the certificate: sudo systemctl restart mariner3d"
   fi
 }
 

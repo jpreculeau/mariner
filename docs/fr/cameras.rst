@@ -1,7 +1,7 @@
 Caméras
 =======
 
-Mariner peut montrer une image de l'imprimante sur sa page d'accueil, depuis une ou
+Meepearl peut montrer une image de l'imprimante sur sa page d'accueil, depuis une ou
 plusieurs caméras, pour que vous voyiez où en est une impression sans vous déplacer. Les
 caméras sont facultatives : tant que vous n'en ajoutez pas, rien n'est pris et rien n'est
 demandé à aucun appareil.
@@ -15,7 +15,7 @@ Ce que vous voyez
 
 Chaque caméra a son image sur la page d'accueil, avec son nom et l'heure de la prise.
 L'image est renouvelée toutes les 10 à 20 secondes tant que quelqu'un a la page ouverte ; une
-demi-minute après le dernier regard, Mariner cesse d'en prendre et oublie celles qu'il a.
+demi-minute après le dernier regard, Meepearl cesse d'en prendre et oublie celles qu'il a.
 Seule la dernière de chaque caméra est gardée : aucune n'est enregistrée, sauf si vous
 demandez `Un timelapse de chaque impression`_, et aucune n'est envoyée ailleurs qu'à la
 page.
@@ -70,8 +70,8 @@ qui accompagne la plupart des modules.
    Pi**, donnez un nom à la caméra, et ajoutez-la. Le numéro est 0, sauf si plusieurs
    caméras sont branchées : c'est celui que montre la commande ci-dessus.
 
-Le paquet permet au compte de Mariner d'utiliser la caméra. Sur une installation faite à la
-main, ajoutez ce compte au groupe ``video`` et redémarrez Mariner.
+Le paquet permet au compte de Meepearl d'utiliser la caméra. Sur une installation faite à la
+main, ajoutez ce compte au groupe ``video`` et redémarrez Meepearl.
 
 Une caméra sur le réseau
 ------------------------
@@ -86,7 +86,7 @@ navigateur : elle doit montrer une seule image fixe, pas une page ni une vidéo
 - Une adresse hors de votre réseau local doit commencer par ``https://``.
 - Une adresse qui renvoie vers une autre n'est pas suivie : donnez la dernière.
 - Un nom et un mot de passe avant l'hôte (``http://name:password@...``) ne sont pas
-  acceptés. Un mot de passe après ``?`` l'est : Mariner le garde alors pour son seul
+  acceptés. Un mot de passe après ``?`` l'est : Meepearl le garde alors pour son seul
   compte, ne le montre plus et ne l'écrit pas dans son journal.
 
 Un timelapse de chaque impression
@@ -106,7 +106,7 @@ Ensuite, il n'y a rien à faire. Pendant chaque impression, une image est prise 
 temps, selon le nombre de couches et la durée voulue, plateau en haut de sa course, pour
 que la pièce soit visible et reste à sa place. L'impression n'est ni mise en pause ni
 ralentie. Si l'imprimante ne dit pas à quelle hauteur est son plateau, les images sont
-prises quand même, plateau où qu'il soit. Une impression dont Mariner ne peut pas lire
+prises quand même, plateau où qu'il soit. Une impression dont Meepearl ne peut pas lire
 le fichier en a une toutes les 30 secondes, quelle que soit la durée voulue.
 
 Une fois l'impression finie, et si aucune autre n'est en cours, la vidéo est faite. Cela
@@ -127,17 +127,17 @@ impression interrompue a sa vidéo aussi, à partir de dix images.
   image en moins d'une seconde montre la pièce à la même hauteur à chaque fois.
 - **Lumière.** La caméra doit voir à travers le capot, ou être dessous, et il faut une
   lumière qui ne durcit pas la résine.
-- Mariner doit suivre les impressions, ce qu'il fait sauf si ``[follow] enabled`` ou
+- Meepearl doit suivre les impressions, ce qu'il fait sauf si ``[follow] enabled`` ou
   ``[sdcp] history_enabled`` vaut ``false``.
 
 Qui peut les voir et les changer
 --------------------------------
 
 Les images et les vidéos sont montrées à toute personne connectée, depuis Internet aussi si vous y avez
-ouvert Mariner. Pensez à ce que la caméra voit d'autre.
+ouvert Meepearl. Pensez à ce que la caméra voit d'autre.
 
 Les caméras s'ajoutent et se retirent, et le timelapse se règle, depuis le réseau local seulement, une fois connecté,
-car Mariner interroge ensuite les adresses qu'on lui a données. Il y en a quatre au plus.
+car Meepearl interroge ensuite les adresses qu'on lui a données. Il y en a quatre au plus.
 Pour en changer une, retirez-la et ajoutez-la de nouveau.
 
 .. _help-no-picture:

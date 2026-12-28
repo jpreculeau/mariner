@@ -1,6 +1,6 @@
-"""HTTPS for Mariner's page, spoken by the web server itself.
+"""HTTPS for Meepearl's page, spoken by the web server itself.
 
-The web server Mariner uses knows nothing of TLS, and a Raspberry Pi
+The web server Meepearl uses knows nothing of TLS, and a Raspberry Pi
 Zero has no room for a second program in front of it. A connection of
 the web server is taken as it is, and what it reads and writes goes
 through a TLS engine that works on memory: the web server goes on
@@ -98,9 +98,9 @@ _RELIED_ON = (
 )
 # What a browser that asked in the clear is told, in the clear.
 _NOT_IN_THE_CLEAR_TEXT = (
-    "This port of Mariner speaks HTTPS: the address begins with "
+    "This port of Meepearl speaks HTTPS: the address begins with "
     "https://, not http://.\r\n"
-    "Ce port de Mariner parle HTTPS\u202f: l'adresse commence par "
+    "Ce port de Meepearl parle HTTPS\u202f: l'adresse commence par "
     "https://, et non par http://.\r\n"
 ).encode("utf-8")
 _NOT_IN_THE_CLEAR = (
@@ -119,7 +119,7 @@ class _Closed(Exception):
 
 def secured(base: Type[HTTPChannel], using: ssl.SSLContext) -> Type[HTTPChannel]:
     """A kind of connection like *base* that speaks TLS with *using*."""
-    # Of the web server's own connection too: Mariner's kind of it has
+    # Of the web server's own connection too: Meepearl's kind of it has
     # some of these of its own, which call the web server's.
     missing = [
         name
@@ -131,9 +131,9 @@ def secured(base: Type[HTTPChannel], using: ssl.SSLContext) -> Type[HTTPChannel]
         # Said at start, not found out by a page that does not open.
         raise RuntimeError(
             "This version of the waitress web server is not made as the one "
-            f"Mariner's HTTPS was written for (no {', '.join(missing)}): "
-            "install the version Mariner asks for, or set enabled = false "
-            "under [https] and put a relay in front of Mariner."
+            f"Meepearl's HTTPS was written for (no {', '.join(missing)}): "
+            "install the version Meepearl asks for, or set enabled = false "
+            "under [https] and put a relay in front of Meepearl."
         )
 
     class Secured(base):  # type: ignore[valid-type, misc]

@@ -21,7 +21,7 @@ const KINDS: [string, TextKey][] = [
   ["anycubic", "link.anycubic"],
 ];
 
-/** How Mariner reaches the printer. Kept, it is tried at once: whether the
+/** How Meepearl reaches the printer. Kept, it is tried at once: whether the
  * printer answers is what somebody wants to know. */
 export function PrinterLinkForm({ link }: { link: PrinterLink }) {
   const { t, lang } = useI18n();

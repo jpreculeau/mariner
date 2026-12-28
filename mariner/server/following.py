@@ -48,7 +48,7 @@ class Follower(threading.Thread):
     def run(self) -> None:
         while True:
             # The shorter of the two waits, whatever the printer is doing:
-            # a print started from Mariner is then noticed early.
+            # a print started from Meepearl is then noticed early.
             sleep(config.get_follow_printing_secs())
             self.look_if_due()
 
@@ -115,6 +115,6 @@ class Follower(threading.Thread):
 
 
 def start() -> None:
-    """Follow the printer for as long as Mariner runs, unless told not to."""
+    """Follow the printer for as long as Meepearl runs, unless told not to."""
     if config.get_follow_enabled() and config.get_sdcp_history_enabled():
         Follower().start()

@@ -16,7 +16,7 @@ async function ask(name: string) {
   return screen.getByRole("button", { name });
 }
 
-describe("the computer Mariner runs on", () => {
+describe("the computer Meepearl runs on", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.mocked(toast.error).mockClear();
@@ -106,12 +106,12 @@ describe("the computer Mariner runs on", () => {
 
   it("does not take an answer that did not come for either", async () => {
     vi.spyOn(api, "hostReboot").mockRejectedValue(
-      new ApiError(0, "Mariner cannot be reached.", "network"),
+      new ApiError(0, "Meepearl cannot be reached.", "network"),
     );
     render(<Computer />);
     fireEvent.click(await ask("Restart"));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(toast.error).not.toHaveBeenCalledWith("Mariner cannot be reached.");
+    expect(toast.error).not.toHaveBeenCalledWith("Meepearl cannot be reached.");
     expect(toast.success).not.toHaveBeenCalled();
   });
 

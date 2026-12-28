@@ -1,14 +1,14 @@
 Local network and Internet
 ==========================
 
-Mariner is made for the network of a home or a workshop. Should it be
+Meepearl is made for the network of a home or a workshop. Should it be
 reached from the Internet all the same (a port of the router forwarded to
 it), part of what it does stays for the local network alone.
 
 .. warning::
 
    Being reachable from the Internet is new in this version, and has been
-   tried on few installations. A VPN stays the safer way to reach Mariner
+   tried on few installations. A VPN stays the safer way to reach Meepearl
    from outside. If you forward a port all the same:
 
    - forward **the HTTPS port alone** (5443 on the computer). Never the
@@ -32,11 +32,11 @@ What is kept for the local network
 - **The diagnostic report** (``/api/diagnostics``), even signed in: it says
   what the printer and the computer are.
 - **The link to Home Assistant** (``/api/home_assistant``), even signed in: it
-  has Mariner speak to another computer. The heater and the fan set up there can be
+  has Meepearl speak to another computer. The heater and the fan set up there can be
   switched from the home page by who is signed in, from the Internet too: switching the
   heater on is then to be confirmed (see :doc:`home-assistant`).
 - **Adding and removing cameras** (``/api/cameras/settings``), even signed in:
-  Mariner then asks the addresses it was given. Their pictures are shown to who
+  Meepearl then asks the addresses it was given. Their pictures are shown to who
   is signed in, from the Internet too (see :doc:`cameras`).
 
 From an address that is not local these are answered ``403`` with the code
@@ -45,17 +45,17 @@ says who was refused. The page itself, and everything else it does once
 signed in, is answered as on the local network.
 
 On an installation from the ``.deb`` or ``.rpm`` package, the "Shut down" and
-"Restart" buttons rely on ``polkit``, which gives the account Mariner runs
+"Restart" buttons rely on ``polkit``, which gives the account Meepearl runs
 under the right to stop and restart the computer, and nothing else. It is
 installed with the package (``polkitd`` is recommended, so it is missing only
 where recommended packages were turned off). Where it is missing, or where
-the computer does not take the command, the page says "The computer Mariner
-runs on did not accept the command. Mariner may not have the right to stop or
+the computer does not take the command, the page says "The computer Meepearl
+runs on did not accept the command. Meepearl may not have the right to stop or
 restart it." and the log has the reason; see :doc:`troubleshooting`.
 
 The computer then stops or restarts at once: other sessions open on it, a
 login over SSH included, are closed without being asked. To take that right
-away from Mariner, create the file
+away from Meepearl, create the file
 ``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` with the lines below
 (``sudo nano /etc/polkit-1/rules.d/10-mariner3d-refused.rules``, paste, save).
 It is read before the rule the package ships, and the two buttons are refused
@@ -78,7 +78,7 @@ again, at once:
 Signing in from the Internet
 ----------------------------
 
-- **The password is not chosen from there.** On a Mariner that has none
+- **The password is not chosen from there.** On a Meepearl that has none
   yet, a visitor from the Internet is refused (``local_network_only``):
   choose it from the local network, or with ``sudo mariner set-password``.
 - **An access key replaces the password and the one-time code.** Where the
@@ -121,7 +121,7 @@ Signing in from the Internet
   so many minutes, and that it works from the local network. Who is already signed in
   stays so, and signing in from the local network goes on as before, with
   counts of its own: a stranger can keep you from signing in from outside
-  for a while, never at home. These counts are forgotten when Mariner
+  for a while, never at home. These counts are forgotten when Meepearl
   restarts.
 - **A right password with a wrong code is counted apart, and kept.**
   Unless it was you (a code mistyped, or used a second time: a code works
@@ -140,7 +140,7 @@ Signing in from the Internet
   failed sign-ins within the hour, above). A phone lost or changed: see
   :doc:`password-and-settings`.
 - **Only access keys from the Internet.** A box to tick in the page's settings
-  (**Settings**, **Access**, **Access keys**) that has Mariner refuse the password and
+  (**Settings**, **Access**, **Access keys**) that has Meepearl refuse the password and
   the one-time code from the Internet, whoever types them: only access keys
   sign in from there. On the local network the password always works.
   Browsers signed in from the Internet with the password and the code are
@@ -160,12 +160,12 @@ Its name and its certificate
    public_port = 443
 
    [https]
-   # Copies that Mariner's account can read: see "A certificate of your own"
+   # Copies that Meepearl's account can read: see "A certificate of your own"
    # in the page about HTTPS.
    certificate = "/etc/mariner/printer.example.org.fullchain.pem"
    key = "/etc/mariner/printer.example.org.privkey.pem"
 
-- ``public_name`` is the name Mariner has on the Internet. Mariner answers
+- ``public_name`` is the name Meepearl has on the Internet. Meepearl answers
   to it without it being listed under ``allowed_hosts``.
 - ``public_port`` is the port the router listens on, where it is not the
   one it passes on to (443 outside, 5443 on the computer, say; 443 is what
@@ -174,30 +174,30 @@ Its name and its certificate
   It is also part of the address at which access keys are made: with
   ``public_port = 8443``, open the page at
   ``https://printer.example.org:8443`` to add a key. With 443, the port is
-  not written. The port Mariner itself serves HTTPS on (``port`` under
+  not written. The port Meepearl itself serves HTTPS on (``port`` under
   ``[https]``, 5443 unless set, which makes ``https://printer.example.org:5443``)
   works for adding a key too, where it can be reached. A key made with the
   page open at the name with any other port is refused, and the page says
-  "The access key was made at another address than the one Mariner expects:
+  "The access key was made at another address than the one Meepearl expects:
   its public name, with the port set as public_port. Open the page at that
-  address, or set public_port under [internet] in Mariner's configuration to
-  the port the router listens on, restart Mariner, and start again." Some
+  address, or set public_port under [internet] in Meepearl's configuration to
+  the port the router listens on, restart Meepearl, and start again." Some
   routers do
   not answer a computer of the house that calls the house's own public name:
   from home the address may not open even when it is right, and the key is
   then added from outside the house (a phone on mobile data, signed in with
   the password and the one-time code, which has to be set up first).
-  Behind a relay that encrypts in front of Mariner, keys are made and used
+  Behind a relay that encrypts in front of Meepearl, keys are made and used
   at the address the browser shows, which is the one ``public_port`` makes;
-  the relay has to pass the public name on to Mariner as the browser gave it
+  the relay has to pass the public name on to Meepearl as the browser gave it
   (``proxy_set_header Host $http_host;`` for nginx), or keys are not offered.
 - The certificate of a public name comes from an authority (Let's Encrypt
   and the like) and is renewed every other month or so by a program of its
-  own. Mariner looks at the two files every few seconds and takes a renewed
+  own. Meepearl looks at the two files every few seconds and takes a renewed
   certificate without being restarted: pages that are open stay open. A
   pair that cannot be used (half written, a key that is not the
   certificate's) is said in the log once, and the one in use is kept.
-  Mariner's account must be able to read both files: see
+  Meepearl's account must be able to read both files: see
   :doc:`https`, "A certificate of your own", for what the usual program
   (certbot) leaves of that to do. The set-up script can also get and renew
   one by itself: see `A certificate from Let's Encrypt`_.
@@ -206,20 +206,20 @@ A certificate from Let's Encrypt
 --------------------------------
 
 A certificate that browsers accept without a warning, for the name you
-reach Mariner by from the Internet: that is what this is for. It is optional.
-Without it, Mariner keeps its own certificate, which works, with the warning
+reach Meepearl by from the Internet: that is what this is for. It is optional.
+Without it, Meepearl keeps its own certificate, which works, with the warning
 the first time (see :doc:`https`).
 
 **What you need**
 
 - a name of yours (a domain, or a sub-domain such as
   ``printer.example.org``) whose DNS is kept at BookMyName, or at another
-  provider that lego knows (see `Another DNS provider`_). To use Mariner from the
+  provider that lego knows (see `Another DNS provider`_). To use Meepearl from the
   Internet, it has a record that points to your home's public address; to use it at
   home alone, it needs none (see :ref:`What an access key needs`). Keeping that record up to date when
-  your home's address changes is not something Mariner does;
+  your home's address changes is not something Meepearl does;
 - Debian 13 (trixie), or Raspberry Pi OS based on it;
-- Mariner's password already chosen (``sudo mariner3d-setup-pi``, or
+- Meepearl's password already chosen (``sudo mariner3d-setup-pi``, or
   ``--only password``).
 
 **The command**
@@ -256,7 +256,7 @@ SSH, an ordinary session is one; when the command is given to ``ssh``, add
 #. It makes a trial with Let's Encrypt's test service first. Proving the
    name through the DNS can take up to ten minutes.
 #. It gets the certificate, and puts it in ``/etc/mariner/tls``.
-#. It tells Mariner to use it, and restarts Mariner when that is new.
+#. It tells Meepearl to use it, and restarts Meepearl when that is new.
 #. It switches the daily renewal on.
 
 If a step fails, the program says so and stops. What was done before stays
@@ -268,7 +268,7 @@ and are asked again (for another provider, the files are left as they are).
 To type them again later, delete the two files in
 ``/etc/mariner3d-acme/credentials`` and run the command: the trial is made
 again at once. A trial or a certificate that was not obtained puts nothing in
-place: Mariner keeps the certificate it had, and the settings of the renewal
+place: Meepearl keeps the certificate it had, and the settings of the renewal
 are put back as they were (or not left at all, when there were none). If a
 certificate for that name, good for 30 days at least, is already in place, it
 is not asked for again, unless the login or the password is new, or the DNS
@@ -297,10 +297,10 @@ another name, or to check that everything is in place.
      - What lego keeps (its account, the certificate and its key), and
        ``last.log``. Root only.
    * - ``/etc/mariner/tls/``
-     - The copy Mariner reads: ``fullchain.pem`` and ``privkey.pem``. Root,
-       and Mariner's account.
+     - The copy Meepearl reads: ``fullchain.pem`` and ``privkey.pem``. Root,
+       and Meepearl's account.
    * - ``/etc/mariner/config.d/50-certificate.toml``
-     - Tells Mariner to use that pair, and sets ``public_name`` to your
+     - Tells Meepearl to use that pair, and sets ``public_name`` to your
        name. Everyone can read it.
 
 **Renewal**
@@ -320,7 +320,7 @@ To renew by hand, and read what it said:
    $ sudo systemctl start mariner3d-acme-renew.service
    $ journalctl -u mariner3d-acme-renew
 
-Mariner takes the renewed certificate without being restarted. A copy of
+Meepearl takes the renewed certificate without being restarted. A copy of
 lego's last output is kept in ``/var/lib/mariner3d-acme/last.log``. If it
 does not work, see :doc:`troubleshooting`.
 
@@ -346,19 +346,19 @@ above with ``--dns-provider`` and the provider's name.
 Going back
 ~~~~~~~~~~
 
-To have Mariner use its own certificate again:
+To have Meepearl use its own certificate again:
 
 .. code-block:: shell-session
 
    $ sudo mariner3d-setup-pi --only certificate --undo
 
-It takes no name or other option. Mariner's page uses its own certificate
+It takes no name or other option. Meepearl's page uses its own certificate
 again: browsers warn about it once more. The certificate is no longer
 renewed. The public name that the certificate part had set is gone with
 the file, so signing in with an access key, and from the Internet by that
 name, is off until the certificate part is run again, or until
 ``public_name`` is written in ``/etc/mariner/config.toml``. If the router
-forwards a port to this computer for Mariner and Mariner is no longer to be
+forwards a port to this computer for Meepearl and Meepearl is no longer to be
 reached, remove the forwarding rule. The login and password of the DNS
 provider, the settings and the certificates are kept, so that running the
 certificate part again takes them up.
@@ -371,9 +371,9 @@ By hand, the same is:
    $ sudo rm /etc/mariner/config.d/50-certificate.toml
    $ sudo systemctl try-restart mariner3d
 
-The script restarts Mariner only if that file was there, and only when
-Mariner is running. By hand, the restart is needed only if the file was
-there; ``try-restart`` leaves Mariner alone when it is stopped, as the
+The script restarts Meepearl only if that file was there, and only when
+Meepearl is running. By hand, the restart is needed only if the file was
+there; ``try-restart`` leaves Meepearl alone when it is stopped, as the
 script does.
 
 That file also set ``public_name``: put it in ``/etc/mariner/config.toml``
@@ -394,17 +394,17 @@ code from home. Both are explained at the top of this page and in
 A firewall for the Internet
 ---------------------------
 
-Mariner can put a firewall of its own on this computer. It is a table of the
+Meepearl can put a firewall of its own on this computer. It is a table of the
 system's firewall (nftables): from the local addresses (see `What is
 local`_), except those under ``not_local``, everything goes as before; from
-any other address, Mariner's HTTPS page alone answers. The firewall goes by
+any other address, Meepearl's HTTPS page alone answers. The firewall goes by
 the address a connection comes from, not by the way it comes: a VPN that
 gives private addresses (a WireGuard network in ``10.x``, or the IPv6
 addresses of Tailscale) gets everything, as at home, unless its network is
 under ``[internet] not_local``; one that gives other addresses (such as the
-``100.x`` of Tailscale) gets Mariner's page alone, unless its network is
+``100.x`` of Tailscale) gets Meepearl's page alone, unless its network is
 under ``[internet] local_networks``. To give a network
-of private addresses Mariner's page alone (for Tailscale's IPv6 addresses:
+of private addresses Meepearl's page alone (for Tailscale's IPv6 addresses:
 ``fd7a:115c:a1e0::/48``), put it under ``not_local``. So a rule of the
 router that forwards more than was meant, or an address of this computer that
 can be reached without the router (over IPv6), shows nothing else of it. It
@@ -413,7 +413,7 @@ is optional.
 It uses the list under `What is local`_: the same networks, with
 ``[internet] local_networks`` and ``not_local`` as they are. There is one
 difference. Computers at home that reach this computer by its IPv6 Internet
-address are treated as the Internet by the firewall: they get Mariner's page,
+address are treated as the Internet by the firewall: they get Meepearl's page,
 and anything else is refused at once (a TCP connection is reset, anything
 else is answered "administratively prohibited"), so that most programs try the
 local address at once.
@@ -438,16 +438,16 @@ Nothing was changed. Among what it checks, and what to do when it refuses:
 
 - **Another firewall manager.** If ufw is turned on, or firewalld is running,
   it says "Another firewall manager (ufw) is in charge on this computer" and
-  asks you to add Mariner's rule there instead. Two programs writing the
+  asks you to add Meepearl's rule there instead. Two programs writing the
   rules would work against each other.
 - **Settings that cannot be read.** An entry of ``[internet]
   local_networks`` or ``not_local`` that is neither an address nor a network
-  is listed under "Mariner's settings cannot be used as they are", and the
+  is listed under "Meepearl's settings cannot be used as they are", and the
   script stops: the firewall would leave it out. Write
   each as an address or a network, such as ``192.168.1.0/24``, in
   ``/etc/mariner/config.toml`` (or the file under ``/etc/mariner/config.d``
   that holds it).
-- **Rules that nft refuses.** It says "nft refused Mariner's firewall
+- **Rules that nft refuses.** It says "nft refused Meepearl's firewall
   rules."
 - **A connection open now that the firewall would limit.** It says "A
   connection is open from" an address, and that new connections from there
@@ -458,7 +458,7 @@ Nothing was changed. Among what it checks, and what to do when it refuses:
   VPN), add it under ``[internet] local_networks`` in
   ``/etc/mariner/config.toml``. If it is not yours (a visitor from the
   Internet), do not add it: wait until it has closed, or close the router's
-  forwarding of that port, then run the command again. A visit of Mariner's
+  forwarding of that port, then run the command again. A visit of Meepearl's
   own page from outside does not stop it.
 
 It also checks that the package is complete, that the system is Debian 13,
@@ -468,7 +468,7 @@ connections.
 Two things it only says. One is "A VPN interface (tailscale0) is here. The
 firewall goes by the address a connection comes from: from a private address
 (10.x, 192.168.x, fd…) not under [internet] not_local, nothing is limited,
-as at home; from another one (such as 100.x), Mariner's page alone, unless its
+as at home; from another one (such as 100.x), Meepearl's page alone, unless its
 network is under [internet] local_networks." (with the name of the interface).
 The other is "Ports published by containers (Docker) are not covered by this
 firewall."; see `What the firewall does not cover`_.
@@ -500,12 +500,12 @@ that a mistake cannot shut you out for good. In this order:
    firewall you had kept is on trial again, with the settings as they are
    now.", and its last lines are: "If the new session does not open, do
    nothing: after the 5 minutes the firewall is taken away by itself, the one
-   you had kept too: there is then no firewall of Mariner's. Find why the
+   you had kept too: there is then no firewall of Meepearl's. Find why the
    session did not open, then run this again."
 
 If the new session opens and the command runs, the firewall is kept, and the
 script says "The firewall is kept: from addresses that are not local, only
-Mariner's page answers." If you do nothing, the firewall is taken away by
+Meepearl's page answers." If you do nothing, the firewall is taken away by
 itself after the 5 minutes. A restart of the computer during a trial leaves
 no firewall, also when the trial was of a firewall you had kept: run the
 firewall part again and confirm it.
@@ -514,7 +514,7 @@ Once the firewall is kept
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 It is loaded at each start of the computer, before the network is up, and
-made again from Mariner's settings each time. After changing ``[https]
+made again from Meepearl's settings each time. After changing ``[https]
 port``, ``local_networks`` or ``not_local``, run ``sudo mariner3d-setup-pi
 --only firewall`` again. The script says "The firewall you had kept is on
 trial again, with the settings as they are now.": it has to be confirmed
@@ -539,7 +539,7 @@ What the firewall puts in place
    * - Name
      - What it is
    * - ``/usr/lib/mariner3d/firewall-load``
-     - The program that makes the rules from Mariner's settings, loads them
+     - The program that makes the rules from Meepearl's settings, loads them
        and takes them away. It comes with the package.
    * - ``mariner3d-firewall.service``
      - The service that loads the table at each start. It is enabled when the
@@ -560,7 +560,7 @@ What the firewall does not cover
 
 - Ports published by containers, and traffic that only passes through this
   computer.
-- Only Mariner's table is Mariner's: other tables are left as they are, and
+- Only Meepearl's table is Meepearl's: other tables are left as they are, and
   another firewall manager is refused.
 - Stopping the service by hand (``sudo systemctl stop mariner3d-firewall``,
   or the same for ``nftables``) takes the table away until the computer is
@@ -571,7 +571,7 @@ What the firewall does not cover
 - After ``sudo apt remove mariner3d`` the table is taken away. The firewall
   may stay marked as kept, and a later installation of the package would then
   load it again at the next start: run ``--undo`` before removing if you do
-  not want that. ``sudo apt purge mariner3d`` (which removes Mariner
+  not want that. ``sudo apt purge mariner3d`` (which removes Meepearl
   itself too) forgets it.
 
 Checking from this computer
@@ -596,7 +596,7 @@ What the check looks at
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 #. The settings: that a public name is set, and that HTTPS is on.
-#. That Mariner answers on this computer, on its HTTPS port.
+#. That Meepearl answers on this computer, on its HTTPS port.
 #. The certificate: that it is one a browser trusts for the public name, and
    how many days it has left.
 #. The renewal: that its timer is enabled, where the certificate part was
@@ -611,7 +611,7 @@ What the check looks at
    customers is to do: it cannot be reached from the Internet.
 #. The firewall: whether a trial waits to be confirmed, whether it is kept,
    whether it is loaded. Where it is, the check adds: "After changing
-   Mariner's settings: ``sudo mariner3d-setup-pi --only firewall``". If the
+   Meepearl's settings: ``sudo mariner3d-setup-pi --only firewall``". If the
    name leads to this computer's own IPv6 address and no firewall is kept,
    that is to do.
 #. Whether a recent wrong password was seen as coming from the Internet:
@@ -638,7 +638,7 @@ local`_.
 Under load
 ----------
 
-Mariner cannot keep strangers from leaning on its door. It keeps them from
+Meepearl cannot keep strangers from leaning on its door. It keeps them from
 shutting you out at home, and from bringing it down:
 
 - of the 64 connections it takes at once, the Internet holds 24 at most,
@@ -683,11 +683,11 @@ An address that cannot be read is not local.
 **Not** ``100.64.x.x`` to ``100.127.x.x``. VPNs of the Tailscale kind give
 such addresses, but so do providers that share one public address among
 their customers, and those customers would be at home here. If you reach
-Mariner through such a VPN and want it treated as the local network, say
+Meepearl through such a VPN and want it treated as the local network, say
 so: ``local_networks = ["100.64.0.0/10"]``. Left as it is, a VPN that gives
 such addresses (the ``100.x`` of Tailscale) is treated as the Internet: the
 one-time code is asked, which does no harm, and the firewall, if you use it,
-lets only Mariner's page through. A VPN that gives private addresses is
+lets only Meepearl's page through. A VPN that gives private addresses is
 local, as at home, unless its network is under ``[internet] not_local``.
 
 .. code-block:: toml
@@ -727,7 +727,7 @@ read the address that wrong password came from. The check described in
   ``100.127.``, and other customers of the provider, or the computers of
   the network in between, arrive with such addresses. List that network
   under ``not_local`` (``not_local = ["10.0.0.0/8"]``, say). If it is the
-  very range your own computers use, Mariner cannot tell them from the
+  very range your own computers use, Meepearl cannot tell them from the
   strangers: do not forward a port there, and use a VPN.
 - **A tunnel or a relay on this very computer** (cloudflared, a reverse
   proxy): everything arrives from ``127.0.0.1``. Set

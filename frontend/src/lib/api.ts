@@ -57,7 +57,7 @@ export interface AdhesionCheck {
 /** A print that has ended. */
 export interface LastPrint {
   filename: string;
-  /** Unknown: Mariner could not tell how it ended. */
+  /** Unknown: Meepearl could not tell how it ended. */
   outcome: "completed" | "stopped" | "unknown";
   /** Seconds since the epoch. */
   begin_time: number;
@@ -128,7 +128,7 @@ export interface Resins {
 export interface FilePrints {
   completed: number;
   stopped: number;
-  /** Those of which Mariner did not see the end. */
+  /** Those of which Meepearl did not see the end. */
   unknown: number;
   last_outcome: LastPrint["outcome"];
   last_resin?: string | null;
@@ -195,7 +195,7 @@ export interface Misfit {
 export interface AuthState {
   password_set: boolean;
   signed_in: boolean;
-  /** Mariner cannot reach what it keeps: its page stays shut. */
+  /** Meepearl cannot reach what it keeps: its page stays shut. */
   unavailable?: boolean;
   /** The page is seen from outside the local network. */
   from_internet?: boolean;
@@ -228,7 +228,7 @@ export interface PrinterProfile {
 }
 
 export interface PrinterProfiles {
-  /** In order: those that come with Mariner, and those that were added. */
+  /** In order: those that come with Meepearl, and those that were added. */
   profiles: PrinterProfile[];
   added: PrinterProfile[];
 }
@@ -245,7 +245,7 @@ export interface Settings {
   printer_later?: boolean;
 }
 
-/** How Mariner reaches the printer: its cable, or the network. */
+/** How Meepearl reaches the printer: its cable, or the network. */
 export interface PrinterLink {
   kind: string;
   address: string;
@@ -264,9 +264,9 @@ export interface SettingsResponse {
   printer_link?: PrinterLink | null;
   /** The kinds of file the printer takes, as [".ctb"]. */
   supported_extensions?: string[];
-  /** A change waits for Mariner to be started again. */
+  /** A change waits for Meepearl to be started again. */
   restart_needed: boolean;
-  /** Whether Mariner can be restarted from the page. */
+  /** Whether Meepearl can be restarted from the page. */
   can_restart: boolean;
   /** Nobody has said which printer this is, nor put it off. */
   ask_which_printer: boolean;
@@ -282,7 +282,7 @@ export type HomeAssistantProblem =
   | "unknown_target"
   | "no_temperature"
   | "no_timer"
-  /** Mariner does not follow prints: it would not know when to stop. */
+  /** Meepearl does not follow prints: it would not know when to stop. */
   | "not_followed"
   | "failed";
 
@@ -293,7 +293,7 @@ export interface EquipmentOne {
   id: EquipmentKind;
   /** As Home Assistant says; null when it does not say, or cannot be asked. */
   state: "on" | "off" | null;
-  /** What it stays on for, where Mariner sees to that. */
+  /** What it stays on for, where Meepearl sees to that. */
   until: "print" | "printer" | "heater" | null;
   /** When it goes off otherwise, in seconds since 1970, if that is known. */
   off_at: number | null;
@@ -354,7 +354,7 @@ export interface WarmthQuestion {
   /** The temperatures that were set, in degrees Celsius. */
   from: number;
   to: number;
-  /** Whether Mariner can switch a heater on. */
+  /** Whether Meepearl can switch a heater on. */
   heats: boolean;
 }
 
@@ -426,7 +426,7 @@ export interface HomeAssistantLink {
   light: string;
   light_follows: boolean;
   light_resin: boolean;
-  /** Without that, Mariner does not know how prints go. */
+  /** Without that, Meepearl does not know how prints go. */
   prints_followed: boolean;
   /** How the last thing sent went, in seconds since 1970. */
   last: { at: number; problem: HomeAssistantProblem | null } | null;
@@ -580,7 +580,7 @@ function getCsrfToken(): string | null {
 
 /**
  * Ask for a new token. The one the page was loaded with stops being taken
- * when Mariner restarts or the browser ends its session, which a page left
+ * when Meepearl restarts or the browser ends its session, which a page left
  * open on a long print can live through.
  */
 async function renewCsrfToken(): Promise<boolean> {
@@ -593,7 +593,7 @@ async function renewCsrfToken(): Promise<boolean> {
       return true;
     }
   } catch {
-    // Mariner cannot be reached: the first answer is the one to show.
+    // Meepearl cannot be reached: the first answer is the one to show.
   }
   return false;
 }
@@ -700,11 +700,11 @@ async function errorFrom(res: Response, fallback: string): Promise<ApiError> {
     // No JSON body: an error page, or nothing at all.
   }
   if (res.status === 413) {
-    // Past the limit the web server answers before Mariner does, in plain
+    // Past the limit the web server answers before Meepearl does, in plain
     // text.
     return new ApiError(
       413,
-      "This file is larger than Mariner accepts.",
+      "This file is larger than Meepearl accepts.",
       "file_too_large",
     );
   }
@@ -768,7 +768,7 @@ function sendFile(
         unanswered
           ? new ApiError(
               0,
-              "Mariner did not answer after the file was sent. Look at the list: the file may be there.",
+              "Meepearl did not answer after the file was sent. Look at the list: the file may be there.",
               "upload_unanswered",
             )
           : givenUp(),
@@ -827,10 +827,10 @@ export interface FileChangeOptions {
   ignoreUnreachablePrinter?: boolean;
 }
 
-/** No answer at all: Mariner is off, or the network between is down. */
+/** No answer at all: Meepearl is off, or the network between is down. */
 function unreachable(): ApiError {
   // What a browser throws then is in its own words, and its own language.
-  return new ApiError(0, "Mariner cannot be reached.", "network");
+  return new ApiError(0, "Meepearl cannot be reached.", "network");
 }
 
 /**
@@ -850,7 +850,7 @@ function noted(error: ApiError): ApiError {
   if (
     (error.status === 401 &&
       (error.code === "login_required" || error.code === "password_not_set")) ||
-    // What Mariner keeps went out of reach under a page that is open:
+    // What Meepearl keeps went out of reach under a page that is open:
     // it is shut, which is not "cannot be reached".
     (error.status === 503 && error.code === "state_unavailable")
   ) {
@@ -904,7 +904,7 @@ export interface Tried {
   passwords: number;
   /** The right password with a wrong one-time code: it is known. */
   codes: number;
-  /** The wrong passwords counted are all Mariner remembers, of more. */
+  /** The wrong passwords counted are all Meepearl remembers, of more. */
   orMore?: boolean;
 }
 
@@ -930,7 +930,7 @@ async function signedInBy(url: string, body?: unknown): Promise<Tried> {
   };
 }
 
-/** An access key as Mariner lists it; times in seconds since 1970. */
+/** An access key as Meepearl lists it; times in seconds since 1970. */
 export interface Passkey {
   id: string;
   name: string;
@@ -965,7 +965,7 @@ function limit(said: unknown, before: number): number {
     : before;
 }
 
-/** An address Mariner is reached at over HTTPS, as an origin and no more. */
+/** An address Meepearl is reached at over HTTPS, as an origin and no more. */
 function httpsAddress(address: unknown): string | null {
   if (typeof address !== "string" || !address.startsWith("https://")) {
     return null;
@@ -989,7 +989,7 @@ function passkeyList(keys: unknown): Passkey[] {
   );
 }
 
-/** The list of keys as Mariner gave it, read only for what it is. */
+/** The list of keys as Meepearl gave it, read only for what it is. */
 function passkeysRead(answer: PasskeysAnswer | undefined): PasskeysAnswer {
   return {
     possible: answer?.possible === true,
@@ -1025,7 +1025,7 @@ export interface Room {
 }
 
 /**
- * What Mariner knows of the printer and the computer, as the server gives
+ * What Meepearl knows of the printer and the computer, as the server gives
  * it. A part that could not be read is null.
  */
 export interface Diagnostics {
@@ -1088,7 +1088,7 @@ export interface SignInJournal {
   wrong_since_last_visit: number;
   /** The right password sent with a wrong one-time code, meanwhile. */
   wrong_codes_since_last_visit: number;
-  /** The wrong passwords counted are all Mariner remembers, of more. */
+  /** The wrong passwords counted are all Meepearl remembers, of more. */
   wrong_since_last_visit_or_more?: boolean;
 }
 
@@ -1101,7 +1101,7 @@ function postJson<T>(url: string, body: unknown): Promise<T> {
   });
 }
 
-/** The update of Mariner: where it is, or how the last one ended. */
+/** The update of Meepearl: where it is, or how the last one ended. */
 export interface Updates {
   possible: boolean;
   under_way: boolean;
@@ -1113,13 +1113,13 @@ export const api = {
   async authState(): Promise<AuthState> {
     const answer = await apiFetch<AuthState>("/api/auth/state");
     // Only what it should be: taken as it comes, an answer from
-    // something else than Mariner could open the page.
+    // something else than Meepearl could open the page.
     if (
       !answer ||
       typeof answer.password_set !== "boolean" ||
       typeof answer.signed_in !== "boolean"
     ) {
-      throw new ApiError(502, "Mariner's answer could not be read.");
+      throw new ApiError(502, "Meepearl's answer could not be read.");
     }
     return answer;
   },
@@ -1159,7 +1159,7 @@ export const api = {
     await signedInBy("/api/auth/password", { current, new: next });
   },
 
-  /** The last sign-ins and attempts Mariner remembers. */
+  /** The last sign-ins and attempts Meepearl remembers. */
   async journal(): Promise<SignInJournal> {
     const answer = await apiFetch<SignInJournal>("/api/auth/journal");
     return {
@@ -1171,7 +1171,7 @@ export const api = {
     };
   },
 
-  /** What Mariner knows of the printer and the computer. */
+  /** What Meepearl knows of the printer and the computer. */
   async diagnostics(): Promise<Diagnostics> {
     const answer = await apiFetch<Partial<Diagnostics>>("/api/diagnostics");
     const room = answer?.room;
@@ -1371,7 +1371,7 @@ export const api = {
     return post<EquipmentAnswer>(`/api/equipment/${kind}`, { on, confirmed });
   },
 
-  /** Asking has Mariner take the pictures that are due. */
+  /** Asking has Meepearl take the pictures that are due. */
   async cameras(): Promise<{ cameras: CameraNow[] }> {
     return apiFetch("/api/cameras");
   },

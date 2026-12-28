@@ -63,9 +63,9 @@ describe("reportText", () => {
     localStorage.setItem("mariner-language", "fr");
     const text = reportText(found, NOW);
 
-    expect(text.split("\n")[0]).toBe("Mariner diagnostic report");
+    expect(text.split("\n")[0]).toBe("Meepearl diagnostic report");
     expect(text).toContain("Made on: 2026-12-24T08:05:00.000Z");
-    expect(text).toContain("Mariner version: 0.3.1");
+    expect(text).toContain("Meepearl version: 0.3.1");
     expect(text).toContain("Model: Raspberry Pi 5 Model B Rev 1.0");
     expect(text).toContain("Power supply: No under-voltage right now");
     expect(text).toContain("Serial port: /dev/serial0 at 115200 baud, open");
@@ -80,7 +80,7 @@ describe("reportText", () => {
     expect(text).toContain("(nothing)");
     expect(text).toContain("(sent; none expected)");
     expect(text).toContain("Port error: SerialException");
-    expect(text).toContain("3 in all since Mariner started");
+    expect(text).toContain("3 in all since Meepearl started");
     expect(text).toContain(
       "2026-12-24T08:04:28.000Z  WARNING  mariner.printer  Cannot open printer serial port %s  OSError",
     );
@@ -118,11 +118,11 @@ describe("reportText", () => {
       NOW,
     );
 
-    expect(text).toContain("Mariner version: Not known");
+    expect(text).toContain("Meepearl version: Not known");
     expect(text).toContain("Model: Not known");
     expect(text).toContain("Serial port: Not known");
     expect(text).toContain("Drive of the files: Not known");
-    expect(text).toContain("None since Mariner started.");
+    expect(text).toContain("None since Meepearl started.");
   });
 
   it("writes nothing that is not on its list", () => {

@@ -86,7 +86,7 @@ def _camera(kept: Dict[str, Any]) -> Optional[cameras.Camera]:
 _last: Tuple[str, int, float] = ("", 0, 0.0)
 # What last went wrong, as the page is told; None once it goes well.
 _problem: Optional[str] = None
-# The videos that could not be made: tried again when Mariner starts again.
+# The videos that could not be made: tried again when Meepearl starts again.
 _given_up: Set[str] = set()
 
 
@@ -244,7 +244,7 @@ def start() -> None:
 
 
 def forget() -> None:
-    """As if Mariner had just been started. For tests."""
+    """As if Meepearl had just been started. For tests."""
     global _last, _problem
     _last, _problem = ("", 0, 0.0), None
     _given_up.clear()

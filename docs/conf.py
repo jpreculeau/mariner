@@ -20,7 +20,7 @@
 import datetime
 import pathlib
 
-project = "Mariner 2"
+project = "Meepearl"
 # Luiz Ribeiro started this project and its documentation in 2020;
 # Alejandro Mora has maintained it since. The end year follows the build.
 copyright = (

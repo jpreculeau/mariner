@@ -96,7 +96,7 @@ export function errorText(error: unknown, t: Translate, lang: Lang): string {
 
 /**
  * Whether the page itself says what this failure is: its session is
- * over, no password is set any more, or Mariner is shut. The screen that
+ * over, no password is set any more, or Meepearl is shut. The screen that
  * then replaces the page says so; a message beside it would say it
  * twice, and stay there.
  */

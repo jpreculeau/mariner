@@ -1,8 +1,8 @@
 [Unit]
-Description=End of an update of Mariner that a power cut stopped
+Description=End of an update of Meepearl that a power cut stopped
 Documentation=https://github.com/jpreculeau/mariner
 ConditionPathExists=/var/lib/mariner3d-update/under-way
-# Each start of Mariner asks for it: where nothing can be installed, it leaves
+# Each start of Meepearl asks for it: where nothing can be installed, it leaves
 # the owner the time to put that right.
 StartLimitIntervalSec=1h
 StartLimitBurst=3

@@ -1,6 +1,6 @@
 """Telling Home Assistant how prints go. Optional, and off to begin with.
 
-Mariner speaks to the REST API of Home Assistant, with a long-lived access
+Meepearl speaks to the REST API of Home Assistant, with a long-lived access
 token its owner makes for it: nothing to install on either side, where MQTT
 asks for a broker. It calls an action that notifies, when somebody has
 something to do, and a script that is told of everything, for automations;
@@ -9,10 +9,10 @@ Events are not fired on Home Assistant's own bus: that is kept for
 administrators, and the token is better one of an account that is not.
 
 Whatever happens here never holds a print up: ``tell`` leaves the event in a
-short queue, and a thread of its own sends it. Mariner asks nothing of Home
+short queue, and a thread of its own sends it. Meepearl asks nothing of Home
 Assistant that a print depends on.
 
-The token is kept with the rest of what Mariner keeps (see ``state``), and is
+The token is kept with the rest of what Meepearl keeps (see ``state``), and is
 neither shown, nor logged, nor sent to another address than the one it was
 given for.
 """
@@ -63,7 +63,7 @@ class Event(Enum):
     PRINT_NOT_LAUNCHED = "print_not_launched"
     PRINT_FINISHED = "print_finished"
     PRINT_STOPPED = "print_stopped"
-    # Over, without Mariner having seen how.
+    # Over, without Meepearl having seen how.
     PRINT_ENDED = "print_ended"
     CHECK_PAUSE = "check_pause"
     PRINTER_SILENT = "printer_silent"
@@ -75,7 +75,7 @@ class Event(Enum):
 _MESSAGES: Dict[str, Dict[Event, str]] = {
     "en": {
         Event.PRINT_LAUNCHED: "it is warm enough, the print has begun, {}.",
-        Event.PRINT_NOT_LAUNCHED: "a print was not started, {}. Mariner says why.",
+        Event.PRINT_NOT_LAUNCHED: "a print was not started, {}. Meepearl says why.",
         Event.PRINT_FINISHED: "print finished, {}. It can be taken off the plate.",
         Event.PRINT_STOPPED: "the print stopped before its end, {}. "
         "Go and see the printer.",
@@ -92,7 +92,7 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         Event.PRINT_LAUNCHED: "la température est bonne, l'impression a "
         "commencé, {}.",
         Event.PRINT_NOT_LAUNCHED: "une impression n'a pas été lancée, {}. "
-        "Mariner dit pourquoi.",
+        "Meepearl dit pourquoi.",
         Event.PRINT_FINISHED: "impression terminée, {}. "
         "Elle peut être retirée du plateau.",
         Event.PRINT_STOPPED: "l'impression s'est arrêtée avant la fin, {}. "
@@ -304,10 +304,10 @@ def change(given: Any) -> None:
         if after["enabled"] and not (after["address"] and after["token"]):
             raise NotValid("the address and the token are both needed")
         if after["heater"] and not after["heater_timer"]:
-            # Without it, a heater would stay on for as long as Mariner is off.
+            # Without it, a heater would stay on for as long as Meepearl is off.
             raise NotValid("the heater needs a timer of Home Assistant")
         if after["fan"] and not after["fan_timer"]:
-            # Mariner goes off with the printer: nothing else would stop it.
+            # Meepearl goes off with the printer: nothing else would stop it.
             raise NotValid("the fan needs a timer of Home Assistant")
         if after["heater"] and after["fan"]:
             if after["heater_timer"] == after["fan_timer"]:
@@ -509,7 +509,7 @@ def _plain(text: str) -> str:
 
 def _notify(held: Held, words: str, file: str = "") -> None:
     colon = "\u00a0: " if held["language"] == "fr" else ": "
-    name = _plain(config.get_printer_display_name() or "Mariner")
+    name = _plain(config.get_printer_display_name() or "Meepearl")
     if len(file) > _FILE_CHARS:
         file = file[: _FILE_CHARS - 1] + "…"
     message = name + colon + words.format(file)
@@ -645,7 +645,7 @@ def _send_all() -> None:
 
 
 def start() -> None:
-    """Send what is told, for as long as Mariner runs."""
+    """Send what is told, for as long as Meepearl runs."""
     global _started
     _started = True
     threading.Thread(target=_send_all, name="home-assistant", daemon=True).start()
@@ -655,7 +655,7 @@ Kept = TypeVar("Kept")
 
 
 class OneAtATime(Generic[Kept]):
-    """Something that both a thread of Mariner's and the page have a hand in."""
+    """Something that both a thread of Meepearl's and the page have a hand in."""
 
     def __init__(self, make: Callable[[], Kept]) -> None:
         self._make = make
@@ -706,7 +706,7 @@ def look_for_ever(
 
 
 def forget() -> None:
-    """As if Mariner had just been started. For tests."""
+    """As if Meepearl had just been started. For tests."""
     global _last, _started
     _last, _started = None, False
     file_arrived.clear()

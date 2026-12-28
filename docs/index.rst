@@ -1,9 +1,9 @@
-Welcome to the Mariner 2 documentation!
-=======================================
+Welcome to the Meepearl documentation!
+======================================
 
-Mariner 2 is a web interface for controlling MSLA 3D Printers based on `ChiTu
+Meepearl is a web interface for controlling MSLA 3D Printers based on `ChiTu
 controllers <https://www.chitusystems.com/>`_. These are controllers commonly
-used on 3D Printers by many brands such as Elegoo and Phrozen, making mariner
+used on 3D Printers by many brands such as Elegoo and Phrozen, making Meepearl
 compatible with a wide range of printers.
 
 |Screenshot|
@@ -12,7 +12,7 @@ compatible with a wide range of printers.
 Features
 --------
 
-Mariner 2 provides the following features:
+Meepearl provides the following features:
 
 - Wide range of :ref:`supported MSLA 3D printers <Supported Printers>`.
 - Web interface with support for both desktop and mobile, behind a
@@ -20,7 +20,7 @@ Mariner 2 provides the following features:
 - Upload files to be printed through the web UI over WiFi!
 - :ref:`Network printing <Network Printing>`: send files straight from your
   slicer over the network. Speaks SDCP v3.0.0, so Lychee Slicer and ChiTuBox
-  discover and drive Mariner as if the printer had network support built in, plus
+  discover and drive Meepearl as if the printer had network support built in, plus
   native support for UVtools.
 - Remotely check print status: progress, current layer, time left.
 - Remotely control the printer: start prints, pause/resume and stop.
@@ -28,7 +28,7 @@ Mariner 2 provides the following features:
 - Inspect ``.ctb``, ``.cbddlp``, ``.fdg`` and ``.photon`` files, and ``.sl1`` and ``.sl1s`` ones for the printers that print them: including
   image preview, print time, slicing settings and other metadata.
 
-To set Mariner up, start with :doc:`requirements`.
+To set Meepearl up, start with :doc:`requirements`.
 
 .. toctree::
    :hidden:
@@ -57,4 +57,4 @@ To set Mariner up, start with :doc:`requirements`.
    contributing
 
 .. |Screenshot| image:: /_static/screenshot.png
-   :alt: The web interface of Mariner 2
+   :alt: The web interface of Meepearl

@@ -33,7 +33,7 @@ class NothingLeftBehindTest(TestCase):
     ) -> None:
         # Not under /var/cache/mariner, whichever test module was imported
         # first: looked at where the application keeps it, not by watching
-        # the folder of the service, which a Mariner that runs may write to.
+        # the folder of the service, which a Meepearl that runs may write to.
         kept_in = str(flask_app.config["CACHE_DIR"])
         self.assertTrue(
             kept_in.startswith(mariner.tests.APART + os.sep),
@@ -46,7 +46,7 @@ class NothingLeftBehindTest(TestCase):
                 self.assertFalse(os.path.lexists(path), f"{path} was made by the tests")
 
     def test_temporary_files_are_not_left_going_to_the_spool_directory(self) -> None:
-        # Starting Mariner sends them there for the whole process: a test
+        # Starting Meepearl sends them there for the whole process: a test
         # that starts it puts that back. Looked at this way, and not against
         # where they went at the start, because some runners give each of
         # their processes a temporary folder of its own.

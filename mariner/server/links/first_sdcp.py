@@ -1,7 +1,7 @@
 """A printer of the first SDCP, as the Saturn 3 Ultra came with: watched only.
 
 Asked over UDP, it says all that it does in one answer. For anything else it
-wants a server of its own to speak to, which Mariner does not offer.
+wants a server of its own to speak to, which Meepearl does not offer.
 """
 
 import json

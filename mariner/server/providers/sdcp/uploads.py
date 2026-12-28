@@ -86,7 +86,7 @@ class _Session:
 
 
 class UploadManager:
-    """Assembles chunked uploads into files in Mariner's files directory."""
+    """Assembles chunked uploads into files in Meepearl's files directory."""
 
     _lock: threading.Lock
 

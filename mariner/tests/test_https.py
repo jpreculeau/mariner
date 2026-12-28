@@ -1,4 +1,4 @@
-"""What Mariner answers in the clear once its page is served over HTTPS."""
+"""What Meepearl answers in the clear once its page is served over HTTPS."""
 
 import tempfile
 from pathlib import Path
@@ -127,7 +127,7 @@ class PlainPortTest(TestCase):
         # say (see mariner.server.origin).
         secured = "https://saturn.local:5443"
         # Whatever another test left the application with: the token is
-        # asked for, as it is when Mariner runs.
+        # asked for, as it is when Meepearl runs.
         with patch.dict(app.config, {"WTF_CSRF_ENABLED": True}):
             token = self.client.get("/api/csrf_token", base_url=secured).get_json()[
                 "csrf_token"
@@ -224,7 +224,7 @@ class PlainPortTest(TestCase):
 
 
 class PublicNameTest(TestCase):
-    """The name Mariner is reached under from the Internet."""
+    """The name Meepearl is reached under from the Internet."""
 
     def setUp(self) -> None:
         # Whatever configuration other tests left read.
@@ -252,7 +252,7 @@ class PublicNameTest(TestCase):
     def test_asked_for_in_the_clear_under_it_the_page_is_at_the_public_port(
         self,
     ) -> None:
-        # The router listens on 443 and passes it on to Mariner's 5443.
+        # The router listens on 443 and passes it on to Meepearl's 5443.
         with patch.object(config, "get_public_name", return_value="saturn.example.org"):
             expect(https.address("saturn.example.org", 5443)).to_equal(
                 "https://saturn.example.org"

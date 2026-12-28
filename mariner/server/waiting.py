@@ -5,7 +5,7 @@ printer then moves with nobody next to it: whenever something is not as it was
 when that was asked, or is not known, the print is not started, and that is
 said. It is never tried twice.
 
-The wait is kept in memory alone: a Mariner that starts again starts no print.
+The wait is kept in memory alone: a Meepearl that starts again starts no print.
 The name kept on the disk is there to say so, and for nothing else.
 
 Locks, in this order: the one here, the heater's, ``printer_access``'s. Nothing
@@ -657,7 +657,7 @@ _woken = threading.Event()
 
 
 def _say_what_was_lost() -> None:
-    """A print that waited when Mariner stopped is not started: say so."""
+    """A print that waited when Meepearl stopped is not started: say so."""
     global _ended
     try:
         kept = state.read(_KEPT_AS)
@@ -686,7 +686,7 @@ def _look_for_ever() -> None:
 
 
 def forget() -> None:
-    """As if Mariner had just started. For tests."""
+    """As if Meepearl had just started. For tests."""
     global _current, _ended
     _current = _ended = None
     _woken.clear()

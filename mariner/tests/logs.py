@@ -1,6 +1,6 @@
-"""Taking what a test is expected to make Mariner say out of the output.
+"""Taking what a test is expected to make Meepearl say out of the output.
 
-Mariner says things at WARNING that a test is right to provoke: a wrong
+Meepearl says things at WARNING that a test is right to provoke: a wrong
 password, a refused request, a file that cannot be read. Left alone they
 print among the dots of a run, and hide what is not expected.
 

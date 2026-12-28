@@ -230,7 +230,7 @@ class StartupTest(TestCase):
         self.assertEqual(server.flask_app.config["SECRET_KEY"], b"n" * 32)
 
     def test_a_list_that_still_cannot_be_read_ends_every_session(self) -> None:
-        # Looked at twice and still out of reach: Mariner starts, and no
+        # Looked at twice and still out of reach: Meepearl starts, and no
         # session from before is good, as with a damaged list.
         with patch.object(server, "use_spool_directory"), patch.object(
             server.auth,
@@ -808,7 +808,7 @@ class QueueNoiseTest(TestCase):
         self,
     ) -> None:
         # One for each request that waits its turn: under a crowd, by the
-        # thousand, which pushes Mariner's own lines out of the log.
+        # thousand, which pushes Meepearl's own lines out of the log.
         import logging
 
         quiet = server._NotAtEveryTask()

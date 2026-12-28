@@ -449,7 +449,7 @@ class LightTest(TestCase):
         expect(self._look(2)).to_equal([self._colour(PRINTING)])
 
     def test_a_print_that_goes_on_after_a_restart_with_that_colour(self) -> None:
-        # Lit by Mariner before: that is not how it was.
+        # Lit by Meepearl before: that is not how it was.
         self._set(light_resin=True)
         self._in_vat("#ffee00")
         self._print()

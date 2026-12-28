@@ -2,7 +2,7 @@
 
 A sliced model file says of itself where its parts are and how large. None
 of that can be taken at its word: a file cut short by a failed transfer, or
-one made to that end, would otherwise have Mariner read far past what it
+one made to that end, would otherwise have Meepearl read far past what it
 needs or build a picture of millions of points, on a board with little
 memory. Every size and count read from a file is therefore checked before
 it is acted on: against the size of the file, and where that is not enough,
@@ -34,7 +34,7 @@ MAX_TEXT_BYTES = 1024
 class MalformedFile(ValueError):
     """The file is not what its format says it should be.
 
-    Cut short, damaged, made by a slicer version Mariner does not know, or
+    Cut short, damaged, made by a slicer version Meepearl does not know, or
     made to mislead. The message says which part did not hold.
     """
 

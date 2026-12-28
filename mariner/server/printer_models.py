@@ -1,9 +1,9 @@
-"""The printer models the page offers: those that come with Mariner, and
+"""The printer models the page offers: those that come with Meepearl, and
 those somebody added, by hand or from a file.
 
 What is added is a profile like the others (see ``profiles``), and is kept
-with the rest of what Mariner keeps: an update leaves it alone. A model is
-known by its brand and name: there is one of each. One that comes with Mariner
+with the rest of what Meepearl keeps: an update leaves it alone. A model is
+known by its brand and name: there is one of each. One that comes with Meepearl
 is not written over: changed, say to give what its vat holds, it is kept as one
 that was added, which is offered in its place until it is removed.
 
@@ -83,7 +83,7 @@ printer_models_api.register_error_handler(OSError, home_assistant.out_of_reach)
 
 
 def _offered(added: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Those *added* and those that come with Mariner. Of one that comes with
+    """Those *added* and those that come with Meepearl. Of one that comes with
     it and was changed, or that came with it since: the one that was added."""
     names = {name_of(one) for one in added}
     others = [one for one in profiles.shipped() if name_of(one) not in names]
@@ -157,7 +157,7 @@ def add() -> Response:
             rest = [one for one in added if name_of(one) != name_of(was)]
         taken = {name_of(one) for one in _offered(rest)}
         if was is not None:
-            # Its own name, which one that comes with Mariner may have.
+            # Its own name, which one that comes with Meepearl may have.
             taken.discard(name_of(was))
         if name_of(profile) in taken:
             return make_response(jsonify(_EXISTS), 409)
@@ -172,7 +172,7 @@ def add() -> Response:
 @printer_models_api.route("/added/remove", methods=["POST"])
 def remove() -> Response:
     """Remove a model that was added. In use, it no longer is, unless one of
-    that name comes with Mariner."""
+    that name comes with Meepearl."""
     try:
         named = _named(request.get_json(silent=True))
     except NotAProfile as error:

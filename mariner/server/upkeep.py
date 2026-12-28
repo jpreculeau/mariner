@@ -6,10 +6,10 @@ one press, which can be taken back: it notes where the sums stood. A reminder
 comes after as much as somebody chose, stops nothing, and says to have a look:
 a count does not tell what is worn.
 
-The fan goes on after the printer is off, and Mariner with it, and may be
+The fan goes on after the printer is off, and Meepearl with it, and may be
 switched by hand. So how long it was on is read from the history Home Assistant
 keeps, from where it was read up to: nothing is counted twice, nor missed while
-Mariner was off. What Home Assistant no longer knows is said not to be known. A
+Meepearl was off. What Home Assistant no longer knows is said not to be known. A
 fan of the printer's own is taken to be on while it prints.
 """
 
@@ -390,7 +390,7 @@ def _not_valid(error: NotUpkeep) -> Response:
 _NOT_FOUND = {
     "code": "upkeep_not_found",
     "title": "Not Followed",
-    "description": "This is not something Mariner follows for this printer.",
+    "description": "This is not something Meepearl follows for this printer.",
 }
 
 

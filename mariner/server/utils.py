@@ -152,7 +152,7 @@ def empty_cache() -> None:
 
     Done at each start: nothing else removes what was remembered of files
     deleted since. A folder reached through a link is left alone, since
-    what it holds may not be Mariner's.
+    what it holds may not be Meepearl's.
     """
     global _said_cache_failed, _cache_down_until, _writes_since_scan
     _kept_here.clear()

@@ -1,8 +1,8 @@
 Upgrading and uninstalling
 ==========================
 
-This page is for a board where Mariner is installed and set up. It says what to
-keep, how to install a newer version, how to go back, and how to take Mariner
+This page is for a board where Meepearl is installed and set up. It says what to
+keep, how to install a newer version, how to go back, and how to take Meepearl
 away, all of it or a part. Every command is typed in the ``ssh`` session you
 opened in :doc:`flash-the-card`, except the ones that say they are typed on your
 computer.
@@ -10,13 +10,13 @@ computer.
 Keeping what matters
 --------------------
 
-Mariner keeps its things in three places:
+Meepearl keeps its things in three places:
 
 * ``/etc/mariner``: its settings, in ``config.toml`` and in the files of
   ``config.d``.
 * ``/var/lib/mariner``: the password, the one-time code, the access keys and the
   settings you changed from the page (see :ref:`Where this is kept`). Nobody
-  but Mariner's account can read it, so the copy below is as secret as your
+  but Meepearl's account can read it, so the copy below is as secret as your
   password is.
 * The files you print, in ``/mnt/usb_share``, which is the ``files_directory``
   of ``config.toml``. The printer reads them from the drive file ``/piusb.bin``.
@@ -53,7 +53,7 @@ Do it when no print is under way. Install the newer file the way
 :ref:`Installing a newer file` says: it is the same command as the first
 time, and this page does not repeat it. Here is what it does to what runs:
 
-* A Mariner that was running is started again on the new version. One you had
+* A Meepearl that was running is started again on the new version. One you had
   stopped stays stopped.
 * The password and the settings are not touched. If no password was chosen yet,
   the installation says how: ``sudo mariner set-password``.
@@ -66,8 +66,8 @@ time, and this page does not repeat it. Here is what it does to what runs:
 Updating from the page
 ----------------------
 
-A Mariner installed from a published ``.deb`` that holds the key its versions are
-signed with has a part **Mariner's version** in the settings of its page. Without
+A Meepearl installed from a published ``.deb`` that holds the key its versions are
+signed with has a part **Meepearl's version** in the settings of its page. Without
 that key, the part is not there, and :ref:`Installing a newer version` is the
 way. It is not there either with Docker or the ``.rpm``, nor
 where ``[state] directory`` was changed (see :doc:`configuration`).
@@ -99,8 +99,8 @@ do it. What you can do is install the older file from the
 repository does not say whether an older version reads the settings and the
 records a newer one wrote: that is why you keep a copy first.
 
-To put your copy back, stop Mariner, unpack the copy over the two folders,
-and start Mariner again:
+To put your copy back, stop Meepearl, unpack the copy over the two folders,
+and start Meepearl again:
 
 .. warning::
    Unpacking the copy replaces what is in ``/etc/mariner`` and
@@ -129,7 +129,7 @@ The firewall, whether it is kept or still on trial:
 
 It stops the trial's timer, switches the firewall off
 (``mariner3d-firewall.service``) and takes its table away.
-It ends with "Mariner's firewall was taken away."
+It ends with "Meepearl's firewall was taken away."
 
 The certificate:
 
@@ -138,8 +138,8 @@ The certificate:
    $ sudo mariner3d-setup-pi --only certificate --undo
 
 It stops the renewal (``mariner3d-acme-renew.timer``) and removes ``/etc/mariner/config.d/50-certificate.toml``,
-so Mariner's page uses its own certificate again and browsers warn about it
-once more. If the router forwards a port to this computer for Mariner, remove
+so Meepearl's page uses its own certificate again and browsers warn about it
+once more. If the router forwards a port to this computer for Meepearl, remove
 that rule yourself. Add ``--dry-run`` to either command to see what it would do,
 without doing it. See :ref:`A firewall for the Internet` and :ref:`A certificate
 from Let's Encrypt`.
@@ -157,7 +157,7 @@ the printer no longer sees the drive. To remove the package:
 ``apt remove`` takes the package's own files away: the program in
 ``/opt/venvs/mariner3d``, the commands ``mariner`` and ``mariner3d-setup-pi``,
 the units and the ``polkit`` rule. It also takes away the table of the firewall
-if one is loaded. It keeps your settings and everything Mariner and the script
+if one is loaded. It keeps your settings and everything Meepearl and the script
 made. To remove those as well, purge:
 
 .. warning::
@@ -183,7 +183,7 @@ What a purge removes
    * - ``/etc/mariner/config.d/50-certificate.toml``
      - What the certificate part set.
    * - ``/etc/mariner/tls``
-     - The certificate and its key, the copy Mariner reads.
+     - The certificate and its key, the copy Meepearl reads.
    * - ``/etc/mariner3d-acme``
      - The login and password of the DNS provider, and the settings of the
        renewal.
@@ -206,7 +206,7 @@ What stays after a purge
        changed from the page. A later installation finds the password there,
        and the script does not ask for another.
    * - ``/var/cache/mariner``
-     - What Mariner can make again.
+     - What Meepearl can make again.
    * - ``/etc/mariner/config.d/``
      - Only when you wrote settings files of your own there. ``dpkg`` says that
        the folder is not empty, and leaves it with them.
@@ -292,13 +292,13 @@ mounted", that is fine.
    $ sudo rm /piusb.bin
    $ sudo rmdir /mnt/usb_share
 
-What Mariner kept
-~~~~~~~~~~~~~~~~~
+What Meepearl kept
+~~~~~~~~~~~~~~~~~~
 
 .. warning::
    ``/var/lib/mariner`` holds your password, your one-time code and your access
    keys. Deleting it deletes them, and the next installation starts with no
-   password. ``/var/cache/mariner`` holds only what Mariner can make again.
+   password. ``/var/cache/mariner`` holds only what Meepearl can make again.
 
 .. code-block:: console
 
@@ -318,7 +318,7 @@ settings through it:
    $ docker stop mariner
    $ docker rm mariner
 
-To remove Mariner and stop there, type these three commands and do not run it
+To remove Meepearl and stop there, type these three commands and do not run it
 again. The volume stays.
 
 .. warning::
@@ -333,5 +333,5 @@ again. The volume stays.
 With the RPM, install the newer file with the command of :ref:`Other systems`, and
 remove the package with ``sudo dnf remove mariner3d``. The firewall and
 certificate parts of the script are for Debian 13: on Rocky Linux, RHEL and
-AlmaLinux there is nothing to undo. A running Mariner is started again after an
+AlmaLinux there is nothing to undo. A running Meepearl is started again after an
 upgrade.

@@ -426,7 +426,7 @@ BASE = "/api/auth/passkeys"
 
 
 class _Keyed(_Setup):
-    """A Mariner with one access key kept, and the device that holds it."""
+    """A Meepearl with one access key kept, and the device that holds it."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -589,7 +589,7 @@ class StartTest(_Keyed):
             response = self._post(client, "/signin/start", {})
         said = self._refused(response, "passkeys_unavailable", 409)
         # The configuration is read once, at start.
-        expect("restart Mariner" in said["description"]).to_equal(True)
+        expect("restart Meepearl" in said["description"]).to_equal(True)
 
     def test_opened_at_an_address_it_is_not_here(self) -> None:
         client = self._from(LOCAL)
@@ -831,7 +831,7 @@ class FinishTest(_Keyed):
         with patch("mariner.config.get_public_name", return_value=None):
             response = self._finish_with(client, "not even an object")
         said = self._refused(response, "passkeys_unavailable", 409)
-        expect("restart Mariner" in said["description"]).to_equal(True)
+        expect("restart Meepearl" in said["description"]).to_equal(True)
 
     def test_opened_at_an_address_it_is_not_here_before_the_body_is_read(self) -> None:
         client = self._from(LOCAL)
@@ -1525,7 +1525,7 @@ class OnlyFromInternetRouteTest(_Keyed):
         client = self._signed_in(host="localhost")
         with patch("mariner.config.get_public_name", return_value=None):
             said = self._refused(self._only(client, True), "passkeys_unavailable", 409)
-        expect("restart Mariner" in said["description"]).to_equal(True)
+        expect("restart Meepearl" in said["description"]).to_equal(True)
         expect(passkeys.only_from_internet()).to_equal(False)
 
     def test_it_is_turned_off_all_the_same_without_a_public_name(self) -> None:
@@ -1613,7 +1613,7 @@ class OnlyFromInternetRouteTest(_Keyed):
                 response = self._login(INTERNET)
                 body = self._refused(response, "passkeys_only", 403)
                 expect(body["description"]).to_equal(
-                    "From the Internet, you can sign in to Mariner only with an "
+                    "From the Internet, you can sign in to Meepearl only with an "
                     "access key. Use one, or sign in from the local network."
                 )
 

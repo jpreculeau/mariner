@@ -1,6 +1,6 @@
 """Print task history backing SDCP commands 320 and 321.
 
-Mariner itself keeps no record of past prints, so the provider observes them:
+Meepearl itself keeps no record of past prints, so the provider observes them:
 a task opens when a print starts and closes when the printer goes idle. The
 store is persisted as JSON so history survives a restart, and bounded so it
 cannot grow without limit.
@@ -49,7 +49,7 @@ def default_path() -> Path:
 
 # In a task's ``extra``: when it was last seen printing (seconds since 1970).
 SEEN_AT: str = "seen_at"
-# And when Mariner told the printer to stop it. The print is over then,
+# And when Meepearl told the printer to stop it. The print is over then,
 # unless it is still seen printing after this many seconds: the plate has to
 # go up first.
 STOP_ASKED_AT: str = "stop_asked_at"
@@ -129,7 +129,7 @@ class HistoryStore:
     # Newest first, matching the ordered list command 320 expects.
     _tasks: List[TaskRecord]
     # When a task was last closed here, which may be long after it ended;
-    # 0 since Mariner started.
+    # 0 since Meepearl started.
     last_closed_at: int
 
     def __init__(self, path: Path, limit: int = 50) -> None:
@@ -574,7 +574,7 @@ class PrintRecorder:
         self._idle_since: Optional[float] = None
         # Whether the printer itself said, since then, that it prints nothing.
         self._rest_told = False
-        # When the printer was last seen printing; None since Mariner started.
+        # When the printer was last seen printing; None since Meepearl started.
         self._printing_seen: Optional[float] = None
         # When a status was last recorded, whatever it said.
         self.observed_at: Optional[float] = None
@@ -656,7 +656,7 @@ class PrintRecorder:
             self._rest_told = self._rest_told or rest_told
 
             # Close only on several idle observations spread over enough
-            # time. Mariner cannot see the difference between a finished
+            # time. Meepearl cannot see the difference between a finished
             # print and one cancelled on the printer, so it infers it from
             # the layers reached.
             if self._idle_since is None:
@@ -678,7 +678,7 @@ class PrintRecorder:
             return time.monotonic() - self._printing_seen
 
     def print_started(self) -> None:
-        """Mariner has started a print: whatever task is open was another."""
+        """Meepearl has started a print: whatever task is open was another."""
         with self._lock:
             two_polls = 2 * config.get_sdcp_poll_interval_secs()
             now = time.monotonic()
@@ -688,7 +688,7 @@ class PrintRecorder:
             self._reset_idle()
 
     def stop_asked(self) -> None:
-        """The printer has taken Mariner's command to stop the print."""
+        """The printer has taken Meepearl's command to stop the print."""
         with self._lock:
             if self._idle_since is None:
                 self.store.stop_asked()

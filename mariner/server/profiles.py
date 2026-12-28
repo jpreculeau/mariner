@@ -175,7 +175,7 @@ def in_order(found: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 @lru_cache(maxsize=None)
 def shipped() -> List[Dict[str, Any]]:
-    """Those that come with Mariner."""
+    """Those that come with Meepearl."""
     return in_order(read(path.read_bytes()) for path in _SHIPPED.glob("*.toml"))
 
 

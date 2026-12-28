@@ -77,7 +77,7 @@ class ThermometerTest(TestCase):
             clock.tick(30)
             self._look((5.0, "°C"))
             expect(self._noted()).to_equal((21.0, 22.0, "°C"))
-            # Nor once Mariner was restarted meanwhile.
+            # Nor once Meepearl was restarted meanwhile.
             self.store.finish_task(TaskStatus.OTHER)
             self.store.start_task("other.ctb", 100)
             self.store.update_progress("other.ctb", 5, 100)

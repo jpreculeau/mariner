@@ -450,7 +450,7 @@ class EquipmentTest(TestCase):
     def test_switching_the_heater_off_does_not_switch_the_fan_on(self) -> None:
         self.clock.tick(heating.SETTLING_SECS)
         self._look()
-        # On by hand in Home Assistant: not in use as far as Mariner goes.
+        # On by hand in Home Assistant: not in use as far as Meepearl goes.
         self.there.states[HEATER] = {"state": "on"}
         self.there.states[FAN] = {"state": "on"}
         self._switch("fan", False, confirmed=True)

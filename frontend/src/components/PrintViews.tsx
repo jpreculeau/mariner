@@ -10,7 +10,7 @@ import { remember, remembered } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
 const CHOSEN = "mariner.printView";
-// Mariner rests after a layer it drew: this is about as long.
+// Meepearl rests after a layer it drew: this is about as long.
 const ASK_AGAIN_MS = 3000;
 
 interface PrintViewsProps {

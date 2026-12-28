@@ -55,16 +55,16 @@ DEFAULT_IN_WORDS: Dict[Setting, Tuple[str, str]] = {
     (
         "https",
         "certificate",
-    ): ("not set", "None: Mariner makes a certificate of its own"),
+    ): ("not set", "None: Meepearl makes a certificate of its own"),
     ("https", "key"): ("not set", "None: goes with certificate"),
     ("printer", "address"): ("not set", "empty: only a network link has one"),
-    ("internet", "public_name"): ("not set", "None: Mariner has no name of its own"),
+    ("internet", "public_name"): ("not set", "None: Meepearl has no name of its own"),
     (
         "sdcp",
         "machine_name",
     ): (
-        "the printer's name, or Mariner",
-        "computed: the getter falls back on printer display_name, then Mariner",
+        "the printer's name, or Meepearl",
+        "computed: the getter falls back on printer display_name, then Meepearl",
     ),
     (
         "sdcp",
@@ -117,7 +117,7 @@ DEFAULT_IN_WORDS_FR: Dict[Setting, str] = {
     ("https", "certificate"): "non défini",
     ("https", "key"): "non défini",
     ("internet", "public_name"): "non défini",
-    ("sdcp", "machine_name"): "le nom de l'imprimante, ou Mariner",
+    ("sdcp", "machine_name"): "le nom de l'imprimante, ou Meepearl",
     ("sdcp", "firmware_version"): "vide\u00a0: lue sur l'imprimante",
     ("sdcp", "resolution"): "vide\u00a0: tirée d'un fichier tranché",
     ("sdcp", "xyz_size"): "vide\u00a0: tiré d'un fichier tranché",
@@ -675,7 +675,7 @@ class DefaultsTest(TestCase):
         defaults = _defaults(_all_settings(COLLECTED))
         for setting in DEFAULT_IN_WORDS:
             expect((setting, setting in defaults)).to_equal((setting, True))
-            expect((setting, defaults[setting] in (None, "", "Mariner"))).to_equal(
+            expect((setting, defaults[setting] in (None, "", "Meepearl"))).to_equal(
                 (setting, True)
             )
         # and what is a value is not said in words
@@ -689,7 +689,7 @@ class PageChecks:
 
     path = PAGE
     header = "Setting"
-    shipped_says = "The file Mariner installs sets"
+    shipped_says = "The file Meepearl installs sets"
 
     def in_words(self, setting: Setting) -> str:
         return DEFAULT_IN_WORDS[setting][0]
@@ -803,7 +803,7 @@ class PageTest(PageChecks, TestCase):
             expect((word, word in flat)).to_equal((word, True))
 
     def test_no_page_advises_a_port_under_1024(self) -> None:
-        # Mariner is given no right to listen below 1024: it stops, code 75.
+        # Meepearl is given no right to listen below 1024: it stops, code 75.
         for page in sorted((ROOT / "docs").glob("**/*.rst")):
             ports = re.findall(r"^\s*port = (\d+)", page.read_text(), re.MULTILINE)
             expect((page.name, [one for one in ports if int(one) < 1024])).to_equal(
@@ -846,7 +846,7 @@ class PageTest(PageChecks, TestCase):
 class FrenchPageTest(PageChecks, TestCase):
     path = PAGE_FR
     header = "Réglage"
-    shipped_says = "Le fichier qu'installe Mariner règle"
+    shipped_says = "Le fichier qu'installe Meepearl règle"
 
     def in_words(self, setting: Setting) -> str:
         return DEFAULT_IN_WORDS_FR[setting]

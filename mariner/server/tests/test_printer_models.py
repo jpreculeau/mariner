@@ -140,7 +140,7 @@ class PrinterModelsTest(TestCase):
             status, told = self._add(other)
             expect((status, told["code"])).to_equal((409, "profile_exists"))
         expect(self._added()).to_equal(["One"])
-        # One that comes with Mariner is not kept a second time.
+        # One that comes with Meepearl is not kept a second time.
         expect(self._add(profiles.shipped()[0])[0]).to_equal(200)
         expect(self._added()).to_equal(["One"])
 
@@ -169,7 +169,7 @@ class PrinterModelsTest(TestCase):
         expect(one in told["profiles"]).to_equal(False)
         expect(one in profiles.shipped()).to_equal(True)
         expect(config.get_printer_profile()).to_equal(mine)
-        # Removed, or changed back, it is the one that comes with Mariner.
+        # Removed, or changed back, it is the one that comes with Meepearl.
         told = self._remove(one["brand"], one["model"])[1]
         expect((told["added"], one in told["profiles"])).to_equal(([], True))
         expect(config.get_printer_profile()).to_equal(one)

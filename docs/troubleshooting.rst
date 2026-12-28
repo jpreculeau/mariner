@@ -4,9 +4,9 @@ Troubleshooting
 Common Issues
 -------------
 
-.. rubric:: Mariner is not running after installation
+.. rubric:: Meepearl is not running after installation
 
-A new installation of the package does not start Mariner: it starts once its
+A new installation of the package does not start Meepearl: it starts once its
 password is chosen. ``systemctl status mariner3d`` shows it ``inactive`` and
 ``disabled``, and nothing answers at port 5443 (or 5000), until ``sudo
 mariner3d-setup-pi`` has asked for the password. The installation ends with
@@ -14,13 +14,13 @@ the command to run; if you already ran the script for the drive and the serial
 port, ``sudo mariner3d-setup-pi --only password`` does the rest. The password
 is typed at a terminal: run the command in one (over SSH, an ordinary session
 is one; when the command is given to ``ssh``, add ``-t``). An upgrade is
-different: a Mariner that was running is started again, and one that was
+different: a Meepearl that was running is started again, and one that was
 stopped stays stopped. After an upgrade, the installation says how to choose
 a password when none was chosen yet (``sudo mariner set-password``).
 
 .. rubric:: Slow WiFi
 
-If uploading or accessing mariner is too slow, the following might help:
+If uploading or accessing Meepearl is too slow, the following might help:
 
 * If you are powering your Raspberry Pi from a 5V pin on the printer's
   mainboard, try using an external power supply or a buck converter from the
@@ -64,22 +64,22 @@ If you are seeing this on the logs for the ``mariner3d`` service on
 ``journalctl``, this means your serial port is not setup properly. Please refer
 to the :ref:`Setting up the serial port` section of the installation guide.
 
-.. rubric:: Mariner does not start: a port is in use
+.. rubric:: Meepearl does not start: a port is in use
 
-When another program already uses a port Mariner needs (the one under
+When another program already uses a port Meepearl needs (the one under
 ``[http]``, and the one under ``[https]`` where the page is served over
-HTTPS), Mariner stops at once and the service is left stopped: a port in
+HTTPS), Meepearl stops at once and the service is left stopped: a port in
 use does not free itself by starting again. ``systemctl status mariner3d``
 shows it as ``failed``, and its log (``journalctl -u mariner3d``) has a line
-beginning "Mariner cannot listen on" that names the port.
+beginning "Meepearl cannot listen on" that names the port.
 
 To see which program holds the port, run ``sudo ss -ltnp`` and look for the
 port's number in the list. Once that program is stopped, or the port of
-Mariner is changed under ``[http]`` or ``[https]`` in
-``/etc/mariner/config.toml``, start Mariner again with
+Meepearl is changed under ``[http]`` or ``[https]`` in
+``/etc/mariner/config.toml``, start Meepearl again with
 ``sudo systemctl restart mariner3d``.
 
-The same line, with "needs rights Mariner is not given" in it, is written
+The same line, with "needs rights Meepearl is not given" in it, is written
 when the port set is under 1024: choose 1024 or above.
 
 .. rubric:: A line says a settings file "is not read"
@@ -87,19 +87,19 @@ when the port set is under 1024: choose 1024 or above.
 A line of the log at start (``journalctl -u mariner3d``), beginning
 "Configuration:", or printed before the output of a ``mariner`` command, such
 as "/etc/mariner/config.d/10-name.toml is not read: it does not belong to
-root", names a file of ``/etc/mariner/config.d`` that was passed over; Mariner
+root", names a file of ``/etc/mariner/config.d`` that was passed over; Meepearl
 started with the rest. Look with ``ls -l /etc/mariner/config.d``: the folder
 and each file must belong to root and no other account may write to them
 (mode ``644`` for a file, ``755`` for the folder), a file must be a regular
 file and not a link, and its text must be valid TOML. Put it right, then
-start Mariner again with ``sudo systemctl restart mariner3d``.
+start Meepearl again with ``sudo systemctl restart mariner3d``.
 
 File Names
 ----------
 
 .. rubric:: An upload is refused with error 400
 
-Mariner stores a file under the name it was given, so that the same name
+Meepearl stores a file under the name it was given, so that the same name
 works for listing, printing and deleting. Spaces, accents, parentheses and
 non-Latin characters are all kept; only the whitespace around the name is
 removed. Names it cannot use safely are refused instead of being rewritten:
@@ -122,8 +122,8 @@ interface, from UVtools and from a slicer. It cannot be printed under that
 name: give it another one with **Rename or move**, in the window of the file.
 
 An upload is also refused with error 400 when the file is not in a format
-Mariner can print, when a folder already has that name, or when the name is
-one Mariner keeps for transfers in progress (``.upload-<random>.part`` and
+Meepearl can print, when a folder already has that name, or when the name is
+one Meepearl keeps for transfers in progress (``.upload-<random>.part`` and
 ``.sdcp_uploads``, in upper or lower case).
 
 .. rubric:: Replacing a file
@@ -134,36 +134,36 @@ list does not show, and moved into place once complete. An interrupted upload
 therefore leaves the previous file intact. Files sent from a slicer over SDCP
 are assembled the same way, in a ``.sdcp_uploads`` folder that the file lists
 do not show either. Anything of the kind left behind by a power cut is
-removed the next time Mariner starts.
+removed the next time Meepearl starts.
 
 .. rubric:: A file cannot be replaced or deleted (error 409)
 
-The printer reads its file layer by layer for the whole print. Mariner
+The printer reads its file layer by layer for the whole print. Meepearl
 therefore changes an existing file only when the printer confirms it is not
 reading it, and refuses in five cases, in the web interface, from UVtools
 and from a slicer sending over the network alike:
 
 * **The file is being printed** (the print is starting, running or paused).
   The same goes for a folder that contains it, which slicers can delete. This
-  holds however the print was started: from Mariner, from a slicer or from
+  holds however the print was started: from Meepearl, from a slicer or from
   the printer's own screen. Wait for the print to finish, or cancel it.
 
-* **A print of the file was started through Mariner a moment ago.** For a
+* **A print of the file was started through Meepearl a moment ago.** For a
   few seconds after being told to print, the printer still reports that it
-  is idle, so Mariner protects the file itself for half a minute, or until
+  is idle, so Meepearl protects the file itself for half a minute, or until
   the printer reports the print. Cancelling the print during that time does
   not lift the protection: nothing the printer says then tells a print that
   was stopped from one that is about to begin. Try again half a minute
   later.
 
-* **A print is running from a file Mariner could not identify**, for example
-  one started from the printer's own screen under a name Mariner does not
+* **A print is running from a file Meepearl could not identify**, for example
+  one started from the printer's own screen under a name Meepearl does not
   find. Every existing file is then left alone until that print is over.
 
-* **Mariner could not get a clear answer from the printer.** The printer
+* **Meepearl could not get a clear answer from the printer.** The printer
   sent something that says nothing about a print, which happens now and
   then on a busy serial line, or the line failed while it was being read,
-  or Mariner could not use the serial port at all. Try again in a moment;
+  or Meepearl could not use the serial port at all. Try again in a moment;
   if it lasts, see `Other Issues`_.
 
 * **The printer is not answering at all**: it was asked and nothing came
@@ -180,15 +180,15 @@ A printer that is switched off cannot say that it is not printing, so the
 last refusal above also applies when the printer is off on purpose. That
 refusal, and no other, can be lifted:
 
-* In the **web interface**, Mariner shows *Printer not answering* and offers
+* In the **web interface**, Meepearl shows *Printer not answering* and offers
   *Delete anyway* (or *Replace anyway*). Confirm only if the printer really is
   switched off. A printer that is printing with its cable unplugged looks
-  exactly the same to Mariner, and its print would be ruined. The question is
+  exactly the same to Meepearl, and its print would be ruined. The question is
   asked each time, unless the setting *Do not ask when the printer does not
-  answer* is on: Mariner then replaces or deletes without asking.
+  answer* is on: Meepearl then replaces or deletes without asking.
 
 * A client of the **web API** repeats the request with
-  ``ignore_unreachable_printer=1``. Mariner then asks the printer again
+  ``ignore_unreachable_printer=1``. Meepearl then asks the printer again
   and goes ahead only if it stays silent. With the setting *Do not ask when
   the printer does not answer* on, the first request already goes ahead
   when the printer stays silent.
@@ -215,14 +215,14 @@ being uploaded into that folder through another interface at that moment.
 .. note::
 
    This protection is only as good as the serial link. A print started
-   through Mariner protects its file at once; one started from the printer's
-   own screen is noticed within about a second. Mariner cannot protect a file
+   through Meepearl protects its file at once; one started from the printer's
+   own screen is noticed within about a second. Meepearl cannot protect a file
    from being changed by other means, such as another computer writing to the
    same storage.
 
 .. rubric:: A transfer from a slicer is refused or disappears
 
-Slicers send a file over the network (SDCP) in pieces. Mariner keeps the
+Slicers send a file over the network (SDCP) in pieces. Meepearl keeps the
 pieces of each transfer apart by the address of the computer that sends them
 and by the transfer id the slicer chose:
 
@@ -242,9 +242,9 @@ told apart: the second one to start takes over, and pieces still arriving
 from the first can end up in its file. Slicers that ask for the checksum to be verified
 are protected: the file is then refused.
 
-.. rubric:: Mariner answers "Name Not Allowed" (error 403, ``host_not_allowed``)
+.. rubric:: Meepearl answers "Name Not Allowed" (error 403, ``host_not_allowed``)
 
-Mariner answers to its IP address and to names of the kind used on a local
+Meepearl answers to its IP address and to names of the kind used on a local
 network: a single word such as ``mariner``, the name of the computer it
 runs on, or a name ending in ``.local``, ``.lan``, ``.home``,
 ``.home.arpa``, ``.internal`` or ``.localdomain``. (This is custom, not
@@ -252,14 +252,14 @@ law: no ordinary web site can own a single word or a name with one of these
 endings today.) If you reach it under
 another name, one your router gives (``mariner.fritz.box``), one of a VPN
 (Tailscale's ``.ts.net``) or of your own domain, add that name, without a
-port, under ``[http]`` in ``/etc/mariner/config.toml`` and restart Mariner:
+port, under ``[http]`` in ``/etc/mariner/config.toml`` and restart Meepearl:
 
 .. code-block:: toml
 
    [http]
    allowed_hosts = ["printer.example.org"]
 
-The check is there because nothing in Mariner asks who is using it. Without
+The check is there because nothing in Meepearl asks who is using it. Without
 it, a web site could point a name of its own at the address of your printer
 and have your browser read and drive it. So add a name only if it is one
 you, your router or your VPN gave the printer; if you landed on this error
@@ -267,18 +267,18 @@ from a link and do not know the name, leave the setting alone.
 
 .. rubric:: A request is refused as coming from another site (error 403, ``cross_site_request``)
 
-For this refusal, the one before and the one after, Mariner's log says who was refused
+For this refusal, the one before and the one after, Meepearl's log says who was refused
 and what the request said of itself (``journalctl -u mariner3d``), once a
 minute at most for the same client and reason.
 
-When a browser says which page a request comes from, Mariner serves only
-its own pages' requests. A bookmark, a typed address and a link to Mariner
+When a browser says which page a request comes from, Meepearl serves only
+its own pages' requests. A bookmark, a typed address and a link to Meepearl
 all work. Slicers and scripts say nothing of a page and are served. A
-script that sends an ``Origin`` or ``Referer`` header must send Mariner's
+script that sends an ``Origin`` or ``Referer`` header must send Meepearl's
 own address in it, or none.
 
 Behind a relay such as nginx, every request of the page is refused, so that
-it shows no files and no printer, when the relay asks Mariner under another
+it shows no files and no printer, when the relay asks Meepearl under another
 name or port than the browser used. Have the relay pass the name on as it
 came (``proxy_set_header Host $http_host;``), or give the address the
 browser shows, whole, under ``[http]`` in ``/etc/mariner/config.toml``:
@@ -288,12 +288,12 @@ browser shows, whole, under ``[http]`` in ``/etc/mariner/config.toml``:
    [http]
    allowed_origins = ["https://printer.example.org"]
 
-A name in ``allowed_hosts`` is one Mariner may be asked for. It does not
-make a page served under that name one of Mariner's: on the same computer,
+A name in ``allowed_hosts`` is one Meepearl may be asked for. It does not
+make a page served under that name one of Meepearl's: on the same computer,
 another port is another program.
 
-Mariner is not shown inside another page, a dashboard for instance: a page able
-to do that could lay its own buttons over Mariner's.
+Meepearl is not shown inside another page, a dashboard for instance: a page able
+to do that could lay its own buttons over Meepearl's.
 
 .. rubric:: A slicer address is refused to a browser or a script (error 403, ``browser_not_served``)
 
@@ -316,8 +316,8 @@ switch these addresses off (``[uvtools] enabled = false``).
 
 .. rubric:: An action answers "Page Out Of Date" (error 400, ``token_refused``)
 
-The page was open when Mariner restarted, or the browser ended its
-session. The page normally notices, asks Mariner for a new token and sends
+The page was open when Meepearl restarted, or the browser ended its
+session. The page normally notices, asks Meepearl for a new token and sends
 its request again without a word. If you do see this message, reload the
 page. A script has no page: it asks ``/api/csrf_token`` for a token first,
 and sends it in the ``X-CSRFToken`` header with the cookie that came with
@@ -327,14 +327,14 @@ it.
 
 Only the addresses files are sent to (``/api/upload_file`` and
 ``/uvtools/upload/``) take 512 KB or more, or data of no size said
-beforehand. Nothing Mariner's page or a slicer sends elsewhere comes near
+beforehand. Nothing Meepearl's page or a slicer sends elsewhere comes near
 that size. A script that sends even a small request in pieces
 (``Transfer-Encoding: chunked``) to another address is refused too: have it
 say the length.
 
 .. rubric:: An upload stops without an answer
 
-Mariner closes a connection on which nothing has moved for a minute to a
+Meepearl closes a connection on which nothing has moved for a minute to a
 minute and a half: there are only so many, and one that hangs keeps others
 out. A phone that goes to sleep or changes network in the middle of an
 upload loses it; send the file again.
@@ -343,23 +343,23 @@ upload loses it; send the file again.
 
 Files can be 2048 MB at most, from the web page and from slicers. To accept
 larger ones, set ``max_upload_size_mb`` under ``[http]`` in
-``/etc/mariner/config.toml`` and restart Mariner. The answer comes from the
+``/etc/mariner/config.toml`` and restart Meepearl. The answer comes from the
 web server itself, as plain text.
 
 .. rubric:: A file is refused for want of room (error 507, ``upload_not_stored``)
 
 While it arrives, a file is kept in ``/var/tmp``, on the drive of the
-computer Mariner runs on, which must have room for it: twice its size for a
+computer Meepearl runs on, which must have room for it: twice its size for a
 file sent from the web page, its size for one sent through UVtools, and 64 MB
-that Mariner leaves free for the system. Where files are kept on that same
-drive, which is not how Mariner is installed, the file itself counts once
+that Meepearl leaves free for the system. Where files are kept on that same
+drive, which is not how Meepearl is installed, the file itself counts once
 more. A file that says how large it is,
-as the web page and slicers do, is refused before Mariner takes any of it
+as the web page and slicers do, is refused before Meepearl takes any of it
 in when that room is not there. Room is measured when a file starts to
 arrive: of several sent at once, or of one that does not say how large it
 is, one may still find the drive full on the way, and its connection is
 then closed without an answer. Free some room, or set another place on a drive as
-``spool_directory`` under ``[http]``. If that place cannot be used, Mariner
+``spool_directory`` under ``[http]``. If that place cannot be used, Meepearl
 says so in the logs at start and falls back on ``/tmp``; where ``/tmp`` is
 held in memory there is little room in it.
 
@@ -371,7 +371,7 @@ drive, where files are stored, had no room for it.
 Folders can be nested 16 deep. Make the folder higher up.
 
 Folders nested deeper, put on the drive by other means, are left as they
-are. Below 64 levels Mariner no longer looks into them: files there are not
+are. Below 64 levels Meepearl no longer looks into them: files there are not
 read ahead of time at start, and a folder holding such a chain cannot be
 deleted from a slicer.
 
@@ -379,7 +379,7 @@ deleted from a slicer.
 
 .. rubric:: A file is listed but cannot be printed
 
-Mariner reads each file before the web page offers to print it. A file it
+Meepearl reads each file before the web page offers to print it. A file it
 cannot make sense of stays in the list without the print action, so that it
 can still be deleted. The usual
 cause is a transfer that stopped part of the way: the start of the file is
@@ -387,7 +387,7 @@ there, the last layers are not, and the print would stop midway. Send the
 file again from the slicer.
 
 The other causes are a file damaged on the drive, and a file made by a
-slicer version whose format Mariner does not know yet. The reason is in the
+slicer version whose format Meepearl does not know yet. The reason is in the
 logs, at the end of a line holding ``Could not read``, written when the
 file is first read:
 
@@ -396,7 +396,7 @@ file is first read:
    $ sudo journalctl -u mariner3d.service | grep "Could not read .*: "
 
 The line is written once for each version of the file. If it is no longer in
-the logs, restart Mariner or send the file again.
+the logs, restart Meepearl or send the file again.
 
 The check is the web page's: a print asked for by other means, from a slicer
 or the printer's own screen, is started as before.
@@ -413,15 +413,15 @@ Printing
 
 .. rubric:: A print cannot be started (error 409)
 
-Mariner does not start a print while the printer reports one that is
+Meepearl does not start a print while the printer reports one that is
 starting, running or paused. Wait for it to finish, or cancel it first. The
 web API answers 409 with the code ``print_in_progress``.
 
-The same goes for the half minute after a print was started through Mariner,
+The same goes for the half minute after a print was started through Meepearl,
 until the printer reports that print, which also stops a double click from
 starting two. There is nothing to cancel then: try again half a minute
 later. That also applies when the printer turned the first print down after
-selecting its file, since Mariner cannot tell that apart from a print that
+selecting its file, since Meepearl cannot tell that apart from a print that
 is about to begin. The web API answers 409 with the code
 ``print_just_started``.
 
@@ -445,7 +445,7 @@ stops again, look at the log (see `Other Issues`_).
 
 .. rubric:: The home page shows progress but no layer count
 
-When a print was started from the printer's own screen with a file Mariner
+When a print was started from the printer's own screen with a file Meepearl
 cannot find or cannot read, the home page still shows the state and a
 progress figure worked out from how much of the file the printer has read.
 Layer numbers and the remaining time need the file itself, so they are left
@@ -458,28 +458,28 @@ See :ref:`Access keys` for how they work.
 
 .. rubric:: The button "Use an access key" is not shown
 
-The button shows only when a password is chosen, Mariner keeps at least one
-access key, the page is open at Mariner's public name, and the browser can
+The button shows only when a password is chosen, Meepearl keeps at least one
+access key, the page is open at Meepearl's public name, and the browser can
 sign in with a key. Check each:
 
-* **No key is kept yet**, or Mariner could not use its record of keys.
+* **No key is kept yet**, or Meepearl could not use its record of keys.
   Sign in with the password and look under **Settings**, **Access**, **Access keys**.
   If the list says "No access key yet." although you added keys, see "When
-  Mariner cannot use its record of keys" in :ref:`Access keys`.
+  Meepearl cannot use its record of keys" in :ref:`Access keys`.
 * **The page is open at another address** than the public name
   (``public_name`` under ``[internet]``), an IP address for instance. Open
   the page at the public name. Where the router listens on another port
   than 443, the address has it in (``public_port``). Behind a relay, the
-  relay has to pass the public name on to Mariner (see :doc:`internet`).
+  relay has to pass the public name on to Meepearl (see :doc:`internet`).
 * **The browser cannot**: use another one.
 
 Where only access keys are accepted (see the next entry), the sign-in screen
 says which of these it is: "No access key can be used now: sign in from the
-local network.", "Open Mariner at its public name to sign in with an access
+local network.", "Open Meepearl at its public name to sign in with an access
 key, or sign in from the local network." or "This browser cannot use access
 keys: use another browser, or sign in from the local network."
 
-.. rubric:: "From the Internet, you can sign in to Mariner only with an access key." (error 403, ``passkeys_only``)
+.. rubric:: "From the Internet, you can sign in to Meepearl only with an access key." (error 403, ``passkeys_only``)
 
 "Only access keys from the Internet" is on: the password and the one-time
 code are refused from the Internet. Sign in with an access key, or from the
@@ -487,22 +487,22 @@ local network with the password. To have the password from outside again,
 sign in from the local network and turn the setting off, under **Settings**, **Access**,
 **Access keys**.
 Only if there is no way left to sign in, ``sudo mariner reset-passkeys`` on
-the computer Mariner runs on turns it off and removes every key. That lowers
+the computer Meepearl runs on turns it off and removes every key. That lowers
 the protection and is rarely the only way out: from home, the password still
 works, and the way to go on after a lost phone is in :ref:`Lost phone`.
 
 .. rubric:: "This access key was not accepted." (error 401, ``passkey_refused``)
 
-Mariner says the same whatever the reason; the log gives it
+Meepearl says the same whatever the reason; the log gives it
 (``journalctl -u mariner3d``). The usual ones: the key was removed from
-Mariner's list, it is for another Mariner, or the page is open at a port
-that is neither ``public_port`` nor the one Mariner serves HTTPS on (see
+Meepearl's list, it is for another Meepearl, or the page is open at a port
+that is neither ``public_port`` nor the one Meepearl serves HTTPS on (see
 :doc:`internet`). Sign in another way, look at
 the list under **Settings**, **Access**, **Access keys**, and add the key again if it is
 not there. The page adds a sentence to every such refusal, whatever the
-reason: "If this device holds no access key for this Mariner, use the
+reason: "If this device holds no access key for this Meepearl, use the
 password or another device." where the password serves, and "If this device
-holds no access key for this Mariner, use another device, or sign in from
+holds no access key for this Meepearl, use another device, or sign in from
 the local network." where it does not. It is a hint, not the diagnosis.
 
 "This sign-in took too long, or was already used. Start again." (error 409,
@@ -521,17 +521,17 @@ another way, remove it in Settings and register it again." (error 401,
 
 Under **Settings**, **Access**, **Access keys**, the page says why:
 
-* "Adding an access key needs a public name for Mariner, with a certificate that
+* "Adding an access key needs a public name for Meepearl, with a certificate that
   browsers accept. One command sets both up." Type the name: the page writes the
   command (see :ref:`A certificate from Let's Encrypt`). If you already have a
   certificate for a name, set ``public_name`` in ``config.toml`` yourself and
-  restart Mariner.
+  restart Meepearl.
 * Under **What is ready**, a certificate that browsers do not accept, or that should
   have been renewed: run the command the page writes, with the same DNS provider as
   the first time.
 * Under **What is ready**, a name that "leads nowhere yet" or "leads elsewhere than to
   this computer": in the DNS of your home, make it lead to the address the page
-  gives. Where the router sends the name on to Mariner from the Internet, "elsewhere"
+  gives. Where the router sends the name on to Meepearl from the Internet, "elsewhere"
   is as it should be.
 * "To add an access key, open this page at" followed by an address, which is
   a link: open the page there, then come back. The address has the port in it
@@ -545,16 +545,16 @@ Under **Settings**, **Access**, **Access keys**, the page says why:
 After pressing **Add an access key**, "Cancelled, refused by the browser, or
 the device took too long. If the browser showed a certificate warning for
 this page, access keys cannot be made here." means that you cancelled, or
-the browser refused, or the device was too slow. If the browser warned about the certificate, give Mariner
+the browser refused, or the device was too slow. If the browser warned about the certificate, give Meepearl
 a certificate for its public name (see :doc:`https`). Also:
 
-* "This device already holds an access key for Mariner." It is in the list
+* "This device already holds an access key for Meepearl." It is in the list
   already. To make a new one on this device, remove the old one from the
   list first.
 * "The device did not check who was there (a finger, a face or its code). Use
   one that does, or set up its lock." The device has no lock set up, or is
   an old security key without one.
-* "This device makes a kind of key Mariner does not take. Try another
+* "This device makes a kind of key Meepearl does not take. Try another
   device."
 * "You have 10 access keys, the most allowed. Remove one to add another."
 * "This access key is no longer being made: it took more than 3 minutes, or something
@@ -567,43 +567,43 @@ The address under "To add an access key, open this page at" is made of
 ``public_name`` and ``public_port`` (see :doc:`internet`). If the browser
 cannot reach it, check that ``public_port`` is the port the router really
 listens on. If the router passes the connection on to another port of
-Mariner's computer, the page still gives the router's port, which is the one
+Meepearl's computer, the page still gives the router's port, which is the one
 that works from outside. Some routers do not answer a computer of the house
 that calls the house's own public name: from home the address does not open
 even when it is right. Open it from outside the house instead (a phone on
 mobile data), sign in with the password and the one-time code (it has to be
 set up first, at home), and add the key there.
 
-When the browser made the key at an address that Mariner does not expect,
+When the browser made the key at an address that Meepearl does not expect,
 the page says "The access key was made at another address than the one
-Mariner expects: its public name, with the port set as public_port. Open the
-page at that address, or set public_port under [internet] in Mariner's
-configuration to the port the router listens on, restart Mariner, and start
+Meepearl expects: its public name, with the port set as public_port. Open the
+page at that address, or set public_port under [internet] in Meepearl's
+configuration to the port the router listens on, restart Meepearl, and start
 again." The usual reason is that port: see :doc:`internet`.
-The page then gives the address Mariner expects, as a link. If it does not
-open, the port is the reason: set ``public_port``, restart Mariner, and add
+The page then gives the address Meepearl expects, as a link. If it does not
+open, the port is the reason: set ``public_port``, restart Meepearl, and add
 the key again from the address you used.
 
 .. rubric:: "… was left alone: it belongs to another account." (or "… it is reached through a link.") from a terminal command
 
 Printed by ``mariner set-password``, ``set-code``, ``reset-password``,
 ``reset-code`` or ``reset-passkeys`` for the spare folder
-(``~/.mariner/state``, used by a Mariner run by hand only), when it is reached through a link or belongs to
+(``~/.mariner/state``, used by a Meepearl run by hand only), when it is reached through a link or belongs to
 another account. The command does not look into it or remove anything from it,
 and ends as failed (status 1, which matters only to scripts), even though
-everything else was done. Look in that folder. If Mariner's files are there
+everything else was done. Look in that folder. If Meepearl's files are there
 (``password``, ``one-time-code``, ``access-keys``, ``access-keys.unreadable``,
 ``access-keys-only``, ``session.key``, ``https-key.pem``,
 ``home_assistant.json``, ``cameras.json``, ``settings.json``), remove them by hand: they may hold a password or
 another secret. Other files there (``sign-ins``,
 ``signed-out.json``, ``sdcp_history.json``) do no harm and
-may be removed too. If it is a link you made to keep Mariner's things elsewhere, name the real folder under
-``[state]`` in ``config.toml`` instead: Mariner does not follow links.
+may be removed too. If it is a link you made to keep Meepearl's things elsewhere, name the real folder under
+``[state]`` in ``config.toml`` instead: Meepearl does not follow links.
 Otherwise remove the link itself, not what it leads to: ``rm`` followed
 by its name, with no ``/`` at the end (for instance
 ``rm /home/you/.mariner/state``). Where the command
 also says "Everything else was done: only that folder was not touched.",
-nothing more is needed. For the folder Mariner reads, the command says instead why its
+nothing more is needed. For the folder Meepearl reads, the command says instead why its
 page is shut and what to do. See :ref:`When a command leaves a folder alone`.
 
 .. rubric:: "Too many wrong one-time codes…" when signing in from the Internet (error 403, ``code_locked``)
@@ -637,10 +637,10 @@ only access keys sign in. Turn that off first, or add another key." While
 nobody could sign in from the Internet afterwards. Add another key first, or
 turn the setting off, then remove it.
 
-.. rubric:: "The computer Mariner runs on did not accept the command. Mariner may not have the right to stop or restart it." (error 503, ``host_command_refused``)
+.. rubric:: "The computer Meepearl runs on did not accept the command. Meepearl may not have the right to stop or restart it." (error 503, ``host_command_refused``)
 
 This appears when shutting down or restarting the computer from the page. On
-an installation from the package, the account Mariner runs under is given the
+an installation from the package, the account Meepearl runs under is given the
 right to stop and restart the computer by a rule of ``polkit``, so check that
 it is there and running:
 
@@ -650,7 +650,7 @@ it is there and running:
    $ ls /usr/share/polkit-1/rules.d/50-mariner3d.rules
 
 If ``polkit`` is not installed, install it (``sudo apt install polkitd``,
-``sudo dnf install polkit``) and try again. Where Mariner is started some
+``sudo dnf install polkit``) and try again. Where Meepearl is started some
 other way than by the package's service, its account has no such right: stop
 the computer from a terminal. From the Internet the buttons stay refused
 unless ``host_commands = true`` is set under ``[internet]``; see
@@ -692,7 +692,7 @@ output. The lines, and what to do:
 
 The set-up script makes a trial with Let's Encrypt's test service before the
 real certificate. If the trial did not work, nothing was put in place and
-Mariner keeps the certificate it had, and the settings of the renewal are put
+Meepearl keeps the certificate it had, and the settings of the renewal are put
 back as they were. Run the command again once the cause is dealt with: what
 was kept (lego) is not asked again. A login and a password that no trial has
 passed with yet are not kept when the trial fails: the command asks for them
@@ -709,7 +709,7 @@ changed anything, it says so, and nothing was changed.
 .. rubric:: "A connection is open from…"
 
 The whole message names an address, and says that the firewall would limit
-it to Mariner's page: new connections from there would be refused. There are
+it to Meepearl's page: new connections from there would be refused. There are
 three cases:
 
 - It is your own session from home, and it came by the IPv6 Internet address
@@ -724,7 +724,7 @@ three cases:
 .. rubric:: "Another firewall manager (…) is in charge on this computer"
 
 ufw is turned on, or firewalld is running. The script asks you to add
-Mariner's rule there instead: it does not put a second firewall beside it.
+Meepearl's rule there instead: it does not put a second firewall beside it.
 
 .. rubric:: "nftables is not installed"
 
@@ -756,7 +756,7 @@ not loaded." Without that timer no trial is made. If you had already kept a
 firewall, the script took it away before this step, and says so: "The firewall
 you had kept is off now: run this again to put it back." Running it again only
 starts a new trial: until you confirm it from a new session, no firewall of
-Mariner's protects this computer. If a timer of an earlier trial is in the way,
+Meepearl's protects this computer. If a timer of an earlier trial is in the way,
 the script gives the command to clear it:
 
 .. code-block:: shell-session
@@ -783,7 +783,7 @@ in ``/etc/mariner/config.toml``: each is an address or a network.
 .. rubric:: A program at home hangs or is refused when it uses the computer's name
 
 The program reached this computer by its IPv6 Internet address, which the
-firewall treats as the Internet: only Mariner's page answers there, and
+firewall treats as the Internet: only Meepearl's page answers there, and
 anything else is refused at once. Most programs then try the local address
 by themselves. For one that does not, use the local address (for instance
 ``ssh -4 pi@192.168.1.20``). Declare the home's IPv6 network under
@@ -802,13 +802,13 @@ moment (a drop in the past is not kept), and the free space.
 
 **Download the report** saves the same as a text file, in English whatever the
 language of the page, to attach when asking for help. It holds the version of
-Mariner; the model, the system and the kernel of the computer, and the version
+Meepearl; the model, the system and the kernel of the computer, and the version
 of Python; the serial port, its speed and how opening it went; what the
 printer was last seen doing and its firmware, when they are known; the free
 space; the last commands sent to the printer, with its answers; and the last
-problems Mariner noted.
+problems Meepearl noted.
 
-It never holds the password, a one-time code or an access key; the name Mariner
+It never holds the password, a one-time code or an access key; the name Meepearl
 has on the Internet, the name shown for the printer or the names allowed under
 ``[http]``; any address, the name of the computer or the folders of the files;
 or the name of a file: for a command, the report gives only the kind and the
@@ -818,7 +818,7 @@ that is known, and its length, as in ``ok ... (37 chars)``.
 
 The report is given on the local network alone: from the Internet it is
 refused (``local_network_only``). Reading it sends the printer nothing while
-Mariner knows that a print is on, or without a recent state of the printer.
+Meepearl knows that a print is on, or without a recent state of the printer.
 Where the report does not help, see :ref:`Other Issues` to ask on GitHub, and
 attach it.
 

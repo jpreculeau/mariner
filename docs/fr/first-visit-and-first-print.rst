@@ -1,7 +1,7 @@
 La première visite et la première impression
 ============================================
 
-À la fin de cette page, vous aurez ouvert la page de Mariner, vous serez connecté,
+À la fin de cette page, vous aurez ouvert la page de Meepearl, vous serez connecté,
 vous aurez vu que l'imprimante répond, vous aurez envoyé un fichier et lancé une
 impression : vous l'aurez lancée, suivie, mise en pause et arrêtée. Les commandes
 des pages précédentes ne servent pas ici : vous travaillez dans un navigateur.
@@ -22,7 +22,7 @@ place son adresse numérique, comme ``https://192.168.1.20:5443/``. La même
 adresse en ``http`` et avec le port 5000 renvoie le navigateur vers celle-ci.
 
 La première fois, le navigateur avertit que la connexion n'est pas privée, ou que
-le certificat n'est pas approuvé. C'est normal : Mariner fabrique son propre
+le certificat n'est pas approuvé. C'est normal : Meepearl fabrique son propre
 certificat, et la connexion est chiffrée malgré tout. La page :doc:`HTTPS <https>` explique comment continuer, à la section
 :ref:`L'avertissement du navigateur`, et comment faire pour que le navigateur
 cesse d'avertir.
@@ -33,7 +33,7 @@ quelque chose ne se passe pas comme prévu`_ à la fin de cette page.
 Se connecter
 ------------
 
-La page affiche **Connexion à Mariner**. Dans le champ **Mot de passe**, tapez le
+La page affiche **Connexion à Meepearl**. Dans le champ **Mot de passe**, tapez le
 mot de passe choisi dans le terminal, puis appuyez sur **Se connecter**. Un mot
 de passe qui n'est pas le bon reçoit pour réponse **Ce n'est pas le mot de passe.**,
 et vous pouvez le taper de nouveau.
@@ -61,23 +61,23 @@ téléphone et en haut sur un ordinateur, propose **Accueil**, **Fichiers**, **H
   :doc:`troubleshooting`.
 * **En cours** et **En pause** désignent une impression en cours.
 
-Si la page affiche **Mariner est injoignable**, le Raspberry Pi n'est pas allumé ou
+Si la page affiche **Meepearl est injoignable**, le Raspberry Pi n'est pas allumé ou
 n'est pas sur le réseau. La page réessaie toute seule, à quelques secondes d'intervalle.
 
 Chaque écran de la page, bouton par bouton, est décrit dans :doc:`la visite des
-écrans <screens>`. Ce guide est aussi dans Mariner : le point d'interrogation en haut de la
+écrans <screens>`. Ce guide est aussi dans Meepearl : le point d'interrogation en haut de la
 page l'ouvre là où vous êtes.
 
 Envoyer un fichier
 ------------------
 
-Appuyez sur **Fichiers** dans la navigation. La page liste les fichiers que Mariner
+Appuyez sur **Fichiers** dans la navigation. La page liste les fichiers que Meepearl
 garde, et affiche **Ce dossier est vide.** lorsqu'il n'y en a aucun. Pour envoyer un
 fichier, appuyez sur **Envoyer un fichier** et choisissez le fichier sur votre
 ordinateur, ou déposez un ou plusieurs fichiers sur la liste (**Déposez des
 fichiers ici pour les envoyer**). La page montre l'avancement de l'envoi.
 
-Mariner accepte quatre sortes de fichiers : ``.ctb``, ``.cbddlp``, ``.fdg`` et
+Meepearl accepte quatre sortes de fichiers : ``.ctb``, ``.cbddlp``, ``.fdg`` et
 ``.photon``. Une imprimante ne lit pourtant qu'une seule de ces sortes. Dans votre
 trancheur (le logiciel, comme ChiTuBox ou Lychee Slicer, qui découpe le modèle en
 couches), choisissez le modèle de votre imprimante : le trancheur produit alors la
@@ -132,17 +132,17 @@ Si quelque chose ne se passe pas comme prévu
   :doc:`errors` liste ces messages, avec ce qu'il faut faire pour chacun.
 * Pour une imprimante qui ne répond pas, un disque USB que l'imprimante ne voit pas,
   ou une impression qui s'arrête, voir :doc:`troubleshooting`.
-* Si la page ne s'ouvre pas, vérifiez que Mariner fonctionne. Dans la session
+* Si la page ne s'ouvre pas, vérifiez que Meepearl fonctionne. Dans la session
   ``ssh`` :
 
   .. code-block:: console
 
      $ systemctl status mariner3d
 
-  Le texte affiche ``active (running)`` lorsque Mariner fonctionne. S'il affiche
+  Le texte affiche ``active (running)`` lorsque Meepearl fonctionne. S'il affiche
   ``inactive`` ou ``failed``, le journal dit pourquoi : ``journalctl -u mariner3d
   -e`` en montre les dernières lignes ; appuyez sur ``q`` pour en sortir. Un
-  navigateur qui n'arrive pas à joindre la page alors que Mariner fonctionne relève
+  navigateur qui n'arrive pas à joindre la page alors que Meepearl fonctionne relève
   du cas de :doc:`HTTPS <https>`, à la section :ref:`Le port HTTPS doit être
   joignable`.
 * Le mot de passe est perdu : :doc:`la page du mot de passe et des réglages <password-and-settings>` explique comment en

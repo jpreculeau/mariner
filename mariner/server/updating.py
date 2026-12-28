@@ -1,8 +1,8 @@
-"""The update of Mariner, asked for from its page.
+"""The update of Meepearl, asked for from its page.
 
 Nothing is installed from here. The program that does it runs as root, in a
 service of its own (`dist/scripts/update`), and takes nothing from this one: it
-finds the newer version and checks its signature by itself. Mariner starts that
+finds the newer version and checks its signature by itself. Meepearl starts that
 service, says whether the printer is at rest when the service asks, and holds
 prints back until it is over. Started again on the new version, it says so.
 """
@@ -27,7 +27,7 @@ PROGRAM = Path("/usr/lib/mariner3d/update")
 KEYS = Path("/usr/lib/mariner3d/update-keys")
 # Written by the service, for this to read.
 TOLD = Path("/var/lib/mariner3d-update/state")
-# Where the service looks for what Mariner answers, and nowhere else.
+# Where the service looks for what Meepearl answers, and nowhere else.
 ANSWERED_IN = Path("/var/lib/mariner")
 SERVICE = "mariner3d-update.service"
 RESUMES = "mariner3d-update-resume.service"
@@ -57,7 +57,7 @@ _looking = threading.Lock()
 
 
 def is_possible() -> bool:
-    """Whether this Mariner came with the program, and a key to check with,
+    """Whether this Meepearl came with the program, and a key to check with,
     and is heard by the service."""
     return (
         PROGRAM.is_file()
@@ -114,7 +114,7 @@ def _why_not_now() -> Optional[str]:
 
 
 def ask() -> None:
-    """Have Mariner updated. Raises Refused, and then nothing was begun."""
+    """Have Meepearl updated. Raises Refused, and then nothing was begun."""
     if not is_possible():
         raise Refused("update_not_possible")
     with _lock:
@@ -193,7 +193,7 @@ def _answer(word: str, asked: str) -> None:
 
 
 def take_up() -> None:
-    """Before it serves: an update that restarted Mariner is not over, and no
+    """Before it serves: an update that restarted Meepearl is not over, and no
     print may begin until it is."""
     if told().get("phase") in UNDER_WAY and _is_at_work():
         printer_access.hold_back(True)
@@ -203,13 +203,13 @@ def take_up() -> None:
 
 
 def say_up() -> None:
-    """Once it serves: tell a service that waits for it that Mariner is up."""
+    """Once it serves: tell a service that waits for it that Meepearl is up."""
     said = told()
     if said.get("phase") == "checking" and said["asked"]:
         try:
             _answer("up", said["asked"])
         except OSError as error:
-            logger.warning("Could not say that Mariner is up: %s", error)
+            logger.warning("Could not say that Meepearl is up: %s", error)
 
 
 def look() -> Optional[str]:
@@ -243,33 +243,33 @@ _REFUSALS = [
     {
         "code": "update_local_only",
         "title": "Not Updated",
-        "description": "Mariner is only updated from the local network.",
+        "description": "Meepearl is only updated from the local network.",
     },
     {
         "code": "update_not_possible",
         "title": "Not Updated",
-        "description": "This Mariner cannot be updated from its page.",
+        "description": "This Meepearl cannot be updated from its page.",
     },
     {
         "code": "update_under_way",
         "title": "Not Updated",
-        "description": "Mariner is being updated. Wait until it is over.",
+        "description": "Meepearl is being updated. Wait until it is over.",
     },
     {
         "code": "update_printing",
         "title": "Not Updated",
-        "description": "The printer is printing. Update Mariner once it is over.",
+        "description": "The printer is printing. Update Meepearl once it is over.",
     },
     {
         "code": "update_print_waiting",
         "title": "Not Updated",
-        "description": "A print is waiting to start. Update Mariner once it is "
+        "description": "A print is waiting to start. Update Meepearl once it is "
         "over, or cancel it.",
     },
     {
         "code": "update_heater_on",
         "title": "Not Updated",
-        "description": "The heater is on. Switch it off, then update Mariner.",
+        "description": "The heater is on. Switch it off, then update Meepearl.",
     },
     {
         "code": "update_printer_silent",
@@ -280,7 +280,7 @@ _REFUSALS = [
     {
         "code": "update_not_started",
         "title": "Not Updated",
-        "description": "The computer Mariner runs on did not start the update.",
+        "description": "The computer Meepearl runs on did not start the update.",
     },
     {
         "code": "update_looking",
@@ -292,12 +292,12 @@ _REFUSALS = [
         "code": "update_unreachable",
         "title": "Not Updated",
         "description": "The newer versions could not be looked for. Check that "
-        "the computer Mariner runs on can reach the Internet.",
+        "the computer Meepearl runs on can reach the Internet.",
     },
     {
         "code": "update_untrusted",
         "title": "Not Updated",
-        "description": "What was found is not signed by the makers of Mariner. "
+        "description": "What was found is not signed by the makers of Meepearl. "
         "Nothing was installed.",
     },
 ]

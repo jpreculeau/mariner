@@ -51,7 +51,7 @@ import { useUpkeep } from "@/hooks/use-upkeep";
 import { usePageTitle } from "@/hooks/use-page-title";
 
 const KEY = ["settings"];
-// How often, and how many times, Mariner is asked whether it is back
+// How often, and how many times, Meepearl is asked whether it is back
 // from a restart: a minute in all.
 const BACK_EVERY_MS = 1500;
 const BACK_WITHIN_TRIES = 40;
@@ -307,7 +307,7 @@ export default function Settings() {
       setRestarting(false);
       return;
     }
-    // Until Mariner is back, and says what it now runs with: left as
+    // Until Meepearl is back, and says what it now runs with: left as
     // it was, the notice would ask for another restart.
     let back = false;
     let refusing = false;
@@ -322,7 +322,7 @@ export default function Settings() {
         queryClient.setQueryData<SettingsResponse>(KEY, now);
         back = true;
       } catch (failure) {
-        // An answer, even one that refuses, is Mariner being back: the
+        // An answer, even one that refuses, is Meepearl being back: the
         // session may not have outlasted the restart. No answer: not yet.
         refusing = failure instanceof ApiError && failure.status > 0;
       }

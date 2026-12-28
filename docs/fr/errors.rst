@@ -1,7 +1,7 @@
 Ce que dit la page quand quelque chose ne va pas
 ================================================
 
-Quand une demande n'aboutit pas, la page de Mariner dit pourquoi en quelques
+Quand une demande n'aboutit pas, la page de Meepearl dit pourquoi en quelques
 mots, à côté de ce que vous faisiez : dans un petit message qui disparaît tout
 seul, ou sous le formulaire que vous remplissiez. Cette page liste ces mots,
 avec ce qu'il faut faire ensuite.
@@ -39,7 +39,7 @@ La connexion
      - ``too_many_attempts``
      - Attendez le temps indiqué, puis réessayez. Voir :ref:`Se connecter et se déconnecter`.
 
-   * - Depuis Internet, la connexion demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Configurez-le depuis le réseau local, dans les réglages de Mariner.
+   * - Depuis Internet, la connexion demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Configurez-le depuis le réseau local, dans les réglages de Meepearl.
      - ``code_not_set``
      - Connectez-vous depuis le réseau local et configurez le code à usage unique dans les réglages, ou lancez ``sudo mariner set-code`` sur le Raspberry Pi. Voir :ref:`Le code à usage unique`.
 
@@ -61,7 +61,7 @@ La connexion
 
    * - Aucun mot de passe n'a encore été choisi.
      - ``password_not_set``
-     - Ouvrez la page de Mariner dans un navigateur et choisissez-y un mot de passe, ou lancez ``sudo mariner set-password`` sur le Raspberry Pi. Voir :ref:`Choisir le mot de passe`.
+     - Ouvrez la page de Meepearl dans un navigateur et choisissez-y un mot de passe, ou lancez ``sudo mariner set-password`` sur le Raspberry Pi. Voir :ref:`Choisir le mot de passe`.
 
    * - Un mot de passe a déjà été choisi. Connectez-vous avec celui-ci.
      - ``password_already_set``
@@ -87,13 +87,13 @@ La connexion
      - ``password_too_short``
      - Choisissez un mot de passe plus long : au moins 14 caractères. Voir :ref:`Choisir le mot de passe`.
 
-   * - Ce navigateur est déconnecté, mais Mariner n'a pas pu l'enregistrer : le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule.
+   * - Ce navigateur est déconnecté, mais Meepearl n'a pas pu l'enregistrer : le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule.
      - ``signed_out_not_kept``
-     - Libérez de la place sur le disque où Mariner garde son mot de passe et ses réglages, ou rendez ce dossier accessible en écriture, puis déconnectez-vous de nouveau. Voir :doc:`password-and-settings`.
+     - Libérez de la place sur le disque où Meepearl garde son mot de passe et ses réglages, ou rendez ce dossier accessible en écriture, puis déconnectez-vous de nouveau. Voir :doc:`password-and-settings`.
 
-   * - Mariner ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve : sa page reste fermée.
+   * - Meepearl ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve : sa page reste fermée.
      - ``state_unavailable``
-     - Sur le Raspberry Pi qui fait tourner Mariner, le journal de Mariner indique le dossier : faites de ce dossier, et de tout ce qu'il contient, la propriété du compte sous lequel tourne Mariner (il se nomme mariner), vérifiez qu'il est accessible en écriture, puis redémarrez Mariner. Voir :doc:`password-and-settings`.
+     - Sur le Raspberry Pi qui fait tourner Meepearl, le journal de Meepearl indique le dossier : faites de ce dossier, et de tout ce qu'il contient, la propriété du compte sous lequel tourne Meepearl (il se nomme mariner), vérifiez qu'il est accessible en écriture, puis redémarrez Meepearl. Voir :doc:`password-and-settings`.
 
    * - Cette page n'est plus à jour. Rechargez-la et réessayez.
      - ``token_refused``
@@ -141,9 +141,9 @@ La connexion
 
    * - Une clé d'accès se crée et s'utilise avec la page ouverte à son nom public en HTTPS, pas à une adresse.
      - ``passkeys_not_here``
-     - Ouvrez la page au nom public de Mariner en HTTPS, puis utilisez ou ajoutez la clé. Voir :ref:`Ce qu'il faut pour une clé d'accès`.
+     - Ouvrez la page au nom public de Meepearl en HTTPS, puis utilisez ou ajoutez la clé. Voir :ref:`Ce qu'il faut pour une clé d'accès`.
 
-   * - Depuis Internet, vous ne pouvez vous connecter à Mariner qu'avec une clé d'accès. Utilisez-en une, ou connectez-vous depuis le réseau local.
+   * - Depuis Internet, vous ne pouvez vous connecter à Meepearl qu'avec une clé d'accès. Utilisez-en une, ou connectez-vous depuis le réseau local.
      - ``passkeys_only``
      - Connectez-vous avec une clé d'accès, ou depuis le réseau local avec le mot de passe. Voir :ref:`Clés d'accès et connexion`.
 
@@ -151,17 +151,17 @@ La connexion
      - ``passkeys_only_last_key``
      - Désactivez d'abord « Clés d'accès seules depuis Internet », ou ajoutez une autre clé. Voir :ref:`Clés d'accès seules depuis Internet`.
 
-   * - Les clés d'accès exigent un nom public pour Mariner, écrit comme printer.example.org : sans https://, sans port, et pas un numéro comme 192.168.1.20. Réglez public_name sous [internet] dans sa configuration, puis redémarrez Mariner.
+   * - Les clés d'accès exigent un nom public pour Meepearl, écrit comme printer.example.org : sans https://, sans port, et pas un numéro comme 192.168.1.20. Réglez public_name sous [internet] dans sa configuration, puis redémarrez Meepearl.
      - ``passkeys_unavailable``
-     - Réglez ``public_name`` sous ``[internet]`` dans le fichier de configuration, puis redémarrez Mariner. Voir :ref:`La section [internet]`.
+     - Réglez ``public_name`` sous ``[internet]`` dans le fichier de configuration, puis redémarrez Meepearl. Voir :ref:`La section [internet]`.
 
-   * - La clé d'accès a été créée à une autre adresse que celle que Mariner attend : son nom public, avec le port réglé dans public_port. Ouvrez la page à cette adresse, ou réglez public_port, sous [internet] dans la configuration de Mariner, sur le port qu'écoute le routeur, redémarrez Mariner, puis recommencez.
+   * - La clé d'accès a été créée à une autre adresse que celle que Meepearl attend : son nom public, avec le port réglé dans public_port. Ouvrez la page à cette adresse, ou réglez public_port, sous [internet] dans la configuration de Meepearl, sur le port qu'écoute le routeur, redémarrez Meepearl, puis recommencez.
      - ``passkey_wrong_origin``
-     - Ouvrez la page au nom public, ou réglez ``public_port``, redémarrez Mariner et recommencez. Voir :ref:`Ce qu'il faut pour une clé d'accès`.
+     - Ouvrez la page au nom public, ou réglez ``public_port``, redémarrez Meepearl et recommencez. Voir :ref:`Ce qu'il faut pour une clé d'accès`.
 
-   * - La clé d'accès a été créée pour un autre nom que celui de Mariner. Recommencez depuis son nom public.
+   * - La clé d'accès a été créée pour un autre nom que celui de Meepearl. Recommencez depuis son nom public.
      - ``passkey_wrong_site``
-     - Recommencez depuis le nom public de Mariner. Voir :ref:`Ce qu'il faut pour une clé d'accès`.
+     - Recommencez depuis le nom public de Meepearl. Voir :ref:`Ce qu'il faut pour une clé d'accès`.
 
    * - La clé d'accès ne répond pas à ce qui était demandé. Recommencez.
      - ``passkey_wrong_challenge``
@@ -179,7 +179,7 @@ La connexion
      - ``passkey_user_not_verified``
      - Utilisez un appareil qui vérifie qui est là par une empreinte, un visage ou un code, ou activez le verrouillage de celui-ci. Voir :ref:`Ce qu'il faut pour une clé d'accès`.
 
-   * - Cet appareil crée un type de clé que Mariner n'accepte pas. Essayez-en un autre.
+   * - Cet appareil crée un type de clé que Meepearl n'accepte pas. Essayez-en un autre.
      - ``passkey_key_not_supported``
      - Essayez un autre appareil. Voir :ref:`Ce qu'il faut pour une clé d'accès`.
 
@@ -195,17 +195,17 @@ Fichiers et envois
      - Code
      - Que faire
 
-   * - Ce fichier dépasse la taille que Mariner accepte.
+   * - Ce fichier dépasse la taille que Meepearl accepte.
      - ``file_too_large``
      - Envoyez un fichier plus petit. La taille maximale se règle avec ``max_upload_size_mb`` sous ``[http]``. Voir :doc:`configuration`.
 
-   * - Cette demande dépasse la taille que Mariner accepte.
+   * - Cette demande dépasse la taille que Meepearl accepte.
      - ``request_too_large``
      - Envoyez les fichiers uniquement aux adresses prévues pour les envois ; un script doit indiquer à l'avance la taille de ce qu'il envoie. Voir :doc:`troubleshooting`.
 
    * - Il n'y a pas assez de place pour enregistrer ce fichier. Libérez de la place et envoyez-le de nouveau.
      - ``upload_not_stored``
-     - Libérez de la place à deux endroits, puis envoyez de nouveau le fichier : sur le disque où sont gardés les fichiers à imprimer, et sur le disque du Raspberry Pi qui fait tourner Mariner, où le fichier attend pendant son arrivée (``/var/tmp`` sauf si ``spool_directory`` sous ``[http]`` désigne un autre endroit). À cet endroit, un fichier envoyé depuis la page web demande deux fois sa taille, un fichier envoyé par un trancheur, sa taille. Voir :doc:`troubleshooting`.
+     - Libérez de la place à deux endroits, puis envoyez de nouveau le fichier : sur le disque où sont gardés les fichiers à imprimer, et sur le disque du Raspberry Pi qui fait tourner Meepearl, où le fichier attend pendant son arrivée (``/var/tmp`` sauf si ``spool_directory`` sous ``[http]`` désigne un autre endroit). À cet endroit, un fichier envoyé depuis la page web demande deux fois sa taille, un fichier envoyé par un trancheur, sa taille. Voir :doc:`troubleshooting`.
 
    * - Les dossiers ne peuvent pas être imbriqués plus profondément.
      - ``folder_too_deep``
@@ -215,15 +215,15 @@ Fichiers et envois
      - ``folder_exists``
      - Donnez un autre nom au dossier. Voir :ref:`Noms de fichiers`.
 
-   * - Ce n'est pas noté : Mariner ne l'a pas accepté. Rechargez la page et réessayez.
+   * - Ce n'est pas noté : Meepearl ne l'a pas accepté. Rechargez la page et réessayez.
      - ``upkeep_not_valid``
      - Rechargez la page et réessayez. Un programme qui le demande trouve comment dans
        :doc:`screens`.
 
-   * - Mariner ne suit pas cela pour cette imprimante.
+   * - Meepearl ne suit pas cela pour cette imprimante.
      - ``upkeep_not_found``
      - Réglez d'abord la ventilation (voir :doc:`home-assistant`), ou faites garder à
-       Mariner l'historique des impressions (voir :doc:`configuration`).
+       Meepearl l'historique des impressions (voir :doc:`configuration`).
 
    * - Rien n'a été changé : une résine a un nom, pas trop long, et une couleur.
      - ``resin_not_valid``
@@ -261,9 +261,9 @@ Fichiers et envois
      - ``transfer_in_progress``
      - Attendez que le fichier soit arrivé, puis réessayez. Voir :ref:`Noms de fichiers`.
 
-   * - Le nom ou le dossier n'a pas pu être changé : le nom est peut-être trop long, ou le disque en lecture seule. Le journal de Mariner en dit plus.
+   * - Le nom ou le dossier n'a pas pu être changé : le nom est peut-être trop long, ou le disque en lecture seule. Le journal de Meepearl en dit plus.
      - ``not_moved``
-     - Essayez un nom plus court. Si cela ne change rien, regardez le journal de Mariner. Voir :ref:`Noms de fichiers`.
+     - Essayez un nom plus court. Si cela ne change rien, regardez le journal de Meepearl. Voir :ref:`Noms de fichiers`.
 
    * - Ce nom ne peut pas être utilisé. Évitez les apostrophes, les barres obliques et ces caractères : \\ : \* ? \" < > \| ; ne le terminez pas par un point, et restez sous 255 caractères.
      - ``name_not_allowed``
@@ -273,15 +273,15 @@ Fichiers et envois
      - ``name_is_a_folder``
      - Donnez un autre nom au fichier. Voir :ref:`Noms de fichiers`.
 
-   * - Mariner n'a pas répondu après l'envoi du fichier. Regardez la liste : le fichier y est peut-être.
+   * - Meepearl n'a pas répondu après l'envoi du fichier. Regardez la liste : le fichier y est peut-être.
      - ``upload_unanswered``
      - Regardez la liste des fichiers : le fichier y est peut-être. S'il n'y est pas, envoyez-le de nouveau. Voir :ref:`Noms de fichiers`.
 
-   * - Cette imprimante est seulement suivie : Mariner montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.
+   * - Cette imprimante est seulement suivie : Meepearl montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.
      - ``only_watched``
      - Lancez, suspendez ou arrêtez l'impression depuis son propre écran. Voir :ref:`Imprimantes jointes par le réseau`.
 
-   * - Ce n'est pas un fichier que l'imprimante sait imprimer. Mariner accepte : *les types de fichiers acceptés*.
+   * - Ce n'est pas un fichier que l'imprimante sait imprimer. Meepearl accepte : *les types de fichiers acceptés*.
      - ``type_not_supported``
      - Envoyez un fichier d'un des types que le message énumère. Voir :ref:`Noms de fichiers`.
 
@@ -295,7 +295,7 @@ Fichiers et envois
 
    * - Le dossier n'a pas pu être créé : son nom est peut-être trop long, ou le disque plein.
      - ``folder_not_created``
-     - Utilisez un nom plus court, ou libérez de la place sur le disque, puis réessayez. Le journal de Mariner en dit plus. Voir :ref:`Autres problèmes`.
+     - Utilisez un nom plus court, ou libérez de la place sur le disque, puis réessayez. Le journal de Meepearl en dit plus. Voir :ref:`Autres problèmes`.
 
    * - Ce fichier ne peut pas être lu comme un fichier à imprimer.
      - ``file_unreadable``
@@ -303,7 +303,7 @@ Fichiers et envois
 
    * - Ce fichier n'a pas pu être lu sur le disque.
      - ``file_read_failed``
-     - Réessayez. Si cela échoue encore, le journal de Mariner dit pourquoi : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
+     - Réessayez. Si cela échoue encore, le journal de Meepearl dit pourquoi : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
 
 
 L'impression et l'imprimante
@@ -321,7 +321,7 @@ L'impression et l'imprimante
      - ``printer_not_answering``
      - Vérifiez que l'imprimante est allumée et que son câble est branché, puis réessayez. Voir :doc:`troubleshooting`.
 
-   * - Mariner n'a pas obtenu de réponse claire de l'imprimante : ce fichier n'a pas été modifié. Réessayez dans un instant.
+   * - Meepearl n'a pas obtenu de réponse claire de l'imprimante : ce fichier n'a pas été modifié. Réessayez dans un instant.
      - ``printer_answer_unclear``
      - Réessayez dans un instant. Si cela dure, voir :ref:`Autres problèmes`.
 
@@ -397,27 +397,27 @@ L'impression et l'imprimante
      - ``paused_cannot_stop``
      - Reprenez l'impression, puis arrêtez-la. Voir :ref:`Imprimantes jointes par le réseau`.
 
-   * - Mariner ne se met à jour que depuis le réseau local.
+   * - Meepearl ne se met à jour que depuis le réseau local.
      - ``update_local_only``
      - Demandez-le depuis le réseau local. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Ce Mariner ne peut pas être mis à jour depuis sa page.
+   * - Ce Meepearl ne peut pas être mis à jour depuis sa page.
      - ``update_not_possible``
      - Installez à la main le fichier plus récent. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Mariner se met à jour. Attendez que ce soit fini.
+   * - Meepearl se met à jour. Attendez que ce soit fini.
      - ``update_under_way``
      - Attendez quelques minutes. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - L'imprimante imprime. Mettez Mariner à jour quand ce sera fini.
+   * - L'imprimante imprime. Mettez Meepearl à jour quand ce sera fini.
      - ``update_printing``
      - Attendez la fin de l'impression. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Une impression attend de commencer. Mettez Mariner à jour quand elle sera finie, ou annulez-la.
+   * - Une impression attend de commencer. Mettez Meepearl à jour quand elle sera finie, ou annulez-la.
      - ``update_print_waiting``
      - Attendez, ou annulez l'impression en attente. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Le chauffage est allumé. Éteignez-le, puis mettez Mariner à jour.
+   * - Le chauffage est allumé. Éteignez-le, puis mettez Meepearl à jour.
      - ``update_heater_on``
      - Éteignez le chauffage sur la page d'accueil. Voir :ref:`Mettre à jour depuis la page`.
 
@@ -437,7 +437,7 @@ L'impression et l'imprimante
      - ``update_unreachable``
      - Vérifiez la connexion, puis réessayez. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Ce qui a été trouvé n'est pas signé par les auteurs de Mariner. Rien n'a été installé.
+   * - Ce qui a été trouvé n'est pas signé par les auteurs de Meepearl. Rien n'a été installé.
      - ``update_untrusted``
      - Ne l'installez pas à la main. Réessayez plus tard. Voir :ref:`Mettre à jour depuis la page`.
 
@@ -465,7 +465,7 @@ Changer les réglages
      - ``setting_not_valid``
      - Choisissez une valeur que le réglage accepte, puis enregistrez de nouveau. Rien n'a été modifié. Voir :doc:`password-and-settings`.
 
-   * - Ce fichier n'est pas un profil d'imprimante lisible par Mariner. Rien n'a été changé.
+   * - Ce fichier n'est pas un profil d'imprimante lisible par Meepearl. Rien n'a été changé.
      - ``profile_not_valid``
      - Corrigez ce qui a été saisi, ou le fichier, puis recommencez. Voir :ref:`Profils d'imprimante`.
 
@@ -485,13 +485,13 @@ Changer les réglages
      - ``profile_not_chosen``
      - Choisissez d'abord le modèle de l'imprimante dans les réglages de la page. Voir :doc:`screens`.
 
-   * - Cet équipement n'est pas configuré dans les réglages de Mariner.
+   * - Cet équipement n'est pas configuré dans les réglages de Meepearl.
      - ``equipment_not_set_up``
      - Le chauffage ou la ventilation a été retiré des réglages entre-temps. Rechargez la page, ou nommez-le de nouveau. Voir :doc:`home-assistant`.
 
    * - Il faut dire allumé ou éteint.
      - ``equipment_not_valid``
-     - Seul un programme qui appelle Mariner voit ceci : ``on`` doit valoir ``true`` ou ``false``. Voir :doc:`home-assistant`.
+     - Seul un programme qui appelle Meepearl voit ceci : ``on`` doit valoir ``true`` ou ``false``. Voir :doc:`home-assistant`.
 
    * - Rien n'a été changé. Vérifiez l'adresse, le jeton et les noms.
      - ``home_assistant_not_valid``
@@ -513,17 +513,17 @@ Changer les réglages
      - ``no_picture``
      - Attendez quelques secondes, ou voyez sur la page d'accueil ce qui ne va pas. Voir :doc:`cameras`.
 
-   * - Mariner ne tourne pas ici comme un service : redémarrez-le de la façon dont il a été lancé.
+   * - Meepearl ne tourne pas ici comme un service : redémarrez-le de la façon dont il a été lancé.
      - ``restart_not_available``
-     - Redémarrez Mariner vous-même, de la façon dont il a été lancé. Voir :ref:`Prendre un changement en compte`.
+     - Redémarrez Meepearl vous-même, de la façon dont il a été lancé. Voir :ref:`Prendre un changement en compte`.
 
-   * - Mariner n'a pas pu l'enregistrer : le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule. Rien n'a été modifié.
+   * - Meepearl n'a pas pu l'enregistrer : le dossier où il garde son mot de passe et ses réglages ne peut pas être écrit. Le disque est peut-être plein ou en lecture seule. Rien n'a été modifié.
      - ``state_not_written``
      - Libérez de la place sur le disque, ou rendez le dossier accessible en écriture, puis recommencez : rien n'a été modifié. Voir :doc:`password-and-settings`.
 
 
-Le Raspberry Pi qui fait tourner Mariner
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Le Raspberry Pi qui fait tourner Meepearl
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. list-table::
    :header-rows: 1
@@ -533,9 +533,9 @@ Le Raspberry Pi qui fait tourner Mariner
      - Code
      - Que faire
 
-   * - L'ordinateur qui fait tourner Mariner n'a pas accepté la commande.
+   * - L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande.
      - ``host_command_refused``
-     - Le journal de Mariner donne la raison : ``sudo journalctl -u mariner3d``. Avec le paquet, le droit d'arrêter et de redémarrer le Raspberry Pi passe par ``polkit`` : vérifiez que ``polkitd`` est installé. Voir :doc:`internet`.
+     - Le journal de Meepearl donne la raison : ``sudo journalctl -u mariner3d``. Avec le paquet, le droit d'arrêter et de redémarrer le Raspberry Pi passe par ``polkit`` : vérifiez que ``polkitd`` est installé. Voir :doc:`internet`.
 
 
 Imprimer depuis un trancheur
@@ -565,33 +565,33 @@ Autres
      - Code
      - Que faire
 
-   * - La page de Mariner est servie en HTTPS et ne répond plus en clair. Ouvrez-la à son adresse en https://.
+   * - La page de Meepearl est servie en HTTPS et ne répond plus en clair. Ouvrez-la à son adresse en https://.
      - ``https_required``
-     - Ouvrez la page de Mariner à son adresse en https://. Voir :doc:`https`.
+     - Ouvrez la page de Meepearl à son adresse en https://. Voir :doc:`https`.
 
    * - Cela se fait uniquement depuis le réseau local, pas depuis Internet.
      - ``local_network_only``
      - Faites-le depuis un ordinateur du réseau local. Voir :ref:`Ce qui est local`.
 
-   * - Mariner a refusé cette demande car elle semble venir d'un autre site.
+   * - Meepearl a refusé cette demande car elle semble venir d'un autre site.
      - ``cross_site_request``
-     - Ouvrez la page de Mariner elle-même et faites-le depuis celle-ci. Voir :doc:`https`.
+     - Ouvrez la page de Meepearl elle-même et faites-le depuis celle-ci. Voir :doc:`https`.
 
-   * - Mariner ne répond pas au nom sous lequel cette page a été ouverte.
+   * - Meepearl ne répond pas au nom sous lequel cette page a été ouverte.
      - ``host_not_allowed``
-     - Ouvrez la page par l'adresse de Mariner ou par un nom du réseau local, ou ajoutez le nom à ``allowed_hosts`` sous ``[http]``. Voir :ref:`La section [http]`.
+     - Ouvrez la page par l'adresse de Meepearl ou par un nom du réseau local, ou ajoutez le nom à ``allowed_hosts`` sous ``[http]``. Voir :ref:`La section [http]`.
 
-   * - Ce qui a été envoyé n'est pas ce que Mariner attend. Rechargez la page et réessayez.
+   * - Ce qui a été envoyé n'est pas ce que Meepearl attend. Rechargez la page et réessayez.
      - ``malformed``
      - Rechargez la page et réessayez. Un script envoie ce qu'il donne sous forme de texte, dans un objet JSON. Voir :doc:`troubleshooting`.
 
-   * - Mariner a rencontré une erreur. Son journal en dit plus.
+   * - Meepearl a rencontré une erreur. Son journal en dit plus.
      - ``internal_error``
-     - Le journal de Mariner en dit plus : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
+     - Le journal de Meepearl en dit plus : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
 
-   * - Mariner est injoignable. Vérifiez que l'ordinateur qui le fait tourner est allumé et relié au réseau.
+   * - Meepearl est injoignable. Vérifiez que l'ordinateur qui le fait tourner est allumé et relié au réseau.
      - ``network``
-     - Vérifiez que le Raspberry Pi qui fait tourner Mariner est allumé et relié au réseau. Voir :doc:`troubleshooting`.
+     - Vérifiez que le Raspberry Pi qui fait tourner Meepearl est allumé et relié au réseau. Voir :doc:`troubleshooting`.
 
    * - Une erreur s'est produite (erreur *un nombre*).
      - ``unknown``

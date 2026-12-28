@@ -220,29 +220,29 @@ class CommandLineTest(TestCase):
             )
         ).to_equal(1)
         expect(self.state.exists()).to_equal(False)
-        expect("start Mariner once" in self.out.getvalue()).to_equal(True)
+        expect("start Meepearl once" in self.out.getvalue()).to_equal(True)
 
     def test_set_password_and_set_code_do_not_say_start_mariner_where_no_folder_can_be_made(  # noqa: E501
         self,
     ) -> None:
-        # Starting Mariner would not make the folder either.
+        # Starting Meepearl would not make the folder either.
         for command, typed in (
             ("set-password", ("long enough now!", "long enough now!")),
             ("set-code", ()),
         ):
             self.out = io.StringIO()
-            # Run under the account Mariner runs under.
+            # Run under the account Meepearl runs under.
             with patch(
                 "mariner.config.state_directory_can_be_made", return_value=False
             ), patch.object(cli, "_service_uid", return_value=1000):
                 expect(self._run(command, typed=typed)).to_equal(1)
             said = self.out.getvalue()
-            expect("start Mariner once" in said).to_equal(False)
-            expect("Mariner has no folder to read" in said).to_equal(True)
+            expect("start Meepearl once" in said).to_equal(False)
+            expect("Meepearl has no folder to read" in said).to_equal(True)
             expect(self.state.exists()).to_equal(False)
 
     def test_an_administrator_is_not_told_to_use_sudo(self) -> None:
-        # Run as root where the account Mariner runs under cannot be told.
+        # Run as root where the account Meepearl runs under cannot be told.
         for command, typed in (
             ("set-password", ("long enough now!", "long enough now!")),
             ("set-code", ()),
@@ -252,15 +252,15 @@ class CommandLineTest(TestCase):
                 with patch.object(cli, "_service_uid", return_value=None):
                     expect(self._run(command, typed=typed, euid=0)).to_equal(1)
                 said = self.out.getvalue()
-                expect("start Mariner once" in said).to_equal(True)
+                expect("start Meepearl once" in said).to_equal(True)
                 expect("sudo" in said).to_equal(False)
 
     def test_what_this_account_cannot_make_says_nothing_of_what_the_service_can(
         self,
     ) -> None:
-        # Mariner runs under another account, which its service gives the
+        # Meepearl runs under another account, which its service gives the
         # folder to at its first start: that this one cannot make it tells
-        # nothing, and the advice stays to start Mariner once.
+        # nothing, and the advice stays to start Meepearl once.
         for euid in (1000, 0):
             for command, typed in (
                 ("set-password", ("long enough now!", "long enough now!")),
@@ -274,12 +274,12 @@ class CommandLineTest(TestCase):
                     ), patch.object(cli, "_service_uid", return_value=999):
                         expect(self._run(command, typed=typed, euid=euid)).to_equal(1)
                     said = self.out.getvalue()
-                    expect("start Mariner once" in said).to_equal(True)
-                    expect("Mariner has no folder to read" in said).to_equal(False)
+                    expect("start Meepearl once" in said).to_equal(True)
+                    expect("Meepearl has no folder to read" in said).to_equal(False)
                     expect(self.state.exists()).to_equal(False)
 
     def test_setting_or_clearing_ends_what_was_signed_with_the_old_key(self) -> None:
-        # At the next start of Mariner: a copy of the folder made before
+        # At the next start of Meepearl: a copy of the folder made before
         # is then of no use.
         self.state.mkdir(mode=0o700)
         (self.state / "session.key").write_bytes(b"k" * 32)
@@ -331,7 +331,7 @@ class CommandLineTest(TestCase):
         return own
 
     def test_set_password_keeps_it_where_mariner_will_read_it(self) -> None:
-        # The folder asked for is not there yet and can be made: Mariner
+        # The folder asked for is not there yet and can be made: Meepearl
         # will make it and read there, not in the one a run by hand left
         # in the account's home.
         own = self._home_folder()
@@ -343,7 +343,7 @@ class CommandLineTest(TestCase):
         expect((own / "password").exists()).to_equal(False)
 
     def test_set_password_does_not_write_through_a_link(self) -> None:
-        # Mariner does not use a folder reached by a link: it reads in
+        # Meepearl does not use a folder reached by a link: it reads in
         # the account's home, and so the password goes there.
         own = self._home_folder()
         (self.root / "real").mkdir()
@@ -363,7 +363,7 @@ class CommandLineTest(TestCase):
     def test_set_password_does_not_write_into_a_folder_mariner_will_not_use(
         self,
     ) -> None:
-        # There, and reached through a link: Mariner refuses it and its
+        # There, and reached through a link: Meepearl refuses it and its
         # page stays shut. Saying "the password was set" would be false.
         (self.root / "real" / "state").mkdir(parents=True, mode=0o700)
         os.symlink(self.root / "real", self.root / "link")
@@ -379,7 +379,7 @@ class CommandLineTest(TestCase):
         expect((self.root / "real" / "state" / "password").exists()).to_equal(False)
 
     def test_they_work_on_the_folder_mariner_fell_back_on(self) -> None:
-        # Run by hand under an ordinary account, Mariner keeps its
+        # Run by hand under an ordinary account, Meepearl keeps its
         # password in that account's home when it cannot make the folder
         # it was told. Clearing it elsewhere would do nothing, and say
         # that all is well.
@@ -454,7 +454,7 @@ class CommandLineTest(TestCase):
     def test_set_password_makes_no_folder_of_its_own_beside_the_service(
         self,
     ) -> None:
-        # Mariner runs under its own account, and has not started yet:
+        # Meepearl runs under its own account, and has not started yet:
         # a password kept in this account's home would never be read.
         with patch.object(cli, "_runs_under_another_account", return_value=True):
             status = self._run(
@@ -499,7 +499,7 @@ class CommandLineTest(TestCase):
         return totp.code_at(self._shown_secret(), time.time()) or ""
 
     def test_set_code_shows_the_key_and_keeps_it_once_a_code_is_typed(self) -> None:
-        # For who sets Mariner up from a terminal, before any page is open.
+        # For who sets Meepearl up from a terminal, before any page is open.
         expect(self._run("set-code", typed=(self._code_of_the_moment,))).to_equal(0)
         secret = self._shown_secret()
         expect(totp.grouped(secret) in self.out.getvalue()).to_equal(True)
@@ -1086,7 +1086,7 @@ class CommandLineTest(TestCase):
     def test_set_password_as_root_without_a_service_account_writes_in_the_folder_as_it_is(  # noqa: E501
         self,
     ) -> None:
-        # Installed by hand: Mariner runs under the owner's account (here
+        # Installed by hand: Meepearl runs under the owner's account (here
         # uid 1000), which cannot be known from root. The folder is kept
         # whoever owns it, and the file is given to the folder's owner.
         self.state.mkdir(mode=0o700)
@@ -1195,7 +1195,7 @@ class CommandLineTest(TestCase):
         return sorted(one for one in os.listdir(folder) if one != "sign-ins")
 
     def _both(self, *names: str) -> Path:
-        """*names* kept in the folder Mariner reads and in the one it falls back on."""
+        """*names* kept in the folder Meepearl reads and in the one it falls back on."""
         own = self.root / "own"
         for folder in (self.state, own):
             folder.mkdir(mode=0o700, exist_ok=True)
@@ -1238,7 +1238,7 @@ class CommandLineTest(TestCase):
         expect(self._records_in(own)).to_equal([])
         said = self.out.getvalue()
         expect(str(own) in said).to_equal(True)
-        expect(f"Mariner reads {self.state}." in said).to_equal(True)
+        expect(f"Meepearl reads {self.state}." in said).to_equal(True)
 
     def test_a_reset_leaves_nothing_the_server_could_read_later(self) -> None:
         self._both("password", "session.key", totp.KEPT_AS, *self._KEYS)
@@ -1328,7 +1328,7 @@ class CommandLineTest(TestCase):
         expect(self._run("reset-code")).to_equal(0)
         said = self.out.getvalue()
         expect(
-            f"Mariner has not made {self.state} yet: nothing is set." in said
+            f"Meepearl has not made {self.state} yet: nothing is set." in said
         ).to_equal(True)
         expect(self.state.exists()).to_equal(False)
 
@@ -1352,14 +1352,14 @@ class CommandLineTest(TestCase):
         with patch("os.fchown") as fchown, patch("os.chown") as chown:
             expect(self._run("reset-password", euid=0)).to_equal(0)
         expect(self._records_in(self.state) + self._records_in(own)).to_equal([])
-        # The line added to the journal, in the folder Mariner reads, is the
+        # The line added to the journal, in the folder Meepearl reads, is the
         # one thing given, to the owner of that folder.
         fchown.assert_called_once()
         folder = os.lstat(self.state)
         expect(fchown.call_args[0][1:]).to_equal((folder.st_uid, folder.st_gid))
         chown.assert_not_called()
 
-    # -- a folder that is not Mariner's own is left alone -----------------------
+    # -- a folder that is not Meepearl's own is left alone -----------------------
 
     def _victim(self, *names: str) -> Path:
         """A folder of someone else, with *names* in it, behind a link at ``own``."""
@@ -1522,14 +1522,14 @@ class CommandLineTest(TestCase):
     def test_a_reset_that_finds_nothing_does_not_invite_to_open_a_shut_page(
         self,
     ) -> None:
-        # The folder Mariner reads is reached through a link: nothing was
+        # The folder Meepearl reads is reached through a link: nothing was
         # set anywhere, and the page is shut all the same.
         (self.root / "real").mkdir(mode=0o700)
         self.state.symlink_to(self.root / "real")
         expect(self._run("reset-password")).to_equal(1)
         said = self.out.getvalue()
         expect(said.count("reached through a link")).to_equal(1)
-        expect("Open Mariner's page" in said).to_equal(False)
+        expect("Open Meepearl's page" in said).to_equal(False)
         expect("mariner set-password" in said).to_equal(False)
         expect("remove them by hand" in said).to_equal(False)
         expect("was left alone" in said).to_equal(False)
@@ -1546,7 +1546,7 @@ class CommandLineTest(TestCase):
         expect(status).to_equal(1)
         expect("sudo chown -R" in said).to_equal(True)
         expect(said.count("belongs to another account")).to_equal(1)
-        expect("Open Mariner's page" in said).to_equal(False)
+        expect("Open Meepearl's page" in said).to_equal(False)
         expect("remove them by hand" in said).to_equal(False)
         expect("was left alone" in said).to_equal(False)
 
@@ -1566,7 +1566,7 @@ class CommandLineTest(TestCase):
     def test_root_without_a_service_account_is_told_a_file_is_not_a_folder(
         self,
     ) -> None:
-        # The folder Mariner would read is a file: it is said so, and no
+        # The folder Meepearl would read is a file: it is said so, and no
         # account is named, as there is none of the service.
         self.state.write_bytes(b"not a folder")
         self._old_ones(totp.KEPT_AS)
@@ -1652,7 +1652,8 @@ class CommandLineTest(TestCase):
         expect(self._run("reset-password")).to_equal(0)
         expect(kept.read_bytes()).to_equal(b"garbage")
         expect(
-            "This was not noted in Mariner's journal of sign-ins" in self.out.getvalue()
+            "This was not noted in Meepearl's journal of sign-ins"
+            in self.out.getvalue()
         ).to_equal(
             True
         )  # noqa: E501
@@ -1680,7 +1681,7 @@ class CommandLineTest(TestCase):
             status = self._run("reset-password")
         expect(status).to_equal(0)
         expect(
-            "not noted in Mariner's journal of sign-ins (disk full)"
+            "not noted in Meepearl's journal of sign-ins (disk full)"
             in self.out.getvalue()
         ).to_equal(
             True
@@ -1751,7 +1752,8 @@ class CommandLineTest(TestCase):
         expect(self._run("reset-password")).to_equal(0)
         expect(kept.read_bytes() == big).to_equal(True)
         expect(
-            "This was not noted in Mariner's journal of sign-ins" in self.out.getvalue()
+            "This was not noted in Meepearl's journal of sign-ins"
+            in self.out.getvalue()
         ).to_equal(True)
 
     def test_a_reset_that_removed_nothing_notes_nothing(self) -> None:
@@ -1834,7 +1836,7 @@ class CommandLineTest(TestCase):
         expect("cannot be told from here" in said).to_equal(True)
         expect("nothing is set" in said).to_equal(False)
 
-    # -- the folder Mariner reads is an ordinary file ---------------------------
+    # -- the folder Meepearl reads is an ordinary file ---------------------------
 
     def _says_it_is_not_a_folder(self, said: str) -> None:
         expect(f"{self.state} is not a folder" in said).to_equal(True)
@@ -1843,7 +1845,7 @@ class CommandLineTest(TestCase):
         expect("chown" in said).to_equal(False)
         expect("belongs to another account" in said).to_equal(False)
         expect("Give " in said).to_equal(False)
-        expect("Open Mariner's page" in said).to_equal(False)
+        expect("Open Meepearl's page" in said).to_equal(False)
         expect("mariner set-password" in said).to_equal(False)
 
     def test_a_reset_that_finds_nothing_says_a_file_there_is_not_a_folder(
@@ -2081,7 +2083,7 @@ class CommandLineTest(TestCase):
         expect(self._run("set-password", typed=self._GOOD, euid=0)).to_equal(1)
         said = self.out.getvalue()
         expect(f"There is no {self.state} yet" in said).to_equal(True)
-        expect("start Mariner once" in said).to_equal(False)
+        expect("start Meepearl once" in said).to_equal(False)
         expect(list(spare.iterdir())).to_equal([])
         expect(self.state.exists()).to_equal(False)
 
@@ -2099,20 +2101,20 @@ class CommandLineTest(TestCase):
                     " --only password, which makes it and asks for the password."
                     in said
                 ).to_equal(True)
-                expect("start Mariner once" in said).to_equal(False)
+                expect("start Meepearl once" in said).to_equal(False)
                 expect(self.state.exists()).to_equal(False)
 
     def test_run_by_hand_with_no_folder_it_still_says_to_start_mariner_once(
         self,
     ) -> None:
-        # No account of the service: Mariner is run by hand, and the setup
+        # No account of the service: Meepearl is run by hand, and the setup
         # script has no password to ask for there.
         for command, typed in (("set-password", self._GOOD), ("set-code", ())):
             with self.subTest(command=command):
                 self.out = io.StringIO()
                 expect(self._run(command, typed=typed, euid=0)).to_equal(1)
                 said = self.out.getvalue()
-                expect("start Mariner once" in said).to_equal(True)
+                expect("start Meepearl once" in said).to_equal(True)
                 expect("mariner3d-setup-pi" in said).to_equal(False)
 
     def test_reset_password_as_root_does_not_clear_a_spare_folder_where_the_service_is_installed(  # noqa: E501
