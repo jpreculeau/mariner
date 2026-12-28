@@ -1183,7 +1183,7 @@ class CommandLineTest(TestCase):
             self.out = io.StringIO()
             with patch.object(cli, "_service_uid", return_value=service), patch(
                 "pwd.getpwuid", return_value=root
-            ), self._owned_by(1000):
+            ), self._owned_by(1000), patch("os.fchown"):
                 status = self._run("set-password", typed=self._GOOD, euid=euid)
             said = self.out.getvalue()
             # (None: root, no service account: accepted, nothing to hint.)

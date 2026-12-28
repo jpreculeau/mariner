@@ -117,8 +117,11 @@ function Print({
                   // A date or a length of time is not cut in two, as long as
                   // a line holds it.
                   <Fragment key={at}>
-                    {at > 0 && " · "}
-                    <span className="inline-block max-w-full">{said}</span>
+                    {at > 0 && " "}
+                    <span className="inline-block max-w-full">
+                      {said}
+                      {at < inShort.length - 1 && " ·"}
+                    </span>
                   </Fragment>
                 ))}
               </span>

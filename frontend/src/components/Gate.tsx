@@ -120,8 +120,8 @@ export function Gate({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b bg-card/80">
-        <div className="container flex h-14 items-center justify-between">
+      <header>
+        <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center gap-2">
             <Figurine small className="-ml-1.5 h-8 shrink-0" />
             <span className="font-display text-lg font-semibold">Meepearl</span>
