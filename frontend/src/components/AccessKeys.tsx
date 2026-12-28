@@ -778,10 +778,10 @@ export function AccessKeys() {
               >
                 {onlyBusy ? t("settings.keys.only.saving") : ""}
               </p>
-              <DialogFooter className="gap-2 sm:gap-0">
+              <DialogFooter>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
                   aria-disabled={onlyBusy || undefined}
                   onClick={cancelOnly}
                 >
@@ -880,10 +880,10 @@ export function AccessKeys() {
               >
                 {removeBusy ? t("settings.keys.removing") : ""}
               </p>
-              <DialogFooter className="gap-2 sm:gap-0">
+              <DialogFooter>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
                   aria-disabled={removeBusy || undefined}
                   onClick={cancel}
                 >

@@ -2,12 +2,15 @@ import { describe, it, expect, vi } from "vitest";
 import { toast as sonner } from "sonner";
 
 vi.mock("sonner", () => ({ toast: { dismiss: vi.fn() } }));
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { useState } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
 } from "./dialog";
 
@@ -162,6 +165,42 @@ describe("Dialog", () => {
       expect(sonner.dismiss).not.toHaveBeenCalled();
     } finally {
       message.remove();
+    }
+  });
+});
+
+describe("the buttons of a question", () => {
+  const SRC = resolve(__dirname, "../..");
+  const footers = readdirSync(SRC, { recursive: true, encoding: "utf-8" })
+    .filter((path) => /(?<!\.test)\.tsx$/.test(path))
+    .flatMap((path) =>
+      [
+        ...readFileSync(join(SRC, path), "utf-8").matchAll(
+          /<DialogFooter([^>]*)>([^]*?)<\/DialogFooter>/g,
+        ),
+      ].map(([, given, buttons]) => ({ path, given, buttons })),
+    )
+    // The foot of a file's page asks nothing.
+    .filter(({ given }) => !given.includes("sticky"));
+
+  it("stand in one order, the way out at the bottom on a phone", () => {
+    render(<DialogFooter data-testid="foot" />);
+    expect(screen.getByTestId("foot")).toHaveClass(
+      "flex-col-reverse",
+      "gap-2",
+      "sm:flex-row",
+    );
+    expect(footers.length).toBeGreaterThan(9);
+    for (const { path, given } of footers) {
+      expect(given, path).not.toMatch(/gap-|flex-col/);
+    }
+  });
+
+  it("all look like buttons, the way out first", () => {
+    for (const { path, buttons } of footers) {
+      const [first] = buttons.split("</Button>");
+      expect(first, path).toContain('variant="secondary"');
+      expect(buttons, path).not.toContain('variant="ghost"');
     }
   });
 });

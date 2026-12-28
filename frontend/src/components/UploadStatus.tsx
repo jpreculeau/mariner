@@ -62,7 +62,7 @@ export function UploadStatus() {
                 than leave it a column one letter wide. */}
             <div className="mb-2 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
               <p
-                className="min-w-[min(100%,12rem)] flex-1 break-all text-sm leading-relaxed"
+                className="min-w-[min(100%,12rem)] flex-1 text-sm leading-relaxed [overflow-wrap:anywhere]"
                 aria-hidden
               >
                 {said(done)}

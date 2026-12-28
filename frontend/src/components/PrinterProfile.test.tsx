@@ -77,8 +77,12 @@ describe("PrinterProfile", () => {
     expect(region?.className).not.toMatch(/hidden/);
     use();
     expect(onUse).not.toHaveBeenCalled();
+    // In colour once it does something, and not before.
+    const button = screen.getByRole("button", { name: "Use this model" });
+    expect(button).toHaveClass("bg-secondary");
 
     await pick("Maker Two");
+    expect(button).toHaveClass("bg-primary");
     expect(region).toHaveTextContent("Maker Two");
     expect(screen.getByText("Screen: 3840 × 2400 pixels")).toBeVisible();
     expect(

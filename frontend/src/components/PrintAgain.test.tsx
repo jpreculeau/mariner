@@ -99,7 +99,10 @@ describe("PrintAgain", () => {
       "href",
       "/files?show=recent",
     );
-    const first = within(region).getByRole("button", { name: /a\.ctb/ });
+    const first = within(region).getByRole("button", { name: /^a\s*4/ });
+    // Without what nearly all names end with, which is one press away.
+    expect(first).not.toHaveTextContent("ctb");
+    expect(first).toHaveAttribute("title", "a.ctb");
     expect(first).toHaveTextContent("4 times");
     fireEvent.click(first);
     // Straight to the question: the file was chosen.
@@ -134,14 +137,14 @@ describe("PrintAgain", () => {
       );
     }
     show(<Dashboard />);
-    await screen.findByText("before.ctb");
+    await screen.findByText("before");
     let answer = (_: { files: PrintedFile[] }) => {};
     asked.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     fireEvent.click(screen.getByText("ended"));
     // The list there was stays until the new one is in.
-    expect(screen.getByText("before.ctb")).toBeInTheDocument();
+    expect(screen.getByText("before")).toBeInTheDocument();
     answer({ files: [printed("just-ended.ctb"), printed("before.ctb")] });
-    expect(await screen.findByText("just-ended.ctb")).toBeInTheDocument();
+    expect(await screen.findByText("just-ended")).toBeInTheDocument();
   });
 
   it("has no way to more where all are shown", async () => {
@@ -227,7 +230,7 @@ describe("the files printed before, on the page of files", () => {
   it("finds a name by a part of it, whatever its case and accents", async () => {
     show(<Files />);
     await screen.findByText("Épée.ctb");
-    const search = screen.getByRole("searchbox", { name: "Part of a name" });
+    const search = screen.getByRole("searchbox", { name: "Find a name" });
     fireEvent.change(search, { target: { value: " EPEE" } });
     expect(screen.queryByText("notes.txt")).toBeNull();
     expect(screen.queryByText("Dragons")).toBeNull();
@@ -281,7 +284,9 @@ describe("the files printed before, on the page of files", () => {
     await vi.waitFor(() => expect(asked).toHaveBeenCalled());
     asked.mockClear();
     fireEvent.click(screen.getByRole("button", { name: /last\.ctb/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "More" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More actions" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Delete the file" }),

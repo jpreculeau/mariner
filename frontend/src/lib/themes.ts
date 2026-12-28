@@ -96,7 +96,7 @@ export const themes: PrinterTheme[] = [
       dark: {
         background: "#1a120b",
         card: "#281c12",
-        popover: "#281c12",
+        popover: "#352618",
         muted: "#1f150d",
         border: "#3d2c1d",
         input: "#9a8069",
@@ -135,6 +135,7 @@ export const themes: PrinterTheme[] = [
       dark: {
         ...plain("#000000", WHITE),
         off: "#6b6b6b",
+        "piece-left": "#7c7c7c",
         warning: "#ffb000",
         danger: "#ffa3a3",
         destructive: "#ffa3a3",
@@ -143,6 +144,7 @@ export const themes: PrinterTheme[] = [
       light: {
         ...plain(WHITE, "#000000"),
         off: "#949494",
+        "piece-left": "#898989",
         warning: "#8a3500",
         danger: "#a30000",
         destructive: "#a30000",

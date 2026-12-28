@@ -34,7 +34,8 @@ describe("LastPrintCard", () => {
   it("shows the file, the outcome and how long it took", () => {
     render(<LastPrintCard print={completed} />);
     expect(screen.getByText("dragon.ctb")).toBeInTheDocument();
-    expect(screen.getByText("Completed")).toBeInTheDocument();
+    // With when it ended: it may be weeks ago.
+    expect(screen.getByText(/^Completed · .*2023/)).toBeInTheDocument();
     expect(screen.getByText("1h 0m")).toBeInTheDocument();
   });
 
@@ -45,7 +46,13 @@ describe("LastPrintCard", () => {
     );
     expect(screen.getByText("Print completed")).toBeInTheDocument();
     expect(screen.getByText(/^Ended at/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Print again" }));
+    const button = screen.getByRole("button", { name: "Print again" });
+    // Before the figures: on a phone it is in sight without scrolling.
+    expect(
+      button.compareDocumentPosition(screen.getByText("Duration")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(button);
     expect(again.mock.lastCall?.[0].path).toBe("dragon.ctb");
     rerender(
       <LastPrintCard
@@ -58,7 +65,7 @@ describe("LastPrintCard", () => {
 
   it("shows the layers printed over the total", () => {
     render(<LastPrintCard print={completed} />);
-    expect(screen.getByText("2140 / 2140")).toBeInTheDocument();
+    expect(screen.getByText("2,140 / 2,140")).toBeInTheDocument();
   });
 
   it("shows the cost in the currency it was given", () => {
@@ -103,7 +110,7 @@ describe("LastPrintCard", () => {
         }}
       />,
     );
-    expect(screen.getByText("Outcome unknown")).toBeInTheDocument();
+    expect(screen.getByText(/^Outcome unknown · /)).toBeInTheDocument();
     expect(screen.getByText("dragon.ctb")).toBeInTheDocument();
     for (const absent of ["Stopped", "Completed", "Duration", "Layers"])
       expect(screen.queryByText(absent)).toBeNull();
@@ -123,8 +130,8 @@ describe("LastPrintCard", () => {
         }}
       />,
     );
-    expect(screen.getByText("Stopped")).toBeInTheDocument();
-    expect(screen.getByText("800 / 2140")).toBeInTheDocument();
+    expect(screen.getByText(/^Stopped · /)).toBeInTheDocument();
+    expect(screen.getByText("800 / 2,140")).toBeInTheDocument();
     expect(screen.queryByText("Volume")).toBeNull();
   });
 });

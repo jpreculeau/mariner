@@ -401,10 +401,7 @@ export default function Index() {
 
           <div className="grid min-w-0 gap-5 empty:hidden lg:col-start-1">
             {ended && !justEnded && <LastPrintCard print={ended} />}
-            <PrintAgain
-              atRest={status === "idle" && !data.only_watched}
-              lastEnd={lastPrint?.end_time}
-            />
+            <PrintAgain atRest={atRest} lastEnd={lastPrint?.end_time} />
           </div>
         </div>
       )}

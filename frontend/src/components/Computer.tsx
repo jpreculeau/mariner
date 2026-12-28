@@ -124,7 +124,7 @@ export function Computer() {
             <p role="status" className="text-muted-foreground empty:absolute">
               {asking && t("power.asking")}
             </p>
-            <DialogFooter className="gap-2 sm:gap-0">
+            <DialogFooter>
               {/* First, for a hasty Enter to stop nothing. */}
               <Button
                 type="button"

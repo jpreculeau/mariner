@@ -6,6 +6,7 @@ import { api, ApiError, type CameraNow } from "@/lib/api";
 import { WhatToDo } from "@/components/WhatToDo";
 import { PROBLEMS } from "@/lib/cameras";
 import { formatMoment, useI18n } from "@/lib/i18n";
+import { formatCount } from "@/lib/i18n/core";
 import { remember, remembered } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -35,13 +36,17 @@ function Said({ large, children }: { large: boolean; children: ReactNode }) {
 }
 
 const PICTURE = "max-h-full max-w-full object-contain";
+const FITTED = "max-h-[min(40vh,28rem)] max-w-full rounded-lg object-contain";
 
 function Frame({
   large,
+  fitted = false,
   caption,
   children,
 }: {
   large: boolean;
+  /** As high as the picture; else always the same, for nothing to jump. */
+  fitted?: boolean;
   caption?: ReactNode;
   children: ReactNode;
 }) {
@@ -49,10 +54,9 @@ function Frame({
   const box = (
     <span
       className={cn(
-        "flex items-center justify-center overflow-hidden bg-muted",
-        large
-          ? "h-[min(40vh,28rem)] w-full rounded-lg p-2"
-          : "h-16 w-full rounded-sm p-1",
+        "flex w-full items-center justify-center overflow-hidden bg-muted",
+        large ? "rounded-lg" : "h-16 rounded-sm p-1",
+        large && !fitted && "h-[min(40vh,28rem)] p-2",
       )}
     >
       {children}
@@ -113,7 +117,7 @@ function LayerView({
   layer,
   large,
 }: PrintViewsProps & { large: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { data, error } = useQuery({
     queryKey: ["layer-picture", fileName, layer],
     queryFn: async () => ({
@@ -138,15 +142,22 @@ function LayerView({
   return (
     <Frame
       large={large}
+      fitted={Boolean(shown)}
       caption={
-        shown ? t("views.layer.caption", { layer: drawn.layer }) : undefined
+        shown
+          ? t("views.layer.caption", { layer: formatCount(lang, drawn.layer) })
+          : undefined
       }
     >
       {shown ? (
         <img
           src={url}
-          alt={large ? t("views.layer.alt", { layer: drawn.layer }) : ""}
-          className={PICTURE}
+          alt={
+            large
+              ? t("views.layer.alt", { layer: formatCount(lang, drawn.layer) })
+              : ""
+          }
+          className={large ? FITTED : PICTURE}
         />
       ) : (
         <Said large={large}>

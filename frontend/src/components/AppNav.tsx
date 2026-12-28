@@ -63,9 +63,9 @@ export function AppNav() {
     // Neither stays in sight on a screen too low to show much beside them.
     <header className="sticky top-0 z-40 bg-background [@media(max-height:24rem)]:static">
       <div className="container flex min-h-16 items-center gap-x-4 lg:flex-wrap lg:gap-y-1 lg:py-2 [@media(max-height:24rem)]:flex-wrap">
-        <div className="flex min-w-[30%] flex-1 items-center gap-1.5 lg:min-w-0 lg:max-w-64 lg:flex-none">
+        <div className="flex min-w-[30%] flex-1 items-center gap-1.5 [@media(max-width:22rem)]:min-w-[38%] lg:min-w-0 lg:max-w-64 lg:flex-none">
           <Figurine small className="-ml-1.5 h-8 shrink-0" />
-          <p className="min-w-0 truncate font-display text-xl font-semibold">
+          <p className="line-clamp-2 min-w-0 font-display text-xl font-semibold leading-tight [overflow-wrap:anywhere] [@media(max-width:22rem)]:text-base">
             {name}
           </p>
         </div>

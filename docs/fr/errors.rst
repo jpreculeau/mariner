@@ -319,21 +319,21 @@ L'impression et l'imprimante
 
    * - L'imprimante n'a pas répondu : impossible de savoir si ce fichier est en cours d'impression. Il n'a pas été modifié.
      - ``printer_not_answering``
-     - Vérifiez que l'imprimante est allumée et que son câble est branché, puis réessayez. Voir :doc:`troubleshooting`.
+     - Vérifiez que l'imprimante est allumée et bien reliée, par son câble ou par le réseau, puis réessayez. Voir :doc:`troubleshooting`.
 
    * - Meepearl n'a pas obtenu de réponse claire de l'imprimante : ce fichier n'a pas été modifié. Réessayez dans un instant.
      - ``printer_answer_unclear``
      - Réessayez dans un instant. Si cela dure, voir :ref:`Autres problèmes`.
 
-   * - L'imprimante imprime déjà. Attendez la fin de l'impression ou annulez-la d'abord.
+   * - L'imprimante imprime déjà. Attendez la fin de l'impression ou arrêtez-la d'abord.
      - ``print_in_progress``
-     - Attendez la fin de l'impression, ou annulez-la, puis réessayez. Voir :doc:`troubleshooting`.
+     - Attendez la fin de l'impression, ou arrêtez-la, puis réessayez. Voir :doc:`troubleshooting`.
 
    * - Une impression est en cours et a besoin de cet ordinateur : elle serait perdue.
      - ``print_would_be_lost``
      - Attendez la fin de l'impression avant d'éteindre ou de redémarrer. Un programme ajoute ``?lose_print=true`` à l'adresse pour le faire quand même. Voir « Réglages : Ordinateur » dans :doc:`screens`.
 
-   * - Une impression vient d'être lancée. Les fichiers sont protégés pendant une demi-minute après un lancement, même si l'impression a été annulée. Réessayez dans un instant.
+   * - Une impression vient d'être lancée. Les fichiers sont protégés pendant une demi-minute après un lancement, même si l'impression a été arrêtée. Réessayez dans un instant.
      - ``print_just_started``
      - Réessayez une demi-minute plus tard. Voir :doc:`troubleshooting`.
 
@@ -341,7 +341,7 @@ L'impression et l'imprimante
      - ``already_waiting``
      - Abandonnez la première sur la page d'accueil, ou laissez-la être imprimée. Voir :doc:`home-assistant`.
 
-   * - L'attente de la bonne température n'est pas réglée. Voyez les réglages, à la partie Home Assistant.
+   * - L'attente de la bonne température n'est pas réglée. Voir Réglages, Équipements, Home Assistant.
      - ``wait_not_set_up``
      - Voir :doc:`home-assistant`.
 
@@ -353,7 +353,7 @@ L'impression et l'imprimante
      - ``printer_not_ready``
      - Vérifiez que l'imprimante est allumée, au repos et qu'elle répond. Voir :doc:`troubleshooting`.
 
-   * - Le chauffage n'a pas pu être allumé, et rien n'a été lancé. Voyez les réglages, à la partie Home Assistant.
+   * - Le chauffage n'a pas pu être allumé, et rien n'a été lancé. Voir Réglages, Équipements, Home Assistant.
      - ``wait_no_heater``
      - Essayez le lien dans les réglages. Voir :doc:`home-assistant`.
 
@@ -367,7 +367,7 @@ L'impression et l'imprimante
 
    * - Trop tard : l'impression a commencé.
      - ``wait_started``
-     - Annulez l'impression si vous n'en voulez plus. Voir :doc:`home-assistant`.
+     - Arrêtez l'impression si vous n'en voulez plus. Voir :doc:`home-assistant`.
 
    * - Le fichier n'est plus celui qui devait être imprimé. Relancez-le depuis les fichiers.
      - ``wait_file_changed``
@@ -387,11 +387,11 @@ L'impression et l'imprimante
 
    * - Ce fichier est en cours d'impression : il ne peut pas être modifié avant la fin de l'impression.
      - ``file_in_use``
-     - Attendez la fin de l'impression, ou annulez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir :doc:`troubleshooting`.
+     - Attendez la fin de l'impression, ou arrêtez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir :doc:`troubleshooting`.
 
    * - L'imprimante imprime mais n'indique pas quel fichier : celui-ci n'a pas été modifié. Réessayez dans un instant.
      - ``print_file_unknown``
-     - Attendez la fin de l'impression, ou annulez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir :doc:`troubleshooting`.
+     - Attendez la fin de l'impression, ou arrêtez-la. Un fichier peut aussi être enregistré sous un autre nom. Voir :doc:`troubleshooting`.
 
    * - Cette imprimante n'arrête pas une impression en pause. Reprenez l'impression, puis arrêtez-la ; ou arrêtez-la depuis l'écran de l'imprimante.
      - ``paused_cannot_stop``
@@ -413,9 +413,9 @@ L'impression et l'imprimante
      - ``update_printing``
      - Attendez la fin de l'impression. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Une impression attend de commencer. Mettez Meepearl à jour quand elle sera finie, ou annulez-la.
+   * - Une impression attend de commencer. Mettez Meepearl à jour quand elle sera finie, ou abandonnez-la, sur la page d'accueil.
      - ``update_print_waiting``
-     - Attendez, ou annulez l'impression en attente. Voir :ref:`Mettre à jour depuis la page`.
+     - Attendez, ou abandonnez l'impression en attente sur la page d'accueil. Voir :ref:`Mettre à jour depuis la page`.
 
    * - Le chauffage est allumé. Éteignez-le, puis mettez Meepearl à jour.
      - ``update_heater_on``
@@ -425,7 +425,7 @@ L'impression et l'imprimante
      - ``update_printer_silent``
      - Vérifiez l'imprimante, puis réessayez. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Le Raspberry Pi n'a pas lancé la mise à jour.
+   * - L'ordinateur qui fait tourner Meepearl n'a pas lancé la mise à jour.
      - ``update_not_started``
      - Vérifiez que ``polkitd`` est installé. Voir :ref:`Mettre à jour depuis la page`.
 
@@ -433,7 +433,7 @@ L'impression et l'imprimante
      - ``update_looking``
      - Attendez un instant. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que le Raspberry Pi a accès à Internet.
+   * - Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que l'ordinateur qui fait tourner Meepearl a accès à Internet.
      - ``update_unreachable``
      - Vérifiez la connexion, puis réessayez. Voir :ref:`Mettre à jour depuis la page`.
 
@@ -445,9 +445,9 @@ L'impression et l'imprimante
      - ``printer_busy``
      - Attendez quelques secondes, puis réessayez. Voir :doc:`troubleshooting`.
 
-   * - L'imprimante n'a pas accepté la commande. Vérifiez qu'elle est allumée et que son câble est branché.
+   * - L'imprimante n'a pas accepté la commande. Vérifiez qu'elle est allumée et bien reliée, par son câble ou par le réseau.
      - ``printer_error``
-     - Vérifiez que l'imprimante est allumée et que son câble est branché, puis réessayez. Si cela arrive au lancement d'une impression, voir « Le journal dit “File is not existed or empty” » sous Impression dans :doc:`troubleshooting` ; sinon, voir :ref:`Autres problèmes`.
+     - Vérifiez que l'imprimante est allumée et bien reliée, par son câble ou par le réseau, puis réessayez. Si cela arrive au lancement d'une impression, voir « Le journal dit “File is not existed or empty” » sous Impression dans :doc:`troubleshooting` ; sinon, voir :ref:`Autres problèmes`.
 
 
 Changer les réglages
@@ -549,7 +549,7 @@ Imprimer depuis un trancheur
      - Code
      - Que faire
 
-   * - Cette adresse est réservée aux logiciels de découpe (slicers), pas à un navigateur web.
+   * - Cette adresse est réservée aux trancheurs, pas à un navigateur web.
      - ``browser_not_served``
      - Utilisez un trancheur (logiciel de découpe) ou UVtools à cette adresse, pas un navigateur web. Un script doit se donner un nom bien à lui (User-Agent) et omettre les en-têtes Accept-Language, Range, Icy-MetaData, Purpose et Sec-Purpose. Voir :ref:`Impression en réseau`.
 

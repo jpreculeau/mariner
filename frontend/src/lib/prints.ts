@@ -5,7 +5,7 @@ import type {
   PrintedFile,
 } from "@/lib/api";
 import type { Lang, TextKey } from "@/lib/i18n";
-import { formatNumber } from "@/lib/i18n/core";
+import { formatCount, formatNumber } from "@/lib/i18n/core";
 
 /** Under what the print that waits is kept. */
 export const WAITING = ["waiting"];
@@ -54,19 +54,27 @@ export function mostPrinted(files: PrintedFile[]): PrintedFile[] {
  * The layers printed, over those of the file. The layers last seen say
  * nothing of a print that went on unwatched.
  */
-export function layersOf(print: LastPrint): string | undefined {
+export function layersOf(print: LastPrint, lang: Lang): string | undefined {
   if (print.outcome === "unknown") return undefined;
-  return `${print.layers_printed} / ${print.layer_count}`;
+  return `${formatCount(lang, print.layers_printed)} / ${formatCount(lang, print.layer_count)}`;
 }
 
-/** A volume of resin: in litres from one on, and no decimal for nothing. */
-export function volumeOf(millilitres: number, lang: Lang): string {
-  const litres = millilitres >= 1000;
-  const value = litres ? millilitres / 1000 : millilitres;
-  const digits = litres ? 2 : 1;
-  const whole = Number(value.toFixed(digits)) % 1 === 0;
-  return `${formatNumber(lang, value, whole ? 0 : digits)}\u00a0${litres ? "l" : "ml"}`;
+/** In the larger unit from one on, and no decimal for nothing. */
+function amountOf(value: number, lang: Lang, small: string, large: string) {
+  const tenths = Math.round(value * 10) / 10;
+  const much = tenths >= 1000;
+  const shown = much ? Math.round(value / 10) / 100 : tenths;
+  const digits = shown % 1 === 0 ? 0 : much ? 2 : 1;
+  return `${formatNumber(lang, shown, digits)}\u00a0${much ? large : small}`;
 }
+
+/** A volume of resin: in litres from one on. */
+export const volumeOf = (millilitres: number, lang: Lang): string =>
+  amountOf(millilitres, lang, "ml", "l");
+
+/** A weight of resin: in kilograms from one on. */
+export const weightOf = (grams: number, lang: Lang): string =>
+  amountOf(grams, lang, "g", "kg");
 
 /** The resin a file takes, as it says it; null where it does not. */
 export function resinOf(
@@ -77,6 +85,6 @@ export function resinOf(
   lang: Lang,
 ): string | null {
   if (volume !== null) return volumeOf(volume, lang);
-  if (weight !== null) return `${formatNumber(lang, weight, 1)}\u00a0g`;
+  if (weight !== null) return weightOf(weight, lang);
   return null;
 }

@@ -150,7 +150,7 @@ export const fr: Record<TextKey, string> = {
     "Meepearl n'est pas encore de retour. Vérifiez qu'il tourne, puis rechargez cette page.",
   "profile.title": "Modèle de l'imprimante",
   "profile.intro":
-    "Les trancheurs affichent alors la bonne imprimante, et un fichier prévu pour une autre est signalé dès la première impression.",
+    "Une fois le modèle choisi, les trancheurs affichent la bonne imprimante, et un fichier prévu pour une autre est signalé dès la première impression.",
   "profile.model": "Modèle",
   "profile.none": "Non choisi",
   "profile.fromFile": "{printer} (depuis un fichier)",
@@ -196,7 +196,7 @@ export const fr: Record<TextKey, string> = {
     "Saisissez un nombre supérieur à zéro, ou laissez ce champ vide.",
   "profile.first.title": "Quelle est votre imprimante\u00a0?",
   "profile.first.intro":
-    "Les trancheurs affichent alors la bonne imprimante, un fichier prévu pour une autre est signalé dès la première impression, et la page prend ses couleurs.",
+    "Une fois le modèle choisi, les trancheurs affichent la bonne imprimante, un fichier prévu pour une autre est signalé dès la première impression, et la page prend ses couleurs.",
   "profile.first.later": "Plus tard",
   "profile.first.put":
     "Vous pouvez la choisir à tout moment dans les réglages.",
@@ -368,6 +368,13 @@ export const fr: Record<TextKey, string> = {
     "Rien n'a été changé\u00a0: les températures vont de 10 à 50\u00a0°C, la plus basse d'abord, tenues de 1 à 30 minutes et moins longtemps que le chauffage ne reste allumé.",
   "homeAssistant.save": "Enregistrer et essayer",
   "homeAssistant.remove": "Retirer le lien",
+  "homeAssistant.unsaved": "Modifications non enregistrées",
+  "homeAssistant.remove.title": "Retirer le lien avec Home Assistant\u00a0?",
+  "homeAssistant.remove.text":
+    "L'adresse, le jeton et les noms sont effacés. Meepearl n'envoie plus de message et ne pilote plus le chauffage, la ventilation ni la lumière.",
+  "homeAssistant.part.connection": "Connexion",
+  "homeAssistant.part.messages": "Messages",
+  "homeAssistant.part.temperature": "Température",
   "homeAssistant.sent":
     "Enregistré. Un message d'essai a été remis à Home Assistant\u00a0: il devrait vous parvenir dans un instant.",
   "homeAssistant.works": "Enregistré. Home Assistant répond.",
@@ -681,7 +688,7 @@ export const fr: Record<TextKey, string> = {
   "dashboard.lost.why":
     "L'imprimante ne répond plus\u00a0: allez la voir, et vérifiez son câble ou son réseau.",
   "dashboard.offline.text":
-    "Vérifiez que l'imprimante est allumée et que son câble vers l'ordinateur qui fait tourner Meepearl est branché.",
+    "Vérifiez que l'imprimante est allumée et bien reliée à l'ordinateur qui fait tourner Meepearl, par son câble ou par le réseau.",
   "dashboard.offline.diagnostics": "Voir le diagnostic",
 
   // Réglages : diagnostic
@@ -701,7 +708,7 @@ export const fr: Record<TextKey, string> = {
   "updates.broken":
     "Aucune des deux versions ne démarre normalement. Réinstallez Meepearl à la main.",
   "updates.interrupted":
-    "La mise à jour a été interrompue. Redémarrez le Raspberry Pi\u00a0: elle reprendra où elle en était.",
+    "La mise à jour a été interrompue. Redémarrez l'ordinateur qui fait tourner Meepearl\u00a0: elle reprendra où elle en était.",
   "updates.no_space":
     "Il n'y a pas assez de place sur la carte. Rien n'a été installé.",
   "updates.no_way_back":
@@ -816,6 +823,14 @@ export const fr: Record<TextKey, string> = {
   "start.check.after":
     "La dernière impression ({file}) est retirée du plateau, la cuve remplie et le capot fermé\u00a0?",
   "start.reading": "Lecture…",
+  "start.printing":
+    "Une impression est en cours\u00a0: attendez qu'elle soit finie pour lancer celle-ci.",
+  "start.offline":
+    "L'imprimante ne répond pas\u00a0: vérifiez qu'elle est allumée.",
+  "start.replaces":
+    "{file} attend la bonne température\u00a0: il ne sera plus lancé si vous imprimez celui-ci.",
+  "start.waits":
+    "Ce fichier attend déjà la bonne température\u00a0: l'imprimer maintenant met fin à l'attente.",
   "start.notYet": "Pas encore",
   "start.yes": "Oui, imprimer",
   "lastPrint.over.completed": "Impression terminée",
@@ -889,7 +904,7 @@ export const fr: Record<TextKey, string> = {
   "files.show.all": "Tous",
   "files.show.recent": "Récents",
   "files.show.frequent": "Fréquents",
-  "files.search": "Partie d'un nom",
+  "files.search": "Chercher un nom",
   "files.none.recent":
     "Aucun fichier déjà imprimé n'est ici. Chacun s'ajoute tout seul une fois son impression terminée.",
   "files.none.frequent":
@@ -912,6 +927,7 @@ export const fr: Record<TextKey, string> = {
   "upkeep.filter.total": "{amount} en tout.",
   "upkeep.since": "depuis le {date}.",
   "upkeep.since.changed": "depuis le changement du {date}.",
+  "upkeep.remindAt": "Rappel à {limit}.",
   "upkeep.before.unknown": "Ce qui a été fait avant n'est pas connu.",
   "upkeep.whilePrinting":
     "C'est la ventilation de l'imprimante\u00a0: elle est comptée en marche pendant les impressions.",
@@ -946,7 +962,7 @@ export const fr: Record<TextKey, string> = {
   "upkeep.good": "Encore bon",
   "upkeep.good.noted":
     "C'est noté\u00a0: le rappel reviendra un peu plus tard.",
-  "upkeep.isChanged": "Changé",
+  "upkeep.isChanged": "Je l'ai changé",
   "upkeep.reminder.set": "Ajouter un rappel",
   "upkeep.reminder.edit": "Modifier le rappel",
   "upkeep.isDue": "(à regarder)",
@@ -983,6 +999,7 @@ export const fr: Record<TextKey, string> = {
     "Les impressions passées restent dans l'historique, sous le nouveau nom.",
   "move.name": "Nom",
   "move.folder": "Dossier",
+  "move.folder.top": "Dossier de départ",
   "move.do": "Enregistrer",
   "move.doing": "Enregistrement…",
   "move.done": "Enregistré sous {path}",
@@ -1134,7 +1151,7 @@ export const fr: Record<TextKey, string> = {
   "printerOff.replace": "Remplacer quand même",
   "printerOff.delete": "Supprimer quand même",
 
-  "common.more": "Plus",
+  "common.more": "Autres actions",
   "common.cancel": "Annuler",
   "common.close": "Fermer",
   "toasts.region": "Messages",
@@ -1216,13 +1233,13 @@ export const fr: Record<TextKey, string> = {
   "error.already_waiting":
     "Une autre impression attend déjà la bonne température. Abandonnez-la d'abord, sur la page d'accueil.",
   "error.wait_not_set_up":
-    "L'attente de la bonne température n'est pas réglée. Voyez les réglages, à la partie Home Assistant.",
+    "L'attente de la bonne température n'est pas réglée. Voir Réglages, Équipements, Home Assistant.",
   "error.wait_local_only":
     "Une impression ne peut être mise en attente que depuis le réseau local.",
   "error.printer_not_ready":
     "L'imprimante ne se dit pas prête, ou une impression vient de finir\u00a0: aucune impression ne peut attendre. Vérifiez qu'elle est allumée et au repos, et réessayez dans un instant.",
   "error.wait_no_heater":
-    "Le chauffage n'a pas pu être allumé, et rien n'a été lancé. Voyez les réglages, à la partie Home Assistant.",
+    "Le chauffage n'a pas pu être allumé, et rien n'a été lancé. Voir Réglages, Équipements, Home Assistant.",
   "error.wait_heater_left":
     "L'impression est abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.",
   "error.wait_over": "Cette impression n'attend plus.",
@@ -1266,19 +1283,19 @@ export const fr: Record<TextKey, string> = {
   "error.host_command_refused":
     "L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande.",
   "error.print_in_progress":
-    "L'imprimante imprime déjà. Attendez la fin de l'impression ou annulez-la d'abord.",
+    "L'imprimante imprime déjà. Attendez la fin de l'impression ou arrêtez-la d'abord.",
   "error.print_would_be_lost":
     "Une impression est en cours et a besoin de cet ordinateur\u00a0: elle serait perdue.",
   "error.print_just_started":
-    "Une impression vient d'être lancée. Les fichiers sont protégés pendant une demi-minute après un lancement, même si l'impression a été annulée. Réessayez dans un instant.",
+    "Une impression vient d'être lancée. Les fichiers sont protégés pendant une demi-minute après un lancement, même si l'impression a été arrêtée. Réessayez dans un instant.",
   "error.file_in_use":
     "Ce fichier est en cours d'impression\u00a0: il ne peut pas être modifié avant la fin de l'impression.",
   "error.print_file_unknown":
     "L'imprimante imprime mais n'indique pas quel fichier\u00a0: celui-ci n'a pas été modifié. Réessayez dans un instant.",
   "error.browser_not_served":
-    "Cette adresse est réservée aux logiciels de découpe (slicers), pas à un navigateur web.",
+    "Cette adresse est réservée aux trancheurs, pas à un navigateur web.",
   "error.printer_error":
-    "L'imprimante n'a pas accepté la commande. Vérifiez qu'elle est allumée et que son câble est branché.",
+    "L'imprimante n'a pas accepté la commande. Vérifiez qu'elle est allumée et bien reliée, par son câble ou par le réseau.",
   "error.malformed":
     "Ce qui a été envoyé n'est pas ce que Meepearl attend. Rechargez la page et réessayez.",
   "error.passkeys_unavailable":
@@ -1333,16 +1350,17 @@ export const fr: Record<TextKey, string> = {
   "error.update_printing":
     "L'imprimante imprime. Mettez Meepearl à jour quand ce sera fini.",
   "error.update_print_waiting":
-    "Une impression attend de commencer. Mettez Meepearl à jour quand elle sera finie, ou annulez-la.",
+    "Une impression attend de commencer. Mettez Meepearl à jour quand elle sera finie, ou abandonnez-la, sur la page d'accueil.",
   "error.update_heater_on":
     "Le chauffage est allumé. Éteignez-le, puis mettez Meepearl à jour.",
   "error.update_printer_silent":
     "L'imprimante ne se dit pas au repos. Vérifiez qu'elle est allumée, puis réessayez.",
-  "error.update_not_started": "Le Raspberry Pi n'a pas lancé la mise à jour.",
+  "error.update_not_started":
+    "L'ordinateur qui fait tourner Meepearl n'a pas lancé la mise à jour.",
   "error.update_looking":
     "Une nouvelle version est déjà en train d'être cherchée. Attendez un instant, puis réessayez.",
   "error.update_unreachable":
-    "Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que le Raspberry Pi a accès à Internet.",
+    "Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que l'ordinateur qui fait tourner Meepearl a accès à Internet.",
   "error.update_untrusted":
     "Ce qui a été trouvé n'est pas signé par les auteurs de Meepearl. Rien n'a été installé.",
   "error.printer_busy":

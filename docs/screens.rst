@@ -48,12 +48,12 @@ answer it says **Connecting to the printer…**.
   longer shown a day after it came, unless it came after the last print began. Nothing is
   shown here where no history of prints is kept (see :doc:`configuration`).
 * A print has ended less than 12 hours ago: its picture, **Print completed**, **Print
-  stopped** or **Print over: how it went is not known**, the time it ended, its duration,
-  its layers, and the resin it used where the file says how much, with its cost if a price
-  is set (see :doc:`configuration`). **Print again** asks the same question. Of a file
-  received and a print that ended, the later is first.
+  stopped** or **Print over: how it went is not known**, and the time it ended. **Print
+  again** asks the same question. Below are its duration, its layers, and the resin it used
+  where the file says how much, with its cost if a price is set (see :doc:`configuration`).
+  Of a file received and a print that ended, the later is first.
 * Nothing new: the page says **Ready to print**, with **Choose a file**. Below, **Last
-  print** tells how the last one went: **Completed** or **Stopped**.
+  print** tells how the last one went, **Completed** or **Stopped**, and when it ended.
 * **Printing**: how far the print is, in large, over a progress bar, with the object beside
   it, lit up to about the height reached. Under the bar, **Ends around 10:50 AM**, then how long is left and the name of the file. **Details** opens on the rest: the
   layer it is at, for how long it has been running, and whether the end is told from the
@@ -74,7 +74,7 @@ answer it says **Connecting to the printer…**.
   `Checking that a print holds`_), a line under the figures says where that
   stands.
 * **Offline**: the page says **Printer not answering**. Check that the printer
-  is switched on and that its cable is plugged in. **See the diagnostics** shows what
+  is switched on, and connected by its cable or the network. **See the diagnostics** shows what
   Meepearl last heard of it.
 * **Last heard of at 10:32 AM**: the printer, or Meepearl, stopped answering during a print.
   **The print may be going on.** The page keeps what it last knew of it: how far it was,
@@ -89,8 +89,8 @@ layers reads **Completed**. Where Meepearl cannot tell how the print ended,
 because it was off or the printer did not answer then, or because it cannot
 read the file, it says so, with the file alone.
 
-**Print again**, once a file was printed, shows the last three printed that are still
-there: each with a picture of what it prints and how many times it was printed. Press one
+**Print again**, once a file was printed and while no print waits, shows the last three
+printed that are still there: each with a picture of what it prints and how many times it was printed. Press one
 to print it again, after the same question. **See them all** opens the page of files on
 them.
 
@@ -147,8 +147,12 @@ home page then shows **Waiting for the right temperature**, with the temperature
 when the print waits, **Give up** and **Print now**. If the print was not started in the
 end, the home page says why until you press **Understood**.
 
-The page says **Print started**. If the printer cannot start, for instance because it is
-already printing, the question stays open and the page says why.
+If another print waits for the right temperature, the question says that it will no longer
+be started if you print this one.
+
+The page says **Print started**. While a print is under way, or when the printer does not
+answer, the question says so and starts nothing. If the printer cannot start for another
+reason, the question stays open and the page says why.
 
 .. _help-stop:
 
@@ -165,8 +169,7 @@ print that was stopped is started again from the first layer.
 The files
 ---------
 
-The page is headed **Files**, with the folder you are in under it (``/`` is
-the top). Beside it are **Upload a file** and **More**, which holds what is of use less often. Under
+The page is headed **Files**, with, in a folder, its name under it. Beside it are **Upload a file** and the menu ``⋯`` (**More actions**), which holds what is of use less often. Under
 them, three buttons say which files are listed; the one in use is coloured:
 
 * **All**: the folders and their files, as below.
@@ -179,13 +182,13 @@ the file is sliced again under the same name. It remembers the last 500 files pr
 for longer than the history does. No file is
 counted where ``[sdcp] history_enabled`` is ``false``.
 
-The field **Part of a name** leaves only what has it in its name, whatever the
+The field **Find a name** leaves only what has in its name what you type, whatever the
 capitals and the accents, in the folder you are in or among the files printed before.
 If there is nothing, the page says **No name here has that in it.**
 
 For all files, the menu **Sort by** has six choices: **Newest first** (the first time),
 **Oldest first**, **Name, A to Z**, **Name, Z to A**, **Largest first** and **Smallest
-first**. In **More**, the box **Show hidden files** is ticked at first, and the files whose
+first**. In the menu ``⋯``, the box **Show hidden files** is ticked at first, and the files whose
 names start with a dot are listed; untick it to leave them out. If you leave them out and only hidden files are there,
 the page says **Only hidden files are here. Show them to see them.** The
 browser keeps both choices for the next visit.
@@ -200,11 +203,11 @@ with nothing in it says **This folder is empty.** While the list loads the page
 says **Loading files…**. If it cannot be read, the page says **The files could
 not be listed**, with the button **Try again**.
 
-**New folder**, in **More**, opens a window with the field **Folder name**, the buttons
+**New folder**, in the menu ``⋯``, opens a window with the field **Folder name**, the buttons
 **Create** (**Creating…** while it works) and **Cancel**, and then the page
 says **Folder created**.
 
-In a folder, **Rename or move this folder**, in **More**, gives the folder another name or
+In a folder, **Rename or move this folder**, in the menu ``⋯``, gives the folder another name or
 puts it in another one, with all it holds. It opens the window told under
 `One file`_. Under the folder you are in, the page says how much room is left on the drive,
 such as **2 GB free**.
@@ -236,7 +239,7 @@ Press a file in the list. A window opens with its name. For a file the printer
 can print it shows a preview of the print and its figures: **Layers**,
 **Print time**, **Height**, the time it **Would end around** if started now and,
 where the file says how much, the **Resin needed**, with the **Resin cost** if
-a price is set (see :doc:`configuration`). At the bottom are **More**, with **Rename or move**
+a price is set (see :doc:`configuration`). At the bottom are the menu ``⋯``, with **Rename or move**
 and **Delete**, and for a printable file **Print**. They stay in sight however long the
 window is.
 
@@ -244,8 +247,8 @@ For a file printed before, a line says how its prints went and when the last one
 ended, and, if the file was replaced since, **The file was changed since: it may not
 print the same.**
 
-**Rename or move** opens a window with the field **Name**, the menu **Folder**, and the
-buttons **Save** and **Cancel**. The end of the name, such as ``.ctb``, says what the file
+**Rename or move** opens a window with the field **Name**, the menu **Folder**
+(**Top folder** to put it in no other) and the buttons **Save** and **Cancel**. The end of the name, such as ``.ctb``, says what the file
 is and stays. The page then says **Saved as /busts/dragon.ctb**. The history and the
 counts of prints follow. Nothing is ever replaced: if the name is taken there, the window says
 so. What is being printed keeps its name and its place until the print is over, and so does
@@ -318,7 +321,8 @@ writes each one down by itself. The one under way is on the home page.
 
 * Each print is a line, with a picture of what it printed while its file is there: of one
   that was stopped, lit up to about where it stopped. Beside it are its file, **Completed**,
-  **Stopped** or **Outcome unknown** as on the home page, its duration and its cost.
+  **Stopped** or **Outcome unknown** as on the home page, the day it ended, its duration and
+  its cost.
 * Press a line to open it: the day and time the print started, its layers, and the volume,
   the weight and the cost of the resin it used. **Print again** starts the same file, after
   the question that comes before every print.
@@ -359,7 +363,7 @@ Settings: Upkeep
 
 What wears is counted here, and nothing has to be done for it.
 
-- **Film of the vat**: the layers printed, those of prints that failed or were cancelled
+- **Film of the vat**: the layers printed, those of prints that failed or were stopped
   as well, since each one pulls on the film; and the hours of printing.
 - **Screen**: for how long it was lit, which is what wears it: the exposure of each layer
   printed, the first ones included. Not the length of the prints.
@@ -374,15 +378,15 @@ To be reminded, press **Set a reminder**, type after how much, and press **Save*
 from what the maker of the part says. As a mark for the film, Anycubic says of its own
 `about ten thousand layers for FEP and thirty thousand for nFEP and ACF
 <https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
-A gauge then shows how far it is. Once it is reached, the home page says so, with
+A gauge then shows how far it is, and the page says at how much the reminder comes. Once it is reached, the home page says so, with
 **See the upkeep** that leads here, and the window of a file warns when the film will reach it during that print.
 It is a reminder to go and look: a count does not tell what is worn, and no print is held
 back. Leave it empty for no reminder. **Change the reminder** opens the same field again.
 
 When the reminder comes, here and on the home page, there are two buttons. **Still good**
 is for when you looked and there is nothing to change: you are reminded again a little
-later, after a tenth more of the number you chose. **Changed** is for when you have changed
-it: that count starts again. **Take that back** undoes it. **Changed** is here at any other
+later, after a tenth more of the number you chose. **I changed it** is for when you have changed
+it: that count starts again. **Take that back** undoes it. **I changed it** is here at any other
 time too. The filter has
 its button once a reminder is saved for it: until then Meepearl does not know that there is
 one.
@@ -442,14 +446,18 @@ Settings: Home Assistant
 
 In the tab **Equipment**. The link to Home Assistant, for a message when a print needs you: eight fields,
 **Address of Home Assistant**, **Long-lived access token**, **Notification to
-use (optional)**, **Temperature sensor (optional)**, **Script to run at each
-event (optional)**, **Heater to switch off after a print (optional)**, **Fan to
-keep on with the printer (optional)** and **Light by the printer (optional)**. A heater adds a field, **Timer that limits
+use (optional)**, **Script to run at each event (optional)**, **Temperature
+sensor (optional)**, **Heater to switch off after a print (optional)**, **Fan to
+keep on with the printer (optional)** and **Light by the printer (optional)**. They are in six parts,
+each under its title: the connection, the messages, the temperature, the heater, the fan and the light.
+A sensor adds a box, **Wait for the right temperature before printing**. A heater adds a field, **Timer that limits
 the heater**, a box, **Switch the heater on when a file arrives**, and how long it
 waits for a print. A fan adds **Timer that switches the fan off** and how long it
 goes on after the printer. A light that has colours adds a box, to give it the
-colour of the print. **Save and try** keeps them, sends a trial message and says how it went. Once linked,
-**Remove the link** undoes it. From the Internet there are no
+colour of the print. Nothing here is kept until you press **Save and try**, boxes
+included: until then the page says **Changes not saved**. The button keeps
+them, sends a trial message and says how it went. Once linked,
+**Remove the link** undoes it, after a question. From the Internet there are no
 fields. See :doc:`home-assistant`.
 
 .. _help-settings-cameras:
@@ -585,6 +593,25 @@ In the tab **Computer**. **Look for a newer version**, and **Update** once there
 :ref:`Updating from the page`. This part is there only where Meepearl can be updated from
 its page.
 
+.. _help-settings-computer:
+
+Settings: Computer
+~~~~~~~~~~~~~~~~~~
+
+This is the computer Meepearl runs on. **Restart** and **Shut down** each ask first; **Cancel**
+does nothing. The page says **The computer is restarting. This page comes back by
+itself.** or **The computer is shutting down.** A computer that is shut down
+cannot be started again from this page.
+
+While a print is under way, or was when the printer stopped answering, the page says that
+it would be lost, and goes on only once you tick **I accept that the print is lost**. A
+printer reached over the network prints on once it was sent the whole file: nothing more
+is asked then.
+Neither can be done while Meepearl is being updated. From the Internet, there are no
+buttons, and the page says **The computer is shut down or restarted from the local network
+alone.**, unless ``host_commands`` is turned on in the configuration file
+(:doc:`internet`).
+
 .. _help-settings-diagnostics:
 
 Settings: Diagnostics
@@ -614,24 +641,5 @@ report** saves the same as a text file, in English, to attach when asking for
 help; see :ref:`Asking for help`. The
 home page links here (**See the diagnostics**) when the printer does not
 answer. From the Internet this part is refused; see :doc:`internet`.
-
-.. _help-settings-computer:
-
-Settings: Computer
-~~~~~~~~~~~~~~~~~~
-
-This is the computer Meepearl runs on. **Restart** and **Shut down** each ask first; **Cancel**
-does nothing. The page says **The computer is restarting. This page comes back by
-itself.** or **The computer is shutting down.** A computer that is shut down
-cannot be started again from this page.
-
-While a print is under way, or was when the printer stopped answering, the page says that
-it would be lost, and goes on only once you tick **I accept that the print is lost**. A
-printer reached over the network prints on once it was sent the whole file: nothing more
-is asked then.
-Neither can be done while Meepearl is being updated. From the Internet, there are no
-buttons, and the page says **The computer is shut down or restarted from the local network
-alone.**, unless ``host_commands`` is turned on in the configuration file
-(:doc:`internet`).
 
 Next: :doc:`password-and-settings`.

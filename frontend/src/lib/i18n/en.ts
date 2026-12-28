@@ -146,7 +146,7 @@ export const en = {
     "Meepearl is not back yet. Check that it is running, then reload this page.",
   "profile.title": "Model of the printer",
   "profile.intro":
-    "Slicers then show the right printer, and a file made for another one is told before its first print.",
+    "Once the model is chosen, slicers show the right printer, and a file made for another one is told before its first print.",
   "profile.model": "Model",
   "profile.none": "Not chosen",
   "profile.fromFile": "{printer} (from a file)",
@@ -190,7 +190,7 @@ export const en = {
   "profile.wrong.vat_ml": "Type a number above zero, or leave this empty.",
   "profile.first.title": "Which printer is this?",
   "profile.first.intro":
-    "Slicers then show the right printer, a file made for another one is told before its first print, and the page takes its colours.",
+    "Once the model is chosen, slicers show the right printer, a file made for another one is told before its first print, and the page takes its colours.",
   "profile.first.later": "Later",
   "profile.first.put": "You can choose it at any time in the settings.",
   "equipment.title": "Equipment",
@@ -358,6 +358,13 @@ export const en = {
     "Nothing was changed: the temperatures are from 10 to 50\u00a0°C, the lowest first, held for 1 to 30 minutes and for less than the heater stays on.",
   "homeAssistant.save": "Save and try",
   "homeAssistant.remove": "Remove the link",
+  "homeAssistant.unsaved": "Changes not saved",
+  "homeAssistant.remove.title": "Remove the link to Home Assistant?",
+  "homeAssistant.remove.text":
+    "The address, the token and the names are erased. Meepearl sends no more messages, and no longer switches the heater, the fan or the light.",
+  "homeAssistant.part.connection": "Connection",
+  "homeAssistant.part.messages": "Messages",
+  "homeAssistant.part.temperature": "Temperature",
   "homeAssistant.sent":
     "Saved. A trial message was handed to Home Assistant: it should reach you in a moment.",
   "homeAssistant.works": "Saved. Home Assistant answers.",
@@ -662,7 +669,7 @@ export const en = {
   "dashboard.lost.why":
     "The printer does not answer any more: go and see it, and check its cable or its network.",
   "dashboard.offline.text":
-    "Check that the printer is switched on and that its cable to the computer running Meepearl is plugged in.",
+    "Check that the printer is switched on, and connected to the computer running Meepearl by its cable or the network.",
   "dashboard.offline.diagnostics": "See the diagnostics",
 
   // Settings: diagnostics
@@ -790,6 +797,13 @@ export const en = {
   "start.check.after":
     "Is the last print ({file}) taken off the plate, the vat filled, and the lid closed?",
   "start.reading": "Reading…",
+  "start.printing":
+    "A print is under way: wait until it is over to start this one.",
+  "start.offline": "The printer does not answer: check that it is switched on.",
+  "start.replaces":
+    "{file} is waiting for the right temperature: it will no longer be started if you print this one.",
+  "start.waits":
+    "This file is waiting for the right temperature already: printing it now ends the wait.",
   "start.notYet": "Not yet",
   "start.yes": "Yes, print",
   "lastPrint.over.completed": "Print completed",
@@ -863,7 +877,7 @@ export const en = {
   "files.show.all": "All",
   "files.show.recent": "Recent",
   "files.show.frequent": "Frequent",
-  "files.search": "Part of a name",
+  "files.search": "Find a name",
   "files.none.recent":
     "No file printed before is here. Each is added by itself once its print has ended.",
   "files.none.frequent": "No file was printed more than once yet.",
@@ -885,6 +899,7 @@ export const en = {
   "upkeep.filter.total": "{amount} in all.",
   "upkeep.since": "since {date}.",
   "upkeep.since.changed": "since it was changed on {date}.",
+  "upkeep.remindAt": "Reminder at {limit}.",
   "upkeep.before.unknown": "What was done before is not known.",
   "upkeep.whilePrinting":
     "This fan is the printer's own: it is taken to be on while it prints.",
@@ -918,7 +933,7 @@ export const en = {
   "upkeep.changed": "Noted: changed on {date}.",
   "upkeep.good": "Still good",
   "upkeep.good.noted": "Noted: you will be reminded again a little later.",
-  "upkeep.isChanged": "Changed",
+  "upkeep.isChanged": "I changed it",
   "upkeep.reminder.set": "Set a reminder",
   "upkeep.reminder.edit": "Change the reminder",
   "upkeep.isDue": "(to look at)",
@@ -954,6 +969,7 @@ export const en = {
   "move.text": "What was printed stays in the history, under the new name.",
   "move.name": "Name",
   "move.folder": "Folder",
+  "move.folder.top": "Top folder",
   "move.do": "Save",
   "move.doing": "Saving…",
   "move.done": "Saved as {path}",
@@ -1099,7 +1115,7 @@ export const en = {
   "printerOff.delete": "Delete anyway",
 
   // Shared
-  "common.more": "More",
+  "common.more": "More actions",
   "common.cancel": "Cancel",
   "common.close": "Close",
   "toasts.region": "Messages",
@@ -1180,13 +1196,13 @@ export const en = {
   "error.already_waiting":
     "Another print is waiting for the right temperature already. Give it up first, on the home page.",
   "error.wait_not_set_up":
-    "Waiting for the right temperature is not set up. See the settings, under Home Assistant.",
+    "Waiting for the right temperature is not set up. See Settings, Equipment, Home Assistant.",
   "error.wait_local_only":
     "A print can be made to wait from the local network alone.",
   "error.printer_not_ready":
     "The printer does not say that it is ready, or a print has only just ended: no print can wait for it. Check that it is on and idle, and try again in a moment.",
   "error.wait_no_heater":
-    "The heater could not be switched on, and nothing was started. See the settings, under Home Assistant.",
+    "The heater could not be switched on, and nothing was started. See Settings, Equipment, Home Assistant.",
   "error.wait_heater_left":
     "The print is given up, but the heater could not be switched off. Go and see it.",
   "error.wait_over": "This print is not waiting any more.",
@@ -1229,11 +1245,11 @@ export const en = {
   "error.host_command_refused":
     "The computer running Meepearl did not accept the command.",
   "error.print_in_progress":
-    "The printer is already printing. Wait for the print to finish, or cancel it first.",
+    "The printer is already printing. Wait for the print to finish or stop it first.",
   "error.print_would_be_lost":
     "A print is under way, and needs this computer: it would be lost.",
   "error.print_just_started":
-    "A print was started a moment ago. Files are protected for half a minute after a print starts, even if it was cancelled. Try again in a moment.",
+    "A print was started a moment ago. Files are protected for half a minute after a print starts, even if it was stopped. Try again in a moment.",
   "error.file_in_use":
     "This file is being printed: it cannot be changed until the print is over.",
   "error.print_file_unknown":
@@ -1241,7 +1257,7 @@ export const en = {
   "error.browser_not_served":
     "This address is for slicers, not for a web browser.",
   "error.printer_error":
-    "The printer did not accept the command. Check that it is switched on and that its cable is plugged in.",
+    "The printer did not accept the command. Check that it is switched on, and connected by its cable or the network.",
   "error.malformed":
     "What was sent is not what Meepearl expects. Reload the page and try again.",
   "error.passkeys_unavailable":
@@ -1293,7 +1309,7 @@ export const en = {
   "error.update_printing":
     "The printer is printing. Update Meepearl once it is over.",
   "error.update_print_waiting":
-    "A print is waiting to start. Update Meepearl once it is over, or cancel it.",
+    "A print is waiting to start. Update Meepearl once it is over, or give it up, on the home page.",
   "error.update_heater_on":
     "The heater is on. Switch it off, then update Meepearl.",
   "error.update_printer_silent":

@@ -333,20 +333,20 @@ _IN_USE_ANSWERS: Dict[Usage, Tuple[str, str, str]] = {
         "file_in_use",
         "File In Use",
         "{name} is in use by the print in progress. Wait for the print to "
-        "finish or cancel it first",
+        "finish or stop it first",
     ),
     Usage.JUST_STARTED: (
         "print_just_started",
         "Print Just Started",
         "{name} is in use by a print that was started a moment ago. It stays "
-        "protected for half a minute, even if that print was cancelled. Try "
+        "protected for half a minute, even if that print was stopped. Try "
         "again then",
     ),
     Usage.UNIDENTIFIED_PRINT: (
         "print_file_unknown",
         "Print In Progress",
         "A print is in progress and the printer did not say from which file, "
-        "so {name} was left untouched. Wait for the print to finish or cancel "
+        "so {name} was left untouched. Wait for the print to finish or stop "
         "it first",
     ),
     Usage.PRINTER_UNCLEAR: (

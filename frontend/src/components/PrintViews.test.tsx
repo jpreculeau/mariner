@@ -51,9 +51,19 @@ describe("PrintViews", () => {
 
   it("shows the layer large where there is no camera", async () => {
     vi.mocked(api.cameras).mockResolvedValue({ cameras: [] });
-    draw();
-    expect(await large(/^Layer 12,/)).toBeInTheDocument();
+    draw({ layer: 1370 });
+    expect(await large(/^Layer 1,370,/)).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("fits its frame to the layer, and not before it is there", async () => {
+    vi.mocked(api.cameras).mockResolvedValue({ cameras: [] });
+    draw();
+    const waiting = await screen.findByText(/on its way/);
+    expect(waiting.parentElement).toHaveClass("h-[min(40vh,28rem)]");
+    const layer = await large(/^Layer 12,/);
+    expect(layer).toHaveClass("max-h-[min(40vh,28rem)]");
+    expect(layer.parentElement).not.toHaveClass("h-[min(40vh,28rem)]");
   });
 
   it("puts the one pressed in its place, and keeps it", async () => {

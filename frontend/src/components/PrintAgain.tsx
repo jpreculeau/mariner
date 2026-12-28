@@ -49,7 +49,7 @@ export function PrintAgain({ atRest, lastEnd }: PrintAgainProps) {
       {files.length > 0 && (
         <section aria-labelledby="print-again">
           <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-2">
-            <h2 id="print-again" className="text-xl">
+            <h2 id="print-again" className="text-lg">
               {t("printAgain.title")}
             </h2>
             {files.length > SHOWN && (

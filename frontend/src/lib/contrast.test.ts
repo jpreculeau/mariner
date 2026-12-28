@@ -103,8 +103,15 @@ describe.each(PAGE_OF_EACH)(
     // For who sees little, as far apart as the strictest level asks.
     const [read, seen] = id === "contrast" ? [7, 3] : [4.5, 3];
     // `secondary` is the button that is not the main one, and what is chosen
-    // in a list; `glow`, the lit corner of a large card.
-    const grounds = ["background", "card", "muted", "secondary", "glow"];
+    // in a list; `glow`, the lit corner of a large card; `popover`, a menu.
+    const grounds = [
+      "background",
+      "card",
+      "muted",
+      "secondary",
+      "glow",
+      "popover",
+    ];
 
     it.each(["foreground", "muted-foreground", "danger", "warning"])(
       "sets text in %s apart from every ground it is read on",
@@ -128,7 +135,7 @@ describe.each(PAGE_OF_EACH)(
     });
 
     it("draws the edge of a field or of a gauge where it can be seen", () => {
-      for (const ground of ["background", "card"]) {
+      for (const ground of ["background", "card", "popover"]) {
         expect(
           contrast(c.input, c[ground]),
           `edge on ${ground}`,
@@ -158,6 +165,20 @@ describe.each(PAGE_OF_EACH)(
       expect(
         contrast(c["signal-ink"], over(c.signal, c.card, 0.17)),
       ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("shows what is left to print of an object, for who sees little", () => {
+      if (id !== "contrast") return;
+      expect(ruleOf(`[data-theme="contrast"] .piece.piece-left`)).toContain(
+        "opacity: 1",
+      );
+      // Told from the card, and from what is printed.
+      for (const other of ["card", "piece-top", "piece-foot"]) {
+        expect(
+          contrast(c["piece-left"], c[other]),
+          `on ${other}`,
+        ).toBeGreaterThanOrEqual(seen);
+      }
     });
 
     it("is told from what warns", () => {
@@ -276,9 +297,31 @@ describe("what the stylesheet does not leave to the colours", () => {
     );
   });
 
-  it("cuts no word of a button in the widest typeface", () => {
-    expect(ruleOf('[data-font="opendyslexic"] .button')).toMatch(
-      /max-width: 100%;\s*white-space: normal/,
+  it("keeps the words of a button within the page, however large", () => {
+    expect(ruleOf(".button")).toMatch(/max-width: 100%;\s*white-space: normal/);
+  });
+
+  it("shows which choice of a list has focus, the one made included", () => {
+    expect(css).toMatch(
+      /option:checked:is\(:hover, :focus-visible\) \{\s*box-shadow: inset 0 0 0 2px hsl\(var\(--primary-foreground\)\)/,
+    );
+    expect(css).toMatch(
+      /forced-colors: active\) \{\s*option \{\s*border-color: Canvas;\s*\}\s*option:is\(:hover, :focus-visible\) \{\s*outline: 2px solid Highlight/,
+    );
+  });
+
+  it("draws the arrow of a list away from its round end", () => {
+    // Left to the browser where the system forces the colours.
+    expect(css).toMatch(
+      /forced-colors: none\) \{\s*:root select \{[^}]*appearance: none;[^}]*padding-right: 2\.5rem;[^}]*background-position: right 1rem center/,
+    );
+    expect(css).toMatch(/\.dark select \{\s*background-image/);
+    // The page's own list comes after, as precise, to stay.
+    expect(css).toMatch(
+      /:root select,\s*::picker\(select\) \{\s*appearance: base-select;/,
+    );
+    expect(css.indexOf("appearance: none")).toBeLessThan(
+      css.indexOf("appearance: base-select;"),
     );
   });
 

@@ -103,7 +103,7 @@
     --card-foreground: 315 14.3% 94.5%;
     --glow: 230.5 16.8% 22.2%;
 
-    --popover: 213.3 25% 14.1%;
+    --popover: 212 22% 18.5%;
     --popover-foreground: 315 14.3% 94.5%;
 
     --primary: 284 30.6% 90.4%;
@@ -613,6 +613,115 @@ textarea::placeholder {
   opacity: 1;
 }
 
+/* What opens over the page stands out from it: lighter than the cards on a
+   dark ground, with an edge that can be seen on both. */
+.floating {
+  border-color: hsl(var(--input));
+  background-color: hsl(var(--popover));
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 35%);
+}
+
+/* The choices of a list, in the colours of the page: some browsers set them
+   on a ground of their own. */
+option {
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+}
+
+/* The arrow of a list is drawn here, away from the round end of the field:
+   the browser's own touches it. */
+@media (forced-colors: none) {
+  :root select {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23142029' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1rem;
+  }
+
+  .dark select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3eff2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  select::picker-icon {
+    display: none;
+  }
+}
+
+/* With a mouse, where the browser lets a page draw them. On a phone its own
+   list is easier to use. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    :root select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    select {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      /* One line, up to the arrow. */
+      white-space: nowrap;
+      overflow: clip;
+      overflow-clip-margin: content-box;
+    }
+
+    ::picker(select) {
+      /* Under the field as long as it holds there. */
+      position-try-order: normal;
+      max-width: calc(100vw - 1rem);
+      max-height: 24rem;
+      margin-block: 0.25rem;
+      padding: 0.25rem;
+      border: 1px solid hsl(var(--input));
+      border-radius: 1rem;
+      background-color: hsl(var(--popover));
+      color: hsl(var(--popover-foreground));
+      box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 35%);
+    }
+
+    option {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      min-height: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      border: 2px solid transparent;
+      border-radius: 0.75rem;
+    }
+
+    option:is(:hover, :focus-visible) {
+      outline: none;
+      border-color: hsl(var(--signal-ink));
+      background-color: hsl(var(--secondary));
+    }
+
+    option:checked {
+      background-color: hsl(var(--primary));
+      color: hsl(var(--primary-foreground));
+      font-weight: 600;
+    }
+
+    /* Its edge is as its ground: a line within shows where one is. */
+    option:checked:is(:hover, :focus-visible) {
+      box-shadow: inset 0 0 0 2px hsl(var(--primary-foreground));
+    }
+
+    /* Every edge is drawn there: only the one pointed at has one. */
+    @media (forced-colors: active) {
+      option {
+        border-color: Canvas;
+      }
+
+      option:is(:hover, :focus-visible) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+    }
+  }
+}
+
 /* Its letters are wide: smaller, each with the room it needs, the words of
    the menu at the bottom are whole. */
 @media (max-width: 1023px) {
@@ -625,9 +734,9 @@ textarea::placeholder {
   }
 }
 
-/* The words of a button stay on one line, except with these letters: on a
-   phone they would be cut, or push the page wider than its screen. */
-[data-font="opendyslexic"] .button {
+/* Where the letters are too large for the words of a button to fit on one
+   line, they go on on the next, rather than out of the screen. */
+.button {
   max-width: 100%;
   white-space: normal;
 }
@@ -689,4 +798,9 @@ textarea::placeholder {
 [data-theme="contrast"] .pearl {
   background: #fff;
   border-color: #000;
+}
+
+/* What is left to print, as plain as the rest. */
+[data-theme="contrast"] .piece.piece-left {
+  opacity: 1;
 }

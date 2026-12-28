@@ -114,18 +114,20 @@ export function PrintControls({
                 : fileName
                   ? t("print.cancel.text", {
                       file: fileName,
-                      progress: percent(progress, 1),
+                      progress: percent(Math.floor(progress), 0),
                     })
                   : t("print.cancel.textNoFile", {
-                      progress: percent(progress, 1),
+                      progress: percent(Math.floor(progress), 0),
                     })}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             {/* First, and so the one a hasty Enter lands on. */}
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
+              // Both fit on one line, side by side.
+              className="sm:px-4"
               autoFocus
               onClick={() => setAsking(false)}
             >
@@ -134,6 +136,7 @@ export function PrintControls({
             <Button
               type="button"
               variant="destructive"
+              className="sm:px-4"
               onClick={() => {
                 setAsking(false);
                 run("cancel", onCancel);

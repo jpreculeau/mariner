@@ -264,7 +264,7 @@ _REFUSALS = [
         "code": "update_print_waiting",
         "title": "Not Updated",
         "description": "A print is waiting to start. Update Meepearl once it is "
-        "over, or cancel it.",
+        "over, or give it up, on the home page.",
     },
     {
         "code": "update_heater_on",

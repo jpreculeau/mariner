@@ -91,14 +91,14 @@ describe("MoveDialog", () => {
     show("bust", "folder");
     expect(name()).toHaveValue("bust");
     await screen.findByRole("option", { name: "/keys" });
-    expect(places()).toEqual(["/", "/busts", "/busts/old", "/keys"]);
+    expect(places()).toEqual(["Top folder", "/busts", "/busts/old", "/keys"]);
   });
 
   it("keeps the folder it is in when the others cannot be had", async () => {
     vi.spyOn(api, "folders").mockRejectedValue(new Error("no"));
     show("far/away/a.ctb");
     expect(folder()).toHaveValue("far/away");
-    expect(places()).toEqual(["/", "/far/away"]);
+    expect(places()).toEqual(["Top folder", "/far/away"]);
   });
 
   it("says by the fields why it could not be done", async () => {

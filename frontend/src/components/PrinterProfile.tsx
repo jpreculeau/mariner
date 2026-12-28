@@ -269,7 +269,11 @@ export function PrinterProfile({
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" aria-disabled={saving || !changed}>
+        <Button
+          type="submit"
+          variant={changed ? "default" : "secondary"}
+          aria-disabled={saving || !changed}
+        >
           {t("profile.use")}
         </Button>
         <Button
@@ -352,10 +356,10 @@ export function PrinterProfile({
               {t("profile.remove.text")}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               onClick={() => setRemoving(null)}
             >
               {t("common.cancel")}

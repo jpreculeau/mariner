@@ -34,6 +34,7 @@ export function PrintedFiles({
           <li key={file.path} className="min-w-0">
             <button
               onClick={() => onOpen(file)}
+              title={small ? file.filename : undefined}
               className="flex h-full w-full flex-col gap-2 rounded-md border border-transparent bg-card p-2 pb-3 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Thumbnail
@@ -46,7 +47,8 @@ export function PrintedFiles({
                   !small && "text-base",
                 )}
               >
-                {small ? file.filename : file.path}
+                {/* What nearly all end with would take a line of its own. */}
+                {small ? file.filename.replace(/(.)\.[^.]+$/, "$1") : file.path}
               </span>
               <span className="mt-auto px-1 text-muted-foreground">
                 {small ? (

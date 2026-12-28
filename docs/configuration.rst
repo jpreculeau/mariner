@@ -391,7 +391,7 @@ How Meepearl follows a print when nobody looks at it. While the page is open or 
      - Whether Meepearl looks at the printer on its own. Write ``false`` for it to be asked its state only while the page is open or a slicer is connected: a print that ends while neither is there then has an unknown outcome, and one that ran with neither is not recorded.
    * - ``[follow] printing_secs``
      - ``5.0``
-     - The seconds between two looks while a print is under way, from 3 to 10. The shorter it is, the closer to its end a print cancelled on the printer's own screen can be told from one that completed. Anything else is passed over, and the log says so.
+     - The seconds between two looks while a print is under way, from 3 to 10. The shorter it is, the closer to its end a print stopped on the printer's own screen can be told from one that completed. Anything else is passed over, and the log says so.
    * - ``[follow] idle_secs``
      - ``15.0``
      - The seconds between two looks while the printer is at rest, from 3 to 60, and never less than ``printing_secs``: a print started on the printer's own screen is noticed that much later. A printer that does not answer is asked less and less often, down to every 40 seconds. Anything else is passed over, and the log says so.

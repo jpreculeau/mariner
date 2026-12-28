@@ -295,6 +295,15 @@ class SendingTest(_Linked):
             expect(said in self._message()).to_equal(True)
         expect(set(self.there.tokens)).to_equal({f"Bearer {TOKEN}"})
 
+    def test_a_pause_is_told_in_the_words_of_the_buttons(self) -> None:
+        for lang, button, other in (
+            ("en", "resume it or stop it", "cancel"),
+            ("fr", "reprenez-la ou arrêtez-la", "annul"),
+        ):
+            words = home_assistant._MESSAGES[lang][Event.CHECK_PAUSE]
+            expect(button in words).to_equal(True)
+            expect(other in words).to_equal(False)
+
     def test_what_calls_for_nobody_is_not(self) -> None:
         self._link()
         for event in (Event.FILE_RECEIVED, Event.PRINT_STARTED, Event.PRINT_ENDED):

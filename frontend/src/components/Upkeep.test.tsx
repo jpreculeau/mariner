@@ -86,6 +86,31 @@ describe("the upkeep, in the settings", () => {
     });
   });
 
+  it("says when it will remind, in what each is counted in", async () => {
+    draw(
+      <Upkeep />,
+      // Found still good: the reminder is a tenth further than the limit.
+      part({ limit: 30000, remind_at: 33000 }),
+      part({ ...lit, limit: 2000 }),
+      part({ ...fan, limit: null, changed: true }),
+    );
+    const [film, glass, filter] = await screen.findAllByRole("listitem");
+    expect(film).toHaveTextContent("Reminder at 33,000 layers.");
+    expect(glass).toHaveTextContent("Reminder at 2000 h.");
+    expect(filter).not.toHaveTextContent("Reminder at");
+  });
+
+  it("shows that the reminder opens a field here", async () => {
+    draw(<Upkeep />, part({ limit: 30000 }));
+    const item = await screen.findByRole("listitem");
+    const summary = item.querySelector("summary");
+    expect(summary).not.toHaveClass("underline");
+    expect(summary?.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
   it("measures hours against hours, and warns once it is over", async () => {
     const { container } = draw(
       <Upkeep />,
@@ -121,11 +146,11 @@ describe("the upkeep, in the settings", () => {
     expect(item).toHaveTextContent("2.0 h that Home Assistant does not");
     expect(item).toHaveTextContent("the printer's own");
     expect(item).toHaveTextContent("the rest is added once Home Assistant");
-    expect(screen.queryByRole("button", { name: /^Changed/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^I changed it/ })).toBeNull();
     unmount();
     draw(<Upkeep />, part({ ...fan, limit: 200, changed: true }));
     expect(await screen.findByText("300 h in all.")).toBeInTheDocument();
-    expect(button(/^Changed \(Fan/)).toBeInTheDocument();
+    expect(button(/^I changed it \(Fan/)).toBeInTheDocument();
   });
 
   it("keeps after how much to remind, or that there is no reminder", async () => {
@@ -171,8 +196,8 @@ describe("the upkeep, in the settings", () => {
       .mockReturnValueOnce(new Promise((resolve) => (done = resolve)))
       .mockResolvedValue({ parts: [part()] });
     await screen.findByRole("listitem");
-    fireEvent.click(button(/^Changed \(Film/));
-    fireEvent.click(button(/^Changed \(Film/));
+    fireEvent.click(button(/^I changed it \(Film/));
+    fireEvent.click(button(/^I changed it \(Film/));
     expect(note.mock.calls).toEqual([["film", { changed: true }]]);
     await act(async () =>
       done({ parts: [part({ used: 0, changed: true, can_undo: true })] }),
@@ -186,7 +211,7 @@ describe("the upkeep, in the settings", () => {
     fireEvent.click(button(/Take that back/));
     await waitFor(() => expect(item).toHaveTextContent("12,450 layers"));
     expect(note).toHaveBeenLastCalledWith("film", { undo: true });
-    expect(button(/^Changed \(Film/)).toHaveFocus();
+    expect(button(/^I changed it \(Film/)).toHaveFocus();
     expect(screen.queryByRole("button", { name: /Take that back/ })).toBeNull();
   });
 
@@ -196,7 +221,7 @@ describe("the upkeep, in the settings", () => {
       new ApiError(404, "Gone.", "upkeep_not_found"),
     );
     await screen.findByRole("listitem");
-    fireEvent.click(button(/^Changed \(Film/));
+    fireEvent.click(button(/^I changed it \(Film/));
     expect(await screen.findByRole("alert")).toHaveTextContent("Gone.");
   });
 

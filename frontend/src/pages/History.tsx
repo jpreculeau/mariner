@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { ChevronDown, Loader2, RotateCw, TriangleAlert } from "lucide-react";
@@ -85,7 +85,7 @@ function Print({
   print: LastPrint;
   onAgain?: (file: FileEntry) => void;
 }) {
-  const { t, moment, duration, number, money } = useI18n();
+  const { t, lang, date, moment, duration, number, money } = useI18n();
   const file: FileEntry = {
     filename: print.filename.replace(/^.*\//, ""),
     path: print.filename,
@@ -94,6 +94,7 @@ function Print({
   };
   const inShort = [
     t(`lastPrint.${print.outcome}`),
+    date(print.end_time),
     print.duration_secs !== null && duration(print.duration_secs),
     print.resin_cost !== null &&
       (print.resin_currency
@@ -111,7 +112,16 @@ function Print({
             </span>
             <span className="mt-0.5 flex items-center gap-1.5 text-sm">
               <OutcomeIcon outcome={print.outcome} />
-              <span className="min-w-0">{inShort.join(" · ")}</span>
+              <span className="min-w-0">
+                {inShort.map((said, at) => (
+                  // A date or a length of time is not cut in two, as long as
+                  // a line holds it.
+                  <Fragment key={at}>
+                    {at > 0 && " · "}
+                    <span className="inline-block max-w-full">{said}</span>
+                  </Fragment>
+                ))}
+              </span>
             </span>
           </span>
           <ChevronDown
@@ -131,7 +141,7 @@ function Print({
               {t("history.fileGone")}
             </p>
           )}
-          <PrintFigures figures={print} layers={layersOf(print)} />
+          <PrintFigures figures={print} layers={layersOf(print, lang)} />
           <TimelapseVideo print={print} />
           {onAgain && !print.file_gone && (
             <Button

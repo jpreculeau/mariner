@@ -107,6 +107,14 @@ describe("a print that waits for the right temperature", () => {
     await waitFor(() => expect(content).toHaveFocus());
   });
 
+  it("recommends neither to print in the cold nor to give up", async () => {
+    show(waits);
+    const now = await screen.findByRole("button", { name: "Print now" });
+    expect(now.className).toBe(
+      screen.getByRole("button", { name: "Give up" }).className,
+    );
+  });
+
   it("is started without waiting", async () => {
     const start = vi.spyOn(api, "startWaiting").mockResolvedValue();
     show(waits);

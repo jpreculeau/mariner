@@ -15,7 +15,7 @@ sa carte microSD se prépare à la page suivante.
   le ferait sur une clé USB.
 * **Série** : c'est ainsi que Meepearl parle à l'imprimante. Il envoie les
   commandes (lancer une impression, la mettre en pause, la reprendre,
-  l'annuler, etc.) et lit ce que l'imprimante répond. Sur le Raspberry Pi,
+  l'arrêter, etc.) et lit ce que l'imprimante répond. Sur le Raspberry Pi,
   c'est le port que le logiciel appelle ``/dev/serial0``, utilisé à la vitesse
   de ``115200`` bauds (bits par seconde).
 

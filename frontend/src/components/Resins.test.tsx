@@ -10,6 +10,7 @@ import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Resins, VatResin } from "./Resins";
 import { api, ApiError, type Resins as Held } from "@/lib/api";
+import { FIELD } from "@/lib/printerModels";
 
 const two: Held = {
   resins: [
@@ -43,6 +44,11 @@ describe("the resin in the vat, before a print", () => {
     await waitFor(() => expect(api.resins).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("is a list like the others", async () => {
+    show(<VatResin last={null} />, two);
+    expect(await vat()).toHaveClass(...FIELD.split(" "));
   });
 
   it("is the one said before, and is changed by picking another", async () => {

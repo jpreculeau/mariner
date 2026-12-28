@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Wrench } from "lucide-react";
+import { ChevronDown, Wrench } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -154,6 +154,7 @@ function Part({ part }: { part: UpkeepPart }) {
   // all there is to say.
   const followed = id !== "filter" || limit !== null || part.changed;
   const amount = id === "film" ? formatCount(lang, used) : hours(used);
+  const remindAt = part.remind_at;
   // The film is counted in layers; the others in seconds, against hours.
   const worn = limit === null ? null : (100 * used) / (part.remind_at || 1);
   return (
@@ -180,6 +181,18 @@ function Part({ part }: { part: UpkeepPart }) {
         </p>
         {part.changed && id === "filter" && (
           <p>{t("upkeep.filter.total", { amount: hours(part.total) })}</p>
+        )}
+        {remindAt !== null && (
+          <p>
+            {t("upkeep.remindAt", {
+              limit:
+                id === "film"
+                  ? t("upkeep.film.used", {
+                      amount: formatCount(lang, remindAt),
+                    })
+                  : hours(remindAt),
+            })}
+          </p>
         )}
         {!part.changed && followed && (
           <p className="text-sm text-muted-foreground">
@@ -230,13 +243,14 @@ function Part({ part }: { part: UpkeepPart }) {
         </div>
       )}
       <details ref={reminder} className="group">
-        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 rounded-lg text-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 rounded-lg text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <span aria-hidden>
             {t(limit === null ? "upkeep.reminder.set" : "upkeep.reminder.edit")}
           </span>
           <span className="sr-only">
             {`${t(limit === null ? "upkeep.reminder.set" : "upkeep.reminder.edit")} (${t(`upkeep.${id}`)})`}
           </span>
+          <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden />
         </summary>
         <form noValidate onSubmit={save} className="grid gap-1.5">
           <label htmlFor={`upkeep-${id}`} className="text-sm font-medium">

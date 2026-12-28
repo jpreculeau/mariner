@@ -3,7 +3,7 @@ Mot de passe et Réglages
 
 Meepearl demande un mot de passe avant d'afficher sa page ou de faire quoi que ce
 soit de ce que la page permet : lister, envoyer et supprimer des fichiers,
-lancer, mettre en pause et annuler une impression, éteindre le Raspberry Pi,
+lancer, mettre en pause et arrêter une impression, éteindre le Raspberry Pi,
 changer les réglages.
 
 Choisir le mot de passe

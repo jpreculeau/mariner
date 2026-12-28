@@ -45,13 +45,15 @@ _TOO_COMMON: FrozenSet[str] = frozenset(
     11111111 00000000 87654321 qwertyui qwertyuiop qwerty123 azertyui
     azertyuiop azerty123 iloveyou letmein123 admin123 administrator
     motdepasse motdepasse1 mariner mariner1 mariner123 mariner2 printer123
+    meepearl meepearl1 meepearl123 meepearl2
     imprimante changeme welcome1 raspberry raspberrypi
     passwordpassword password123456 12345678901234 123456789012345
     1234567890123456 01234567890123 qwertyuiopasdfgh azertyuiopqsdfgh
-    motdepassemotdepasse raspberryraspberry marinermariner
+    motdepassemotdepasse raspberryraspberry marinermariner meepearlmeepearl
     """.split()
     + [
         "mariner mariner",
+        "meepearl meepearl",
         "correct horse battery staple",
         "correcthorsebatterystaple",
     ]

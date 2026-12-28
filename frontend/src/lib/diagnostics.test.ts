@@ -155,7 +155,7 @@ describe("reportText", () => {
 describe("reportFileName", () => {
   it("has the day and the minute, and no name of a computer", () => {
     expect(reportFileName(new Date(2026, 11, 24, 9, 5))).toBe(
-      "mariner-report-20261224-0905.txt",
+      "meepearl-report-20261224-0905.txt",
     );
   });
 });

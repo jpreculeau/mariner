@@ -152,7 +152,11 @@ const DialogFooter = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn("flex flex-col gap-2 sm:flex-row sm:justify-end", className)}
+    className={cn(
+      // The way out comes first, for the keyboard: under a thumb, it is last.
+      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+      className,
+    )}
     {...props}
   />
 );

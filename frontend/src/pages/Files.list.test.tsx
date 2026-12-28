@@ -234,7 +234,7 @@ describe("sorting the list", () => {
     await screen.findByText("bravo.ctb");
 
     sortBy("size-asc");
-    fireEvent.click(fromMore("Show hidden files", "More", "checkbox"));
+    fireEvent.click(fromMore("Show hidden files", "More actions", "checkbox"));
 
     expect(JSON.parse(localStorage.getItem("mariner-file-list") ?? "")).toEqual(
       { key: "size", direction: "asc", hideHidden: true },
@@ -256,7 +256,7 @@ describe("hidden files", () => {
   it("are shown or not by a box behind More", async () => {
     renderFiles();
     await screen.findByText("bravo.ctb");
-    const button = fromMore("Show hidden files", "More", "checkbox");
+    const button = fromMore("Show hidden files", "More actions", "checkbox");
     expect(button).toBeChecked();
 
     fireEvent.click(button);
@@ -279,7 +279,7 @@ describe("hidden files", () => {
     renderFiles();
     await screen.findByText(".secret.ctb");
 
-    fireEvent.click(fromMore("Show hidden files", "More", "checkbox"));
+    fireEvent.click(fromMore("Show hidden files", "More actions", "checkbox"));
 
     expect(screen.queryByText("This folder is empty.")).toBeNull();
     expect(
@@ -358,7 +358,7 @@ describe("French", () => {
       "Plus petits d'abord",
     ]);
     expect(
-      fromMore("Afficher les fichiers cachés", "Plus", "checkbox"),
+      fromMore("Afficher les fichiers cachés", "Autres actions", "checkbox"),
     ).toBeChecked();
     fireEvent.dragEnter(
       screen.getByRole("region", { name: /Dossier/ }),

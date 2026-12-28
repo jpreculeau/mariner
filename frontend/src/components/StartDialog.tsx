@@ -28,11 +28,14 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { FilmNotice } from "@/components/Upkeep";
 import { VatResin } from "@/components/Resins";
+import { usePrintStatus } from "@/hooks/use-print-status";
 import { useStartPrint } from "@/hooks/use-start-print";
+import { useWaiting } from "@/hooks/use-waiting";
 import { AccessContext } from "@/lib/access";
 import {
   api,
   ApiError,
+  mapPrinterState,
   type FileDetailsResponse,
   type FileEntry,
   type WarmthQuestion,
@@ -124,9 +127,14 @@ function Known({
 }
 
 /** It is not the temperature that was set for printing. */
-function Warmth({ question }: { question: WarmthQuestion }) {
+function Warmth({
+  question,
+  mayWait,
+}: {
+  question: WarmthQuestion;
+  mayWait: boolean;
+}) {
   const { t, number } = useI18n();
-  const fromInternet = useFromInternet();
   const said = question.temperature;
   return (
     <div className="flex gap-3">
@@ -144,14 +152,23 @@ function Warmth({ question }: { question: WarmthQuestion }) {
           from: number(question.from, 0),
           to: number(question.to, 0),
         })}{" "}
-        {canWait(question, fromInternet) &&
-          t(question.heats ? "warmth.heats" : "warmth.waits")}
+        {mayWait && t(question.heats ? "warmth.heats" : "warmth.waits")}
       </p>
     </div>
   );
 }
 
 const useFromInternet = () => useContext(AccessContext)?.fromInternet ?? false;
+
+const nameOf = (path: string) => path.replace(/^.*\//, "");
+
+/** Why no print can be started now, by what the printer does. */
+const HINDERS = {
+  idle: null,
+  printing: "start.printing",
+  paused: "start.printing",
+  offline: "start.offline",
+} as const;
 
 const canWait = (question: WarmthQuestion, fromInternet: boolean) =>
   question.code === "too_cold" && !fromInternet;
@@ -227,9 +244,23 @@ export function StartDialog({
     },
   });
   const asked = question ?? before ?? null;
-  const waits = asked !== null && canWait(asked, fromInternet);
   // Not before what is known of it is there to be read.
   const reading = !(details || error) || asksBefore;
+  // Asked again and again, for the reason to go once it no longer holds.
+  const { data: now } = usePrintStatus(5000);
+  const { data: waits } = useWaiting();
+  const waiting = waits?.waiting?.file;
+  const tooCold = asked !== null && canWait(asked, fromInternet);
+  // One print waits at a time: the server would refuse a second.
+  const mayWait = tooCold && !waiting;
+  // Once asked for, the print under way may be this one.
+  const hinders = starting
+    ? null
+    : waits?.sending
+      ? "start.printing"
+      : now
+        ? HINDERS[mapPrinterState(now.state)]
+        : null;
   const plate = useId();
   // When what the buttons now answer was asked: known in advance, or by the
   // server after a press.
@@ -239,7 +270,7 @@ export function StartDialog({
   }, [question, before]);
   const [pressed, setPressed] = useState<"wait" | "ignore">();
   const print = (warmth?: "wait" | "ignore") => {
-    if (starting || reading) return;
+    if (starting || reading || hinders) return;
     if (Date.now() - askedAt.current < READ_WITHIN_MS) return;
     setPressed(warmth);
     start({ adhesion: checkAdhesion ?? undefined, warmth });
@@ -260,6 +291,14 @@ export function StartDialog({
             className="grid gap-3 pt-2 text-left text-foreground"
           >
             <div>
+              <div role="status" className="font-medium empty:absolute">
+                {hinders
+                  ? t(hinders)
+                  : waiting &&
+                    (waiting === file.path
+                      ? t("start.waits")
+                      : t("start.replaces", { file: nameOf(waiting) }))}
+              </div>
               {details ? (
                 <Known details={details} asked={asked !== null} />
               ) : error ? (
@@ -281,7 +320,7 @@ export function StartDialog({
               {/* There before it has anything to say, so that it is read
                   out. */}
               <div role="status" className="empty:absolute">
-                {asked && <Warmth question={asked} />}
+                {asked && <Warmth question={asked} mayWait={mayWait} />}
               </div>
             </div>
           </DialogDescription>
@@ -313,12 +352,12 @@ export function StartDialog({
           <span id={plate} className="min-w-0 [overflow-wrap:anywhere]">
             {last
               ? t("start.check.after", {
-                  file: last.filename.replace(/^.*\//, ""),
+                  file: nameOf(last.filename),
                 })
               : t("start.check")}
           </span>
         </p>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-wrap sm:space-x-0">
+        <DialogFooter className="sm:flex-wrap">
           {/* First, for a hasty Enter to start nothing. */}
           <Button
             type="button"
@@ -334,9 +373,9 @@ export function StartDialog({
           <Button
             type="button"
             size="lg"
-            variant={waits ? "secondary" : "default"}
+            variant={tooCold ? "secondary" : "default"}
             className="gap-2"
-            aria-disabled={starting || reading}
+            aria-disabled={starting || reading || hinders !== null}
             onClick={() => print(asked ? "ignore" : undefined)}
           >
             {willPrint && spinner}
@@ -350,12 +389,12 @@ export function StartDialog({
                     : "start.yes",
             )}
           </Button>
-          {waits && (
+          {mayWait && (
             <Button
               type="button"
               size="lg"
               className="gap-2"
-              aria-disabled={starting || reading}
+              aria-disabled={starting || reading || hinders !== null}
               onClick={() => print("wait")}
             >
               {willWait && spinner}

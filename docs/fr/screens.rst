@@ -52,13 +52,14 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   jour après son arrivée, sauf s'il est arrivé après le début de la dernière impression.
   Rien n'est proposé ici sans historique des impressions (voir :doc:`configuration`).
 * Une impression a fini il y a moins de 12 heures : son image, **Impression terminée**,
-  **Impression arrêtée** ou **Impression finie, issue inconnue**, l'heure de la fin, sa
-  durée, ses couches, et la résine utilisée quand le fichier dit combien, avec son coût si
-  un prix est défini (voir :doc:`configuration`). **Réimprimer** pose la même question. D'un
-  fichier reçu et d'une impression finie, le plus récent est en premier.
+  **Impression arrêtée** ou **Impression finie, issue inconnue**, et l'heure de la fin.
+  **Réimprimer** pose la même question. Dessous se trouvent sa durée, ses couches, et la
+  résine utilisée quand le fichier dit combien, avec son coût si un prix est défini (voir
+  :doc:`configuration`). D'un fichier reçu et d'une impression finie, le plus récent est en
+  premier.
 * Rien de nouveau : la page affiche **Prête à imprimer**, avec **Choisir un fichier**.
-  Dessous, **Dernière impression** dit comment s'est passée la dernière : **Terminée** ou
-  **Arrêtée**.
+  Dessous, **Dernière impression** dit comment s'est passée la dernière, **Terminée** ou
+  **Arrêtée**, et quand elle a fini.
 * **En cours** : l'avancement en grand, au-dessus d'une barre de progression, avec l'objet à
   côté, éclairé à peu près jusqu'à la hauteur atteinte. Sous la barre, **Fin vers 10:50**, puis le temps qui reste et le nom du fichier. **Détails** s'ouvre sur
   le reste : la couche où elle en est, depuis combien de temps elle est en cours, et si la
@@ -80,7 +81,7 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   `Vérifier l'accroche d'une impression`_), une ligne sous les chiffres dit où cela
   en est.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
-  l'imprimante est allumée et que le câble de la liaison série est branché. **Voir le
+  l'imprimante est allumée et bien reliée, par son câble ou par le réseau. **Voir le
   diagnostic** montre ce que Meepearl en a su en dernier.
 * **Dernière nouvelle à 10:32** : l'imprimante, ou Meepearl, a cessé de répondre pendant une
   impression. **L'impression continue peut-être.** La page garde ce qu'elle en savait :
@@ -96,8 +97,9 @@ arrêtée sur l'écran de l'imprimante dans ses toutes dernières couches est di
 éteint ou que l'imprimante ne répondait pas à ce moment-là, ou parce qu'il ne sait
 pas lire le fichier, il le dit, avec le fichier seul.
 
-**Réimprimer**, dès qu'un fichier a été imprimé, montre les trois derniers imprimés qui
-sont encore là : chacun avec une image de ce qu'il imprime et combien de fois il l'a été.
+**Réimprimer**, dès qu'un fichier a été imprimé et tant qu'aucune impression n'attend,
+montre les trois derniers imprimés qui sont encore là : chacun avec une image de ce qu'il
+imprime et combien de fois il l'a été.
 Appuyez sur l'un d'eux pour le réimprimer, après la même question. **Tout voir** les ouvre
 dans la page des fichiers.
 
@@ -158,8 +160,12 @@ bonne température**, avec la température, l'heure jusqu'à laquelle l'impressi
 **Abandonner** et **Imprimer maintenant**. Si l'impression n'a finalement pas été lancée, la
 page d'accueil dit pourquoi jusqu'à ce que vous appuyiez sur **Compris**.
 
-La page affiche **Impression lancée**. Si l'imprimante ne peut pas démarrer, par exemple
-parce qu'elle imprime déjà, la question reste ouverte et la page dit pourquoi.
+Si une autre impression attend la bonne température, la question dit qu'elle ne sera plus
+lancée si vous imprimez ce fichier.
+
+La page affiche **Impression lancée**. Pendant une impression, ou quand l'imprimante ne
+répond pas, la question le dit et ne lance rien. Si l'imprimante ne peut pas démarrer pour
+une autre raison, la question reste ouverte et la page dit pourquoi.
 
 .. _help-stop:
 
@@ -177,8 +183,7 @@ couche.
 Les fichiers
 ------------
 
-La page a pour titre **Fichiers**, avec le dossier où vous êtes dessous (``/`` est le
-dossier de départ). À côté se trouvent **Envoyer un fichier** et **Plus**, qui
+La page a pour titre **Fichiers**, avec, dans un dossier, son nom dessous. À côté se trouvent **Envoyer un fichier** et le menu ``⋯`` (**Autres actions**), qui
 contient ce qui sert moins souvent. Dessous, trois boutons disent quels fichiers sont
 listés ; celui qui sert est en couleur :
 
@@ -193,13 +198,13 @@ compter si le fichier est tranché de nouveau sous le même nom. Il se souvient 
 derniers fichiers imprimés, plus longtemps que l'historique. Aucun fichier n'est compté si
 ``[sdcp] history_enabled`` vaut ``false``.
 
-Le champ **Partie d'un nom** ne laisse que ce qui la contient dans son nom, sans tenir
+Le champ **Chercher un nom** ne laisse que ce dont le nom contient ce que vous tapez, sans tenir
 compte des majuscules ni des accents, dans le dossier où vous êtes ou parmi les fichiers
 déjà imprimés. S'il n'y a rien, la page affiche **Aucun nom ne contient cela ici.**
 
 Pour tous les fichiers, le menu **Trier par** propose six choix : **Plus récents d'abord** (par défaut), **Plus
 anciens d'abord**, **Nom, de A à Z**, **Nom, de Z à A**, **Plus gros d'abord** et
-**Plus petits d'abord**. Dans **Plus**, la case **Afficher les fichiers cachés** est
+**Plus petits d'abord**. Dans le menu ``⋯``, la case **Afficher les fichiers cachés** est
 cochée au départ, et les fichiers dont le nom commence par un point sont listés ;
 décochez-la pour les masquer. Si vous les masquez et qu'il
 ne reste que des fichiers cachés, la page affiche **Il n'y a ici que des fichiers
@@ -216,11 +221,11 @@ vide.** Pendant le chargement de la liste, la page affiche **Chargement des
 fichiers…**. Si la liste ne peut pas être lue, la page affiche **Impossible d'afficher
 les fichiers**, avec le bouton **Réessayer**.
 
-**Nouveau dossier**, dans **Plus**, ouvre une fenêtre avec le champ **Nom du dossier**, les boutons
+**Nouveau dossier**, dans le menu ``⋯``, ouvre une fenêtre avec le champ **Nom du dossier**, les boutons
 **Créer** (**Création…** pendant le travail) et **Annuler**, puis la page affiche
 **Dossier créé**.
 
-Dans un dossier, **Renommer ou déplacer ce dossier**, dans **Plus**, donne un autre nom
+Dans un dossier, **Renommer ou déplacer ce dossier**, dans le menu ``⋯``, donne un autre nom
 au dossier ou le met dans un autre, avec tout ce qu'il contient. La fenêtre qui s'ouvre
 est décrite sous `Un fichier`_. Sous le dossier où vous êtes, la page dit la place qui
 reste sur le disque, par exemple **2 Go libres**.
@@ -255,7 +260,7 @@ que l'imprimante peut imprimer, elle montre un aperçu de l'impression et ses
 chiffres : **Couches**, **Durée d'impression**, **Hauteur**, l'heure à
 laquelle elle **Finirait vers** si vous la lanciez maintenant et, si le fichier l'indique, la **Résine
 nécessaire**, avec le **Coût de la résine** si un prix est réglé (voir
-:doc:`configuration`). En bas, **Plus**, avec **Renommer ou déplacer** et
+:doc:`configuration`). En bas, le menu ``⋯``, avec **Renommer ou déplacer** et
 **Supprimer**, et, pour un fichier imprimable, **Imprimer**. Ils restent en vue, si longue
 que soit la fenêtre.
 
@@ -263,8 +268,8 @@ Pour un fichier déjà imprimé, une ligne dit comment ses impressions se sont p
 quand la dernière a fini, et, si le fichier a été remplacé depuis, **Le fichier a été
 modifié depuis : le résultat peut différer.**
 
-**Renommer ou déplacer** ouvre une fenêtre avec le champ **Nom**, le menu **Dossier** et
-les boutons **Enregistrer** et **Annuler**. La fin du nom, comme ``.ctb``, dit ce qu'est le
+**Renommer ou déplacer** ouvre une fenêtre avec le champ **Nom**, le menu **Dossier**
+(**Dossier de départ** pour ne le mettre dans aucun autre) et les boutons **Enregistrer** et **Annuler**. La fin du nom, comme ``.ctb``, dit ce qu'est le
 fichier et ne change pas. La page affiche ensuite **Enregistré sous
 /bustes/dragon.ctb**. L'historique et le compte des impressions suivent. Rien n'est jamais
 remplacé : si le nom est déjà pris à cet endroit, la fenêtre le dit. Ce qui est en cours
@@ -346,7 +351,7 @@ page d'accueil.
 * Chaque impression est une ligne, avec une image de ce qu'elle a imprimé tant que son
   fichier est là : pour une impression arrêtée, éclairée à peu près jusqu'où elle s'est
   arrêtée. À côté se trouvent son fichier, **Terminée**, **Arrêtée** ou **Issue inconnue**
-  comme sur la page d'accueil, sa durée et son coût.
+  comme sur la page d'accueil, le jour où elle a fini, sa durée et son coût.
 * Appuyez sur une ligne pour l'ouvrir : le jour et l'heure de son début, ses couches, et le
   volume, le poids et le coût de la résine utilisée. **Réimprimer** relance le même fichier,
   après la question posée avant chaque impression.
@@ -389,7 +394,7 @@ Réglages : Entretien
 
 Ce qui s'use est compté ici, sans rien avoir à faire.
 
-- **Film de la cuve** : les couches imprimées, celles des impressions ratées ou annulées
+- **Film de la cuve** : les couches imprimées, celles des impressions ratées ou arrêtées
   comprises, puisque chacune tire sur le film ; et les heures d'impression.
 - **Écran** : combien de temps il a été allumé, ce qui l'use : l'exposition de chaque couche
   imprimée, les premières comprises. Ce n'est pas la durée des impressions.
@@ -407,15 +412,15 @@ de choisir ce nombre, d'après ce que dit le fabricant de la pièce. Comme repè
 Anycubic indique pour les siens `environ dix mille couches en FEP et trente mille en nFEP et ACF
 <https://wiki.anycubic.com/en/resin-3d-printer/common/the-fep-film-is-damaged-or-the-end-of-expected-usage-life>`_.
 Une jauge
-montre alors où cela en est. Une fois le nombre atteint, la page d'accueil le dit, avec **Voir l'entretien** qui mène ici, et la fenêtre d'un fichier prévient quand le film
+montre alors où cela en est, et la page dit à combien le rappel viendra. Une fois le nombre atteint, la page d'accueil le dit, avec **Voir l'entretien** qui mène ici, et la fenêtre d'un fichier prévient quand le film
 l'atteindra pendant cette impression. C'est une invitation à aller regarder : un compte ne
 dit pas ce qui est usé, et aucune impression n'est retenue. Laissez vide pour ne pas avoir
 de rappel. **Modifier le rappel** rouvre le même champ.
 
 Quand le rappel arrive, ici et sur la page d'accueil, il y a deux boutons. **Encore bon**
 sert quand vous avez regardé et qu'il n'y a rien à changer : le rappel revient un peu plus
-tard, après un dixième de plus du nombre choisi. **Changé** sert quand vous l'avez changé :
-ce compte repart de zéro. **Revenir en arrière** l'annule. **Changé** est ici le reste du
+tard, après un dixième de plus du nombre choisi. **Je l'ai changé** sert quand vous l'avez changé :
+ce compte repart de zéro. **Revenir en arrière** l'annule. **Je l'ai changé** est ici le reste du
 temps aussi. Le filtre a son
 bouton une fois qu'un rappel est enregistré pour lui : avant, Meepearl ne sait pas qu'il y en a
 un.
@@ -478,16 +483,21 @@ Réglages : Home Assistant
 
 Dans l'onglet **Équipements**. Le lien avec Home Assistant, pour un message quand une impression a besoin de vous :
 huit champs, **Adresse de Home Assistant**, **Jeton d'accès de longue durée**,
-**Notification à utiliser (facultatif)**, **Capteur de température (facultatif)**,
-**Script à lancer à chaque événement (facultatif)**, **Chauffage à éteindre après une
+**Notification à utiliser (facultatif)**, **Script à lancer à chaque événement (facultatif)**,
+**Capteur de température (facultatif)**, **Chauffage à éteindre après une
 impression (facultatif)**, **Ventilation à garder allumée avec l'imprimante
-(facultatif)** et **Lumière près de l'imprimante (facultatif)**. Un chauffage ajoute un champ, **Minuterie qui limite le chauffage**, une
+(facultatif)** et **Lumière près de l'imprimante (facultatif)**. Ils sont en six parties,
+chacune sous son titre : la connexion, les messages, la température, le chauffage, la ventilation et la lumière.
+Un capteur ajoute une case, **Attendre la bonne température avant de lancer une
+impression**. Un chauffage ajoute un champ, **Minuterie qui limite le chauffage**, une
 case, **Allumer le chauffage à l'arrivée d'un fichier**, et le temps pendant lequel il
 attend une impression. Une ventilation ajoute **Minuterie qui éteint la ventilation** et
 le temps pendant lequel elle continue après l'imprimante.
 Une lumière en couleur ajoute une case, pour lui donner la couleur de l'impression.
-**Enregistrer et essayer** les garde, envoie un message d'essai et dit
-comment cela s'est passé. Une fois relié, **Retirer le lien** l'annule.
+Rien n'est gardé ici, cases comprises, avant d'appuyer sur **Enregistrer et essayer** :
+d'ici là, la page indique **Modifications non enregistrées**. Le bouton les garde, envoie
+un message d'essai et dit comment cela s'est passé. Une fois relié, **Retirer le lien**
+l'annule, après une question.
 Depuis Internet, il n'y a pas de champs. Voir :doc:`home-assistant`.
 
 .. _help-settings-cameras:
@@ -630,6 +640,24 @@ Dans l'onglet **Ordinateur**. **Chercher une nouvelle version**, puis **Mettre �
 :ref:`Mettre à jour depuis la page`. Cette partie n'est là que si Meepearl peut être mis à
 jour depuis sa page.
 
+.. _help-settings-computer:
+
+Réglages : Ordinateur
+~~~~~~~~~~~~~~~~~~~~~
+
+C'est l'ordinateur qui fait tourner Meepearl (le Raspberry Pi). **Redémarrer** et
+**Éteindre** demandent d'abord ; **Annuler** ne fait rien. La page affiche **L'ordinateur
+redémarre. Cette page revient toute seule.** ou **L'ordinateur s'éteint.** Un Raspberry Pi
+éteint ne peut pas être relancé depuis cette page.
+
+Tant qu'une impression est en cours, ou l'était quand l'imprimante a cessé de répondre, la
+page dit qu'elle serait perdue, et ne continue que si vous cochez **J'accepte que
+l'impression soit perdue**. Une imprimante jointe par le réseau continue
+d'imprimer une fois qu'elle a reçu tout le fichier : rien de plus n'est alors demandé. Ni l'un ni l'autre n'est possible pendant
+une mise à jour de Meepearl. Depuis Internet, il n'y a pas de boutons, et la page
+affiche **L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.**, sauf
+si ``host_commands`` est activé dans le fichier de configuration (voir :doc:`internet`).
+
 .. _help-settings-diagnostics:
 
 Réglages : Diagnostic
@@ -659,23 +687,5 @@ une impression est en cours, l'imprimante est éteinte, ou elle ne l'a pas donn�
 à joindre à une demande d'aide ; voir :ref:`Demander de l'aide`. La
 page d'accueil y renvoie (**Voir le diagnostic**) quand l'imprimante ne répond pas.
 Depuis Internet, cette partie est refusée ; voir :doc:`internet`.
-
-.. _help-settings-computer:
-
-Réglages : Ordinateur
-~~~~~~~~~~~~~~~~~~~~~
-
-C'est l'ordinateur qui fait tourner Meepearl (le Raspberry Pi). **Redémarrer** et
-**Éteindre** demandent d'abord ; **Annuler** ne fait rien. La page affiche **L'ordinateur
-redémarre. Cette page revient toute seule.** ou **L'ordinateur s'éteint.** Un Raspberry Pi
-éteint ne peut pas être relancé depuis cette page.
-
-Tant qu'une impression est en cours, ou l'était quand l'imprimante a cessé de répondre, la
-page dit qu'elle serait perdue, et ne continue que si vous cochez **J'accepte que
-l'impression soit perdue**. Une imprimante jointe par le réseau continue
-d'imprimer une fois qu'elle a reçu tout le fichier : rien de plus n'est alors demandé. Ni l'un ni l'autre n'est possible pendant
-une mise à jour de Meepearl. Depuis Internet, il n'y a pas de boutons, et la page
-affiche **L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.**, sauf
-si ``host_commands`` est activé dans le fichier de configuration (voir :doc:`internet`).
 
 Page suivante : :doc:`password-and-settings`.

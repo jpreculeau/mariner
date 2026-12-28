@@ -75,11 +75,10 @@ export function PrintWaiting() {
   const button = (
     what: "now" | "cancel",
     label: string,
-    variant: "default" | "secondary",
     act: () => Promise<Started | void>,
   ) => (
     <Button
-      variant={variant}
+      variant="secondary"
       className="gap-2"
       aria-disabled={doing !== null}
       onClick={() => carryOut(what, act)}
@@ -126,10 +125,10 @@ export function PrintWaiting() {
                 })}
           </p>
           <div className="buttons mt-4 gap-3">
-            {button("now", t("warmth.now"), "default", () =>
+            {button("now", t("warmth.now"), () =>
               api.startWaiting(waiting.id, waiting.file),
             )}
-            {button("cancel", t("waiting.cancel"), "secondary", () =>
+            {button("cancel", t("waiting.cancel"), () =>
               api.cancelWaiting(waiting.id),
             )}
           </div>
@@ -162,7 +161,7 @@ export function PrintWaiting() {
             })}
           </p>
           <div className="mt-4">
-            {button("cancel", t("waiting.cancel"), "secondary", () =>
+            {button("cancel", t("waiting.cancel"), () =>
               api.cancelWaiting(sending.id),
             )}
           </div>
@@ -190,7 +189,7 @@ export function PrintWaiting() {
                 {ended.heater_left_on && t("waiting.heaterLeft")}
               </p>
               <div className="mt-3">
-                {button("cancel", t("waiting.read"), "secondary", () =>
+                {button("cancel", t("waiting.read"), () =>
                   api.cancelWaiting(ended.id),
                 )}
               </div>

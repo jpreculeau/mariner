@@ -567,8 +567,8 @@ _REFUSALS = [
     {
         "code": "wait_not_set_up",
         "title": "Not Set Up",
-        "description": "Waiting for the right temperature is not set up. See the "
-        "settings, under Home Assistant.",
+        "description": "Waiting for the right temperature is not set up. See "
+        "Settings, Equipment, Home Assistant.",
     },
     {
         "code": "wait_local_only",
@@ -586,7 +586,7 @@ _REFUSALS = [
         "code": "wait_no_heater",
         "title": "Heater Not On",
         "description": "The heater could not be switched on, and nothing was "
-        "started. See the settings, under Home Assistant.",
+        "started. See Settings, Equipment, Home Assistant.",
     },
     {
         "code": "wait_heater_left",

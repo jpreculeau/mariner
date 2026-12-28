@@ -401,7 +401,7 @@ Comment Meepearl suit une impression que personne ne regarde. Tant que la page e
      - Indique si Meepearl regarde l'imprimante de lui-même. Écrivez ``false`` pour que son état ne lui soit demandé que lorsque la page est ouverte ou qu'un trancheur est connecté : une impression qui finit sans l'un ni l'autre a alors une issue inconnue, et celle qui s'est déroulée sans eux n'est pas enregistrée.
    * - ``[follow] printing_secs``
      - ``5.0``
-     - Les secondes entre deux regards pendant une impression, de 3 à 10. Plus ce temps est court, plus une impression annulée sur l'écran de l'imprimante près de sa fin se distingue d'une impression terminée. Toute autre valeur est ignorée, et le journal le dit.
+     - Les secondes entre deux regards pendant une impression, de 3 à 10. Plus ce temps est court, plus une impression arrêtée sur l'écran de l'imprimante près de sa fin se distingue d'une impression terminée. Toute autre valeur est ignorée, et le journal le dit.
    * - ``[follow] idle_secs``
      - ``15.0``
      - Les secondes entre deux regards quand l'imprimante est au repos, de 3 à 60, et jamais moins que ``printing_secs`` : une impression lancée sur l'écran de l'imprimante est remarquée d'autant plus tard. Une imprimante qui ne répond pas est interrogée de moins en moins souvent, jusqu'à toutes les 40 secondes. Toute autre valeur est ignorée, et le journal le dit.

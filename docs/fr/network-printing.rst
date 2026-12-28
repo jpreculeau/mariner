@@ -188,8 +188,8 @@ Deux choses découlent d'un historique fondé sur l'observation :
   connecté ou non, que la page soit ouverte ou non (voir ``[follow]`` dans
   :doc:`configuration`) : une impression est donc enregistrée du début à la fin.
   Celle qui s'est déroulée pendant que Meepearl était éteint ne l'est pas.
-* Une impression annulée depuis Meepearl ou depuis un client est enregistrée
-  comme arrêtée. Celle qui est annulée sur l'écran de l'imprimante ne se
+* Une impression arrêtée depuis Meepearl ou depuis un client est enregistrée
+  comme arrêtée. Celle qui est arrêtée sur l'écran de l'imprimante ne se
   distingue pas, par la liaison série, d'une impression terminée : une tâche qui a
   atteint ses toutes dernières couches est enregistrée comme terminée, et toute
   tâche finie plus tôt comme arrêtée. Si cela ne peut pas se savoir, par exemple

@@ -146,12 +146,12 @@ and from a slicer sending over the network alike:
 * **The file is being printed** (the print is starting, running or paused).
   The same goes for a folder that contains it, which slicers can delete. This
   holds however the print was started: from Meepearl, from a slicer or from
-  the printer's own screen. Wait for the print to finish, or cancel it.
+  the printer's own screen. Wait for the print to finish, or stop it.
 
 * **A print of the file was started through Meepearl a moment ago.** For a
   few seconds after being told to print, the printer still reports that it
   is idle, so Meepearl protects the file itself for half a minute, or until
-  the printer reports the print. Cancelling the print during that time does
+  the printer reports the print. Stopping the print during that time does
   not lift the protection: nothing the printer says then tells a print that
   was stopped from one that is about to begin. Try again half a minute
   later.
@@ -414,12 +414,12 @@ Printing
 .. rubric:: A print cannot be started (error 409)
 
 Meepearl does not start a print while the printer reports one that is
-starting, running or paused. Wait for it to finish, or cancel it first. The
+starting, running or paused. Wait for it to finish, or stop it first. The
 web API answers 409 with the code ``print_in_progress``.
 
 The same goes for the half minute after a print was started through Meepearl,
 until the printer reports that print, which also stops a double click from
-starting two. There is nothing to cancel then: try again half a minute
+starting two. There is nothing to stop then: try again half a minute
 later. That also applies when the printer turned the first print down after
 selecting its file, since Meepearl cannot tell that apart from a print that
 is about to begin. The web API answers 409 with the code
@@ -431,7 +431,7 @@ the printer is busy.
 .. rubric:: The log says "File is not existed or empty"
 
 When you start a print, the page says "The printer did not accept the command.
-Check that it is switched on and that its cable is plugged in.", and the log
+Check that it is switched on, and connected by its cable or the network.", and the log
 (``sudo journalctl -u mariner3d.service``) has "File is not existed or empty":
 the printer did not find the file on its drive, or found nothing in it. Check
 that the file is in the list, send it again from the slicer, then start the

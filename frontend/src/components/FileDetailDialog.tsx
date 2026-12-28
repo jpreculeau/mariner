@@ -27,6 +27,7 @@ import { ErrorLine, WhatToDo } from "@/components/WhatToDo";
 import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
+import { formatCount } from "@/lib/i18n/core";
 import { outcomesOf, resinOf } from "@/lib/prints";
 import { MisfitWarning } from "@/components/MisfitWarning";
 import { More } from "@/components/More";
@@ -35,6 +36,7 @@ import { PrinterOffDialog } from "@/components/PrinterOffDialog";
 import { StartDialog } from "@/components/StartDialog";
 import { FilmNotice } from "@/components/Upkeep";
 import { toast } from "@/components/ui/sonner";
+import { usePrintStatus } from "@/hooks/use-print-status";
 
 interface FileDetailDialogProps {
   file: FileEntry | null;
@@ -96,6 +98,9 @@ export function FileDetailDialog({
     if (shownPathNow.current === path) onOpenChange(false);
     return true;
   };
+
+  // Such a printer is given no print.
+  const onlyWatched = usePrintStatus(false).data?.only_watched;
 
   // One thing is done to the file at a time, each asked once however often
   // its button is pressed.
@@ -197,7 +202,7 @@ export function FileDetailDialog({
             <div role="status" className="empty:absolute">
               {details?.misfit && <MisfitWarning misfit={details.misfit} />}
               {details?.vat_ml != null && (
-                <p className="mt-2 text-sm text-muted-foreground first:mt-0">
+                <p className="mt-2 font-medium first:mt-0">
                   {t("file.vat", { volume: number(details.vat_ml, 0) })}
                 </p>
               )}
@@ -214,7 +219,7 @@ export function FileDetailDialog({
                 <MetaItem
                   icon={Layers}
                   label={t("file.layers")}
-                  value={`${details.layer_count}`}
+                  value={formatCount(lang, details.layer_count)}
                 />
                 <MetaItem
                   icon={Clock}
@@ -294,7 +299,7 @@ export function FileDetailDialog({
               {t("file.delete")}
             </Button>
           </More>
-          {file.can_be_printed && (
+          {file.can_be_printed && !onlyWatched && (
             <Button
               className="flex-1 sm:flex-none"
               aria-disabled={busy}
@@ -321,14 +326,14 @@ export function FileDetailDialog({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("file.delete.title")}</DialogTitle>
-            <DialogDescription className="break-all">
+            <DialogDescription>
               {t("file.delete.text", { file: file.filename })}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               autoFocus
               onClick={() => setAskingToDelete(false)}
             >

@@ -188,11 +188,11 @@ export function reportText(found: Diagnostics, now: Date): string {
   return lines.join("\n");
 }
 
-/** mariner-report-20261224-0905.txt: the day and the minute, nothing else. */
+/** meepearl-report-20261224-0905.txt: the day and the minute, nothing else. */
 export function reportFileName(now: Date): string {
   const two = (value: number) => String(value).padStart(2, "0");
   return (
-    `mariner-report-${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}` +
+    `meepearl-report-${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}` +
     `-${two(now.getHours())}${two(now.getMinutes())}.txt`
   );
 }

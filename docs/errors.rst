@@ -331,7 +331,7 @@ Printing and the printer
 
        The printer did not answer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Check that the printer is on and connected, then try again.
      - ``printer_not_answering``
-     - Check that the printer is on and its cable is plugged in, then try again. See :doc:`troubleshooting`.
+     - Check that the printer is on, and connected by its cable or the network, then try again. See :doc:`troubleshooting`.
 
    * - Meepearl could not get a clear answer from the printer, so there is no telling whether *the file's name* is being printed, and it was left untouched. Try again in a moment, or store the file under another name.
 
@@ -339,17 +339,17 @@ Printing and the printer
      - ``printer_answer_unclear``
      - Try again in a moment. If it lasts, see :ref:`Other Issues`.
 
-   * - The printer is already printing. Wait for the print to finish or cancel it first.
+   * - The printer is already printing. Wait for the print to finish or stop it first.
      - ``print_in_progress``
-     - Wait for the print to finish, or cancel it, then try again. See :doc:`troubleshooting`.
+     - Wait for the print to finish, or stop it, then try again. See :doc:`troubleshooting`.
 
    * - A print is under way, and needs this computer: it would be lost.
      - ``print_would_be_lost``
      - Wait for the print to finish before you shut the computer down or restart it. A program adds ``?lose_print=true`` to the address to do it all the same. See “Settings: Computer” in :doc:`screens`.
 
-   * - *the file's name* is in use by a print that was started a moment ago. It stays protected for half a minute, even if that print was cancelled. Try again then, or store the file under another name.
+   * - *the file's name* is in use by a print that was started a moment ago. It stays protected for half a minute, even if that print was stopped. Try again then, or store the file under another name.
 
-       *the file's name* is in use by a print that was started a moment ago. It stays protected for half a minute, even if that print was cancelled. Try again then.
+       *the file's name* is in use by a print that was started a moment ago. It stays protected for half a minute, even if that print was stopped. Try again then.
 
        A print was started a moment ago and the printer has yet to report it. Try again in half a minute.
      - ``print_just_started``
@@ -359,7 +359,7 @@ Printing and the printer
      - ``already_waiting``
      - Give the first one up on the home page, or let it be printed. See :doc:`home-assistant`.
 
-   * - Waiting for the right temperature is not set up. See the settings, under Home Assistant.
+   * - Waiting for the right temperature is not set up. See Settings, Equipment, Home Assistant.
      - ``wait_not_set_up``
      - See :doc:`home-assistant`.
 
@@ -371,7 +371,7 @@ Printing and the printer
      - ``printer_not_ready``
      - Check that the printer is on, idle and answering. See :doc:`troubleshooting`.
 
-   * - The heater could not be switched on, and nothing was started. See the settings, under Home Assistant.
+   * - The heater could not be switched on, and nothing was started. See Settings, Equipment, Home Assistant.
      - ``wait_no_heater``
      - Try the link in the settings. See :doc:`home-assistant`.
 
@@ -385,7 +385,7 @@ Printing and the printer
 
    * - Too late: the print has started.
      - ``wait_started``
-     - Cancel the print if you no longer want it. See :doc:`home-assistant`.
+     - Stop the print if you no longer want it. See :doc:`home-assistant`.
 
    * - The file is no longer the one that was to be printed. Start it again from the files.
      - ``wait_file_changed``
@@ -403,17 +403,17 @@ Printing and the printer
      - ``temperature_unknown``
      - Look at the sensor in Home Assistant, or print now. See :doc:`home-assistant`.
 
-   * - *the file's name* is in use by the print in progress. Wait for the print to finish or cancel it first, or store the file under another name.
+   * - *the file's name* is in use by the print in progress. Wait for the print to finish or stop it first, or store the file under another name.
 
-       *the file's name* is in use by the print in progress. Wait for the print to finish or cancel it first.
+       *the file's name* is in use by the print in progress. Wait for the print to finish or stop it first.
      - ``file_in_use``
-     - Wait for the print to finish, or cancel it. A file can also be stored under another name. See :doc:`troubleshooting`.
+     - Wait for the print to finish, or stop it. A file can also be stored under another name. See :doc:`troubleshooting`.
 
-   * - A print is in progress and the printer did not say from which file, so *the file's name* was left untouched. Wait for the print to finish or cancel it first, or store the file under another name.
+   * - A print is in progress and the printer did not say from which file, so *the file's name* was left untouched. Wait for the print to finish or stop it first, or store the file under another name.
 
-       A print is in progress and the printer did not say from which file, so *the file's name* was left untouched. Wait for the print to finish or cancel it first.
+       A print is in progress and the printer did not say from which file, so *the file's name* was left untouched. Wait for the print to finish or stop it first.
      - ``print_file_unknown``
-     - Wait for the print to finish, or cancel it. A file can also be stored under another name. See :doc:`troubleshooting`.
+     - Wait for the print to finish, or stop it. A file can also be stored under another name. See :doc:`troubleshooting`.
 
    * - This printer does not stop a print that is paused. Resume the print, then stop it; or stop it from the printer's screen.
      - ``paused_cannot_stop``
@@ -435,9 +435,9 @@ Printing and the printer
      - ``update_printing``
      - Wait until the print is over. See :ref:`Updating from the page`.
 
-   * - A print is waiting to start. Update Meepearl once it is over, or cancel it.
+   * - A print is waiting to start. Update Meepearl once it is over, or give it up, on the home page.
      - ``update_print_waiting``
-     - Wait, or cancel the print that waits. See :ref:`Updating from the page`.
+     - Wait, or give up the print that waits on the home page. See :ref:`Updating from the page`.
 
    * - The heater is on. Switch it off, then update Meepearl.
      - ``update_heater_on``
@@ -467,9 +467,9 @@ Printing and the printer
      - ``printer_busy``
      - Wait a few seconds, then try again. See :doc:`troubleshooting`.
 
-   * - The printer did not accept the command. Check that it is switched on and that its cable is plugged in.
+   * - The printer did not accept the command. Check that it is switched on, and connected by its cable or the network.
      - ``printer_error``
-     - Check that the printer is switched on and its cable is plugged in, then try again. If it happens when you start a print, see "The log says" under Printing in :doc:`troubleshooting`; otherwise see :ref:`Other Issues`.
+     - Check that the printer is switched on, and connected by its cable or the network, then try again. If it happens when you start a print, see "The log says" under Printing in :doc:`troubleshooting`; otherwise see :ref:`Other Issues`.
 
 Changing settings
 ~~~~~~~~~~~~~~~~~

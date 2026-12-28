@@ -30,7 +30,7 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 - Suivi à distance de l'impression : avancement, couche en cours, temps
   restant.
 - Commande à distance de l'imprimante : lancer une impression, la mettre en
-  pause, la reprendre ou l'annuler.
+  pause, la reprendre ou l'arrêter.
 - Liste des fichiers prêts à être imprimés.
 - Aperçu des fichiers `.ctb`, `.cbddlp`, `.fdg` et `.photon` : image, durée
   d'impression et réglages de tranchage.

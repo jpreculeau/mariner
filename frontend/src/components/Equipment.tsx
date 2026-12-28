@@ -198,7 +198,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
             className="-m-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="min-w-0">
-              <span className="block text-base font-semibold">
+              <span className="block text-lg font-semibold">
                 {t("equipment.title")}
               </span>
               <span className="block font-body text-sm font-normal leading-relaxed text-muted-foreground">
@@ -212,7 +212,7 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
           </button>
         </h2>
       ) : (
-        <h2 className="mb-2 text-base font-semibold">{t("equipment.title")}</h2>
+        <h2 className="mb-2 text-lg font-semibold">{t("equipment.title")}</h2>
       )}
       <div id={panel} hidden={!shown}>
         <ul className="signals divide-y" {...focus.area}>
@@ -349,11 +349,11 @@ export function Equipment({ folded = false }: { folded?: boolean }) {
               {toConfirm && t(CONFIRM[toConfirm.why])}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             {/* First, and so the one a hasty Enter lands on. */}
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               autoFocus
               onClick={() => setToConfirm(null)}
             >

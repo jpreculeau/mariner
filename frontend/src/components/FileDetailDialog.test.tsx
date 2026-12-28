@@ -124,7 +124,9 @@ describe("FileDetailDialog", () => {
       );
       fireEvent.keyDown(document.activeElement!, { key: "Escape" });
       await waitFor(() =>
-        expect(screen.getByRole("button", { name: "More" })).toHaveFocus(),
+        expect(
+          screen.getByRole("button", { name: "More actions" }),
+        ).toHaveFocus(),
       );
       expect(screen.queryByRole("button", { name })).toBeNull();
     },
@@ -355,6 +357,10 @@ describe("FileDetailDialog", () => {
         name: "Delete this file?",
       });
       expect(question).toHaveTextContent("model.txt will be deleted for good.");
+      // A long name goes on on the next line, the other words are whole.
+      expect(
+        screen.getByText("model.txt will be deleted for good."),
+      ).not.toHaveClass("break-all");
       // Nothing is deleted by the first press.
       expect(api.deleteFile).not.toHaveBeenCalled();
     });
@@ -600,6 +606,22 @@ describe("FileDetailDialog", () => {
       );
       await startConfirmed("Print anyway");
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    });
+
+    it("offers no print on a printer that is only watched", async () => {
+      vi.spyOn(api, "printStatus").mockResolvedValue({
+        state: "IDLE",
+        selected_file: "",
+        progress: 0,
+        only_watched: true,
+      });
+      renderPrintable(vi.fn());
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "Print" })).toBeNull(),
+      );
+      expect(
+        screen.getByRole("button", { name: "More actions" }),
+      ).toBeVisible();
     });
 
     it("says when the vat holds less than the print takes", async () => {

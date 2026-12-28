@@ -210,7 +210,7 @@ export function MoveDialog({
             >
               {folders.map((one) => (
                 <option key={one} value={one}>
-                  {one === "." ? "/" : `/${one}`}
+                  {one === "." ? t("move.folder.top") : `/${one}`}
                 </option>
               ))}
             </select>
@@ -224,10 +224,10 @@ export function MoveDialog({
               {error}
             </p>
           )}
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               onClick={() => onOpenChange(false)}
             >
               {t("common.cancel")}

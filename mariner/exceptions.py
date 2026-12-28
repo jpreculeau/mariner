@@ -60,7 +60,7 @@ class PrintAlreadyRunning(MarinerException):
     def get_description(self) -> str:
         return (
             "The printer is already printing. Wait for the print to finish "
-            "or cancel it first."
+            "or stop it first."
         )
 
 

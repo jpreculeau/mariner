@@ -402,27 +402,24 @@ export default function Settings() {
   }
 
   const box = (setting: Switch, label: TextKey, hint: TextKey) => (
-    <div className="flex items-start gap-3">
-      <input
-        id={setting}
-        type="checkbox"
-        checked={data.settings[setting]}
-        aria-describedby={`${setting}-hint`}
-        aria-disabled={saving !== null}
-        onChange={(event) => keep({ [setting]: event.target.checked })}
-        className="mt-1 h-5 w-5 shrink-0 accent-signal-ink ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
-      />
-      <div className="min-w-0">
-        <label htmlFor={setting} className="font-medium">
-          {t(label)}
-        </label>
-        <p
-          id={`${setting}-hint`}
-          className="text-sm leading-relaxed text-muted-foreground"
-        >
-          {t(hint)}
-        </p>
-      </div>
+    <div>
+      <label className="flex min-h-11 items-center gap-3 font-medium">
+        <input
+          type="checkbox"
+          checked={data.settings[setting]}
+          aria-describedby={`${setting}-hint`}
+          aria-disabled={saving !== null}
+          onChange={(event) => keep({ [setting]: event.target.checked })}
+          className="h-5 w-5 shrink-0 accent-signal-ink ring-offset-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
+        />
+        {t(label)}
+      </label>
+      <p
+        id={`${setting}-hint`}
+        className="pl-8 text-sm leading-relaxed text-muted-foreground"
+      >
+        {t(hint)}
+      </p>
     </div>
   );
 
@@ -598,11 +595,11 @@ export default function Settings() {
                 <Part title={t("updates.title")}>{shown}</Part>
               )}
             />
-            <Part id="diagnostics" title={t("settings.diagnostics")}>
-              <Diagnostics />
-            </Part>
             <Part title={t("power.heading")}>
               <Computer />
+            </Part>
+            <Part id="diagnostics" title={t("settings.diagnostics")}>
+              <Diagnostics />
             </Part>
           </Panel>
         </div>{" "}

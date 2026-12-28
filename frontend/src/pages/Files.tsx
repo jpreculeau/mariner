@@ -519,35 +519,40 @@ export default function Files() {
                   )}
                   {/* On a phone the name has the whole width. */}
                   <span className="flex min-w-0 flex-1 flex-col gap-x-3 sm:flex-row sm:flex-wrap sm:items-center">
-                    <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere] sm:basis-48">
+                    <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere] sm:basis-40">
                       {file.filename}
                     </span>
-                    <span className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-                      {!!file.print_time_secs && (
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" aria-hidden />
-                          <span className="sr-only">
-                            {t("files.printTime", {
-                              time: duration(file.print_time_secs),
-                            })}
-                          </span>
-                          <span aria-hidden>
-                            {duration(file.print_time_secs)}
-                          </span>
+                    {/* Elsewhere, columns: one figure under the other. */}
+                    <span className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground sm:ml-auto sm:tabular-nums">
+                      {file.can_be_printed && (
+                        <span className="flex items-center gap-1 empty:hidden sm:w-[calc(7rem*var(--letters))] sm:justify-end sm:empty:flex">
+                          {!!file.print_time_secs && (
+                            <>
+                              <Clock className="h-3 w-3" aria-hidden />
+                              <span className="sr-only">
+                                {t("files.printTime", {
+                                  time: duration(file.print_time_secs),
+                                })}
+                              </span>
+                              <span aria-hidden>
+                                {duration(file.print_time_secs)}
+                              </span>
+                            </>
+                          )}
                         </span>
                       )}
                       {/* 0 is what the server says of a link that leads
                         nowhere: no size, no date, rather than 1970. */}
-                      {!!file.size_bytes && (
-                        <span>{fileSize(file.size_bytes)}</span>
-                      )}
-                      {!!file.last_modified && (
-                        <span className="hidden sm:inline">
-                          {date(file.last_modified)}
-                        </span>
-                      )}
+                      <span className="empty:hidden sm:w-[calc(5rem*var(--letters))] sm:text-right sm:empty:block">
+                        {!!file.size_bytes && fileSize(file.size_bytes)}
+                      </span>
+                      <span className="hidden sm:block sm:w-[calc(6rem*var(--letters))] sm:text-right">
+                        {!!file.last_modified && date(file.last_modified)}
+                      </span>
                       {!file.can_be_printed && (
-                        <span>{t("files.notPrintable")}</span>
+                        <span className="sm:order-first sm:w-[calc(7rem*var(--letters))] sm:text-right">
+                          {t("files.notPrintable")}
+                        </span>
                       )}
                     </span>
                   </span>
@@ -594,7 +599,7 @@ export default function Files() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("files.newFolder")}</DialogTitle>
-            <DialogDescription className="break-all">
+            <DialogDescription>
               {t("files.newFolder.in", { path: shownPath })}
             </DialogDescription>
           </DialogHeader>
@@ -632,10 +637,10 @@ export default function Files() {
                 </p>
               )}
             </div>
-            <DialogFooter className="gap-2 sm:gap-0">
+            <DialogFooter>
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 onClick={() => setNewFolderOpen(false)}
               >
                 {t("common.cancel")}

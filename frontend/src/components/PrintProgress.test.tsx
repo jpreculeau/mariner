@@ -32,6 +32,7 @@ describe("PrintProgress", () => {
     expect(picture).toHaveAttribute("alt", "");
     fireEvent.error(picture);
     expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("[data-pearl]")).not.toBeNull();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
 
@@ -47,6 +48,16 @@ describe("PrintProgress", () => {
       />,
     );
     expect(figurine()).toBeNull();
+  });
+
+  it("puts the figures under the object where the letters are too large", () => {
+    const { container } = render(<PrintProgress job={mockJob} />);
+    // The least each needs, counted in letters: the row breaks by itself.
+    expect(container.firstChild).toHaveClass("flex", "flex-wrap");
+    expect(container.querySelector(".figures")!.parentElement).toHaveClass(
+      "min-w-[min(100%,9rem)]",
+      "flex-[5_1_0%]",
+    );
   });
 
   it("says which layer it is at", () => {

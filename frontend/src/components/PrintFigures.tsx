@@ -1,7 +1,7 @@
 import { CheckCircle2, CircleSlash } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { LastPrint, PrintTotals } from "@/lib/api";
-import { volumeOf } from "@/lib/prints";
+import { volumeOf, weightOf } from "@/lib/prints";
 import { cn } from "@/lib/utils";
 
 /** A tick for a print that completed; the word beside it says the rest. */
@@ -65,7 +65,7 @@ export function PrintFigures({
   if (figures.resin_weight_g !== null) {
     stats.push({
       label: t("lastPrint.weight"),
-      value: `${number(figures.resin_weight_g, 1)}\u00a0g`,
+      value: weightOf(figures.resin_weight_g, lang),
     });
   }
   if (figures.resin_cost !== null) {

@@ -37,6 +37,15 @@ describe("errorText", () => {
     expect(errorText(refused, t("fr"), "fr")).toContain("imprime déjà");
   });
 
+  it("names what is pressed on the page: stop a print, give up one that waits", () => {
+    const fr = (code: string) =>
+      errorText(new ApiError(409, "In English.", code), t("fr"), "fr");
+    expect(fr("print_in_progress")).toContain("arrêtez-la");
+    expect(fr("print_just_started")).toContain("a été arrêtée");
+    expect(fr("update_print_waiting")).toContain("abandonnez-la");
+    expect(t("en")("error.update_print_waiting")).toContain("give it up");
+  });
+
   it("falls back on the server's words for a code it has no French for", () => {
     const other = new ApiError(418, "I am a teapot.", "teapot");
     expect(errorText(other, t("fr"), "fr")).toBe("I am a teapot.");
@@ -74,7 +83,7 @@ describe("errorText", () => {
       "printer_error",
     );
     expect(errorText(silent, t("en"), "en")).toBe(
-      "The printer did not accept the command. Check that it is switched on and that its cable is plugged in.",
+      "The printer did not accept the command. Check that it is switched on, and connected by its cable or the network.",
     );
     const broken = new ApiError(500, "KeyError: 'x'", "internal_error");
     expect(errorText(broken, t("en"), "en")).toBe(

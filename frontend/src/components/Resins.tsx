@@ -6,7 +6,7 @@ import { api, type Resins as ResinsHeld } from "@/lib/api";
 import { ErrorLine } from "@/components/WhatToDo";
 import { saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { FIELD } from "@/lib/printerModels";
 
 const KEY = ["resins"];
 const GREY = "#808080";
@@ -79,13 +79,11 @@ function VatSelect({
   held,
   inVat,
   pick,
-  className,
 }: {
   id: string;
   held: ResinsHeld;
   inVat: string | null;
   pick: (name: string | null) => void;
-  className: string;
 }) {
   const { t } = useI18n();
   return (
@@ -101,10 +99,7 @@ function VatSelect({
           const picked = held.resins[Number(event.target.value)];
           pick(picked?.name ?? null);
         }}
-        className={cn(
-          "w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          className,
-        )}
+        className={FIELD}
       >
         <option value={-1}>{t("resins.notSaid")}</option>
         {held.resins.map(({ name }, place) => (
@@ -127,13 +122,7 @@ export function VatResin({ last }: { last: string | null | undefined }) {
   if (!data?.resins.length) return null;
   return (
     <div className="grid min-w-0 gap-1.5">
-      <VatSelect
-        id="vat-resin"
-        held={data}
-        inVat={inVat}
-        pick={pick}
-        className="h-11 text-base"
-      />
+      <VatSelect id="vat-resin" held={data} inVat={inVat} pick={pick} />
       {/* There before it has anything to say, so that it is read out. */}
       <p
         role="status"
@@ -191,7 +180,6 @@ export function Resins() {
             held={data}
             inVat={inVat}
             pick={pick}
-            className="h-11 text-base"
           />
           <ul className="divide-y rounded-md border">
             {data.resins.map((resin) => (

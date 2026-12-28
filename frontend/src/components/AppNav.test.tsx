@@ -92,7 +92,11 @@ describe("AppNav", () => {
         settings({ printer_profile: saturn, printer_display_name: "Garage" }),
       ),
     );
-    expect(await screen.findByText("Garage")).toBeInTheDocument();
+    const named = await screen.findByText("Garage");
+    expect(named).toBeInTheDocument();
+    // Two lines rather than cut.
+    expect(named).toHaveClass("line-clamp-2");
+    expect(named).not.toHaveClass("truncate");
   });
 
   it("names its links", () => {

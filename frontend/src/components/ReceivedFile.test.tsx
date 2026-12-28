@@ -509,7 +509,9 @@ describe("the file received last", () => {
   it("opens the window of the file for the rest", async () => {
     draw();
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    fireEvent.click(await screen.findByRole("button", { name: "More" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More actions" }),
+    );
     expect(
       screen.getByRole("button", { name: "Rename or move" }),
     ).toBeVisible();

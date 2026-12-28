@@ -373,7 +373,9 @@ describe("Files", () => {
       });
       act(() => report(0.42));
       expect(bar).toHaveAttribute("aria-valuenow", "42");
-      expect(screen.getByText("Uploading dragon.ctb: 42%")).toBeInTheDocument();
+      const said = screen.getByText("Uploading dragon.ctb: 42%");
+      expect(said).toHaveClass("[overflow-wrap:anywhere]");
+      expect(said).not.toHaveClass("break-all");
 
       await act(async () => finish());
 

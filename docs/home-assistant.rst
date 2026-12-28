@@ -55,7 +55,7 @@ Assistant answers on the usual port of the web rather than on 8123, write the
 address whole: ``http://homeassistant.local`` is taken as it is.
 
 This is set up from the local network alone. **Remove the link**
-undoes it. The token goes on being good in Home Assistant until you delete it
+undoes it, after a question: the address, the token and the names are erased. The token goes on being good in Home Assistant until you delete it
 there.
 
 How warm it was

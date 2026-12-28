@@ -51,9 +51,9 @@ function Choice({
       onClick={onChoose}
       aria-pressed={chosen}
       className={cn(
-        "flex w-full items-center gap-3 min-h-11 rounded-md px-4 py-2 text-left text-base transition-colors",
+        "flex w-full items-center gap-3 min-h-11 rounded-md border-2 border-transparent px-4 py-2 text-left text-base transition-colors",
         chosen
-          ? "bg-secondary font-semibold text-foreground"
+          ? "chosen font-semibold"
           : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
         className,
       )}
@@ -133,9 +133,14 @@ export function Appearance() {
             // Shown in its own letters, whichever is in use.
             style={{ fontFamily: font.body }}
           >
-            <span className="flex flex-col">
+            <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
               {font.name}
-              <span className="text-sm font-normal leading-relaxed text-muted-foreground">
+              <span
+                className={cn(
+                  "text-sm font-normal leading-relaxed",
+                  fontId !== font.id && "text-muted-foreground",
+                )}
+              >
                 {t(`font.${font.id}.hint` as TextKey)}
               </span>
             </span>

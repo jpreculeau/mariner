@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HomeAssistant } from "./HomeAssistant";
@@ -500,6 +501,14 @@ describe("HomeAssistant", () => {
     const tried = vi.spyOn(api, "tryHomeAssistant");
     await screen.findByLabelText("Address of Home Assistant");
     press("Remove the link");
+    const asked = within(await screen.findByRole("dialog"));
+    expect(
+      asked.getByText("The address, the token and the names are erased.", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(asked.getByRole("button", { name: "Remove the link" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       "The link was removed.",
     );
@@ -522,7 +531,102 @@ describe("HomeAssistant", () => {
     });
     expect(tried).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Address of Home Assistant")).toHaveValue("");
-    expect(screen.getByLabelText("Address of Home Assistant")).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByLabelText("Address of Home Assistant")).toHaveFocus(),
+    );
+  });
+
+  it("is left as it was when its removal is given up", async () => {
+    draw(linked);
+    const save = vi.spyOn(api, "saveHomeAssistant");
+    await screen.findByLabelText("Address of Home Assistant");
+    press("Remove the link");
+    const cancel = await screen.findByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveFocus();
+    fireEvent.click(cancel);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(save).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Remove the link" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("says what is not saved yet, until it is saved or put back", async () => {
+    const kept = { ...linked, sensor: "sensor.shed" };
+    draw(kept);
+    const unsaved = () => screen.queryByText("Changes not saved");
+    const box = await screen.findByRole("checkbox", {
+      name: "Wait for the right temperature before printing",
+    });
+    expect(unsaved()).toBeNull();
+    const scroll = vi.spyOn(box, "scrollIntoView");
+    fireEvent.click(box);
+    // The row that says it does not cover what was changed.
+    await waitFor(() =>
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest" }),
+    );
+    expect(unsaved()).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(unsaved()).toBeNull();
+    type("Long-lived access token", "abc");
+    expect(unsaved()).toBeInTheDocument();
+    type("Long-lived access token", "");
+    // Kept whole by the server, as it was before.
+    type("Address of Home Assistant", "ha.local");
+    expect(unsaved()).toBeInTheDocument();
+    vi.spyOn(api, "saveHomeAssistant").mockResolvedValue(kept);
+    vi.spyOn(api, "tryHomeAssistant").mockResolvedValue({
+      problem: null,
+      temperature: null,
+    });
+    press("Save and try");
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved.");
+    expect(unsaved()).toBeNull();
+    expect(screen.getByLabelText("Address of Home Assistant")).toHaveValue(
+      "http://ha.local:8123",
+    );
+    // "Saved" is not said of what is typed next.
+    type("Notification to use (optional)", "notify.other");
+    expect(unsaved()).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("is in parts, with what waits for the warmth beside its sensor", async () => {
+    draw({
+      ...linked,
+      sensor: "sensor.shed",
+      wait_warm: true,
+      heater: "switch.heater",
+      heater_timer: "timer.heater",
+    });
+    await screen.findByLabelText("From (°C)");
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual([
+      "Connection",
+      "Messages",
+      "Temperature",
+      "Heater",
+      "Fan",
+      "Light",
+    ]);
+    const order = [
+      screen.getByLabelText("Script to run at each event (optional)"),
+      screen.getByRole("heading", { name: "Temperature" }),
+      screen.getByLabelText("Temperature sensor (optional)"),
+      screen.getByLabelText("From (°C)"),
+      screen.getByRole("heading", { name: "Heater" }),
+    ];
+    order
+      .slice(1)
+      .forEach((after, at) =>
+        expect(
+          order[at].compareDocumentPosition(after) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy(),
+      );
   });
 
   it("does one thing at a time", async () => {
@@ -541,8 +645,16 @@ describe("HomeAssistant", () => {
     press("Save and try");
     press("Save and try");
     press("Remove the link");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(save).toHaveBeenCalledTimes(1);
+    // Nothing is entered that the answer would take the place of.
+    expect(
+      screen.getByLabelText("Script to run at each event (optional)"),
+    ).toHaveProperty("readOnly", true);
     await act(async () => answer(linked));
+    expect(
+      screen.getByLabelText("Script to run at each event (optional)"),
+    ).toHaveProperty("readOnly", false);
     await screen.findByRole("status");
   });
 
@@ -580,5 +692,21 @@ describe("HomeAssistant", () => {
         screen.getByLabelText("Address of Home Assistant"),
       ).toBeInTheDocument(),
     );
+  });
+
+  it("keeps what is being typed when something else is changed elsewhere", async () => {
+    draw(linked);
+    await screen.findByLabelText("Address of Home Assistant");
+    type("Script to run at each event (optional)", "script.bell");
+    vi.mocked(api.homeAssistant).mockResolvedValue({
+      ...linked,
+      notify: "notify.tablet",
+    });
+    fireEvent(window, new Event("visibilitychange"));
+    await screen.findByDisplayValue("notify.tablet");
+    expect(
+      screen.getByLabelText("Script to run at each event (optional)"),
+    ).toHaveValue("script.bell");
+    expect(screen.getByText("Changes not saved")).toBeInTheDocument();
   });
 });

@@ -72,8 +72,8 @@ export function PrinterOffDialog({
             </div>
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button type="button" variant="ghost" onClick={onCancel}>
+        <DialogFooter>
+          <Button type="button" variant="secondary" onClick={onCancel}>
             {t("common.cancel")}
           </Button>
           <Button type="button" variant="destructive" onClick={onConfirm}>

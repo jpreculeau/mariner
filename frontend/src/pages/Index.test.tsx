@@ -149,7 +149,7 @@ describe("Index", () => {
     expect(screen.queryByText(/^Layer \d/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent(
-      "usb.ctb is 30.0% done.",
+      "usb.ctb is 30% done.",
     );
   });
 
@@ -315,7 +315,7 @@ describe("Index", () => {
     expect(
       await screen.findByRole("heading", { name: "Printer not answering" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/its cable/)).toBeInTheDocument();
+    expect(screen.getByText(/by its cable or the network/)).toBeInTheDocument();
     // Where to look further.
     expect(
       screen.getByRole("link", { name: "See the diagnostics" }),
@@ -666,7 +666,7 @@ describe("Index", () => {
 
     async function openIt() {
       renderIndex();
-      const file = await screen.findByRole("button", { name: /dragon\.ctb/ });
+      const file = await screen.findByRole("button", { name: /^dragon/ });
       file.focus();
       fireEvent.click(file);
       const start = await screen.findByRole("button", { name: "Yes, print" });
@@ -715,7 +715,7 @@ describe("Index", () => {
 
     it("give focus to the page when Meepearl answers no more", async () => {
       renderIndex();
-      const file = await screen.findByRole("button", { name: /dragon\.ctb/ });
+      const file = await screen.findByRole("button", { name: /^dragon/ });
       file.focus();
       vi.mocked(api.printStatus).mockRejectedValue(new Error("away"));
       await act(() => vi.advanceTimersByTimeAsync(12_000));
@@ -728,6 +728,26 @@ describe("Index", () => {
       renderIndex();
       await screen.findByRole("progressbar");
       expect(api.printedFiles).not.toHaveBeenCalled();
+    });
+
+    it("are not offered while a print waits to be warm enough", async () => {
+      vi.spyOn(api, "waiting").mockResolvedValue({
+        waiting: {
+          id: "x",
+          file: "other.ctb",
+          temperature: null,
+          from: 22,
+          to: 35,
+          ends_at: 1_800_000_000,
+          heats: true,
+          steady_in: null,
+        },
+        ended: null,
+      });
+      renderIndex();
+      await screen.findByText("other.ctb");
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(screen.queryByRole("region", { name: "Print again" })).toBeNull();
     });
 
     it("leave the one opened to be read when the printer is silent", async () => {

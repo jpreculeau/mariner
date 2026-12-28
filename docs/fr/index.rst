@@ -26,7 +26,7 @@ Meepearl offre les fonctionnalités suivantes :
 - Suivi à distance de l'impression : avancement, couche en cours, temps
   restant.
 - Commande à distance de l'imprimante : lancer une impression, la mettre en
-  pause, la reprendre ou l'annuler.
+  pause, la reprendre ou l'arrêter.
 - Liste des fichiers prêts à être imprimés.
 - Aperçu des fichiers ``.ctb``, ``.cbddlp``, ``.fdg`` et ``.photon``, et ``.sl1`` et ``.sl1s`` pour les imprimantes qui les impriment : image,
   durée d'impression, réglages de tranchage et autres informations.

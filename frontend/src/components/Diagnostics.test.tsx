@@ -299,7 +299,7 @@ describe("Diagnostics", () => {
       screen.getByRole("button", { name: "Download the report" }),
     );
 
-    expect(named).toMatch(/^mariner-report-\d{8}-\d{4}\.txt$/);
+    expect(named).toMatch(/^meepearl-report-\d{8}-\d{4}\.txt$/);
     expect(made?.type).toBe("text/plain;charset=utf-8");
     const text = await new Promise<string>((resolve) => {
       const reader = new FileReader();

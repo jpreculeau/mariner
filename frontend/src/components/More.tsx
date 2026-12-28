@@ -7,7 +7,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-/** What is done now and then, out of the way of what is done every day. */
+/** What is done now and then, out of the way of what is done every day: three
+ * dots, whose name is read by a screen reader and shown under the pointer. */
 export function More({
   label,
   busy,
@@ -35,14 +36,19 @@ export function More({
         <Button
           ref={trigger}
           variant="secondary"
+          size={busy ? "default" : "icon"}
           aria-disabled={busy !== undefined}
+          aria-label={busy ? undefined : label}
+          title={busy ? undefined : label}
         >
           {busy ? (
-            <Loader2 className="animate-spin" aria-hidden />
+            <>
+              <Loader2 className="animate-spin" aria-hidden />
+              {busy}
+            </>
           ) : (
             <Ellipsis aria-hidden />
           )}
-          {busy ?? label}
         </Button>
       </PopoverTrigger>
       <PopoverContent

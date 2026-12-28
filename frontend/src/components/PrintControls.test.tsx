@@ -63,7 +63,7 @@ describe("PrintControls", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Stop this print?");
     expect(dialog).toHaveTextContent("dragon.ctb");
-    expect(dialog).toHaveTextContent("39.6%");
+    expect(dialog).toHaveTextContent("is 39% done");
     expect(dialog).toHaveTextContent("cannot be resumed");
     // Nothing is stopped by the first press.
     expect(onCancel).not.toHaveBeenCalled();
@@ -160,6 +160,6 @@ describe("PrintControls", () => {
     fireEvent.click(button("Stop"));
 
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("This print is 12.3% done.");
+    expect(dialog).toHaveTextContent("This print is 12% done.");
   });
 });

@@ -6,7 +6,6 @@ import { Progress } from "@/components/ui/progress";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { formatCount } from "@/lib/i18n/core";
-import { cn } from "@/lib/utils";
 
 export interface PrintJob {
   fileName: string;
@@ -72,18 +71,13 @@ export function PrintProgress({ job }: PrintProgressProps) {
   ].filter(Boolean);
 
   return (
-    // The object beside the figures on a phone, above them where there is room.
-    <div
-      className={cn(
-        "grid items-center gap-x-4 lg:justify-items-center lg:text-center",
-        (pictured || stands) &&
-          "grid-cols-[minmax(4rem,2fr)_minmax(9rem,5fr)] lg:grid-cols-1",
-      )}
-    >
+    // The object beside the figures on a phone, above them where there is room,
+    // and where the letters leave them less than they need.
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:grid lg:justify-items-center lg:gap-y-0 lg:text-center">
       {pictured && (
         <div
           key={job.fileName}
-          className="flex h-32 justify-center lg:mb-2 lg:h-[min(30vh,16rem)]"
+          className="flex h-32 min-w-16 flex-[2_1_0%] justify-center lg:mb-2 lg:h-[min(30vh,16rem)]"
         >
           <ObjectReached
             url={api.filePreviewUrl(job.fileName, 0)}
@@ -97,14 +91,14 @@ export function PrintProgress({ job }: PrintProgressProps) {
         </div>
       )}
       {stands && (
-        <div className="flex h-32 w-full items-center justify-center lg:mb-2 lg:h-[min(30vh,16rem)]">
+        <div className="flex h-32 w-full min-w-16 flex-[2_1_0%] items-center justify-center lg:mb-2 lg:h-[min(30vh,16rem)]">
           <Figurine
             reached={progress / 100}
             className="w-full max-w-32 lg:max-w-[min(30vh,16rem)]"
           />
         </div>
       )}
-      <div className="grid w-full min-w-0 max-w-sm gap-1.5">
+      <div className="grid w-full min-w-[min(100%,9rem)] max-w-sm flex-[5_1_0%] gap-1.5">
         {/* The one large figure. The bar says it to a screen reader. */}
         {known ? (
           <p

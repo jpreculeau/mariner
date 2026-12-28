@@ -163,13 +163,13 @@ Meepearl que depuis UVtools et depuis un trancheur qui envoie par le réseau :
   est en pause). Il en va de même d'un dossier qui le contient, que les trancheurs
   peuvent supprimer. Cela vaut quelle que soit la façon dont l'impression a été
   lancée : depuis Meepearl, depuis un trancheur ou depuis l'écran de l'imprimante
-  elle-même. Attendez la fin de l'impression, ou annulez-la.
+  elle-même. Attendez la fin de l'impression, ou arrêtez-la.
 
 * **Une impression du fichier a été lancée par Meepearl il y a un instant.**
   Pendant quelques secondes après qu'on lui a dit d'imprimer, l'imprimante
   indique encore qu'elle est au repos ; Meepearl protège donc lui-même le fichier
   pendant une demi-minute, ou jusqu'à ce que l'imprimante signale l'impression.
-  Annuler l'impression pendant ce temps ne lève pas la protection : rien de ce que
+  Arrêter l'impression pendant ce temps ne lève pas la protection : rien de ce que
   dit alors l'imprimante ne distingue une impression qui a été arrêtée d'une
   impression sur le point de commencer. Réessayez une demi-minute plus tard.
 
@@ -444,12 +444,12 @@ Impression
 .. rubric:: Une impression ne peut pas être lancée (erreur 409)
 
 Meepearl ne lance pas d'impression tant que l'imprimante en signale une qui
-démarre, est en cours ou est en pause. Attendez qu'elle finisse, ou annulez-la
+démarre, est en cours ou est en pause. Attendez qu'elle finisse, ou arrêtez-la
 d'abord. L'API web répond 409 avec le code ``print_in_progress``.
 
 Il en va de même pendant la demi-minute qui suit le lancement d'une impression
 par Meepearl, jusqu'à ce que l'imprimante signale cette impression, ce qui
-empêche aussi un double clic d'en lancer deux. Il n'y a alors rien à annuler :
+empêche aussi un double clic d'en lancer deux. Il n'y a alors rien à arrêter :
 réessayez une demi-minute plus tard. Cela vaut aussi quand l'imprimante a refusé
 la première impression après avoir sélectionné son fichier, car Meepearl ne peut
 pas la distinguer d'une impression sur le point de commencer. L'API web répond
@@ -461,8 +461,8 @@ SDCP apprend que l'imprimante est occupée.
 .. rubric:: Le journal dit « File is not existed or empty »
 
 Quand vous lancez une impression, la page dit « L'imprimante n'a pas accepté la
-commande. Vérifiez qu'elle est allumée et que son câble est branché. », et le
-journal (``sudo journalctl -u mariner3d.service``) contient « File is not
+commande. Vérifiez qu'elle est allumée et bien reliée, par son câble ou par le
+réseau. », et le journal (``sudo journalctl -u mariner3d.service``) contient « File is not
 existed or empty » (le fichier n'existe pas ou est vide) : l'imprimante n'a pas
 trouvé le fichier sur son disque, ou n'y a rien trouvé. Vérifiez que le fichier
 est dans la liste, envoyez-le de nouveau depuis le trancheur, puis relancez

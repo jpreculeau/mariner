@@ -1102,7 +1102,7 @@ class MarinerServerTest(TestCase):
                 "code": "print_in_progress",
                 "title": "Print In Progress",
                 "description": "The printer is already printing. Wait for the "
-                "print to finish or cancel it first.",
+                "print to finish or stop it first.",
             }
         )
         self.printer_mock.start_printing.assert_not_called()
@@ -1934,7 +1934,7 @@ class MarinerServerTest(TestCase):
         expect(body["title"]).to_equal("File In Use")
         expect(body["description"]).to_equal(
             "foobar.ctb is in use by the print in progress. Wait for the print "
-            "to finish or cancel it first, or store the file under another name."
+            "to finish or stop it first, or store the file under another name."
         )
         # Refused before anything was written.
         save_mock.assert_not_called()
@@ -2227,7 +2227,7 @@ class MarinerServerTest(TestCase):
         expect(body["description"]).to_equal(
             "foobar.ctb is in use by a print that was started a moment ago. It "
             "stays protected for half a minute, even if that print was "
-            "cancelled. Try again then."
+            "stopped. Try again then."
         )
         expect(body["can_be_overridden"]).to_equal(False)
         expect(os.path.exists("/mnt/usb_share/foobar.ctb")).to_equal(True)
@@ -2350,7 +2350,7 @@ class MarinerServerTest(TestCase):
         # No advice about storing under another name: nothing is being stored.
         expect(body["description"]).to_equal(
             "foobar.ctb is in use by the print in progress. Wait for the print "
-            "to finish or cancel it first."
+            "to finish or stop it first."
         )
         expect(os.path.exists("/mnt/usb_share/foobar.ctb")).to_equal(True)
 

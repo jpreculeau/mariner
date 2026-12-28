@@ -138,10 +138,13 @@ describe("History", () => {
     expect(rows[0]).toHaveTextContent("Outcome unknown");
     expect(rows[0]).not.toHaveTextContent("Layers");
     expect(rows[1]).toHaveTextContent("dragon.ctb");
-    expect(rows[1]).toHaveTextContent("Completed");
+    // When, on the line itself: the same file may be there several times.
+    expect(rows[1].querySelector("summary")).toHaveTextContent(
+      "Completed · Dec 24, 2026 · 2h 0m",
+    );
     expect(rows[1]).toHaveTextContent(/24.*2026.*(14:32|2:32)/);
     expect(rows[1]).toHaveTextContent("2h 0m");
-    expect(rows[1]).toHaveTextContent("2140 / 2140");
+    expect(rows[1]).toHaveTextContent("2,140 / 2,140");
     expect(rows[1]).toHaveTextContent("€1.80");
   });
 

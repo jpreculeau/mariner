@@ -80,7 +80,7 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         Event.PRINT_STOPPED: "the print stopped before its end, {}. "
         "Go and see the printer.",
         Event.CHECK_PAUSE: "print paused, {}. Go and see that it holds on the "
-        "plate, then resume it or cancel it.",
+        "plate, then resume it or stop it.",
         Event.PRINTER_SILENT: "the printer no longer answers in the middle of a "
         "print, {}. Go and see it.",
         Event.HEATER_NOT_OFF: "the heater was asked to switch off, and does not "
@@ -98,7 +98,7 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         Event.PRINT_STOPPED: "l'impression s'est arrêtée avant la fin, {}. "
         "Allez voir l'imprimante.",
         Event.CHECK_PAUSE: "impression en pause, {}. Allez voir si elle tient sur "
-        "le plateau, puis reprenez-la ou annulez-la.",
+        "le plateau, puis reprenez-la ou arrêtez-la.",
         Event.PRINTER_SILENT: "l'imprimante ne répond plus en pleine impression, "
         "{}. Allez la voir.",
         Event.HEATER_NOT_OFF: "le chauffage a reçu l'ordre de s'éteindre, et ne "

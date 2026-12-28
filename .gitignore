@@ -10,6 +10,7 @@ coverage
 coverage.xml
 frontend/dist/
 frontend/node_modules
+*.tsbuildinfo
 *.deb
 .direnv/
 

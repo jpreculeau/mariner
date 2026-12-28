@@ -22,3 +22,6 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 });
+
+// jsdom lays nothing out: there is nothing to scroll to.
+Element.prototype.scrollIntoView = () => {};

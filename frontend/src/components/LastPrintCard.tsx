@@ -16,7 +16,7 @@ interface LastPrintCardProps {
 
 /** The newest finished print, shown on the dashboard while it is idle. */
 export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
-  const { t, clock } = useI18n();
+  const { t, lang, clock, moment } = useI18n();
   const justEnded = onAgain !== undefined;
   const file = {
     filename: print.filename.replace(/^.*\//, ""),
@@ -25,7 +25,9 @@ export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
     last_modified: print.end_time,
   };
 
-  const figures = <PrintFigures figures={print} layers={layersOf(print)} />;
+  const figures = (
+    <PrintFigures figures={print} layers={layersOf(print, lang)} />
+  );
 
   if (justEnded) {
     return (
@@ -50,7 +52,6 @@ export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
         <p className="text-muted-foreground [overflow-wrap:anywhere]">
           {print.filename}
         </p>
-        <div className="text-left">{figures}</div>
         {!print.file_gone && (
           <Button
             size="lg"
@@ -61,6 +62,7 @@ export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
             {t("lastPrint.again")}
           </Button>
         )}
+        <div className="mt-4 text-left">{figures}</div>
         <TimelapseVideo key={print.timelapse} print={print} />
       </section>
     );
@@ -71,7 +73,7 @@ export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
         <OutcomeIcon outcome={print.outcome} />
         <h2 className="text-lg">{t("dashboard.lastPrint.title")}</h2>
         <span className="text-sm text-muted-foreground">
-          {t(`lastPrint.${print.outcome}`)}
+          {t(`lastPrint.${print.outcome}`)} · {moment(print.end_time)}
         </span>
       </div>
       <p className="[overflow-wrap:anywhere]">{print.filename}</p>

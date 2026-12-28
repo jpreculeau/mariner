@@ -264,7 +264,8 @@ describe("Settings", () => {
       Files: ["Files", "Slicers"],
       Access: ["Password", "Access keys", "One-time code", "Recent sign-ins"],
       Appearance: ["Appearance"],
-      Computer: ["Diagnostics", "Computer"],
+      // What is done there, before the long list.
+      Computer: ["Computer", "Diagnostics"],
     });
   });
 
@@ -594,6 +595,16 @@ describe("Settings", () => {
       screen.getByLabelText("Current password"),
     );
     expect(change).not.toHaveBeenCalled();
+  });
+
+  it("has a box ticked by its words too, as high as a finger", async () => {
+    renderSettings("files");
+    const box = await screen.findByRole("checkbox", { name: "UVtools" });
+    const label = screen.getByText("UVtools").closest("label")!;
+    expect(label).toContainElement(box);
+    expect(label).toHaveClass("min-h-11");
+    // What it does is read after its name, not as a part of it.
+    expect(box).toHaveAccessibleDescription();
   });
 
   it("shows where the keyboard is on a box that is ticked", async () => {

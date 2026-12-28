@@ -3,7 +3,7 @@ Password and Settings
 
 Meepearl asks for a password before it shows its page or does anything the
 page does: listing, sending and deleting files, starting, pausing and
-cancelling a print, shutting the computer down, changing settings.
+stopping a print, shutting the computer down, changing settings.
 
 Choosing the password
 ---------------------

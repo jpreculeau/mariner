@@ -183,8 +183,8 @@ Two things follow from history being observation driven:
   connected or the page is open (see ``[follow]`` in :doc:`configuration`), so
   a print is recorded from its beginning to its end. One that ran while
   Meepearl was off is not recorded.
-* A print cancelled from Meepearl or from a client is recorded as stopped. One
-  cancelled on the printer's own screen cannot be told from a finished one over
+* A print stopped from Meepearl or from a client is recorded as stopped. One
+  stopped on the printer's own screen cannot be told from a finished one over
   the serial link: a task that reached its last few layers is
   recorded as completed and anything that ended earlier as stopped. Where it
   cannot be told, as when the printer did not answer for a long time, the task

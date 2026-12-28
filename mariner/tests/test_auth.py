@@ -102,6 +102,7 @@ class PasswordTest(_WithState):
             "12345678901234",
             "Motdepassemotdepasse",
             "MARINER MARINER",
+            "Meepearl Meepearl",
             "azertyuiopqsdfgh",
             "correct horse battery staple",
             # One key held down.

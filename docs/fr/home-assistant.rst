@@ -56,7 +56,7 @@ habituel du web et non sur le 8123, écrivez l'adresse en entier :
 ``http://homeassistant.local`` est prise telle quelle.
 
 Cela se configure depuis le réseau local seulement. **Retirer le lien**
-l'annule. Le jeton reste valable dans Home Assistant tant que vous ne l'y supprimez pas.
+l'annule, après une question : l'adresse, le jeton et les noms sont effacés. Le jeton reste valable dans Home Assistant tant que vous ne l'y supprimez pas.
 
 La température
 --------------
