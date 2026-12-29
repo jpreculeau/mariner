@@ -213,11 +213,19 @@ elsewhere for the day the first is lost::
    $ openssl genpkey -algorithm ed25519 -aes256 -out meepearl-1.key
    $ openssl pkey -in meepearl-1.key -pubout -out meepearl-1.pem
 
+A YubiKey with PIV does it better: it makes the key inside, and never gives it out.
+Change its PIN, its PUK and its management key first if they are those of the
+factory, and see that nothing is in the slot 9c, which this command would replace::
+
+   $ ykman piv keys generate --algorithm ECCP256 --pin-policy ALWAYS --touch-policy ALWAYS 9c meepearl-1.pem
+
+``ykman piv info`` tells both. Do the same with a second YubiKey, for ``meepearl-2.pem``.
+
 Only the ``.pem`` files, which are public, go in ``dist/update-keys``. A package of
 a version is not made without one.
 
 Before the first version, look in :doc:`install`, in both languages, and in the two README
-files for what says that there is no version yet, or no key, and put it right.
+files for what says that there is no version yet, and put it right.
 
 Pushing a tag such as ``v2.0.0`` runs every check, builds the packages and leaves
 a **draft** release, which nobody else sees. Download ``mariner3d-update.txt``
@@ -225,6 +233,16 @@ from it and see where it comes from, then sign it::
 
    $ gh attestation verify mariner3d-update.txt --repo jpreculeau/meepearl
    $ openssl pkeyutl -sign -rawin -inkey meepearl-1.key -in mariner3d-update.txt -out mariner3d-update.txt.sig
+
+With a YubiKey, the second command is this one. It asks for the PIN, then waits a few
+seconds for the YubiKey to be touched, and says ``Authentication error`` if it was not::
+
+   $ yubico-piv-tool -a verify-pin --sign -s 9c -A ECCP256 -H SHA256 -i mariner3d-update.txt -o mariner3d-update.txt.sig
+
+Either way, make sure that the check Meepearl makes answers
+``Signature Verified Successfully`` with the ``.pem`` file of the key that signed::
+
+   $ openssl pkeyutl -verify -rawin -pubin -inkey meepearl-1.pem -in mariner3d-update.txt -sigfile mariner3d-update.txt.sig
 
 Add ``mariner3d-update.txt.sig`` to the draft and publish it: only then do the
 Meepearls in place find it, and only then is the Docker image of that version made

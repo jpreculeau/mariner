@@ -177,6 +177,14 @@ class UpdateScriptTest(TestCase):
             _openssl("genpkey", "-algorithm", "ed25519", "-out", private)
             public = str(cls.keys / f"{name}.pem")
             _openssl("pkey", "-in", private, "-pubout", "-out", public)
+        # What a hardware key makes, such as a YubiKey.
+        private = str(cls.keys / "hardware.private")
+        _openssl(
+            *("genpkey", "-algorithm", "EC", "-out", private),
+            *("-pkeyopt", "ec_paramgen_curve:P-256"),
+        )
+        public = str(cls.keys / "hardware.pem")
+        _openssl("pkey", "-in", private, "-pubout", "-out", public)
 
     def setUp(self) -> None:
         self.update = _load()
@@ -490,6 +498,25 @@ class UpdateScriptTest(TestCase):
         )
         self.update.main(["install"])
         self._is_untouched("untrusted")
+
+    def test_a_hardware_key_can_have_signed(self) -> None:
+        self.system.publish("2.1.0", key="hardware")
+        expect(self.update.main(["install"])).to_equal(1)
+        self._is_untouched("untrusted")
+        shutil.copy(self.keys / "hardware.pem", self.update.KEYS)
+        # Its signatures are not all of one length: from 70 to 72 bytes, mostly.
+        for _ in range(12):
+            self.system.publish("2.1.0", key="hardware")
+            expect(self.update.main(["check"])).to_equal(0)
+        listed = f"{LATEST}/mariner3d-update.txt"
+        right = self.system.releases[listed + ".sig"]
+        for wrong in (right[:-1], right[:-1] + bytes([right[-1] ^ 1]), right + right):
+            self.system.releases[listed + ".sig"] = wrong
+            expect(self.update.main(["install"])).to_equal(1)
+            expect(self.system.version).to_equal("2.0.0-1+trixie")
+        self.system.releases[listed + ".sig"] = right
+        expect(self.update.main(["install"])).to_equal(0)
+        expect(self.system.version).to_equal("2.1.0-1+trixie")
 
     def test_with_no_key_nothing_is_looked_for(self) -> None:
         for key in self.update.KEYS.iterdir():

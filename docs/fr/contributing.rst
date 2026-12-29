@@ -247,12 +247,22 @@ mot de passe, la seconde gardée ailleurs pour le jour où la première est perd
    $ openssl genpkey -algorithm ed25519 -aes256 -out meepearl-1.key
    $ openssl pkey -in meepearl-1.key -pubout -out meepearl-1.pem
 
+Une YubiKey avec PIV fait mieux : elle crée la clé à l'intérieur et ne la livre jamais.
+Changez d'abord son PIN, son PUK et sa clé de gestion s'ils sont d'usine, et
+vérifiez que l'emplacement 9c est vide, car cette commande remplacerait ce qu'il contient :
+
+::
+
+   $ ykman piv keys generate --algorithm ECCP256 --pin-policy ALWAYS --touch-policy ALWAYS 9c meepearl-1.pem
+
+``ykman piv info`` dit les deux. Faites de même avec une seconde YubiKey, pour
+``meepearl-2.pem``.
+
 Seuls les fichiers ``.pem``, qui sont publics, vont dans ``dist/update-keys``. Sans
 aucun, le paquet d'une version ne se fabrique pas.
 
 Avant la première version, cherchez dans :doc:`install`, dans les deux langues, et dans les
-deux fichiers README ce qui dit qu'il n'y a pas encore de version, ou pas de clé, et
-corrigez-le.
+deux fichiers README ce qui dit qu'il n'y a pas encore de version, et corrigez-le.
 
 Envoyer une étiquette comme ``v2.0.0`` lance toutes les vérifications, fabrique les
 paquets et laisse une version **en brouillon**, que personne d'autre ne voit.
@@ -262,6 +272,21 @@ Téléchargez-y ``mariner3d-update.txt``, vérifiez d'où il vient, puis signez-
 
    $ gh attestation verify mariner3d-update.txt --repo jpreculeau/meepearl
    $ openssl pkeyutl -sign -rawin -inkey meepearl-1.key -in mariner3d-update.txt -out mariner3d-update.txt.sig
+
+Avec une YubiKey, la seconde commande est celle-ci. Elle demande le PIN, puis attend
+quelques secondes que vous touchiez la YubiKey, et dit ``Authentication error`` si vous ne
+l'avez pas fait :
+
+::
+
+   $ yubico-piv-tool -a verify-pin --sign -s 9c -A ECCP256 -H SHA256 -i mariner3d-update.txt -o mariner3d-update.txt.sig
+
+Dans les deux cas, assurez-vous que la vérification que fait Meepearl répond
+``Signature Verified Successfully`` avec le fichier ``.pem`` de la clé qui a signé :
+
+::
+
+   $ openssl pkeyutl -verify -rawin -pubin -inkey meepearl-1.pem -in mariner3d-update.txt -sigfile mariner3d-update.txt.sig
 
 Ajoutez ``mariner3d-update.txt.sig`` au brouillon et publiez-le : c'est seulement
 alors que les Meepearl installés la trouvent, et que l'image Docker de cette version

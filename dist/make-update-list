@@ -10,9 +10,10 @@ whoever holds the private key, on a computer of theirs:
   openssl pkeyutl -sign -rawin -inkey <private key> \\
     -in mariner3d-update.txt -out mariner3d-update.txt.sig
 
-Both files go with the .deb files of the release. The public half of the key is
-a `.pem` file of dist/update-keys, which the package carries: a version can
-only be updated from if it carries one. The private key never goes in here.
+(docs/contributing.rst says how with a key kept in a YubiKey.) Both files go
+with the .deb files of the release. The public half of the key is a `.pem`
+file of dist/update-keys, which the package carries: a version can only be
+updated from if it carries one. The private key never goes in here.
 """
 
 import hashlib

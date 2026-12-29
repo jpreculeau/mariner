@@ -58,7 +58,8 @@ Where to take it
    https://github.com/jpreculeau/meepearl.git``, then ``docker build -t meepearl
    meepearl``, and put ``meepearl`` in place of ``ghcr.io/jpreculeau/meepearl`` in
    the ``docker run`` commands below. Leave out ``docker pull``: the image is already on
-   your computer.
+   your computer. ``docker build`` needs BuildKit, which comes with Docker's own packages; with
+   Debian's (trixie or later), install ``docker-buildx`` too.
 
 From the releases page
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -170,8 +171,7 @@ Checking the file first
 -----------------------
 
 This is for the files of a published version. A package taken from a run of ``Build
-.deb on demand`` has neither list nor attestation, and the project has no key in
-``dist/update-keys`` yet: one comes with the first version.
+.deb on demand`` has neither list nor attestation.
 
 You need not, but you can make sure that a file is the one this project made.
 The releases page also has ``mariner3d-update.txt``, the list of the ``.deb``
@@ -186,9 +186,11 @@ of `dist/update-keys
    $ sha256sum mariner3d_<version>-1+trixie_arm64.deb
    $ cat mariner3d-update.txt
 
-The first command says ``Signature Verified Successfully``, and the fingerprint
-the second gives is in the list, on the line of your Debian release and
-architecture. For any file of a release, the ``.rpm`` too, GitHub's own command tells
+The first command says ``Signature Verified Successfully`` with one of the project's
+keys: a version is signed with only one of them. If it says ``Signature Verification
+Failure``, try the other ``.pem`` file; if none of them is right, do not install the
+file. The fingerprint the second command gives is in the list, on the line of your
+Debian release and architecture. For any file of a release, the ``.rpm`` too, GitHub's own command tells
 whether it was built by this project's workflow: ``gh attestation verify <file>
 --repo jpreculeau/meepearl``.
 

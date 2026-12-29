@@ -45,7 +45,8 @@ PACKAGE = "mariner3d"
 SERVICE = "mariner3d.service"
 
 MOST_LIST_BYTES = 8 * 1024
-SIGNATURE_BYTES = 64
+# 64 with an Ed25519 key, at most 72 with an ECDSA P-256 one, as hardware keys make.
+MOST_SIGNATURE_BYTES = 72
 MOST_PACKAGE_BYTES = 200 * 1024 * 1024
 # What a package takes once unpacked, next to the one it replaces.
 UNPACKED_TIMES = 5
@@ -196,7 +197,7 @@ def fetch_list(where: str, folder: Path) -> List[Package]:
     """The list of a release, kept in *folder* once its signature is right."""
     listed, signature = folder / "list", folder / "list.sig"
     fetch(f"{where}/{LIST_NAME}", listed, MOST_LIST_BYTES)
-    fetch(f"{where}/{LIST_NAME}.sig", signature, SIGNATURE_BYTES)
+    fetch(f"{where}/{LIST_NAME}.sig", signature, MOST_SIGNATURE_BYTES)
     return read_list(folder)
 
 

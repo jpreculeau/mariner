@@ -72,7 +72,9 @@ A Meepearl installed from a published ``.deb`` that holds the key its versions a
 signed with has a part **Meepearl's version** in the settings of its page. Without
 that key, the part is not there, and :ref:`Installing a newer version` is the
 way. It is not there either with Docker or the ``.rpm``, nor
-where ``[state] directory`` was changed (see :doc:`configuration`).
+where ``[state] directory`` was changed (see :doc:`configuration`). A package that is not
+published yet has the part too, and can look for a version, but **Update** installs
+nothing over it: install the published file by hand.
 
 **Look for a newer version** asks GitHub, only when you press it. If there is
 one, **Update** installs it:
