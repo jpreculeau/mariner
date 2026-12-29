@@ -352,7 +352,7 @@ Les fichiers
    :width: 300px
 
 .. figure:: ../_static/screens/files-menu.fr.webp
-   :alt: Le menu de la page des fichiers, ouvert : Pièces de test, Nouveau dossier et Afficher les fichiers cachés
+   :alt: Le menu de la page des fichiers, ouvert : Calibration, Nouveau dossier et Afficher les fichiers cachés
    :width: 300px
 
 La page a pour titre **Fichiers**, avec, dans un dossier, son nom dessous. À côté se trouvent **Envoyer un fichier** et le menu ``⋯`` (**Autres actions**), qui
@@ -426,15 +426,15 @@ rien.
 
 .. _help-test-pieces:
 
-Pièces de test
---------------
+Calibration
+-----------
 
 .. figure:: ../_static/screens/test-pieces.fr.webp
-   :alt: La page des pièces de test : la tour, avec les boutons Ajouter à mes fichiers et Télécharger le fichier 3D, et les premières des autres
+   :alt: La page Calibration : la tour, avec les boutons Ajouter à mes fichiers et Télécharger le fichier 3D, et comment la trancher pour votre résine
    :width: 300px
 
-**Pièces de test**, à côté d'**Envoyer un fichier** ou, sur un téléphone, dans le menu ``⋯``
-sous **Tous**, ouvre une page d'objets faits pour voir si une résine est bien exposée. Imprimez-en un avec une résine que vous n'avez jamais utilisée, ou
+**Calibration**, à côté d'**Envoyer un fichier** ou, sur un téléphone, dans le menu ``⋯``
+sous **Tous**, ouvre une page de pièces de test, faites pour voir si une résine est bien exposée. Imprimez-en une avec une résine que vous n'avez jamais utilisée, ou
 quand des impressions échouent.
 
 **La tour Meepearl** est livrée avec : une pièce d'échecs ajourée, avec des parties fines et
@@ -470,7 +470,7 @@ résine standard.
    sur la vôtre.
 #. Envoyez le fichier tranché à Meepearl, puis imprimez-le comme n'importe quel autre.
 
-**Pour régler l'exposition** donne celles qui en disent plus, de la plus rapide à la plus
+**Pour régler l'exposition** donne d'autres pièces, qui en disent plus, de la plus rapide à la plus
 complète, chacune avec ce qu'elle vérifie. Meepearl n'en a pas de copie : chaque nom ouvre le
 site de son auteur, où se trouvent le fichier et la façon de le lire. Une façon de s'y prendre :
 
@@ -842,7 +842,7 @@ posée avant de lancer une impression. Chaque impression garde le nom de la rés
 fini : il est affiché avec la dernière impression et dans l'historique. Pour donner une
 autre couleur à une résine, ajoutez-la de nouveau sous le même nom. **Retirer** l'enlève
 de la liste ; les impressions faites avec elle gardent son nom. **Une nouvelle résine ? Imprimez une
-pièce de test.** mène aux `Pièces de test`_.
+pièce de test.** mène à `Calibration`_.
 
 .. _help-settings-files:
 

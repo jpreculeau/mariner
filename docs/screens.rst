@@ -329,7 +329,7 @@ The files
    :width: 300px
 
 .. figure:: /_static/screens/files-menu.en.webp
-   :alt: The menu of the page of the files, open: Test pieces, New folder and Show hidden files
+   :alt: The menu of the page of the files, open: Calibration, New folder and Show hidden files
    :width: 300px
 
 The page is headed **Files**, with, in a folder, its name under it. Beside it are **Upload a file** and the menu ``⋯`` (**More actions**), which holds what is of use less often. Under
@@ -396,15 +396,15 @@ A printer Meepearl sends the file to prints from its own memory: the page does n
 
 .. _help-test-pieces:
 
-Test pieces
+Calibration
 -----------
 
 .. figure:: /_static/screens/test-pieces.en.webp
-   :alt: The page of the test pieces: the rook, with the buttons Add to my files and Download the 3D file, and the first of the others
+   :alt: The page Calibration: the rook, with the buttons Add to my files and Download the 3D file, and how to slice it for your own resin
    :width: 300px
 
-**Test pieces**, beside **Upload a file** or, on a phone, in the menu ``⋯`` under **All**,
-opens a page of objects made to see whether a resin is well exposed. Print one with a resin you have not used before, or when prints fail.
+**Calibration**, beside **Upload a file** or, on a phone, in the menu ``⋯`` under **All**,
+opens a page of test pieces: objects made to see whether a resin is well exposed. Print one with a resin you have not used before, or when prints fail.
 
 **The Meepearl rook** comes with it: a chess piece with openings, thin parts and a staircase
 inside. It was made from the one that Brad Hill drew for his printer LittleRP (2014), then
@@ -782,7 +782,7 @@ or in the question that comes before a print. Each print keeps the name of the r
 vat when it ended: it is shown with the last print and in the history. To give a resin
 another colour, add it again under the same name. **Remove** takes one off the list; the
 prints made with it keep its name. **A new resin? Print a test piece.** leads to the
-`Test pieces`_.
+`Calibration`_.
 
 .. _help-settings-files:
 
