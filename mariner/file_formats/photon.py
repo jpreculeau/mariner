@@ -1,12 +1,18 @@
 import pathlib
-import struct
 from dataclasses import dataclass
-from typing import List
 
 import png
 from typedstruct import LittleEndianStruct, StructType
 
 from mariner.file_formats import SlicedModelFile
+from mariner.file_formats.reading import (
+    read_layer_ends,
+    passes_stored,
+    read_preview,
+    read_resin_estimate,
+    read_struct,
+    read_text,
+)
 
 
 @dataclass(frozen=True)
@@ -113,72 +119,53 @@ class PhotonPreview(LittleEndianStruct):
     unknown_04: int = StructType.uint32()
 
 
-REPEAT_RGB15_MASK: int = 1 << 5
-
-
-def _read_image(width: int, height: int, data: bytes) -> png.Image:
-    array: List[List[int]] = [[]]
-
-    (i, x) = (0, 0)
-    while i < len(data):
-        color16 = int(struct.unpack_from("<H", data, i)[0])
-        i += 2
-        repeat = 1
-        if color16 & REPEAT_RGB15_MASK:
-            repeat += int(struct.unpack_from("<H", data, i)[0]) & 0xFFF
-            i += 2
-
-        (r, g, b) = (
-            (color16 >> 0) & 0x1F,
-            (color16 >> 6) & 0x1F,
-            (color16 >> 11) & 0x1F,
-        )
-
-        while repeat > 0:
-            array[-1] += [r, g, b]
-            repeat -= 1
-
-            x += 1
-            if x == width:
-                x = 0
-                array.append([])
-
-    array.pop()
-
-    return png.from_array(array, "RGB;5")
-
-
 @dataclass(frozen=True)
 class PhotonFile(SlicedModelFile):
     @classmethod
-    def read(self, path: pathlib.Path) -> "PhotonFile":
+    def read(cls, path: pathlib.Path) -> "PhotonFile":
         with open(str(path), "rb") as file:
-            photon_header = PhotonHeader.unpack(file.read(PhotonHeader.get_size()))
-
-            file.seek(photon_header.slicer_offset)
-            photon_slicer = PhotonSlicer.unpack(file.read(PhotonSlicer.get_size()))
-
-            volume_ml, weight_g = 0.0, 0.0
-            if (
-                photon_header.param_offset
-                and photon_header.param_size >= PhotonParam.get_size()
-            ):
-                file.seek(photon_header.param_offset)
-                photon_param = PhotonParam.unpack(file.read(PhotonParam.get_size()))
-                volume_ml, weight_g = photon_param.volume_ml, photon_param.weight_gr
-
-            file.seek(photon_slicer.machine_offset)
-            printer_name = file.read(photon_slicer.machine_size).decode()
-
-            end_byte_offset_by_layer = []
-            for layer in range(0, photon_header.layer_count):
-                file.seek(
-                    photon_header.layer_defs_offset + layer * PhotonLayerDef.get_size()
+            photon_header = read_struct(file, PhotonHeader, 0, "header")
+            # The first version of the format has no table of slicer
+            # settings, and gives 0 as its place. Read from there, the
+            # header itself would be taken for the table.
+            printer_name = ""
+            slicer_version = ""
+            if photon_header.slicer_offset and photon_header.slicer_size:
+                photon_slicer = read_struct(
+                    file, PhotonSlicer, photon_header.slicer_offset, "slicer settings"
                 )
-                layer_def = PhotonLayerDef.unpack(file.read(PhotonLayerDef.get_size()))
-                end_byte_offset_by_layer.append(
-                    layer_def.image_offset + layer_def.image_length
+                printer_name = read_text(
+                    file,
+                    photon_slicer.machine_offset,
+                    photon_slicer.machine_size,
+                    "printer name",
                 )
+                slicer_version = ".".join(
+                    [
+                        str(photon_slicer.version_release),
+                        str(photon_slicer.version_major),
+                        str(photon_slicer.version_minor),
+                        str(photon_slicer.version_patch),
+                    ]
+                )
+
+            volume_ml, weight_g = read_resin_estimate(
+                file, PhotonParam, photon_header.param_offset, photon_header.param_size
+            )
+
+            # The passes after the first are not needed to follow a print,
+            # but a file that lacks part of them is as incomplete.
+            end_byte_offset_by_layer = read_layer_ends(
+                file,
+                PhotonLayerDef,
+                photon_header.layer_defs_offset,
+                photon_header.layer_count,
+                passes_stored(
+                    photon_header.magic,
+                    photon_header.version,
+                    photon_header.anti_alias_level,
+                ),
+            )
 
             return PhotonFile(
                 filename=path.name,
@@ -193,28 +180,29 @@ class PhotonFile(SlicedModelFile):
                 resolution=(photon_header.resolution_x, photon_header.resolution_y),
                 print_time_secs=photon_header.print_time,
                 end_byte_offset_by_layer=end_byte_offset_by_layer,
-                slicer_version=".".join(
-                    [
-                        str(photon_slicer.version_release),
-                        str(photon_slicer.version_major),
-                        str(photon_slicer.version_minor),
-                        str(photon_slicer.version_patch),
-                    ]
-                ),
+                slicer_version=slicer_version,
                 printer_name=printer_name,
                 volume_ml=volume_ml,
                 weight_g=weight_g,
+                exposure_secs=photon_header.layer_exposure,
+                bottom_exposure_secs=photon_header.bottom_exposure,
+                bottom_layers=photon_header.bottom_count,
             )
 
     @classmethod
     def read_preview(cls, path: pathlib.Path) -> png.Image:
         with open(str(path), "rb") as file:
-            photon_header = PhotonHeader.unpack(file.read(PhotonHeader.get_size()))
-
-            file.seek(photon_header.high_res_preview_offset)
-            preview = PhotonPreview.unpack(file.read(PhotonPreview.get_size()))
-
-            file.seek(preview.image_offset)
-            data = file.read(preview.image_length)
-
-            return _read_image(preview.resolution_x, preview.resolution_y, data)
+            photon_header = read_struct(file, PhotonHeader, 0, "header")
+            preview = read_struct(
+                file,
+                PhotonPreview,
+                photon_header.high_res_preview_offset,
+                "preview header",
+            )
+            return read_preview(
+                file,
+                preview.resolution_x,
+                preview.resolution_y,
+                preview.image_offset,
+                preview.image_length,
+            )

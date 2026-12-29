@@ -1,0 +1,5 @@
+brand = "Phrozen"
+model = "Sonic Mighty 4K"
+resolution = "3840x2400"
+xyz_size = "199.68x124.8x220"
+sources = ["https://raw.githubusercontent.com/sn4k3/UVtools/master/PrusaSlicer/printer/Phrozen%20Sonic%20Mighty%204K.ini"]

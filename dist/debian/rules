@@ -10,31 +10,64 @@ DEB_DEBIAN_DIR=$(dir $(firstword $(MAKEFILE_LIST)))
 DEB_UPSTREAM_VERSION=$(shell dpkg-parsechangelog -l$(DEB_DEBIAN_DIR)/changelog \
                                | sed -rne 's,^Version: ([^+-]+).*,\1,p')
 
+# Meepearl itself is neither enabled nor started by a new installation:
+# nothing listens until its owner has chosen the password.
+# mariner3d-setup-pi asks for the password, then starts it. After an upgrade,
+# postinst starts again a Meepearl that was running (see there).
 # The USB gadget is the drive the printer reads from. --no-start keeps
 # dpkg from starting it before the user has set it up, and
 # --no-stop-on-upgrade keeps an upgrade from stopping it, which would pull
 # the drive out from under the printer, mid-print included, until reboot.
+# The renewal of the certificate is a service the timer starts, and the
+# timer. The package neither enables nor starts them: mariner3d-setup-pi
+# does, once there is a certificate to renew. An upgrade does not stop the
+# timer either, so that one that was switched on keeps running.
+# The firewall is a service and the unit that takes its table away when a
+# trial was not confirmed. The package enables and starts neither: only the
+# owner's set-up command does. One call for each, because a call names the
+# files of one base name (the service and the timer of the renewal share one;
+# the undo unit has a name of its own), and the undo unit is static: it has
+# no [Install] and debhelper has nothing to enable for it.
+# The update of Meepearl is started from its page, and its end after a power
+# cut by Meepearl's own service. Neither is stopped by an upgrade: the upgrade
+# is what it is doing.
 override_dh_installsystemd:
-	dh_installsystemd
+	dh_installsystemd --no-enable --no-start --no-stop-on-upgrade
 	dh_installsystemd --name mariner-usb-gadget --no-start --no-stop-on-upgrade
+	dh_installsystemd --name mariner3d-acme-renew --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name mariner3d-firewall --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name mariner3d-firewall-undo --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name mariner3d-update --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name mariner3d-update-resume --no-enable --no-start --no-stop-on-upgrade
 
 override_dh_fixperms:
 	dh_fixperms
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/gadget-start
 	chmod 0755 debian/mariner3d/usr/lib/mariner3d/gadget-stop
+	chmod 0755 debian/mariner3d/usr/lib/mariner3d/acme-certificate
+	chmod 0755 debian/mariner3d/usr/lib/mariner3d/firewall-load
+	chmod 0755 debian/mariner3d/usr/lib/mariner3d/update
 
+# The virtualenv only works with the Python it was made with, so the
+# package asks for that minor version (see python-depends). Python module
+# packages are still not asked for: the virtualenv has its own.
 override_dh_gencontrol:
-	dh_gencontrol -- -Vpython:Depends=
+	python_depends=$$(sh $(DEB_DEBIAN_DIR)python-depends) || exit 1; \
+	dh_gencontrol -- -Vpython:Depends="$$python_depends"
+
+# Poetry spells a development version 2.0.0.dev42 where Debian has
+# 2.0.0~dev42, and names the sdist after it.
+PYTHON_VERSION=$(subst ~,.,$(DEB_UPSTREAM_VERSION))
 
 override_dh_virtualenv:
-	tar xvzf "mariner-$(DEB_UPSTREAM_VERSION).tar.gz"
+	tar xvzf "mariner-$(PYTHON_VERSION).tar.gz"
 	# dh_virtualenv resolves dependencies with pip and never reads
 	# poetry.lock, so without this the shipped venv can differ from what CI
 	# tested. requirements.txt is exported from the lock during the build;
 	# when it is absent (local builds) pip falls back to the sdist metadata.
 	if [ -f requirements.txt ]; then \
-		cp requirements.txt "mariner-$(DEB_UPSTREAM_VERSION)/requirements.txt"; \
+		cp requirements.txt "mariner-$(PYTHON_VERSION)/requirements.txt"; \
 	fi
 	dh_virtualenv \
 		--python python3 \
-		--sourcedirectory="mariner-$(DEB_UPSTREAM_VERSION)"
+		--sourcedirectory="mariner-$(PYTHON_VERSION)"

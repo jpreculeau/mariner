@@ -5,7 +5,7 @@ if ! mountpoint -q /mnt/usb_share; then
     losetup -fP /piusb.bin
     LOOP=$(losetup -j /piusb.bin | cut -d: -f1)
     mount -t vfat \
-        -o rw,uid=$(id -u mariner),gid=$(id -g mariner),fmask=0002,dmask=0002 \
+        -o rw,uid=$(id -u mariner),gid=$(id -g mariner),fmask=0002,dmask=0002,utf8 \
         "$LOOP" /mnt/usb_share
 fi
 

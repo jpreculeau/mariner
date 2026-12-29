@@ -1,6 +1,6 @@
 from typing import Any, Type, TypeVar
 
-T = TypeVar("T", bound="LittleEndianStruct")
+T = TypeVar("T", bound="Struct")
 
 class StructType:
     @staticmethod
@@ -16,8 +16,13 @@ class StructType:
     @staticmethod
     def chars(size: int) -> Any: ...
 
-class LittleEndianStruct:
+class Struct:
+    FORMAT_PREFIX: str
     @classmethod
     def unpack(cls: Type[T], data: bytes) -> T: ...
     @classmethod
     def get_size(cls) -> int: ...
+    @classmethod
+    def unpack_from(cls: Type[T], buffer: bytes, offset: int = 0) -> T: ...
+
+class LittleEndianStruct(Struct): ...

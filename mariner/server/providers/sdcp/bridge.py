@@ -1,4 +1,4 @@
-"""Translation layer between SDCP concepts and Mariner's printer/file code.
+"""Translation layer between SDCP concepts and Meepearl's printer/file code.
 
 Everything in here is blocking (serial I/O, filesystem walks). The asyncio
 service calls it through an executor so the event loop keeps serving the
@@ -10,16 +10,39 @@ import os
 import shutil
 import uuid as uuid_module
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Type
-
-import serial
+from typing import Any, Callable, Dict, List, Optional, Tuple, Type
 
 from mariner import config
-from mariner.exceptions import UnexpectedPrinterResponse
-from mariner.file_formats.utils import get_file_extension, get_supported_extensions
-from mariner.printer import ChiTuPrinter, PrinterState
+from mariner.file_formats.utils import get_file_extension
+from mariner.server.links import printed_extensions
+from mariner.exceptions import PrintAlreadyRunning
+from mariner.printer import PrinterState, has_control_character
 from mariner.server.api import _layer_from_byte_offset
+from mariner.server.files import (
+    NotPrintable,
+    holds_a_transfer_in_progress,
+    is_directory,
+    is_regular_file,
+    move_aside,
+    remove_entry,
+    resolve_entry_in_files_directory,
+    resolve_in_files_directory,
+    stays_in_files_directory,
+)
+from mariner.server.fit import screen_of
+from mariner.server.printer_access import (
+    TRANSIENT_ERRORS as _TRANSIENT_ERRORS,
+    FileInUse,
+    printer_session,
+    shared_status,
+    start_print,
+    stop_print,
+    unless_in_use,
+)
 from mariner.server.providers.sdcp import constants, identity
+from mariner.server.providers.sdcp.history import Resin, Screen
+from mariner.server.resin import resin_of
+from mariner.server.wear import Exposure, exposure_of
 from mariner.server.providers.sdcp.thumbnails import png_to_bmp
 from mariner.server.utils import (
     read_cached_preview,
@@ -28,6 +51,8 @@ from mariner.server.utils import (
 )
 
 logger: logging.Logger = logging.getLogger(__name__)
+
+_FAILURES: Tuple[Type[Exception], ...] = _TRANSIENT_ERRORS + (OSError,)
 
 # Hardware the protocol can describe but that most MSLA printers do not
 # have. Reported only when config says the machine is fitted with it, since
@@ -45,13 +70,8 @@ OPTIONAL_DEVICES: Dict[str, str] = {
     "rotate_motor": "RotateMotorStatus",
 }
 
-_TRANSIENT_ERRORS: Tuple[Type[Exception], ...] = (
-    UnexpectedPrinterResponse,
-    serial.SerialException,
-)
-
-# Mariner's printer state maps onto an SDCP top-level status plus a printing
-# sub-status. Mariner cannot see the lift/drop phases the protocol models, so
+# Meepearl's printer state maps onto an SDCP top-level status plus a printing
+# sub-status. Meepearl cannot see the lift/drop phases the protocol models, so
 # an active print always reports EXPOSURING.
 _STATE_MAP: Dict[PrinterState, Tuple[int, int]] = {
     PrinterState.IDLE: (
@@ -80,9 +100,14 @@ _STATE_MAP: Dict[PrinterState, Tuple[int, int]] = {
 def strip_storage_prefix(path: str) -> str:
     """Drop the ``/local/`` or ``/usb/`` prefix SDCP uses for storage roots.
 
-    Mariner has a single files directory, so both roots resolve to it.
+    Meepearl has a single files directory, so both roots resolve to it.
     """
-    value = (path or "").strip()
+    value = path or ""
+    if not has_control_character(value):
+        # Only then: trimming would quietly drop a line break at either
+        # end, and turn a name that must be refused for printing into
+        # another one that is not.
+        value = value.strip()
     for prefix in (constants.LOCAL_PREFIX, constants.USB_PREFIX):
         if value.startswith(prefix):
             return value.removeprefix(prefix)
@@ -92,20 +117,10 @@ def strip_storage_prefix(path: str) -> str:
     return value.lstrip("/")
 
 
-def _safe_resolve(relative: str) -> Optional[Path]:
-    """Resolve *relative* inside the files directory, or None if it escapes."""
-    files_dir = config.get_files_directory().resolve()
-    candidate = (files_dir / relative).resolve()
-    if candidate != files_dir and files_dir not in candidate.parents:
-        return None
-    return candidate
-
-
 class PrinterBridge:
-    """Talks to the printer for SDCP clients and renders SDCP payloads.
+    """Renders SDCP payloads from the printer and file state.
 
-    Access to the serial port is serialized by ChiTuPrinter itself, which
-    shares one connection with the REST API.
+    Access to the printer itself is serialized by ``printer_access``.
     """
 
     def __init__(self) -> None:
@@ -113,24 +128,30 @@ class PrinterBridge:
         # Read once from the board and kept: it cannot change while running,
         # and every attribute report would otherwise cost a serial round trip.
         self._firmware_version: Optional[str] = None
+        # And of the printer reached that way.
+        self._firmware_of: Tuple[str, str] = config.get_printer_link()
+        # Whether the last status read was an answer of the printer.
+        self.printer_answered: bool = True
+        # The layer under way, where the printer says so itself.
+        self.told_layer: Optional[int] = None
+        self.told_layer_count: Optional[int] = None
+        # Whether it said, counters included, that it is printing nothing.
+        self.rest_told: bool = False
+        # The screen that the file being printed was made for, if known.
+        self.screen: Optional[Screen] = None
+        # And what it says the whole print takes of resin.
+        self.resin: Optional[Resin] = None
+        # And how long it says its layers are exposed.
+        self.exposure: Optional[Exposure] = None
 
     # -- printer reads -------------------------------------------------
 
     def _read_printer(self) -> Tuple[PrinterState, str, int, int, Optional[float]]:
-        try:
-            with ChiTuPrinter() as printer:
-                status = retry(
-                    printer.get_print_status, _TRANSIENT_ERRORS, num_retries=3
-                )
-                selected = retry(
-                    printer.get_selected_file, _TRANSIENT_ERRORS, num_retries=3
-                )
-        except _TRANSIENT_ERRORS:
-            return (PrinterState.CLOSED, "", 0, 0, None)
-        except OSError as exc:
-            logger.debug("SDCP: printer unreachable: %s", exc)
-            return (PrinterState.CLOSED, "", 0, 0, None)
-
+        status, selected = shared_status()
+        self.printer_answered = status.state != PrinterState.CLOSED
+        self.told_layer = status.layer
+        self.told_layer_count = status.layer_count
+        self.rest_told = status.state == PrinterState.IDLE and status.counters_seen
         return (
             status.state,
             selected or "",
@@ -149,6 +170,9 @@ class PrinterBridge:
         if transferring:
             machine_status = constants.MachineStatus.FILE_TRANSFERRING
 
+        self.screen = None
+        self.resin = None
+        self.exposure = None
         current_layer = 0
         total_layer = 0
         total_ticks = 0
@@ -157,14 +181,23 @@ class PrinterBridge:
         if selected and state not in (PrinterState.IDLE, PrinterState.CLOSED):
             sliced = self._read_sliced(selected)
             if sliced is not None:
+                self.screen = screen_of(sliced)
+                self.resin = resin_of(sliced)
+                self.exposure = exposure_of(sliced)
                 total_layer = sliced.layer_count or 0
                 current_layer = _layer_from_byte_offset(
                     current_byte, sliced.end_byte_offset_by_layer
                 )
+                if self.told_layer is not None:
+                    current_layer = min(max(1, self.told_layer), max(1, total_layer))
                 total_ticks = int((sliced.print_time_secs or 0) * 1000)
                 if total_layer:
                     progress = max(0.0, min(1.0, (current_layer - 1) / total_layer))
                     current_ticks = int(total_ticks * progress)
+            elif self.told_layer and self.told_layer_count:
+                # The file is not here: what the printer says of it is.
+                total_layer = self.told_layer_count
+                current_layer = min(self.told_layer, total_layer)
 
         payload = {
             "CurrentStatus": [int(machine_status)],
@@ -214,10 +247,10 @@ class PrinterBridge:
             "MaximumVideoStreamAllowed": 0,
             "NetworkStatus": "eth",
             "UsbDiskStatus": 1,
-            # Mariner proxies files and print control but has no camera.
+            # Meepearl proxies files and print control but has no camera.
             "Capabilities": ["FILE_TRANSFER", "PRINT_CONTROL"],
             "SupportFileType": [
-                ext.lstrip(".").upper() for ext in get_supported_extensions()
+                ext.lstrip(".").upper() for ext in printed_extensions()
             ],
             "DevicesStatus": self._devices_status(),
             "ReleaseFilmMax": 0,
@@ -230,7 +263,7 @@ class PrinterBridge:
         }
 
     def printer_name(self) -> str:
-        return config.get_printer_display_name() or "Mariner"
+        return config.get_printer_display_name() or "Meepearl"
 
     def firmware_version(self) -> str:
         """The board's real firmware version, e.g. ``V4.5.0_1.0_e13_LCDE1``.
@@ -244,13 +277,28 @@ class PrinterBridge:
         if configured:
             return configured
 
-        if self._firmware_version is None:
+        link = config.get_printer_link()
+        if self._firmware_version is None or self._firmware_of != link:
             self._firmware_version = self._read_firmware_version()
+            self._firmware_of = link
         return self._firmware_version or FALLBACK_FIRMWARE_VERSION
+
+    def known_firmware_version(self) -> str:
+        """The firmware version if it is already known, without asking.
+
+        For callers that must not wait on the printer, such as the discovery
+        reply, which is sent from the event loop. Returns the placeholder
+        until ``firmware_version`` has read the real one.
+        """
+        return (
+            config.get_sdcp_firmware_version()
+            or self._firmware_version
+            or FALLBACK_FIRMWARE_VERSION
+        )
 
     def _read_firmware_version(self) -> Optional[str]:
         try:
-            with ChiTuPrinter() as printer:
+            with printer_session() as printer:
                 version = retry(
                     printer.get_firmware_version,
                     _TRANSIENT_ERRORS,
@@ -267,7 +315,7 @@ class PrinterBridge:
     def _devices_status(self) -> Dict[str, int]:
         """The device self-check report.
 
-        Mariner cannot read any of these sensors over the ChiTu serial link,
+        Meepearl cannot read any of these sensors over the ChiTu serial link,
         so this reports "no fault detected" rather than inventing failures.
         Hardware that is not fitted is omitted instead of being reported as
         0, which the protocol defines as disconnected and clients surface as
@@ -320,12 +368,12 @@ class PrinterBridge:
 
     def _printable_files_newest_first(self, limit: int) -> List[str]:
         files_dir = config.get_files_directory()
-        supported = get_supported_extensions()
+        supported = printed_extensions()
         candidates: List[Tuple[float, str]] = []
         try:
             with os.scandir(files_dir) as entries:
                 for entry in entries:
-                    if not entry.is_file():
+                    if not is_regular_file(entry):
                         continue
                     if get_file_extension(entry.name) not in supported:
                         continue
@@ -336,7 +384,7 @@ class PrinterBridge:
         return [name for _mtime, name in candidates[:limit]]
 
     def _read_sliced(self, filename: str) -> Optional[Any]:
-        path = _safe_resolve(filename)
+        path = resolve_in_files_directory(filename)
         if path is None or not os.path.isfile(path):
             return None
         try:
@@ -348,9 +396,7 @@ class PrinterBridge:
     def resin_estimate(self, filename: str) -> Optional[Tuple[float, float]]:
         """The slicer's (volume in ml, weight in g) for *filename*, if known."""
         sliced = self._read_sliced(filename)
-        if sliced is None:
-            return None
-        return (float(sliced.volume_ml or 0.0), float(sliced.weight_g or 0.0))
+        return resin_of(sliced) if sliced is not None else None
 
     def has_preview(self, filename: str) -> bool:
         """Whether a preview for *filename* can actually be produced.
@@ -358,18 +404,18 @@ class PrinterBridge:
         Rendering rather than trusting the extension: a supported extension
         is no guarantee the file parses, and advertising a Thumbnail address
         that then 404s leaves the client showing a broken image. The render
-        is memoized, so the GET that follows costs nothing extra.
+        is remembered, so the GET that follows costs nothing extra.
         """
-        path = _safe_resolve(filename)
+        path = resolve_in_files_directory(filename)
         if path is None or not os.path.isfile(path):
             return False
-        if get_file_extension(filename) not in get_supported_extensions():
+        if get_file_extension(filename) not in printed_extensions():
             return False
         return self.render_preview(filename) is not None
 
     def render_preview(self, filename: str) -> Optional[bytes]:
         """PNG preview bytes for *filename*, or None if it cannot be made."""
-        path = _safe_resolve(filename)
+        path = resolve_in_files_directory(filename)
         if path is None or not os.path.isfile(path):
             return None
         try:
@@ -402,48 +448,51 @@ class PrinterBridge:
     # -- print control -------------------------------------------------
 
     def start_print(self, filename: str, start_layer: int = 0) -> int:
-        relative = strip_storage_prefix(filename)
-        if not relative:
-            return int(constants.PrintCtrlAck.NOT_FOUND)
-
-        path = _safe_resolve(relative)
-        if path is None or not os.path.isfile(path):
-            return int(constants.PrintCtrlAck.NOT_FOUND)
-
-        if get_file_extension(relative) not in get_supported_extensions():
-            return int(constants.PrintCtrlAck.UNKNOWN_FORMAT)
-
         try:
-            with ChiTuPrinter() as printer:
-                printer.start_printing(relative)
+            start_print(strip_storage_prefix(filename))
+        except NotPrintable as error:
+            if error.reason == NotPrintable.UNSUPPORTED:
+                return int(constants.PrintCtrlAck.UNKNOWN_FORMAT)
+            return int(constants.PrintCtrlAck.NOT_FOUND)
+        except PrintAlreadyRunning:
+            logger.warning("SDCP: start print refused: a print is running")
+            return int(constants.PrintCtrlAck.BUSY)
         except _TRANSIENT_ERRORS as exc:
-            logger.warning("SDCP: start print failed: %s", exc)
+            logger.warning("SDCP: start print failed: %r", exc)
             return int(constants.PrintCtrlAck.FILEIO_FAILED)
         except OSError as exc:
-            logger.warning("SDCP: start print failed: %s", exc)
+            logger.warning("SDCP: start print failed: %r", exc)
             return int(constants.PrintCtrlAck.BUSY)
         return int(constants.PrintCtrlAck.OK)
 
-    def _simple_command(self, action: str) -> int:
+    @staticmethod
+    def _acknowledged(action: str, command: Callable[[], None]) -> int:
+        """Run *command* and give the ack code for how it went."""
         try:
-            with ChiTuPrinter() as printer:
-                getattr(printer, action)()
-        except _TRANSIENT_ERRORS as exc:
-            logger.warning("SDCP: %s failed: %s", action, exc)
-            return int(constants.PrintCtrlAck.BUSY)
-        except OSError as exc:
-            logger.warning("SDCP: %s failed: %s", action, exc)
+            command()
+        except _FAILURES as exc:
+            logger.warning("SDCP: %s failed: %r", action, exc)
             return int(constants.PrintCtrlAck.BUSY)
         return int(constants.PrintCtrlAck.OK)
+
+    @staticmethod
+    def _pause() -> None:
+        with printer_session() as printer:
+            printer.pause_printing()
+
+    @staticmethod
+    def _resume() -> None:
+        with printer_session() as printer:
+            printer.resume_printing()
 
     def pause_print(self) -> int:
-        return self._simple_command("pause_printing")
+        return self._acknowledged("pause", self._pause)
 
     def stop_print(self) -> int:
-        return self._simple_command("stop_printing")
+        return self._acknowledged("stop", stop_print)
 
     def resume_print(self) -> int:
-        return self._simple_command("resume_printing")
+        return self._acknowledged("resume", self._resume)
 
     # -- file management -----------------------------------------------
 
@@ -451,7 +500,7 @@ class PrinterBridge:
         if url.strip() in ("", "/"):
             return self._list_storages()
         relative = strip_storage_prefix(url)
-        directory = _safe_resolve(relative) if relative else _safe_resolve("")
+        directory = resolve_in_files_directory(relative)
         if directory is None or not os.path.isdir(directory):
             return []
 
@@ -462,16 +511,27 @@ class PrinterBridge:
         except OSError:
             total_size = 0
 
-        supported = get_supported_extensions()
+        supported = printed_extensions()
         entries: List[Dict[str, Any]] = []
         try:
             with os.scandir(directory) as scan:
                 for entry in sorted(scan, key=lambda e: e.name):
                     if entry.name.startswith("."):
                         continue
-                    rel = Path(entry.path).resolve().relative_to(files_dir)
+                    # Only a link can lead elsewhere, and only links are
+                    # checked: the check looks through the whole folder.
+                    if entry.is_symlink() and not stays_in_files_directory(
+                        Path(entry.path)
+                    ):
+                        # A symbolic link leading out of the files
+                        # directory, or to a transfer in progress. Not
+                        # something a client may be shown.
+                        continue
+                    # Under its own name, which is the one a client can
+                    # print or delete it by, not the name of its target.
+                    rel = (directory / entry.name).relative_to(files_dir)
                     display = f"{constants.LOCAL_PREFIX}{rel.as_posix()}"
-                    if entry.is_dir():
+                    if is_directory(entry):
                         entries.append(
                             {
                                 "name": display,
@@ -482,10 +542,16 @@ class PrinterBridge:
                             }
                         )
                     elif get_file_extension(entry.name) in supported:
+                        try:
+                            size = entry.stat().st_size
+                        except OSError:
+                            # A link whose target is gone. It must not cut
+                            # the listing short.
+                            continue
                         entries.append(
                             {
                                 "name": display,
-                                "usedSize": entry.stat().st_size,
+                                "usedSize": size,
                                 "totalSize": total_size,
                                 "storageType": 0,
                                 "type": 1,
@@ -500,7 +566,7 @@ class PrinterBridge:
 
         ChituManager draws every entry of the "/" listing as a storage card
         and opens it by name, so files listed here show up as storages that
-        open empty. Mariner has one files directory, offered as the internal
+        open empty. Meepearl has one files directory, offered as the internal
         storage.
         """
         try:
@@ -518,30 +584,94 @@ class PrinterBridge:
             }
         ]
 
-    def delete(self, file_list: List[str], folder_list: List[str]) -> List[str]:
-        """Delete the given paths, returning the ones that could not be removed."""
-        failures: List[str] = []
+    def delete(self, file_list: Any, folder_list: Any) -> List[Any]:
+        """Delete the given paths, returning the ones that could not be removed.
 
-        for raw in file_list or []:
-            path = _safe_resolve(strip_storage_prefix(raw))
-            if path is None or not os.path.isfile(path):
+        Both arguments come straight from the client and are expected to be
+        lists of path strings. Anything else is reported as a failure and
+        left alone, as is the file of the print in progress or a folder
+        holding it.
+        """
+        failures: List[Any] = []
+
+        for raw in _as_list(file_list):
+            path = self._deletable(raw)
+            if path is None or not (os.path.isfile(path) or os.path.islink(path)):
                 failures.append(raw)
                 continue
             try:
-                os.remove(path)
-            except OSError:
+                with unless_in_use(path):
+                    remove_entry(path)
+            except (FileInUse, OSError) as exc:
+                logger.warning("SDCP: not deleting %r: %s", raw, exc)
                 failures.append(raw)
 
-        for raw in folder_list or []:
-            relative = strip_storage_prefix(raw)
-            path = _safe_resolve(relative)
-            files_dir = config.get_files_directory().resolve()
-            if path is None or not os.path.isdir(path) or path == files_dir:
+        for raw in _as_list(folder_list):
+            path = self._deletable(raw)
+            if path is None or not os.path.isdir(path):
+                failures.append(raw)
+                continue
+            if os.path.islink(path):
+                # A link to a folder is listed as one, so this is how a
+                # client removes it. The link goes; what it leads to stays.
+                try:
+                    with unless_in_use(path):
+                        remove_entry(path)
+                except (FileInUse, OSError) as exc:
+                    logger.warning("SDCP: not deleting %r: %s", raw, exc)
+                    failures.append(raw)
+                continue
+            if holds_a_transfer_in_progress(path):
+                # An upload through another interface is being written in
+                # there. Removing the folder would take it away with it.
+                # (One that begins after this check is not seen; it then
+                # fails for want of its folder, and nothing else is lost.)
+                logger.warning("SDCP: not deleting %r: a transfer is in progress", raw)
+                failures.append(raw)
+                continue
+            # Removing a large folder takes time, and the guard holds off
+            # print starts and other guarded changes meanwhile. So the
+            # folder is only moved aside under the guard, which is instant,
+            # and removed once they are no longer held off.
+            try:
+                with unless_in_use(path):
+                    doomed = move_aside(path)
+            except (FileInUse, OSError) as exc:
+                logger.warning("SDCP: not deleting %r: %s", raw, exc)
                 failures.append(raw)
                 continue
             try:
-                shutil.rmtree(path)
-            except OSError:
+                shutil.rmtree(doomed)
+            except OSError as exc:
+                # Part of it could not be removed. What is left goes back
+                # under its own name, so it stays visible and can be dealt
+                # with, instead of lingering under a hidden one.
+                logger.warning("SDCP: could not delete all of %r: %s", raw, exc)
                 failures.append(raw)
+                try:
+                    os.rename(doomed, path)
+                except OSError:
+                    pass
 
         return failures
+
+    @staticmethod
+    def _deletable(raw: Any) -> Optional[Path]:
+        """The entry *raw* names inside the files directory, if it names one.
+
+        The entry itself: for a symbolic link, the link and not its target.
+        """
+        if not isinstance(raw, str):
+            return None
+        return resolve_entry_in_files_directory(strip_storage_prefix(raw))
+
+
+def _as_list(value: Any) -> List[Any]:
+    """*value* if the client sent a list, otherwise a list holding it.
+
+    A bare string must not be walked character by character as if each one
+    were a path to delete.
+    """
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]

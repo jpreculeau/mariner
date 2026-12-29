@@ -1,0 +1,5 @@
+brand = "Creality"
+model = "LD-002H"
+resolution = "1620x2560"
+xyz_size = "82.62x130.56x160"
+sources = ["https://raw.githubusercontent.com/sn4k3/UVtools/master/PrusaSlicer/printer/Creality%20LD-002H.ini"]

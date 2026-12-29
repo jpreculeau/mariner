@@ -1,50 +1,152 @@
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Pause, Play, X } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Loader2, Pause, Play, X } from "lucide-react";
 import type { PrinterStatus } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 interface PrintControlsProps {
   status: PrinterStatus;
-  onPause: () => void;
-  onResume: () => void;
-  onCancel: () => void;
+  /** The file being printed and how far it is, for the question asked
+   * before cancelling. Null: it is not known. */
+  fileName: string;
+  progress: number | null;
+  onPause: () => Promise<void>;
+  onResume: () => Promise<void>;
+  onCancel: () => Promise<void>;
 }
+
+type Command = "pause" | "resume" | "cancel";
 
 export function PrintControls({
   status,
+  fileName,
+  progress,
   onPause,
   onResume,
   onCancel,
 }: PrintControlsProps) {
+  const { t, percent } = useI18n();
+  // The command under way: one at a time, and each sent once however
+  // often its button is pressed. A button is then said to be unavailable
+  // rather than switched off, which would drop the focus it has.
+  const [busy, setBusy] = useState<Command | null>(null);
+  const [asking, setAsking] = useState(false);
+  // Known at once, where `busy` is only once the page is drawn again: two
+  // presses can come before that.
+  const underWay = useRef(false);
+
+  const run = async (command: Command, send: () => Promise<void>) => {
+    if (underWay.current) return;
+    underWay.current = true;
+    setBusy(command);
+    try {
+      await send();
+    } catch {
+      // Whoever sends the command says what went wrong.
+    } finally {
+      underWay.current = false;
+      setBusy(null);
+    }
+  };
+
+  if (status !== "printing" && status !== "paused") return null;
+
+  const spinner = <Loader2 className="h-4 w-4 animate-spin" aria-hidden />;
+
   return (
-    <div className="flex items-center justify-center gap-3">
+    // Apart, and stopping has but an edge: it cannot be undone.
+    <div className="buttons gap-4">
       {status === "printing" ? (
         <Button
-          onClick={onPause}
-          variant="secondary"
+          onClick={() => run("pause", onPause)}
+          aria-disabled={busy !== null}
           size="lg"
-          className="gap-2"
         >
-          <Pause className="h-4 w-4" />
-          Pause
+          {busy === "pause" ? (
+            spinner
+          ) : (
+            <Pause className="h-4 w-4" aria-hidden />
+          )}
+          {busy === "pause" ? t("print.pausing") : t("print.pause")}
         </Button>
-      ) : status === "paused" ? (
-        <Button onClick={onResume} size="lg" className="gap-2">
-          <Play className="h-4 w-4" />
-          Resume
-        </Button>
-      ) : null}
-
-      {(status === "printing" || status === "paused") && (
+      ) : (
         <Button
-          onClick={onCancel}
-          variant="destructive"
+          onClick={() => run("resume", onResume)}
+          aria-disabled={busy !== null}
           size="lg"
-          className="gap-2"
         >
-          <X className="h-4 w-4" />
-          Cancel
+          {busy === "resume" ? (
+            spinner
+          ) : (
+            <Play className="h-4 w-4" aria-hidden />
+          )}
+          {busy === "resume" ? t("print.resuming") : t("print.resume")}
         </Button>
       )}
+
+      <Button
+        onClick={() => {
+          if (!busy) setAsking(true);
+        }}
+        aria-disabled={busy !== null}
+        variant="danger"
+        size="lg"
+      >
+        {busy === "cancel" ? spinner : <X className="h-4 w-4" aria-hidden />}
+        {busy === "cancel" ? t("print.cancelling") : t("print.cancel")}
+      </Button>
+
+      <Dialog open={asking} onOpenChange={setAsking}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("print.cancel.title")}</DialogTitle>
+            <DialogDescription>
+              {progress === null
+                ? t("print.cancel.textNoProgress")
+                : fileName
+                  ? t("print.cancel.text", {
+                      file: fileName,
+                      progress: percent(Math.floor(progress), 0),
+                    })
+                  : t("print.cancel.textNoFile", {
+                      progress: percent(Math.floor(progress), 0),
+                    })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            {/* First, and so the one a hasty Enter lands on. */}
+            <Button
+              type="button"
+              variant="secondary"
+              // Both fit on one line, side by side.
+              className="sm:px-4"
+              autoFocus
+              onClick={() => setAsking(false)}
+            >
+              {t("print.cancel.keep")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="sm:px-4"
+              onClick={() => {
+                setAsking(false);
+                run("cancel", onCancel);
+              }}
+            >
+              {t("print.cancel.confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

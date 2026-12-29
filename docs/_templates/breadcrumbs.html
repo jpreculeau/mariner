@@ -1,0 +1,15 @@
+{% extends "!breadcrumbs.html" %}
+{#-
+  A link to the same page in the other language (conf.py of each tree says
+  which, and which pages the other tree has). A page it does not have sends
+  to its index, never to a page that is not there. The path starts from the
+  page, so it holds from a folder on a disk as under the site's address. It
+  does not take the theme's wy-breadcrumbs-aside class, which a phone hides.
+-#}
+{%- block breadcrumbs_aside %}
+  {%- set target = pagename ~ '.html' if pagename in other_language_pages else 'index.html' %}
+  {{ super() }}
+  <li style="float: right; margin-right: 1em">
+    <a href="{{ '../' * pagename.count('/') ~ other_language_dir ~ target }}">{{ other_language_name }}</a>
+  </li>
+{%- endblock %}

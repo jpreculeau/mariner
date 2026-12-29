@@ -10,7 +10,7 @@ page never looks. ChiTu firmware serves BMP thumbnails, so the client was
 only ever written for those.
 
 So the address ends in ``.bmp``, and what is behind it really is a BMP: the
-PNG preview Mariner already renders, re-encoded here.
+PNG preview Meepearl already renders, re-encoded here.
 """
 
 import functools
@@ -28,7 +28,9 @@ _BITS_PER_PIXEL: int = 24
 _PIXELS_PER_METRE: int = 2835
 
 
-@functools.lru_cache(maxsize=32)
+# Few are kept: one can take three megabytes, and the preview behind it is
+# remembered already.
+@functools.lru_cache(maxsize=4)
 def png_to_bmp(png_bytes: bytes) -> bytes:
     """Re-encode a PNG as an uncompressed 24-bit BMP.
 

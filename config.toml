@@ -1,9 +1,19 @@
 # mariner configuration file
 # =============================================================================
-# This file holds the configuration of mariner. It can be placed on either of
-# the following paths:
+# This file holds the configuration of mariner.
+#
+# Installed as a service (from the package): /etc/mariner/config.toml. It is
+# read by the service and by the `sudo mariner ...` commands, which act on the
+# folder the service uses; no other place is read.
+#
+# On an installation from the package, files named *.toml in
+# /etc/mariner/config.d are read after it, in the order of their names, each
+# changing only what it sets. They must belong to root and be writable by root
+# alone.
+#
+# Run by hand: the first found of
 #   * ./config.toml (the running directory)
-#   * ~/.mariner/config.toml (home directory)
+#   * ~/.mariner/config.toml (home directory) of the account Meepearl runs as
 #   * /etc/mariner/config.toml
 #
 # The config is formatted in the TOML format, see https://toml.io/en/ for
@@ -36,8 +46,93 @@ baudrate = 115200
 host = "0.0.0.0"
 # TCP port on which to listen
 port = 5000
+# Names Meepearl answers to, besides its IP address and the names of a local
+# network (one word, the name of this computer, or a name ending in .local,
+# .lan, .home, .home.arpa, .internal or .localdomain). Needed only to reach
+# it under another name, given here without a port; "*" allows any name,
+# which lets a web site that points its own name at the printer drive it.
+#allowed_hosts = ["printer.example.org"]
+# Addresses at which Meepearl's page is served, when a relay (nginx, Caddy)
+# stands in front of it and asks Meepearl under another name, port or scheme
+# than the browser used. Each as the browser shows it, scheme included.
+#allowed_origins = ["https://printer.example.org"]
+# Largest file accepted, in megabytes, from the web page and from slicers.
+# Default is 2048.
+max_upload_size_mb = 2048
+# Where a file is kept while it arrives. It must be on a drive: in /tmp, which
+# on current systems is held in memory, a large file would not fit. Default is
+# /var/tmp.
+spool_directory = "/var/tmp"
 
 [cache]
 # Directory in which cached information such as file metadata and thumbnails
-# will be stored
-directory = "/tmp/mariner/"
+# will be stored. Emptied at each start. Default is /var/cache/mariner, which
+# the service is given; if it cannot be used Meepearl says so in the log and
+# uses a folder of its own under /tmp.
+#directory = "/var/cache/mariner"
+
+[https]
+# Meepearl serves its page over HTTPS by itself, on this port; the port under
+# [http] stays for slicers and sends browsers on. Set enabled to false only
+# where something else encrypts the connection (a relay on this computer).
+#enabled = true
+#port = 5443
+# A certificate of your own and its key, in place of the one Meepearl makes
+# for itself. Both readable by Meepearl's account, the key by nobody else.
+#certificate = "/etc/mariner/printer.pem"
+#key = "/etc/mariner/printer.key"
+# Have browsers keep to HTTPS at public_name (below), for a year from their
+# last visit. Only with a certificate they trust, that is renewed in time.
+#strict_transport = false
+
+[internet]
+# Some of what Meepearl does is kept for the local network: what serves
+# slicers (they give no password), and stopping or restarting the computer.
+# Local is this computer, the private ranges (10.x, 172.16-31.x, 192.168.x),
+# and over IPv6 the network this computer is in.
+# Networks to take for local besides those (a VPN of the Tailscale kind
+# gives addresses in 100.64.0.0/10, which is not local unless said here):
+#local_networks = ["100.64.0.0/10"]
+# Addresses or networks that are NOT local whatever they look like. Needed
+# where the Internet arrives under a local address: a router that passes
+# connections on under its own address, a tunnel or a relay on this computer
+# (then "127.0.0.1").
+#not_local = ["192.168.1.1"]
+# Let who is signed in stop or restart the computer from the Internet.
+#host_commands = false
+# The name Meepearl is reached under from the Internet: answered to besides
+# its address and local names.
+#public_name = "printer.example.org"
+# The port the router listens on for HTTPS, where it is not Meepearl's own.
+#public_port = 443
+
+[state]
+# Directory in which Meepearl keeps what must outlast a restart, for itself
+# alone: the key that signs sessions, the password's hash, the secret of
+# the one-time code, the journal of sign-ins, the settings changed from its
+# page, the history of prints shown to slicers. Default is
+# /var/lib/mariner, which the service is given. Run several instances on one
+# computer with a directory each.
+#directory = "/var/lib/mariner"
+
+# Interfaces for slicers. Both are on unless switched off here or in the
+# page's settings, which come first. Neither is behind Meepearl's password:
+# slicers cannot give one. Switch off what you do not use.
+[uvtools]
+# Routes UVtools sends files and commands to, on the port of the web page.
+enabled = true
+
+[sdcp]
+# The protocol ChiTuBox speaks: discovery on UDP port 3000, WebSocket and
+# uploads on TCP port 3030.
+enabled = true
+
+[resin]
+# What resin costs, to show what a print costs where its file says how much
+# resin it uses. Give a price per kilogram, per litre, or both (the one per
+# kilogram comes first). Without one, no cost is shown. The currency is
+# that of the country in the system's language settings (fr_FR: euro,
+# en_GB: pound), unless named here by its three letters.
+#price_per_litre = 40.0
+#price_per_kg = 38.0
+#currency = "EUR"

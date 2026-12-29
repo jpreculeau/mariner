@@ -6,10 +6,11 @@ UVTools sends raw binary file bodies (not multipart) and substitutes
 the HTTP status code, so successful responses return 200 with a short
 JSON body.
 
-Recommended UVTools configuration for Mariner
+Recommended UVTools configuration for Meepearl
 ----------------------------------------------
-Host : <Mariner IP>
-Port : 5050  (or whatever ``mariner.conf`` sets)
+Host : <Meepearl IP>
+Port : the one in the clear, under ``[http]`` (5050 when no configuration
+       sets one): not the port of the page over HTTPS
 Extensions : ctb;cbddlp;fdg;photon
 
 =============  ======  =======================
@@ -29,20 +30,62 @@ PrinterInfo    GET     uvtools/info
 
 import logging
 import os
-from typing import Union
+from pathlib import Path
+from typing import IO, Tuple, Union
 
-import serial
 from flask import Blueprint, Response, abort, jsonify, request
 
 from mariner import config
-from mariner.exceptions import PrinterBusy, UnexpectedPrinterResponse
-from mariner.file_formats.utils import get_file_extension, get_supported_extensions
-from mariner.printer import ChiTuPrinter, PrinterState
+from mariner.file_formats.utils import get_file_extension
+from mariner.server.links import printed_extensions
+from mariner.exceptions import MarinerException, PrintAlreadyRunning, PrinterBusy
+from mariner.printer import PrinterState
 from mariner.server.providers.base import NetworkPrintProvider
-from mariner.server.providers.filenames import safe_filename
-from mariner.server.utils import read_cached_sliced_model_file, retry
+from mariner.server import home_assistant
+from mariner.server.files import (
+    NotPrintable,
+    is_regular_file,
+    modification_time,
+    remove_entry,
+    replacing,
+    resolve_entry_in_files_directory,
+    resolve_in_files_directory,
+    safe_filename,
+    stays_in_files_directory,
+)
+from mariner.server.printer_access import (
+    FileInUse,
+    printer_session,
+    shared_status,
+    start_print,
+    stop_print,
+    unless_in_use,
+)
+from mariner.server.utils import read_cached_sliced_model_file
 
 logger: logging.Logger = logging.getLogger(__name__)
+
+# How much of an upload is read and written at a time.
+_PIECE_BYTES: int = 1024 * 1024
+
+
+def _write_as_it_arrives(stream: IO[bytes], path: Path) -> int:
+    """Write what *stream* gives to the file at *path*; how many bytes.
+
+    A piece at a time: the web server has it in a file where uploads
+    wait, and read whole into memory it could be larger than what the
+    board has. A file past the largest size allowed does
+    not get this far: the web server refuses it first.
+    """
+    received = 0
+    with open(path, "wb") as file:
+        while True:
+            piece = stream.read(_PIECE_BYTES)
+            if not piece:
+                break
+            received += len(piece)
+            file.write(piece)
+    return received
 
 
 class UVToolsProvider(NetworkPrintProvider):
@@ -50,7 +93,12 @@ class UVToolsProvider(NetworkPrintProvider):
     def name(self) -> str:
         return "uvtools"
 
+    @property
+    def enabled(self) -> bool:
+        return config.get_uvtools_enabled()
+
     def register_routes(self, blueprint: Blueprint) -> None:
+        blueprint.register_error_handler(MarinerException, self._printer_error)
         blueprint.add_url_rule(
             "/upload/<filename>",
             endpoint="upload_file",
@@ -128,6 +176,16 @@ class UVToolsProvider(NetworkPrintProvider):
     # Handlers
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _printer_error(error: MarinerException) -> Tuple[Response, int]:
+        """Answer 500 when the printer turns a command down or does not answer.
+
+        Handled here so that it is not left to be logged as an unhandled
+        error, with the request path, client text, as it came.
+        """
+        logger.warning("UVTools: printer command failed: %r", error)
+        return jsonify({"success": False}), 500
+
     def _upload_file(self, filename: str) -> Union[str, Response]:
         """Accept a raw-binary file upload.
 
@@ -141,74 +199,98 @@ class UVToolsProvider(NetworkPrintProvider):
             abort(400)
 
         ext = get_file_extension(safe_name)
-        if ext not in get_supported_extensions():
+        if ext not in printed_extensions():
             abort(400)
 
-        files_dir = config.get_files_directory().resolve()
-        dest = (files_dir / safe_name).resolve()
+        # The entry of that name, not what it leads to: a file stored onto
+        # a symbolic link takes the place of the link.
+        dest = resolve_entry_in_files_directory(safe_name)
+        if dest is None:
+            abort(400)
+
+        if os.path.isdir(dest):
+            # A folder already has that name; a file cannot take its place.
+            abort(400)
+        received = 0
         try:
-            dest.relative_to(files_dir)
-        except ValueError:
-            abort(400)
-
-        data = request.get_data()
-        if not data:
-            abort(400)
-
-        dest.write_bytes(data)
+            # Checked first so a refusal comes before anything is written,
+            # and again by the guard as the file is moved into place.
+            with unless_in_use(dest):
+                pass
+            with replacing(dest, guard=unless_in_use) as scratch:
+                received = _write_as_it_arrives(request.stream, scratch)
+                if received == 0:
+                    abort(400)
+        except FileNotFoundError:
+            # The folder was removed while the file was being written.
+            abort(404)
+        except OSError as error:
+            # No room left, for one. Answered here, so that the request path
+            # is not logged as it came by whatever catches it otherwise.
+            logger.warning("UVTools: could not store %r: %s", safe_name, error)
+            abort(500)
+        except FileInUse as error:
+            logger.warning(
+                "UVTools: not replacing %s: %s", safe_name, error.usage.value
+            )
+            abort(409)
         try:
             os.sync()
         except AttributeError:
             pass
 
-        logger.info("UVTools upload: %s (%d bytes)", safe_name, len(data))
+        logger.info("UVTools upload: %r (%d bytes)", safe_name, received)
+        home_assistant.tell(home_assistant.Event.FILE_RECEIVED, safe_name)
         return jsonify({"success": True, "filename": safe_name})
 
     def _print_file(self, filename: str) -> Union[str, Response]:
-        safe_name = safe_filename(filename)
-        if safe_name is None:
-            logger.warning("UVTools: refusing unsafe filename %r", filename)
-            abort(400)
+        relative = ""
+        try:
+            relative = start_print(filename)
+        except NotPrintable as error:
+            logger.warning("UVTools: not printing %r: %s", filename, error.reason)
+            abort(404 if error.reason == NotPrintable.MISSING else 400)
+        except PrintAlreadyRunning:
+            logger.warning("UVTools: not printing %r: a print is running", filename)
+            abort(409)
 
-        file_path = config.get_files_directory() / safe_name
-        if not os.path.isfile(file_path):
-            abort(404)
-
-        with ChiTuPrinter() as printer:
-            printer.start_printing(safe_name)
-
-        logger.info("UVTools print: %s", safe_name)
+        logger.info("UVTools print: %s", relative)
         return jsonify({"success": True})
 
     def _delete_file(self, filename: str) -> Union[str, Response]:
-        safe_name = safe_filename(filename)
-        if safe_name is None:
+        # Not safe_filename: that decides which names may be stored. A file
+        # that is already there must stay deletable whatever its name, as
+        # long as it is an entry of the files directory itself.
+        path = None
+        if "/" not in filename and "\\" not in filename:
+            path = resolve_entry_in_files_directory(filename)
+        if path is None:
             logger.warning("UVTools: refusing unsafe filename %r", filename)
             abort(400)
 
-        files_dir = config.get_files_directory().resolve()
-        path = (files_dir / safe_name).resolve()
-        try:
-            path.relative_to(files_dir)
-        except ValueError:
-            abort(400)
-
-        if not os.path.isfile(path):
+        if not (os.path.isfile(path) or os.path.islink(path)):
             abort(404)
-
-        os.remove(path)
-        logger.info("UVTools delete: %s", safe_name)
+        try:
+            with unless_in_use(path):
+                remove_entry(path)
+        except FileNotFoundError:
+            # Someone else removed it in the meantime.
+            abort(404)
+        except FileInUse as error:
+            logger.warning("UVTools: not deleting %r: %s", filename, error.usage.value)
+            abort(409)
+        logger.info("UVTools delete: %r", filename)
         return jsonify({"success": True})
 
     def _pause_print(self, filename: str = "") -> Union[str, Response]:
-        with ChiTuPrinter() as printer:
+        with printer_session() as printer:
             printer.pause_printing()
         logger.info("UVTools pause")
         return jsonify({"success": True})
 
     def _resume_print(self, filename: str = "") -> Union[str, Response]:
         try:
-            with ChiTuPrinter() as printer:
+            with printer_session() as printer:
                 printer.resume_printing()
         except PrinterBusy as exception:
             # Right after a pause the board is still lifting the plate and
@@ -221,34 +303,34 @@ class UVToolsProvider(NetworkPrintProvider):
         return jsonify({"success": True})
 
     def _stop_print(self, filename: str = "") -> Union[str, Response]:
-        with ChiTuPrinter() as printer:
-            printer.stop_printing()
+        stop_print()
         logger.info("UVTools stop")
         return jsonify({"success": True})
 
     def _get_files(self) -> Union[str, Response]:
         files_dir = config.get_files_directory()
-        supported = get_supported_extensions()
+        supported = printed_extensions()
         file_list = []
 
         with os.scandir(files_dir) as entries:
-            for entry in sorted(entries, key=lambda e: e.stat().st_mtime, reverse=True):
-                if entry.is_file() and get_file_extension(entry.name) in supported:
+            for entry in sorted(entries, key=modification_time, reverse=True):
+                # A link that leads out of the files folder is not listed:
+                # nothing outside it is told of.
+                if (
+                    not (
+                        entry.is_symlink()
+                        and not stays_in_files_directory(Path(entry.path))
+                    )
+                    and is_regular_file(entry)
+                    and get_file_extension(entry.name) in supported
+                ):
                     file_list.append(entry.name)
 
         return jsonify({"files": file_list})
 
     def _print_status(self) -> Union[str, Response]:
-        transient_errors = (UnexpectedPrinterResponse, serial.SerialException)
-        try:
-            with ChiTuPrinter() as printer:
-                status = retry(
-                    printer.get_print_status, transient_errors, num_retries=3
-                )
-                selected_file = retry(
-                    printer.get_selected_file, transient_errors, num_retries=3
-                )
-        except transient_errors:
+        status, selected_file = shared_status()
+        if status.state == PrinterState.CLOSED:
             return jsonify({"state": PrinterState.CLOSED.value})
 
         result = {
@@ -261,9 +343,10 @@ class UVToolsProvider(NetworkPrintProvider):
             and selected_file
         ):
             try:
-                sliced = read_cached_sliced_model_file(
-                    config.get_files_directory() / selected_file
-                )
+                path = resolve_in_files_directory(selected_file)
+                if path is None:
+                    raise FileNotFoundError(selected_file)
+                sliced = read_cached_sliced_model_file(path)
                 layer_count = sliced.layer_count or 0
                 progress = 0.0
                 if (
@@ -272,6 +355,8 @@ class UVToolsProvider(NetworkPrintProvider):
                     and status.total_bytes > 0
                 ):
                     progress = 100.0 * status.current_byte / status.total_bytes
+                elif status.layer and layer_count:
+                    progress = min(100.0, 100.0 * (status.layer - 1) / layer_count)
                 result.update(
                     {
                         "progress": round(progress, 2),
@@ -286,12 +371,12 @@ class UVToolsProvider(NetworkPrintProvider):
 
     def _printer_info(self) -> Union[str, Response]:
         info = {
-            "name": config.get_printer_display_name() or "Mariner",
-            "extensions": list(get_supported_extensions()),
+            "name": config.get_printer_display_name() or "Meepearl",
+            "extensions": list(printed_extensions()),
         }
 
         try:
-            with ChiTuPrinter() as printer:
+            with printer_session() as printer:
                 info["firmware"] = printer.get_firmware_version()
         except Exception:
             pass

@@ -1,53 +1,885 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from "@testing-library/react";
+import { fromMore } from "@/test/more";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api, type FileDetailsResponse } from "@/lib/api";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { FileDetailDialog } from "./FileDetailDialog";
+import { api, ApiError, type FileDetailsResponse } from "@/lib/api";
+import { toast } from "@/components/ui/sonner";
 
-const file = { filename: "xyz.ctb", path: "xyz.ctb", can_be_printed: true };
+vi.mock("@/components/ui/sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
 
-function detailsWith(layer_count: number): FileDetailsResponse {
-  return {
-    filename: "xyz.ctb",
-    path: "xyz.ctb",
-    bed_size_mm: [143.43, 89.6, 175],
-    height_mm: 5.5,
-    layer_count,
-    layer_height_mm: 0.05,
-    resolution: [4098, 2560],
-    print_time_secs: 872,
-  };
-}
+const file = {
+  filename: "model.txt",
+  path: "model.txt",
+  can_be_printed: false,
+};
 
-function renderDialog() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  const dialog = (open: boolean) => (
-    <QueryClientProvider client={client}>
+const otherFile = {
+  filename: "precious.txt",
+  path: "precious.txt",
+  can_be_printed: false,
+};
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+});
+
+function dialogFor(shown: typeof file, onOpenChange: () => void) {
+  return (
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <FileDetailDialog file={file} open={open} onOpenChange={() => {}} />
+        <FileDetailDialog
+          file={shown}
+          open={true}
+          onOpenChange={onOpenChange}
+        />
       </MemoryRouter>
     </QueryClientProvider>
   );
-  const { rerender } = render(dialog(true));
-  return { setOpen: (open: boolean) => rerender(dialog(open)) };
 }
 
+function renderDialog(onOpenChange = vi.fn()) {
+  const { rerender } = render(dialogFor(file, onOpenChange));
+  // Shows another file in the same dialog, as picking one in the list does.
+  showOther = () => rerender(dialogFor(otherFile, onOpenChange));
+  return onOpenChange;
+}
+
+let showOther: () => void;
+
+/** Ask to delete the file on screen and say yes to the question. */
+async function deleteConfirmed() {
+  fireEvent.click(fromMore("Delete"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Delete the file" }),
+  );
+}
+
+const printable = {
+  filename: "dragon.ctb",
+  path: "dragon.ctb",
+  can_be_printed: true,
+};
+
+/** Press what prints the file, and say yes to the question. */
+async function startConfirmed(name = "Yes, print") {
+  fireEvent.click(screen.getByRole("button", { name: "Print" }));
+  const yes = await screen.findByRole("button", { name });
+  await waitFor(() => expect(yes).not.toHaveAttribute("aria-disabled", "true"));
+  fireEvent.click(yes);
+}
+
+/** What a file that says nothing of its resin, and fits, is given with. */
+const plain = {
+  resin_volume_ml: null,
+  resin_weight_g: null,
+  resin_cost: null,
+  resin_currency: null,
+  misfit: null,
+  vat_ml: null,
+  adhesion_check: null,
+  prints: null,
+};
+
+describe("FileDetailDialog", () => {
+  beforeEach(() => {
+    queryClient.clear();
+    vi.restoreAllMocks();
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(toast.success).mockClear();
+    vi.spyOn(api, "beforePrint").mockResolvedValue({
+      question: null,
+      later: null,
+    });
+  });
+
+  it("closes once the file has another name", async () => {
+    vi.spyOn(api, "folders").mockResolvedValue({ folders: [] });
+    vi.spyOn(api, "move").mockResolvedValue({ path: "other.txt" });
+    const onOpenChange = renderDialog();
+    fireEvent.click(fromMore("Rename or move"));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Name" }), {
+      target: { value: "other" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(vi.mocked(api.move).mock.calls[0][0]).toBe("model.txt");
+  });
+
+  it.each(["Rename or move", "Delete"])(
+    "gives focus back to the menu %s was picked from",
+    async (name) => {
+      vi.spyOn(api, "folders").mockResolvedValue({ folders: [] });
+      renderDialog();
+      const picked = fromMore(name);
+      picked.focus();
+      fireEvent.click(picked);
+      await waitFor(() =>
+        expect(screen.getAllByRole("dialog")).toHaveLength(1),
+      );
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "More actions" }),
+        ).toHaveFocus(),
+      );
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    },
+  );
+
+  it("closes once the file is deleted", async () => {
+    vi.spyOn(api, "deleteFile").mockResolvedValue();
+    const onOpenChange = renderDialog();
+
+    await deleteConfirmed();
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(api.deleteFile).toHaveBeenCalledWith("model.txt", {
+      ignoreUnreachablePrinter: false,
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the file list once the file is deleted", async () => {
+    vi.spyOn(api, "deleteFile").mockResolvedValue();
+    const refresh = vi.spyOn(queryClient, "invalidateQueries");
+    const onOpenChange = renderDialog();
+
+    await deleteConfirmed();
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(refresh).toHaveBeenCalledWith({ queryKey: ["files"] });
+  });
+
+  it("leaves it to the form to say that the session is over", async () => {
+    const sent = vi
+      .spyOn(api, "deleteFile")
+      .mockRejectedValue(
+        new ApiError(
+          401,
+          "Sign in with Meepearl's password first.",
+          "login_required",
+        ),
+      );
+    renderDialog();
+    await deleteConfirmed();
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("shows why a deletion was refused and stays open", async () => {
+    vi.spyOn(api, "deleteFile").mockRejectedValue(
+      new ApiError(
+        409,
+        "model.txt is in use by the print in progress.",
+        "file_in_use",
+      ),
+    );
+    const onOpenChange = renderDialog();
+
+    await deleteConfirmed();
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "model.txt is in use by the print in progress.",
+        expect.stringMatching(/^errors\.error-/),
+      ),
+    );
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  describe("when the printer does not answer", () => {
+    const refusal = new ApiError(
+      409,
+      "The printer is not answering.",
+      "printer_not_answering",
+      "Printer Not Answering",
+      true,
+    );
+
+    it("asks before deleting anyway", async () => {
+      vi.spyOn(api, "deleteFile").mockRejectedValue(refusal);
+      const onOpenChange = renderDialog();
+
+      await deleteConfirmed();
+
+      expect(await screen.findByText("Delete anyway")).toBeTruthy();
+      expect(screen.getByText("The printer is not answering.")).toBeTruthy();
+      expect(api.deleteFile).toHaveBeenCalledTimes(1);
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("deletes with the override once confirmed", async () => {
+      vi.spyOn(api, "deleteFile")
+        .mockRejectedValueOnce(refusal)
+        .mockResolvedValueOnce();
+      const onOpenChange = renderDialog();
+
+      await deleteConfirmed();
+      fireEvent.click(await screen.findByText("Delete anyway"));
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(api.deleteFile).toHaveBeenLastCalledWith("model.txt", {
+        ignoreUnreachablePrinter: true,
+      });
+    });
+
+    it("deletes nothing when the user backs out", async () => {
+      vi.spyOn(api, "deleteFile").mockRejectedValue(refusal);
+      const onOpenChange = renderDialog();
+
+      await deleteConfirmed();
+      fireEvent.click(await screen.findByText("Cancel"));
+
+      await waitFor(() =>
+        expect(screen.queryByText("Delete anyway")).toBeNull(),
+      );
+      expect(api.deleteFile).toHaveBeenCalledTimes(1);
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("drops the question when another file is shown", async () => {
+      vi.spyOn(api, "deleteFile")
+        .mockRejectedValueOnce(refusal)
+        .mockResolvedValue();
+      renderDialog();
+
+      await deleteConfirmed();
+      await screen.findByText("Delete anyway");
+      showOther();
+
+      // The question went away with the file it was about.
+      await waitFor(() =>
+        expect(screen.queryByText("Delete anyway")).toBeNull(),
+      );
+      expect(api.deleteFile).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not ask about a file the user has moved on from", async () => {
+      // The printer takes seconds to give up on; the answer comes late.
+      let refuse: (error: ApiError) => void = () => {};
+      vi.spyOn(api, "deleteFile").mockReturnValue(
+        new Promise<void>((_, reject) => {
+          refuse = reject;
+        }),
+      );
+      const onOpenChange = renderDialog();
+
+      await deleteConfirmed();
+      showOther();
+      refuse(refusal);
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "The printer is not answering.",
+          expect.stringMatching(/^errors\.error-/),
+        ),
+      );
+      expect(screen.queryByText("Delete anyway")).toBeNull();
+      expect(api.deleteFile).toHaveBeenCalledTimes(1);
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("leaves the dialog of another file open when a deletion ends late", async () => {
+      let finish: () => void = () => {};
+      vi.spyOn(api, "deleteFile").mockReturnValue(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const onOpenChange = renderDialog();
+
+      await deleteConfirmed();
+      showOther();
+      finish();
+
+      await waitFor(() => expect(api.deleteFile).toHaveBeenCalledTimes(1));
+      await Promise.resolve();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("does not ask twice about the same deletion", async () => {
+      // The printer is still silent when the confirmed deletion is made,
+      // and the server says so again.
+      vi.spyOn(api, "deleteFile").mockRejectedValue(refusal);
+      renderDialog();
+
+      await deleteConfirmed();
+      fireEvent.click(await screen.findByText("Delete anyway"));
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "The printer is not answering.",
+          expect.stringMatching(/^errors\.error-/),
+        ),
+      );
+      expect(screen.queryByText("Delete anyway")).toBeNull();
+      expect(api.deleteFile).toHaveBeenCalledTimes(2);
+    });
+
+    it("shows why the confirmed deletion was refused after all", async () => {
+      vi.spyOn(api, "deleteFile")
+        .mockRejectedValueOnce(refusal)
+        .mockRejectedValueOnce(
+          new ApiError(409, "model.txt is being printed.", "file_in_use"),
+        );
+      const onOpenChange = renderDialog();
+
+      await deleteConfirmed();
+      fireEvent.click(await screen.findByText("Delete anyway"));
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "model.txt is being printed.",
+          expect.stringMatching(/^errors\.error-/),
+        ),
+      );
+      expect(screen.queryByText("Delete anyway")).toBeNull();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("before deleting", () => {
+    it("asks, naming the file", async () => {
+      vi.spyOn(api, "deleteFile").mockResolvedValue();
+      renderDialog();
+
+      fireEvent.click(fromMore("Delete"));
+
+      const question = await screen.findByRole("dialog", {
+        name: "Delete this file?",
+      });
+      expect(question).toHaveTextContent("model.txt will be deleted for good.");
+      // A long name goes on on the next line, the other words are whole.
+      expect(
+        screen.getByText("model.txt will be deleted for good."),
+      ).not.toHaveClass("break-all");
+      // Nothing is deleted by the first press.
+      expect(api.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it("deletes nothing when the reader backs out", async () => {
+      vi.spyOn(api, "deleteFile").mockResolvedValue();
+      const onOpenChange = renderDialog();
+
+      fireEvent.click(fromMore("Delete"));
+      await screen.findByRole("dialog", { name: "Delete this file?" });
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      await waitFor(() =>
+        expect(screen.queryByText("Delete this file?")).toBeNull(),
+      );
+      expect(api.deleteFile).not.toHaveBeenCalled();
+      // The file's own dialog stays.
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("says that the file was deleted", async () => {
+      vi.spyOn(api, "deleteFile").mockResolvedValue();
+      renderDialog();
+
+      await deleteConfirmed();
+
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith("model.txt deleted"),
+      );
+    });
+
+    it("deletes once however often the button is pressed", async () => {
+      let done: () => void = () => {};
+      vi.spyOn(api, "deleteFile").mockReturnValue(
+        new Promise<void>((resolve) => (done = resolve)),
+      );
+      renderDialog();
+
+      await deleteConfirmed();
+      const waiting = await screen.findByRole("button", { name: "Deleting…" });
+      expect(waiting).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(waiting);
+
+      expect(api.deleteFile).toHaveBeenCalledTimes(1);
+      done();
+    });
+  });
+
+  it("warns when the film will have done its time during the print", async () => {
+    vi.spyOn(api, "upkeep").mockResolvedValue({
+      parts: [
+        {
+          id: "film",
+          used: 29500,
+          secs: 0,
+          total: 29500,
+          unknown: 0,
+          since: null,
+          changed: false,
+          can_undo: false,
+          limit: 30000,
+          remind_at: 30000,
+          due: false,
+          while_printing: false,
+          counted_to: null,
+        },
+      ],
+    });
+    vi.spyOn(api, "fileDetails").mockResolvedValue({
+      filename: "dragon.ctb",
+      path: "dragon.ctb",
+      bed_size_mm: [68, 120, 150],
+      height_mm: 42.5,
+      layer_count: 850,
+      layer_height_mm: 0.05,
+      resolution: [1440, 2560],
+      print_time_secs: 7200,
+      ...plain,
+    });
+    render(dialogFor(printable, vi.fn()));
+    expect(await screen.findByText(/will reach the 30,000/)).toBeVisible();
+  });
+
+  describe("starting a print", () => {
+    function renderPrintable(
+      onOpenChange = vi.fn(),
+      more: Partial<FileDetailsResponse> = {},
+    ) {
+      vi.spyOn(api, "fileDetails").mockResolvedValue({
+        filename: "dragon.ctb",
+        path: "dragon.ctb",
+        bed_size_mm: [68, 120, 150],
+        height_mm: 42.5,
+        layer_count: 850,
+        layer_height_mm: 0.05,
+        resolution: [1440, 2560],
+        print_time_secs: 7200,
+        ...plain,
+        ...more,
+      });
+      render(dialogFor(printable, onOpenChange));
+      return onOpenChange;
+    }
+
+    it("drops the question when another file is shown", async () => {
+      vi.spyOn(api, "fileDetails").mockReturnValue(new Promise(() => {}));
+      const { rerender } = render(dialogFor(printable, vi.fn()));
+      fireEvent.click(screen.getByRole("button", { name: "Print" }));
+      await screen.findByText("Print dragon.ctb?");
+      rerender(dialogFor({ ...printable, path: "b.ctb" }, vi.fn()));
+      await waitFor(() =>
+        expect(screen.queryByText(/^Print .*\?$/)).toBeNull(),
+      );
+    });
+
+    it("has its button go to the next line before its word is cut", () => {
+      renderPrintable();
+      const print = screen.getByRole("button", { name: "Print" });
+      expect(print).not.toHaveClass("min-w-0");
+      expect(print.parentElement).toHaveClass("flex-wrap");
+    });
+
+    it("says that the print was started and closes", async () => {
+      vi.spyOn(api, "printerCommand").mockResolvedValue();
+      const onOpenChange = renderPrintable();
+
+      fireEvent.click(screen.getByRole("button", { name: "Print" }));
+      await screen.findByRole("dialog", { name: "Print dragon.ctb?" });
+      // Nothing prints before that was answered.
+      expect(api.printerCommand).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
+      await startConfirmed();
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(api.printerCommand).toHaveBeenCalledWith(
+        "start_print",
+        "dragon.ctb",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      );
+      expect(toast.success).toHaveBeenCalledWith("Print started");
+    });
+
+    /** What the window shows under *label*. */
+    const figure = (label: string) =>
+      screen.queryByText(label)?.nextElementSibling?.textContent;
+
+    it("says when it would end, and the resin it needs", async () => {
+      vi.spyOn(Date, "now").mockReturnValue(
+        new Date(2026, 0, 1, 12, 0).getTime(),
+      );
+      renderPrintable(vi.fn(), {
+        resin_volume_ml: 42.5,
+        resin_weight_g: 46.8,
+        resin_cost: 1.8,
+        resin_currency: "EUR",
+      });
+
+      await screen.findByText("Resin needed");
+      expect(figure("Resin needed")).toBe("42.5\u00a0ml");
+      expect(figure("Resin cost")).toBe("€1.80");
+      expect(figure("Would end around")).toMatch(/^2:00\sPM/);
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+
+    it("goes by the prints before it, and keeps what the slicer says", async () => {
+      vi.spyOn(Date, "now").mockReturnValue(
+        new Date(2026, 0, 1, 12, 0).getTime(),
+      );
+      renderPrintable(vi.fn(), { expected_secs: 9000 });
+
+      await screen.findByText("Print time");
+      expect(figure("Print time")).toBe("2h 30m");
+      expect(figure("Would end around")).toMatch(/^2:30\sPM/);
+      expect(screen.getByText(/The slicer says 2h 0m\.$/)).toBeVisible();
+    });
+
+    it("moves the time it would end on while it is open", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        vi.setSystemTime(new Date(2026, 0, 1, 12, 0));
+        vi.spyOn(api, "fileDetails").mockResolvedValue({
+          filename: "dragon.ctb",
+          path: "dragon.ctb",
+          bed_size_mm: [68, 120, 150],
+          height_mm: 42.5,
+          layer_count: 850,
+          layer_height_mm: 0.05,
+          resolution: [1440, 2560],
+          print_time_secs: 7200,
+          ...plain,
+        });
+        const dialog = (open: boolean) => (
+          <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+              <FileDetailDialog
+                file={printable}
+                open={open}
+                onOpenChange={vi.fn()}
+              />
+            </MemoryRouter>
+          </QueryClientProvider>
+        );
+        const { rerender } = render(dialog(true));
+        await screen.findByText("Would end around");
+        expect(figure("Would end around")).toMatch(/^2:00\sPM/);
+
+        await act(() => vi.advanceTimersByTimeAsync(5 * 60_000));
+        expect(figure("Would end around")).toMatch(/^2:05\sPM/);
+
+        // Opened again an hour later: at once, not at the next half minute.
+        rerender(dialog(false));
+        vi.setSystemTime(new Date(2026, 0, 1, 13, 0));
+        rerender(dialog(true));
+        await screen.findByText("Would end around");
+        expect(figure("Would end around")).toMatch(/^3:00\sPM/);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("says nothing of what the file does not tell", async () => {
+      renderPrintable(vi.fn(), { print_time_secs: 0 });
+
+      await screen.findByText("850");
+      expect(figure("Resin needed")).toBeUndefined();
+      expect(figure("Resin cost")).toBeUndefined();
+      expect(figure("Would end around")).toBeUndefined();
+    });
+
+    it("gives the weight where the volume is not known", async () => {
+      renderPrintable(vi.fn(), { resin_weight_g: 46.8, resin_cost: 1.8 });
+
+      await screen.findByText("Resin needed");
+      expect(figure("Resin needed")).toBe("46.8\u00a0g");
+      expect(figure("Resin cost")).toBe("1.80");
+    });
+
+    it("warns of a file for another printer, and still prints it", async () => {
+      vi.spyOn(api, "printerCommand").mockResolvedValue();
+      const onOpenChange = renderPrintable(vi.fn(), {
+        misfit: {
+          differs: "resolution",
+          file: [4098, 2560],
+          printer: [3840, 2400],
+          sliced_for: "ELEGOO Mars 3",
+        },
+      });
+
+      await screen.findByText(/it was sliced for/);
+      const warning = screen.getByRole("status");
+      expect(warning).toHaveTextContent("it was sliced for ELEGOO Mars 3");
+      expect(warning).toHaveTextContent(
+        "a screen of 4098 × 2560 pixels; this printer's has 3840 × 2400,",
+      );
+      await startConfirmed("Print anyway");
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    });
+
+    it("offers no print on a printer that is only watched", async () => {
+      vi.spyOn(api, "printStatus").mockResolvedValue({
+        state: "IDLE",
+        selected_file: "",
+        progress: 0,
+        only_watched: true,
+      });
+      renderPrintable(vi.fn());
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "Print" })).toBeNull(),
+      );
+      expect(
+        screen.getByRole("button", { name: "More actions" }),
+      ).toBeVisible();
+    });
+
+    it("says when the vat holds less than the print takes", async () => {
+      renderPrintable(vi.fn(), { vat_ml: 300 });
+
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "more resin than the vat holds (300 ml)",
+        ),
+      );
+      // It is no reason to think twice about the file.
+      expect(screen.getByRole("button", { name: "Print" })).toBeVisible();
+    });
+
+    it("warns of a screen of another size", async () => {
+      renderPrintable(vi.fn(), {
+        misfit: {
+          differs: "size",
+          file: [68.04, 120.96],
+          printer: [74, 131],
+          sliced_for: null,
+        },
+      });
+
+      expect(
+        await screen.findByText("This file seems to be for another printer"),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "a screen of 68.0 × 121.0 mm; this printer's measures 74.0 × 131.0 mm,",
+      );
+    });
+
+    it("says why the print was not started, and stays open", async () => {
+      vi.spyOn(api, "printerCommand").mockRejectedValue(
+        new ApiError(409, "A print is already under way.", "print_in_progress"),
+      );
+      const onOpenChange = renderPrintable();
+
+      await startConfirmed();
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "A print is already under way.",
+          expect.stringMatching(/^errors\.error-/),
+        ),
+      );
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(toast.success).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Yes, print" }),
+        ).not.toHaveAttribute("aria-disabled", "true"),
+      );
+    });
+
+    it("starts one print however often the button is pressed", async () => {
+      let done: () => void = () => {};
+      vi.spyOn(api, "printerCommand").mockReturnValue(
+        new Promise<void>((resolve) => (done = resolve)),
+      );
+      renderPrintable();
+
+      await startConfirmed();
+      const waiting = await screen.findByRole("button", { name: "Starting…" });
+      expect(waiting).toHaveAttribute("aria-disabled", "true");
+      // Nor can the file be deleted while its print is being started.
+      expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+      fireEvent.click(waiting);
+
+      expect(api.printerCommand).toHaveBeenCalledTimes(1);
+      done();
+    });
+
+    it("says what its figures are", async () => {
+      renderPrintable();
+      expect(await screen.findByText("Layers")).toBeInTheDocument();
+      expect(screen.getByText("850")).toBeInTheDocument();
+      expect(screen.getByText("Print time")).toBeInTheDocument();
+      expect(screen.getByText("42.5 mm")).toBeInTheDocument();
+      expect(
+        screen.getByRole("img", { name: "Preview of the print" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("when the file is no longer there", () => {
+    const gone = new ApiError(
+      404,
+      "This file is no longer there.",
+      "file_gone",
+    );
+
+    it("says so, closes and has the list fetched again", async () => {
+      vi.spyOn(api, "deleteFile").mockRejectedValue(gone);
+      const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+      const onOpenChange = renderDialog();
+
+      await deleteConfirmed();
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(toast.error).toHaveBeenCalledWith(
+        "This file is no longer there.",
+        expect.stringMatching(/^errors\.error-/),
+      );
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["files"] });
+    });
+
+    it("does the same when a print of it is asked for", async () => {
+      vi.spyOn(api, "fileDetails").mockRejectedValue(gone);
+      vi.spyOn(api, "printerCommand").mockRejectedValue(gone);
+      const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+      const onOpenChange = vi.fn();
+      render(dialogFor(printable, onOpenChange));
+
+      await startConfirmed();
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(toast.error).toHaveBeenCalledWith(
+        "This file is no longer there.",
+        expect.stringMatching(/^errors\.error-/),
+      );
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["files"] });
+    });
+  });
+
+  describe("when the entry is a folder now", () => {
+    it("closes and has the list fetched again when a print is asked for", async () => {
+      const folder = new ApiError(
+        400,
+        "A folder has this name, not a file.",
+        "name_is_a_folder",
+      );
+      vi.spyOn(api, "fileDetails").mockRejectedValue(folder);
+      vi.spyOn(api, "printerCommand").mockRejectedValue(folder);
+      const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+      const onOpenChange = vi.fn();
+      render(dialogFor(printable, onOpenChange));
+
+      await startConfirmed();
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(toast.error).toHaveBeenCalledWith(
+        "A folder has this name, not a file.",
+        expect.stringMatching(/^errors\.error-/),
+      );
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["files"] });
+    });
+  });
+
+  it("goes to the dashboard once a print is started", async () => {
+    vi.spyOn(api, "fileDetails").mockRejectedValue(new Error("unread"));
+    vi.spyOn(api, "printerCommand").mockResolvedValue();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/files"]}>
+          <FileDetailDialog
+            file={printable}
+            open={true}
+            onOpenChange={vi.fn()}
+          />
+          <Routes>
+            <Route path="/" element={<p>the dashboard</p>} />
+            <Route path="/files" element={<p>the files</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("the files")).toBeInTheDocument();
+
+    await startConfirmed();
+
+    expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+  });
+
+  it("deletes once when the confirmation is pressed twice in one go", async () => {
+    const remove = vi
+      .spyOn(api, "deleteFile")
+      .mockReturnValue(new Promise(() => {}));
+    renderDialog();
+    fireEvent.click(fromMore("Delete"));
+    const confirm = await screen.findByRole("button", {
+      name: "Delete the file",
+    });
+
+    act(() => {
+      confirm.click();
+      confirm.click();
+    });
+
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+});
+
+// From upstream, in this page's words.
 describe("FileDetailDialog preview", () => {
+  const model = { filename: "xyz.ctb", path: "xyz.ctb", can_be_printed: true };
+
+  function detailsWith(layer_count: number) {
+    return {
+      filename: "xyz.ctb",
+      path: "xyz.ctb",
+      bed_size_mm: [143.43, 89.6, 175] as [number, number, number],
+      height_mm: 5.5,
+      layer_count,
+      layer_height_mm: 0.05,
+      resolution: [4098, 2560] as [number, number],
+      print_time_secs: 872,
+      ...plain,
+    };
+  }
+
+  function renderPreview() {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const dialog = (open: boolean) => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <FileDetailDialog file={model} open={open} onOpenChange={() => {}} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(dialog(true));
+    return { setOpen: (open: boolean) => rerender(dialog(open)) };
+  }
+
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("loads a new image when the file was replaced under the same name", async () => {
+  it("loads a new picture when the file was replaced under the same name", async () => {
     const now = vi.spyOn(Date, "now").mockReturnValue(1000);
     const fileDetails = vi
       .spyOn(api, "fileDetails")
       .mockResolvedValue(detailsWith(110));
-    const { setOpen } = renderDialog();
+    const { setOpen } = renderPreview();
     await screen.findByText("110");
-    const oldUrl = screen.getByAltText("Layer preview").getAttribute("src");
+    const oldUrl = screen
+      .getByAltText("Preview of the print")
+      .getAttribute("src");
 
     setOpen(false);
     now.mockReturnValue(2000);
@@ -55,7 +887,7 @@ describe("FileDetailDialog preview", () => {
     setOpen(true);
 
     await screen.findByText("220");
-    expect(screen.getByAltText("Layer preview")).not.toHaveAttribute(
+    expect(screen.getByAltText("Preview of the print")).not.toHaveAttribute(
       "src",
       oldUrl,
     );
@@ -63,21 +895,23 @@ describe("FileDetailDialog preview", () => {
 
   it("hides a preview that fails to load", async () => {
     vi.spyOn(api, "fileDetails").mockResolvedValue(detailsWith(110));
-    renderDialog();
-    const image = await screen.findByAltText("Layer preview");
+    renderPreview();
+    const image = await screen.findByAltText("Preview of the print");
 
     fireEvent.error(image);
 
     expect(image).not.toBeVisible();
   });
 
-  it("requests no preview when the file can't be read", async () => {
+  it("asks for no preview when the file cannot be read", async () => {
     const fileDetails = vi
       .spyOn(api, "fileDetails")
       .mockRejectedValue(new Error("API error: 500"));
-    renderDialog();
+    renderPreview();
 
     await waitFor(() => expect(fileDetails).toHaveBeenCalled());
-    expect(screen.queryByAltText("Layer preview")).not.toBeInTheDocument();
+    expect(
+      screen.queryByAltText("Preview of the print"),
+    ).not.toBeInTheDocument();
   });
 });

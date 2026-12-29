@@ -10,16 +10,26 @@ import logging
 import socket
 import threading
 import time
-from typing import Any, Dict, List, Optional, Set, cast
+import warnings
+from typing import Any, Dict, List, Optional, Set, Tuple, cast
 
-from aiohttp import WSMsgType, web
+from aiohttp import WSMsgType, multipart, web
 from pyre_extensions import none_throws
 
 from mariner import config
+from mariner.server import origin, provenance, refusals
 from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge
-from mariner.server.providers.sdcp.history import HistoryStore, TaskStatus
-from mariner.server.providers.sdcp.uploads import UploadManager
+from mariner.server.providers.sdcp.history import (
+    HistoryStore,
+    PrintRecorder,
+    Resin,
+    Screen,
+    TaskStatus,
+    recorder,
+)
+from mariner.server.providers.sdcp.uploads import IDLE_TRANSFER_SECS, UploadManager
+from mariner.server.wear import Exposure
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -27,9 +37,23 @@ logger: logging.Logger = logging.getLogger(__name__)
 # overhead; allow generous headroom for clients that use a larger packet size.
 MAX_UPLOAD_BODY: int = 16 * 1024 * 1024
 
-# Consecutive non-printing status samples required before a history task is
-# closed. Guards against a transient serial failure, which reads as idle.
-IDLE_SAMPLES_BEFORE_CLOSE: int = 2
+# Connections held at once, and how long one is kept that asks for nothing,
+# from its beginning or after an answer (a slicer that listens for the
+# status is not one of these). A slicer opens a few. Each is a file held
+# open, of which the whole of Meepearl has only so many. One device holds
+# part of them alone, for the others to find room.
+CONNECTION_LIMIT: int = 64
+CONNECTIONS_PER_CLIENT: int = 16
+IDLE_CONNECTION_SECS: float = 30.0
+# How long the rest of a request can take to come: past it, the transfer it
+# is part of would have been given up on.
+UPLOAD_BODY_SECS: float = IDLE_TRANSFER_SECS
+# How long a client can leave unread what it is sent. The others wait for
+# it meanwhile.
+SEND_SECS: float = 5.0
+
+# What a slicer can call the printer. The name goes in one datagram.
+MAX_NAME_LENGTH: int = 64
 
 # How long a finished print stays in the status as STOPPED or COMPLETE. The
 # client asks for its details on every status push (a few seconds apart) and
@@ -60,9 +84,137 @@ class _DiscoveryProtocol(asyncio.DatagramProtocol):
         if transport is None:
             return
         peer = addr[0] if addr else None
+        if not provenance.is_local(peer):
+            # Not told that a printer is here.
+            return
         payload = self._service.build_discovery_response(peer)
         logger.info("SDCP: discovery request from %s", peer)
         transport.sendto(json.dumps(payload).encode("utf-8"), addr)
+
+
+def _not_for_other_sites(response: Any) -> None:
+    # A browser asks for a picture without a word of the site. It is then
+    # served, and these keep the page that asked from showing it.
+    for name, value in origin.ANSWER_HEADERS.items():
+        if name not in response.headers:
+            response.headers[name] = value
+
+
+def _from(transport: Any) -> str:
+    """The address at the other end of *transport*."""
+    peer = transport.get_extra_info("peername") if transport is not None else None
+    return str(peer[0]) if peer else ""
+
+
+_turned_away: refusals.Sparingly = refusals.Sparingly()
+
+
+class _Admission(asyncio.Protocol):
+    """Who a connection meets first: handed over to the server if there is
+    room for it, closed if there is not.
+
+    Looked at here and not when the connection is accepted, where neither
+    its address nor the others accepted with it are known.
+    """
+
+    def __init__(self, server: web.Server) -> None:
+        self._server = server
+
+    def connection_made(self, transport: asyncio.BaseTransport) -> None:
+        opened = cast(asyncio.Transport, transport)
+        address = _from(opened)
+        held = [_from(one.transport) for one in self._server.connections]
+        if (
+            len(held) >= CONNECTION_LIMIT
+            or held.count(address) >= CONNECTIONS_PER_CLIENT
+        ):
+            unwritten = _turned_away.unwritten("connections")
+            if unwritten is not None:
+                logger.warning(
+                    "SDCP: too many connections, one from %s was turned away "
+                    "(%d more since this was last said)",
+                    address,
+                    unwritten,
+                )
+            opened.abort()
+            return
+        handler = self._server()
+        opened.set_protocol(handler)
+        handler.connection_made(opened)
+
+
+class _Port(web.TCPSite):
+    """The port, with room for so many connections and no more."""
+
+    def __init__(self, runner: web.AppRunner, host: str, port: int) -> None:
+        super().__init__(runner, host, port)
+        self._where: Tuple[str, int] = (host, port)
+
+    async def start(self) -> None:
+        # What the site makes of a connection, for those there is room for.
+        # BaseSite notes the site; the rest is what TCPSite would have done.
+        await web.BaseSite.start(self)
+        server: web.Server = none_throws(self._runner.server)
+        self._server = await asyncio.get_running_loop().create_server(
+            lambda: _Admission(server), *self._where
+        )
+
+
+@web.middleware
+async def refuse_other_sites(request: web.Request, handler: Any) -> Any:
+    """Turn away what a page from elsewhere has a browser send.
+
+    A page can open a WebSocket to any address, and through this one start
+    or stop a print. Slicers are not browsers and say nothing of a site;
+    see ``mariner.server.origin``.
+    """
+    not_local = provenance.slicer_refusal(request.remote)
+    refusal = origin.refusal_for(request.headers)
+    if not_local is not None:
+        refusals.log(
+            "SDCP",
+            request.remote,
+            not_local["code"],
+            request.headers,
+            request.method,
+            request.path,
+        )
+        response = web.json_response(not_local, status=403)
+    elif refusal is not None:
+        refusals.log(
+            "SDCP",
+            request.remote,
+            refusal.code,
+            request.headers,
+            request.method,
+            request.path,
+        )
+        response = web.json_response(refusal.body(), status=403)
+    else:
+        try:
+            response = await handler(request)
+        except web.HTTPException as error:
+            # An answer all the same: not found, and the like.
+            _not_for_other_sites(error)
+            raise
+    _not_for_other_sites(response)
+    return response
+
+
+def silence_upload_parser() -> None:
+    """Keep the HTTP library from warning about a malformed upload.
+
+    Its warning quotes the offending header as it came, and a warning is
+    written straight to the stream the log goes to, where client text
+    could then start a line of its own. Little is lost: the upload
+    handler logs, safely, every request it refuses. A parameter the library
+    merely drops is no longer reported.
+    """
+    for category in (
+        multipart.BadContentDispositionHeader,
+        multipart.BadContentDispositionParam,
+    ):
+        warnings.filterwarnings("ignore", category=category)
 
 
 class SDCPService:
@@ -70,17 +222,20 @@ class SDCPService:
         self._bridge = PrinterBridge()
         self._uploads = UploadManager()
         self._clients: Set[web.WebSocketResponse] = set()
+        # The address each connected client speaks from, which is what its
+        # file transfers are known by.
+        self._addresses: Dict[web.WebSocketResponse, str] = {}
+        # What each speaks through, to cut off one that reads nothing.
+        self._transports: Dict[web.WebSocketResponse, Any] = {}
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._thread: Optional[threading.Thread] = None
         self._last_status: Optional[Dict[str, Any]] = None
         self._name_override: Optional[str] = None
-        self._idle_observations: int = 0
-        self._history: Optional[HistoryStore] = None
-        if config.get_sdcp_history_enabled():
-            self._history = HistoryStore(
-                config.get_sdcp_history_path(),
-                limit=config.get_sdcp_history_limit(),
-            )
+        self._recorder: Optional[PrintRecorder] = recorder()
+
+    @property
+    def _history(self) -> Optional[HistoryStore]:
+        return self._recorder.store if self._recorder else None
 
     # -- lifecycle ------------------------------------------------------
 
@@ -108,6 +263,9 @@ class SDCPService:
             return
 
         discovery_transport = await self._start_discovery(discovery_port)
+        # Not waited for: it can take seconds, and discovery answers
+        # meanwhile with what is known so far.
+        learning = asyncio.ensure_future(self._learn_firmware_version())
 
         logger.info(
             "SDCP: serving on port %d, discovery on port %d (mainboard %s)",
@@ -119,21 +277,43 @@ class SDCPService:
         try:
             await self._poll_status_forever()
         finally:
+            learning.cancel()
             if discovery_transport is not None:
                 discovery_transport.close()
             await runner.cleanup()
 
-    async def _start_http(self, port: int) -> Optional[web.AppRunner]:
-        app = web.Application(client_max_size=MAX_UPLOAD_BODY)
+    async def _learn_firmware_version(self) -> None:
+        """Read the board's firmware version once, off the event loop.
+
+        Discovery replies are sent from the event loop and only ever give
+        the version already known. Without this, they would carry the
+        placeholder until a first client had connected.
+        """
+        try:
+            await self._in_executor(self._bridge.firmware_version)
+        except Exception:
+            logger.warning("SDCP: could not read the firmware version", exc_info=True)
+
+    def _application(self) -> web.Application:
+        app = web.Application(
+            client_max_size=MAX_UPLOAD_BODY, middlewares=[refuse_other_sites]
+        )
         app.router.add_get(constants.WEBSOCKET_PATH, self._handle_websocket)
         app.router.add_post(constants.UPLOAD_PATH, self._handle_upload)
         app.router.add_get(
             constants.THUMBNAIL_PATH + "/{task_id}", self._handle_thumbnail
         )
+        return app
 
-        runner = web.AppRunner(app, access_log=None)
+    async def _start_http(self, port: int) -> Optional[web.AppRunner]:
+        silence_upload_parser()
+        runner = web.AppRunner(
+            self._application(),
+            access_log=None,
+            keepalive_timeout=IDLE_CONNECTION_SECS,
+        )
         await runner.setup()
-        site = web.TCPSite(runner, "0.0.0.0", port)
+        site = _Port(runner, "0.0.0.0", port)
         try:
             await site.start()
         except OSError as exc:
@@ -167,7 +347,10 @@ class SDCPService:
             machine_name=config.get_sdcp_machine_name(),
             brand_name=config.get_sdcp_brand_name(),
             mainboard_ip=identity.get_local_ip(peer),
-            firmware_version=self._bridge.firmware_version(),
+            # Sent from the event loop, which must never wait on the printer.
+            # The real version is read once when the service starts (see
+            # _learn_firmware_version) and takes over from then on.
+            firmware_version=self._bridge.known_firmware_version(),
             protocol_version=constants.PROTOCOL_VERSION,
             internal_machine_name=config.get_sdcp_internal_machine_name(),
         )
@@ -181,6 +364,8 @@ class SDCPService:
         ws = web.WebSocketResponse()
         await ws.prepare(request)
         self._clients.add(ws)
+        self._addresses[ws] = request.remote or ""
+        self._transports[ws] = request.transport
         logger.info("SDCP: client connected from %s", request.remote)
 
         try:
@@ -213,6 +398,8 @@ class SDCPService:
             logger.exception("SDCP: websocket handler failed")
         finally:
             self._clients.discard(ws)
+            self._addresses.pop(ws, None)
+            self._transports.pop(ws, None)
             logger.info("SDCP: client disconnected from %s", request.remote)
         return ws
 
@@ -235,7 +422,11 @@ class SDCPService:
             logger.warning("SDCP: ignoring non-JSON message: %.200r", text)
             return
 
-        inner = payload.get("Data") or {}
+        # Valid JSON need not be an object: a list, a number, a word.
+        inner = payload.get("Data") if isinstance(payload, dict) else None
+        if not isinstance(inner, dict):
+            logger.warning("SDCP: ignoring a message that is not one: %.200r", text)
+            return
         try:
             cmd = int(inner.get("Cmd"))
         except (TypeError, ValueError):
@@ -243,7 +434,9 @@ class SDCPService:
             return
 
         request_id = inner.get("RequestID")
-        data = inner.get("Data") or {}
+        data = inner.get("Data")
+        if not isinstance(data, dict):
+            data = {}
         await self._dispatch(ws, cmd, data, request_id)
 
     async def _dispatch(
@@ -253,7 +446,7 @@ class SDCPService:
         data: Dict[str, Any],
         request_id: Optional[str],
     ) -> None:
-        logger.debug("SDCP: cmd %s data=%s", cmd, data)
+        logger.debug("SDCP: cmd %r data=%r", cmd, data)
 
         if cmd == constants.Cmd.REFRESH_STATUS:
             await self._reply(ws, cmd, {"Ack": 0}, request_id)
@@ -297,13 +490,17 @@ class SDCPService:
             return
 
         if cmd in (constants.Cmd.STOP_FEEDING, constants.Cmd.SKIP_PREHEATING):
-            # ChiTu boards driven by Mariner have neither feature; accepting
+            # ChiTu boards driven by Meepearl have neither feature; accepting
             # the command keeps clients from treating it as a hard failure.
             await self._reply(ws, cmd, {"Ack": 0}, request_id)
             return
 
         if cmd == constants.Cmd.CHANGE_NAME:
             name = str(data.get("Name", "")).strip()
+            if len(name) > MAX_NAME_LENGTH or not name.isprintable():
+                logger.warning("SDCP: refusing a printer name: %.200r", name)
+                await self._reply(ws, cmd, {"Ack": 1}, request_id)
+                return
             if name:
                 # Runtime only: the display name lives in config.toml, which
                 # the service does not rewrite.
@@ -315,9 +512,8 @@ class SDCPService:
 
         if cmd == constants.Cmd.TERMINATE_TRANSFER:
             upload_uuid = str(data.get("Uuid", ""))
-            filename = str(data.get("FileName", ""))
             ack = await self._in_executor(
-                self._uploads.terminate, upload_uuid, filename
+                self._uploads.terminate, upload_uuid, self._addresses.get(ws, "")
             )
             await self._reply(ws, cmd, {"Ack": ack}, request_id)
             return
@@ -352,7 +548,10 @@ class SDCPService:
                 requested = data.get("Id") or []
                 if not isinstance(requested, list):
                     requested = [requested]
-                details = history.details(
+                # In a thread: each task has its file read for its resin
+                # estimate, which takes seconds for one not read before.
+                details = await self._in_executor(
+                    history.details,
                     [str(t) for t in requested],
                     self._thumbnail_url,
                     self._bridge.resin_estimate,
@@ -416,41 +615,52 @@ class SDCPService:
         payload = await self._in_executor(
             lambda: self._bridge.snapshot_status(transferring=transferring)
         )
-        self._record_history(payload)
+        # SDCP has no word for a printer that does not answer: the payload
+        # gives it as idle.
+        self._record_history(
+            payload,
+            answered=self._bridge.printer_answered,
+            rest_told=self._bridge.rest_told,
+            screen=self._bridge.screen,
+            resin=self._bridge.resin,
+            exposure=self._bridge.exposure,
+        )
         self._attach_history_task(payload)
         return payload
 
-    def _record_history(self, payload: Dict[str, Any]) -> None:
+    def _record_history(
+        self,
+        payload: Dict[str, Any],
+        answered: bool = True,
+        rest_told: bool = False,
+        screen: Optional[Screen] = None,
+        resin: Optional[Resin] = None,
+        exposure: Optional[Exposure] = None,
+    ) -> None:
         """Open, advance, and close history tasks from an observed status.
 
-        This is the only place prints are noticed, and it runs on the same
-        cadence as status polling, so prints started while no client is
-        connected are not recorded.
+        The page's own status reads tell the same recorder what they see,
+        and ``following`` does when neither is there.
         """
-        history = self._history
+        history = self._recorder
         if history is None:
             return
         info = payload.get("PrintInfo") or {}
-        filename = str(info.get("Filename") or "")
-        printing = int(constants.MachineStatus.PRINTING) in (
-            payload.get("CurrentStatus") or []
+        history.observe(
+            # The print's own state, not the displayed machine status: that
+            # reads "transferring" during an upload mid-print.
+            printing=int(info.get("Status") or 0) != int(constants.PrintStatus.IDLE),
+            busy=int(constants.MachineStatus.FILE_TRANSFERRING)
+            in (payload.get("CurrentStatus") or []),
+            filename=str(info.get("Filename") or ""),
+            layer=int(info.get("CurrentLayer") or 0),
+            total=int(info.get("TotalLayer") or 0),
+            answered=answered,
+            rest_told=rest_told,
+            screen=screen,
+            resin=resin,
+            exposure=exposure,
         )
-
-        if printing and filename:
-            self._idle_observations = 0
-            total = int(info.get("TotalLayer") or 0)
-            history.start_task(filename, total)
-            history.update_progress(filename, int(info.get("CurrentLayer") or 0), total)
-            return
-
-        # A serial read that fails is reported as idle, so closing on the
-        # first non-printing sample would split one print into several tasks
-        # whenever the link blips. Require a couple in a row.
-        self._idle_observations += 1
-        if self._idle_observations >= IDLE_SAMPLES_BEFORE_CLOSE:
-            # Mariner cannot see the difference between a finished print and
-            # a cancelled one, so the store infers it from layers reached.
-            history.finish_task(TaskStatus.STOPPED)
 
     def _attach_history_task(self, payload: Dict[str, Any]) -> None:
         """Make the status name the history task it describes.
@@ -489,7 +699,9 @@ class SDCPService:
             if task.filename == info.get("Filename") or not printing:
                 info["TaskId"] = task.task_id
             return
-        if printing or time.time() - task.end_time > FINISHED_TASK_SECONDS:
+        # From when it was closed: its end may have been seen long after.
+        closed = history.last_closed_at or task.end_time
+        if printing or not 0 <= time.time() - closed <= FINISHED_TASK_SECONDS:
             return
         info["TaskId"] = task.task_id
         info["Status"] = int(
@@ -515,18 +727,20 @@ class SDCPService:
         interval = config.get_sdcp_poll_interval_secs()
         while True:
             await asyncio.sleep(interval)
+            # Done whether or not anyone is connected: the transfer of a
+            # slicer that was closed half-way has no one left to end it.
+            await self._in_executor(self._uploads.drop_idle_transfers)
             # Polling hits the serial port, which the web UI also uses, so
             # only do it while somebody is actually listening.
             if not self._clients:
                 continue
             try:
                 payload = await self._status_payload()
+                if payload != self._last_status:
+                    self._last_status = payload
+                    await self._broadcast(messages.status(payload))
             except Exception:
                 logger.exception("SDCP: status poll failed")
-                continue
-            if payload != self._last_status:
-                self._last_status = payload
-                await self._broadcast(messages.status(payload))
 
     async def _broadcast(self, message: Dict[str, Any]) -> None:
         for ws in list(self._clients):
@@ -539,9 +753,26 @@ class SDCPService:
         if ws.closed:
             self._clients.discard(ws)
             return
+        sending = asyncio.ensure_future(ws.send_str(text))
         try:
-            await ws.send_str(text)
-        except (ConnectionResetError, RuntimeError) as exc:
+            # Not cancelled when it takes too long: aiohttp has all who send
+            # to one client wait on one thing, and each would be cancelled
+            # with it, what tells the others the status included. It ends by
+            # itself once the connection is cut.
+            await asyncio.wait_for(asyncio.shield(sending), SEND_SECS)
+        except asyncio.TimeoutError:
+            sending.add_done_callback(
+                lambda ended: ended.cancelled() or ended.exception()
+            )
+            logger.warning(
+                "SDCP: a client reads nothing of what it is sent, cut off: %s",
+                self._addresses.get(ws, ""),
+            )
+            self._clients.discard(ws)
+            transport = self._transports.pop(ws, None)
+            if transport is not None:
+                transport.abort()
+        except (ConnectionError, RuntimeError) as exc:
             logger.debug("SDCP: dropping client: %s", exc)
             self._clients.discard(ws)
 
@@ -550,9 +781,9 @@ class SDCPService:
     async def _handle_upload(self, request: web.Request) -> web.Response:
         form: Any
         try:
-            form = await request.post()
+            form = await asyncio.wait_for(request.post(), UPLOAD_BODY_SECS)
         except Exception as exc:
-            logger.warning("SDCP: malformed upload request: %s", exc)
+            logger.warning("SDCP: malformed upload request: %r", exc)
             return web.json_response(
                 messages.upload_failure(constants.UploadError.UNKNOWN)
             )
@@ -606,6 +837,7 @@ class SDCPService:
                 expected_md5=expected_md5,
                 verify=verify,
                 data=data,
+                client=request.remote or "",
             )
 
         result = await self._in_executor(read_and_store)

@@ -1,14 +1,27 @@
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { ObjectReached } from "@/components/ObjectReached";
+import { StandIn } from "@/components/StandIn";
 import { Progress } from "@/components/ui/progress";
-import { formatTime } from "@/lib/api";
+import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { formatCount } from "@/lib/i18n/core";
 
 export interface PrintJob {
   fileName: string;
   currentLayer: number;
   totalLayers: number;
+  /** The printer does not say how far it is. */
+  progressUnknown?: boolean;
   progress: number;
   elapsedTime: number;
   remainingTime: number;
   status: string;
+  /** When the print is expected to end (seconds since the epoch), or
+   * null while paused or not yet known. */
+  endsAt?: number | null;
+  /** Where the remaining time comes from, when it is known. */
+  timeLeftSource?: "file" | "history" | "observed";
 }
 
 interface PrintProgressProps {
@@ -16,41 +29,118 @@ interface PrintProgressProps {
 }
 
 export function PrintProgress({ job }: PrintProgressProps) {
+  const { t, lang, duration, percent: asPercent, clock } = useI18n();
+  const [missing, setMissing] = useState<string | null>(null);
+  // Within the bar's ends, whatever the printer says.
+  const progress = Math.min(100, Math.max(0, job.progress));
+  // Never 100 before it is over.
+  const [, figure, sign] = /^(.*?)(\s*%)$/.exec(
+    asPercent(Math.floor(progress), 0),
+  ) ?? [null, String(Math.floor(progress)), ""];
+  // Some printers say that they print, and no more.
+  const known = !job.progressUnknown;
+  const pictured = job.fileName !== "" && missing !== job.fileName;
+  // Without a picture of the object, what was chosen for it goes up.
+  const stands = !pictured && known;
+  const left = known && job.remainingTime > 0 ? job.remainingTime : 0;
+
+  // Read by who wants to know more: none of it changes what is to be done.
+  const details = [
+    known &&
+      job.currentLayer > 0 &&
+      (job.totalLayers > 0
+        ? t("print.layerOf", {
+            layer: formatCount(lang, job.currentLayer),
+            layers: formatCount(lang, job.totalLayers),
+          })
+        : t("print.layerAlone", {
+            layer: formatCount(lang, job.currentLayer),
+          })),
+    // Neither time is measured: both come from the percentage.
+    known &&
+      job.elapsedTime > 0 &&
+      t("print.elapsed", { duration: duration(job.elapsedTime) }),
+    left > 0 && job.timeLeftSource && t(`print.endsAt.${job.timeLeftSource}`),
+    pictured && t("print.object"),
+  ].filter(Boolean);
+
   return (
-    <div className="space-y-6">
-      {/* Big percentage */}
-      <div className="text-center">
-        <span className="font-mono text-6xl font-bold tracking-tight text-primary sm:text-7xl">
-          {job.progress.toFixed(1)}%
-        </span>
+    // The object beside the figures on a phone, above them where there is room,
+    // and where the letters leave them less than they need.
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:grid lg:justify-items-center lg:gap-y-0 lg:text-center">
+      {pictured && (
+        <div
+          key={job.fileName}
+          className="flex h-32 min-w-16 flex-[2_1_0%] justify-center lg:mb-2 lg:h-[min(30vh,16rem)]"
+        >
+          <ObjectReached
+            url={api.filePreviewUrl(job.fileName, 0)}
+            done={
+              job.totalLayers > 0
+                ? job.currentLayer / job.totalLayers
+                : progress / 100
+            }
+            onMissing={() => setMissing(job.fileName)}
+          />
+        </div>
+      )}
+      {stands && (
+        <div className="flex h-32 w-full min-w-16 flex-[2_1_0%] items-center justify-center lg:mb-2 lg:h-[min(30vh,16rem)]">
+          <StandIn
+            reached={progress / 100}
+            className="w-full max-w-32 lg:max-w-[min(30vh,16rem)]"
+          />
+        </div>
+      )}
+      <div className="grid w-full min-w-[min(100%,9rem)] max-w-sm flex-[5_1_0%] gap-1.5">
+        {/* The one large figure. The bar says it to a screen reader. */}
+        {known ? (
+          <p
+            className="figures text-[length:calc(4rem/var(--letters))] leading-none lg:text-[5rem]"
+            aria-hidden
+          >
+            {figure}
+            <small className="text-[0.42em]">{sign}</small>
+          </p>
+        ) : (
+          <p className="text-lg text-muted-foreground">
+            {t("print.progress.unknown")}
+          </p>
+        )}
+        {known && (
+          <Progress
+            value={progress}
+            aria-label={t("print.progress")}
+            aria-valuetext={asPercent(progress, 1)}
+            className="my-1 h-2.5"
+          />
+        )}
+        {job.endsAt ? (
+          <p className="text-lg font-semibold leading-snug">
+            {t("print.endsAt", { time: clock(job.endsAt) })}
+          </p>
+        ) : null}
+        {left > 0 && <p>{t("print.left", { duration: duration(left) })}</p>}
+        <p className="text-muted-foreground [overflow-wrap:anywhere]">
+          <span className="sr-only">{t("print.file")}</span> {job.fileName}
+        </p>
       </div>
-
-      {/* Progress bar */}
-      <Progress value={job.progress} className="h-3 bg-muted" />
-
-      {/* Stats grid */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatBlock label="Current Layer" value={`${job.currentLayer}`} />
-        <StatBlock label="Total Layers" value={`${job.totalLayers}`} />
-        <StatBlock label="Elapsed" value={formatTime(job.elapsedTime)} />
-        <StatBlock label="Remaining" value={formatTime(job.remainingTime)} />
-      </div>
-
-      {/* File name */}
-      <div className="rounded-md bg-muted px-3 py-2 text-center">
-        <span className="font-mono text-sm text-muted-foreground">
-          {job.fileName}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function StatBlock({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md border bg-card p-3 text-center">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-mono text-lg font-semibold">{value}</p>
+      {details.length > 0 && (
+        <details className="group col-span-full w-full text-left">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 rounded-lg text-sm text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            {t("print.details")}
+            <ChevronDown
+              className="h-4 w-4 group-open:rotate-180"
+              aria-hidden
+            />
+          </summary>
+          <ul className="grid gap-1 pt-1 text-sm leading-relaxed">
+            {details.map((said) => (
+              <li key={said as string}>{said}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

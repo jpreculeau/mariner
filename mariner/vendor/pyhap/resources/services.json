@@ -1,0 +1,987 @@
+{
+   "AccessCode": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "AccessCodeControlPoint",
+         "AccessCodeSupportedConfiguration",
+         "ConfigurationState"
+      ],
+      "UUID": "00000260-0000-1000-8000-0026BB765291"
+   },
+   "AccessControl": {
+      "OptionalCharacteristics": [
+         "MediaAccessControlLevel",
+         "PasswordSetting"
+      ],
+      "RequiredCharacteristics": [
+         "AccessControlLevel"
+      ],
+      "UUID": "000000DA-0000-1000-8000-0026BB765291"
+   },
+   "AccessoryInformation": {
+      "OptionalCharacteristics": [
+         "AccessoryFlags",
+         "ApplicationMatchingIdentifier",
+         "ConfiguredName",
+         "MatterFirmwareRevisionNumber",
+         "HardwareFinish",
+         "HardwareRevision",
+         "ProductData",
+         "SoftwareRevision"
+      ],
+      "RequiredCharacteristics": [
+         "Identify",
+         "Manufacturer",
+         "Model",
+         "Name",
+         "SerialNumber",
+         "FirmwareRevision"
+      ],
+      "UUID": "0000003E-0000-1000-8000-0026BB765291"
+   },
+   "AccessoryMetrics": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "Active",
+         "MetricsBufferFullState",
+         "SupportedMetrics"
+      ],
+      "UUID": "00000270-0000-1000-8000-0026BB765291"
+   },
+   "AccessoryRuntimeInformation": {
+      "OptionalCharacteristics": [
+         "ActivityInterval",
+         "ConnectionHealthMonitor",
+         "HeartBeat",
+         "SelectedSessionKeepaliveConfigurationList",
+         "SleepInterval",
+         "SupportedSessionKeepaliveConfigurationList"
+      ],
+      "RequiredCharacteristics": [
+         "Ping"
+      ],
+      "UUID": "00000239-0000-1000-8000-0026BB765291"
+   },
+   "AirPurifier": {
+      "OptionalCharacteristics": [
+         "LockPhysicalControls",
+         "Name",
+         "RotationSpeed",
+         "SwingMode"
+      ],
+      "RequiredCharacteristics": [
+         "Active",
+         "CurrentAirPurifierState",
+         "TargetAirPurifierState"
+      ],
+      "UUID": "000000BB-0000-1000-8000-0026BB765291"
+   },
+   "AirQualitySensor": {
+      "OptionalCharacteristics": [
+         "NitrogenDioxideDensity",
+         "OzoneDensity",
+         "PM10Density",
+         "PM2.5Density",
+         "SulphurDioxideDensity",
+         "VOCDensity",
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered",
+         "CarbonMonoxideLevel",
+         "CarbonDioxideLevel"
+      ],
+      "RequiredCharacteristics": [
+         "AirQuality"
+      ],
+      "UUID": "0000008D-0000-1000-8000-0026BB765291"
+   },
+   "AssetUpdate": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "AssetUpdateReadiness",
+         "SupportedAssetTypes"
+      ],
+      "UUID": "00000267-0000-1000-8000-0026BB765291"
+   },
+   "Assistant": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "Active",
+         "Identifier",
+         "Name"
+      ],
+      "UUID": "0000026A-0000-1000-8000-0026BB765291"
+   },
+   "AudioStreamManagement": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "SupportedAudioStreamConfiguration",
+         "SelectedAudioStreamConfiguration"
+      ],
+      "UUID": "00000127-0000-1000-8000-0026BB765291"
+   },
+   "BatteryService": {
+      "OptionalCharacteristics": [
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "BatteryLevel",
+         "ChargingState",
+         "StatusLowBattery"
+      ],
+      "UUID": "00000096-0000-1000-8000-0026BB765291"
+   },
+   "CameraBufferManagement": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "BufferUploadCommand",
+         "BufferActivityCommand",
+         "BufferEventCommand",
+         "BufferEventSequenceNumber",
+         "CameraRecordingPublishingPoint"
+      ],
+      "UUID": "00008000-0000-1000-8000-0026BB765291"
+   },
+   "CameraCapabilities": {
+      "OptionalCharacteristics": [
+         "ManuallyDisabled"
+      ],
+      "RequiredCharacteristics": [
+         "Version",
+         "CameraCapabilities"
+      ],
+      "UUID": "00008010-0000-1000-8000-0026BB765291"
+   },
+   "CameraClientCertificateManagement": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "CameraClientCSR",
+         "CameraClientCertificate",
+         "CameraClientCertificateStatus"
+      ],
+      "UUID": "00008080-0000-1000-8000-0026BB765291"
+   },
+   "CameraGlobalOperatingMode": {
+      "OptionalCharacteristics": [
+         "ManuallyDisabled",
+         "NightVision",
+         "ThirdPartyCameraActive"
+      ],
+      "RequiredCharacteristics": [
+         "HomeKitCameraActive",
+         "StreamingEnabled",
+         "CameraOperatingModeIndicator"
+      ],
+      "UUID": "00008032-0000-1000-8000-0026BB765291"
+   },
+   "CameraKeyManagement": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "CameraKey",
+         "CameraKeyID"
+      ],
+      "UUID": "00008050-0000-1000-8000-0026BB765291"
+   },
+   "CameraMotionZones": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "Version",
+         "Active",
+         "CameraZones"
+      ],
+      "UUID": "00008021-0000-1000-8000-0026BB765291"
+   },
+   "CameraMultiTierRTPStreamManagement": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "StreamingEnabled",
+         "StatusActive",
+         "SupportedVideoStreamTiers",
+         "SupportedAudioStreamTiers",
+         "SupportedRTPConfiguration",
+         "SetupEndpoints",
+         "RTPStreamingControl",
+         "SensorUUID"
+      ],
+      "UUID": "00008031-0000-1000-8000-0026BB765291"
+   },
+   "CameraOperatingMode": {
+      "OptionalCharacteristics": [
+         "CameraOperatingModeIndicator",
+         "ManuallyDisabled",
+         "NightVision",
+         "PeriodicSnapshotsActive",
+         "ThirdPartyCameraActive"
+      ],
+      "RequiredCharacteristics": [
+         "EventSnapshotsActive",
+         "HomeKitCameraActive"
+      ],
+      "UUID": "0000021A-0000-1000-8000-0026BB765291"
+   },
+   "CameraRTPStreamManagement": {
+      "OptionalCharacteristics": [
+         "Active",
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "SupportedVideoStreamConfiguration",
+         "SupportedAudioStreamConfiguration",
+         "SupportedRTPConfiguration",
+         "SelectedRTPStreamConfiguration",
+         "StreamingStatus",
+         "SetupEndpoints"
+      ],
+      "UUID": "00000110-0000-1000-8000-0026BB765291"
+   },
+   "CameraRecordingManagement": {
+      "OptionalCharacteristics": [
+         "RecordingAudioActive"
+      ],
+      "RequiredCharacteristics": [
+         "Active",
+         "SupportedCameraRecordingConfiguration",
+         "SupportedVideoRecordingConfiguration",
+         "SupportedAudioRecordingConfiguration",
+         "SelectedCameraRecordingConfiguration"
+      ],
+      "UUID": "00000204-0000-1000-8000-0026BB765291"
+   },
+   "CameraWebRTCStreamManagement": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "WebRTCSolicitOffer",
+         "WebRTCProvideAnswer",
+         "WebRTCStreamingControl",
+         "WebRTCNumberOfActiveSessions",
+         "WebRTCReoffer",
+         "WebRTCUpdateSession",
+         "WebRTCSupportedVideoStreamTiers",
+         "WebRTCSupportedAudioStreamTiers",
+         "StreamingEnabled",
+         "SensorUUID"
+      ],
+      "UUID": "00008033-0000-1000-8000-0026BB765291"
+   },
+   "CarbonDioxideSensor": {
+      "OptionalCharacteristics": [
+         "CarbonDioxideLevel",
+         "CarbonDioxidePeakLevel",
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "CarbonDioxideDetected"
+      ],
+      "UUID": "00000097-0000-1000-8000-0026BB765291"
+   },
+   "CarbonMonoxideSensor": {
+      "OptionalCharacteristics": [
+         "CarbonMonoxideLevel",
+         "CarbonMonoxidePeakLevel",
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "CarbonMonoxideDetected"
+      ],
+      "UUID": "0000007F-0000-1000-8000-0026BB765291"
+   },
+   "ContactSensor": {
+      "OptionalCharacteristics": [
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "ContactSensorState"
+      ],
+      "UUID": "00000080-0000-1000-8000-0026BB765291"
+   },
+   "DataStreamTransportManagement": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "SetupDataStreamTransport",
+         "SupportedDataStreamTransportConfiguration",
+         "Version"
+      ],
+      "UUID": "00000129-0000-1000-8000-0026BB765291"
+   },
+   "Diagnostics": {
+      "OptionalCharacteristics": [
+         "SelectedDiagnosticsModes",
+         "SupportedDiagnosticsModes"
+      ],
+      "RequiredCharacteristics": [
+         "SupportedDiagnosticsSnapshot"
+      ],
+      "UUID": "00000237-0000-1000-8000-0026BB765291"
+   },
+   "Door": {
+      "OptionalCharacteristics": [
+         "Name",
+         "ObstructionDetected",
+         "HoldPosition"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentPosition",
+         "PositionState",
+         "TargetPosition"
+      ],
+      "UUID": "00000081-0000-1000-8000-0026BB765291"
+   },
+   "Doorbell": {
+      "OptionalCharacteristics": [
+         "Brightness",
+         "Mute",
+         "Name",
+         "OperatingStateResponse",
+         "Volume"
+      ],
+      "RequiredCharacteristics": [
+         "ProgrammableSwitchEvent"
+      ],
+      "UUID": "00000121-0000-1000-8000-0026BB765291"
+   },
+   "Fan": {
+      "OptionalCharacteristics": [
+         "Name",
+         "RotationDirection",
+         "RotationSpeed"
+      ],
+      "RequiredCharacteristics": [
+         "On"
+      ],
+      "UUID": "00000040-0000-1000-8000-0026BB765291"
+   },
+   "Fanv2": {
+      "OptionalCharacteristics": [
+         "CurrentFanState",
+         "TargetFanState",
+         "LockPhysicalControls",
+         "Name",
+         "RotationDirection",
+         "RotationSpeed",
+         "SwingMode"
+      ],
+      "RequiredCharacteristics": [
+         "Active"
+      ],
+      "UUID": "000000B7-0000-1000-8000-0026BB765291"
+   },
+   "Faucet": {
+      "OptionalCharacteristics": [
+         "Name",
+         "StatusFault"
+      ],
+      "RequiredCharacteristics": [
+         "Active"
+      ],
+      "UUID": "000000D7-0000-1000-8000-0026BB765291"
+   },
+   "FilterMaintenance": {
+      "OptionalCharacteristics": [
+         "FilterLifeLevel",
+         "ResetFilterIndication",
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "FilterChangeIndication"
+      ],
+      "UUID": "000000BA-0000-1000-8000-0026BB765291"
+   },
+   "FirmwareUpdate": {
+      "OptionalCharacteristics": [
+         "FirmwareUpdateProtocolList",
+         "MatterFirmwareUpdateStatus",
+         "StagedFirmwareVersion",
+         "SupportedFirmwareUpdateConfiguration"
+      ],
+      "RequiredCharacteristics": [
+         "FirmwareUpdateReadiness",
+         "FirmwareUpdateStatus"
+      ],
+      "UUID": "00000236-0000-1000-8000-0026BB765291"
+   },
+   "GarageDoorOpener": {
+      "OptionalCharacteristics": [
+         "LockCurrentState",
+         "LockTargetState",
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentDoorState",
+         "TargetDoorState",
+         "ObstructionDetected"
+      ],
+      "UUID": "00000041-0000-1000-8000-0026BB765291"
+   },
+   "HeaterCooler": {
+      "OptionalCharacteristics": [
+         "LockPhysicalControls",
+         "Name",
+         "RotationSpeed",
+         "SwingMode",
+         "CoolingThresholdTemperature",
+         "HeatingThresholdTemperature",
+         "TemperatureDisplayUnits"
+      ],
+      "RequiredCharacteristics": [
+         "Active",
+         "CurrentHeaterCoolerState",
+         "TargetHeaterCoolerState",
+         "CurrentTemperature"
+      ],
+      "UUID": "000000BC-0000-1000-8000-0026BB765291"
+   },
+   "HumidifierDehumidifier": {
+      "OptionalCharacteristics": [
+         "LockPhysicalControls",
+         "Name",
+         "RelativeHumidityDehumidifierThreshold",
+         "RelativeHumidityHumidifierThreshold",
+         "RotationSpeed",
+         "SwingMode",
+         "WaterLevel"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentRelativeHumidity",
+         "CurrentHumidifierDehumidifierState",
+         "TargetHumidifierDehumidifierState",
+         "Active"
+      ],
+      "UUID": "000000BD-0000-1000-8000-0026BB765291"
+   },
+   "HumiditySensor": {
+      "OptionalCharacteristics": [
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentRelativeHumidity"
+      ],
+      "UUID": "00000082-0000-1000-8000-0026BB765291"
+   },
+   "InputSource": {
+      "OptionalCharacteristics": [
+         "Identifier",
+         "InputDeviceType",
+         "TargetVisibilityState",
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "ConfiguredName",
+         "InputSourceType",
+         "IsConfigured",
+         "CurrentVisibilityState"
+      ],
+      "UUID": "000000D9-0000-1000-8000-0026BB765291"
+   },
+   "IrrigationSystem": {
+      "OptionalCharacteristics": [
+         "RemainingDuration",
+         "Name",
+         "StatusFault"
+      ],
+      "RequiredCharacteristics": [
+         "Active",
+         "ProgramMode",
+         "InUse"
+      ],
+      "UUID": "000000CF-0000-1000-8000-0026BB765291"
+   },
+   "LeakSensor": {
+      "OptionalCharacteristics": [
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "LeakDetected"
+      ],
+      "UUID": "00000083-0000-1000-8000-0026BB765291"
+   },
+   "LightSensor": {
+      "OptionalCharacteristics": [
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentAmbientLightLevel"
+      ],
+      "UUID": "00000084-0000-1000-8000-0026BB765291"
+   },
+   "Lightbulb": {
+      "OptionalCharacteristics": [
+         "Brightness",
+         "ActiveTransitionCount",
+         "TransitionControl",
+         "ColorTemperature",
+         "Hue",
+         "Name",
+         "Saturation",
+         "SupportedTransitionConfiguration"
+      ],
+      "RequiredCharacteristics": [
+         "On"
+      ],
+      "UUID": "00000043-0000-1000-8000-0026BB765291"
+   },
+   "LockManagement": {
+      "OptionalCharacteristics": [
+         "AdministratorOnlyAccess",
+         "AudioFeedback",
+         "CurrentDoorState",
+         "LockManagementAutoSecurityTimeout",
+         "LockLastKnownAction",
+         "Logs",
+         "MotionDetected",
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "LockControlPoint",
+         "Version"
+      ],
+      "UUID": "00000044-0000-1000-8000-0026BB765291"
+   },
+   "LockMechanism": {
+      "OptionalCharacteristics": [
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "LockCurrentState",
+         "LockTargetState"
+      ],
+      "UUID": "00000045-0000-1000-8000-0026BB765291"
+   },
+   "Microphone": {
+      "OptionalCharacteristics": [
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "Volume",
+         "Mute"
+      ],
+      "UUID": "00000112-0000-1000-8000-0026BB765291"
+   },
+   "MotionSensor": {
+      "OptionalCharacteristics": [
+         "StatusActive",
+         "StatusFault",
+         "StatusTampered",
+         "StatusLowBattery",
+         "Name",
+         "ContributingSensors",
+         "MotionEnabled"
+      ],
+      "RequiredCharacteristics": [
+         "MotionDetected"
+      ],
+      "UUID": "00000085-0000-1000-8000-0026BB765291"
+   },
+   "NFCAccess": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "ConfigurationState",
+         "NFCAccessControlPoint",
+         "NFCAccessSupportedConfiguration"
+      ],
+      "UUID": "00000266-0000-1000-8000-0026BB765291"
+   },
+   "OccupancySensor": {
+      "OptionalCharacteristics": [
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "OccupancyDetected"
+      ],
+      "UUID": "00000086-0000-1000-8000-0026BB765291"
+   },
+   "Outlet": {
+      "OptionalCharacteristics": [
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "On",
+         "OutletInUse"
+      ],
+      "UUID": "00000047-0000-1000-8000-0026BB765291"
+   },
+   "Pairing": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "PairingPairings",
+         "PairSetup",
+         "PairVerify",
+         "PairingFeatures"
+      ],
+      "UUID": "00000055-0000-1000-8000-0026BB765291"
+   },
+   "PowerManagement": {
+      "OptionalCharacteristics": [
+         "SelectedSleepConfiguration",
+         "SupportedSleepConfiguration"
+      ],
+      "RequiredCharacteristics": [
+         "WakeConfiguration"
+      ],
+      "UUID": "00000221-0000-1000-8000-0026BB765291"
+   },
+   "ProtocolInformation": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "Version"
+      ],
+      "UUID": "000000A2-0000-1000-8000-0026BB765291"
+   },
+   "ProximityControl": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "ProximityControlEnabled"
+      ],
+      "UUID": "00000315-0000-1000-8000-0026BB765291"
+   },
+   "SecuritySystem": {
+      "OptionalCharacteristics": [
+         "Name",
+         "SecuritySystemAlarmType",
+         "StatusFault",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "SecuritySystemCurrentState",
+         "SecuritySystemTargetState"
+      ],
+      "UUID": "0000007E-0000-1000-8000-0026BB765291"
+   },
+   "ServiceLabel": {
+      "OptionalCharacteristics": [
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "ServiceLabelNamespace"
+      ],
+      "UUID": "000000CC-0000-1000-8000-0026BB765291"
+   },
+   "Siri": {
+      "OptionalCharacteristics": [
+         "MultifunctionButton",
+         "SiriEnable",
+         "SiriEngineVersion",
+         "SiriLightOnUse",
+         "SiriListening",
+         "SiriTouchToUse"
+      ],
+      "RequiredCharacteristics": [
+         "SiriInputType"
+      ],
+      "UUID": "00000133-0000-1000-8000-0026BB765291"
+   },
+   "SiriEndpoint": {
+      "OptionalCharacteristics": [
+         "ActiveIdentifier",
+         "ManuallyDisabled"
+      ],
+      "RequiredCharacteristics": [
+         "SiriEndpointSessionStatus",
+         "Version"
+      ],
+      "UUID": "00000253-0000-1000-8000-0026BB765291"
+   },
+   "Slat": {
+      "OptionalCharacteristics": [
+         "Name",
+         "SwingMode",
+         "CurrentTiltAngle",
+         "TargetTiltAngle"
+      ],
+      "RequiredCharacteristics": [
+         "SlatType",
+         "CurrentSlatState"
+      ],
+      "UUID": "000000B9-0000-1000-8000-0026BB765291"
+   },
+   "SmartSpeaker": {
+      "OptionalCharacteristics": [
+         "AirPlayEnable",
+         "ConfiguredName",
+         "Mute",
+         "Name",
+         "Volume"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentMediaState",
+         "TargetMediaState"
+      ],
+      "UUID": "00000228-0000-1000-8000-0026BB765291"
+   },
+   "SmokeSensor": {
+      "OptionalCharacteristics": [
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "SmokeDetected"
+      ],
+      "UUID": "00000087-0000-1000-8000-0026BB765291"
+   },
+   "Speaker": {
+      "OptionalCharacteristics": [
+         "Active",
+         "Volume",
+         "VolumeControlType",
+         "VolumeSelector",
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "Mute"
+      ],
+      "UUID": "00000113-0000-1000-8000-0026BB765291"
+   },
+   "StatefulProgrammableSwitch": {
+      "OptionalCharacteristics": [
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "ProgrammableSwitchEvent",
+         "ProgrammableSwitchOutputState"
+      ],
+      "UUID": "00000088-0000-1000-8000-0026BB765291"
+   },
+   "StatelessProgrammableSwitch": {
+      "OptionalCharacteristics": [
+         "Name",
+         "ServiceLabelIndex"
+      ],
+      "RequiredCharacteristics": [
+         "ProgrammableSwitchEvent"
+      ],
+      "UUID": "00000089-0000-1000-8000-0026BB765291"
+   },
+   "Switch": {
+      "OptionalCharacteristics": [
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "On"
+      ],
+      "UUID": "00000049-0000-1000-8000-0026BB765291"
+   },
+   "TargetControl": {
+      "OptionalCharacteristics": [
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "Active",
+         "ActiveIdentifier",
+         "ButtonEvent"
+      ],
+      "UUID": "00000125-0000-1000-8000-0026BB765291"
+   },
+   "TargetControlManagement": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "SupportedTargetConfiguration",
+         "TargetListConfiguration"
+      ],
+      "UUID": "00000122-0000-1000-8000-0026BB765291"
+   },
+   "Television": {
+      "OptionalCharacteristics": [
+         "Brightness",
+         "ClosedCaptions",
+         "DisplayOrder",
+         "CurrentMediaState",
+         "TargetMediaState",
+         "Name",
+         "PictureMode",
+         "PowerModeSelection",
+         "RemoteKey"
+      ],
+      "RequiredCharacteristics": [
+         "Active",
+         "ActiveIdentifier",
+         "ConfiguredName",
+         "SleepDiscoveryMode"
+      ],
+      "UUID": "000000D8-0000-1000-8000-0026BB765291"
+   },
+   "TelevisionSpeaker": {
+      "OptionalCharacteristics": [
+         "Active",
+         "Volume",
+         "VolumeControlType",
+         "VolumeSelector",
+         "Name"
+      ],
+      "RequiredCharacteristics": [
+         "Mute"
+      ],
+      "UUID": "00000113-0000-1000-8000-0026BB765291"
+   },
+   "TemperatureSensor": {
+      "OptionalCharacteristics": [
+         "Name",
+         "StatusActive",
+         "StatusFault",
+         "StatusLowBattery",
+         "StatusTampered"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentTemperature"
+      ],
+      "UUID": "0000008A-0000-1000-8000-0026BB765291"
+   },
+   "Thermostat": {
+      "OptionalCharacteristics": [
+         "Name",
+         "CurrentRelativeHumidity",
+         "TargetRelativeHumidity",
+         "CoolingThresholdTemperature",
+         "HeatingThresholdTemperature"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentHeatingCoolingState",
+         "TargetHeatingCoolingState",
+         "CurrentTemperature",
+         "TargetTemperature",
+         "TemperatureDisplayUnits"
+      ],
+      "UUID": "0000004A-0000-1000-8000-0026BB765291"
+   },
+   "ThreadTransport": {
+      "OptionalCharacteristics": [
+         "CCAEnergyDetectThreshold",
+         "CCASignalDetectThreshold",
+         "EventRetransmissionMaximum",
+         "EventTransmissionCounters",
+         "MACRetransmissionMaximum",
+         "MACTransmissionCounters",
+         "ReceiverSensitivity",
+         "ReceivedSignalStrengthIndication",
+         "SignalToNoiseRatio",
+         "ThreadOpenThreadVersion",
+         "TransmitPower",
+         "MaximumTransmitPower"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentTransport",
+         "ThreadControlPoint",
+         "ThreadNodeCapabilities",
+         "ThreadStatus"
+      ],
+      "UUID": "00000701-0000-1000-8000-0026BB765291"
+   },
+   "TransferTransportManagement": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "SupportedTransferTransportConfiguration",
+         "SetupTransferTransport"
+      ],
+      "UUID": "00000203-0000-1000-8000-0026BB765291"
+   },
+   "Valve": {
+      "OptionalCharacteristics": [
+         "IsConfigured",
+         "Name",
+         "RemainingDuration",
+         "ServiceLabelIndex",
+         "SetDuration",
+         "StatusFault"
+      ],
+      "RequiredCharacteristics": [
+         "Active",
+         "InUse",
+         "ValveType"
+      ],
+      "UUID": "000000D0-0000-1000-8000-0026BB765291"
+   },
+   "WiFiRouter": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "ConfiguredName",
+         "ManagedNetworkEnable",
+         "NetworkAccessViolationControl",
+         "NetworkClientControl",
+         "NetworkClientStatusControl",
+         "RouterStatus",
+         "SupportedRouterConfiguration",
+         "WANConfigurationList",
+         "WANStatusList"
+      ],
+      "UUID": "0000020A-0000-1000-8000-0026BB765291"
+   },
+   "WiFiSatellite": {
+      "OptionalCharacteristics": [],
+      "RequiredCharacteristics": [
+         "WiFiSatelliteStatus"
+      ],
+      "UUID": "0000020F-0000-1000-8000-0026BB765291"
+   },
+   "WiFiTransport": {
+      "OptionalCharacteristics": [
+         "PreferredWiFiList",
+         "WiFiConfigurationControl"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentTransport",
+         "WiFiCapabilities"
+      ],
+      "UUID": "0000022A-0000-1000-8000-0026BB765291"
+   },
+   "Window": {
+      "OptionalCharacteristics": [
+         "Name",
+         "ObstructionDetected",
+         "HoldPosition"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentPosition",
+         "TargetPosition",
+         "PositionState"
+      ],
+      "UUID": "0000008B-0000-1000-8000-0026BB765291"
+   },
+   "WindowCovering": {
+      "OptionalCharacteristics": [
+         "CurrentHorizontalTiltAngle",
+         "TargetHorizontalTiltAngle",
+         "Name",
+         "ObstructionDetected",
+         "HoldPosition",
+         "CurrentVerticalTiltAngle",
+         "TargetVerticalTiltAngle"
+      ],
+      "RequiredCharacteristics": [
+         "CurrentPosition",
+         "TargetPosition",
+         "PositionState"
+      ],
+      "UUID": "0000008C-0000-1000-8000-0026BB765291"
+   }
+}

@@ -13,8 +13,10 @@ from pyexpect import expect
 from mariner.exceptions import UnexpectedPrinterResponse
 from mariner.printer import ChiTuPrinter, PrinterState, SerialConnection
 from mariner.server.api import reset_progress_tracking
+from mariner.server import printer_access
 from mariner.server.app import app
 from mariner.server.providers.sdcp.bridge import PrinterBridge
+from mariner.tests.logs import expect_warnings
 
 
 class FakeBoard:
@@ -122,6 +124,12 @@ class FakeSerialPort:
                 "(device disconnected or multiple access on port?)"
             )
 
+    @property
+    def in_waiting(self) -> int:
+        with self.board.lock:
+            self._check()
+            return sum(len(line) for _, line in self.board.rx)
+
     def reset_input_buffer(self) -> None:
         with self.board.lock:
             self._check()
@@ -189,6 +197,7 @@ class SerialConnectionTest(TestCase):
     connection: SerialConnection
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.printer")
         self.board = FakeBoard()
         # pyre-ignore[6]: FakeSerialPort stands in for serial.Serial
         self.connection = SerialConnection(port_factory=self.board.make_port)
@@ -448,6 +457,7 @@ class SharedConnectionTest(TestCase):
     connection: SerialConnection
 
     def setUp(self) -> None:
+        self.warned = expect_warnings(self, "mariner.printer")
         self.board = FakeBoard()
         # pyre-ignore[6]: FakeSerialPort stands in for serial.Serial
         self.connection = SerialConnection(port_factory=self.board.make_port)
@@ -457,6 +467,12 @@ class SharedConnectionTest(TestCase):
         self.connection_patcher.start()
         app.config["WTF_CSRF_ENABLED"] = False
         self.client = app.test_client()
+        # As the page once signed in, and with nothing remembered of what
+        # the printer said to a test before this one.
+        signed_in = patch("mariner.server.auth.let_in", return_value=True)
+        signed_in.start()
+        self.addCleanup(signed_in.stop)
+        printer_access.forget_everything()
         reset_progress_tracking()
 
     def tearDown(self) -> None:
@@ -491,13 +507,17 @@ class SharedConnectionTest(TestCase):
         expect(self._api_status()).to_equal(("IDLE", "none.ctb"))
 
         self.board.unplug()
+        # The page looks again a few seconds later.
+        printer_access.forget_everything()
         expect(self._api_status()).to_equal(("CLOSED", ""))
         expect(self._api_status()).to_equal(("CLOSED", ""))
 
         self.board.plug_in()
         expect(self._api_status()).to_equal(("IDLE", "none.ctb"))
 
-    def test_sdcp_bridge_reports_closed_when_a_read_fails(self) -> None:
+    def test_sdcp_bridge_keeps_the_status_when_the_file_name_cannot_be_read(
+        self,
+    ) -> None:
         bridge: PrinterBridge = PrinterBridge()
 
         with patch.object(
@@ -505,9 +525,10 @@ class SharedConnectionTest(TestCase):
             "get_selected_file",
             side_effect=UnexpectedPrinterResponse("garbage"),
         ):
-            expect(bridge._read_printer()).to_equal(
-                (PrinterState.CLOSED, "", 0, 0, None)
-            )
+            # On this branch what the printer said of itself is kept when
+            # only the name of its file cannot be read: a print under way
+            # matters even when its file is not known.
+            expect(bridge._read_printer()).to_equal((PrinterState.IDLE, "", 0, 0, 1.5))
 
         # the fake board answers M4002 without a version
         expect(bridge._read_firmware_version()).to_equal(None)

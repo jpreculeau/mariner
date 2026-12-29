@@ -18,14 +18,13 @@ export const DEFAULT_PREFERENCES: FileListPreferences = {
 
 export const SORT_OPTIONS: {
   value: `${SortKey}-${SortDirection}`;
-  label: string;
 }[] = [
-  { value: "modified-desc", label: "Newest first" },
-  { value: "modified-asc", label: "Oldest first" },
-  { value: "name-asc", label: "Name, A to Z" },
-  { value: "name-desc", label: "Name, Z to A" },
-  { value: "size-desc", label: "Largest first" },
-  { value: "size-asc", label: "Smallest first" },
+  { value: "modified-desc" },
+  { value: "modified-asc" },
+  { value: "name-asc" },
+  { value: "name-desc" },
+  { value: "size-desc" },
+  { value: "size-asc" },
 ];
 
 const STORAGE_KEY = "mariner-file-list";

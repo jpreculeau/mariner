@@ -14,8 +14,10 @@ Name:           mariner3d
 Version:        %{_version}
 Release:        1%{?dist}
 Summary:        Web application for controlling MSLA 3D Printers
-License:        MIT
-URL:            https://github.com/mariner3d/mariner
+# Apache-2.0 for mariner/vendor/pyhap and CC-BY-SA-4.0 for the rook in
+# dist/test-pieces, whose licences go with them.
+License:        MIT AND Apache-2.0 AND CC-BY-SA-4.0
+URL:            https://github.com/jpreculeau/meepearl
 Source0:        mariner-%{version}.tar.gz
 
 BuildRequires:  python3.12-devel
@@ -34,10 +36,11 @@ Requires:       python3.12
 Requires:       libxml2
 Requires:       libxslt
 Requires:       zlib
-Requires:       alejandro-md-release
+Requires:       openssl
+Requires:       polkit
 
 %description
-Mariner 2 is a web interface for remotely controlling MSLA resin 3D printers
+Meepearl is a web interface for remotely controlling MSLA resin 3D printers
 that use ChiTu-based controllers. It supports multiple file formats including
 CTB, CBDDLP, FDG, and Photon files, with encrypted CTB support.
 
@@ -83,9 +86,17 @@ install -D -m 0755 /build/dist/scripts/gadget-start \
 install -D -m 0755 /build/dist/scripts/gadget-stop \
     %{buildroot}%{_prefix}/lib/mariner3d/gadget-stop
 
+# The right to stop and restart the computer, for the buttons of the page
+install -D -m 0644 /build/dist/polkit/50-mariner3d.rules \
+    %{buildroot}%{_datadir}/polkit-1/rules.d/50-mariner3d.rules
+
 # Install default config
 install -D -m 0644 /build/config.toml \
     %{buildroot}%{_sysconfdir}/mariner/config.toml
+
+# Where an installation script leaves settings of its own, read after the
+# file above: the file is never edited, so an upgrade never asks about them
+install -d -m 0755 %{buildroot}%{_sysconfdir}/mariner/config.d
 
 # The MIT license requires the copyright notice to ship with every copy
 install -D -m 0644 /build/LICENSE.txt \
@@ -99,7 +110,7 @@ ln -sf /opt/venvs/mariner3d/bin/mariner %{buildroot}%{_bindir}/mariner
 # Create mariner system user if it doesn't exist
 getent passwd mariner >/dev/null || \
     useradd -r -s /sbin/nologin -d /nonexistent mariner
-usermod -aG dialout mariner 2>/dev/null || true
+usermod -aG dialout,video mariner 2>/dev/null || true
 
 %post
 %systemd_post mariner3d.service
@@ -123,8 +134,10 @@ usermod -aG dialout mariner 2>/dev/null || true
 %{_prefix}/lib/mariner3d/gadget-stop
 %{_unitdir}/mariner3d.service
 %{_unitdir}/mariner-usb-gadget.service
+%{_datadir}/polkit-1/rules.d/50-mariner3d.rules
 %dir %{_sysconfdir}/mariner
 %config(noreplace) %{_sysconfdir}/mariner/config.toml
+%dir %{_sysconfdir}/mariner/config.d
 %license %{_licensedir}/%{name}/LICENSE.txt
 
 %changelog

@@ -1,0 +1,14 @@
+// Meepearl's "Update" button: this gives the system account "mariner", the one
+// the service runs under, the right to start the one service that updates
+// Meepearl. That service takes nothing from it: neither a version nor an
+// address. It is installed by the packages that have that service, and by no
+// other: elsewhere the name would be free for anything to take.
+// Every other request is left to the rules that follow and to the defaults.
+polkit.addRule(function(action, subject) {
+    if (subject.user == "mariner" &&
+        action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "mariner3d-update.service" &&
+        action.lookup("verb") == "start") {
+        return polkit.Result.YES;
+    }
+});

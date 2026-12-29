@@ -1,0 +1,587 @@
+#!/usr/bin/python3 -I
+"""update — puts a newer, signed version of Meepearl in place, or puts the
+version before it back.
+
+  update check    say which version there is ("available 2.1.0", "none"):
+                  needs no right, and changes nothing
+  update install  what mariner3d-update.service runs, as root
+  update resume   what mariner3d-update-resume.service runs, as root, when
+                  the power went off in the middle
+
+It takes nothing from who asks for it: neither a version nor an address. What
+it installs is named by a list signed with a key whose public half is in the
+package (KEYS). With no key there, there is nothing it can install.
+
+Only the standard library is used, and not the virtualenv of the package: it
+is being replaced meanwhile.
+"""
+
+import contextlib
+import fcntl
+import hashlib
+import http.client
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Callable, Dict, IO, Iterator, List, NamedTuple, Optional, Tuple
+
+RELEASES = "https://github.com/jpreculeau/meepearl/releases"
+LIST_NAME = "mariner3d-update.txt"
+KEYS = Path("/usr/lib/mariner3d/update-keys")
+STORE = Path("/var/lib/mariner3d-update")
+# Where Meepearl answers. It is written by its account: read as such.
+ANSWER = Path("/var/lib/mariner/update-answer")
+
+PACKAGE = "mariner3d"
+SERVICE = "mariner3d.service"
+
+MOST_LIST_BYTES = 8 * 1024
+SIGNATURE_BYTES = 64
+MOST_PACKAGE_BYTES = 200 * 1024 * 1024
+# What a package takes once unpacked, next to the one it replaces.
+UNPACKED_TIMES = 5
+NET_SECS = 30
+MOST_FETCH_SECS = 30 * 60
+REST_SECS = 60
+STARTS_WITHIN_SECS = 180
+STAYS_UP_SECS = 20
+INSTALL_SECS = 30 * 60
+# What else installs packages, such as the updates of the system by themselves,
+# is left the time to be over.
+OTHERS_SECS = 15 * 60
+# What apt and dpkg keep each other off with.
+FRONTEND_LOCK = Path("/var/lib/dpkg/lock-frontend")
+
+_VERSION = re.compile(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}")
+_WORD = re.compile(r"[a-z0-9]{1,20}")
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+class Refused(Exception):
+    """Nothing was changed. Says why, in one word that the page knows."""
+
+
+class Package(NamedTuple):
+    version: str
+    codename: str
+    architecture: str
+    size: int
+    sha256: str
+
+    @property
+    def deb_version(self) -> str:
+        return f"{self.version}-1+{self.codename}"
+
+    @property
+    def file_name(self) -> str:
+        return f"{PACKAGE}_{self.deb_version}_{self.architecture}.deb"
+
+
+def run(command: List[str], secs: float = 60) -> Tuple[int, str]:
+    """Run a command, and give what it ended with and what it wrote."""
+    environment = {
+        "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
+        "LC_ALL": "C.UTF-8",
+        "DEBIAN_FRONTEND": "noninteractive",
+        # Held by this program, for what it starts (see only_installer).
+        "DPKG_FRONTEND_LOCKED": "1",
+    }
+    try:
+        done = subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            env=environment,
+            timeout=secs,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"{command[0]}: {type(error).__name__}", file=sys.stderr)
+        return 127, ""
+    return done.returncode, done.stdout.decode("utf-8", "replace")
+
+
+# The list
+
+
+def parse_list(text: str) -> List[Package]:
+    """The packages that a list whose signature was checked names."""
+    lines = text.split("\n")
+    if lines[0] != "mariner3d-update 1" or lines[-1] != "":
+        raise Refused("untrusted")
+    key, _, version = lines[1].partition(" ")
+    if key != "version" or not _VERSION.fullmatch(version):
+        raise Refused("untrusted")
+    packages = []
+    for line in lines[2:-1]:
+        words = line.split(" ")
+        if (
+            len(words) != 5
+            or words[0] != "package"
+            or not _WORD.fullmatch(words[1])
+            or not _WORD.fullmatch(words[2])
+            or not re.fullmatch(r"[0-9]{1,9}", words[3])
+            or not 0 < int(words[3]) <= MOST_PACKAGE_BYTES
+            or not _SHA256.fullmatch(words[4])
+        ):
+            raise Refused("untrusted")
+        packages.append(Package(version, words[1], words[2], int(words[3]), words[4]))
+    return packages
+
+
+def is_signed(signed: Path, signature: Path) -> bool:
+    """Whether one of the keys of the package signed the file."""
+    verify = ["openssl", "pkeyutl", "-verify", "-rawin", "-pubin"]
+    return any(
+        run(
+            [*verify, "-inkey", str(key), "-sigfile", str(signature)]
+            + ["-in", str(signed)]
+        )[0]
+        == 0
+        for key in sorted(KEYS.glob("*.pem"))
+    )
+
+
+class _HttpsOnly(urllib.request.HTTPRedirectHandler):
+    max_redirections = 5
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: IO[bytes],
+        code: int,
+        msg: str,
+        headers: http.client.HTTPMessage,
+        newurl: str,
+    ) -> Optional[urllib.request.Request]:
+        if not newurl.startswith("https://"):
+            raise Refused("unreachable")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch(address: str, to: Path, most: int) -> None:
+    """Bring a file over. Raises Refused: "none" when it is not there."""
+    gives_up_at = time.monotonic() + MOST_FETCH_SECS
+    asked = urllib.request.Request(address, headers={"User-Agent": PACKAGE})
+    taken = 0
+    try:
+        with urllib.request.build_opener(_HttpsOnly).open(
+            asked, timeout=NET_SECS
+        ) as answer, to.open("wb") as file:
+            while True:
+                # What has come, however little: the time is looked at again.
+                piece = answer.read1(64 * 1024)
+                if not piece:
+                    break
+                taken += len(piece)
+                if taken > most or time.monotonic() > gives_up_at:
+                    raise Refused("unreachable")
+                file.write(piece)
+            keep(file)
+    except urllib.error.HTTPError as error:
+        raise Refused("none" if error.code == 404 else "unreachable") from error
+    except (OSError, http.client.HTTPException, ValueError) as error:
+        raise Refused("unreachable") from error
+
+
+def fetch_list(where: str, folder: Path) -> List[Package]:
+    """The list of a release, kept in *folder* once its signature is right."""
+    listed, signature = folder / "list", folder / "list.sig"
+    fetch(f"{where}/{LIST_NAME}", listed, MOST_LIST_BYTES)
+    fetch(f"{where}/{LIST_NAME}.sig", signature, SIGNATURE_BYTES)
+    return read_list(folder)
+
+
+def read_list(folder: Path) -> List[Package]:
+    if not is_signed(folder / "list", folder / "list.sig"):
+        raise Refused("untrusted")
+    try:
+        return parse_list((folder / "list").read_bytes().decode("ascii"))
+    except (UnicodeDecodeError, IndexError) as error:
+        raise Refused("untrusted") from error
+
+
+def for_here(packages: List[Package]) -> Package:
+    """The one made for this system."""
+    here = (_codename(), run(["dpkg", "--print-architecture"])[1].strip())
+    for package in packages:
+        if (package.codename, package.architecture) == here:
+            return package
+    raise Refused("not_for_here")
+
+
+def _codename() -> str:
+    for line in Path("/etc/os-release").read_text().splitlines():
+        if line.startswith("VERSION_CODENAME="):
+            return line.partition("=")[2].strip('"')
+    return ""
+
+
+# The packages
+
+
+def installed() -> str:
+    """The version in place, as dpkg says it."""
+    code, said = run(["dpkg-query", "-W", "-f", "${Version}", PACKAGE])
+    return said if code == 0 else ""
+
+
+def is_in_place(version: str) -> bool:
+    shape = "${db:Status-Abbrev}${Version}"
+    return run(["dpkg-query", "-W", "-f", shape, PACKAGE]) == (0, f"ii {version}")
+
+
+def is_newer(version: str, than: str) -> bool:
+    return run(["dpkg", "--compare-versions", version, "gt", than])[0] == 0
+
+
+def is_whole(package: Package, folder: Path) -> bool:
+    """Whether the file in *folder* is the one that the list names."""
+    path = folder / package.file_name
+    try:
+        if path.stat().st_size != package.size:
+            return False
+        digest = hashlib.sha256()
+        with path.open("rb") as file:
+            for piece in iter(lambda: file.read(1024 * 1024), b""):
+                digest.update(piece)
+    except OSError:
+        return False
+    if digest.hexdigest() != package.sha256:
+        return False
+    fields = "${Package} ${Version} ${Architecture}"
+    said = run(["dpkg-deb", "-W", f"--showformat={fields}", str(path)])
+    return said == (0, f"{PACKAGE} {package.deb_version} {package.architecture}")
+
+
+def kept(folder: Path) -> Optional[Package]:
+    """The package of a folder, if everything about it still holds."""
+    if not (folder / "list").exists():
+        return None
+    try:
+        package = for_here(read_list(folder))
+    except (Refused, OSError):
+        return None
+    return package if is_whole(package, folder) else None
+
+
+def bring(package: Package, folder: Path) -> None:
+    """Have the file of a package in *folder*, whole."""
+    if is_whole(package, folder):
+        return
+    if shutil.disk_usage(STORE).free < package.size * (UNPACKED_TIMES + 1):
+        raise Refused("no_space")
+    address = f"{RELEASES}/download/v{package.version}/{package.file_name}"
+    fetch(address, folder / package.file_name, package.size)
+    if not is_whole(package, folder):
+        raise Refused("untrusted")
+
+
+def touches_nothing_else(file: Path) -> bool:
+    """Whether installing it changes no other package of the system."""
+    code, said = run(
+        ["apt-get", "-s", "--no-remove", "--no-install-recommends"]
+        + ["install", str(file)],
+        300,
+    )
+    changed = [
+        words[1]
+        for words in (line.split() for line in said.splitlines())
+        if len(words) > 1 and words[0] in ("Inst", "Remv", "Conf")
+    ]
+    return code == 0 and bool(changed) and set(changed) == {PACKAGE}
+
+
+def put_in_place(package: Package, folder: Path) -> bool:
+    """Install it. What it needs is there: this was looked at before."""
+    file = str(folder / package.file_name)
+    confs = ["--force-confdef", "--force-confold"]
+    # A package left half way by a power cut is taken again as a whole.
+    code, said = run(["dpkg", *confs, "--install", file], INSTALL_SECS)
+    print(said[-2000:], file=sys.stderr)
+    return code == 0 and is_in_place(package.deb_version)
+
+
+# What is said, and what is answered
+
+
+def keep(file: IO[bytes]) -> None:
+    file.flush()
+    os.fsync(file.fileno())
+
+
+def write(path: Path, content: Dict[str, str]) -> None:
+    """Write a file whole, so that a power cut leaves the old or the new."""
+    beside = path.with_name(path.name + ".new")
+    with beside.open("wb") as file:
+        file.write(json.dumps(content).encode())
+        keep(file)
+    beside.chmod(0o644)
+    beside.replace(path)
+    settle(path.parent)
+
+
+def settle(path: Path) -> None:
+    """Have what was moved or taken away in a folder be so after a power cut."""
+    folder = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(folder)
+    finally:
+        os.close(folder)
+
+
+def tell(phase: str, version: str = "", asked: str = "") -> None:
+    """Say where it is: Meepearl reads it, and shows it."""
+    print(f"{phase} {version}".rstrip(), file=sys.stderr)
+    write(STORE / "state", {"phase": phase, "version": version, "asked": asked})
+
+
+def answered(expected: str) -> bool:
+    """Whether Meepearl's answer is this one. Whatever is there, nothing of it
+    is used: it is compared, and that is all."""
+    try:
+        file = os.open(ANSWER, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return False
+    try:
+        return os.read(file, 128) == expected.encode()
+    except OSError:
+        return False
+    finally:
+        os.close(file)
+
+
+def wait_for(holds: Callable[[], bool], secs: float) -> bool:
+    gives_up_at = time.monotonic() + secs
+    while not holds():
+        if time.monotonic() >= gives_up_at:
+            return False
+        time.sleep(1)
+    return True
+
+
+def is_up(package: Package) -> bool:
+    """Whether that version of Meepearl starts, says so, and stays up."""
+    asked = secrets.token_hex(16)
+    tell("checking", package.version, asked)
+    run(["systemctl", "daemon-reload"])
+    run(["systemctl", "reset-failed", SERVICE])
+    run(["systemctl", "restart", SERVICE], 120)
+    if not wait_for(lambda: answered(f"up {asked}"), STARTS_WITHIN_SECS):
+        return False
+    before = _restarts()
+    time.sleep(STAYS_UP_SECS)
+    return (
+        run(["systemctl", "is-active", "--quiet", SERVICE])[0] == 0
+        and _restarts() == before
+        and is_in_place(package.deb_version)
+    )
+
+
+def _restarts() -> str:
+    return run(["systemctl", "show", "-p", "NRestarts", "--value", SERVICE])[1]
+
+
+# The three commands
+
+
+@contextlib.contextmanager
+def alone() -> Iterator[None]:
+    path = STORE / "lock"
+    with path.open("w") as lock:
+        # To read it is enough to hold it: it is for root alone.
+        path.chmod(0o600)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            raise Refused("under_way") from error
+        yield
+
+
+@contextlib.contextmanager
+def only_installer() -> Iterator[None]:
+    """Keep apt and dpkg from being used by anything else meanwhile."""
+    with FRONTEND_LOCK.open("w") as lock:
+        if not wait_for(lambda: _is_had(lock), OTHERS_SECS):
+            raise Refused("failed")
+        yield
+
+
+def _is_had(lock: IO[str]) -> bool:
+    try:
+        fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    return True
+
+
+def newer() -> Tuple[Path, Package]:
+    """Fetch the newest list in a folder of its own."""
+    folder = Path(tempfile.mkdtemp(prefix="mariner3d-list-"))
+    try:
+        package = for_here(fetch_list(f"{RELEASES}/latest/download", folder))
+        if not is_newer(package.deb_version, installed()):
+            raise Refused("none")
+        return folder, package
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+
+
+def check() -> None:
+    if not any(KEYS.glob("*.pem")):
+        raise Refused("no_key")
+    folder, package = newer()
+    shutil.rmtree(folder, ignore_errors=True)
+    print(f"available {package.version}")
+
+
+def way_back() -> None:
+    """Have the package in place at hand, or refuse to go on without it."""
+    current, folder = installed(), STORE / "current"
+    package = kept(folder)
+    if package is not None and package.deb_version == current:
+        return
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir()
+    version = current.partition("-")[0]
+    if not _VERSION.fullmatch(version):
+        # Not a published one: there is nowhere to take it from.
+        raise Refused("no_way_back")
+    try:
+        package = for_here(fetch_list(f"{RELEASES}/download/v{version}", folder))
+    except Refused as error:
+        raise Refused("no_way_back" if str(error) == "none" else str(error)) from error
+    if package.deb_version != current:
+        raise Refused("no_way_back")
+    bring(package, folder)
+
+
+def install() -> None:
+    if not any(KEYS.glob("*.pem")):
+        raise Refused("no_key")
+    tell("looking")
+    listed, package = newer()
+    try:
+        folder = STORE / "next"
+        if (
+            not (folder / "list").exists()
+            or (folder / "list").read_bytes() != (listed / "list").read_bytes()
+        ):
+            shutil.rmtree(folder, ignore_errors=True)
+            folder.mkdir()
+        for name in ("list", "list.sig"):
+            shutil.copyfile(listed / name, folder / name)
+    finally:
+        shutil.rmtree(listed, ignore_errors=True)
+    tell("fetching", package.version)
+    way_back()
+    bring(package, folder)
+    with only_installer():
+        if not touches_nothing_else(folder / package.file_name):
+            raise Refused("needs_more")
+        # Asked last: it can take minutes to get here.
+        asked = secrets.token_hex(16)
+        tell("asking", package.version, asked)
+        if not wait_for(lambda: answered(f"rest {asked}"), REST_SECS):
+            raise Refused("not_at_rest")
+        os.sync()
+        write(STORE / "under-way", {"version": package.version})
+        finish()
+
+
+def finish() -> None:
+    """From the mark on: ends with one version or the other that runs."""
+    following, current = STORE / "next", STORE / "current"
+    package, before = kept(following), kept(current)
+    if (
+        not following.exists()
+        and before is not None
+        and is_in_place(before.deb_version)
+    ):
+        # It was over, but for the mark.
+        end("done" if _meant() == before.version else "undone", before.version)
+        return
+    if package is not None:
+        tell("installing", package.version)
+        if put_in_place(package, following) and is_up(package):
+            shutil.rmtree(current, ignore_errors=True)
+            following.rename(current)
+            settle(STORE)
+            end("done", package.version)
+            return
+    if before is not None:
+        tell("undoing", before.version)
+        # What dpkg refused to begin with left the one before as it was.
+        in_place = is_in_place(before.deb_version) or put_in_place(before, current)
+        if in_place and is_up(before):
+            shutil.rmtree(following, ignore_errors=True)
+            end("undone", before.version)
+            return
+    if any(
+        one is not None and is_in_place(one.deb_version) for one in (package, before)
+    ):
+        end("broken")
+    else:
+        # Half way still: tried again the next time Meepearl starts.
+        tell("broken")
+
+
+def _meant() -> str:
+    """The version that the update was to."""
+    try:
+        return str(json.loads((STORE / "under-way").read_bytes())["version"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+
+
+def end(phase: str, version: str = "") -> None:
+    tell(phase, version)
+    (STORE / "under-way").unlink(missing_ok=True)
+    settle(STORE)
+
+
+def main(arguments: List[str]) -> int:
+    os.umask(0o022)
+    if arguments not in (["check"], ["install"], ["resume"]):
+        print("Usage: update check | install | resume", file=sys.stderr)
+        return 2
+    try:
+        if arguments == ["check"]:
+            check()
+            return 0
+        with alone():
+            if (STORE / "under-way").exists():
+                tell("installing", _meant())
+                with only_installer():
+                    finish()
+            elif arguments == ["install"]:
+                try:
+                    install()
+                except Refused as error:
+                    tell(str(error))
+                    raise
+                except Exception:
+                    # Before the mark: nothing was changed.
+                    if not (STORE / "under-way").exists():
+                        tell("failed")
+                    raise
+    except Refused as error:
+        print(str(error))
+        # The update restarts Meepearl, which asks for the end of an update.
+        if str(error) == "none" or (str(error), arguments) == ("under_way", ["resume"]):
+            return 0
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

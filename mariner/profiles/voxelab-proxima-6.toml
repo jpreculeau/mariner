@@ -1,0 +1,5 @@
+brand = "Voxelab"
+model = "Proxima 6"
+resolution = "1620x2560"
+xyz_size = "82.62x130.56x155"
+sources = ["https://raw.githubusercontent.com/sn4k3/UVtools/master/PrusaSlicer/printer/Voxelab%20Proxima%206.ini"]

@@ -10,7 +10,7 @@ class NetworkPrintProvider(ABC):
     files, start prints, and read printer status. There are two ways to do
     that, and a provider may use either:
 
-    * Routes on Mariner's own HTTP port, added in :meth:`register_routes`.
+    * Routes on Meepearl's own HTTP port, added in :meth:`register_routes`.
       They are registered as a CSRF-exempt Flask blueprint under ``/<name>/``
       so headless clients can call them without a browser session.
     * Its own listeners, started in :meth:`start`. Protocols that dictate
@@ -24,8 +24,13 @@ class NetworkPrintProvider(ABC):
         ...
 
     @property
+    def enabled(self) -> bool:
+        """Whether the configuration has this provider switched on."""
+        return True
+
+    @property
     def provides_http_routes(self) -> bool:
-        """Whether this provider serves routes on Mariner's HTTP port."""
+        """Whether this provider serves routes on Meepearl's HTTP port."""
         return True
 
     def register_routes(self, blueprint: Blueprint) -> None:

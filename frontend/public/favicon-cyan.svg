@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Meepearl">
+  <defs>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="0" y1="42.5" x2="0" y2="91">
+      <stop offset="0%" stop-color="#7ddad1"/>
+      <stop offset="100%" stop-color="#1fc0b0"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#fffdfb"/><stop offset=".4" stop-color="#efe0ea"/><stop offset=".72" stop-color="#b9cde4"/><stop offset="1" stop-color="#8d8bb8"/></radialGradient>
+    <mask id="layers" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path fill="#fff" d="M0 0h100v100H0z"/><path d="M0 56h100v5H0z"/><path d="M0 72h100v5H0z"/></mask>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="#14202b"/>
+  <g transform="translate(6 7.6) scale(.88)">
+    <path mask="url(#layers)" fill="url(#accent)" d="M41 42.5H59Q62 42.5 62.3 46C63.5 62 70 74 80.5 84.5Q85 90 79 91H21Q15 90 19.5 84.5C30 74 36.5 62 37.7 46Q38 42.5 41 42.5Z"/>
+    <circle cx="50" cy="22.3" r="17" fill="url(#pearl)"/>
+  </g>
+</svg>

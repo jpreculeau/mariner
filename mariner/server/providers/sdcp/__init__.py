@@ -1,9 +1,9 @@
 """SDCP v3.0.0 network print provider.
 
-Makes Mariner discoverable and controllable by SDCP clients such as ChiTuBox,
+Makes Meepearl discoverable and controllable by SDCP clients such as ChiTuBox,
 which expect a ChiTu mainboard speaking the protocol natively.
 
-Unlike the UVTools provider, SDCP does not ride on Mariner's HTTP port: the
+Unlike the UVTools provider, SDCP does not ride on Meepearl's HTTP port: the
 protocol hard-codes a UDP discovery port and a combined WebSocket/upload port,
 so this provider runs its own listeners.
 """
@@ -26,6 +26,10 @@ class SDCPProvider(NetworkPrintProvider):
     @property
     def name(self) -> str:
         return "sdcp"
+
+    @property
+    def enabled(self) -> bool:
+        return config.get_sdcp_enabled()
 
     @property
     def provides_http_routes(self) -> bool:

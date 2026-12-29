@@ -1,104 +1,492 @@
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* OpenDyslexic, in the one form every browser that runs the page reads:
+   its package also lists an older form of the same letters, which would
+   be carried for no reader. */
+@font-face {
+  font-family: "OpenDyslexic";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/opendyslexic/files/opendyslexic-latin-400-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("@fontsource/opendyslexic/files/opendyslexic-latin-700-normal.woff2")
+    format("woff2");
+}
+
 @layer base {
+  /* The page on a light ground. --primary fills the commands, --signal what
+     is on: a switch, a gauge. --signal-ink is to be read, to draw an edge
+     with and round what has focus: dark enough here, light enough below.
+     They go with the theme: see lib/themes.ts. */
   :root {
-    --background: 220 16% 96%;
-    --foreground: 220 20% 10%;
+    color-scheme: light;
+
+    --background: 280 12% 95.1%;
+    --foreground: 208.7 36.5% 12.4%;
 
     --card: 0 0% 100%;
-    --card-foreground: 220 20% 10%;
+    --card-foreground: 208.7 36.5% 12.4%;
+    /* From where the light comes on the large cards. */
+    --glow: 300 29.4% 93.3%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 20% 10%;
+    --popover-foreground: 208.7 36.5% 12.4%;
 
-    --primary: 175 70% 40%;
-    --primary-foreground: 220 20% 6%;
+    --primary: 232.1 31% 33.5%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 90%;
-    --secondary-foreground: 220 20% 10%;
+    --secondary: 260 13.6% 91.4%;
+    --secondary-foreground: 208.7 36.5% 12.4%;
 
-    --muted: 220 14% 92%;
-    --muted-foreground: 220 10% 46%;
+    /* Behind pictures, and under what is pointed at. */
+    --muted: 262.5 19% 91.8%;
+    /* Read on every ground of the page (4.5:1). */
+    --muted-foreground: 210 14.6% 34.9%;
 
-    --accent: 175 70% 40%;
-    --accent-foreground: 220 20% 6%;
+    --accent: 260 13.6% 91.4%;
+    --accent-foreground: 208.7 36.5% 12.4%;
+
+    /* What is not on, or not reached. */
+    --off: 220 17.6% 83.3%;
+
+    --signal: 231.6 32.7% 61.6%;
+    --signal-ink: 232.1 31% 33.5%;
+    --success: 232.1 31% 33.5%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
+    --danger: 0 73.7% 41.8%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 38 92% 14%;
+    --warning: 39.1 100% 27.1%;
 
-    --success: 142 71% 40%;
-    --success-foreground: 142 71% 10%;
+    --border: 255 14.8% 89.4%;
+    /* The edge of a field or of a switch (3:1). */
+    --input: 214.6 10.5% 48.6%;
+    --ring: 232.1 31% 33.5%;
+    /* An object: what is printed, from its top to its foot; what is not. */
+    --piece-top: 252.7 42.6% 76.1%;
+    --piece-foot: 227 33.3% 43.5%;
+    --piece-left: 219.1 10.4% 56.7%;
 
-    --border: 220 14% 86%;
-    --input: 220 14% 86%;
-    --ring: 175 70% 40%;
+    /* Cards; what stands in them; pictures. Buttons and fields are as round
+       as they are high. */
+    --radius: 1.75rem;
 
-    --radius: 0.375rem;
+    /* Round a card and a button: seen where a theme asks for it alone. */
+    --edge: transparent;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 175 70% 40%;
-
-    --font-display: "Space Grotesk", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, monospace;
-    --font-body: "Space Grotesk", system-ui, sans-serif;
+    /* Served with the page (see main.tsx); the reader may choose another
+       in the page (lib/fonts.ts). */
+    --font-display:
+      "Outfit Variable", "Atkinson Hyperlegible Next Variable", system-ui,
+      sans-serif;
+    --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+    --font-body: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   }
 
   .dark {
-    --background: 220 20% 7%;
-    --foreground: 220 14% 90%;
+    color-scheme: dark;
 
-    --card: 220 18% 10%;
-    --card-foreground: 220 14% 90%;
+    --background: 214.3 29.2% 9.4%;
+    --foreground: 315 14.3% 94.5%;
 
-    --popover: 220 18% 10%;
-    --popover-foreground: 220 14% 90%;
+    --card: 213.3 25% 14.1%;
+    --card-foreground: 315 14.3% 94.5%;
+    --glow: 230.5 16.8% 22.2%;
 
-    --primary: 175 70% 45%;
-    --primary-foreground: 220 20% 6%;
+    --popover: 212 22% 18.5%;
+    --popover-foreground: 315 14.3% 94.5%;
 
-    --secondary: 220 16% 16%;
-    --secondary-foreground: 220 14% 90%;
+    --primary: 284 30.6% 90.4%;
+    --primary-foreground: 208.7 36.5% 12.4%;
 
-    --muted: 220 16% 14%;
-    --muted-foreground: 220 10% 54%;
+    --secondary: 211.3 21.1% 21.4%;
+    --secondary-foreground: 315 14.3% 94.5%;
 
-    --accent: 175 70% 45%;
-    --accent-foreground: 220 20% 6%;
+    --muted: 212 27.3% 10.8%;
+    --muted-foreground: 214.7 13.3% 72%;
+
+    --accent: 211.3 21.1% 21.4%;
+    --accent-foreground: 315 14.3% 94.5%;
+
+    --off: 215 16.9% 27.8%;
+
+    --signal: 212.1 44.3% 81%;
+    --signal-ink: 262.8 40.8% 86.1%;
+    --success: 262.8 40.8% 86.1%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
+    --danger: 0 100% 73.9%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 38 92% 14%;
+    --warning: 42.8 100% 65.1%;
 
-    --success: 142 71% 45%;
-    --success-foreground: 142 71% 10%;
+    --border: 212.7 20.4% 21.2%;
+    --input: 214.6 11% 53.7%;
+    --ring: 262.8 40.8% 86.1%;
+    --piece-top: 326.3 47.1% 93.3%;
+    --piece-foot: 212.6 49.6% 77.5%;
+    --piece-left: 214 11.9% 49.4%;
+  }
+}
 
-    --border: 220 16% 18%;
-    --input: 220 16% 18%;
-    --ring: 175 70% 45%;
+/* A card. Its edge shows where a theme asks for it, and where the system
+   forces the colours, and its ground with them. */
+@layer components {
+  .card {
+    @apply rounded-lg border bg-card;
+    border-color: var(--edge);
+  }
 
-    --sidebar-background: 220 20% 8%;
-    --sidebar-foreground: 220 14% 90%;
-    --sidebar-primary: 175 70% 45%;
-    --sidebar-primary-foreground: 220 20% 6%;
-    --sidebar-accent: 220 16% 14%;
-    --sidebar-accent-foreground: 220 14% 90%;
-    --sidebar-border: 220 16% 18%;
-    --sidebar-ring: 175 70% 45%;
+  /* The one that matters now, lit from a corner. */
+  .card-lit {
+    background-image: radial-gradient(
+      120% 90% at 30% 0,
+      hsl(var(--glow)),
+      hsl(var(--card)) 70%
+    );
+  }
+
+  /* The page one is on, and what is picked among a few: a tint of the colour,
+     which is left whole to the one command that matters. */
+  .chosen {
+    border-color: hsl(var(--signal-ink));
+    background-color: hsl(var(--secondary));
+    background-color: color-mix(
+      in srgb,
+      hsl(var(--primary)) 20%,
+      hsl(var(--card))
+    );
+    color: hsl(var(--signal-ink));
+  }
+
+  [data-theme="contrast"] .chosen {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+
+  /* A row of tabs that goes on beyond the screen fades where it does. */
+  .tabs {
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 1rem,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+  }
+
+  @media (min-width: 1024px) {
+    .tabs {
+      mask-image: none;
+    }
+  }
+
+  /* Buttons side by side: each as wide as its words, and a share of what is
+     left; one under the other where they do not fit. */
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .buttons > button {
+    flex: 1 1 auto;
+    padding-inline: 1rem;
+  }
+
+  /* A colour given to the light and shade of an object, by its shape. */
+  .piece {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(hsl(var(--piece-top)), hsl(var(--piece-foot)));
+    mix-blend-mode: multiply;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+    forced-color-adjust: none;
+  }
+
+  [data-theme="rainbow"] .piece {
+    background: linear-gradient(
+      #ff5a5a 0% 16.67%,
+      #ff9a3d 16.67% 33.33%,
+      #ffe14d 33.33% 50%,
+      #3fbf6a 50% 66.67%,
+      #4b8bff 66.67% 83.33%,
+      #a565e0 83.33% 100%
+    );
+  }
+
+  [data-theme="bear"] .piece {
+    background: linear-gradient(
+      #7a4a1c 0% 14.29%,
+      #d56300 14.29% 28.57%,
+      #fedd63 28.57% 42.86%,
+      #fee6b8 42.86% 57.14%,
+      #ffffff 57.14% 71.43%,
+      #8a8a8a 71.43% 85.71%,
+      #2a2422 85.71% 100%
+    );
+  }
+
+  /* Some of its bands are as light as the card, or as dark: they have an edge. */
+  [data-theme="bear"] .piece-box {
+    filter: drop-shadow(0 0 1px hsl(var(--foreground) / 0.7));
+  }
+
+  /* Its layers show where it is small: larger, it is looked at. */
+  .piece-box {
+    container-type: size;
+  }
+
+  @container (max-width: 130px) {
+    .piece-layers {
+      mask-image: repeating-linear-gradient(#000 0 3.9%, transparent 3.9% 5%);
+    }
+  }
+
+  /* The pearl of the figurine, or its place while a print goes up to it. */
+  .figurine-pearl,
+  .figurine-ring {
+    top: 5.3%;
+    width: 34%;
+    forced-color-adjust: none;
+  }
+
+  .figurine-pearl {
+    background:
+      radial-gradient(
+        ellipse 13% 7.5% at 34% 30%,
+        rgb(255 255 255 / 0.9) 90%,
+        transparent
+      ),
+      radial-gradient(
+        circle at 36% 32%,
+        #fffdfb,
+        #efe0ea 32%,
+        #b9cde4 58%,
+        #8d8bb8 80%
+      );
+  }
+
+  .figurine-ring {
+    border: 2px solid hsl(var(--piece-left));
+  }
+
+  /* Some of its bands are as light as the page, or as dark. */
+  [data-theme="bear"] .figurine {
+    filter: drop-shadow(0 0 1px hsl(var(--foreground) / 0.7));
+  }
+
+  .piece.piece-left {
+    background: hsl(var(--piece-left));
+    mix-blend-mode: normal;
+    opacity: 0.55;
+  }
+
+  /* The main command of the rainbow goes through it, and its switches and
+     gauges share it out. */
+  [data-theme="rainbow"] .bg-primary {
+    background-image: linear-gradient(
+      100deg,
+      #ff8f8f,
+      #ffb866 22%,
+      #ffe873 41%,
+      #7fdc9b 60%,
+      #86b8ff 80%,
+      #cba2f5
+    );
+  }
+
+  [data-theme="rainbow"] .signals > :nth-child(3n + 1) {
+    --signal: 0 100% 78%;
+  }
+
+  [data-theme="rainbow"] .signals > :nth-child(3n + 2) {
+    --signal: 143.4 53% 54.9%;
+  }
+
+  [data-theme="rainbow"] .signals > :nth-child(3n) {
+    --signal: 216.3 100% 71.8%;
+  }
+
+  [data-theme="rainbow"] .signals > :nth-child(odd) .gauge {
+    --signal: 216.3 100% 76.3%;
+  }
+
+  [data-theme="rainbow"] .signals > :nth-child(even) .gauge {
+    --signal: 271.1 80% 79.6%;
+  }
+
+  /* A paw in the corner of the large cards, for the look of it. */
+  [data-theme="bear"] .card-lit {
+    background-image:
+      url("/paw.svg"),
+      radial-gradient(120% 90% at 30% 0, hsl(var(--glow)), hsl(var(--card)) 70%);
+    background-repeat: no-repeat;
+    background-position:
+      right -18px top -14px,
+      0 0;
+    background-size:
+      150px 150px,
+      auto;
+  }
+
+  /* A page of the documentation, in the help. */
+  .guide {
+    outline: none;
+    max-width: 46rem;
+    line-height: 1.65;
+    overflow-wrap: break-word;
+
+    & > *,
+    & [tabindex="-1"] {
+      outline: none;
+    }
+    & h1,
+    & h2,
+    & h3,
+    & .rubric {
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 1.75rem 0 0.5rem;
+    }
+    & h1 {
+      font-size: 1.625rem;
+      margin-top: 0;
+    }
+    & h2 {
+      font-size: 1.375rem;
+    }
+    & h3,
+    & .rubric {
+      font-size: 1.125rem;
+    }
+    & p,
+    & ul,
+    & ol,
+    & dl,
+    & pre,
+    & table,
+    & figure {
+      margin: 0.75rem 0;
+    }
+    & ul,
+    & ol {
+      padding-left: 1.375rem;
+    }
+    & ul {
+      list-style: disc;
+    }
+    & ol {
+      list-style: decimal;
+    }
+    & li > p {
+      margin: 0.25rem 0;
+    }
+    & dt {
+      font-weight: 600;
+    }
+    & dd {
+      margin-left: 1.125rem;
+    }
+    & a {
+      color: hsl(var(--signal-ink));
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    /* A heading leads back to the list of the page: it is no link to follow. */
+    & :is(h1, h2, h3) > a {
+      color: inherit;
+      text-decoration: none;
+    }
+    & code,
+    & pre {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+    }
+    & pre {
+      overflow-x: auto;
+      padding: 0.875rem 1rem;
+      border-radius: 0.875rem;
+      background: hsl(var(--muted));
+    }
+    & img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 0.875rem;
+      /* A picture of the page has the ground of the page. */
+      border: 1px solid hsl(var(--input));
+    }
+    & .admonition {
+      margin: 1rem 0;
+      padding: 0.25rem 1rem;
+      border-radius: 0.875rem;
+      background: hsl(var(--card));
+      border: 1px solid hsl(var(--border));
+    }
+    & .admonition-title {
+      font-weight: 600;
+    }
+    & table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    & th,
+    & td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid hsl(var(--border));
+    }
+    & td p {
+      margin: 0.25rem 0;
+    }
+    & tr.guide-asked {
+      border-radius: 0.875rem;
+      box-shadow: 0 0 0 2px hsl(var(--signal));
+    }
+    /* One under the other where they have no room side by side. */
+    @media (max-width: 40rem) {
+      & thead {
+        display: none;
+      }
+      & tr,
+      & td {
+        display: block;
+      }
+      & tr {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid hsl(var(--border));
+      }
+      & td {
+        border: 0;
+        padding: 0.125rem 0.75rem;
+      }
+      & colgroup {
+        display: none;
+      }
+    }
+  }
+
+  .pearl {
+    background-image: radial-gradient(
+      circle at 35% 30%,
+      #fff,
+      #efe0ea 55%,
+      #b9cde4
+    );
   }
 }
 
@@ -107,8 +495,48 @@
     @apply border-border;
   }
 
+  html {
+    /* What focus scrolls to is not left under the bar at the top. */
+    scroll-padding-top: 5rem;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      /* It takes two lines where its words are large. */
+      scroll-padding-top: 9rem;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    html {
+      /* Nor under the menu at the bottom. */
+      scroll-padding-bottom: 7rem;
+    }
+  }
+
+  /* OpenDyslexic joins "fi" into one shape, which undoes what it is for. */
+  [data-font="opendyslexic"] {
+    font-variant-ligatures: none;
+  }
+
+  :root {
+    /* How much wider than the others the letters of the typeface are. */
+    --letters: 1;
+  }
+
+  :root[data-font="opendyslexic"] {
+    --letters: 1.35;
+  }
+
   body {
     @apply bg-background text-foreground font-body antialiased;
+    /* A word wider than its place goes on on the next line. */
+    overflow-wrap: break-word;
+  }
+
+  /* Nor does the widest word of a part make the whole page wider. */
+  :where(.grid) > :where(*) {
+    min-width: 0;
   }
 
   h1,
@@ -117,13 +545,32 @@
   h4,
   h5,
   h6 {
-    @apply font-display;
+    @apply font-display font-semibold;
+  }
+}
+
+/* For a reader who asked their system for stillness: nothing turns or
+   pulses without end, nothing slides. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 @layer utilities {
   .font-display {
     font-family: var(--font-display);
+  }
+
+  /* A large figure. */
+  .figures {
+    font-family: var(--font-display);
+    font-weight: 600;
   }
 
   .font-mono {
@@ -133,4 +580,234 @@
   .font-body {
     font-family: var(--font-body);
   }
+}
+
+/* Messages in the typeface the reader chose: the library sets them in
+   the system's. */
+[data-sonner-toaster] {
+  font-family: var(--font-body);
+}
+
+/* The button that closes a message: the library marks focus on it with a
+   dark ring, whatever the ground. */
+[data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* A long message on a short screen (a page much zoomed) is scrolled,
+   from its first line, rather than cut off. */
+[data-sonner-toaster] [data-sonner-toast] {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  align-items: safe center;
+}
+
+/* With colours forced by the system, the button of a message would be
+   bare text. */
+@media (forced-colors: active) {
+  /* As precise as the library's own rule, which takes the edge away. */
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* What an empty field suggests is read as well: the browser's own grey is
+   lighter than any text of the page. */
+input::placeholder,
+textarea::placeholder {
+  color: hsl(var(--muted-foreground));
+  opacity: 1;
+}
+
+/* What opens over the page stands out from it: lighter than the cards on a
+   dark ground, with an edge that can be seen on both. */
+.floating {
+  border-color: hsl(var(--input));
+  background-color: hsl(var(--popover));
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 35%);
+}
+
+/* The choices of a list, in the colours of the page: some browsers set them
+   on a ground of their own. */
+option {
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+}
+
+/* The arrow of a list is drawn here, away from the round end of the field:
+   the browser's own touches it. */
+@media (forced-colors: none) {
+  :root select {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23142029' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1rem;
+  }
+
+  .dark select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3eff2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  select::picker-icon {
+    display: none;
+  }
+}
+
+/* With a mouse, where the browser lets a page draw them. On a phone its own
+   list is easier to use. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    :root select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    select {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      /* One line, up to the arrow. */
+      white-space: nowrap;
+      overflow: clip;
+      overflow-clip-margin: content-box;
+    }
+
+    ::picker(select) {
+      /* Under the field as long as it holds there. */
+      position-try-order: normal;
+      max-width: calc(100vw - 1rem);
+      max-height: 24rem;
+      margin-block: 0.25rem;
+      padding: 0.25rem;
+      border: 1px solid hsl(var(--input));
+      border-radius: 1rem;
+      background-color: hsl(var(--popover));
+      color: hsl(var(--popover-foreground));
+      box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 35%);
+    }
+
+    option {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      min-height: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      border: 2px solid transparent;
+      border-radius: 0.75rem;
+    }
+
+    option:is(:hover, :focus-visible) {
+      outline: none;
+      border-color: hsl(var(--signal-ink));
+      background-color: hsl(var(--secondary));
+    }
+
+    option:checked {
+      background-color: hsl(var(--primary));
+      color: hsl(var(--primary-foreground));
+      font-weight: 600;
+    }
+
+    /* Its edge is as its ground: a line within shows where one is. */
+    option:checked:is(:hover, :focus-visible) {
+      box-shadow: inset 0 0 0 2px hsl(var(--primary-foreground));
+    }
+
+    /* Every edge is drawn there: only the one pointed at has one. */
+    @media (forced-colors: active) {
+      option {
+        border-color: Canvas;
+      }
+
+      option:is(:hover, :focus-visible) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+    }
+  }
+}
+
+/* Its letters are wide: smaller, each with the room it needs, the words of
+   the menu at the bottom are whole. */
+@media (max-width: 1023px) {
+  [data-font="opendyslexic"] header nav a {
+    flex: 1 1 auto;
+    font-size: min(0.875rem, 3.2vw);
+  }
+  [data-font="opendyslexic"] header [role="status"] span {
+    font-size: min(0.875rem, 3.2vw);
+  }
+}
+
+/* Where the letters are too large for the words of a button to fit on one
+   line, they go on on the next, rather than out of the screen. */
+.button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* What is chosen or pressed is not told by its colour alone: it has an edge
+   that every theme sets apart from the page. */
+:is([aria-current="page"], [aria-pressed="true"], [aria-selected="true"]) {
+  border-color: hsl(var(--signal-ink));
+}
+
+/* With colours forced by the system, everything has an edge. */
+@media (forced-colors: active) {
+  :is([aria-current="page"], [aria-pressed="true"], [aria-selected="true"]) {
+    text-decoration: underline;
+  }
+}
+
+/* For who sees little: everything has a thick edge, letters are larger, and
+   nothing is told by its colour alone. After the utilities, which it
+   overrides. */
+[data-theme="contrast"] {
+  --edge: hsl(var(--border));
+  font-size: 114%;
+}
+
+[data-theme="contrast"] .border {
+  border-width: 2px;
+}
+
+[data-theme="contrast"] :is(.text-sm, .text-xs) {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+[data-theme="contrast"] .leading-tight {
+  line-height: 1.25;
+}
+
+[data-theme="contrast"] :is([aria-current="page"], [aria-pressed="true"]),
+[data-theme="contrast"] [aria-selected="true"] {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+[data-theme="contrast"] [role="progressbar"],
+[data-theme="contrast"] .gauge {
+  height: 1rem;
+}
+
+[data-theme="contrast"] :is(.shadow-lg, .shadow-md) {
+  box-shadow: none;
+}
+
+[data-theme="contrast"] .card-lit {
+  background-image: none;
+}
+
+[data-theme="contrast"] .pearl {
+  background: #fff;
+  border-color: #000;
+}
+
+/* What is left to print, as plain as the rest. */
+[data-theme="contrast"] .piece.piece-left {
+  opacity: 1;
 }
