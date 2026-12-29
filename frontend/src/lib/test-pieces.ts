@@ -1,4 +1,6 @@
+import type { PrinterProfile } from "@/lib/api";
 import type { TextKey } from "@/lib/i18n";
+import sliced from "@/lib/sliced-rook.json";
 
 /** The one that Meepearl carries: its file, and the two it comes from. */
 export const ROOK = {
@@ -7,6 +9,38 @@ export const ROOK = {
   makes: "https://www.thingiverse.com/thing:533652",
   licence: "https://creativecommons.org/licenses/by-sa/4.0/",
 };
+
+/** The rook ready to print, with times published for a standard resin. */
+export interface SlicedRook {
+  printer: string;
+  file: string;
+  /** In seconds: of a layer, and of the first ones. */
+  exposure: number;
+  bottom: number;
+}
+
+const slicedFor = new Map<string, SlicedRook>(
+  Object.entries(sliced).map(([profile, told]) => [
+    told.printer,
+    {
+      printer: told.printer,
+      file: `/test-pieces/meepearl-rook-${profile}.${told.ending}`,
+      exposure: told.exposure,
+      bottom: told.bottom_exposure,
+    },
+  ]),
+);
+
+export const slicedRooks = [...slicedFor.values()];
+
+/** The one for this printer: none where no times were found for it. */
+export function slicedRookFor(
+  printer: PrinterProfile | null | undefined,
+): SlicedRook | undefined {
+  return printer
+    ? slicedFor.get(`${printer.brand} ${printer.model}`)
+    : undefined;
+}
 
 export interface TestPiece {
   name: string;

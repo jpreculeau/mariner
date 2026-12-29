@@ -1149,6 +1149,14 @@ export const fr: Record<TextKey, string> = {
   "testPieces.rook.what":
     "Une pièce d'échecs ajourée, avec des parties fines et un escalier à l'intérieur. Elle montre d'un coup d'œil ce que l'imprimante et la résine savent faire ensemble.",
   "testPieces.rook.get": "Télécharger le fichier 3D",
+  "testPieces.sliced.add": "Ajouter à mes fichiers",
+  "testPieces.sliced.what":
+    "Déjà tranchée pour l'imprimante {printer}, pour une résine standard\u00a0: {exposure}\u00a0s par couche, {bottom}\u00a0s pour les premières. Nous ne l'avons pas encore imprimée. Une autre résine peut demander d'autres temps\u00a0: tranchez le fichier 3D avec ceux-là.",
+  "testPieces.sliced.failed": "Le fichier n'a pas pu être récupéré. Réessayez.",
+  "testPieces.sliced.all": "Déjà tranchée, par imprimante",
+  "testPieces.sliced.all.what":
+    "Pour une résine standard, avec les temps publiés pour chaque imprimante. Un fichier ne convient qu'à son imprimante. Nous ne les avons pas encore imprimés.",
+  "testPieces.slice": "Pour votre propre résine",
   "testPieces.rook.by":
     "Faite à partir de la tour de Brad Hill pour son imprimante LittleRP (2014), puis pour le magazine Make: (2015)\u00a0: notre nom à la place des leurs, et une perle en haut.",
   "testPieces.rook.first": "La tour de LittleRP",

@@ -12,7 +12,7 @@ Files: mariner/vendor/pyhap/*
 Copyright: Ivan Kalchev and the authors of HAP-python
 License: Apache-2.0
 
-Files: frontend/public/test-pieces/meepearl-rook.stl
+Files: frontend/public/test-pieces/meepearl-rook*
 Copyright: 2014 Brad Hill (LittleRP)
            2015 Make: magazine, Brad Hill
            2026 the contributors of Meepearl

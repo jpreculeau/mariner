@@ -1,4 +1,5 @@
-meepearl-rook.stl
+meepearl-rook.stl, and the files sliced from it: meepearl-rook-<printer>.ctb and
+.fdg
 
 A test model made from "Make: Rook - 2015 3D Printer Shoot Out Test Models",
 by MAKE, which Brad Hill made for that magazine:
@@ -10,11 +11,12 @@ https://www.thingiverse.com/thing:399545
 
 What was changed: the name MEEPEARL took the place of "Make: ROOK" around the
 foot and that of Make: inside the crown, a pearl was added on the landing, and
-the mesh was made lighter (the rest is within 0.003 mm of what it was).
+the mesh was made lighter (the rest is within 0.003 mm of what it was). The
+other files are the same object, cut in layers of 0.05 mm for each printer.
 
 Licensed, as the one it was made from, under Creative Commons
 Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
 https://creativecommons.org/licenses/by-sa/4.0/
 
-This licence is for that file alone. Meepearl itself is under the MIT
+This licence is for those files alone. Meepearl itself is under the MIT
 licence. Neither Make:, nor LittleRP, nor Brad Hill has a part in it.

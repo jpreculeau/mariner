@@ -1112,6 +1112,14 @@ export const en = {
   "testPieces.rook.what":
     "A chess piece with openings, thin parts and a staircase inside. It shows at a glance what the printer and the resin can do together.",
   "testPieces.rook.get": "Download the 3D file",
+  "testPieces.sliced.add": "Add to my files",
+  "testPieces.sliced.what":
+    "Already sliced for the {printer}, for a standard resin: {exposure} s a layer, {bottom} s for the first ones. We have not printed it yet. Another resin may need other times: slice the 3D file with those.",
+  "testPieces.sliced.failed": "The file could not be fetched. Try again.",
+  "testPieces.sliced.all": "Already sliced, by printer",
+  "testPieces.sliced.all.what":
+    "For a standard resin, with the times published for each printer. A file is good for its own printer only. We have not printed them yet.",
+  "testPieces.slice": "For your own resin",
   "testPieces.rook.by":
     "Made from the rook of Brad Hill for his printer LittleRP (2014), then for Make: magazine (2015): our name in place of theirs, and a pearl on top.",
   "testPieces.rook.first": "The rook of LittleRP",

@@ -400,7 +400,7 @@ Test pieces
 -----------
 
 .. figure:: /_static/screens/test-pieces.en.webp
-   :alt: The page of the test pieces: the rook, with the button Download the 3D file, and the first of the others
+   :alt: The page of the test pieces: the rook, with the buttons Add to my files and Download the 3D file, and the first of the others
    :width: 300px
 
 **Test pieces**, beside **Upload a file** or, on a phone, in the menu ``⋯`` under **All**,
@@ -411,9 +411,28 @@ inside. It was made from the one that Brad Hill drew for his printer LittleRP (2
 for Make: magazine (2015), with our name in place of theirs and a pearl on top, and is under
 the same licence, CC BY-SA.
 
+For some printers, it comes sliced already, in layers of 0.05 mm, with times published for a
+standard resin: the Mars, Mars 2, Mars 2 Pro, Mars 3, Saturn and Saturn S of ELEGOO, the
+Sonic Mighty 4K and Sonic Mini 4K of Phrozen, and the Proxima 6 of Voxelab. Once your printer
+is chosen in the settings:
+
+#. Press **Add to my files**. The page says for which printer it is, and its times.
+#. Print it from the files, as any other. If the resin is made for other times, or the rook
+   comes out wrong, slice the 3D file with the times of that resin instead, as below.
+
+The button is not there for a printer that Meepearl only watches, or reaches in a way that
+takes other files (see :doc:`supported-printers`).
+
+These files have not been printed by the authors of Meepearl yet: only their layers and
+settings were checked. Stay near the printer for the first layers. **Already sliced, by
+printer** has all of them, to download; each is good for its own printer only. The other
+printers have none, as no times for a standard resin were found for them.
+
+**For your own resin**:
+
 #. Press **Download the 3D file**.
 #. Slice it with your slicer, with the settings of your printer and of this resin. Meepearl
-   does not slice, and a file sliced for another resin would tell nothing of yours.
+   does not slice, and a file sliced for another resin tells little of yours.
 #. Send the sliced file to Meepearl, then print it as any other.
 
 **To set the exposure** lists those that say more, from the quickest to the most thorough,

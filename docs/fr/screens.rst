@@ -430,7 +430,7 @@ Pièces de test
 --------------
 
 .. figure:: ../_static/screens/test-pieces.fr.webp
-   :alt: La page des pièces de test : la tour, avec le bouton Télécharger le fichier 3D, et les premières des autres
+   :alt: La page des pièces de test : la tour, avec les boutons Ajouter à mes fichiers et Télécharger le fichier 3D, et les premières des autres
    :width: 300px
 
 **Pièces de test**, à côté d'**Envoyer un fichier** ou, sur un téléphone, dans le menu ``⋯``
@@ -442,10 +442,32 @@ un escalier à l'intérieur. Elle est faite à partir de celle que Brad Hill a d
 pour son imprimante LittleRP (2014), puis pour le magazine Make: (2015), avec notre nom à la
 place des leurs et une perle en haut, et garde la même licence, CC BY-SA.
 
+Pour certaines imprimantes, elle est livrée déjà tranchée, en couches de 0,05 mm, avec des
+temps publiés pour une résine standard : les Mars, Mars 2, Mars 2 Pro, Mars 3, Saturn et
+Saturn S d'ELEGOO, les Sonic Mighty 4K et Sonic Mini 4K de Phrozen, et la Proxima 6 de
+Voxelab. Une fois votre imprimante choisie dans les réglages :
+
+#. Appuyez sur **Ajouter à mes fichiers**. La page dit pour quelle imprimante est le fichier,
+   et ses temps.
+#. Imprimez-le depuis les fichiers, comme n'importe quel autre. Si la résine est faite pour
+   d'autres temps, ou si la tour sort mal, tranchez plutôt le fichier 3D avec les temps de
+   cette résine, comme plus bas.
+
+Le bouton n'apparaît pas pour une imprimante que Meepearl suit seulement, ou qu'il joint d'une
+façon qui demande d'autres fichiers (voir :doc:`supported-printers`).
+
+Les auteurs de Meepearl n'ont pas encore imprimé ces fichiers : seuls leurs couches et leurs
+réglages ont été vérifiés. Restez près de l'imprimante pour les premières couches. **Déjà
+tranchée, par imprimante** les donne tous, à télécharger ; chacun ne convient qu'à son
+imprimante. Les autres imprimantes n'en ont pas, faute d'avoir trouvé des temps pour une
+résine standard.
+
+**Pour votre propre résine** :
+
 #. Appuyez sur **Télécharger le fichier 3D**.
 #. Tranchez-le avec votre trancheur, avec les réglages de votre imprimante et de cette
-   résine. Meepearl ne tranche pas, et un fichier tranché pour une autre résine ne dirait rien
-   de la vôtre.
+   résine. Meepearl ne tranche pas, et un fichier tranché pour une autre résine en dit peu
+   sur la vôtre.
 #. Envoyez le fichier tranché à Meepearl, puis imprimez-le comme n'importe quel autre.
 
 **Pour régler l'exposition** donne celles qui en disent plus, de la plus rapide à la plus
