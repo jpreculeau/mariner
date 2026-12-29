@@ -19,6 +19,7 @@ import Files from "./pages/Files";
 import History from "./pages/History";
 import NotFound from "./pages/NotFound";
 import Settings from "./pages/Settings";
+import TestPieces from "./pages/TestPieces";
 import { AccessProvider } from "@/components/AccessProvider";
 import { Gate } from "@/components/Gate";
 
@@ -29,7 +30,8 @@ import { Gate } from "@/components/Gate";
  */
 function useFocusOnNavigation() {
   // The tabs of the settings are one page: focus stays on the tab.
-  const page = useLocation().pathname.split("/")[1];
+  const { pathname } = useLocation();
+  const page = pathname.startsWith("/settings") ? "/settings" : pathname;
   const shown = useRef(page);
   useEffect(() => {
     if (shown.current === page) return;
@@ -96,6 +98,7 @@ function Page() {
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/files" element={<Files />} />
+          <Route path="/files/test-pieces" element={<TestPieces />} />
           <Route path="/history" element={<History />} />
           <Route path="/settings/:tab?" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

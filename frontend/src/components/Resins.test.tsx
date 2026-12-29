@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Resins, VatResin } from "./Resins";
 import { api, ApiError, type Resins as Held } from "@/lib/api";
@@ -24,7 +25,7 @@ function show(what: ReactElement, held: Held) {
   vi.spyOn(api, "resins").mockResolvedValue(held);
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      {what}
+      <MemoryRouter>{what}</MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -133,6 +134,13 @@ describe("the resins in the settings", () => {
     // Ready for the next one.
     expect(name).toHaveValue("");
     expect(name).toHaveFocus();
+  });
+
+  it("lead to the pieces to try one with", async () => {
+    show(<Resins />, two);
+    expect(
+      await screen.findByRole("link", { name: /Print a test piece/ }),
+    ).toHaveAttribute("href", "/files/test-pieces");
   });
 
   it("are removed, and focus has a place then", async () => {

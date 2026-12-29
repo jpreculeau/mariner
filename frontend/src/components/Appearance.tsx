@@ -10,6 +10,13 @@ import {
 import { fonts, getStoredFontId, chooseFont } from "@/lib/fonts";
 import { chooseGround, groundChosen, grounds } from "@/lib/ground";
 import { languages, useI18n, type TextKey } from "@/lib/i18n";
+import {
+  chooseStandIn,
+  followStandIn,
+  standInChosen,
+  standIns,
+} from "@/lib/stand-in";
+import { StandIn } from "@/components/StandIn";
 import { cn } from "@/lib/utils";
 
 /** A set of choices of which one is made, under its heading. */
@@ -82,6 +89,7 @@ export function Appearance() {
   const { t, lang, setLang } = useI18n();
   // Told with the theme, whose colours go with it.
   const ground = useSyncExternalStore(followTheme, groundChosen);
+  const standIn = useSyncExternalStore(followStandIn, standInChosen);
 
   return (
     <div>
@@ -121,6 +129,18 @@ export function Appearance() {
           )}
         </Choices>
       ))}
+      <Choices heading={t("appearance.standIn")}>
+        {standIns.map((one) => (
+          <Choice
+            key={one}
+            chosen={one === standIn}
+            onChoose={() => chooseStandIn(one)}
+          >
+            <StandIn which={one} reached={1} small className="h-8 shrink-0" />
+            {t(`appearance.standIn.${one}`)}
+          </Choice>
+        ))}
+      </Choices>
       <Choices heading={t("appearance.typeface")}>
         {fonts.map((font) => (
           <Choice

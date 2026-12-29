@@ -352,7 +352,7 @@ Les fichiers
    :width: 300px
 
 .. figure:: ../_static/screens/files-menu.fr.webp
-   :alt: Le menu de la page des fichiers, ouvert : Nouveau dossier et Afficher les fichiers cachés
+   :alt: Le menu de la page des fichiers, ouvert : Pièces de test, Nouveau dossier et Afficher les fichiers cachés
    :width: 300px
 
 La page a pour titre **Fichiers**, avec, dans un dossier, son nom dessous. À côté se trouvent **Envoyer un fichier** et le menu ``⋯`` (**Autres actions**), qui
@@ -385,7 +385,7 @@ visite suivante.
 
 Les dossiers viennent en premier, puis les fichiers. Un dossier affiche son nom et sa
 date ; appuyez dessus pour l'ouvrir, et sur la première ligne, marquée ``..``, pour
-remonter. Un fichier affiche une image de ce qu'il imprime (une icône s'il n'y en a pas
+remonter. Un fichier affiche une image de ce qu'il imprime (une forme grise s'il n'y en a pas
 encore : elles ne sont pas faites pendant une impression), son nom, sa durée d'impression, sa taille et sa date ; la date
 est masquée sur un téléphone. **Non imprimable** signale
 un fichier que l'imprimante ne peut pas imprimer. Un dossier vide affiche **Ce dossier est
@@ -423,6 +423,40 @@ Ne continuez que si l'imprimante est éteinte : si elle imprime le fichier, l'i
 est ratée.
 Une imprimante à qui Meepearl envoie le fichier imprime depuis sa propre mémoire : la page ne demande
 rien.
+
+.. _help-test-pieces:
+
+Pièces de test
+--------------
+
+.. figure:: ../_static/screens/test-pieces.fr.webp
+   :alt: La page des pièces de test : la tour, avec le bouton Télécharger le fichier 3D, et les premières des autres
+   :width: 300px
+
+**Pièces de test**, à côté d'**Envoyer un fichier** ou, sur un téléphone, dans le menu ``⋯``
+sous **Tous**, ouvre une page d'objets faits pour voir si une résine est bien exposée. Imprimez-en un avec une résine que vous n'avez jamais utilisée, ou
+quand des impressions échouent.
+
+**La tour Meepearl** est livrée avec : une pièce d'échecs ajourée, avec des parties fines et
+un escalier à l'intérieur. Elle est faite à partir de celle que Brad Hill a dessinée
+pour son imprimante LittleRP (2014), puis pour le magazine Make: (2015), avec notre nom à la
+place des leurs et une perle en haut, et garde la même licence, CC BY-SA.
+
+#. Appuyez sur **Télécharger le fichier 3D**.
+#. Tranchez-le avec votre trancheur, avec les réglages de votre imprimante et de cette
+   résine. Meepearl ne tranche pas, et un fichier tranché pour une autre résine ne dirait rien
+   de la vôtre.
+#. Envoyez le fichier tranché à Meepearl, puis imprimez-le comme n'importe quel autre.
+
+**Pour régler l'exposition** donne celles qui en disent plus, de la plus rapide à la plus
+complète, chacune avec ce qu'elle vérifie. Meepearl n'en a pas de copie : chaque nom ouvre le
+site de son auteur, où se trouvent le fichier et la façon de le lire. Une façon de s'y prendre :
+
+#. Trouvez l'exposition à peu près avec une pièce qui se lit à l'œil, comme Validation Matrix
+   ou Cones of Calibration.
+#. Affinez-la ensuite avec une pièce qui se mesure, comme Boxes of Calibration.
+#. Changez un seul réglage à la fois, avec la résine à la même température : entre 20 et
+   26 °C, conseille J3D-Tech.
 
 .. _help-file:
 
@@ -785,7 +819,8 @@ changez-la quand vous remplissez la cuve avec une autre, ici ou dans la question
 posée avant de lancer une impression. Chaque impression garde le nom de la résine qui était dans la cuve quand elle a
 fini : il est affiché avec la dernière impression et dans l'historique. Pour donner une
 autre couleur à une résine, ajoutez-la de nouveau sous le même nom. **Retirer** l'enlève
-de la liste ; les impressions faites avec elle gardent son nom.
+de la liste ; les impressions faites avec elle gardent son nom. **Une nouvelle résine ? Imprimez une
+pièce de test.** mène aux `Pièces de test`_.
 
 .. _help-settings-files:
 
@@ -888,6 +923,8 @@ Chaque choix est fait tout de suite, signalé par une coche et gardé par le nav
   choisi est souligné.
 * **Marques** : des couleurs approchantes de celles d'*Elegoo*, *Anycubic*, *Phrozen*,
   *Prusa* et *Formlabs*, sans lien avec ces marques.
+* **Pour un fichier sans image**, ce qui est dessiné à sa place, dans les listes et pendant
+  qu'il s'imprime : **Tour**, tant que vous n'avez rien choisi, ou **Figurine de Meepearl**.
 * **Police de caractères** : *Outfit, Atkinson Hyperlegible* (**Des titres ronds, et un texte
   aux lettres qui ne se confondent pas**), *Atkinson Hyperlegible* (**Des lettres dessinées
   pour ne pas se confondre, titres compris**) ou *OpenDyslexic* (**Des lettres lestées, pour

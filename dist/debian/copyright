@@ -12,6 +12,15 @@ Files: mariner/vendor/pyhap/*
 Copyright: Ivan Kalchev and the authors of HAP-python
 License: Apache-2.0
 
+Files: frontend/public/test-pieces/meepearl-rook.stl
+Copyright: 2014 Brad Hill (LittleRP)
+           2015 Make: magazine, Brad Hill
+           2026 the contributors of Meepearl
+License: CC-BY-SA-4.0
+ This test model, made from "Make: Rook", is licensed under the Creative Commons
+ Attribution-ShareAlike 4.0 International License. The full text is at
+ https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
 License: Apache-2.0
  Licensed under the Apache License, Version 2.0 (the "License"); you may not use
  this file except in compliance with the License. You may obtain a copy of the

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { Figurine } from "@/components/Figurine";
 import { ObjectReached } from "@/components/ObjectReached";
+import { StandIn } from "@/components/StandIn";
 import { Progress } from "@/components/ui/progress";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -40,7 +40,7 @@ export function PrintProgress({ job }: PrintProgressProps) {
   // Some printers say that they print, and no more.
   const known = !job.progressUnknown;
   const pictured = job.fileName !== "" && missing !== job.fileName;
-  // Without a picture of the object, the figurine goes up in its place.
+  // Without a picture of the object, what was chosen for it goes up.
   const stands = !pictured && known;
   const left = known && job.remainingTime > 0 ? job.remainingTime : 0;
 
@@ -86,7 +86,7 @@ export function PrintProgress({ job }: PrintProgressProps) {
       )}
       {stands && (
         <div className="flex h-32 w-full min-w-16 flex-[2_1_0%] items-center justify-center lg:mb-2 lg:h-[min(30vh,16rem)]">
-          <Figurine
+          <StandIn
             reached={progress / 100}
             className="w-full max-w-32 lg:max-w-[min(30vh,16rem)]"
           />

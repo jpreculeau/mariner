@@ -696,6 +696,9 @@ export const fr: Record<TextKey, string> = {
   "appearance.brands": "Marques",
   "appearance.brands.hint":
     "Des couleurs approchantes de ces marques, sans lien avec elles.",
+  "appearance.standIn": "Pour un fichier sans image",
+  "appearance.standIn.tower": "Tour",
+  "appearance.standIn.figurine": "Figurine de Meepearl",
   "appearance.typeface": "Police de caractères",
   "appearance.language": "Langue",
   "font.outfit.hint":
@@ -1073,6 +1076,7 @@ export const fr: Record<TextKey, string> = {
   "resins.title": "Résines",
   "resins.intro":
     "Facultatif. Dites une seule fois quelle résine est dans la cuve\u00a0: chaque impression garde son nom, jusqu'à ce que vous en changiez.",
+  "resins.testPieces": "Une nouvelle résine\u00a0? Imprimez une pièce de test.",
   "resins.inVat": "Résine dans la cuve",
   "resins.notSaid": "Non précisée",
   "resins.last": "Dernière impression avec {name}.",
@@ -1135,6 +1139,44 @@ export const fr: Record<TextKey, string> = {
   "files.newFolder.creating": "Création…",
   "files.newFolder.created": "Dossier créé",
 
+  // Pièces de test
+  "testPieces.open": "Pièces de test",
+  "testPieces.heading": "Pièces de test",
+  "testPieces.back": "Fichiers",
+  "testPieces.intro":
+    "Imprimez-en une avec une résine que vous n'avez jamais utilisée, ou quand des impressions échouent\u00a0: elle montre si l'exposition est bonne.",
+  "testPieces.rook": "La tour Meepearl",
+  "testPieces.rook.what":
+    "Une pièce d'échecs ajourée, avec des parties fines et un escalier à l'intérieur. Elle montre d'un coup d'œil ce que l'imprimante et la résine savent faire ensemble.",
+  "testPieces.rook.get": "Télécharger le fichier 3D",
+  "testPieces.rook.by":
+    "Faite à partir de la tour de Brad Hill pour son imprimante LittleRP (2014), puis pour le magazine Make: (2015)\u00a0: notre nom à la place des leurs, et une perle en haut.",
+  "testPieces.rook.first": "La tour de LittleRP",
+  "testPieces.rook.makes": "Celle de Make:",
+  "testPieces.rook.licence": "Licence CC BY-SA",
+  "testPieces.step.get": "Téléchargez le fichier 3D.",
+  "testPieces.step.slice":
+    "Tranchez-le avec votre trancheur, avec les réglages de votre imprimante et de cette résine.",
+  "testPieces.step.send":
+    "Envoyez le fichier tranché à Meepearl, puis imprimez-le comme n'importe quel autre.",
+  "testPieces.others": "Pour régler l'exposition",
+  "testPieces.others.what":
+    "De la plus rapide à la plus complète. Chacune se télécharge sur le site de son auteur, qui explique comment la lire.",
+  "testPieces.checks.matrix":
+    "L'exposition, à l'œil\u00a0: des motifs qui se bouchent ou qui manquent. Rapide à imprimer.",
+  "testPieces.checks.xpFinder":
+    "L'exposition, à l'œil, avec plusieurs durées essayées en une impression sur certaines imprimantes.",
+  "testPieces.checks.cones":
+    "L'exposition des supports fins\u00a0: certains cônes doivent tenir, d'autres échouer.",
+  "testPieces.checks.boxes":
+    "La solidité et les cotes\u00a0: des pièces qui s'emboîtent, à mesurer au pied à coulisse.",
+  "testPieces.checks.siraya":
+    "Les détails fins d'abord, puis la solidité, avec des parties à mesurer.",
+  "testPieces.checks.town":
+    "Beaucoup de petits détails et de tiges\u00a0: solidité et précision ensemble.",
+  "testPieces.checks.starship":
+    "Solidité et précision ensemble, sur un seul objet.",
+  "testPieces.method": "Comment s'y prendre, par J3D-Tech",
   "file.details.printable": "Détails d'un fichier imprimable",
   "file.details.other": "Détails d'un fichier",
   "file.preview": "Aperçu de l'impression",

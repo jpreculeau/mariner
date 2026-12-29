@@ -675,6 +675,9 @@ export const en = {
   "appearance.brands": "Brands",
   "appearance.brands.hint":
     "Colours close to those of these brands, which have no tie with Meepearl.",
+  "appearance.standIn": "For a file without a picture",
+  "appearance.standIn.tower": "Tower",
+  "appearance.standIn.figurine": "Figurine of Meepearl",
   "appearance.typeface": "Typeface",
   "appearance.language": "Language",
   "font.outfit.hint": "Round titles, and text whose letters cannot be confused",
@@ -1040,6 +1043,7 @@ export const en = {
   "resins.title": "Resins",
   "resins.intro":
     "Optional. Say once which resin is in the vat: each print keeps its name, until you fill the vat with another.",
+  "resins.testPieces": "A new resin? Print a test piece.",
   "resins.inVat": "Resin in the vat",
   "resins.notSaid": "Not said",
   "resins.last": "Last printed with {name}.",
@@ -1097,6 +1101,45 @@ export const en = {
   "files.newFolder.create": "Create",
   "files.newFolder.creating": "Creating…",
   "files.newFolder.created": "Folder created",
+
+  // Test pieces
+  "testPieces.open": "Test pieces",
+  "testPieces.heading": "Test pieces",
+  "testPieces.back": "Files",
+  "testPieces.intro":
+    "Print one with a resin you have not used before, or when prints fail: it shows whether the exposure is right.",
+  "testPieces.rook": "The Meepearl rook",
+  "testPieces.rook.what":
+    "A chess piece with openings, thin parts and a staircase inside. It shows at a glance what the printer and the resin can do together.",
+  "testPieces.rook.get": "Download the 3D file",
+  "testPieces.rook.by":
+    "Made from the rook of Brad Hill for his printer LittleRP (2014), then for Make: magazine (2015): our name in place of theirs, and a pearl on top.",
+  "testPieces.rook.first": "The rook of LittleRP",
+  "testPieces.rook.makes": "The one of Make:",
+  "testPieces.rook.licence": "Licence CC BY-SA",
+  "testPieces.step.get": "Download the 3D file.",
+  "testPieces.step.slice":
+    "Slice it with your slicer, with the settings of your printer and of this resin.",
+  "testPieces.step.send":
+    "Send the sliced file to Meepearl, then print it as any other.",
+  "testPieces.others": "To set the exposure",
+  "testPieces.others.what":
+    "From the quickest to the most thorough. Each is downloaded from the site of who makes it, which says how to read it.",
+  "testPieces.checks.matrix":
+    "Exposure, by eye: patterns that close up or go missing. Quick to print.",
+  "testPieces.checks.xpFinder":
+    "Exposure, by eye, with several times tried in one print on some printers.",
+  "testPieces.checks.cones":
+    "Exposure of thin supports: some cones must hold, others must fail.",
+  "testPieces.checks.boxes":
+    "Strength and size: parts that fit together, measured with a caliper.",
+  "testPieces.checks.siraya":
+    "Fine details first, then strength, with parts to measure.",
+  "testPieces.checks.town":
+    "Many small details and pins: strength and accuracy together.",
+  "testPieces.checks.starship":
+    "Strength and accuracy together, on one object.",
+  "testPieces.method": "How to go about it, by J3D-Tech",
 
   // One file
   "file.details.printable": "Details of a file that can be printed",

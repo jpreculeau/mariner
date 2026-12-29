@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
+import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { api, type Resins as ResinsHeld } from "@/lib/api";
@@ -171,7 +172,10 @@ export function Resins() {
   return (
     <div className="grid gap-4">
       <p className="text-base leading-relaxed text-muted-foreground">
-        {t("resins.intro")}
+        {t("resins.intro")}{" "}
+        <Link to="/files/test-pieces" className="underline underline-offset-4">
+          {t("resins.testPieces")}
+        </Link>
       </p>
       {data.resins.length > 0 && (
         <>

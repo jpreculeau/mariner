@@ -177,7 +177,7 @@ describe("PrintAgain", () => {
     }
   });
 
-  it("puts an icon where there is no picture", async () => {
+  it("puts a shape in grey where there is no picture", async () => {
     vi.spyOn(api, "printedFiles").mockResolvedValue({
       files: [printed("a.ctb")],
     });
@@ -187,7 +187,10 @@ describe("PrintAgain", () => {
     expect(image.getAttribute("src")).toContain("while_printing=0");
     fireEvent.error(image);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("section svg")).not.toBeNull();
+    const shape = container.querySelector("[data-tower]")!;
+    expect(shape.querySelector("[data-reached]")).toHaveStyle({
+      clipPath: "inset(100.0% 0 0 0)",
+    });
   });
 });
 

@@ -4,6 +4,7 @@ import {
   screen,
   fireEvent,
   waitFor,
+  within,
   createEvent,
 } from "@testing-library/react";
 import type { QueryClient } from "@tanstack/react-query";
@@ -52,6 +53,33 @@ describe("App", () => {
     for (const client of made) {
       expect(client.getDefaultOptions().queries?.retry).toBe(shouldRetry);
     }
+  });
+
+  it("opens the test pieces from the files, and goes there", async () => {
+    window.history.pushState({}, "", "/files");
+    await shown();
+    fireEvent.click(await screen.findByRole("link", { name: "Test pieces" }));
+    expect(
+      await screen.findByRole("heading", { name: "Test pieces" }),
+    ).toBeVisible();
+    expect(window.location.pathname).toBe("/files/test-pieces");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(document.getElementById("content")),
+    );
+  });
+
+  it("has them in the menu of the files too, for a phone", async () => {
+    window.history.pushState({}, "", "/files");
+    await shown();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More actions" }),
+    );
+    expect(
+      within(screen.getByRole("dialog", { name: "More actions" })).getByRole(
+        "link",
+        { name: "Test pieces" },
+      ),
+    ).toHaveAttribute("href", "/files/test-pieces");
   });
 
   it("keeps the page when a file is dropped beside any drop zone", async () => {

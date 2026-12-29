@@ -329,7 +329,7 @@ The files
    :width: 300px
 
 .. figure:: /_static/screens/files-menu.en.webp
-   :alt: The menu of the page of the files, open: New folder and Show hidden files
+   :alt: The menu of the page of the files, open: Test pieces, New folder and Show hidden files
    :width: 300px
 
 The page is headed **Files**, with, in a folder, its name under it. Beside it are **Upload a file** and the menu ``⋯`` (**More actions**), which holds what is of use less often. Under
@@ -358,7 +358,7 @@ browser keeps both choices for the next visit.
 
 Folders come first, then files. A folder shows its name and its date; press it
 to open it, and press the first row, marked ``..``, to go up. A file shows a picture of
-what it prints (an icon if there is none yet: they are not made while something is
+what it prints (a shape in grey if there is none yet: they are not made while something is
 printing), its
 name, its print time, its size and its date; the date is left out on a
 phone. **Not printable** marks a file the printer cannot print. A folder
@@ -393,6 +393,38 @@ printing that file, and asks first (**Printer not answering**): **Replace
 anyway** goes on, **Cancel** keeps the file in place. Go on only if the printer
 is switched off: if it is printing the file, the print is ruined.
 A printer Meepearl sends the file to prints from its own memory: the page does not ask.
+
+.. _help-test-pieces:
+
+Test pieces
+-----------
+
+.. figure:: /_static/screens/test-pieces.en.webp
+   :alt: The page of the test pieces: the rook, with the button Download the 3D file, and the first of the others
+   :width: 300px
+
+**Test pieces**, beside **Upload a file** or, on a phone, in the menu ``⋯`` under **All**,
+opens a page of objects made to see whether a resin is well exposed. Print one with a resin you have not used before, or when prints fail.
+
+**The Meepearl rook** comes with it: a chess piece with openings, thin parts and a staircase
+inside. It was made from the one that Brad Hill drew for his printer LittleRP (2014), then
+for Make: magazine (2015), with our name in place of theirs and a pearl on top, and is under
+the same licence, CC BY-SA.
+
+#. Press **Download the 3D file**.
+#. Slice it with your slicer, with the settings of your printer and of this resin. Meepearl
+   does not slice, and a file sliced for another resin would tell nothing of yours.
+#. Send the sliced file to Meepearl, then print it as any other.
+
+**To set the exposure** lists those that say more, from the quickest to the most thorough,
+each with what it checks. Meepearl has no copy of them: each name opens the site of who
+makes it, where the file and the way to read it are. A way to go about it:
+
+#. Find the exposure roughly with one that is read by eye, such as Validation Matrix or Cones
+   of Calibration.
+#. Then refine it with one that is measured, such as Boxes of Calibration.
+#. Change one setting at a time, with the resin at the same temperature: between 20 and
+   26 °C, J3D-Tech advises.
 
 .. _help-file:
 
@@ -730,7 +762,8 @@ the resin** and its **Colour**, and press **Add**. The first one is taken to be 
 or in the question that comes before a print. Each print keeps the name of the resin that was in the
 vat when it ended: it is shown with the last print and in the history. To give a resin
 another colour, add it again under the same name. **Remove** takes one off the list; the
-prints made with it keep its name.
+prints made with it keep its name. **A new resin? Print a test piece.** leads to the
+`Test pieces`_.
 
 .. _help-settings-files:
 
@@ -830,6 +863,8 @@ Each choice is made at once, marked with a check, and kept by the browser.
   is underlined.
 * **Brands**: colours close to those of *Elegoo*, *Anycubic*, *Phrozen*, *Prusa* and
   *Formlabs*, which have no tie with Meepearl.
+* **For a file without a picture**, what is drawn in its place, in the lists and while it
+  prints: **Tower**, which it is until you choose, or **Figurine of Meepearl**.
 * **Typeface**: *Outfit, Atkinson Hyperlegible* (**Round titles, and text whose letters
   cannot be confused**), *Atkinson Hyperlegible* (**Letters drawn to be told apart, in the
   titles too**) or *OpenDyslexic* (**Weighted letters, for dyslexic readers**).

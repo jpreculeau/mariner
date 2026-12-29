@@ -1,3 +1,4 @@
+import { DrawnShape } from "@/components/DrawnShape";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,12 +17,6 @@ export function Figurine({
   className?: string;
 }) {
   const done = Math.min(1, Math.max(0, reached));
-  const file = small ? "figurine-small" : "figurine";
-  const shape = {
-    maskImage: `url(/${file}.svg)`,
-    WebkitMaskImage: `url(/${file}.svg)`,
-    mixBlendMode: "normal" as const,
-  };
   return (
     <span
       className={cn("figurine relative block aspect-square", className)}
@@ -35,18 +30,7 @@ export function Figurine({
         data-pearl
       />
       <span className="absolute inset-x-0 top-[42.5%] h-[48.5%]">
-        {done < 1 && <span className="piece piece-left" style={shape} />}
-        <span
-          className="absolute inset-0"
-          data-reached={done.toFixed(3)}
-          style={
-            done < 1
-              ? { clipPath: `inset(${((1 - done) * 100).toFixed(1)}% 0 0 0)` }
-              : undefined
-          }
-        >
-          <span className="piece" style={shape} />
-        </span>
+        <DrawnShape file={small ? "figurine-small" : "figurine"} done={done} />
       </span>
     </span>
   );

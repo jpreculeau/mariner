@@ -72,6 +72,9 @@ const TABS: Record<string, HelpAt[]> = {
 /** What there is to read about the screen at an address. */
 export function helpHere(pathname: string): HelpAt[] {
   const [, screen, tab] = pathname.split("/");
+  if (screen === "files" && tab === "test-pieces") {
+    return ["screens.help-test-pieces"];
+  }
   if (screen === "files") {
     return [
       "screens.help-files",

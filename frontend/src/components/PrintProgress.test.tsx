@@ -32,22 +32,22 @@ describe("PrintProgress", () => {
     expect(picture).toHaveAttribute("alt", "");
     fireEvent.error(picture);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("[data-pearl]")).not.toBeNull();
+    expect(container.querySelector("[data-tower]")).not.toBeNull();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
 
-  it("puts the figurine where there is no picture, as far as it is printed", () => {
+  it("puts a tower where there is no picture, as far as it is printed", () => {
     const { container, rerender } = render(<PrintProgress job={mockJob} />);
-    const figurine = () => container.querySelector("[data-reached]");
-    expect(container.querySelector("[data-pearl]")).toBeNull();
+    const tower = () => container.querySelector("[data-tower] [data-reached]");
+    expect(container.querySelector("[data-tower]")).toBeNull();
     rerender(<PrintProgress job={{ ...mockJob, fileName: "" }} />);
-    expect(figurine()).toHaveStyle({ clipPath: "inset(60.4% 0 0 0)" });
+    expect(tower()).toHaveStyle({ clipPath: "inset(60.4% 0 0 0)" });
     rerender(
       <PrintProgress
         job={{ ...mockJob, fileName: "", progressUnknown: true }}
       />,
     );
-    expect(figurine()).toBeNull();
+    expect(tower()).toBeNull();
   });
 
   it("puts the figures under the object where the letters are too large", () => {

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { OnlyWatched } from "@/components/OnlyWatched";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { api, ApiError, type FileEntry, type DirectoryEntry } from "@/lib/api";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
 import { More } from "@/components/More";
 import { MoveDialog } from "@/components/MoveDialog";
@@ -34,6 +34,7 @@ import { useUploads } from "@/lib/uploads";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useFocusWithin } from "@/hooks/use-focus-within";
 import {
+  Blocks,
   Folder,
   FileText,
   Clock,
@@ -271,8 +272,22 @@ export default function Files() {
               {t("files.upload")}
             </Button>
           )}
+          {/* In the menu of all the files on a phone, where there is no room. */}
+          <Button asChild variant="secondary" className="hidden sm:inline-flex">
+            <Link to="/files/test-pieces">{t("testPieces.open")}</Link>
+          </Button>
           {view === "all" && (
             <More label={t("common.more")}>
+              <Button
+                asChild
+                variant="ghost"
+                className="justify-start sm:hidden"
+              >
+                <Link to="/files/test-pieces">
+                  <Blocks aria-hidden />
+                  {t("testPieces.open")}
+                </Link>
+              </Button>
               <Button
                 variant="ghost"
                 className="justify-start"

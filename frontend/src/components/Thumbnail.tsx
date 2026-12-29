@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Layers } from "lucide-react";
 import { Piece } from "@/components/Piece";
+import { StandIn } from "@/components/StandIn";
 import { useCutOut } from "@/hooks/use-cut-out";
 import { api, type FileEntry } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /**
  * What a file prints, small, beside its name, which says it to those who do
- * not see it. An icon while the picture cannot be had: Meepearl makes none
+ * not see it. A shape in grey while the picture cannot be had: Meepearl makes none
  * for a list during a print.
  */
 export function Thumbnail({
@@ -31,13 +31,7 @@ export function Thumbnail({
       )}
     >
       {failed === url ? (
-        <Layers
-          className={cn(
-            "text-muted-foreground",
-            large ? "h-10 w-10" : "h-5 w-5",
-          )}
-          aria-hidden
-        />
+        <StandIn small={!large} className={large ? "h-3/5" : "h-8"} />
       ) : looked?.cut ? (
         <Piece cut={looked.cut} />
       ) : (
