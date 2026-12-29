@@ -256,6 +256,25 @@ the changelog, the credits and the license keep it.
 those of the original, and what goes in files of its own.
 
 
+The part of HAP-python that is kept here
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+What speaks to Apple's Home is a part of `HAP-python
+<https://github.com/ikalchev/HAP-python>`_, in ``mariner/vendor/pyhap``, without the
+libraries it asks for and Meepearl has no use for. Its known advisories are
+looked for with those of the libraries, but nothing tells of a new version by itself.
+Nothing is changed there by hand. To take one, with its number in place of
+``6.0.1``::
+
+   $ pip download --no-deps HAP-python==6.0.1
+   $ python dist/take-hap-python.py hap_python-6.0.1-py3-none-any.whl
+
+Then read what changed with ``git diff``, compare what it asks for with
+``pyproject.toml``, run the tests of ``mariner/server/tests/test_homekit.py``, and pair
+a telephone again: some of what Meepearl adds, in
+``mariner/server/homekit_accessory.py``, stands on how HAP-python is made inside.
+
+
 Documentation
 -------------
 

@@ -296,6 +296,28 @@ licence le gardent.
 ceux de l'original, et ce qui va dans des fichiers à part.
 
 
+La partie de HAP-python gardée ici
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Ce qui parle à l'app Maison d'Apple est une partie de `HAP-python
+<https://github.com/ikalchev/HAP-python>`_, dans ``mariner/vendor/pyhap``, sans les
+bibliothèques qu'elle demande et dont Meepearl n'a pas l'usage. Les avis de
+sécurité connus la concernant sont cherchés avec ceux des bibliothèques, mais rien
+n'avertit de lui-même d'une nouvelle version. Rien n'y est modifié à la main. Pour en reprendre
+une, avec son numéro à la place de ``6.0.1`` :
+
+::
+
+   $ pip download --no-deps HAP-python==6.0.1
+   $ python dist/take-hap-python.py hap_python-6.0.1-py3-none-any.whl
+
+Lisez ensuite ce qui a changé avec ``git diff``, comparez ce qu'elle demande avec
+``pyproject.toml``, lancez les essais de ``mariner/server/tests/test_homekit.py``, et
+appairez de nouveau un téléphone : une partie de ce que Meepearl y ajoute, dans
+``mariner/server/homekit_accessory.py``, dépend de la façon dont HAP-python est fait à
+l'intérieur.
+
+
 Documentation
 -------------
 

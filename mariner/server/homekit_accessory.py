@@ -8,10 +8,10 @@ import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from pyhap import hap_protocol, hap_server
-from pyhap.accessory import Accessory
-from pyhap.accessory_driver import AccessoryDriver
-from pyhap.const import CATEGORY_SENSOR
+from mariner.vendor.pyhap import hap_protocol, hap_server
+from mariner.vendor.pyhap.accessory import Accessory
+from mariner.vendor.pyhap.accessory_driver import AccessoryDriver
+from mariner.vendor.pyhap.const import CATEGORY_SENSOR
 
 # It says there who pairs, and whatever a stranger sends it.
 logging.getLogger("pyhap").setLevel(logging.ERROR)

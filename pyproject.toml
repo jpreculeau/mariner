@@ -21,8 +21,13 @@ aiohttp = "^3.14"
 flask = "^3.0"
 flask-caching = "^2.1"
 Flask-WTF = "^1.2"
-# Not where its parts have no wheel: on 32-bit ARM they would be compiled.
-HAP-python = { version = "^6.0", markers = "platform_machine != 'armv6l' and platform_machine != 'armv7l' and platform_machine != 'armv8l'" }
+# These four are for mariner/vendor/pyhap (Apple's Home), with the versions that
+# HAP-python asks for. Not where one has no wheel: on 32-bit ARM it would be
+# compiled.
+chacha20poly1305-reuseable = { version = "*", markers = "platform_machine != 'armv6l' and platform_machine != 'armv7l' and platform_machine != 'armv8l'" }
+cryptography = { version = "*", markers = "platform_machine != 'armv6l' and platform_machine != 'armv7l' and platform_machine != 'armv8l'" }
+h11 = { version = "*", markers = "platform_machine != 'armv6l' and platform_machine != 'armv7l' and platform_machine != 'armv8l'" }
+zeroconf = { version = ">=0.36.2", markers = "platform_machine != 'armv6l' and platform_machine != 'armv7l' and platform_machine != 'armv8l'" }
 paho-mqtt = "^2.1"
 pypng = "^0.0.21"
 pyre-extensions = "^0.0.29"
@@ -48,3 +53,7 @@ pre-commit = "^4.5.1"
 [build-system]
 requires = ["poetry-core==2.4.0"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+# Kept as HAP-python has it (dist/take-hap-python.py).
+extend-exclude = "/mariner/vendor/pyhap/"

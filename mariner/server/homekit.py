@@ -68,7 +68,7 @@ _said: Optional[str] = None
 
 def _can_be() -> bool:
     """Whether what speaks to the telephones is here: not on 32-bit systems."""
-    return importlib.util.find_spec("pyhap") is not None
+    return importlib.util.find_spec("chacha20poly1305_reuseable") is not None
 
 
 def _held() -> Dict[str, Any]:

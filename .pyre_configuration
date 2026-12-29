@@ -16,7 +16,6 @@
     {"site-package": "pyre_extensions"},
     {"site-package": "Crypto"},
     {"site-package": "paho"},
-    {"site-package": "pyhap"},
     {"site-package": "ifaddr"},
     {"site-package": "pyfakefs"},
     {"site-package": "pyexpect"},
@@ -26,6 +25,9 @@
     ".*\/dist\/.*",
     ".*\/docs\/_guide\/.*",
     ".*\/frontend\/.*"
+  ],
+  "ignore_all_errors": [
+    "mariner/vendor/pyhap"
   ],
   "python_version": "3.11",
   "strict": true

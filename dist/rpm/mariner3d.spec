@@ -14,7 +14,8 @@ Name:           mariner3d
 Version:        %{_version}
 Release:        1%{?dist}
 Summary:        Web application for controlling MSLA 3D Printers
-License:        MIT
+# Apache-2.0 for mariner/vendor/pyhap, whose licence goes with it.
+License:        MIT AND Apache-2.0
 URL:            https://github.com/jpreculeau/meepearl
 Source0:        mariner-%{version}.tar.gz
 

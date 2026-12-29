@@ -1,6 +1,7 @@
 import ast
 import json
 import logging
+import re
 from pathlib import Path
 from typing import Iterator, List, Tuple, cast
 from unittest import TestCase
@@ -108,7 +109,8 @@ def _logging_calls() -> Iterator[Tuple[str, ast.Call, ast.expr]]:
     """Every call that says something at WARNING or above, with its pattern."""
     root = Path(mariner.__file__).parent
     for path in sorted(root.rglob("*.py")):
-        if "tests" in path.relative_to(root).parts:
+        # Nor what is not under the logger the notes are taken from.
+        if {"tests", "vendor"} & set(path.relative_to(root).parts):
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not (
@@ -137,6 +139,16 @@ class PatternsAreLiteralTest(TestCase):
     def test_the_code_looks_at_what_it_is_meant_to(self) -> None:
         # Found in numbers, or the test below checks nothing.
         expect(len(list(_logging_calls())) > 100).to_equal(True)
+
+    def test_what_was_not_written_here_is_not_in_the_notes(self) -> None:
+        vendor = Path(mariner.__file__).parent / "vendor"
+        named = {
+            name
+            for path in vendor.rglob("*.py")
+            for name in re.findall(r"getLogger\((.*?)\)", path.read_text())
+        }
+        expect(len(named) > 5).to_equal(True)
+        expect([name for name in named if not name.startswith('"pyhap.')]).to_equal([])
 
     def test_every_message_of_a_warning_or_above_is_a_literal_pattern(self) -> None:
         offenders: List[str] = [

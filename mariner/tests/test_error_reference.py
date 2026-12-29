@@ -99,7 +99,9 @@ BY_THE_PAGE = {"network", "unknown"}
 
 def _sources() -> List[pathlib.Path]:
     return sorted(
-        path for path in (ROOT / "mariner").rglob("*.py") if "tests" not in path.parts
+        path
+        for path in (ROOT / "mariner").rglob("*.py")
+        if not {"tests", "vendor"} & set(path.relative_to(ROOT).parts)
     )
 
 

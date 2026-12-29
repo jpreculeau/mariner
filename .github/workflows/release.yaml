@@ -320,11 +320,23 @@ jobs:
           /tmp/sbom/bin/pip install --quiet cyclonedx-bom==9.0.2
           /tmp/sbom/bin/cyclonedx-py poetry --only main \
             --output-file output/mariner3d-server.cdx.json
+          # HAP-python is kept in the sources, so the lock does not name it.
+          version="$(sed -n 's/^hap-python==\([^ ]*\) .*/\1/p' mariner/vendor/pyhap/TAKEN_FROM)"
+          test -n "$version"
+          jq --arg version "$version" '.components += [{
+              type: "library", name: "hap-python", version: $version,
+              "bom-ref": "hap-python@\($version)",
+              purl: "pkg:pypi/hap-python@\($version)",
+              licenses: [{license: {id: "Apache-2.0"}}],
+              pedigree: {notes: "In part, and changed: see mariner/vendor/pyhap."}
+            }]' output/mariner3d-server.cdx.json > /tmp/server.json
+          mv /tmp/server.json output/mariner3d-server.cdx.json
           # Not `npm sbom`, which leaves React out.
           (cd frontend && npx --yes @cyclonedx/cyclonedx-npm@7.0.1 \
             --package-lock-only --omit dev \
             --output-file ../output/mariner3d-page.cdx.json)
           grep --quiet '"name": "flask"' output/mariner3d-server.cdx.json
+          grep --quiet '"name": "hap-python"' output/mariner3d-server.cdx.json
           grep --quiet '"name": "react"' output/mariner3d-page.cdx.json
 
       - name: Upload the lists

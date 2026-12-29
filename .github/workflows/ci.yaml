@@ -72,6 +72,9 @@ jobs:
           test -d "$site"
           test -n "$(ls "$site")"
           pip-audit --path "$site"
+      # Kept in the sources, so not among those.
+      - name: Audit the part of HAP-python that is kept here
+        run: pip-audit --no-deps --disable-pip -r mariner/vendor/pyhap/TAKEN_FROM
 
   frontend-build:
     runs-on: ubuntu-latest

@@ -13,7 +13,6 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from pyexpect import expect
-from pyhap import hap_handler
 
 from mariner.printer import PrinterState
 from mariner.server import home_assistant, homekit, how_it_goes, state
@@ -21,6 +20,7 @@ from mariner.server.app import app
 from mariner.server.home_assistant import Event
 from mariner.server.tests.broker import until
 from mariner.tests.logs import expect_warnings, messages
+from mariner.vendor.pyhap import hap_handler, util
 
 
 def _free_port() -> int:
@@ -55,6 +55,21 @@ class HomeKitTest(TestCase):
         ):
             self.enterContext(replaced)
         self.client = app.test_client()
+
+    def test_json_is_as_the_telephones_expect_it(self) -> None:
+        said = {"b": "é", "a": [1, True, None]}
+        expect(util.to_hap_json(said)).to_equal('{"b":"é","a":[1,true,null]}'.encode())
+        expect(util.to_sorted_hap_json(said)).to_equal(
+            '{"a":[1,true,null],"b":"é"}'.encode()
+        )
+        expect(util.from_hap_json(util.to_hap_json(said))).to_equal(said)
+        for refused in (b'"\\ud800"', b'"\xed\xa0\x80"', b"NaN", b"1e999", b"{"):
+            with self.subTest(refused=refused), self.assertRaises(ValueError):
+                util.from_hap_json(refused)
+
+    def test_what_is_known_to_write_past_its_memory_is_not_installed(self) -> None:
+        lock = Path(__file__).parents[3] / "poetry.lock"
+        expect('name = "orjson"' in lock.read_text()).to_equal(False)
 
     def _save(self, enabled: bool) -> Any:
         answer = self.client.post(
@@ -181,7 +196,8 @@ class HomeKitTest(TestCase):
     def test_a_start_that_fails_half_way_frees_the_port(self) -> None:
         self._save(True)
         with patch(
-            "pyhap.accessory_driver.AsyncZeroconf", side_effect=OSError("no network")
+            "mariner.vendor.pyhap.accessory_driver.AsyncZeroconf",
+            side_effect=OSError("no network"),
         ):
             for _ in range(2):
                 with self.assertRaisesRegex(OSError, "no network"):
@@ -271,11 +287,16 @@ class HomeKitTest(TestCase):
         self._save(True)
         self._run()
         until(lambda: self._shown()["code"])
+        noted: List[logging.LogRecord] = []
+        handler = logging.Handler()
+        handler.emit = noted.append  # type: ignore[method-assign]
+        logging.getLogger().addHandler(handler)
+        self.addCleanup(logging.getLogger().removeHandler, handler)
         there = homekit._driver.http_server.connections
         many = b"GET /x HTTP/1.1\r\nHost: a\r\n\r\n" * 5000
         no_address = b"GET //[ HTTP/1.1\r\nHost: a\r\n\r\n"
         with self.assertNoLogs("asyncio"), patch(
-            "pyhap.hap_handler.HAPServerHandler.dispatch",
+            "mariner.vendor.pyhap.hap_handler.HAPServerHandler.dispatch",
             autospec=True,
             side_effect=hap_handler.HAPServerHandler.dispatch,
         ) as answers:
@@ -296,6 +317,7 @@ class HomeKitTest(TestCase):
                 until(lambda: not there)
                 # None of the others: who pairs waits for each answer.
                 expect(answers.call_count - before <= 1).to_equal(True)
+        expect([one.name for one in noted if one.name.startswith("pyhap")]).to_equal([])
 
     def _is_shut_after_answers(self, one: socket.socket) -> None:
         try:
@@ -413,7 +435,7 @@ class HomeKitTest(TestCase):
             async def async_close(self) -> None:
                 closed.append(True)
 
-        with patch("pyhap.accessory_driver.AsyncZeroconf", Zeroconf):
+        with patch("mariner.vendor.pyhap.accessory_driver.AsyncZeroconf", Zeroconf):
             with self.assertRaisesRegex(OSError, "no network"):
                 homekit._once()
         expect(closed).to_equal([True])
