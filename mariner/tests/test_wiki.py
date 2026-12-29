@@ -26,7 +26,12 @@ TITLES = {
 BODY = """<main data-guide="files">
 <p><a class="reference internal" href="https.html#warning">a</a>
 <a href="#again">b</a> <a href="https://example.com/x.html">c</a>
-<img alt="d" src="../images/home.png" /></p>
+<img alt="d" src="../images/home.png" style="width: 300px;" /></p>
+<h2><a class="toc-backref" href="#id1" role="doc-backlink">f <code>g</code></a></h2>
+<table class="docutils" id="id2">
+<caption><span class="caption-text">h</span></caption>
+<tbody></tbody>
+</table>
 <div class="highlight-console notranslate"><div class="highlight"><pre>$ ls
 
 $ cd</pre></div>
@@ -105,6 +110,20 @@ class WikiTest(TestCase):
         expect('<pre class="console">$ ls\n\n$ cd</pre>' in text).to_equal(True)
         note = "<blockquote><p><strong>Note</strong></p>\n<p>e</p>\n</blockquote>"
         expect(note in text).to_equal(True)
+
+    def test_a_picture_keeps_its_width(self) -> None:
+        # GitHub drops the style of a picture and keeps its width.
+        text = self.text("Home")
+        expect('home.png" width="300" />' in text).to_equal(True)
+        expect("style=" in text).to_equal(False)
+
+    def test_a_title_is_not_a_link(self) -> None:
+        expect("<h2>f <code>g</code></h2>" in self.text("Home")).to_equal(True)
+
+    def test_the_words_of_a_table_come_before_it(self) -> None:
+        # Within the table, pandoc writes its name for the guide beside them.
+        table = "<p><strong>h</strong></p>\n<table>\n<tbody></tbody>\n</table>"
+        expect(table in self.text("Home")).to_equal(True)
 
     def test_the_side_lists_every_page_in_the_order_of_the_guide(self) -> None:
         listed = [
