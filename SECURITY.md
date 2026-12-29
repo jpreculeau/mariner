@@ -15,8 +15,8 @@ weeks, and to be told what comes of it. Once it is fixed, the flaw is told in an
 
 ## Which versions are fixed
 
-The latest one, and no other: update to it. Mariner and Mariner 2, which Meepearl
-continues, are other projects.
+The latest one, and no other: update to it. Mariner and Mariner 2, on which
+Meepearl was built, are other projects.
 
 ## What is known and meant
 

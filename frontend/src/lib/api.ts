@@ -187,6 +187,18 @@ export interface FileDetailsResponse {
   /** Whether its print is paused to see that it holds, unless told
    * otherwise; null where that cannot be done. */
   adhesion_check: boolean | null;
+  /** How high the printer goes, where the file is taller than that. */
+  too_tall_mm: number | null;
+  inside: FileInside;
+}
+
+/** What was found going through a file. Not all damage is. */
+export interface FileInside {
+  /** Not yet: it is not gone through while something prints. */
+  done: boolean;
+  found: "damaged" | "empty_layer" | null;
+  /** The first is 1. Null where it is not known. */
+  layer: number | null;
 }
 
 export interface Misfit {
@@ -1255,6 +1267,16 @@ export interface Updates {
   version: string | null;
 }
 
+/** Parts of a backup of which something, left out of it, is to be typed. */
+export type ToTypeAgain =
+  "settings" | "home_assistant" | "mqtt" | "robots" | "cameras";
+
+export interface Restored {
+  to_type_again: ToTypeAgain[];
+  /** Whether Meepearl starts again by itself: else, by hand. */
+  restarts: boolean;
+}
+
 export const api = {
   async authState(): Promise<AuthState> {
     const answer = await apiFetch<AuthState>("/api/auth/state");
@@ -1634,6 +1656,20 @@ export const api = {
 
   async restart(): Promise<void> {
     await post("/api/restart");
+  },
+
+  /** All that is set, but what is secret, as a file. */
+  async backup(): Promise<Blob> {
+    return (await answerTo("/api/backup")).blob();
+  },
+
+  /** Put back what a file made by `backup` holds: all of it, or nothing. */
+  async restore(backup: string): Promise<Restored> {
+    return apiFetch<Restored>("/api/backup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: backup,
+    });
   },
 
   async printStatus(): Promise<PrintStatusResponse> {

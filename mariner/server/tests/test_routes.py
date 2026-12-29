@@ -47,6 +47,7 @@ FOR_SLICERS: FrozenSet[str] = frozenset("""
 
 # Signed in, and on the local network.
 SIGNED_IN_AT_HOME: FrozenSet[str] = frozenset("""
+    /api/backup
     /api/cameras/settings
     /api/cameras/settings/remove
     /api/cameras/settings/timelapse

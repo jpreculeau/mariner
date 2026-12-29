@@ -18,6 +18,10 @@ What you are told
 
 A message is sent when there is something to do, and when a print that waited begins:
 
+- a file that arrived is to be looked at before it is printed: it cannot be
+  read, it is for another printer, it is too tall or takes more resin than the
+  vat holds, part of it is damaged, or a layer has nothing on it (see
+  :ref:`help-file`). Once for each arrival;
 - a print is finished, and can be taken off the plate;
 - a print that was set for later, or that waited for the right temperature or for the
   resin to be stirred, has begun;
@@ -406,6 +410,8 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
      - When
    * - ``file_received``
      - A file arrived, from the page or a slicer.
+   * - ``file_to_see``
+     - A file that arrived is to be looked at before it is printed. Once for each arrival. See :ref:`help-file`.
    * - ``print_started``
      - A print began, wherever it was started from.
    * - ``print_launched``

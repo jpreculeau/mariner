@@ -68,6 +68,16 @@ def _kept() -> Dict[str, Any]:
         return _usual()
 
 
+def saved() -> Dict[str, Any]:
+    return _kept()
+
+
+def restored(given: Any) -> Dict[str, Any]:
+    """What to keep of what ``saved`` gave. A camera that is no longer there
+    takes no picture."""
+    return _checked(given)
+
+
 def _usual() -> Dict[str, Any]:
     return {"camera": None, "secs": USUAL_SECS}
 

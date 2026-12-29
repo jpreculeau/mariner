@@ -11,7 +11,7 @@ import logging
 import os
 import signal
 import threading
-from typing import Any, Dict, List, Mapping
+from typing import Any, Dict, List, Mapping, Tuple
 
 from flask import Blueprint, Response, jsonify, make_response, request
 
@@ -190,6 +190,36 @@ def change(given: Any) -> Dict[str, Any]:
         with state.keeping():
             state.write(_KEPT_AS, json.dumps(held, sort_keys=True).encode("utf-8"))
         return current()
+
+
+def saved() -> Dict[str, Any]:
+    """What a backup holds of this: all but the password of the printer."""
+    held = {name: value for name, value in _kept().items() if value is not None}
+    link = dict(held.get("printer_link") or {})
+    if link:
+        link["password_set"] = bool(link.pop("password", ""))
+        held["printer_link"] = link
+    return held
+
+
+def restored(given: Any) -> Tuple[Dict[str, Any], bool]:
+    """What to keep of what ``saved`` gave, and whether a password is to be
+    typed again: the one that is kept stays for the same printer."""
+    had_one = False
+    if isinstance(link := given.get("printer_link"), dict):
+        had_one = link.get("password_set", False)
+        if not isinstance(had_one, bool):
+            raise NotASetting("password_set is true or false")
+        # Never one that a file brings.
+        without = ("password", "password_set")
+        link = {name: value for name, value in link.items() if name not in without}
+        given = {**given, "printer_link": link}
+    held = {name: value for name, value in _checked(given).items() if value is not None}
+    to, now = held.get("printer_link"), _kept().get("printer_link")
+    if to and now and now.get("password"):
+        if (to["kind"], to["address"]) == (now["kind"], now["address"]):
+            return {**held, "printer_link": now}, False
+    return held, had_one
 
 
 # What Meepearl was started with, of the settings read at start.

@@ -19,6 +19,10 @@ Ce qui vous est annoncé
 Un message est envoyé quand il y a quelque chose à faire, et quand une impression qui
 attendait commence :
 
+- un fichier reçu est à regarder avant de l'imprimer : il ne peut pas être lu,
+  il est prévu pour une autre imprimante, il est trop haut ou demande plus de
+  résine que la cuve n'en contient, une partie est abîmée, ou une couche ne
+  porte rien (voir :ref:`help-file`). Une fois par arrivée ;
 - une impression est terminée, et peut être retirée du plateau ;
 - une impression programmée, ou qui attendait la bonne température ou que la résine soit
   remuée, a commencé ;
@@ -422,6 +426,8 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
      - Quand
    * - ``file_received``
      - Un fichier est arrivé, depuis la page ou un trancheur.
+   * - ``file_to_see``
+     - Un fichier reçu est à regarder avant de l'imprimer. Une fois par arrivée. Voir :ref:`help-file`.
    * - ``print_started``
      - Une impression a commencé, d'où qu'elle ait été lancée.
    * - ``print_launched``

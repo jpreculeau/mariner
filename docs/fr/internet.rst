@@ -38,6 +38,9 @@ Ce qui est réservé au réseau local
   ``[internet]`` l'autorise.
 - **Le rapport de diagnostic** (``/api/diagnostics``), même une fois connecté : il
   dit ce que sont l'imprimante et l'ordinateur.
+- **Sauvegarder les réglages et les remettre en place** (``/api/backup``), même
+  une fois connecté : le fichier dit des noms, des adresses et l'historique des
+  impressions (voir :ref:`Sauvegarder les réglages et les remettre en place`).
 - **Le lien avec Home Assistant** (``/api/home_assistant``), même une fois connecté :
   il fait parler Meepearl à un autre ordinateur. Le chauffage et la ventilation qui y sont
   configurés se commandent depuis la page d'accueil pour qui est connecté, depuis

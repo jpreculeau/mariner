@@ -1220,6 +1220,8 @@ class MarinerServerTest(TestCase):
                 "misfit": None,
                 "fits": False,
                 "vat_ml": None,
+                "too_tall_mm": None,
+                "inside": {"done": False, "found": None, "layer": None},
                 "adhesion_check": False,
                 "prints": None,
             }
@@ -1280,6 +1282,8 @@ class MarinerServerTest(TestCase):
                 "misfit": None,
                 "fits": False,
                 "vat_ml": None,
+                "too_tall_mm": None,
+                "inside": {"done": False, "found": None, "layer": None},
                 "adhesion_check": False,
                 "prints": None,
             }

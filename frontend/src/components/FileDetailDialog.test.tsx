@@ -88,6 +88,8 @@ const plain = {
   vat_ml: null,
   adhesion_check: null,
   prints: null,
+  too_tall_mm: null,
+  inside: { done: true, found: null, layer: null },
 };
 
 describe("FileDetailDialog", () => {

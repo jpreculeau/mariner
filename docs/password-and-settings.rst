@@ -743,6 +743,90 @@ command. The package makes the folder and ships no file in it, so an upgrade
 of the package never asks about these files; removing the package leaves the
 ones you added, for you to delete.
 
+Saving the settings and putting them back
+-----------------------------------------
+
+What was set from the page can be saved in one file and put back later: on
+another card, or after a mistake. Both are done in **Settings**, **Computer**,
+under **Backup of the settings**, by who is signed in, from the local network alone.
+**Save the settings** gives a file named like ``meepearl-2026-12-29.json``. To put it
+back, press **Put back a backup** and choose that file.
+
+What is in the file
+~~~~~~~~~~~~~~~~~~~
+
+- the settings changed from the page: the name and the model of the printer,
+  how Meepearl reaches it, without its password, and the boxes you ticked;
+- the printer models you added;
+- your resins, and which one is in the vat;
+- upkeep: when a part was changed, after how much to be reminded, and how long
+  the fan was on;
+- the link to Home Assistant, without its token;
+- the link to MQTT, without its password;
+- the robots, without their keys;
+- the cameras, and the settings of the timelapse;
+- the history of prints, how often each file was printed, and the counts of what
+  wears. A print that is not over is not in it, nor are the oldest ones when there
+  are too many for one file. None of this is in the file when
+  the history is not kept, or is kept in another place (``[sdcp]
+  history_enabled`` and ``history_path``, see :doc:`configuration`).
+
+What is never in it
+~~~~~~~~~~~~~~~~~~~
+
+- the password of the page, the access keys, the one-time code and the key that
+  signs who is signed in;
+- the token of Home Assistant, the password of MQTT, the keys of the robots and
+  the password of the printer;
+- what pairs an iPhone in Apple's Home: on a new card, show the printer in Home
+  and pair it again;
+- the journal of sign-ins;
+- ``config.toml`` and the other files of ``/etc/mariner``;
+- the files to print and the timelapse videos;
+- the appearance of the page, which each browser keeps for itself.
+
+What putting it back does
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Each part that is in the file takes the place of what is there. It is not added
+to it: the history of prints is replaced too, and the timelapse videos of prints
+that are not in it are deleted. It is all or nothing: when the file is refused,
+nothing is changed.
+
+A password, token or key that is already here stays, when it still goes with
+what is put back: the same address, for instance. Otherwise the page says what
+is to be typed again:
+
+- the password of the printer, for a printer reached over the network;
+- the token of Home Assistant: the link is off until you type it;
+- the password of MQTT: the link is off until you type it;
+- the key of a robot: it is no longer called after a print until you choose it
+  again;
+- a camera whose address held something after ``?`` that may be a password. It
+  is left out, and is to be set up again.
+
+Installed as a service, Meepearl then stops and is started again by itself.
+Run by hand or in a container, restart it the way it was started.
+
+When it is refused
+~~~~~~~~~~~~~~~~~~
+
+Putting back waits until nothing is going on. It is refused while a print is
+under way or waits, while a file is being sent to the printer, while the plate
+moves, the heater is on or a robot is at work, and while Meepearl is being
+updated. A printer that does not answer does not stop it, unless it was printing
+when it was last heard of.
+
+A file is also refused when it is not a backup of Meepearl, when it is larger
+than 500 kB, when a part of it cannot be used, or when a newer Meepearl made it:
+update this one first.
+
+.. warning::
+
+   Keep the file safe. It holds no password, token nor key of those listed
+   above, but it tells names, addresses and the history of your prints. What an
+   address holds before a ``?`` is kept as written.
+
 Where this is kept
 ------------------
 
@@ -819,7 +903,9 @@ resets everything they clear). The folder Meepearl reads holds:
 - ``update-answer``: what Meepearl last answered to the service that installs
   updates.
 
-Keep this directory when you move an installation; in Docker it is a volume.
+Keep this directory when you move an installation; in Docker it is a volume. To
+carry only what was set from the page to another card, see
+`Saving the settings and putting them back`_.
 
 A copy of this directory is a way in: with ``session.key`` a session can be
 made without knowing the password. Keep backups and images of the card where

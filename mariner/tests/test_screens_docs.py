@@ -266,7 +266,7 @@ class ScreensDocumentationTest(TestCase):
 
     def test_every_section_of_the_settings_is_a_heading_of_its_part(self) -> None:
         sections = settings_sections()
-        expect(len(sections)).to_equal(19)
+        expect(len(sections)).to_equal(20)
         part = section_of_the_settings()
         for title in sections:
             expect((title, f"\nSettings: {title}\n~~" in part)).to_equal((title, True))
@@ -300,7 +300,7 @@ class ScreensDocumentationTest(TestCase):
         self,
     ) -> None:
         sections = settings_sections("fr")
-        expect(len(sections)).to_equal(19)
+        expect(len(sections)).to_equal(20)
         part = section_of_the_settings(FR_PAGE, "La page Réglages", "Page suivante")
         for title in sections:
             expect((title, f"\nRéglages\u00a0: {title}\n~~" in part)).to_equal(

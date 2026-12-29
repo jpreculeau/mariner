@@ -293,7 +293,7 @@ describe("Settings", () => {
       Access: ["Password", "Access keys", "One-time code", "Recent sign-ins"],
       Appearance: ["Appearance"],
       // What is done there, before the long list.
-      Computer: ["Computer", "Diagnostics"],
+      Computer: ["Computer", "Backup of the settings", "Diagnostics"],
     });
   });
 

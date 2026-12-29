@@ -7,6 +7,7 @@ anyone. Some of what it does is then kept for the local network:
   them is answered on the local network alone;
 - stopping or restarting the computer, unless the owner allows it;
 - the diagnostic report, which says what the printer and the computer are;
+- the backup of the settings, and putting them back;
 - the link to Home Assistant and the setting up of cameras, which have
   Meepearl speak to another device.
 
@@ -38,6 +39,7 @@ LOCAL: Tuple[_Network, ...] = local_networks.LOCAL
 _FOR_SLICERS: str = origin.SLICER_PREFIX.rstrip("/")
 _HOST_COMMANDS = "/api/host/"
 _DIAGNOSTICS = "/api/diagnostics"
+_BACKUP = "/api/backup"
 _HOME_ASSISTANT = "/api/home_assistant"
 _CAMERAS = "/api/cameras/settings"
 _MQTT = "/api/mqtt"
@@ -152,6 +154,8 @@ def refusal(path: str, address: object) -> Optional[Dict[str, str]]:
     """What is answered to a request for *path* from *address*, if refused."""
     if path == _DIAGNOSTICS:
         return None if is_local(address) else local_only("The diagnostic report")
+    if path == _BACKUP:
+        return None if is_local(address) else local_only("The backup of the settings")
     if path == _HOME_ASSISTANT or path.startswith(_HOME_ASSISTANT + "/"):
         return None if is_local(address) else local_only("The link to Home Assistant")
     if path == _MQTT or path.startswith(_MQTT + "/"):

@@ -814,6 +814,96 @@ démarrage, sur une ligne qui commence par « Configuration: »
 mise à jour du paquet ne pose jamais de question sur ces fichiers ; désinstaller
 le paquet laisse ceux que vous avez ajoutés, à vous de les supprimer.
 
+Sauvegarder les réglages et les remettre en place
+-------------------------------------------------
+
+Ce qui a été réglé depuis la page peut être sauvegardé dans un seul fichier,
+puis remis plus tard : sur une autre carte, ou après une erreur. Les deux se
+font dans **Réglages**, **Ordinateur**, sous **Sauvegarde des réglages**, par qui est
+connecté, depuis le réseau local seulement. **Sauvegarder les réglages** donne un fichier nommé
+comme ``meepearl-2026-12-29.json``. Pour le remettre, appuyez sur
+**Remettre une sauvegarde** et choisissez ce fichier.
+
+Ce que contient le fichier
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- les réglages changés depuis la page : le nom et le modèle de l'imprimante, la
+  façon dont Meepearl la joint, sans son mot de passe, et les cases que vous
+  avez cochées ;
+- les modèles d'imprimante que vous avez ajoutés ;
+- vos résines, et celle qui est dans la cuve ;
+- l'entretien : quand une pièce a été changée, au bout de combien vous le
+  rappeler, et combien de temps la ventilation a tourné ;
+- le lien avec Home Assistant, sans son jeton ;
+- le lien avec MQTT, sans son mot de passe ;
+- les robots, sans leurs clés ;
+- les caméras, et les réglages du timelapse ;
+- l'historique des impressions, combien de fois chaque fichier a été imprimé, et
+  les compteurs d'usure. Une impression qui n'est pas finie n'y est pas, ni les
+  plus anciennes quand il y en a trop pour un seul fichier. Rien de tout cela n'est dans le fichier quand l'historique n'est pas gardé, ou l'est à
+  un autre endroit (``[sdcp] history_enabled`` et ``history_path``, voir
+  :doc:`configuration`).
+
+Ce qui n'y est jamais
+~~~~~~~~~~~~~~~~~~~~~
+
+- le mot de passe de la page, les clés d'accès, le code à usage unique et la clé
+  qui signe qui est connecté ;
+- le jeton de Home Assistant, le mot de passe de MQTT, les clés des robots et le
+  mot de passe de l'imprimante ;
+- ce qui jumelle un iPhone dans l'application Maison d'Apple : sur une nouvelle
+  carte, montrez l'imprimante dans Maison et jumelez-la de nouveau ;
+- le journal des connexions ;
+- ``config.toml`` et les autres fichiers de ``/etc/mariner`` ;
+- les fichiers à imprimer et les vidéos de timelapse ;
+- l'apparence de la page, que chaque navigateur garde pour lui.
+
+Ce que fait la remise en place
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Chaque partie présente dans le fichier prend la place de ce qui est là. Elle ne
+s'y ajoute pas : l'historique des impressions est remplacé lui aussi, et les
+vidéos de timelapse des impressions qui n'y sont pas sont supprimées. C'est tout
+ou rien : quand le fichier est refusé, rien n'est changé.
+
+Un mot de passe, un jeton ou une clé déjà présents ici restent, quand ils vont
+encore avec ce qui est remis : la même adresse, par exemple. Sinon, la page dit
+ce qui est à saisir de nouveau :
+
+- le mot de passe de l'imprimante, pour une imprimante jointe par le réseau ;
+- le jeton de Home Assistant : le lien est coupé tant que vous ne l'avez pas
+  saisi ;
+- le mot de passe de MQTT : le lien est coupé tant que vous ne l'avez pas
+  saisi ;
+- la clé d'un robot : il n'est plus appelé après une impression tant que vous ne
+  l'avez pas choisi à nouveau ;
+- une caméra dont l'adresse portait après ``?`` quelque chose qui peut être un
+  mot de passe. Elle est laissée de côté, et est à régler de nouveau.
+
+Installé comme service, Meepearl s'arrête ensuite et est relancé tout seul.
+Lancé à la main ou dans un conteneur, relancez-le comme il a été lancé.
+
+Quand elle est refusée
+~~~~~~~~~~~~~~~~~~~~~~
+
+La remise en place attend que rien ne soit en cours. Elle est refusée pendant
+qu'une impression est en cours ou attend, qu'un fichier est envoyé à
+l'imprimante, que le plateau bouge, que le chauffage est allumé ou qu'un robot
+travaille, et pendant une mise à jour de Meepearl. Une imprimante qui ne répond
+pas ne l'empêche pas, sauf si elle imprimait la dernière fois qu'elle a donné de
+ses nouvelles.
+
+Un fichier est aussi refusé quand ce n'est pas une sauvegarde de Meepearl, quand
+il dépasse 500 ko, quand une de ses parties ne peut pas être reprise, ou quand un
+Meepearl plus récent l'a écrit : mettez d'abord celui-ci à jour.
+
+.. warning::
+
+   Gardez le fichier en lieu sûr. Il ne contient ni mot de passe, ni jeton, ni
+   clé parmi ceux cités plus haut, mais il dit des noms, des adresses et
+   l'historique de vos impressions. Ce qu'une adresse porte avant un ``?`` est
+   gardé tel quel.
+
 Où cela est gardé
 -----------------
 
@@ -896,6 +986,8 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 
 Gardez ce dossier quand vous déplacez une installation ; dans Docker, c'est un
 volume.
+Pour ne porter sur une autre carte que ce qui a été réglé depuis la page, voir
+`Sauvegarder les réglages et les remettre en place`_.
 
 Une copie de ce dossier est une porte d'entrée : avec ``session.key``, une
 session peut être fabriquée sans connaître le mot de passe. Gardez les

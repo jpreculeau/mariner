@@ -498,6 +498,22 @@ If the model chosen says how much resin its vat holds and the print takes more,
 the window says so: the vat will need topping up along the way. The print can be
 started as usual.
 
+.. _help-file-check:
+
+A file is also looked over when it arrives, from the page or a slicer. The window
+says when it is taller than the printer goes, where the size of the printer is
+known. Then Meepearl goes through the file itself, while nothing prints: it looks
+for a part that was never written, for a layer that does not hold together and for
+a layer with nothing on it between two others. It reads 16 layers from end to end,
+spread from the first to the last, and each layer that takes next to no room. Of
+an ``.sl1`` file, every part is checked for damage, but a layer with nothing on it
+is not looked for. Of a ``.cbddlp``, ``.fdg`` or ``.photon`` file, and of an
+encrypted ``.ctb`` whose layers cannot be read, only the parts never written are
+looked for. Not all damage is found: a file of which nothing is said may still be
+bad. Nothing is refused, and you decide. What was found is not kept when Meepearl
+stops: it goes through the file again when you open it. With Home Assistant, a
+message can tell you that a file is to be looked at: see :doc:`home-assistant`.
+
 **Delete** asks first: **Delete this file?** The file is deleted for good.
 **Delete the file** does it, and the page says **benchy.ctb deleted**;
 **Cancel** keeps it. A file being printed is refused. If the printer does not
@@ -932,6 +948,16 @@ Neither can be done while Meepearl is being updated. From the Internet, there ar
 buttons, and the page says **The computer is shut down or restarted from the local network
 alone.**, unless ``host_commands`` is turned on in the configuration file
 (:doc:`internet`).
+
+.. _help-settings-backup:
+
+Settings: Backup of the settings
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In the tab **Computer**. **Save the settings** saves what was set from the page in one
+file, and **Put back a backup** puts it back. No password, token nor key is in it. It
+is for the local network alone. See
+:ref:`Saving the settings and putting them back`.
 
 .. _help-settings-diagnostics:
 

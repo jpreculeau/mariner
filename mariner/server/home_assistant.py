@@ -63,6 +63,8 @@ class Event(Enum):
     """What happens, under the name the script is given."""
 
     FILE_RECEIVED = "file_received"
+    # Something may be wrong with it: see ``arrival``.
+    FILE_TO_SEE = "file_to_see"
     PRINT_STARTED = "print_started"
     # After waiting to be warm, or for its time: see ``waiting``.
     PRINT_LAUNCHED = "print_launched"
@@ -82,6 +84,8 @@ class Event(Enum):
 # Only what asks somebody to do something is notified; {} is the file.
 _MESSAGES: Dict[str, Dict[Event, str]] = {
     "en": {
+        Event.FILE_TO_SEE: "a file that arrived is to be looked at before it is "
+        "printed, {}. Meepearl says why.",
         Event.PRINT_LAUNCHED: "the print that waited has begun, {}.",
         Event.PRINT_NOT_LAUNCHED: "a print was not started, {}. Meepearl says why.",
         Event.PRINT_FINISHED: "print finished, {}. It can be taken off the plate.",
@@ -99,6 +103,8 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "printer, or does not say that it did, {}. Go and see it.",
     },
     "fr": {
+        Event.FILE_TO_SEE: "un fichier reçu est à regarder avant de l'imprimer, "
+        "{}. Meepearl dit pourquoi.",
         Event.PRINT_LAUNCHED: "l'impression qui attendait a commencé, {}.",
         Event.PRINT_NOT_LAUNCHED: "une impression n'a pas été lancée, {}. "
         "Meepearl dit pourquoi.",
@@ -186,6 +192,10 @@ def _names(setting: str, text: str) -> bool:
 
 def is_script(text: str) -> bool:
     return _names("script", text)
+
+
+def is_fan(text: str) -> bool:
+    return _names("fan", text)
 
 
 # For each step of a request: connecting, sending, being answered.
@@ -301,12 +311,72 @@ def set_up() -> Held:
     return _held()
 
 
+def _check_whole(held: Held) -> None:
+    """Whether what is set up goes together: NotValid if not."""
+    if held["enabled"] and not (held["address"] and held["token"]):
+        raise NotValid("the address and the token are both needed")
+    if held["heater"] and not held["heater_timer"]:
+        # Without it, a heater would stay on for as long as Meepearl is off.
+        raise NotValid("the heater needs a timer of Home Assistant")
+    if held["fan"] and not held["fan_timer"]:
+        # Meepearl goes off with the printer: nothing else would stop it.
+        raise NotValid("the fan needs a timer of Home Assistant")
+    if held["heater"] and held["fan"]:
+        if held["heater_timer"] == held["fan_timer"]:
+            raise NotValid("the heater and the fan each need a timer of their own")
+        if held["heater"] == held["fan"]:
+            raise NotValid("the heater and the fan are not the same plug")
+    if held["light"] and held["light"] in (held["heater"], held["fan"]):
+        # Switched as a light, a heater would stay on with nothing to stop it.
+        raise NotValid("the light is not the plug of the heater or of the fan")
+    if held["light_follows"] and not held["light"].startswith("light."):
+        raise NotValid("only an entity that begins with light. takes colours")
+    if held["warm_from"] >= held["warm_to"]:
+        raise NotValid("the lowest temperature is below the highest")
+    if (
+        held["wait_warm"]
+        and held["heater"]
+        and held["warm_minutes"] >= held["heat_wait_minutes"]
+    ):
+        raise NotValid("the heater goes off before it was warm for long enough")
+
+
+def saved() -> Dict[str, Any]:
+    """What a backup holds of this: all but the token."""
+    held = _held()
+    return {**held, "token": "", "token_set": bool(held["token"])}
+
+
+def restored(given: Any) -> Tuple[Dict[str, Any], bool]:
+    """What to keep of what ``saved`` gave, and whether the token is to be typed
+    again: the one that is kept stays for the same address. Without it, this
+    is off."""
+    given = dict(given)
+    had_one = given.pop("token_set")
+    if not isinstance(had_one, bool):
+        raise NotValid("token_set is true or false")
+    held = {**_NOTHING, **_checked({**given, "token": ""})}
+    now = _held()
+    if held["address"] == now["address"]:
+        held["token"] = now["token"]
+    is_missing = had_one and not held["token"]
+    if is_missing:
+        held["enabled"] = False
+    _check_whole(held)
+    return held, is_missing
+
+
 _change_lock = threading.Lock()
+
+
+def is_set_up_anew() -> None:
+    """It went as it did with what was set up before."""
+    global _last
+    _last = None
 
 
 def change(given: Any) -> None:
     """Keep the changes in *given*, all of them or none."""
-    global _last
     if not isinstance(given, dict) or not given:
         raise NotValid("send the settings to change in a JSON object")
     changes = _checked(given)
@@ -316,36 +386,10 @@ def change(given: Any) -> None:
         if after["address"] != before["address"] and "token" not in changes:
             # Given for the other address: it is not sent to this one.
             after["token"] = ""
-        if after["enabled"] and not (after["address"] and after["token"]):
-            raise NotValid("the address and the token are both needed")
-        if after["heater"] and not after["heater_timer"]:
-            # Without it, a heater would stay on for as long as Meepearl is off.
-            raise NotValid("the heater needs a timer of Home Assistant")
-        if after["fan"] and not after["fan_timer"]:
-            # Meepearl goes off with the printer: nothing else would stop it.
-            raise NotValid("the fan needs a timer of Home Assistant")
-        if after["heater"] and after["fan"]:
-            if after["heater_timer"] == after["fan_timer"]:
-                raise NotValid("the heater and the fan each need a timer of their own")
-            if after["heater"] == after["fan"]:
-                raise NotValid("the heater and the fan are not the same plug")
-        if after["light"] and after["light"] in (after["heater"], after["fan"]):
-            # Switched as a light, a heater would stay on with nothing to stop it.
-            raise NotValid("the light is not the plug of the heater or of the fan")
-        if after["light_follows"] and not after["light"].startswith("light."):
-            raise NotValid("only an entity that begins with light. takes colours")
-        if after["warm_from"] >= after["warm_to"]:
-            raise NotValid("the lowest temperature is below the highest")
-        if (
-            after["wait_warm"]
-            and after["heater"]
-            and after["warm_minutes"] >= after["heat_wait_minutes"]
-        ):
-            raise NotValid("the heater goes off before it was warm for long enough")
+        _check_whole(after)
         with state.keeping():
             state.write(_KEPT_AS, json.dumps(after, sort_keys=True).encode("utf-8"))
-    # It went as it did with what was set up before.
-    _last = None
+    is_set_up_anew()
 
 
 # -- speaking to Home Assistant -----------------------------------------------

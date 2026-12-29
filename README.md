@@ -37,6 +37,8 @@ Monitor, upload and print over WiFi, from any browser.
   from Apple's Home, or from any program that speaks MQTT. Home was tried with a program
   that does as an iPhone does, not with an iPhone yet.
 - Know when to change the film, the screen or the filter.
+- Save your settings in one file, without any password, and put them back on another card.
+- Have each file looked over when it arrives, for what can be found wrong in it.
 - Inspect `.ctb`, `.cbddlp`, `.fdg` and `.photon` files: image preview, print
   time and slicing settings.
 - Inspect encrypted `.ctb` files.
@@ -241,9 +243,14 @@ post](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) explains
 the setup end to end, with pictures of the modifications done to an Elegoo Mars
 Pro.
 
-## License
+## Credits and license
 
-MIT. Meepearl is by [jpreculeau](https://github.com/jpreculeau), a fork of
-[mariner3d/mariner](https://github.com/mariner3d/mariner). Mariner was started
-by [Luiz Ribeiro](https://github.com/luizribeiro) in 2020; Meepearl, called
-Mariner 2 up to version 0.6.1, continues the project. See [LICENSE.txt](LICENSE.txt).
+Meepearl is a tool of its own, by [jpreculeau](https://github.com/jpreculeau), built on
+[Mariner 2](https://github.com/mariner3d/mariner) and gone in another direction. It
+owes a great deal to Mariner, started by
+[Luiz Ribeiro](https://github.com/luizribeiro) in 2020, and to all who have worked
+on it since. Thank you.
+
+The code of Meepearl is made with Claude, the AI of Anthropic.
+
+MIT license, as Mariner. See [LICENSE.txt](LICENSE.txt).

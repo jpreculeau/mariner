@@ -60,6 +60,8 @@ const details: FileDetailsResponse = {
   prints: null,
   vat_ml: null,
   adhesion_check: true,
+  too_tall_mm: null,
+  inside: { done: true, found: null, layer: null },
 };
 const saturn = {
   brand: "ELEGOO",

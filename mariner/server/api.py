@@ -57,6 +57,7 @@ from mariner.server.links import printed_extensions
 from mariner.server import (
     sending,
     adhesion,
+    arrival,
     diagnostics,
     film,
     home_assistant,
@@ -90,7 +91,7 @@ from mariner.server.files import (
     safe_filename,
     stays_in_files_directory,
 )
-from mariner.server.fit import fits, misfit, screen_of
+from mariner.server.fit import fits, misfit, screen_of, too_tall, vat_exceeded
 from mariner.server.printer_access import (
     FileInUse,
     Usage,
@@ -882,11 +883,6 @@ def received_file() -> Response:
     return jsonify({"file": None})
 
 
-def _vat_exceeded(volume_ml: Optional[float]) -> Optional[float]:
-    vat_ml = config.get_vat_ml()
-    return vat_ml if vat_ml is not None and (volume_ml or 0) > vat_ml else None
-
-
 @api.route("/file_details", methods=["GET"])
 def file_details() -> Union[str, Response]:
     filename = request.args.get("filename")
@@ -913,7 +909,10 @@ def file_details() -> Union[str, Response]:
             "fits": fits(sliced_model_file),
             "prints": _prints_of(history.store.printed(known_as) if history else None),
             # What the vat holds, where the print takes more than that.
-            "vat_ml": _vat_exceeded(sliced_model_file.volume_ml),
+            "vat_ml": vat_exceeded(sliced_model_file),
+            # How high the printer goes, where the print is taller than that.
+            "too_tall_mm": too_tall(sliced_model_file),
+            "inside": arrival.about(path),
             # Whether its print would be paused to see that it holds, unless
             # told otherwise; None where that cannot be done.
             "adhesion_check": (
@@ -1065,7 +1064,8 @@ def upload_file() -> Union[str, Response]:
         }
         abort(make_response(jsonify(body), 500))
     os.sync()
-    home_assistant.tell(home_assistant.Event.FILE_RECEIVED, filename)
+    known_as = destination.relative_to(config.get_files_directory().resolve())
+    home_assistant.tell(home_assistant.Event.FILE_RECEIVED, known_as.as_posix())
     return jsonify({"success": True})
 
 

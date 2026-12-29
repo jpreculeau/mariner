@@ -258,19 +258,20 @@ are not those of the lock, so that only their versions are pinned.
 Taking in the work of the original project
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Meepearl continues `Mariner 2 <https://github.com/mariner3d/mariner>`_, and what
-is done there is taken in here by a merge, for its authors to stay in the
-history::
+Meepearl is a tool of its own, built on `Mariner 2
+<https://github.com/mariner3d/mariner>`_, to which it owes a great deal. What is
+done there and is of use here is taken in by a merge, for its authors to stay in
+the history::
 
    $ git remote add upstream https://github.com/mariner3d/mariner.git
    $ git fetch upstream
    $ git log --oneline HEAD..upstream/master
    $ git merge upstream/master
 
-Only the name that is shown has changed: the package ``mariner3d``, the command
-``mariner``, the folders, the settings and the names in the code are those of the
-original, and are to stay so for these merges to be easy. Where a merge brings
-the old name to a text of the page, of a message or of the documentation, write
+The names inside are still those of Mariner: the package ``mariner3d``, the command
+``mariner``, the folders, the settings and the names in the code. They are to stay
+so for these merges to be easy, and for those who upgrade. Where a merge brings
+the name Mariner to a text of the page, of a message or of the documentation, write
 Meepearl instead; ``git grep -w "Mariner 2"`` finds most of them. Old entries of
 the changelog, the credits and the license keep it.
 

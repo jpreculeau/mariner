@@ -94,7 +94,7 @@ def _is_at_work() -> bool:
     )
 
 
-def _why_not_now() -> Optional[str]:
+def why_not_now() -> Optional[str]:
     """What keeps an update from being made now, if anything does."""
     if waiting.shown()["waiting"] is not None or sending.path_under_way():
         return "update_print_waiting"
@@ -126,7 +126,7 @@ def ask() -> None:
         with printer_access.no_print_begins():
             if printer_access.held_back():
                 raise Refused("update_under_way")
-            why_not = _why_not_now()
+            why_not = why_not_now()
             if why_not is not None:
                 raise Refused(why_not)
             printer_access.hold_back(True)
@@ -181,7 +181,7 @@ def _see_through(before: Optional[Tuple[int, int]]) -> None:
                         return
                     looked = time.monotonic()
                 if said["phase"] == "asking" and said["asked"] != answered:
-                    if _why_not_now() is None:
+                    if why_not_now() is None:
                         answered = said["asked"]
                         _answer("rest", answered)
             time.sleep(LOOK_EVERY_SECS)

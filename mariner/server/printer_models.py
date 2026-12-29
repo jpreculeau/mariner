@@ -60,6 +60,18 @@ def _keep(added: List[Dict[str, Any]]) -> None:
         state.write(_KEPT_AS, json.dumps(added).encode("utf-8"))
 
 
+def saved() -> List[Dict[str, Any]]:
+    return _added()
+
+
+def restored(given: Any) -> List[Dict[str, Any]]:
+    """What to keep of what ``saved`` gave."""
+    added = [profiles.checked(one) for one in given]
+    if len(added) > ADDED_AT_MOST or len({name_of(one) for one in added}) < len(added):
+        raise NotAProfile("there is one model of each brand and name")
+    return added
+
+
 def _change(was: List[Dict[str, Any]], to: List[Dict[str, Any]], **use: Any) -> None:
     """Keep those there are now, and which one is in use if that changes: both
     or neither."""

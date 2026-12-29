@@ -64,6 +64,7 @@ const TABS: Record<string, HelpAt[]> = {
   computer: [
     "screens.help-settings-version",
     "screens.help-settings-computer",
+    "screens.help-settings-backup",
     "screens.help-settings-diagnostics",
     "upgrading-and-uninstalling",
   ],
