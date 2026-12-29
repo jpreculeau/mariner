@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CommandForName, NameForKeys } from "@/components/NameForKeys";
 import { Toaster } from "@/components/ui/sonner";
@@ -72,11 +78,14 @@ describe("NameForKeys", () => {
     type("Name for Meepearl", "a.example.org");
     const button = screen.getByRole("button", { name: "Copy the command" });
     fireEvent.click(button);
-    expect(await screen.findByText("Copied.")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Copied.")).toBeVisible());
     expect(writeText).toHaveBeenCalledWith(command());
     writeText.mockRejectedValue(new Error());
     fireEvent.click(button);
-    expect(await screen.findByText(/did not let it be copied/)).toBeVisible();
+    // On a busy computer the message is there a moment before it is seen.
+    await waitFor(() =>
+      expect(screen.getByText(/did not let it be copied/)).toBeVisible(),
+    );
     // Ready for the keys that copy.
     expect(getSelection()?.toString()).toBe(command());
     vi.unstubAllGlobals();
