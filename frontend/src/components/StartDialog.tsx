@@ -14,7 +14,7 @@ import {
   Thermometer,
   type LucideIcon,
 } from "lucide-react";
-import { MisfitWarning } from "@/components/MisfitWarning";
+import { FileWarnings } from "@/components/FileWarnings";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,6 +31,7 @@ import { MinutesOption } from "@/components/MinutesOption";
 import { FinishAt } from "@/components/FinishAt";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { useStartPrint } from "@/hooks/use-start-print";
+import { useGoneThrough } from "@/hooks/use-gone-through";
 import { useWaiting } from "@/hooks/use-waiting";
 import { useFromInternet } from "@/lib/access";
 import {
@@ -98,15 +99,9 @@ function Known({
   const warmth = around?.temperature;
   return (
     <>
-      {details.misfit && <MisfitWarning misfit={details.misfit} />}
-      {details.vat_ml !== null && (
-        <p className="font-medium">
-          {t("file.vat", { volume: number(details.vat_ml, 0) })}
-        </p>
-      )}
       <FilmNotice layers={details.layer_count} />
       <ul className="grid gap-2">
-        {details.fits && printer && (
+        {details.fits && details.too_tall_mm === null && printer && (
           <Line icon={Check}>
             {t("start.fits", { printer: fullName(printer) })}
           </Line>
@@ -214,6 +209,7 @@ export function StartDialog({
   // A reading that fails leaves the one before in place.
   const details = isFetchedAfterMount && !failure ? data : undefined;
   const error = isFetchedAfterMount ? failure : null;
+  useGoneThrough(["fileDetails", file.path], details);
   // What the printer made last is on the plate until somebody takes it off.
   const { data: last } = useQuery({
     queryKey: ["lastPrint"],
@@ -363,6 +359,10 @@ export function StartDialog({
                       : waiting === file.path
                         ? t("start.waits")
                         : t("start.replaces", { file: nameOf(waiting) }))}
+              </div>
+              {/* There before it is said, for what is found late to be read out. */}
+              <div role="status" className="grid gap-3 empty:absolute">
+                {details && <FileWarnings details={details} />}
               </div>
               {details ? (
                 <Known

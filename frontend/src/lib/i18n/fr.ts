@@ -148,7 +148,7 @@ export const fr: Record<TextKey, string> = {
   "settings.restartNeeded":
     "Ce changement prendra effet au prochain démarrage de Meepearl.",
   "settings.restartByHand":
-    "Redémarrez Meepearl de la façon dont il a été lancé pour qu'il prenne effet.",
+    "Redémarrez Meepearl de la façon dont il a été lancé pour que cela prenne effet.",
   "settings.restart": "Redémarrer Meepearl",
   "settings.restarting": "Redémarrage…",
   "settings.restarted": "Meepearl redémarre. Cette page revient toute seule.",
@@ -798,6 +798,34 @@ export const fr: Record<TextKey, string> = {
     "Cette version n'existe pas pour ce système. Rien n'a été installé.",
   "updates.failed":
     "La mise à jour s'est arrêtée avant de rien changer. Réessayez.",
+  "backup.title": "Sauvegarde des réglages",
+  "backup.intro":
+    "Tout ce qui est réglé ici, avec l'historique et l'entretien, dans un seul fichier\u00a0: pour le remettre sur une nouvelle carte, ou après une erreur.",
+  "backup.localOnly":
+    "Les réglages se sauvegardent et se remettent seulement depuis le réseau local.",
+  "backup.save": "Sauvegarder les réglages",
+  "backup.pick": "Remettre une sauvegarde",
+  "backup.leftOut":
+    "Absents du fichier\u00a0: les mots de passe, les jetons, les clés, le code à usage unique, l'apparence de la page, les fichiers à imprimer, les vidéos et l'association avec HomeKit.",
+  "backup.notOne":
+    "Ce fichier n'est pas une sauvegarde de Meepearl. Rien n'a été changé.",
+  "backup.ask.title": "Remettre cette sauvegarde\u00a0?",
+  "backup.ask.text":
+    "Elle date du {date}. Ce qu'elle contient remplace les réglages, l'historique et l'entretien actuels. Les vidéos des impressions absentes de son historique sont supprimées.",
+  "backup.ask.first":
+    "Il n'y a pas de retour en arrière\u00a0: si vous pouvez avoir encore besoin des réglages actuels, sauvegardez-les d'abord.",
+  "backup.restore": "Remettre",
+  "backup.done": "La sauvegarde a été remise.",
+  "backup.again": "À saisir à nouveau, car absent du fichier\u00a0:",
+  "backup.again.settings": "Le mot de passe de l'imprimante",
+  "backup.again.home_assistant":
+    "Le jeton d'accès de Home Assistant, dont le lien est coupé en attendant",
+  "backup.again.mqtt":
+    "Le mot de passe de MQTT, dont le lien est coupé en attendant",
+  "backup.again.robots":
+    "La clé d'un robot, qui n'est plus appelé après une impression tant que vous ne l'avez pas choisi à nouveau",
+  "backup.again.cameras":
+    "Une caméra à régler à nouveau\u00a0: son adresse contenait peut-être un mot de passe",
   "settings.diagnostics": "Diagnostic",
   "diagnostics.intro":
     "Ce que Meepearl sait de l'imprimante et de l'ordinateur qui le fait tourner, pour voir pourquoi l'imprimante ne répond pas ou refuse un fichier. Rien de secret n'y figure\u00a0: ni mot de passe, ni code, ni clé, ni adresse Internet.",
@@ -1205,6 +1233,19 @@ export const fr: Record<TextKey, string> = {
     "Il est fait pour un écran de {file} pixels\u00a0; celui de cette imprimante en a {printer}, d'après ce qui a été imprimé ou réglé ici. Si c'est exact, tranchez à nouveau le modèle en choisissant cette imprimante dans le trancheur.",
   "file.misfit.size":
     "Il est fait pour un écran de {file}\u00a0; celui de cette imprimante mesure {printer}, d'après ce qui a été imprimé ou réglé ici. Si c'est exact, tranchez à nouveau le modèle en choisissant cette imprimante dans le trancheur.",
+  "file.tooTall": "Cette impression est trop haute pour l'imprimante",
+  "file.tooTall.text":
+    "Elle fait {file}\u00a0mm de haut\u00a0; cette imprimante va jusqu'à {printer}\u00a0mm, d'après ce qui est réglé ici.",
+  "file.damaged": "Ce fichier semble abîmé",
+  "file.damaged.at": "Ce fichier semble abîmé, à la couche {layer}",
+  "file.damaged.text":
+    "Une partie manque ou ne peut pas être lue. Envoyez-le à nouveau, ou tranchez à nouveau le modèle.",
+  "file.emptyLayer": "Ce fichier a une couche vide",
+  "file.emptyLayer.at": "La couche {layer} de ce fichier est vide",
+  "file.emptyLayer.text":
+    "Il n'y a rien dessus, alors que l'impression continue plus haut\u00a0: la suite risque de ne pas tenir. Regardez-la dans le trancheur.",
+  "file.notGoneThrough":
+    "Pas encore vérifié. Meepearl cherche les fichiers abîmés quand rien ne s'imprime.",
   "file.vat":
     "Cette impression demande plus de résine que la cuve n'en contient ({volume} ml)\u00a0: il faudra en rajouter en cours de route.",
   "file.print": "Imprimer",
@@ -1690,6 +1731,12 @@ export const fr: Record<TextKey, string> = {
     "Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que l'ordinateur qui fait tourner Meepearl a accès à Internet.",
   "error.update_untrusted":
     "Ce qui a été trouvé n'est pas signé par les auteurs de Meepearl. Rien n'a été installé.",
+  "error.backup_not_valid":
+    "Rien n'a été changé\u00a0: ce fichier ne peut pas être repris.",
+  "error.backup_too_new":
+    "Rien n'a été changé\u00a0: cette sauvegarde vient d'un Meepearl plus récent. Mettez d'abord celui-ci à jour.",
+  "error.restore_not_now":
+    "Rien n'a été changé\u00a0: les réglages sont remis quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.",
   "error.printer_busy":
     "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":

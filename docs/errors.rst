@@ -240,6 +240,18 @@ Files and uploads
      - ``resin_not_valid``
      - Give the resin a name of 1 to 60 characters, and a colour. See :doc:`screens`.
 
+   * - Nothing was changed: *why*.
+     - ``backup_not_valid``
+     - Choose a file saved with **Save the settings**. See :ref:`Saving the settings and putting them back`.
+
+   * - Nothing was changed: this backup was made by a newer Meepearl. Update this one first.
+     - ``backup_too_new``
+     - See :doc:`upgrading-and-uninstalling`, then put the backup back again.
+
+   * - Nothing was changed: settings are put back when nothing prints, waits to be printed, moves or heats.
+     - ``restore_not_now``
+     - Wait until nothing is going on, then try again. See :ref:`Saving the settings and putting them back`.
+
    * - Another layer was drawn just now. The next one comes in a moment.
      - ``layer_later``
      - Nothing: the page asks again by itself. See :doc:`screens`.
@@ -678,6 +690,8 @@ Other
        What serves slicers is answered on the local network alone, not from the Internet.
 
        The diagnostic report is answered on the local network alone, not from the Internet.
+
+       The backup of the settings is answered on the local network alone, not from the Internet.
 
        The link to Home Assistant is answered on the local network alone, not from the Internet.
 

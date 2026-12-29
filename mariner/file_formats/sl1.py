@@ -35,7 +35,7 @@ MAX_TABLE_BYTES: int = 100 * MAX_LAYER_COUNT
 MAX_ENTRIES: int = MAX_LAYER_COUNT + 100
 # What slicers write. Unpacked by the others, a kilobyte can fill the memory
 # before the first byte of it is given.
-_PACKED_AS: Tuple[int, int] = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+PACKED_AS: Tuple[int, int] = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
 
 # Of anything told in a number: a year in seconds, and more.
 _MOST = 1e8
@@ -85,7 +85,7 @@ def _check_table(file: BinaryIO) -> None:
 
 
 def _open(archive: zipfile.ZipFile, name: str) -> IO[bytes]:
-    if archive.getinfo(name).compress_type not in _PACKED_AS:
+    if archive.getinfo(name).compress_type not in PACKED_AS:
         raise MalformedFile(f"{name} is packed in an odd way")
     return archive.open(name)
 

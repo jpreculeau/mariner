@@ -19,6 +19,8 @@ _SIZE_TOLERANCE = 0.02
 # Nor do they all count the few columns some screens have beyond what they
 # show: 4096 for one, 4098 for the other.
 _PIXEL_TOLERANCE = 0.001
+# Of a height, which is worked out from the layers.
+_HEIGHT_TOLERANCE_MM = 0.1
 
 
 def screen_of(sliced: SlicedModelFile) -> Screen:
@@ -110,3 +112,17 @@ def misfit(sliced: SlicedModelFile) -> Optional[Dict[str, Any]]:
         "printer": list(sides[1]),
         "sliced_for": sliced.printer_name or None,
     }
+
+
+def too_tall(sliced: SlicedModelFile) -> Optional[float]:
+    """How high the printer goes, in mm, where *sliced* is taller than that."""
+    size = _numbers(config.get_sdcp_xyz_size())
+    if len(size) != 3 or not 0 < size[2] < sliced.height_mm - _HEIGHT_TOLERANCE_MM:
+        return None
+    return size[2]
+
+
+def vat_exceeded(sliced: SlicedModelFile) -> Optional[float]:
+    """What the vat holds, in ml, where *sliced* takes more than that."""
+    vat_ml = config.get_vat_ml()
+    return vat_ml if vat_ml is not None and sliced.volume_ml > vat_ml else None

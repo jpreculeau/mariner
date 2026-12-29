@@ -29,13 +29,14 @@ import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { formatCount } from "@/lib/i18n/core";
 import { outcomesOf, resinOf } from "@/lib/prints";
-import { MisfitWarning } from "@/components/MisfitWarning";
+import { FileWarnings } from "@/components/FileWarnings";
 import { More } from "@/components/More";
 import { MoveDialog } from "@/components/MoveDialog";
 import { PrinterOffDialog } from "@/components/PrinterOffDialog";
 import { StartDialog } from "@/components/StartDialog";
 import { FilmNotice } from "@/components/Upkeep";
 import { toast } from "@/components/ui/sonner";
+import { useGoneThrough } from "@/hooks/use-gone-through";
 import { usePrintStatus } from "@/hooks/use-print-status";
 
 interface FileDetailDialogProps {
@@ -112,6 +113,7 @@ export function FileDetailDialog({
     queryFn: () => api.fileDetails(file!.path),
     enabled: !!file?.can_be_printed && open,
   });
+  useGoneThrough(["fileDetails", file?.path], open ? details : undefined);
 
   // The time it would end if started now moves on while the dialog is open.
   const [now, setNow] = useState(() => Date.now());
@@ -200,13 +202,8 @@ export function FileDetailDialog({
         {file.can_be_printed && (
           <>
             {/* There before it has anything to say, so that it is read out. */}
-            <div role="status" className="empty:absolute">
-              {details?.misfit && <MisfitWarning misfit={details.misfit} />}
-              {details?.vat_ml != null && (
-                <p className="mt-2 font-medium first:mt-0">
-                  {t("file.vat", { volume: number(details.vat_ml, 0) })}
-                </p>
-              )}
+            <div role="status" className="grid gap-2 empty:absolute">
+              {details && <FileWarnings details={details} />}
             </div>
             <div className="mx-auto flex h-[min(28vh,18rem)] w-full items-center justify-center overflow-hidden rounded-md border bg-muted">
               {/* Asked for once the details are known, under an address
@@ -275,6 +272,12 @@ export function FileDetailDialog({
                 {(file.last_modified ?? 0) > details.prints.last_end_time && (
                   <span className="block">{t("prints.changedSince")}</span>
                 )}
+              </p>
+            )}
+
+            {details && !details.inside.done && (
+              <p className="text-sm text-muted-foreground">
+                {t("file.notGoneThrough")}
               </p>
             )}
 

@@ -16,7 +16,6 @@ fan of the printer's own is taken to be on while it prints.
 import copy
 import json
 import logging
-import math
 import threading
 import time
 from dataclasses import asdict
@@ -78,7 +77,8 @@ def _nothing() -> Kept:
 
 
 def _is_number(given: Any) -> bool:
-    return type(given) in (int, float) and math.isfinite(given) and given >= 0
+    # In layers, or in seconds: up to thirty thousand years.
+    return type(given) in (int, float) and 0 <= given < 1e12
 
 
 def _is_when(given: Any) -> bool:
@@ -132,6 +132,36 @@ def _held() -> Kept:
     except (ValueError, RecursionError) as error:
         logger.warning("The upkeep cannot be read: %s", error)
         return _nothing()
+
+
+def saved() -> Kept:
+    return _held()
+
+
+def restored(given: Any) -> Kept:
+    """What to keep of what ``saved`` gave, and nothing that is not known."""
+    kept = _checked(given)
+    if kept["fan"] and not home_assistant.is_fan(kept["fan"]):
+        raise NotUpkeep("the fan is not the name of one")
+    sums: Tuple[str, ...] = (*asdict(Worn()), "fan_secs", "fan_unknown_secs")
+
+    def mark_of(one: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "at": {what: at for what, at in one["at"].items() if what in sums},
+            "changed_at": one.get("changed_at"),
+            "good_until": one.get("good_until"),
+        }
+
+    held = {name: kept[name] for name in _nothing()}
+    held["parts"] = {
+        part: {
+            **mark_of(mark := kept["parts"][part]),
+            "limit": mark["limit"],
+            "before": mark_of(mark["before"]) if mark.get("before") else None,
+        }
+        for part in PARTS
+    }
+    return held
 
 
 def _keep(held: Kept) -> None:

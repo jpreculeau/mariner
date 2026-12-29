@@ -229,6 +229,18 @@ Fichiers et envois
      - ``resin_not_valid``
      - Donnez à la résine un nom de 1 à 60 caractères, et une couleur. Voir :doc:`screens`.
 
+   * - Rien n'a été changé : ce fichier ne peut pas être repris.
+     - ``backup_not_valid``
+     - Choisissez un fichier sauvegardé avec **Sauvegarder les réglages**. Voir :ref:`Sauvegarder les réglages et les remettre en place`.
+
+   * - Rien n'a été changé : cette sauvegarde vient d'un Meepearl plus récent. Mettez d'abord celui-ci à jour.
+     - ``backup_too_new``
+     - Voir :doc:`upgrading-and-uninstalling`, puis remettez la sauvegarde.
+
+   * - Rien n'a été changé : les réglages sont remis quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.
+     - ``restore_not_now``
+     - Attendez que rien ne soit en cours, puis réessayez. Voir :ref:`Sauvegarder les réglages et les remettre en place`.
+
    * - Une autre couche vient d'être dessinée. La suivante arrive dans un instant.
      - ``layer_later``
      - Rien : la page redemande toute seule. Voir :doc:`screens`.

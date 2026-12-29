@@ -302,6 +302,25 @@ Ranger les fichiers
    :alt: La fenêtre d'un fichier : son image, ses couches, sa durée, sa hauteur et le bouton Imprimer
    :width: 300px
 
+Savoir qu'un fichier est entier
+-------------------------------
+
+Un transfert interrompu, ou une carte qui faiblit, peut laisser un fichier qui
+s'imprime mal. Meepearl examine un fichier à son arrivée.
+
+1. Envoyez le fichier, depuis le trancheur ou depuis la page.
+2. Ouvrez **Fichiers** et appuyez sur le fichier. Sa fenêtre dit ce qui a été
+   trouvé : il est **Non imprimable** (il ne peut pas être lu), il est prévu pour une autre imprimante, il
+   est trop haut, il demande plus de résine que la cuve n'en contient, une
+   partie est abîmée, ou une couche ne porte rien.
+3. Si quelque chose est abîmé, envoyez de nouveau le fichier. Pour une couche qui
+   ne porte rien, tranchez de nouveau le modèle et regardez ses supports.
+
+Tous les dommages ne sont pas trouvés : un fichier dont rien n'est dit peut tout
+de même être mauvais. Rien n'est refusé, et c'est vous qui décidez. Pour en être
+averti sur votre téléphone, voir `Être prévenu sur son téléphone`_. La suite
+dans :ref:`help-file`.
+
 Entretenir l'imprimante
 -----------------------
 
@@ -399,6 +418,25 @@ L'impression est ratée
 
 :doc:`troubleshooting` va plus loin.
 
+Changer de carte, ou repartir après une erreur
+----------------------------------------------
+
+1. Dès maintenant, tant que tout va bien : dans **Réglages**, **Ordinateur**,
+   sous **Sauvegarde des réglages**, appuyez sur **Sauvegarder les réglages**. Gardez le fichier sur votre
+   ordinateur, en lieu sûr. Sauvegardez de nouveau après avoir changé vos
+   réglages.
+2. Préparez la nouvelle carte, ou le Raspberry Pi, comme la première fois,
+   installez Meepearl et choisissez un mot de passe.
+3. Quand rien ne s'imprime, allez au même endroit, appuyez sur **Remettre une sauvegarde**
+   et choisissez votre fichier.
+4. Saisissez de nouveau ce que la page demande. Réglez de nouveau ce qui n'est
+   pas dans le fichier : le code à usage unique, les clés d'accès,
+   l'application Maison d'Apple et ce que disait ``config.toml``.
+
+Les fichiers à imprimer et les vidéos de timelapse ne sont pas dans le fichier.
+Ce qu'il contient, et quand il est refusé :
+:ref:`Sauvegarder les réglages et les remettre en place`.
+
 Tout éteindre
 -------------
 
@@ -415,7 +453,7 @@ Tout éteindre
 Ce qui n'a pas encore été essayé sur une vraie impression
 ---------------------------------------------------------
 
-Ces parties n'ont été essayées qu'avec une imprimante simulée. Restez près de l'imprimante la
+Ces parties n'ont été essayées qu'avec des appareils simulés. Restez près de l'imprimante la
 première fois que vous vous en servez :
 
 * remuer la résine, depuis la page d'accueil ou avant une impression ;
@@ -423,7 +461,9 @@ première fois que vous vous en servez :
 * la pause pour vérifier que l'impression tient ;
 * le chauffage avant une impression ;
 * une impression programmée pour finir à une heure choisie ;
-* le timelapse, et ce que la caméra dit d'une imprimante qui ne répond plus ;
+* une caméra, le timelapse, et ce que la caméra dit d'une imprimante qui ne répond plus ;
+* la lumière qui suit une impression ;
+* les robots, MQTT, Matter, et l'app Maison d'Apple avec un iPhone ;
 * les imprimantes jointes par le réseau (voir :doc:`supported-printers`).
 
 Page suivante : :doc:`screens`.

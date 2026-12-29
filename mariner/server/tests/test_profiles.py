@@ -10,7 +10,7 @@ from pyexpect import expect
 from mariner import config
 from mariner.file_formats.ctb import CTBFile
 from mariner.server import app as application, auth, profiles, settings, state
-from mariner.server.fit import misfit
+from mariner.server.fit import misfit, vat_exceeded
 from mariner.tests.logs import expect_warnings
 
 _STAIRS: pathlib.Path = (
@@ -247,13 +247,13 @@ class ProfilesTest(TestCase):
             expect(answer["vat_ml"]).to_equal(told)
 
     def test_nothing_is_told_of_a_vat_that_is_not_known(self) -> None:
-        from mariner.server import api
-
-        expect(api._vat_exceeded(5000.0)).to_equal(None)
+        thirsty = dataclasses.replace(CTBFile.read(_STAIRS), volume_ml=5000.0)
+        expect(vat_exceeded(thirsty)).to_equal(None)
         self._choose(a_profile(vat_ml="left out"))
-        expect(api._vat_exceeded(5000.0)).to_equal(None)
+        expect(vat_exceeded(thirsty)).to_equal(None)
         self._choose(a_profile())
-        expect(api._vat_exceeded(None)).to_equal(None)
+        silent = dataclasses.replace(thirsty, volume_ml=0.0)
+        expect(vat_exceeded(silent)).to_equal(None)
 
     def test_a_file_is_shown_before_anything_is_changed(self) -> None:
         answer = self.client.post("/api/profiles/read", data=WRITTEN)

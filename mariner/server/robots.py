@@ -20,6 +20,7 @@ memory alone: a Meepearl that starts again asks for nothing.
 import http.client
 import json
 import logging
+import re
 import secrets
 import threading
 import time
@@ -46,6 +47,7 @@ from mariner.server.providers.sdcp import history
 logger: logging.Logger = logging.getLogger(__name__)
 
 _KEPT_AS = "robots.json"
+_ID: "re.Pattern[str]" = re.compile(r"[0-9a-f]{8}")
 AT_MOST = 6
 # In minutes: how long one may take, and how long after a print it is asked.
 LONGEST_WORK = 60
@@ -174,6 +176,45 @@ def _as_shown() -> List[Dict[str, Any]]:
     ]
 
 
+def saved() -> List[Dict[str, Any]]:
+    """What a backup holds of this: all but the keys."""
+    return _as_shown()
+
+
+def restored(given: Any) -> Tuple[List[Robot], bool]:
+    """What to keep of what ``saved`` gave, and whether a key is to be typed
+    again: the one that is kept stays for the same robot. One without its key is
+    no longer called after the prints."""
+    now = {(one["id"], one["target"]): one["key"] for one in _held()}
+    kept: List[Robot] = []
+    is_missing = False
+    for one in given:
+        # Never a key that a file brings.
+        one = {**one, "key": ""}
+        had_one = one.pop("key_set")
+        robot = _checked(one)
+        if not isinstance(had_one, bool) or not _ID.fullmatch(robot["id"]):
+            raise NotValid("each robot has an id, and key_set is true or false")
+        robot["key"] = now.get((robot["id"], robot["target"]), "")
+        if had_one and not robot["key"]:
+            is_missing = True
+            # It is not asked to move until somebody saw to it.
+            robot["after"] = None
+        kept.append(robot)
+    for what in ("id", "name"):
+        if len({one[what] for one in kept}) < len(kept):
+            raise NotValid("each robot has a name of its own")
+    if len(kept) > AT_MOST:
+        raise NotValid(f"there are {AT_MOST} robots at most")
+    return kept, is_missing
+
+
+def is_set_up_anew() -> None:
+    """None that was to come is asked at a time that nobody expects."""
+    _news.append(None)
+    _woken.set()
+
+
 def change(given: Any, instead_of: Any) -> None:
     """Keep these machines and no others, *instead_of* those that were shown."""
     if not isinstance(given, list) or len(given) > AT_MOST:
@@ -199,9 +240,7 @@ def change(given: Any, instead_of: Any) -> None:
                 raise NotValid("each robot has a name of its own")
         with state.keeping():
             state.write(_KEPT_AS, json.dumps(after, sort_keys=True).encode("utf-8"))
-    # None that was to come is asked at a time that nobody expects.
-    _news.append(None)
-    _woken.set()
+    is_set_up_anew()
 
 
 # -- speaking to a machine ----------------------------------------------------

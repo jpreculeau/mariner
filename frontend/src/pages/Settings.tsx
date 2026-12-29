@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { AccessKeys } from "@/components/AccessKeys";
 import { Appearance } from "@/components/Appearance";
+import { Backup } from "@/components/Backup";
 import { Computer } from "@/components/Computer";
 import { Diagnostics } from "@/components/Diagnostics";
 import { Cameras } from "@/components/Cameras";
@@ -39,6 +40,7 @@ import { toast } from "@/components/ui/sonner";
 import {
   api,
   ApiError,
+  type Restored,
   type Settings as Kept,
   type SettingsResponse,
 } from "@/lib/api";
@@ -250,6 +252,10 @@ export default function Settings() {
   const [saving, setSaving] = useState<keyof Kept | null>(null);
   const underWay = useRef(false);
   const [restarting, setRestarting] = useState(false);
+  // What came of the last backup put back, and how many were: held here, as
+  // the parts of the page can go for as long as Meepearl does not answer.
+  const [restored, setRestored] = useState<Restored | null>(null);
+  const [replaced, setReplaced] = useState(0);
 
   // A link from the dashboard leads to one of the parts, once there is a
   // page: to see, and, for a keyboard or a reader, to read from. Done a
@@ -269,7 +275,7 @@ export default function Settings() {
 
   const [name, setName] = useState("");
   const shownName = data?.settings.printer_display_name ?? "";
-  useEffect(() => setName(shownName), [shownName]);
+  useEffect(() => setName(shownName), [shownName, replaced]);
 
   const keep = async (changes: Partial<Kept>) => {
     if (underWay.current) return;
@@ -311,8 +317,12 @@ export default function Settings() {
       setRestarting(false);
       return;
     }
-    // Until Meepearl is back, and says what it now runs with: left as
-    // it was, the notice would ask for another restart.
+    await untilBack();
+  };
+
+  // Until Meepearl is back, and says what it now runs with: left as it was,
+  // the notice would ask for another restart. Whether it is.
+  const untilBack = async (): Promise<boolean> => {
     let back = false;
     let refusing = false;
     for (
@@ -347,6 +357,20 @@ export default function Settings() {
     } else {
       toast.error(t("settings.notBack"));
     }
+    return back;
+  };
+
+  const wasRestored = async (answer: Restored) => {
+    setRestored(answer);
+    if (answer.restarts) {
+      setRestarting(true);
+      await untilBack();
+    }
+    // Back or not, nothing that was read before holds, nor what is typed in
+    // the tabs it was about: they are drawn anew.
+    await queryClient.invalidateQueries();
+    queryClient.removeQueries({ type: "inactive" });
+    setReplaced((times) => times + 1);
   };
 
   const heading = (
@@ -459,12 +483,12 @@ export default function Settings() {
       <div className="lg:grid lg:grid-cols-[14.375rem_minmax(0,1fr)] lg:gap-4.5">
         <Tabs tab={tab} />
         <div>
-          <Panel name="upkeep" tab={tab}>
+          <Panel key={`upkeep-${replaced}`} name="upkeep" tab={tab}>
             <Part under title={t("upkeep.title")}>
               <Upkeep />
             </Part>
           </Panel>
-          <Panel name="printer" tab={tab}>
+          <Panel key={`printer-${replaced}`} name="printer" tab={tab}>
             <Part title={t("settings.printer")}>
               <form
                 className="grid gap-3"
@@ -531,7 +555,7 @@ export default function Settings() {
                 )}
             </Part>
           </Panel>
-          <Panel name="equipment" tab={tab}>
+          <Panel key={`equipment-${replaced}`} name="equipment" tab={tab}>
             <Part title={t("homeAssistant.title")}>
               <HomeAssistant />
             </Part>
@@ -548,12 +572,12 @@ export default function Settings() {
               <Cameras />
             </Part>
           </Panel>
-          <Panel name="resins" tab={tab}>
+          <Panel key={`resins-${replaced}`} name="resins" tab={tab}>
             <Part under title={t("resins.title")}>
               <Resins />
             </Part>
           </Panel>
-          <Panel name="files" tab={tab}>
+          <Panel key={`files-${replaced}`} name="files" tab={tab}>
             <Part title={t("settings.files")}>
               {box(
                 "assume_printer_off",
@@ -621,6 +645,13 @@ export default function Settings() {
             />
             <Part title={t("power.heading")}>
               <Computer />
+            </Part>
+            <Part title={t("backup.title")}>
+              <Backup
+                restored={restored}
+                restarting={restarting}
+                onRestored={wasRestored}
+              />
             </Part>
             <Part id="diagnostics" title={t("settings.diagnostics")}>
               <Diagnostics />

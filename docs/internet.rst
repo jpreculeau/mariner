@@ -35,6 +35,9 @@ What is kept for the local network
   ``[internet]`` allows it.
 - **The diagnostic report** (``/api/diagnostics``), even signed in: it says
   what the printer and the computer are.
+- **Saving the settings and putting them back** (``/api/backup``), even signed
+  in: the file tells names, addresses and the history of prints (see
+  :ref:`Saving the settings and putting them back`).
 - **The link to Home Assistant** (``/api/home_assistant``), even signed in: it
   has Meepearl speak to another computer. The heater and the fan set up there can be
   switched from the home page by who is signed in, from the Internet too: switching the

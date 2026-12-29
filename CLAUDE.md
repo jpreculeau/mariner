@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Meepearl is a web application for controlling resin (MSLA) 3D printers remotely: those based on ChiTu controllers over a serial cable, and others over the network. It consists of a Python Flask backend and a React TypeScript frontend that communicate via REST APIs.
 
-It continues Mariner 2 (`mariner3d/mariner`), whose work is still taken in by merges.
+It is a tool of its own, built on Mariner 2 (`mariner3d/mariner`) and gone in another direction: never call it the new name of Mariner 2, nor its continuation. What is of use in the work done there is still taken in by merges.
 
 ## Rules of this fork
 

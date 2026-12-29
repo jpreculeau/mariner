@@ -467,6 +467,58 @@ class TellingTest(_WithABroker):
             self._save(enabled=False)
             until(lambda: not self.there.kept)
 
+    def _put_back(self, **changes: Any) -> None:
+        """As a backup would have it."""
+        held, _ = mqtt.restored({**mqtt.saved(), **changes})
+        with state.keeping():
+            state.write(mqtt._KEPT_AS, json.dumps(held).encode())
+
+    def test_put_back_under_another_name_it_is_there_once(self) -> None:
+        self._link(matterbridge=True)
+        was = mqtt._held()["id"]
+        self._tell()
+        self._note(PrinterState.IDLE)
+        until(lambda: len([one for one in self.there.kept if was in one]) == 5)
+        self._put_back(id="0123456789ab")
+        mqtt.is_set_up_anew()
+        until(lambda: not [one for one in self.there.kept if was in one])
+        until(
+            lambda: "homeassistant/device/meepearl_0123456789ab/config"
+            in self.there.kept
+        )
+        expect(self.there.kept["meepearl/availability"]).to_equal("online")
+
+    def test_one_without_a_name_keeps_the_one_it_has(self) -> None:
+        self._link()
+        was = mqtt._held()["id"]
+        self._put_back(id="")
+        expect(mqtt._held()["id"]).to_equal(was)
+
+    def test_what_was_put_back_just_before_a_stop_leaves_nothing(self) -> None:
+        self._link()
+        thread = threading.Thread(target=mqtt._go_on_for_ever, daemon=True)
+        thread.start()
+        until(lambda: len(self.there.kept) == 2)
+        self._put_back(topic="other")
+        # Stopped before it has noticed.
+        mqtt._leaving.set()
+        mqtt._changed.set()
+        thread.join(5)
+        expect(thread.is_alive()).to_equal(False)
+        left = [one for one in self.there.kept if one.startswith("meepearl/")]
+        expect(left).to_equal([])
+
+    def test_a_plain_stop_takes_nothing_back(self) -> None:
+        self._link()
+        thread = threading.Thread(target=mqtt._go_on_for_ever, daemon=True)
+        thread.start()
+        until(lambda: len(self.there.kept) == 2)
+        mqtt._leaving.set()
+        mqtt._changed.set()
+        thread.join(5)
+        expect(self.there.kept["meepearl/availability"]).to_equal("offline")
+        expect(len(self.there.kept)).to_equal(2)
+
     def test_what_the_broker_does_not_take_back_is_said(self) -> None:
         self._link()
         self._tell()

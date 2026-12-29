@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pyexpect import expect
 
 from mariner.file_formats.ctb import CTBFile
-from mariner.server.fit import fits, misfit
+from mariner.server.fit import fits, misfit, too_tall
 from mariner.server.providers.sdcp.history import (
     SCREEN,
     HistoryStore,
@@ -54,6 +54,20 @@ class MisfitTest(TestCase):
         self._printed((3840, 2400), (192.0, 120.0), TaskStatus.STOPPED)
         self._printed((3840, 2400), (192.0, 120.0), TaskStatus.OTHER)
         expect(misfit(self.sliced)).to_equal(None)
+
+    def test_a_print_taller_than_the_printer_goes_is_told(self) -> None:
+        for goes, told in (
+            ("", None),
+            ("68x120", None),
+            ("68x120x0", None),
+            ("68x120x160", None),
+            # As high as it goes, or a hair more.
+            (f"68x120x{self.sliced.height_mm - 0.05}", None),
+            (f"68x120x{self.sliced.height_mm - 1}", self.sliced.height_mm - 1),
+        ):
+            with self.subTest(goes):
+                self.xyz_size.return_value = goes
+                expect(too_tall(self.sliced)).to_equal(told)
 
     def test_nothing_is_said_without_a_history_or_settings(self) -> None:
         with patch("mariner.server.fit.recorder", return_value=None):

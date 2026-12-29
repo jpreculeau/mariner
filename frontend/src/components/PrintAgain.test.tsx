@@ -321,6 +321,8 @@ describe("the files printed before, on the page of files", () => {
       misfit: null,
       vat_ml: null,
       adhesion_check: null,
+      too_tall_mm: null,
+      inside: { done: true, found: null, layer: null },
       prints,
     });
     for (const [modified, said] of [

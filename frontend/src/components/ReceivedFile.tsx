@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { FileWarnings } from "@/components/FileWarnings";
 import { Thumbnail } from "@/components/Thumbnail";
 import { Button } from "@/components/ui/button";
+import { useGoneThrough } from "@/hooks/use-gone-through";
 import { api, type FileEntry } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { resinOf } from "@/lib/prints";
@@ -16,10 +18,12 @@ export function ReceivedFile({
   onDetails: (file: FileEntry) => void;
 }) {
   const { t, lang, clock } = useI18n();
+  const queryKey = ["fileDetails", file.path, file.last_modified];
   const { data: details } = useQuery({
-    queryKey: ["fileDetails", file.path, file.last_modified],
+    queryKey,
     queryFn: () => api.fileDetails(file.path),
   });
+  useGoneThrough(queryKey, details);
   const resin = details && resinOf(details, lang);
   return (
     <section aria-labelledby="received-file" className="card overflow-hidden">
@@ -51,6 +55,10 @@ export function ReceivedFile({
             )}
             {resin && <Figure label={t("file.resin")} value={resin} />}
           </dl>
+        </div>
+        {/* There before it has anything to say, so that it is read out. */}
+        <div role="status" className="grid gap-2 empty:absolute">
+          {details && <FileWarnings details={details} />}
         </div>
         <div className="grid gap-1">
           <Button size="lg" onClick={() => onPrint(file)}>

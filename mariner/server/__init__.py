@@ -21,7 +21,9 @@ from mariner.server.app import (
     frontend_dist_directory,
 )
 from mariner.server import (
+    arrival,
     auth,
+    backup,
     cameras,
     certificate,
     diagnostics,
@@ -68,6 +70,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 flask_app.register_blueprint(api_blueprint)
 flask_app.register_blueprint(auth_blueprint)
 flask_app.register_blueprint(settings.settings_api)
+flask_app.register_blueprint(backup.backup_api)
 flask_app.register_blueprint(profiles.profiles_api)
 flask_app.register_blueprint(printer_models.printer_models_api)
 flask_app.register_blueprint(resins.resins_api)
@@ -422,6 +425,7 @@ def main() -> None:
     upkeep.start()
     cameras.start()
     timelapse.start()
+    arrival.start()
 
     # A password that is lost is cleared by a file on the boot drive.
     auth.clear_if_asked_on_the_boot_drive()

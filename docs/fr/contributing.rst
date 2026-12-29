@@ -303,9 +303,9 @@ fichiers ne sont pas ceux du verrou ; seules leurs versions sont figées.
 Reprendre les travaux du projet d'origine
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Meepearl continue `Mariner 2 <https://github.com/mariner3d/mariner>`_, et ce qui
-s'y fait est repris ici par une fusion, pour que ses auteurs restent dans
-l'historique :
+Meepearl est un outil à part entière, qui s'est appuyé sur `Mariner 2
+<https://github.com/mariner3d/mariner>`_ et lui doit énormément. Ce qui s'y fait et
+sert ici est repris par une fusion, pour que ses auteurs restent dans l'historique :
 
 ::
 
@@ -314,10 +314,10 @@ l'historique :
    $ git log --oneline HEAD..upstream/master
    $ git merge upstream/master
 
-Seul le nom affiché a changé : le paquet ``mariner3d``, la commande ``mariner``,
-les dossiers, les réglages et les noms dans le code sont ceux de l'original, et
-doivent le rester pour que ces fusions soient faciles. Quand une fusion apporte
-l'ancien nom dans un texte de la page, d'un message ou de la documentation,
+Les noms à l'intérieur sont encore ceux de Mariner : le paquet ``mariner3d``, la commande ``mariner``,
+les dossiers, les réglages et les noms dans le code. Ils doivent le rester pour que
+ces fusions soient faciles, et pour ceux qui mettent à jour. Quand une fusion apporte
+le nom Mariner dans un texte de la page, d'un message ou de la documentation,
 écrivez Meepearl à la place ; ``git grep -w "Mariner 2"`` en trouve la plupart.
 Les anciennes entrées du journal des modifications, les remerciements et la
 licence le gardent.

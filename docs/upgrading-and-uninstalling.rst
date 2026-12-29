@@ -48,6 +48,10 @@ commands are typed in a terminal on your computer, not in the ``ssh`` session:
    $ scp <account>@<name>.local:mariner-backup.tar.gz .
    $ scp -r <account>@<name>.local:/mnt/usb_share .
 
+The page can also save what was set from it in one smaller file, without any
+password, token or key: see :ref:`Saving the settings and putting them back`.
+It does not take the place of the copy above.
+
 Installing a newer version
 --------------------------
 

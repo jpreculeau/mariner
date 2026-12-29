@@ -292,6 +292,23 @@ Put the files in order
    :alt: The window of a file: its picture, its layers, its print time, its height and the button Print
    :width: 300px
 
+Know that a file is whole
+-------------------------
+
+A transfer that stops part way, or a card that fails, can leave a file that
+prints badly. Meepearl looks a file over when it arrives.
+
+1. Send the file, from the slicer or from the page.
+2. Open **Files** and press the file. Its window says what was found: it is
+   **Not printable** (it cannot be read), it is for another printer, it is too tall, it takes more resin than
+   the vat holds, part of it is damaged, or a layer has nothing on it.
+3. If something is damaged, send the file again. For a layer with nothing on it,
+   slice the model again and look at its supports.
+
+Not all damage is found: a file of which nothing is said may still be bad.
+Nothing is refused, and you decide. To be told on your phone, see `Be told on
+your phone`_. More in :ref:`help-file`.
+
 Look after the printer
 ----------------------
 
@@ -386,6 +403,22 @@ The print failed
 
 :doc:`troubleshooting` goes further.
 
+Change the card, or start again after a mistake
+------------------------------------------------
+
+1. Now, while all is well: in **Settings**, **Computer**, under **Backup of the settings**,
+   press **Save the settings**. Keep the file on your computer, in a safe place. Save it
+   again after you change your settings.
+2. Set up the new card, or the Raspberry Pi, as the first time, install
+   Meepearl and choose a password.
+3. With nothing printing, go to the same place, press **Put back a backup** and choose
+   your file.
+4. Type again what the page asks for. Set up again what is not in the file: the
+   one-time code, the access keys, Apple's Home and what ``config.toml`` said.
+
+The files to print and the timelapse videos are not in the file. What is in it,
+and when it is refused: :ref:`Saving the settings and putting them back`.
+
 Switch everything off
 ---------------------
 
@@ -402,7 +435,7 @@ Switch everything off
 What was not tried on a real print yet
 --------------------------------------
 
-These parts were tried with a simulated printer alone. Stay near the printer the first time
+These parts were tried with simulated devices alone. Stay near the printer the first time
 you use them:
 
 * stirring the resin, from the home page or before a print;
@@ -410,7 +443,9 @@ you use them:
 * the pause to check that the print holds;
 * heating before a print;
 * a print set to finish at a time you choose;
-* the timelapse, and what the camera says of a printer that no longer answers;
+* a camera, the timelapse, and what the camera says of a printer that no longer answers;
+* the light that follows a print;
+* robots, MQTT, Matter, and Apple's Home with an iPhone;
 * the printers reached over the network (see :doc:`supported-printers`).
 
 Next: :doc:`screens`.

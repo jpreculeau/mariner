@@ -292,7 +292,7 @@ class AskTest(_WithMachines):
         with patch("mariner.server.plate.is_possible", return_value=True):
             asked = {"what": "stir", "minutes": 1, "plate_empty": True, "heat": False}
             self._refused(self.client.post("/api/plate", json=asked), "robot_at_work")
-        expect(updating._why_not_now()).to_equal("update_robot_at_work")
+        expect(updating.why_not_now()).to_equal("update_robot_at_work")
         with patch("mariner.server.api._started_or_waiting", side_effect=RobotWorks):
             start = "/api/printer/command/start_print?filename=a.ctb"
             self._refused(self.client.post(start), "robot_at_work")

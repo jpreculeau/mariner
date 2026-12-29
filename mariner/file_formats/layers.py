@@ -152,6 +152,20 @@ def _spans(data: bytes, width: int, height: int) -> List[Span]:
     return spans
 
 
+def _lights(data: bytes, width: int, height: int) -> bool:
+    """Whether a layer lights anything, however dimly, its runs gone through to
+    the end."""
+    if not data:
+        return False
+    position, lit = 0, False
+    for brightness, length in _runs(data):
+        position += length
+        lit = lit or brightness > 0
+    if not 0 <= width * height - position <= 1:
+        raise MalformedFile("a layer does not cover the screen")
+    return lit
+
+
 def _shrunk(data: bytes, width: int, height: int, step: int) -> Picture:
     """The picture of a layer, *step* times smaller each way.
 
@@ -279,6 +293,15 @@ class LayerReader:
 
     def layer(self, number: int) -> Layer:
         return _gather(_spans(self._stored(number), self._width, self._height))
+
+    def lights(self, number: int) -> bool:
+        """Whether the layer lights anything. MalformedFile if it does not
+        hold together."""
+        return _lights(self._stored(number), self._width, self._height)
+
+    def stored_bytes(self, number: int) -> int:
+        """How much the layer takes in the file. It is not read."""
+        return self._place_of(number)[1]
 
     def picture(self, number: int, most: int) -> Picture:
         """What the layer lights, on *most* points a side at most."""

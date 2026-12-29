@@ -774,6 +774,33 @@ export const en = {
   "updates.not_for_here":
     "There is no such version for this system. Nothing was installed.",
   "updates.failed": "The update stopped before it changed anything. Try again.",
+  "backup.title": "Backup of the settings",
+  "backup.intro":
+    "All that is set here, with the history and the upkeep, in one file: to put it back on a new card, or after a mistake.",
+  "backup.localOnly":
+    "The settings are saved and put back from the local network alone.",
+  "backup.save": "Save the settings",
+  "backup.pick": "Put back a backup",
+  "backup.leftOut":
+    "Not in the file: passwords, tokens, keys, the one-time code, the appearance of the page, files to print, videos, and the pairing with HomeKit.",
+  "backup.notOne":
+    "This file is not a backup of Meepearl. Nothing was changed.",
+  "backup.ask.title": "Put this backup back?",
+  "backup.ask.text":
+    "It was made on {date}. What it holds replaces the present settings, history and upkeep. The videos of prints its history does not name are deleted.",
+  "backup.ask.first":
+    "There is no going back: if you may want the present settings again, save them first.",
+  "backup.restore": "Put back",
+  "backup.done": "The backup was put back.",
+  "backup.again": "To be typed again, as it is not in the file:",
+  "backup.again.settings": "The password of the printer",
+  "backup.again.home_assistant":
+    "The access token of Home Assistant, whose link is off until then",
+  "backup.again.mqtt": "The password for MQTT, whose link is off until then",
+  "backup.again.robots":
+    "The key of a robot, which is not called after a print until you choose it again",
+  "backup.again.cameras":
+    "A camera to be set up again: its address may have held a password",
   "settings.diagnostics": "Diagnostics",
   "diagnostics.intro":
     "What Meepearl knows of the printer and of the computer it runs on, to see why the printer does not answer or refuses a file. Nothing secret is in it: no password, code, key or Internet address.",
@@ -1170,6 +1197,19 @@ export const en = {
     "It is made for a screen of {file} pixels; this printer's has {printer}, from what was printed or set here. If you agree, slice the model again with this printer chosen in the slicer.",
   "file.misfit.size":
     "It is made for a screen of {file}; this printer's measures {printer}, from what was printed or set here. If you agree, slice the model again with this printer chosen in the slicer.",
+  "file.tooTall": "This print is taller than the printer goes",
+  "file.tooTall.text":
+    "It is {file}\u00a0mm tall; this printer goes up to {printer}\u00a0mm, from what is set here.",
+  "file.damaged": "This file seems to be damaged",
+  "file.damaged.at": "This file seems to be damaged, at layer {layer}",
+  "file.damaged.text":
+    "A part of it is missing or cannot be read. Send it again, or slice the model again.",
+  "file.emptyLayer": "This file has an empty layer",
+  "file.emptyLayer.at": "Layer {layer} of this file is empty",
+  "file.emptyLayer.text":
+    "There is nothing on it, and more above it: what comes next may not hold. Look at it in the slicer.",
+  "file.notGoneThrough":
+    "Not yet checked for damage. This is done while nothing prints.",
   "file.vat":
     "This print takes more resin than the vat holds ({volume} ml): it will need topping up along the way.",
   "file.print": "Print",
@@ -1641,6 +1681,12 @@ export const en = {
     "The newer versions could not be looked for. Check that the computer Meepearl runs on can reach the Internet.",
   "error.update_untrusted":
     "What was found is not signed by the makers of Meepearl. Nothing was installed.",
+  "error.backup_not_valid":
+    "Nothing was changed: this file cannot be put back.",
+  "error.backup_too_new":
+    "Nothing was changed: this backup was made by a newer Meepearl. Update this one first.",
+  "error.restore_not_now":
+    "Nothing was changed: settings are put back when nothing prints, waits to be printed, moves or heats.",
   "error.printer_busy":
     "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
   "error.file_unreadable": "This file cannot be read as a file to print.",

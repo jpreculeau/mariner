@@ -75,6 +75,24 @@ def _keep(held: Dict[str, Any]) -> None:
         state.write(_KEPT_AS, json.dumps(held).encode("utf-8"))
 
 
+def saved() -> Dict[str, Any]:
+    return _held()
+
+
+def restored(given: Any) -> Dict[str, Any]:
+    """What to keep of what ``saved`` gave."""
+    if not isinstance(given["resins"], list):
+        raise NotAResin("the resins are in a list")
+    resins = [_checked(one) for one in given["resins"]]
+    names = [one["name"] for one in resins]
+    if len(resins) > AT_MOST or len(set(names)) < len(names):
+        raise NotAResin("each resin has a name of its own")
+    in_vat = given["in_vat"]
+    if not (in_vat is None or isinstance(in_vat, str)):
+        raise NotAResin("the one in the vat is said by its name")
+    return {"resins": resins, "in_vat": in_vat if in_vat in names else None}
+
+
 def in_vat() -> Optional[Dict[str, str]]:
     """The resin in the vat; None if that was not said, or is not known now."""
     try:

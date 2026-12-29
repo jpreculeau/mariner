@@ -11,7 +11,7 @@ holds a print up, the password is neither shown nor logged, and nothing is sent
 in the clear outside of the local network.
 """
 
-import importlib.metadata
+import contextlib
 import json
 import logging
 import math
@@ -24,7 +24,6 @@ import ssl
 import threading
 import time
 from collections import deque
-from functools import lru_cache
 from typing import Any, Deque, Dict, List, Mapping, NamedTuple, Optional, Tuple
 from urllib.parse import urlsplit
 
@@ -36,6 +35,7 @@ from mariner import config
 from mariner.printer import has_control_character
 from mariner.server import home_assistant, homekit, how_it_goes, state
 from mariner.server.outgoing import Problem, host_of, is_near
+from mariner.server.own_version import own_version
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -59,6 +59,7 @@ _NOTHING: Dict[str, Any] = {
 }
 _FLAGS = ("enabled", "secured", "discovery", "matterbridge")
 _TOPIC: "re.Pattern[str]" = re.compile(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*")
+_ID: "re.Pattern[str]" = re.compile(r"[0-9a-f]{12}")
 _LONGEST = {"host": 200, "user": 200, "password": 1000, "topic": 100}
 
 # How long the broker is given to answer, and how often there is a look at
@@ -144,7 +145,7 @@ def _held() -> Held:
         if not isinstance(held, dict):
             raise ValueError("not an object")
         known = held.pop("id", "")
-        if not isinstance(known, str) or not re.fullmatch(r"[0-9a-f]{12}", known):
+        if not isinstance(known, str) or not _ID.fullmatch(known):
             raise ValueError("no identity")
         return {**_NOTHING, **_checked(held), "id": known}
     except ValueError:
@@ -152,12 +153,53 @@ def _held() -> Held:
         return dict(_NOTHING)
 
 
+def _check_whole(held: Held) -> None:
+    if held["enabled"] and not held["host"]:
+        raise NotValid("the address of the broker is needed")
+    if held["password"] and not held["user"]:
+        raise NotValid("a password goes with a user")
+
+
+def saved() -> Dict[str, Any]:
+    """What a backup holds of this: all but the password."""
+    held = _held()
+    return {**held, "password": "", "password_set": bool(held["password"])}
+
+
+def restored(given: Any) -> Tuple[Held, bool]:
+    """What to keep of what ``saved`` gave, and whether the password is to be
+    typed again: the one that is kept stays for the same broker and user.
+    Without it, this is off."""
+    given = dict(given)
+    known, had_one = given.pop("id"), given.pop("password_set")
+    if not isinstance(had_one, bool):
+        raise NotValid("password_set is true or false")
+    if known != "" and not (isinstance(known, str) and _ID.fullmatch(known)):
+        raise NotValid("this is no identity")
+    held = {**_NOTHING, **_checked({**given, "password": ""}), "id": known}
+    now = _held()
+    if all(held[name] == now[name] for name in ("host", "port", "secured", "user")):
+        held["password"] = now["password"]
+    _check_whole(held)
+    is_missing = had_one and not held["password"]
+    if is_missing:
+        held["enabled"] = False
+    held["id"] = known or now["id"] or secrets.token_hex(6)
+    return held, is_missing
+
+
 _change_lock = threading.Lock()
+
+
+def is_set_up_anew() -> None:
+    """Have the thread that speaks to the broker go by what is kept now."""
+    global _last
+    _last = None
+    _changed.set()
 
 
 def change(given: Any) -> None:
     """Keep the changes in *given*, all of them or none."""
-    global _last
     if not isinstance(given, dict) or not given:
         raise NotValid("send the settings to change in a JSON object")
     changes = _checked(given)
@@ -168,14 +210,10 @@ def change(given: Any) -> None:
         if moved and "password" not in changes:
             # Given for the other broker: it is not sent to this one.
             after["password"] = ""
-        if after["enabled"] and not after["host"]:
-            raise NotValid("the address of the broker is needed")
-        if after["password"] and not after["user"]:
-            raise NotValid("a password goes with a user")
+        _check_whole(after)
         with state.keeping():
             state.write(_KEPT_AS, json.dumps(after, sort_keys=True).encode("utf-8"))
-        _last = None
-    _changed.set()
+    is_set_up_anew()
 
 
 # -- speaking to the broker ---------------------------------------------------
@@ -367,14 +405,6 @@ def _discovery_topic(held: Held) -> str:
     return f"homeassistant/device/meepearl_{held['id']}/config"
 
 
-@lru_cache
-def _version() -> str:
-    try:
-        return importlib.metadata.version("mariner")
-    except importlib.metadata.PackageNotFoundError:
-        return "?"
-
-
 def _device(held: Held) -> Dict[str, Any]:
     """What Home Assistant makes a device of, by itself."""
     words, topic = _WORDS[held["language"]], held["topic"]
@@ -408,7 +438,7 @@ def _device(held: Held) -> Dict[str, Any]:
         "device": {name: value for name, value in device.items() if value},
         "origin": {
             "name": "Meepearl",
-            "sw_version": _version(),
+            "sw_version": own_version(),
             "support_url": "https://github.com/jpreculeau/meepearl",
         },
         "availability_topic": f"{topic}/availability",
@@ -458,7 +488,7 @@ def _described(held: Held) -> Dict[str, str]:
             "serialNumber": topic.partition("/")[2],
             "vendorName": profile.get("brand") or "Meepearl",
             "productName": profile.get("model") or "Meepearl",
-            "softwareVersionString": _version(),
+            "softwareVersionString": own_version(),
         }
         device = {
             "deviceTypes": ["OccupancySensor"],
@@ -551,9 +581,11 @@ def _withdraw(after: Held) -> None:
     topics: List[str] = []
     if not (same_place and after["topic"] == held["topic"]):
         topics = [f"{held['topic']}/{last}" for last in ("availability", "state")]
-    if held["discovery"] and not (same_place and after["discovery"]):
+    # Put back from a backup, it may be known by another name.
+    same_name = same_place and after["id"] == held["id"]
+    if held["discovery"] and not (same_name and after["discovery"]):
         topics.append(_discovery_topic(held))
-    if held["matterbridge"] and not (same_place and after["matterbridge"]):
+    if held["matterbridge"] and not (same_name and after["matterbridge"]):
         topics += [
             f"{topic}/{what}/root"
             for topic, _ in _sensors(held)
@@ -665,6 +697,10 @@ def _go_on_for_ever() -> None:
     tries = _Tries()
     while not _leaving.is_set():
         tries.one_more()
+    # What was put back from a backup is taken up by the next start, which
+    # knows nothing of what was said before.
+    with contextlib.suppress(OSError):
+        _withdraw(_held())
 
 
 def start() -> None:

@@ -25,7 +25,7 @@ import threading
 import time
 from contextlib import closing
 from pathlib import Path
-from typing import Any, Dict, Generator, List, Mapping, NamedTuple, Optional
+from typing import Any, Dict, Generator, List, Mapping, NamedTuple, Optional, Tuple
 from urllib.parse import urlsplit
 
 from flask import Blueprint, Response, jsonify, make_response, request
@@ -50,6 +50,10 @@ LEAST_SECS = 10.0
 
 _KEPT_AS = "cameras.json"
 _LONGEST_NAME = 40
+_ID: "re.Pattern[str]" = re.compile(r"[0-9a-f]{8}")
+# What usual cameras are asked after "?": anything else there could be a
+# password.
+_TELLS_NOTHING = ("action=stream", "action=snapshot")
 _LONGEST_ADDRESS = 1000
 # The connectors of a Pi, counted as its camera tool does.
 _NUMBERS = range(4)
@@ -161,6 +165,49 @@ _change_lock = threading.Lock()
 def _keep(kept: List[Camera]) -> None:
     with state.keeping():
         state.write(_KEPT_AS, json.dumps(kept, sort_keys=True).encode("utf-8"))
+
+
+def _without_secret(camera: Camera) -> Camera:
+    """*camera* as a backup holds it: what follows ``?`` may be a password."""
+    address, mark, asked = str(camera.get("address", "")).partition("?")
+    if not mark or asked in _TELLS_NOTHING:
+        return camera
+    return {**camera, "address": address, "address_cut": True}
+
+
+def saved() -> List[Camera]:
+    """What a backup holds of this."""
+    return [_without_secret(camera) for camera in cameras()]
+
+
+def restored(given: Any) -> Tuple[List[Camera], bool]:
+    """What to keep of what ``saved`` gave, and whether a camera is to be set
+    up again: one whose address was cut stays as it is here, if it is here."""
+    now = {
+        (camera["id"], _without_secret(camera).get("address")): camera
+        for camera in cameras()
+    }
+    kept: List[Camera] = []
+    ids: List[str] = []
+    is_missing = False
+    for one in given:
+        camera = {**_checked(one), "id": one.get("id")}
+        if not isinstance(camera["id"], str) or not _ID.fullmatch(camera["id"]):
+            raise NotValid("each camera has an id")
+        was_cut = one.get("address_cut", False)
+        if not isinstance(was_cut, bool) or (was_cut and camera["kind"] != NETWORK):
+            raise NotValid("address_cut is true or false, of an address")
+        ids.append(camera["id"])
+        if was_cut:
+            here = now.get((camera["id"], camera["address"]))
+            if here is None:
+                is_missing = True
+                continue
+            camera["address"] = here["address"]
+        kept.append(camera)
+    if len(ids) > MOST_CAMERAS or len(set(ids)) < len(ids):
+        raise NotValid(f"there are {MOST_CAMERAS} cameras at most, each with its id")
+    return kept, is_missing
 
 
 def add(given: Any) -> None:

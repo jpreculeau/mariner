@@ -40,6 +40,8 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
   d'Apple ou tout programme qui parle MQTT. Maison a été essayée avec un programme qui se
   comporte comme un iPhone, pas encore avec un iPhone.
 - Rappels pour changer le film, l'écran ou le filtre.
+- Sauvegardez vos réglages dans un fichier, sans aucun mot de passe, et remettez-les sur une autre carte.
+- Faites examiner chaque fichier à son arrivée, pour ce qui peut y être trouvé d'anormal.
 - Aperçu des fichiers `.ctb`, `.cbddlp`, `.fdg` et `.photon` : image, durée
   d'impression et réglages de tranchage.
 - Aperçu des fichiers `.ctb` chiffrés.
@@ -248,9 +250,15 @@ blog](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) (en
 anglais) explique l'installation de bout en bout, avec des photos des
 modifications faites à une Elegoo Mars Pro.
 
-## Licence
+## Remerciements et licence
 
-MIT. Meepearl, développé par [jpreculeau](https://github.com/jpreculeau), est un fork de
-[mariner3d/mariner](https://github.com/mariner3d/mariner). Mariner a été lancé
-par [Luiz Ribeiro](https://github.com/luizribeiro) en 2020 ; Meepearl,
-appelé Mariner 2 jusqu'à la version 0.6.1, continue le projet. Voir [LICENSE.txt](LICENSE.txt).
+Meepearl est un outil à part entière, développé par
+[jpreculeau](https://github.com/jpreculeau). Il s'est appuyé sur
+[Mariner 2](https://github.com/mariner3d/mariner) et va dans une autre direction. Il
+doit énormément à Mariner, lancé par
+[Luiz Ribeiro](https://github.com/luizribeiro) en 2020, et à tous ceux qui y ont
+travaillé depuis. Merci à eux.
+
+Le code de Meepearl est réalisé avec Claude, l'IA d'Anthropic.
+
+Licence MIT, comme Mariner. Voir [LICENSE.txt](LICENSE.txt).

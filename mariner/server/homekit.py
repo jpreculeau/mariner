@@ -25,7 +25,7 @@ from flask import Blueprint, Response, abort, jsonify, request
 from mariner import config
 from mariner.server import home_assistant, how_it_goes, state
 from mariner.server.home_assistant import Event
-from mariner.server.mqtt import _version
+from mariner.server.own_version import own_version
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -147,7 +147,7 @@ async def _be_there(language: str) -> None:
         driver,
         {
             "name": _shown_name(),
-            "version": _version(),
+            "version": own_version(),
             "maker": profile.get("brand") or "Meepearl",
             "model": profile.get("model") or "Meepearl",
             "serial": "Meepearl",

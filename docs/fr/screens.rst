@@ -539,6 +539,24 @@ Si le modèle choisi indique la contenance de sa cuve et que l'impression demand
 de résine, la fenêtre le dit : il faudra en rajouter en cours de route. L'impression se
 lance comme d'habitude.
 
+.. _help-file-check:
+
+Un fichier est aussi examiné à son arrivée, depuis la page ou un trancheur. La
+fenêtre dit quand il est plus haut que ce que l'imprimante peut imprimer, là où la
+taille de l'imprimante est connue. Puis Meepearl parcourt le fichier lui-même,
+tant que rien ne s'imprime : il cherche une partie jamais écrite, une couche qui
+ne se tient pas et une couche sans rien entre deux autres. Il lit 16 couches de
+bout en bout, réparties de la première à la dernière, et chaque couche qui ne
+prend presque pas de place. D'un fichier ``.sl1``, chaque partie est vérifiée,
+mais une couche sans rien n'est pas cherchée. D'un fichier ``.cbddlp``, ``.fdg``
+ou ``.photon``, et d'un ``.ctb`` chiffré dont les couches ne peuvent pas être
+lues, seules les parties jamais écrites sont cherchées. Tous les dommages ne sont
+pas trouvés : un fichier dont rien n'est dit peut tout de même être mauvais. Rien
+n'est refusé, et c'est vous qui décidez. Ce qui a été trouvé n'est pas gardé quand
+Meepearl s'arrête : il parcourt de nouveau le fichier quand vous l'ouvrez. Avec
+Home Assistant, un message peut vous dire qu'un fichier est à regarder : voir
+:doc:`home-assistant`.
+
 **Supprimer** demande d'abord : **Supprimer ce fichier ?** Le fichier est supprimé
 pour de bon. **Supprimer le fichier** le fait, et la page affiche **benchy.ctb
 supprimé** ; **Annuler** le garde. La suppression d'un fichier en cours d'impression est refusée. Si
@@ -997,6 +1015,16 @@ d'imprimer une fois qu'elle a reçu tout le fichier : rien de plus n'est alors 
 une mise à jour de Meepearl. Depuis Internet, il n'y a pas de boutons, et la page
 affiche **L'ordinateur s'arrête ou redémarre uniquement depuis le réseau local.**, sauf
 si ``host_commands`` est activé dans le fichier de configuration (voir :doc:`internet`).
+
+.. _help-settings-backup:
+
+Réglages : Sauvegarde des réglages
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Dans l'onglet **Ordinateur**. **Sauvegarder les réglages** sauvegarde dans un fichier ce qui a
+été réglé depuis la page, et **Remettre une sauvegarde** le remet en place. Aucun mot de
+passe, jeton ni clé n'y est. Cela se fait depuis le réseau local seulement. Voir
+:ref:`Sauvegarder les réglages et les remettre en place`.
 
 .. _help-settings-diagnostics:
 

@@ -935,9 +935,9 @@ class PlateTest(TestCase):
 
     def test_meepearl_is_not_updated_meanwhile(self) -> None:
         self._ask()
-        expect(updating._why_not_now()).to_equal("update_plate_moving")
+        expect(updating.why_not_now()).to_equal("update_plate_moving")
         self._stop()
-        expect(updating._why_not_now()).to_equal(None)
+        expect(updating.why_not_now()).to_equal(None)
 
     def test_a_print_does_not_wait_if_it_began_while_that_was_asked(self) -> None:
         asked: List[int] = []
