@@ -26,8 +26,8 @@ Linking Meepearl to a broker
 #. Have a broker on the local network. In Home Assistant, it is the add-on **Mosquitto
    broker**.
 #. On the broker, make a user for Meepearl. Where the broker lets you say what a user may
-   do, let it write under ``meepearl/`` and, for Home Assistant, under
-   ``homeassistant/device/``, and read nothing.
+   do, let it write under ``meepearl/``, for Home Assistant under
+   ``homeassistant/device/``, for Matterbridge under ``matterbridge/``, and read nothing.
 #. In Meepearl's settings, tab **Equipment**, part **MQTT**, press **Set up MQTT** and fill in
    the address of the broker, the port, the user and the password.
 #. Press **Save and try**. The page says **Saved. The broker answers.**, or what is
@@ -52,6 +52,8 @@ Linking Meepearl to a broker
    * - **Appear by itself in Home Assistant**
      - Home Assistant then makes a device of the printer by itself, if its MQTT
        integration is set up.
+   * - **Appear in Matterbridge, for Matter**
+     - See :ref:`help-matter`.
 
 A connection that is not secured is made to an address of the local network alone (see
 :ref:`What is local`): the password goes as it is on the wires. Any other address needs the
@@ -59,6 +61,61 @@ secured connection.
 
 The link is set up from the local network alone. **Remove the link** undoes it, and takes
 back what Meepearl had left on the broker, if the broker answers at that moment.
+
+.. _help-matter:
+
+Matter, with Matterbridge
+-------------------------
+
+Matter is what the applications of Apple, Google, Amazon and Samsung have in common to speak
+to the devices of a house. `Matterbridge <https://matterbridge.io/>`_ is a free program that
+shows them devices which do not speak it. With its `MQTT plugin
+<https://github.com/Luligu/matterbridge-mqtt>`_, it makes two sensors of the printer:
+
+- one is on while a print is under way, from its start to its end, pauses included;
+- the other is on for a minute when the printer needs you: the table of :doc:`homekit` says
+  when.
+
+Matter has nothing for how far a print is. As with the rest of this page, nothing can be
+asked of the printer that way.
+
+Matterbridge needs another computer than the one Meepearl is on, which has too little memory
+for both: the one the broker is on, for instance.
+
+#. Link Meepearl to a broker, as above.
+#. Install Matterbridge on the other computer, as its own pages say, then open its page:
+   ``http://192.168.1.20:8283``, with the address of that computer.
+#. There, install the plugin ``matterbridge-mqtt``. In its settings, give the address of the
+   broker, with a user that may read under ``matterbridge/``. Leave its topic as it is,
+   ``matterbridge``. Restart Matterbridge.
+#. In Meepearl's settings, tab **Equipment**, part **MQTT**, tick **Appear in Matterbridge,
+   for Matter** and press **Save and try**. The two sensors appear on the page of
+   Matterbridge.
+#. In the application of your home, add a device and read the code that the page of
+   Matterbridge shows.
+
+When Meepearl is stopped, or no longer knows what the printer is doing, the application says
+that the sensor does not answer. After a cut of the power or of the network, it shows the
+sensor as it was until Meepearl is back.
+
+If the printer gets another name, the sensors keep the one they had until Matterbridge is
+restarted. The sensors are named in the language the page had when the link was last saved.
+After a change of either, restart Matterbridge rather than untick the box and tick it again.
+
+Whenever something was changed in the link and the sensors do not show any more, restart
+Matterbridge: it may still have been removing them when they came back.
+
+With two printers and a Meepearl for each, give each printer its own name in the settings:
+Matterbridge refuses a second sensor of the same name.
+
+.. note::
+
+   Tried with Matterbridge 3.11.9 and version 1.0.3 of the plugin, up to the sensors on its
+   page. It was not tried yet with the application of a home: tell us how it goes, on
+   `GitHub <https://github.com/jpreculeau/meepearl/issues>`_.
+
+With an iPhone and no other home than Apple's, :doc:`homekit` does the same with nothing in
+between.
 
 What is said
 ------------

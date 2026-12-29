@@ -45,9 +45,11 @@ class StartupTest(TestCase):
         kept = patch.dict(server.flask_app.config)
         kept.start()
         self.addCleanup(kept.stop)
-        # Nothing is left running that would tell Home Assistant.
+        # Nothing is left running that would tell Home Assistant or others.
         for running in (
             server.home_assistant,
+            server.mqtt,
+            server.homekit,
             server.thermometer,
             server.heating,
             server.fan,

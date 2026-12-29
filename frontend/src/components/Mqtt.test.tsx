@@ -13,6 +13,7 @@ const none: MqttLink = {
   user: "",
   topic: "meepearl",
   discovery: true,
+  matterbridge: false,
   language: "en",
   password_set: false,
   prints_followed: true,
@@ -68,6 +69,7 @@ describe("Mqtt", () => {
     expect(screen.getByLabelText("Port")).toHaveValue("8883");
     await type("User (optional)", "me");
     await type("Password (optional)", "secret");
+    fireEvent.click(screen.getByLabelText(/Appear in Matterbridge/));
     await press("Save and try");
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
@@ -85,6 +87,7 @@ describe("Mqtt", () => {
           password: "secret",
           topic: "meepearl",
           discovery: true,
+          matterbridge: true,
           language: "en",
         },
       ],

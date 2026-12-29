@@ -27,8 +27,9 @@ Relier Meepearl à un courtier
 #. Ayez un courtier sur le réseau local. Dans Home Assistant, c'est le module complémentaire
    **Mosquitto broker**.
 #. Sur le courtier, créez un utilisateur pour Meepearl. Si le courtier permet de dire ce
-   qu'un utilisateur a le droit de faire, laissez-le écrire sous ``meepearl/`` et, pour Home
-   Assistant, sous ``homeassistant/device/``, et ne rien lire.
+   qu'un utilisateur a le droit de faire, laissez-le écrire sous ``meepearl/``, pour Home
+   Assistant sous ``homeassistant/device/``, pour Matterbridge sous ``matterbridge/``, et ne
+   rien lire.
 #. Dans les réglages de Meepearl, onglet **Équipements**, partie **MQTT**, appuyez sur
    **Régler MQTT** et remplissez l'adresse du courtier, le port, l'utilisateur et le mot de
    passe.
@@ -54,6 +55,8 @@ Relier Meepearl à un courtier
    * - **Apparaître tout seul dans Home Assistant**
      - Home Assistant fait alors de lui-même un appareil de l'imprimante, si son
        intégration MQTT est configurée.
+   * - **Apparaître dans Matterbridge, pour Matter**
+     - Voir :ref:`help-matter`.
 
 Une connexion non sécurisée ne se fait qu'avec une adresse du réseau local (voir
 :ref:`Ce qui est local`) : le mot de passe y passe en clair. Toute autre adresse
@@ -61,6 +64,63 @@ demande la connexion sécurisée.
 
 Le lien se règle seulement depuis le réseau local. **Retirer le lien** l'annule, et reprend ce
 que Meepearl avait laissé sur le courtier, si le courtier répond à ce moment-là.
+
+.. _help-matter:
+
+Matter, avec Matterbridge
+-------------------------
+
+Matter est ce que les applications d'Apple, de Google, d'Amazon et de Samsung ont en commun
+pour parler aux appareils d'une maison. `Matterbridge <https://matterbridge.io/>`_ est un
+programme gratuit qui leur montre des appareils qui ne le parlent pas. Avec son `module MQTT
+<https://github.com/Luligu/matterbridge-mqtt>`_, il fait de l'imprimante deux capteurs :
+
+- l'un est actif tant qu'une impression est en cours, du départ à la fin, pauses comprises ;
+- l'autre est actif une minute quand l'imprimante a besoin de vous : le tableau de
+  :doc:`homekit` dit quand.
+
+Matter n'a rien pour dire où en est une impression. Comme pour le reste de cette page, rien ne
+peut être demandé à l'imprimante par là.
+
+Matterbridge demande un autre ordinateur que celui de Meepearl, qui a trop peu de mémoire pour
+les deux : celui du courtier, par exemple.
+
+#. Reliez Meepearl à un courtier, comme ci-dessus.
+#. Installez Matterbridge sur l'autre ordinateur, comme l'expliquent ses propres pages, puis
+   ouvrez sa page : ``http://192.168.1.20:8283``, avec l'adresse de cet ordinateur.
+#. Installez-y le module ``matterbridge-mqtt``. Dans ses réglages, donnez l'adresse du
+   courtier, avec un utilisateur qui a le droit de lire sous ``matterbridge/``. Laissez son
+   sujet tel quel, ``matterbridge``. Redémarrez Matterbridge.
+#. Dans les réglages de Meepearl, onglet **Équipements**, partie **MQTT**, cochez
+   **Apparaître dans Matterbridge, pour Matter** et appuyez sur **Enregistrer et essayer**.
+   Les deux capteurs apparaissent sur la page de Matterbridge.
+#. Dans l'application de votre maison, ajoutez un appareil et lisez le code que montre la page
+   de Matterbridge.
+
+Quand Meepearl est arrêté, ou ne sait plus ce que fait l'imprimante, l'application dit que le
+capteur ne répond pas. Après une coupure de courant ou de réseau, elle montre le capteur comme
+il était, jusqu'au retour de Meepearl.
+
+Si l'imprimante change de nom, les capteurs gardent celui qu'ils avaient jusqu'au redémarrage
+de Matterbridge. Ils sont nommés dans la langue qu'avait la page quand le lien a été enregistré
+pour la dernière fois. Après un changement de l'un ou de l'autre, redémarrez Matterbridge
+plutôt que de décocher la case et de la recocher.
+
+Chaque fois que quelque chose a changé dans le lien et que les capteurs n'apparaissent plus,
+redémarrez Matterbridge : il était peut-être encore en train de les retirer quand ils sont
+revenus.
+
+Avec deux imprimantes et un Meepearl pour chacune, donnez à chaque imprimante son propre nom
+dans les réglages : Matterbridge refuse un second capteur du même nom.
+
+.. note::
+
+   Essayé avec Matterbridge 3.11.9 et la version 1.0.3 du module, jusqu'aux capteurs sur sa
+   page. Pas encore essayé avec l'application d'une maison : dites-nous ce qu'il en est, sur
+   `GitHub <https://github.com/jpreculeau/meepearl/issues>`_.
+
+Avec un iPhone et pas d'autre maison que celle d'Apple, :doc:`homekit` fait la même chose sans
+rien entre les deux.
 
 Ce qui est dit
 --------------

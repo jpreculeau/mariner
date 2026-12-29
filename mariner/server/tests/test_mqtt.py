@@ -1,20 +1,29 @@
 import itertools
 import json
 import os
+import signal
 import socket
 import ssl
 import stat
 import tempfile
 import threading
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from pyexpect import expect
 
 from mariner.printer import PrinterState
-from mariner.server import home_assistant, how_it_goes, mqtt, outgoing, state
+from mariner.server import (
+    home_assistant,
+    homekit,
+    how_it_goes,
+    mqtt,
+    outgoing,
+    state,
+)
 from mariner.server.app import app
 from mariner.server.home_assistant import Event
 from mariner.server.tests.broker import Broker, until
@@ -38,6 +47,7 @@ class _WithABroker(TestCase):
             state.forget,
             home_assistant.forget,
             how_it_goes.forget,
+            homekit.forget,
             mqtt.forget,
         ):
             forget()
@@ -108,6 +118,7 @@ class SettingsTest(_WithABroker):
                 "user": "",
                 "topic": "meepearl",
                 "discovery": True,
+                "matterbridge": False,
                 "language": "en",
                 "password_set": False,
                 "prints_followed": True,
@@ -268,6 +279,145 @@ class TellingTest(_WithABroker):
         expect({*self.there.kept}).to_equal(
             {"forge/saturn/availability", "forge/saturn/state"}
         )
+
+    def test_matterbridge_makes_two_sensors_of_it(self) -> None:
+        start: str = "matterbridge/meepearl_"
+
+        def said(which: str, what: str) -> Any:
+            (words,) = [
+                json.loads(words)
+                for topic, words in self.there.kept.items()
+                if topic.startswith(start) and topic.endswith(f"_{which}/{what}/root")
+            ]
+            return words
+
+        def shown(which: str) -> Any:
+            now = said(which, "state")
+            is_known = now["BridgedDeviceBasicInformation"]["reachable"]
+            return now["OccupancySensing"]["occupancy"]["occupied"] if is_known else "?"
+
+        self._link(language="fr")
+        self._tell()
+        until(lambda: self._told("availability") == ["online"])
+        expect([one for one in self.there.kept if one.startswith(start)]).to_equal([])
+        name = "Une imprimante au nom sans fin, é" * 3
+        with patch("mariner.config.get_printer_display_name", return_value=name):
+            self._save(matterbridge=True)
+            until(lambda: len([o for o in self.there.kept if o.startswith(start)]) == 4)
+            # It may tell them again under the real name after this.
+            for which, words in homekit.WORDS["fr"].items():
+                about = said(which, "config")
+                expect(about["deviceTypes"]).to_equal(["OccupancySensor"])
+                told = about["clusters"]["BridgedDeviceBasicInformation"]
+                expect(told["nodeLabel"].startswith(f"{words} (Une")).to_equal(True)
+                # Not that of another printer whose name begins the same.
+                expect(
+                    told["nodeLabel"].endswith(f" {mqtt._held()['id'][-4:]})")
+                ).to_equal(True)
+                for one in told.values():
+                    expect(0 < len(one.encode()) <= 32).to_equal(True)
+        expect((shown("printing"), shown("needs_you"))).to_equal(("?", False))
+        self._note(PrinterState.PRINTING)
+        until(lambda: shown("printing") is True)
+        homekit.note_event(Event.PRINT_FINISHED, "a.ctb")
+        until(lambda: shown("needs_you") is True)
+        self._note(PrinterState.IDLE)
+        until(lambda: shown("printing") is False)
+        # One is told, then the other.
+        until(lambda: len(self._told("/state/root")) % 2 == 0)
+        # Said twice, for a sensor that was not made yet the first time; then
+        # nothing more of what stays as it is.
+        count = len(self._told("/state/root"))
+        with patch("mariner.server.mqtt.MADE_WITHIN_SECS", 1):
+            self._save(matterbridge=True)
+            until(lambda: len(self._told("/state/root")) >= count + 6)
+            time.sleep(0.2)
+        expect(len(self._told("/state/root"))).to_equal(count + 6)
+        # Off: Matterbridge takes the sensors away.
+        self._save(matterbridge=False)
+        until(lambda: not [one for one in self.there.kept if one.startswith(start)])
+        config_first = [topic for topic, *_ in self.there.said if start in topic]
+        expect(config_first[0].endswith("/config/root")).to_equal(True)
+
+    def test_matterbridge_knows_when_nobody_tells_it_any_more(self) -> None:
+        self._link(matterbridge=True)
+        self._tell()
+        self._note(PrinterState.PRINTING)
+        until(lambda: "true" in str(self.there.kept))
+        with patch("mariner.server.mqtt._withdraw"):
+            self._save(enabled=False)
+            until(lambda: self.there.kept["meepearl/availability"] == "offline")
+            until(lambda: mqtt._changed.is_set() is False)
+        kept = [w for t, w in self.there.kept.items() if t.endswith("/state/root")]
+        expect(len(kept)).to_equal(2)
+        for words in kept:
+            expect(json.loads(words)).to_equal(
+                {"BridgedDeviceBasicInformation": {"reachable": False}}
+            )
+
+    def _told_to_stop(self, how: signal.Signals) -> None:
+        ended: Mock = Mock()
+        for asked in (signal.SIGTERM, signal.SIGINT):
+            self.addCleanup(signal.signal, asked, signal.signal(asked, ended))
+        mqtt.start()
+        if mqtt._held()["enabled"]:
+            until(lambda: "true" in str(self.there.kept))
+        os.kill(os.getpid(), how)
+        until(lambda: ended.called)
+        # It is as it was without this that Meepearl ends.
+        ended.assert_called_once()
+        expect(ended.call_args.args[0]).to_equal(how)
+        for asked in (signal.SIGTERM, signal.SIGINT):
+            expect(signal.getsignal(asked)).to_equal(ended)
+        names = [thread.name for thread in threading.enumerate()]
+        expect("mqtt" in names).to_equal(False)
+
+    def test_the_sensors_do_not_answer_once_meepearl_is_stopped(self) -> None:
+        self._link(matterbridge=True)
+        self._note(PrinterState.PRINTING)
+        for times, how in enumerate((signal.SIGTERM, signal.SIGINT), 1):
+            with self.subTest(how):
+                self._told_to_stop(how)
+                until(lambda: self.there.left == times)
+                kept = [
+                    w for t, w in self.there.kept.items() if t.endswith("/state/root")
+                ]
+                away = {"BridgedDeviceBasicInformation": {"reachable": False}}
+                expect([json.loads(words) for words in kept]).to_equal([away] * 2)
+                expect(self.there.kept["meepearl/availability"]).to_equal("offline")
+                mqtt._leaving.clear()
+
+    def test_what_does_not_stop_meepearl_does_not_silence_it(self) -> None:
+        # As a script does to what it runs in the background.
+        ended: Mock = Mock()
+        for asked, how in ((signal.SIGTERM, ended), (signal.SIGINT, signal.SIG_IGN)):
+            self.addCleanup(signal.signal, asked, signal.signal(asked, how))
+        mqtt.start()
+        os.kill(os.getpid(), signal.SIGINT)
+        time.sleep(0.05)
+        expect(mqtt._leaving.is_set()).to_equal(False)
+        os.kill(os.getpid(), signal.SIGTERM)
+        until(lambda: ended.called)
+        expect(signal.getsignal(signal.SIGINT)).to_equal(signal.SIG_IGN)
+
+    def test_what_is_off_does_not_hold_the_end_of_meepearl_up(self) -> None:
+        began = time.monotonic()
+        self._told_to_stop(signal.SIGTERM)
+        expect(time.monotonic() - began < 1).to_equal(True)
+
+    def test_a_name_that_cannot_be_written_does_not_hold_the_rest_up(self) -> None:
+        self._link(matterbridge=True)
+        with patch(
+            "mariner.config.get_printer_display_name", return_value="Pearl \ud83d"
+        ):
+            described = mqtt._described(mqtt._held())
+        expect(["(Pearl)" in one for one in described.values()]).to_equal([True] * 2)
+
+    def test_matterbridge_is_told_of_another_name(self) -> None:
+        self._link(matterbridge=True)
+        self._tell()
+        with patch("mariner.config.get_printer_display_name", return_value="Pearl"):
+            until(lambda: str(self.there.kept).count("(Pearl)") == 2)
 
     def test_the_broker_says_it_when_meepearl_is_gone(self) -> None:
         self._link()

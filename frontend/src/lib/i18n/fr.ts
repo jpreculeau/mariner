@@ -336,7 +336,7 @@ export const fr: Record<TextKey, string> = {
   "mqtt.secured": "Connexion sécurisée (TLS)",
   "mqtt.user": "Utilisateur (facultatif)",
   "mqtt.user.hint":
-    "Le mieux est un compte fait pour Meepearl, qui ne peut écrire que sous son sujet et sous homeassistant/device.",
+    "Le mieux est un compte fait pour Meepearl, qui ne peut écrire que sous son sujet, homeassistant/device et matterbridge.",
   "mqtt.password": "Mot de passe (facultatif)",
   "mqtt.password.hint": "Gardé par Meepearl, et jamais montré ensuite",
   "mqtt.password.kept":
@@ -347,6 +347,7 @@ export const fr: Record<TextKey, string> = {
   "mqtt.topic.hint":
     "Tout ce que dit Meepearl commence par lui\u00a0: meepearl/state, par exemple. À chaque Meepearl le sien.",
   "mqtt.discovery": "Apparaître tout seul dans Home Assistant",
+  "mqtt.matterbridge": "Apparaître dans Matterbridge, pour Matter",
   "mqtt.addressNeeded":
     "Donnez l'adresse du courtier, et un port de 1 à 65535.",
   "mqtt.works": "Enregistré. Le courtier répond.",

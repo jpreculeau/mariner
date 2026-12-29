@@ -18,7 +18,7 @@ import re
 import socket
 import threading
 import time
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, NamedTuple, Optional, Tuple
 
 from flask import Blueprint, Response, abort, jsonify, request
 
@@ -50,7 +50,7 @@ _NEEDS_YOU: Tuple[Event, ...] = (
     Event.HEATER_NOT_OFF,
     Event.FAN_NOT_ON,
 )
-_WORDS: Dict[str, Dict[str, str]] = {
+WORDS: Dict[str, Dict[str, str]] = {
     "en": {"printing": "Printing", "needs_you": "Printer needs you"},
     "fr": {"printing": "Impression en cours", "needs_you": "Imprimante à voir"},
 }
@@ -79,7 +79,7 @@ def _held() -> Dict[str, Any]:
         return nothing
     try:
         held = json.loads(raw)
-        if type(held["enabled"]) is not bool or held["language"] not in _WORDS:
+        if type(held["enabled"]) is not bool or held["language"] not in WORDS:
             raise ValueError("not what is written here")
         return {name: held[name] for name in nothing}
     except (ValueError, KeyError, TypeError):
@@ -150,7 +150,7 @@ async def _be_there(language: str) -> None:
             "maker": profile.get("brand") or "Meepearl",
             "model": profile.get("model") or "Meepearl",
             "serial": "Meepearl",
-            **_WORDS[language],
+            **WORDS[language],
         },
     )
     driver.add_accessory(printer)
@@ -183,16 +183,28 @@ async def _leave(driver: Any) -> None:
             await driver.advertiser.async_close()
 
 
-def _tell(printer: Any) -> None:
+class Shown(NamedTuple):
+    """What a home is told of the printer, here and by ``mqtt``."""
+
+    # None while nobody knows.
+    printing: Optional[bool]
+    needs_you: bool
+
+
+def shown() -> Shown:
     now = how_it_goes.now()
     doing = None if now is None else now["state"]
     needed_at = _needed_at
     is_known = doing not in (None, "unreachable")
-    printer.tell(
+    return Shown(
         printing=doing in ("starting", "printing", "paused") if is_known else None,
         needs_you=needed_at is not None
         and time.monotonic() - needed_at < NEEDS_YOU_SECS,
     )
+
+
+def _tell(printer: Any) -> None:
+    printer.tell(**shown()._asdict())
 
 
 def _once() -> None:

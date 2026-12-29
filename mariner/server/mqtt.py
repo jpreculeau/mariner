@@ -14,15 +14,18 @@ in the clear outside of the local network.
 import importlib.metadata
 import json
 import logging
+import math
+import os
 import re
 import secrets
+import signal
 import socket
 import ssl
 import threading
 import time
 from collections import deque
 from functools import lru_cache
-from typing import Any, Deque, Dict, List, Mapping, NamedTuple, Optional
+from typing import Any, Deque, Dict, List, Mapping, NamedTuple, Optional, Tuple
 from urllib.parse import urlsplit
 
 import paho.mqtt.client as paho
@@ -31,7 +34,7 @@ from paho.mqtt.enums import CallbackAPIVersion
 
 from mariner import config
 from mariner.printer import has_control_character
-from mariner.server import home_assistant, how_it_goes, state
+from mariner.server import home_assistant, homekit, how_it_goes, state
 from mariner.server.outgoing import Problem, host_of, is_near
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -48,11 +51,13 @@ _NOTHING: Dict[str, Any] = {
     "topic": "meepearl",
     # Whether to have Home Assistant make a device of it by itself.
     "discovery": True,
+    # Whether to have Matterbridge make sensors of it, for Matter.
+    "matterbridge": False,
     "language": "en",
     # Tells this Meepearl from another one, once and for all.
     "id": "",
 }
-_FLAGS = ("enabled", "secured", "discovery")
+_FLAGS = ("enabled", "secured", "discovery", "matterbridge")
 _TOPIC: "re.Pattern[str]" = re.compile(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*")
 _LONGEST = {"host": 200, "user": 200, "password": 1000, "topic": 100}
 
@@ -411,6 +416,74 @@ def _device(held: Held) -> Dict[str, Any]:
     }
 
 
+# What Matter knows a device by is no longer.
+_MATTER_NAME_AT_MOST_BYTES = 32
+# How long Matterbridge may take to make a sensor, deaf to its state meanwhile.
+MADE_WITHIN_SECS: float = 5.0
+
+
+def _cut(words: str, room: int = _MATTER_NAME_AT_MOST_BYTES) -> str:
+    return words.encode(errors="ignore")[: max(room, 0)].decode(errors="ignore").strip()
+
+
+def _sensors(held: Held) -> List[Tuple[str, str]]:
+    """The topic and the name of what Matterbridge makes a sensor of. The
+    plugin matterbridge-mqtt listens there unless it is told otherwise."""
+    return [
+        (f"matterbridge/meepearl_{held['id']}_{which}", name)
+        for which, name in homekit.WORDS[held["language"]].items()
+    ]
+
+
+def _whose(printer: str, room: int, held: Held) -> str:
+    """The name of the printer, in *room* bytes. Matterbridge refuses a second
+    sensor of the same name: where the end is cut off, what tells this
+    Meepearl from another one stands for it."""
+    if len(printer.encode(errors="ignore")) <= room:
+        return _cut(printer, room)
+    end = held["id"][-4:]
+    return f"{_cut(printer, room - len(end) - 1)} {end}"
+
+
+def _described(held: Held) -> Dict[str, str]:
+    """What Matterbridge makes the sensors of, by topic."""
+    profile = config.get_printer_profile() or {}
+    printer = config.get_printer_display_name() or ""
+    devices: Dict[str, str] = {}
+    for topic, name in _sensors(held):
+        room = _MATTER_NAME_AT_MOST_BYTES - len(f"{name} ()".encode())
+        whose = _whose(printer, room, held)
+        about = {
+            "nodeLabel": f"{name} ({whose})" if whose else name,
+            "serialNumber": topic.partition("/")[2],
+            "vendorName": profile.get("brand") or "Meepearl",
+            "productName": profile.get("model") or "Meepearl",
+            "softwareVersionString": _version(),
+        }
+        device = {
+            "deviceTypes": ["OccupancySensor"],
+            "clusters": {
+                "BridgedDeviceBasicInformation": {
+                    what: _cut(words) for what, words in about.items()
+                }
+            },
+        }
+        devices[f"{topic}/config/root"] = json.dumps(device)
+    return devices
+
+
+def _tell_sensors(talk: _Talk, shown: Tuple[Optional[bool], Optional[bool]]) -> None:
+    """None for what is not known: Matter has a word for that, and the sensor
+    does not go off, which would tell of the end of a print."""
+    for (topic, _), is_on in zip(_sensors(talk.held), shown):
+        now: Dict[str, Any] = {
+            "BridgedDeviceBasicInformation": {"reachable": is_on is not None}
+        }
+        if is_on is not None:
+            now["OccupancySensing"] = {"occupancy": {"occupied": is_on}}
+        talk.say(f"{topic}/state/root", json.dumps(now), kept=True)
+
+
 def _tell_all(talk: _Talk) -> None:
     """Say how it goes, until something else is set up. Problem if cut off."""
     global _last, _left_there
@@ -420,20 +493,34 @@ def _tell_all(talk: _Talk) -> None:
     talk.say(talk.topic("availability"), "online", kept=True)
     device: Optional[Dict[str, Any]] = None
     said: Optional[Dict[str, Any]] = None
+    described: Dict[str, str] = {}
+    sensors: Optional[homekit.Shown] = None
+    made_at = time.monotonic() + MADE_WITHIN_SECS
     while not _changed.is_set():
         if held["discovery"] and device != _device(held):
             # The printer can be given another name meanwhile.
             device = _device(held)
             talk.say(_discovery_topic(held), json.dumps(device), kept=True)
+        if held["matterbridge"] and described != (devices := _described(held)):
+            for topic, words in devices.items():
+                talk.say(topic, words, kept=True)
+            described = devices
         now = how_it_goes.now()
         if now is not None and now != said:
             talk.say(talk.topic("state"), json.dumps(now), kept=True)
             said = now
+        if time.monotonic() >= made_at:
+            sensors, made_at = None, math.inf
+        if held["matterbridge"] and sensors != (shown := homekit.shown()):
+            _tell_sensors(talk, shown)
+            sensors = shown
         _tell_events(talk)
         talk.go_on(EVERY_SECS)
     # The broker does not say it for who takes leave, and what comes next may
     # not work.
     talk.say(talk.topic("availability"), "offline", kept=True)
+    if held["matterbridge"]:
+        _tell_sensors(talk, (None, None))
 
 
 def _tell_events(talk: _Talk) -> None:
@@ -466,6 +553,12 @@ def _withdraw(after: Held) -> None:
         topics = [f"{held['topic']}/{last}" for last in ("availability", "state")]
     if held["discovery"] and not (same_place and after["discovery"]):
         topics.append(_discovery_topic(held))
+    if held["matterbridge"] and not (same_place and after["matterbridge"]):
+        topics += [
+            f"{topic}/{what}/root"
+            for topic, _ in _sensors(held)
+            for what in ("config", "state")
+        ]
     if not topics:
         return
     _left_there = None
@@ -491,6 +584,8 @@ def _withdraw(after: Held) -> None:
 _events: Deque[_Happened] = deque(maxlen=50)
 _events_lock = threading.Lock()
 _changed = threading.Event()
+# Meepearl is being stopped: nothing more is begun.
+_leaving = threading.Event()
 _last: Optional[Dict[str, Any]] = None
 # What was set up when something was last said, which stays on the broker.
 _left_there: Optional[Held] = None
@@ -506,6 +601,8 @@ def note_event(event: home_assistant.Event, file: str) -> None:
 def _once() -> None:
     """Speak to the broker for as long as it goes."""
     _changed.clear()
+    if _leaving.is_set():
+        return
     held = _held()
     if _left_there != held:
         _withdraw(held)
@@ -566,14 +663,38 @@ def _take_up() -> None:
 def _go_on_for_ever() -> None:
     _take_up()
     tries = _Tries()
-    while True:
+    while not _leaving.is_set():
         tries.one_more()
 
 
 def start() -> None:
     """Tell the broker, if there is one, for as long as Meepearl runs."""
     home_assistant.heard_by(note_event)
-    threading.Thread(target=_go_on_for_ever, name="mqtt", daemon=True).start()
+    thread: threading.Thread = threading.Thread(
+        target=_go_on_for_ever, name="mqtt", daemon=True
+    )
+    thread.start()
+    # Stopped by the system, or by hand with Ctrl-C. What does not stop Meepearl,
+    # as Ctrl-C where a script runs it in the background, is left alone.
+    before: Dict[int, Any] = {
+        asked: handler
+        for asked in (signal.SIGTERM, signal.SIGINT)
+        if (handler := signal.getsignal(asked)) is not signal.SIG_IGN
+    }
+
+    def stop(asked: int, _: Any) -> None:
+        """Take leave, then stop as without this. The broker says in our name
+        that Meepearl is gone, but not that of the sensors: it has one word to
+        say for each who talks to it."""
+        _leaving.set()
+        _changed.set()
+        thread.join(EVERY_SECS + LEAVE_SECS + 1)
+        for one, handler in before.items():
+            signal.signal(one, handler)
+        os.kill(os.getpid(), asked)
+
+    for one in before:
+        signal.signal(one, stop)
 
 
 def forget() -> None:
@@ -581,6 +702,7 @@ def forget() -> None:
     global _last, _left_there
     _last = _left_there = None
     _changed.clear()
+    _leaving.clear()
     _events.clear()
 
 

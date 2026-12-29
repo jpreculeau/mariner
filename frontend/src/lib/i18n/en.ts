@@ -328,7 +328,7 @@ export const en = {
   "mqtt.secured": "Secured connection (TLS)",
   "mqtt.user": "User (optional)",
   "mqtt.user.hint":
-    "One made for Meepearl, that may only write under its topic and homeassistant/device, is best.",
+    "One made for Meepearl, that may only write under its topic, homeassistant/device and matterbridge, is best.",
   "mqtt.password": "Password (optional)",
   "mqtt.password.hint": "Kept by Meepearl, and never shown again",
   "mqtt.password.kept": "One is kept. Type another to replace it.",
@@ -338,6 +338,7 @@ export const en = {
   "mqtt.topic.hint":
     "What Meepearl says begins with it: meepearl/state, for example. Each Meepearl needs its own.",
   "mqtt.discovery": "Appear by itself in Home Assistant",
+  "mqtt.matterbridge": "Appear in Matterbridge, for Matter",
   "mqtt.addressNeeded":
     "Give the address of the broker, and a port from 1 to 65535.",
   "mqtt.works": "Saved. The broker answers.",

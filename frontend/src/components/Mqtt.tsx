@@ -20,7 +20,8 @@ const problemText = (problem: string): TextKey =>
   PROBLEMS[problem as MqttProblem] ?? "mqtt.problem.failed";
 
 type Field = "host" | "port" | "user" | "password" | "topic";
-type Typed = Record<Field, string> & { secured: boolean; discovery: boolean };
+type Ticked = "secured" | "discovery" | "matterbridge";
+type Typed = Record<Field, string> & Record<Ticked, boolean>;
 const typedOf = (link: MqttLink): Typed => ({
   host: link.host,
   port: String(link.port),
@@ -30,6 +31,7 @@ const typedOf = (link: MqttLink): Typed => ({
   topic: link.topic,
   secured: link.secured,
   discovery: link.discovery,
+  matterbridge: link.matterbridge,
 });
 
 /** The link to an MQTT broker, from the local network alone. */
@@ -116,7 +118,7 @@ function Link({ link }: { link: MqttLink }) {
         ...names,
         port: number,
         enabled: true,
-        // Its names in Home Assistant are in the language this page is read in.
+        // Its names elsewhere are in the language this page is read in.
         language: lang,
         ...(password ? { password } : {}),
         // No user, no password either.
@@ -177,7 +179,7 @@ function Link({ link }: { link: MqttLink }) {
       </div>
     );
   };
-  const tick = (field: "secured" | "discovery") => (
+  const tick = (field: Ticked) => (
     <label className="flex min-h-11 items-center gap-3 text-base leading-relaxed">
       <input
         type="checkbox"
@@ -239,6 +241,7 @@ function Link({ link }: { link: MqttLink }) {
           {drawn("password")}
           {drawn("topic")}
           {tick("discovery")}
+          {tick("matterbridge")}
           <div className="buttons gap-3">
             <Button type="submit" className="gap-2" aria-disabled={busy}>
               {doing === "saving" && (

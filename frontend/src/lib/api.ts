@@ -332,6 +332,8 @@ export interface MqttLink {
   topic: string;
   /** Whether Home Assistant is to make a device of it by itself. */
   discovery: boolean;
+  /** Whether Matterbridge is to make sensors of it, for Matter. */
+  matterbridge: boolean;
   language: string;
   password_set: boolean;
   prints_followed: boolean;
