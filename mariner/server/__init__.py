@@ -41,6 +41,7 @@ from mariner.server import (
     plate,
     refusals,
     resins,
+    robots,
     sessions,
     settings,
     state,
@@ -72,6 +73,7 @@ flask_app.register_blueprint(printer_models.printer_models_api)
 flask_app.register_blueprint(resins.resins_api)
 flask_app.register_blueprint(waiting.waiting_api)
 flask_app.register_blueprint(plate.plate_api)
+flask_app.register_blueprint(robots.robots_api)
 flask_app.register_blueprint(updating.updating_api)
 flask_app.register_blueprint(upkeep.upkeep_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
@@ -410,6 +412,7 @@ def main() -> None:
     home_assistant.start()
     mqtt.start()
     homekit.start()
+    robots.start()
     following.start()
     thermometer.start()
     heating.start()

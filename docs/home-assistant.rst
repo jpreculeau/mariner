@@ -25,9 +25,11 @@ A message is sent only when there is something to do:
 - the printer has not answered for two minutes in the middle of a print;
 - the heater, if you named one, does not say that it is off;
 - the fan, if you named one, does not say that it is on while the heater is in
-  use or a print is under way.
+  use or a print is under way;
+- a robot, if you set one up, could not be asked after a print, did not manage, or does not
+  say that it is done (see :doc:`robots`).
 
-The message names the file. It goes from Meepearl to Home Assistant, which
+The message names the file, or the robot. It goes from Meepearl to Home Assistant, which
 sends it on in its own way: to the application on a phone, through the services
 of the phone's maker.
 
@@ -410,6 +412,9 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
    * - ``fan_not_on``
      - The fan was asked to switch on, for the heater or a print, and does not
        say that it did. There is no file.
+   * - ``robot_not_done``
+     - A robot could not be asked after a print, did not do what it was to do, or does not say that it did. In
+       place of the file there is its name. See :doc:`robots`.
 
 For instance, in ``scripts.yaml``, a script that switches a lamp on when a print
 is finished:
@@ -439,7 +444,7 @@ Meepearl calls Home Assistant's `REST API
 <https://developers.home-assistant.io/docs/api/rest/>`_ with the token. :doc:`MQTT <mqtt>`
 is another way in: it needs a broker besides Home Assistant, and tells it what the printer
 does, no more; this needs nothing more on either side. No other action is called than the notification,
-``script.turn_on`` for the script, ``switch.turn_on`` and ``switch.turn_off`` for
+``script.turn_on`` for the script and for those of :doc:`robots <robots>`, ``switch.turn_on`` and ``switch.turn_off`` for
 the heater, ``homeassistant.turn_on`` and ``homeassistant.turn_off`` for the fan and for the
 switch of the light, ``light.turn_on`` and ``light.turn_off`` for a light that follows
 the print, and ``timer.start`` and ``timer.cancel`` for their timers. Of what Home Assistant

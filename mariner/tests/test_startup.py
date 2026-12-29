@@ -50,6 +50,7 @@ class StartupTest(TestCase):
             server.home_assistant,
             server.mqtt,
             server.homekit,
+            server.robots,
             server.thermometer,
             server.heating,
             server.fan,

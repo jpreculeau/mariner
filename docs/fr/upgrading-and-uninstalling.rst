@@ -86,8 +86,8 @@ ou le ``.rpm``, ni si ``[state] directory`` a été changé (voir :doc:`configur
 S'il y en a une, **Mettre à jour** l'installe :
 
 * La demande ne se fait que depuis le réseau local, imprimante allumée et au
-  repos, chauffage éteint et aucune impression en attente. Aucune impression ne
-  peut commencer avant la fin.
+  repos, chauffage éteint, aucune impression en attente, plateau immobile et aucun
+  robot au travail. Aucune impression ne peut commencer avant la fin.
 * Un service à part, ``mariner3d-update.service``, fait le travail. Il vérifie la
   signature de la version, ne prend rien de plus ancien que ce qui est en place,
   et ne change aucun autre paquet. Vos réglages restent comme ils sont.

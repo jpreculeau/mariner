@@ -49,6 +49,8 @@ def default_path() -> Path:
 
 # In a task's ``extra``: when it was last seen printing (seconds since 1970).
 SEEN_AT: str = "seen_at"
+# Between the last look at a print and its end, when nothing was missed.
+END_SEEN_SECONDS: int = 120
 # And when Meepearl told the printer to stop it. The print is over then,
 # unless it is still seen printing after this many seconds: the plate has to
 # go up first.
@@ -363,6 +365,18 @@ class HistoryStore:
             if task is None:
                 return ("", 0)
             return (task.filename, task.already_print_layer)
+
+    def last_end_was_seen(self) -> bool:
+        """Whether the print that ended last was seen printing just before. One
+        that ended while the printer was silent is only heard of later."""
+        # It takes two looks at rest to say that it ended.
+        within = END_SEEN_SECONDS + 2 * config.get_sdcp_poll_interval_secs()
+        with self._lock:
+            ended = [task for task in self._tasks if task.finished][:1]
+            return any(
+                abs(self.last_closed_at - _seen_at(task, task.begin_time)) <= within
+                for task in ended
+            )
 
     def open_task(self) -> Optional[TaskRecord]:
         """The print under way, as it stands, or None."""

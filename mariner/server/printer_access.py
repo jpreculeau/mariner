@@ -63,6 +63,7 @@ from mariner.exceptions import (
     FileNotSelected,
     PlateMoves,
     PrintAlreadyRunning,
+    RobotWorks,
     UpdateUnderWay,
     PrintJustStarted,
     UnexpectedPrinterResponse,
@@ -382,6 +383,27 @@ def plate_is_moving() -> bool:
     return _plate_stops is not None
 
 
+# Set while another machine is at work at the printer (see ``robots``).
+_robot_works = False
+
+
+def robot_works(works: bool) -> None:
+    global _robot_works
+    _robot_works = works
+
+
+def robot_is_working() -> bool:
+    return _robot_works
+
+
+def check_nothing_moves() -> None:
+    """Raise ``SomethingMoves`` if something but a print does."""
+    if _plate_stops is not None:
+        raise PlateMoves()
+    if _robot_works:
+        raise RobotWorks()
+
+
 def start_print(
     name: str,
     check_adhesion: Optional[bool] = None,
@@ -447,8 +469,7 @@ def launch(
     with _change_lock:
         if _held_back:
             raise UpdateUnderWay()
-        if plate_is_moving():
-            raise PlateMoves()
+        check_nothing_moves()
         relative_path = printable_relative_path(name)
         if config.get_printer_link()[0] == links.SERIAL:
             return (_start_now(relative_path, check_adhesion, only_if), False)

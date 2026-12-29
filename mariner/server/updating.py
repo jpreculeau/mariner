@@ -100,6 +100,8 @@ def _why_not_now() -> Optional[str]:
         return "update_print_waiting"
     if printer_access.plate_is_moving():
         return "update_plate_moving"
+    if printer_access.robot_is_working():
+        return "update_robot_at_work"
     if heating.in_use() and heating.is_wanted():
         return "update_heater_on"
     if printer_access.file_just_started() is not None:
@@ -273,6 +275,12 @@ _REFUSALS = [
         "title": "Not Updated",
         "description": "The plate is moving. Update Meepearl once it is over, or "
         "stop it, on the home page.",
+    },
+    {
+        "code": "update_robot_at_work",
+        "title": "Not Updated",
+        "description": "A robot is at work at the printer. Update Meepearl once it "
+        "is done.",
     },
     {
         "code": "update_heater_on",

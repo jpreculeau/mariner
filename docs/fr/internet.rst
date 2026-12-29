@@ -52,6 +52,8 @@ Ce qui est réservé au réseau local
   journal n'en dit rien.
 - **Faire bouger le plateau** (``/api/plate``), même une fois connecté : il n'y aurait personne à
   côté de l'imprimante (voir :ref:`help-plate`).
+- **Demander quelque chose à un robot**, et en régler un (``/api/robots``), même une fois
+  connecté : il n'y aurait personne pour voir que la voie est libre (voir :doc:`robots`).
 - **L'ajout et le retrait des caméras** (``/api/cameras/settings``), même une fois
   connecté : Meepearl interroge ensuite les adresses qu'on lui a données. Leurs images
   sont montrées à qui est connecté, depuis Internet aussi (voir :doc:`cameras`).

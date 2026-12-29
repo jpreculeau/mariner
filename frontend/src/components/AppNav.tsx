@@ -5,6 +5,7 @@ import { HelpButton } from "@/components/Help";
 import { Figurine } from "@/components/Figurine";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { usePlate } from "@/hooks/use-plate";
+import { useRobots } from "@/hooks/use-robots";
 import { useWaiting } from "@/hooks/use-waiting";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { api, mapPrinterState } from "@/lib/api";
@@ -54,6 +55,8 @@ export function AppNav() {
   const plate = usePlate(!!data && !data.only_watched);
   // It may answer nothing meanwhile.
   const moves = (status === "idle" || status === "offline") && plate?.moving;
+  const robots = useRobots();
+  const works = (status === "idle" || status === "offline") && robots?.working;
   const model = kept?.settings.printer_profile;
   // Written in the page by the server: there before the settings are.
   const written = document
@@ -102,7 +105,15 @@ export function AppNav() {
           {/* Not what Meepearl last said once it has stopped answering. */}
           {status && (
             <StatusIndicator
-              status={moves ? "moving" : waits ? "waiting" : (over ?? status)}
+              status={
+                moves
+                  ? "moving"
+                  : works
+                    ? "robot"
+                    : waits
+                      ? "waiting"
+                      : (over ?? status)
+              }
             />
           )}
           <HelpButton />

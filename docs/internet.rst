@@ -48,6 +48,8 @@ What is kept for the local network
   does not say it.
 - **Moving the plate** (``/api/plate``), even signed in: nobody would be next to the printer
   (see :ref:`help-plate`).
+- **Asking a robot for something**, and setting one up (``/api/robots``), even signed in:
+  nobody would be there to see that the way is clear (see :doc:`robots`).
 - **Adding and removing cameras** (``/api/cameras/settings``), even signed in:
   Meepearl then asks the addresses it was given. Their pictures are shown to who
   is signed in, from the Internet too (see :doc:`cameras`).

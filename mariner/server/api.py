@@ -42,6 +42,7 @@ from mariner.exceptions import (
     PrintAlreadyRunning,
     PrinterBusy,
     PrintJustStarted,
+    RobotWorks,
     UpdateUnderWay,
 )
 from mariner.file_formats import SlicedModelFile
@@ -65,6 +66,7 @@ from mariner.server import (
     plate,
     printer_access,
     provenance,
+    robots,
     updating,
     waiting,
 )
@@ -1489,6 +1491,8 @@ def printer_command(command: str) -> Union[str, Response]:
             return updating.refusal("update_under_way")
         except PlateMoves:
             return plate.refusal("plate_moving")
+        except RobotWorks:
+            return robots.refusal("robot_at_work")
         except PrintAlreadyRunning as error:
             just_started = isinstance(error, PrintJustStarted)
             body = {

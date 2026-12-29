@@ -4,6 +4,8 @@ import socket
 import ssl
 import stat
 import tempfile
+import threading
+import time
 from pathlib import Path
 from typing import Any, List, Mapping
 from unittest import TestCase
@@ -628,6 +630,34 @@ class StateTest(_Linked):
             self.there.states["switch.heater"] = said
             known = home_assistant.state_of(home_assistant.set_up(), "switch.heater")
             expect(known).to_equal(None)
+
+    def test_an_answer_that_has_no_end_is_not_waited_for(self) -> None:
+        there: socket.socket = socket.create_server(("127.0.0.1", 0))
+        with there:
+
+            def drip() -> None:
+                talk, _ = there.accept()
+                with talk:
+                    talk.sendall(b"HTTP/1.1 200 OK\r\nX: ")
+                    try:
+                        while True:
+                            talk.sendall(b"-")
+                            time.sleep(0.02)
+                    except OSError:
+                        # Nobody listens any more.
+                        pass
+
+            thread = threading.Thread(target=drip)
+            thread.start()
+            self.addCleanup(thread.join)
+            self._link(address=f"http://127.0.0.1:{there.getsockname()[1]}")
+            with patch("mariner.server.home_assistant._TIMEOUT_SECS", 0.1):
+                try:
+                    home_assistant.read(home_assistant.set_up(), "script.lid")
+                    code = ""
+                except home_assistant.Problem as problem:
+                    code = problem.code
+            expect(code).to_equal("no_answer")
 
 
 class TellingTest(_Linked):

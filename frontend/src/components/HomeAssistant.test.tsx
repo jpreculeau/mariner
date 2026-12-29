@@ -105,6 +105,7 @@ describe("HomeAssistant", () => {
     );
     // What is followed of the upkeep depends on it.
     expect(again).toHaveBeenCalledWith({ queryKey: ["upkeep"] });
+    expect(again).toHaveBeenCalledWith({ queryKey: ["robots", "settings"] });
     expect(save).toHaveBeenCalledWith({
       enabled: true,
       language: "en",

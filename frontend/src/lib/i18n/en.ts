@@ -698,6 +698,7 @@ export const en = {
   // Printer state
   "status.idle": "Ready",
   "status.waiting": "Waiting",
+  "status.robot": "Robot at work",
   "status.moving": "Moving",
   "status.printing": "Printing",
   "status.paused": "Paused",
@@ -1137,6 +1138,75 @@ export const en = {
   "link.sdcp_first": "Only watched, the first SDCP (Saturn 3 Ultra)",
   "link.halot": "Only watched, a Creality Halot",
   "link.anycubic": "Only watched, an Anycubic with Wi-Fi",
+  "robots.title": "Robots",
+  "robots.intro":
+    "Have Meepearl ask a robot of yours for something at the printer, such as opening the lid or taking the plate off, and wait until it says that it is done. No print starts and the plate does not move meanwhile.",
+  "robots.localOnly": "Robots are set up from the local network alone.",
+  "robots.add": "Add a robot",
+  "robots.change": "Change",
+  "robots.change.which": "Change {name}",
+  "robots.remove": "Remove",
+  "robots.remove.which": "Remove {name}",
+  "robots.save": "Save",
+  "robots.cancel": "Cancel",
+  "robots.name": "What it does",
+  "robots.name.hint": "The words of its button, for example Open the lid",
+  "robots.target": "Script or address",
+  "robots.target.hint":
+    "A script of Home Assistant, for example script.open_lid, or an address of the local network, for example http://192.168.1.30/lid",
+  "robots.target.notLinked":
+    "Home Assistant is not linked yet: do that first, above.",
+  "robots.key": "Key (optional)",
+  "robots.key.hint": "What it asks for before it does as it is told",
+  "robots.key.kept": "One is kept. Leave this empty to keep it",
+  "robots.key.again": "Type it again: it was given for the other address",
+  "robots.minutes": "It is done within",
+  "robots.after": "Ask it by itself",
+  "robots.after.never": "Never: only when its button is pressed",
+  "robots.after.count": "After a finished print: {time}",
+  "robots.after.hint":
+    "Leave the resin the time to drip. Nobody is there to look then: choose this only for a robot that cannot harm anybody.",
+  "robots.notFollowed":
+    "Prints are not followed: none will be asked by itself.",
+  "robots.ask.text":
+    "Until it is done, no print starts and the plate does not move. Meepearl cannot stop a robot: keep its own switch within reach.",
+  "robots.ask.question": "Is the way clear for it, with nobody's hands near?",
+  "robots.ask.yes": "Yes, ask it",
+  "robots.now": "At work: {name}",
+  "robots.meanwhile": "No print can start until it says that it is done.",
+  "robots.stuck": "Go and see: {name}",
+  "robots.notAsked": "Not done: {name}",
+  "robots.untilSeen": "No print can start until you have gone to see.",
+  "robots.seen": "I have seen to it",
+  "robots.why.unreachable":
+    "Nothing answers at its address. It was asked for nothing.",
+  "robots.why.refused": "It does not take the key it was given.",
+  "robots.why.certificate":
+    "Its certificate is not one this computer trusts. It was asked for nothing.",
+  "robots.why.not_secured":
+    "Its address is not on the local network, and has no HTTPS. It was asked for nothing.",
+  "robots.why.no_home_assistant":
+    "Home Assistant is not linked. It was asked for nothing.",
+  "robots.why.home_assistant_failed":
+    "Home Assistant does not answer as it should. The robot was asked for nothing.",
+  "robots.why.unknown_target":
+    "Home Assistant has no script of that name, or cannot run it.",
+  "robots.why.token_refused":
+    "Home Assistant does not take the token it was given.",
+  "robots.why.at_work_already":
+    "Its script was running already. It was asked for nothing.",
+  "robots.why.robot_not_ready":
+    "The printer did not say that it was at rest. The robot was asked for nothing.",
+  "robots.why.already_waiting":
+    "A print was waiting to start. The robot was asked for nothing.",
+  "robots.why.plate_moving":
+    "The plate was moving. The robot was asked for nothing.",
+  "robots.why.late": "It did not say in time that it was done.",
+  "robots.why.no_answer": "It no longer answers.",
+  "robots.why.not_understood":
+    "What it answers is not understood. The guide says what it should be.",
+  "robots.why.failed": "It says that it did not manage, or does not say more.",
+
   "plate.stir": "Stir the resin",
   "plate.stir.text":
     "The plate goes up and down in the vat, which mixes a resin that has stood for hours.",
@@ -1328,6 +1398,17 @@ export const en = {
     "The resin is stirred with nothing on the plate. Take the last print off first, and say so.",
   "error.plate_not_ready":
     "The printer does not say that it is at rest: the plate was not moved. Check that it is on and idle, and try again in a moment.",
+  "error.robot_at_work":
+    "A robot is at work at the printer. Wait until it is done, or go and see it, then say so on the home page.",
+  "error.robot_not_ready":
+    "The printer does not say that it is at rest: the robot was asked for nothing. Check that the printer is on and idle, and try again in a moment.",
+  "error.robot_unknown":
+    "This robot is not set up any more. Load the page again.",
+  "error.robot_over": "This robot is not waited for any more.",
+  "error.robots_changed":
+    "Nothing was changed: the robots were changed from another page in the meantime. Try again.",
+  "error.robots_not_valid":
+    "Nothing was changed. There can be six robots at most. Each needs a name of its own, a script or an address like those shown under the field, and a key without accents.",
   "error.plate_over": "The plate is not moving any more.",
   "error.already_waiting":
     "Another print is waiting to start already. Give it up first, on the home page.",
@@ -1454,6 +1535,8 @@ export const en = {
     "A print is waiting to start. Update Meepearl once it is over, or give it up, on the home page.",
   "error.update_plate_moving":
     "The plate is moving. Update Meepearl once it is over, or stop it, on the home page.",
+  "error.update_robot_at_work":
+    "A robot is at work at the printer. Update Meepearl once it is done.",
   "error.update_heater_on":
     "The heater is on. Switch it off, then update Meepearl.",
   "error.update_printer_silent":

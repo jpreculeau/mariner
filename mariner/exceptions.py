@@ -98,7 +98,27 @@ class UpdateUnderWay(PrintAlreadyRunning):
         return "Meepearl is being updated. Wait until it is over."
 
 
-class PlateMoves(PrintAlreadyRunning):
+class SomethingMoves(PrintAlreadyRunning):
+    """A print was asked for while something else moves at the printer."""
+
+
+class RobotWorks(SomethingMoves):
+    """That is a robot, asked for something from here."""
+
+    def __str__(self) -> str:
+        return "A robot is at work at the printer."
+
+    def get_title(self) -> str:
+        return "Robot at Work"
+
+    def get_description(self) -> str:
+        return (
+            "A robot is at work at the printer. Wait until it is done, or go "
+            "and see it, then say so on the home page."
+        )
+
+
+class PlateMoves(SomethingMoves):
     """A print was asked for while the plate stirs the resin, or drips."""
 
     def __str__(self) -> str:

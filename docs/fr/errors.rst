@@ -353,9 +353,33 @@ L'impression et l'imprimante
      - ``plate_not_ready``
      - Vérifiez l'imprimante, puis redemandez. Voir :ref:`help-plate`.
 
+   * - Rien n'a été changé. Il peut y avoir six robots au plus. Il faut à chacun un nom à lui, un script ou une adresse comme ceux montrés sous le champ, et une clé sans accent.
+     - ``robots_not_valid``
+     - Corrigez ce que dit le message. Voir :ref:`help-robots-set-up`.
+
+   * - Rien n'a été changé : les robots ont été modifiés entre-temps depuis une autre page. Réessayez.
+     - ``robots_changed``
+     - Regardez les robots tels qu'ils sont maintenant, puis recommencez. Voir :ref:`help-robots-set-up`.
+
+   * - Ce robot n'est plus attendu.
+     - ``robot_over``
+     - Rien : c'était fait, ou quelqu'un s'en est déjà occupé. Voir :doc:`robots`.
+
+   * - Ce robot n'est plus réglé. Rechargez la page.
+     - ``robot_unknown``
+     - Rechargez la page. Voir :doc:`robots`.
+
+   * - L'imprimante ne dit pas qu'elle est au repos : rien n'a été demandé au robot. Vérifiez que l'imprimante est allumée et au repos, puis réessayez dans un instant.
+     - ``robot_not_ready``
+     - Vérifiez que l'imprimante est allumée et n'imprime rien, puis réessayez. Voir :doc:`robots`.
+
+   * - Un robot est au travail devant l'imprimante. Attendez que ce soit fait, ou allez le voir, puis dites-le sur la page d'accueil.
+     - ``robot_at_work``
+     - Attendez. Si la page d'accueil vous demande d'aller voir, appuyez sur **J'ai vérifié** quand plus rien ne gêne. Voir :doc:`robots`.
+
    * - Le plateau ne bouge plus.
      - ``plate_over``
-     - Rien : il s'était déjà arrêté. Voir :ref:`help-plate`.
+     - Rien : il s'était déjà arrêté. Voir :ref:`help-plate`.
 
    * - Une autre impression attend déjà d'être lancée. Abandonnez-la d'abord, sur la page d'accueil.
      - ``already_waiting``
@@ -452,6 +476,10 @@ L'impression et l'imprimante
    * - Le plateau bouge. Mettez Meepearl à jour quand ce sera fini, ou arrêtez-le, sur la page d'accueil.
      - ``update_plate_moving``
      - Attendez, ou appuyez sur **Arrêter le plateau** sur la page d'accueil. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Un robot est au travail devant l'imprimante. Mettez Meepearl à jour quand ce sera fait.
+     - ``update_robot_at_work``
+     - Attendez, ou allez le voir. Voir :ref:`Mettre à jour depuis la page`.
 
    * - Le chauffage est allumé. Éteignez-le, puis mettez Meepearl à jour.
      - ``update_heater_on``

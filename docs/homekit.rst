@@ -20,8 +20,8 @@ sensors, which is enough for it to tell you and to start your automations:
    * - **Printer needs you**
      - For a minute, when there is something to do or to see: a print is over or was stopped,
        it was paused for you to check that it holds, a print that was set for later was not
-       started, the printer went silent in the middle of a print, or the heater or the fan
-       does not do as it was told.
+       started, the printer went silent in the middle of a print, or the heater, the fan
+       or a robot does not do as it was told.
 
 **Nothing in Home can move the printer nor start a print.** For that there is Meepearl's page.
 

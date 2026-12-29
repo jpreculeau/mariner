@@ -312,6 +312,7 @@ is over, stops by itself, waits for you, or when the printer no longer answers.
 
 With an iPhone and no Home Assistant, the printer can be shown in Apple's Home instead, which
 tells of less: see :doc:`homekit`. For other programs, see :doc:`mqtt`.
+To have a robot open the lid or take the plate off, see :doc:`robots`.
 
 .. figure:: /_static/screens/settings-equipment.en.webp
    :alt: The tab Equipment of the settings, at the link to Home Assistant

@@ -90,6 +90,23 @@ describe("AppNav", () => {
     },
   );
 
+  it.each(["IDLE", "CLOSED"])(
+    "says that a robot is at work: %s",
+    async (state) => {
+      vi.mocked(api.printStatus).mockResolvedValue({ ...status, state });
+      vi.spyOn(api, "lastPrint").mockResolvedValue(null);
+      vi.spyOn(api, "robots").mockResolvedValue({
+        robots: [],
+        working: { id: "a", name: "Open the lid", why: null },
+        ended: null,
+      });
+      renderNav("/files");
+      expect(
+        await screen.findByRole("status", { name: "Printer: Robot at work" }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("has the name of the printer, or else its model", async () => {
     const saturn = {
       brand: "ELEGOO",

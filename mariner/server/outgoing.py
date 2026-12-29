@@ -8,7 +8,11 @@ that nothing is sent to another address than the one that was given.
 import http.client
 import ipaddress
 import re
+import socket
 import ssl
+import threading
+from contextlib import contextmanager
+from typing import Iterator
 from urllib.parse import SplitResult
 
 from mariner.server import provenance
@@ -51,12 +55,44 @@ def is_near(address: str) -> bool:
 
 def connection_to(parts: SplitResult, timeout: float) -> http.client.HTTPConnection:
     """A connection to be opened by ``connect``. *timeout* is for each step."""
-    host = parts.hostname or ""
-    if parts.scheme == "https":
+    host, port = parts.hostname or "", parts.port
+    is_secured = parts.scheme == "https"
+    if port is None:
+        # Else ``http.client`` looks for one at the end of an IPv6 address.
+        port = 443 if is_secured else 80
+    if is_secured:
         return http.client.HTTPSConnection(
-            host, parts.port, timeout=timeout, context=ssl.create_default_context()
+            host, port, timeout=timeout, context=ssl.create_default_context()
         )
-    return http.client.HTTPConnection(host, parts.port, timeout=timeout)
+    return http.client.HTTPConnection(host, port, timeout=timeout)
+
+
+@contextmanager
+def all_within(connection: http.client.HTTPConnection, secs: float) -> Iterator[None]:
+    """Cut *connection*, once it is open, if what is done with it takes longer.
+    Its own timeout is for each step: an answer that trickles in has no end.
+    TimeoutError then, for what was read not to be taken for the whole."""
+    # ``http.client`` lets go of it while the answer is still read.
+    opened: socket.socket = connection.sock
+    was_cut: threading.Event = threading.Event()
+
+    def cut() -> None:
+        was_cut.set()
+        try:
+            opened.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            # It is over already.
+            pass
+
+    timer = threading.Timer(secs, cut)
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    finally:
+        timer.cancel()
+    if was_cut.is_set():
+        raise TimeoutError
 
 
 def connect(connection: http.client.HTTPConnection) -> None:

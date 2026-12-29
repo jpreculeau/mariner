@@ -21,7 +21,8 @@ capteurs, ce qui lui suffit pour vous prévenir et lancer vos automatisations :
      - Pendant une minute, quand il y a quelque chose à faire ou à voir : une impression est
        finie ou a été arrêtée, elle est en pause pour que vous vérifiiez son accroche, une
        impression programmée n'a pas été lancée, l'imprimante ne répond plus en pleine
-       impression, ou le chauffage ou la ventilation ne fait pas ce qui lui a été demandé.
+       impression, ou le chauffage, la ventilation ou un robot ne fait pas ce qui lui a été
+       demandé.
 
 **Rien dans Maison ne peut faire bouger l'imprimante ni lancer une impression.** Pour cela, il y
 a la page de Meepearl.

@@ -17,7 +17,8 @@ The navigation bar
 At the top of every page are the name of the printer, or its model where no name was
 given, and a word that says what it is doing: **Ready**, **Printing**, **Paused**,
 **Waiting** (for its time, for the right temperature, or for the file to be sent),
-**Moving** (its plate, to stir the resin or have it drip), **Offline**, or, for
+**Moving** (its plate, to stir the resin or have it drip), **Robot at work**,
+**Offline**, or, for
 12 hours after a print, **Completed** or **Stopped**. The menu has four links: **Home**,
 **Files**, **History** and **Settings**. On a phone or a tablet it stays at the bottom of
 the screen, under the thumb; on a computer it is in the bar at the top. The page you are
@@ -161,6 +162,15 @@ plate was not where it was sent, it was too low to be
 shaken, or it was moving already.
 
 Nothing moves the plate by itself, neither before nor after a print.
+
+.. _help-robot:
+
+Asking a robot for something
+----------------------------
+
+Where one was set up, the home page has a button for it while the printer is at rest. While it
+works, the page says so and no print starts. Once it asks you to go and see, press **I have
+seen to it** when nothing is in the way of the printer. See :doc:`robots`.
 
 .. _help-before-print:
 
@@ -622,6 +632,20 @@ In the tab **Equipment**. Optional: has Meepearl tell an MQTT broker what the pr
 openHAB, Node-RED, Matterbridge or Home Assistant. Press **Set up MQTT**, fill in the
 address of the broker, and press **Save and try**: the page says whether the broker answers.
 **Remove the link** undoes it. From the Internet there are no fields. See :doc:`mqtt`.
+
+.. _help-settings-robots:
+
+Settings: Robots
+~~~~~~~~~~~~~~~~
+
+.. figure:: /_static/screens/settings-robots.en.webp
+   :alt: The part of the settings that lists the robots, each with what it does and its address
+   :width: 300px
+
+In the tab **Equipment**. Optional: has Meepearl ask something of yours to open the lid or take
+the plate off, and wait until it is done. Press **Add a robot**, say what it does and where it
+is, and press **Save**: it then has a button on the home page. From the Internet there are no
+fields. See :doc:`robots`.
 
 .. _help-settings-cameras:
 

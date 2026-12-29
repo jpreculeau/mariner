@@ -76,7 +76,8 @@ where ``[state] directory`` was changed (see :doc:`configuration`).
 one, **Update** installs it:
 
 * It is only asked from the local network, with the printer switched on and at
-  rest, the heater off and no print waiting. No print can start until it is over.
+  rest, the heater off, no print waiting, the plate still and no robot at work.
+  No print can start until it is over.
 * A service of its own, ``mariner3d-update.service``, does the work. It checks
   the signature of the version, takes nothing older than what is in place, and
   changes no other package. Your settings are kept as they are.

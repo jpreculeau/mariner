@@ -306,6 +306,39 @@ export interface PlateLook {
   ended: { id: string; what: PlateWork; why: PlateWhy } | null;
 }
 
+export interface RobotName {
+  id: string;
+  name: string;
+}
+
+/** What robots can be asked, and what they do. */
+export interface RobotsLook {
+  robots: RobotName[];
+  /** One is waited for; "why" once somebody has to go and see it. */
+  working: (RobotName & { why: string | null }) | null;
+  /** Why one was asked for nothing. */
+  ended: (RobotName & { why: string }) | null;
+}
+
+export interface Robot extends RobotName {
+  /** A script of Home Assistant, or an address. */
+  target: string;
+  key_set: boolean;
+  /** How long it may take. */
+  minutes: number;
+  /** How long after a print it is asked by itself; null for never. */
+  after: number | null;
+}
+
+/** With no key, the one it has is left as it is. */
+export type RobotToKeep = Omit<Robot, "key_set"> & { key: string | null };
+
+export interface RobotSettings {
+  robots: Robot[];
+  home_assistant: boolean;
+  prints_followed: boolean;
+}
+
 /** The printer in Apple's Home. */
 export interface HomeKitLink {
   enabled: boolean;
@@ -1461,6 +1494,31 @@ export const api = {
   /** Stop the plate, or no longer say why it stopped. */
   async stopPlate(id: string): Promise<PlateLook> {
     return postJson("/api/plate/stop", { id });
+  },
+
+  async robots(): Promise<RobotsLook> {
+    return apiFetch<RobotsLook>("/api/robots");
+  },
+
+  async askRobot(id: string): Promise<RobotsLook> {
+    return postJson("/api/robots", { id });
+  },
+
+  /** Somebody went to see it, or read why it was asked for nothing. */
+  async robotSeen(id: string): Promise<RobotsLook> {
+    return postJson("/api/robots/seen", { id });
+  },
+
+  async robotSettings(): Promise<RobotSettings> {
+    return apiFetch<RobotSettings>("/api/robots/settings");
+  },
+
+  /** Refused if there are others by now than *insteadOf*. */
+  async saveRobots(
+    robots: RobotToKeep[],
+    insteadOf: Robot[],
+  ): Promise<RobotSettings> {
+    return postJson("/api/robots/settings", { robots, instead_of: insteadOf });
   },
 
   async homeKit(): Promise<HomeKitLink> {

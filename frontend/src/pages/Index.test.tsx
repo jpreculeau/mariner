@@ -106,6 +106,65 @@ describe("Index", () => {
     expect(screen.queryByRole("link", { name: /file/i })).toBeNull();
   });
 
+  describe("with a robot", () => {
+    const lid = { id: "1", name: "Open the lid" };
+    const rest = { robots: [lid], working: null, ended: null };
+    const idle = { state: "IDLE", selected_file: "", progress: 0 };
+
+    beforeEach(() => {
+      vi.spyOn(api, "printStatus").mockResolvedValue(idle);
+      vi.spyOn(api, "lastPrint").mockResolvedValue(null);
+      vi.spyOn(api, "plate").mockResolvedValue({
+        possible: true,
+        moving: null,
+        ended: null,
+      });
+    });
+
+    it.each([null, "late"])(
+      "offers nothing else while it works: %s",
+      async (why) => {
+        const robots = vi.spyOn(api, "robots").mockResolvedValue(rest);
+        const { unmount } = renderIndex();
+        const offered = [
+          await screen.findByRole("button", { name: "Open the lid" }),
+          await screen.findByRole("button", { name: "Stir the resin" }),
+          screen.getByText("Ready to print"),
+        ];
+        expect(offered).toHaveLength(3);
+        unmount();
+        robots.mockResolvedValue({
+          ...rest,
+          working: { id: "o", name: lid.name, why },
+        });
+        renderIndex();
+        await screen.findByText(
+          why ? "Go and see: Open the lid" : "At work: Open the lid",
+        );
+        expect(screen.queryByRole("button", { name: lid.name })).toBeNull();
+        expect(screen.queryByRole("button", { name: /Stir/ })).toBeNull();
+        expect(screen.queryByText("Ready to print")).toBeNull();
+      },
+    );
+
+    it("keeps its question while the printer does not answer", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.spyOn(api, "robots").mockResolvedValue(rest);
+      renderIndex();
+      fireEvent.click(await screen.findByRole("button", { name: lid.name }));
+      vi.mocked(api.printStatus).mockResolvedValue({
+        ...idle,
+        state: "CLOSED",
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6_000);
+      });
+      expect(screen.queryByText("Ready to print")).toBeNull();
+      expect(screen.getByRole("dialog")).toHaveTextContent("Is the way clear");
+      vi.useRealTimers();
+    });
+  });
+
   it("does not make up how far a print is", async () => {
     vi.spyOn(api, "printStatus").mockResolvedValue({
       state: "PRINTING",

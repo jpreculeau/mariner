@@ -48,7 +48,13 @@ from flask import Blueprint, Response, jsonify, make_response, request
 from mariner import config
 from mariner.printer import has_control_character
 from mariner.server import auth, profiles, state
-from mariner.server.outgoing import Problem, connect, connection_to, host_of
+from mariner.server.outgoing import (
+    Problem,
+    all_within,
+    connect,
+    connection_to,
+    host_of,
+)
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -69,6 +75,8 @@ class Event(Enum):
     PRINTER_SILENT = "printer_silent"
     HEATER_NOT_OFF = "heater_not_off"
     FAN_NOT_ON = "fan_not_on"
+    # The file is the name of the robot: see ``robots``.
+    ROBOT_NOT_DONE = "robot_not_done"
 
 
 # Only what asks somebody to do something is notified; {} is the file.
@@ -87,6 +95,8 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "say that it did. Go and see it.",
         Event.FAN_NOT_ON: "the fan was asked to switch on, and does not say that "
         "it did. Go and see it.",
+        Event.ROBOT_NOT_DONE: "a robot did not do what it was to do at the "
+        "printer, or does not say that it did, {}. Go and see it.",
     },
     "fr": {
         Event.PRINT_LAUNCHED: "l'impression qui attendait a commencé, {}.",
@@ -104,6 +114,8 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "dit pas l'avoir fait. Allez le voir.",
         Event.FAN_NOT_ON: "la ventilation a reçu l'ordre de s'allumer, et ne dit "
         "pas l'avoir fait. Allez la voir.",
+        Event.ROBOT_NOT_DONE: "un robot n'a pas fait ce qu'il devait faire à "
+        "l'imprimante, ou ne dit pas l'avoir fait, {}. Allez le voir.",
     },
 }
 _TRIAL = {
@@ -170,6 +182,10 @@ def _names(setting: str, text: str) -> bool:
     """Whether *text* is the name of an entity that *setting* may be."""
     kind, _, name = text.partition(".")
     return kind in _KINDS[setting] and bool(re.fullmatch(r"[a-z0-9_]{1,200}", name))
+
+
+def is_script(text: str) -> bool:
+    return _names("script", text)
 
 
 # For each step of a request: connecting, sending, being answered.
@@ -351,18 +367,19 @@ def _ask(
     connection = connection_to(urlsplit(held["address"]), _TIMEOUT_SECS)
     try:
         connect(connection)
-        connection.request(
-            "GET" if body is None else "POST",
-            path,
-            None if body is None else json.dumps(body).encode("utf-8"),
-            {
-                "Authorization": f"Bearer {held['token']}",
-                "Content-Type": "application/json",
-            },
-        )
-        response = connection.getresponse()
-        status = response.status
-        said = response.read(_LONGEST_ANSWER) if wanted else b""
+        with all_within(connection, 2 * _TIMEOUT_SECS):
+            connection.request(
+                "GET" if body is None else "POST",
+                path,
+                None if body is None else json.dumps(body).encode("utf-8"),
+                {
+                    "Authorization": f"Bearer {held['token']}",
+                    "Content-Type": "application/json",
+                },
+            )
+            response = connection.getresponse()
+            status = response.status
+            said = response.read(_LONGEST_ANSWER) if wanted else b""
     except (OSError, http.client.HTTPException):
         # It may have been done all the same: not asked again.
         raise Problem("no_answer") from None

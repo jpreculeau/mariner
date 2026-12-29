@@ -369,6 +369,8 @@ class HomeKitTest(TestCase):
         # What needs nobody says nothing.
         homekit.note_event(Event.PRINT_STARTED, "bust.ctb")
         how_it_goes.note(PrinterState.IDLE, "", 0, {})
+        homekit.note_event(Event.ROBOT_NOT_DONE, "Lid")
+        expect(homekit._needed_at is not None).to_equal(True)
         homekit.note_event(Event.PRINT_FINISHED, "bust.ctb")
         until(lambda: self._sensors() == (0, True, True))
         with patch("mariner.server.homekit.NEEDS_YOU_SECS", 0):

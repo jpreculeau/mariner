@@ -721,6 +721,7 @@ export const fr: Record<TextKey, string> = {
 
   "status.idle": "Prête",
   "status.waiting": "Attend",
+  "status.robot": "Robot au travail",
   "status.moving": "En mouvement",
   "status.printing": "En cours",
   "status.paused": "En pause",
@@ -1176,6 +1177,78 @@ export const fr: Record<TextKey, string> = {
   "link.sdcp_first": "Seulement suivie, le premier SDCP (Saturn 3 Ultra)",
   "link.halot": "Seulement suivie, une Creality Halot",
   "link.anycubic": "Seulement suivie, une Anycubic avec Wi-Fi",
+  "robots.title": "Robots",
+  "robots.intro":
+    "Meepearl peut demander quelque chose à l'un de vos robots devant l'imprimante, comme ouvrir le capot ou retirer le plateau, puis attendre qu'il dise que c'est fait. Pendant ce temps, aucune impression ne démarre et le plateau ne bouge pas.",
+  "robots.localOnly": "Les robots se règlent depuis le réseau local seulement.",
+  "robots.add": "Ajouter un robot",
+  "robots.change": "Modifier",
+  "robots.change.which": "Modifier {name}",
+  "robots.remove": "Retirer",
+  "robots.remove.which": "Retirer {name}",
+  "robots.save": "Enregistrer",
+  "robots.cancel": "Annuler",
+  "robots.name": "Ce qu'il fait",
+  "robots.name.hint": "Les mots de son bouton, par exemple Ouvrir le capot",
+  "robots.target": "Script ou adresse",
+  "robots.target.hint":
+    "Un script de Home Assistant, par exemple script.open_lid, ou une adresse du réseau local, par exemple http://192.168.1.30/lid",
+  "robots.target.notLinked":
+    "Home Assistant n'est pas encore relié : commencez par là, plus haut.",
+  "robots.key": "Clé (facultative)",
+  "robots.key.hint": "Ce qu'il demande avant d'obéir",
+  "robots.key.kept": "Une clé est gardée. Laissez vide pour la garder",
+  "robots.key.again": "À taper de nouveau : elle allait avec l'autre adresse",
+  "robots.minutes": "C'est fait en",
+  "robots.after": "Le lui demander tout seul",
+  "robots.after.never": "Jamais : seulement quand on appuie sur son bouton",
+  "robots.after.count": "Après une impression terminée : {time}",
+  "robots.after.hint":
+    "Laissez à la résine le temps de s'égoutter. Personne n'est là pour regarder : ne le choisissez que pour un robot qui ne peut blesser personne.",
+  "robots.notFollowed":
+    "Les impressions ne sont pas suivies\u00a0: rien ne sera demandé tout seul.",
+  "robots.ask.text":
+    "Tant que ce n'est pas fait, aucune impression ne démarre et le plateau ne bouge pas. Meepearl ne peut pas arrêter un robot : gardez son propre interrupteur à portée de main.",
+  "robots.ask.question":
+    "La voie est-elle libre pour lui, sans les mains de personne à côté ?",
+  "robots.ask.yes": "Oui, demander",
+  "robots.now": "Au travail : {name}",
+  "robots.meanwhile":
+    "Aucune impression ne peut démarrer avant qu'il dise que c'est fait.",
+  "robots.stuck": "Allez voir : {name}",
+  "robots.notAsked": "Pas fait : {name}",
+  "robots.untilSeen":
+    "Aucune impression ne peut démarrer tant que vous n'êtes pas allé voir.",
+  "robots.seen": "J'ai vérifié",
+  "robots.why.unreachable":
+    "Rien ne répond à son adresse. Rien ne lui a été demandé.",
+  "robots.why.refused": "Il n'accepte pas la clé qui lui est donnée.",
+  "robots.why.certificate":
+    "Cet ordinateur ne reconnaît pas son certificat. Rien ne lui a été demandé.",
+  "robots.why.not_secured":
+    "Son adresse n'est pas sur le réseau local, et n'a pas de HTTPS. Rien ne lui a été demandé.",
+  "robots.why.no_home_assistant":
+    "Home Assistant n'est pas relié. Rien ne lui a été demandé.",
+  "robots.why.home_assistant_failed":
+    "Home Assistant ne répond pas comme il devrait. Rien n'a été demandé au robot.",
+  "robots.why.unknown_target":
+    "Home Assistant n'a pas de script de ce nom, ou ne peut pas le lancer.",
+  "robots.why.token_refused":
+    "Home Assistant n'accepte pas le jeton qui lui est donné.",
+  "robots.why.at_work_already":
+    "Son script tournait déjà. Rien ne lui a été demandé.",
+  "robots.why.robot_not_ready":
+    "L'imprimante n'a pas dit qu'elle était au repos. Rien n'a été demandé au robot.",
+  "robots.why.already_waiting":
+    "Une impression attendait de démarrer. Rien n'a été demandé au robot.",
+  "robots.why.plate_moving":
+    "Le plateau bougeait. Rien n'a été demandé au robot.",
+  "robots.why.late": "Il n'a pas dit à temps que c'était fait.",
+  "robots.why.no_answer": "Il ne répond plus.",
+  "robots.why.not_understood":
+    "Sa réponse n'est pas comprise. Le guide dit ce qu'elle doit être.",
+  "robots.why.failed": "Il dit qu'il n'a pas réussi, ou n'en dit pas plus.",
+
   "plate.stir": "Remuer la résine",
   "plate.stir.text":
     "Le plateau monte et descend dans la cuve, ce qui mélange une résine restée des heures au repos.",
@@ -1371,6 +1444,16 @@ export const fr: Record<TextKey, string> = {
     "La résine se remue avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.",
   "error.plate_not_ready":
     "L'imprimante ne se dit pas au repos\u00a0: le plateau n'a pas bougé. Vérifiez qu'elle est allumée et au repos, et réessayez dans un instant.",
+  "error.robot_at_work":
+    "Un robot est au travail devant l'imprimante. Attendez que ce soit fait, ou allez le voir, puis dites-le sur la page d'accueil.",
+  "error.robot_not_ready":
+    "L'imprimante ne dit pas qu'elle est au repos : rien n'a été demandé au robot. Vérifiez que l'imprimante est allumée et au repos, puis réessayez dans un instant.",
+  "error.robot_unknown": "Ce robot n'est plus réglé. Rechargez la page.",
+  "error.robot_over": "Ce robot n'est plus attendu.",
+  "error.robots_changed":
+    "Rien n'a été changé\u00a0: les robots ont été modifiés entre-temps depuis une autre page. Réessayez.",
+  "error.robots_not_valid":
+    "Rien n'a été changé. Il peut y avoir six robots au plus. Il faut à chacun un nom à lui, un script ou une adresse comme ceux montrés sous le champ, et une clé sans accent.",
   "error.plate_over": "Le plateau ne bouge plus.",
   "error.already_waiting":
     "Une autre impression attend déjà d'être lancée. Abandonnez-la d'abord, sur la page d'accueil.",
@@ -1501,6 +1584,8 @@ export const fr: Record<TextKey, string> = {
     "Une impression attend de commencer. Mettez Meepearl à jour quand elle sera finie, ou abandonnez-la, sur la page d'accueil.",
   "error.update_plate_moving":
     "Le plateau bouge. Mettez Meepearl à jour quand ce sera fini, ou arrêtez-le, sur la page d'accueil.",
+  "error.update_robot_at_work":
+    "Un robot est au travail devant l'imprimante. Mettez Meepearl à jour quand ce sera fait.",
   "error.update_heater_on":
     "Le chauffage est allumé. Éteignez-le, puis mettez Meepearl à jour.",
   "error.update_printer_silent":

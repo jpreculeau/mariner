@@ -43,6 +43,7 @@ _CAMERAS = "/api/cameras/settings"
 _MQTT = "/api/mqtt"
 _HOMEKIT = "/api/homekit"
 _PLATE = "/api/plate"
+_ROBOTS = "/api/robots"
 
 # A home's prefix changes now and then: asked again after this long.
 _OWN_KEPT_SECS = 60.0
@@ -159,6 +160,8 @@ def refusal(path: str, address: object) -> Optional[Dict[str, str]]:
         return None if is_local(address) else local_only("The link to HomeKit")
     if path == _PLATE or path.startswith(_PLATE + "/"):
         return None if is_local(address) else local_only("Moving the plate")
+    if path == _ROBOTS or path.startswith(_ROBOTS + "/"):
+        return None if is_local(address) else local_only("Asking a robot for something")
     if path == _CAMERAS or path.startswith(_CAMERAS + "/"):
         return None if is_local(address) else local_only("The setting up of cameras")
     for_slicers = path == _FOR_SLICERS or path.startswith(_FOR_SLICERS + "/")

@@ -51,6 +51,7 @@ see :doc:`how-to`.
    home-assistant
    homekit
    mqtt
+   robots
    cameras
    configuration
    commands

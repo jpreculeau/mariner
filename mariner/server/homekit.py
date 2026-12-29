@@ -49,6 +49,7 @@ _NEEDS_YOU: Tuple[Event, ...] = (
     Event.PRINTER_SILENT,
     Event.HEATER_NOT_OFF,
     Event.FAN_NOT_ON,
+    Event.ROBOT_NOT_DONE,
 )
 WORDS: Dict[str, Dict[str, str]] = {
     "en": {"printing": "Printing", "needs_you": "Printer needs you"},

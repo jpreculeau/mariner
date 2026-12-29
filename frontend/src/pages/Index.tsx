@@ -14,6 +14,7 @@ import { Equipment } from "@/components/Equipment";
 import { UpkeepDue } from "@/components/Upkeep";
 import { PrintWaiting } from "@/components/PrintWaiting";
 import { PlateDialog, PlateMoves } from "@/components/Plate";
+import { RobotAtWork, RobotButtons, RobotDialog } from "@/components/Robots";
 import { PrintAgain } from "@/components/PrintAgain";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
@@ -28,6 +29,7 @@ import {
   type LastSeen,
   type FileEntry,
   type PlateWork,
+  type RobotName,
   type PrinterStatus,
 } from "@/lib/api";
 import { helpForError } from "@/lib/help";
@@ -35,6 +37,7 @@ import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { hasJustEnded, isToBeSeen, RECEIVED_FILE } from "@/lib/prints";
 import { usePlate } from "@/hooks/use-plate";
+import { useRobots } from "@/hooks/use-robots";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { useWaiting } from "@/hooks/use-waiting";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -158,6 +161,9 @@ export default function Index() {
 
   // Nor of one whose plate moves.
   const plate = usePlate(!!data && !data.only_watched);
+  const robots = useRobots();
+  const isBusy = !!plate?.moving || !!robots?.working;
+  const [toAsk, setToAsk] = useState<RobotName | null>(null);
   const [toMove, setToMove] = useState<PlateWork | null>(null);
 
   // The buttons of a print go when it is over, and the question of the
@@ -171,7 +177,14 @@ export default function Index() {
     }
     // `focus` is new at every drawing; what it notes is not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, isLoading, unanswered, received, plate?.moving?.id]);
+  }, [
+    status,
+    isLoading,
+    unanswered,
+    received,
+    plate?.moving?.id,
+    robots?.working?.id,
+  ]);
 
   // Send a command to the printer and say how it went: a command the
   // printer did not take must not look like one that it did.
@@ -281,9 +294,9 @@ export default function Index() {
   const asked = status === "paused" && isToBeSeen(data.adhesion_check);
   const idle = status === "idle" && !waits?.waiting && !waits?.sending;
   // Nothing is printed from here on a printer that is only watched.
-  const atRest = idle && !data.only_watched && !plate?.moving;
+  const atRest = idle && !data.only_watched && !isBusy;
   const file = atRest ? received?.file : null;
-  const ended = idle && !plate?.moving ? lastPrint : null;
+  const ended = idle && !isBusy ? lastPrint : null;
   const justEnded = !!ended && hasJustEnded(ended);
   // What came last is first: the file, or the end of a print.
   const fileFirst =
@@ -307,9 +320,11 @@ export default function Index() {
       )}
 
       {toMove && <PlateDialog what={toMove} onClose={() => setToMove(null)} />}
+      {toAsk && <RobotDialog robot={toAsk} onClose={() => setToAsk(null)} />}
 
       {/* Whatever the printer says meanwhile: this is what stops its plate. */}
       {plate && <PlateMoves look={plate} />}
+      {robots && <RobotAtWork look={robots} />}
 
       {printing ? (
         <div className="grid items-start gap-5 lg:grid-cols-[2fr_3fr]">
@@ -392,6 +407,10 @@ export default function Index() {
               >
                 {t("plate.stir")}
               </Button>
+            )}
+
+            {idle && !isBusy && robots && (
+              <RobotButtons look={robots} onAsk={setToAsk} />
             )}
 
             {lost}

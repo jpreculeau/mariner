@@ -26,9 +26,11 @@ Un message n'est envoyé que s'il y a quelque chose à faire :
 - l'imprimante ne répond plus depuis deux minutes en pleine impression ;
 - le chauffage, si vous en avez nommé un, ne se dit pas éteint ;
 - la ventilation, si vous en avez nommé une, ne se dit pas allumée alors que le
-  chauffage sert ou qu'une impression est en cours.
+  chauffage sert ou qu'une impression est en cours ;
+- un robot, si vous en avez réglé un, n'a pas pu être commandé après une impression, n'a pas
+  réussi, ou ne dit pas que c'est fait (voir :doc:`robots`).
 
-Le message donne le nom du fichier. Il va de Meepearl à Home Assistant, qui le transmet à
+Le message donne le nom du fichier, ou du robot. Il va de Meepearl à Home Assistant, qui le transmet à
 sa façon : à l'application d'un téléphone, par les services du fabricant du téléphone.
 
 .. _help-home-assistant-link:
@@ -422,6 +424,9 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
    * - ``fan_not_on``
      - La ventilation a reçu l'ordre de s'allumer, pour le chauffage ou une impression, et
        ne dit pas l'avoir fait. Il n'y a pas de fichier.
+   * - ``robot_not_done``
+     - Un robot n'a pas pu être commandé après une impression, n'a pas fait ce qu'il devait faire, ou ne dit pas l'avoir
+       fait. À la place du fichier, il y a son nom. Voir :doc:`robots`.
 
 Par exemple, dans ``scripts.yaml``, un script qui allume une lampe quand une impression
 est terminée :
@@ -451,7 +456,7 @@ Meepearl appelle l'`API REST <https://developers.home-assistant.io/docs/api/rest
 Home Assistant avec le jeton. :doc:`MQTT <mqtt>` est une autre voie : elle demande un courtier en
 plus de Home Assistant, et ne lui dit que ce que fait l'imprimante ; ici, il ne faut rien
 de plus d'un côté ni de l'autre. Aucune autre action
-n'est appelée que la notification, ``script.turn_on`` pour le script,
+n'est appelée que la notification, ``script.turn_on`` pour le script et pour ceux des :doc:`robots <robots>`,
 ``switch.turn_on`` et ``switch.turn_off`` pour le chauffage, ``homeassistant.turn_on`` et
 ``homeassistant.turn_off`` pour la ventilation et pour l'interrupteur de la lumière,
 ``light.turn_on`` et ``light.turn_off`` pour une lumière qui suit l'impression, et ``timer.start`` et ``timer.cancel`` pour

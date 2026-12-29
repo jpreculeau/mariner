@@ -81,6 +81,7 @@ program.
 | A **camera on the ribbon connector** of a Raspberry Pi, or a **Pi Zero W** or **Pi 1** | Whether the pictures, the timelapse and the package work there |
 | An **iPhone** or an **iPad**, and Meepearl on a 64-bit system | Whether the printer can be added to Home, and whether Home tells of a print: [how](https://jpreculeau.github.io/meepearl/homekit.html) |
 | A home that speaks **Matter** (Apple, Google, Amazon, Samsung) and an MQTT broker | Whether the printer shows there through Matterbridge: [how](https://jpreculeau.github.io/meepearl/mqtt.html) |
+| A **robot** that opens the lid or takes the plate off | Whether Meepearl can ask it to and wait for it: [how](https://jpreculeau.github.io/meepearl/robots.html) |
 | Any resin printer | What its vat holds, and the figures of its screen, for [its profile](https://jpreculeau.github.io/meepearl/supported-printers.html) |
 
 A printer reached over the network needs no Raspberry Pi and no wiring: a computer

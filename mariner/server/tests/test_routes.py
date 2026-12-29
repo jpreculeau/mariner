@@ -63,6 +63,9 @@ SIGNED_IN_AT_HOME: FrozenSet[str] = frozenset(
     /api/mqtt/test
     /api/plate
     /api/plate/stop
+    /api/robots
+    /api/robots/seen
+    /api/robots/settings
     /api/host/reboot
     /api/host/shutdown
     """.split()

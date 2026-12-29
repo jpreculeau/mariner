@@ -371,6 +371,30 @@ Printing and the printer
      - ``plate_not_ready``
      - Check the printer, then ask again. See :ref:`help-plate`.
 
+   * - Nothing was changed: *the reason*.
+     - ``robots_not_valid``
+     - Correct what the message says. See :ref:`help-robots-set-up`.
+
+   * - Nothing was changed: the robots were changed from another page in the meantime. Try again.
+     - ``robots_changed``
+     - Look at the robots as they are now, then do it again. See :ref:`help-robots-set-up`.
+
+   * - This robot is not waited for any more.
+     - ``robot_over``
+     - Nothing: it was done, or somebody saw to it already. See :doc:`robots`.
+
+   * - This robot is not set up any more. Load the page again.
+     - ``robot_unknown``
+     - Load the page again. See :doc:`robots`.
+
+   * - The printer does not say that it is at rest: the robot was asked for nothing. Check that the printer is on and idle, and try again in a moment.
+     - ``robot_not_ready``
+     - Check that the printer is on and prints nothing, then try again. See :doc:`robots`.
+
+   * - A robot is at work at the printer. Wait until it is done, or go and see it, then say so on the home page.
+     - ``robot_at_work``
+     - Wait. If the home page asks you to go and see, press **I have seen to it** once nothing is in the way. See :doc:`robots`.
+
    * - The plate is not moving any more.
      - ``plate_over``
      - Nothing: it had stopped already. See :ref:`help-plate`.
@@ -474,6 +498,10 @@ Printing and the printer
    * - The plate is moving. Update Meepearl once it is over, or stop it, on the home page.
      - ``update_plate_moving``
      - Wait, or press **Stop the plate** on the home page. See :ref:`Updating from the page`.
+
+   * - A robot is at work at the printer. Update Meepearl once it is done.
+     - ``update_robot_at_work``
+     - Wait, or go and see it. See :ref:`Updating from the page`.
 
    * - The heater is on. Switch it off, then update Meepearl.
      - ``update_heater_on``
@@ -646,6 +674,8 @@ Other
        The link to MQTT is answered on the local network alone, not from the Internet.
 
        Moving the plate is answered on the local network alone, not from the Internet.
+
+       Asking a robot for something is answered on the local network alone, not from the Internet.
 
        The setting up of cameras is answered on the local network alone, not from the Internet.
      - ``local_network_only``

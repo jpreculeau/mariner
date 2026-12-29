@@ -194,6 +194,8 @@ export function HomeAssistant() {
     queryClient.setQueryData<HomeAssistantLink>(KEY, kept);
     // The fan may be another, or be followed no more.
     queryClient.invalidateQueries({ queryKey: ["upkeep"] });
+    // A robot can be one of its scripts.
+    queryClient.invalidateQueries({ queryKey: ["robots", "settings"] });
     // As it was kept, which can be the same as before.
     setTyped({
       address: kept.address,

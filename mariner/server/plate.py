@@ -234,6 +234,23 @@ def _run(moves: _Moves) -> None:
     logger.info("The plate moves no more: %s", why or "over")
 
 
+def why_not_now() -> Optional[str]:
+    """What keeps something else than a print from moving at the printer. To be
+    asked while no print can begin."""
+    if waiting.shown()["waiting"] is not None:
+        return "already_waiting"
+    if printer_access.held_back():
+        return "plate_not_ready"
+    status, _ = printer_access.read_status()
+    if (
+        not printer_access.is_confirmed_idle(status)
+        or printer_access.file_just_started() is not None
+        or sending.path_under_way() is not None
+    ):
+        return "plate_not_ready"
+    return None
+
+
 def begin(what: str, minutes: int) -> None:
     global _current, _ended
     if not is_possible():
@@ -243,17 +260,10 @@ def begin(what: str, minutes: int) -> None:
             raise Refused("plate_moving")
         # No print begins between this look and the first move.
         with printer_access.no_print_begins():
-            if waiting.shown()["waiting"] is not None:
-                raise Refused("already_waiting")
-            if printer_access.held_back():
-                raise Refused("plate_not_ready")
-            status, _ = printer_access.read_status()
-            if (
-                not printer_access.is_confirmed_idle(status)
-                or printer_access.file_just_started() is not None
-                or sending.path_under_way() is not None
-            ):
-                raise Refused("plate_not_ready")
+            if printer_access.robot_is_working():
+                raise Refused("robot_at_work")
+            if (why := why_not_now()) is not None:
+                raise Refused(why)
             moves = _Moves(what, minutes)
             printer_access.plate_moves(moves.stopped.set)
         _current, _ended = moves, None
@@ -324,6 +334,12 @@ _REFUSALS = [
         "title": "Plate Not Moved",
         "description": "The printer does not say that it is at rest: the plate "
         "was not moved. Check that it is on and idle, and try again in a moment.",
+    },
+    {
+        "code": "robot_at_work",
+        "title": "Robot at Work",
+        "description": "A robot is at work at the printer. Wait until it is done, "
+        "or go and see it, then say so on the home page.",
     },
     {
         "code": "plate_over",

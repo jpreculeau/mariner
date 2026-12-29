@@ -631,7 +631,7 @@ command leaves a folder alone, it ends as failed (status 1, which matters only
 to scripts), even though everything else was done. Look in that folder. If
 Meepearl's files are there (``password``, ``one-time-code``, ``access-keys``,
 ``access-keys.unreadable``, ``access-keys-only``, ``session.key``, ``https-key.pem``,
-``home_assistant.json``, ``mqtt.json``, ``homekit.keys``, ``cameras.json``,
+``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``, ``cameras.json``,
 ``settings.json``), remove
 them by hand: they may hold a password or
 another secret. Other files there (``sign-ins``, ``signed-out.json``,
@@ -778,6 +778,7 @@ resets everything they clear). The folder Meepearl reads holds:
 - ``homekit.json``: whether the printer is shown in Apple's Home, and ``homekit.keys``, what
   proves that an iPhone is paired (see :doc:`homekit`): as secret as the password is;
 - ``mqtt.json``: the link to MQTT, with its password (see :doc:`mqtt`);
+- ``robots.json``: the robots, with their keys (see :doc:`robots`);
 - ``cameras.json``: the cameras (see :doc:`cameras`), with the password an
   address may hold;
 - ``timelapse.json`` and the folder ``timelapse``: the camera chosen for the

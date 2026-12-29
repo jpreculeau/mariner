@@ -18,7 +18,8 @@ La barre de navigation
 En haut de chaque page se trouvent le nom de l'imprimante, ou son modèle si aucun nom
 n'est donné, et un mot qui dit ce qu'elle fait : **Prête**, **En cours**, **En pause**,
 **Attend** (son heure, la bonne température, ou la fin de l'envoi du fichier),
-**En mouvement** (son plateau, pour remuer la résine ou la faire égoutter), **Hors ligne** ou,
+**En mouvement** (son plateau, pour remuer la résine ou la faire égoutter), **Robot au travail**,
+**Hors ligne** ou,
 pendant 12 heures après une impression, **Terminée** ou **Arrêtée**. Le menu a quatre
 liens : **Accueil**, **Fichiers**, **Historique** et **Réglages**. Sur un téléphone ou une
 tablette, il reste en bas de l'écran, sous le pouce ; sur un ordinateur, il est dans la
@@ -171,6 +172,15 @@ l'imprimante ne disait plus où était son plateau (éteinte puis rallumée, par
 envoyé, il était trop bas pour être secoué, ou il bougeait déjà.
 
 Rien ne fait bouger le plateau tout seul, ni avant ni après une impression.
+
+.. _help-robot:
+
+Demander quelque chose à un robot
+---------------------------------
+
+Quand il y en a un de réglé, la page d'accueil a un bouton pour lui tant que l'imprimante est au
+repos. Pendant qu'il travaille, la page le dit et aucune impression ne démarre. Si elle vous demande
+d'aller voir, appuyez sur **J'ai vérifié** quand rien ne gêne l'imprimante. Voir :doc:`robots`.
 
 .. _help-before-print:
 
@@ -669,6 +679,20 @@ l'imprimante, pour openHAB, Node-RED, Matterbridge ou Home Assistant. Appuyez su
 MQTT**, remplissez l'adresse du courtier, puis appuyez sur **Enregistrer et essayer** : la page
 dit si le courtier répond. **Retirer le lien** l'annule. Depuis Internet, il n'y a pas de
 champs. Voir :doc:`mqtt`.
+
+.. _help-settings-robots:
+
+Réglages : Robots
+~~~~~~~~~~~~~~~~~
+
+.. figure:: ../_static/screens/settings-robots.fr.webp
+   :alt: La partie des réglages qui liste les robots, chacun avec ce qu'il fait et son adresse
+   :width: 300px
+
+Dans l'onglet **Équipements**. Facultatif : Meepearl demande à quelque chose qui vous appartient
+d'ouvrir le capot ou de retirer le plateau, et attend que ce soit fait. Appuyez sur **Ajouter un
+robot**, dites ce qu'il fait et où il est, puis appuyez sur **Enregistrer** : il a alors un bouton
+sur la page d'accueil. Depuis Internet, il n'y a pas de champs. Voir :doc:`robots`.
 
 .. _help-settings-cameras:
 
