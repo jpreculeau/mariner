@@ -60,7 +60,9 @@ Où le prendre
    https://github.com/jpreculeau/meepearl.git``, puis ``docker build -t meepearl
    meepearl``, et mettez ``meepearl`` à la place de ``ghcr.io/jpreculeau/meepearl``
    dans les commandes ``docker run`` ci-dessous. Ne tapez pas ``docker pull`` : l'image
-   est déjà sur votre ordinateur.
+   est déjà sur votre ordinateur. ``docker build`` demande BuildKit, fourni avec les paquets de
+   Docker ; avec ceux de Debian (trixie ou plus récente), installez
+   aussi ``docker-buildx``.
 
 Depuis la page des versions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -182,8 +184,7 @@ Vérifier d'abord le fichier
 ---------------------------
 
 Ceci vaut pour les fichiers d'une version publiée. Un paquet pris dans une exécution
-de ``Build .deb on demand`` n'a ni liste ni attestation, et le projet n'a pas encore
-de clé dans ``dist/update-keys`` : elle viendra avec la première version.
+de ``Build .deb on demand`` n'a ni liste ni attestation.
 
 Ce n'est pas obligatoire, mais vous pouvez vous assurer qu'un fichier est bien celui
 que ce projet a fabriqué. La page des versions propose aussi
@@ -198,8 +199,11 @@ une clé du projet (un fichier ``.pem`` de `dist/update-keys
    $ sha256sum mariner3d_<version>-1+trixie_arm64.deb
    $ cat mariner3d-update.txt
 
-La première commande dit ``Signature Verified Successfully`` (signature vérifiée), et
-l'empreinte que donne la deuxième est dans la liste, sur la ligne de votre version de
+La première commande dit ``Signature Verified Successfully`` (signature vérifiée) avec
+l'une des clés du projet : une version n'est signée qu'avec une seule d'entre elles. Si
+elle dit ``Signature Verification Failure``, essayez l'autre fichier ``.pem`` ; si aucun
+ne convient, n'installez pas le fichier. L'empreinte que donne la deuxième commande est
+dans la liste, sur la ligne de votre version de
 Debian et de votre architecture. Pour n'importe quel fichier d'une version publiée, le
 ``.rpm`` compris, la
 commande de GitHub dit s'il a été fabriqué par le workflow de ce projet : ``gh

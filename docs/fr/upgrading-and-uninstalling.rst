@@ -83,6 +83,8 @@ versions sont signées, a une partie **Version de Meepearl** dans les réglages 
 page. Sans cette clé, la partie n'y est pas, et il faut passer par
 :ref:`Installer une version plus récente`. Elle n'y est pas non plus avec Docker
 ou le ``.rpm``, ni si ``[state] directory`` a été changé (voir :doc:`configuration`).
+Un paquet pas encore publié a aussi cette partie et peut chercher une version, mais
+**Mettre à jour** n'installe rien par-dessus : installez vous-même le fichier publié.
 
 **Chercher une nouvelle version** interroge GitHub, seulement quand vous appuyez.
 S'il y en a une, **Mettre à jour** l'installe :
