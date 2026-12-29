@@ -67,6 +67,9 @@ def now() -> Optional[Dict[str, Any]]:
         return None
     waits = waiting.shown()["waiting"]
     starts_at = None if waits is None else waits["starts_at"]
+    if starts_at is not None and waits["stir"]:
+        # The print, not the stirring before it.
+        starts_at += 60 * waits["stir"] + waiting.STIR_BESIDES_SECS
     return {
         **told,
         # The print set for later, or that waits to be warm.

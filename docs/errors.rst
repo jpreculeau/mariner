@@ -367,6 +367,18 @@ Printing and the printer
      - ``plate_not_empty``
      - Take the last print off, then ask again. A script says so with ``plate_empty``. See :ref:`help-plate`.
 
+   * - Something hard in the vat can go through the film and break the screen when the plate goes down to it. Filter the resin, go over the film with a plastic scraper, and say so.
+     - ``vat_not_checked``
+     - Filter the resin and look at the film, then ask again and tick the box that says so. A script says so with ``vat_checked``. See :ref:`help-plate`.
+
+   * - The plate is kept higher up than usual when it stirs the resin: it cannot be asked to go down to the film.
+     - ``film_out_of_reach``
+     - Have the resin stirred without going down to the film, or remove ``stir_down_to_mm`` from the configuration. See :doc:`configuration`.
+
+   * - The resin can be stirred before a print that is started from the local network alone. Nothing was started.
+     - ``stir_local_only``
+     - Start the print from the local network, or without having the resin stirred. See :ref:`help-stir-first`.
+
    * - The printer does not say that it is at rest: the plate was not moved. Check that it is on and idle, and try again in a moment.
      - ``plate_not_ready``
      - Check the printer, then ask again. See :ref:`help-plate`.

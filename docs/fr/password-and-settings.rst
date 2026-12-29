@@ -746,6 +746,10 @@ terminal :
    * - Faire une pause pour vérifier l'accroche au plateau
      - Met chaque impression lancée par Meepearl en pause une seule fois, au
        début, dans ses supports : voir :doc:`screens`. Désactivé au départ.
+   * - Remuer la résine avant chaque impression
+     - Le plateau remue la résine avant chaque impression lancée depuis la page, sur le
+       réseau local, pendant le nombre de minutes que vous choisissez. Seulement sur une
+       imprimante reliée par son câble. Désactivé au départ : voir :ref:`help-stir-first`.
    * - UVtools
      - Sert les adresses auxquelles UVtools envoie ses fichiers et ses
        commandes. Prend effet au prochain démarrage de Meepearl.

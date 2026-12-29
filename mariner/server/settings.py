@@ -69,6 +69,13 @@ def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
                 raise NotASetting("the name of the printer is on one line")
             # Empty: back to what the configuration file says.
             kept[name] = name_given or None
+        elif name == "stir_before_print":
+            if type(value) is not int or not 0 <= value <= config.LONGEST_STIR_MINUTES:
+                raise NotASetting(
+                    f"{name} is a whole number of minutes from 0 to "
+                    f"{config.LONGEST_STIR_MINUTES}"
+                )
+            kept[name] = value
         elif name == "printer_profile":
             try:
                 kept[name] = None if value is None else profiles.checked(value)
@@ -156,6 +163,7 @@ def current() -> Dict[str, Any]:
         "sdcp_enabled": config.get_sdcp_enabled(),
         "assume_printer_off": config.get_assume_printer_off(),
         "adhesion_check": config.get_adhesion_check(),
+        "stir_before_print": config.get_stir_before_print(),
         "printer_profile": config.get_printer_profile(),
     }
 

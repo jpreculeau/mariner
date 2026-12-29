@@ -349,6 +349,18 @@ L'impression et l'imprimante
      - ``plate_not_empty``
      - Retirez la dernière impression, puis redemandez. Un script le dit avec ``plate_empty``. Voir :ref:`help-plate`.
 
+   * - Un débris dur dans la cuve peut percer le film et casser l'écran quand le plateau y descend. Filtrez la résine, passez une spatule en plastique sur le film, et dites-le.
+     - ``vat_not_checked``
+     - Filtrez la résine et regardez le film, puis redemandez en cochant la case qui le dit. Un script le dit avec ``vat_checked``. Voir :ref:`help-plate`.
+
+   * - Le plateau est gardé plus haut que d'habitude pour remuer la résine : on ne peut pas lui demander d'aller jusqu'au film.
+     - ``film_out_of_reach``
+     - Faites remuer la résine sans aller jusqu'au film, ou retirez ``stir_down_to_mm`` de la configuration. Voir :doc:`configuration`.
+
+   * - La résine ne peut être remuée avant une impression que si elle est lancée depuis le réseau local. Rien n'a été lancé.
+     - ``stir_local_only``
+     - Lancez l'impression depuis le réseau local, ou sans faire remuer la résine. Voir :ref:`help-stir-first`.
+
    * - L'imprimante ne se dit pas au repos : le plateau n'a pas bougé. Vérifiez qu'elle est allumée et au repos, et réessayez dans un instant.
      - ``plate_not_ready``
      - Vérifiez l'imprimante, puis redemandez. Voir :ref:`help-plate`.

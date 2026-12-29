@@ -86,6 +86,34 @@ const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("Settings", () => {
+  it("has the resin stirred before each print, by the cable alone", async () => {
+    const settings = { ...shown.settings, stir_before_print: 0 };
+    vi.mocked(api.settings).mockResolvedValue({
+      ...shown,
+      settings,
+      printer_link: { kind: "serial", address: "/dev/serial0" },
+    });
+    const change = vi
+      .spyOn(api, "saveSettings")
+      .mockResolvedValue({ ...shown, settings });
+    renderSettings();
+    fireEvent.click(await screen.findByLabelText(/^Stir the resin before/));
+    await waitFor(() =>
+      expect(change).toHaveBeenCalledWith({ stir_before_print: 5 }),
+    );
+  });
+
+  it("speaks of no stirring where the printer has no cable", async () => {
+    vi.mocked(api.settings).mockResolvedValue({
+      ...shown,
+      settings: { ...shown.settings, stir_before_print: 0 },
+      printer_link: { kind: "sdcp", address: "192.168.1.20" },
+    });
+    renderSettings();
+    expect(await screen.findByLabelText(/^Pause to check/)).toBeVisible();
+    expect(screen.queryByLabelText(/^Stir the resin before/)).toBeNull();
+  });
+
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.mocked(toast.error).mockClear();

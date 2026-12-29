@@ -677,6 +677,10 @@ terminal:
    * - Pause to check that the print holds on the plate
      - Pauses each print started from Meepearl once, early on, in its
        supports: see :doc:`screens`. Off to begin with.
+   * - Stir the resin before each print
+     - Has the plate stir the resin before each print started from the page, on
+       the local network, for as many minutes as you choose. Only on a printer
+       reached by its cable. Off to begin with: see :ref:`help-stir-first`.
    * - UVtools
      - Serves the addresses UVtools sends files and commands to. Takes
        effect when Meepearl is started again.

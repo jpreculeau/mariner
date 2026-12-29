@@ -182,7 +182,8 @@ Switching it on when a file arrives
 with. The heater is then on while you get the printer ready, and is switched off
 if no print has begun after a time you set: 60 minutes, or from 5 to 240. It is
 not switched on if the timer does not run, nor during a print. Each file that
-arrives begins that time again.
+arrives begins that time again. While the resin is stirred before a print (see
+:ref:`help-stir-first`), the heater stays on until that is done, and a few minutes more.
 
 Tick it only if the heater can safely come on while nobody is there: whoever
 sends a file to Meepearl switches it on.
@@ -211,7 +212,8 @@ page asks what to do:
 
 The home page shows the print that waits, with **Give up** and **Print now**. One print
 waits at a time, for as long as the heater may stay on for a print, and never for more
-than an hour.
+than an hour, besides the time that the resin is stirred if that was asked. From the
+Internet, a print that waits for the resin to be stirred can only be given up.
 
 Whenever Meepearl is not sure, it does not start the print, and says why on the
 home page and in a message:

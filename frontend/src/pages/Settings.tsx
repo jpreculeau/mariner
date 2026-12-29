@@ -47,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { ErrorLine } from "@/components/WhatToDo";
 import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
+import { MinutesOption } from "@/components/MinutesOption";
 import { printerChanged } from "@/lib/printerModels";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { useIsWide } from "@/hooks/use-is-wide";
@@ -517,6 +518,17 @@ export default function Settings() {
                 "settings.adhesion",
                 "settings.adhesion.hint",
               )}
+              {data.printer_link?.kind === "serial" &&
+                data.settings.stir_before_print !== undefined && (
+                  <MinutesOption
+                    label={t("settings.stir")}
+                    hint={t("settings.stir.hint")}
+                    minutes={data.settings.stir_before_print}
+                    atFirst={data.settings.stir_before_print || 5}
+                    disabled={saving !== null}
+                    onChange={(minutes) => keep({ stir_before_print: minutes })}
+                  />
+                )}
             </Part>
           </Panel>
           <Panel name="equipment" tab={tab}>

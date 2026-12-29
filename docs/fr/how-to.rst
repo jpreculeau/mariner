@@ -232,13 +232,31 @@ sur une vraie imprimante : restez à côté, son interrupteur à portée de mai
 1. Regardez le plateau et la cuve : rien sur le premier, rien de dur dans la seconde. Ce qui
    s'y trouve serait poussé à travers le film.
 2. Sur la page d'accueil, appuyez sur **Remuer la résine**, et choisissez pendant combien de
-   minutes.
+   minutes : 5 suffisent d'habitude pour une résine restée une nuit au repos.
 3. Répondez à la question par **Oui, remuer**. Le plateau cherche d'abord le fond, puis monte
-   et descend entre 3 et 15 mm au-dessus du film, et vibre chaque fois qu'il est en bas.
+   et descend, vibre chaque fois qu'il est en bas, et s'approche très lentement du film,
+   jusqu'à 0,5 mm.
 4. **Arrêter le plateau** y met fin avant l'heure : le plateau remonte, puis s'arrête.
 
 Ce qui s'est déposé dans les coins n'est pas atteint : remuez-le à la main, avec une spatule
 en plastique.
+
+Pour le faire avant chaque impression, cochez **Remuer d'abord la résine** dans la question qui
+précède une impression, ou **Remuer la résine avant chaque impression** dans les réglages,
+onglet **Imprimante**. Voir :ref:`help-stir-first`.
+
+Si la résine est restée dans la cuve des semaines ou des mois :
+
+1. Décollez à la main ce qui tient au film, avec une spatule en plastique souple : le plateau
+   n'enlève pas une croûte.
+2. Versez la résine à travers un filtre, et regardez le film : un morceau dur serait écrasé
+   contre l'écran. Remettez-la dans la cuve.
+3. Remuez-la 10 minutes, regardez, et recommencez autant de fois qu'il le faut, jusqu'à ce que
+   la couleur soit la même partout. Vous pouvez alors choisir **Jusqu'au film, à vos risques**,
+   une fois sûr qu'il ne reste rien de dur.
+
+Mieux vaut ne pas l'y laisser : remettez-la dans une bouteille opaque quand rien n'est à
+imprimer pendant quelques jours.
 
 .. figure:: ../_static/screens/plate-stir.fr.webp
    :alt: La question avant de remuer la résine : pendant combien de minutes, ce à quoi prendre garde, et les boutons Oui, remuer et Pas encore

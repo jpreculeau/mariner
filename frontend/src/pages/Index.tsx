@@ -323,6 +323,7 @@ export default function Index() {
         <PlateDialog
           what={toMove}
           canHeat={plate?.can_heat ?? false}
+          stirsDownTo={plate?.stirs_down_to}
           onClose={() => setToMove(null)}
         />
       )}

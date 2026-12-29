@@ -142,6 +142,10 @@ describe("the file received last", () => {
     vi.restoreAllMocks();
     vi.mocked(toast.error).mockClear();
     vi.mocked(toast.success).mockClear();
+    vi.spyOn(api, "beforePrint").mockResolvedValue({
+      question: null,
+      later: null,
+    });
   });
 
   it("is shown with what it takes", async () => {
@@ -163,6 +167,77 @@ describe("the file received last", () => {
     await waitFor(() =>
       expect(dialog).toHaveTextContent(/Would end around 2:30\sPM/),
     );
+  });
+
+  describe("with the resin stirred first", () => {
+    const before = (minutes?: number) =>
+      vi.spyOn(api, "beforePrint").mockResolvedValue({
+        question: null,
+        later: null,
+        stir: minutes === undefined ? null : { minutes },
+      });
+    const box = (dialog: HTMLElement) =>
+      within(dialog).findByRole("checkbox", { name: "Stir the resin first" });
+    beforeEach(() => localStorage.clear());
+
+    it("does as the settings say", async () => {
+      before(12);
+      const start = vi
+        .spyOn(api, "printerCommand")
+        .mockResolvedValue({ stirring: true });
+      draw();
+      const dialog = await ask();
+      expect(await box(dialog)).toBeChecked();
+      expect(within(dialog).getByLabelText("For")).toHaveValue("12");
+      fireEvent.click(await yes());
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(
+          "The resin is stirred first",
+        ),
+      );
+      expect(start.mock.calls[0][5]).toBe(12);
+    });
+
+    it("can be left out this time", async () => {
+      before(5);
+      const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+      draw();
+      const dialog = await ask();
+      fireEvent.click(await box(dialog));
+      expect(within(dialog).queryByLabelText("For")).toBeNull();
+      fireEvent.click(await yes());
+      await waitFor(() => expect(start).toHaveBeenCalled());
+      expect(start.mock.calls[0][5]).toBeUndefined();
+    });
+
+    it("can be asked for this time", async () => {
+      before(0);
+      const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+      draw();
+      const dialog = await ask();
+      const tick = await box(dialog);
+      expect(tick).not.toBeChecked();
+      fireEvent.click(tick);
+      expect(within(dialog).getByLabelText("For")).toHaveValue("5");
+      fireEvent.change(within(dialog).getByLabelText("For"), {
+        target: { value: "3" },
+      });
+      // Ticked again, it is for as long as it was.
+      fireEvent.click(tick);
+      fireEvent.click(tick);
+      expect(within(dialog).getByLabelText("For")).toHaveValue("3");
+      fireEvent.click(await yes());
+      await waitFor(() => expect(start).toHaveBeenCalled());
+      expect(start.mock.calls[0][5]).toBe(3);
+    });
+
+    it("is not offered where the plate cannot do it", async () => {
+      before();
+      draw();
+      const dialog = await ask();
+      await yes();
+      expect(within(dialog).queryByText("Stir the resin first")).toBeNull();
+    });
   });
 
   describe("to be over at a given time", () => {
@@ -188,6 +263,25 @@ describe("the file received last", () => {
       });
     });
     afterEach(() => vi.useRealTimers());
+
+    it("starts sooner still for the resin to be stirred", async () => {
+      vi.mocked(api.beforePrint).mockResolvedValue({
+        question: null,
+        later: null,
+        stir: { minutes: 10 },
+      });
+      const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
+      draw({ expected_secs: 9000 });
+      const dialog = await ask();
+      await choose(dialog, "07:00");
+      // Ten minutes, and what it takes besides.
+      expect(dialog).toHaveTextContent(
+        /The resin is stirred around 4:18\sAM, Jan 2/,
+      );
+      fireEvent.click(await yes("Set for later"));
+      await waitFor(() => expect(start).toHaveBeenCalled());
+      expect(start.mock.calls[0][5]).toBe(10);
+    });
 
     it("starts later, by how long the print takes", async () => {
       const start = vi.spyOn(api, "printerCommand").mockResolvedValue();
@@ -354,7 +448,7 @@ describe("the file received last", () => {
       expect(toast.success).toHaveBeenCalledWith("Print started"),
     );
     expect(start.mock.calls).toEqual([
-      ["start_print", "bust.ctb", undefined, undefined, undefined],
+      ["start_print", "bust.ctb", undefined, undefined, undefined, undefined],
     ]);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
@@ -493,6 +587,7 @@ describe("the file received last", () => {
         undefined,
         "wait",
         undefined,
+        undefined,
       ),
     );
   });
@@ -573,6 +668,25 @@ describe("the file received last", () => {
       ),
     );
     expect(start.mock.calls.map((call) => call[3])).toEqual(["wait"]);
+  });
+
+  it("says that the resin is stirred once it is warm", async () => {
+    vi.spyOn(api, "printerCommand").mockResolvedValue();
+    vi.spyOn(api, "beforePrint").mockResolvedValue({
+      question: cold,
+      stir: { minutes: 10 },
+    });
+    draw();
+    await ask();
+    const heat = await yes("Heat, then print");
+    await screen.findByText(/Made for/);
+    later();
+    fireEvent.click(heat);
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        "Once it is warm enough, the resin is stirred, then the print starts",
+      ),
+    );
   });
 
   it("prints at once where that is what is wanted", async () => {

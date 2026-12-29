@@ -248,6 +248,9 @@ export interface Settings {
   sdcp_enabled: boolean;
   assume_printer_off: boolean;
   adhesion_check: boolean;
+  /** For how many minutes the resin is stirred before a print, 0 if it is not.
+   * Not said by an older server. */
+  stir_before_print?: number;
   /** Asked which printer this is, somebody put it off. */
   printer_later?: boolean;
 }
@@ -288,6 +291,7 @@ export type PlateWhy =
   | "printer_silent"
   | "not_followed"
   | "too_low"
+  | "too_quick"
   | "moves_already"
   | "refused"
   | "failed";
@@ -297,6 +301,9 @@ export interface PlateLook {
   possible: boolean;
   /** Whether a heater is set up that can be on while a print drips. */
   can_heat: boolean;
+  /** How near the film it goes to stir the resin, in millimetres. Not said by an
+   * older server, which knows no other way. */
+  stirs_down_to?: number;
   moving: {
     id: string;
     what: PlateWork;
@@ -306,6 +313,8 @@ export interface PlateLook {
     ends_at: number | null;
     /** How many times a second it vibrates; null if it is not known. */
     per_second: number | null;
+    /** The file that is printed once it is over, if any is. */
+    then?: string | null;
     /** It was asked to stop, and does at the end of its move. */
     stops: boolean;
   } | null;
@@ -475,6 +484,7 @@ export type NotStartedBecause =
   | "settings_changed"
   | "heater_off"
   | "heater_silent"
+  | "not_stirred"
   | "restarted"
   /** The printer did not take the file. */
   | "not_sent"
@@ -485,6 +495,8 @@ export type NotStartedBecause =
 export interface Started {
   /** The file goes to the printer first. */
   sending?: boolean;
+  /** The resin is stirred first. */
+  stirring?: boolean;
 }
 
 /** What there is to wait for before a print, besides its time. */
@@ -498,6 +510,9 @@ export interface BeforePrint {
   question: WarmthQuestion | null;
   /** Null for nothing; not said by an older server. */
   later?: LaterWarmth | null;
+  /** Whether the resin can be stirred first, and for how many minutes it is
+   * unless told otherwise, 0 if it is not. */
+  stir?: { minutes: number } | null;
 }
 
 export interface PrintWaits {
@@ -519,6 +534,10 @@ export interface PrintWaits {
     heats: boolean;
     /** Seconds until it starts if it stays warm; null while it is not. */
     steady_in: number | null;
+    /** For how many minutes the resin is stirred before, and whether it is
+     * being so. */
+    stir?: number | null;
+    stirring?: boolean;
   } | null;
   /** The file on its way to a printer that prints from its own memory. */
   sending?: { id: string; file: string; sent: number; size: number };
@@ -1494,12 +1513,15 @@ export const api = {
     minutes: number,
     empty: boolean,
     heat: boolean,
+    /** Down to the film, by somebody who saw that nothing hard is there. */
+    touch = false,
   ): Promise<PlateLook> {
     return postJson("/api/plate", {
       what,
       minutes,
       plate_empty: empty,
       heat,
+      ...(touch && { touch_film: true, vat_checked: true }),
     });
   },
 
@@ -1800,6 +1822,8 @@ export const api = {
     warmth?: "wait" | "ignore",
     /** In how many seconds it is to be over: it starts accordingly. */
     finishIn?: number,
+    /** For how many minutes the resin is stirred first. */
+    stir?: number,
   ): Promise<Started | void> {
     let params = filename ? `?filename=${encodeURIComponent(filename)}` : "";
     // Left out, the settings decide.
@@ -1808,6 +1832,7 @@ export const api = {
     }
     if (warmth) params += `&warmth=${warmth}`;
     if (finishIn !== undefined) params += `&finish_in=${finishIn}`;
+    if (stir !== undefined) params += `&stir=${stir}`;
     return apiFetch<Started>(`/api/printer/command/${command}${params}`, {
       method: "POST",
     });

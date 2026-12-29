@@ -1409,7 +1409,20 @@ def _asked_finish() -> Optional[int]:
     return int(asked)
 
 
-def _starts_in(filename: str, finish_in: int) -> int:
+def _asked_stir() -> Optional[int]:
+    """For how many minutes the resin is to be stirred before; None if not."""
+    asked = request.args.get("stir")
+    if asked is None:
+        return None
+    if not (asked.isascii() and asked.isdigit() and len(asked) <= 2):
+        abort(400)
+    minutes = int(asked)
+    if not 1 <= minutes <= plate.LONGEST_MINUTES:
+        abort(400)
+    return minutes
+
+
+def _starts_in(filename: str, finish_in: int, stir: Optional[int]) -> int:
     """When to start printing *filename* for it to be over by then."""
     name = printable_relative_path(filename)
     path = resolve_in_files_directory(name)
@@ -1419,6 +1432,8 @@ def _starts_in(filename: str, finish_in: int) -> int:
     lasts = PastPrints().expected_secs(name, sliced) or sliced.print_time_secs
     if lasts <= 0:
         raise waiting.Refused("finish_unknown")
+    if stir is not None:
+        lasts += 60 * stir + waiting.STIR_BESIDES_SECS
     if finish_in < lasts:
         raise waiting.Refused("finish_too_soon")
     if finish_in - lasts > waiting.LATEST_SECS:
@@ -1437,24 +1452,40 @@ def _started_or_waiting(filename: str) -> Optional[Response]:
     finish_in = _asked_finish()
     if finish_in is not None and (warmth is not None or waits is not None):
         abort(400)
+    stir = _asked_stir()
+    if stir is not None and waits is not None:
+        # That was said when it was asked to wait.
+        abort(400)
+    is_near = provenance.is_local(request.remote_addr)
+    if stir is not None:
+        if not is_near:
+            return plate.refusal("stir_local_only")
+        if not plate.is_possible():
+            return plate.refusal("plate_by_cable_only")
+    is_stirred = False
     try:
         if warmth == "wait" or finish_in is not None:
-            if not provenance.is_local(request.remote_addr):
+            if not is_near:
                 return waiting.refusal("wait_local_only")
-            starts_in = None if finish_in is None else _starts_in(filename, finish_in)
-            waiting.ask(filename, check_adhesion, starts_in)
+            starts_in = (
+                None if finish_in is None else _starts_in(filename, finish_in, stir)
+            )
+            waiting.ask(filename, check_adhesion, starts_in, stir)
             return jsonify({"success": True, **waiting.shown()})
         if waits is not None:
-            waiting.start_by_hand(filename, check_adhesion, waits)
-            return None
+            is_stirred = waiting.start_by_hand(
+                filename, check_adhesion, waits, is_near=is_near
+            )
+        else:
+            asked = waiting.question() if warmth is None else None
+            if asked is not None:
+                return waiting.refusal(**asked)
+            is_stirred = waiting.start_by_hand(filename, check_adhesion, None, stir)
     except waiting.Refused as error:
         return waiting.refusal(error.code)
-    if warmth is None:
-        asked = waiting.question()
-        if asked is not None:
-            return waiting.refusal(**asked)
-    waiting.start_by_hand(filename, check_adhesion)
-    return None
+    except plate.Refused as error:
+        return plate.refusal(error.code)
+    return jsonify({"success": True, "stirring": True}) if is_stirred else None
 
 
 @api.route("/printer/command/<command>", methods=["POST"])

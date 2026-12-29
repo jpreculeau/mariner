@@ -53,6 +53,29 @@ describe("api client", () => {
     vi.restoreAllMocks();
   });
 
+  it("says for how long to stir, and that the film may be touched", async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({}),
+      } as Response),
+    );
+    vi.spyOn(globalThis, "fetch").mockImplementation(fetchMock);
+    const none = undefined;
+    await api.printerCommand("start_print", "a.ctb", none, none, none, 10);
+    await api.printerCommand("start_print", "a.ctb");
+    await api.movePlate("stir", 5, true, false, true);
+    await api.movePlate("stir", 5, true, false);
+    const start = "/api/printer/command/start_print?filename=a.ctb";
+    const [stirred, not, ...moves] = fetchMock.mock.calls;
+    expect([stirred[0], not[0]]).toEqual([`${start}&stir=10`, start]);
+    const asked = { what: "stir", minutes: 5, plate_empty: true, heat: false };
+    expect(moves.map((call) => JSON.parse(call[1].body))).toEqual([
+      { ...asked, touch_film: true, vat_checked: true },
+      asked,
+    ]);
+  });
+
   it("fetches print status", async () => {
     const mockResponse = {
       state: "IDLE",

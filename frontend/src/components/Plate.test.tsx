@@ -77,10 +77,81 @@ describe("The plate", () => {
     expect(
       await screen.findByText("The resin is being stirred"),
     ).toBeInTheDocument();
-    expect(move).toHaveBeenCalledWith("stir", 5, true, false);
+    expect(move).toHaveBeenCalledWith("stir", 5, true, false, false);
     // No print is offered meanwhile.
     expect(screen.queryByText("Ready to print")).toBeNull();
     expect(screen.queryByRole("button", { name: "Stir the resin" })).toBeNull();
+  });
+
+  it("goes down to the film once somebody saw that nothing is there", async () => {
+    vi.spyOn(api, "plate").mockResolvedValue({ ...STILL, stirs_down_to: 0.5 });
+    const move = vi.spyOn(api, "movePlate").mockResolvedValue(STIRS);
+    renderHome();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Stir the resin" }),
+    );
+    const near = screen.getByRole("radio", { name: /Without touching/ });
+    const film = screen.getByRole("radio", { name: /at your own risk/ });
+    expect(near).toBeChecked();
+    expect(screen.queryByText(/break the screen/)).toBeNull();
+    fireEvent.click(film);
+    expect(screen.getByText(/break the screen/)).toBeVisible();
+    press("Yes, stir");
+    expect(move).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /I filtered/ }));
+    // Chosen anew, it is to be looked at anew.
+    fireEvent.click(near);
+    fireEvent.click(film);
+    expect(
+      screen.getByRole("checkbox", { name: /I filtered/ }),
+    ).not.toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: /I filtered/ }));
+    press("Yes, stir");
+    await waitFor(() =>
+      expect(move).toHaveBeenCalledWith("stir", 5, true, false, true),
+    );
+  });
+
+  it("offers no film to a print that drips", async () => {
+    vi.spyOn(api, "plate").mockResolvedValue({ ...STILL, stirs_down_to: 0.5 });
+    vi.spyOn(api, "lastPrint").mockResolvedValue({
+      filename: "dragon.ctb",
+      end_time: Math.floor(Date.now() / 1000) - 60,
+      outcome: "completed",
+    } as Awaited<ReturnType<typeof api.lastPrint>>);
+    renderHome();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Have it drip" }),
+    );
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it.each([
+    ["an older server", undefined, /3 mm above the film/],
+    ["a plate kept higher up", 1, /then nears the film/],
+    ["a plate kept where it vibrates", 3, /3 mm above the film/],
+  ])("offers no film with %s", async (_, stirs_down_to, said) => {
+    vi.spyOn(api, "plate").mockResolvedValue({ ...STILL, stirs_down_to });
+    renderHome();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Stir the resin" }),
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent(said);
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("says what is printed after that", async () => {
+    vi.spyOn(api, "plate").mockResolvedValue({
+      ...STIRS,
+      moving: { ...STIRS.moving!, then: "a.ctb" },
+    });
+    renderHome();
+    expect(
+      await screen.findByText(
+        "a.ctb is printed after that. If you stop the plate, it is not.",
+      ),
+    ).toBeVisible();
   });
 
   it("says how quickly it vibrates, but not aloud", async () => {
@@ -310,7 +381,7 @@ describe("The plate", () => {
     );
     press("Yes, vibrate");
     await waitFor(() =>
-      expect(move).toHaveBeenCalledWith("drip", 10, false, false),
+      expect(move).toHaveBeenCalledWith("drip", 10, false, false, false),
     );
   });
 
@@ -338,7 +409,7 @@ describe("The plate", () => {
       if (box.checked !== heat) fireEvent.click(box);
       press("Yes, vibrate");
       await waitFor(() =>
-        expect(move).toHaveBeenLastCalledWith("drip", 10, false, heat),
+        expect(move).toHaveBeenLastCalledWith("drip", 10, false, heat, false),
       );
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     }

@@ -1,5 +1,4 @@
 import {
-  useContext,
   useId,
   useLayoutEffect,
   useRef,
@@ -28,11 +27,12 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { FilmNotice } from "@/components/Upkeep";
 import { VatResin } from "@/components/Resins";
+import { MinutesOption } from "@/components/MinutesOption";
 import { FinishAt } from "@/components/FinishAt";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { useStartPrint } from "@/hooks/use-start-print";
 import { useWaiting } from "@/hooks/use-waiting";
-import { AccessContext } from "@/lib/access";
+import { useFromInternet } from "@/lib/access";
 import {
   api,
   ApiError,
@@ -47,6 +47,7 @@ import { errorText, saidByThePage } from "@/lib/errors";
 import { finishAt, keepFinish } from "@/lib/finish";
 import { useI18n } from "@/lib/i18n";
 import { fullName } from "@/lib/printerModels";
+import { lastMinutes, STIR_BESIDES_SECS } from "@/lib/plate";
 import { resinOf } from "@/lib/prints";
 
 function Line({
@@ -72,10 +73,13 @@ function Known({
   details,
   asked,
   planned,
+  stirred,
 }: {
   details: FileDetailsResponse;
   /** It is not to start now. */
   planned: boolean;
+  /** For how many minutes the resin is stirred first. */
+  stirred: number;
   /** The temperature is asked about: said there. */
   asked: boolean;
 }) {
@@ -122,7 +126,8 @@ function Known({
             {t("start.endsAt", {
               time: clock(
                 Math.round(Date.now() / 1000) +
-                  (details.expected_secs ?? details.print_time_secs),
+                  (details.expected_secs ?? details.print_time_secs) +
+                  (stirred > 0 ? stirSecs(stirred) : 0),
               ),
             })}
           </Line>
@@ -164,7 +169,7 @@ function Warmth({
   );
 }
 
-const useFromInternet = () => useContext(AccessContext)?.fromInternet ?? false;
+const stirSecs = (minutes: number) => 60 * minutes + STIR_BESIDES_SECS;
 
 const nameOf = (path: string) => path.replace(/^.*\//, "");
 
@@ -215,7 +220,12 @@ export function StartDialog({
     queryFn: () => api.lastPrint(),
   });
   // Known at once where it can be; asked again by the server all the same.
-  const { data: known, isPending: asksBefore } = useQuery({
+  const {
+    data: known,
+    fetchStatus,
+    error: unasked,
+    refetch: askBefore,
+  } = useQuery({
     queryKey: ["beforePrint", file.path],
     queryFn: () => api.beforePrint(),
     gcTime: 0,
@@ -225,10 +235,16 @@ export function StartDialog({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  // Put off while the browser says that it is offline, too: not known yet.
+  const asksBefore = fetchStatus !== "idle";
   const before = known?.question;
   // Whether to pause this print to see that it holds: as the settings say,
   // until the reader says otherwise for this one.
   const [checkAdhesion, setCheckAdhesion] = useState<boolean | null>(null);
+  // For how many minutes the resin is stirred first, 0 if it is not: as the
+  // settings say as well, until then.
+  const [chosenStir, setChosenStir] = useState<number | null>(null);
+  const stir = known?.stir ? (chosenStir ?? known.stir.minutes) : 0;
   const { start, starting, question } = useStartPrint({
     path: file.path,
     onStarted: () => {
@@ -253,6 +269,9 @@ export function StartDialog({
   const asked = question ?? before ?? null;
   // Not before what is known of it is there to be read.
   const reading = !(details || error) || asksBefore;
+  // Nor without knowing whether the resin is to be stirred first, or whether
+  // it is too cold: a print would start where the settings say otherwise.
+  const isUnknown = !!unasked;
   // Asked again and again, for the reason to go once it no longer holds.
   const { data: now } = usePrintStatus(5000);
   const { data: waits } = useWaiting();
@@ -265,9 +284,11 @@ export function StartDialog({
     ? null
     : waits?.sending
       ? "start.printing"
-      : now
-        ? HINDERS[mapPrinterState(now.state)]
-        : null;
+      : waits?.waiting?.stirring
+        ? "error.plate_moving"
+        : now
+          ? HINDERS[mapPrinterState(now.state)]
+          : null;
   const plate = useId();
   // When what the buttons now answer was asked: known in advance, or by the
   // server after a press.
@@ -280,14 +301,20 @@ export function StartDialog({
   // comes in between: only who made it goes back to a print that starts now.
   const [finish, setFinish] = useState<string | null>(null);
   const plans = finish !== null;
-  const lasts = details?.expected_secs ?? details?.print_time_secs ?? 0;
+  const prints = details?.expected_secs ?? details?.print_time_secs ?? 0;
+  const lasts = prints > 0 && stir > 0 ? prints + stirSecs(stir) : prints;
   // One print waits at a time, for its time as for the warmth.
   const mayPlan = lasts > 0 && !fromInternet && !waiting && !hinders;
+  const canPrint = !starting && !reading && !isUnknown && hinders === null;
   const print = (warmth?: "wait" | "ignore") => {
-    if (starting || reading || hinders) return;
+    if (!canPrint) return;
     if (Date.now() - askedAt.current < READ_WITHIN_MS) return;
     setPressed(warmth);
-    start({ adhesion: checkAdhesion ?? undefined, warmth });
+    start({
+      adhesion: checkAdhesion ?? undefined,
+      warmth,
+      stir: stir || undefined,
+    });
   };
   // Paused until somebody comes, it would not be over in time: only if asked.
   const adhesion =
@@ -309,6 +336,7 @@ export function StartDialog({
     start({
       adhesion: adhesion ?? undefined,
       finishIn: Math.ceil((end - now) / 1000),
+      stir: stir || undefined,
     });
   };
   const willWait = starting && pressed === "wait";
@@ -341,6 +369,7 @@ export function StartDialog({
                   details={details}
                   asked={asked !== null}
                   planned={plans}
+                  stirred={stir}
                 />
               ) : error ? (
                 !saidByThePage(error) && (
@@ -349,6 +378,20 @@ export function StartDialog({
                   </p>
                 )
               ) : null}
+              {unasked && !asksBefore && !saidByThePage(unasked) && (
+                <div role="alert" className="grid justify-items-start gap-3">
+                  <p className="text-danger">
+                    <ErrorLine error={unasked} />
+                  </p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => askBefore()}
+                  >
+                    {t("internet.again")}
+                  </Button>
+                </div>
+              )}
               {reading && (
                 <p className="flex items-center gap-2 text-muted-foreground">
                   <Loader2
@@ -390,12 +433,22 @@ export function StartDialog({
             </span>
           </label>
         )}
+        {known?.stir && (
+          <MinutesOption
+            label={t("stir.first")}
+            hint={t("stir.first.hint")}
+            minutes={stir}
+            atFirst={known.stir.minutes || lastMinutes("stir")}
+            onChange={setChosenStir}
+          />
+        )}
         {(mayPlan || plans) && (
           <FinishAt
             lasts={lasts}
             time={finish}
             warmth={known && known.later}
             pauses={adhesion === true}
+            stirs={stir > 0}
             hindered={!mayPlan || asksBefore}
             onChange={setFinish}
           />
@@ -441,7 +494,7 @@ export function StartDialog({
                 size="lg"
                 variant={tooCold ? "secondary" : "default"}
                 className="gap-2"
-                aria-disabled={starting || reading || hinders !== null}
+                aria-disabled={!canPrint}
                 onClick={() => print(asked ? "ignore" : undefined)}
               >
                 {willPrint && spinner}
@@ -460,7 +513,7 @@ export function StartDialog({
                   type="button"
                   size="lg"
                   className="gap-2"
-                  aria-disabled={starting || reading || hinders !== null}
+                  aria-disabled={!canPrint}
                   onClick={() => print("wait")}
                 >
                   {willWait && spinner}

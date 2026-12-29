@@ -839,7 +839,12 @@ class PageTest(PageChecks, TestCase):
                     pages = list(ast.literal_eval(node.value))
         expect(waiting).to_equal(["uvtools_enabled", "sdcp_enabled"])
         flat = _flat(self.text)
-        others = {"printer_display_name", "printer_link", "printer_profile"}
+        others = {
+            "printer_display_name",
+            "printer_link",
+            "printer_profile",
+            "stir_before_print",
+        }
         for name in set(waiting) | set(pages) | others:
             expect((name, f"``{name}``" in flat)).to_equal((name, True))
         # the keys the getters read from the page are the page's own

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/sonner";
 import { api, ApiError, type Started, type WarmthQuestion } from "@/lib/api";
+import { PLATE } from "@/hooks/use-plate";
 import { useI18n } from "@/lib/i18n";
 import { WAITING } from "@/lib/prints";
 
@@ -12,6 +13,8 @@ interface Told {
   warmth?: "wait" | "ignore";
   /** In how many seconds it is to be over, where it is to start later. */
   finishIn?: number;
+  /** For how many minutes the resin is stirred first, if it is. */
+  stir?: number;
 }
 
 /** Starts the print of a file, once however often it is asked. */
@@ -37,7 +40,7 @@ export function useStartPrint({
   now.current = { t, path };
   useEffect(() => setQuestion(null), [path]);
 
-  const start = async ({ adhesion, warmth, finishIn }: Told = {}) => {
+  const start = async ({ adhesion, warmth, finishIn, stir }: Told = {}) => {
     if (path === null || underWay.current) return;
     underWay.current = true;
     setStarting(true);
@@ -49,6 +52,7 @@ export function useStartPrint({
         adhesion,
         warmth,
         finishIn,
+        stir,
       );
     } catch (failure) {
       const asked =
@@ -61,15 +65,20 @@ export function useStartPrint({
       setStarting(false);
     }
     queryClient.invalidateQueries({ queryKey: WAITING });
+    if (said?.stirring) queryClient.invalidateQueries({ queryKey: PLATE });
     toast.success(
       now.current.t(
         finishIn !== undefined
           ? "finish.planned"
           : warmth === "wait"
-            ? "warmth.waiting"
+            ? stir
+              ? "warmth.waiting.stir"
+              : "warmth.waiting"
             : said?.sending
               ? "sending.title"
-              : "print.started",
+              : said?.stirring
+                ? "stir.first.now"
+                : "print.started",
       ),
     );
     onStarted();

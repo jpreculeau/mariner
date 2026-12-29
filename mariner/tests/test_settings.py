@@ -47,6 +47,7 @@ class SettingsTest(_WithState):
                 "sdcp_enabled": True,
                 "assume_printer_off": False,
                 "adhesion_check": False,
+                "stir_before_print": 0,
                 "printer_profile": None,
             }
         )
@@ -110,6 +111,18 @@ class SettingsTest(_WithState):
         settings.change({"sdcp_enabled": False})
         expect(settings.current()["printer_display_name"]).to_equal("Workshop")
         expect(settings.current()["sdcp_enabled"]).to_equal(False)
+
+    def test_the_resin_is_stirred_for_so_long_before_a_print(self) -> None:
+        with patch(
+            "mariner.config._get_config",
+            return_value={"plate": {"stir_before_print": 10}},
+        ):
+            expect(config.get_stir_before_print()).to_equal(10)
+            settings.change({"stir_before_print": 0})
+            expect(config.get_stir_before_print()).to_equal(0)
+        for wrong in (31, -1, True, 2.5, "5", None):
+            with self.assertRaises(settings.NotASetting):
+                settings.change({"stir_before_print": wrong})
 
     def test_an_empty_name_goes_back_to_the_file_s(self) -> None:
         with patch(

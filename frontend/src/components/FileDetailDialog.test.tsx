@@ -96,6 +96,10 @@ describe("FileDetailDialog", () => {
     vi.restoreAllMocks();
     vi.mocked(toast.error).mockClear();
     vi.mocked(toast.success).mockClear();
+    vi.spyOn(api, "beforePrint").mockResolvedValue({
+      question: null,
+      later: null,
+    });
   });
 
   it("closes once the file has another name", async () => {
@@ -498,6 +502,7 @@ describe("FileDetailDialog", () => {
       expect(api.printerCommand).toHaveBeenCalledWith(
         "start_print",
         "dragon.ctb",
+        undefined,
         undefined,
         undefined,
         undefined,

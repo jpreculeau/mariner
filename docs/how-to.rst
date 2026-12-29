@@ -225,12 +225,30 @@ its switch within reach.
 
 1. Look at the plate and at the vat: nothing on the first, nothing hard in the second.
    Whatever is there would be pressed through the film.
-2. On the home page, press **Stir the resin**, and choose for how many minutes.
+2. On the home page, press **Stir the resin**, and choose for how many minutes: 5 will
+   usually do for a resin that stood for a night.
 3. Answer the question with **Yes, stir**. The plate finds the bottom first, then goes up and
-   down between 3 and 15 mm above the film, and vibrates each time it is low.
+   down, vibrates each time it is low, and nears the film very slowly, down to 0.5 mm.
 4. **Stop the plate** ends it before its time: the plate goes back up, then stops.
 
 What has settled in the corners is not reached: stir that by hand, with a plastic scraper.
+
+To have it done before each print, tick **Stir the resin first** in the question that comes
+before a print, or **Stir the resin before each print** in the settings, tab **Printer**. See
+:ref:`help-stir-first`.
+
+If the resin stood in the vat for weeks or months:
+
+1. Loosen what sticks to the film by hand, with a soft plastic scraper: the plate does not get
+   a crust off.
+2. Pour the resin through a filter, and look at the film: a hard piece would be crushed
+   against the screen. Pour it back into the vat.
+3. Stir it for 10 minutes, look, and do it again as often as it takes, until the colour is
+   the same everywhere. You can choose **Down to the film, at your own risk** then, once you
+   have made sure that nothing hard is left.
+
+It is better not to leave it there: put it back in a bottle that lets no light in when nothing
+is to be printed for some days.
 
 .. figure:: /_static/screens/plate-stir.en.webp
    :alt: The question before the resin is stirred: for how many minutes, what to beware of, and the buttons Yes, stir and Not yet

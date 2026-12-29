@@ -4,7 +4,12 @@ Only ever because somebody asked for it on the page, from the local network,
 for a few minutes, and only on a printer reached by its cable. Resin that
 stood for hours is stirred by a plate that goes up and down in it, with nothing
 on it: whoever asks has looked. Low in the vat, where pigments settle, it
-vibrates as well. After a print it vibrates high above the vat, for the resin to
+vibrates as well, then goes on down until it nearly touches the film, which
+drives what has settled there to the sides. Between a plate and a film that come
+close, resin has less and less room to leave by, and pushes on both: by
+calculation as the speed, and as the inverse of the cube of what is left between
+them. So it goes the slower the nearer it is, both ways, as it would pull at the
+film on its way up. After a print it vibrates high above the vat, for the resin to
 drip off it, and off what hangs from it, sooner.
 
 Where a heater is set up it can be on meanwhile, if that is asked for too: warm
@@ -50,15 +55,37 @@ from mariner.server import (
 logger: logging.Logger = logging.getLogger(__name__)
 
 STIR, DRIP = "stir", "drip"
-LONGEST_MINUTES = 30
+LONGEST_MINUTES: int = config.LONGEST_STIR_MINUTES
 
-# In millimetres from the film. Never down to it: a plate that comes near
-# presses on it, and pulls at it when it goes. Not out of the resin of a vat
-# that is filled as it should, which would bring air into it.
+# In millimetres from the film. Not out of the resin of a vat that is filled as
+# it should, which would bring air into it.
 _LOW, _HIGH = 3.0, 15.0
 # In millimetres a minute, as the printers' own files have it.
 # Many go no quicker, whatever they are told.
 _SPEED = 300
+# From low in the vat to the film, or nearly: one step at a time, each at the
+# speed that its lowest point allows.
+_NEARER = (2.0, 1.4, 1.0, 0.7, 0.5)
+_FILM = 0.0
+# At 0.5 mm, in millimetres a minute: about 5 kg on a plate of 192 x 120 mm, in
+# usual resins. On the film itself it goes no quicker.
+_SLOWEST = 6
+# For what was pushed aside to be on its way before the plate comes up.
+_STAYS_NEAR_SECS: float = 2.0
+# So many times down to the film, where that is asked for: it is spared then.
+_TOUCHES = 3
+# How far it is told to go at the slowest speed, to see that it is as slow as
+# told: a printer that is not would crush the resin. That takes 4 seconds. When
+# it is first asked where it is: a printer three times too quick is there by then,
+# and one that says nothing until it is there does so before it is given up. For
+# how long it is to be seen on its way, at least; and how many times it is tried:
+# an answer that is lost says nothing.
+_TRIED_MM = 0.4
+_ASKED_AFTER_SECS: float = 1.5
+_TAKES_SECS: float = 1.0
+_TRIES = 2
+# Nobody else can ask the printer anything meanwhile: not for longer than that.
+_TRIED_SECS: float = 15
 _SHAKE_MM = 2.0
 # The smaller the vibration, the quicker: at this speed, from 5 a second to 15.
 # Small enough, low in the vat, not to pull at the film.
@@ -74,6 +101,8 @@ _RESTS_SECS: float = 20.0
 _DRIP_FROM = 40.0
 
 _NEAR_MM = 0.4
+# Where the steps are small.
+_CLOSE_MM = 0.1
 # A plate that stands is seen there twice, that long apart; or so many times in
 # a row, as one that vibrates may be seen at the same height twice by chance.
 _STANDS_MM = 0.05
@@ -88,12 +117,27 @@ _HOME_SECS: float = 120.0
 _STIR_SECS: float = 60.0
 
 
+Then = Callable[[Optional[str], bool], None]
+
+
 class _Moves:
-    def __init__(self, what: str, minutes: int, heats: bool) -> None:
+    def __init__(
+        self,
+        what: str,
+        minutes: int,
+        heats: bool,
+        touches: bool,
+        then: Optional[Then],
+    ) -> None:
         self.id: str = secrets.token_hex(8)
         self.what: str = what
         self.minutes: int = minutes
         self.heats: bool = heats
+        # How many times it is still to go down to the film.
+        self.touches: int = _TOUCHES if touches else 0
+        # Told once it is over why it was before time, if it was, and whether
+        # somebody stopped it.
+        self.then: Optional[Then] = then
         # Whether the heater came on, once that is known.
         self.is_heated: Optional[bool] = None
         self.over_at: float = 0.0
@@ -164,6 +208,7 @@ def _once_at(
     every: float,
     then: Callable[[Any], object] = lambda printer: None,
     is_believed: Callable[[Any], bool] = lambda printer: True,
+    near: float = _NEAR_MM,
 ) -> None:
     """Do *then* as soon as the plate is seen to stand there, in the same
     conversation: nothing else is said to the printer between the look and the
@@ -179,7 +224,7 @@ def _once_at(
             now = _look(printer)
             if not is_believed(printer):
                 raise _GiveUp("printer_silent")
-            is_near = now is not None and abs(now - height) <= _NEAR_MM
+            is_near = now is not None and abs(now - height) <= near
             if now is None or not is_near:
                 seen.clear()
             elif seen and abs(now - seen[0]) > _STANDS_MM:
@@ -203,6 +248,7 @@ def _go(
     within: float,
     every: float,
     moves: Optional[_Moves] = None,
+    near: float = _NEAR_MM,
 ) -> bool:
     """From *at*, where it is seen first, to *height*: where *moves* is given,
     only if they still go on by then. Whether it goes."""
@@ -213,7 +259,7 @@ def _go(
         if goes[0]:
             printer.move_plate(height, speed)
 
-    _once_at(at, within, every, move)
+    _once_at(at, within, every, move, near=near)
     return goes[0]
 
 
@@ -237,12 +283,115 @@ def _vibrate(moves: _Moves, at: float, width: float, within: float) -> bool:
     return goes[0]
 
 
+def _slow(height: float) -> int:
+    """How quickly it may go that near the film, in millimetres a minute."""
+    return max(_SLOWEST, min(_SPEED, round(_SLOWEST * (height / _NEARER[-1]) ** 3)))
+
+
+def _takes_its_time() -> bool:
+    """Whether the plate, just told to go a little lower, is slow to: seen still
+    on its way after a while; or, by a printer that says nothing until it is
+    there, waited for. One seen too late to tell, or not at all, is not."""
+    seen_at: Optional[float] = None
+    late_at = time.monotonic() + _TRIED_SECS
+    while True:
+        with printer_access.printer_session() as printer:
+            unanswered: int = printer.unanswered
+            asked_at = time.monotonic()
+            now = _look(printer)
+            waited = time.monotonic() - asked_at
+            is_answered = now is not None and printer.unanswered == unanswered
+        if now is not None and now <= _LOW - _TRIED_MM + _CLOSE_MM:
+            return is_answered and waited >= _TAKES_SECS
+        if is_answered:
+            if seen_at is None:
+                seen_at = asked_at
+            elif asked_at - seen_at >= _TAKES_SECS:
+                return True
+        if time.monotonic() > late_at:
+            return False
+        time.sleep(_SHAKE_LOOK_SECS)
+
+
+def _rises(at: float, heights: List[float], within: float) -> None:
+    """From *at* up to each of *heights*, whatever is asked meanwhile: the slower
+    the nearer it is to the film, as it would pull at it."""
+    for height in heights:
+        _go(at, height, _slow(at), within, _SHAKE_LOOK_SECS, near=_CLOSE_MM)
+        at = height
+
+
+def _is_slow_when_told() -> bool:
+    """Whether the printer goes as slowly as it is told, seen from low in the
+    vat, where it does no harm if not. It is a little lower then."""
+    low: float = _LOW
+    lower: float = _LOW - _TRIED_MM
+    asked_at: List[float] = []
+
+    def move(printer: Any) -> None:
+        asked_at.append(time.monotonic() + _ASKED_AFTER_SECS)
+        printer.move_plate(lower, _SLOWEST)
+
+    for tries_left in reversed(range(_TRIES)):
+        _once_at(low, _STIR_SECS, _LOOK_EVERY_SECS, near=_CLOSE_MM)
+        # Nobody else asks the printer something until that is told: one that
+        # says nothing until it is there would have waited for them.
+        with printer_access.printer_session():
+            _once_at(low, _LATE_SECS, _LOOK_EVERY_SECS, move, near=_CLOSE_MM)
+            time.sleep(max(0.0, asked_at[-1] - time.monotonic()))
+            is_slow = _takes_its_time()
+        _once_at(lower, _STIR_SECS, _SHAKE_LOOK_SECS, near=_CLOSE_MM)
+        if is_slow:
+            return True
+        if tries_left:
+            _go(lower, low, _SPEED, _STIR_SECS, _SHAKE_LOOK_SECS, near=_CLOSE_MM)
+    return False
+
+
+def _down_to() -> float:
+    """How near the film it goes to stir the resin. No nearer than where it
+    vibrates if it was to stop before where the slowest speed is tried."""
+    height: float = config.get_stir_down_to_mm()
+    return height if height <= _LOW - _TRIED_MM else _LOW
+
+
+def _nears(moves: _Moves, at: float) -> None:
+    """From *at*, on down until it nearly touches the film, or does if that was
+    asked for, and back to low in the vat."""
+    down_to = _down_to()
+    goes_through = [height for height in _NEARER if height > down_to] + [down_to]
+    if moves.touches > 0:
+        moves.touches -= 1
+        goes_through = [*_NEARER, _FILM]
+    is_at: float = at
+    been: List[float] = [_LOW]
+    for height in goes_through:
+        if height >= is_at:
+            continue
+        if not _go(
+            is_at,
+            height,
+            _slow(height),
+            _STIR_SECS,
+            _SHAKE_LOOK_SECS,
+            moves,
+            near=_CLOSE_MM,
+        ):
+            break
+        is_at = height
+        been.append(height)
+    else:
+        _once_at(is_at, _STIR_SECS, _SHAKE_LOOK_SECS, near=_CLOSE_MM)
+        moves.stopped.wait(_STAYS_NEAR_SECS)
+    _rises(is_at, [height for height in reversed(been) if height > is_at], _STIR_SECS)
+
+
 def _stir(moves: _Moves) -> None:
     # Nothing begins on a printer that does not say where its plate is. One
     # that says 0 may only have been switched on: then it has to answer.
     with printer_access.printer_session() as printer:
         before = _height(printer)
-        if not moves.goes_on():
+        if moves.stopped.is_set():
             return
         is_taken: bool = printer.find_bottom()
         unanswered: int = printer.unanswered
@@ -256,24 +405,38 @@ def _stir(moves: _Moves) -> None:
         never_silent = printer.unanswered == unanswered
         return never_silent or not (is_taken or moves.stopped.is_set())
 
+    first, *others = [*reversed(_NEARER), _LOW, _HIGH]
     _once_at(
-        0.0,
+        _FILM,
         _HOME_SECS,
         _LOOK_EVERY_SECS,
-        lambda printer: printer.move_plate(_HIGH, _SPEED),
+        lambda printer: printer.move_plate(first, _slow(_FILM)),
         is_believed,
     )
     # It may have said 0 and "ok" with all of the way down still to go.
+    _rises(first, others, _HOME_SECS)
     _once_at(_HIGH, _HOME_SECS, _LOOK_EVERY_SECS)
     moves.count_from_now()
     # What goes down comes up again; it is high that it stops.
     widths = cycle(_SWEEP)
+    goes_nearer = moves.touches > 0 or _down_to() < _LOW
+    is_tried = False
     while _go(_HIGH, _LOW, _SPEED, _STIR_SECS, _LOOK_EVERY_SECS, moves):
         for _ in range(_VIBRATES_LOW):
             if not _vibrate(moves, _LOW, next(widths), _STIR_SECS):
                 break
         moves.per_second = None
-        _go(_LOW, _HIGH, _SPEED, _STIR_SECS, _LOOK_EVERY_SECS)
+        at = _LOW
+        if goes_nearer and moves.goes_on():
+            if not is_tried:
+                is_tried, is_slow = True, _is_slow_when_told()
+                at = _LOW - _TRIED_MM
+                if not is_slow:
+                    _go(at, _HIGH, _SPEED, _STIR_SECS, _LOOK_EVERY_SECS)
+                    raise _GiveUp("too_quick")
+            _nears(moves, at)
+            at = _LOW
+        _go(at, _HIGH, _SPEED, _STIR_SECS, _LOOK_EVERY_SECS)
 
 
 def _drip(moves: _Moves) -> None:
@@ -325,12 +488,15 @@ def _run(moves: _Moves) -> None:
             _current, _ended = None, _Ended(moves.id, moves.what, why)
             printer_access.plate_moves(None)
     logger.info("The plate moves no more: %s", why or "over")
+    if moves.then is not None:
+        moves.then(why, moves.stopped.is_set())
 
 
-def why_not_now() -> Optional[str]:
-    """What keeps something else than a print from moving at the printer. To be
-    asked while no print can begin."""
-    if waiting.shown()["waiting"] is not None:
+def why_not_now(for_a_print: bool = False) -> Optional[str]:
+    """What keeps something else than a print from moving at the printer, but
+    for the print that waits if it is *for_a_print*, that one. To be asked while
+    no print can begin."""
+    if not for_a_print and waiting.shown()["waiting"] is not None:
         return "already_waiting"
     if printer_access.held_back():
         return "plate_not_ready"
@@ -344,7 +510,15 @@ def why_not_now() -> Optional[str]:
     return None
 
 
-def begin(what: str, minutes: int, heats: bool = False) -> None:
+def begin(
+    what: str,
+    minutes: int,
+    heats: bool = False,
+    touches: bool = False,
+    then: Optional[Then] = None,
+) -> Callable[[], None]:
+    """What stops it. *then* is told how it ended, if it begins: it is for the
+    print that waits."""
     global _current, _ended
     if not is_possible():
         raise Refused("plate_by_cable_only")
@@ -355,9 +529,9 @@ def begin(what: str, minutes: int, heats: bool = False) -> None:
         with printer_access.no_print_begins():
             if printer_access.robot_is_working():
                 raise Refused("robot_at_work")
-            if (why := why_not_now()) is not None:
+            if (why := why_not_now(then is not None)) is not None:
                 raise Refused(why)
-            moves = _Moves(what, minutes, heats)
+            moves = _Moves(what, minutes, heats, touches, then)
             printer_access.plate_moves(moves.stopped.set)
         _current, _ended = moves, None
         try:
@@ -369,11 +543,18 @@ def begin(what: str, minutes: int, heats: bool = False) -> None:
             printer_access.plate_moves(None)
             raise
     logger.info("The plate moves for %d minutes: %s", minutes, what)
+    return moves.stopped.set
 
 
 def _can_heat() -> bool:
     held = home_assistant.set_up()
     return bool(held["enabled"] and held["heater"]) and heating.can_be_seen_to()
+
+
+def can_touch() -> bool:
+    """Whether the plate can be asked to go down to the film: not where it is
+    kept higher up, for a plate or a resin that its speeds do not suit."""
+    return bool(config.get_stir_down_to_mm() <= config.LOWEST_STIR_MM)
 
 
 def shown() -> Dict[str, Any]:
@@ -387,6 +568,7 @@ def shown() -> Dict[str, Any]:
     return {
         "possible": is_possible(),
         "can_heat": _can_heat(),
+        "stirs_down_to": _down_to(),
         "moving": (
             None
             if moves is None
@@ -402,6 +584,8 @@ def shown() -> Dict[str, Any]:
                 "stops": moves.stopped.is_set(),
                 "heated": heated,
                 "per_second": rate and round(rate, 1),
+                # What is printed once it is over, if anything.
+                "then": waiting.stirred_for(),
             }
         ),
         "ended": None if ended is None or ended.why is None else ended._asdict(),
@@ -437,6 +621,25 @@ _REFUSALS = [
         "last print off first, and say so.",
     },
     {
+        "code": "vat_not_checked",
+        "title": "Vat Not Checked",
+        "description": "Something hard in the vat can go through the film and "
+        "break the screen when the plate goes down to it. Filter the resin, go "
+        "over the film with a plastic scraper, and say so.",
+    },
+    {
+        "code": "film_out_of_reach",
+        "title": "Kept Above the Film",
+        "description": "The plate is kept higher up than usual when it stirs the "
+        "resin: it cannot be asked to go down to the film.",
+    },
+    {
+        "code": "stir_local_only",
+        "title": "Local Network Only",
+        "description": "The resin can be stirred before a print that is started "
+        "from the local network alone. Nothing was started.",
+    },
+    {
         "code": "plate_not_ready",
         "title": "Plate Not Moved",
         "description": "The printer does not say that it is at rest: the plate "
@@ -459,7 +662,8 @@ _REFUSALS = [
 def refusal(code: str) -> Response:
     for said in _REFUSALS:
         if said["code"] == code:
-            return make_response(jsonify(said), 409)
+            status = 403 if code == "stir_local_only" else 409
+            return make_response(jsonify(said), status)
     return waiting.refusal(code)
 
 
@@ -471,9 +675,13 @@ def show() -> Response:
 @plate_api.route("", methods=["POST"])
 def move() -> Response:
     asked = request.get_json(silent=True)
+    if isinstance(asked, dict):
+        # Not said by a page that was open before Meepearl was updated.
+        asked = {"touch_film": False, "vat_checked": False, **asked}
     if (
         not isinstance(asked, dict)
-        or set(asked) != {"what", "minutes", "plate_empty", "heat"}
+        or set(asked)
+        != {"what", "minutes", "plate_empty", "heat", "touch_film", "vat_checked"}
         or asked["what"] not in (STIR, DRIP)
         or type(asked["minutes"]) is not int
         or not 1 <= asked["minutes"] <= LONGEST_MINUTES
@@ -481,12 +689,19 @@ def move() -> Response:
         or type(asked["heat"]) is not bool
         # Resin is stirred before a print, which has its own wait for it.
         or (asked["heat"] and asked["what"] != DRIP)
+        or type(asked["touch_film"]) is not bool
+        or type(asked["vat_checked"]) is not bool
+        or (asked["touch_film"] and asked["what"] != STIR)
     ):
         abort(400)
     if asked["what"] == STIR and not asked["plate_empty"]:
         return refusal("plate_not_empty")
+    if asked["touch_film"] and not can_touch():
+        return refusal("film_out_of_reach")
+    if asked["touch_film"] and not asked["vat_checked"]:
+        return refusal("vat_not_checked")
     try:
-        begin(asked["what"], asked["minutes"], asked["heat"])
+        begin(asked["what"], asked["minutes"], asked["heat"], asked["touch_film"])
     except Refused as error:
         return refusal(error.code)
     return jsonify(shown())
@@ -501,7 +716,7 @@ def stop() -> Response:
     with _lock:
         if _current is not None and _current.id == wanted:
             _current.stopped.set()
-        elif _ended is not None and _ended.id == wanted:
+        elif _ended is not None and _ended.id == wanted and _ended.why is not None:
             _ended = None
         else:
             return refusal("plate_over")

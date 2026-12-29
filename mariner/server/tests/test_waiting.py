@@ -16,7 +16,9 @@ from mariner.printer import ChiTuPrinter, PrinterState, PrintStatus
 from mariner.server import (
     heating,
     home_assistant,
+    how_it_goes,
     outgoing,
+    plate,
     printer_access,
     sending,
     state,
@@ -47,6 +49,8 @@ class WaitingTest(TestCase):
     def setUp(self) -> None:
         # What a file on its way to the printer is told, once it is there.
         self.refused = False
+        # Called to have the plate stop.
+        self.stopped: Mock = Mock()
         self.warned = expect_warnings(
             self,
             "mariner.server.waiting",
@@ -1292,6 +1296,487 @@ class WaitingTest(TestCase):
     def test_nothing_is_said_of_a_print_that_did_not_wait(self) -> None:
         self._starts_again()
         expect((self._shown()["ended"], self.told)).to_equal((None, []))
+
+    # -- the resin stirred before ----------------------------------------------
+
+    def _by_cable(self) -> Mock:
+        """The plate, which begins and goes on until it is told otherwise."""
+        begins = self.enterContext(patch("mariner.server.plate.begin"))
+        begins.return_value = self.stopped
+        self.enterContext(patch("mariner.server.plate.is_possible", return_value=True))
+        return begins
+
+    def _ends(
+        self, begins: Mock, why: Optional[str] = None, stopped: bool = False
+    ) -> None:
+        begins.call_args.kwargs["then"](why, stopped)
+
+    def test_the_resin_is_stirred_then_the_print_starts(self) -> None:
+        begins = self._by_cable()
+        self.there.warm("22")
+        said = self._post(stir="5", adhesion_check="true")
+        expect(said.get_json()).to_equal({"success": True, "stirring": True})
+        # The looks begin, which nothing had waited for.
+        expect(waiting._woken.is_set()).to_equal(True)
+        expect(begins.call_args.args).to_equal(("stir", 5))
+        shown = self._shown()["waiting"]
+        expect((shown["file"], shown["stir"], shown["stirring"])).to_equal(
+            ("a.ctb", 5, True)
+        )
+        expect((shown["starts_at"], shown["steady_in"])).to_equal((None, None))
+        expect(waiting.stirred_for()).to_equal("a.ctb")
+        # However long it takes, and whatever the looks find.
+        self.there.warm("50")
+        self._look(200)
+        expect((self._started(), self._shown()["ended"])).to_equal(([], None))
+        expect(state.exists("waiting")).to_equal(True)
+        with patch("mariner.server.adhesion.print_started") as adhesion:
+            self._ends(begins)
+        adhesion.assert_called_once_with("a.ctb", True)
+        expect(self._started()).to_equal(["a.ctb"])
+        expect(self._shown()).to_equal({"waiting": None, "ended": None})
+        expect(waiting.stirred_for()).to_equal(None)
+        expect(state.exists("waiting")).to_equal(False)
+
+    def test_it_is_asked_first_whether_it_is_too_cold(self) -> None:
+        begins = self._by_cable()
+        self._refused(self._post(stir="5"), "too_cold")
+        expect(begins.called).to_equal(False)
+
+    def test_it_is_stirred_once_warm_and_kept_so(self) -> None:
+        self._set(heat_wait_minutes=20)
+        begins = self._by_cable()
+        self._post(warmth="wait", stir="30")
+        expect(self._shown()["waiting"]["stirring"]).to_equal(False)
+        self._warm_enough()
+        expect(begins.called).to_equal(False)
+        self._look()
+        expect(begins.call_args.args).to_equal(("stir", 30))
+        expect(self._started()).to_equal([])
+        # Longer than a print is waited for otherwise.
+        for _ in range(60):
+            self.clock.tick(30)
+            heating._look(False)
+            waiting.look()
+        expect(self._heater()).to_equal("on")
+        self._ends(begins)
+        shown = self._shown()["waiting"]
+        expect((shown["stir"], shown["stirring"])).to_equal((None, False))
+        self._look()
+        expect(self._started()).to_equal(["a.ctb"])
+        expect(self.told).to_equal([(Event.PRINT_LAUNCHED, "a.ctb")])
+
+    def _is_stirred_once_warm(self) -> Mock:
+        begins = self._by_cable()
+        self._post(warmth="wait", stir="30")
+        self._warm_enough()
+        self._look()
+        expect(self._shown()["waiting"]["stirring"]).to_equal(True)
+        return begins
+
+    def test_got_cold_meanwhile_it_waits_to_be_warm_again(self) -> None:
+        begins = self._is_stirred_once_warm()
+        self.there.warm("17")
+        self._look(120)
+        self._ends(begins)
+        self._look(5)
+        expect(self._started()).to_equal([])
+        self._warm_enough()
+        self._look()
+        expect(self._started()).to_equal(["a.ctb"])
+        # Not a second time.
+        expect(begins.call_count).to_equal(1)
+
+    def test_too_hot_meanwhile_the_plate_stops(self) -> None:
+        begins = self._is_stirred_once_warm()
+        self.there.warm("50")
+        self._look()
+        self.stopped.assert_called_once_with()
+        self._ends(begins, None, stopped=True)
+        self._given_up("too_hot")
+
+    def test_a_heater_that_somebody_else_switched_off_meanwhile(self) -> None:
+        begins = self._is_stirred_once_warm()
+        self.there.states[HEATER]["state"] = "off"
+        self._look(3)
+        self.stopped.assert_called_once_with()
+        self._ends(begins, None, stopped=True)
+        self._given_up("heater_off")
+
+    def test_a_heater_on_for_no_wait_stays_on_too(self) -> None:
+        self._set(heat_wait_minutes=20)
+        begins = self._by_cable()
+        self.there.warm("22")
+        heating.switch(home_assistant.set_up(), True)
+        self._post(stir="30")
+        for _ in range(60):
+            self.clock.tick(30)
+            heating._look(False)
+        expect(self._heater()).to_equal("on")
+        self._ends(begins)
+        expect(self._started()).to_equal(["a.ctb"])
+
+    def test_not_stirred_to_the_end_nothing_is_printed(self) -> None:
+        for why, told, heater in (
+            ("not_followed", "not_stirred", "off"),
+            ("printing", "printing", "on"),
+        ):
+            with self.subTest(why=why):
+                self.told.clear()
+                self.there.warm("17.8")
+                begins = self._by_cable()
+                self._post(warmth="wait", stir="5")
+                self._warm_enough()
+                self._look()
+                self._ends(begins, why)
+                self._given_up(told, heater)
+
+    def test_stopped_by_somebody_nothing_is_printed_nor_said(self) -> None:
+        begins = self._by_cable()
+        self._post(warmth="wait", stir="5")
+        self._warm_enough()
+        self._look()
+        self._ends(begins, None, stopped=True)
+        expect(self._shown()).to_equal({"waiting": None, "ended": None})
+        expect((self._started(), self._heater(), self.told)).to_equal(([], "off", []))
+
+    def test_a_heater_switched_off_while_it_is_stirred(self) -> None:
+        begins = self._is_stirred_once_warm()
+        heating.switch(home_assistant.set_up(), False)
+        self._ends(begins)
+        self._look()
+        self._given_up("heater_off")
+
+    def _goes_on_for(self, minutes: int = 30) -> None:
+        for _ in range(4 * minutes):
+            self.clock.tick(15)
+            heating._look(False)
+            waiting.look()
+
+    def test_a_heater_that_comes_on_while_it_is_stirred_stays_on(self) -> None:
+        self._set(heat_wait_minutes=20, heat_on_file=True)
+
+        def cold() -> None:
+            self.there.warm("21.9")
+
+        def file_comes() -> None:
+            heating._look(True)
+
+        def by_somebody() -> None:
+            heating.switch(home_assistant.set_up(), True)
+
+        cases: List[Callable[[], None]] = [cold, file_comes, by_somebody]
+        for case, happens in enumerate(cases):
+            with self.subTest(case=case):
+                self.printer.start_printing.reset_mock()
+                begins = self._by_cable()
+                self.there.warm("23")
+                self._finish(3600 + LASTS, stir="30")
+                self._look(4 * 60)
+                expect(self._shown()["waiting"]["stirring"]).to_equal(True)
+                happens()
+                self._goes_on_for()
+                expect(self._heater()).to_equal("on")
+                self.there.warm("23")
+                self._ends(begins)
+                self._look(30)
+                expect(self._started()).to_equal(["a.ctb"])
+
+    def test_a_heater_stays_on_while_it_is_stirred_by_hand(self) -> None:
+        self._set(heat_wait_minutes=20)
+        begins = self._by_cable()
+        self.there.warm("22")
+        self._post(stir="30")
+        heating.switch(home_assistant.set_up(), True)
+        self._goes_on_for()
+        expect(self._heater()).to_equal("on")
+        self._ends(begins)
+        expect(self._started()).to_equal(["a.ctb"])
+
+    def test_the_time_that_stirring_takes_is_not_that_of_the_wait(self) -> None:
+        self._set(heat_wait_minutes=20)
+        begins = self._by_cable()
+        self._post(warmth="wait", stir="30")
+        # Warm at the last moment.
+        self._look(55)
+        self._warm_enough()
+        self._look()
+        expect(self._shown()["waiting"]["stirring"]).to_equal(True)
+        # And much slower than thought.
+        self._goes_on_for(33)
+        expect((self._shown()["ended"], self._heater())).to_equal((None, "on"))
+        self._ends(begins)
+        self._look()
+        expect(self._started()).to_equal(["a.ctb"])
+
+    def test_got_cold_meanwhile_the_heater_is_on_for_what_was_left(self) -> None:
+        self._set(heat_wait_minutes=20)
+        begins = self._is_stirred_once_warm()
+        self.there.warm("17")
+        self._goes_on_for()
+        self._ends(begins)
+        self._goes_on_for(6)
+        expect((self._shown()["ended"], self._heater())).to_equal((None, "on"))
+        self.there.warm("22")
+        self._goes_on_for(6)
+        expect(self._started()).to_equal(["a.ctb"])
+
+    def test_started_by_hand_just_as_it_was_stirred(self) -> None:
+        begins: Mock = self._is_stirred_once_warm()
+        wanted = self._shown()["waiting"]["id"]
+
+        version: Callable[[str], object] = waiting._version_of
+
+        def is_done(name: str) -> object:
+            self._ends(begins)
+            return version(name)
+
+        with patch.object(waiting, "_version_of", side_effect=is_done):
+            said = self._post(waiting=wanted)
+        self._refused(said, "plate_moving")
+        expect(self._post(waiting=wanted).get_json()).to_equal({"success": True})
+        expect((begins.call_count, self._started())).to_equal((1, ["a.ctb"]))
+
+    def _goes_off_in(self) -> int:
+        return round(heating.goes_off()[1] or 0)
+
+    def test_not_printed_a_heater_on_for_no_wait_goes_off_as_it_would(self) -> None:
+        def cancel(begins: Mock) -> None:
+            wanted = self._shown()["waiting"]["id"]
+            self.client.post("/api/waiting/cancel", json={"id": wanted})
+            self._ends(begins, None, stopped=True)
+
+        def stop(begins: Mock) -> None:
+            self._ends(begins, None, stopped=True)
+
+        def fail(begins: Mock) -> None:
+            self._ends(begins, "not_followed")
+
+        ends: List[Callable[[Mock], None]] = [cancel, stop, fail]
+        for case, happens in enumerate(ends):
+            for warmth in ("wait", None):
+                with self.subTest(case=case, warmth=warmth):
+                    begins = self._by_cable()
+                    self.there.warm("22")
+                    heating.switch(home_assistant.set_up(), True)
+                    before = self._goes_off_in()
+                    said = {"warmth": warmth} if warmth else {}
+                    self._post(stir="30", **said)
+                    started_at = time.monotonic()
+                    if warmth:
+                        self._warm_enough()
+                    self._look(3)
+                    expect(begins.called).to_equal(True)
+                    self.clock.tick(3000)
+                    self._look()
+                    left = round(before - (time.monotonic() - started_at))
+                    expect(self._goes_off_in() > left + 60).to_equal(True)
+                    happens(begins)
+                    expect(self._goes_off_in()).to_equal(max(0, left))
+                    expect(self._started()).to_equal([])
+
+    def test_refused_a_heater_goes_off_as_it_would(self) -> None:
+        self._set(heat_wait_minutes=20)
+        begins = self._by_cable()
+        begins.side_effect = plate.Refused("plate_not_ready")
+        self.there.warm("22")
+        heating.switch(home_assistant.set_up(), True)
+        before = self._goes_off_in()
+        self._refused(self._post(stir="30"), "plate_not_ready")
+        expect(self._goes_off_in()).to_equal(before)
+
+    def test_a_heater_that_is_busy_is_asked_again(self) -> None:
+        begins = self._by_cable()
+        self._post(warmth="wait", stir="5")
+        self._warm_enough()
+        busy = home_assistant.Problem("no_answer")
+        with patch.object(heating, "stays_on", side_effect=busy):
+            self._look()
+        expect((begins.called, self._shown()["ended"])).to_equal((False, None))
+        self._look()
+        expect(begins.called).to_equal(True)
+
+    def test_given_up_while_it_is_stirred_the_plate_stops(self) -> None:
+        begins = self._by_cable()
+        self.there.warm("22")
+        self._post(stir="5")
+        wanted = self._shown()["waiting"]["id"]
+        self.client.post("/api/waiting/cancel", json={"id": wanted})
+        self.stopped.assert_called_once_with()
+        self._ends(begins, None, stopped=True)
+        expect((self._started(), self._shown()["ended"])).to_equal(([], None))
+
+    def test_a_plate_that_cannot_begin(self) -> None:
+        begins = self._by_cable()
+        begins.side_effect = plate.Refused("plate_not_ready")
+        self._post(warmth="wait")
+        waits = self._shown()["waiting"]
+        # Asked for now, what waited goes on.
+        said = self._post(warmth="ignore", stir="5", filename="b.ctb")
+        self._refused(said, "plate_not_ready")
+        now = self._shown()["waiting"]
+        expect((now["id"], now["stir"])).to_equal((waits["id"], None))
+        self.client.post("/api/waiting/cancel", json={"id": waits["id"]})
+        self._post(warmth="wait", stir="5")
+        self._warm_enough()
+        self._look()
+        self._given_up("not_stirred")
+
+    def test_nothing_comes_in_between(self) -> None:
+        begins = self._by_cable()
+        self.there.warm("22")
+        self._post(stir="5")
+        for asked in ({}, {"stir": "3"}, {"filename": "b.ctb"}):
+            self._refused(self._post(**{**asked}), "plate_moving")
+        expect(begins.call_count).to_equal(1)
+        expect(self._shown()["waiting"]["file"]).to_equal("a.ctb")
+        (self.files / "a.ctb").write_bytes(b"another one")
+        self._ends(begins)
+        self._given_up("file_changed")
+
+    def test_started_by_hand_the_one_that_waits_is_stirred_too(self) -> None:
+        begins = self._by_cable()
+        self._post(warmth="wait", stir="5")
+        wanted = self._shown()["waiting"]["id"]
+        said = self._post("203.0.113.9", waiting=wanted)
+        self._refused(said, "stir_local_only", 403)
+        expect((begins.called, self._shown()["waiting"]["id"])).to_equal(
+            (False, wanted)
+        )
+        said = self._post(waiting=wanted)
+        expect(said.get_json()).to_equal({"success": True, "stirring": True})
+        expect(self._shown()["waiting"]["id"]).to_equal(wanted)
+        self._ends(begins)
+        expect(self._started()).to_equal(["a.ctb"])
+        expect(self._heater()).to_equal("on")
+
+    def test_started_by_hand_its_file_is_to_be_the_same(self) -> None:
+        begins = self._by_cable()
+        self._post(warmth="wait", stir="5")
+        wanted = self._shown()["waiting"]["id"]
+        self._refused(self._post(waiting="other"), "wait_over")
+        (self.files / "a.ctb").unlink()
+        self._refused(self._post(waiting=wanted), "wait_file_changed")
+        expect(begins.called).to_equal(False)
+
+    def test_another_one_takes_the_place_and_the_heater_of_what_waited(self) -> None:
+        begins = self._by_cable()
+        self._post(warmth="wait")
+        self._post(warmth="ignore", stir="5", filename="b.ctb")
+        expect(self._shown()["waiting"]["file"]).to_equal("b.ctb")
+        self._ends(begins, "not_followed")
+        expect(self._shown()["ended"]["file"]).to_equal("b.ctb")
+        expect(self._heater()).to_equal("off")
+
+    def test_a_heater_that_comes_on_as_another_takes_the_place(self) -> None:
+        self._by_cable()
+        self._finish(3600 + LASTS)
+        switches: Callable[..., None] = heating.switch
+
+        def in_between(held: Any, on: bool, times_off: Optional[int] = None) -> None:
+            switches(held, on, times_off)
+            if on:
+                self._post(warmth="ignore", stir="5", filename="b.ctb")
+
+        with patch.object(heating, "switch", in_between):
+            self._look(240)
+        expect(self._shown()["waiting"]["file"]).to_equal("b.ctb")
+        expect(self._heater()).to_equal("on")
+
+    def test_refused_to_another_the_heater_is_still_for_what_waited(self) -> None:
+        begins = self._by_cable()
+        begins.side_effect = plate.Refused("plate_not_ready")
+        wanted: str = self._finish(3600 + LASTS).get_json()["waiting"]["id"]
+        switches: Callable[..., None] = heating.switch
+
+        def in_between(held: Any, on: bool, times_off: Optional[int] = None) -> None:
+            switches(held, on, times_off)
+            if on:
+                said = self._post(warmth="ignore", stir="5", filename="b.ctb")
+                self._refused(said, "plate_not_ready")
+                self.client.post("/api/waiting/cancel", json={"id": wanted})
+                # Asked on first, it comes on last.
+                self.there.states[HEATER]["state"] = "on"
+
+        with patch.object(heating, "switch", in_between):
+            self._look(240)
+        expect((begins.called, self._shown()["waiting"])).to_equal((True, None))
+        expect(self._heater()).to_equal("off")
+
+    def test_started_by_hand_as_it_was_to_be_given_up(self) -> None:
+        begins = self._by_cable()
+        self._post(warmth="wait", stir="5")
+        wanted: str = self._shown()["waiting"]["id"]
+
+        def too_cold(*_: Any) -> str:
+            self._post(waiting=wanted)
+            return "too_cold"
+
+        with patch.object(waiting, "_consider", side_effect=too_cold):
+            waiting.look()
+        self.stopped.assert_not_called()
+        expect(self._shown()["waiting"]["stirring"]).to_equal(True)
+        self._ends(begins)
+        expect(self._started()).to_equal(["a.ctb"])
+
+    def test_given_up_as_the_heater_is_asked_to_stay_on(self) -> None:
+        self._set(heat_wait_minutes=20)
+        begins = self._by_cable()
+        self.there.warm("22")
+        heating.switch(home_assistant.set_up(), True)
+        before = self._goes_off_in()
+        stays_on: Callable[[int], None] = heating.stays_on
+
+        def cancelled(minutes: int) -> None:
+            wanted = self._shown()["waiting"]["id"]
+            self.client.post("/api/waiting/cancel", json={"id": wanted})
+            stays_on(minutes)
+
+        with patch.object(heating, "stays_on", side_effect=cancelled):
+            self._post(stir="30")
+        expect((begins.called, self._shown()["waiting"])).to_equal((True, None))
+        expect(self._goes_off_in()).to_equal(before)
+
+    def test_to_be_over_when_wanted_it_starts_sooner(self) -> None:
+        self._set(enabled=False)
+        self._by_cable()
+        said = self._finish(stir="10").get_json()["waiting"]
+        expect(said["starts_at"]).to_equal(int(time.time()) + 7200 - 600 - 90)
+        # Elsewhere, it is said when it prints.
+        with patch("mariner.server.how_it_goes._told", {}):
+            told: Dict[str, Any] = how_it_goes.now() or {}
+        expect(told["starts_at"]).to_equal("2026-01-01T14:00:00+00:00")
+        self.client.post("/api/waiting/cancel", json={"id": said["id"]})
+        self._refused(self._finish(LASTS + 60, stir="1"), "finish_too_soon")
+
+    def test_where_and_how_long_it_can_be_stirred(self) -> None:
+        with patch("mariner.server.plate.is_possible", return_value=False):
+            self._refused(self._post(stir="5"), "plate_by_cable_only")
+        begins = self._by_cable()
+        said = self._post("203.0.113.9", stir="5")
+        self._refused(said, "stir_local_only", 403)
+        for wrong in ("0", "31", "-1", "x", "\u0665", "1.5", ""):
+            expect(self._post(stir=wrong).status_code).to_equal(400)
+        self._post(warmth="wait")
+        wanted = self._shown()["waiting"]["id"]
+        said = self._post(waiting=wanted, stir="5")
+        expect(said.status_code).to_equal(400)
+        self.client.post("/api/waiting/cancel", json={"id": wanted})
+        expect((begins.called, self._started())).to_equal((False, []))
+
+        def told(address: str = "127.0.0.1") -> Any:
+            return self.client.get(
+                "/api/waiting/question", environ_overrides={"REMOTE_ADDR": address}
+            ).get_json()["stir"]
+
+        expect(told()).to_equal({"minutes": 0})
+        with patch("mariner.config.get_stir_before_print", return_value=5):
+            expect(told()).to_equal({"minutes": 5})
+            expect(told("203.0.113.9")).to_equal(None)
+            # The setting is for the page to go by: nobody else asked for it.
+            self.there.warm("22")
+            expect(self._post().get_json()).to_equal({"success": True})
+        expect(begins.called).to_equal(False)
 
     # -- what is set up -------------------------------------------------------
 

@@ -5,10 +5,12 @@ import {
   render,
   screen,
   waitFor,
+  cleanup,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PrintWaiting } from "./PrintWaiting";
 import { api, ApiError, type PrintWaits } from "@/lib/api";
+import { AccessContext, type AccessState } from "@/lib/access";
 import { toast } from "@/components/ui/sonner";
 
 vi.mock("@/components/ui/sonner", () => ({
@@ -37,7 +39,11 @@ const ended = (
   ended: { id: "two", file: "a.ctb", why, heater_left_on },
 });
 
-function show(first: PrintWaits, then: PrintWaits = nothing) {
+function show(
+  first: PrintWaits,
+  then: PrintWaits = nothing,
+  fromInternet = false,
+) {
   const content = document.createElement("main");
   content.id = "content";
   content.tabIndex = -1;
@@ -49,7 +55,9 @@ function show(first: PrintWaits, then: PrintWaits = nothing) {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <PrintWaiting />
+      <AccessContext.Provider value={{ fromInternet } as AccessState}>
+        <PrintWaiting />
+      </AccessContext.Provider>
     </QueryClientProvider>,
     { container: content.appendChild(document.createElement("div")) },
   );
@@ -239,5 +247,67 @@ describe("a print that waits for the right temperature", () => {
   it("does not say that it was not started when that is not known", async () => {
     show(ended("unsure"));
     expect(await screen.findByText("Maybe started: a.ctb")).toBeVisible();
+  });
+
+  it("leaves it to the plate to say that the resin is stirred", async () => {
+    const stir = { ...waits.waiting!, stir: 5 };
+    show(
+      { waiting: { ...stir, stirring: false }, ended: null },
+      { waiting: { ...stir, stirring: true }, ended: null },
+    );
+    vi.spyOn(api, "startWaiting").mockResolvedValue({ stirring: true });
+    expect(
+      await screen.findByText(/^The resin is stirred first/),
+    ).toBeVisible();
+    await press("Print now");
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("The resin is stirred first"),
+    );
+    await waitFor(() => expect(screen.queryByText("busts/a.ctb")).toBeNull());
+  });
+
+  it("says when the resin is stirred, not when it prints", async () => {
+    const stir = { ...waits.waiting!, stir: 5 };
+    show({ waiting: { ...stir, steady_in: 300 }, ended: null });
+    expect(
+      await screen.findByText(/The stirring begins in 5m if/),
+    ).toBeVisible();
+    cleanup();
+    show({
+      waiting: { ...stir, steady_in: null, starts_at: 1767270000 },
+      ended: null,
+    });
+    expect(
+      await screen.findByText(/^The resin is stirred around .*, if/),
+    ).toBeVisible();
+    expect(screen.getByText(/if the stirring has not begun/)).toBeVisible();
+    expect(screen.queryByText(/print starts in|It starts around/)).toBeNull();
+  });
+
+  it("leaves it from the Internet to give up what is stirred", async () => {
+    const stir = { ...waits.waiting!, stir: 5 };
+    show(
+      { waiting: { ...stir, stirring: true }, ended: null },
+      { waiting: { ...stir, stirring: false }, ended: null },
+      true,
+    );
+    // The plate, which says so elsewhere, is not spoken of from there.
+    expect(
+      await screen.findByRole("heading", {
+        name: "The resin is being stirred",
+      }),
+    ).toBeVisible();
+    expect(screen.getByText("busts/a.ctb")).toBeVisible();
+    expect(screen.queryByText(/18\.4/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Print now" })).toBeNull();
+    const cancel = vi.spyOn(api, "cancelWaiting").mockResolvedValue(undefined);
+    await press("Give up");
+    expect(cancel).toHaveBeenCalledWith("one");
+    // Nor does the plate move for who is not there.
+    expect(
+      await screen.findByText(/^The resin is stirred first/),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Print now" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Give up" })).toBeVisible();
   });
 });

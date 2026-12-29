@@ -61,6 +61,10 @@ const names = () =>
 beforeEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
+  vi.spyOn(api, "beforePrint").mockResolvedValue({
+    question: null,
+    later: null,
+  });
   vi.spyOn(api, "listFiles").mockResolvedValue({
     directories: [{ dirname: "Dragons" }],
     files: [
@@ -118,6 +122,7 @@ describe("PrintAgain", () => {
     expect(start).toHaveBeenCalledWith(
       "start_print",
       "sub/a.ctb",
+      undefined,
       undefined,
       undefined,
       undefined,

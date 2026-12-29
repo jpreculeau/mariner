@@ -47,7 +47,9 @@ What is kept for the local network
   with nobody next to it. This one is answered with the code ``wait_local_only``, and the log
   does not say it.
 - **Moving the plate** (``/api/plate``), even signed in: nobody would be next to the printer
-  (see :ref:`help-plate`).
+  (see :ref:`help-plate`). Having the resin stirred before a print, or starting one that
+  waits for the resin to be stirred, is answered with the code ``stir_local_only`` (see
+  :ref:`help-stir-first`).
 - **Asking a robot for something**, and setting one up (``/api/robots``), even signed in:
   nobody would be there to see that the way is clear (see :doc:`robots`).
 - **Adding and removing cameras** (``/api/cameras/settings``), even signed in:

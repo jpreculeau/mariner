@@ -51,7 +51,9 @@ Ce qui est réservé au réseau local
   lancerait sans personne à côté. Cette demande-là reçoit le code ``wait_local_only``, et le
   journal n'en dit rien.
 - **Faire bouger le plateau** (``/api/plate``), même une fois connecté : il n'y aurait personne à
-  côté de l'imprimante (voir :ref:`help-plate`).
+  côté de l'imprimante (voir :ref:`help-plate`). Faire remuer la résine avant une
+  impression, ou lancer celle qui attend que la résine soit remuée, reçoit le code
+  ``stir_local_only`` (voir :ref:`help-stir-first`).
 - **Demander quelque chose à un robot**, et en régler un (``/api/robots``), même une fois
   connecté : il n'y aurait personne pour voir que la voie est libre (voir :doc:`robots`).
 - **L'ajout et le retrait des caméras** (``/api/cameras/settings``), même une fois

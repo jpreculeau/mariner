@@ -11,7 +11,6 @@ import ipaddress
 import re
 import toml
 
-
 SERVICE_ACCOUNT = "mariner"
 # The accounts people sign in with are numbered from here on Debian, on
 # Raspberry Pi OS and on the systems the rpm is made for.
@@ -665,6 +664,18 @@ def ignored_settings() -> List[str]:
                 f"[follow] {name} = {given!r} is not a number from "
                 f"{MIN_FOLLOW_SECS:g} to {longest:g}: {default} is used"
             )
+    stir_minutes = _plate_config().get("stir_before_print", 0)
+    if not _valid_stir_before_print(stir_minutes):
+        found.append(
+            f"[plate] stir_before_print = {stir_minutes!r} is not a whole number "
+            f"of minutes from 0 to {LONGEST_STIR_MINUTES}: 0 is used"
+        )
+    down_to = _plate_config().get("stir_down_to_mm", LOWEST_STIR_MM)
+    if not _valid_stir_down_to(down_to):
+        found.append(
+            f"[plate] stir_down_to_mm = {down_to!r} is not a number from "
+            f"{LOWEST_STIR_MM:g} to {HIGHEST_STIR_MM:g}: {HIGHEST_STIR_MM:g} is used"
+        )
     for section in ("uvtools", "sdcp", "follow", "adhesion_check"):
         section_config = _get_config().get(section)
         if isinstance(section_config, dict) and "enabled" in section_config:
@@ -1006,6 +1017,45 @@ def get_adhesion_check() -> bool:
         return overrides["adhesion_check"] is True
     section = _get_config().get("adhesion_check")
     return isinstance(section, dict) and _switch(section.get("enabled", False))
+
+
+LONGEST_STIR_MINUTES = 30
+
+
+def _plate_config() -> Dict[str, Any]:
+    section = _get_config().get("plate")
+    return section if isinstance(section, dict) else {}
+
+
+def _valid_stir_before_print(value: Any) -> bool:
+    return type(value) is int and 0 <= value <= LONGEST_STIR_MINUTES
+
+
+def get_stir_before_print() -> int:
+    """For how many minutes the resin is stirred before a print started from the
+    page, unless the page says otherwise for it. 0: it is not."""
+    value = overrides.get("stir_before_print")
+    if value is None:
+        value = _plate_config().get("stir_before_print", 0)
+    return value if _valid_stir_before_print(value) else 0
+
+
+LOWEST_STIR_MM = 0.5
+HIGHEST_STIR_MM = 3.0
+
+
+def _valid_stir_down_to(value: Any) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and LOWEST_STIR_MM <= value <= HIGHEST_STIR_MM
+    )
+
+
+def get_stir_down_to_mm() -> float:
+    """How near the film the plate goes to stir the resin: 0.5 mm to 3."""
+    value = _plate_config().get("stir_down_to_mm", LOWEST_STIR_MM)
+    return round(float(value), 1) if _valid_stir_down_to(value) else HIGHEST_STIR_MM
 
 
 def _resin_price(key: str) -> Optional[float]:

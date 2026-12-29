@@ -56,6 +56,8 @@ class Heating:
         # Until when a print is waited for, and what is left of the tries.
         self._waiting_until: Optional[float] = None
         self._tries = 0
+        # That, put off while the resin is stirred, and what it was before.
+        self._put_off: Optional[Tuple[float, float]] = None
         # Until when it is wanted for a print that drips.
         self._drips_until: Optional[float] = None
         # Whether it was for that alone, which is over: a look has it off soon.
@@ -135,6 +137,23 @@ class Heating:
             self._waiting_until = now + 60 * held["heat_wait_minutes"]
         self._by_hand = True
         self._ask_on(held, now)
+
+    def stays_on(self, minutes: int) -> None:
+        """If it waits for a print, for so many minutes from now at least."""
+        until = self._waiting_until
+        if until is None:
+            return
+        # Unless it was set anew since, it is still what it was at first.
+        is_put_off = self._put_off is not None and self._put_off[0] == until
+        before = self._put_off[1] if self._put_off and is_put_off else until
+        self._waiting_until = max(until, time.monotonic() + 60 * minutes)
+        self._put_off = self._waiting_until, before
+
+    def stays_on_no_more(self) -> None:
+        """It waits for as long as it did before, unless that was set anew."""
+        put_off, self._put_off = self._put_off, None
+        if put_off is not None and self._waiting_until == put_off[0]:
+            self._waiting_until = put_off[1]
 
     def drips(self, held: home_assistant.Held, minutes: int) -> None:
         """Have it on for a print that drips, for so long at most: whatever else
@@ -344,6 +363,21 @@ def switch(
             heating.switch_on(held, times_off)
         else:
             heating.switch_off(held)
+
+
+def stays_on(minutes: int) -> None:
+    """Have it wait for a print for so many minutes from now at least, if it is
+    on for one, whoever asked for that: the resin is stirred first."""
+    if _the.known() is not None:
+        with _the.held() as heating:
+            heating.stays_on(minutes)
+
+
+def stays_on_no_more() -> None:
+    """The print that the resin was stirred for is given up."""
+    # Without waiting for a look under way: a page does for the answer.
+    if (known := _the.known()) is not None:
+        known.stays_on_no_more()
 
 
 def drips(minutes: int, is_stopped: Callable[[], bool]) -> bool:

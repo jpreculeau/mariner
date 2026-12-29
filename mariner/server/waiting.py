@@ -9,33 +9,48 @@ said. It is never tried twice.
 The wait is kept in memory alone: a Meepearl that starts again starts no print.
 The name kept on the disk is there to say so, and for nothing else.
 
-Locks, in this order: the one here, the heater's, ``printer_access``'s. Nothing
-slow is done under the one here but starting the print, so that whoever gives
+Locks, in this order: the one here, the plate's, the heater's,
+``printer_access``'s. Nothing slow is done under the one here but starting the
+print, or the plate, so that whoever gives
 up is told whether it was in time.
 
 A print that is to start hours later waits for its time first, and heats
 nothing meanwhile. Where prints wait to be warm, it then does as any other, a
 little before that time.
+
+Where that was asked for, the plate stirs the resin once the wait is over, and
+the print begins after that: the wait goes on until then, for nothing else to
+come in between. Should the resin not be stirred to the end, no print begins.
 """
 
 import logging
+import math
 import os
 import secrets
 import threading
 import time
-from typing import Any, Dict, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, NamedTuple, Optional, Tuple
 
 from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner.exceptions import (
     CommandNotSent,
     FileNotSelected,
+    PlateMoves,
     PrintAlreadyRunning,
     SomethingMoves,
     UpdateUnderWay,
 )
 from mariner.printer import PrintStatus
-from mariner.server import heating, home_assistant, printer_access, sending, state
+from mariner import config
+from mariner.server import (
+    heating,
+    home_assistant,
+    printer_access,
+    provenance,
+    sending,
+    state,
+)
 from mariner.server.files import (
     NotPrintable,
     printable_relative_path,
@@ -61,6 +76,9 @@ LATEST_SECS: int = 25 * 3600
 _WARMED_BEFORE_SECS: float = 30 * 60.0
 # How late it may start, where it does not wait to be warm.
 _LATE_SECS: float = 10 * 60.0
+# What stirring takes besides its minutes: to find the bottom of the vat from
+# the very top, and to end the last move.
+STIR_BESIDES_SECS = 90
 # How many looks in a row may say nothing of the printer in all those hours.
 _MISSED_BEFORE_ITS_TIME = 20
 
@@ -117,6 +135,7 @@ class _Wait:
         heats: bool,
         may_switch_off: bool,
         starts_in: Optional[float] = None,
+        stir: Optional[int] = None,
     ) -> None:
         self.id: str = secrets.token_hex(8)
         self.held: Held = held
@@ -145,8 +164,16 @@ class _Wait:
             else:
                 lasts += starts_in
         self.over_at: float = now + lasts
+        # For how many minutes the resin is stirred before it starts, if it is.
+        self.stir: Optional[int] = stir
+        # While it is: what stops that.
+        self.stops_stirring: Optional[Callable[[], None]] = None
+        # What was left of the wait when that began, which does not count.
+        self.left: float = 0.0
         # Whether somebody started it, or another one, before it was time.
         self.is_by_hand = False
+        # Whether nothing is printed after it: the heater is for it no more.
+        self.is_given_up = False
         # How often somebody had switched the heater off when it was asked on.
         self.switched_off = 0
         self.warm_since: Optional[float] = None
@@ -239,22 +266,40 @@ def later() -> Optional[Dict[str, Any]]:
     }
 
 
+def can_be_stirred() -> Optional[Dict[str, Any]]:
+    """For how many minutes the resin is stirred before a print unless told
+    otherwise, 0 if it is not; None where the plate cannot do it."""
+    # Here, not at the top, as below: it imports this module.
+    from mariner.server import plate
+
+    if not plate.is_possible():
+        return None
+    return {"minutes": config.get_stir_before_print()}
+
+
 def ask(
-    filename: str, check_adhesion: Optional[bool], starts_in: Optional[float] = None
+    filename: str,
+    check_adhesion: Optional[bool],
+    starts_in: Optional[float] = None,
+    stir: Optional[int] = None,
 ) -> None:
     """Start printing *filename* once it is warm enough or, where that is
-    given, in *starts_in* seconds. Raises ``Refused``, or what
+    given, in *starts_in* seconds; and once the resin was stirred for *stir*
+    minutes, if that is given. Raises ``Refused``, or what
     ``printable_relative_path`` does, if that cannot be."""
     if not _asking.acquire(blocking=False):
         raise Refused("already_waiting")
     try:
-        _ask(filename, check_adhesion, starts_in)
+        _ask(filename, check_adhesion, starts_in, stir)
     finally:
         _asking.release()
 
 
 def _ask(
-    filename: str, check_adhesion: Optional[bool], starts_in: Optional[float]
+    filename: str,
+    check_adhesion: Optional[bool],
+    starts_in: Optional[float],
+    stir: Optional[int],
 ) -> None:
     if printer_access.held_back():
         # It would not outlast the restart, and heat for nothing.
@@ -283,7 +328,19 @@ def _ask(
         if is_on(held) and held["heater"] and not heating.can_be_seen_to():
             # Known now, rather than in the night.
             raise Refused("wait_no_heater")
-        _wait(_Wait(held, name, version, check_adhesion, None, False, False, starts_in))
+        _wait(
+            _Wait(
+                held,
+                name,
+                version,
+                check_adhesion,
+                None,
+                False,
+                False,
+                starts_in,
+                stir,
+            )
+        )
         return
     try:
         said = home_assistant.read_sensor(held)
@@ -303,7 +360,19 @@ def _ask(
                 _switch_off(held)
             raise Refused("wait_no_heater") from None
     try:
-        _wait(_Wait(held, name, version, check_adhesion, said, heats, not was_wanted))
+        _wait(
+            _Wait(
+                held,
+                name,
+                version,
+                check_adhesion,
+                said,
+                heats,
+                not was_wanted,
+                None,
+                stir,
+            )
+        )
     except SomethingMoves:
         if heats and not was_wanted:
             _switch_off(held)
@@ -364,6 +433,7 @@ def _over(wait: _Wait, why: Optional[str], name: Optional[str] = None) -> None:
     if why is not None and why not in _MAYBE_PRINTING:
         # Coming on just now for a print by hand, it is for none any more.
         wait.is_by_hand = False
+        _warm_no_more(wait)
     if (
         wait.heats
         and why is not None
@@ -382,7 +452,89 @@ def _over(wait: _Wait, why: Optional[str], name: Optional[str] = None) -> None:
         home_assistant.tell(Event.PRINT_NOT_LAUNCHED, name)
 
 
-def _give_up(wait: _Wait, why: str) -> None:
+def _give_up(wait: _Wait, why: str, is_stirred: bool = False) -> None:
+    with _lock:
+        stops = wait.stops_stirring
+        if _current is not wait or (stops is not None) != is_stirred:
+            # Found before the resin began to be stirred, or was done: what
+            # matters is looked at again.
+            return
+        if stops is not None:
+            stops()
+        try:
+            _drop()
+        except OSError as error:
+            logger.warning("Could not forget that a print waited: %s", error)
+    _over(wait, why)
+
+
+def _keep_warm(wait: _Wait, minutes: float) -> None:
+    """Have a heater that is on for a print, whoever asked for it, stay so while
+    the resin is stirred too, and until the print is seen after that."""
+    heating.stays_on(math.ceil(minutes) + 5)
+    if wait.is_given_up:
+        # While that was asked.
+        heating.stays_on_no_more()
+
+
+def _warm_no_more(wait: _Wait) -> None:
+    """Nothing is printed after *wait*: a heater that somebody else has on goes
+    off when it would have, had no resin been stirred."""
+    wait.is_given_up = True
+    heating.stays_on_no_more()
+
+
+def _begin_to_stir(wait: _Wait) -> None:
+    """To be called with the lock. Raises what ``plate.begin`` does."""
+    from mariner.server import plate
+
+    minutes = wait.stir
+    if minutes is not None:
+        wait.stops_stirring = plate.begin(
+            plate.STIR,
+            minutes,
+            then=lambda why, is_stopped: _stirred(wait, why, is_stopped),
+        )
+        now = time.monotonic()
+        wait.left = max(0.0, wait.over_at - now)
+        wait.over_at = now + 60 * minutes + STIR_BESIDES_SECS + wait.left
+        logger.info("%r is printed once the resin is stirred", wait.name)
+
+
+def _stir(wait: _Wait, minutes: int) -> None:
+    """The wait is over, but for the resin to be stirred."""
+    from mariner.server import plate
+
+    try:
+        _keep_warm(wait, minutes)
+    except Problem as problem:
+        # A look at the heater takes its time: the next one tries again.
+        logger.warning("The resin is not stirred yet: %s", problem.code)
+        return
+    with _lock:
+        if _current is not wait or wait.stops_stirring is not None:
+            return
+        try:
+            _begin_to_stir(wait)
+            return
+        except plate.Refused as error:
+            logger.warning("The resin is not stirred: %s", error.code)
+    _give_up(wait, "not_stirred")
+
+
+def _stirred(wait: _Wait, why: Optional[str], is_stopped: bool) -> None:
+    """The plate is done, or stopped before that: *why*, or as somebody asked."""
+    if why is None and not is_stopped:
+        if not wait.warms or wait.is_by_hand:
+            _launch(wait)
+            return
+        with _lock:
+            # It is warm enough still, or it waits to be: a look says so.
+            wait.stops_stirring = wait.stir = None
+            # However long that took: with the time for a look or two at least.
+            wait.over_at = time.monotonic() + max(wait.left, 2 * EVERY_SECS)
+        _woken.set()
+        return
     with _lock:
         if _current is not wait:
             return
@@ -390,7 +542,19 @@ def _give_up(wait: _Wait, why: str) -> None:
             _drop()
         except OSError as error:
             logger.warning("Could not forget that a print waited: %s", error)
-    _over(wait, why)
+    if why is not None:
+        _over(wait, why if why in _MAYBE_PRINTING else "not_stirred")
+        return
+    logger.info("%r is not printed: the plate was stopped", wait.name)
+    _warm_no_more(wait)
+    if wait.heats and wait.may_switch_off:
+        _switch_off(wait.held)
+
+
+def stirred_for() -> Optional[str]:
+    """What is printed once the resin is stirred, while it is."""
+    wait = _current
+    return None if wait is None or wait.stops_stirring is None else wait.name
 
 
 def _why_not(error: Exception) -> str:
@@ -445,6 +609,7 @@ def _sent(wait: _Wait, why: Optional[str], name: Optional[str] = None) -> None:
         _over(wait, why, name)
         return
     wait.is_by_hand = False
+    _warm_no_more(wait)
     if wait.heats and wait.may_switch_off:
         _switch_off(wait.held)
 
@@ -454,13 +619,28 @@ def look() -> None:
     wait = _current
     if wait is None:
         return
+    is_stirred = wait.stops_stirring is not None
+    why: Optional[str] = None
     try:
-        why = _consider(wait)
+        if not is_stirred or (wait.warms and not wait.is_by_hand):
+            why = _consider(wait, is_stirred)
     except Exception as error:
         # Its kind alone, as wherever the token is at hand.
         logger.warning("A print stops waiting: %s", type(error).__name__)
         why = "failed"
-    if why == "":
+    if is_stirred:
+        # Warm enough or not by now, it starts once that is done, no sooner.
+        if why:
+            _give_up(wait, why, is_stirred)
+            return
+        try:
+            # Again: it may have come on since, or been given less time.
+            _keep_warm(wait, max(0.0, wait.over_at - time.monotonic()) / 60)
+        except Problem as problem:
+            logger.warning("The heater may go off meanwhile: %s", problem.code)
+    elif why == "" and wait.stir is not None:
+        _stir(wait, wait.stir)
+    elif why == "":
         _launch(wait)
     elif why is not None:
         _give_up(wait, why)
@@ -495,8 +675,9 @@ def _heat(wait: _Wait) -> Optional[str]:
     return None
 
 
-def _consider(wait: _Wait) -> Optional[str]:
-    """Why to give up; "" to start the print now, None to go on waiting."""
+def _consider(wait: _Wait, is_stirred: bool = False) -> Optional[str]:
+    """Why to give up; "" to start the print now, None to go on waiting. While
+    the resin *is_stirred* for it ``plate`` sees to the printer."""
     now = time.monotonic()
     apart, wait.looked_at = now - wait.looked_at, now
     held = home_assistant.set_up()
@@ -504,21 +685,25 @@ def _consider(wait: _Wait) -> Optional[str]:
         held[name] != wait.held[name] for name in _GOES_BY
     ):
         return "settings_changed"
-    if now >= wait.over_at:
+    if now >= wait.over_at and not is_stirred:
         # Ready, it would have started by then, but for the temperature.
         return "too_long" if wait.warms else "printer_silent"
     if _version_of(wait.name) != wait.version:
         return "file_changed"
-    status, _ = printer_access.read_status()
-    if printer_access.is_printing(status) or sending.path_under_way() is not None:
-        # Or another file is on its way to be, as a slicer asked.
-        return "printing"
-    idle = printer_access.is_confirmed_idle(status)
-    wait.printer_missed = 0 if idle else wait.printer_missed + 1
-    in_time = wait.start_at is None or now >= wait.start_at
-    is_near = in_time or (wait.warms and wait.warm_at is None) or wait.heats
-    if wait.printer_missed >= (MISSED_AT_MOST if is_near else _MISSED_BEFORE_ITS_TIME):
-        return "printer_silent"
+    idle = in_time = True
+    if not is_stirred:
+        status, _ = printer_access.read_status()
+        if printer_access.is_printing(status) or sending.path_under_way() is not None:
+            # Or another file is on its way to be, as a slicer asked.
+            return "printing"
+        idle = printer_access.is_confirmed_idle(status)
+        wait.printer_missed = 0 if idle else wait.printer_missed + 1
+        in_time = wait.start_at is None or now >= wait.start_at
+        is_near = in_time or (wait.warms and wait.warm_at is None) or wait.heats
+        if wait.printer_missed >= (
+            MISSED_AT_MOST if is_near else _MISSED_BEFORE_ITS_TIME
+        ):
+            return "printer_silent"
     if not wait.warms:
         return "" if idle and in_time else None
     if wait.warm_at is not None:
@@ -569,11 +754,77 @@ def _consider(wait: _Wait) -> Optional[str]:
     return "" if idle and in_time and is_told else None
 
 
+def _stir_by_hand(
+    filename: str, check_adhesion: Optional[bool], stir: int, wanted: Optional[str]
+) -> bool:
+    """As ``start_by_hand``, once the resin is stirred. What waited goes on
+    waiting if that cannot begin."""
+    global _current, _ended
+    # That of the wait is looked at as such: it may be there no more.
+    name = filename if wanted is not None else printable_relative_path(filename)
+    version = _version_of(name)
+    held = home_assistant.set_up()
+    with _lock:
+        waited = _current
+        if waited is not None and waited.stops_stirring is not None:
+            raise PlateMoves()
+        if wanted is not None:
+            if waited is None or waited.id != wanted:
+                raise Refused("wait_over")
+            if waited.version != version:
+                raise Refused("wait_file_changed")
+            if waited.stir is None:
+                # Done since that was asked: once more, and it starts.
+                raise PlateMoves()
+            _begin_to_stir(waited)
+            waited.is_by_hand = True
+            wait = waited
+        else:
+            if version is None:
+                raise Refused("printer_not_ready")
+            wait = _Wait(
+                held, name, version, check_adhesion, None, False, False, 0, stir
+            )
+            if waited is not None:
+                # The heater is for this print.
+                wait.held, wait.heats = waited.held, waited.heats
+                wait.may_switch_off = waited.may_switch_off
+                waited.is_by_hand = True
+            wait.is_by_hand = True
+            _current = wait
+            try:
+                _begin_to_stir(wait)
+            except BaseException:
+                _current = waited
+                if waited is not None:
+                    waited.is_by_hand = False
+                raise
+            _ended = None
+            sending.forget_ended()
+            _keep(name)
+    # From here on the looks see to it that the heater stays on.
+    try:
+        _keep_warm(wait, stir)
+    except Problem as problem:
+        # Whoever asks wants it now, the heater on or not.
+        logger.warning("The heater may go off meanwhile: %s", problem.code)
+    _woken.set()
+    return True
+
+
 def start_by_hand(
-    filename: str, check_adhesion: Optional[bool], wanted: Optional[str] = None
-) -> None:
+    filename: str,
+    check_adhesion: Optional[bool],
+    wanted: Optional[str] = None,
+    stir: Optional[int] = None,
+    is_near: bool = True,
+) -> bool:
     """Start printing *filename* now, as somebody asks, or the print that waits
     if it is the one *wanted*. Raises what ``start_print`` does.
+
+    Once the resin was stirred for *stir* minutes, if that is given, or if it
+    was for the one that waits: then only if whoever asks *is_near*, on the local
+    network. Whether the resin is stirred first.
 
     Nothing waits any more then, nor is anything said of the last wait: the
     heater is for this print. Should it not start, the wait ends as any other.
@@ -582,8 +833,19 @@ def start_by_hand(
     if wanted is None:
         # A file that cannot be printed takes the place of none.
         printable_relative_path(filename)
+    asked = _current
+    if wanted is not None and asked is not None and asked.id == wanted:
+        filename, stir = asked.name, asked.stir
+    if stir is not None:
+        if not is_near:
+            from mariner.server import plate
+
+            raise plate.Refused("stir_local_only")
+        return _stir_by_hand(filename, check_adhesion, stir, wanted)
     with _lock:
         wait: Optional[_Wait] = _current
+        if wait is not None and wait.stops_stirring is not None:
+            raise PlateMoves()
         if wanted is not None:
             if wait is None or wait.id != wanted:
                 raise Refused("wait_over")
@@ -615,6 +877,7 @@ def start_by_hand(
         if wait is not None:
             _over(wait, _why_not(failed))
         raise failed
+    return False
 
 
 def cancel(wanted: object) -> None:
@@ -636,11 +899,14 @@ def cancel(wanted: object) -> None:
                 raise Refused("wait_started")
             _ended = None
             return
+        if wait.stops_stirring is not None:
+            wait.stops_stirring()
         try:
             _drop()
         except OSError as error:
             logger.warning("Could not forget that a print waited: %s", error)
     logger.info("%r is not printed: whoever asked gave up", wait.name)
+    _warm_no_more(wait)
     if wait.heats and wait.may_switch_off and not _switch_off(wait.held):
         raise Refused("wait_heater_left")
 
@@ -662,9 +928,11 @@ def shown() -> Dict[str, Any]:
     waiting = ended_as = None
     if wait is not None:
         steady_in = None
-        start_at = wait.start_at
+        is_stirred = wait.stops_stirring is not None
+        # By now it starts when the plate is done, which ``plate`` tells.
+        start_at = None if is_stirred else wait.start_at
         is_late = wait.warms and start_at is not None and time.monotonic() >= start_at
-        if wait.warm_since is not None:
+        if wait.warm_since is not None and not is_stirred:
             starts_at = wait.warm_since + 60 * wait.held["warm_minutes"]
             if wait.start_at is not None:
                 starts_at = max(starts_at, wait.start_at)
@@ -679,7 +947,11 @@ def shown() -> Dict[str, Any]:
             "ends_at": _by_the_clock(wait.over_at),
             # When it is to start, if that was given; None if once it is warm.
             # Nor any more once it is past, and only the cold holds it up.
-            "starts_at": None if is_late else _by_the_clock(wait.start_at),
+            "starts_at": None if is_late else _by_the_clock(start_at),
+            # For how many minutes the resin is stirred before, None if it is
+            # not, and whether it is being so.
+            "stir": wait.stir,
+            "stirring": is_stirred,
             # Whether it is made warm, or waits to be, before it starts.
             "warms": wait.warms,
             # Whether the heater is still to come on for it, should it be cold.
@@ -811,8 +1083,16 @@ def show() -> Response:
 @waiting_api.route("/question", methods=["GET"])
 def show_question() -> Response:
     """What would be asked if a print were started now, and what one that
-    starts later would wait for; null if nothing."""
-    return jsonify({"question": question(), "later": later()})
+    starts later would wait for; null if nothing. And whether the resin can be
+    stirred before, null if not."""
+    is_near = provenance.is_local(request.remote_addr)
+    return jsonify(
+        {
+            "question": question(),
+            "later": later(),
+            "stir": can_be_stirred() if is_near else None,
+        }
+    )
 
 
 @waiting_api.route("/cancel", methods=["POST"])

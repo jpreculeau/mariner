@@ -144,7 +144,8 @@ beside it, with its switch within reach.
 
 * **Stir the resin**, when nothing prints. The plate first goes down to find the bottom of the
   vat, then goes up and down between 3 and 15 mm above the film. Each time it is low, it
-  vibrates a little.
+  vibrates a little, then goes on down to 0.5 mm, more and more slowly, to push what has
+  settled there to the sides. It comes up as slowly.
 * **Have it drip**, once a print has ended. The plate goes down 2 mm and back, then
   vibrates just below where it stands for some seconds, from 0.5 mm wide and 5 times a second
   to 0.17 mm and 15 times, and back. It rests for 20 seconds, and so on. It does not go down to the vat, and does nothing if
@@ -155,15 +156,30 @@ nothing on the plate nor in the vat, or that the print holds well. What there is
 is told as well, until you tick **Do not tell me this again**; the question always comes, and
 the browser of each device keeps its own choice.
 
+To stir the resin, **How low** has two choices:
+
+* **Without touching the film while it stirs**, unless you choose otherwise. The film is
+  still touched once, at the start, for the plate to find where it is.
+* **Down to the film, at your own risk**. The plate presses on the film up to three times,
+  slowly, then stays 0.5 mm above it. Something hard in the vat, even small, can go through the film
+  and break the screen. So the button does nothing until you tick **I filtered the resin and
+  went over the film with a plastic scraper: nothing hard is left**. This is asked each time.
+
+There is no choice where ``stir_down_to_mm`` keeps the plate higher up (see
+:doc:`configuration`).
+
 While the plate moves, the page says until when (before the resin is stirred, the plate
 looks for the bottom of the vat, and no end is told), and no print can start from Meepearl.
 **Stop the plate** has it go back up, then stop. When it stops before its time, the page says why:
 a print began on the printer's own screen, the printer no longer said where its plate was
 (switched off and on again, for example), the
 plate was not where it was sent, it was too low to be
-made to vibrate, or it was moving already.
+made to vibrate, it was moving already, or the printer was not seen to go as slowly as it is
+told, which it has to near the film. In that last case have the resin stirred from higher up, with
+``stir_down_to_mm = 3`` (see :doc:`configuration`).
 
-Nothing moves the plate by itself, neither before nor after a print.
+Nothing moves the plate by itself, neither before nor after a print, unless you ask for the
+resin to be stirred before a print (see `Stirring the resin before a print`_).
 
 .. _help-robot:
 
@@ -196,6 +212,9 @@ The box **Pause to check that it holds** is for this print alone: it starts as
 the settings say, and changing it here changes nothing for the next one. See
 `Checking that a print holds`_.
 
+The box **Stir the resin first** is for this print alone as well: see
+`Stirring the resin before a print`_.
+
 Then comes what Meepearl cannot see: **Is the plate empty, the vat filled, and the lid
 closed?**, or, where it knows what was printed last, **Is the last print (dragon.ctb)
 taken off the plate, the vat filled, and the lid closed?** **Yes, print** starts the print,
@@ -214,6 +233,31 @@ The page says **Print started**. While a print is under way, or when the printer
 answer, the question says so and starts nothing. If the printer cannot start for another
 reason, the question stays open and the page says why.
 
+.. _help-stir-first:
+
+Stirring the resin before a print
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+On a printer reached by its cable, and from the local network alone, the question before a
+print has the box **Stir the resin first**, with for how many minutes. It is ticked if the
+settings say so (see `Settings: Prints`_), and what you change there is for this print alone.
+
+* The plate stirs the resin, without touching the film but once at the start, then the print
+  starts by itself. The home page says **The resin is being stirred** and what is printed
+  after that. The end that the question shows counts it.
+* Where a print waits to be warm enough, the resin is stirred once it is, just before the
+  print starts: warm resin mixes better. If it got cold meanwhile, the print waits to be warm
+  again. One that is to be over at a given time starts that much sooner.
+* **Stop the plate** gives the print up as well.
+* If the resin is not stirred to the end, whatever the reason, the print does not start, and
+  the home page says so.
+* Never for a print started from the printer's own screen, from a slicer or from the Internet:
+  from there, one that waits for the resin to be stirred can only be given up.
+
+What is asked before a print counts for the stirring too: the plate is empty, and there is
+nothing hard in the vat. It has not been tried on a real printer yet: have it done once from
+the home page first, with you beside the printer.
+
 .. _help-finish-at:
 
 Finishing at a time you choose
@@ -230,7 +274,9 @@ ready.** Press **Set for later**: the page says **The print is set for later**.
 
 Until then, leave the printer on, the plate empty and the vat filled. The home page shows
 **Print set for later**, **It starts around 11:20 AM, if the printer is ready.**, **Give up** and **Print now**. Resin that has
-stood for hours settles: stir it as late as you can.
+stood for hours settles: tick **Stir the resin first**, or stir it as late as you can.
+With the box ticked, the page says around when the resin is stirred, which is a little
+before the print starts.
 
 * A print starts at most 24 hours later, and one at a time can be set.
 * Where prints wait for the right temperature (see :doc:`home-assistant`), the heater comes
@@ -579,8 +625,11 @@ answers. This is shown on the local network alone.
 Settings: Prints
 ~~~~~~~~~~~~~~~~
 
-In the tab **Printer**. One box, **Pause to check that the print holds on the plate**, off to
+In the tab **Printer**. A first box, **Pause to check that the print holds on the plate**, off to
 begin with: see `Checking that a print holds`_.
+
+On a printer reached by its cable, a second one, **Stir the resin before each print**, with
+for how many minutes. It is off to begin with too: see `Stirring the resin before a print`_.
 
 .. _help-settings-home-assistant:
 

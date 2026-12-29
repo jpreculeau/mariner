@@ -110,9 +110,16 @@ export const en = {
   "settings.sdcp.hint":
     "The network printing Lychee Slicer and ChiTuBox speak: discovery, files and commands on ports 3000 and 3030.",
   "settings.prints": "Prints",
+  "settings.stir": "Stir the resin before each print",
+  "settings.stir.hint":
+    "The plate stirs it once the print is asked for, after the wait to be warm if there is one, and the print starts after that. Only for prints started from this page, on the local network: you can choose otherwise for each. Turn it on once you have seen it done from the home page.",
   "settings.adhesion": "Pause to check that the print holds on the plate",
   "settings.adhesion.hint":
     "Once, a few layers into the supports, so that no line is left on the model. The print then waits for you to resume or stop it. If Meepearl is not sure where the supports are, it does not pause. You can choose otherwise for each print when you start it from the page.",
+  "stir.first": "Stir the resin first",
+  "stir.first.hint":
+    "With an empty plate, and nothing hard in the vat: the plate goes down to the film once.",
+  "stir.first.now": "The resin is stirred first",
   "file.adhesion": "Pause to check that it holds",
   "file.adhesion.hint": "Once, early on, in the supports. Then resume or stop.",
   "adhesion.paused": "Does the print hold on the plate?",
@@ -876,7 +883,7 @@ export const en = {
   "finish.at": "Over around",
   "finish.starts": "Starts around {time}, if the printer is ready.",
   "finish.heats": "The heater comes on a little before if it is too cold.",
-  "finish.warms": "It starts later if it is not warm enough by then.",
+  "finish.warms": "The print starts later if it is not warm enough by then.",
   "finish.pauses":
     "The print pauses in its first layers until somebody resumes it: it will not be over in time.",
   "finish.warmthUnknown":
@@ -1129,6 +1136,8 @@ export const en = {
   "warmth.now": "Print now",
   "warmth.heat": "Heat, then print",
   "warmth.wait": "Wait, then print",
+  "warmth.waiting.stir":
+    "Once it is warm enough, the resin is stirred, then the print starts",
   "warmth.waiting": "The print starts once it is warm enough",
   "link.kind": "How Meepearl reaches the printer",
   "link.serial": "By cable, on its serial port",
@@ -1209,14 +1218,25 @@ export const en = {
 
   "plate.stir": "Stir the resin",
   "plate.stir.text":
-    "The plate goes up and down in the vat, and vibrates low in it, which mixes a resin that has stood for hours.",
+    "The plate goes up and down in the vat, vibrates low in it, then nears the film very slowly to move what has settled there. Do it again if it takes more.",
+  "plate.stir.text.high":
+    "The plate goes up and down in the vat, and vibrates low in it, 3 mm above the film: it does not move what has settled there.",
   "plate.stir.warning":
-    "The plate first goes down to the bottom of the vat to find where it is. Stay beside the printer, with its switch within reach. It does not reach what has settled in the corners: stir those by hand, with a plastic scraper.",
+    "The plate first goes down to the film, once, to find where it is. Stay beside the printer, with its switch within reach. It does not reach what has settled in the corners: stir those by hand, with a plastic scraper.",
   "plate.stir.question":
     "Is the plate empty, and the vat filled below its mark with nothing hard in it?",
   "plate.stir.yes": "Yes, stir",
   "plate.stir.now": "The resin is being stirred",
   "plate.stir.ended": "The resin was not stirred to the end",
+  "plate.depth": "How low",
+  "plate.depth.near": "Without touching the film while it stirs",
+  "plate.depth.film": "Down to the film, at your own risk",
+  "plate.film.warning":
+    "The plate presses on the film up to three times, slowly, then stays above it. Something hard in the vat, even small, can go through the film and break the screen.",
+  "plate.film.checked":
+    "I filtered the resin and went over the film with a plastic scraper: nothing hard is left",
+  "plate.then":
+    "{file} is printed after that. If you stop the plate, it is not.",
   "plate.drip": "Have it drip",
   "plate.drip.text":
     "The plate vibrates where it is, for some seconds at a time, to help the resin drip off. By calculation it is the wait that does most, then warmth.",
@@ -1248,6 +1268,8 @@ export const en = {
     "The plate was not where it was sent. Go and see that nothing holds it.",
   "plate.why.too_low":
     "The plate is too close to the vat: vibrations are for a plate that is up, as after a print.",
+  "plate.why.too_quick":
+    "The printer was not seen to go as slowly as it is told, which it has to near the film. The guide says how to have the resin stirred from higher up.",
   "plate.why.moves_already":
     "The plate was moving already. Try again once it stands still.",
   "plate.why.refused": "The printer did not take the order.",
@@ -1272,12 +1294,18 @@ export const en = {
     "{percent}% sent. The print starts once the whole file is there.",
   "waiting.why.not_sent": "The printer did not take the whole file.",
   "waiting.title": "Waiting for the right temperature",
+  "waiting.stir": "The resin is stirred first, then the print starts.",
   "waiting.planned": "Print set for later",
   "waiting.startsAt": "It starts around {time}, if the printer is ready.",
   "waiting.startsAt.heat":
     "The heater comes on a little before if it is too cold, and it is to be warm enough.",
   "waiting.startsAt.warm": "It is to be warm enough as well.",
   "waiting.temperature": "It is {degrees}, for {from} to {to}\u00a0°C.",
+  "waiting.stirsAt":
+    "The resin is stirred around {time}, if the printer is ready.",
+  "waiting.until.stir":
+    "The print is given up at {time} if the stirring has not begun by then.",
+  "waiting.steady.stir": "The stirring begins in {duration} if it stays so.",
   "waiting.until":
     "The print is given up at {time} if it has not started by then.",
   "waiting.steady": "The print starts in {duration} if it stays so.",
@@ -1299,6 +1327,7 @@ export const en = {
   "waiting.why.heater_off": "The heater was switched off meanwhile.",
   "waiting.why.heater_silent": "The heater no longer said whether it was on.",
   "waiting.why.restarted": "Meepearl stopped meanwhile.",
+  "waiting.why.not_stirred": "The resin was not stirred to the end.",
   "waiting.why.failed": "Something went wrong on the way. The log says what.",
   "waiting.why.unsure":
     "The printer was told to print, and its answer was lost. Go and see it.",
@@ -1402,6 +1431,12 @@ export const en = {
     "The plate is moving already. Wait until it is over, or stop it.",
   "error.plate_not_empty":
     "The resin is stirred with nothing on the plate. Take the last print off first, and say so.",
+  "error.vat_not_checked":
+    "Something hard in the vat can go through the film and break the screen when the plate goes down to it. Filter the resin, go over the film with a plastic scraper, and say so.",
+  "error.film_out_of_reach":
+    "The plate is kept higher up than usual when it stirs the resin: it cannot be asked to go down to the film.",
+  "error.stir_local_only":
+    "The resin can be stirred before a print that is started from the local network alone. Nothing was started.",
   "error.plate_not_ready":
     "The printer does not say that it is at rest: the plate was not moved. Check that it is on and idle, and try again in a moment.",
   "error.robot_at_work":

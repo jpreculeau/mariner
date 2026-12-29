@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   AlarmClock,
   Loader2,
+  MoveVertical,
   Send,
   Thermometer,
   TriangleAlert,
@@ -10,7 +11,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { focusContent, useFocusWithin } from "@/hooks/use-focus-within";
+import { PLATE } from "@/hooks/use-plate";
 import { api, type Started } from "@/lib/api";
+import { useFromInternet } from "@/lib/access";
 import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
@@ -25,17 +28,25 @@ export function PrintWaiting() {
   const { t, lang, number, clock, duration } = useI18n();
   const queryClient = useQueryClient();
   const { data } = useWaiting();
+  const fromInternet = useFromInternet();
   const [doing, setDoing] = useState<"now" | "cancel" | null>(null);
   // Known at once: two presses can come before the page is drawn again.
   const underWay = useRef(false);
   const words = useRef({ t, lang });
   words.current = { t, lang };
 
-  const waiting = data?.waiting ?? null;
+  // While the resin is stirred for it, that is what is shown: by the plate
+  // itself, but from the Internet, where nothing is said of it.
+  const stirring = data?.waiting?.stirring ?? false;
+  const waiting = stirring && !fromInternet ? null : (data?.waiting ?? null);
   const sending = data?.sending ?? null;
   const ended = data?.ended ?? null;
   const startsAt = waiting?.starts_at ?? null;
-  const Sign = startsAt === null ? Thermometer : AlarmClock;
+  const Sign = stirring
+    ? MoveVertical
+    : startsAt === null
+      ? Thermometer
+      : AlarmClock;
 
   // The buttons go with the wait, and with them what has focus.
   const focus = useFocusWithin();
@@ -58,7 +69,13 @@ export function PrintWaiting() {
       const said = await act();
       if (what === "now") {
         toast.success(
-          words.current.t(said?.sending ? "sending.title" : "print.started"),
+          words.current.t(
+            said?.sending
+              ? "sending.title"
+              : said?.stirring
+                ? "stir.first.now"
+                : "print.started",
+          ),
         );
       }
     } catch (failure) {
@@ -74,6 +91,7 @@ export function PrintWaiting() {
         queryClient.invalidateQueries({ queryKey: WAITING }),
         queryClient.invalidateQueries({ queryKey: ["printStatus"] }),
         queryClient.invalidateQueries({ queryKey: ["equipment"] }),
+        queryClient.invalidateQueries({ queryKey: PLATE }),
       ]);
       underWay.current = false;
       setDoing(null);
@@ -111,36 +129,55 @@ export function PrintWaiting() {
             className="flex items-center gap-2 text-lg font-semibold"
           >
             <Sign className="h-5 w-5 shrink-0 text-signal-ink" aria-hidden />
-            {t(startsAt === null ? "waiting.title" : "waiting.planned")}
+            {t(
+              stirring
+                ? "plate.stir.now"
+                : startsAt === null
+                  ? "waiting.title"
+                  : "waiting.planned",
+            )}
           </h2>
           <p className="mt-2 text-muted-foreground [overflow-wrap:anywhere]">
             {waiting.file}
           </p>
-          {startsAt !== null && (
+          {startsAt !== null && !stirring && (
             <p className="mt-2 text-base leading-relaxed">
-              {t("waiting.startsAt", { time: clock(startsAt) })}{" "}
+              {t(waiting.stir ? "waiting.stirsAt" : "waiting.startsAt", {
+                time: clock(startsAt),
+              })}{" "}
               {waiting.will_heat
                 ? t("waiting.startsAt.heat")
                 : waiting.warms && t("waiting.startsAt.warm")}
             </p>
           )}
-          <p className="mt-2 text-base leading-relaxed">
-            {waiting.temperature &&
-              t("waiting.temperature", {
-                degrees: `${number(waiting.temperature.degrees, 1)}\u00a0${waiting.temperature.unit}`,
-                from: number(waiting.from, 0),
-                to: number(waiting.to, 0),
-              })}{" "}
-            {waiting.steady_in === null
-              ? t("waiting.until", { time: clock(waiting.ends_at) })
-              : t("waiting.steady", {
-                  duration: duration(Math.max(60, waiting.steady_in)),
-                })}
-          </p>
+          {!!waiting.stir && (
+            <p className="mt-2 text-base leading-relaxed">
+              {t("waiting.stir")}
+            </p>
+          )}
+          {!stirring && (
+            <p className="mt-2 text-base leading-relaxed">
+              {waiting.temperature &&
+                t("waiting.temperature", {
+                  degrees: `${number(waiting.temperature.degrees, 1)}\u00a0${waiting.temperature.unit}`,
+                  from: number(waiting.from, 0),
+                  to: number(waiting.to, 0),
+                })}{" "}
+              {waiting.steady_in === null
+                ? t(waiting.stir ? "waiting.until.stir" : "waiting.until", {
+                    time: clock(waiting.ends_at),
+                  })
+                : t(waiting.stir ? "waiting.steady.stir" : "waiting.steady", {
+                    duration: duration(Math.max(60, waiting.steady_in)),
+                  })}
+            </p>
+          )}
           <div className="buttons mt-4 gap-3">
-            {button("now", t("warmth.now"), () =>
-              api.startWaiting(waiting.id, waiting.file),
-            )}
+            {/* The plate moves for nobody who is not beside it. */}
+            {!(fromInternet && waiting.stir) &&
+              button("now", t("warmth.now"), () =>
+                api.startWaiting(waiting.id, waiting.file),
+              )}
             {button("cancel", t("waiting.cancel"), () =>
               api.cancelWaiting(waiting.id),
             )}

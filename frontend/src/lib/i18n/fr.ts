@@ -114,9 +114,16 @@ export const fr: Record<TextKey, string> = {
   "settings.sdcp.hint":
     "L'impression en réseau que parlent Lychee Slicer et ChiTuBox\u00a0: découverte, fichiers et commandes sur les ports 3000 et 3030.",
   "settings.prints": "Impressions",
+  "settings.stir": "Remuer la résine avant chaque impression",
+  "settings.stir.hint":
+    "Le plateau la remue une fois l'impression demandée, après l'attente de la bonne température s'il y en a une, et l'impression part ensuite. Seulement pour les impressions lancées depuis cette page, sur le réseau local\u00a0: vous pouvez choisir autrement à chaque fois. À activer une fois que vous l'avez vu faire depuis la page d'accueil.",
   "settings.adhesion": "Faire une pause pour vérifier l'accroche au plateau",
   "settings.adhesion.hint":
     "Une seule fois, quelques couches après le début des supports, pour ne laisser aucune marque sur la pièce. L'impression attend ensuite que vous la repreniez ou l'arrêtiez. Si Meepearl n'est pas sûr de l'endroit où sont les supports, il ne fait pas de pause. Vous pouvez choisir autrement à chaque impression lancée depuis la page.",
+  "stir.first": "Remuer d'abord la résine",
+  "stir.first.hint":
+    "Plateau vide, et rien de dur dans la cuve\u00a0: le plateau descend une fois jusqu'au film.",
+  "stir.first.now": "La résine est d'abord remuée",
   "file.adhesion": "Faire une pause pour vérifier l'accroche",
   "file.adhesion.hint":
     "Une seule fois, au début, dans les supports. Ensuite, reprenez ou arrêtez.",
@@ -1168,6 +1175,8 @@ export const fr: Record<TextKey, string> = {
   "warmth.now": "Imprimer maintenant",
   "warmth.heat": "Chauffer puis imprimer",
   "warmth.wait": "Attendre puis imprimer",
+  "warmth.waiting.stir":
+    "À la bonne température, la résine sera remuée, puis l'impression lancée",
   "warmth.waiting": "L'impression sera lancée à la bonne température",
   "link.kind": "Liaison avec l'imprimante",
   "link.serial": "Par câble, sur son port série",
@@ -1251,14 +1260,25 @@ export const fr: Record<TextKey, string> = {
 
   "plate.stir": "Remuer la résine",
   "plate.stir.text":
-    "Le plateau monte et descend dans la cuve, et vibre en bas, ce qui mélange une résine restée des heures au repos.",
+    "Le plateau monte et descend dans la cuve, vibre en bas, puis s'approche très lentement du film pour déplacer ce qui s'y est déposé. À refaire si besoin.",
+  "plate.stir.text.high":
+    "Le plateau monte et descend dans la cuve, et vibre en bas, à 3\u00a0mm du film\u00a0: il ne déplace pas ce qui s'y est déposé.",
   "plate.stir.warning":
-    "Le plateau descend d'abord jusqu'au fond de la cuve pour savoir où il est. Restez près de l'imprimante, son interrupteur à portée de main. Il n'atteint pas ce qui s'est déposé dans les coins\u00a0: remuez-les à la main, avec une spatule en plastique.",
+    "Le plateau descend d'abord une fois jusqu'au film, pour savoir où il est. Restez près de l'imprimante, son interrupteur à portée de main. Il n'atteint pas ce qui s'est déposé dans les coins\u00a0: remuez-les à la main, avec une spatule en plastique.",
   "plate.stir.question":
     "Le plateau est-il vide, et la cuve remplie sous son repère, sans rien de dur dedans\u00a0?",
   "plate.stir.yes": "Oui, remuer",
   "plate.stir.now": "La résine est remuée",
   "plate.stir.ended": "La résine n'a pas été remuée jusqu'au bout",
+  "plate.depth": "Jusqu'où descendre",
+  "plate.depth.near": "Sans toucher le film pendant le brassage",
+  "plate.depth.film": "Jusqu'au film, à vos risques",
+  "plate.film.warning":
+    "Le plateau appuie jusqu'à trois fois sur le film, lentement, puis reste au-dessus. Un débris dur dans la cuve, même petit, peut percer le film et casser l'écran.",
+  "plate.film.checked":
+    "J'ai filtré la résine et passé une spatule en plastique sur le film\u00a0: il ne reste rien de dur",
+  "plate.then":
+    "{file} est imprimé ensuite. Si vous arrêtez le plateau, il ne l'est pas.",
   "plate.drip": "Faire égoutter",
   "plate.drip.text":
     "Le plateau vibre là où il est, quelques secondes à la fois, pour aider la résine à s'égoutter. D'après le calcul, c'est l'attente qui fait le plus, puis la chaleur.",
@@ -1291,6 +1311,8 @@ export const fr: Record<TextKey, string> = {
     "Le plateau n'était pas là où il était envoyé. Allez voir que rien ne le retient.",
   "plate.why.too_low":
     "Le plateau est trop près de la cuve\u00a0: les vibrations sont pour un plateau relevé, comme après une impression.",
+  "plate.why.too_quick":
+    "Rien ne montre que l'imprimante va aussi lentement que demandé, ce qu'il faut près du film. Le mode d'emploi dit comment faire remuer la résine de plus haut.",
   "plate.why.moves_already":
     "Le plateau bougeait déjà. Réessayez quand il sera immobile.",
   "plate.why.refused": "L'imprimante n'a pas pris l'ordre.",
@@ -1317,12 +1339,19 @@ export const fr: Record<TextKey, string> = {
     "{percent}\u00a0% envoyés. L'impression commence quand le fichier est entièrement arrivé.",
   "waiting.why.not_sent": "L'imprimante n'a pas pris le fichier en entier.",
   "waiting.title": "En attente de la bonne température",
+  "waiting.stir": "La résine est d'abord remuée, puis l'impression part.",
   "waiting.planned": "Impression programmée",
   "waiting.startsAt": "Lancement vers {time}, si l'imprimante est prête.",
   "waiting.startsAt.heat":
     "Le chauffage s'allume un peu avant s'il fait trop froid, et il devra faire assez chaud.",
   "waiting.startsAt.warm": "Il devra aussi faire assez chaud.",
   "waiting.temperature": "Il fait {degrees}, pour {from} à {to}\u00a0°C.",
+  "waiting.stirsAt":
+    "La résine est remuée vers {time}, si l'imprimante est prête.",
+  "waiting.until.stir":
+    "L'impression est abandonnée à {time} si le brassage n'a pas commencé d'ici là.",
+  "waiting.steady.stir":
+    "Le brassage commence dans {duration} si cela se maintient.",
   "waiting.until":
     "L'impression est abandonnée à {time} si elle n'a pas commencé d'ici là.",
   "waiting.steady":
@@ -1346,6 +1375,7 @@ export const fr: Record<TextKey, string> = {
   "waiting.why.heater_off": "Le chauffage a été éteint entre-temps.",
   "waiting.why.heater_silent": "Le chauffage ne disait plus s'il était allumé.",
   "waiting.why.restarted": "Meepearl s'est arrêté entre-temps.",
+  "waiting.why.not_stirred": "La résine n'a pas été remuée jusqu'au bout.",
   "waiting.why.failed": "Quelque chose s'est mal passé. Le journal dit quoi.",
   "waiting.why.unsure":
     "L'imprimante a reçu l'ordre d'imprimer, et sa réponse s'est perdue. Allez la voir.",
@@ -1448,6 +1478,12 @@ export const fr: Record<TextKey, string> = {
     "Le plateau bouge déjà. Attendez la fin, ou arrêtez-le.",
   "error.plate_not_empty":
     "La résine se remue avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.",
+  "error.vat_not_checked":
+    "Un débris dur dans la cuve peut percer le film et casser l'écran quand le plateau y descend. Filtrez la résine, passez une spatule en plastique sur le film, et dites-le.",
+  "error.film_out_of_reach":
+    "Le plateau est gardé plus haut que d'habitude pour remuer la résine\u00a0: on ne peut pas lui demander d'aller jusqu'au film.",
+  "error.stir_local_only":
+    "La résine ne peut être remuée avant une impression que si elle est lancée depuis le réseau local. Rien n'a été lancé.",
   "error.plate_not_ready":
     "L'imprimante ne se dit pas au repos\u00a0: le plateau n'a pas bougé. Vérifiez qu'elle est allumée et au repos, et réessayez dans un instant.",
   "error.robot_at_work":

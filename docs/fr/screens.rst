@@ -155,7 +155,8 @@ essayé sur une vraie imprimante : restez à côté, son interrupteur à porté
 
 * **Remuer la résine**, quand rien ne s'imprime. Le plateau descend d'abord chercher le fond de
   la cuve, puis monte et descend entre 3 et 15 mm au-dessus du film. Chaque fois qu'il est en
-  bas, il vibre un peu.
+  bas, il vibre un peu, puis descend encore jusqu'à 0,5 mm, de plus en plus lentement, pour
+  chasser vers les bords ce qui s'y est déposé. Il remonte aussi lentement.
 * **Faire égoutter**, une fois une impression finie. Le plateau descend de 2 mm et
   remonte, puis vibre quelques secondes juste sous l'endroit où il est, de 0,5 mm de large et 5
   fois par seconde à 0,17 mm et 15 fois, puis retour. Il se repose 20 secondes, et ainsi de
@@ -167,14 +168,31 @@ voir : qu'il n'y a rien sur le plateau ni dans la cuve, ou que la pièce tient 
 prendre garde est dit aussi, jusqu'à ce que vous cochiez **Ne plus me le dire** ; la question,
 elle, est toujours posée, et le navigateur de chaque appareil garde son propre choix.
 
+Pour remuer la résine, **Jusqu'où descendre** propose deux choix :
+
+* **Sans toucher le film pendant le brassage**, sauf si vous choisissez autrement. Le film est
+  quand même touché une fois, au début, pour que le plateau sache où il est.
+* **Jusqu'au film, à vos risques**. Le plateau appuie jusqu'à trois fois sur le film, lentement,
+  puis reste à 0,5 mm au-dessus. Un débris dur dans la cuve, même petit, peut percer le film et
+  casser l'écran. Le bouton ne fait donc rien tant que vous n'avez pas coché **J'ai filtré la
+  résine et passé une spatule en plastique sur le film : il ne reste rien de dur**. C'est
+  demandé à chaque fois.
+
+Ce choix n'est pas proposé quand ``stir_down_to_mm`` garde le plateau plus haut (voir
+:doc:`configuration`).
+
 Pendant que le plateau bouge, la page dit jusqu'à quand (avant de remuer la résine, le plateau
 cherche le fond de la cuve, et aucune fin n'est annoncée), et aucune impression ne peut être
 lancée depuis Meepearl. **Arrêter le plateau** le fait remonter, puis s'arrêter. S'il s'arrête avant
 l'heure, la page dit pourquoi : une impression a commencé sur l'écran de l'imprimante,
 l'imprimante ne disait plus où était son plateau (éteinte puis rallumée, par exemple), le plateau n'était pas là où il était
-envoyé, il était trop bas pour vibrer, ou il bougeait déjà.
+envoyé, il était trop bas pour vibrer, il bougeait déjà, ou rien ne montre que
+l'imprimante va aussi lentement que demandé, ce qu'il faut près du film. Dans ce dernier cas, faites remuer la
+résine de plus haut, avec ``stir_down_to_mm = 3`` (voir :doc:`configuration`).
 
-Rien ne fait bouger le plateau tout seul, ni avant ni après une impression.
+Rien ne fait bouger le plateau tout seul, ni avant ni après une impression, sauf si vous
+demandez que la résine soit remuée avant une impression (voir `Remuer la résine avant une
+impression`_).
 
 .. _help-robot:
 
@@ -209,6 +227,9 @@ La case **Faire une pause pour vérifier l'accroche** ne vaut que pour cette
 impression : elle suit d'abord les réglages, et la changer ici ne change rien pour la
 suivante. Voir `Vérifier l'accroche d'une impression`_.
 
+La case **Remuer d'abord la résine** ne vaut elle aussi que pour cette impression : voir
+`Remuer la résine avant une impression`_.
+
 Vient ensuite ce que Meepearl ne peut pas voir : **Le plateau est vide, la cuve remplie et
 le capot fermé ?** ou, s'il connaît la dernière impression, **La dernière impression
 (dragon.ctb) est retirée du plateau, la cuve remplie et le capot fermé ?** **Oui, imprimer** lance l'impression, **Pas encore** ne lance rien.
@@ -227,6 +248,34 @@ La page affiche **Impression lancée**. Pendant une impression, ou quand l'impri
 répond pas, la question le dit et ne lance rien. Si l'imprimante ne peut pas démarrer pour
 une autre raison, la question reste ouverte et la page dit pourquoi.
 
+.. _help-stir-first:
+
+Remuer la résine avant une impression
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Sur une imprimante reliée par son câble, et depuis le réseau local seulement, la question
+avant une impression a la case **Remuer d'abord la résine**, avec le nombre de minutes. Elle
+est cochée si les réglages le disent (voir `Réglages : Impressions`_), et ce que vous y
+changez ne vaut que pour cette impression.
+
+* Le plateau remue la résine, sans toucher le film sinon une fois au début, puis l'impression
+  part toute seule. La page d'accueil dit **La résine est remuée** et ce qui est imprimé
+  ensuite. L'heure de fin que montre la question en tient compte.
+* Si l'impression attend la bonne température, la résine est remuée une fois celle-ci
+  atteinte, juste avant le départ : une résine tiède se mélange mieux. S'il fait de nouveau trop
+  froid après le brassage, l'impression attend encore. Celle qui doit finir à une heure
+  donnée part d'autant plus tôt.
+* **Arrêter le plateau** abandonne aussi l'impression.
+* Si la résine n'est pas remuée jusqu'au bout, quelle qu'en soit la raison, l'impression ne
+  part pas, et la page d'accueil le dit.
+* Jamais pour une impression lancée depuis l'écran de l'imprimante, un trancheur ou Internet :
+  de là, celle qui attend que la résine soit remuée ne peut être
+  qu'abandonnée.
+
+Ce qui est demandé avant une impression vaut aussi pour le brassage : le plateau est vide, et
+il n'y a rien de dur dans la cuve. Cela n'a pas encore été essayé sur une vraie imprimante :
+faites-le faire une première fois depuis la page d'accueil, en restant à côté.
+
 .. _help-finish-at:
 
 Finir à une heure choisie
@@ -244,7 +293,9 @@ l'imprimante est prête.** Appuyez sur **Programmer** : la page affiche
 
 D'ici là, laissez l'imprimante allumée, le plateau vide et la cuve remplie. La page d'accueil
 affiche **Impression programmée**, **Lancement vers 11:20, si l'imprimante est prête.**, **Abandonner** et **Imprimer
-maintenant**. Une résine qui a reposé des heures se dépose : remuez-la le plus tard possible.
+maintenant**. Une résine qui a reposé des heures se dépose : cochez **Remuer d'abord la résine**, ou remuez-la le plus tard possible.
+Une fois la case cochée, la page dit vers quelle heure la résine est remuée, un peu avant le
+lancement de l'impression.
 
 * Une impression est lancée au plus 24 heures plus tard, et une seule à la fois peut être
   programmée.
@@ -621,9 +672,13 @@ répond. Cette partie ne s'affiche que sur le réseau local.
 Réglages : Impressions
 ~~~~~~~~~~~~~~~~~~~~~~
 
-Dans l'onglet **Imprimante**. Une seule case, **Faire une pause pour vérifier l'accroche au
+Dans l'onglet **Imprimante**. Une première case, **Faire une pause pour vérifier l'accroche au
 plateau**, décochée au
 départ : voir `Vérifier l'accroche d'une impression`_.
+
+Sur une imprimante reliée par son câble, une seconde, **Remuer la résine avant chaque
+impression**, avec le nombre de minutes. Elle est décochée au départ elle aussi : voir
+`Remuer la résine avant une impression`_.
 
 .. _help-settings-home-assistant:
 

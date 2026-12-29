@@ -32,14 +32,22 @@ import { FIELD } from "@/lib/printerModels";
 const BOX =
   "mt-0.5 h-5 w-5 shrink-0 accent-signal-ink ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
+/** How near the film it goes unless the configuration says otherwise, and
+ * from where on it goes no nearer than where it vibrates. */
+const NEAREST_MM = 0.5;
+const LOW_MM = 3;
+
 /** Asked before the plate moves: for how long, and what cannot be seen. */
 export function PlateDialog({
   what,
   canHeat,
+  stirsDownTo,
   onClose,
 }: {
   what: PlateWork;
   canHeat: boolean;
+  /** How near the film it goes, in millimetres, where the server says so. */
+  stirsDownTo?: number;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -48,15 +56,21 @@ export function PlateDialog({
   const question = useId();
   const [minutes, setMinutes] = useState(() => lastMinutes(what));
   const [heat, setHeat] = useState(isHeatWanted);
+  // Kept higher up by the configuration, it is not to go to the film either.
+  const canTouch = stirsDownTo !== undefined && stirsDownTo <= NEAREST_MM;
   const heats = what === "drip" && canHeat;
   // Hidden from the next time on: it does not go from under who reads it.
   const [warned] = useState(() => !isWarningHidden(what));
   const [hides, setHides] = useState(false);
+  // Never kept: it is chosen each time, and what goes with it is looked at.
+  const [touch, setTouch] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const isMissing = touch && !checked;
   const [failure, setFailure] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
   const begin = async () => {
-    if (busy) return;
+    if (busy || isMissing) return;
     setBusy(true);
     setFailure(null);
     try {
@@ -66,6 +80,7 @@ export function PlateDialog({
         minutes,
         what === "stir",
         heats && heat,
+        touch,
       );
       keepMinutes(what, minutes);
       if (heats) keepHeat(heat);
@@ -91,7 +106,12 @@ export function PlateDialog({
         <DialogHeader>
           <DialogTitle>{t(`plate.${what}`)}</DialogTitle>
           <DialogDescription className="pt-2 text-left text-base leading-relaxed text-foreground">
-            {t(`plate.${what}.text`)}
+            {t(
+              // An older server says nothing of it, and goes no lower.
+              what === "stir" && (stirsDownTo ?? LOW_MM) >= LOW_MM
+                ? "plate.stir.text.high"
+                : `plate.${what}.text`,
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-3">
@@ -118,6 +138,51 @@ export function PlateDialog({
               className={BOX}
             />
             <span className="min-w-0">{t("plate.heat")}</span>
+          </label>
+        )}
+        {what === "stir" && canTouch && (
+          <fieldset className="grid gap-3">
+            <legend className="mb-2 font-medium">{t("plate.depth")}</legend>
+            {([false, true] as const).map((down) => (
+              <label key={String(down)} className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name={`${field}-depth`}
+                  checked={touch === down}
+                  onChange={() => {
+                    setTouch(down);
+                    setChecked(false);
+                  }}
+                  className={BOX}
+                />
+                <span className="min-w-0">
+                  {t(down ? "plate.depth.film" : "plate.depth.near")}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {/* There before it has anything to say, so that it is read out. */}
+        <div role="status" className="empty:absolute">
+          {touch && (
+            <p className="flex gap-3 rounded-lg border border-danger p-4 leading-relaxed">
+              <TriangleAlert
+                className="mt-1 h-4 w-4 shrink-0 text-danger"
+                aria-hidden
+              />
+              <span className="min-w-0">{t("plate.film.warning")}</span>
+            </p>
+          )}
+        </div>
+        {touch && (
+          <label className="flex items-start gap-3 font-medium">
+            <input
+              type="checkbox"
+              checked={checked}
+              onChange={(event) => setChecked(event.target.checked)}
+              className={BOX}
+            />
+            <span className="min-w-0">{t("plate.film.checked")}</span>
           </label>
         )}
         {warned && (
@@ -162,7 +227,12 @@ export function PlateDialog({
           >
             {t("start.notYet")}
           </Button>
-          <Button type="button" size="lg" aria-disabled={busy} onClick={begin}>
+          <Button
+            type="button"
+            size="lg"
+            aria-disabled={busy || isMissing}
+            onClick={begin}
+          >
             {t(`plate.${what}.yes`)}
           </Button>
         </DialogFooter>
@@ -226,6 +296,11 @@ export function PlateMoves({ look }: { look: PlateLook }) {
                 ? t("plate.first")
                 : t("plate.until", { time: clock(moving.ends_at) })}
           </p>
+          {moving.then && !moving.stops && (
+            <p className="mt-2 text-base leading-relaxed [overflow-wrap:anywhere]">
+              {t("plate.then", { file: moving.then })}
+            </p>
+          )}
           {!moving.stops && (
             <Button
               size="lg"

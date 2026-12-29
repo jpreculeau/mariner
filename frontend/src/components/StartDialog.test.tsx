@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { StartDialog } from "./StartDialog";
 import { api, type PrintWaits } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
@@ -124,6 +129,54 @@ describe("StartDialog", () => {
     vi.mocked(api.waiting).mockResolvedValue(waitsFor(file.path));
     show();
     expect(await screen.findByText(/^This file is waiting/)).toBeVisible();
+    await canStart();
+  });
+
+  it("starts nothing while the resin is stirred for another print", async () => {
+    const waits = waitsFor("busts/orc.ctb");
+    vi.mocked(api.waiting).mockResolvedValue({
+      ...waits,
+      waiting: { ...waits.waiting!, stir: 5, stirring: true },
+    });
+    show();
+    expect(
+      await screen.findByText(/^The plate is moving already/),
+    ).toBeVisible();
+    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
+    fireEvent.click(yes());
+    expect(api.printerCommand).not.toHaveBeenCalled();
+  });
+
+  it("starts nothing without knowing what comes before the print", async () => {
+    vi.mocked(api.beforePrint).mockRejectedValueOnce(new Error("silent"));
+    show();
+    const again = await screen.findByRole("button", { name: "Try again" });
+    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
+    expect(yes()).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(yes());
+    expect(api.printerCommand).not.toHaveBeenCalled();
+    fireEvent.click(again);
+    await canStart();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("starts nothing either while the browser says it is offline", async () => {
+    vi.mocked(api.beforePrint).mockRejectedValueOnce(new Error("silent"));
+    show();
+    const again = await screen.findByRole("button", { name: "Try again" });
+    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
+    act(() => onlineManager.setOnline(false));
+    try {
+      fireEvent.click(again);
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "Try again" })).toBeNull(),
+      );
+      expect(yes()).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(yes());
+      expect(api.printerCommand).not.toHaveBeenCalled();
+    } finally {
+      act(() => onlineManager.setOnline(true));
+    }
     await canStart();
   });
 

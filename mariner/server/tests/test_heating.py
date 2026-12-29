@@ -463,6 +463,26 @@ class HeatingTest(TestCase):
         self.heating.drips_no_more()
         expect(self._look()).to_equal(["switch/turn_off"])
 
+    def test_put_off_for_a_print_that_is_given_up(self) -> None:
+        def goes_off_in() -> float:
+            return round((self.heating.goes_off()[1] or 0) / 60)
+
+        held = home_assistant.set_up()
+        self.heating.stays_on(90)
+        self.heating.stays_on_no_more()
+        expect(self.heating.goes_off()).to_equal((None, None))
+        self.heating.switch_on(held)
+        for minutes in (90, 100, 95):
+            self.heating.stays_on(minutes)
+        expect(goes_off_in()).to_equal(100)
+        self.heating.stays_on_no_more()
+        expect(goes_off_in()).to_equal(60)
+        # Asked for again meanwhile, it is on for as long as that says.
+        self.heating.stays_on(90)
+        self.heating.switch_on(held)
+        self.heating.stays_on_no_more()
+        expect(goes_off_in()).to_equal(60)
+
     def test_it_goes_off_by_itself_if_nobody_says_that_it_is_over(self) -> None:
         self._drips(minutes=2)
         expect("switch/turn_off" in self._look(4)).to_equal(False)

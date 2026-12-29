@@ -4,7 +4,10 @@ import { remember, remembered } from "@/lib/storage";
 /** For how long the plate can be asked to move. */
 export const MINUTES = [1, 2, 3, 5, 10, 15, 30];
 
-const AT_FIRST: Record<PlateWork, number> = { stir: 3, drip: 10 };
+/** What stirring takes besides its minutes, by the server's own reckoning. */
+export const STIR_BESIDES_SECS = 90;
+
+const AT_FIRST: Record<PlateWork, number> = { stir: 5, drip: 10 };
 
 const minutesKey = (what: PlateWork) => `mariner.plate.${what}.minutes`;
 const hiddenKey = (what: PlateWork) => `mariner.plate.${what}.warned`;

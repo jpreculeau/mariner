@@ -9,6 +9,7 @@ export function FinishAt({
   time,
   warmth,
   pauses,
+  stirs,
   hindered,
   onChange,
 }: {
@@ -20,6 +21,8 @@ export function FinishAt({
   warmth: LaterWarmth | null | undefined;
   /** It is to be paused to see that it holds. */
   pauses: boolean;
+  /** The resin is stirred first, which *lasts* counts. */
+  stirs: boolean;
   /** Something else keeps it from being set for later, and is said. */
   hindered: boolean;
   onChange: (time: string | null) => void;
@@ -80,7 +83,9 @@ export function FinishAt({
                 : starts === false
                   ? t("finish.noTime")
                   : [
-                      t("finish.starts", { time: clock(starts) }),
+                      t(stirs ? "waiting.stirsAt" : "finish.starts", {
+                        time: clock(starts),
+                      }),
                       warmth?.heats && t("finish.heats"),
                       warmth && t("finish.warms"),
                       t("finish.leave"),

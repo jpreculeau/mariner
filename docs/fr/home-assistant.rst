@@ -186,7 +186,9 @@ L'allumer à l'arrivée d'un fichier
 Le chauffage est alors allumé pendant que vous préparez l'imprimante, et éteint si aucune
 impression n'a commencé après un temps que vous fixez : 60 minutes, ou de 5 à 240. Il
 n'est pas allumé si la minuterie ne tourne pas, ni pendant une impression. Chaque fichier
-qui arrive fait repartir ce temps.
+qui arrive fait repartir ce temps. Pendant que la résine est remuée avant une impression
+(voir :ref:`help-stir-first`), le chauffage reste allumé jusqu'à la fin du brassage, et
+quelques minutes de plus.
 
 Ne cochez cette case que si le chauffage peut s'allumer sans danger en l'absence de tout
 le monde : quiconque envoie un fichier à Meepearl l'allume.
@@ -215,7 +217,9 @@ page demande quoi faire :
 
 La page d'accueil montre l'impression en attente, avec **Abandonner** et **Imprimer
 maintenant**. Une seule impression attend à la fois, aussi longtemps que le chauffage peut
-rester allumé pour une impression, et jamais plus d'une heure.
+rester allumé pour une impression, et jamais plus d'une heure, sans compter le temps du
+brassage de la résine s'il est demandé. Depuis Internet, une impression
+qui attend que la résine soit remuée ne peut être qu'abandonnée.
 
 Dès que Meepearl n'est pas sûr, il ne lance pas l'impression, et dit pourquoi sur la page
 d'accueil et dans un message :

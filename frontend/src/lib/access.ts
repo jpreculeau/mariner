@@ -51,6 +51,10 @@ export interface AccessState {
 
 export const AccessContext = createContext<AccessState | null>(null);
 
+/** Whether the page is seen from outside the local network, where known. */
+export const useFromInternet = () =>
+  useContext(AccessContext)?.fromInternet ?? false;
+
 export function useAccess(): AccessState {
   const access = useContext(AccessContext);
   if (!access) throw new Error("useAccess needs an AccessProvider above it");
