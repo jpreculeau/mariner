@@ -15,7 +15,9 @@ Meepearl keeps its things in three places:
 * ``/etc/mariner``: its settings, in ``config.toml`` and in the files of
   ``config.d``.
 * ``/var/lib/mariner``: the password, the one-time code, the access keys and the
-  settings you changed from the page (see :ref:`Where this is kept`). Nobody
+  settings you changed from the page (see :ref:`Where this is kept`).
+  It also holds the history of prints with its timelapse videos, the counts of
+  what wears, your resins and the printer models you added. Nobody
   but Meepearl's account can read it, so the copy below is as secret as your
   password is.
 * The files you print, in ``/mnt/usb_share``, which is the ``files_directory``
@@ -204,10 +206,16 @@ What stays after a purge
      - What it is
    * - ``/var/lib/mariner``
      - The password, the one-time code, the access keys and the settings
-       changed from the page. A later installation finds the password there,
+       changed from the page. It
+       also holds the history of prints with its timelapse videos, the counts of what
+       wears, your resins and the printer models you added. A later installation finds the password there,
        and the script does not ask for another.
    * - ``/var/cache/mariner``
      - What Meepearl can make again.
+   * - ``/var/lib/mariner3d-update``
+     - Only when Meepearl was updated from its page: the package of the version in
+       place, kept to put it back if a later update fails. ``sudo rm -r
+       /var/lib/mariner3d-update`` removes it.
    * - ``/etc/mariner/config.d/``
      - Only when you wrote settings files of your own there. ``dpkg`` says that
        the folder is not empty, and leaves it with them.
@@ -218,7 +226,9 @@ What stays after a purge
 
 The lines the script added to the boot files, the copies it made of those
 files (named ``<file>.mariner.bak``), and the account ``mariner`` stay too. The
-package never removes the account: a later installation uses it again.
+package never removes the account: a later installation uses it again. The program
+``lego``, if the script installed it for the certificate, stays as well: ``sudo apt
+remove lego`` removes it.
 
 Taking away by hand what the script added
 -----------------------------------------
@@ -299,7 +309,10 @@ What Meepearl kept
 .. warning::
    ``/var/lib/mariner`` holds your password, your one-time code and your access
    keys. Deleting it deletes them, and the next installation starts with no
-   password. ``/var/cache/mariner`` holds only what Meepearl can make again.
+   password.
+   This also deletes the settings changed from the page, the history of
+   prints with its timelapse videos, the counts of what wears, your resins and the
+   printer models you added. ``/var/cache/mariner`` holds only what Meepearl can make again.
 
 .. code-block:: console
 
@@ -319,13 +332,24 @@ settings through it:
    $ docker stop mariner
    $ docker rm mariner
 
-To remove Meepearl and stop there, type these three commands and do not run it
-again. The volume stays.
+An image you made from the sources is made again instead of pulled.
+In the folder that holds ``meepearl``, type these commands in place of ``docker pull``:
+
+.. code-block:: console
+
+   $ git -C meepearl pull
+   $ docker build -t meepearl meepearl
+
+To remove Meepearl and stop there, type only ``docker stop mariner`` and
+``docker rm mariner``, and do not run it again. The volume stays.
 
 .. warning::
    Removing the volume deletes the password, the one-time code and the access
    keys. A new container then asks whoever opens the page first to choose a
    password.
+   This also deletes the settings changed from the page, the history of
+   prints with its timelapse videos, the counts of what wears, your resins and the
+   printer models you added.
 
 .. code-block:: console
 

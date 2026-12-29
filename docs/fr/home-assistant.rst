@@ -16,9 +16,14 @@ configurez pas : Meepearl n'envoie rien avant.
 Ce qui vous est annoncé
 -----------------------
 
-Un message n'est envoyé que s'il y a quelque chose à faire :
+Un message est envoyé quand il y a quelque chose à faire, et quand une impression qui
+attendait commence :
 
 - une impression est terminée, et peut être retirée du plateau ;
+- une impression programmée, ou qui attendait la bonne température ou que la résine soit
+  remuée, a commencé ;
+- une impression qui attendait, ou dont le fichier était d'abord envoyé à l'imprimante,
+  n'a pas été lancée ;
 - une impression s'est arrêtée avant la fin, autrement que depuis la page de Meepearl
   ou un trancheur ;
 - une impression a été mise en pause pour que vous vérifiiez qu'elle tient sur le
@@ -221,8 +226,8 @@ rester allumé pour une impression, et jamais plus d'une heure, sans compter le 
 brassage de la résine s'il est demandé. Depuis Internet, une impression
 qui attend que la résine soit remuée ne peut être qu'abandonnée.
 
-Dès que Meepearl n'est pas sûr, il ne lance pas l'impression, et dit pourquoi sur la page
-d'accueil et dans un message :
+Dès que Meepearl n'est pas sûr, il ne lance pas l'impression. Un message vous le dit, et
+la page d'accueil dit pourquoi :
 
 - il a fait trop chaud, ou la température n'a pas été atteinte ou tenue à temps ;
 - le capteur, l'imprimante ou le chauffage n'a pas répondu, trois fois de suite ;
@@ -420,7 +425,7 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
    * - ``print_started``
      - Une impression a commencé, d'où qu'elle ait été lancée.
    * - ``print_launched``
-     - Une impression programmée, ou qui attendait la bonne température, a été lancée par Meepearl.
+     - Une impression programmée, ou qui attendait la bonne température ou que la résine soit remuée, a été lancée par Meepearl.
    * - ``print_not_launched``
      - Une impression qui attendait, ou dont le fichier était d'abord envoyé à l'imprimante, n'a pas été lancée. La page d'accueil dit pourquoi.
    * - ``print_finished``

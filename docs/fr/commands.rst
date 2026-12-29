@@ -30,8 +30,9 @@ Les commandes
    * - ``mariner``
      - Démarre Meepearl et reste en marche. C'est ce que fait le service : le
        service du paquet lance ``/usr/bin/mariner`` sous le compte nommé
-       ``mariner``, et le relance quand il s'arrête. Vous le lancez rarement
-       vous-même.
+       ``mariner``, et le relance quand il s'arrête, sauf si un port dont il a
+       besoin est déjà pris ou n'est pas permis : il reste alors arrêté (voir
+       :doc:`troubleshooting`). Vous le lancez rarement vous-même.
    * - ``mariner set-password``
      - Choisit le mot de passe de Meepearl, tapé dans ce terminal. Voir :ref:`Choisir le mot de passe`.
    * - ``mariner reset-password``
@@ -160,6 +161,9 @@ supprimé, un dossier a été laissé tel quel parce qu'il appartient à un autr
 compte ou qu'on y accède par un lien, ou, pour ``check-internet``, il reste
 quelque chose à faire. Un mot qui n'est pas une commande affiche la liste des
 commandes et se termine par le code 2.
+
+``mariner`` seul, qui démarre Meepearl, se termine par le code 75 quand un port
+dont il a besoin est déjà pris ou n'est pas permis.
 
 Le script ``mariner3d-setup-pi``
 --------------------------------
@@ -317,8 +321,10 @@ Codes de sortie du script
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Code 0 quand le travail est fait, et pour ``--help``. Code 1 quand une ligne est
-refusée, quand le script n'est pas lancé en root, ou quand une partie s'arrête
-avant de rien modifier, avec la raison dite. ``--check`` se termine avec le code
+refusée, quand le script n'est pas lancé en root, ou quand une partie ne
+peut pas être menée à bien, avec la raison dite. Quand une commande que le script
+lance échoue, comme ``apt-get``, le code peut être celui de cette commande. Code 130
+quand il est interrompu pendant l'obtention du certificat. ``--check`` se termine avec le code
 de ``mariner check-internet`` : 0 quand il ne reste rien à faire, 1 quand il
 reste quelque chose.
 

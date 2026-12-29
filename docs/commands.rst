@@ -30,7 +30,9 @@ The commands
    * - ``mariner``
      - Starts Meepearl and keeps running. This is what the service does: the
        package's service runs ``/usr/bin/mariner`` under the account named
-       ``mariner``, and restarts it when it stops. You rarely run it yourself.
+       ``mariner``, and restarts it when it stops, unless a port it needs is in
+       use or not allowed: it is then left stopped (see :doc:`troubleshooting`).
+       You rarely run it yourself.
    * - ``mariner set-password``
      - Chooses Meepearl's password, typed at this terminal. See
        :ref:`Choosing the password`.
@@ -151,6 +153,9 @@ file could not be removed, a folder was left alone because it belongs to
 another account or is reached through a link, or, for ``check-internet``,
 something is left to do. A word that is not a command prints the list of
 commands and ends with status 2.
+
+``mariner`` alone, which starts Meepearl, ends with status 75 when a port it
+needs is in use or not allowed.
 
 The ``mariner3d-setup-pi`` script
 ---------------------------------
@@ -296,8 +301,10 @@ Exit statuses of the script
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Status 0 when the work is done, and for ``--help``. Status 1 when a line is
-refused, when the script is not run as root, or when a part stops before
-changing anything, with the reason said. ``--check`` ends with the status of
+refused, when the script is not run as root, or when a part cannot be
+finished, with the reason said. When a command that the script runs fails, such
+as ``apt-get``, the status can be the one of that command. Status 130 when it is
+interrupted while the certificate is being made. ``--check`` ends with the status of
 ``mariner check-internet``: 0 when nothing is left to do, 1 when something is.
 
 For the same subjects in the context of the whole installation, see

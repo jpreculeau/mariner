@@ -59,6 +59,11 @@ Ce qui est réservé au réseau local
 - **L'ajout et le retrait des caméras** (``/api/cameras/settings``), même une fois
   connecté : Meepearl interroge ensuite les adresses qu'on lui a données. Leurs images
   sont montrées à qui est connecté, depuis Internet aussi (voir :doc:`cameras`).
+- **La mise à jour de Meepearl** depuis sa page, même une fois connecté. Cette demande-là
+  reçoit le code ``update_local_only``, et le journal n'en dit rien (voir :ref:`Mettre à jour
+  depuis la page`).
+- **La façon dont Meepearl joint l'imprimante**, même une fois connecté : depuis Internet,
+  elle n'est ni montrée ni modifiable, et le journal n'en dit rien (voir :doc:`screens`).
 
 Depuis une adresse qui n'est pas locale, ces demandes reçoivent pour réponse
 ``403`` avec le code ``local_network_only`` (pour un fichier, avant que la
@@ -68,8 +73,9 @@ même réponse que sur le réseau local.
 
 Sur une installation faite avec le paquet ``.deb`` ou ``.rpm``, les boutons
 « Éteindre » et « Redémarrer » s'appuient sur ``polkit``, qui donne au compte
-sous lequel Meepearl tourne le droit d'arrêter et de redémarrer le Raspberry Pi,
-et rien d'autre. Il est installé avec le paquet (le paquet de Meepearl recommande
+sous lequel Meepearl tourne le droit d'arrêter et de redémarrer le Raspberry Pi. Avec
+le ``.deb``, il lui donne aussi le droit de lancer la mise à jour de Meepearl (voir
+:ref:`Mettre à jour depuis la page`), et rien d'autre. Il est installé avec le paquet (le paquet de Meepearl recommande
 ``polkitd``, au sens d'apt : il est installé avec lui, sauf si l'installation des
 paquets recommandés a été désactivée). Là où il
 manque, ou quand le Raspberry Pi n'accepte pas la commande, la page dit

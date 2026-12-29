@@ -28,7 +28,9 @@ Avant de commencer
   l'imprimante.
 * Les ports 3000 (découverte) et 3030 (commandes et envois) sont libres. Le
   protocole les fixe. Si l'un des deux est pris, Meepearl écrit une erreur dans
-  son journal au démarrage et continue de servir l'interface web sans SDCP.
+  son journal au démarrage et continue de servir l'interface web. Si c'est le 3030, il
+  n'y a pas de SDCP du tout ; si c'est le 3000, SDCP est servi, mais les clients ne
+  trouvent pas l'imprimante tout seuls.
 
 Les clients affichent l'imprimante sous le nom que Meepearl annonce, qui est par
 défaut le nom d'affichage de l'imprimante. La marque, le modèle, la résolution
@@ -56,7 +58,7 @@ chaque client affiche les bonnes valeurs. Sans la page, fixez-les une fois dans
    resolution = "4098x2560"
    xyz_size = "143.43x89.6x175"
 
-Voir :ref:`Impression en réseau` pour la liste complète des réglages SDCP.
+Voir :doc:`configuration` pour la liste complète des réglages SDCP.
 
 
 Lychee Slicer
@@ -174,8 +176,10 @@ même liaison série que celle de l'interface web.
    :alt: ChituManager montrant l'avancement de l'impression, le nombre de couches et les commandes
    :align: center
 
-Pendant une impression, l'imprimante répond **Busy** (occupée) à tout client qui
-essaie d'envoyer un autre fichier.
+Pendant une impression, ChiTuBox montre l'imprimante comme **Busy** (occupée).
+Meepearl, lui, accepte toujours un nouveau fichier envoyé par un client. Il refuse
+seulement de remplacer le fichier en cours d'impression, ou tout fichier déjà présent
+quand il ne peut pas savoir lequel est imprimé.
 
 .. figure:: ../_static/sdcp/chitubox-printer-busy.png
    :alt: La fenêtre Network Sending, avec l'imprimante occupée

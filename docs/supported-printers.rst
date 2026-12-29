@@ -19,6 +19,8 @@ community:
 - Peopoly Phenom L
 - EPAX E10/X10
 
+Meepearl itself is developed on an Elegoo Saturn S, wired to a Raspberry Pi.
+
 More printers probably work with Meepearl without any changes to the software.
 Let us know if you succeed on using Meepearl with any other printers!
 

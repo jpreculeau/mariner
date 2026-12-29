@@ -35,11 +35,19 @@ What the warning means is that the browser cannot tell *this* printer from
 a computer that would pretend to be it. To have it check, and never warn
 again, give it Meepearl's certificate to trust:
 
-1. Copy the certificate off the Pi. It holds nothing secret:
+1. Copy the certificate off the Pi. It holds nothing secret. This command, typed on
+   the Pi, makes the file ``mariner.pem`` there:
 
    .. code-block:: console
 
       $ sudo cat /var/lib/mariner/https-certificate.pem > mariner.pem
+
+   Then copy that file to your computer, with this command typed in a terminal on
+   your computer:
+
+   .. code-block:: console
+
+      $ scp <account>@<name>.local:mariner.pem .
 
 2. Add ``mariner.pem`` to the certificates your computer trusts ("install a
    certificate" in the settings of the system or of the browser), for

@@ -49,6 +49,17 @@ Raspberry Pi OS releases are.
 Where to take it
 ----------------
 
+.. note::
+   No version of Meepearl is published yet: the releases page has no file, and
+   neither the ``.rpm`` nor the Docker image can be downloaded. Until then, take the
+   ``.deb`` of a run, as `A version that is not published yet`_ says (``arm64`` or
+   ``amd64`` only: there is none for ``armhf``), or make the Docker image
+   from the sources: ``git clone
+   https://github.com/jpreculeau/meepearl.git``, then ``docker build -t meepearl
+   meepearl``, and put ``meepearl`` in place of ``ghcr.io/jpreculeau/meepearl`` in
+   the ``docker run`` commands below. Leave out ``docker pull``: the image is already on
+   your computer.
+
 From the releases page
 ~~~~~~~~~~~~~~~~~~~~~~
 
@@ -158,6 +169,10 @@ page again.
 Checking the file first
 -----------------------
 
+This is for the files of a published version. A package taken from a run of ``Build
+.deb on demand`` has neither list nor attestation, and the project has no key in
+``dist/update-keys`` yet: one comes with the first version.
+
 You need not, but you can make sure that a file is the one this project made.
 The releases page also has ``mariner3d-update.txt``, the list of the ``.deb``
 files with their fingerprints, and its signature, ``mariner3d-update.txt.sig``.
@@ -173,7 +188,7 @@ of `dist/update-keys
 
 The first command says ``Signature Verified Successfully``, and the fingerprint
 the second gives is in the list, on the line of your Debian release and
-architecture. For any file, the ``.rpm`` too, GitHub's own command tells
+architecture. For any file of a release, the ``.rpm`` too, GitHub's own command tells
 whether it was built by this project's workflow: ``gh attestation verify <file>
 --repo jpreculeau/meepearl``.
 
@@ -193,8 +208,9 @@ Coming from the original package
 If you had the original package, installed from its own repository, install
 this one over it as above: your settings in ``/etc/mariner`` stay (if apt asks
 what to do with ``config.toml``, press Enter to keep yours). Meepearl keeps
-running, and keeps its password, once this one is installed over it. Once this
-one is installed, remove that repository's keyring, so that a later
+running once this one is installed over it. The original had no password: choose
+one at once, with ``sudo mariner set-password``. Until then, it is for whoever opens
+the page from your network to choose it. Then remove that repository's keyring, so that a later
 ``apt upgrade`` does not bring the original package back:
 
 .. code-block:: console

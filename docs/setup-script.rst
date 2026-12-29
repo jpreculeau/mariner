@@ -9,11 +9,15 @@ does all of it; the end of the page gives the same steps by hand.
 Before you run it
 -----------------
 
-* The package is installed (:doc:`install`). Without it the script says to
-  install it first, and changes nothing.
+* The package is installed (:doc:`install`). The script comes with it: if the
+  terminal answers ``command not found``, the package is not installed.
 * The board runs Raspberry Pi OS or Armbian. On any other system the script
-  stops and says the platform is not supported; ``--force`` makes it go on as
-  for a Raspberry Pi, at your own risk.
+  stops at its first part, the drive and the serial port, and says the platform is
+  not supported; ``--force`` makes it go on as for a Raspberry Pi, at your own risk,
+  and it stops again if there is no ``config.txt`` in the boot folder. On an ordinary
+  computer, or with the ``.rpm``, make the folder of the files, ``sudo install -d -o
+  mariner -g mariner /mnt/usb_share``, then type ``sudo mariner3d-setup-pi --only
+  password``: the script asks for the password and starts Meepearl.
 * You have a password in mind: at least 14 characters, not shown as you type.
   The script asks for it. A few words make a good one.
 * You are in a terminal. The password is typed at a terminal, and an ``ssh``

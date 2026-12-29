@@ -690,6 +690,8 @@ Other
        Asking a robot for something is answered on the local network alone, not from the Internet.
 
        The setting up of cameras is answered on the local network alone, not from the Internet.
+
+       The way to the printer is answered on the local network alone, not from the Internet.
      - ``local_network_only``
      - Do it from a computer on the local network. See :ref:`What is local`.
 

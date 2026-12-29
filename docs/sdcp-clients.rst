@@ -25,7 +25,8 @@ Before you start
   separate VLANs will hide the printer.
 * Ports 3000 (discovery) and 3030 (control and uploads) are free. They are
   fixed by the protocol. If either is taken, Meepearl logs an error at startup
-  and carries on serving the web interface without SDCP.
+  and carries on serving the web interface. If it is 3030, there is no SDCP at all; if
+  it is 3000, SDCP is served, but clients do not find the printer by themselves.
 
 Clients show the printer under the name Meepearl reports, which defaults to the
 printer's display name. Brand, model, resolution and build volume come from
@@ -50,7 +51,7 @@ client shows the right thing. Without the page, set the values once in ``config.
    resolution = "4098x2560"
    xyz_size = "143.43x89.6x175"
 
-See :ref:`Network Printing` for the full list of SDCP settings.
+See :doc:`configuration` for the full list of SDCP settings.
 
 
 Lychee Slicer
@@ -158,8 +159,9 @@ stop. All of it comes from the same serial link the web interface uses.
    :alt: ChituManager showing print progress, layer count and controls
    :align: center
 
-While a print is running, the printer reports **Busy** to any client that tries
-to send another file.
+While a print is running, ChiTuBox shows the printer as **Busy**. Meepearl itself
+still takes a new file that a client sends. It refuses only to replace the file being
+printed, or any file already there when it cannot tell which one is being printed.
 
 .. figure:: /_static/sdcp/chitubox-printer-busy.png
    :alt: The Network Sending dialog showing the printer as busy

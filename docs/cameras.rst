@@ -72,7 +72,9 @@ sold for it, not the one that comes with most camera modules.
 
 #. In **Settings**, **Equipment**, **Cameras**, choose **On the ribbon connector of the
    Raspberry Pi**, give the camera a name, and add it. The number is 0 unless
-   several cameras are plugged in: it is the one the command above shows.
+   several cameras are plugged in: it is the one the command above shows. If it is mounted
+   upside down, tick **The camera is upside down**: its picture is then turned the right way
+   up.
 
 The package lets Meepearl's account use the camera. On an installation made by
 hand, add that account to the group ``video`` and restart Meepearl.

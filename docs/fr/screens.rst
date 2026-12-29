@@ -248,6 +248,11 @@ La page affiche **Impression lancée**. Pendant une impression, ou quand l'impri
 répond pas, la question le dit et ne lance rien. Si l'imprimante ne peut pas démarrer pour
 une autre raison, la question reste ouverte et la page dit pourquoi.
 
+Une imprimante à laquelle Meepearl envoie le fichier par le réseau doit d'abord le recevoir :
+la page affiche alors **Envoi du fichier à l'imprimante** à la place, et la page d'accueil montre
+la part déjà envoyée. L'impression commence quand le fichier est entièrement arrivé.
+**Abandonner** met fin à l'envoi, et l'impression n'est pas lancée.
+
 .. _help-stir-first:
 
 Remuer la résine avant une impression

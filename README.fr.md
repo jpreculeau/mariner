@@ -127,7 +127,11 @@ vous conduit de ce qu'il faut acheter jusqu'à la première
 impression : le Raspberry Pi et les câbles, le branchement, la carte microSD, le
 paquet, le disque USB et le port série, puis la première visite.
 
-Téléchargez le paquet de votre système sur la
+Aucune version de Meepearl n'est encore publiée. D'ici la première, prenez le `.deb`
+d'une exécution, ou fabriquez l'image Docker depuis les sources : la page
+[Installer Meepearl](https://jpreculeau.github.io/meepearl/fr/install.html) dit comment.
+
+Quand il y en aura une, téléchargez le paquet de votre système sur la
 [page des versions](https://github.com/jpreculeau/meepearl/releases) de ce fork,
 puis installez-le depuis le fichier.
 

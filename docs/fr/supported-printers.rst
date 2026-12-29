@@ -19,6 +19,8 @@ Meepearl :
 - Peopoly Phenom L
 - EPAX E10/X10
 
+Meepearl lui-même est développé sur une Elegoo Saturn S, reliée à un Raspberry Pi.
+
 D'autres imprimantes fonctionnent probablement avec Meepearl, sans aucune
 modification du logiciel. Dites-nous si vous réussissez à utiliser Meepearl avec
 une autre imprimante !

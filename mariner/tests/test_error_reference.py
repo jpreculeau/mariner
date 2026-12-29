@@ -279,6 +279,18 @@ def server_answers() -> Dict[str, Set[str]]:
                     and isinstance(args[0], ast.Constant)
                 ):
                     add(cast(ast.Constant, args[0]).value, module.words(args[1]))
+                if name == "local_only" and isinstance(node.func, ast.Attribute):
+                    # Asked by another module, in the words of provenance.py.
+                    told = modules["provenance.py"].functions["local_only"]
+                    for inside in ast.walk(told):
+                        if isinstance(inside, ast.JoinedStr):
+                            sentence = "".join(
+                                module.words(
+                                    part if isinstance(part, ast.Constant) else args[0]
+                                )[0]
+                                for part in inside.values
+                            )
+                            add("local_network_only", [sentence])
             if isinstance(node, ast.Dict):
                 keys = {
                     key.value: value

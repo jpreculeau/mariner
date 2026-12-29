@@ -54,7 +54,7 @@ Where Meepearl is run by hand, and not as a service, it reads the first of
 the home of the account it runs as, and ``/etc/mariner/config.toml``. The
 files of ``config.d`` are read only after ``/etc/mariner/config.toml``. The
 commands such as ``sudo mariner set-password`` act for the service: they read
-``/etc/mariner/config.toml`` and no other.
+``/etc/mariner/config.toml``, then the files of ``config.d``, and no other.
 
 A file that is not right
 ------------------------
@@ -293,7 +293,7 @@ The interface UVtools sends files and commands to. It is not behind Meepearl's p
      - What it does
    * - ``[uvtools] enabled``
      - ``true``
-     - Whether the routes UVtools uses are served, on the port of the page. Only ``true`` switches it on; anything else is off, and the log says so. The page's own settings come first, and a change made there waits for a restart.
+     - Whether the routes UVtools uses are served, on the port under ``[http]``, also when the page is served over HTTPS on another. Only ``true`` switches it on; anything else is off, and the log says so. The page's own settings come first, and a change made there waits for a restart.
 
 The [sdcp] section
 ~~~~~~~~~~~~~~~~~~
@@ -350,7 +350,7 @@ Where the model of the printer is chosen in the page's settings (see :doc:`scree
      - Whether Meepearl keeps the history of prints, which it shows to clients as past tasks and on the page, under History and as the last print. The history is kept, and fed by Meepearl's own look at the printer, even with ``[sdcp] enabled = false``. Write ``false`` to keep none: Meepearl then no longer knows, once it has restarted, that a printer which does not answer was printing, and does not say so before the computer is shut down.
    * - ``[sdcp] history_limit``
      - ``50``
-     - How many of the most recent prints the history keeps, as a whole number: those the page lists and adds up.
+     - How many of the most recent prints the history keeps, as a whole number: those the page lists and adds up. Anything but a whole number from 1 is passed over, 50 is used, and the log says so.
    * - ``[sdcp] history_path``
      - not set: kept in the state folder
      - The file the history is kept in, where you want it elsewhere. Left out, it is kept with what Meepearl keeps from one start to the next (see ``[state] directory``).

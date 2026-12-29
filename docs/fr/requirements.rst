@@ -15,6 +15,12 @@ Meepearl commande les imprimantes 3D à résine (MSLA) dont la carte contrôleur
 plupart des imprimantes de ce type devraient fonctionner. La :doc:`liste des imprimantes testées <supported-printers>`
 montre celles dont le fonctionnement est confirmé.
 
+Meepearl sait aussi parler à certaines imprimantes qui ont leur propre connexion au
+réseau, ce qui n'a pas encore été essayé sur une vraie imprimante : voir
+:ref:`Imprimantes jointes par le réseau`. Pour celles-là, il n'y a rien à câbler : ni
+câble USB, ni liaison série, ni USB OTG, ni disque montré à l'imprimante. N'importe
+quel ordinateur du même réseau qui peut faire tourner le paquet ou Docker convient.
+
 Le Raspberry Pi
 ---------------
 

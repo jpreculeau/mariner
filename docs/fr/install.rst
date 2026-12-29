@@ -51,6 +51,17 @@ Les versions d'Ubuntu n'ont pas de paquet à elles. Utilisez Docker (voir
 Où le prendre
 -------------
 
+.. note::
+   Aucune version de Meepearl n'est encore publiée : la page des versions n'a aucun
+   fichier, et ni le ``.rpm`` ni l'image Docker ne peuvent être téléchargés. D'ici là,
+   prenez le ``.deb`` d'une exécution, comme le dit `Une version pas encore
+   publiée`_ (``arm64`` ou ``amd64`` seulement : il n'y en a pas pour ``armhf``),
+   ou fabriquez l'image Docker depuis les sources : ``git clone
+   https://github.com/jpreculeau/meepearl.git``, puis ``docker build -t meepearl
+   meepearl``, et mettez ``meepearl`` à la place de ``ghcr.io/jpreculeau/meepearl``
+   dans les commandes ``docker run`` ci-dessous. Ne tapez pas ``docker pull`` : l'image
+   est déjà sur votre ordinateur.
+
 Depuis la page des versions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -170,6 +181,10 @@ vous êtes. Préparez de nouveau la carte microSD avec un autre nom de compte
 Vérifier d'abord le fichier
 ---------------------------
 
+Ceci vaut pour les fichiers d'une version publiée. Un paquet pris dans une exécution
+de ``Build .deb on demand`` n'a ni liste ni attestation, et le projet n'a pas encore
+de clé dans ``dist/update-keys`` : elle viendra avec la première version.
+
 Ce n'est pas obligatoire, mais vous pouvez vous assurer qu'un fichier est bien celui
 que ce projet a fabriqué. La page des versions propose aussi
 ``mariner3d-update.txt``, la liste des fichiers ``.deb`` avec leurs empreintes, et sa
@@ -185,7 +200,8 @@ une clé du projet (un fichier ``.pem`` de `dist/update-keys
 
 La première commande dit ``Signature Verified Successfully`` (signature vérifiée), et
 l'empreinte que donne la deuxième est dans la liste, sur la ligne de votre version de
-Debian et de votre architecture. Pour n'importe quel fichier, le ``.rpm`` compris, la
+Debian et de votre architecture. Pour n'importe quel fichier d'une version publiée, le
+``.rpm`` compris, la
 commande de GitHub dit s'il a été fabriqué par le workflow de ce projet : ``gh
 attestation verify <file> --repo jpreculeau/meepearl``.
 
@@ -207,7 +223,9 @@ Si vous aviez le paquet d'origine, installé depuis son propre dépôt, installe
 celui-ci par-dessus comme ci-dessus : vos réglages dans ``/etc/mariner``
 restent (si apt demande quoi faire de ``config.toml``, appuyez sur Entrée pour
 garder le vôtre). Une fois ce paquet-ci installé par-dessus, Meepearl continue de
-tourner et garde son mot de passe. Supprimez ensuite le trousseau de clés de
+tourner. Le paquet d'origine n'avait pas de mot de passe : choisissez-en un
+aussitôt, avec ``sudo mariner set-password``. D'ici là, la première personne qui
+ouvre la page depuis votre réseau le choisit. Supprimez ensuite le trousseau de clés de
 l'ancien dépôt, pour qu'un ``apt upgrade`` ultérieur ne ramène pas le paquet
 d'origine :
 
