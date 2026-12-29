@@ -1102,12 +1102,12 @@ export const en = {
   "files.newFolder.creating": "Creating…",
   "files.newFolder.created": "Folder created",
 
-  // Test pieces
-  "testPieces.open": "Test pieces",
-  "testPieces.heading": "Test pieces",
+  // Calibration: objects to print. The same word in English and in French.
+  "testPieces.open": "Calibration",
+  "testPieces.heading": "Calibration",
   "testPieces.back": "Files",
   "testPieces.intro":
-    "Print one with a resin you have not used before, or when prints fail: it shows whether the exposure is right.",
+    "Objects to print with a resin you have not used before, or when prints fail: they show whether the exposure is right.",
   "testPieces.rook": "The Meepearl rook",
   "testPieces.rook.what":
     "A chess piece with openings, thin parts and a staircase inside. It shows at a glance what the printer and the resin can do together.",

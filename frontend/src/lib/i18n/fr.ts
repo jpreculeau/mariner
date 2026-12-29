@@ -1139,12 +1139,12 @@ export const fr: Record<TextKey, string> = {
   "files.newFolder.creating": "Création…",
   "files.newFolder.created": "Dossier créé",
 
-  // Pièces de test
-  "testPieces.open": "Pièces de test",
-  "testPieces.heading": "Pièces de test",
+  // Calibration : des objets à imprimer. Le même mot en anglais et en français.
+  "testPieces.open": "Calibration",
+  "testPieces.heading": "Calibration",
   "testPieces.back": "Fichiers",
   "testPieces.intro":
-    "Imprimez-en une avec une résine que vous n'avez jamais utilisée, ou quand des impressions échouent\u00a0: elle montre si l'exposition est bonne.",
+    "Des objets à imprimer avec une résine que vous n'avez jamais utilisée, ou quand des impressions échouent\u00a0: ils montrent si l'exposition est bonne.",
   "testPieces.rook": "La tour Meepearl",
   "testPieces.rook.what":
     "Une pièce d'échecs ajourée, avec des parties fines et un escalier à l'intérieur. Elle montre d'un coup d'œil ce que l'imprimante et la résine savent faire ensemble.",
@@ -1169,7 +1169,7 @@ export const fr: Record<TextKey, string> = {
     "Envoyez le fichier tranché à Meepearl, puis imprimez-le comme n'importe quel autre.",
   "testPieces.others": "Pour régler l'exposition",
   "testPieces.others.what":
-    "De la plus rapide à la plus complète. Chacune se télécharge sur le site de son auteur, qui explique comment la lire.",
+    "D'autres pièces, de la plus rapide à la plus complète. Chacune se télécharge sur le site de son auteur, qui explique comment la lire.",
   "testPieces.checks.matrix":
     "L'exposition, à l'œil\u00a0: des motifs qui se bouchent ou qui manquent. Rapide à imprimer.",
   "testPieces.checks.xpFinder":
