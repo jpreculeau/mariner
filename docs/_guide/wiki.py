@@ -87,6 +87,16 @@ class Tree:
         self.reading = page
         text = (self.folder / f"{page}.html").read_text()
         text = text.partition("<main")[2].partition(">")[2].partition("</main>")[0]
+        # A title leads nowhere, a picture has the width GitHub keeps, and the
+        # words of a table are before it.
+        text = re.sub(r'<a [^>]*role="doc-backlink">(.*?)</a>', r"\1", text, flags=re.S)
+        text = re.sub(r'style="width: (\d+)px;"', r'width="\1"', text)
+        text = re.sub(
+            r"<table[^>]*>\s*<caption><span[^>]*>(.*?)</span></caption>",
+            r"<p><strong>\1</strong></p>\n<table>",
+            text,
+            flags=re.S,
+        )
         # As pandoc knows them: a link without a class, the language of a block
         # of code, and a note.
         text = re.sub(r'<a class="[^"]*"', "<a", text)
