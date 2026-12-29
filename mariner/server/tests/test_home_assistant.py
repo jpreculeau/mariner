@@ -19,7 +19,6 @@ from mariner.server.home_assistant import Event
 from mariner.server.tests.home_assistant import TOKEN, HomeAssistant
 from mariner.tests.logs import expect_warnings, messages
 
-
 BOTH = {
     "heater": "switch.heater",
     "heater_timer": "timer.heater",

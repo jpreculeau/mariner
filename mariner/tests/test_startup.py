@@ -12,7 +12,6 @@ from pyexpect import expect
 from mariner import server
 from mariner.tests.logs import expect_warnings
 
-
 # The check of the ports as written, before the set-up of the tests below
 # stands in for it.
 _PORTS_CHECKED: Optional[object] = getattr(server, "_check_ports_are_free", None)

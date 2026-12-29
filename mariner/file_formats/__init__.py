@@ -8,7 +8,6 @@ import png
 
 from mariner.file_formats.reading import MalformedFile
 
-
 _INFORMATIVE = ("volume_ml", "weight_g", "exposure_secs", "bottom_exposure_secs")
 
 

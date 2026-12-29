@@ -30,7 +30,6 @@ from mariner.file_formats.reading import MalformedFile
 from mariner.file_formats.utils import get_file_format
 from mariner.server.app import app
 
-
 logger: logging.Logger = logging.getLogger(__name__)
 
 cache = Cache(app)

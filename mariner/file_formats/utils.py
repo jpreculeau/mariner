@@ -29,7 +29,7 @@ class UnsupportedFileFormat(ValueError):
 
 
 def get_file_extension(filename: str) -> str:
-    (_, extension) = os.path.splitext(filename)
+    _, extension = os.path.splitext(filename)
     return extension.lower()
 
 

@@ -318,7 +318,7 @@ class _Channel(HTTPChannel):
         if self._gone or self.total_outbufs_len <= self.adj.outbuf_high_watermark:
             return
         with self.outbuf_lock:
-            (_, exception) = self._flush_exception(self._flush_some, do_close=False)
+            _, exception = self._flush_exception(self._flush_some, do_close=False)
             left = self._left_to_take()
             since = time.monotonic()
             patience = load.stalled_after(self._address())
