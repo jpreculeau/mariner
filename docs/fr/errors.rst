@@ -337,6 +337,26 @@ L'impression et l'imprimante
      - ``print_just_started``
      - Réessayez une demi-minute plus tard. Voir :doc:`troubleshooting`.
 
+   * - Le plateau ne se commande d'ici que sur une imprimante reliée par son câble.
+     - ``plate_by_cable_only``
+     - Faites bouger le plateau depuis l'écran de l'imprimante. Voir :ref:`help-plate`.
+
+   * - Le plateau bouge déjà. Attendez la fin, ou arrêtez-le.
+     - ``plate_moving``
+     - Attendez la fin, ou appuyez sur **Arrêter le plateau** sur la page d'accueil. Voir :ref:`help-plate`.
+
+   * - La résine se remue avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.
+     - ``plate_not_empty``
+     - Retirez la dernière impression, puis redemandez. Un script le dit avec ``plate_empty``. Voir :ref:`help-plate`.
+
+   * - L'imprimante ne se dit pas au repos : le plateau n'a pas bougé. Vérifiez qu'elle est allumée et au repos, et réessayez dans un instant.
+     - ``plate_not_ready``
+     - Vérifiez l'imprimante, puis redemandez. Voir :ref:`help-plate`.
+
+   * - Le plateau ne bouge plus.
+     - ``plate_over``
+     - Rien : il s'était déjà arrêté. Voir :ref:`help-plate`.
+
    * - Une autre impression attend déjà d'être lancée. Abandonnez-la d'abord, sur la page d'accueil.
      - ``already_waiting``
      - Abandonnez la première sur la page d'accueil, ou laissez-la être imprimée. Voir :doc:`home-assistant`.
@@ -428,6 +448,10 @@ L'impression et l'imprimante
    * - Une impression attend de commencer. Mettez Meepearl à jour quand elle sera finie, ou abandonnez-la, sur la page d'accueil.
      - ``update_print_waiting``
      - Attendez, ou abandonnez l'impression en attente sur la page d'accueil. Voir :ref:`Mettre à jour depuis la page`.
+
+   * - Le plateau bouge. Mettez Meepearl à jour quand ce sera fini, ou arrêtez-le, sur la page d'accueil.
+     - ``update_plate_moving``
+     - Attendez, ou appuyez sur **Arrêter le plateau** sur la page d'accueil. Voir :ref:`Mettre à jour depuis la page`.
 
    * - Le chauffage est allumé. Éteignez-le, puis mettez Meepearl à jour.
      - ``update_heater_on``

@@ -38,6 +38,7 @@ from mariner.server import (
     origin,
     printer_models,
     profiles,
+    plate,
     refusals,
     resins,
     sessions,
@@ -70,6 +71,7 @@ flask_app.register_blueprint(profiles.profiles_api)
 flask_app.register_blueprint(printer_models.printer_models_api)
 flask_app.register_blueprint(resins.resins_api)
 flask_app.register_blueprint(waiting.waiting_api)
+flask_app.register_blueprint(plate.plate_api)
 flask_app.register_blueprint(updating.updating_api)
 flask_app.register_blueprint(upkeep.upkeep_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)

@@ -13,6 +13,7 @@ import { CameraPictures } from "@/components/CameraPictures";
 import { Equipment } from "@/components/Equipment";
 import { UpkeepDue } from "@/components/Upkeep";
 import { PrintWaiting } from "@/components/PrintWaiting";
+import { PlateDialog, PlateMoves } from "@/components/Plate";
 import { PrintAgain } from "@/components/PrintAgain";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
@@ -26,12 +27,14 @@ import {
   mapPrinterState,
   type LastSeen,
   type FileEntry,
+  type PlateWork,
   type PrinterStatus,
 } from "@/lib/api";
 import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { hasJustEnded, isToBeSeen, RECEIVED_FILE } from "@/lib/prints";
+import { usePlate } from "@/hooks/use-plate";
 import { usePrintStatus } from "@/hooks/use-print-status";
 import { useWaiting } from "@/hooks/use-waiting";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -153,6 +156,10 @@ export default function Index() {
   // "Ready to print" is not to be said of a printer about to start.
   const { data: waits } = useWaiting();
 
+  // Nor of one whose plate moves.
+  const plate = usePlate(!!data && !data.only_watched);
+  const [toMove, setToMove] = useState<PlateWork | null>(null);
+
   // The buttons of a print go when it is over, and the question of the
   // printer when one begins; with them, what may have focus.
   const focus = useFocusWithin();
@@ -164,7 +171,7 @@ export default function Index() {
     }
     // `focus` is new at every drawing; what it notes is not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, isLoading, unanswered, received]);
+  }, [status, isLoading, unanswered, received, plate?.moving?.id]);
 
   // Send a command to the printer and say how it went: a command the
   // printer did not take must not look like one that it did.
@@ -274,9 +281,9 @@ export default function Index() {
   const asked = status === "paused" && isToBeSeen(data.adhesion_check);
   const idle = status === "idle" && !waits?.waiting && !waits?.sending;
   // Nothing is printed from here on a printer that is only watched.
-  const atRest = idle && !data.only_watched;
+  const atRest = idle && !data.only_watched && !plate?.moving;
   const file = atRest ? received?.file : null;
-  const ended = idle ? lastPrint : null;
+  const ended = idle && !plate?.moving ? lastPrint : null;
   const justEnded = !!ended && hasJustEnded(ended);
   // What came last is first: the file, or the end of a print.
   const fileFirst =
@@ -298,6 +305,11 @@ export default function Index() {
           onOpenChange={() => setToRead(null)}
         />
       )}
+
+      {toMove && <PlateDialog what={toMove} onClose={() => setToMove(null)} />}
+
+      {/* Whatever the printer says meanwhile: this is what stops its plate. */}
+      {plate && <PlateMoves look={plate} />}
 
       {printing ? (
         <div className="grid items-start gap-5 lg:grid-cols-[2fr_3fr]">
@@ -344,6 +356,7 @@ export default function Index() {
               <LastPrintCard
                 print={ended}
                 onAgain={data.only_watched ? undefined : setToPrint}
+                onDrip={plate ? () => setToMove("drip") : undefined}
               />
             )}
             {!fileFirst && receivedCard}
@@ -371,9 +384,18 @@ export default function Index() {
                 <Link to="/files">{t("dashboard.other")}</Link>
               </Button>
             )}
+            {atRest && plate && (
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => setToMove("stir")}
+              >
+                {t("plate.stir")}
+              </Button>
+            )}
 
             {lost}
-            {status === "offline" && !lost && (
+            {status === "offline" && !lost && !plate?.moving && (
               <div className="grid justify-items-start gap-3 rounded-lg border border-danger/30 bg-destructive/5 p-4.5">
                 <h2 className="flex items-center gap-2 text-2xl">
                   <Unplug

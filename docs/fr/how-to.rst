@@ -221,6 +221,41 @@ Chaque impression garde alors le nom de sa résine dans l'historique.
    :alt: L'onglet Résines des réglages : la résine dans la cuve, et la liste des résines
    :width: 300px
 
+Remuer la résine
+----------------
+
+Une résine restée des heures au repos se dépose : sa couleur descend au fond, et les
+impressions sortent inégales. Le plateau peut la remuer pour vous, en montant et en descendant
+dans la cuve. C'est pour une imprimante reliée par son câble. Cela n'a pas encore été essayé
+sur une vraie imprimante : restez à côté, son interrupteur à portée de main.
+
+1. Regardez le plateau et la cuve : rien sur le premier, rien de dur dans la seconde. Ce qui
+   s'y trouve serait poussé à travers le film.
+2. Sur la page d'accueil, appuyez sur **Remuer la résine**, et choisissez pendant combien de
+   minutes.
+3. Répondez à la question par **Oui, remuer**. Le plateau cherche d'abord le fond, puis monte
+   et descend entre 3 et 15 mm au-dessus du film.
+4. **Arrêter le plateau** y met fin avant l'heure : le plateau remonte, puis s'arrête.
+
+Ce qui s'est déposé dans les coins n'est pas atteint : remuez-le à la main, avec une spatule
+en plastique.
+
+.. figure:: ../_static/screens/plate-stir.fr.webp
+   :alt: La question avant de remuer la résine : pendant combien de minutes, ce à quoi prendre garde, et les boutons Oui, remuer et Pas encore
+   :width: 300px
+
+Égoutter une impression plus vite
+---------------------------------
+
+1. L'impression finie, laissez-la sur le plateau, au-dessus de la cuve.
+2. Sur la page d'accueil, appuyez sur **Faire égoutter**, choisissez pendant combien de
+   minutes, puis appuyez sur **Oui, secouer**. Le plateau descend de 2 mm et remonte, vite, là
+   où il est.
+3. Laissez égoutter encore un moment, puis retirez-la comme d'habitude.
+
+Là aussi, c'est pour une imprimante reliée par son câble, et cela n'a pas encore été essayé
+sur une vraie imprimante. Une pièce qui tient mal peut tomber dans la cuve.
+
 Ranger les fichiers
 -------------------
 

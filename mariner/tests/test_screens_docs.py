@@ -241,7 +241,7 @@ class ScreensDocumentationTest(TestCase):
 
     def test_every_state_of_the_printer_is_named(self) -> None:
         keys = re.findall(r"label: \"(status\.\w+)\"", STATUS)
-        expect(len(keys)).to_equal(7)
+        expect(len(keys)).to_equal(8)
         for key in keys:
             expect((key, texts()[key] in bold())).to_equal((key, True))
 

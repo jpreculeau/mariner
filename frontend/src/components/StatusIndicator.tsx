@@ -2,9 +2,9 @@ import { cn } from "@/lib/utils";
 import type { PrinterStatus } from "@/lib/api";
 import { useI18n, type TextKey } from "@/lib/i18n";
 
-/** What the printer does, or how what it did has just ended, or what the
- * print to come waits for. */
-type Shown = PrinterStatus | "completed" | "stopped" | "waiting";
+/** What the printer does, or how what it did has just ended, that the
+ * print to come waits, or that the plate moves. */
+type Shown = PrinterStatus | "completed" | "stopped" | "waiting" | "moving";
 
 const statusConfig: Record<
   Shown,
@@ -27,6 +27,11 @@ const statusConfig: Record<
   },
   waiting: {
     label: "status.waiting",
+    dotClass: "bg-warning",
+    textClass: "bg-secondary",
+  },
+  moving: {
+    label: "status.moving",
     dotClass: "bg-warning",
     textClass: "bg-secondary",
   },

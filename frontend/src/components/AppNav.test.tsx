@@ -73,6 +73,23 @@ describe("AppNav", () => {
     },
   );
 
+  it.each(["IDLE", "CLOSED"])(
+    "says that its plate moves: %s",
+    async (state) => {
+      vi.mocked(api.printStatus).mockResolvedValue({ ...status, state });
+      vi.spyOn(api, "lastPrint").mockResolvedValue(null);
+      vi.spyOn(api, "plate").mockResolvedValue({
+        possible: true,
+        moving: { id: "a", what: "stir", ends_at: null, stops: false },
+        ended: null,
+      });
+      renderNav("/files");
+      expect(
+        await screen.findByRole("status", { name: "Printer: Moving" }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("has the name of the printer, or else its model", async () => {
     const saturn = {
       brand: "ELEGOO",

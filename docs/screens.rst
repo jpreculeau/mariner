@@ -16,7 +16,8 @@ The navigation bar
 
 At the top of every page are the name of the printer, or its model where no name was
 given, and a word that says what it is doing: **Ready**, **Printing**, **Paused**,
-**Waiting** (for its time, for the right temperature, or for the file to be sent), **Offline**, or, for
+**Waiting** (for its time, for the right temperature, or for the file to be sent),
+**Moving** (its plate, to stir the resin or have it drip), **Offline**, or, for
 12 hours after a print, **Completed** or **Stopped**. The menu has four links: **Home**,
 **Files**, **History** and **Settings**. On a phone or a tablet it stays at the bottom of
 the screen, under the thumb; on a computer it is in the bar at the top. The page you are
@@ -62,7 +63,8 @@ answer it says **Connecting to the printer…**.
   stopped** or **Print over: how it went is not known**, and the time it ended. **Print
   again** asks the same question. Below are its duration, its layers, and the resin it used
   where the file says how much, with its cost if a price is set (see :doc:`configuration`).
-  Of a file received and a print that ended, the later is first.
+  Of a file received and a print that ended, the later is first. **Have it drip** shakes the
+  plate for the resin to drip off sooner (see `Moving the plate`_).
 * Nothing new: the page says **Ready to print**, with **Choose a file**. Below, **Last
   print** tells how the last one went, **Completed** or **Stopped**, and when it ended.
 * **Printing**: how far the print is, in large, over a progress bar, with the object beside
@@ -129,6 +131,36 @@ cameras see, once you added one (see :doc:`cameras`).
 
 If Meepearl itself does not answer and no print was under way, the page says **Meepearl cannot be
 reached** and tries again by itself. No state word is shown then.
+
+.. _help-plate:
+
+Moving the plate
+----------------
+
+On a printer reached by its cable, from the local network alone, the home page has two buttons
+that move the plate outside a print. Neither has been tried on a real printer yet: stay
+beside it, with its switch within reach.
+
+* **Stir the resin**, when nothing prints. The plate first goes down to find the bottom of the
+  vat, then goes up and down between 3 and 15 mm above the film.
+* **Have it drip**, once a print has ended. The plate gives shakes of 2 mm, quickly, below
+  where it stands. It does not go down to the vat, and does nothing if it is lower than
+  40 mm: go by hand then.
+
+Each asks for how long, from 1 to 15 minutes, and what Meepearl cannot see: that there is
+nothing on the plate nor in the vat, or that the print holds well. What there is to beware of
+is told as well, until you tick **Do not tell me this again**; the question always comes, and
+the browser of each device keeps its own choice.
+
+While the plate moves, the page says until when (before the resin is stirred, the plate
+looks for the bottom of the vat, and no end is told), and no print can start from Meepearl.
+**Stop the plate** has it go back up, then stop. When it stops before its time, the page says why:
+a print began on the printer's own screen, the printer no longer said where its plate was
+(switched off and on again, for example), the
+plate was not where it was sent, it was too low to be
+shaken, or it was moving already.
+
+Nothing moves the plate by itself, neither before nor after a print.
 
 .. _help-before-print:
 

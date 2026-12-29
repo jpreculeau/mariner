@@ -355,6 +355,26 @@ Printing and the printer
      - ``print_just_started``
      - Try again half a minute later. See :doc:`troubleshooting`.
 
+   * - The plate can be moved from here on a printer reached by its cable alone.
+     - ``plate_by_cable_only``
+     - Move the plate from the printer's own screen. See :ref:`help-plate`.
+
+   * - The plate is moving already. Wait until it is over, or stop it.
+     - ``plate_moving``
+     - Wait until it is over, or press **Stop the plate** on the home page. See :ref:`help-plate`.
+
+   * - The resin is stirred with nothing on the plate. Take the last print off first, and say so.
+     - ``plate_not_empty``
+     - Take the last print off, then ask again. A script says so with ``plate_empty``. See :ref:`help-plate`.
+
+   * - The printer does not say that it is at rest: the plate was not moved. Check that it is on and idle, and try again in a moment.
+     - ``plate_not_ready``
+     - Check the printer, then ask again. See :ref:`help-plate`.
+
+   * - The plate is not moving any more.
+     - ``plate_over``
+     - Nothing: it had stopped already. See :ref:`help-plate`.
+
    * - Another print is waiting to start already. Give it up first, on the home page.
      - ``already_waiting``
      - Give the first one up on the home page, or let it be printed. See :doc:`home-assistant`.
@@ -450,6 +470,10 @@ Printing and the printer
    * - A print is waiting to start. Update Meepearl once it is over, or give it up, on the home page.
      - ``update_print_waiting``
      - Wait, or give up the print that waits on the home page. See :ref:`Updating from the page`.
+
+   * - The plate is moving. Update Meepearl once it is over, or stop it, on the home page.
+     - ``update_plate_moving``
+     - Wait, or press **Stop the plate** on the home page. See :ref:`Updating from the page`.
 
    * - The heater is on. Switch it off, then update Meepearl.
      - ``update_heater_on``
@@ -620,6 +644,8 @@ Other
        The link to HomeKit is answered on the local network alone, not from the Internet.
 
        The link to MQTT is answered on the local network alone, not from the Internet.
+
+       Moving the plate is answered on the local network alone, not from the Internet.
 
        The setting up of cameras is answered on the local network alone, not from the Internet.
      - ``local_network_only``

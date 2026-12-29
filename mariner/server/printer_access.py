@@ -61,6 +61,7 @@ from mariner import config
 from mariner.exceptions import (
     CommandNotSent,
     FileNotSelected,
+    PlateMoves,
     PrintAlreadyRunning,
     UpdateUnderWay,
     PrintJustStarted,
@@ -305,7 +306,12 @@ def stop_print() -> None:
     from mariner.server import adhesion
     from mariner.server.providers.sdcp.history import recorder
 
-    if sending.give_up() and read_status()[0].state == PrinterState.IDLE:
+    is_given_up = sending.give_up()
+    if (plate_stops := _plate_stops) is not None:
+        # Whoever asks that way, a slicer or a script, wants nothing to move.
+        plate_stops()
+        is_given_up = True
+    if is_given_up and read_status()[0].state == PrinterState.IDLE:
         # It has not begun. Another print may have, from the printer's screen:
         # unless the printer says that it is at rest, it is told to stop.
         return
@@ -360,6 +366,20 @@ def hold_back(held: bool) -> None:
 
 def held_back() -> bool:
     return _held_back
+
+
+# Set while the plate moves for something else than a print (see ``plate``):
+# what stops it.
+_plate_stops: Optional[Callable[[], None]] = None
+
+
+def plate_moves(stops: Optional[Callable[[], None]]) -> None:
+    global _plate_stops
+    _plate_stops = stops
+
+
+def plate_is_moving() -> bool:
+    return _plate_stops is not None
 
 
 def start_print(
@@ -427,6 +447,8 @@ def launch(
     with _change_lock:
         if _held_back:
             raise UpdateUnderWay()
+        if plate_is_moving():
+            raise PlateMoves()
         relative_path = printable_relative_path(name)
         if config.get_printer_link()[0] == links.SERIAL:
             return (_start_now(relative_path, check_adhesion, only_if), False)

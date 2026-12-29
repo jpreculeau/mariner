@@ -1,4 +1,4 @@
-import { RotateCw } from "lucide-react";
+import { Droplets, RotateCw } from "lucide-react";
 import { OutcomeIcon, PrintFigures } from "@/components/PrintFigures";
 import { Thumbnail } from "@/components/Thumbnail";
 import { TimelapseVideo } from "@/components/TimelapseVideo";
@@ -12,10 +12,12 @@ interface LastPrintCardProps {
   /** It has just ended: what came of it is shown large, with this to print
    * the same file again. */
   onAgain?: (file: FileEntry) => void;
+  /** To have the resin drip off it, where the plate can be moved. */
+  onDrip?: () => void;
 }
 
 /** The newest finished print, shown on the dashboard while it is idle. */
-export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
+export function LastPrintCard({ print, onAgain, onDrip }: LastPrintCardProps) {
   const { t, lang, clock, moment } = useI18n();
   const justEnded = onAgain !== undefined;
   const file = {
@@ -60,6 +62,17 @@ export function LastPrintCard({ print, onAgain }: LastPrintCardProps) {
           >
             <RotateCw aria-hidden />
             {t("lastPrint.again")}
+          </Button>
+        )}
+        {onDrip && (
+          <Button
+            variant="secondary"
+            size="lg"
+            className="mt-3 w-full"
+            onClick={onDrip}
+          >
+            <Droplets aria-hidden />
+            {t("plate.drip")}
           </Button>
         )}
         <div className="mt-4 text-left">{figures}</div>

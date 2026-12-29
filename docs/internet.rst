@@ -46,6 +46,8 @@ What is kept for the local network
 - **Setting a print for later**, or having it wait until it is warm: the printer would start
   with nobody next to it. This one is answered with the code ``wait_local_only``, and the log
   does not say it.
+- **Moving the plate** (``/api/plate``), even signed in: nobody would be next to the printer
+  (see :ref:`help-plate`).
 - **Adding and removing cameras** (``/api/cameras/settings``), even signed in:
   Meepearl then asks the addresses it was given. Their pictures are shown to who
   is signed in, from the Internet too (see :doc:`cameras`).

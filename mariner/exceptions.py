@@ -98,6 +98,19 @@ class UpdateUnderWay(PrintAlreadyRunning):
         return "Meepearl is being updated. Wait until it is over."
 
 
+class PlateMoves(PrintAlreadyRunning):
+    """A print was asked for while the plate stirs the resin, or drips."""
+
+    def __str__(self) -> str:
+        return "The plate is moving."
+
+    def get_title(self) -> str:
+        return "Plate Moving"
+
+    def get_description(self) -> str:
+        return "The plate is moving. Wait until it is over, or stop it first."
+
+
 class PrinterBusy(UnexpectedPrinterResponse):
     """The board refused a command because it is still moving.
 

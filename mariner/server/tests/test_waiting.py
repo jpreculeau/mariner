@@ -625,6 +625,21 @@ class WaitingTest(TestCase):
         self._look(200)
         expect(self._started()).to_equal([])
 
+    def test_the_plate_moves_by_then_and_the_heater_goes_off_again(self) -> None:
+        switch: Callable[[Any, bool], None] = heating.switch
+        self.addCleanup(printer_access.plate_moves, None)
+
+        def moves_meanwhile(held: Any, on: bool, *_: Any) -> None:
+            switch(held, on)
+            printer_access.plate_moves(lambda: None)
+
+        with patch(
+            "mariner.server.waiting.heating.switch", side_effect=moves_meanwhile
+        ):
+            self._refused(self._post(warmth="wait"), "plate_moving")
+        expect(self._heater()).to_equal("off")
+        expect(self._shown()["waiting"]).to_equal(None)
+
     def test_given_up_before_it_heats_nothing_is_switched(self) -> None:
         self._finish()
         self.there.asked.clear()

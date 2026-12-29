@@ -38,6 +38,7 @@ from pyre_extensions import none_throws
 from mariner import config
 from mariner.exceptions import (
     MarinerException,
+    PlateMoves,
     PrintAlreadyRunning,
     PrinterBusy,
     PrintJustStarted,
@@ -61,6 +62,7 @@ from mariner.server import (
     how_it_goes,
     layer_picture,
     links,
+    plate,
     printer_access,
     provenance,
     updating,
@@ -1485,6 +1487,8 @@ def printer_command(command: str) -> Union[str, Response]:
             _refuse_name()
         except UpdateUnderWay:
             return updating.refusal("update_under_way")
+        except PlateMoves:
+            return plate.refusal("plate_moving")
         except PrintAlreadyRunning as error:
             just_started = isinstance(error, PrintJustStarted)
             body = {

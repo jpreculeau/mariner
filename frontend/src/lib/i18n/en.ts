@@ -697,6 +697,7 @@ export const en = {
   // Printer state
   "status.idle": "Ready",
   "status.waiting": "Waiting",
+  "status.moving": "Moving",
   "status.printing": "Printing",
   "status.paused": "Paused",
   "status.completed": "Completed",
@@ -1135,6 +1136,45 @@ export const en = {
   "link.sdcp_first": "Only watched, the first SDCP (Saturn 3 Ultra)",
   "link.halot": "Only watched, a Creality Halot",
   "link.anycubic": "Only watched, an Anycubic with Wi-Fi",
+  "plate.stir": "Stir the resin",
+  "plate.stir.text":
+    "The plate goes up and down in the vat, which mixes a resin that has stood for hours.",
+  "plate.stir.warning":
+    "The plate first goes down to the bottom of the vat to find where it is. Stay beside the printer, with its switch within reach. It does not reach what has settled in the corners: stir those by hand, with a plastic scraper.",
+  "plate.stir.question":
+    "Is the plate empty, and the vat filled below its mark with nothing hard in it?",
+  "plate.stir.yes": "Yes, stir",
+  "plate.stir.now": "The resin is being stirred",
+  "plate.stir.ended": "The resin was not stirred to the end",
+  "plate.drip": "Have it drip",
+  "plate.drip.text":
+    "The plate gives small and quick shakes where it is, for the resin to drip off sooner.",
+  "plate.drip.warning":
+    "What holds badly may come off and fall into the vat. Stay beside the printer the first times, with its switch within reach.",
+  "plate.drip.question":
+    "Does what was printed hold well, and is the vat still under it?",
+  "plate.drip.yes": "Yes, shake",
+  "plate.drip.now": "The plate shakes for the resin to drip",
+  "plate.drip.ended": "The plate did not shake to the end",
+  "plate.minutes": "For",
+  "plate.minute": "1 minute",
+  "plate.count": "{count} minutes",
+  "plate.hide": "Do not tell me this again",
+  "plate.first":
+    "The plate first looks for the bottom of the vat. No print can start meanwhile.",
+  "plate.until": "Until {time}. No print can start before that.",
+  "plate.stops": "The plate goes back up, then stops.",
+  "plate.stop": "Stop the plate",
+  "plate.why.printing": "A print began on the printer.",
+  "plate.why.printer_silent": "The printer no longer said where its plate was.",
+  "plate.why.not_followed":
+    "The plate was not where it was sent. Go and see that nothing holds it.",
+  "plate.why.too_low":
+    "The plate is too close to the vat: shakes are for a plate that is up, as after a print.",
+  "plate.why.moves_already":
+    "The plate was moving already. Try again once it stands still.",
+  "plate.why.refused": "The printer did not take the order.",
+  "plate.why.failed": "Something went wrong on the way. The log says what.",
   "watched.text":
     "This printer is only watched: Meepearl shows what it does, and sends it nothing. Use its screen, or the software it came with.",
   "link.password": "Password of the printer",
@@ -1279,6 +1319,15 @@ export const en = {
     "Nothing was changed: reload the page and try again.",
   "error.upkeep_not_found":
     "This is not something Meepearl follows for this printer.",
+  "error.plate_by_cable_only":
+    "The plate can be moved from here on a printer reached by its cable alone.",
+  "error.plate_moving":
+    "The plate is moving already. Wait until it is over, or stop it.",
+  "error.plate_not_empty":
+    "The resin is stirred with nothing on the plate. Take the last print off first, and say so.",
+  "error.plate_not_ready":
+    "The printer does not say that it is at rest: the plate was not moved. Check that it is on and idle, and try again in a moment.",
+  "error.plate_over": "The plate is not moving any more.",
   "error.already_waiting":
     "Another print is waiting to start already. Give it up first, on the home page.",
   "error.finish_too_soon":
@@ -1402,6 +1451,8 @@ export const en = {
     "The printer is printing. Update Meepearl once it is over.",
   "error.update_print_waiting":
     "A print is waiting to start. Update Meepearl once it is over, or give it up, on the home page.",
+  "error.update_plate_moving":
+    "The plate is moving. Update Meepearl once it is over, or stop it, on the home page.",
   "error.update_heater_on":
     "The heater is on. Switch it off, then update Meepearl.",
   "error.update_printer_silent":

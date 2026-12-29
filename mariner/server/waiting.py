@@ -30,6 +30,7 @@ from flask import Blueprint, Response, jsonify, make_response, request
 from mariner.exceptions import (
     CommandNotSent,
     FileNotSelected,
+    PlateMoves,
     PrintAlreadyRunning,
     UpdateUnderWay,
 )
@@ -258,6 +259,8 @@ def _ask(
     if printer_access.held_back():
         # It would not outlast the restart, and heat for nothing.
         raise UpdateUnderWay()
+    if printer_access.plate_is_moving():
+        raise PlateMoves()
     if _current is not None:
         raise Refused("already_waiting")
     held = home_assistant.set_up()
@@ -300,12 +303,20 @@ def _ask(
             if not was_wanted:
                 _switch_off(held)
             raise Refused("wait_no_heater") from None
-    _wait(_Wait(held, name, version, check_adhesion, said, heats, not was_wanted))
+    try:
+        _wait(_Wait(held, name, version, check_adhesion, said, heats, not was_wanted))
+    except PlateMoves:
+        if heats and not was_wanted:
+            _switch_off(held)
+        raise
 
 
 def _wait(wait: _Wait) -> None:
     global _current, _ended
-    with _lock:
+    # Again, now that none can begin to move: asking took a while.
+    with _lock, printer_access.no_print_begins():
+        if printer_access.plate_is_moving():
+            raise PlateMoves()
         _current, _ended = wait, None
         sending.forget_ended()
         _keep(wait.name)
@@ -388,6 +399,10 @@ def _why_not(error: Exception) -> str:
     """Why a print was not started, by what starting it raised."""
     if isinstance(error, _NotAsItWas):
         return error.why
+    if isinstance(error, PlateMoves):
+        # Asked for at that very moment. Nothing prints: no heater is left on.
+        logger.warning("The plate is being moved: the print does not begin")
+        return "failed"
     if isinstance(error, PrintAlreadyRunning):
         return "printing"
     if isinstance(error, (ValueError, NotPrintable)):

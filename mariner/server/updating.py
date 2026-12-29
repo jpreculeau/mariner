@@ -98,6 +98,8 @@ def _why_not_now() -> Optional[str]:
     """What keeps an update from being made now, if anything does."""
     if waiting.shown()["waiting"] is not None or sending.path_under_way():
         return "update_print_waiting"
+    if printer_access.plate_is_moving():
+        return "update_plate_moving"
     if heating.in_use() and heating.is_wanted():
         return "update_heater_on"
     if printer_access.file_just_started() is not None:
@@ -265,6 +267,12 @@ _REFUSALS = [
         "title": "Not Updated",
         "description": "A print is waiting to start. Update Meepearl once it is "
         "over, or give it up, on the home page.",
+    },
+    {
+        "code": "update_plate_moving",
+        "title": "Not Updated",
+        "description": "The plate is moving. Update Meepearl once it is over, or "
+        "stop it, on the home page.",
     },
     {
         "code": "update_heater_on",

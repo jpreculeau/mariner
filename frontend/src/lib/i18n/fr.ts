@@ -720,6 +720,7 @@ export const fr: Record<TextKey, string> = {
 
   "status.idle": "Prête",
   "status.waiting": "Attend",
+  "status.moving": "En mouvement",
   "status.printing": "En cours",
   "status.paused": "En pause",
   "status.completed": "Terminée",
@@ -1174,6 +1175,47 @@ export const fr: Record<TextKey, string> = {
   "link.sdcp_first": "Seulement suivie, le premier SDCP (Saturn 3 Ultra)",
   "link.halot": "Seulement suivie, une Creality Halot",
   "link.anycubic": "Seulement suivie, une Anycubic avec Wi-Fi",
+  "plate.stir": "Remuer la résine",
+  "plate.stir.text":
+    "Le plateau monte et descend dans la cuve, ce qui mélange une résine restée des heures au repos.",
+  "plate.stir.warning":
+    "Le plateau descend d'abord jusqu'au fond de la cuve pour savoir où il est. Restez près de l'imprimante, son interrupteur à portée de main. Il n'atteint pas ce qui s'est déposé dans les coins\u00a0: remuez-les à la main, avec une spatule en plastique.",
+  "plate.stir.question":
+    "Le plateau est-il vide, et la cuve remplie sous son repère, sans rien de dur dedans\u00a0?",
+  "plate.stir.yes": "Oui, remuer",
+  "plate.stir.now": "La résine est remuée",
+  "plate.stir.ended": "La résine n'a pas été remuée jusqu'au bout",
+  "plate.drip": "Faire égoutter",
+  "plate.drip.text":
+    "Le plateau donne de petites secousses rapides là où il est, pour que la résine s'égoutte plus vite.",
+  "plate.drip.warning":
+    "Ce qui tient mal peut se décrocher et tomber dans la cuve. Restez près de l'imprimante les premières fois, son interrupteur à portée de main.",
+  "plate.drip.question":
+    "La pièce tient-elle bien, et la cuve est-elle toujours dessous\u00a0?",
+  "plate.drip.yes": "Oui, secouer",
+  "plate.drip.now": "Le plateau secoue la pièce pour l'égoutter",
+  "plate.drip.ended": "Le plateau n'a pas secoué la pièce jusqu'au bout",
+  "plate.minutes": "Pendant",
+  "plate.minute": "1 minute",
+  "plate.count": "{count} minutes",
+  "plate.hide": "Ne plus me le dire",
+  "plate.first":
+    "Le plateau cherche d'abord le fond de la cuve. Aucune impression ne peut être lancée pendant ce temps.",
+  "plate.until": "Jusqu'à {time}. Aucune impression ne peut être lancée avant.",
+  "plate.stops": "Le plateau remonte, puis s'arrête.",
+  "plate.stop": "Arrêter le plateau",
+  "plate.why.printing": "Une impression a commencé sur l'imprimante.",
+  "plate.why.printer_silent":
+    "L'imprimante ne disait plus où était son plateau.",
+  "plate.why.not_followed":
+    "Le plateau n'était pas là où il était envoyé. Allez voir que rien ne le retient.",
+  "plate.why.too_low":
+    "Le plateau est trop près de la cuve\u00a0: les secousses sont pour un plateau relevé, comme après une impression.",
+  "plate.why.moves_already":
+    "Le plateau bougeait déjà. Réessayez quand il sera immobile.",
+  "plate.why.refused": "L'imprimante n'a pas pris l'ordre.",
+  "plate.why.failed":
+    "Quelque chose s'est mal passé en route. Le journal dit quoi.",
   "watched.text":
     "Cette imprimante est seulement suivie\u00a0: Meepearl montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
   "link.password": "Mot de passe de l'imprimante",
@@ -1320,6 +1362,15 @@ export const fr: Record<TextKey, string> = {
   "error.upkeep_not_valid":
     "Ce n'est pas noté\u00a0: Meepearl ne l'a pas accepté. Rechargez la page et réessayez.",
   "error.upkeep_not_found": "Meepearl ne suit pas cela pour cette imprimante.",
+  "error.plate_by_cable_only":
+    "Le plateau ne se commande d'ici que sur une imprimante reliée par son câble.",
+  "error.plate_moving":
+    "Le plateau bouge déjà. Attendez la fin, ou arrêtez-le.",
+  "error.plate_not_empty":
+    "La résine se remue avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.",
+  "error.plate_not_ready":
+    "L'imprimante ne se dit pas au repos\u00a0: le plateau n'a pas bougé. Vérifiez qu'elle est allumée et au repos, et réessayez dans un instant.",
+  "error.plate_over": "Le plateau ne bouge plus.",
   "error.already_waiting":
     "Une autre impression attend déjà d'être lancée. Abandonnez-la d'abord, sur la page d'accueil.",
   "error.finish_too_soon":
@@ -1447,6 +1498,8 @@ export const fr: Record<TextKey, string> = {
     "L'imprimante imprime. Mettez Meepearl à jour quand ce sera fini.",
   "error.update_print_waiting":
     "Une impression attend de commencer. Mettez Meepearl à jour quand elle sera finie, ou abandonnez-la, sur la page d'accueil.",
+  "error.update_plate_moving":
+    "Le plateau bouge. Mettez Meepearl à jour quand ce sera fini, ou arrêtez-le, sur la page d'accueil.",
   "error.update_heater_on":
     "Le chauffage est allumé. Éteignez-le, puis mettez Meepearl à jour.",
   "error.update_printer_silent":

@@ -528,7 +528,7 @@ class SharedConnectionTest(TestCase):
             # On this branch what the printer said of itself is kept when
             # only the name of its file cannot be read: a print under way
             # matters even when its file is not known.
-            expect(bridge._read_printer()).to_equal((PrinterState.IDLE, "", 0, 0, None))
+            expect(bridge._read_printer()).to_equal((PrinterState.IDLE, "", 0, 0, 1.5))
 
         # the fake board answers M4002 without a version
         expect(bridge._read_firmware_version()).to_equal(None)

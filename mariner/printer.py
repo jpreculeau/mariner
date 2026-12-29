@@ -170,6 +170,9 @@ class SerialConnection:
         # read. Said once until it does: it may be off for the whole day,
         # and is asked all the same.
         self.no_answer_said = False
+        # How many times it left a question without its answer, or the line
+        # failed, whoever was asking: it may have been switched off meanwhile.
+        self.unanswered = 0
         # What the board last said its firmware is. Forgotten by
         # ``forget_firmware_version`` when the board turns out closed.
         self.firmware_version: Optional[str] = None
@@ -224,6 +227,7 @@ class SerialConnection:
 
         Call with the lock held.
         """
+        self.unanswered += 1
         port = self._port
         self._port = None
         self._port_path = None
@@ -390,6 +394,7 @@ class ChiTuPrinter:
                     match = re.search("D:([0-9]+)/([0-9]+)/([0-9]+)", data)
                     if match is not None:
                         break
+                    self._connection.unanswered += 1
             except _PORT_ERRORS as exception:
                 logger.warning(
                     "Serial exception while reading M4000; "
@@ -427,7 +432,9 @@ class ChiTuPrinter:
             )
 
             if total_bytes == 0:
-                return PrintStatus(state=PrinterState.IDLE, counters_seen=True)
+                return PrintStatus(
+                    state=PrinterState.IDLE, z_pos_mm=z_pos_mm, counters_seen=True
+                )
 
             if current_byte == 0:
                 state = PrinterState.STARTING_PRINT
@@ -527,6 +534,28 @@ class ChiTuPrinter:
         if not response.strip() or "Error" in response or "Er" in response:
             raise UnexpectedPrinterResponse(response)
 
+    @property
+    def unanswered(self) -> int:
+        """How many questions had no answer so far, whoever asked them."""
+        return self._connection.unanswered
+
+    def find_bottom(self) -> bool:
+        """Bring the plate down until it finds where the film is. Whether the
+        printer said that it does, or did."""
+        return "ok" in self._move(b"G28 Z0")
+
+    def move_plate(self, height_mm: float, speed_mm_per_minute: int) -> None:
+        """Bring the plate *height_mm* above the film."""
+        self._move(b"G90")
+        self._move(f"G0 Z{height_mm:.1f} F{speed_mm_per_minute}".encode())
+
+    def _move(self, command: bytes) -> str:
+        # Silence says nothing: some boards answer once the plate is there.
+        response = self._send_and_read(command)
+        if "Er" in response:
+            raise UnexpectedPrinterResponse(response)
+        return response
+
     def reboot(self, delay_in_ms: int = 0) -> None:
         # No answer is waited for: the printer restarts. A write that fails
         # is reported as not sent; nothing depends on the difference here.
@@ -579,6 +608,8 @@ class ChiTuPrinter:
                     response = line
                     break
             exchanges.record(data, response, started)
+            if not response:
+                self._connection.unanswered += 1
             if timeout_secs is not None:
                 self._serial_port.timeout = original_timeout
             # TODO actually read the rest of the response instead of just

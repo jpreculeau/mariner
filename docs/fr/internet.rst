@@ -50,6 +50,8 @@ Ce qui est réservé au réseau local
 - **Programmer une impression**, ou la faire attendre la bonne température : l'imprimante se
   lancerait sans personne à côté. Cette demande-là reçoit le code ``wait_local_only``, et le
   journal n'en dit rien.
+- **Faire bouger le plateau** (``/api/plate``), même une fois connecté : il n'y aurait personne à
+  côté de l'imprimante (voir :ref:`help-plate`).
 - **L'ajout et le retrait des caméras** (``/api/cameras/settings``), même une fois
   connecté : Meepearl interroge ensuite les adresses qu'on lui a données. Leurs images
   sont montrées à qui est connecté, depuis Internet aussi (voir :doc:`cameras`).

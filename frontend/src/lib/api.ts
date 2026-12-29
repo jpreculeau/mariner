@@ -279,6 +279,33 @@ export interface SettingsResponse {
   ask_which_printer: boolean;
 }
 
+/** The resin is stirred by the plate, or drips off it. */
+export type PlateWork = "stir" | "drip";
+
+/** Why the plate stopped before its time. */
+export type PlateWhy =
+  | "printing"
+  | "printer_silent"
+  | "not_followed"
+  | "too_low"
+  | "moves_already"
+  | "refused"
+  | "failed";
+
+export interface PlateLook {
+  /** Only on a printer reached by its cable. */
+  possible: boolean;
+  moving: {
+    id: string;
+    what: PlateWork;
+    /** Null while the bottom of the vat is looked for. */
+    ends_at: number | null;
+    /** It was asked to stop, and does at the end of its move. */
+    stops: boolean;
+  } | null;
+  ended: { id: string; what: PlateWork; why: PlateWhy } | null;
+}
+
 /** The printer in Apple's Home. */
 export interface HomeKitLink {
   enabled: boolean;
@@ -1415,6 +1442,23 @@ export const api = {
 
   async tryHomeAssistant(): Promise<HomeAssistantTrial> {
     return post("/api/home_assistant/test");
+  },
+
+  async plate(): Promise<PlateLook> {
+    return apiFetch<PlateLook>("/api/plate");
+  },
+
+  async movePlate(
+    what: PlateWork,
+    minutes: number,
+    empty: boolean,
+  ): Promise<PlateLook> {
+    return postJson("/api/plate", { what, minutes, plate_empty: empty });
+  },
+
+  /** Stop the plate, or no longer say why it stopped. */
+  async stopPlate(id: string): Promise<PlateLook> {
+    return postJson("/api/plate/stop", { id });
   },
 
   async homeKit(): Promise<HomeKitLink> {

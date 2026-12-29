@@ -215,6 +215,38 @@ Each print then keeps the name of its resin in the history.
    :alt: The tab Resins of the settings: the resin in the vat, and the list of the resins
    :width: 300px
 
+Stir the resin
+--------------
+
+Resin that stands for hours settles: its colour goes to the bottom, and prints come out
+uneven. The plate can stir it for you, going up and down in the vat. This is for a printer
+reached by its cable. It has not been tried on a real printer yet: stay beside it, with
+its switch within reach.
+
+1. Look at the plate and at the vat: nothing on the first, nothing hard in the second.
+   Whatever is there would be pressed through the film.
+2. On the home page, press **Stir the resin**, and choose for how many minutes.
+3. Answer the question with **Yes, stir**. The plate finds the bottom first, then goes up and
+   down between 3 and 15 mm above the film.
+4. **Stop the plate** ends it before its time: the plate goes back up, then stops.
+
+What has settled in the corners is not reached: stir that by hand, with a plastic scraper.
+
+.. figure:: /_static/screens/plate-stir.en.webp
+   :alt: The question before the resin is stirred: for how many minutes, what to beware of, and the buttons Yes, stir and Not yet
+   :width: 300px
+
+Have a print drip sooner
+------------------------
+
+1. When a print is over, leave it on the plate, above the vat.
+2. On the home page, press **Have it drip**, choose for how many minutes, then press
+   **Yes, shake**. The plate goes down 2 mm and back up, quickly, where it is.
+3. Let it drip a while longer, then take it off as usual.
+
+This too is for a printer reached by its cable and has not been tried on a real printer
+yet. A model that holds badly may fall into the vat.
+
 Put the files in order
 ----------------------
 
