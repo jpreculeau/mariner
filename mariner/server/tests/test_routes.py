@@ -16,8 +16,7 @@ INTERNET = "8.8.8.8"
 AT_HOME = "192.168.1.9"
 
 # Answered to anyone: the page itself, and what signs in.
-OPEN: FrozenSet[str] = frozenset(
-    """
+OPEN: FrozenSet[str] = frozenset("""
     /
     /<path:spa_path>
     /dist/<path:filename>
@@ -28,12 +27,10 @@ OPEN: FrozenSet[str] = frozenset(
     /api/auth/passkeys/signin/start
     /api/auth/setup
     /api/auth/state
-    """.split()
-)
+    """.split())
 
 # Slicers have no password: on the local network, and to anyone there.
-FOR_SLICERS: FrozenSet[str] = frozenset(
-    """
+FOR_SLICERS: FrozenSet[str] = frozenset("""
     /uvtools/delete/<filename>
     /uvtools/files
     /uvtools/info
@@ -46,12 +43,10 @@ FOR_SLICERS: FrozenSet[str] = frozenset(
     /uvtools/stop
     /uvtools/stop/<filename>
     /uvtools/upload/<filename>
-    """.split()
-)
+    """.split())
 
 # Signed in, and on the local network.
-SIGNED_IN_AT_HOME: FrozenSet[str] = frozenset(
-    """
+SIGNED_IN_AT_HOME: FrozenSet[str] = frozenset("""
     /api/cameras/settings
     /api/cameras/settings/remove
     /api/cameras/settings/timelapse
@@ -68,13 +63,11 @@ SIGNED_IN_AT_HOME: FrozenSet[str] = frozenset(
     /api/robots/settings
     /api/host/reboot
     /api/host/shutdown
-    """.split()
-)
+    """.split())
 
 # Signed in, from anywhere. Some refuse more by themselves (the heater, the
 # settings of the printer, an update): their own tests say so.
-SIGNED_IN: FrozenSet[str] = frozenset(
-    """
+SIGNED_IN: FrozenSet[str] = frozenset("""
     /api/auth/code/confirm
     /api/auth/code/remove
     /api/auth/code/start
@@ -124,8 +117,7 @@ SIGNED_IN: FrozenSet[str] = frozenset(
     /api/waiting
     /api/waiting/cancel
     /api/waiting/question
-    """.split()
-)
+    """.split())
 
 
 class WhoMayAskTest(TestCase):

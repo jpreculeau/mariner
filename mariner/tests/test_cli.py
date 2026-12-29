@@ -20,7 +20,6 @@ from pyexpect import expect
 from mariner import cli, config, passwords, totp, webauthn
 from mariner.server import journal, passkeys, state
 
-
 _REAL_SERVICE_UID = cli._service_uid
 # Taken before any test patches it: the commands read the settings with it.
 _REAL_GET_STATE_DIRECTORY = config.get_state_directory

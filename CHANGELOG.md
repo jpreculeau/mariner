@@ -305,6 +305,7 @@ Installation and what is kept
 
 ### ⚙️ Miscellaneous Tasks
 
+- The tools used to check and format the code are brought up to date (Black 26 among them, which lays a few lines out differently); nothing that runs on the Raspberry Pi changes
 - The page and its guide are sent compressed: a third of what they were to load
 - A release publishes nothing before every check of a change has passed on its commit, and its 32-bit packages are looked at like the others
 - The page is built by Vite 8 and tested by Vitest 5, with Node.js 22.13 or newer; it still runs in the same browsers as before

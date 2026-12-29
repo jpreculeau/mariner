@@ -67,16 +67,14 @@ _TOO_COMMON: FrozenSet[str] = frozenset(
 
 
 # The words such passwords are made of.
-_EASY_WORDS: Tuple[str, ...] = tuple(
-    """
+_EASY_WORDS: Tuple[str, ...] = tuple("""
     password passw0rd passwort motdepasse contrasena qwerty azerty qwertz
     iloveyou jetaime letmein changeme welcome bienvenue bonjour administrator
     administrateur admin mariner meepearl printer imprimante imprimante3d
     raspberrypi raspberry elegoo saturn sunshine soleil princess princesse
     football dragon monkey superman batman pokemon starwars chocolat
     doudou loulou chouchou
-    """.split()
-)
+    """.split())
 _WORDS: Pattern[str] = re.compile("|".join(sorted(_EASY_WORDS, key=len, reverse=True)))
 _MADE_OF_WORDS: Pattern[str] = re.compile(rf"\d*(?:(?:{_WORDS.pattern})\d*)+")
 # Rows of keys and of letters, followed one way or the other, and over again.
