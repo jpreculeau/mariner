@@ -3,12 +3,25 @@
 Only ever because somebody asked for it on the page, from the local network,
 for a few minutes, and only on a printer reached by its cable. Resin that
 stood for hours is stirred by a plate that goes up and down in it, with nothing
-on it: whoever asks has looked. After a print, small and quick shakes high
-above the vat have the resin drip off the plate and what hangs from it sooner.
+on it: whoever asks has looked. Low in the vat, where pigments settle, it
+vibrates as well. After a print it vibrates high above the vat, for the resin to
+drip off it, and off what hangs from it, sooner.
+
+Where a heater is set up it can be on meanwhile, if that is asked for too: warm
+resin runs better.
+
+Resin is thick: a drop of it does not swing on its own, and there is no one
+frequency that makes it fall. Calculated for usual resins, 5 to 15 vibrations a
+second do most, fewer the thicker it is; quicker than that it does not follow.
+That is little at the speed of a plate, and next to nothing for what stays
+between supports and in small details: time does more, then warmth. Nothing here
+measures it, nor what the arm of the plate does. So it goes from wide and slow
+to small and quick and back, and passes by all of these. At that speed resin is
+not thrown: it would take some ten times as much.
 
 A move is sent only once the printer says that the last one brought the plate
-where it was to go. If it does not, or says nothing, or prints, nothing more is
-sent and that is said.
+where it was to go; vibrations, by half a second of them. If it does not, or says
+nothing, or prints, nothing more is sent and that is said.
 
 While the plate moves no print begins from here. Nothing is kept on the disk: a
 Meepearl that stops leaves the plate where its last move ends.
@@ -18,51 +31,79 @@ import logging
 import secrets
 import threading
 import time
+from itertools import cycle
 from typing import Any, Callable, Dict, List, NamedTuple, Optional
 
 from flask import Blueprint, Response, abort, jsonify, make_response, request
 
 from mariner import config
 from mariner.exceptions import UnexpectedPrinterResponse
-from mariner.server import links, printer_access, sending, waiting
+from mariner.server import (
+    heating,
+    home_assistant,
+    links,
+    printer_access,
+    sending,
+    waiting,
+)
 
 logger: logging.Logger = logging.getLogger(__name__)
 
 STIR, DRIP = "stir", "drip"
-LONGEST_MINUTES = 15
+LONGEST_MINUTES = 30
 
 # In millimetres from the film. Never down to it: a plate that comes near
 # presses on it, and pulls at it when it goes. Not out of the resin of a vat
 # that is filled as it should, which would bring air into it.
 _LOW, _HIGH = 3.0, 15.0
 # In millimetres a minute, as the printers' own files have it.
-_STIR_SPEED = 300
-_SHAKE_SPEED = 600
+# Many go no quicker, whatever they are told.
+_SPEED = 300
 _SHAKE_MM = 2.0
+# The smaller the vibration, the quicker: at this speed, from 5 a second to 15.
+# Small enough, low in the vat, not to pull at the film.
+_VIBRATIONS_MM = (0.5, 0.4, 0.3, 0.25, 0.2, 0.17)
+_SWEEP: List[float] = [*_VIBRATIONS_MM, *_VIBRATIONS_MM[-2:0:-1]]
+# Between two looks at the printer.
+_VIBRATES_SECS = 0.5
+# So many of these each time that it is low in the vat.
+_VIBRATES_LOW = 4
+# After each sweep, for new drops to gather, and to spare what holds the plate.
+_RESTS_SECS: float = 20.0
 # Lower than this, what hangs from the plate may still be in the vat.
 _DRIP_FROM = 40.0
 
 _NEAR_MM = 0.4
-# A plate that stands is seen there twice, that long apart.
+# A plate that stands is seen there twice, that long apart; or so many times in
+# a row, as one that vibrates may be seen at the same height twice by chance.
 _STANDS_MM = 0.05
+_STANDS_LOOKS = 4
 _STANDS_SECS: float = 1.0
 _LOOK_EVERY_SECS: float = 0.4
 _SHAKE_LOOK_SECS: float = 0.05
 # More than a move takes, and than finding the bottom does from the very top.
 _LATE_SECS: float = 8.0
 _HOME_SECS: float = 120.0
+# To go from low to high in the vat: some printers go much slower than told.
+_STIR_SECS: float = 60.0
 
 
 class _Moves:
-    def __init__(self, what: str, minutes: int) -> None:
+    def __init__(self, what: str, minutes: int, heats: bool) -> None:
         self.id: str = secrets.token_hex(8)
         self.what: str = what
         self.minutes: int = minutes
+        self.heats: bool = heats
+        # Whether the heater came on, once that is known.
+        self.is_heated: Optional[bool] = None
         self.over_at: float = 0.0
         self.count_from_now()
         # What comes before the minutes that were asked takes its own time.
         self.is_counted: bool = what != STIR
         self.stopped = threading.Event()
+        # How many times a second it vibrates; None if it does not, or if that
+        # is not known.
+        self.per_second: Optional[float] = None
 
     def count_from_now(self) -> None:
         self.over_at = time.monotonic() + 60 * self.minutes
@@ -124,22 +165,35 @@ def _once_at(
     then: Callable[[Any], object] = lambda printer: None,
     is_believed: Callable[[Any], bool] = lambda printer: True,
 ) -> None:
-    """Do *then* as soon as the plate is seen there, in the same conversation:
-    nothing else is said to the printer between the look and the move. Nothing
-    more is sent to one that is not believed."""
+    """Do *then* as soon as the plate is seen to stand there, in the same
+    conversation: nothing else is said to the printer between the look and the
+    move. Nothing more is sent to one that is not believed.
+
+    It stands once some looks in a row agree. Some boards say yes to moves long
+    before they are made, and make them slower than told: vibrating, it goes by
+    there again and again. Between looks others have their turn to ask something."""
     late_at = time.monotonic() + within
+    seen: List[float] = []
     while True:
         with printer_access.printer_session() as printer:
             now = _look(printer)
             if not is_believed(printer):
                 raise _GiveUp("printer_silent")
-            if now is not None and abs(now - height) <= _NEAR_MM:
+            is_near = now is not None and abs(now - height) <= _NEAR_MM
+            if now is None or not is_near:
+                seen.clear()
+            elif seen and abs(now - seen[0]) > _STANDS_MM:
+                seen.clear()
+            else:
+                seen.append(now)
+            if len(seen) >= _STANDS_LOOKS:
                 then(printer)
                 return
-        if time.monotonic() > late_at:
+        # Late or not, one that seems to stand is looked at to the end.
+        if not seen and time.monotonic() > late_at:
             raise _GiveUp("printer_silent" if now is None else "not_followed")
         # Not cut short by a stop: it is there in a moment, and known to be.
-        time.sleep(every)
+        time.sleep(_SHAKE_LOOK_SECS if is_near else every)
 
 
 def _go(
@@ -160,6 +214,26 @@ def _go(
             printer.move_plate(height, speed)
 
     _once_at(at, within, every, move)
+    return goes[0]
+
+
+def _vibrate(moves: _Moves, at: float, width: float, within: float) -> bool:
+    """For a moment, from *at*, where it is seen first, to *width* above it, or
+    below if that is negative. Whether *moves* still went on by then."""
+    goes: List[bool] = []
+    times: int = max(1, round(_VIBRATES_SECS * _SPEED / 60 / (2 * abs(width))))
+
+    def vibrate(printer: Any) -> None:
+        goes.append(moves.goes_on())
+        if goes[0]:
+            moves.per_second = printer.vibrate_plate(
+                at, at + width, _SPEED, times, _VIBRATES_SECS
+            )
+
+    _once_at(at, within, _SHAKE_LOOK_SECS, vibrate)
+    if goes[0] and moves.per_second is None:
+        # Not a word: it comes back once it is seen there.
+        _go(at + width, at, _SPEED, _LATE_SECS, _SHAKE_LOOK_SECS)
     return goes[0]
 
 
@@ -186,16 +260,20 @@ def _stir(moves: _Moves) -> None:
         0.0,
         _HOME_SECS,
         _LOOK_EVERY_SECS,
-        lambda printer: printer.move_plate(_HIGH, _STIR_SPEED),
+        lambda printer: printer.move_plate(_HIGH, _SPEED),
         is_believed,
     )
     # It may have said 0 and "ok" with all of the way down still to go.
     _once_at(_HIGH, _HOME_SECS, _LOOK_EVERY_SECS)
     moves.count_from_now()
-    within = 60 * _HIGH / _STIR_SPEED + _LATE_SECS
     # What goes down comes up again; it is high that it stops.
-    while _go(_HIGH, _LOW, _STIR_SPEED, within, _LOOK_EVERY_SECS, moves):
-        _go(_LOW, _HIGH, _STIR_SPEED, within, _LOOK_EVERY_SECS)
+    widths = cycle(_SWEEP)
+    while _go(_HIGH, _LOW, _SPEED, _STIR_SECS, _LOOK_EVERY_SECS, moves):
+        for _ in range(_VIBRATES_LOW):
+            if not _vibrate(moves, _LOW, next(widths), _STIR_SECS):
+                break
+        moves.per_second = None
+        _go(_LOW, _HIGH, _SPEED, _STIR_SECS, _LOOK_EVERY_SECS)
 
 
 def _drip(moves: _Moves) -> None:
@@ -210,14 +288,26 @@ def _drip(moves: _Moves) -> None:
         if abs(_height(printer) - top) > _STANDS_MM:
             raise _GiveUp("moves_already")
     low = top - _SHAKE_MM
-    while _go(top, low, _SHAKE_SPEED, _LATE_SECS, _SHAKE_LOOK_SECS, moves):
-        _go(low, top, _SHAKE_SPEED, _LATE_SECS, _SHAKE_LOOK_SECS)
+    while _go(top, low, _SPEED, _LATE_SECS, _SHAKE_LOOK_SECS, moves):
+        # Seen low once each time: smaller, whether it follows does not show.
+        _go(low, top, _SPEED, _LATE_SECS, _SHAKE_LOOK_SECS)
+        for width in _SWEEP:
+            if not _vibrate(moves, top, -width, _LATE_SECS):
+                break
+        moves.per_second = None
+        moves.stopped.wait(min(_RESTS_SECS, max(0.0, moves.over_at - time.monotonic())))
 
 
 def _run(moves: _Moves) -> None:
     global _current, _ended
     why: Optional[str] = None
     try:
+        if moves.heats:
+            is_on = heating.drips(moves.minutes, moves.stopped.is_set)
+            if not moves.stopped.is_set():
+                moves.is_heated = is_on
+            # Home Assistant may have taken its time to answer.
+            moves.count_from_now()
         (_stir if moves.what == STIR else _drip)(moves)
     except _GiveUp as error:
         why = error.why
@@ -228,6 +318,9 @@ def _run(moves: _Moves) -> None:
         logger.warning("The plate stops: %s", type(error).__name__)
         why = "failed"
     finally:
+        if moves.heats:
+            # Before another can be asked for, which would have it on again.
+            heating.drips_no_more()
         with _lock:
             _current, _ended = None, _Ended(moves.id, moves.what, why)
             printer_access.plate_moves(None)
@@ -251,7 +344,7 @@ def why_not_now() -> Optional[str]:
     return None
 
 
-def begin(what: str, minutes: int) -> None:
+def begin(what: str, minutes: int, heats: bool = False) -> None:
     global _current, _ended
     if not is_possible():
         raise Refused("plate_by_cable_only")
@@ -264,7 +357,7 @@ def begin(what: str, minutes: int) -> None:
                 raise Refused("robot_at_work")
             if (why := why_not_now()) is not None:
                 raise Refused(why)
-            moves = _Moves(what, minutes)
+            moves = _Moves(what, minutes, heats)
             printer_access.plate_moves(moves.stopped.set)
         _current, _ended = moves, None
         try:
@@ -278,10 +371,22 @@ def begin(what: str, minutes: int) -> None:
     logger.info("The plate moves for %d minutes: %s", minutes, what)
 
 
+def _can_heat() -> bool:
+    held = home_assistant.set_up()
+    return bool(held["enabled"] and held["heater"]) and heating.can_be_seen_to()
+
+
 def shown() -> Dict[str, Any]:
     moves, ended = _current, _ended
+    # Once: it may be known no more a moment later.
+    rate = None if moves is None else moves.per_second
+    heated = None if moves is None else moves.is_heated
+    if heated and not heating.is_wanted():
+        # Somebody switched it off since.
+        heated = None
     return {
         "possible": is_possible(),
+        "can_heat": _can_heat(),
         "moving": (
             None
             if moves is None
@@ -295,6 +400,8 @@ def shown() -> Dict[str, Any]:
                     else None
                 ),
                 "stops": moves.stopped.is_set(),
+                "heated": heated,
+                "per_second": rate and round(rate, 1),
             }
         ),
         "ended": None if ended is None or ended.why is None else ended._asdict(),
@@ -366,17 +473,20 @@ def move() -> Response:
     asked = request.get_json(silent=True)
     if (
         not isinstance(asked, dict)
-        or set(asked) != {"what", "minutes", "plate_empty"}
+        or set(asked) != {"what", "minutes", "plate_empty", "heat"}
         or asked["what"] not in (STIR, DRIP)
         or type(asked["minutes"]) is not int
         or not 1 <= asked["minutes"] <= LONGEST_MINUTES
         or type(asked["plate_empty"]) is not bool
+        or type(asked["heat"]) is not bool
+        # Resin is stirred before a print, which has its own wait for it.
+        or (asked["heat"] and asked["what"] != DRIP)
     ):
         abort(400)
     if asked["what"] == STIR and not asked["plate_empty"]:
         return refusal("plate_not_empty")
     try:
-        begin(asked["what"], asked["minutes"])
+        begin(asked["what"], asked["minutes"], asked["heat"])
     except Refused as error:
         return refusal(error.code)
     return jsonify(shown())

@@ -64,7 +64,7 @@ answer it says **Connecting to the printer…**.
   stopped** or **Print over: how it went is not known**, and the time it ended. **Print
   again** asks the same question. Below are its duration, its layers, and the resin it used
   where the file says how much, with its cost if a price is set (see :doc:`configuration`).
-  Of a file received and a print that ended, the later is first. **Have it drip** shakes the
+  Of a file received and a print that ended, the later is first. **Have it drip** vibrates the
   plate for the resin to drip off sooner (see `Moving the plate`_).
 * Nothing new: the page says **Ready to print**, with **Choose a file**. Below, **Last
   print** tells how the last one went, **Completed** or **Stopped**, and when it ended.
@@ -143,12 +143,14 @@ that move the plate outside a print. Neither has been tried on a real printer ye
 beside it, with its switch within reach.
 
 * **Stir the resin**, when nothing prints. The plate first goes down to find the bottom of the
-  vat, then goes up and down between 3 and 15 mm above the film.
-* **Have it drip**, once a print has ended. The plate gives shakes of 2 mm, quickly, below
-  where it stands. It does not go down to the vat, and does nothing if it is lower than
-  40 mm: go by hand then.
+  vat, then goes up and down between 3 and 15 mm above the film. Each time it is low, it
+  vibrates a little.
+* **Have it drip**, once a print has ended. The plate goes down 2 mm and back, then
+  vibrates just below where it stands for some seconds, from 0.5 mm wide and 5 times a second
+  to 0.17 mm and 15 times, and back. It rests for 20 seconds, and so on. It does not go down to the vat, and does nothing if
+  it is lower than 40 mm: go by hand then.
 
-Each asks for how long, from 1 to 15 minutes, and what Meepearl cannot see: that there is
+Each asks for how long, from 1 to 30 minutes, and what Meepearl cannot see: that there is
 nothing on the plate nor in the vat, or that the print holds well. What there is to beware of
 is told as well, until you tick **Do not tell me this again**; the question always comes, and
 the browser of each device keeps its own choice.
@@ -159,7 +161,7 @@ looks for the bottom of the vat, and no end is told), and no print can start fro
 a print began on the printer's own screen, the printer no longer said where its plate was
 (switched off and on again, for example), the
 plate was not where it was sent, it was too low to be
-shaken, or it was moving already.
+made to vibrate, or it was moving already.
 
 Nothing moves the plate by itself, neither before nor after a print.
 

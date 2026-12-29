@@ -233,6 +233,17 @@ Cela vaut pour les impressions lancées depuis la page. Un trancheur qui lance u
 impression le fait tout de suite, comme avant. Une impression ne peut être mise en attente
 que depuis le réseau local.
 
+Pendant l'égouttage
+~~~~~~~~~~~~~~~~~~~
+
+Une résine tiède coule mieux. Quand vous faites égoutter une impression (voir
+:doc:`screens`), **Chauffer pendant ce temps. Le chauffage est coupé à la fin.** est coché au
+départ ; la page se souvient de votre choix. Le chauffage est alors allumé aussi longtemps
+que le plateau vibre, sa minuterie est lancée d'abord, et la ventilation va avec lui. Il
+s'éteint une minute environ après la fin ou l'arrêt du plateau, et jusqu'à deux minutes après
+la fin de l'impression elle-même, sauf s'il sert à autre chose. S'il ne peut pas être allumé,
+le plateau vibre quand même, et la page le dit.
+
 Ce que l'imprimante possède déjà
 --------------------------------
 

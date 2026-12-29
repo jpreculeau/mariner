@@ -450,6 +450,95 @@ class HeatingTest(TestCase):
         self._did()
         expect(self._look(5)).to_equal([])
 
+    def _drips(self, minutes: int = 5) -> List[str]:
+        self.heating.drips(home_assistant.set_up(), minutes)
+        return self._did()
+
+    def test_it_is_on_while_a_print_drips_and_off_after(self) -> None:
+        self.there.states[HEATER] = {"state": "off"}
+        # Its timer first.
+        expect(self._drips()).to_equal(["timer/start", "switch/turn_on"])
+        expect(self.heating.goes_off()).to_equal((None, 300.0))
+        expect("switch/turn_off" in self._look(10)).to_equal(False)
+        self.heating.drips_no_more()
+        expect(self._look()).to_equal(["switch/turn_off"])
+
+    def test_it_goes_off_by_itself_if_nobody_says_that_it_is_over(self) -> None:
+        self._drips(minutes=2)
+        expect("switch/turn_off" in self._look(4)).to_equal(False)
+        expect(self._look()).to_equal(["switch/turn_off"])
+
+    def test_it_stays_on_from_the_print_to_what_drips(self) -> None:
+        self._print()
+        self.store.finish_task(TaskStatus.COMPLETED)
+        self._drips(minutes=10)
+        expect("switch/turn_off" in self._look(19)).to_equal(False)
+        expect("switch/turn_off" in self._look(2)).to_equal(True)
+
+    def test_what_else_it_is_wanted_for_goes_on(self) -> None:
+        self.heating.switch_on(home_assistant.set_up())
+        self._drips(minutes=1)
+        self.heating.drips_no_more()
+        expect("switch/turn_off" in self._look(20)).to_equal(False)
+        # A print begun meanwhile, on the printer's own screen.
+        self._drips(minutes=1)
+        self._print(4)
+        expect(self._heater()).to_equal("on")
+        expect(self.heating.goes_off()).to_equal(("print", None))
+
+    def test_somebody_who_switches_it_off_has_the_last_word(self) -> None:
+        self._drips()
+        self.heating.switch_off(home_assistant.set_up())
+        self._did()
+        expect(self._look(5)).to_equal(["timer/cancel"])
+        expect(self._heater()).to_equal("off")
+
+    def test_it_is_not_on_for_what_drips_without_its_timer(self) -> None:
+        self.there.states[HEATER] = {"state": "off"}
+        self.there.obeys["/api/services/timer/start"] = None
+        with patch("mariner.server.heating._the") as the:
+            the.held.return_value.__enter__.return_value = self.heating
+            expect(heating.drips(5, lambda: False)).to_equal(False)
+        expect(self._did()).to_equal(["timer/start"])
+        expect(self.heating.goes_off()).to_equal((None, None))
+        self.warned.clear()
+
+    def test_what_it_was_wanted_for_before_goes_on_if_that_fails(self) -> None:
+        self.heating.switch_on(home_assistant.set_up())
+        self.there.states[TIMER] = {"state": "idle"}
+        self.there.obeys["/api/services/timer/start"] = None
+        with self.assertRaises(home_assistant.Problem):
+            self._drips(minutes=1)
+        self.there.obeys["/api/services/timer/start"] = "active"
+        self._did()
+        expect(self.heating.is_wanted()).to_equal(True)
+        expect("switch/turn_off" in self._look(20)).to_equal(False)
+
+    def test_it_is_left_alone_with_the_link_switched_off(self) -> None:
+        # Nothing would have it switched off after.
+        self._set(enabled=False)
+        with self.assertRaises(home_assistant.Problem):
+            self._drips()
+        expect(self._did()).to_equal([])
+
+    def test_it_is_left_alone_if_the_plate_was_stopped_meanwhile(self) -> None:
+        with patch("mariner.server.heating._the") as the:
+            the.held.return_value.__enter__.return_value = self.heating
+            expect(heating.drips(5, lambda: True)).to_equal(False)
+        expect(self._did()).to_equal([])
+
+    def test_it_is_wanted_no_more_once_that_is_over(self) -> None:
+        self._drips()
+        expect(self.heating.is_wanted()).to_equal(True)
+        self.heating.drips_no_more()
+        # Before any look: or it would be left on for whoever comes next.
+        expect(self.heating.is_wanted()).to_equal(False)
+        self.heating.switch_on(home_assistant.set_up())
+        expect(self.heating.is_wanted()).to_equal(True)
+        self._drips()
+        self.heating.drips_no_more()
+        expect(self.heating.is_wanted()).to_equal(True)
+
     def test_a_file_received_wakes_it(self) -> None:
         home_assistant.tell(Event.FILE_RECEIVED, "part.ctb")
         expect(home_assistant.file_arrived.is_set()).to_equal(False)

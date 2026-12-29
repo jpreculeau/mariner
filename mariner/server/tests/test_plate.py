@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 from pyexpect import expect
 from pyre_extensions import none_throws
 
+from mariner import exchanges
 from mariner.exceptions import PlateMoves
 from mariner.server import plate, printer_access, updating, waiting
 from mariner.server.app import app
@@ -77,6 +78,10 @@ class Board:
     def restarts(self) -> None:
         self.at = 0.0
 
+    def is_lost(self) -> None:
+        self.restarts()
+        self.follows = False
+
 
 class PlateTest(TestCase):
     answer: Any = None
@@ -100,6 +105,10 @@ class PlateTest(TestCase):
             patch("mariner.server.plate._SHAKE_LOOK_SECS", 0.001),
             patch("mariner.server.plate._STANDS_SECS", 0.001),
             patch("mariner.server.plate._LATE_SECS", -10),
+            patch("mariner.server.plate._STIR_SECS", -10),
+            # One vibration at a time.
+            patch("mariner.server.plate._VIBRATES_SECS", 0.001),
+            patch("mariner.server.plate._RESTS_SECS", 0.001),
             patch("mariner.server.plate._HOME_SECS", 0.05),
             patch.dict(app.config, WTF_CSRF_ENABLED=False),
         ):
@@ -107,10 +116,21 @@ class PlateTest(TestCase):
         self.client = app.test_client()
         self.addCleanup(self._stop)
 
-    def _ask(self, what: str = "stir", minutes: int = 5, empty: bool = True) -> int:
+    def _ask(
+        self,
+        what: str = "stir",
+        minutes: int = 5,
+        empty: bool = True,
+        heat: bool = False,
+    ) -> int:
         answer = self.client.post(
             "/api/plate",
-            json={"what": what, "minutes": minutes, "plate_empty": empty},
+            json={
+                "what": what,
+                "minutes": minutes,
+                "plate_empty": empty,
+                "heat": heat,
+            },
         )
         self.answer = answer.get_json()
         return int(answer.status_code)
@@ -127,10 +147,13 @@ class PlateTest(TestCase):
     def test_the_resin_is_stirred_between_two_heights(self) -> None:
         expect(self._ask()).to_equal(200)
         expect(self.answer["moving"]["what"]).to_equal("stir")
-        until(lambda: len(self.printer.told) > 6)
+        until(lambda: self.printer.told.count("15@300") > 1)
         self._stop()
-        expect(self.printer.told[:5]).to_equal(
-            ["bottom", "15@300", "3@300", "15@300", "3@300"]
+        # Low in the vat it vibrates, upwards, and little.
+        expect(self.printer.told[:12]).to_equal(
+            ["bottom", "15@300", "3@300"]
+            + [f"{height}@300" for height in (3.5, 3, 3.4, 3, 3.3, 3, 3.25, 3)]
+            + ["15@300"]
         )
         # High, where the next move begins, and nothing to say.
         expect(self.printer.told[-1]).to_equal("15@300")
@@ -156,10 +179,252 @@ class PlateTest(TestCase):
 
     def test_it_drips_from_where_it_is_and_never_looks_for_the_bottom(self) -> None:
         expect(self._ask("drip", empty=False)).to_equal(200)
-        until(lambda: len(self.printer.told) > 10)
+        until(lambda: self.printer.told.count("178@300") > 1)
         self._stop()
-        expect(set(self.printer.told)).to_equal({"178@600", "180@600"})
-        expect(self.printer.told[-1]).to_equal("180@600")
+        # From wide and slow to small and quick, and back.
+        lows = [float(one[:-4]) for one in self.printer.told[::2]]
+        widths = [round(180 - low, 2) for low in lows[: lows.index(178.0, 1)]]
+        down = [0.5, 0.4, 0.3, 0.25, 0.2, 0.17]
+        expect(widths).to_equal([2.0, *down, 0.2, 0.25, 0.3, 0.4])
+        expect(set(self.printer.told[1::2])).to_equal({"180@300"})
+        expect(self.printer.told[-1]).to_equal("180@300")
+
+    def test_it_does_not_rest_past_the_time_that_was_asked(self) -> None:
+        clock: Mock = Mock(wraps=time)
+        now: float = time.monotonic()
+        clock.monotonic.return_value = now
+
+        def almost_over() -> None:
+            clock.monotonic.return_value = now + 59.9
+
+        self.printer.after = {21: almost_over}
+        with patch("mariner.server.plate.time", clock), patch(
+            "mariner.server.plate._RESTS_SECS", 60
+        ):
+            self._ask("drip", minutes=1)
+            until(lambda: len(self.printer.told) == 22)
+            clock.monotonic.return_value = now + 61
+            until(lambda: plate.shown()["moving"] is None, secs=2)
+
+    def test_the_heater_is_on_meanwhile_if_that_is_asked_for(self) -> None:
+        for came_on in (True, False):
+            with patch(
+                "mariner.server.heating.drips", return_value=came_on
+            ) as on, patch("mariner.server.heating.is_wanted", return_value=True):
+                with patch("mariner.server.heating.drips_no_more") as over:
+                    expect(self._ask("drip", 7, heat=True)).to_equal(200)
+                    until(lambda: self.printer.told)
+                    expect(plate.shown()["moving"]["heated"]).to_equal(came_on)
+                    expect(over.called).to_equal(False)
+                    self._stop()
+                expect((on.call_count, on.call_args.args[0])).to_equal((1, 7))
+                over.assert_called_once_with()
+
+    def test_it_is_not_said_to_be_on_once_somebody_switched_it_off(self) -> None:
+        with patch("mariner.server.heating.drips", return_value=True), patch(
+            "mariner.server.heating.is_wanted", return_value=False
+        ):
+            self._ask("drip", heat=True)
+            until(lambda: self.printer.told)
+            expect(plate.shown()["moving"]["heated"]).to_equal(None)
+
+    def test_what_the_heater_takes_to_come_on_is_not_taken_off(self) -> None:
+        clock: Mock = Mock(wraps=time)
+        now: float = time.monotonic()
+        clock.monotonic.return_value = now
+
+        def takes_long(minutes: int, is_stopped: Callable[[], bool]) -> bool:
+            clock.monotonic.return_value = now + 50
+            return not is_stopped()
+
+        with patch("mariner.server.plate.time", clock), patch(
+            "mariner.server.heating.drips", side_effect=takes_long
+        ):
+            self._ask("drip", minutes=1, heat=True)
+            until(lambda: self.printer.told)
+            expect(none_throws(plate._current).over_at).to_equal(now + 110)
+            self._stop()
+
+    def test_one_slower_than_it_is_told_is_waited_for(self) -> None:
+        told: List[int] = []
+
+        def still_moves() -> None:
+            # Near enough each time, and not standing; twice the same by chance.
+            self.printer.way = [179.7, 179.9, 179.9, 179.9, 179.7] + [180.0] * 4
+
+        self.printer.after = {4: still_moves}
+        with patch.object(
+            self.printer, "on_the_way", lambda: told.append(len(self.printer.told))
+        ), patch("mariner.server.plate._LATE_SECS", 10):
+            self._ask("drip")
+            until(lambda: len(self.printer.told) > 6)
+        expect(told[:9]).to_equal([4] * 9)
+
+    def test_one_that_never_stands_is_told_nothing_more(self) -> None:
+        def never_stands() -> None:
+            self.printer.way = [179.7, 179.9] * 1000
+
+        self.printer.after = {4: never_stands}
+        with patch("mariner.server.plate._LATE_SECS", 0.05):
+            self._ask("drip")
+            until(lambda: plate.shown()["moving"] is None)
+        expect(plate.shown()["ended"]["why"]).to_equal("not_followed")
+        expect(len(self.printer.told)).to_equal(4)
+
+    def test_the_heater_is_left_alone_otherwise(self) -> None:
+        with patch("mariner.server.heating.drips") as on, patch(
+            "mariner.server.heating.drips_no_more"
+        ) as over:
+            self._ask("drip")
+            until(lambda: self.printer.told)
+            expect(plate.shown()["moving"]["heated"]).to_equal(None)
+            self._stop()
+        expect((on.called, over.called)).to_equal((False, False))
+        # Nor for the resin to be stirred.
+        expect(self._ask("stir", heat=True)).to_equal(400)
+
+    def test_whether_there_is_a_heater_is_told(self) -> None:
+        for follows, held, can in (
+            (True, {"enabled": True, "heater": "switch.a"}, True),
+            (False, {"enabled": True, "heater": "switch.a"}, False),
+            (True, {"enabled": False, "heater": "switch.a"}, False),
+            (True, {"enabled": True, "heater": ""}, False),
+        ):
+            with patch(
+                "mariner.server.home_assistant.set_up", return_value=held
+            ), patch("mariner.server.heating.can_be_seen_to", return_value=follows):
+                expect(plate.shown()["can_heat"]).to_equal(can)
+
+    def test_it_rests_after_each_sweep_and_can_be_stopped_then(self) -> None:
+        with patch("mariner.server.plate._RESTS_SECS", 60):
+            self._ask("drip")
+            until(lambda: len(self.printer.told) == 22)
+            until(lambda: plate.shown()["moving"]["per_second"] is None)
+            time.sleep(0.05)
+            expect(len(self.printer.told)).to_equal(22)
+            self._stop()
+        expect(len(self.printer.told)).to_equal(22)
+
+    def test_how_quickly_it_vibrates_is_told(self) -> None:
+        self._ask("drip")
+        told: List[float] = []
+
+        def is_told() -> bool:
+            rate = plate.shown()["moving"]["per_second"]
+            told.extend([] if rate is None else [rate])
+            return rate is not None
+
+        until(is_told)
+        # Never more than its speed allows, for the smallest of them.
+        expect(1 < told[0] < 15).to_equal(True)
+
+    def test_a_board_that_says_yes_at_once_is_not_sent_more_than_it_can_do(
+        self,
+    ) -> None:
+        with printer_access.printer_session() as printer:
+            rate = printer.vibrate_plate(180, 179.5, 300, 50, 0.5)
+        # 0.5 mm there and back at 5 mm a second, for half a second.
+        expect(len(self.printer.told)).to_equal(6)
+        expect(rate is not None and 4 < rate <= 5).to_equal(True)
+
+    def test_one_that_takes_long_is_looked_at_as_often(self) -> None:
+        clock: Mock = Mock(wraps=time)
+        clock.now = 0.0
+
+        def goes() -> float:
+            clock.now += 0.1
+            return float(clock.now)
+
+        clock.monotonic.side_effect = goes
+        clock.sleep = Mock()
+        with patch("mariner.printer.time", clock):
+            with printer_access.printer_session() as printer:
+                rate = printer.vibrate_plate(180, 179.8, 300, 50, 0.5)
+        expect(len(self.printer.told)).to_equal(6)
+        expect(rate is not None and 3 < rate < 5).to_equal(True)
+
+    def test_one_that_says_nothing_comes_back_once_it_is_seen(self) -> None:
+        answers: Callable[[str], Optional[str]] = self.printer.reply
+
+        def mute(command: str) -> Optional[str]:
+            said = answers(command)
+            return None if command.startswith("G0") else said
+
+        self.board.reply = mute
+        self._ask("drip")
+        until(lambda: len(self.printer.told) > 6)
+        self._stop()
+        expect(self.printer.told[:6]).to_equal(
+            ["178@300", "180@300", "179.5@300", "180@300", "179.6@300", "180@300"]
+        )
+        expect(plate.shown()["ended"]).to_equal(None)
+
+    def test_one_whose_answer_is_lost_later_comes_back_as_well(self) -> None:
+        answers: Callable[[str], Optional[str]] = self.printer.reply
+
+        def loses(command: str) -> Optional[str]:
+            said = answers(command)
+            return None if len(self.printer.told) == 3 else said
+
+        self.board.reply = loses
+        with printer_access.printer_session() as printer:
+            expect(printer.vibrate_plate(180, 179.5, 300, 5, 5)).to_equal(None)
+        expect(self.printer.told).to_equal(["179.5@300", "180@300", "179.5@300"])
+
+    def test_one_switched_on_as_it_comes_back_is_told_nothing_more(self) -> None:
+        answers: Callable[[str], Optional[str]] = self.printer.reply
+
+        def starts_again(command: str) -> Optional[str]:
+            said = answers(command)
+            return "start" if len(self.printer.told) == 2 else said
+
+        self.board.reply = starts_again
+        with printer_access.printer_session() as printer:
+            printer.vibrate_plate(180, 179.5, 300, 5, 5)
+        expect(self.printer.told).to_equal(["179.5@300", "180@300"])
+
+    def test_one_just_switched_on_is_not_told_to_come_back(self) -> None:
+        answers: Callable[[str], Optional[str]] = self.printer.reply
+
+        def starts_again(command: str) -> Optional[str]:
+            if not command.startswith("G0 Z179.5"):
+                return answers(command)
+            self.printer.restarts()
+            return "start"
+
+        self.board.reply = starts_again
+        self._ask("drip")
+        until(lambda: plate.shown()["ended"])
+        expect(plate.shown()["ended"]["why"]).to_equal("not_followed")
+        expect(self.printer.told).to_equal(["178@300", "180@300"])
+
+    def test_one_switched_off_as_it_vibrates_is_not_told_to_come_back(self) -> None:
+        answers: Callable[[str], Optional[str]] = self.printer.reply
+
+        def goes_off(command: str) -> Optional[str]:
+            if command.startswith("G0 Z179.5"):
+                self.board.reply = lambda command: None
+                return None
+            return answers(command)
+
+        self.board.reply = goes_off
+        self._ask("drip")
+        until(lambda: plate.shown()["ended"])
+        expect(plate.shown()["ended"]["why"]).to_equal("printer_silent")
+        expect(self.board.written[-1]).to_equal("M4000")
+        expect(self.printer.told).to_equal(["178@300", "180@300"])
+
+    def test_a_vibration_that_is_refused_ends_it(self) -> None:
+        answers: Callable[[str], Optional[str]] = self.printer.reply
+        self.board.reply = lambda command: (
+            "Error: busy" if command.startswith("G0 Z179.5") else answers(command)
+        )
+        self._ask("drip")
+        until(lambda: plate.shown()["ended"])
+        expect(plate.shown()["ended"]["why"]).to_equal("refused")
+        expect(self.printer.told).to_equal(["178@300", "180@300"])
+        # The page of the diagnosis shows it.
+        expect(exchanges.recent()[0]["answer"]).to_equal("Error ... (11 chars)")
 
     def test_nothing_drips_near_the_vat_or_from_no_one_knows_where(self) -> None:
         for at, why in ((20.0, "too_low"), (None, "printer_silent")):
@@ -182,18 +447,20 @@ class PlateTest(TestCase):
 
     def test_nothing_is_sent_into_a_print_nor_to_one_that_restarted(self) -> None:
         # Begun on the screen of the printer, or switched off and on.
-        for what in ("stir", "drip"):
+        # That vibration is all that may still be sent.
+        for what, sent in (("stir", 5), ("drip", 4)):
             for happens, why in (
                 (self.printer.prints, "printing"),
-                (self.printer.restarts, "not_followed"),
+                (self.printer.is_lost, "not_followed"),
             ):
                 self.printer.told, self.printer.at = [], 180.0
+                self.printer.follows = True
                 self.printer.after = {4: happens}
                 expect(self._ask(what)).to_equal(200)
                 until(lambda: plate.shown()["ended"])
                 self.printer.reads = "0/0"
                 expect(plate.shown()["ended"]["why"]).to_equal(why)
-                expect((what, len(self.printer.told))).to_equal((what, 4))
+                expect((what, len(self.printer.told))).to_equal((what, sent))
 
     def test_one_switched_on_again_on_its_way_down_is_not_at_the_bottom(self) -> None:
         for says, is_stopped, off_for in (
@@ -263,7 +530,11 @@ class PlateTest(TestCase):
                     none_throws(plate._current).stopped.set()
 
             with patch.object(self.printer, "on_the_way", stops), patch(
-                "mariner.server.plate._LATE_SECS", 5
+                "mariner.server.plate._STIR_SECS", 8
+            ), patch("mariner.server.plate._LATE_SECS", 5), patch(
+                "mariner.server.plate._SWEEP", ()
+            ), patch(
+                "mariner.server.plate._VIBRATES_LOW", 0
             ):
                 expect(self._ask(what)).to_equal(200)
                 until(lambda: plate.shown()["moving"] is None)
@@ -313,7 +584,7 @@ class PlateTest(TestCase):
         # What a move takes, 3 seconds at most, is not enough: a tenth is left.
         self.printer.after = {2: lambda: setattr(self.printer, "arrives_in", 0)}
         with patch("mariner.server.plate._HOME_SECS", 5), patch(
-            "mariner.server.plate._LATE_SECS", -2.9
+            "mariner.server.plate._STIR_SECS", 0.1
         ):
             expect(self._ask()).to_equal(200)
             until(lambda: len(self.printer.told) >= 3)
@@ -379,9 +650,13 @@ class PlateTest(TestCase):
         expect(updating._why_not_now()).to_equal(None)
 
     def test_a_print_does_not_wait_if_it_began_while_that_was_asked(self) -> None:
+        asked: List[int] = []
+
         def slow() -> Dict[str, Any]:
-            self._ask()
-            return {}
+            if not asked:
+                asked.append(0)
+                asked[0] = self._ask()
+            return {"enabled": False, "heater": ""}
 
         with patch("mariner.server.waiting.home_assistant.set_up", side_effect=slow):
             with patch("mariner.server.waiting.printable_relative_path"), patch(
@@ -389,6 +664,7 @@ class PlateTest(TestCase):
             ), patch("mariner.server.waiting.is_on", return_value=False):
                 with self.assertRaises(PlateMoves):
                     waiting.ask("a.ctb", None, 3600)
+        expect(asked).to_equal([200])
         expect(waiting.shown()["waiting"]).to_equal(None)
 
     def test_a_print_whose_time_comes_as_it_begins_leaves_no_heater_on(self) -> None:
@@ -469,7 +745,7 @@ class PlateTest(TestCase):
         expect(self.answer["code"]).to_equal("plate_by_cable_only")
 
     def test_what_is_not_understood_is_refused(self) -> None:
-        for minutes in (0, 16):
+        for minutes in (0, 31):
             expect(self._ask(minutes=minutes)).to_equal(400)
         expect(self._ask("dance")).to_equal(400)
         expect(

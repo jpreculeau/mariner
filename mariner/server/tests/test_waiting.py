@@ -408,6 +408,14 @@ class WaitingTest(TestCase):
         self.client.post("/api/waiting/cancel", json={"id": wanted})
         expect(self._heater()).to_equal("on")
 
+    def test_one_that_was_on_for_a_print_that_dripped_goes_off(self) -> None:
+        expect(heating.drips(5, lambda: False)).to_equal(True)
+        heating.drips_no_more()
+        wait = self._wait()
+        expect(self._heater()).to_equal("on")
+        self.client.post("/api/waiting/cancel", json={"id": wait})
+        expect(self._heater()).to_equal("off")
+
     def test_started_by_hand_while_the_heater_comes_on_it_stays_on(self) -> None:
         self._finish()
         self._look(361)

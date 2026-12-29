@@ -295,11 +295,17 @@ export type PlateWhy =
 export interface PlateLook {
   /** Only on a printer reached by its cable. */
   possible: boolean;
+  /** Whether a heater is set up that can be on while a print drips. */
+  can_heat: boolean;
   moving: {
     id: string;
     what: PlateWork;
+    /** Whether the heater came on; null if that was not asked, or not known. */
+    heated: boolean | null;
     /** Null while the bottom of the vat is looked for. */
     ends_at: number | null;
+    /** How many times a second it vibrates; null if it is not known. */
+    per_second: number | null;
     /** It was asked to stop, and does at the end of its move. */
     stops: boolean;
   } | null;
@@ -1487,8 +1493,14 @@ export const api = {
     what: PlateWork,
     minutes: number,
     empty: boolean,
+    heat: boolean,
   ): Promise<PlateLook> {
-    return postJson("/api/plate", { what, minutes, plate_empty: empty });
+    return postJson("/api/plate", {
+      what,
+      minutes,
+      plate_empty: empty,
+      heat,
+    });
   },
 
   /** Stop the plate, or no longer say why it stopped. */

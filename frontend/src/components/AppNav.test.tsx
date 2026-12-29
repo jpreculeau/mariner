@@ -80,7 +80,15 @@ describe("AppNav", () => {
       vi.spyOn(api, "lastPrint").mockResolvedValue(null);
       vi.spyOn(api, "plate").mockResolvedValue({
         possible: true,
-        moving: { id: "a", what: "stir", ends_at: null, stops: false },
+        can_heat: false,
+        moving: {
+          id: "a",
+          what: "stir",
+          ends_at: null,
+          heated: null,
+          per_second: null,
+          stops: false,
+        },
         ended: null,
       });
       renderNav("/files");

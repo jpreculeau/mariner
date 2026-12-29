@@ -20,19 +20,26 @@ import { helpForError } from "@/lib/help";
 import { useI18n } from "@/lib/i18n";
 import {
   hideWarning,
+  isHeatWanted,
   isWarningHidden,
+  keepHeat,
   keepMinutes,
   lastMinutes,
   MINUTES,
 } from "@/lib/plate";
 import { FIELD } from "@/lib/printerModels";
 
+const BOX =
+  "mt-0.5 h-5 w-5 shrink-0 accent-signal-ink ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
 /** Asked before the plate moves: for how long, and what cannot be seen. */
 export function PlateDialog({
   what,
+  canHeat,
   onClose,
 }: {
   what: PlateWork;
+  canHeat: boolean;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -40,6 +47,8 @@ export function PlateDialog({
   const field = useId();
   const question = useId();
   const [minutes, setMinutes] = useState(() => lastMinutes(what));
+  const [heat, setHeat] = useState(isHeatWanted);
+  const heats = what === "drip" && canHeat;
   // Hidden from the next time on: it does not go from under who reads it.
   const [warned] = useState(() => !isWarningHidden(what));
   const [hides, setHides] = useState(false);
@@ -52,8 +61,14 @@ export function PlateDialog({
     setFailure(null);
     try {
       // The question above was answered by the press.
-      const look = await api.movePlate(what, minutes, what === "stir");
+      const look = await api.movePlate(
+        what,
+        minutes,
+        what === "stir",
+        heats && heat,
+      );
       keepMinutes(what, minutes);
+      if (heats) keepHeat(heat);
       if (hides) hideWarning(what);
       // One asked for before this would bring back what was.
       await queryClient.cancelQueries({ queryKey: PLATE });
@@ -94,6 +109,17 @@ export function PlateDialog({
             ))}
           </select>
         </div>
+        {heats && (
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={heat}
+              onChange={(event) => setHeat(event.target.checked)}
+              className={BOX}
+            />
+            <span className="min-w-0">{t("plate.heat")}</span>
+          </label>
+        )}
         {warned && (
           <div className="grid gap-3 rounded-lg border p-4">
             <p className="flex gap-3 leading-relaxed">
@@ -108,7 +134,7 @@ export function PlateDialog({
                 type="checkbox"
                 checked={hides}
                 onChange={(event) => setHides(event.target.checked)}
-                className="mt-0.5 h-5 w-5 shrink-0 accent-signal-ink ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className={BOX}
               />
               <span className="min-w-0">{t("plate.hide")}</span>
             </label>
@@ -151,6 +177,7 @@ export function PlateMoves({ look }: { look: PlateLook }) {
   const queryClient = useQueryClient();
   const underWay = useRef(false);
   const { moving, ended } = look;
+  const rate = Math.round(moving?.per_second ?? 0);
 
   // The buttons go with what they are about, and with them what has focus.
   const focus = useFocusWithin();
@@ -208,6 +235,26 @@ export function PlateMoves({ look }: { look: PlateLook }) {
               {t("plate.stop")}
             </Button>
           )}
+          {/* Below the button, which is not to move from under a finger. */}
+          <div role="status">
+            {!moving.stops && typeof moving.heated === "boolean" && (
+              <p className="mt-3 text-base leading-relaxed">
+                {t(moving.heated ? "plate.heated" : "plate.cold")}
+              </p>
+            )}
+          </div>
+          {/* Not in what is read out: it comes and goes. Its line stays, or
+              the switches below would move from under a finger. */}
+          <p
+            data-testid="plate-rate"
+            className="mt-3 min-h-6 text-base text-muted-foreground"
+          >
+            {!moving.stops &&
+              rate > 0 &&
+              t(rate === 1 ? "plate.onePerSecond" : "plate.perSecond", {
+                count: rate,
+              })}
+          </p>
         </section>
       )}
       {/* There before it has anything to say, so that it is read out. */}

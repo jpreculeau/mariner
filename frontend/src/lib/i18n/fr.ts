@@ -1251,7 +1251,7 @@ export const fr: Record<TextKey, string> = {
 
   "plate.stir": "Remuer la résine",
   "plate.stir.text":
-    "Le plateau monte et descend dans la cuve, ce qui mélange une résine restée des heures au repos.",
+    "Le plateau monte et descend dans la cuve, et vibre en bas, ce qui mélange une résine restée des heures au repos.",
   "plate.stir.warning":
     "Le plateau descend d'abord jusqu'au fond de la cuve pour savoir où il est. Restez près de l'imprimante, son interrupteur à portée de main. Il n'atteint pas ce qui s'est déposé dans les coins\u00a0: remuez-les à la main, avec une spatule en plastique.",
   "plate.stir.question":
@@ -1261,20 +1261,26 @@ export const fr: Record<TextKey, string> = {
   "plate.stir.ended": "La résine n'a pas été remuée jusqu'au bout",
   "plate.drip": "Faire égoutter",
   "plate.drip.text":
-    "Le plateau donne de petites secousses rapides là où il est, pour que la résine s'égoutte plus vite.",
+    "Le plateau vibre là où il est, quelques secondes à la fois, pour aider la résine à s'égoutter. D'après le calcul, c'est l'attente qui fait le plus, puis la chaleur.",
   "plate.drip.warning":
     "Ce qui tient mal peut se décrocher et tomber dans la cuve. Restez près de l'imprimante les premières fois, son interrupteur à portée de main.",
   "plate.drip.question":
     "La pièce tient-elle bien, et la cuve est-elle toujours dessous\u00a0?",
-  "plate.drip.yes": "Oui, secouer",
-  "plate.drip.now": "Le plateau secoue la pièce pour l'égoutter",
-  "plate.drip.ended": "Le plateau n'a pas secoué la pièce jusqu'au bout",
+  "plate.drip.yes": "Oui, vibrer",
+  "plate.drip.now": "Le plateau vibre pour égoutter la pièce",
+  "plate.drip.ended": "Le plateau n'a pas vibré jusqu'au bout",
   "plate.minutes": "Pendant",
   "plate.minute": "1 minute",
   "plate.count": "{count} minutes",
+  "plate.heat": "Chauffer pendant ce temps. Le chauffage est coupé à la fin.",
+  "plate.heated": "Le chauffage est allumé pendant ce temps.",
+  "plate.cold":
+    "Le chauffage n'a pas pu être allumé : la pièce s'égoutte sans lui.",
   "plate.hide": "Ne plus me le dire",
   "plate.first":
     "Le plateau cherche d'abord le fond de la cuve. Aucune impression ne peut être lancée pendant ce temps.",
+  "plate.onePerSecond": "Environ 1 vibration par seconde.",
+  "plate.perSecond": "Environ {count} vibrations par seconde.",
   "plate.until": "Jusqu'à {time}. Aucune impression ne peut être lancée avant.",
   "plate.stops": "Le plateau remonte, puis s'arrête.",
   "plate.stop": "Arrêter le plateau",
@@ -1284,7 +1290,7 @@ export const fr: Record<TextKey, string> = {
   "plate.why.not_followed":
     "Le plateau n'était pas là où il était envoyé. Allez voir que rien ne le retient.",
   "plate.why.too_low":
-    "Le plateau est trop près de la cuve\u00a0: les secousses sont pour un plateau relevé, comme après une impression.",
+    "Le plateau est trop près de la cuve\u00a0: les vibrations sont pour un plateau relevé, comme après une impression.",
   "plate.why.moves_already":
     "Le plateau bougeait déjà. Réessayez quand il sera immobile.",
   "plate.why.refused": "L'imprimante n'a pas pris l'ordre.",

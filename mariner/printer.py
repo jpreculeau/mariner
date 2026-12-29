@@ -549,6 +549,66 @@ class ChiTuPrinter:
         self._move(b"G90")
         self._move(f"G0 Z{height_mm:.1f} F{speed_mm_per_minute}".encode())
 
+    def vibrate_plate(
+        self,
+        at_mm: float,
+        to_mm: float,
+        speed_mm_per_minute: int,
+        times: int,
+        secs: float,
+    ) -> Optional[float]:
+        """Bring the plate from *at_mm* to *to_mm* and back, *times* times, or
+        for *secs* seconds. How many times a second it was, if the printer keeps
+        to that speed; None if it did not say, once, that it goes there: then it
+        was not told to come back."""
+        self._move(b"G90")
+        there, back = (
+            f"G0 Z{height:.3f} F{speed_mm_per_minute}".encode()
+            for height in (to_mm, at_mm)
+        )
+        there_and_back = 120 * abs(to_mm - at_mm) / speed_mm_per_minute
+        started = time.monotonic()
+        done, answer = 0, ""
+        try:
+            self._serial_port.reset_input_buffer()
+            # Each once the one before is taken: lines that pile up are lost in
+            # part, and may then name another height. No answer: switched off,
+            # perhaps, and it no longer knows where it is.
+            while answer := self._tell(there):
+                answer = self._tell(back)
+                done += 1
+                # Some boards take a move long before it is made.
+                early = started + done * there_and_back - time.monotonic()
+                time.sleep(max(0.0, early))
+                if done == times or not answer or time.monotonic() - started >= secs:
+                    break
+            else:
+                done = 0
+        except UnexpectedPrinterResponse as exception:
+            exchanges.record(there, exception.response, started)
+            raise
+        except _PORT_ERRORS as exception:
+            exchanges.record(there, "", started, exception)
+            self._drop_connection()
+            raise UnexpectedPrinterResponse("") from exception
+        # Once for all of them: they would drive all others out of the journal.
+        exchanges.record(there, answer, started)
+        return done / (time.monotonic() - started) if done else None
+
+    def _tell(self, command: bytes) -> str:
+        """What the printer answers. "" if nothing for as long as a small move
+        takes, or something else than yes: what one says that was just switched
+        on, and no longer knows where its plate is."""
+        self._send(command + b"\r\n")
+        for _ in range(10):
+            if line := self._serial_port.readline():
+                answer = str(line.decode("utf-8", errors="replace"))
+                if "Er" in answer:
+                    raise UnexpectedPrinterResponse(answer)
+                return answer if answer.startswith("ok") else ""
+        self._connection.unanswered += 1
+        return ""
+
     def _move(self, command: bytes) -> str:
         # Silence says nothing: some boards answer once the plate is there.
         response = self._send_and_read(command)

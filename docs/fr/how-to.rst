@@ -234,7 +234,7 @@ sur une vraie imprimante : restez à côté, son interrupteur à portée de mai
 2. Sur la page d'accueil, appuyez sur **Remuer la résine**, et choisissez pendant combien de
    minutes.
 3. Répondez à la question par **Oui, remuer**. Le plateau cherche d'abord le fond, puis monte
-   et descend entre 3 et 15 mm au-dessus du film.
+   et descend entre 3 et 15 mm au-dessus du film, et vibre chaque fois qu'il est en bas.
 4. **Arrêter le plateau** y met fin avant l'heure : le plateau remonte, puis s'arrête.
 
 Ce qui s'est déposé dans les coins n'est pas atteint : remuez-le à la main, avec une spatule
@@ -249,12 +249,22 @@ en plastique.
 
 1. L'impression finie, laissez-la sur le plateau, au-dessus de la cuve.
 2. Sur la page d'accueil, appuyez sur **Faire égoutter**, choisissez pendant combien de
-   minutes, puis appuyez sur **Oui, secouer**. Le plateau descend de 2 mm et remonte, vite, là
-   où il est.
+   minutes, puis appuyez sur **Oui, vibrer**. Le plateau vibre là où il est, quelques
+   secondes à la fois, et la page dit environ combien de fois par seconde. Ce peut être moins,
+   si l'imprimante va plus lentement qu'on ne le lui demande. Si un chauffage est réglé, il
+   peut être allumé pendant ce temps : laissez la case cochée.
 3. Laissez égoutter encore un moment, puis retirez-la comme d'habitude.
 
 Là aussi, c'est pour une imprimante reliée par son câble, et cela n'a pas encore été essayé
-sur une vraie imprimante. Une pièce qui tient mal peut tomber dans la cuve.
+sur une vraie imprimante. Une pièce qui tient mal peut tomber dans la cuve, et les
+vibrations peuvent à la longue desserrer les vis du plateau : regardez-les de temps en temps.
+
+D'après le calcul, les vibrations font gagner peu, car un plateau est lent, et elles ne
+projettent pas de résine. Ce qui fait le plus, c'est l'attente : une dizaine de minutes, et
+ensuite il ne vient plus grand-chose. La chaleur donne le même résultat plus tôt : à
+30 °C, un film de résine met environ un quart de temps en moins à s'amincir qu'à 25 °C. Ce
+qui reste entre les supports, dans les petits détails et dans les creux ne descend pas tout
+seul : inclinez le plateau à la main au-dessus de la cuve, ou lavez la pièce.
 
 Ranger les fichiers
 -------------------

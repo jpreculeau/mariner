@@ -69,7 +69,7 @@ réponse, elle affiche **Connexion à l'imprimante…**.
   **Réimprimer** pose la même question. Dessous se trouvent sa durée, ses couches, et la
   résine utilisée quand le fichier dit combien, avec son coût si un prix est défini (voir
   :doc:`configuration`). D'un fichier reçu et d'une impression finie, le plus récent est en
-  premier. **Faire égoutter** secoue le plateau pour que la résine tombe plus vite (voir
+  premier. **Faire égoutter** fait vibrer le plateau pour que la résine tombe plus vite (voir
   `Faire bouger le plateau`_).
 * Rien de nouveau : la page affiche **Prête à imprimer**, avec **Choisir un fichier**.
   Dessous, **Dernière impression** dit comment s'est passée la dernière, **Terminée** ou
@@ -154,12 +154,15 @@ deux boutons qui font bouger le plateau en dehors d'une impression. Aucun n'a en
 essayé sur une vraie imprimante : restez à côté, son interrupteur à portée de main.
 
 * **Remuer la résine**, quand rien ne s'imprime. Le plateau descend d'abord chercher le fond de
-  la cuve, puis monte et descend entre 3 et 15 mm au-dessus du film.
-* **Faire égoutter**, une fois une impression finie. Le plateau donne des secousses de 2 mm,
-  rapides, sous l'endroit où il est. Il ne descend pas jusqu'à la cuve, et ne fait rien s'il
-  est à moins de 40 mm : faites-le alors à la main.
+  la cuve, puis monte et descend entre 3 et 15 mm au-dessus du film. Chaque fois qu'il est en
+  bas, il vibre un peu.
+* **Faire égoutter**, une fois une impression finie. Le plateau descend de 2 mm et
+  remonte, puis vibre quelques secondes juste sous l'endroit où il est, de 0,5 mm de large et 5
+  fois par seconde à 0,17 mm et 15 fois, puis retour. Il se repose 20 secondes, et ainsi de
+  suite. Il ne descend pas
+  jusqu'à la cuve, et ne fait rien s'il est à moins de 40 mm : faites-le alors à la main.
 
-Chacun demande pendant combien de temps, de 1 à 15 minutes, et ce que Meepearl ne peut pas
+Chacun demande pendant combien de temps, de 1 à 30 minutes, et ce que Meepearl ne peut pas
 voir : qu'il n'y a rien sur le plateau ni dans la cuve, ou que la pièce tient bien. Ce à quoi
 prendre garde est dit aussi, jusqu'à ce que vous cochiez **Ne plus me le dire** ; la question,
 elle, est toujours posée, et le navigateur de chaque appareil garde son propre choix.
@@ -169,7 +172,7 @@ cherche le fond de la cuve, et aucune fin n'est annoncée), et aucune impression
 lancée depuis Meepearl. **Arrêter le plateau** le fait remonter, puis s'arrêter. S'il s'arrête avant
 l'heure, la page dit pourquoi : une impression a commencé sur l'écran de l'imprimante,
 l'imprimante ne disait plus où était son plateau (éteinte puis rallumée, par exemple), le plateau n'était pas là où il était
-envoyé, il était trop bas pour être secoué, ou il bougeait déjà.
+envoyé, il était trop bas pour vibrer, ou il bougeait déjà.
 
 Rien ne fait bouger le plateau tout seul, ni avant ni après une impression.
 

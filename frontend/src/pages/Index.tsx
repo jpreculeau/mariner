@@ -319,7 +319,13 @@ export default function Index() {
         />
       )}
 
-      {toMove && <PlateDialog what={toMove} onClose={() => setToMove(null)} />}
+      {toMove && (
+        <PlateDialog
+          what={toMove}
+          canHeat={plate?.can_heat ?? false}
+          onClose={() => setToMove(null)}
+        />
+      )}
       {toAsk && <RobotDialog robot={toAsk} onClose={() => setToAsk(null)} />}
 
       {/* Whatever the printer says meanwhile: this is what stops its plate. */}

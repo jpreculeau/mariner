@@ -7,10 +7,22 @@ import { AccessContext, type AccessState } from "@/lib/access";
 import { api, ApiError, type PlateLook } from "@/lib/api";
 import { LanguageProvider } from "@/lib/i18n";
 
-const STILL: PlateLook = { possible: true, moving: null, ended: null };
+const STILL: PlateLook = {
+  possible: true,
+  can_heat: false,
+  moving: null,
+  ended: null,
+};
 const STIRS: PlateLook = {
   ...STILL,
-  moving: { id: "one", what: "stir", ends_at: 1_800_000_000, stops: false },
+  moving: {
+    id: "one",
+    what: "stir",
+    ends_at: 1_800_000_000,
+    heated: null,
+    per_second: 9.8,
+    stops: false,
+  },
 };
 
 function renderHome(access: Partial<AccessState> = {}) {
@@ -65,11 +77,67 @@ describe("The plate", () => {
     expect(
       await screen.findByText("The resin is being stirred"),
     ).toBeInTheDocument();
-    expect(move).toHaveBeenCalledWith("stir", 5, true);
+    expect(move).toHaveBeenCalledWith("stir", 5, true, false);
     // No print is offered meanwhile.
     expect(screen.queryByText("Ready to print")).toBeNull();
     expect(screen.queryByRole("button", { name: "Stir the resin" })).toBeNull();
   });
+
+  it("says how quickly it vibrates, but not aloud", async () => {
+    vi.spyOn(api, "plate").mockResolvedValue(STIRS);
+    renderHome();
+    const said = await screen.findByText("About 10 vibrations a second.");
+    expect(said.closest("[role=status]")).toBeNull();
+    // What comes and goes does not move the button that stops the plate.
+    const button = screen.getByRole("button", { name: "Stop the plate" });
+    expect(
+      button.compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("keeps the line of the vibrations while it rests", async () => {
+    // Or the switches below would move from under a finger.
+    vi.spyOn(api, "plate").mockResolvedValue({
+      ...STIRS,
+      moving: { ...STIRS.moving!, per_second: null },
+    });
+    renderHome();
+    expect(await screen.findByTestId("plate-rate")).toBeEmptyDOMElement();
+  });
+
+  it("says nothing of a heater that it was told nothing of", async () => {
+    const { heated, ...older } = STIRS.moving!;
+    expect(heated).toBeNull();
+    vi.spyOn(api, "plate").mockResolvedValue({
+      ...STIRS,
+      moving: older as PlateLook["moving"],
+    });
+    renderHome();
+    await screen.findByText("The resin is being stirred");
+    expect(screen.queryByText(/heater/)).toBeNull();
+  });
+
+  it("counts one vibration as one", async () => {
+    vi.spyOn(api, "plate").mockResolvedValue({
+      ...STIRS,
+      moving: { ...STIRS.moving!, per_second: 1.2 },
+    });
+    renderHome();
+    await screen.findByText("About 1 vibration a second.");
+  });
+
+  it.each([{ per_second: null }, { stops: true }])(
+    "says no such thing with %o",
+    async (now) => {
+      vi.spyOn(api, "plate").mockResolvedValue({
+        ...STIRS,
+        moving: { ...STIRS.moving!, ...now },
+      });
+      renderHome();
+      await screen.findByText("The resin is being stirred");
+      expect(screen.queryByText(/vibrations? a second/)).toBeNull();
+    },
+  );
 
   it("is not shown as it was before it was asked to move", async () => {
     let before: (look: PlateLook) => void = () => {};
@@ -228,7 +296,7 @@ describe("The plate", () => {
     expect(read).toHaveBeenCalledWith("one");
   });
 
-  it("shakes after a print, without saying that the plate is empty", async () => {
+  it("vibrates after a print, without saying that the plate is empty", async () => {
     vi.spyOn(api, "plate").mockResolvedValue(STILL);
     vi.spyOn(api, "lastPrint").mockResolvedValue({
       filename: "dragon.ctb",
@@ -240,8 +308,59 @@ describe("The plate", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Have it drip" }),
     );
-    press("Yes, shake");
-    await waitFor(() => expect(move).toHaveBeenCalledWith("drip", 2, false));
+    press("Yes, vibrate");
+    await waitFor(() =>
+      expect(move).toHaveBeenCalledWith("drip", 10, false, false),
+    );
+  });
+
+  it("heats while a print drips, unless that is unticked", async () => {
+    vi.spyOn(api, "plate").mockResolvedValue({ ...STILL, can_heat: true });
+    vi.spyOn(api, "lastPrint").mockResolvedValue({
+      filename: "dragon.ctb",
+      end_time: Math.floor(Date.now() / 1000) - 60,
+      outcome: "completed",
+    } as Awaited<ReturnType<typeof api.lastPrint>>);
+    const move = vi
+      .spyOn(api, "movePlate")
+      .mockResolvedValue({ ...STILL, can_heat: true });
+    renderHome();
+    // Not for the resin to be stirred.
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Stir the resin" }),
+    );
+    expect(screen.queryByLabelText(/^Heat meanwhile/)).toBeNull();
+    press("Not yet");
+    for (const heat of [true, false, false]) {
+      fireEvent.click(screen.getByRole("button", { name: "Have it drip" }));
+      const box = screen.getByLabelText<HTMLInputElement>(/^Heat meanwhile/);
+      // As it was left the last time.
+      if (box.checked !== heat) fireEvent.click(box);
+      press("Yes, vibrate");
+      await waitFor(() =>
+        expect(move).toHaveBeenLastCalledWith("drip", 10, false, heat),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Have it drip" }));
+    expect(screen.getByLabelText(/^Heat meanwhile/)).not.toBeChecked();
+  });
+
+  it.each([
+    [true, "The heater is on meanwhile."],
+    [false, /^The heater could not be switched on/],
+  ])("says whether the heater came on: %s", async (heated, said) => {
+    vi.spyOn(api, "plate").mockResolvedValue({
+      ...STILL,
+      moving: { ...STIRS.moving!, what: "drip", heated },
+    });
+    renderHome();
+    const told = await screen.findByText(said);
+    expect(told.closest("[role=status]")).not.toBeNull();
+    const button = screen.getByRole("button", { name: "Stop the plate" });
+    expect(
+      button.compareDocumentPosition(told) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it.each<[string, PlateLook, Partial<AccessState>]>([

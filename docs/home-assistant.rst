@@ -228,6 +228,17 @@ another print is under way.
 This is for prints started from the page. A slicer that starts a print does so
 at once, as before. A print can be made to wait from the local network alone.
 
+While a print drips
+~~~~~~~~~~~~~~~~~~~
+
+Warm resin runs better. When you ask for a print to drip (see :doc:`screens`), **Heat
+meanwhile. The heater is switched off when it is over.** is ticked to begin with; the page
+remembers what you chose. The heater is then on for as long as the plate vibrates, its timer
+is started first, and the fan goes with it. It goes off within a minute or so once that is
+over or you stop the plate, and up to two minutes after the print itself has ended, unless it
+is wanted for something else. If it cannot be switched on, the plate vibrates all the same,
+and the page says so.
+
 What the printer has of its own
 -------------------------------
 

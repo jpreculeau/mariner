@@ -4,6 +4,9 @@ Off when a print is over, however it ended, and when the printer goes silent.
 On when a file arrives, only if that was asked for, and for a while only: off
 again if no print begins. Never on during a print.
 
+Kept on, or switched on again, while a print drips, if whoever asks for that asks
+for it as well: warm resin runs better.
+
 Somebody can switch it on or off from the page, at any time: on, it is limited
 and goes off as when a file arrives; off, it stays off.
 
@@ -20,12 +23,12 @@ what was told of it: nothing depends on an event that could be missed.
 import logging
 import threading
 import time
-from typing import Optional, Tuple
+from typing import Callable, Optional, Tuple
 
 from mariner import config
 from mariner.server import home_assistant, sending, state
 from mariner.server.home_assistant import Problem
-from mariner.server.providers.sdcp.history import recorder
+from mariner.server.providers.sdcp.history import PrintRecorder, recorder
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -53,6 +56,10 @@ class Heating:
         # Until when a print is waited for, and what is left of the tries.
         self._waiting_until: Optional[float] = None
         self._tries = 0
+        # Until when it is wanted for a print that drips.
+        self._drips_until: Optional[float] = None
+        # Whether it was for that alone, which is over: a look has it off soon.
+        self._has_dripped = False
         # Whether it is waited for because somebody switched it on.
         self._by_hand = False
         # Whether somebody switched it off, and it is yet to say that it is.
@@ -68,10 +75,14 @@ class Heating:
         history = recorder() if config.get_follow_enabled() else None
         if history is None or not (held["enabled"] and held["heater"]):
             # Without the prints, one under way could be left in the cold.
-            self._waiting_until = None
+            self._waiting_until = self._drips_until = None
             self._note(None)
             return
         now = time.monotonic()
+        # Read once: a plate that is done does not wait for this look.
+        drips_until = self._drips_until
+        if drips_until is not None and now >= drips_until:
+            self._drips_until = drips_until = None
         if self._in_use not in (None, held["heater"]):
             # Another one was named meanwhile: this one is not to stay on.
             self._switch_off(held)
@@ -91,14 +102,15 @@ class Heating:
             or not (held["heat_on_file"] or self._by_hand)
         ):
             self._waiting_until = None
-            if self._in_use and now - self._started_at >= SETTLING_SECS:
-                self._switch_off(held)
-            return
+            if drips_until is None:
+                if self._in_use and now - self._started_at >= SETTLING_SECS:
+                    self._switch_off(held)
+                return
         if self._off_by_hand and self._waiting_until is None:
             # Off all the same, during a print as well.
             self._switch_off(held)
             return
-        self._off_by_hand = False
+        self._off_by_hand = self._has_dripped = False
         self._asked_off = 0
         self._note(held["heater"])
         if self._waiting_until is not None and self._tries:
@@ -116,6 +128,40 @@ class Heating:
         """
         if times_off not in (None, self.times_off):
             raise Problem("switched_off")
+        history = self._check(held)
+        now = time.monotonic()
+        self._waiting_until = None
+        if not history.store.seen_printing_within(SEEN_WITHIN_SECS):
+            self._waiting_until = now + 60 * held["heat_wait_minutes"]
+        self._by_hand = True
+        self._ask_on(held, now)
+
+    def drips(self, held: home_assistant.Held, minutes: int) -> None:
+        """Have it on for a print that drips, for so long at most: whatever else
+        it is wanted for goes on as before."""
+        if not (held["enabled"] and held["heater"]):
+            # The looks to come would leave it on.
+            raise Problem("failed")
+        self._check(held)
+        now = time.monotonic()
+        before = self._waiting_until, self._tries
+        self._drips_until = now + 60 * minutes
+        try:
+            self._ask_on(held, now)
+        except BaseException:
+            self._waiting_until, self._tries = before
+            self.drips_no_more()
+            raise
+        # From when it is on, whatever Home Assistant took to say so.
+        self._drips_until = time.monotonic() + 60 * minutes
+
+    def drips_no_more(self) -> None:
+        """The looks to come have it switched off, unless it is wanted still."""
+        if self._drips_until is not None:
+            self._has_dripped = self._waiting_until is None
+        self._drips_until = None
+
+    def _check(self, held: home_assistant.Held) -> PrintRecorder:
         history = recorder()
         if history is None or not can_be_seen_to():
             # Nothing would tell when it is to go off.
@@ -123,18 +169,18 @@ class Heating:
         if self._in_use not in (None, held["heater"]):
             # The one it replaces is still being switched off.
             raise Problem("failed")
-        now = time.monotonic()
-        self._waiting_until = None
-        if not history.store.seen_printing_within(SEEN_WITHIN_SECS):
-            self._waiting_until = now + 60 * held["heat_wait_minutes"]
-        self._by_hand, self._off_by_hand = True, False
+        return history
+
+    def _ask_on(self, held: home_assistant.Held, now: float) -> None:
+        self._off_by_hand = self._has_dripped = False
         self._tries, self._asked_off = 1, 0
         self._note(held["heater"])
         self._switch_on(held, now)
 
     def switch_off(self, held: home_assistant.Held) -> None:
         """As somebody asks. The looks to come see to it that it is off."""
-        self._waiting_until, self._tries = None, 0
+        self._waiting_until = self._drips_until = None
+        self._tries = 0
         self.times_off += 1
         if self._in_use in (None, held["heater"]):
             self._note(held["heater"])
@@ -144,17 +190,19 @@ class Heating:
 
     def is_wanted(self) -> bool:
         """Whether it is in use, and nobody has asked that it goes off."""
-        return self._in_use is not None and not (self._asked_off or self._off_by_hand)
+        return self._in_use is not None and not (
+            self._asked_off or self._off_by_hand or self._has_dripped
+        )
 
     def goes_off(self) -> Tuple[Optional[str], Optional[float]]:
         """When Meepearl will have it switched off, if it will: with what is
         going on ("print"), or in so many seconds."""
-        waiting_until = self._waiting_until
+        until = [at for at in (self._waiting_until, self._drips_until) if at]
         if not self.is_wanted():
             # Asked to go off already: only its timer is left to say when.
             return (None, None)
-        if waiting_until is not None:
-            return (None, max(0.0, waiting_until - time.monotonic()))
+        if until:
+            return (None, max(0.0, max(until) - time.monotonic()))
         history = recorder() if config.get_follow_enabled() else None
         if history and history.store.seen_printing_within(SEEN_WITHIN_SECS):
             return ("print", None)
@@ -166,7 +214,7 @@ class Heating:
         if in_use is None:
             self._renewed_at = None
             self._asked_off = 0
-            self._off_by_hand = False
+            self._off_by_hand = self._has_dripped = False
         if self._kept == in_use:
             return
         try:
@@ -296,6 +344,26 @@ def switch(
             heating.switch_on(held, times_off)
         else:
             heating.switch_off(held)
+
+
+def drips(minutes: int, is_stopped: Callable[[], bool]) -> bool:
+    """Have the heater on for a print that drips, unless that was stopped by the
+    time that the heater can be seen to. Whether it was switched on."""
+    try:
+        with _the.held() as heating:
+            if is_stopped():
+                return False
+            heating.drips(home_assistant.set_up(), minutes)
+        return True
+    except (Problem, OSError) as error:
+        logger.warning("The heater is not on for a print that drips: %s", error)
+        return False
+
+
+def drips_no_more() -> None:
+    # Without waiting for a look under way: the plate is free again at once.
+    if (known := _the.known()) is not None:
+        known.drips_no_more()
 
 
 def goes_off() -> Tuple[Optional[str], Optional[float]]:

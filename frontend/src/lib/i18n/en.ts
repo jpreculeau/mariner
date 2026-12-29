@@ -1209,7 +1209,7 @@ export const en = {
 
   "plate.stir": "Stir the resin",
   "plate.stir.text":
-    "The plate goes up and down in the vat, which mixes a resin that has stood for hours.",
+    "The plate goes up and down in the vat, and vibrates low in it, which mixes a resin that has stood for hours.",
   "plate.stir.warning":
     "The plate first goes down to the bottom of the vat to find where it is. Stay beside the printer, with its switch within reach. It does not reach what has settled in the corners: stir those by hand, with a plastic scraper.",
   "plate.stir.question":
@@ -1219,20 +1219,26 @@ export const en = {
   "plate.stir.ended": "The resin was not stirred to the end",
   "plate.drip": "Have it drip",
   "plate.drip.text":
-    "The plate gives small and quick shakes where it is, for the resin to drip off sooner.",
+    "The plate vibrates where it is, for some seconds at a time, to help the resin drip off. By calculation it is the wait that does most, then warmth.",
   "plate.drip.warning":
     "What holds badly may come off and fall into the vat. Stay beside the printer the first times, with its switch within reach.",
   "plate.drip.question":
     "Does what was printed hold well, and is the vat still under it?",
-  "plate.drip.yes": "Yes, shake",
-  "plate.drip.now": "The plate shakes for the resin to drip",
-  "plate.drip.ended": "The plate did not shake to the end",
+  "plate.drip.yes": "Yes, vibrate",
+  "plate.drip.now": "The plate vibrates for the resin to drip",
+  "plate.drip.ended": "The plate did not vibrate to the end",
   "plate.minutes": "For",
   "plate.minute": "1 minute",
   "plate.count": "{count} minutes",
+  "plate.heat": "Heat meanwhile. The heater is switched off when it is over.",
+  "plate.heated": "The heater is on meanwhile.",
+  "plate.cold":
+    "The heater could not be switched on: the print drips without it.",
   "plate.hide": "Do not tell me this again",
   "plate.first":
     "The plate first looks for the bottom of the vat. No print can start meanwhile.",
+  "plate.onePerSecond": "About 1 vibration a second.",
+  "plate.perSecond": "About {count} vibrations a second.",
   "plate.until": "Until {time}. No print can start before that.",
   "plate.stops": "The plate goes back up, then stops.",
   "plate.stop": "Stop the plate",
@@ -1241,7 +1247,7 @@ export const en = {
   "plate.why.not_followed":
     "The plate was not where it was sent. Go and see that nothing holds it.",
   "plate.why.too_low":
-    "The plate is too close to the vat: shakes are for a plate that is up, as after a print.",
+    "The plate is too close to the vat: vibrations are for a plate that is up, as after a print.",
   "plate.why.moves_already":
     "The plate was moving already. Try again once it stands still.",
   "plate.why.refused": "The printer did not take the order.",

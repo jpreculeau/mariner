@@ -116,6 +116,7 @@ describe("Index", () => {
       vi.spyOn(api, "lastPrint").mockResolvedValue(null);
       vi.spyOn(api, "plate").mockResolvedValue({
         possible: true,
+        can_heat: false,
         moving: null,
         ended: null,
       });

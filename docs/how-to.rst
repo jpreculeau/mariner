@@ -227,7 +227,7 @@ its switch within reach.
    Whatever is there would be pressed through the film.
 2. On the home page, press **Stir the resin**, and choose for how many minutes.
 3. Answer the question with **Yes, stir**. The plate finds the bottom first, then goes up and
-   down between 3 and 15 mm above the film.
+   down between 3 and 15 mm above the film, and vibrates each time it is low.
 4. **Stop the plate** ends it before its time: the plate goes back up, then stops.
 
 What has settled in the corners is not reached: stir that by hand, with a plastic scraper.
@@ -241,11 +241,20 @@ Have a print drip sooner
 
 1. When a print is over, leave it on the plate, above the vat.
 2. On the home page, press **Have it drip**, choose for how many minutes, then press
-   **Yes, shake**. The plate goes down 2 mm and back up, quickly, where it is.
+   **Yes, vibrate**. The plate vibrates where it is, for some seconds at a time, and the page
+   says about how many times a second. They may be fewer, if the printer goes slower than it
+   is asked. If a heater is set up, it can be on meanwhile: leave the box ticked.
 3. Let it drip a while longer, then take it off as usual.
 
 This too is for a printer reached by its cable and has not been tried on a real printer
-yet. A model that holds badly may fall into the vat.
+yet. A model that holds badly may fall into the vat, and vibrations may in time loosen the
+screws of the plate: look at them now and then.
+
+By calculation the vibrations gain little, as plates are slow, and they do not throw resin
+about. What does most is the wait: about ten minutes, and after that little more comes. Warmth
+does the same sooner: at 30 °C a film of resin takes about a quarter less time to thin out
+than at 25 °C. What stays between supports, in small details and in hollows does not come down
+by itself: tilt the plate by hand over the vat, or wash it off.
 
 Put the files in order
 ----------------------
