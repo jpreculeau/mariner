@@ -259,9 +259,10 @@ port, under ``[http]`` in ``/etc/mariner/config.toml`` and restart Meepearl:
    [http]
    allowed_hosts = ["printer.example.org"]
 
-The check is there because nothing in Meepearl asks who is using it. Without
-it, a web site could point a name of its own at the address of your printer
-and have your browser read and drive it. So add a name only if it is one
+The check is there because a web site could otherwise point a name of its own
+at the address of your printer, and have your browser speak to Meepearl as if
+that site were its page. The password protects the page, but the addresses made
+for slicers ask for none. So add a name only if it is one
 you, your router or your VPN gave the printer; if you landed on this error
 from a link and do not know the name, leave the setting alone.
 

@@ -233,6 +233,11 @@ The page says **Print started**. While a print is under way, or when the printer
 answer, the question says so and starts nothing. If the printer cannot start for another
 reason, the question stays open and the page says why.
 
+A printer that Meepearl sends the file to over the network has it first: the page says
+**Sending the file to the printer** instead, and the home page shows how much of it is
+sent. The print starts once the whole file is there. **Give up** ends the sending, and the
+print is not started.
+
 .. _help-stir-first:
 
 Stirring the resin before a print

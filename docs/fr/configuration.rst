@@ -62,8 +62,8 @@ Là où Meepearl est lancé à la main, et non comme un service, il lit le premi
 dans le dossier personnel du compte sous lequel il tourne, et
 ``/etc/mariner/config.toml``. Les fichiers de ``config.d`` ne sont lus qu'après
 ``/etc/mariner/config.toml``. Les commandes comme ``sudo mariner set-password``
-agissent pour le service : elles lisent ``/etc/mariner/config.toml`` et aucun
-autre.
+agissent pour le service : elles lisent ``/etc/mariner/config.toml``, puis les
+fichiers de ``config.d``, et aucun autre.
 
 Un fichier qui n'est pas correct
 --------------------------------
@@ -303,7 +303,7 @@ L'interface à laquelle UVtools envoie des fichiers et des commandes. Elle n'est
      - Ce qu'il fait
    * - ``[uvtools] enabled``
      - ``true``
-     - Indique si les routes qu'utilise UVtools sont servies, sur le port de la page. Seul ``true`` les active ; toute autre valeur les désactive, et le journal le dit. Les réglages de la page passent d'abord, et un changement fait là attend un redémarrage.
+     - Indique si les routes qu'utilise UVtools sont servies, sur le port indiqué sous ``[http]``, même quand la page est servie en HTTPS sur un autre. Seul ``true`` les active ; toute autre valeur les désactive, et le journal le dit. Les réglages de la page passent d'abord, et un changement fait là attend un redémarrage.
 
 La section [sdcp]
 ~~~~~~~~~~~~~~~~~
@@ -360,7 +360,7 @@ Quand le modèle de l'imprimante est choisi dans les réglages de la page (voir 
      - Indique si Meepearl garde l'historique des impressions, qu'il montre aux clients comme des tâches passées et sur la page, dans Historique et comme la dernière impression. L'historique est tenu, et alimenté par ce que Meepearl lit lui-même sur l'imprimante, même avec ``[sdcp] enabled = false``. Écrivez ``false`` pour n'en garder aucune : après un redémarrage, Meepearl ne sait alors plus qu'une imprimante qui ne répond pas était en train d'imprimer, et ne le dit pas avant d'éteindre l'ordinateur.
    * - ``[sdcp] history_limit``
      - ``50``
-     - Le nombre d'impressions les plus récentes que l'historique garde, en nombre entier : celles que la page liste et additionne.
+     - Le nombre d'impressions les plus récentes que l'historique garde, en nombre entier : celles que la page liste et additionne. Toute valeur autre qu'un nombre entier à partir de 1 est ignorée, 50 est utilisé, et le journal le dit.
    * - ``[sdcp] history_path``
      - non défini : gardé dans le dossier d'état
      - Le fichier où l'historique est gardé, si vous le voulez ailleurs. Omis, il est gardé avec ce que Meepearl garde d'un démarrage au suivant (voir ``[state] directory``).

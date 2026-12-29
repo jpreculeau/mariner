@@ -159,8 +159,8 @@ L'état :
 
 ``state`` vaut ``idle`` (au repos), ``starting`` (démarre), ``printing`` (imprime),
 ``paused`` (en pause) ou ``unreachable`` (ne répond pas). ``waiting`` est le fichier d'une
-impression programmée ou qui attend la bonne température, et ``starts_at`` le moment où elle
-doit être lancée. Les heures sont en temps universel. Ce qui n'est pas connu vaut ``null``.
+impression programmée, ou qui attend la bonne température ou que la résine soit remuée, et
+``starts_at`` le moment où elle doit être lancée. Les heures sont en temps universel. Ce qui n'est pas connu vaut ``null``.
 
 Un événement a une sorte et, s'il y en a un, un fichier :
 

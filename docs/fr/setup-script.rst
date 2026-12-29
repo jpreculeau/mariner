@@ -10,12 +10,18 @@ mêmes étapes à la main.
 Avant de le lancer
 ------------------
 
-* Le paquet est installé (voir :doc:`install`). Sans lui, le script le signale et
-  demande de l'installer d'abord, sans rien modifier.
+* Le paquet est installé (voir :doc:`install`). Le script vient avec lui : si le
+  terminal répond ``command not found`` (commande introuvable), le paquet n'est pas
+  installé.
 * Le Raspberry Pi, ou l'autre ordinateur monocarte, tourne sous Raspberry Pi OS
-  ou Armbian. Sur tout autre système, le script s'arrête et indique que la
-  plateforme n'est pas prise en charge ; ``--force`` le fait poursuivre comme pour
-  un Raspberry Pi, à vos risques et périls.
+  ou Armbian. Sur tout autre système, le script s'arrête à sa première partie, le
+  disque et le port série, et indique que la plateforme n'est pas prise en charge ;
+  ``--force`` le fait poursuivre comme pour un Raspberry Pi, à vos risques et périls,
+  et il s'arrête encore s'il n'y a pas de ``config.txt`` dans le dossier de démarrage.
+  Sur un ordinateur ordinaire, ou avec le ``.rpm``, créez le dossier des fichiers,
+  ``sudo install -d -o mariner -g mariner /mnt/usb_share``, puis tapez ``sudo
+  mariner3d-setup-pi --only password`` : le script demande le mot de passe et démarre
+  Meepearl.
 * Vous avez un mot de passe en tête : au moins 14 caractères, qui ne s'affichent
   pas pendant que vous les tapez. Le script le demande. Quelques mots font un bon
   mot de passe.

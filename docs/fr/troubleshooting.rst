@@ -282,9 +282,10 @@ ou de votre propre domaine, ajoutez ce nom, sans port, sous ``[http]`` dans
    [http]
    allowed_hosts = ["printer.example.org"]
 
-La vérification est là parce que rien dans Meepearl ne demande qui l'utilise.
-Sans elle, un site web pourrait faire pointer un nom à lui vers l'adresse de
-votre imprimante et faire lire et piloter celle-ci par votre navigateur.
+La vérification est là parce qu'un site web pourrait sinon faire pointer un nom à
+lui vers l'adresse de votre imprimante, et faire parler votre navigateur à Meepearl
+comme si ce site était sa page. Le mot de passe protège la page, mais les adresses
+destinées aux trancheurs n'en demandent pas.
 N'ajoutez donc un nom que si c'est un nom que vous, votre box ou votre VPN avez
 donné à l'imprimante ; si cette erreur s'est affichée à l'ouverture d'un lien et
 que vous ne connaissez pas le nom, ne touchez pas au réglage.

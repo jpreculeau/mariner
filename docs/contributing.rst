@@ -125,7 +125,8 @@ serves its page over HTTPS, and it sends its requests to port 5050. The
 the one the package installs: port 5000, over HTTPS. (Meepearl run by hand reads
 the first found of ``./config.toml``, ``~/.mariner/config.toml`` and
 ``/etc/mariner/config.toml``; on a computer where the package is installed, a
-run as root reads ``/etc/mariner/config.toml`` alone, as the service does.
+run as root reads ``/etc/mariner/config.toml``, then the files of
+``/etc/mariner/config.d``, and nothing else, as the service does.
 The package is taken to be installed where there is a system account named
 ``mariner``, the one it makes; an account of that name that someone signs in
 with changes nothing.) For development, set the port under
@@ -214,6 +215,9 @@ elsewhere for the day the first is lost::
 
 Only the ``.pem`` files, which are public, go in ``dist/update-keys``. A package of
 a version is not made without one.
+
+Before the first version, look in :doc:`install`, in both languages, and in the two README
+files for what says that there is no version yet, or no key, and put it right.
 
 Pushing a tag such as ``v2.0.0`` runs every check, builds the packages and leaves
 a **draft** release, which nobody else sees. Download ``mariner3d-update.txt``

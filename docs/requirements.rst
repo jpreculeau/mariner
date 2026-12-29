@@ -13,6 +13,12 @@ Meepearl controls resin (MSLA) 3D printers whose controller board is a ChiTu
 board. Most printers of that kind should work. The :doc:`list of tested
 printers <supported-printers>` shows the ones that have been confirmed.
 
+Meepearl can also speak to some printers that have a network connection of their
+own, though this has not been tried on a real printer yet: see :ref:`Printers
+reached over the network`. For those, there is nothing to wire: no USB cable, no
+serial connection, no USB OTG and no drive shown to the printer. Any computer on
+the same network that can run the package or Docker will do.
+
 The board
 ---------
 

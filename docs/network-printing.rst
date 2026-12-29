@@ -9,8 +9,9 @@ The feature is built on a **provider** system: each supported tool gets its own
 endpoints speaking the protocol that tool expects. A provider either adds
 routes to Meepearl's own web port, or runs its own listeners when the protocol
 dictates its ports. Both providers are enabled by default. Either can be
-switched off in ``/etc/mariner/config.toml``, after which Meepearl must be
-restarted:
+switched off in the page, under **Settings**, **Files**, **Slicers**, or in
+``/etc/mariner/config.toml``, after which Meepearl must be restarted. What was chosen
+in the page comes before the file:
 
 .. code-block:: toml
 
@@ -20,8 +21,9 @@ restarted:
    [sdcp]
    enabled = false
 
-Like the web interface, both act for whoever reaches them on the network:
-switch off the one you do not use.
+Unlike the web interface, both act without Meepearl's password, which slicers cannot
+give, for whoever reaches them on the local network: switch off the one you do not
+use. From the Internet, both refuse.
 
 .. contents:: On this page
    :local:
@@ -160,9 +162,10 @@ Supported commands
    * - 320 / 321
      - Print history and task details, with model thumbnails
 
-Commands for hardware Meepearl cannot reach are answered honestly rather than
-faked: video stream (386) reports that no camera exists, and time-lapse (387)
-reports failure.
+Meepearl has no video nor time-lapse to give over SDCP: video stream (386) reports
+that no camera exists, and time-lapse (387) reports failure. The commands to stop
+feeding (132) and to skip preheating (133) are accepted, so that clients do not take
+them for a failure, but do nothing.
 
 Print history
 ^^^^^^^^^^^^^
@@ -212,6 +215,8 @@ its brand, names, resolution and build volume come before those written here:
    enabled = true            # set false to turn the provider off entirely
    brand_name = "CBD"
    machine_name = "Mars 3"   # defaults to printer.display_name
+   internal_machine_name = ""  # model without the brand, for the client's picture
+   optional_devices = []     # "x_motor", "rotate_motor" if fitted
    firmware_version = ""     # read from the printer when empty
    resolution = "1440x2560"  # derived from a sliced file when unset
    xyz_size = "68.04x120.96x150"

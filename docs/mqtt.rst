@@ -153,8 +153,8 @@ The state:
    }
 
 ``state`` is ``idle``, ``starting``, ``printing``, ``paused`` or ``unreachable``.
-``waiting`` is the file of a print that is set for later or waits to be warm, and
-``starts_at`` when it is to start. The times are universal time. What is not known is
+``waiting`` is the file of a print that is set for later, or waits to be warm or for the
+resin to be stirred, and ``starts_at`` when it is to start. The times are universal time. What is not known is
 ``null``.
 
 An event has a kind and, where there is one, a file:

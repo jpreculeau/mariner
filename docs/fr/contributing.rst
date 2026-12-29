@@ -145,7 +145,8 @@ qu'il sert sa page en HTTPS, et il envoie ses requêtes au port 5050. Le
 qu'installe le paquet : port 5000, en HTTPS. (Meepearl lancé à la main lit le
 premier fichier trouvé parmi ``./config.toml``, ``~/.mariner/config.toml`` et
 ``/etc/mariner/config.toml`` ; sur un ordinateur où le paquet est installé, un
-lancement en root lit ``/etc/mariner/config.toml`` seul, comme le fait le
+lancement en root lit ``/etc/mariner/config.toml``, puis les fichiers de
+``/etc/mariner/config.d``, et rien d'autre, comme le fait le
 service. Le paquet est considéré comme installé là où il existe un compte
 système nommé ``mariner``, celui qu'il crée ; un compte de ce nom avec lequel
 quelqu'un se connecte ne change rien.) Pour le développement, réglez le port
@@ -248,6 +249,10 @@ mot de passe, la seconde gardée ailleurs pour le jour où la première est perd
 
 Seuls les fichiers ``.pem``, qui sont publics, vont dans ``dist/update-keys``. Sans
 aucun, le paquet d'une version ne se fabrique pas.
+
+Avant la première version, cherchez dans :doc:`install`, dans les deux langues, et dans les
+deux fichiers README ce qui dit qu'il n'y a pas encore de version, ou pas de clé, et
+corrigez-le.
 
 Envoyer une étiquette comme ``v2.0.0`` lance toutes les vérifications, fabrique les
 paquets et laisse une version **en brouillon**, que personne d'autre ne voit.

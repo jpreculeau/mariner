@@ -743,6 +743,10 @@ terminal :
      - Dit aux trancheurs quelle est cette imprimante, et à la page quels fichiers sont
        prévus pour une autre : voir :doc:`screens`. Non choisi, c'est ce que dit
        ``config.toml`` sous ``[sdcp]`` qui sert.
+   * - Liaison avec l'imprimante
+     - Par son câble, ou par le réseau pour une imprimante qui le permet, avec son
+       adresse et, si elle en a un, son mot de passe : voir :ref:`Imprimantes jointes
+       par le réseau`. Montrée et modifiable sur le réseau local seulement.
    * - Faire une pause pour vérifier l'accroche au plateau
      - Met chaque impression lancée par Meepearl en pause une seule fois, au
        début, dans ses supports : voir :doc:`screens`. Désactivé au départ.
@@ -763,8 +767,10 @@ terminal :
        continue comme si vous aviez répondu oui. Un fichier qu'une imprimante
        qui, *elle*, répond est en train d'imprimer reste protégé.
 
-Ce qui est changé ici passe avant ce que dit ``config.toml``. Tout le reste se
-règle dans ``config.toml`` seulement.
+Ce qui est changé ici passe avant ce que dit ``config.toml``. La page a aussi ses
+propres onglets pour l'entretien, les équipements (Home Assistant, Maison d'Apple,
+MQTT, robots et caméras), les résines et l'apparence : voir :doc:`screens`. Les
+autres réglages de :doc:`configuration` se règlent dans ``config.toml`` seulement.
 
 Là où Meepearl est installé comme service, *Redémarrer Meepearl* l'arrête et le
 service le relance ; une impression en cours continue, un fichier en cours
@@ -814,8 +820,9 @@ Où cela est gardé
 Dans le *dossier d'état*, ``/var/lib/mariner`` sauf si ``directory`` sous
 ``[state]`` dans ``config.toml`` en nomme un autre. Il appartient au compte sous
 lequel Meepearl tourne et aucun autre compte ne peut le lire. Installé comme
-service, Meepearl et les commandes ``sudo mariner ...`` lisent seulement
-``/etc/mariner/config.toml`` ; lancé à la main, le premier trouvé de
+service, Meepearl et les commandes ``sudo mariner ...`` lisent
+``/etc/mariner/config.toml``, puis les fichiers de ``/etc/mariner/config.d``, et rien
+d'autre ; lancé à la main, le premier trouvé de
 ``./config.toml``, ``~/.mariner/config.toml`` et ``/etc/mariner/config.toml``.
 
 Meepearl n'utilise **qu'un** dossier, le dossier que Meepearl lit : ce dossier
@@ -874,13 +881,18 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 - ``sign-ins`` : le journal des connexions et des tentatives ;
 - ``sdcp_history.json`` : les impressions montrées au trancheur comme tâches
   passées et sur la page ;
-- ``waiting`` : le nom de l'impression programmée ou qui attend la bonne température, s'il y en a une ;
+- ``waiting`` : le nom de l'impression programmée, ou qui attend la bonne
+  température ou que la résine soit remuée, s'il y en a une ;
 - ``resins.json`` : les résines ajoutées, et celle qui est dans la cuve ;
 - ``upkeep.json`` : quand le film, l'écran et le filtre ont été changés, après combien le
   rappeler, et combien de temps la ventilation a tourné ;
 - ``wear.json`` : les couches imprimées, et combien de temps l'écran a été allumé ;
 - ``printed_files.json`` : combien de fois chaque fichier a été imprimé, et avec quel
-  résultat.
+  résultat ;
+- ``reset-seen`` : quel fichier ``reset-password`` de la première partition de la
+  carte a déjà été suivi, quand Meepearl n'a pas pu le supprimer ;
+- ``update-answer`` : la dernière réponse de Meepearl au service qui installe les
+  mises à jour.
 
 Gardez ce dossier quand vous déplacez une installation ; dans Docker, c'est un
 volume.

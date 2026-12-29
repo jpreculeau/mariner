@@ -73,7 +73,8 @@ qui accompagne la plupart des modules.
 
 #. Dans **Réglages**, **Équipements**, **Caméras**, choisissez **Sur le connecteur à nappe du Raspberry
    Pi**, donnez un nom à la caméra, et ajoutez-la. Le numéro est 0, sauf si plusieurs
-   caméras sont branchées : c'est celui que montre la commande ci-dessus.
+   caméras sont branchées : c'est celui que montre la commande ci-dessus. Si elle est montée
+   à l'envers, cochez **La caméra est à l'envers** : son image est alors remise à l'endroit.
 
 Le paquet permet au compte de Meepearl d'utiliser la caméra. Sur une installation faite à la
 main, ajoutez ce compte au groupe ``video`` et redémarrez Meepearl.

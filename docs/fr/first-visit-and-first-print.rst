@@ -69,6 +69,11 @@ téléphone et en haut sur un ordinateur, propose **Accueil**, **Fichiers**, **H
   :doc:`troubleshooting`.
 * **En cours** et **En pause** désignent une impression en cours.
 
+La première fois, la page demande aussi **Quelle est votre imprimante ?** Choisissez le
+modèle et appuyez sur **Utiliser ce modèle** : Meepearl peut alors vous signaler un fichier
+qui semble prévu pour une autre imprimante. S'il n'est pas dans la liste, ajoutez-le, ou
+appuyez sur **Plus tard** : vous pourrez le choisir à tout moment dans les réglages.
+
 Si la page affiche **Meepearl est injoignable**, le Raspberry Pi n'est pas allumé ou
 n'est pas sur le réseau. La page réessaie toute seule, à quelques secondes d'intervalle.
 
@@ -95,7 +100,7 @@ l'imprimante peut imprimer. Certaines imprimantes jointes par le réseau
 en prennent d'autres : voir :doc:`supported-printers`.
 
 Une fois envoyé, le fichier figure dans la liste, avec sa durée d'impression, sa
-taille et sa date. Un fichier que l'imprimante ne peut pas imprimer porte la mention
+taille et, sauf sur un téléphone, sa date. Un fichier que l'imprimante ne peut pas imprimer porte la mention
 **Non imprimable**.
 
 Lancer une impression

@@ -418,6 +418,8 @@ Ce qui n'a pas encore été essayé sur une vraie impression
 Ces parties n'ont été essayées qu'avec une imprimante simulée. Restez près de l'imprimante la
 première fois que vous vous en servez :
 
+* remuer la résine, depuis la page d'accueil ou avant une impression ;
+* faire égoutter une impression en faisant vibrer le plateau ;
 * la pause pour vérifier que l'impression tient ;
 * le chauffage avant une impression ;
 * une impression programmée pour finir à une heure choisie ;

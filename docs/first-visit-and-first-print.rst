@@ -66,6 +66,11 @@ At the top right of the page a word says what the printer is doing:
   board is plugged in. If it stays that way, see :doc:`troubleshooting`.
 * **Printing** and **Paused** are a print that is under way.
 
+The first time, the page also asks **Which printer is this?** Choose the model and press
+**Use this model**: Meepearl can then tell you when a file seems to be for another
+printer. If it is not in the list, add it, or press **Later**: you can choose it at any
+time in the settings.
+
 If the page says **Meepearl cannot be reached**, the board is not switched on or
 not on the network. The page tries again by itself every few seconds.
 
@@ -88,8 +93,8 @@ reads. Slice your model, and send the file it makes. For any other kind the
 page says that it is not a file the printer can print. Some printers reached
 over the network take other kinds: see :doc:`supported-printers`.
 
-Once sent, the file is in the list, with its print time, its size and its
-date. A file the printer cannot print is marked **Not printable**.
+Once sent, the file is in the list, with its print time, its size and,
+except on a phone, its date. A file the printer cannot print is marked **Not printable**.
 
 Start a print
 -------------

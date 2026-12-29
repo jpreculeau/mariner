@@ -16,9 +16,12 @@ nothing before that.
 What you are told
 -----------------
 
-A message is sent only when there is something to do:
+A message is sent when there is something to do, and when a print that waited begins:
 
 - a print is finished, and can be taken off the plate;
+- a print that was set for later, or that waited for the right temperature or for the
+  resin to be stirred, has begun;
+- a print that waited, or whose file was sent to the printer first, was not started;
 - a print stopped before its end, other than from Meepearl's page or a slicer;
 - a print was paused for you to see that it holds on the plate (see
   :doc:`screens`);
@@ -215,8 +218,8 @@ waits at a time, for as long as the heater may stay on for a print, and never fo
 than an hour, besides the time that the resin is stirred if that was asked. From the
 Internet, a print that waits for the resin to be stirred can only be given up.
 
-Whenever Meepearl is not sure, it does not start the print, and says why on the
-home page and in a message:
+Whenever Meepearl is not sure, it does not start the print. A message tells you so, and
+the home page says why:
 
 - it got too hot, or the temperature was not reached, or not held, in time;
 - the sensor, the printer or the heater did not answer, three times in a row;
@@ -406,7 +409,7 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
    * - ``print_started``
      - A print began, wherever it was started from.
    * - ``print_launched``
-     - A print that was set for later, or waited until it was warm enough, was started by Meepearl.
+     - A print that was set for later, or that waited until it was warm enough or until the resin was stirred, was started by Meepearl.
    * - ``print_not_launched``
      - A print that waited, or whose file was sent to the printer first, was not started. The home page says why.
    * - ``print_finished``

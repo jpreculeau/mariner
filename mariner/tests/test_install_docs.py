@@ -184,7 +184,10 @@ def script_commands(*functions: str) -> List[str]:
 def labels(catalogue: str = LABELS) -> Set[str]:
     """Every text of the page in the catalogue (en.ts): ``"key": "text"``."""
     return set(
-        re.findall(r'^\s+"[\w.]+":\s*"((?:[^"\\]|\\.)*)",?$', catalogue, re.MULTILINE)
+        text.replace("\\u00a0", "\u00a0")
+        for text in re.findall(
+            r'^\s+"[\w.]+":\s*"((?:[^"\\]|\\.)*)",?$', catalogue, re.MULTILINE
+        )
     )
 
 

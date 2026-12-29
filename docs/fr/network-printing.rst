@@ -9,8 +9,10 @@ Cette fonction repose sur des **fournisseurs** : chaque outil pris en charge a
 ses propres adresses, qui parlent le protocole que cet outil attend. Un
 fournisseur ajoute soit des adresses au port web de Meepearl lui-même, soit ses
 propres points d'écoute quand le protocole impose ses ports. Les deux
-fournisseurs sont activés par défaut. Vous pouvez désactiver l'un ou l'autre
-dans ``/etc/mariner/config.toml`` ; Meepearl doit ensuite être redémarré :
+fournisseurs sont activés par défaut. Vous pouvez désactiver l'un ou l'autre dans la
+page, sous **Réglages**, **Fichiers**, **Trancheurs**, ou dans
+``/etc/mariner/config.toml`` ; Meepearl doit ensuite être redémarré. Ce qui a été choisi
+dans la page passe avant le fichier :
 
 .. code-block:: toml
 
@@ -20,8 +22,10 @@ dans ``/etc/mariner/config.toml`` ; Meepearl doit ensuite être redémarré :
    [sdcp]
    enabled = false
 
-Comme l'interface web, les deux agissent pour quiconque les atteint sur le
-réseau : désactivez celui que vous n'utilisez pas.
+Contrairement à l'interface web, les deux agissent sans le mot de passe de Meepearl,
+que les trancheurs ne savent pas donner, pour quiconque les atteint sur le réseau
+local : désactivez celui que vous n'utilisez pas. Depuis Internet, les deux
+refusent.
 
 .. contents:: Sur cette page
    :local:
@@ -164,9 +168,10 @@ Commandes prises en charge
      - Historique des impressions et détail des tâches, avec les vignettes des
        modèles
 
-Les commandes qui visent un matériel que Meepearl ne peut pas atteindre reçoivent
-une réponse honnête, sans rien simuler : le flux vidéo (386) répond qu'il n'y a
-pas de caméra, et le time-lapse (387) répond par un échec.
+Meepearl n'a ni vidéo ni time-lapse à donner par SDCP : le flux vidéo (386) répond
+qu'il n'y a pas de caméra, et le time-lapse (387) répond par un échec. Les commandes
+qui arrêtent l'alimentation en résine (132) et qui sautent le préchauffage (133) sont
+acceptées, pour que les clients n'y voient pas un échec, mais ne font rien.
 
 Historique des impressions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -219,6 +224,8 @@ ceux qui sont écrits ici :
    enabled = true            # set false to turn the provider off entirely
    brand_name = "CBD"
    machine_name = "Mars 3"   # defaults to printer.display_name
+   internal_machine_name = ""  # model without the brand, for the client's picture
+   optional_devices = []     # "x_motor", "rotate_motor" if fitted
    firmware_version = ""     # read from the printer when empty
    resolution = "1440x2560"  # derived from a sliced file when unset
    xyz_size = "68.04x120.96x150"
@@ -232,7 +239,9 @@ ceux qui sont écrits ici :
 
 Les commentaires du bloc sont en anglais. Ils disent, ligne après ligne :
 mettre la première valeur à false désactive entièrement le fournisseur ; le nom
-de modèle est par défaut le nom d'affichage de l'imprimante ; la version du
+de modèle est par défaut le nom d'affichage de l'imprimante ; le nom de modèle sans
+la marque sert au client à choisir l'image de l'imprimante ; les équipements en
+option sont ceux dont la machine est munie ; la version du
 micrologiciel est lue sur l'imprimante quand la valeur est vide ; la résolution
 est tirée d'un fichier tranché quand elle n'est pas fixée ; l'identifiant de la
 carte contrôleur compte seize caractères hexadécimaux et est tiré de

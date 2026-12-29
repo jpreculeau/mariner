@@ -55,6 +55,10 @@ What is kept for the local network
 - **Adding and removing cameras** (``/api/cameras/settings``), even signed in:
   Meepearl then asks the addresses it was given. Their pictures are shown to who
   is signed in, from the Internet too (see :doc:`cameras`).
+- **Updating Meepearl** from its page, even signed in. This one is answered with the code
+  ``update_local_only``, and the log does not say it (see :ref:`Updating from the page`).
+- **How Meepearl reaches the printer**, even signed in: it is neither shown nor changed
+  from the Internet, and the log does not say it (see :doc:`screens`).
 
 From an address that is not local these are answered ``403`` with the code
 ``local_network_only``, a file before any of it is taken in, and the log
@@ -63,7 +67,9 @@ signed in, is answered as on the local network.
 
 On an installation from the ``.deb`` or ``.rpm`` package, the "Shut down" and
 "Restart" buttons rely on ``polkit``, which gives the account Meepearl runs
-under the right to stop and restart the computer, and nothing else. It is
+under the right to stop and restart the computer. With the ``.deb`` it also gives it
+the right to start the update of Meepearl (see :ref:`Updating from the page`), and
+nothing else. It is
 installed with the package (``polkitd`` is recommended, so it is missing only
 where recommended packages were turned off). Where it is missing, or where
 the computer does not take the command, the page says "The computer Meepearl

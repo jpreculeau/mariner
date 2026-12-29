@@ -37,13 +37,19 @@ Cet avertissement signifie que le navigateur ne peut pas distinguer *cette*
 imprimante d'un ordinateur qui prétendrait l'être. Pour qu'il vérifie, et
 n'avertisse plus jamais, donnez-lui le certificat de Meepearl à approuver :
 
-1. Copiez le certificat hors du Raspberry Pi. Il ne contient rien de secret. La
-   commande ci-dessous, tapée sur le Raspberry Pi, crée le fichier ``mariner.pem`` ;
-   copiez ensuite ce fichier sur votre ordinateur :
+1. Copiez le certificat hors du Raspberry Pi. Il ne contient rien de secret. Cette
+   commande, tapée sur le Raspberry Pi, y crée le fichier ``mariner.pem`` :
 
    .. code-block:: console
 
       $ sudo cat /var/lib/mariner/https-certificate.pem > mariner.pem
+
+   Copiez ensuite ce fichier sur votre ordinateur, avec cette commande tapée dans un
+   terminal de votre ordinateur :
+
+   .. code-block:: console
+
+      $ scp <account>@<name>.local:mariner.pem .
 
 2. Ajoutez ``mariner.pem`` aux certificats que votre ordinateur approuve
    (« installer un certificat » dans les réglages du système ou du navigateur),

@@ -121,7 +121,11 @@ Meepearl runs on a Raspberry Pi (or similar board) wired to the printer. The
 what to buy to the first print: the board and the cables, the wiring, the card,
 the package, the USB drive and the serial port, and the first visit.
 
-Download the package for your system from the
+No version of Meepearl is published yet. Until the first one, take the `.deb` of a
+run, or make the Docker image from the sources: the page
+[Installing Meepearl](https://jpreculeau.github.io/meepearl/install.html) says how.
+
+Once there is one, download the package for your system from the
 [releases page](https://github.com/jpreculeau/meepearl/releases) of this fork
 and install it from the file.
 

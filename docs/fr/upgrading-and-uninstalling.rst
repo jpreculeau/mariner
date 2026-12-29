@@ -16,7 +16,9 @@ Meepearl garde ses affaires à trois endroits :
 * ``/etc/mariner`` : ses réglages, dans ``config.toml`` et dans les fichiers de
   ``config.d``.
 * ``/var/lib/mariner`` : le mot de passe, le code à usage unique, les clés
-  d'accès et les réglages que vous avez changés depuis la page (voir :ref:`Où cela est gardé`). Seul le compte de Meepearl peut le lire : la copie ci-dessous
+  d'accès et les réglages que vous avez changés depuis la page (voir :ref:`Où cela est gardé`).
+  Il contient aussi l'historique des impressions avec ses vidéos de timelapse, les
+  compteurs d'usure, vos résines et les modèles d'imprimante que vous avez ajoutés. Seul le compte de Meepearl peut le lire : la copie ci-dessous
   est donc aussi secrète que votre mot de passe.
 * Les fichiers que vous imprimez, dans ``/mnt/usb_share``, qui est le
   ``files_directory`` de ``config.toml``. L'imprimante les lit dans le
@@ -218,10 +220,16 @@ Ce qui reste après une purge
      - Ce que c'est
    * - ``/var/lib/mariner``
      - Le mot de passe, le code à usage unique, les clés d'accès et les réglages
-       changés depuis la page. Une installation ultérieure y retrouve le mot de
+       changés depuis la page. Il
+       contient aussi l'historique des impressions avec ses vidéos de timelapse, les
+       compteurs d'usure, vos résines et les modèles d'imprimante que vous avez ajoutés. Une installation ultérieure y retrouve le mot de
        passe, et le script n'en demande pas un autre.
    * - ``/var/cache/mariner``
      - Ce que Meepearl peut refaire.
+   * - ``/var/lib/mariner3d-update``
+     - Seulement quand Meepearl a été mis à jour depuis sa page : le paquet de la
+       version en place, gardé pour la remettre si une mise à jour suivante échoue.
+       ``sudo rm -r /var/lib/mariner3d-update`` le retire.
    * - ``/etc/mariner/config.d/``
      - Seulement quand vous y avez écrit vos propres fichiers de réglages.
        ``dpkg`` dit que le dossier n'est pas vide, et le laisse avec eux.
@@ -233,7 +241,9 @@ Ce qui reste après une purge
 Les lignes que le script a ajoutées aux fichiers de démarrage, les copies qu'il
 a faites de ces fichiers (nommées ``<file>.mariner.bak``) et le compte
 ``mariner`` restent aussi. Le paquet ne retire jamais le compte : une
-installation ultérieure le réutilise.
+installation ultérieure le réutilise. Le
+programme ``lego``, si le script l'a installé pour le certificat, reste lui aussi :
+``sudo apt remove lego`` le retire.
 
 Retirer à la main ce que le script a ajouté
 -------------------------------------------
@@ -322,7 +332,10 @@ Ce que Meepearl a gardé
 .. warning::
    ``/var/lib/mariner`` contient votre mot de passe, votre code à usage unique
    et vos clés d'accès. Le supprimer les supprime, et la prochaine installation
-   démarre sans mot de passe. ``/var/cache/mariner`` ne contient que ce que
+   démarre sans mot de passe.
+   Cela supprime aussi les réglages changés depuis la page, l'historique
+   des impressions avec ses vidéos de timelapse, les compteurs d'usure, vos résines et
+   les modèles d'imprimante que vous avez ajoutés. ``/var/cache/mariner`` ne contient que ce que
    Meepearl peut refaire.
 
 .. code-block:: console
@@ -343,13 +356,24 @@ de passe et les réglages pendant ce temps :
    $ docker stop mariner
    $ docker rm mariner
 
-Pour supprimer Meepearl et en rester là, tapez ces trois commandes et ne le
-lancez pas de nouveau. Le volume reste.
+Une image que vous avez fabriquée depuis les sources se fabrique de nouveau au lieu de se télécharger. Dans le dossier qui contient ``meepearl``, tapez ces
+commandes à la place de ``docker pull`` :
+
+.. code-block:: console
+
+   $ git -C meepearl pull
+   $ docker build -t meepearl meepearl
+
+Pour supprimer Meepearl et en rester là, tapez seulement ``docker stop mariner`` et
+``docker rm mariner``, et ne le lancez pas de nouveau. Le volume reste.
 
 .. warning::
    Supprimer le volume supprime le mot de passe, le code à usage unique et les
    clés d'accès. Un nouveau conteneur demande alors à la première personne qui
    ouvre la page de choisir un mot de passe.
+   Cela supprime aussi les réglages changés depuis la page, l'historique
+   des impressions avec ses vidéos de timelapse, les compteurs d'usure, vos résines et
+   les modèles d'imprimante que vous avez ajoutés.
 
 .. code-block:: console
 

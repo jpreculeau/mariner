@@ -674,6 +674,10 @@ terminal:
      - Tells slicers which printer this is, and the page which files are for
        another: see :doc:`screens`. Not chosen, what ``config.toml`` says under
        ``[sdcp]`` is used.
+   * - How Meepearl reaches the printer
+     - By its cable, or over the network for a printer that allows it, with its
+       address and, where it has one, its password: see :ref:`Printers reached
+       over the network`. Shown and changed on the local network only.
    * - Pause to check that the print holds on the plate
      - Pauses each print started from Meepearl once, early on, in its
        supports: see :doc:`screens`. Off to begin with.
@@ -694,8 +698,10 @@ terminal:
        as if you had answered yes. A file that a printer which *does*
        answer is printing stays protected.
 
-What is changed here comes before what ``config.toml`` says. Everything else
-is set in ``config.toml`` only.
+What is changed here comes before what ``config.toml`` says. The page also has
+its own tabs for upkeep, equipment (Home Assistant, Apple's Home, MQTT, robots
+and cameras), resins and appearance: see :doc:`screens`. The other settings of
+:doc:`configuration` are set in ``config.toml`` only.
 
 Where Meepearl is installed as a service, *Restart Meepearl* stops it and the
 service starts it again; a print under way goes on, a file being sent is
@@ -743,8 +749,8 @@ Where this is kept
 In the *state directory*, ``/var/lib/mariner`` unless ``directory`` under
 ``[state]`` in ``config.toml`` names another. It belongs to the account
 Meepearl runs under and no other account can read it. Installed as a service,
-Meepearl and the ``sudo mariner ...`` commands read ``/etc/mariner/config.toml``
-alone; run by hand, the first found of ``./config.toml``,
+Meepearl and the ``sudo mariner ...`` commands read ``/etc/mariner/config.toml``,
+then the files of ``/etc/mariner/config.d``, and nothing else; run by hand, the first found of ``./config.toml``,
 ``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``.
 
 Meepearl uses **one** folder only, the folder Meepearl reads: this state
@@ -801,12 +807,17 @@ resets everything they clear). The folder Meepearl reads holds:
   on, and no longer when it is off;
 - ``sign-ins``: the journal of sign-ins and attempts;
 - ``sdcp_history.json``: the prints shown to the slicer as past tasks and on the page;
-- ``waiting``: the name of the print that is set for later or waits until it is warm enough, if one does;
+- ``waiting``: the name of the print that is set for later, or waits until it is
+  warm enough or until the resin is stirred, if one does;
 - ``resins.json``: the resins that were added, and which one is in the vat;
 - ``upkeep.json``: when the film, the screen and the filter were changed, after how much to
   be reminded, and how long the fan was on;
 - ``wear.json``: the layers printed, and for how long the screen was lit;
-- ``printed_files.json``: how often each file was printed, and how that went.
+- ``printed_files.json``: how often each file was printed, and how that went;
+- ``reset-seen``: which ``reset-password`` file of the card's first partition was
+  already obeyed, when Meepearl could not remove it;
+- ``update-answer``: what Meepearl last answered to the service that installs
+  updates.
 
 Keep this directory when you move an installation; in Docker it is a volume.
 

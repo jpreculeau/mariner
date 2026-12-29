@@ -405,6 +405,8 @@ What was not tried on a real print yet
 These parts were tried with a simulated printer alone. Stay near the printer the first time
 you use them:
 
+* stirring the resin, from the home page or before a print;
+* having a print drip by making the plate vibrate;
 * the pause to check that the print holds;
 * heating before a print;
 * a print set to finish at a time you choose;
