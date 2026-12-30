@@ -6,7 +6,7 @@ slicers and printer managers that support it treat Meepearl as if the printer
 had network support built in. You slice, pick the printer, and the file is on
 the machine: no USB stick, no web interface.
 
-This page walks through the clients that have been tested, with screenshots of
+This page walks through the clients that were tested with Mariner 2, with its screenshots of
 each step. The protocol details live in :ref:`Network Printing`.
 
 .. contents:: On this page

@@ -7,8 +7,8 @@ prennent en charge traitent donc Meepearl comme si l'imprimante avait le réseau
 intégré. Vous tranchez, vous choisissez l'imprimante, et le fichier est sur la
 machine : ni clé USB, ni interface web.
 
-Cette page parcourt les clients qui ont été essayés, avec des captures d'écran
-de chaque étape. Le détail du protocole se trouve dans :ref:`Impression en
+Cette page parcourt les clients qui ont été essayés avec Mariner 2, avec ses captures
+d'écran de chaque étape. Le détail du protocole se trouve dans :ref:`Impression en
 réseau`.
 
 .. contents:: Sur cette page

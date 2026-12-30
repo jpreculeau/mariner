@@ -4,14 +4,14 @@
 
 # Meepearl
 
-**Commande à distance des imprimantes 3D à résine MSLA équipées de contrôleurs ChiTu.**
+**Logiciel libre pour imprimantes 3D à résine.**
 
-Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel navigateur.
+Une page web, servie par un Raspberry Pi, à ouvrir sur l'ordinateur ou le téléphone.
 
-[![CI](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml/badge.svg)](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml)
-[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jpreculeau.github.io/meepearl/)
-[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/downloads/)
-[![Licence MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
+[![CI](https://img.shields.io/github/actions/workflow/status/jpreculeau/meepearl/ci.yaml?branch=master&label=CI&labelColor=232a36)](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml)
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-0e9f92?labelColor=232a36)](https://jpreculeau.github.io/meepearl/)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-e9dfee?labelColor=232a36)](https://www.python.org/downloads/)
+[![Licence MIT](https://img.shields.io/badge/license-MIT-e9dfee?labelColor=232a36)](LICENSE.txt)
 
 [Documentation](https://jpreculeau.github.io/meepearl/fr/) ·
 [Installation](https://jpreculeau.github.io/meepearl/fr/install.html) ·
@@ -23,52 +23,61 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 
 </div>
 
-Meepearl donne un accès réseau complet aux imprimantes à résine à carte ChiTu. Il
-offre aussi d'autres services, qui s'intègrent dans le déroulement d'une impression
-pour faciliter la vie.
+**Meepearl est issu de** [Mariner 2](https://github.com/mariner3d/mariner). Mariner a été
+lancé par [Luiz Ribeiro](https://github.com/luizribeiro) en 2020 ; Mariner 2, mené par
+Alejandro Mora, le continue avec sa communauté. C'est à leur travail que Meepearl doit de
+savoir parler aux imprimantes à carte ChiTu, celles de nombreuses marques comme Elegoo et
+Phrozen : un Raspberry Pi relié à l'imprimante remplace la clé USB, et les fichiers arrivent
+par le réseau.
 
-Pour les imprimantes déjà en réseau, il pilote les équipements de l'imprimante et
-ceux qui l'entourent, pour faciliter les impressions.
+Meepearl part de là et prend sa propre direction : il ajoute des services à chaque étape d'une
+impression, pour que vous ayez moins à faire. Il peut aussi joindre sans câble une imprimante
+déjà en réseau, et piloter les équipements qui l'entourent.
 
 ## Fonctionnalités
 
-- Interface web pour l'ordinateur comme pour le téléphone.
-- Envoi des fichiers à imprimer par l'interface web, en Wi-Fi.
-- Suivi à distance de l'impression : avancement, couche en cours, temps
-  restant.
-- Commande à distance de l'imprimante : lancer une impression, la mettre en
-  pause, la reprendre ou l'arrêter.
-- Impression finie à l'heure que vous choisissez, et heure de fin corrigée par la durée réelle
-  de vos impressions passées. Pas encore essayé sur une vraie impression : restez près de la
-  première.
-- Liste des fichiers prêts à être imprimés, et réimpression depuis l'historique.
-- Imprimante vue par une caméra, et timelapse de chaque impression.
-- Chauffage, ventilation, lumière et messages par Home Assistant, ou suivi depuis Maison
-  d'Apple ou tout programme qui parle MQTT. Maison a été essayée avec un programme qui se
-  comporte comme un iPhone, pas encore avec un iPhone.
-- Rappels pour changer le film, l'écran ou le filtre.
-- Sauvegardez vos réglages dans un fichier, sans vos mots de passe, et remettez-les sur une autre carte.
-- Faites examiner chaque fichier à son arrivée, pour ce qui peut y être trouvé d'anormal.
-- Aperçu des fichiers `.ctb`, `.cbddlp`, `.fdg` et `.photon` : image, durée
+### Ce qui vient de Mariner
+
+- La page web, pour l'ordinateur et le téléphone, et ses thèmes.
+- Envoi des fichiers depuis la page, ou directement depuis le trancheur. SDCP v3.0.0 permet à
+  Lychee Slicer et ChiTuBox de piloter l'imprimante comme si elle avait le réseau intégré,
+  avec un historique de ses impressions, et UVtools est pris en charge directement.
+- Lancement, pause, reprise et arrêt d'une impression ; suivi de l'avancement, de la couche en
+  cours et du temps restant.
+- Liste des fichiers prêts à imprimer, rangés en dossiers.
+- Aperçu des fichiers `.ctb` (chiffrés ou non), `.cbddlp`, `.fdg` et `.photon` : image, durée
   d'impression et réglages de tranchage.
-- Aperçu des fichiers `.ctb` chiffrés.
-- Pilotage par le réseau aussi : SDCP v3, ou Odyssey et la Prusa SL1 avec
+- Les paquets, et le script qui prépare le Raspberry Pi : le disque USB et le port série.
+
+### Ce que Meepearl ajoute
+
+- Examen de chaque fichier à son arrivée : ce qui y paraît anormal est signalé avant
+  l'impression.
+- Impression finie à l'heure que vous choisissez, et heure de fin corrigée d'après la durée
+  réelle de vos impressions passées.
+- Une page d'historique, d'où relancer une impression, tenue même sans trancheur connecté.
+- Caméra pour voir l'imprimante, et timelapse de chaque impression.
+- Chauffage, ventilation, lumière et messages par Home Assistant. Suivi depuis Maison d'Apple,
+  ou depuis tout programme qui parle MQTT.
+- Rappels pour changer le film, l'écran ou le filtre.
+- Pilotage d'une imprimante déjà en réseau : SDCP v3, ou bien Odyssey et la Prusa SL1 avec
   leurs fichiers `.sl1` et `.sl1s`.
-  Pas encore essayé sur une vraie imprimante : voyez plus bas comment aider.
-- Impression en réseau : vos fichiers partent directement du trancheur.
-  Meepearl parle SDCP v3.0.0 : Lychee Slicer et ChiTuBox le découvrent et le
-  pilotent comme si l'imprimante avait le réseau intégré, et UVtools est pris en charge
-  directement.
+- La page en français, un mot de passe pour l'ouvrir, et la sauvegarde des réglages dans
+  un fichier.
+
+Plusieurs de ces fonctions n'ont été essayées qu'avec des appareils simulés. La fin
+d'[Imprimer pas à pas](https://jpreculeau.github.io/meepearl/fr/how-to.html) en donne la
+liste : restez près de l'imprimante la première fois que vous vous en servez.
 
 Vous n'avez jamais imprimé en résine ?
-[Imprimer pas à pas](https://jpreculeau.github.io/meepearl/fr/how-to.html) va du trancheur au
-plateau, puis donne chaque tâche en quelques étapes. Pour en savoir plus sur les
-fonctionnalités, lisez la [documentation](https://jpreculeau.github.io/meepearl/fr/).
+[Imprimer pas à pas](https://jpreculeau.github.io/meepearl/fr/how-to.html) vous mène du
+trancheur au plateau, puis reprend chaque tâche en quelques étapes. La
+[documentation](https://jpreculeau.github.io/meepearl/fr/) détaille le reste.
 
 ## Imprimantes prises en charge
 
-Meepearl fonctionne avec un grand nombre d'imprimantes MSLA, dont des modèles
-de ces marques :
+La communauté de Mariner a confirmé que Mariner fonctionne avec un grand nombre d'imprimantes
+MSLA, et Meepearl leur parle de la même façon. Ce sont des modèles de ces marques :
 
 | | | |
 | --- | --- | --- |
@@ -76,15 +85,16 @@ de ces marques :
 | Elegoo | Peopoly | Phrozen |
 | Voxelab | | |
 
-La [liste des imprimantes prises en
-charge](https://jpreculeau.github.io/meepearl/fr/supported-printers.html) donne les modèles qui ont été essayés.
+La [liste des imprimantes](https://jpreculeau.github.io/meepearl/fr/supported-printers.html)
+donne les modèles.
 
 ## Appel à l'aide : essayez-le sur votre imprimante
 
-Meepearl est l'œuvre d'une seule personne, qui n'a qu'une imprimante : une Elegoo Saturn S.
-Le reste est écrit d'après des protocoles publiés et vérifié avec des imprimantes simulées. **Si vous
-avez l'une de celles-ci, une demi-heure de votre temps en apprend plus que tout cela.** Il
-n'est pas nécessaire de savoir programmer.
+Ce que Meepearl ajoute à Mariner est fait par une seule personne, qui n'a qu'une imprimante :
+une Elegoo Saturn S. Le reste en est écrit d'après des protocoles publiés et vérifié avec des
+imprimantes simulées. **Si vous avez l'un des appareils de ce tableau, une demi-heure de votre
+temps en apprendra plus que ces simulations.**
+Il n'est pas nécessaire de savoir programmer.
 
 | Ce que vous avez | Ce qu'on ne sait pas encore |
 | --- | --- |
@@ -125,8 +135,8 @@ docker run --rm --name meepearl \
 interrupteur à portée de main. Rien n'est gardé après Ctrl+C : ni les fichiers, ni les réglages.
 
 Ensuite, [racontez comment cela s'est passé](https://github.com/jpreculeau/meepearl/issues/new?template=printer_test.md),
-même si tout a fonctionné, et plus encore si ce n'est pas le cas. Votre imprimante se joint d'une façon
-qui n'est pas citée ici ? Dites-le aussi, avec un lien vers ce que son fabricant publie à ce sujet.
+que tout ait fonctionné ou non. Votre imprimante se joint d'une façon qui n'est pas citée
+ici ? Dites-le aussi, avec un lien vers ce que son fabricant publie à ce sujet.
 
 ## Installation
 
@@ -141,7 +151,7 @@ d'une exécution, ou fabriquez l'image Docker depuis les sources : la page
 [Installer Meepearl](https://jpreculeau.github.io/meepearl/fr/install.html) dit comment.
 
 Quand il y en aura une, téléchargez le paquet de votre système sur la
-[page des versions](https://github.com/jpreculeau/meepearl/releases) de ce fork,
+[page des versions](https://github.com/jpreculeau/meepearl/releases) du projet,
 puis installez-le depuis le fichier.
 
 **Debian / Raspberry Pi OS**
@@ -252,20 +262,17 @@ La documentation est publiée sur [GitHub
 Pages](https://jpreculeau.github.io/meepearl/fr/) et couvre le matériel,
 l'installation, le dépannage et la contribution.
 
-[Cet article de
-blog](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) (en
-anglais) explique l'installation de bout en bout, avec des photos des
-modifications faites à une Elegoo Mars Pro.
+[Cet article de blog](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) de Luiz Ribeiro, qui a lancé Mariner, explique en anglais l'installation de bout en bout, avec des
+photos des modifications faites à une Elegoo Mars Pro.
 
 ## Remerciements et licence
 
-Meepearl est un outil à part entière, développé par
-[jpreculeau](https://github.com/jpreculeau). Il s'est appuyé sur
-[Mariner 2](https://github.com/mariner3d/mariner) et va dans une autre direction. Il
-doit énormément à Mariner, lancé par
-[Luiz Ribeiro](https://github.com/luizribeiro) en 2020, et à tous ceux qui y ont
-travaillé depuis. Merci à eux.
+Meepearl est développé par [jpreculeau](https://github.com/jpreculeau) à partir du code de
+[Mariner 2](https://github.com/mariner3d/mariner), dont les travaux utiles continuent d'être
+repris. Merci à [Luiz Ribeiro](https://github.com/luizribeiro), à Alejandro Mora, à [tous ceux
+qui y ont contribué](https://github.com/mariner3d/mariner/graphs/contributors) et à la
+communauté qui a essayé Mariner sur ses imprimantes.
 
-Le code de Meepearl est réalisé avec Claude, l'IA d'Anthropic.
+Ce que Meepearl ajoute est réalisé avec Claude, l'IA d'Anthropic.
 
 Licence MIT, comme Mariner. Voir [LICENSE.txt](LICENSE.txt).

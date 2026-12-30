@@ -13,7 +13,7 @@ L'imprimante
 Meepearl commande les imprimantes 3D à résine (MSLA) dont la carte contrôleur
 (la carte électronique qui commande l'imprimante) est une carte ChiTu. La
 plupart des imprimantes de ce type devraient fonctionner. La :doc:`liste des imprimantes testées <supported-printers>`
-montre celles dont le fonctionnement est confirmé.
+montre celles que la communauté de Mariner a confirmées.
 
 Meepearl sait aussi parler à certaines imprimantes qui ont leur propre connexion au
 réseau, ce qui n'a pas encore été essayé sur une vraie imprimante : voir

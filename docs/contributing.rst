@@ -272,8 +272,10 @@ The names inside are still those of Mariner: the package ``mariner3d``, the comm
 ``mariner``, the folders, the settings and the names in the code. They are to stay
 so for these merges to be easy, and for those who upgrade. Where a merge brings
 the name Mariner to a text of the page, of a message or of the documentation, write
-Meepearl instead; ``git grep -w "Mariner 2"`` finds most of them. Old entries of
-the changelog, the credits and the license keep it.
+Meepearl instead, except where it says what comes from Mariner or was tried with it: the
+first lines, the list of printers and the page on SDCP clients.
+``git grep -w "Mariner 2"`` finds most of them. Old entries of
+the changelog, the credits and the license keep it too.
 
 ``CLAUDE.md``, at the root of the repository, says which files are to stay close to
 those of the original, and what goes in files of its own.

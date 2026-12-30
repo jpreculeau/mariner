@@ -206,7 +206,7 @@ et aucun autre, peut être levé :
   demander quand l'imprimante ne répond pas » est activé : Meepearl remplace ou
   supprime alors sans demander.
 
-* Un client de l'**API web** répète la demande avec
+* Un client de l’**API web** répète la demande avec
   ``ignore_unreachable_printer=1``. Meepearl interroge alors de nouveau
   l'imprimante et ne continue que si elle reste muette. Avec le réglage « Ne pas
   demander quand l'imprimante ne répond pas » activé, la première demande passe

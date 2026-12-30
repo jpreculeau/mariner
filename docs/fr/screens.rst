@@ -438,7 +438,7 @@ Calibration
    :alt: La page Calibration : la tour, avec les boutons Ajouter à mes fichiers et Télécharger le fichier 3D, et comment la trancher pour votre résine
    :width: 300px
 
-**Calibration**, à côté d'**Envoyer un fichier** ou, sur un téléphone, dans le menu ``⋯``
+**Calibration**, à côté d’**Envoyer un fichier** ou, sur un téléphone, dans le menu ``⋯``
 sous **Tous**, ouvre une page de pièces de test, faites pour voir si une résine est bien exposée. Imprimez-en une avec une résine que vous n'avez jamais utilisée, ou
 quand des impressions échouent.
 
@@ -743,7 +743,7 @@ profil** enregistre celui qui sert, pour le transmettre. Comment s'écrit un tel
 :ref:`Profils d'imprimante`.
 
 À la fin, **Liaison avec l'imprimante** : par son câble, ou par le réseau pour une
-imprimante qui le permet (voir :ref:`Imprimantes jointes par le réseau`). Donnez l'**Adresse de l'imprimante**, et le **Mot de passe de l'imprimante** s'il y en a un, puis **Enregistrer et essayer** dit aussitôt si l'imprimante
+imprimante qui le permet (voir :ref:`Imprimantes jointes par le réseau`). Donnez l’**Adresse de l'imprimante**, et le **Mot de passe de l'imprimante** s'il y en a un, puis **Enregistrer et essayer** dit aussitôt si l'imprimante
 répond. Cette partie ne s'affiche que sur le réseau local.
 
 .. _help-settings-prints:
@@ -966,7 +966,7 @@ Chaque choix est fait tout de suite, signalé par une coche et gardé par le nav
   couleurs du drapeau de la communauté ours) ou **Grande lisibilité**. Ce dernier est pour
   qui voit mal : noir et blanc seulement, contours épais, lettres plus grandes, et ce qui est
   choisi est souligné.
-* **Marques** : des couleurs approchantes de celles d'*Elegoo*, *Anycubic*, *Phrozen*,
+* **Marques** : des couleurs approchantes de celles d’*Elegoo*, *Anycubic*, *Phrozen*,
   *Prusa* et *Formlabs*, sans lien avec ces marques.
 * **Pour un fichier sans image**, ce qui est dessiné à sa place, dans les listes et pendant
   qu'il s'imprime : **Tour**, tant que vous n'avez rien choisi, ou **Figurine de Meepearl**.

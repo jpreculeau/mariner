@@ -4,14 +4,14 @@
 
 # Meepearl
 
-**Remote control for MSLA resin 3D printers based on ChiTu controllers.**
+**Open-source software for resin 3D printers.**
 
-Monitor, upload and print over WiFi, from any browser.
+A web page, served by a Raspberry Pi, that you open on your computer or your phone.
 
-[![CI](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml/badge.svg)](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml)
-[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jpreculeau.github.io/meepearl/)
-[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/downloads/)
-[![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
+[![CI](https://img.shields.io/github/actions/workflow/status/jpreculeau/meepearl/ci.yaml?branch=master&label=CI&labelColor=232a36)](https://github.com/jpreculeau/meepearl/actions/workflows/ci.yaml)
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-0e9f92?labelColor=232a36)](https://jpreculeau.github.io/meepearl/)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-e9dfee?labelColor=232a36)](https://www.python.org/downloads/)
+[![MIT license](https://img.shields.io/badge/license-MIT-e9dfee?labelColor=232a36)](LICENSE.txt)
 
 [Documentation](https://jpreculeau.github.io/meepearl/) ·
 [Installation](https://jpreculeau.github.io/meepearl/install.html) ·
@@ -23,46 +23,58 @@ Monitor, upload and print over WiFi, from any browser.
 
 </div>
 
-Meepearl gives full network access to resin printers with a ChiTu board. It also
-offers other services, which fit into the course of a print to make life easier.
+**Meepearl comes from** [Mariner 2](https://github.com/mariner3d/mariner). Mariner was started
+by [Luiz Ribeiro](https://github.com/luizribeiro) in 2020; Mariner 2, led by Alejandro Mora,
+continues it with its community. It is thanks to their work that Meepearl can talk to printers
+with a ChiTu board, found in many brands such as Elegoo and Phrozen: a Raspberry Pi wired to
+the printer takes the place of the USB stick, and files arrive over the network.
 
-For printers that are on the network already, it runs the equipment of the printer
-and what stands around it, to make printing easier.
+Meepearl starts from there and goes its own way: it adds services at each step of a print, so
+that you have less to do. It can also reach, without a cable, a printer that is on the network
+already, and run the devices around it.
 
 ## Features
 
-- Web interface built for both desktop and mobile.
-- Upload files to be printed through the web UI over WiFi.
-- Remotely check print status: progress, current layer, time left.
-- Remotely control the printer: start prints, pause/resume and stop.
-- Have a print over at the time you choose, and get an end time corrected by how long
-  your past prints really took. Not tried on a real print yet: stay near the first one.
-- Browse the files available for printing, and print again from the history.
-- See the printer through a camera, and make a timelapse of each print.
-- Heat, air and light the printer, and get messages, through Home Assistant; or follow it
-  from Apple's Home, or from any program that speaks MQTT. Home was tried with a program
-  that does as an iPhone does, not with an iPhone yet.
-- Know when to change the film, the screen or the filter.
-- Save your settings in one file, without your passwords, and put them back on another card.
-- Have each file looked over when it arrives, for what can be found wrong in it.
-- Inspect `.ctb`, `.cbddlp`, `.fdg` and `.photon` files: image preview, print
-  time and slicing settings.
-- Inspect encrypted `.ctb` files.
-- Drive a printer over the network too: SDCP v3, or Odyssey and the Prusa SL1
-  with their `.sl1` and
-  `.sl1s` files. Not tried on a real one yet: see below how to help.
-- Network printing: send files straight from your slicer. Meepearl speaks
-  SDCP v3.0.0, so Lychee Slicer and ChiTuBox discover and drive it as if the
-  printer had network support built in, plus native support for UVtools transfers.
+### What comes from Mariner
+
+- The web page, for computer and phone, and its themes.
+- Send files from the page, or straight from your slicer. SDCP v3.0.0 lets Lychee Slicer and
+  ChiTuBox drive the printer as if it had built-in networking, with a history of its prints,
+  and UVtools is supported natively.
+- Start, pause, resume and stop a print, and follow its progress, current layer and time left.
+- Browse the files that are ready to print, in folders.
+- Preview `.ctb` (encrypted or not), `.cbddlp`, `.fdg` and `.photon` files: image, print time
+  and slicing settings.
+- The packages, and the script that sets the Raspberry Pi up: the USB drive and the serial
+  port.
+
+### What Meepearl adds
+
+- Each file is checked when it arrives, and anything that looks wrong is reported before you
+  print.
+- Have a print finish at the time you choose, with an end time corrected by how long your past
+  prints really took.
+- A history page, to print again from, kept with no slicer connected too.
+- Watch the printer through a camera, and get a timelapse of each print.
+- Heating, ventilation, light and messages through Home Assistant. Follow the printer from
+  Apple's Home, or from any program that speaks MQTT.
+- Reminders to change the film, the screen or the filter.
+- Drive a printer that is on the network already: SDCP v3, or Odyssey and the Prusa SL1 with
+  their `.sl1` and `.sl1s` files.
+- The page in French, a password to open it, and your settings saved to one file.
+
+Several of these were only tried with simulated devices. At its end, [How to
+print](https://jpreculeau.github.io/meepearl/how-to.html) gives the list: stay near the
+printer the first time you use them.
 
 Never printed with resin? [How to print](https://jpreculeau.github.io/meepearl/how-to.html)
-goes from the slicer to the plate, step by step, then has each task in a few. For more
-details on the feature set, refer to the
-[documentation](https://jpreculeau.github.io/meepearl/).
+takes you from the slicer to the plate, then goes through each task in a few steps. The
+[documentation](https://jpreculeau.github.io/meepearl/) covers the rest.
 
 ## Supported printers
 
-Meepearl works with a wide range of MSLA printers, including models from:
+The community of Mariner has confirmed that Mariner works with a wide range of MSLA printers,
+and Meepearl speaks to them in the same way. They are models from:
 
 | | | |
 | --- | --- | --- |
@@ -70,16 +82,16 @@ Meepearl works with a wide range of MSLA printers, including models from:
 | Elegoo | Peopoly | Phrozen |
 | Voxelab | | |
 
-See the full list of [supported
-printers](https://jpreculeau.github.io/meepearl/supported-printers.html) for
-the models that have been tested.
+The [list of printers](https://jpreculeau.github.io/meepearl/supported-printers.html) gives the
+models.
 
 ## Help wanted: try it on your printer
 
-Meepearl is made by one person, who has one printer: an Elegoo Saturn S. The rest is written
-from published protocols and checked against simulated printers. **If you have one of
-these, half an hour of your time tells more than all of that.** You need not know how to
-program.
+What Meepearl adds to Mariner is made by one person, who has one printer: an Elegoo Saturn S.
+The rest of it is written from published protocols and checked against simulated printers.
+**If you have one of the devices in this table, half an hour of your time will tell more than
+those simulations.**
+No programming is needed.
 
 | What you have | What is not known yet |
 | --- | --- |
@@ -118,9 +130,9 @@ docker run --rm --name meepearl \
 **Stay beside the printer**, as for any first print, with its own screen and its switch
 within reach. Nothing is kept once you press Ctrl+C: neither the files nor the settings.
 
-Then [tell how it went](https://github.com/jpreculeau/meepearl/issues/new?template=printer_test.md),
-even if all of it worked, and even more if it did not. Is your printer reached in a way that
-is not here? Say so too, with a link to what its maker publishes about it.
+Then [tell us how it went](https://github.com/jpreculeau/meepearl/issues/new?template=printer_test.md),
+whether it worked or not. Is your printer reached in a way that is not listed here? Say so
+too, with a link to what its maker publishes about it.
 
 ## Installation
 
@@ -134,7 +146,7 @@ run, or make the Docker image from the sources: the page
 [Installing Meepearl](https://jpreculeau.github.io/meepearl/install.html) says how.
 
 Once there is one, download the package for your system from the
-[releases page](https://github.com/jpreculeau/meepearl/releases) of this fork
+[releases page](https://github.com/jpreculeau/meepearl/releases) of the project
 and install it from the file.
 
 **Debian / Raspberry Pi OS**
@@ -192,8 +204,8 @@ password and settings; change `/dev/ttyUSB0` to your serial port.
 
 Once the package is installed, the helper script configures the boot partition,
 USB gadget and serial port on Raspberry Pi OS and Armbian, then asks for
-Meepearl's password (at a terminal; over SSH, an ordinary session is one),
-starts Meepearl and gives the address to open. Reboot after it:
+Meepearl's password (this needs a terminal; an ordinary SSH session will do),
+starts Meepearl and gives the address to open. Run it, then reboot the Raspberry Pi:
 
 ```shell
 sudo mariner3d-setup-pi
@@ -244,19 +256,17 @@ The documentation is published on [GitHub
 Pages](https://jpreculeau.github.io/meepearl/) and covers hardware setup,
 software installation, troubleshooting and contributing.
 
-[This blog
-post](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) explains
-the setup end to end, with pictures of the modifications done to an Elegoo Mars
-Pro.
+[This blog post](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) by Luiz Ribeiro, who started Mariner, explains the setup end to end, with pictures of the
+modifications done to an Elegoo Mars Pro.
 
 ## Credits and license
 
-Meepearl is a tool of its own, by [jpreculeau](https://github.com/jpreculeau), built on
-[Mariner 2](https://github.com/mariner3d/mariner) and gone in another direction. It
-owes a great deal to Mariner, started by
-[Luiz Ribeiro](https://github.com/luizribeiro) in 2020, and to all who have worked
-on it since. Thank you.
+Meepearl is developed by [jpreculeau](https://github.com/jpreculeau) from the code of [Mariner
+2](https://github.com/mariner3d/mariner), and useful work done there is still taken in. Thank
+you to [Luiz Ribeiro](https://github.com/luizribeiro), to Alejandro Mora, to [everyone who
+contributed](https://github.com/mariner3d/mariner/graphs/contributors) and to the community
+that tried Mariner on its printers.
 
-The code of Meepearl is made with Claude, the AI of Anthropic.
+What Meepearl adds is written with Claude, Anthropic's AI.
 
-MIT license, as Mariner. See [LICENSE.txt](LICENSE.txt).
+MIT license, like Mariner. See [LICENSE.txt](LICENSE.txt).

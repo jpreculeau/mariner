@@ -8,16 +8,17 @@ read the folder); no page is built here.
 The READMEs, the pages, the templates of issues, the workflows and the
 metadata of the project give the addresses of this fork and of its site, not
 those of the project it comes from or of services that are not used. The
-original's name stays where it is owed or of use: the credit of the READMEs,
-how its work is taken in (``contributing.rst``), the licence, the Debian and
-RPM files that record who wrote what.
+original's name stays where it is owed or of use: the first paragraphs and the
+credit of the READMEs, the first page of the guide, the list of the printers its
+community has confirmed, how its work is taken in (``contributing.rst``), the
+licence, the Debian and RPM files that record who wrote what.
 """
 
 import pathlib
 import re
 import runpy
 import tomllib
-from typing import Any, Dict, List, Pattern
+from typing import Any, Dict, List, Pattern, Tuple
 from unittest import TestCase
 
 from pyexpect import expect
@@ -40,12 +41,21 @@ NOT_USED = (
     "codecov.io/gh/mariner3d",
     "amd.mit-license.org",
 )
-# The original's name: only in the last section of each README (the credit),
-# and in the files below it is owed (LICENSE.txt, dist/debian/copyright and
-# changelog, the changelog of dist/rpm, the author in pyproject.toml, the
-# changelog of the project) none of which is among FILES_OF_THE_FORK but
-# pyproject.toml.
+# The original's address: before the first section of each README and in the last
+# one (the credit), in the pages below, and in the files it is owed (LICENSE.txt,
+# dist/debian/copyright and changelog, the changelog of dist/rpm, the author in
+# pyproject.toml, the changelog of the project) none of which is among
+# FILES_OF_THE_FORK but pyproject.toml.
 THE_ORIGINAL = ("mariner3d/mariner", "luizribeiro")
+# Up to these words.
+SAY_WHERE_IT_COMES_FROM: Dict[pathlib.Path, str] = {
+    folder / page: up_to
+    for folder in (DOCS, DOCS / "fr")
+    for page, up_to in (
+        ("index.rst", "|Screenshot|"),
+        ("supported-printers.rst", "- Anycubic Photon"),
+    )
+}
 # And in the section on how its work is taken in, up to the next one.
 TAKEN_IN: Pattern[str] = re.compile(
     r"^(Taking in the work of|Reprendre les travaux du) .*?(?=^Documentation$)",
@@ -147,9 +157,11 @@ class ContributingPageTest(TestCase):
         expect(f"Python {python.group(1)} (or newer)" in self.text).to_equal(True)
 
 
-def without_the_credit(readme: pathlib.Path) -> str:
-    """A README without its last section, which is the credit."""
-    return readme.read_text().rsplit("\n## ", 1)[0]
+def parts_of(readme: pathlib.Path) -> Tuple[str, str, str]:
+    """What comes before the first section, the sections, and the credit."""
+    start, rest = readme.read_text().split("\n## ", 1)
+    sections, credit = rest.rsplit("\n## ", 1)
+    return start, sections, credit
 
 
 class ProjectLinksTest(TestCase):
@@ -159,21 +171,70 @@ class ProjectLinksTest(TestCase):
             found = [one for one in NOT_USED if one in text]
             expect((str(path), found)).to_equal((str(path), []))
 
-    def test_the_original_is_named_in_the_credit_of_the_readmes_only(self) -> None:
+    def test_the_original_is_named_where_it_is_owed_only(self) -> None:
         for path in FILES_OF_THE_FORK:
             if path.name == "pyproject.toml":
                 continue
-            text = without_the_credit(path) if path in READMES else path.read_text()
+            text = parts_of(path)[1] if path in READMES else path.read_text()
+            if path in SAY_WHERE_IT_COMES_FROM:
+                text = text.split(SAY_WHERE_IT_COMES_FROM[path], 1)[1]
             if path.name == "contributing.rst":
                 text, taken_out = TAKEN_IN.subn("", text)
                 expect(taken_out).to_equal(1)
             found = [one for one in THE_ORIGINAL if one in text]
             expect((str(path), found)).to_equal((str(path), []))
+
+    def test_what_comes_from_mariner_is_told_from_what_is_added(self) -> None:
+        for folder, readme, titles in (
+            (DOCS, READMES[0], ["What comes from Mariner", "What Meepearl adds"]),
+            (
+                DOCS / "fr",
+                READMES[1],
+                ["Ce qui vient de Mariner", "Ce que Meepearl ajoute"],
+            ),
+        ):
+            for path, under in ((readme, "### "), (folder / "index.rst", "")):
+                lines = path.read_text().splitlines()
+                found = [line for line in lines if line.removeprefix(under) in titles]
+                expect(found).to_equal([under + title for title in titles])
+
+    def test_no_page_claims_the_community_of_the_original(self) -> None:
+        for path in FILES_OF_THE_FORK:
+            text = " ".join(path.read_text().lower().split())
+            found = [
+                one for one in ("our community", "notre communauté") if one in text
+            ]
+            expect((str(path), found)).to_equal((str(path), []))
+
+    def test_who_reads_the_first_lines_learns_where_it_comes_from(self) -> None:
+        indexes = [path for path in SAY_WHERE_IT_COMES_FROM if path.stem == "index"]
+        starts = [parts_of(readme)[0] for readme in READMES]
+        starts += [path.read_text().split("|Screenshot|")[0] for path in indexes]
+        for start in starts + [parts_of(readme)[2] for readme in READMES]:
+            expect("https://github.com/mariner3d/mariner" in start).to_equal(True)
+            expect("https://github.com/luizribeiro" in start).to_equal(True)
+            expect("Alejandro Mora" in " ".join(start.split())).to_equal(True)
         for readme in READMES:
-            credit = readme.read_text().rsplit("\n## ", 1)[1]
+            credit = parts_of(readme)[2]
             expect("https://github.com/jpreculeau" in credit).to_equal(True)
-            expect("https://github.com/mariner3d/mariner" in credit).to_equal(True)
-            expect("https://github.com/luizribeiro" in credit).to_equal(True)
+
+    def test_the_printers_are_those_the_community_of_mariner_confirmed(self) -> None:
+        for folder, said in (
+            (
+                DOCS,
+                "The community of `Mariner <https://github.com/mariner3d/mariner>`_, "
+                "on which Meepearl is built, has confirmed that these printers work "
+                "with Mariner: ",
+            ),
+            (
+                DOCS / "fr",
+                "La communauté de `Mariner <https://github.com/mariner3d/mariner>`_, "
+                "sur lequel Meepearl est bâti, a confirmé que ces imprimantes "
+                "fonctionnent avec Mariner : ",
+            ),
+        ):
+            page = " ".join((folder / "supported-printers.rst").read_text().split())
+            expect(said + "- Anycubic Photon" in page).to_equal(True)
 
     def test_the_readmes_link_to_pages_that_exist(self) -> None:
         found = 0

@@ -318,9 +318,11 @@ Les noms à l'intérieur sont encore ceux de Mariner : le paquet ``mariner3d``,
 les dossiers, les réglages et les noms dans le code. Ils doivent le rester pour que
 ces fusions soient faciles, et pour ceux qui mettent à jour. Quand une fusion apporte
 le nom Mariner dans un texte de la page, d'un message ou de la documentation,
-écrivez Meepearl à la place ; ``git grep -w "Mariner 2"`` en trouve la plupart.
+écrivez Meepearl à la place, sauf là où le texte dit ce qui vient de Mariner ou a été
+essayé avec lui : les premières lignes, la liste des imprimantes et la page des clients
+SDCP. ``git grep -w "Mariner 2"`` en trouve la plupart.
 Les anciennes entrées du journal des modifications, les remerciements et la
-licence le gardent.
+licence le gardent aussi.
 
 ``CLAUDE.md``, à la racine du dépôt, dit quels fichiers doivent rester proches de
 ceux de l'original, et ce qui va dans des fichiers à part.

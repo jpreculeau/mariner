@@ -1,8 +1,8 @@
 Imprimantes prises en charge
 ============================
 
-Notre communauté a confirmé que les imprimantes suivantes fonctionnent avec
-Meepearl :
+La communauté de `Mariner <https://github.com/mariner3d/mariner>`_, sur lequel Meepearl est
+bâti, a confirmé que ces imprimantes fonctionnent avec Mariner :
 
 - Anycubic Photon
 - Elegoo Mars
@@ -19,11 +19,13 @@ Meepearl :
 - Peopoly Phenom L
 - EPAX E10/X10
 
-Meepearl lui-même est développé sur une Elegoo Saturn S, reliée à un Raspberry Pi.
+Meepearl leur parle avec ce qu'il reprend de Mariner : elles devraient donc fonctionner aussi
+avec lui, mais n'ont pas été réessayées. Meepearl lui-même n'a été essayé que sur une Elegoo
+Saturn S, reliée à un Raspberry Pi.
 
-D'autres imprimantes fonctionnent probablement avec Meepearl, sans aucune
-modification du logiciel. Dites-nous si vous réussissez à utiliser Meepearl avec
-une autre imprimante !
+D'autres imprimantes à carte ChiTu fonctionnent probablement sans aucune modification du
+logiciel. Dites-nous comment cela s'est passé si vous utilisez Meepearl avec l'une d'elles,
+qu'elle soit dans cette liste ou non !
 
 Imprimantes jointes par le réseau
 ---------------------------------
