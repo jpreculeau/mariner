@@ -72,7 +72,7 @@ export const en = {
   "signIn.code.hint": "The six digits your phone gives.",
   "signIn.code.missing": "Type the code your phone gives.",
   "signIn.wrongEither":
-    "This is not the password, or not the code of the moment. A code works once: if it has already been used, wait for the next one.",
+    "This is not the password, or not the current one-time code. A code works once: if it has already been used, wait for the next one.",
   "internet.noCode.heading": "Signing in from the Internet is not set up",
   "internet.noCode.text":
     "From the Internet, Meepearl asks for a one-time code besides the password, and none is set up. Sign in from the local network and set it up in the settings.",
@@ -534,7 +534,7 @@ export const en = {
   "access.key.again.failed":
     "Meepearl could not be reached. Try again in a moment.",
   "error.code_locked":
-    "Signing in from the Internet with the password is closed, after too many failed attempts, until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.",
+    "Signing in from the Internet with the password is closed, after too many failed attempts, until somebody signs in from the local network. You can still sign in with an access key; the other ways to open it again are in the documentation, under Troubleshooting.",
   "settings.code.key": "Key to type",
   "settings.code.open.hint":
     "The link works if this page is open on the phone itself.",
@@ -639,7 +639,7 @@ export const en = {
   "settings.keys.only.done.off":
     "From the Internet, the password is accepted again.",
   "error.password_not_text":
-    "This password holds what is not text. Choose another.",
+    "This password contains something that is not text. Choose another.",
   "journal.tried.more":
     "{count} wrong passwords or more were sent since your previous visit.",
   "signIn.tried.more":
@@ -1456,27 +1456,27 @@ export const en = {
   "error.code_not_set":
     "Signing in from the Internet takes a one-time code besides the password, and none is set up. Set it up from the local network, in Meepearl's settings.",
   "error.wrong_code":
-    "This is not the code of the moment. Check that the phone took the key in, and that its clock is right.",
+    "This is not the current one-time code. Check that the phone has saved the key, and that its clock is right.",
   "error.sign_in_closed":
     "Too many sign-in attempts failed from the Internet. Signing in from there is closed for {minutes} min; it works from the local network.",
   "error.password_too_common":
     "This password is among the first anyone would try. Choose another.",
   "error.state_unavailable":
     "Meepearl cannot use the folder it keeps its password in, or the password kept there, so its page stays shut.",
-  "error.password_too_short": "A password has at least 14 characters.",
-  "error.password_too_long": "A password has at most 1024 characters.",
+  "error.password_too_short": "A password must have at least 14 characters.",
+  "error.password_too_long": "A password can have at most 1024 characters.",
   "error.password_missing": "No password was given.",
   "error.password_already_set":
     "A password has already been chosen. Sign in with it.",
   "error.password_not_set": "No password has been chosen yet.",
   "error.https_required":
-    "Meepearl's page is served over HTTPS, and answers nothing of its own in the clear. Open it at its https:// address.",
+    "Meepearl's page is served over HTTPS only, not over plain HTTP. Open it at its https:// address.",
   "error.local_network_only":
-    "This is done from the local network alone, not from the Internet.",
+    "This can be done only from the local network, not from the Internet.",
   "error.state_not_written":
-    "Meepearl could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.",
+    "Meepearl could not save this: the folder where it keeps its password and settings cannot be written to. The drive may be full or read-only. Nothing was changed.",
   "error.login_required": "Sign in first.",
-  "error.setting_not_valid": "This setting was not taken.",
+  "error.setting_not_valid": "This setting was not accepted.",
   "error.profile_not_valid":
     "This file is not a printer profile Meepearl can read. Nothing was changed.",
   "error.profile_exists":
@@ -1488,17 +1488,17 @@ export const en = {
   "error.profile_not_chosen":
     "No model is chosen, so there is no profile to export.",
   "error.camera_not_valid":
-    "This was not taken. Check the name and the address of the camera; the address takes no name and password before the host.",
-  "error.no_picture": "There is no picture of this camera just now.",
+    "This was not accepted. Check the name and the address of the camera; the address takes no name and password before the host.",
+  "error.no_picture": "There is no picture from this camera just now.",
   "error.timelapse_not_valid":
     "The timelapse was not changed. Check the camera and the length.",
   "error.no_timelapse": "There is no video of this print any more.",
   "error.equipment_not_set_up": "This is not set up in Meepearl's settings.",
-  "error.equipment_not_valid": "On or off is to be said.",
+  "error.equipment_not_valid": "Say whether it should be on or off.",
   "error.mqtt_not_valid":
-    "This was not taken. Check the address, the port, the user and the topic.",
+    "This was not accepted. Check the address, the port, the user and the topic.",
   "error.home_assistant_not_valid":
-    "This was not taken. Check the address, the token and the names.",
+    "This was not accepted. Check the address, the token and the names.",
   "error.restart_not_available":
     "Meepearl is not run as a service here: restart it the way it was started.",
   "error.token_refused": "This page is out of date. Reload it and try again.",
@@ -1515,51 +1515,50 @@ export const en = {
   "error.upkeep_not_valid":
     "Nothing was changed: reload the page and try again.",
   "error.upkeep_not_found":
-    "This is not something Meepearl follows for this printer.",
+    "Meepearl does not keep track of this for this printer.",
   "error.plate_by_cable_only":
-    "The plate can be moved from here on a printer reached by its cable alone.",
+    "The plate can be moved from here only on a printer reached by its cable.",
   "error.plate_moving":
-    "The plate is moving already. Wait until it is over, or stop it.",
+    "The plate is already moving. Wait until it has finished, or stop it.",
   "error.plate_not_empty":
-    "The resin is stirred with nothing on the plate. Take the last print off first, and say so.",
+    "The resin can be stirred only with nothing on the plate. Take the last print off first, and say so.",
   "error.vat_not_checked":
     "Something hard in the vat can go through the film and break the screen when the plate goes down to it. Filter the resin, go over the film with a plastic scraper, and say so.",
   "error.film_out_of_reach":
     "The plate is kept higher up than usual when it stirs the resin: it cannot be asked to go down to the film.",
   "error.stir_local_only":
-    "The resin can be stirred before a print that is started from the local network alone. Nothing was started.",
+    "The resin can be stirred before a print only if that print is started from the local network. Nothing was started.",
   "error.plate_not_ready":
     "The printer does not say that it is at rest: the plate was not moved. Check that it is on and idle, and try again in a moment.",
   "error.robot_at_work":
     "A robot is at work at the printer. Wait until it is done, or go and see it, then say so on the home page.",
   "error.robot_not_ready":
     "The printer does not say that it is at rest: the robot was asked for nothing. Check that the printer is on and idle, and try again in a moment.",
-  "error.robot_unknown":
-    "This robot is not set up any more. Load the page again.",
-  "error.robot_over": "This robot is not waited for any more.",
+  "error.robot_unknown": "This robot is no longer set up. Reload the page.",
+  "error.robot_over": "Meepearl is no longer waiting for this robot.",
   "error.robots_changed":
     "Nothing was changed: the robots were changed from another page in the meantime. Try again.",
   "error.robots_not_valid":
     "Nothing was changed. There can be six robots at most. Each needs a name of its own, a script or an address like those shown under the field, and a key without accents.",
   "error.plate_over": "The plate is not moving any more.",
   "error.already_waiting":
-    "Another print is waiting to start already. Give it up first, on the home page.",
+    "Another print is already waiting to start. Give it up first, on the home page.",
   "error.finish_too_soon":
     "The print takes longer than that. Choose a later time, or start it now.",
   "error.finish_too_late":
-    "A print can start no later than in 24 hours. Choose an earlier time.",
+    "A print can start at most 24 hours from now. Choose an earlier time.",
   "error.finish_unknown":
-    "The file does not say how long its print takes: when it would end cannot be chosen.",
+    "The file does not say how long its print takes, so you cannot choose when it ends.",
   "error.wait_not_set_up":
     "Waiting for the right temperature is not set up. See Settings, Equipment, Home Assistant.",
   "error.wait_local_only":
-    "A print can be made to wait from the local network alone.",
+    "A print can be made to wait only from the local network.",
   "error.printer_not_ready":
     "The printer does not say that it is ready, or a print has only just ended: no print can wait for it. Check that it is on and idle, and try again in a moment.",
   "error.wait_no_heater":
     "The heater could not be switched on, and nothing was started. See Settings, Equipment, Home Assistant.",
   "error.wait_heater_left":
-    "The print is given up, but the heater could not be switched off. Go and see it.",
+    "The print was given up, but the heater could not be switched off. Go and check it.",
   "error.wait_over": "This print is not waiting any more.",
   "error.wait_started": "Too late: the print has started.",
   "error.wait_file_changed":
@@ -1572,7 +1571,7 @@ export const en = {
   "error.kind_changed":
     "The end of the name, after its last dot, says what the file is: leave it as it was.",
   "error.folder_into_itself":
-    "A folder cannot be moved into itself, nor into a folder it holds.",
+    "A folder cannot be moved into itself, or into a folder inside it.",
   "error.transfer_in_progress":
     "A file is being sent into this folder. Try again once it is in.",
   "error.not_moved":
@@ -1580,7 +1579,7 @@ export const en = {
   "error.folder_exists": "A folder or a file of this name is already there.",
   "error.name_not_allowed":
     'This name cannot be used. Leave out apostrophes, slashes and the characters \\ : * ? " < > |, do not end it with a dot, and keep it under 255 characters.',
-  "error.name_is_a_folder": "A folder has this name, not a file.",
+  "error.name_is_a_folder": "This is the name of a folder, not of a file.",
   "error.upload_unanswered":
     "Meepearl did not answer after the file was sent. Look at the list: the file may be there.",
   "error.only_watched":
@@ -1618,17 +1617,17 @@ export const en = {
   "error.passkeys_unavailable":
     "Access keys need a public name for Meepearl, written like printer.example.org: no https://, no port, and not a number such as 192.168.1.20. Set public_name under [internet] in its configuration, then restart Meepearl.",
   "error.passkeys_not_here":
-    "Access keys are made with the page opened at its public name over HTTPS, not at an address.",
+    "Access keys only work with the page opened at its public name over HTTPS, not at an IP address.",
   "error.passkeys_full":
-    "{count} access keys are kept already, the most allowed. Remove one first.",
+    "{count} access keys are registered already, the most allowed. Remove one first.",
   "error.passkey_not_started":
-    "This access key is no longer being made: it took too long, or something changed meanwhile. Start again.",
+    "This access key can no longer be added: it took too long, or something changed meanwhile. Start again.",
   "error.passkey_name_invalid":
     "This name cannot be used: {count} characters at most, on one line, with no invisible or very recent character (some emoji).",
   "error.signed_out_not_kept":
-    "This browser is signed out, but Meepearl could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.",
-  "error.passkey_already_there": "This access key is kept already.",
-  "error.passkey_not_found": "This access key is no longer kept.",
+    "This browser is signed out, but Meepearl could not save that: the folder where it keeps its password and settings cannot be written to. The drive may be full or read-only.",
+  "error.passkey_already_there": "This access key is already registered.",
+  "error.passkey_not_found": "This access key is no longer registered.",
   "error.passkey_wrong_origin":
     "The access key was made at another address than the one Meepearl expects: its public name, with the port set as public_port. Open the page at that address, or set public_port under [internet] in Meepearl's configuration to the port the router listens on, restart Meepearl, and start again.",
   "error.passkey_wrong_site":
@@ -1646,10 +1645,10 @@ export const en = {
   "error.passkey_sign_in_expired":
     "This sign-in took too long, or was already used. Start again.",
   "error.passkey_copied":
-    "This access key counts backwards: there may be a copy of it. Sign in another way, remove it in Settings and register it again.",
+    "The counter of this access key went backwards: there may be a copy of it. Sign in another way, remove it in Settings and register it again.",
   "error.passkey_refused": "This access key was not accepted.",
   "error.passkeys_only_last_key":
-    "This is the last access key, and from the Internet only access keys sign in. Turn that off first, or add another key.",
+    "This is the last access key, and only access keys can sign in from the Internet. Turn that off first, or add another key.",
   "error.passkeys_none":
     "Add an access key first: with none, nobody could sign in from the Internet.",
   "error.passkeys_only":
@@ -1658,13 +1657,14 @@ export const en = {
     "From the Internet, this would sign this page out: sign in with an access key first, or turn it on from the local network.",
   "error.paused_cannot_stop":
     "This printer does not stop a print that is paused. Resume the print, then stop it; or stop it from the printer's screen.",
-  "error.update_local_only": "Meepearl is only updated from the local network.",
+  "error.update_local_only":
+    "Meepearl can only be updated from the local network.",
   "error.update_not_possible": "This Meepearl cannot be updated from its page.",
   "error.update_under_way": "Meepearl is being updated. Wait until it is over.",
   "error.update_printing":
     "The printer is printing. Update Meepearl once it is over.",
   "error.update_print_waiting":
-    "A print is waiting to start. Update Meepearl once it is over, or give it up, on the home page.",
+    "A print is waiting to start. Update Meepearl once that print is over, or give it up on the home page.",
   "error.update_plate_moving":
     "The plate is moving. Update Meepearl once it is over, or stop it, on the home page.",
   "error.update_robot_at_work":
@@ -1676,9 +1676,9 @@ export const en = {
   "error.update_not_started":
     "The computer Meepearl runs on did not start the update.",
   "error.update_looking":
-    "A newer version is being looked for already. Wait a moment, then try again.",
+    "Meepearl is already looking for a newer version. Wait a moment, then try again.",
   "error.update_unreachable":
-    "The newer versions could not be looked for. Check that the computer Meepearl runs on can reach the Internet.",
+    "Meepearl could not look for newer versions. Check that the computer it runs on can reach the Internet.",
   "error.update_untrusted":
     "What was found is not signed by the makers of Meepearl. Nothing was installed.",
   "error.backup_not_valid":
@@ -1686,7 +1686,7 @@ export const en = {
   "error.backup_too_new":
     "Nothing was changed: this backup was made by a newer Meepearl. Update this one first.",
   "error.restore_not_now":
-    "Nothing was changed: settings are put back when nothing prints, waits to be printed, moves or heats.",
+    "Nothing was changed: settings can be put back only when nothing is printing, waiting to be printed, moving or heating.",
   "error.printer_busy":
     "The printer is not ready yet: after a pause it is still lifting the plate. Try again in a few seconds.",
   "error.file_unreadable": "This file cannot be read as a file to print.",

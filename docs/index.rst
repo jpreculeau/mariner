@@ -55,8 +55,8 @@ Several of these were only tried with simulated devices. :ref:`What was not trie
 print yet` has the list: stay near the printer the first time you use them.
 
 To set Meepearl up, start with :doc:`requirements`. It is of intermediate difficulty: you
-open the printer and wire a Raspberry Pi to its controller board, unless the printer is on
-the network already. To print, and for each task in a few steps, see :doc:`how-to`.
+open the printer and wire a Raspberry Pi to its controller board, unless Meepearl can
+drive your printer over the network. To print, and for each task in a few steps, see :doc:`how-to`.
 
 .. toctree::
    :hidden:

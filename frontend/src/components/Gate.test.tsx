@@ -112,7 +112,7 @@ describe("Gate", () => {
       vi.spyOn(api, "choosePassword").mockRejectedValue(
         new ApiError(
           400,
-          "A password has at least 14 characters.",
+          "A password must have at least 14 characters.",
           "password_too_short",
         ),
       );
@@ -123,7 +123,9 @@ describe("Gate", () => {
       fireEvent.click(screen.getByRole("button", { name: "Set the password" }));
 
       const alert = await screen.findByRole("alert");
-      expect(alert).toHaveTextContent("A password has at least 14 characters.");
+      expect(alert).toHaveTextContent(
+        "A password must have at least 14 characters.",
+      );
       const field = screen.getByLabelText("New password");
       expect(field).toHaveAttribute("aria-invalid", "true");
       expect(field.getAttribute("aria-describedby")).toContain(alert.id);
@@ -536,7 +538,7 @@ describe("Gate", () => {
   it("a sign-out that is not kept still leaves the page signed out and says why", async () => {
     // The browser is signed out at once; only keeping it failed.
     const sentence =
-      "This browser is signed out, but Meepearl could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.";
+      "This browser is signed out, but Meepearl could not save that: the folder where it keeps its password and settings cannot be written to. The drive may be full or read-only.";
     vi.spyOn(api, "authState").mockResolvedValue({
       password_set: true,
       signed_in: true,
@@ -1145,7 +1147,7 @@ describe("Gate", () => {
       vi.spyOn(api, "signIn").mockRejectedValue(
         new ApiError(
           401,
-          "This is not the password, or not the code of the moment.",
+          "This is not the password, or not the current one-time code.",
           "wrong_password",
         ),
       );
@@ -1785,7 +1787,11 @@ describe("Gate", () => {
         ],
         ["malformed", 400, "What was sent is not what Meepearl expects."],
         ["passkey_sign_in_expired", 409, "This sign-in took too long."],
-        ["passkey_copied", 401, "This access key counts backwards."],
+        [
+          "passkey_copied",
+          401,
+          "The counter of this access key went backwards.",
+        ],
       ])("says %s in its own words", async (code, status, words, said) => {
         deviceCan(vi.fn().mockResolvedValue(signed()));
         vi.spyOn(api, "finishKeySignIn").mockRejectedValue(
@@ -1895,7 +1901,7 @@ describe("Gate", () => {
         vi.spyOn(api, "finishKeySignIn").mockRejectedValue(
           new ApiError(
             401,
-            "This access key counts backwards.",
+            "The counter of this access key went backwards.",
             "passkey_copied",
           ),
         );

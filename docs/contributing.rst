@@ -324,7 +324,7 @@ To build the documentation locally::
 Then open ``docs/_build/html/index.html`` in your browser; the link at the
 top of each page goes to the same page in the other language.
 
-On Windows, run the ``make.bat`` file instead of ``make html``.
+On Windows, run ``.\make.bat html`` instead of ``make html``.
 
 The wiki of the repository is a copy of this guide, for whoever looks there first.
 Nothing is written in it by hand: change ``docs/``, then copy it again, with

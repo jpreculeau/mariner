@@ -47,7 +47,7 @@ Tout ceci est refusé depuis Internet, même à une personne connectée :
   toujours depuis la page d'accueil une fois connecté, depuis
   Internet aussi : y allumer le chauffage demande alors une confirmation (voir
   :doc:`home-assistant`).
-- **Le lien avec HomeKit** (``/api/homekit``) : il montre le code qui appaire un iPhone
+- **Le lien avec HomeKit** (``/api/homekit``) : il montre le code qui jumelle un iPhone
   (voir :doc:`homekit`).
 - **Le lien avec MQTT** (``/api/mqtt``) : lui aussi fait parler Meepearl à un autre
   ordinateur (voir :doc:`mqtt`).

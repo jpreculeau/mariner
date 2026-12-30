@@ -18,7 +18,8 @@ Intermédiaire. Il faut :
 * ouvrir une session ``ssh`` et lancer un script.
 
 Le câblage est la partie délicate : un fil sur la mauvaise broche peut détruire le
-Raspberry Pi. Une imprimante déjà en réseau n'a rien à ouvrir ni à câbler.
+Raspberry Pi. Avec une imprimante que Meepearl peut piloter par le réseau, il n'y a rien à
+ouvrir ni à câbler (voir ci-dessous).
 
 L'imprimante
 ------------

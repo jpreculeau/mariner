@@ -315,8 +315,8 @@ it.
 .. rubric:: A request is refused as too large (error 413, ``request_too_large``)
 
 Only the addresses files are sent to (``/api/upload_file`` and
-``/uvtools/upload/``) take 512 KB or more, or data of no size said
-beforehand. Nothing Meepearl's page or a slicer sends elsewhere comes near
+``/uvtools/upload/``) take 512 KB or more, or data whose size is not
+given beforehand. Nothing Meepearl's page or a slicer sends elsewhere comes near
 that size. A script that sends even a small request in pieces
 (``Transfer-Encoding: chunked``) to another address is refused too: have it
 say the length.
@@ -502,8 +502,8 @@ many failed sign-ins from the Internet: signing in from there is closed for now.
 later, or sign in from the local network." (the password form says it in its own words: see
 :doc:`internet`).
 
-"This access key counts backwards: there may be a copy of it. Sign in
-another way, remove it in Settings and register it again." (error 401,
+"The counter of this access key went backwards: there may be a copy of it.
+Sign in another way, remove it in Settings and register it again." (error 401,
 ``passkey_copied``) is as it says: see :ref:`Access keys in the journal`.
 
 .. rubric:: An access key cannot be added
@@ -545,7 +545,7 @@ public name (see :doc:`https`). Also:
 * "This device makes a kind of key Meepearl does not take. Try another
   device."
 * "You have 10 access keys, the most allowed. Remove one to add another."
-* "This access key is no longer being made: it took more than 3 minutes, or something
+* "This access key can no longer be added: it took more than 3 minutes, or something
   changed meanwhile. Start again." The device was not used within three
   minutes of pressing "Add an access key": press the button again.
 
@@ -598,12 +598,12 @@ leaves a folder alone`.
 .. rubric:: "Signing in from the Internet with the password is closed, after too many failed attempts…" when signing in from the Internet (error 403, ``code_locked``)
 
 The whole message is "Signing in from the Internet with the password is closed, after too many
-failed attempts, until somebody signs in from the local network. An access key still signs in;
-the other ways out are in the documentation, under Troubleshooting." The page does not say more
-to a stranger; the journal of sign-ins does ("Right password, wrong one-time code"). Ten wrong
+failed attempts, until somebody signs in from the local network. You can still sign in with an
+access key; the other ways to open it again are in the documentation, under Troubleshooting."
+The page does not say more to a stranger; the journal of sign-ins does ("Right password, wrong one-time code"). Ten wrong
 one-time codes were sent with the right password, with no sign-in between: either the owner's
 own slips (a code mistyped, or used a second time) or somebody who knows the password. Any of
-these opens it again from the Internet:
+these opens that way of signing in again:
 
 * sign in from the local network (at home);
 * replace the password other than from the Internet: change it in the page
@@ -613,15 +613,15 @@ these opens it again from the Internet:
 * set up a new one-time code from a terminal: ``sudo mariner reset-code``, then
   ``sudo mariner set-code``.
 
-Meanwhile an access key still signs in from the Internet. Unless the wrong
+Meanwhile you can still sign in from the Internet with an access key. Unless the wrong
 codes were your own, change the password: whoever sent them knew it. See also
 :doc:`internet`.
 
 .. rubric:: "This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)
 
-The whole message is "This is the last access key, and from the Internet only access keys sign
-in. Turn that off first, or add another key." While "Only access keys from the Internet" is on,
-the last key cannot be removed: nobody could sign in from the Internet afterwards.
+The whole message is "This is the last access key, and only access keys can sign in from the
+Internet. Turn that off first, or add another key." While "Only access keys from the Internet"
+is on, the last key cannot be removed: nobody could sign in from the Internet afterwards.
 
 .. rubric:: "The computer Meepearl runs on did not accept the command. Meepearl may not have the right to stop or restart it." (error 503, ``host_command_refused``)
 

@@ -301,7 +301,11 @@ describe("the backup of the settings", () => {
       /n'a été changé : ce fichier ne peut pas être remis/,
     ],
     [400, "backup_too_new", /Mettez d'abord celui-ci à jour/],
-    [409, "restore_not_now", /sont remis quand rien ne s'imprime/],
+    [
+      409,
+      "restore_not_now",
+      /ne peuvent être remis que quand rien ne s'imprime/,
+    ],
     [403, "local_network_only", /uniquement depuis le réseau local/],
   ])(
     "says why it was refused with %i, and stays",

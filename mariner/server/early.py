@@ -147,8 +147,8 @@ def _too_large_body() -> Dict[str, str]:
     return {
         "code": "request_too_large",
         "title": "Request Too Large",
-        "description": "Only a file being sent may be this large, or of no "
-        "size said beforehand.",
+        "description": "Only a file being sent may be this large, or come without its "
+        "size given beforehand.",
     }
 
 

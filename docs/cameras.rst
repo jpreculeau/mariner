@@ -39,7 +39,7 @@ the pictures suggest, a few minutes after you open it:
   light changes too much, or the pictures are too few or always the same.
 
 This is only a hint, drawn from what differs between one picture and the next:
-go and see the printer all the same, and nothing is started, paused or stopped
+go and see the printer all the same. Meepearl starts, pauses or stops nothing
 because of it. If the camera stamps the time on its pictures, switch that off
 in its settings: large digits can pass for movement. The pictures are compared
 in your browser, while the page is open. This has not been tried on a real

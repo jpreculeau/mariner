@@ -1141,7 +1141,7 @@ def _refuse_name_is_a_folder() -> NoReturn:
     _refuse(
         "name_is_a_folder",
         "Name Taken By A Folder",
-        "A folder has this name, not a file.",
+        "This is the name of a folder, not of a file.",
     )
 
 
@@ -1175,12 +1175,13 @@ _CANNOT_MOVE: Dict[str, Tuple[str, str, str]] = {
     CannotMove.INTO_ITSELF: (
         "folder_into_itself",
         "Folder Into Itself",
-        "A folder cannot be moved into itself, nor into a folder it holds.",
+        "A folder cannot be moved into itself, or into a folder inside it.",
     ),
     CannotMove.TOO_DEEP: (
         "folder_too_deep",
         "Too Many Folders Deep",
-        f"Folders can be {MAX_FOLDER_DEPTH} deep at most. Choose a folder higher up.",
+        f"Folders can be {MAX_FOLDER_DEPTH} levels deep at most. Choose a folder "
+        "higher up.",
     ),
     CannotMove.TRANSFER: (
         "transfer_in_progress",
@@ -1268,7 +1269,7 @@ def create_directory() -> Union[str, Response]:
         _refuse(
             "folder_too_deep",
             "Too Many Folders Deep",
-            f"Folders can be {MAX_FOLDER_DEPTH} deep at most. Make this one "
+            f"Folders can be {MAX_FOLDER_DEPTH} levels deep at most. Create this one "
             "higher up.",
         )
 

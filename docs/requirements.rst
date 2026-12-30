@@ -17,8 +17,9 @@ Intermediate. You have to:
 * write a system onto a microSD card;
 * open an ``ssh`` session and run a script.
 
-The wiring is the delicate part: a wire on the wrong pin can destroy the board.
-A printer that is on the network already has nothing to open and nothing to wire.
+The wiring is the delicate part: a wire on the wrong pin can destroy the Raspberry Pi.
+With a printer that Meepearl can drive over the network, there is nothing to open and
+nothing to wire (see below).
 
 The printer
 -----------

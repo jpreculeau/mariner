@@ -984,7 +984,7 @@ _REFUSALS = [
     {
         "code": "already_waiting",
         "title": "Already Waiting",
-        "description": "Another print is waiting to start already. Give it up "
+        "description": "Another print is already waiting to start. Give it up "
         "first, on the home page.",
     },
     {
@@ -996,14 +996,14 @@ _REFUSALS = [
     {
         "code": "finish_too_late",
         "title": "Too Late",
-        "description": "A print can start no later than in 24 hours. Choose an "
+        "description": "A print can start at most 24 hours from now. Choose an "
         "earlier time.",
     },
     {
         "code": "finish_unknown",
         "title": "Length Unknown",
-        "description": "The file does not say how long its print takes: when it "
-        "would end cannot be chosen.",
+        "description": "The file does not say how long its print takes, so you cannot "
+        "choose when it ends.",
     },
     {
         "code": "wait_not_set_up",
@@ -1014,7 +1014,7 @@ _REFUSALS = [
     {
         "code": "wait_local_only",
         "title": "Local Network Only",
-        "description": "A print can be made to wait from the local network alone.",
+        "description": "A print can be made to wait only from the local network.",
     },
     {
         "code": "printer_not_ready",
@@ -1032,8 +1032,8 @@ _REFUSALS = [
     {
         "code": "wait_heater_left",
         "title": "Heater Maybe On",
-        "description": "The print is given up, but the heater could not be "
-        "switched off. Go and see it.",
+        "description": "The print was given up, but the heater could not be switched "
+        "off. Go and check it.",
     },
     {
         "code": "wait_over",

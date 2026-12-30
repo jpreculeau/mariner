@@ -78,11 +78,11 @@ Ce qui est gardé, et ce que cela demande
 
 Meepearl ne parle qu'à l'iPhone, sur le réseau local, et à personne sur Internet : n'ouvrez
 pas le port 51827 vers l'extérieur sur votre box. Le code ne sert qu'une fois : quand un
-téléphone est appairé, aucun autre ne peut l'être avec lui, et c'est depuis Maison que vous
+téléphone est jumelé, aucun autre ne peut l'être avec lui, et c'est depuis Maison que vous
 partagez l'imprimante. Retirée de Maison, l'imprimante reçoit un autre code pour le téléphone
 suivant. Après cinq codes erronés, plus aucun n'est accepté pendant une minute.
 
-Ce qui prouve l'appairage est gardé dans ``homekit.keys``, dans le dossier où Meepearl garde
+Ce qui prouve le jumelage est gardé dans ``homekit.keys``, dans le dossier où Meepearl garde
 son mot de passe, que seul son compte peut lire. **Retirer de Maison** le supprime, pour tous
 les téléphones. Supprimez aussi l'accessoire dans Maison : le téléphone ne le fait pas de
 lui-même.

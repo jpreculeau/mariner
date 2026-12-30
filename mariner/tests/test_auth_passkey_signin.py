@@ -603,7 +603,7 @@ class StartTest(_Keyed):
         expect(RP_ID in body["description"]).to_equal(True)
         expect("HTTPS" in body["description"]).to_equal(True)
         expect("made" in body["description"]).to_equal(False)
-        expect(" used " in body["description"]).to_equal(True)
+        expect(" work " in body["description"]).to_equal(True)
         expect(passkeys._signing_in).to_equal({})
 
     def test_the_internet_closed_for_the_hour_gets_none_and_nothing_is_counted(
@@ -1848,8 +1848,8 @@ class OnlyFromInternetRouteTest(_Keyed):
         response = self._post(client, "/remove", {"current": PASSWORD, "id": only_one})
         body = self._refused(response, "passkeys_only_last_key", 409)
         expect(body["description"]).to_equal(
-            "This is the last access key, and from the Internet only access keys "
-            "sign in. Turn that off first, or add another key."
+            "This is the last access key, and only access keys can sign in from the "
+            "Internet. Turn that off first, or add another key."
         )
         expect(passkeys.count()).to_equal(1)
         expect(passkeys.only_from_internet()).to_equal(True)

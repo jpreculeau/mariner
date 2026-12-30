@@ -267,8 +267,8 @@ quand vous n'imprimez pas pendant quelques jours.
 1. L'impression finie, laissez-la sur le plateau, au-dessus de la cuve.
 2. Sur la page d'accueil, appuyez sur **Faire égoutter**, choisissez pendant combien de
    minutes, puis appuyez sur **Oui, vibrer**. Le plateau vibre là où il est, quelques
-   secondes à la fois, et la page dit environ combien de fois par seconde : moins,
-   si l'imprimante va plus lentement que demandé. Si un chauffage est réglé, il
+   secondes à la fois, et la page dit environ combien de fois par seconde. Le nombre réel
+   peut être plus bas, si l'imprimante va plus lentement que demandé. Si un chauffage est réglé, il
    peut être allumé pendant ce temps : laissez la case cochée.
 3. Laissez égoutter encore un moment, puis retirez-la comme d'habitude.
 

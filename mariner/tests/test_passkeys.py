@@ -225,7 +225,7 @@ class NamesTest(_WithState):
     def test_a_name_refused_says_what_is_wrong_with_it(self) -> None:
         with self.assertRaises(passkeys.Refused) as raised:
             passkeys.clean_name("Phone\u200d")
-        expect("cannot be seen" in raised.exception.description).to_equal(True)
+        expect("invisible" in raised.exception.description).to_equal(True)
 
     def _set_aside(self) -> float:
         """A record set aside just now; when the folder says it was."""

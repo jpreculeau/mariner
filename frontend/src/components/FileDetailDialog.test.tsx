@@ -771,7 +771,7 @@ describe("FileDetailDialog", () => {
     it("closes and has the list fetched again when a print is asked for", async () => {
       const folder = new ApiError(
         400,
-        "A folder has this name, not a file.",
+        "This is the name of a folder, not of a file.",
         "name_is_a_folder",
       );
       vi.spyOn(api, "fileDetails").mockRejectedValue(folder);
@@ -784,7 +784,7 @@ describe("FileDetailDialog", () => {
 
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
       expect(toast.error).toHaveBeenCalledWith(
-        "A folder has this name, not a file.",
+        "This is the name of a folder, not of a file.",
         expect.stringMatching(/^errors\.error-/),
       );
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ["files"] });

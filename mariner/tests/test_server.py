@@ -2587,7 +2587,7 @@ class MarinerServerTest(TestCase):
         expect(response.get_json()["code"]).to_equal("name_is_a_folder")
         # Worded for an upload and for a print alike.
         expect(response.get_json()["description"]).to_equal(
-            "A folder has this name, not a file."
+            "This is the name of a folder, not of a file."
         )
         self.printer_mock.start_printing.assert_not_called()
 

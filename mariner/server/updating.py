@@ -247,7 +247,7 @@ _REFUSALS = [
     {
         "code": "update_local_only",
         "title": "Not Updated",
-        "description": "Meepearl is only updated from the local network.",
+        "description": "Meepearl can only be updated from the local network.",
     },
     {
         "code": "update_not_possible",
@@ -267,8 +267,8 @@ _REFUSALS = [
     {
         "code": "update_print_waiting",
         "title": "Not Updated",
-        "description": "A print is waiting to start. Update Meepearl once it is "
-        "over, or give it up, on the home page.",
+        "description": "A print is waiting to start. Update Meepearl once that print "
+        "is over, or give it up on the home page.",
     },
     {
         "code": "update_plate_moving",
@@ -301,14 +301,14 @@ _REFUSALS = [
     {
         "code": "update_looking",
         "title": "Not Looked For",
-        "description": "A newer version is being looked for already. Wait a "
+        "description": "Meepearl is already looking for a newer version. Wait a "
         "moment, then try again.",
     },
     {
         "code": "update_unreachable",
         "title": "Not Updated",
-        "description": "The newer versions could not be looked for. Check that "
-        "the computer Meepearl runs on can reach the Internet.",
+        "description": "Meepearl could not look for newer versions. Check that the "
+        "computer it runs on can reach the Internet.",
     },
     {
         "code": "update_untrusted",

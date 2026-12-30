@@ -168,7 +168,7 @@ _NOT_SET_UP = {
 _NOT_VALID = {
     "code": "equipment_not_valid",
     "title": "Not Switched",
-    "description": "On or off is to be said.",
+    "description": "Say whether it should be on or off.",
 }
 
 

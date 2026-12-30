@@ -23,8 +23,9 @@ Meepearl keeps its data in three places:
   of ``config.toml``. The printer reads them from the drive file ``/piusb.bin``.
 
 These three commands back up the first two into one file, in your home folder,
-that only your account can read (hence the ``umask``). A new backup replaces
-the one before: rename the old file first if you want to keep it. ``tar`` says
+that only your account can read (hence the ``umask``, which also applies to
+every file you create afterwards in this session). A new backup replaces the
+one before: rename the old file first if you want to keep it. ``tar`` says
 "Removing leading", which is expected:
 
 .. code-block:: console

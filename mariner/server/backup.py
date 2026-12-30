@@ -465,8 +465,8 @@ def _something_goes_on() -> bool:
 _NOT_NOW = {
     "code": "restore_not_now",
     "title": "Not Now",
-    "description": "Nothing was changed: settings are put back when nothing "
-    "prints, waits to be printed, moves or heats.",
+    "description": "Nothing was changed: settings can be put back only when nothing "
+    "is printing, waiting to be printed, moving or heating.",
 }
 
 

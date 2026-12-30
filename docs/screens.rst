@@ -952,8 +952,8 @@ problems Meepearl noted**, or **None since Meepearl started.** A command sent wi
 for an answer, such as a restart of the printer, shows as **(sent; none expected)**.
 
 All this is read when the tab opens, and again when you press **Read again**; the page says
-when it was read. Meepearl asks the printer nothing for it while it knows that a print is under
-way, nor unless the printer was seen ready less than 10 seconds ago. If the firmware is
+when it was read. For this, Meepearl asks the printer something only if it was seen ready less
+than 10 seconds ago, and never while it knows that a print is under way. If the firmware is
 missing, **Not asked: the printer has not been seen lately. Open the home page, then come
 straight back to this page.** tells you how to get it; **Not known** means that there is
 nothing to do: a print is under way, the printer is off, or it did not give its firmware.

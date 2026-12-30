@@ -501,14 +501,14 @@ describe("Settings", () => {
       vi.spyOn(api, "changePassword").mockRejectedValue(
         new ApiError(
           401,
-          "This is not the password in place.",
+          "This is not the current password.",
           "wrong_password",
         ),
       );
       renderSettings("access");
       await fill("not it", "new words", "new words");
       const alert = await screen.findByRole("alert");
-      expect(alert).toHaveTextContent("This is not the password in place.");
+      expect(alert).toHaveTextContent("This is not the current password.");
       const field = screen.getByLabelText("Current password");
       expect(field).toHaveAttribute("aria-invalid", "true");
       expect(document.activeElement).toBe(field);
@@ -518,7 +518,7 @@ describe("Settings", () => {
       vi.spyOn(api, "changePassword").mockRejectedValue(
         new ApiError(
           400,
-          "A password has at least 14 characters.",
+          "A password must have at least 14 characters.",
           "password_too_short",
         ),
       );
@@ -904,7 +904,7 @@ describe("Settings", () => {
 
   it("marks no field as wrong for what is not about a field", async () => {
     vi.spyOn(api, "changePassword").mockRejectedValue(
-      new ApiError(500, "Meepearl could not keep this.", "state_not_written"),
+      new ApiError(500, "Meepearl could not save this.", "state_not_written"),
     );
     renderSettings("access");
     await screen.findByLabelText("Current password");
@@ -915,11 +915,11 @@ describe("Settings", () => {
       screen.getByRole("button", { name: "Change the password" }),
     );
     const said = await screen.findByRole("alert");
-    expect(said).toHaveTextContent("Meepearl could not keep this.");
+    expect(said).toHaveTextContent("Meepearl could not save this.");
     // Read with the field focus went to.
     expect(
       screen.getByLabelText("Current password"),
-    ).toHaveAccessibleDescription(/could not keep this/);
+    ).toHaveAccessibleDescription(/could not save this/);
     // Said again when it happens again.
     fireEvent.click(
       screen.getByRole("button", { name: "Change the password" }),

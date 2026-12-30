@@ -33,8 +33,6 @@ Meepearl starts from there and goes its own way: it adds services at each step o
 that you have less to do. It can also reach, without a cable, a printer that is on the network
 already, and run the devices around it.
 
-
-
 ## Features
 
 ### What comes from Mariner
@@ -143,9 +141,10 @@ what to buy to the first print: the board and the cables, the wiring, the card,
 the package, the USB drive and the serial port, and the first visit.
 
 Difficulty: intermediate. You open the printer, plug three wires onto its controller
-board (sometimes after soldering pins), write a microSD card, open an ssh session and
-run a script. The wiring is the delicate part. A printer that is on the network already
-has nothing to open or wire.
+board (sometimes after soldering pins onto the Raspberry Pi), write a microSD card, open
+an ssh session and run a script. The wiring is the delicate part. With a printer that
+Meepearl can drive over the network (not tried on a real one yet), there is nothing to
+open or wire.
 
 No version of Meepearl is published yet. Until the first one, take the `.deb` that a
 workflow run builds on GitHub, or make the Docker image from the sources: the page

@@ -142,7 +142,7 @@ def restored(given: Any) -> Kept:
     """What to keep of what ``saved`` gave, and nothing that is not known."""
     kept = _checked(given)
     if kept["fan"] and not home_assistant.is_fan(kept["fan"]):
-        raise NotUpkeep("the fan is not the name of one")
+        raise NotUpkeep("this is not the name of a fan")
     sums: Tuple[str, ...] = (*asdict(Worn()), "fan_secs", "fan_unknown_secs")
 
     def mark_of(one: Dict[str, Any]) -> Dict[str, Any]:
@@ -421,7 +421,7 @@ def _not_valid(error: NotUpkeep) -> Response:
 _NOT_FOUND = {
     "code": "upkeep_not_found",
     "title": "Not Followed",
-    "description": "This is not something Meepearl follows for this printer.",
+    "description": "Meepearl does not keep track of this for this printer.",
 }
 
 

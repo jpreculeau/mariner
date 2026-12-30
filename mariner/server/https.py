@@ -67,8 +67,7 @@ def refusal(host: str, port: int) -> Dict[str, str]:
     body = {
         "code": "https_required",
         "title": "HTTPS Required",
-        "description": "Meepearl's page is served over HTTPS, and answers "
-        "nothing of its own in the clear"
+        "description": "Meepearl's page is served over HTTPS only, not over plain HTTP"
         + (f": use {where} instead." if where else "."),
     }
     if where:

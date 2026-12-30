@@ -845,8 +845,8 @@ class StayingSignedOutTest(_WithClient):
         body = response.get_json()
         expect(body["code"]).to_equal("signed_out_not_kept")
         expect(body["description"]).to_equal(
-            "This browser is signed out, but Meepearl could not keep it: the "
-            "folder it keeps its password and settings in cannot be written. "
+            "This browser is signed out, but Meepearl could not save that: the folder "
+            "where it keeps its password and settings cannot be written to. "
             "The drive may be full or read-only."
         )
         expect("Nothing was changed" in body["description"]).to_equal(False)

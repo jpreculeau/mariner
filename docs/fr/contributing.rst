@@ -332,7 +332,7 @@ reprendre une, avec son numéro à la place de ``6.0.1`` :
 
 Lisez ensuite ce qui a changé avec ``git diff``, comparez ce qu'elle demande avec
 ``pyproject.toml``, lancez les essais de ``mariner/server/tests/test_homekit.py``, et
-appairez de nouveau un téléphone : une partie de ce que Meepearl y ajoute, dans
+jumelez de nouveau un téléphone : une partie de ce que Meepearl y ajoute, dans
 ``mariner/server/homekit_accessory.py``, dépend de la façon dont HAP-python est fait à
 l'intérieur.
 
@@ -379,7 +379,7 @@ Pour construire la documentation en local :
 Ouvrez ensuite ``docs/_build/html/index.html`` dans votre navigateur ; le lien
 en haut de chaque page mène à la même page dans l'autre langue.
 
-Sous Windows, lancez le fichier ``make.bat`` à la place de ``make html``.
+Sous Windows, lancez ``.\make.bat html`` à la place de ``make html``.
 
 Le wiki du dépôt est une copie de ce guide, pour qui regarde là d'abord. Rien ne s'y
 écrit à la main : modifiez ``docs/``, puis refaites la copie, avec

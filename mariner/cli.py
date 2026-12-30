@@ -688,7 +688,7 @@ def _set_code() -> int:
         step = totp.step_of(secret, typed, time.time())
         if step is not None:
             break
-        print("This is not the code of the moment.")
+        print("This is not the current one-time code.")
     if step is None:
         # Else a phone that never took the key in would lock its owner
         # out of the Internet.

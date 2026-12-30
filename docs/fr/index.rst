@@ -58,7 +58,7 @@ la première fois que vous vous en servez.
 
 Pour installer Meepearl, commencez par :doc:`requirements`. C'est de difficulté
 intermédiaire : il faut ouvrir l'imprimante et câbler un Raspberry Pi à sa carte contrôleur,
-sauf si l'imprimante est déjà en réseau. Pour imprimer, et pour chaque tâche en quelques
+sauf si Meepearl peut piloter votre imprimante par le réseau. Pour imprimer, et pour chaque tâche en quelques
 étapes, voyez :doc:`how-to`.
 
 .. toctree::

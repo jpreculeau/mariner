@@ -65,21 +65,21 @@ class Refusal:
 _OTHER_SITE = Refusal(
     "cross_site_request",
     "Request From Another Site",
-    "This request comes from a page that is not Meepearl's and was not served.",
+    "This request comes from a page that is not Meepearl's, and was refused.",
 )
 
 _NOT_A_SLICER = Refusal(
     "browser_not_served",
     "Not For Browsers",
     "These addresses are for slicers, and are not served to a web browser "
-    "or to a program that says what browsers say. A script must give "
-    "itself a name of its own (User-Agent) and leave out the headers "
+    "or to a program that presents itself as one. A script must send a User-Agent of "
+    "its own and leave out the headers "
     "Accept-Language, Range, Icy-MetaData, Purpose and Sec-Purpose.",
 )
 _FOREIGN_NAME = Refusal(
     "host_not_allowed",
     "Name Not Allowed",
-    "Meepearl answers to its address and to names of the local network. To "
+    "Meepearl only answers at its own address and at names of the local network. To "
     "reach it under another name, add that name to allowed_hosts under "
     "[http] in its configuration.",
 )

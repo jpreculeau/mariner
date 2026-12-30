@@ -260,8 +260,8 @@ Have a print drip sooner
 1. When a print is over, leave it on the plate, above the vat.
 2. On the home page, press **Have it drip**, choose for how many minutes, then press
    **Yes, vibrate**. The plate vibrates where it is, for some seconds at a time, and the page
-   says about how many times a second: fewer, if the printer moves more slowly than asked. If
-   a heater is set up, it can be on meanwhile: leave the box ticked.
+   says about how many times a second. The real number may be lower, if the printer moves
+   more slowly than asked. If a heater is set up, it can be on meanwhile: leave the box ticked.
 3. Let it drip a while longer, then take it off as usual.
 
 This too is for a printer reached by its cable and has not been tried on a real printer

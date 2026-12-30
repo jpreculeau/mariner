@@ -89,7 +89,7 @@ def restored(given: Any) -> Dict[str, Any]:
         raise NotAResin("each resin has a name of its own")
     in_vat = given["in_vat"]
     if not (in_vat is None or isinstance(in_vat, str)):
-        raise NotAResin("the one in the vat is said by its name")
+        raise NotAResin("the resin in the vat is given by its name")
     return {"resins": resins, "in_vat": in_vat if in_vat in names else None}
 
 
@@ -155,7 +155,7 @@ def add() -> Response:
 def _named() -> Any:
     given = request.get_json(silent=True)
     if not isinstance(given, dict) or "name" not in given:
-        raise NotAResin("say which one by its name")
+        raise NotAResin("give the name of the resin")
     return given["name"]
 
 

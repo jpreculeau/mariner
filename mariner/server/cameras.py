@@ -100,7 +100,7 @@ def _address(given: str) -> str:
     except ValueError:
         raise refused from None
     if "@" in parts.netloc:
-        raise NotValid("a name and a password before the host are not taken")
+        raise NotValid("the address cannot have a name and a password before the host")
     if parts.scheme not in ("http", "https") or "#" in text:
         raise refused
     at = host if port is None else f"{host}:{port}"
@@ -539,7 +539,7 @@ def picture_of(camera_id: str) -> Response:
         body = {
             "code": "no_picture",
             "title": "No Picture",
-            "description": "There is no picture of this camera just now.",
+            "description": "There is no picture from this camera just now.",
         }
         return make_response(jsonify(body), 404)
     return Response(shot.picture, mimetype="image/jpeg")

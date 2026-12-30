@@ -153,17 +153,17 @@ def record_for(password: str) -> Dict[str, Any]:
     except UnicodeError:
         # Half of a pair of characters: nothing a keyboard types.
         raise PasswordNotAllowed(
-            "password_not_text", "This password holds what is not text."
+            "password_not_text", "This password contains something that is not text."
         )
     if len(password) < MIN_LENGTH:
         raise PasswordNotAllowed(
             "password_too_short",
-            f"A password has at least {MIN_LENGTH} characters.",
+            f"A password must have at least {MIN_LENGTH} characters.",
         )
     if len(password) > MAX_LENGTH:
         raise PasswordNotAllowed(
             "password_too_long",
-            f"A password has at most {MAX_LENGTH} characters.",
+            f"A password can have at most {MAX_LENGTH} characters.",
         )
     if password.lower() in _TOO_COMMON or _is_easy(password):
         raise PasswordNotAllowed(

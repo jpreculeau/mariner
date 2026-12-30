@@ -620,7 +620,7 @@ describe("AccessKeys", () => {
         const read = vi.mocked(api.passkeys);
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         expect(toast.notice).toHaveBeenCalledWith(
-          "This access key is no longer kept.",
+          "This access key is no longer registered.",
         );
         expect(toast.error).not.toHaveBeenCalled();
         await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
@@ -780,7 +780,7 @@ describe("AccessKeys", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         await screen.findByText("No access key yet.");
         expect(toast.notice).toHaveBeenCalledWith(
-          "This access key is no longer kept.",
+          "This access key is no longer registered.",
         );
         await waitFor(() =>
           expect(
@@ -1404,7 +1404,7 @@ describe("AccessKeys", () => {
       vi.spyOn(api, "startPasskey").mockRejectedValue(
         new ApiError(
           409,
-          "10 access keys are kept already, the most allowed. Remove one first.",
+          "10 access keys are registered already, the most allowed. Remove one first.",
           "passkeys_full",
         ),
       );
@@ -1500,7 +1500,7 @@ describe("AccessKeys", () => {
         .mockRejectedValue(
           new ApiError(
             409,
-            "10 access keys are kept already, the most allowed. Remove one first.",
+            "10 access keys are registered already, the most allowed. Remove one first.",
             "passkeys_full",
           ),
         );
@@ -2373,7 +2373,7 @@ describe("AccessKeys", () => {
         ["passkeys_none", 409, "Add an access key first."],
         ["passkey_session_needed", 409, "Sign in with an access key first."],
         ["passkeys_unavailable", 409, "Access keys need a public name."],
-        ["state_not_written", 500, "Meepearl could not keep it."],
+        ["state_not_written", 500, "Meepearl could not save it."],
         ["something_new", 500, "Something Meepearl says."],
       ])(
         "puts %s in an alert of the dialog, not on the field",
@@ -2515,7 +2515,7 @@ describe("AccessKeys", () => {
       vi.spyOn(api, "removePasskey").mockRejectedValue(
         new ApiError(
           409,
-          "This is the last access key, and from the Internet only access keys sign in. Turn that off first, or add another key.",
+          "This is the last access key, and only access keys can sign in from the Internet. Turn that off first, or add another key.",
           "passkeys_only_last_key",
         ),
       );

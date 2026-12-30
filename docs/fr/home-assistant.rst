@@ -2,10 +2,12 @@ Home Assistant
 ==============
 
 `Home Assistant <https://www.home-assistant.io/>`_ est un logiciel de domotique qui
-tourne sur un ordinateur à vous. Relié à lui, Meepearl envoie un message sur votre téléphone
-quand une impression a besoin de vous, relève la température pendant chaque impression,
-éteint un chauffage après elle, garde une ventilation allumée avec l'imprimante, fait suivre
-l'impression par une lumière et lance vos propres automatisations. Le chauffage, la
+tourne sur un ordinateur à vous. Relié à lui, Meepearl peut envoyer un message sur votre
+téléphone quand une impression a besoin de vous, relever la température pendant chaque
+impression, éteindre un chauffage après elle, garder une ventilation allumée avec
+l'imprimante, faire suivre l'impression par une lumière et lancer vos propres
+automatisations : chaque fonction marche une fois que vous avez nommé dans les réglages ce
+qu'elle utilise. Le chauffage, la
 ventilation et la lumière ont chacun un interrupteur sur la page d'accueil. Le lien est
 facultatif, et coupé tant que vous ne le configurez pas : Meepearl n'envoie rien avant.
 
@@ -275,7 +277,7 @@ entité ``fan.`` convient aussi), et Meepearl la fait allumer quand quelque chos
 commence : l'imprimante répond, le chauffage s'allume, une impression démarre. Si elle ne
 se dit pas allumée, elle est demandée trois fois.
 
-Meepearl ne l'éteint jamais lui-même : il peut être alimenté par l'imprimante, et s'éteindre
+Meepearl ne l'éteint jamais de lui-même : il peut être alimenté par l'imprimante, et s'éteindre
 avec elle. Une minuterie de Home Assistant s'en charge, que Meepearl relance toutes les
 5 minutes tant que l'imprimante répond ou que le chauffage sert. Une fois l'imprimante
 éteinte, la minuterie arrive à son terme, et Home Assistant éteint la ventilation. Vous fixez

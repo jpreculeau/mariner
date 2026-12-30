@@ -367,7 +367,8 @@ def asserted(
     if (count or before) and count <= before:
         raise Refused(
             "key_copied",
-            "This key counts backwards: there may be a copy of it. Remove it and "
+            "The counter of this key went backwards: there may be a copy of it. "
+            "Remove it and "
             "register it again.",
         )
     return count

@@ -377,7 +377,7 @@ describe("the file received last", () => {
       });
       await act(() => vi.advanceTimersByTimeAsync(60_000));
       await waitFor(() =>
-        expect(dialog).toHaveTextContent("Another print is waiting"),
+        expect(dialog).toHaveTextContent("Another print is already waiting"),
       );
       const button = await yes("Set for later");
       expect(button).toHaveAttribute("aria-disabled", "true");

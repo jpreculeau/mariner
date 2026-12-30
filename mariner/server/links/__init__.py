@@ -76,7 +76,7 @@ def checked(given: object) -> Dict[str, str]:
     try:
         address.encode("idna")
     except UnicodeError:
-        raise NotALink("the address is not written as one is") from None
+        raise NotALink("this is not written as an address") from None
     kept = {"kind": kind, "address": address}
     password = given.get("password", "")
     # What is wrong with it is said without it.

@@ -26,7 +26,8 @@ Meepearl garde ses données à trois endroits :
   fichier-disque ``/piusb.bin``.
 
 Ces trois commandes sauvegardent les deux premiers dans un seul fichier, dans
-votre dossier personnel, que seul votre compte peut lire (d'où le ``umask``).
+votre dossier personnel, que seul votre compte peut lire (d'où le ``umask``,
+qui vaut aussi pour tous les fichiers que vous créez ensuite dans cette session).
 Une nouvelle sauvegarde remplace la précédente : renommez d'abord l'ancien
 fichier si vous voulez le garder. ``tar`` affiche « Removing leading », ce qui
 est attendu :

@@ -61,8 +61,9 @@ disparaissait. Il en va de même d'un ancien ``session.key``, qu'elle appelle
 « session key ».
 
 Si le dossier appartient à un autre compte que celui sous lequel Meepearl
-tourne, la commande n'y écrit pas. Elle affiche comment remettre les choses en
-ordre, et rien n'est changé :
+tourne, la commande n'y écrit pas : Meepearl ne l'utilise pas, et sa page reste
+fermée. Elle affiche les deux commandes qui y remédient, à lancer avant de
+recommencer, et rien n'est changé :
 
 .. code-block:: console
 
@@ -935,7 +936,7 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 - ``home_assistant.json`` : le lien avec Home Assistant, avec son jeton (voir
   :doc:`home-assistant`) : il est aussi secret que le mot de passe ;
 - ``homekit.json`` : si l'imprimante est montrée dans l'application Maison d'Apple, et
-  ``homekit.keys``, ce qui prouve qu'un iPhone est appairé (voir :doc:`homekit`) : aussi secret
+  ``homekit.keys``, ce qui prouve qu'un iPhone est jumelé (voir :doc:`homekit`) : aussi secret
   que le mot de passe ;
 - ``mqtt.json`` : le lien avec MQTT, avec son mot de passe (voir :doc:`mqtt`) ;
 - ``robots.json`` : les robots, avec leurs clés (voir :doc:`robots`) ;

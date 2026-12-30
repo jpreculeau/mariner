@@ -46,7 +46,7 @@ La connexion
      - ``code_locked``
      - Connectez-vous depuis le réseau local : la connexion depuis Internet avec le mot de passe se rouvre alors. Entre-temps, une clé d'accès permet toujours de se connecter. Voir :ref:`Le code à usage unique`.
 
-   * - Ce n'est pas le code du moment. Vérifiez que le téléphone a bien pris la clé et que son horloge est à l'heure.
+   * - Ce n'est pas le code du moment. Vérifiez que le téléphone a bien enregistré la clé et que son horloge est à l'heure.
      - ``wrong_code``
      - Vérifiez que l'horloge du téléphone est à l'heure, puis tapez le code qu'il affiche maintenant. Voir :ref:`Le code à usage unique`.
 
@@ -236,7 +236,7 @@ Fichiers et envois
      - ``backup_too_new``
      - Voir :doc:`upgrading-and-uninstalling`, puis remettez la sauvegarde.
 
-   * - Rien n'a été changé : les réglages sont remis quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.
+   * - Rien n'a été changé : les réglages ne peuvent être remis que quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.
      - ``restore_not_now``
      - Attendez que rien ne soit en cours, puis réessayez. Voir :ref:`Sauvegarder les réglages et les remettre en place`.
 
@@ -356,7 +356,7 @@ L'impression et l'imprimante
      - ``plate_moving``
      - Attendez la fin, ou appuyez sur **Arrêter le plateau** sur la page d'accueil. Voir :ref:`help-plate`.
 
-   * - La résine se remue avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.
+   * - La résine ne se remue qu'avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.
      - ``plate_not_empty``
      - Retirez la dernière impression, puis redemandez. Un script le dit avec ``plate_empty``. Voir :ref:`help-plate`.
 
@@ -384,7 +384,7 @@ L'impression et l'imprimante
      - ``robots_changed``
      - Regardez les robots tels qu'ils sont maintenant, puis recommencez. Voir :ref:`help-robots-set-up`.
 
-   * - Ce robot n'est plus attendu.
+   * - Meepearl n'attend plus ce robot.
      - ``robot_over``
      - Rien : c'était fait, ou quelqu'un s'en est déjà occupé. Voir :doc:`robots`.
 
@@ -436,7 +436,7 @@ L'impression et l'imprimante
      - ``wait_no_heater``
      - Essayez le lien dans les réglages. Voir :doc:`home-assistant`.
 
-   * - L'impression est abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.
+   * - L'impression a été abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.
      - ``wait_heater_left``
      - Éteignez le chauffage à la main. Voir :doc:`home-assistant`.
 
@@ -516,11 +516,11 @@ L'impression et l'imprimante
      - ``update_not_started``
      - Vérifiez que ``polkitd`` est installé. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Une nouvelle version est déjà en train d'être cherchée. Attendez un instant, puis réessayez.
+   * - Meepearl cherche déjà une nouvelle version. Attendez un instant, puis réessayez.
      - ``update_looking``
      - Attendez un instant. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que l'ordinateur qui fait tourner Meepearl a accès à Internet.
+   * - Meepearl n'a pas pu chercher de nouvelle version. Vérifiez que l'ordinateur qui le fait tourner a accès à Internet.
      - ``update_unreachable``
      - Vérifiez la connexion, puis réessayez. Voir :ref:`Mettre à jour depuis la page`.
 
@@ -576,7 +576,7 @@ Changer les réglages
      - ``equipment_not_set_up``
      - Le chauffage ou la ventilation a été retiré des réglages entre-temps. Rechargez la page, ou nommez-le de nouveau. Voir :doc:`home-assistant`.
 
-   * - Il faut dire allumé ou éteint.
+   * - Dites s'il faut allumer ou éteindre.
      - ``equipment_not_valid``
      - Seul un programme qui appelle Meepearl voit ceci : ``on`` doit valoir ``true`` ou ``false``. Voir :doc:`home-assistant`.
 

@@ -2,10 +2,10 @@ Home Assistant
 ==============
 
 `Home Assistant <https://www.home-assistant.io/>`_ is a home automation
-program that runs on a computer of yours. Linked to it, Meepearl sends a message to your
-phone when a print needs you, notes the temperature during each print, switches a heater off
-after it, keeps a fan on with the printer, has a light follow the print, and starts your own
-automations. The heater, the fan and the light each get a switch on the home page. The link
+program that runs on a computer of yours. Linked to it, Meepearl can send a message to
+your phone when a print needs you, note the temperature during each print, switch a heater
+off after it, keep a fan on with the printer, have a light follow the print, and start your
+own automations: each works once you have named what it uses in the settings. The heater, the fan and the light each get a switch on the home page. The link
 is optional, and off until you set it up: Meepearl sends nothing before that.
 
 .. contents:: On this page
@@ -262,7 +262,7 @@ Name the plug of what draws the fumes away, for example ``switch.printer_fan`` (
 begins: the printer answers, the heater goes on, a print starts. If it does not say
 that it is on, it is asked three times.
 
-Meepearl never switches it off itself: Meepearl may be powered by the printer, and go off
+Meepearl never switches it off on its own: Meepearl may be powered by the printer, and go off
 with it. A Home Assistant timer does it instead, which Meepearl starts again every 5 minutes
 for as long as the printer answers or the heater is in use. Once the printer is off, the
 timer runs out, and Home Assistant switches the fan off. You set how long that takes, from 5
@@ -461,8 +461,8 @@ What Meepearl does with it
 --------------------------
 
 Meepearl calls Home Assistant's `REST API
-<https://developers.home-assistant.io/docs/api/rest/>`_ with the token, which needs nothing
-more on either side. :doc:`MQTT <mqtt>` is another link: it needs a broker besides Home
+<https://developers.home-assistant.io/docs/api/rest/>`_ with the token: this link needs
+no other program on either side. :doc:`MQTT <mqtt>` is another link: it needs a broker besides Home
 Assistant, and only tells what the printer does.
 
 The only actions called are the notification, ``script.turn_on`` for the script and for those

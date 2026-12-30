@@ -40,7 +40,7 @@ aussi ce que montrent les images, quelques minutes après son ouverture :
   les mêmes.
 
 Ce n'est qu'un indice, tiré de ce qui change d'une image à l'autre : allez quand même voir
-l'imprimante, et rien n'est lancé, mis en pause ni arrêté pour autant. Si la caméra
+l'imprimante. Meepearl ne lance, ne met en pause ni n'arrête rien à cause de lui. Si la caméra
 incruste l'heure dans ses images, désactivez cette option dans ses réglages : de grands
 chiffres peuvent passer pour un mouvement. Les images sont comparées dans votre navigateur,
 tant que la page est ouverte. Cela n'a pas encore été essayé sur une vraie impression.

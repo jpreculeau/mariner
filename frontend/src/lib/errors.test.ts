@@ -284,7 +284,7 @@ describe("errorText", () => {
   it("says that it is the password that is closed after too many wrong codes", () => {
     const locked = new ApiError(
       403,
-      "Signing in from the Internet with the password is closed, after too many failed attempts, until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.",
+      "Signing in from the Internet with the password is closed, after too many failed attempts, until somebody signs in from the local network. You can still sign in with an access key; the other ways to open it again are in the documentation, under Troubleshooting.",
       "code_locked",
     );
     expect(errorText(locked, t("en"), "en")).toBe(locked.message);
@@ -299,7 +299,7 @@ describe("the limits in the texts about access keys", () => {
   it("takes the number of keys from the server's sentence, in French", () => {
     const full = new ApiError(
       409,
-      "3 access keys are kept, which is the most. Remove one first.",
+      "3 access keys are registered, which is the most. Remove one first.",
       "passkeys_full",
     );
     expect(errorText(full, t("fr"), "fr")).toBe(

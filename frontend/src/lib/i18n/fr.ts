@@ -806,7 +806,7 @@ export const fr: Record<TextKey, string> = {
   "backup.save": "Sauvegarder les réglages",
   "backup.pick": "Remettre une sauvegarde",
   "backup.leftOut":
-    "Absents du fichier\u00a0: les mots de passe, les jetons, les clés, le code à usage unique, l'apparence de la page, les fichiers à imprimer, les vidéos et l'association avec HomeKit.",
+    "Absents du fichier\u00a0: les mots de passe, les jetons, les clés, le code à usage unique, l'apparence de la page, les fichiers à imprimer, les vidéos et le jumelage avec HomeKit.",
   "backup.notOne":
     "Ce fichier n'est pas une sauvegarde de Meepearl. Rien n'a été changé.",
   "backup.ask.title": "Remettre cette sauvegarde\u00a0?",
@@ -1499,7 +1499,7 @@ export const fr: Record<TextKey, string> = {
   "error.code_not_set":
     "Depuis Internet, la connexion demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Configurez-le depuis le réseau local, dans les réglages de Meepearl.",
   "error.wrong_code":
-    "Ce n'est pas le code du moment. Vérifiez que le téléphone a bien pris la clé et que son horloge est à l'heure.",
+    "Ce n'est pas le code du moment. Vérifiez que le téléphone a bien enregistré la clé et que son horloge est à l'heure.",
   "error.sign_in_closed":
     "Trop de tentatives de connexion ont échoué depuis Internet. La connexion depuis Internet est fermée pendant {minutes}\u00a0min\u202f; elle reste possible depuis le réseau local.",
   "error.password_too_common":
@@ -1538,7 +1538,7 @@ export const fr: Record<TextKey, string> = {
   "error.no_timelapse": "Il n'y a plus de vidéo de cette impression.",
   "error.equipment_not_set_up":
     "Cet équipement n'est pas configuré dans les réglages de Meepearl.",
-  "error.equipment_not_valid": "Il faut dire allumé ou éteint.",
+  "error.equipment_not_valid": "Dites s'il faut allumer ou éteindre.",
   "error.mqtt_not_valid":
     "Rien n'a été changé. Vérifiez l'adresse, le port, l'utilisateur et le sujet.",
   "error.home_assistant_not_valid":
@@ -1567,7 +1567,7 @@ export const fr: Record<TextKey, string> = {
   "error.plate_moving":
     "Le plateau bouge déjà. Attendez la fin, ou arrêtez-le.",
   "error.plate_not_empty":
-    "La résine se remue avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.",
+    "La résine ne se remue qu'avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.",
   "error.vat_not_checked":
     "Un débris dur dans la cuve peut percer le film et casser l'écran quand le plateau y descend. Filtrez la résine, passez une spatule en plastique sur le film, et dites-le.",
   "error.film_out_of_reach":
@@ -1581,7 +1581,7 @@ export const fr: Record<TextKey, string> = {
   "error.robot_not_ready":
     "L'imprimante ne dit pas qu'elle est au repos : rien n'a été demandé au robot. Vérifiez que l'imprimante est allumée et au repos, puis réessayez dans un instant.",
   "error.robot_unknown": "Ce robot n'est plus réglé. Rechargez la page.",
-  "error.robot_over": "Ce robot n'est plus attendu.",
+  "error.robot_over": "Meepearl n'attend plus ce robot.",
   "error.robots_changed":
     "Rien n'a été changé\u00a0: les robots ont été modifiés entre-temps depuis une autre page. Réessayez.",
   "error.robots_not_valid":
@@ -1604,7 +1604,7 @@ export const fr: Record<TextKey, string> = {
   "error.wait_no_heater":
     "Le chauffage n'a pas pu être allumé, et rien n'a été lancé. Voir Réglages, Équipements, Home Assistant.",
   "error.wait_heater_left":
-    "L'impression est abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.",
+    "L'impression a été abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.",
   "error.wait_over": "Cette impression n'attend plus.",
   "error.wait_started": "Trop tard\u00a0: l'impression a commencé.",
   "error.wait_file_changed":
@@ -1725,9 +1725,9 @@ export const fr: Record<TextKey, string> = {
   "error.update_not_started":
     "L'ordinateur qui fait tourner Meepearl n'a pas lancé la mise à jour.",
   "error.update_looking":
-    "Une nouvelle version est déjà en train d'être cherchée. Attendez un instant, puis réessayez.",
+    "Meepearl cherche déjà une nouvelle version. Attendez un instant, puis réessayez.",
   "error.update_unreachable":
-    "Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que l'ordinateur qui fait tourner Meepearl a accès à Internet.",
+    "Meepearl n'a pas pu chercher de nouvelle version. Vérifiez que l'ordinateur qui le fait tourner a accès à Internet.",
   "error.update_untrusted":
     "Ce qui a été trouvé n'est pas signé par les auteurs de Meepearl. Rien n'a été installé.",
   "error.backup_not_valid":
@@ -1735,7 +1735,7 @@ export const fr: Record<TextKey, string> = {
   "error.backup_too_new":
     "Rien n'a été changé\u00a0: cette sauvegarde vient d'un Meepearl plus récent. Mettez d'abord celui-ci à jour.",
   "error.restore_not_now":
-    "Rien n'a été changé\u00a0: les réglages sont remis quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.",
+    "Rien n'a été changé\u00a0: les réglages ne peuvent être remis que quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.",
   "error.printer_busy":
     "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":

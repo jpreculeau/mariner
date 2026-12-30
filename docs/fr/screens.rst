@@ -461,8 +461,8 @@ façon qui demande d'autres fichiers (voir :doc:`supported-printers`).
 Les auteurs de Meepearl n'ont pas encore imprimé ces fichiers : seuls leurs couches et leurs
 réglages ont été vérifiés. Restez près de l'imprimante pour les premières couches. **Déjà
 tranchée, par imprimante** les donne tous, à télécharger ; chacun ne convient qu'à son
-imprimante. Les autres imprimantes n'en ont pas, faute de temps publiés pour une résine
-standard.
+imprimante. Les autres imprimantes n'en ont pas, car aucun temps publié pour une résine
+standard n'a été trouvé pour elles.
 
 **Pour votre propre résine** :
 
@@ -784,7 +784,7 @@ Réglages : HomeKit
 Dans l'onglet **Équipements**. Facultatif : montre l'imprimante dans l'application Maison d'un
 iPhone ou d'un iPad, qui peut alors vous dire qu'une impression est finie ou que l'imprimante a
 besoin de vous. Appuyez sur **Montrer dans Maison**, et tapez sur l'iPhone le code qui
-s'affiche. **Retirer de Maison** l'annule, après une question si un téléphone est appairé. Voir
+s'affiche. **Retirer de Maison** l'annule, après une question si un téléphone est jumelé. Voir
 :doc:`homekit`.
 
 .. _help-settings-mqtt:
@@ -1029,8 +1029,8 @@ commande envoyée sans attendre de réponse, comme le redémarrage de l'impriman
 **(envoyée ; pas de réponse attendue)**.
 
 Tout cela est lu à l'ouverture de l'onglet, et de nouveau quand vous appuyez sur **Relire** ;
-la page dit quand. Pour cela, Meepearl ne demande rien à l'imprimante tant qu'il sait qu'une
-impression est en cours, ni si elle n'a pas été vue prête il y a moins de 10 secondes. Si le
+la page dit quand. Pour cela, Meepearl n'interroge l'imprimante que si elle a été vue prête il
+y a moins de 10 secondes, et jamais tant qu'il sait qu'une impression est en cours. Si le
 micrologiciel manque, **Non demandé : l'imprimante n'a pas été vue ces derniers instants.
 Ouvrez la page d'accueil, puis revenez aussitôt sur cette page.** dit comment l'obtenir ;
 **Inconnu** veut dire qu'il n'y a rien à faire : une impression est en cours, l'imprimante est

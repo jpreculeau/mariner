@@ -34,8 +34,6 @@ Meepearl part de là et prend sa propre direction : il ajoute des services à c
 impression, pour que vous ayez moins à faire. Il peut aussi joindre sans câble une imprimante
 déjà en réseau, et piloter les équipements qui l'entourent.
 
-
-
 ## Fonctionnalités
 
 ### Ce qui vient de Mariner
@@ -148,9 +146,10 @@ impression : le Raspberry Pi et les câbles, le câblage, la carte microSD, le
 paquet, le disque USB et le port série, puis la première visite.
 
 Difficulté : intermédiaire. Il faut ouvrir l'imprimante, brancher trois fils sur sa carte
-contrôleur (parfois après y avoir soudé des broches), écrire une carte microSD, ouvrir une
-session ssh et lancer un script. Le câblage est la partie délicate. Une imprimante déjà en
-réseau n'a rien à ouvrir ni à câbler.
+contrôleur (parfois après avoir soudé des broches sur le Raspberry Pi), écrire une carte
+microSD, ouvrir une session ssh et lancer un script. Le câblage est la partie délicate. Avec
+une imprimante que Meepearl peut piloter par le réseau (pas encore essayé sur une vraie), il
+n'y a rien à ouvrir ni à câbler.
 
 Aucune version de Meepearl n'est encore publiée. D'ici la première, prenez le `.deb`
 que fabrique une exécution du workflow sur GitHub, ou fabriquez l'image Docker depuis les

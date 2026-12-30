@@ -216,9 +216,9 @@ access key for Meepearl."). Ten keys at most: with ten, the page says "You
 have 10 access keys, the most allowed. Remove one to add another."
 
 Once you press "Add an access key", the device has three minutes to be
-used: a key left unfinished for longer is refused ("This access key is no
-longer being made: it took more than 3 minutes, or something changed meanwhile. Start
-again."), and nothing is kept. Press the button again.
+used: a key left unfinished for longer is refused ("This access key can no
+longer be added: it took more than 3 minutes, or something changed meanwhile.
+Start again."), and nothing is kept. Press the button again.
 
 When Meepearl refuses a key at the last step, after the phone or the computer
 made it, the device may still hold its half of it: a key that Meepearl does
@@ -303,7 +303,7 @@ access keys**. To turn it off, untick the box, type the password and press
   reset-passkeys`` brings none back either. Sessions opened on the local
   network and sessions opened with an access key are not touched;
 - while it is on, the last key cannot be removed: "This is the last access
-  key, and from the Internet only access keys sign in. Turn that off first,
+  key, and only access keys can sign in from the Internet. Turn that off first,
   or add another key.";
 - anyone who opens Meepearl's page is told whether access keys are in use
   and, seen from the Internet, whether only access keys are accepted: the
@@ -415,9 +415,9 @@ in these words:
 The one that asks something of you is "Access key refused: it may have been
 copied". On the page this row starts with "To check:". A key keeps a count
 that goes up each time it is used. This one did not go up, which can mean
-that the key was copied. The page says "This access key counts backwards:
-there may be a copy of it. Sign in another way, remove it in Settings and
-register it again." So do that: sign in with the
+that the key was copied. The page says "The counter of this access key went
+backwards: there may be a copy of it. Sign in another way, remove it in
+Settings and register it again." So do that: sign in with the
 password or another key, remove the key from **Settings**, **Access**, **Access keys**,
 and add it again from the device. Meepearl does not remove the key
 itself: that is your decision.
