@@ -22,6 +22,7 @@ import subprocess
 import tempfile
 import termios
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Mapping, Tuple, cast
 from unittest import TestCase, mock
 
@@ -6098,6 +6099,15 @@ SHARE_UNDO_CALLS = [
     "smbcontrol smbd close-share meepearl",
     "rm -f <root>/etc/samba/meepearl.conf",
 ]
+# What is cut, in turn, in test_a_cut_at_any_command_...
+SHARE_CUT: Tuple[str, ...] = ("apt-get", "smbpasswd", "smbcontrol", "systemctl") + (
+    "cp",
+    "mv",
+    "rm",
+    "sed",
+    "chmod",
+    "mkdir",
+)
 SHARE_NO_TERMINAL = (
     "The password of the shared folder is typed at a terminal: run this command"
     " in one, with its output not sent elsewhere (when the command is given to"
@@ -6554,8 +6564,219 @@ class ShareTest(TestCase):
         status, stdout, _ = self.undo(world)
         expect((status, world.has_account())).to_equal((0, True))
         expect("Its password is removed" in stdout).to_equal(False)
-        expect("was there before" in stdout).to_equal(True)
+        expect("was not made by this script: it is kept" in stdout).to_equal(True)
         expect(world.changes()).to_equal(SHARE_UNDO_CALLS[1:])
+
+    def test_an_account_made_by_hand_after_an_undo_is_somebody_s(self) -> None:
+        for shared_again in (False, True):
+            world = self.world(installed=False)
+            self.share(world)
+            self.undo(world)
+            world.account.write_text("meepearl")
+            if shared_again:
+                expect(self.share(world)[0]).to_equal(0)
+            status, stdout, _ = self.undo(world)
+            expect((status, world.has_account())).to_equal((0, True))
+            # Somebody uses that Samba: it stays closed, but goes on.
+            expect("Samba is not stopped" in stdout).to_equal(True)
+
+    def test_an_account_whose_password_was_not_chosen_is_not_the_share_s(self) -> None:
+        for installed in (True, False):
+            world = self.world(installed=installed)
+            world.set("add-exit", "1")
+            self.share(world)
+            world.account.write_text("meepearl")
+            expect(self.undo(world)[0]).to_equal(0)
+            expect(world.has_account()).to_equal(True)
+
+    def test_a_dry_run_says_what_a_run_does_where_samba_is_not_installed(self) -> None:
+        for settings, closed in (
+            (None, True),
+            (SMB_CONF, True),
+            (SMB_CONF + "  [family]\n   path = /srv/family\n", False),
+        ):
+            world = self.world(installed=False)
+            if settings:
+                world.put("etc/samba/smb.conf", settings)
+            before = world.snapshot()
+            status, told = self.share(world, "--dry-run")
+            expect((status, world.snapshot() == before)).to_equal((0, True))
+            expect("disable --now nmbd.service" in told).to_equal(closed)
+            expect(self.share(world)[0]).to_equal(0)
+            expect(world.read(SHARE_FILE) in told).to_equal(True)
+
+    def _follow(self, world: _ShareWorld, cut: int, when: str) -> None:
+        """The world with a Samba that keeps what it was last told, and where
+        the power goes off at the command number `cut` that changes something."""
+        c, etc = world.control, world.root / "etc/samba"
+        for name in ("apt-get", "systemctl"):
+            (world.bin / name).unlink()
+        cp, mkdir = _tool("cp"), _tool("mkdir")
+        read = (
+            f"cat {etc}/smb.conf > {c}/told; if grep -qx '{SHARE_LINE.strip()}'"
+            f" {etc}/smb.conf; then cat {etc}/meepearl.conf >> {c}/told; fi"
+        )
+        world._stub(
+            "apt-get",
+            f'if [ "$1" = install ] && [ -d {world.base}/samba ]; then\n'
+            f"  {mkdir} -p {etc}; [ -e {etc}/smb.conf ] || cat {c}/smb.conf"
+            f" > {etc}/smb.conf\n"
+            f"  {cp} -p {world.base}/samba/* {world.bin}/\n"
+            f"  {read}; echo yes > {c}/enabled\nfi",
+        )
+        world._stub(
+            "systemctl",
+            'case "$1 $2 $3" in\n'
+            f'  "enable smbd.service ") echo yes > {c}/enabled;;\n'
+            f'  "disable --now smbd.service") : > {c}/enabled; : > {c}/told;;\n'
+            f'  "is-active --quiet smbd.service") [ -s {c}/told ];;\n'
+            f'  "try-reload-or-restart smbd.service "|"reload smbd.service ")'
+            f" [ ! -s {c}/told ] || {{ {read}; }};;\n"
+            f"  *restart*smbd.service*) {read};;\nesac",
+        )
+        reals = world.base / "reals"
+        reals.mkdir()
+        (c / "cut-at").write_text(str(cut))
+        (c / "count").write_text("0")
+        for name in SHARE_CUT:
+            for folder in (world.bin, world.base / "samba"):
+                stub = folder / name
+                if not stub.is_symlink() and not stub.exists():
+                    continue
+                if stub.is_symlink():
+                    real = str(stub.resolve())
+                    stub.unlink()
+                else:
+                    real = str(stub.rename(reals / name))
+                stub.write_text(
+                    # The stand-ins use some of them too: that is no cut.
+                    f'#!/bin/sh\n[ "$(cat /proc/$PPID/comm)" = bash ]'
+                    f' || exec {real} "$@"\n'
+                    f"n=$(($(cat {c}/count) + 1)); echo $n > {c}/count\n"
+                    f'[ "$n" -eq "$(cat {c}/cut-at)" ]'
+                    f' || exec {real} "$@"\n'
+                    f": > {c}/power-off\n"
+                    + (f'{real} "$@"\n' if when == "after" else "")
+                    + 'kill -9 "$PPID"\n'
+                )
+                stub.chmod(0o755)
+
+    def _purge(self, world: _ShareWorld) -> None:
+        text = (SCRIPT.parent.parent / "debian/meepearl.postrm").read_text()
+        part = text.partition("    used=\n")[2].partition("  ;;")[0]
+        part = re.sub("(?<!include = )/etc/samba", f"{world.root}/etc/samba", part)
+        part = part.replace("/run/systemd/system", str(world.root))
+        done = subprocess.run(
+            [_tool("sh"), "-c", "set -e\nused=\n" + part],
+            env=world.env(None),
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        expect((done.returncode, done.stderr)).to_equal((0, ""))
+
+    def _cut_world(self, name: str) -> _ShareWorld:
+        world = self.world(installed="there" in name, account="account" in name)
+        world.set("told", "")
+        world.set("enabled", "")
+        if "settings" in name:
+            world.put("etc/samba/smb.conf", SMB_CONF)
+        if "family" in name:
+            world.put(
+                "etc/samba/smb.conf", SMB_CONF + "[family]\n   path = /srv/family\n"
+            )
+        if "undone" in name:
+            self.share(world)
+            self.undo(world)
+            if "by hand" in name:
+                world.account.write_text("meepearl")
+        if "there" in name or "by hand" in name:
+            # It runs, with the settings it has.
+            text = world.read("etc/samba/smb.conf")
+            if SHARE_LINE in text:
+                text += world.read(SHARE_FILE)
+            world.set("told", text)
+            world.set("enabled", "yes")
+        return world
+
+    def _one_cut(self, name: str, first: str, cut: int, when: str, then: str) -> bool:
+        world = self._cut_world(name)
+        theirs = world.has_account()
+        if first == "undo":
+            self.share(world)
+            if not (world.control / "told").read_text():
+                world.set(
+                    "told", world.read("etc/samba/smb.conf") + world.read(SHARE_FILE)
+                )
+                world.set("enabled", "yes")
+        self._follow(world, cut, when)
+        runs = {
+            "share": lambda: self.share(world)[0],
+            "undo": lambda: self.undo(world)[0],
+            "purge": lambda: self._purge(world) or 0,
+        }
+        runs[first]()
+        happened = (world.control / "power-off").exists()
+        world.set("cut-at", "0")
+        case = (name, first, cut, when, then)
+        expect((case, runs[then]())).to_equal((case, 0))
+        told = world.control / "told"
+        # Empty: it is stopped, or not switched on.
+        runs_now = bool(told.read_text())
+        on_disk = ""
+        if world.exists("etc/samba/smb.conf"):
+            on_disk = world.read("etc/samba/smb.conf")
+        if SHARE_LINE in on_disk:
+            on_disk += world.read(SHARE_FILE)
+        installed_by_it = not ("there" in name or "family" in name or name == "account")
+        if theirs or then == "share":
+            expect((case, world.has_account())).to_equal((case, True))
+        else:
+            expect((case, world.has_account())).to_equal((case, False))
+        if then == "share":
+            expect((case, "[meepearl]" in told.read_text())).to_equal((case, True))
+        elif runs_now:
+            expect((case, "[meepearl]" in told.read_text())).to_equal((case, False))
+        if installed_by_it and runs_now:
+            # What its owner did not ask for: told at once, and at the next start.
+            for settings in (told.read_text(), on_disk):
+                expect((case, SHARE_GLOBAL in settings)).to_equal((case, True))
+        if installed_by_it and then != "share" and not theirs:
+            enabled = bool((world.control / "enabled").read_text())
+            expect((case, runs_now, enabled)).to_equal((case, False, False))
+        if not installed_by_it and "there" in name:
+            expect((case, runs_now)).to_equal((case, True))
+        if then == "purge" and not (theirs and installed_by_it):
+            expect((case, SHARE_LINE in on_disk)).to_equal((case, False))
+            expect((case, world.exists(SHARE_FILE))).to_equal((case, False))
+        remove_tree(world.base, True)
+        return happened
+
+    def test_a_cut_at_any_command_leaves_no_samba_open_and_no_account_lost(
+        self,
+    ) -> None:
+        def all_cuts(name: str, first: str, when: str) -> int:
+            cut = 1
+            while True:
+                happened = [
+                    self._one_cut(name, first, cut, when, then)
+                    for then in ("share", "undo", "purge")
+                ]
+                if not any(happened):
+                    return cut
+                cut += 1
+
+        names = ("nothing", "settings", "family", "account", "undone")
+        names += ("undone by hand", "there", "there account")
+        with ThreadPoolExecutor(8) as pool:
+            done = [
+                pool.submit(all_cuts, name, first, when)
+                for name in names
+                for first in ("share", "undo")
+                for when in ("before", "after")
+            ]
+            counts = [one.result() for one in done]
+        expect((min(counts) > 3, max(counts) > 15)).to_equal((True, True))
 
     def test_the_block_alone_does_not_make_a_samba_its_own(self) -> None:
         # The settings of Samba do not name the file: it is another Samba.

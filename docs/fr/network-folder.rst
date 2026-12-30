@@ -114,7 +114,8 @@ L'arrêter
 
    $ sudo meepearl-setup-pi --only share --undo
 
-Le dossier n'est plus partagé, et son mot de passe est retiré. Les fichiers restent.
+Le dossier n'est plus partagé, et son mot de passe est retiré, sauf si Samba avait déjà un compte
+``meepearl``. Les fichiers restent.
 
 Un Samba installé par le script est arrêté, sauf si vous lui avez donné depuis un autre partage
 ou un autre compte : il continue alors de tourner, pour les adresses locales seulement.

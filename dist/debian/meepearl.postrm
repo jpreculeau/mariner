@@ -17,28 +17,42 @@ case "$1" in
       grep -qx 'Suites: trixie-backports' /etc/apt/sources.list.d/meepearl-backports.sources; then
       rm -f /etc/apt/sources.list.d/meepearl-backports.sources
     fi
-    # The shared folder of the share part. The package samba stays. Where the
-    # script installed it (it then wrote [global] in the file), it is stopped,
-    # unless it has another share or another account since: [global] is then
-    # kept, which closes it to addresses that are not local. Otherwise the line
-    # goes before the file it names.
+    # The shared folder of the share part. Its account goes, unless somebody else
+    # made it. The package samba stays. Where the script installed it (the file
+    # then has [global], or says that it was being installed), it is stopped,
+    # unless it has another share or another account: [global] is then kept,
+    # which closes it to addresses that are not local. Otherwise the line goes
+    # before the file it names.
     used=
-    if grep -qsx 'include = /etc/samba/meepearl.conf' /etc/samba/smb.conf; then
-      if grep -qsxF '[meepearl]' /etc/samba/meepearl.conf &&
-        ! grep -qsxF '# The account meepearl of Samba was there before.' /etc/samba/meepearl.conf &&
-        command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x meepearl >/dev/null 2>&1 || true; fi
-      if ! grep -qsxF '[global]' /etc/samba/meepearl.conf || ! command -v smbd >/dev/null 2>&1; then
-        :
-      elif shares=$(testparm -s /etc/samba/smb.conf 2>/dev/null </dev/null) &&
-        ! printf '%s\n' "$shares" | grep '^\[' | grep -qvixE '\[(global|homes|printers|print\$|meepearl)\]' &&
+    ours=
+    if grep -qsxE '\[meepearl\]|# The account meepearl of Samba is that of the share\.' /etc/samba/meepearl.conf &&
+      ! grep -qsxF '# The account meepearl of Samba was there before.' /etc/samba/meepearl.conf &&
+      command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x meepearl >/dev/null 2>&1 || true; fi
+    if grep -qsxF '# Samba was not installed: this script is installing it.' /etc/samba/meepearl.conf; then
+      ours=new
+    elif grep -qsxF '[global]' /etc/samba/meepearl.conf &&
+      grep -qsx 'include = /etc/samba/meepearl.conf' /etc/samba/smb.conf; then
+      ours=closed
+    fi
+    if [ -e /etc/samba/meepearl.conf ]; then
+      sed -i -e '/^\[meepearl\]$/,$d' -e '/^# The account meepearl of Samba /d' /etc/samba/meepearl.conf || true
+    fi
+    if [ -n "$ours" ] && command -v smbd >/dev/null 2>&1; then
+      if shares=$(testparm -s /etc/samba/smb.conf 2>/dev/null </dev/null) &&
+        ! printf '%s\n' "$shares" | grep '^\[' | grep -qvixE '\[(global|homes|printers|print\$)\]' &&
         accounts=$(pdbedit -L 2>/dev/null) && [ -z "$accounts" ]; then
         systemctl disable --now smbd.service >/dev/null 2>&1 || true
-      else
+      elif [ "$ours" = closed ]; then
         used=yes
-        sed -i '/^\[meepearl\]$/,$d' /etc/samba/meepearl.conf || true
         echo "Samba goes on, since it has another use. /etc/samba/meepearl.conf is kept: it closes Samba to addresses that are not local."
+      else
+        echo "Samba, which meepearl-setup-pi had installed, goes on, since it has another use."
       fi
-      if [ -z "$used" ]; then sed -i --follow-symlinks '\#^include = /etc/samba/meepearl.conf$#d' /etc/samba/smb.conf || used=yes; fi
+    fi
+    if grep -qsx 'include = /etc/samba/meepearl.conf' /etc/samba/smb.conf && [ -z "$used" ]; then
+      sed -i --follow-symlinks '\#^include = /etc/samba/meepearl.conf$#d' /etc/samba/smb.conf || used=yes
+    fi
+    if [ -e /etc/samba/meepearl.conf ]; then
       if [ -d /run/systemd/system ]; then systemctl try-reload-or-restart smbd.service >/dev/null 2>&1 || true; fi
       if command -v smbcontrol >/dev/null 2>&1; then smbcontrol smbd close-share meepearl >/dev/null 2>&1 || true; fi
     fi

@@ -1024,28 +1024,45 @@ POSTRM_PURGE = [
     "rm -f /etc/apt/sources.list.d/meepearl-backports.sources",
     "fi",
     "used=",
-    "if grep -qsx 'include = /etc/samba/meepearl.conf' /etc/samba/smb.conf; then",
-    "if grep -qsxF '[meepearl]' /etc/samba/meepearl.conf &&",
+    "ours=",
+    "if grep -qsxE '\\[meepearl\\]|# The account meepearl of Samba is that of"
+    " the share\\.' /etc/samba/meepearl.conf &&",
     "! grep -qsxF '# The account meepearl of Samba was there before.'"
     " /etc/samba/meepearl.conf &&",
     "command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x meepearl"
     " >/dev/null 2>&1 || true; fi",
-    "if ! grep -qsxF '[global]' /etc/samba/meepearl.conf || ! command -v smbd"
-    " >/dev/null 2>&1; then",
-    ":",
-    "elif shares=$(testparm -s /etc/samba/smb.conf 2>/dev/null </dev/null) &&",
+    "if grep -qsxF '# Samba was not installed: this script is installing it.'"
+    " /etc/samba/meepearl.conf; then",
+    "ours=new",
+    "elif grep -qsxF '[global]' /etc/samba/meepearl.conf &&",
+    "grep -qsx 'include = /etc/samba/meepearl.conf' /etc/samba/smb.conf; then",
+    "ours=closed",
+    "fi",
+    "if [ -e /etc/samba/meepearl.conf ]; then",
+    "sed -i -e '/^\\[meepearl\\]$/,$d' -e '/^# The account meepearl of Samba /d'"
+    " /etc/samba/meepearl.conf || true",
+    "fi",
+    'if [ -n "$ours" ] && command -v smbd >/dev/null 2>&1; then',
+    "if shares=$(testparm -s /etc/samba/smb.conf 2>/dev/null </dev/null) &&",
     "! printf '%s\\n' \"$shares\" | grep '^\\[' | grep -qvixE"
-    " '\\[(global|homes|printers|print\\$|meepearl)\\]' &&",
+    " '\\[(global|homes|printers|print\\$)\\]' &&",
     'accounts=$(pdbedit -L 2>/dev/null) && [ -z "$accounts" ]; then',
     "systemctl disable --now smbd.service >/dev/null 2>&1 || true",
-    "else",
+    'elif [ "$ours" = closed ]; then',
     "used=yes",
-    "sed -i '/^\\[meepearl\\]$/,$d' /etc/samba/meepearl.conf || true",
     'echo "Samba goes on, since it has another use. /etc/samba/meepearl.conf'
     ' is kept: it closes Samba to addresses that are not local."',
+    "else",
+    'echo "Samba, which meepearl-setup-pi had installed, goes on, since it has'
+    ' another use."',
     "fi",
-    'if [ -z "$used" ]; then sed -i --follow-symlinks \'\\#^include ='
-    " /etc/samba/meepearl.conf$#d' /etc/samba/smb.conf || used=yes; fi",
+    "fi",
+    "if grep -qsx 'include = /etc/samba/meepearl.conf' /etc/samba/smb.conf &&"
+    ' [ -z "$used" ]; then',
+    "sed -i --follow-symlinks '\\#^include = /etc/samba/meepearl.conf$#d'"
+    " /etc/samba/smb.conf || used=yes",
+    "fi",
+    "if [ -e /etc/samba/meepearl.conf ]; then",
     "if [ -d /run/systemd/system ]; then systemctl try-reload-or-restart"
     " smbd.service >/dev/null 2>&1 || true; fi",
     "if command -v smbcontrol >/dev/null 2>&1; then smbcontrol smbd"
@@ -1233,7 +1250,7 @@ class PostrmTextTest(TestCase):
         expect(
             lines.index(found) < lines.index("rm -f /etc/samba/meepearl.conf")
         ).to_equal(True)
-        line = found.partition("then ")[2].removesuffix(" || used=yes; fi")
+        line = found.removesuffix(" || used=yes")
         with tempfile.TemporaryDirectory() as folder:
             settings = pathlib.Path(folder) / "smb.conf"
             settings.write_text(

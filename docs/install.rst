@@ -61,8 +61,8 @@ Where to take it
 From the releases page
 ~~~~~~~~~~~~~~~~~~~~~~
 
-The `releases page <https://github.com/jpreculeau/meepearl/releases>`_ of this
-fork lists the files of each release. Take the one for your release and your
+The `releases page <https://github.com/jpreculeau/meepearl/releases>`_ of the
+project lists the files of each release. Take the one for your release and your
 architecture.
 
 A version that is not published yet

@@ -182,8 +182,9 @@ and install the package again:
    $ sudo apt install --reinstall ./meepearl_<version>_<arch>.deb
    $ sudo systemctl start meepearl
 
-Mariner had no password: choose one at once, with ``sudo meepearl set-password``. Until then,
-whoever opens the page from your network before you chooses it.
+If you come from Mariner 2, which had no password, choose one at once, with
+``sudo meepearl set-password``. Until then, whoever opens the page from your network before you
+chooses it.
 
 Then remove what is left of the old package. Nothing of what was taken over goes with it. The
 second command is for the keyring of Mariner's own repository, if the package came from
@@ -199,12 +200,19 @@ there: if ``apt`` also lists ``meepearl`` among what it removes, answer ``n``.
 
 The commands have new names: ``meepearl`` for ``mariner``, ``meepearl-setup-pi`` for
 ``mariner3d-setup-pi``, and ``meepearl.service`` for ``mariner3d.service``. The copies that
-the set-up script made of the boot files keep their names, ``<file>.mariner.bak``. For a
-Mariner run by hand, rename its folder yourself: ``mv ~/.mariner ~/.meepearl``.
+the set-up script made of the boot files keep their names, ``<file>.mariner.bak``. Change the
+name ``mariner`` yourself in what you wrote elsewhere, such as ``smb.conf`` or a ``cron`` job.
+For a Mariner run by hand, rename its folder yourself: ``mv ~/.mariner ~/.meepearl``.
 
 To go back, again when no print is under way: the commands below give the account its old
 name, install the old package, set aside what Meepearl has in a dated folder of ``/root``, and
 put your backup back. ``mv`` names what you do not have.
+
+If you share the folder of the files, stop sharing it first:
+
+.. code-block:: console
+
+   $ sudo meepearl-setup-pi --only share --undo
 
 .. warning::
    What Meepearl has kept since the installation, such as a new password or the latest prints,
@@ -334,7 +342,8 @@ What a purge removes
      - The source of Debian's backports, only when the script wrote it.
    * - ``/etc/samba/meepearl.conf``
      - The settings of the shared folder. The line that names them in Samba's own
-       settings goes too, and so does the password of the folder. A Samba that the
+       settings goes too, and so does the password of the folder, unless Samba
+       already had an account ``meepearl``. A Samba that the
        script installed is stopped; if it has been given another use since, it
        keeps running, and this file stays with its line, to keep Samba to local
        addresses.

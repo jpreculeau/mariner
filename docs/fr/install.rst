@@ -65,7 +65,7 @@ Depuis la page des versions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 La `page des versions <https://github.com/jpreculeau/meepearl/releases>`_ (*releases*)
-de ce fork liste les fichiers de chaque version. Prenez celui de votre version et
+du projet liste les fichiers de chaque version. Prenez celui de votre version et
 de votre architecture.
 
 Une version pas encore publiée

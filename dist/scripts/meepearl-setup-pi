@@ -7,7 +7,7 @@
 #             mainboard;
 #   password  asks for Meepearl's password at the terminal, then starts
 #             Meepearl and gives the address to open.
-# A third part is run on its own, once the password is chosen:
+# Three more are run on their own, once the password is chosen:
 #   certificate  gets a certificate from Let's Encrypt for the Internet name
 #             of the board, renewed by itself (--only certificate).
 #   firewall  checks that Meepearl's firewall can be put on without cutting
@@ -89,9 +89,12 @@ SAMBA_OURS=0
 # installed on is somebody's.
 SAMBA_NEW=0
 SAMBA_NEW_MARK="# Samba was not installed: this script is installing it."
-# 1 when Samba had an account meepearl before the share: it is never removed.
+# 1 when Samba has an account meepearl that somebody else made: it is never
+# removed. The other mark is written just before the account is made.
 SHARE_ACCOUNT_BEFORE=0
 SHARE_ACCOUNT_MARK="# The account meepearl of Samba was there before."
+SHARE_ACCOUNT_MINE=0
+SHARE_ACCOUNT_MINE_MARK="# The account meepearl of Samba is that of the share."
 # What --undo did of the account: removed, or kept.
 SHARE_ACCOUNT_IS=
 # After --undo: stopped, or kept for another use. Empty when it was here before,
@@ -1304,6 +1307,10 @@ share_settings() {
   echo "# Written by meepearl-setup-pi --only share, and written again each time it is"
   echo "# run. To stop sharing: sudo meepearl-setup-pi --only share --undo"
   if [ "$SHARE_ACCOUNT_BEFORE" -eq 1 ]; then echo "$SHARE_ACCOUNT_MARK"; fi
+  # With the folder, there is no need to say it.
+  if [ "$SHARE_ACCOUNT_MINE" -eq 1 ] && [ "$1" = nothing ]; then
+    echo "$SHARE_ACCOUNT_MINE_MARK"
+  fi
   if [ "$SAMBA_OURS" -eq 1 ]; then share_global; fi
   if [ "$1" = folder ]; then share_section; fi
 }
@@ -1335,7 +1342,11 @@ read_share_file() {
   elif grep -qsxF "$SAMBA_NEW_MARK" "$ROOT$SHARE_FILE"; then
     SAMBA_NEW=1
   fi
-  if grep -qsxF "$SHARE_ACCOUNT_MARK" "$ROOT$SHARE_FILE"; then SHARE_ACCOUNT_BEFORE=1; fi
+  if grep -qsxF "$SHARE_ACCOUNT_MARK" "$ROOT$SHARE_FILE"; then
+    SHARE_ACCOUNT_BEFORE=1
+  elif share_is_written || grep -qsxF "$SHARE_ACCOUNT_MINE_MARK" "$ROOT$SHARE_FILE"; then
+    SHARE_ACCOUNT_MINE=1
+  fi
 }
 
 share_account_is_there() {
@@ -1419,7 +1430,6 @@ note_new_samba() {
 # Samba was not there. It is this script's, unless the settings and the accounts
 # it was installed on (an earlier one can leave them) have a use of their own.
 tell_whose_samba() {
-  if share_account_is_there && ! share_is_written; then SHARE_ACCOUNT_BEFORE=1; fi
   if ! samba_has_other_uses; then SAMBA_OURS=1; fi
   SAMBA_NEW=0
 }
@@ -1427,12 +1437,8 @@ tell_whose_samba() {
 get_samba() {
   if ! samba_is_there; then
     if [ "$SAMBA_OURS" -eq 0 ] && ! command -v smbd >/dev/null 2>&1; then
-      if [ "$DRY_RUN" -eq 0 ]; then
-        if [ "$SAMBA_NEW" -eq 0 ]; then note_new_samba; fi
-        SAMBA_NEW=1
-      elif [ ! -e "$ROOT/etc/samba/smb.conf" ]; then
-        SAMBA_OURS=1
-      fi
+      if [ "$DRY_RUN" -eq 0 ] && [ "$SAMBA_NEW" -eq 0 ]; then note_new_samba; fi
+      SAMBA_NEW=1
     fi
     log "Samba, the program that shares folders, is not installed: installing it with apt-get."
     run apt-get update
@@ -1456,9 +1462,31 @@ get_samba() {
     || log "nmbd.service was not stopped: it is of no use here, but does no harm."
 }
 
-# Nothing came of it: the file, if it says no more than that, goes.
+# No account was made: the file no longer says so, and goes if it says nothing
+# else and Samba is not told to read it.
 forget_share() {
-  if [ "$SAMBA_OURS" -eq 0 ] && ! share_is_written; then rm -f "$ROOT$SHARE_FILE"; fi
+  local file="$ROOT$SHARE_FILE"
+  SHARE_ACCOUNT_MINE=0
+  if [ "$SAMBA_OURS" -eq 0 ] && ! share_is_written && ! share_is_included; then
+    rm -f "$file"
+  else
+    sed -i "\\|^$SHARE_ACCOUNT_MINE_MARK\$|d" "$file"
+  fi
+}
+
+# Said before the password is asked: a run that is cut after it leaves an account
+# that is known to be the share's.
+note_account() {
+  local file="$ROOT$SHARE_FILE"
+  if [ "$SHARE_ACCOUNT_BEFORE" -eq 1 ]; then
+    # It has been removed since.
+    sed -i "\\|^$SHARE_ACCOUNT_MARK\$|d" "$file"
+    SHARE_ACCOUNT_BEFORE=0
+  fi
+  if [ "$SHARE_ACCOUNT_MINE" -eq 0 ]; then
+    echo "$SHARE_ACCOUNT_MINE_MARK" >>"$file"
+    SHARE_ACCOUNT_MINE=1
+  fi
 }
 
 # The password is typed to Samba itself, on this terminal: it does not pass
@@ -1469,6 +1497,7 @@ choose_share_password() {
     return
   fi
   log "Choose the password of the shared folder, typed twice, not shown. Take at least 12 characters, and not Meepearl's password: computers and phones keep this one."
+  [ "$DRY_RUN" -eq 1 ] || note_account
   if ! run smbpasswd -a meepearl; then
     forget_share
     echo "No password was chosen: nothing is shared." \
@@ -1505,12 +1534,14 @@ write_share_settings() {
       exit 1
     fi
     rm -f "$trial"
-    mv -f "$new" "$file"
   fi
+  # The line first: [global] in a file that is not read is taken for that of
+  # another Samba. What the file has until then does no harm.
   if ! share_is_included; then
     backup_once "$ROOT/etc/samba/smb.conf"
     append_line "$ROOT/etc/samba/smb.conf" "include = $SHARE_FILE"
   fi
+  [ "$DRY_RUN" -eq 1 ] || mv -f "$new" "$file"
 }
 
 phase_share() {
@@ -1519,17 +1550,12 @@ phase_share() {
   # The port is only looked at when Samba starts.
   if [ "$SAMBA_OURS" -eq 1 ]; then how=restart; fi
   # Samba just installed: its settings were not there to be looked at.
-  if [ "$DRY_RUN" -eq 0 ]; then
-    check_no_other_share
-    # Said before the password is asked: a run that is cut after it leaves an
-    # account that is known to be this script's.
-    if [ ! -e "$ROOT$SHARE_FILE" ]; then
-      if share_account_is_there; then
-        SHARE_ACCOUNT_BEFORE=1
-      else
-        share_settings nothing >"$ROOT$SHARE_FILE"
-      fi
-    fi
+  if [ "$DRY_RUN" -eq 0 ]; then check_no_other_share; fi
+  if [ "$SHARE_ACCOUNT_MINE" -eq 0 ] && share_account_is_there; then
+    SHARE_ACCOUNT_BEFORE=1
+  fi
+  if [ "$DRY_RUN" -eq 0 ] && [ ! -e "$ROOT$SHARE_FILE" ]; then
+    share_settings nothing >"$ROOT$SHARE_FILE"
   fi
   choose_share_password
   write_share_settings folder
@@ -1544,12 +1570,24 @@ phase_share() {
 # that is not one of those it comes with, or another account. When it cannot be
 # told, it is taken to be.
 samba_has_other_uses() {
-  local told line
+  local told line have_accounts=1
   local -a lines
   local ours='[meepearl]' account=meepearl
   if ! { share_is_included && share_is_written; }; then ours='[global]'; fi
-  if [ "$SHARE_ACCOUNT_BEFORE" -eq 1 ]; then account=; fi
-  told=$(testparm -s "$ROOT/etc/samba/smb.conf" 2>/dev/null </dev/null) || return 0
+  if [ "$SHARE_ACCOUNT_MINE" -eq 0 ]; then account=; fi
+  if [ "$DRY_RUN" -eq 1 ] && ! samba_is_there; then
+    # Before it is installed: what an earlier one left is read as it is.
+    told=
+    if [ -e "$ROOT/etc/samba/smb.conf" ]; then
+      told=$(sed 's/^[[:space:]]*//' "$ROOT/etc/samba/smb.conf") || return 0
+    fi
+    if ! command -v pdbedit >/dev/null 2>&1; then
+      [ ! -e "$ROOT/var/lib/samba/private/passdb.tdb" ] || return 0
+      have_accounts=0
+    fi
+  else
+    told=$(testparm -s "$ROOT/etc/samba/smb.conf" 2>/dev/null </dev/null) || return 0
+  fi
   mapfile -t lines <<<"$told"
   for line in "${lines[@]}"; do
     [[ $line == "["*"]" ]] || continue
@@ -1558,6 +1596,7 @@ samba_has_other_uses() {
       *) return 0 ;;
     esac
   done
+  [ "$have_accounts" -eq 1 ] || return 1
   told=$(pdbedit -L 2>/dev/null) || return 0
   mapfile -t lines <<<"$told"
   for line in "${lines[@]}"; do
@@ -1571,10 +1610,9 @@ undo_not_finished() {
   exit 1
 }
 
-# The account goes first, unless it was there before: without it nobody opens the
-# folder. What is left in
-# the file until the end says that something is left to take back, and whose
-# the account is.
+# The account goes first, unless somebody else made it: without it nobody opens
+# the folder. What is left in the file until the end says that something is left
+# to take back, and whose the account is.
 #
 # Where this script installed Samba, what holds for the whole of it stays, with
 # the line that names the file: it answers local addresses alone if it is
@@ -1589,7 +1627,7 @@ phase_undo_share() {
     if [ "$SAMBA_OURS" -eq 1 ]; then write_share_settings nothing; fi
   fi
   if [ -e "$ROOT$SHARE_FILE" ] && share_account_is_there; then
-    if [ "$SHARE_ACCOUNT_BEFORE" -eq 1 ]; then
+    if [ "$SHARE_ACCOUNT_MINE" -eq 0 ]; then
       SHARE_ACCOUNT_IS=kept
     else
       run smbpasswd -x meepearl \
@@ -1598,7 +1636,9 @@ phase_undo_share() {
     fi
   fi
   if [ "$SAMBA_OURS" -eq 1 ]; then
-    if share_is_written; then put_global_alone; fi
+    if share_is_written || grep -qsF "# The account meepearl of Samba " "$ROOT$SHARE_FILE"; then
+      put_global_alone
+    fi
     if [ "$has_samba" -eq 1 ] && ! samba_has_other_uses; then
       run systemctl disable --now smbd.service \
         || undo_not_finished "Samba could not be stopped."
@@ -1630,6 +1670,8 @@ put_global_alone() {
     echo "[dry-run] would take the folder out of $SHARE_FILE"
     return
   fi
+  SHARE_ACCOUNT_MINE=0
+  SHARE_ACCOUNT_BEFORE=0
   if ! { share_settings nothing >"$file.meepearl.tmp" \
       && chmod 0644 "$file.meepearl.tmp" \
       && mv -f "$file.meepearl.tmp" "$file"; }; then
@@ -1642,7 +1684,8 @@ say_share_undone() {
   if [ "$SHARE_ACCOUNT_IS" = removed ]; then
     echo "Its password is removed."
   elif [ "$SHARE_ACCOUNT_IS" = kept ]; then
-    echo "Samba's account meepearl was there before: it is kept, with its password."
+    echo "Samba's account meepearl was not made by this script: it is kept, with its"
+    echo "password."
   fi
   if [ "$SAMBA_IS" = stopped ]; then
     echo "Samba, which this script had installed, is stopped. sudo apt remove samba"

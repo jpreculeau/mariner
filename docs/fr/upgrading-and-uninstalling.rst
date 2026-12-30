@@ -193,7 +193,7 @@ Mariner a laissé, mettez de côté ce qui est à Meepearl et installez de nouve
    $ sudo apt install --reinstall ./meepearl_<version>_<arch>.deb
    $ sudo systemctl start meepearl
 
-Mariner n'avait pas de mot de passe : choisissez-en un aussitôt, avec
+Si vous venez de Mariner 2, qui n'avait pas de mot de passe, choisissez-en un aussitôt, avec
 ``sudo meepearl set-password``. D'ici là, la première personne qui ouvre la page depuis votre
 réseau le choisit.
 
@@ -213,13 +213,20 @@ venait de là : si ``apt`` liste aussi ``meepearl`` parmi ce qu'il supprime, r�
 Les commandes ont de nouveaux noms : ``meepearl`` pour ``mariner``, ``meepearl-setup-pi`` pour
 ``mariner3d-setup-pi``, et ``meepearl.service`` pour ``mariner3d.service``. Les copies que le
 script d'installation a faites des fichiers de démarrage gardent leur nom,
-``<file>.mariner.bak``. Pour un Mariner lancé à la main, renommez vous-même son dossier :
-``mv ~/.mariner ~/.meepearl``.
+``<file>.mariner.bak``. Changez vous-même le nom ``mariner`` dans ce que vous avez écrit
+ailleurs, comme ``smb.conf`` ou une tâche ``cron``. Pour un Mariner lancé à la
+main, renommez vous-même son dossier : ``mv ~/.mariner ~/.meepearl``.
 
 Pour revenir en arrière, là encore sans impression en cours : les commandes ci-dessous rendent
 au compte son ancien nom, installent l'ancien paquet, mettent de côté ce que Meepearl a, dans
 un dossier daté de ``/root``, et remettent votre sauvegarde en place. ``mv`` nomme ce que vous
 n'avez pas.
+
+Si vous partagez le dossier des fichiers, arrêtez d'abord le partage :
+
+.. code-block:: console
+
+   $ sudo meepearl-setup-pi --only share --undo
 
 .. warning::
    Ce que Meepearl a gardé depuis l'installation, comme un nouveau mot de passe ou les
@@ -352,7 +359,8 @@ Ce qu'une purge retire
      - La source des backports de Debian, seulement quand le script l'a écrite.
    * - ``/etc/samba/meepearl.conf``
      - Les réglages du dossier partagé. La ligne qui les nomme dans les réglages
-       de Samba est retirée aussi, ainsi que le mot de passe du dossier. Un Samba
+       de Samba est retirée aussi, ainsi que le mot de passe du dossier, sauf si Samba
+       avait déjà un compte ``meepearl``. Un Samba
        installé par le script est arrêté ; s'il a reçu un autre usage depuis, il
        continue de tourner, et ce fichier reste avec sa ligne, pour limiter Samba
        aux adresses locales.

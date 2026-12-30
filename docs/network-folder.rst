@@ -114,7 +114,8 @@ Turning it off
 
    $ sudo meepearl-setup-pi --only share --undo
 
-The folder is no longer shared, and its password is removed. The files stay.
+The folder is no longer shared, and its password is removed, unless Samba already had an account
+``meepearl``. The files stay.
 
 A Samba that the script installed is stopped, unless you have given it another share or another
 account since: it then keeps running, for local addresses only. ``sudo apt remove samba``
