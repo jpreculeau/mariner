@@ -506,7 +506,7 @@ known. Then Meepearl goes through the file itself, while nothing prints: it look
 for a part that was never written, for a layer that does not hold together and for
 a layer with nothing on it between two others. It reads 16 layers from end to end,
 spread from the first to the last, and each layer that takes next to no room. Of
-an ``.sl1`` file, every part is checked for damage, but a layer with nothing on it
+an ``.sl1`` file, the parts are checked for damage, but a layer with nothing on it
 is not looked for. Of a ``.cbddlp``, ``.fdg`` or ``.photon`` file, and of an
 encrypted ``.ctb`` whose layers cannot be read, only the parts never written are
 looked for. Not all damage is found: a file of which nothing is said may still be
@@ -955,8 +955,8 @@ Settings: Backup of the settings
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 In the tab **Computer**. **Save the settings** saves what was set from the page in one
-file, and **Put back a backup** puts it back. No password, token nor key is in it. It
-is for the local network alone. See
+file, and **Put back a backup** puts it back. No password, token nor key is in it, but
+for one written in an address, before any ``?``. It is for the local network alone. See
 :ref:`Saving the settings and putting them back`.
 
 .. _help-settings-diagnostics:

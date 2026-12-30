@@ -3,7 +3,7 @@ import pathlib
 import shutil
 import tempfile
 import threading
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -290,12 +290,23 @@ class ToldTest(_AtRest):
 
     def test_started_it_goes_through_what_arrives(self) -> None:
         self.enterContext(patch("mariner.server.home_assistant._listeners", []))
-        done = threading.Event()
-        self.told.side_effect = lambda _: done.set()
+        look_at_all: Callable[[], bool] = arrival.look_at_all
+
+        def look_once() -> None:
+            look_at_all()
+            # Ends the thread: left running, it would ask the printer as soon
+            # as a later test has a file looked over.
+            raise SystemExit
+
+        self.enterContext(patch.object(arrival, "look_at_all", look_once))
+        before = set(threading.enumerate())
         arrival.start()
+        (started,) = set(threading.enumerate()) - before
         self._put(HOLLOW)
         home_assistant.tell(Event.FILE_RECEIVED, "a.ctb")
-        expect(done.wait(10)).to_equal(True)
+        started.join(10)
+        expect(started.is_alive()).to_equal(False)
+        self.told.assert_called_once()
 
 
 class FileDetailsTest(_AtRest):

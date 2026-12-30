@@ -1,10 +1,14 @@
 Welcome to the Meepearl documentation!
 ======================================
 
-Meepearl is a web interface for controlling MSLA 3D Printers based on `ChiTu
-controllers <https://www.chitusystems.com/>`_. These are controllers commonly
-used on 3D Printers by many brands such as Elegoo and Phrozen, making Meepearl
-compatible with a wide range of printers.
+Meepearl gives full network access to resin printers with a ChiTu board. It also
+offers other services, which fit into the course of a print to make life easier.
+
+For printers that are on the network already, it runs the equipment of the printer
+and what stands around it, to make printing easier.
+
+The `boards of ChiTu <https://www.chitusystems.com/>`_ are in the printers of many
+brands, such as Elegoo and Phrozen.
 
 |Screenshot|
 

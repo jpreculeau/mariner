@@ -23,6 +23,13 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
 
 </div>
 
+Meepearl donne un accès réseau complet aux imprimantes à résine à carte ChiTu. Il
+offre aussi d'autres services, qui s'intègrent dans le déroulement d'une impression
+pour faciliter la vie.
+
+Pour les imprimantes déjà en réseau, il pilote les équipements de l'imprimante et
+ceux qui l'entourent, pour faciliter les impressions.
+
 ## Fonctionnalités
 
 - Interface web pour l'ordinateur comme pour le téléphone.
@@ -40,7 +47,7 @@ Suivez, envoyez et lancez vos impressions en Wi-Fi, depuis n'importe quel naviga
   d'Apple ou tout programme qui parle MQTT. Maison a été essayée avec un programme qui se
   comporte comme un iPhone, pas encore avec un iPhone.
 - Rappels pour changer le film, l'écran ou le filtre.
-- Sauvegardez vos réglages dans un fichier, sans aucun mot de passe, et remettez-les sur une autre carte.
+- Sauvegardez vos réglages dans un fichier, sans vos mots de passe, et remettez-les sur une autre carte.
 - Faites examiner chaque fichier à son arrivée, pour ce qui peut y être trouvé d'anormal.
 - Aperçu des fichiers `.ctb`, `.cbddlp`, `.fdg` et `.photon` : image, durée
   d'impression et réglages de tranchage.

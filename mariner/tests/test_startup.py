@@ -3,7 +3,8 @@ import logging
 import os
 import socket
 import tempfile
-from typing import Any, Callable, Dict, List, Optional
+import threading
+from typing import Any, Callable, Dict, List, Optional, Set
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
 
@@ -19,6 +20,8 @@ _PORTS_CHECKED: Optional[object] = getattr(server, "_check_ports_are_free", None
 
 class StartupTest(TestCase):
     def setUp(self) -> None:
+        # Registered first, so looked at last.
+        self.addCleanup(self._nothing_is_left_running, set(threading.enumerate()))
         # The ports of the machine the tests run on are not looked at: the
         # tests that do look at them say so.
         self.asked_on_the_boot_drive: MagicMock = MagicMock()
@@ -44,7 +47,8 @@ class StartupTest(TestCase):
         kept = patch.dict(server.flask_app.config)
         kept.start()
         self.addCleanup(kept.stop)
-        # Nothing is left running that would tell Home Assistant or others.
+        # Nothing is left running that would tell Home Assistant or others, or
+        # ask the printer during the tests that run after these.
         for running in (
             server.home_assistant,
             server.mqtt,
@@ -53,9 +57,12 @@ class StartupTest(TestCase):
             server.thermometer,
             server.heating,
             server.fan,
+            server.waiting,
+            server.light,
             server.upkeep,
             server.cameras,
             server.timelapse,
+            server.arrival,
         ):
             started = patch.object(running, "start")
             started.start()
@@ -69,6 +76,10 @@ class StartupTest(TestCase):
             where = patch.object(server.config, name, return_value=value)
             where.start()
             self.addCleanup(where.stop)
+
+    def _nothing_is_left_running(self, before: Set[threading.Thread]) -> None:
+        left = [t.name for t in threading.enumerate() if t not in before]
+        self.assertEqual(left, [], "started by a test, and still running")
 
     def test_unfinished_transfers_are_cleared_before_anything_else_runs(self) -> None:
         order: List[str] = []
