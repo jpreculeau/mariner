@@ -23,6 +23,12 @@ Monitor, upload and print over WiFi, from any browser.
 
 </div>
 
+Meepearl gives full network access to resin printers with a ChiTu board. It also
+offers other services, which fit into the course of a print to make life easier.
+
+For printers that are on the network already, it runs the equipment of the printer
+and what stands around it, to make printing easier.
+
 ## Features
 
 - Web interface built for both desktop and mobile.
@@ -37,7 +43,7 @@ Monitor, upload and print over WiFi, from any browser.
   from Apple's Home, or from any program that speaks MQTT. Home was tried with a program
   that does as an iPhone does, not with an iPhone yet.
 - Know when to change the film, the screen or the filter.
-- Save your settings in one file, without any password, and put them back on another card.
+- Save your settings in one file, without your passwords, and put them back on another card.
 - Have each file looked over when it arrives, for what can be found wrong in it.
 - Inspect `.ctb`, `.cbddlp`, `.fdg` and `.photon` files: image preview, print
   time and slicing settings.

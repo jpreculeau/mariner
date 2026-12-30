@@ -56,7 +56,7 @@ session ``ssh`` :
 Remplacez <account> par le nom du compte et <name> par le nom d'hôte.
 
 La page peut aussi sauvegarder ce qui a été réglé depuis elle dans un seul
-fichier, plus petit, sans mot de passe, jeton ni clé : voir
+fichier, plus petit, sans vos mots de passe, jetons et clés : voir
 :ref:`Sauvegarder les réglages et les remettre en place`. Il ne remplace pas la
 copie ci-dessus.
 

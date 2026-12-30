@@ -1,10 +1,15 @@
 Bienvenue dans la documentation de Meepearl
 ===========================================
 
-Meepearl est une interface web pour commander à distance les imprimantes 3D
-MSLA équipées de `contrôleurs ChiTu <https://www.chitusystems.com/>`_.
-Ces contrôleurs équipent les imprimantes 3D de nombreuses marques, comme Elegoo
-et Phrozen : Meepearl convient donc à un grand nombre de modèles.
+Meepearl donne un accès réseau complet aux imprimantes à résine à carte ChiTu. Il
+offre aussi d'autres services, qui s'intègrent dans le déroulement d'une impression
+pour faciliter la vie.
+
+Pour les imprimantes déjà en réseau, il pilote les équipements de l'imprimante et
+ceux qui l'entourent, pour faciliter les impressions.
+
+Les `cartes ChiTu <https://www.chitusystems.com/>`_ équipent les imprimantes de
+nombreuses marques, comme Elegoo et Phrozen.
 
 |Screenshot|
 

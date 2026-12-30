@@ -547,7 +547,7 @@ taille de l'imprimante est connue. Puis Meepearl parcourt le fichier lui-même,
 tant que rien ne s'imprime : il cherche une partie jamais écrite, une couche qui
 ne se tient pas et une couche sans rien entre deux autres. Il lit 16 couches de
 bout en bout, réparties de la première à la dernière, et chaque couche qui ne
-prend presque pas de place. D'un fichier ``.sl1``, chaque partie est vérifiée,
+prend presque pas de place. D'un fichier ``.sl1``, les parties sont vérifiées,
 mais une couche sans rien n'est pas cherchée. D'un fichier ``.cbddlp``, ``.fdg``
 ou ``.photon``, et d'un ``.ctb`` chiffré dont les couches ne peuvent pas être
 lues, seules les parties jamais écrites sont cherchées. Tous les dommages ne sont
@@ -1023,7 +1023,8 @@ Réglages : Sauvegarde des réglages
 
 Dans l'onglet **Ordinateur**. **Sauvegarder les réglages** sauvegarde dans un fichier ce qui a
 été réglé depuis la page, et **Remettre une sauvegarde** le remet en place. Aucun mot de
-passe, jeton ni clé n'y est. Cela se fait depuis le réseau local seulement. Voir
+passe, jeton ni clé n'y est, sauf s'il est écrit dans une adresse, avant un éventuel ``?``.
+Cela se fait depuis le réseau local seulement. Voir
 :ref:`Sauvegarder les réglages et les remettre en place`.
 
 .. _help-settings-diagnostics:
