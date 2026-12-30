@@ -2,9 +2,9 @@
 card, after a mistake.
 
 Each module says what a backup holds of what it keeps (``saved``), and makes of
-that what is to be kept (``restored``), by the rules it has for the page. No
-password, token nor key is ever in the file, which ends up in a folder of
-downloads: those kept here stay where they still go with what is put back, and
+that what is to be kept (``restored``), by the rules it has for the page. What
+is kept as a password, a token or a key is left out of the file, which ends up
+in a folder of downloads: those kept here stay where they still go with what is put back, and
 the others are to be typed again. The password of the page, access keys, the
 one-time code and what telephones know of HomeKit are not touched at all.
 

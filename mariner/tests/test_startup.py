@@ -94,6 +94,12 @@ class StartupTest(TestCase):
             recorder.start = lambda: None  # type: ignore[attr-defined]
             return recorder
 
+        # Beside the others below: Python nests no more than twenty.
+        for name, running in (("waiting", server.waiting), ("arrival", server.arrival)):
+            started = patch.object(running, "start", side_effect=record(name))
+            started.start()
+            self.addCleanup(started.stop)
+
         with patch.object(
             server.logging, "basicConfig", side_effect=record("logging")
         ), patch.object(server.logging.getLogger(), "handlers", []), patch.object(
@@ -158,10 +164,12 @@ class StartupTest(TestCase):
                 "thermometer",
                 "heating",
                 "fan",
+                "waiting",
                 "light",
                 "upkeep",
                 "cameras",
                 "timelapse",
+                "arrival",
                 "serve",
             ],
         )
