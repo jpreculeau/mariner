@@ -298,7 +298,7 @@ describe("the backup of the settings", () => {
     [
       400,
       "backup_not_valid",
-      /n'a été changé : ce fichier ne peut pas être repris/,
+      /n'a été changé : ce fichier ne peut pas être remis/,
     ],
     [400, "backup_too_new", /Mettez d'abord celui-ci à jour/],
     [409, "restore_not_now", /sont remis quand rien ne s'imprime/],

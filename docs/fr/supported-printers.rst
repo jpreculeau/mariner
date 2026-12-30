@@ -32,8 +32,8 @@ Imprimantes jointes par le réseau
 
 Meepearl peut aussi parler à une imprimante qui a sa propre connexion au réseau, sans câble
 entre les deux. **Cette liaison n'a encore été essayée sur aucune vraie imprimante** : les
-échanges suivent le protocole publié et sont vérifiés contre une imprimante simulée. Restez à côté
-de la vôtre pour la première impression, et dites-nous ce qu'il en a été.
+échanges suivent le protocole publié et sont vérifiés avec une imprimante simulée. Restez à côté
+de la vôtre pour la première impression, et dites-nous comment cela s'est passé.
 
 .. list-table::
    :header-rows: 1
@@ -71,7 +71,7 @@ configuration <configuration>`. Ensuite :
 
 D'autres sont **seulement suivies** : ce qu'on sait de la façon de leur parler suffit pour dire ce
 qu'elles font, pas pour être sûr de l'effet d'une commande. La page montre l'impression en cours,
-sans bouton pour la lancer, la suspendre ou l'arrêter, ni pour envoyer un fichier.
+sans bouton pour la lancer, la mettre en pause ou l'arrêter, ni pour envoyer un fichier.
 
 .. list-table::
    :header-rows: 1

@@ -34,6 +34,8 @@ Meepearl part de là et prend sa propre direction : il ajoute des services à c
 impression, pour que vous ayez moins à faire. Il peut aussi joindre sans câble une imprimante
 déjà en réseau, et piloter les équipements qui l'entourent.
 
+
+
 ## Fonctionnalités
 
 ### Ce qui vient de Mariner
@@ -55,7 +57,7 @@ déjà en réseau, et piloter les équipements qui l'entourent.
   l'impression.
 - Impression finie à l'heure que vous choisissez, et heure de fin corrigée d'après la durée
   réelle de vos impressions passées.
-- Une page d'historique, d'où relancer une impression, tenue même sans trancheur connecté.
+- Une page d'historique, tenue même sans trancheur connecté, d'où relancer une impression.
 - Caméra pour voir l'imprimante, et timelapse de chaque impression.
 - Chauffage, ventilation, lumière et messages par Home Assistant. Suivi depuis Maison d'Apple,
   ou depuis tout programme qui parle MQTT.
@@ -65,9 +67,9 @@ déjà en réseau, et piloter les équipements qui l'entourent.
 - La page en français, un mot de passe pour l'ouvrir, et la sauvegarde des réglages dans
   un fichier.
 
-Plusieurs de ces fonctions n'ont été essayées qu'avec des appareils simulés. La fin
+Plusieurs de ces fonctions n'ont été essayées qu'avec des appareils simulés : la fin
 d'[Imprimer pas à pas](https://jpreculeau.github.io/meepearl/fr/how-to.html) en donne la
-liste : restez près de l'imprimante la première fois que vous vous en servez.
+liste. Restez près de l'imprimante la première fois que vous vous en servez.
 
 Vous n'avez jamais imprimé en résine ?
 [Imprimer pas à pas](https://jpreculeau.github.io/meepearl/fr/how-to.html) vous mène du
@@ -91,10 +93,9 @@ donne les modèles.
 ## Appel à l'aide : essayez-le sur votre imprimante
 
 Ce que Meepearl ajoute à Mariner est fait par une seule personne, qui n'a qu'une imprimante :
-une Elegoo Saturn S. Le reste en est écrit d'après des protocoles publiés et vérifié avec des
-imprimantes simulées. **Si vous avez l'un des appareils de ce tableau, une demi-heure de votre
-temps en apprendra plus que ces simulations.**
-Il n'est pas nécessaire de savoir programmer.
+une Elegoo Saturn S. Le reste est écrit d'après des protocoles publiés et vérifié avec des
+imprimantes simulées. **Si vous avez l'un des appareils de ce tableau, un essai chez vous en
+apprendra plus que ces simulations.** Il n'est pas nécessaire de savoir programmer.
 
 | Ce que vous avez | Ce qu'on ne sait pas encore |
 | --- | --- |
@@ -107,7 +108,7 @@ Il n'est pas nécessaire de savoir programmer.
 | Un **robot** qui ouvre le capot ou retire le plateau | Si Meepearl peut le lui demander et l'attendre : [comment faire](https://jpreculeau.github.io/meepearl/fr/robots.html) |
 | N'importe quelle imprimante à résine | Ce que contient sa cuve et les chiffres de son écran, pour [son profil](https://jpreculeau.github.io/meepearl/fr/supported-printers.html) |
 
-Une imprimante jointe par le réseau ne demande ni Raspberry Pi ni branchement : un ordinateur
+Une imprimante jointe par le réseau ne demande ni Raspberry Pi ni câblage : un ordinateur
 du même réseau suffit, avec [Docker](https://docs.docker.com/get-started/get-docker/).
 
 ```shell
@@ -143,11 +144,17 @@ ici ? Dites-le aussi, avec un lien vers ce que son fabricant publie à ce sujet
 Meepearl tourne sur un Raspberry Pi (ou un ordinateur monocarte semblable) relié à
 l'imprimante. Le [guide](https://jpreculeau.github.io/meepearl/fr/requirements.html)
 vous conduit de ce qu'il faut acheter jusqu'à la première
-impression : le Raspberry Pi et les câbles, le branchement, la carte microSD, le
+impression : le Raspberry Pi et les câbles, le câblage, la carte microSD, le
 paquet, le disque USB et le port série, puis la première visite.
 
+Difficulté : intermédiaire. Il faut ouvrir l'imprimante, brancher trois fils sur sa carte
+contrôleur (parfois après y avoir soudé des broches), écrire une carte microSD, ouvrir une
+session ssh et lancer un script. Le câblage est la partie délicate. Une imprimante déjà en
+réseau n'a rien à ouvrir ni à câbler.
+
 Aucune version de Meepearl n'est encore publiée. D'ici la première, prenez le `.deb`
-d'une exécution, ou fabriquez l'image Docker depuis les sources : la page
+que fabrique une exécution du workflow sur GitHub, ou fabriquez l'image Docker depuis les
+sources : la page
 [Installer Meepearl](https://jpreculeau.github.io/meepearl/fr/install.html) dit comment.
 
 Quand il y en aura une, téléchargez le paquet de votre système sur la
@@ -262,7 +269,8 @@ La documentation est publiée sur [GitHub
 Pages](https://jpreculeau.github.io/meepearl/fr/) et couvre le matériel,
 l'installation, le dépannage et la contribution.
 
-[Cet article de blog](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) de Luiz Ribeiro, qui a lancé Mariner, explique en anglais l'installation de bout en bout, avec des
+[Cet article de blog](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) de Luiz
+Ribeiro, qui a lancé Mariner, explique en anglais l'installation de bout en bout, avec des
 photos des modifications faites à une Elegoo Mars Pro.
 
 ## Remerciements et licence

@@ -60,7 +60,7 @@ Choose it in the page's settings (see :doc:`screens`) or in :doc:`the configurat
 <configuration>`. Then:
 
 - the printer prints from its own memory. Meepearl sends it the file first, which takes from
-  seconds to minutes; the home page shows how far it is, and it can be given up. The print
+  seconds to minutes; the home page shows how far it is, and the upload can be given up. The print
   starts once the whole file is there, if the printer still says that it is at rest;
 - the layer under way is the one the printer tells;
 - the printer must be on the local network: another address is not spoken to. Give it a fixed

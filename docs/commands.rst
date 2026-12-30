@@ -1,15 +1,14 @@
 Command reference
 =================
 
-Meepearl comes with two programs you type at a terminal. ``mariner`` is the
-program itself: with nothing after it, it starts Meepearl, and with a word after
-it, it sets or clears the password, the one-time code or the access keys, or
-looks at what is left to do to be reached from the Internet.
-``mariner3d-setup-pi`` is the set-up script that comes with the package: it
-prepares the board, asks for the password, starts Meepearl, and on request gets a
-certificate or puts a firewall on. This page lists every command and every
-option of both, says what each one does, and points to the page that explains
-the subject.
+Meepearl comes with two command-line programs. ``mariner`` is the program
+itself: alone, it starts Meepearl; followed by a word, it sets or clears the
+password, the one-time code or the access keys, or looks at what is left to do
+to be reached from the Internet. ``mariner3d-setup-pi`` is the set-up script
+that comes with the package: it prepares the board, asks for the password,
+starts Meepearl, and on request gets a certificate or puts a firewall on. This
+page lists every command and option of both, and points to the page that
+explains each subject.
 
 The ``mariner`` command
 -----------------------
@@ -44,8 +43,8 @@ The commands
      - Sets up the one-time code that is asked, besides the password, when
        signing in from the Internet. See :ref:`The one-time code`.
    * - ``mariner reset-code``
-     - Does away with the one-time code. Until another is set up, nobody signs
-       in from the Internet.
+     - Removes the one-time code. Until another is set up, nobody signs in
+       from the Internet.
    * - ``mariner reset-passkeys``
      - Removes every access key, and the setting that accepts only access keys
        from the Internet. See :ref:`Access keys`.
@@ -57,7 +56,7 @@ Who runs them
 ~~~~~~~~~~~~~
 
 The commands about the password, the one-time code and the access keys are for
-whoever has the computer in hand. Run with ``sudo``, or under the ``mariner``
+whoever has access to the computer itself. Run with ``sudo``, or under the ``mariner``
 account, they act on the folder the service keeps its records in
 (``/var/lib/mariner`` unless the settings name another: see
 :doc:`configuration`), whichever account typed them. Run by another account,
@@ -167,7 +166,7 @@ left as it is. See :ref:`Automated setup` for how it fits in the installation.
 Without ``--only``, it does the USB drive and the serial port, then asks for
 Meepearl's password (at least 14 characters, typed twice, not shown) and starts
 Meepearl. That needs a terminal: when the command is given to ``ssh``, add
-``-t``. The certificate and the firewall are never done unless asked for with
+``-t``. The certificate and the firewall are done only when asked for with
 ``--only``.
 
 The options
@@ -302,12 +301,12 @@ Exit statuses of the script
 
 Status 0 when the work is done, and for ``--help``. Status 1 when a line is
 refused, when the script is not run as root, or when a part cannot be
-finished, with the reason said. When a command that the script runs fails, such
+finished: the script gives the reason. When a command that the script runs fails, such
 as ``apt-get``, the status can be the one of that command. Status 130 when it is
 interrupted while the certificate is being made. ``--check`` ends with the status of
 ``mariner check-internet``: 0 when nothing is left to do, 1 when something is.
 
-For the same subjects in the context of the whole installation, see
-:doc:`setup-script`, :doc:`internet` and :doc:`troubleshooting`; for what the
-page asks of the password, :doc:`password-and-settings`; and for the
-certificate the page uses, :doc:`https`.
+:doc:`setup-script`, :doc:`internet` and :doc:`troubleshooting` put these
+subjects back in the whole installation; what the page asks of the password is
+in :doc:`password-and-settings`, and the certificate the page uses in
+:doc:`https`.

@@ -3,8 +3,8 @@ Caméras
 
 Meepearl peut montrer une image de l'imprimante sur sa page d'accueil, depuis une ou
 plusieurs caméras, pour que vous voyiez où en est une impression sans vous déplacer. Les
-caméras sont facultatives : tant que vous n'en ajoutez pas, rien n'est pris et rien n'est
-demandé à aucun appareil.
+caméras sont facultatives : tant que vous n'en ajoutez pas, Meepearl ne prend aucune image
+et n'interroge aucun appareil.
 
 .. contents:: Sur cette page
    :local:
@@ -21,11 +21,11 @@ demandez `Un timelapse de chaque impression`_, et aucune n'est envoyée ailleurs
 page.
 
 C'est une image de temps en temps, pas une vidéo. La prendre ne retarde jamais
-l'impression, ni la page : c'est fait à part, une caméra après l'autre, en passant après
-tout le reste sur l'ordinateur.
+l'impression, ni la page : c'est fait à part, une caméra après l'autre, avec la priorité
+la plus basse.
 
-Une caméra qui ne donne pas d'image dit pourquoi à la place, et elle est essayée de
-nouveau au tour suivant.
+Quand une caméra ne donne pas d'image, la raison s'affiche à sa place, et Meepearl
+réessaie au tour suivant.
 
 Quand l'imprimante cesse de répondre pendant une impression, la page d'accueil dit
 aussi ce que montrent les images, quelques minutes après son ouverture :
@@ -39,13 +39,13 @@ aussi ce que montrent les images, quelques minutes après son ouverture :
   sombre, la lumière change trop, ou les images sont trop peu nombreuses ou toujours
   les mêmes.
 
-C'est un indice, tiré de ce qui change d'une image à l'autre ; allez quand même voir
-l'imprimante. Si la caméra écrit l'heure dans ses images, désactivez-le dans ses
-réglages : de grands chiffres peuvent passer pour un mouvement. Rien n'est lancé, mis en pause ni arrêté pour autant. Les images sont
-comparées dans votre navigateur, tant que la page est ouverte. Cela n'a pas encore été
-essayé sur une vraie impression.
+Ce n'est qu'un indice, tiré de ce qui change d'une image à l'autre : allez quand même voir
+l'imprimante, et rien n'est lancé, mis en pause ni arrêté pour autant. Si la caméra
+incruste l'heure dans ses images, désactivez cette option dans ses réglages : de grands
+chiffres peuvent passer pour un mouvement. Les images sont comparées dans votre navigateur,
+tant que la page est ouverte. Cela n'a pas encore été essayé sur une vraie impression.
 
-Dirigez-la vers l'imprimante seule. Dans l'Union européenne, une caméra qui montre
+Dirigez la caméra vers l'imprimante seule. Dans l'Union européenne, une caméra qui montre
 aussi d'autres personnes que celles de votre foyer, dans un atelier partagé ou dans la
 rue, relève des règles sur les données personnelles : dites-leur qu'elle est là, et ne
 gardez pas d'images d'elles.
@@ -54,11 +54,11 @@ Une caméra sur le connecteur à nappe
 ------------------------------------
 
 C'est un module caméra branché sur le connecteur caméra du Raspberry Pi. Un Raspberry Pi
-Zero a un petit connecteur de 22 contacts : il lui faut un câble vendu pour lui, pas celui
-qui accompagne la plupart des modules.
+Zero a un connecteur plus petit, à 22 contacts : il lui faut le câble vendu pour lui, pas
+celui qui accompagne la plupart des modules.
 
-#. Éteignez l'ordinateur et débranchez son alimentation, puis branchez la nappe aux deux
-   bouts. Rallumez-le.
+#. Éteignez le Raspberry Pi et débranchez son alimentation, puis branchez la nappe aux deux
+   bouts et rallumez-le.
 #. Installez l'outil caméra de Raspberry Pi OS, s'il n'y est pas :
 
    .. code-block:: console
@@ -82,15 +82,15 @@ main, ajoutez ce compte au groupe ``video`` et redémarrez Meepearl.
 Une caméra sur le réseau
 ------------------------
 
-C'est tout appareil ou programme qui donne une image seule, en JPEG, à une adresse :
-beaucoup de caméras réseau le font, comme des programmes tels que motion ou mjpg-streamer.
-Dans **Réglages**, **Équipements**, **Caméras**, choisissez le réseau, donnez à la caméra un nom et cette
+Tout appareil ou programme qui sert une seule image JPEG à une adresse convient : beaucoup
+de caméras réseau, et des programmes tels que motion ou mjpg-streamer. Dans **Réglages**,
+**Équipements**, **Caméras**, choisissez le réseau, puis donnez à la caméra un nom et cette
 adresse, par exemple ``http://camera.local/picture.jpg``. Ouvrez d'abord l'adresse dans un
 navigateur : elle doit montrer une seule image fixe, pas une page ni une vidéo.
 
-- L'image fait 4 Mo au plus, et arrive en moins de 15 secondes.
+- L'image doit faire 4 Mo au plus, et arriver en moins de 15 secondes.
 - Une adresse hors de votre réseau local doit commencer par ``https://``.
-- Une adresse qui renvoie vers une autre n'est pas suivie : donnez la dernière.
+- Les redirections ne sont pas suivies : donnez l'adresse finale.
 - Un nom et un mot de passe avant l'hôte (``http://name:password@...``) ne sont pas
   acceptés. Un mot de passe après ``?`` l'est : Meepearl le garde alors pour son seul
   compte, ne le montre plus et ne l'écrit pas dans son journal.
@@ -101,25 +101,25 @@ Un timelapse de chaque impression
 L'une des caméras peut prendre les images d'un timelapse : une courte vidéo où l'on voit
 l'impression grandir. Il est coupé tant que vous ne choisissez pas la caméra. Dans
 **Réglages**, **Équipements**, **Caméras**, sous **Timelapse des impressions**, choisissez la **Caméra du
-timelapse** et la **Durée de la vidéo, en secondes** (15 au départ), puis enregistrez. Les
+timelapse** et la **Durée de la vidéo, en secondes** (15 par défaut), puis enregistrez. Les
 vidéos sont faites par un programme à installer une fois :
 
 .. code-block:: console
 
    $ sudo apt install ffmpeg
 
-Ensuite, il n'y a rien à faire. Pendant chaque impression, une image est prise de temps en
-temps, selon le nombre de couches et la durée voulue, plateau en haut de sa course, pour
-que la pièce soit visible et reste à sa place. L'impression n'est ni mise en pause ni
+Ensuite, il n'y a rien à faire. Pendant chaque impression, une image est prise toutes les
+quelques couches, autant qu'en demande la durée choisie, plateau en haut de sa course, pour
+que la pièce soit visible et reste au même endroit. L'impression n'est ni mise en pause ni
 ralentie. Si l'imprimante ne dit pas à quelle hauteur est son plateau, les images sont
-prises quand même, plateau où qu'il soit. Une impression dont Meepearl ne peut pas lire
-le fichier en a une toutes les 30 secondes, quelle que soit la durée voulue.
+prises quand même, où que soit le plateau. Si Meepearl ne peut pas lire le fichier d'une
+impression, une image est prise toutes les 30 secondes, quelle que soit la durée choisie.
 
 Une fois l'impression finie, et si aucune autre n'est en cours, la vidéo est faite. Cela
 prend quelques minutes sur un petit Raspberry Pi. La vidéo est vérifiée, puis les images
 sont supprimées. **Voir la vidéo** la montre, dans l'historique et sur la page d'accueil
 avec la dernière impression, et **Garder la vidéo** l'enregistre sur votre appareil. Une
-impression interrompue a sa vidéo aussi, à partir de dix images.
+impression arrêtée a sa vidéo aussi, si elle compte au moins dix images.
 
 - **Place.** Les images d'une impression prennent environ 100 Mo sur le disque pour une
   vidéo de 15 secondes, et quatre fois plus pour une de 60, jusqu'à ce qu'elle soit
@@ -139,12 +139,12 @@ impression interrompue a sa vidéo aussi, à partir de dix images.
 Qui peut les voir et les changer
 --------------------------------
 
-Les images et les vidéos sont montrées à toute personne connectée, depuis Internet aussi si vous y avez
-ouvert Meepearl. Pensez à ce que la caméra voit d'autre.
+Toute personne connectée voit les images et les vidéos, depuis Internet aussi si vous y
+avez ouvert Meepearl. Pensez à ce que la caméra voit d'autre.
 
-Les caméras s'ajoutent et se retirent, et le timelapse se règle, depuis le réseau local seulement, une fois connecté,
-car Meepearl interroge ensuite les adresses qu'on lui a données. Il y en a quatre au plus.
-Pour en changer une, retirez-la et ajoutez-la de nouveau.
+Seule une personne connectée, sur le réseau local, peut ajouter ou retirer une caméra et
+régler le timelapse, car Meepearl interroge ensuite les adresses qu'on lui a données.
+Quatre caméras au plus. Pour en changer une, retirez-la et ajoutez-la de nouveau.
 
 .. _help-no-picture:
 
@@ -158,8 +158,8 @@ Quand il n'y a pas d'image
    * - Ce que dit la page
      - Ce qu'il faut faire
    * - Le Raspberry Pi ne voit aucune caméra.
-     - Vérifiez les deux bouts de la nappe, l'ordinateur éteint et débranché, et le sens des
-       contacts. ``rpicam-still --list-cameras`` doit montrer la caméra.
+     - Vérifiez les deux bouts de la nappe, le Raspberry Pi éteint et débranché, et le sens
+       des contacts. ``rpicam-still --list-cameras`` doit montrer la caméra.
    * - L'outil de la caméra manque.
      - Installez ``rpicam-apps-lite``, comme ci-dessus.
    * - La caméra est injoignable.
@@ -172,8 +172,8 @@ Quand il n'y a pas d'image
      - Donnez une adresse qui n'en demande pas, ou qui le contient après ``?`` si la caméra
        l'accepte là.
    * - La caméra n'a pas fini de répondre à temps.
-     - Elle est peut-être occupée ou loin du Wi-Fi : elle est essayée de nouveau toute
-       seule. Si cela dure, choisissez une image plus petite dans la caméra.
+     - Elle est peut-être occupée ou loin du Wi-Fi : Meepearl réessaie tout seul. Si cela
+       dure, choisissez une image plus petite dans les réglages de la caméra.
    * - La caméra a donné une erreur.
      - Vérifiez l'adresse. Pour une caméra sur la nappe, vérifiez qu'aucun autre programme
        ne l'utilise.

@@ -249,7 +249,7 @@ describe("the file received last", () => {
           name: "Finish at a time I choose",
         }),
       );
-      const field = within(dialog).getByLabelText("Over around");
+      const field = within(dialog).getByLabelText("Finished around");
       if (time !== undefined)
         fireEvent.change(field, { target: { value: time } });
       return field;

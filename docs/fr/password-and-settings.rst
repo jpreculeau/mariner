@@ -32,16 +32,12 @@ terminal du Raspberry Pi qui fait tourner Meepearl, avant même d'ouvrir la page
    The password was set (in /var/lib/mariner).
    Every browser that was signed in has to sign in again.
 
-Le terminal répond en anglais : il demande le nouveau mot de passe (« New
-password for Meepearl: »), puis une seconde fois (« Again: »), et confirme que le
-mot de passe est choisi (« The password was set »). Chaque navigateur qui était
-connecté doit se connecter de nouveau (« Every browser that was signed in has to
-sign in again. »).
+Le terminal répond en anglais : il demande le mot de passe deux fois, confirme qu'il est
+choisi et rappelle que chaque navigateur connecté doit se connecter de nouveau.
 
 La même commande remplace un mot de passe à tout moment, et déconnecte tous les
 navigateurs. Elle écrit le mot de passe dans le dossier que Meepearl lit, et dit
-lequel. Là où Meepearl n'est pas installé comme service (un programme que le
-système démarre tout seul) mais lancé à la main sous votre propre compte,
+lequel. Là où Meepearl n'est pas installé comme service mais lancé à la main sous votre propre compte,
 lancez-la avec ce compte (``mariner set-password``, sans ``sudo``), pour qu'elle
 agisse sur le dossier que ce compte utilise. S'il n'y a pas encore de dossier où
 écrire et que Meepearl est installé comme service, la commande dit « There is no
@@ -55,16 +51,6 @@ run this command as that account. » (il n'y a pas encore de /var/lib/mariner 
 démarrez d'abord Meepearl une fois, puis relancez cette commande avec sudo. Si
 Meepearl tourne à la main sous un de vos comptes, lancez cette commande avec ce
 compte).
-
-Là où le paquet est installé, les commandes agissent pour le service : lancées
-en tant que root (l'administrateur, ce que donne sudo) ou avec le compte
-``mariner``, elles lisent ``/etc/mariner/config.toml`` et aucun autre
-``config.toml`` (ni un dans le dossier d'où vous les lancez, ni un dans le
-dossier personnel de root), et n'utilisent pas de dossier de secours. Sans ce
-compte, ou quand c'est un compte avec lequel quelqu'un se connecte (numéroté
-1000 ou plus), Meepearl est lancé à la main : les commandes, même avec root,
-lisent le premier trouvé de ``./config.toml``, ``~/.mariner/config.toml`` et
-``/etc/mariner/config.toml``, comme le fait Meepearl.
 
 Si un ancien mot de passe est resté dans le dossier de secours d'un Meepearl
 lancé à la main (``~/.mariner/state``, voir `Où cela est gardé`_), la commande le
@@ -88,15 +74,10 @@ ordre, et rien n'est changé :
    then run this command again.
    Nothing was changed.
 
-Ce message dit que le dossier appartient à un autre compte que celui sous lequel
-Meepearl tourne, que Meepearl ne l'utilise donc pas et que sa page reste fermée ;
-puis il donne les deux commandes qui y remédient, demande de relancer la commande
-et précise que rien n'a été changé.
-
 La commande nomme le compte sous lequel Meepearl tourne : ``mariner`` là où ce
 compte existe (le service), sinon votre propre compte.
 
-Si ce dossier est atteint par un lien (un raccourci vers un autre dossier), la
+Si ce dossier est atteint par un lien, la
 commande le dit, vous demande de nommer le dossier lui-même sous ``[state]``
 dans ``config.toml``, et ne change rien. Si le dossier de secours
 (``~/.mariner/state``) est un lien ou appartient à un autre compte, il est
@@ -157,7 +138,7 @@ doivent être justes, à une demi-minute près environ. Un Raspberry Pi qui acc�
 à Internet règle son horloge tout seul ; un autre qui vient de démarrer sans
 Internet peut refuser des codes justes tant qu'il ne l'a pas fait.
 
-Un téléphone perdu n'enferme personne dehors quand on est chez soi :
+Un téléphone perdu ne vous bloque pas chez vous :
 connectez-vous depuis le réseau local, ou utilisez le terminal, et configurez le
 code sur le nouveau téléphone.
 
@@ -202,7 +183,7 @@ Ce qu'il faut pour une clé d'accès
   peut souvent se servir d'un téléphone : le navigateur le propose, et le
   téléphone est alors l'appareil qui garde la clé.
 
-**Réglages**, **Accès**, **Clés d'accès** dit ce qui manque, et ce qui le règle. Sans nom, la
+**Réglages**, **Accès**, **Clés d'accès** dit ce qui manque, et comment y remédier. Sans nom, la
 page écrit la commande qui met en place le nom et son certificat ensemble : tapez
 le nom dans **Nom pour Meepearl**, appuyez sur **Copier la commande**, et tapez-la
 sur l'ordinateur qui fait tourner Meepearl (voir
@@ -224,8 +205,7 @@ créées pour un seul nom.
 Certaines box ne répondent pas à un ordinateur de la maison qui appelle, depuis
 l'intérieur, le nom public de la maison. Si la page ne s'ouvre pas au nom public
 depuis chez vous, ajoutez plutôt la clé depuis l'extérieur de la maison (un
-téléphone en données mobiles, par exemple) : voir « Ajouter une clé d'accès »
-plus bas.
+téléphone en données mobiles, par exemple).
 
 Ajouter une clé d'accès
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -271,7 +251,7 @@ clé, la liste dit « Aucune clé d'accès pour le moment. »
 
 Un téléphone qu'on remplace n'emporte pas toujours ses clés : certains les
 copient sur le nouveau téléphone par le compte du téléphone, d'autres non. Si le
-nouveau n'en a aucune pour Meepearl, ajoutez-en une depuis lui, puis supprimez la
+nouveau n'en a aucune pour Meepearl, ajoutez-en une depuis ce téléphone, puis supprimez la
 clé de l'ancien.
 
 Se connecter avec une clé d'accès
@@ -308,11 +288,11 @@ côté de la clé, tapez le mot de passe et appuyez sur
 Clés d'accès seules depuis Internet
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Dans la même partie des réglages, la case **Clés d'accès seules depuis Internet** est pour
-qui ne veut aucun mot de passe depuis l'extérieur. Quand elle est cochée :
+Dans la même partie des réglages, la case **Clés d'accès seules depuis Internet** s'adresse à
+qui ne veut accepter aucun mot de passe depuis l'extérieur. Quand elle est cochée :
 
 - depuis Internet, le mot de passe et le code à usage unique sont refusés,
-  quiconque les tape : seules les clés d'accès sont acceptées ;
+  quelle que soit la personne qui les tape : seules les clés d'accès sont acceptées ;
 - sur le réseau local, le mot de passe fonctionne toujours.
 
 Avant de l'activer, ayez une clé sur deux appareils (un téléphone et un
@@ -343,8 +323,8 @@ autres choses à savoir :
   « C'est la dernière clé d'accès, et depuis Internet seules les clés d'accès permettent de se connecter. Désactivez d'abord cette option, ou ajoutez une autre clé. » ;
 - quiconque ouvre la page de Meepearl apprend si des clés d'accès sont utilisées
   et, vue d'Internet, si seules les clés d'accès sont acceptées : l'écran de
-  connexion dit alors « Depuis Internet, Meepearl n'accepte que la connexion par clé d'accès. » Quelles clés existent n'est jamais
-  dit.
+  connexion dit alors « Depuis Internet, Meepearl n'accepte que la connexion par clé d'accès. » La liste des clés n'est jamais
+  révélée.
 
 Téléphone perdu
 ~~~~~~~~~~~~~~~
@@ -368,7 +348,7 @@ réglage est activé. Procédez donc dans cet ordre :
 4. réactivez le réglage, chez vous, ou depuis une page connectée avec la
    nouvelle clé.
 
-Un téléphone perdu n'exige rien de plus : le mot de passe fonctionne toujours
+Rien de plus n'est nécessaire : le mot de passe fonctionne toujours
 chez vous.
 
 Si le téléphone perdu était connecté depuis Internet avec le mot de passe et le
@@ -401,28 +381,29 @@ cette connexion, connectez-vous d'abord une fois depuis le réseau local. Les
 navigateurs déconnectés quand le réglage a été activé le restent. Les appareils
 gardent leur propre copie de chaque clé : effacez-la sur chacun.
 
-Elle supprime le fichier de clés (même illisible), celui mis de côté sous le nom
-``access-keys.unreadable`` s'il y en a un, et le réglage « Clés d'accès seules depuis Internet ».
-Copiez d'abord ces fichiers si vous voulez les garder : rien ne les ramène.
-Ensuite, aucune clé ne permet de se connecter. Si le réglage était activé, le mot
+La commande supprime le fichier de clés (même illisible), celui mis de côté sous le nom
+``access-keys.unreadable`` s'il y en a un, et le réglage « Clés d'accès seules depuis
+Internet », dans tous les dossiers où Meepearl peut les garder. Copiez d'abord ces fichiers
+si vous voulez les garder : rien ne les ramène. Ensuite, aucune clé ne permet de se
+connecter. Le mot de passe, le code à usage unique et le réseau local restent comme ils sont.
+
+Si le réglage était activé, le mot
 de passe et le code à usage unique sont de nouveau acceptés depuis Internet,
 comme avant qu'une clé existe, à condition qu'un code à usage unique soit
 configuré : s'il n'y en a pas, la commande le dit et donne la commande pour en
 configurer un (``sudo mariner set-code``). Elle ne dit rien de tel quand le
-réglage n'était pas activé, puisque rien n'a changé pour le mot de passe. Elle
-laisse le mot de passe, le code à usage unique et le réseau local comme ils sont.
-Elle ne termine aucune session d'elle-même : les navigateurs restent connectés
+réglage n'était pas activé, puisque rien n'a changé pour le mot de passe.
+
+La commande ne termine aucune session d'elle-même : les navigateurs restent connectés
 chez vous, mais un navigateur qui s'était connecté depuis Internet avec une clé
-n'obtient plus de réponse de là, puisque la clé n'existe plus. Les navigateurs
-que le réglage avait déconnectés le restent. Elle fonctionne que Meepearl tourne
+n'obtient plus de réponse de là, puisque la clé n'existe plus.
+
+Elle fonctionne que Meepearl tourne
 ou non, et le dit quand il n'y avait rien à supprimer. Si elle ne peut pas tout
 supprimer, elle le dit, ainsi que ce qui reste là où une partie a été supprimée
 (les clés peuvent déjà avoir disparu, avec le réglage encore activé : personne ne
 se connecte alors depuis Internet tant qu'il n'est pas supprimé ; relancez la
-commande avec ``sudo``). Les appareils gardent leur propre copie de chaque clé, à
-effacer dans les réglages du téléphone, de l'ordinateur ou de son gestionnaire de
-mots de passe : elle n'ouvre rien en attendant. La commande efface les clés dans
-tous les dossiers où Meepearl peut les garder, nomme chaque dossier, puis dit
+commande avec ``sudo``). Elle nomme chaque dossier où elle a effacé des clés, puis dit
 « Meepearl reads … ». Quand elle a supprimé des clés du dossier que Meepearl lit,
 une ligne est notée dans les :ref:`connexions récentes <Connexions récentes>` de
 la page.
@@ -452,7 +433,7 @@ Les clés d'accès dans le journal des connexions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Réglages**, **Accès**, **Connexions récentes** (voir plus bas) dit ce qui arrive aux clés,
-dans ces mots :
+en ces termes :
 
 - « Connexion avec une clé d'accès »
 - « Clé d'accès ajoutée » et « Clé d'accès supprimée »
@@ -524,8 +505,8 @@ le fichier et le réglage d'un coup (voir `Téléphone perdu`_).
 Connexions récentes
 -------------------
 
-**Réglages**, **Accès**, **Connexions récentes** liste les dernières choses arrivées à
-l'entrée (jusqu'à cinquante mots de passe erronés, clés d'accès refusées et
+**Réglages**, **Accès**, **Connexions récentes** liste les derniers événements de
+connexion (jusqu'à cinquante mots de passe erronés, clés d'accès refusées et
 fermetures, et jusqu'à cinquante de tout le reste) : connexions, mots de passe
 erronés, un bon mot de passe envoyé avec un mauvais code, le mot de passe ou le
 code à usage unique changé, la connexion fermée depuis Internet, et ce qui
@@ -548,8 +529,8 @@ ou utilisé une seconde fois : un code ne sert qu'une fois, et le suivant arriv
 dans la demi-minute), cela veut dire que quelqu'un d'autre connaît le mot de
 passe. Ce qui a été tapé n'est jamais gardé.
 
-Quelques mots de passe erronés depuis Internet sont le lot de tout ce qui est
-joignable de là. Beaucoup, ou un seul depuis le réseau local qui n'est pas le
+Tout ce qui est joignable depuis Internet reçoit quelques mots de passe erronés.
+Beaucoup, ou un seul depuis le réseau local qui n'est pas le
 vôtre, méritent un coup d'œil : voir :doc:`internet`.
 
 Se connecter et se déconnecter
@@ -566,9 +547,9 @@ jour été connecté.
 Après trois tentatives échouées, la suivante doit attendre : une seconde, puis
 deux, quatre, et ainsi de suite jusqu'à trente. Un mot de passe erroné compte,
 et une clé d'accès refusée aussi. Le compteur repart de zéro à la première
-tentative réussie. Le compteur est tenu pour chaque ordinateur (par son
+tentative réussie. Il est tenu pour chaque ordinateur (par son
 adresse), pour que les mots de passe erronés d'un autre ne vous fassent pas
-attendre. Seuls quelques ordinateurs ont à la fois un compteur à eux ; au-delà,
+attendre. Seuls quelques ordinateurs ont un compteur à eux en même temps ; au-delà,
 les autres en partagent un. Là où Meepearl est réglé pour écouter en IPv6, les
 ordinateurs d'un même réseau partagent un compteur : un ordinateur peut se
 donner autant d'adresses IPv6 qu'il veut.
@@ -616,7 +597,8 @@ Un mot de passe perdu
 ---------------------
 
 Il ne peut pas être relu : on l'efface, et un nouveau est choisi à la visite
-suivante. Pour l'effacer, il faut avoir le Raspberry Pi sous la main, et le faire de l'une de ces deux façons.
+suivante. Pour l'effacer, il faut avoir accès au Raspberry Pi lui-même, de l'une de ces
+deux façons.
 
 Depuis un terminal du Raspberry Pi qui fait tourner Meepearl (par SSH, par
 exemple) :
@@ -646,8 +628,7 @@ exemple) :
   `Quand une commande laisse un dossier intact`_.
 
 La commande efface le mot de passe dans tous les dossiers où Meepearl peut le
-garder (voir `Où cela est gardé`_), dit où il a été effacé, puis quel dossier
-Meepearl lit. Quand le dossier que Meepearl lit appartient à un autre compte, est
+garder (voir `Où cela est gardé`_). Quand le dossier que Meepearl lit appartient à un autre compte, est
 atteint par un lien, ou n'est pas un dossier du tout, la page reste fermée : la
 commande le dit et affiche comment y remédier, au lieu de « Until a new one is
 chosen… », puisque personne ne peut choisir de mot de passe là. Elle fait de même
@@ -749,11 +730,11 @@ terminal :
        par le réseau`. Montrée et modifiable sur le réseau local seulement.
    * - Faire une pause pour vérifier l'accroche au plateau
      - Met chaque impression lancée par Meepearl en pause une seule fois, au
-       début, dans ses supports : voir :doc:`screens`. Désactivé au départ.
+       début, dans ses supports : voir :doc:`screens`. Désactivé par défaut.
    * - Remuer la résine avant chaque impression
      - Le plateau remue la résine avant chaque impression lancée depuis la page, sur le
        réseau local, pendant le nombre de minutes que vous choisissez. Seulement sur une
-       imprimante reliée par son câble. Désactivé au départ : voir :ref:`help-stir-first`.
+       imprimante reliée par son câble. Désactivé par défaut : voir :ref:`help-stir-first`.
    * - UVtools
      - Sert les adresses auxquelles UVtools envoie ses fichiers et ses
        commandes. Prend effet au prochain démarrage de Meepearl.
@@ -803,7 +784,7 @@ avec un ``config.toml`` à lui (dans le dossier d'où il est lancé, ou dans
 Un fichier n'est lu que si c'est un fichier ordinaire (pas un lien), qu'il
 appartient à root et qu'aucun autre compte ne peut y écrire ; le dossier doit aussi appartenir à root, et être fermé en écriture aux autres comptes. Les fichiers dont le
 nom ne se termine pas par ``.toml`` ou commence par un point
-(``10-name.toml.dpkg-old``, ``.draft.toml``) sont laissés de côté sans un mot. Un
+(``10-name.toml.dpkg-old``, ``.draft.toml``) sont ignorés sans message. Un
 fichier qui n'est pas lu pour une autre raison n'arrête pas Meepearl, qui démarre
 avec le reste, et la raison est dite dans une ligne comme
 « /etc/mariner/config.d/10-name.toml is not read: it does not belong to root »
@@ -819,8 +800,8 @@ Sauvegarder les réglages et les remettre en place
 
 Ce qui a été réglé depuis la page peut être sauvegardé dans un seul fichier,
 puis remis plus tard : sur une autre carte, ou après une erreur. Les deux se
-font dans **Réglages**, **Ordinateur**, sous **Sauvegarde des réglages**, par qui est
-connecté, depuis le réseau local seulement. **Sauvegarder les réglages** donne un fichier nommé
+font dans **Réglages**, **Ordinateur**, sous **Sauvegarde des réglages**, par la personne
+connectée, depuis le réseau local seulement. **Sauvegarder les réglages** donne un fichier nommé
 comme ``meepearl-2026-12-29.json``. Pour le remettre, appuyez sur
 **Remettre une sauvegarde** et choisissez ce fichier.
 
@@ -848,7 +829,7 @@ Ce qui n'y est jamais
 ~~~~~~~~~~~~~~~~~~~~~
 
 - le mot de passe de la page, les clés d'accès, le code à usage unique et la clé
-  qui signe qui est connecté ;
+  qui signe le cookie de session ;
 - le jeton de Home Assistant, le mot de passe de MQTT, les clés des robots et le
   mot de passe de l'imprimante ;
 - ce qui jumelle un iPhone dans l'application Maison d'Apple : sur une nouvelle
@@ -909,11 +890,17 @@ Où cela est gardé
 
 Dans le *dossier d'état*, ``/var/lib/mariner`` sauf si ``directory`` sous
 ``[state]`` dans ``config.toml`` en nomme un autre. Il appartient au compte sous
-lequel Meepearl tourne et aucun autre compte ne peut le lire. Installé comme
-service, Meepearl et les commandes ``sudo mariner ...`` lisent
-``/etc/mariner/config.toml``, puis les fichiers de ``/etc/mariner/config.d``, et rien
-d'autre ; lancé à la main, le premier trouvé de
-``./config.toml``, ``~/.mariner/config.toml`` et ``/etc/mariner/config.toml``.
+lequel Meepearl tourne et aucun autre compte ne peut le lire.
+
+Installé comme service, Meepearl lit ``/etc/mariner/config.toml``, puis les fichiers de
+``/etc/mariner/config.d``, et rien d'autre. Là où le paquet est installé, les commandes
+``sudo mariner ...`` agissent pour le service : lancées en tant que root ou avec le compte
+``mariner``, elles lisent les mêmes fichiers et aucun autre ``config.toml`` (ni un dans le
+dossier d'où vous les lancez, ni un dans le dossier personnel de root), et n'utilisent pas
+de dossier de secours. Sans ce compte, ou quand c'est un compte avec lequel quelqu'un se
+connecte (numéroté 1000 ou plus), Meepearl est lancé à la main : les commandes, même avec
+root, lisent le premier trouvé de ``./config.toml``, ``~/.mariner/config.toml`` et
+``/etc/mariner/config.toml``, comme le fait Meepearl.
 
 Meepearl n'utilise **qu'un** dossier, le dossier que Meepearl lit : ce dossier
 d'état ou, quand le dossier d'état n'existe pas et ne peut pas être créé (Meepearl
@@ -998,11 +985,11 @@ une nouvelle clé de session (``session.key``) et toute session faite avec
 l'ancienne est refusée. Ce dossier ne contient pas que le mot de passe : configurez
 un nouveau code à usage unique, supprimez les clés d'accès que vous ne reconnaissez
 pas, remplacez le jeton de Home Assistant et les mots de passe du courtier MQTT, des
-caméras et de l'imprimante, retirez l'imprimante de l'application Maison et montrez-l'y de
+caméras et de l'imprimante, retirez l'imprimante de l'application Maison et montrez-la de
 nouveau (**Retirer de Maison**, puis **Montrer dans Maison** : cela fait de nouvelles
 clés), supprimez ``https-certificate.pem`` et ``https-key.pem`` pour que
-d'autres soient faits au prochain démarrage (un certificat à vous se redemande à
-celui qui l'a délivré), et remplacez le mot de passe ou la clé de votre fournisseur
+d'autres soient faits au prochain démarrage (un certificat à vous est à redemander à
+l'autorité qui l'a délivré), et remplacez le mot de passe ou la clé de votre fournisseur
 DNS si le script d'installation en a reçu un : il est gardé ailleurs sur la carte.
 
 Si Meepearl ne peut pas utiliser ce dossier, ou le mot de passe qui s'y trouve
@@ -1014,7 +1001,7 @@ pas s'ouvrir et ne laisse entrer personne, et les interfaces des trancheurs
 restent éteintes, jusqu'à ce que le dossier soit remis en ordre et Meepearl
 redémarré. Le journal système (``journalctl -u mariner3d``) nomme le dossier.
 Une carte ou un support qui passe en lecture seule pendant que Meepearl tourne ne
-ferme pas la page — on peut toujours suivre et arrêter une impression — mais
+ferme pas la page (on peut toujours suivre et arrêter une impression), mais
 plus rien ne peut être gardé : enregistrer un réglage ou changer le mot de passe
 le dit. Par exemple :
 

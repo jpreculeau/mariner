@@ -2,8 +2,8 @@ HTTPS
 =====
 
 Meepearl serves its page over HTTPS: what goes between your browser and
-Meepearl — the password to begin with — cannot be read by whoever shares the
-network. It does so by itself, with nothing to install or set up.
+Meepearl, the password first of all, cannot be read by whoever shares the
+network. There is nothing to install or set up.
 
 Where the page is
 -----------------
@@ -12,10 +12,10 @@ The page is at ``https://<address of the Pi>:5443/``. The address without
 ``https`` (``http://<address of the Pi>:5000/``) still works: it sends the
 browser on to the HTTPS one.
 
-Nothing of the page's own is answered in the clear any more: not its
-addresses (they answer ``403`` with the code ``https_required``), not a
-session. Only slicers are: Lychee, ChiTuBox and UVtools speak nothing else, so they
-go on using the addresses given in :doc:`network-printing`.
+The page itself no longer answers in the clear: its addresses answer ``403``
+with the code ``https_required``, and no session is accepted there. Slicers are
+the exception: Lychee, ChiTuBox and UVtools speak nothing else, so they keep
+using the addresses given in :doc:`network-printing`.
 
 The warning of the browser
 --------------------------
@@ -31,19 +31,18 @@ Access keys cannot be made on a page that makes the browser warn: they need
 a certificate of your own for Meepearl's public name (see *A certificate of
 your own*, below, and :ref:`Access keys`).
 
-What the warning means is that the browser cannot tell *this* printer from
-a computer that would pretend to be it. To have it check, and never warn
-again, give it Meepearl's certificate to trust:
+The warning means that the browser cannot tell *this* printer from a computer
+pretending to be it. To have it check, and never warn again, give it Meepearl's
+certificate to trust:
 
-1. Copy the certificate off the Pi. It holds nothing secret. This command, typed on
-   the Pi, makes the file ``mariner.pem`` there:
+1. Copy the certificate off the Pi. It holds nothing secret. On the Pi, make the
+   file ``mariner.pem``:
 
    .. code-block:: console
 
       $ sudo cat /var/lib/mariner/https-certificate.pem > mariner.pem
 
-   Then copy that file to your computer, with this command typed in a terminal on
-   your computer:
+   Then, on your computer, fetch it:
 
    .. code-block:: console
 
@@ -70,7 +69,7 @@ your own (below), made for the name of the host.
 The port of HTTPS must be reachable
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Once Meepearl has HTTPS, the address in the clear only sends browsers on to
+With HTTPS on, the address in the clear only sends browsers on to
 port 5443: if that port cannot be reached, the page cannot be opened at
 all, and the browser says only that the site cannot be reached. This is the
 case of a container made before this version, with the port 5000 alone:
@@ -115,39 +114,38 @@ A public name is a name that leads from the Internet to your router: a
 domain name of your own, or one that a service gives you to follow a home
 connection whose address changes. The certificate for it comes from an
 authority such as Let's Encrypt, usually through a program like certbot,
-which renews it by itself. Usually, certbot keeps its files where only
-the administrator account can read them, and Meepearl runs under an account of
-its own. So a copy of the two files has to be made, in a place that
-Meepearl's account can read, now, and again after each renewal; ``certificate`` and ``key``
-then name the copies. certbot's own instructions say how to have a command
-run after each renewal. Meepearl takes the renewed copy by itself, without
-being restarted.
+which renews it by itself. As a rule, certbot keeps its files where only the
+administrator account can read them, and Meepearl runs under an account of
+its own. So copy the two files to a place that Meepearl's account can read,
+now and after each renewal; ``certificate`` and ``key`` then name the copies.
+certbot's own instructions say how to have a command run after each renewal.
+Meepearl picks up the renewed copy without a restart.
 
-On a Debian 13 Pi, the set-up script can do all of this for you, for a name
+On a Debian 13 Pi, the set-up script can do all of this, for a name
 kept at BookMyName or at another DNS provider: see
 :ref:`A certificate from Let's Encrypt`.
 
 Both files must be readable by the account Meepearl runs under (``mariner``),
 the key by nobody else, and the key must not be kept under a password:
-nobody is there to type it when Meepearl starts. The certificate file holds the certificate followed
-by those of the authorities between it and the root, if any. If the pair
-cannot be used, Meepearl says so in its log and serves the page with a
-certificate of its own rather than in the clear.
+nobody is there to type it when Meepearl starts. The certificate file holds
+the certificate followed by those of the authorities between it and the root,
+if any. If the pair cannot be used, Meepearl says so in its log and serves the
+page with a certificate of its own rather than in the clear.
 
 HTTPS alone at the public name
 ------------------------------
 
-Somebody on the same Wi-Fi as you, at a café or at home, can answer in the
-place of Meepearl when the address is typed without ``https://``. A browser can be
-told never to go there in the clear again:
+Somebody on the same Wi-Fi as you, at a café or at home, can answer in
+Meepearl's place when the address is typed without ``https://``. A browser can
+be told never to go there in the clear again:
 
 .. code-block:: toml
 
    [https]
    strict_transport = true
 
-It is told at ``public_name`` alone, over HTTPS, and keeps to it for a year from
-its last visit. Know what it changes before you switch it on:
+The browser is told at ``public_name`` only, over HTTPS, and keeps to it for a
+year from its last visit. Before you switch it on, know what it changes:
 
 - when the certificate has run out, or is not one browsers trust, the browser
   no longer offers to go on all the same: open the page at the address of the
@@ -157,8 +155,8 @@ its last visit. Know what it changes before you switch it on:
 - switching it off is not enough for the browsers that were told: have each
   forget the site.
 
-For this it is off unless you ask for it. The address of the Pi and its local
-name are never concerned.
+This is why it is off by default. The address of the Pi and its local name are
+never affected.
 
 Another port, or no HTTPS
 -------------------------
@@ -180,8 +178,8 @@ the network.
 Meepearl also serves its page in the clear, and says so in its log at start,
 when it cannot have a certificate: the ``openssl`` command is not installed
 (``sudo apt install openssl``), or both ports are set to the same number.
-A port that is not one (not a whole number from 1 to 65535) is passed over
-for 5443, which the log says too.
+A port that is not a whole number from 1 to 65535 is replaced by 5443, which
+the log says too.
 
 If another program already uses one of the two ports, Meepearl does not
 start at all, slicers' interfaces included: its log says so and names the
@@ -197,7 +195,7 @@ The wrong address
 
 ``http://`` with the port of HTTPS (5443) is answered by a line saying that
 the port speaks HTTPS. ``https://`` with the port in the clear (5000) is
-hung up on: the browser says that the connection failed.
+cut off: the browser says that the connection failed.
 
 Reaching the HTTPS port from a script
 -------------------------------------

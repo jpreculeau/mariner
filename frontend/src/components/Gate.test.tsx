@@ -1683,7 +1683,7 @@ describe("Gate", () => {
       expect(button).not.toHaveAttribute("aria-disabled");
       fireEvent.click(button);
       await waitFor(() =>
-        expect(region).toHaveTextContent("Follow your device…"),
+        expect(region).toHaveTextContent("Follow the prompts on your device…"),
       );
       expect(button).toHaveAttribute("aria-disabled", "true");
       expect(screen.getByRole("button", { name: BUTTON })).toBe(button);

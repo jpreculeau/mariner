@@ -1,21 +1,20 @@
 Ce que dit la page quand quelque chose ne va pas
 ================================================
 
-Quand une demande n'aboutit pas, la page de Meepearl dit pourquoi en quelques
-mots, à côté de ce que vous faisiez : dans un petit message qui disparaît tout
-seul, ou sous le formulaire que vous remplissiez. Cette page liste ces mots,
-avec ce qu'il faut faire ensuite.
+Quand une demande n'aboutit pas, la page de Meepearl dit pourquoi en quelques mots, à côté de
+ce que vous faisiez : dans un petit message qui reste jusqu'à ce que vous le fermiez, ou sous
+le formulaire que vous remplissiez. Cette page liste ces mots, avec ce qu'il faut faire
+ensuite.
 
 Les mots donnés ici sont ceux de l'interface en français, tels que la page les
 affiche. Quand l'interface est réglée en anglais, elle dit la même chose en
 anglais, souvent un peu plus en détail : les messages anglais nomment le fichier
 ou donnent un nombre.
 
-Pour trouver un message, cherchez ses premiers mots dans cette page (dans le
-navigateur, avec Ctrl+F ou Cmd+F). Une partie de message qui change d'une fois
-à l'autre, comme un nombre ou une liste, est écrite en *italique* ici. Le code
-à côté de chaque message est ce qu'un script ou un journal en montre ; le code
-dit de quoi parle le message, même quand ses mots diffèrent un peu.
+Pour trouver un message, cherchez ses premiers mots dans cette page. Une partie de message qui
+change d'une fois à l'autre, comme un nombre ou une liste, est écrite en *italique* ici. Le
+code à côté de chaque message est ce qu'un script ou un journal en montre ; le code dit de quoi
+parle le message, même quand ses mots diffèrent un peu.
 
 
 La connexion
@@ -229,7 +228,7 @@ Fichiers et envois
      - ``resin_not_valid``
      - Donnez à la résine un nom de 1 à 60 caractères, et une couleur. Voir :doc:`screens`.
 
-   * - Rien n'a été changé : ce fichier ne peut pas être repris.
+   * - Rien n'a été changé : ce fichier ne peut pas être remis.
      - ``backup_not_valid``
      - Choisissez un fichier sauvegardé avec **Sauvegarder les réglages**. Voir :ref:`Sauvegarder les réglages et les remettre en place`.
 

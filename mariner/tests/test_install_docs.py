@@ -668,8 +668,7 @@ class InstallDocumentationTest(TestCase):
         for phrase in (
             "The password was set (in",
             "Every browser that was signed in has to sign in again.",
-            "couldn't start mariner-usb-gadget.service now"
-            " \u2014 a reboot will apply it",
+            "couldn't start mariner-usb-gadget.service now: a reboot will apply it",
         ):
             expect((phrase, phrase in text)).to_equal((phrase, True))
             expect((phrase, phrase in PRINTED)).to_equal((phrase, True))
@@ -693,7 +692,7 @@ class InstallDocumentationTest(TestCase):
         text = _flat(text_of(INSTALL))
         expect("started nothing" in text or "switched nothing" in text).to_equal(False)
         expect("did not start Meepearl" in text).to_equal(True)
-        expect("did not switch it on" in text).to_equal(True)
+        expect("did not enable it at boot" in text).to_equal(True)
         expect("signed in to a GitHub account" in text).to_equal(True)
         expect(
             "On the ``Loaded:`` line the text says ``disabled``" in text

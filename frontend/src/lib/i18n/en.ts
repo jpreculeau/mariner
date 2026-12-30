@@ -36,10 +36,10 @@ export const en = {
   "access.refused.title": "Meepearl did not open its page",
   "access.shut.title": "Meepearl cannot open its page",
   "access.shut.text":
-    "It cannot use the folder it keeps its password in, or the password kept there, so it lets nobody in rather than anybody. On the computer it runs on, Meepearl's log says which folder: give it and what it holds to the account Meepearl runs under, make sure it can be written, and restart Meepearl. This page then opens by itself.",
+    "It cannot use the folder where it keeps its password, or the password kept there, so it lets nobody in rather than everybody. On the computer it runs on, Meepearl's log names the folder: give it, and everything in it, to the account Meepearl runs under, make sure it is writable, and restart Meepearl. This page then opens by itself.",
   "access.key.signIn": "Use an access key",
   "access.key.or": "or with the password",
-  "access.key.waiting": "Follow your device…",
+  "access.key.waiting": "Follow the prompts on your device…",
   "access.key.cancelled":
     "You are not signed in: cancelled, refused by the browser, or the device took too long.",
   "access.key.failed": "The device could not sign in.",
@@ -67,12 +67,12 @@ export const en = {
   "signIn.submit": "Sign in",
   "signIn.submitting": "Signing in…",
   "signIn.lost":
-    "Password lost? On the computer Meepearl runs on, run “sudo mariner reset-password”, or put an empty file named “reset-password” on the boot drive of its card and restart it. A new one is then chosen here.",
+    "Password lost? On the computer Meepearl runs on, run “sudo mariner reset-password”, or put an empty file named “reset-password” on the boot drive of its card and restart it. You then choose a new one here.",
   "signIn.code": "One-time code",
   "signIn.code.hint": "The six digits your phone gives.",
   "signIn.code.missing": "Type the code your phone gives.",
   "signIn.wrongEither":
-    "This is not the password, or not the code of the moment. A code works once: if it has already served, wait for the next one.",
+    "This is not the password, or not the code of the moment. A code works once: if it has already been used, wait for the next one.",
   "internet.noCode.heading": "Signing in from the Internet is not set up",
   "internet.noCode.text":
     "From the Internet, Meepearl asks for a one-time code besides the password, and none is set up. Sign in from the local network and set it up in the settings.",
@@ -81,7 +81,7 @@ export const en = {
     "Its password is chosen from the local network, not from the Internet.",
   "choose.heading": "Choose a password",
   "choose.intro":
-    "It will be asked of anyone who opens this page. Slicers (Lychee, ChiTuBox, UVtools) send files without it: their access can be switched off in the settings.",
+    "Anyone who opens this page will be asked for it. Slicers (Lychee, ChiTuBox, UVtools) send files without it: their access can be switched off in the settings.",
   "choose.cleared": "Meepearl's password was cleared. Choose a new one.",
   "choose.new": "New password",
   "choose.hint": "At least 14 characters. A few words make a good one.",
@@ -108,11 +108,11 @@ export const en = {
     "Files and commands sent by UVtools, on the port Meepearl keeps in the clear for slicers.",
   "settings.sdcp": "Lychee and ChiTuBox (SDCP)",
   "settings.sdcp.hint":
-    "The network printing Lychee Slicer and ChiTuBox speak: discovery, files and commands on ports 3000 and 3030.",
+    "The network printing protocol of Lychee Slicer and ChiTuBox: discovery, files and commands on ports 3000 and 3030.",
   "settings.prints": "Prints",
   "settings.stir": "Stir the resin before each print",
   "settings.stir.hint":
-    "The plate stirs it once the print is asked for, after the wait to be warm if there is one, and the print starts after that. Only for prints started from this page, on the local network: you can choose otherwise for each. Turn it on once you have seen it done from the home page.",
+    "The plate stirs it once you ask for the print, after the wait for the right temperature if there is one; the print starts after that. Only for prints started from this page, on the local network: you can choose otherwise for each one. Turn this on once you have watched it done from the home page.",
   "settings.adhesion": "Pause to check that the print holds on the plate",
   "settings.adhesion.hint":
     "Once, a few layers into the supports, so that no line is left on the model. The print then waits for you to resume or stop it. If Meepearl is not sure where the supports are, it does not pause. You can choose otherwise for each print when you start it from the page.",
@@ -153,7 +153,7 @@ export const en = {
     "Meepearl is not back yet. Check that it is running, then reload this page.",
   "profile.title": "Model of the printer",
   "profile.intro":
-    "Once the model is chosen, slicers show the right printer, and a file made for another one is told before its first print.",
+    "Once the model is chosen, slicers show the right printer, and a file made for another one is flagged before its first print.",
   "profile.model": "Model",
   "profile.none": "Not chosen",
   "profile.fromFile": "{printer} (from a file)",
@@ -197,7 +197,7 @@ export const en = {
   "profile.wrong.vat_ml": "Type a number above zero, or leave this empty.",
   "profile.first.title": "Which printer is this?",
   "profile.first.intro":
-    "Once the model is chosen, slicers show the right printer, a file made for another one is told before its first print, and the page takes its colours.",
+    "Once the model is chosen, slicers show the right printer, a file made for another one is flagged before its first print, and the page takes its colours.",
   "profile.first.later": "Later",
   "profile.first.put": "You can choose it at any time in the settings.",
   "equipment.title": "Equipment",
@@ -216,9 +216,9 @@ export const en = {
   "equipment.offAt": "goes off around {time}",
   "equipment.notLimited": "nothing is set to switch it off",
   "equipment.untilAsked": "until it is switched off",
-  "equipment.awaited": "Asked. Waiting for the plug to say so.",
+  "equipment.awaited": "Asked. Waiting for the plug to confirm.",
   "equipment.notConfirmed":
-    "It was asked, and does not say that it did. Go and see it.",
+    "The request was sent, but the plug does not confirm it. Go and check.",
   "equipment.notDone": "This could not be done.",
   "equipment.fan.unlimited":
     "The fan was asked to switch on, but nothing will switch it off by itself.",
@@ -279,7 +279,7 @@ export const en = {
     "The camera gave an error. Check its address, or that no other program is using it.",
   "timelapse.title": "Timelapse of the prints",
   "timelapse.intro":
-    "Optional. A picture is taken from layer to layer, with the plate up, and a video is made of them once the print is over. It is in the history with its print, and goes with it.",
+    "Optional. A picture is taken from layer to layer, with the plate up, and a video is made of them once the print is over. It is kept in the history with its print, and deleted with it.",
   "timelapse.notFollowed":
     "Meepearl does not follow the prints: the configuration file switched that off. No timelapse can be made.",
   "timelapse.camera": "Camera of the timelapse",
@@ -312,11 +312,11 @@ export const en = {
   "homekit.code":
     "On the iPhone, open Home, press +, then Add Accessory, then More options. Choose the printer and type this code:",
   "homekit.code.hint":
-    "Home says that the accessory is not certified: that is so of anything not sold with Apple's label. Press Add Anyway.",
+    "Home says that the accessory is not certified: that is true of anything sold without Apple's label. Press Add Anyway.",
   "homekit.paired":
-    "The printer is in Home. To be told, open the accessory there, then its settings, and turn the notifications on.",
+    "The printer is in Home. To be notified, open the accessory there, then its settings, and turn the notifications on.",
   "homekit.problem":
-    "The printer cannot be shown in Home just now. Meepearl tries again by itself; its journal says more.",
+    "The printer cannot be shown in Home just now. Meepearl tries again by itself; its log says more.",
   "homekit.notFollowed":
     "Prints are not followed: Home will not be told what happens to them.",
   "homekit.remove": "Remove from Home",
@@ -335,7 +335,7 @@ export const en = {
   "mqtt.secured": "Secured connection (TLS)",
   "mqtt.user": "User (optional)",
   "mqtt.user.hint":
-    "One made for Meepearl, that may only write under its topic, homeassistant/device and matterbridge, is best.",
+    "Best is an account made for Meepearl, which may write only under its topic, homeassistant/device and matterbridge.",
   "mqtt.password": "Password (optional)",
   "mqtt.password.hint": "Kept by Meepearl, and never shown again",
   "mqtt.password.kept": "One is kept. Type another to replace it.",
@@ -361,21 +361,21 @@ export const en = {
     "This address is not on the local network: the connection has to be secured. The password was not sent.",
   "mqtt.problem.refused":
     "The broker refuses Meepearl. Check the user and the password.",
-  "mqtt.problem.failed": "It did not work. The journal of Meepearl says more.",
+  "mqtt.problem.failed": "It did not work. Meepearl's log says more.",
   "homeAssistant.title": "Home Assistant",
   "homeAssistant.intro":
     "Optional. Home Assistant sends you a message when a print is finished, stops by itself, is paused for you to check it, or when the printer goes silent. Nothing leaves Meepearl until this is filled in.",
   "homeAssistant.localOnly":
     "The link to Home Assistant is set up and removed from the local network alone.",
   "homeAssistant.notFollowed":
-    "Meepearl does not follow prints: the configuration file switches that off. Only the arrival of a file can be told.",
+    "Meepearl does not follow prints: the configuration file switches that off. Only the arrival of a file can be announced.",
   "homeAssistant.address": "Address of Home Assistant",
   "homeAssistant.address.hint": "For example homeassistant.local",
   "homeAssistant.token": "Long-lived access token",
   "homeAssistant.token.hint":
     "Made in Home Assistant, on the page of your profile, under Security. Better from an account that is not an administrator.",
   "homeAssistant.token.kept":
-    "A token is kept, and is not shown. Leave this empty to go on with it; it is asked for again if the address changes.",
+    "A token is kept, and is not shown. Leave this empty to keep it; it is asked for again if the address changes.",
   "homeAssistant.notify": "Notification to use (optional)",
   "homeAssistant.notify.hint":
     "Its name in Home Assistant, for example notify.my_phone",
@@ -414,7 +414,7 @@ export const en = {
   "homeAssistant.ofResin":
     "While it prints, the light is close to the colour of the resin in the vat",
   "homeAssistant.follows":
-    "Give it the colour of the print: amber while it goes on, green for half an hour once it is finished, red when the printer is to be seen to. It is then put back as it was. If you change it meanwhile, Meepearl leaves it alone until the next print.",
+    "Give it the colour of the print: amber while it goes on, green for half an hour once it is finished, red when the printer needs you. It is then put back as it was. If you change it meanwhile, Meepearl leaves it alone until the next print.",
   "homeAssistant.fanTimerNeeded":
     "Nothing was changed: the fan needs a timer of Home Assistant, which switches it off after the printer.",
   "homeAssistant.waitNotValid":
@@ -439,8 +439,8 @@ export const en = {
   "homeAssistant.works": "Saved. Home Assistant answers.",
   "homeAssistant.removed":
     "The link was removed. The token still exists in Home Assistant: delete it there, on the page of your profile.",
-  "homeAssistant.last": "Last told on {date}.",
-  "homeAssistant.last.failed": "Could not be told on {date}.",
+  "homeAssistant.last": "Last notified on {date}.",
+  "homeAssistant.last.failed": "Could not be notified on {date}.",
   "homeAssistant.problem.unreachable":
     "Home Assistant cannot be reached at this address. Check the address, and that it is running.",
   "homeAssistant.problem.no_answer":
@@ -505,7 +505,7 @@ export const en = {
   "journal.code_removed": "One-time code removed",
   "journal.wrong_code": "Right password, wrong one-time code",
   "journal.code_locked":
-    "Password sign-in closed from the Internet until someone signs in at home",
+    "Password sign-in closed from the Internet until someone signs in from the local network",
   "journal.passkey_signed_in": "Signed in with an access key",
   "journal.passkey_refused": "Access key refused",
   "journal.passkey_copied": "Access key refused: it may have been copied",
@@ -581,9 +581,9 @@ export const en = {
   "settings.keys.state.unreachable": "The certificate could not be looked at.",
   "settings.keys.state.here": "{name} leads to Meepearl.",
   "settings.keys.state.nowhere":
-    "{name} leads nowhere yet. In the DNS of your home (the router, AdGuard Home, Pi-hole…), make it lead to {address}.",
+    "{name} leads nowhere yet. In your home network's DNS (the router, AdGuard Home, Pi-hole…), make it lead to {address}.",
   "settings.keys.state.elsewhere":
-    "{name} leads elsewhere than to this computer. That is right if your router sends it here. Otherwise, in the DNS of your home, make it lead to {address}.",
+    "{name} leads elsewhere than to this computer. That is right if your router sends it here. Otherwise, in your home network's DNS, make it lead to {address}.",
   "settings.keys.state.unknown": "Where {name} leads could not be found out.",
   "settings.keys.notHere": "To add an access key, open this page at {name}.",
   "settings.keys.wrongOrigin.open": "The address Meepearl expects: {name}",
@@ -724,10 +724,10 @@ export const en = {
     "Check that the computer running Meepearl is switched on and on the network. This page tries again by itself.",
   "dashboard.idle.title": "Ready to print",
   "dashboard.idle.text":
-    "Send a file from your slicer: it shows here. Or choose one of those that are here already.",
+    "Send a file from your slicer: it shows here. Or choose one that is already here.",
   "dashboard.idle.open": "Choose a file",
   "dashboard.offline.title": "Printer not answering",
-  "dashboard.lost.title": "Last heard of at {time}",
+  "dashboard.lost.title": "Last heard from at {time}",
   "dashboard.lost.text": "The print may be going on.",
   "dashboard.lost.paused": "The print was paused.",
   "dashboard.lost.looking":
@@ -735,7 +735,7 @@ export const en = {
   "dashboard.lost.moving":
     "The camera sees something move, last at {time}: the print seems to go on.",
   "dashboard.lost.still":
-    "The camera has seen nothing move since {time}. It can be a long layer: wait for some more minutes.",
+    "The camera has seen nothing move since {time}. It can be a long layer: wait a few more minutes.",
   "dashboard.lost.stopped":
     "The camera has seen nothing move since {time}. If it sees the plate, the print has probably stopped.",
   "dashboard.lost.unsure":
@@ -750,11 +750,11 @@ export const en = {
   "updates.title": "Meepearl's version",
   "updates.check": "Look for a newer version",
   "updates.looked": "This is the newest version.",
-  "updates.available": "Version {version} is there.",
+  "updates.available": "Version {version} is available.",
   "updates.news": "What is new",
   "updates.install": "Update",
   "updates.what":
-    "Meepearl starts again on the new version, in a few minutes. If it does not start, the version before is put back. No print can start meanwhile.",
+    "Meepearl starts again on the new version, in a few minutes. If it does not start, the previous version is put back. No print can start meanwhile.",
   "updates.under_way": "The update is under way. Leave the printer on.",
   "updates.done": "Meepearl was updated to version {version}.",
   "updates.undone":
@@ -881,10 +881,10 @@ export const en = {
   "print.details": "Details",
   "print.object": "The object is lit up to about the height reached.",
   "print.left": "{duration} left",
-  "print.endsAt.observed": "The end is told from the pace so far.",
-  "print.endsAt.file": "The end is told from the slicer's estimate.",
+  "print.endsAt.observed": "The end time is estimated from the pace so far.",
+  "print.endsAt.file": "The end time is taken from the slicer's estimate.",
   "print.endsAt.history":
-    "The end is told from how long your past prints took.",
+    "The end time is estimated from how long your past prints took.",
   "print.layerAlone": "Layer {layer}",
   "print.layerOf": "Layer {layer} of {layers}",
   "dashboard.other": "Choose another file",
@@ -910,7 +910,7 @@ export const en = {
   "start.notYet": "Not yet",
   "start.yes": "Yes, print",
   "finish.choose": "Finish at a time I choose",
-  "finish.at": "Over around",
+  "finish.at": "Finished around",
   "finish.starts": "Starts around {time}, if the printer is ready.",
   "finish.heats": "The heater comes on a little before if it is too cold.",
   "finish.warms": "The print starts later if it is not warm enough by then.",
@@ -996,14 +996,14 @@ export const en = {
   "files.show.frequent": "Frequent",
   "files.search": "Find a name",
   "files.none.recent":
-    "No file printed before is here. Each is added by itself once its print has ended.",
+    "None of the files here has been printed yet. Each is added by itself once its print has ended.",
   "files.none.frequent": "No file was printed more than once yet.",
   "files.found": "Names found: {count}",
   "files.noneFound": "No name here has that in it.",
   "files.folder": "Folder: {path}",
   "upkeep.title": "Upkeep",
   "upkeep.intro":
-    "What Meepearl counts of what wears. Set after how much to be reminded: it is a reminder to go and look, and never keeps a print from starting.",
+    "Meepearl counts how much the parts that wear have been used. Set when you want to be reminded: a reminder invites you to go and look, and never keeps a print from starting.",
   "upkeep.notFollowed":
     "Nothing is counted: Meepearl is set not to keep the history of prints.",
   "upkeep.film": "Film of the vat",
@@ -1025,9 +1025,9 @@ export const en = {
   "upkeep.filter.unknown":
     "Not counted: {amount} that Home Assistant does not remember.",
   "upkeep.filter.countedTo":
-    "Counted up to {date}: the rest is added once Home Assistant tells it.",
+    "Counted up to {date}: the rest is added once Home Assistant reports it.",
   "upkeep.film.due":
-    "The film of the vat has done what you set: look for scratches, haze or hollows in it.",
+    "The film of the vat has reached the number of layers you set: look for scratches, haze or hollows in it.",
   "upkeep.screen.due":
     "The screen was lit for as long as you set: look at its picture for faint or dead areas.",
   "upkeep.filter.due":
@@ -1159,7 +1159,7 @@ export const en = {
     "Send the sliced file to Meepearl, then print it as any other.",
   "testPieces.others": "To set the exposure",
   "testPieces.others.what":
-    "From the quickest to the most thorough. Each is downloaded from the site of who makes it, which says how to read it.",
+    "From the quickest to the most thorough. Each is downloaded from its maker's site, which says how to read it.",
   "testPieces.checks.matrix":
     "Exposure, by eye: patterns that close up or go missing. Quick to print.",
   "testPieces.checks.xpFinder":
@@ -1240,7 +1240,7 @@ export const en = {
   "link.anycubic": "Only watched, an Anycubic with Wi-Fi",
   "robots.title": "Robots",
   "robots.intro":
-    "Have Meepearl ask a robot of yours for something at the printer, such as opening the lid or taking the plate off, and wait until it says that it is done. No print starts and the plate does not move meanwhile.",
+    "Meepearl can ask one of your robots to do something at the printer, such as opening the lid or taking the plate off, then wait until it says that it is done. Meanwhile, no print starts and the plate does not move.",
   "robots.localOnly": "Robots are set up from the local network alone.",
   "robots.add": "Add a robot",
   "robots.change": "Change",
@@ -1261,13 +1261,13 @@ export const en = {
   "robots.key.kept": "One is kept. Leave this empty to keep it",
   "robots.key.again": "Type it again: it was given for the other address",
   "robots.minutes": "It is done within",
-  "robots.after": "Ask it by itself",
+  "robots.after": "Ask it automatically",
   "robots.after.never": "Never: only when its button is pressed",
   "robots.after.count": "After a finished print: {time}",
   "robots.after.hint":
-    "Leave the resin the time to drip. Nobody is there to look then: choose this only for a robot that cannot harm anybody.",
+    "Give the resin time to drip. Nobody is there to watch then: choose this only for a robot that cannot harm anybody.",
   "robots.notFollowed":
-    "Prints are not followed: none will be asked by itself.",
+    "Prints are not followed: no robot will be asked automatically.",
   "robots.ask.text":
     "Until it is done, no print starts and the plate does not move. Meepearl cannot stop a robot: keep its own switch within reach.",
   "robots.ask.question": "Is the way clear for it, with nobody's hands near?",
@@ -1279,28 +1279,28 @@ export const en = {
   "robots.untilSeen": "No print can start until you have gone to see.",
   "robots.seen": "I have seen to it",
   "robots.why.unreachable":
-    "Nothing answers at its address. It was asked for nothing.",
+    "Nothing answers at its address. Nothing was asked of it.",
   "robots.why.refused": "It does not take the key it was given.",
   "robots.why.certificate":
-    "Its certificate is not one this computer trusts. It was asked for nothing.",
+    "Its certificate is not one this computer trusts. Nothing was asked of it.",
   "robots.why.not_secured":
-    "Its address is not on the local network, and has no HTTPS. It was asked for nothing.",
+    "Its address is not on the local network, and has no HTTPS. Nothing was asked of it.",
   "robots.why.no_home_assistant":
-    "Home Assistant is not linked. It was asked for nothing.",
+    "Home Assistant is not linked. Nothing was asked of it.",
   "robots.why.home_assistant_failed":
-    "Home Assistant does not answer as it should. The robot was asked for nothing.",
+    "Home Assistant does not answer as it should. Nothing was asked of the robot.",
   "robots.why.unknown_target":
     "Home Assistant has no script of that name, or cannot run it.",
   "robots.why.token_refused":
     "Home Assistant does not take the token it was given.",
   "robots.why.at_work_already":
-    "Its script was running already. It was asked for nothing.",
+    "Its script was running already. Nothing was asked of it.",
   "robots.why.robot_not_ready":
-    "The printer did not say that it was at rest. The robot was asked for nothing.",
+    "The printer did not say that it was at rest. Nothing was asked of the robot.",
   "robots.why.already_waiting":
-    "A print was waiting to start. The robot was asked for nothing.",
+    "A print was waiting to start. Nothing was asked of the robot.",
   "robots.why.plate_moving":
-    "The plate was moving. The robot was asked for nothing.",
+    "The plate was moving. Nothing was asked of the robot.",
   "robots.why.late": "It did not say in time that it was done.",
   "robots.why.no_answer": "It no longer answers.",
   "robots.why.not_understood":
@@ -1309,7 +1309,7 @@ export const en = {
 
   "plate.stir": "Stir the resin",
   "plate.stir.text":
-    "The plate goes up and down in the vat, vibrates low in it, then nears the film very slowly to move what has settled there. Do it again if it takes more.",
+    "The plate goes up and down in the vat, vibrates low in it, then nears the film very slowly to move what has settled there. Do it again if needed.",
   "plate.stir.text.high":
     "The plate goes up and down in the vat, and vibrates low in it, 3 mm above the film: it does not move what has settled there.",
   "plate.stir.warning":
@@ -1330,7 +1330,7 @@ export const en = {
     "{file} is printed after that. If you stop the plate, it is not.",
   "plate.drip": "Have it drip",
   "plate.drip.text":
-    "The plate vibrates where it is, for some seconds at a time, to help the resin drip off. By calculation it is the wait that does most, then warmth.",
+    "The plate vibrates where it is, for some seconds at a time, to help the resin drip off. By our calculation, it is the wait that does most, then warmth.",
   "plate.drip.warning":
     "What holds badly may come off and fall into the vat. Stay beside the printer the first times, with its switch within reach.",
   "plate.drip.question":
@@ -1356,15 +1356,15 @@ export const en = {
   "plate.why.printing": "A print began on the printer.",
   "plate.why.printer_silent": "The printer no longer said where its plate was.",
   "plate.why.not_followed":
-    "The plate was not where it was sent. Go and see that nothing holds it.",
+    "The plate was not where it was sent. Go and check that nothing is holding it.",
   "plate.why.too_low":
     "The plate is too close to the vat: vibrations are for a plate that is up, as after a print.",
   "plate.why.too_quick":
-    "The printer was not seen to go as slowly as it is told, which it has to near the film. The guide says how to have the resin stirred from higher up.",
+    "Nothing shows that the printer goes as slowly as it is told, as it must near the film. The guide says how to have the resin stirred from higher up.",
   "plate.why.moves_already":
     "The plate was moving already. Try again once it stands still.",
-  "plate.why.refused": "The printer did not take the order.",
-  "plate.why.failed": "Something went wrong on the way. The log says what.",
+  "plate.why.refused": "The printer did not accept the command.",
+  "plate.why.failed": "Something went wrong. The log says what.",
   "watched.text":
     "This printer is only watched: Meepearl shows what it does, and sends it nothing. Use its screen, or the software it came with.",
   "link.password": "Password of the printer",
@@ -1372,7 +1372,7 @@ export const en = {
     "The one its screen shows with its network settings. Leave it empty if the printer asks for none.",
   "link.password.halot":
     "The one set on its screen. That printer has it sent in a form anyone on your network can undo: choose one used nowhere else.",
-  "link.password.kept": "One is kept. Leave this empty to go on with it.",
+  "link.password.kept": "One is kept. Leave this empty to keep it.",
   "link.address": "Address of the printer",
   "link.address.hint":
     "Its IP address, as its screen shows it. Meepearl has not been tried on a real printer over the network yet: stay near it for the first print.",
@@ -1389,8 +1389,8 @@ export const en = {
   "waiting.planned": "Print set for later",
   "waiting.startsAt": "It starts around {time}, if the printer is ready.",
   "waiting.startsAt.heat":
-    "The heater comes on a little before if it is too cold, and it is to be warm enough.",
-  "waiting.startsAt.warm": "It is to be warm enough as well.",
+    "The heater comes on a little before if it is too cold, and it must be warm enough.",
+  "waiting.startsAt.warm": "It must be warm enough as well.",
   "waiting.temperature": "It is {degrees}, for {from} to {to}\u00a0°C.",
   "waiting.stirsAt":
     "The resin is stirred around {time}, if the printer is ready.",
@@ -1407,7 +1407,7 @@ export const en = {
   "waiting.heaterLeft": "The heater could not be switched off: go and see it.",
   "waiting.why.too_hot": "It got too hot.",
   "waiting.why.too_long":
-    "The right temperature was not reached, or not held for long enough, in time.",
+    "The right temperature was not reached in time, or not held for long enough.",
   "waiting.why.temperature_unknown":
     "The sensor no longer said how warm it was.",
   "waiting.why.printer_silent": "The printer no longer said that it was idle.",
@@ -1419,7 +1419,7 @@ export const en = {
   "waiting.why.heater_silent": "The heater no longer said whether it was on.",
   "waiting.why.restarted": "Meepearl stopped meanwhile.",
   "waiting.why.not_stirred": "The resin was not stirred to the end.",
-  "waiting.why.failed": "Something went wrong on the way. The log says what.",
+  "waiting.why.failed": "Something went wrong. The log says what.",
   "waiting.why.unsure":
     "The printer was told to print, and its answer was lost. Go and see it.",
   "file.delete.title": "Delete this file?",

@@ -1,22 +1,18 @@
 What the page says when something goes wrong
 ============================================
 
-When a request does not go through, Meepearl's page says why in a few words,
-beside what you were doing: in a small message that goes away by itself, or
-under the form you were filling in. This page lists those words, with what to
-do next.
+When a request does not go through, Meepearl's page says why in a few words, beside what you
+were doing: in a small message that stays until you close it, or under the form you were
+filling in. This page lists those words, with what to do next.
 
-The words are in English here. When the interface is set to French, it says
-the same things in French, in its own words. Most English messages are the
-ones Meepearl itself gives, so they can be a little fuller than the French ones:
-they name the file, or give a number. The few that the page words itself, in
-every language, are shown here as the page shows them.
+The messages are given here in English. In French, the page says the same things in its own
+words; the English ones, which mostly come from Meepearl itself, can be a little fuller: they
+name the file, or give a number.
 
-To find a message, search this page (in the browser, with Ctrl+F or Cmd+F) for
-its first words. A part of a message that changes from one time to the next,
-such as the name of a file or a number, is written in *italics* here. The code
-beside each message is what a script or a log shows for it; the code tells you
-what the message is about even where its words differ a little.
+To find a message, search this page for its first words. A part of a message that changes from
+one time to the next, such as the name of a file or a number, is written in *italics* here. The
+code beside each message is what a script or a log shows for it; the code tells you what the
+message is about even where its words differ a little.
 
 Signing in
 ~~~~~~~~~~

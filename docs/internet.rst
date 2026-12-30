@@ -1,89 +1,87 @@
 Local network and Internet
 ==========================
 
-Meepearl is made for the network of a home or a workshop. Should it be
-reached from the Internet all the same (a port of the router forwarded to
-it), part of what it does stays for the local network alone.
+Meepearl is made for the network of a home or a workshop. If you open it to the
+Internet anyway, by forwarding a port of the router to it, part of what it does stays on
+the local network only.
 
 .. warning::
 
-   Being reachable from the Internet is new in this version, and has been
-   tried on few installations. A VPN stays the safer way to reach Meepearl
-   from outside. If you forward a port all the same:
+   Access from the Internet is new in this version, and has been tried on few
+   installations. A VPN remains the safer way to reach Meepearl from outside. If you
+   forward a port anyway:
 
-   - forward **the HTTPS port alone** (5443 on the computer). Never the
-     port in the clear (5000), nor the one of SDCP (3030): they are for
-     the local network;
-   - set up the one-time code first, from the local network (see below);
-   - read `When the Internet looks local`_: on some routers, and behind
-     some providers, strangers look like computers of the house;
+   - forward **the HTTPS port alone** (5443 on the computer), never the plain HTTP port
+     (5000) or the SDCP port (3030): those are for the local network;
+   - set up the one-time code first, from the local network (see `Signing in from the
+     Internet`_);
+   - read `When the Internet looks local`_: with some routers, and behind some
+     providers, strangers look like computers of the house;
    - keep the computer's clock right (it is, on a computer that reaches
      the Internet): the one-time code depends on it;
-   - keep the system itself up to date, not Meepearl alone: ``sudo apt
-     update``, then ``sudo apt full-upgrade``. The package
-     ``unattended-upgrades`` (``sudo apt install unattended-upgrades``) puts
-     the security fixes in by itself.
+   - keep the whole system up to date, not just Meepearl: ``sudo apt
+     update``, then ``sudo apt full-upgrade``. The ``unattended-upgrades`` package
+     (``sudo apt install unattended-upgrades``) installs security fixes by itself.
 
 What is kept for the local network
 ----------------------------------
 
-- **What serves slicers**: the UVtools addresses (``/uvtools/…``), SDCP
-  (its port, and the answer to a slicer looking for printers). Slicers give
-  no password; from the Internet they would be open to anyone.
-- **Stopping or restarting the computer** (``/api/host/shutdown`` and
-  ``/api/host/reboot``), even signed in. ``host_commands = true`` under
-  ``[internet]`` allows it.
-- **The diagnostic report** (``/api/diagnostics``), even signed in: it says
-  what the printer and the computer are.
-- **Saving the settings and putting them back** (``/api/backup``), even signed
-  in: the file tells names, addresses and the history of prints (see
-  :ref:`Saving the settings and putting them back`).
-- **The link to Home Assistant** (``/api/home_assistant``), even signed in: it
-  has Meepearl speak to another computer. The heater and the fan set up there can be
-  switched from the home page by who is signed in, from the Internet too: switching the
-  heater on is then to be confirmed (see :doc:`home-assistant`).
-- **The link to HomeKit** (``/api/homekit``), even signed in: it shows the code that pairs an
-  iPhone (see :doc:`homekit`).
-- **The link to MQTT** (``/api/mqtt``), even signed in: it too has Meepearl speak to
-  another computer (see :doc:`mqtt`).
-- **Setting a print for later**, or having it wait until it is warm: the printer would start
-  with nobody next to it. This one is answered with the code ``wait_local_only``, and the log
-  does not say it.
-- **Moving the plate** (``/api/plate``), even signed in: nobody would be next to the printer
-  (see :ref:`help-plate`). Having the resin stirred before a print, or starting one that
-  waits for the resin to be stirred, is answered with the code ``stir_local_only`` (see
-  :ref:`help-stir-first`).
-- **Asking a robot for something**, and setting one up (``/api/robots``), even signed in:
-  nobody would be there to see that the way is clear (see :doc:`robots`).
-- **Adding and removing cameras** (``/api/cameras/settings``), even signed in:
-  Meepearl then asks the addresses it was given. Their pictures are shown to who
-  is signed in, from the Internet too (see :doc:`cameras`).
-- **Updating Meepearl** from its page, even signed in. This one is answered with the code
-  ``update_local_only``, and the log does not say it (see :ref:`Updating from the page`).
-- **How Meepearl reaches the printer**, even signed in: it is neither shown nor changed
-  from the Internet, and the log does not say it (see :doc:`screens`).
+All of this is refused from the Internet, even to someone who is signed in:
 
-From an address that is not local these are answered ``403`` with the code
-``local_network_only``, a file before any of it is taken in, and the log
+- **What serves slicers**: the UVtools addresses (``/uvtools/…``), SDCP
+  (its port, and the answer to a slicer looking for printers). Slicers send
+  no password: from the Internet, these would be open to anyone.
+- **Stopping or restarting the computer** (``/api/host/shutdown`` and
+  ``/api/host/reboot``). ``host_commands = true`` under ``[internet]`` allows it.
+- **The diagnostic report** (``/api/diagnostics``): it describes the printer and the
+  computer.
+- **Saving the settings and putting them back** (``/api/backup``): the file holds names,
+  addresses and the history of prints (see
+  :ref:`Saving the settings and putting them back`).
+- **The link to Home Assistant** (``/api/home_assistant``): it makes Meepearl talk to
+  another computer. The heater and the fan set up there can still be switched from the
+  home page once signed in, from the Internet too: switching the heater on then has to be
+  confirmed (see :doc:`home-assistant`).
+- **The link to HomeKit** (``/api/homekit``): it shows the code that pairs an iPhone (see
+  :doc:`homekit`).
+- **The link to MQTT** (``/api/mqtt``): it too makes Meepearl talk to another computer
+  (see :doc:`mqtt`).
+- **Setting a print for later**, or having it wait until it is warm: the printer would start
+  with nobody next to it. This request gets the code ``wait_local_only``, and the refusal is
+  not written to the log.
+- **Moving the plate** (``/api/plate``): nobody would be next to the printer
+  (see :ref:`help-plate`). Having the resin stirred before a print, or starting one that
+  waits for the resin to be stirred, gets the code ``stir_local_only`` (see
+  :ref:`help-stir-first`).
+- **Asking a robot for something**, and setting one up (``/api/robots``):
+  nobody would be there to see that the way is clear (see :doc:`robots`).
+- **Adding and removing cameras** (``/api/cameras/settings``): Meepearl then connects to
+  the addresses it was given. Their pictures are shown to anyone signed in, from the
+  Internet too (see :doc:`cameras`).
+- **Updating Meepearl** from its page. This request gets the code ``update_local_only``,
+  and the refusal is not written to the log (see :ref:`Updating from the page`).
+- **How Meepearl reaches the printer**: from the Internet it can be neither seen nor
+  changed, and the refusal is not written to the log (see :doc:`screens`).
+
+From an address that is not local, these requests get ``403`` with the code
+``local_network_only`` (for an upload, before any of the file is received), and the log
 says who was refused. The page itself, and everything else it does once
-signed in, is answered as on the local network.
+signed in, works as on the local network.
 
 On an installation from the ``.deb`` or ``.rpm`` package, the "Shut down" and
 "Restart" buttons rely on ``polkit``, which gives the account Meepearl runs
 under the right to stop and restart the computer. With the ``.deb`` it also gives it
 the right to start the update of Meepearl (see :ref:`Updating from the page`), and
-nothing else. It is
-installed with the package (``polkitd`` is recommended, so it is missing only
-where recommended packages were turned off). Where it is missing, or where
-the computer does not take the command, the page says "The computer Meepearl
-runs on did not accept the command. Meepearl may not have the right to stop or
-restart it." and the log has the reason; see :doc:`troubleshooting`.
+nothing else. ``polkitd`` is a recommended package of Meepearl's: it is missing only
+where recommended packages were turned off. Where it is missing, or where
+the computer refuses the command, the page says "The computer Meepearl runs on did not accept the
+command. Meepearl may not have the right to stop or restart it." and the log gives the
+reason; see :doc:`troubleshooting`.
 
-The computer then stops or restarts at once: other sessions open on it, a
-login over SSH included, are closed without being asked. To take that right
+The computer then stops or restarts at once: other sessions open on it, an SSH
+session included, are closed without warning. To take that right
 away from Meepearl, create the file
-``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` with the lines below
-(``sudo nano /etc/polkit-1/rules.d/10-mariner3d-refused.rules``, paste, save).
+``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` with the lines below.
 It is read before the rule the package ships, and the two buttons are refused
 again, at once:
 
@@ -108,67 +106,66 @@ Signing in from the Internet
   yet, a visitor from the Internet is refused (``local_network_only``):
   choose it from the local network, or with ``sudo mariner set-password``.
 - **An access key replaces the password and the one-time code.** Where the
-  page is open at its public name, **Use an access key** signs in
-  with the lock of the phone or computer, and it works even where no
-  one-time code is set up. See :ref:`Access keys`
-  for how to add one.
-- **A one-time code is asked besides the password.** Six digits that an
-  application of the phone gives and that change every half minute (any
-  application that speaks TOTP: Aegis, FreeOTP, Google Authenticator…). A
-  password that was guessed, or read somewhere, opens nothing without the
-  phone. Until a code is set up, no password signs in from the Internet
-  (``403`` ``code_not_set``); an access key does. It is set up, and done away with, from the
-  local network alone, by who is signed in, in the page's settings
-  ("One-time code"): the page gives a key to type into the application,
+  page is open at its public name, **Use an access key** signs you in
+  with the lock of the phone or computer, even where no
+  one-time code is set up. To add one, see :ref:`Access keys`.
+- **A one-time code is asked besides the password.** Six digits that an app on the
+  phone gives and that change every thirty seconds (any TOTP app: Aegis, FreeOTP, Google
+  Authenticator…). A password that was guessed, or read somewhere, opens nothing without
+  the phone. Until a code is set up, no password signs in from the Internet
+  (``403`` ``code_not_set``); an access key does. The code is set up, and removed, from the
+  local network only, once signed in, in the page's settings
+  ("One-time code"): the page gives a key to type into the app,
   or a link that opens it on the phone, then asks for a first code to
-  check that the phone took it in. A code serves once. Sent to
-  ``/api/auth/login`` as ``code``, beside ``password``; which of the two
-  was wrong is not told.
+  check that the phone has it. A code works once. It is sent to
+  ``/api/auth/login`` as ``code``, beside ``password``; the answer does not say which of
+  the two was wrong.
 - **Signed in at home is not signed in outside.** On the local network the
-  password is enough; a session opened that way is asked to sign in again,
-  with the code, once it comes from the Internet (a phone that leaves the
-  house, a cookie that was copied). One opened with the code, or with an access
+  password is enough; a session opened that way has to sign in again,
+  with the code, as soon as it comes from the Internet (a phone that leaves the
+  house, a cookie that was copied). A session opened with the code, or with an access
   key, holds everywhere, with three exceptions: one opened with a key that
-  was removed since, or with a code that was replaced or removed since, is
-  no longer answered from the Internet; and turning "Only access keys from
+  has since been removed, or with a code that has since been replaced or removed, gets
+  no answer from the Internet any more; and turning "Only access keys from
   the Internet" on ends, for good, every session opened from the Internet
-  with the code: it is not answered from there again, even once the setting
+  with the code: these get no answer from there again, even once the setting
   is off (sign in again).
 - **The page does not offer what would be refused**: seen from the
   Internet, the "Computer" part of the settings says that the computer is
-  stopped and restarted from the local network alone.
+  stopped and restarted from the local network only.
 - **Wrong passwords from the Internet are counted together**, whatever
   addresses they come from, and so are access keys that are refused. At
   20 within the hour, signing in from the Internet is closed until the
   oldest is an hour old (``429`` ``sign_in_closed``, and a line in the log),
-  with an access key as with a password. The button **Use an access key** then says "Too many failed sign-ins from the Internet: signing in
+  with an access key as with a password. The button **Use an access key** then says
+  "Too many failed sign-ins from the Internet: signing in
   from there is closed for now. Try again later, or sign in from the local
-  network."; the password form says that signing in from there is closed for
-  so many minutes, and that it works from the local network. Who is already signed in
-  stays so, and signing in from the local network goes on as before, with
+  network."; the password form says for how many minutes signing in from there is
+  closed, and that it works from the local network. Anyone already signed in
+  stays signed in, and signing in from the local network goes on as before, with
   counts of its own: a stranger can keep you from signing in from outside
   for a while, never at home. These counts are forgotten when Meepearl
   restarts.
 - **A right password with a wrong code is counted apart, and kept.**
-  Unless it was you (a code mistyped, or used a second time: a code works
-  once), it means somebody has the password and is guessing at the code. The
-  stranger is told what a wrong password is told; the journal of sign-ins
-  says it as it is. After ten of them with no sign-in between (signing in
+  Unless it was you (a code mistyped, or used a second time), it means somebody has the
+  password and is guessing at the code. The stranger gets the same answer as for a wrong
+  password; the "Recent sign-ins" list says what really happened. After ten of these with
+  no sign-in in between (signing in
   with an access key from the Internet does not count), signing in
   from the Internet is closed (``403`` ``code_locked``) until somebody
-  signs in from the local network, or the password is replaced any way
-  but from the Internet (changed in the page at home, set from a terminal,
+  signs in from the local network, or the password is replaced by any means
+  other than from the Internet (changed in the page at home, set from a terminal,
   or chosen again after ``reset-password``), or a new code is set up from
   a terminal (``reset-code`` then ``set-code``).
   Unless the wrong codes were your own, change the password: somebody else
   has it. An access key still
   signs in while it is closed this way (not while it is closed by twenty
-  failed sign-ins within the hour, above). A phone lost or changed: see
+  failed sign-ins within the hour, above). For a phone lost or replaced, see
   :doc:`password-and-settings`.
-- **Only access keys from the Internet.** A box to tick in the page's settings
-  (**Settings**, **Access**, **Access keys**) that has Meepearl refuse the password and
-  the one-time code from the Internet, whoever types them: only access keys
-  sign in from there. On the local network the password always works.
+- **Only access keys from the Internet.** A box in the page's settings
+  (**Settings**, **Access**, **Access keys**): once it is ticked, Meepearl refuses the
+  password and the one-time code from the Internet, whoever types them, and only access
+  keys sign in from there. On the local network the password always works.
   Browsers signed in from the Internet with the password and the code are
   signed out from there for good when it is turned on (on the local network
   they stay signed in: to sign them out there too, change the password);
@@ -194,9 +191,8 @@ Its name and its certificate
 - ``public_name`` is the name Meepearl has on the Internet. Meepearl answers
   to it without it being listed under ``allowed_hosts``.
 - ``public_port`` is the port the router listens on, where it is not the
-  one it passes on to (443 outside, 5443 on the computer, say; 443 is what
-  the example above says, and what is taken where it is left out). Asked for
-  in the clear under its public name, the page is sent on to that port.
+  one it forwards to (443 outside, 5443 on the computer, say). Left out, it is 443.
+  A request for the page over plain HTTP at its public name is sent on to that port.
   It is also part of the address at which access keys are made: with
   ``public_port = 8443``, open the page at
   ``https://printer.example.org:8443`` to add a key. With 443, the port is
@@ -210,40 +206,40 @@ Its name and its certificate
   the port the router listens on, restart Meepearl, and start again." Some
   routers do
   not answer a computer of the house that calls the house's own public name:
-  from home the address may not open even when it is right, and the key is
-  then added from outside the house (a phone on mobile data, signed in with
+  from home the address may not open even when it is right. Add the key
+  from outside the house instead (a phone on mobile data, signed in with
   the password and the one-time code, which has to be set up first).
   Behind a relay that encrypts in front of Meepearl, keys are made and used
-  at the address the browser shows, which is the one ``public_port`` makes;
-  the relay has to pass the public name on to Meepearl as the browser gave it
+  at the address the browser shows, which is the one ``public_port`` gives;
+  the relay has to pass the public name on to Meepearl as the browser sent it
   (``proxy_set_header Host $http_host;`` for nginx), or keys are not offered.
 - The certificate of a public name comes from an authority (Let's Encrypt
-  and the like) and is renewed every other month or so by a program of its
-  own. Meepearl looks at the two files every few seconds and takes a renewed
+  and the like) and is renewed every other month or so by a dedicated
+  program. Meepearl looks at the two files every few seconds and takes a renewed
   certificate without being restarted: pages that are open stay open. A
   pair that cannot be used (half written, a key that is not the
-  certificate's) is said in the log once, and the one in use is kept.
+  certificate's) is reported in the log once, and the pair in use is kept.
   Meepearl's account must be able to read both files: see
-  :doc:`https`, "A certificate of your own", for what the usual program
-  (certbot) leaves of that to do. The set-up script can also get and renew
-  one by itself: see `A certificate from Let's Encrypt`_.
+  :doc:`https`, "A certificate of your own", for what certbot, the usual program,
+  leaves you to do there. The set-up script can also get and renew
+  a certificate by itself: see `A certificate from Let's Encrypt`_.
 
 A certificate from Let's Encrypt
 --------------------------------
 
-A certificate that browsers accept without a warning, for the name you
-reach Meepearl by from the Internet: that is what this is for. It is optional.
-Without it, Meepearl keeps its own certificate, which works, with the warning
+The set-up script can get a certificate that browsers accept without a warning, for the
+name you reach Meepearl by from the Internet. It is optional.
+Without it, Meepearl keeps its own certificate, which works, with a warning
 the first time (see :doc:`https`).
 
 **What you need**
 
-- a name of yours (a domain, or a sub-domain such as
-  ``printer.example.org``) whose DNS is kept at BookMyName, or at another
-  provider that lego knows (see `Another DNS provider`_). To use Meepearl from the
-  Internet, it has a record that points to your home's public address; to use it at
-  home alone, it needs none (see :ref:`What an access key needs`). Keeping that record up to date when
-  your home's address changes is not something Meepearl does;
+- a name of your own (a domain, or a sub-domain such as
+  ``printer.example.org``) whose DNS is hosted at BookMyName, or at another
+  provider that lego supports (see `Another DNS provider`_). To use Meepearl from the
+  Internet, the name needs a record that points to your home's public address; to use it
+  at home only, it needs none (see :ref:`What an access key needs`). Meepearl does not
+  keep that record up to date when your home's address changes;
 - Debian 13 (trixie), or Raspberry Pi OS based on it;
 - Meepearl's password already chosen (``sudo mariner3d-setup-pi``, or
   ``--only password``).
@@ -254,9 +250,9 @@ the first time (see :doc:`https`).
 
    $ sudo mariner3d-setup-pi --only certificate --domain printer.example.org
 
-This part is never done unless you ask for it. It takes a terminal (over
-SSH, an ordinary session is one; when the command is given to ``ssh``, add
-``-t``). The options:
+This part runs only when you ask for it. It needs a terminal: an ordinary SSH
+session is one; when the command is passed to ``ssh`` itself, add
+``-t``. The options:
 
 - ``--add-backports``: lets the script add Debian's ``trixie-backports``
   source, in ``/etc/apt/sources.list.d/mariner3d-backports.sources``, and
@@ -265,7 +261,7 @@ SSH, an ordinary session is one; when the command is given to ``ssh``, add
   nothing;
 - ``--email``: an address given to Let's Encrypt with the account. It is
   optional;
-- ``--dns-provider``: where the name is kept, as lego names it. It is
+- ``--dns-provider``: the DNS provider, under the name lego gives it. It is
   ``bookmyname`` when the option is left out;
 - ``--dry-run``: says what would be done, asks nothing and changes nothing.
 
@@ -357,16 +353,15 @@ Name the provider with ``--dns-provider``, as lego does, and put its values
 in ``/etc/mariner3d-acme/credentials`` first: one file for each, named as
 lego names the variable (``lego dnshelp -c NAME`` lists them, with their
 names in capitals), readable by root alone. The values are typed, not
-written in a command: that way they are not left in the history of the
-shell.
+written in a command: that keeps them out of the shell's history.
 
 .. code-block:: shell-session
 
    $ sudo install -d -m 0700 /etc/mariner3d-acme /etc/mariner3d-acme/credentials
    $ sudo bash -c 'umask 077; IFS= read -r -s -p "Value: " v; echo; printf "%s" "$v" > /etc/mariner3d-acme/credentials/NAME'
 
-Replace ``NAME`` with the variable's name, type its value (it is not shown),
-and press Enter. Do it again for each variable. Then run the command
+Replace ``NAME`` with the variable's name and type its value (it is not shown).
+Do it again for each variable. Then run the command
 above with ``--dns-provider`` and the provider's name.
 
 Going back
@@ -452,7 +447,7 @@ The command of the firewall
    $ sudo mariner3d-setup-pi --only firewall
 
 It needs Debian 13 (trixie), or Raspberry Pi OS based on it, and nftables
-(``sudo apt install nftables``). This part is never done unless you ask for
+(``sudo apt install nftables``). This part runs only when you ask for
 it: the default run of the script does not touch the firewall. With
 ``--dry-run`` it prints the rules and changes nothing.
 
@@ -607,7 +602,7 @@ Checking from this computer
 
    $ mariner check-internet
 
-The same is done by ``sudo mariner3d-setup-pi --check``. It only looks. It
+``sudo mariner3d-setup-pi --check`` does the same. It only looks. It
 changes nothing. Each line begins with one of three words:
 
 - ``ok:`` this is in place;
@@ -615,8 +610,7 @@ changes nothing. Each line begins with one of three words:
 - ``cannot tell from here:`` this computer cannot see it.
 
 It ends with 1 when something is to do, or when it cannot run, with 0
-otherwise. Run with ``sudo``
-where it says that it may not look.
+otherwise. Run it with ``sudo`` where it says that it may not look.
 
 What the check looks at
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -677,7 +671,7 @@ shutting you out at home, and from bringing it down:
 - one address opens 30 new connections in ten seconds at most, the whole
   Internet 150: each one over HTTPS costs the computer some work;
 - a connection from the Internet that asks nothing within ten seconds is
-  closed, as is one that takes longer than that to say what it asks for;
+  closed, as is one that takes longer than that to send its request;
   one that was answered is closed after thirty seconds with nothing more
   asked;
 - over IPv6, where whoever has one address has billions, a network counts
@@ -740,7 +734,7 @@ log says so at start.
 When the Internet looks local
 -----------------------------
 
-Four set-ups make visitors look like local ones, and ``not_local`` is
+Four set-ups make visitors from the Internet look like local ones, and ``not_local`` is
 there for them. To know whether yours is one: forward the port, open the
 page from a phone **on mobile data, not on the house's Wi-Fi**, and look.
 If the page asks for the one-time code (or says that none is set up), all
@@ -753,7 +747,7 @@ read the address that wrong password came from. The check described in
 - **A router that passes connections on under its own address.** Most keep
   the visitor's address; some replace it with their own (``192.168.1.1``,
   say). Set ``not_local = ["192.168.1.1"]``: slicers on the local network
-  go on working, they do not come through the router.
+  go on working, since they do not come through the router.
 - **A router whose own outside address is private**: behind a provider that
   shares addresses, or behind a second router. Its outside address (shown
   in the router's own pages as "WAN" or "Internet" address) then begins

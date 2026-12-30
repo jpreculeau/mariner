@@ -7,7 +7,7 @@ prennent en charge traitent donc Meepearl comme si l'imprimante avait le réseau
 intégré. Vous tranchez, vous choisissez l'imprimante, et le fichier est sur la
 machine : ni clé USB, ni interface web.
 
-Cette page parcourt les clients qui ont été essayés avec Mariner 2, avec ses captures
+Cette page passe en revue les clients qui ont été essayés avec Mariner 2, avec ses captures
 d'écran de chaque étape. Le détail du protocole se trouve dans :ref:`Impression en
 réseau`.
 
@@ -19,32 +19,30 @@ réseau`.
 Avant de commencer
 ------------------
 
-* Meepearl tourne et votre ordinateur peut l'atteindre. Le fournisseur SDCP est
-  activé par défaut : il n'y a rien à activer.
-* L'ordinateur qui fait tourner le trancheur et le Raspberry Pi qui fait
-  tourner Meepearl sont sur le même sous-réseau, et le réseau laisse passer la
+* Meepearl tourne et votre ordinateur peut l'atteindre. SDCP est
+  activé par défaut.
+* L'ordinateur du trancheur et le Raspberry Pi de Meepearl sont sur le même
+  sous-réseau, et le réseau laisse passer la
   diffusion UDP. La découverte envoie une diffusion ``M99999`` sur le port 3000 :
   un réseau d'invités, l'isolation des clients et des VLAN séparés cachent donc
   l'imprimante.
 * Les ports 3000 (découverte) et 3030 (commandes et envois) sont libres. Le
   protocole les fixe. Si l'un des deux est pris, Meepearl écrit une erreur dans
-  son journal au démarrage et continue de servir l'interface web. Si c'est le 3030, il
-  n'y a pas de SDCP du tout ; si c'est le 3000, SDCP est servi, mais les clients ne
-  trouvent pas l'imprimante tout seuls.
+  son journal au démarrage et continue de servir l'interface web. Si c'est le
+  3030, il n'y a pas de SDCP du tout ; si c'est le 3000, SDCP est servi, mais les
+  clients ne trouvent pas l'imprimante tout seuls.
 
 Les clients affichent l'imprimante sous le nom que Meepearl annonce, qui est par
 défaut le nom d'affichage de l'imprimante. La marque, le modèle, la résolution
-et le volume d'impression viennent du modèle choisi dans les réglages de la page, sinon
-de ``config.toml``. Sans rien de configuré
-et sans fichier tranché à mesurer, un client affiche des valeurs vides ou
-nulles :
+et le volume d'impression viennent du modèle choisi dans les réglages de la
+page, sinon de ``config.toml``. Sans rien de configuré et sans fichier tranché à
+mesurer, un client affiche des valeurs vides ou nulles :
 
 .. figure:: ../_static/sdcp/chitumanager-details-unconfigured.png
    :alt: Détails de l'imprimante avec une marque vide et un écran d'exposition de 0x0
    :align: center
 
-   Rien n'est encore fixé dans ``config.toml`` : la marque est vide et l'écran
-   annonce 0x0.
+   Rien n'est encore configuré : la marque est vide et l'écran annonce 0x0.
 
 Choisissez le modèle de votre imprimante dans la page (**Réglages**, **Imprimante**), et
 chaque client affiche les bonnes valeurs. Sans la page, fixez-les une fois dans
@@ -129,10 +127,9 @@ Ajouter l'imprimante
       :alt: Panneau de détails de l'imprimante, avec le protocole V3.0.0 et le volume d'impression
       :align: center
 
-   Le numéro de série est l'identifiant de la carte contrôleur de Meepearl, tiré
-   de l'identifiant de machine du Raspberry Pi : il reste le même d'un
-   redémarrage à l'autre. C'est ce qui permet au client de se souvenir de
-   l'imprimante.
+   Le numéro de série est l'identifiant de la carte contrôleur de Meepearl. Il
+   reste le même d'un redémarrage à l'autre : c'est ce qui permet au client de
+   se souvenir de l'imprimante.
 
 Envoyer le fichier à l'imprimante
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -159,10 +156,9 @@ Envoyer le fichier à l'imprimante
       :align: center
 
    .. warning::
-      Rien sur l'imprimante ne vérifie que le plateau est propre et de niveau,
-      ni que la cuve contient de la résine. Meepearl lance ce que le client lui
-      demande de lancer : assurez-vous donc que la machine est prête avant de
-      confirmer.
+      Rien ne vérifie que le plateau est propre et de niveau, ni que la cuve
+      contient de la résine : Meepearl lance ce que le client lui demande de
+      lancer. Assurez-vous que l'imprimante est prête avant de confirmer.
 
 Suivre l'impression dans ChituManager
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -177,9 +173,9 @@ même liaison série que celle de l'interface web.
    :align: center
 
 Pendant une impression, ChiTuBox montre l'imprimante comme **Busy** (occupée).
-Meepearl, lui, accepte toujours un nouveau fichier envoyé par un client. À cause
-de l'impression, il refuse seulement de remplacer le fichier en cours d'impression, ou tout fichier déjà présent
-quand il ne peut pas savoir lequel est imprimé.
+Meepearl, lui, accepte toujours un nouveau fichier envoyé par un client. Il
+refuse seulement de remplacer le fichier en cours d'impression ou, quand il ne
+peut pas savoir lequel c'est, tout fichier déjà présent.
 
 .. figure:: ../_static/sdcp/chitubox-printer-busy.png
    :alt: La fenêtre Network Sending, avec l'imprimante occupée
@@ -228,9 +224,9 @@ DragonFruit Slicer
       :align: center
 
    Meepearl lance une impression à partir du ``Filename`` que porte la
-   commande 128. Un client qui envoie la commande sans ce nom de fichier, ou avec un identifiant que
-   Meepearl ne peut pas ramener à un fichier, reçoit un refus plutôt qu'une
-   impression du mauvais fichier.
+   commande 128. Un client qui envoie la commande sans ce nom, ou avec un
+   identifiant que Meepearl ne peut pas ramener à un fichier, reçoit un refus
+   plutôt qu'une impression du mauvais fichier.
 
 
 Dépannage de SDCP
@@ -283,8 +279,7 @@ Dépannage de SDCP
 **Une entrée de l'historique montre un espace réservé gris au lieu d'une vignette.**
    ChituManager demande une seule fois les détails de chaque impression, la
    première fois qu'il voit la tâche, et garde cette copie pour toujours,
-   adresse de la vignette comprise. C'est le cas d'une
-   impression dont le fichier a été supprimé avant que le client ne la voie pour
+   adresse de la vignette comprise. C'est ce qui arrive à une impression dont le fichier a été supprimé avant que le client ne la voie pour
    la première fois : sans fichier, il n'y a pas de vignette à proposer, et le
    client ne la redemande pas.
 

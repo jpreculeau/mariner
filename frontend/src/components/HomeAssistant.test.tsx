@@ -661,9 +661,9 @@ describe("HomeAssistant", () => {
 
   it("tells how the last announcement went", async () => {
     draw({ ...linked, last: { at: 1766750000, problem: "unreachable" } });
-    expect(await screen.findByText(/Could not be told on/)).toHaveTextContent(
-      "Home Assistant cannot be reached at this address.",
-    );
+    expect(
+      await screen.findByText(/Could not be notified on/),
+    ).toHaveTextContent("Home Assistant cannot be reached at this address.");
   });
 
   it("says when prints are not followed", async () => {

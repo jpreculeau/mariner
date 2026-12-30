@@ -5,17 +5,16 @@ Contribuer
 
 Les contributions à Meepearl sont les bienvenues ! Le code comme la
 documentation sont hébergés dans notre `dépôt GitHub
-<https://github.com/jpreculeau/meepearl>`_. Si vous ne connaissez pas GitHub ni
-les Pull Requests (les demandes de fusion), nous vous conseillons de lire `la
-documentation de GitHub
+<https://github.com/jpreculeau/meepearl>`_. Si les pull requests (les demandes
+de fusion) sont nouvelles pour vous, voyez `la documentation de GitHub
 <https://docs.github.com/en/github/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests>`_
 (en anglais).
 
-Ce document vous guide dans la mise en place de votre environnement de
-développement, pour :ref:`développer Meepearl lui-même <Développement>` et pour
+Cette page explique comment mettre en place un environnement pour
+:ref:`développer Meepearl lui-même <Développement>` et pour
 :ref:`écrire de la documentation <Documentation>`.
 
-Avant de passer aux sections ci-dessous, assurez-vous d'avoir une copie du
+Commencez par une copie du
 `dépôt git <https://github.com/jpreculeau/meepearl>`_ :
 
 ::
@@ -30,16 +29,13 @@ Meepearl est développé en grande partie avec `Python
 <https://www.python.org/>`_, `TypeScript <https://www.typescriptlang.org/>`_ et
 `React <https://reactjs.org/>`_.
 
-Si vous voulez aider au développement, assurez-vous d'abord que `Python 3.11 (ou
-plus récent) <https://www.python.org/downloads/>`_ est installé. Nous utilisons
-aussi `Poetry <https://python-poetry.org/>`_ pour gérer les dépendances : il
-doit donc être installé lui aussi.
+Il vous faut `Python 3.11 (ou plus récent) <https://www.python.org/downloads/>`_
+et `Poetry <https://python-poetry.org/>`_, qui gère les dépendances.
 
-Pour développer le frontend, installez aussi `node.js <https://nodejs.org/en/>`_
-22.13 ou plus récent (qui inclut ``npm``).
+Pour développer le frontend, il vous faut aussi `node.js
+<https://nodejs.org/en/>`_ 22.13 ou plus récent (qui inclut ``npm``).
 
-Une fois ces outils installés, créez votre environnement virtuel avec toutes les
-dépendances Python requises, grâce à ``poetry`` :
+Créez ensuite l'environnement virtuel, avec toutes les dépendances Python :
 
 ::
 
@@ -49,55 +45,53 @@ dépendances Python requises, grâce à ``poetry`` :
 Backend
 ~~~~~~~
 
-Le code du backend de Meepearl répond aux requêtes HTTP du frontend et
-communique avec l'imprimante. C'est le cœur de tout, et il est écrit en Python.
-Tout le code se trouve dans le dossier ``mariner`` du dépôt Git.
+Le backend répond aux requêtes HTTP du frontend et communique avec
+l'imprimante. C'est le cœur de tout, il est écrit en Python, et tout son code se
+trouve dans le dossier ``mariner`` du dépôt.
 
-Pour lancer Meepearl en local, utilisez la commande suivante :
+Pour lancer Meepearl en local :
 
 ::
 
    $ poetry run mariner
 
 .. note::
-   Avant de lancer Meepearl en local, il faut d'abord construire les ressources
-   statiques du frontend. Suivez les instructions de la section :ref:`Frontend
-   <Frontend>` ci-dessous.
+   Construisez d'abord les ressources statiques du frontend : voir la section
+   :ref:`Frontend <Frontend>` ci-dessous.
 
-Le Pi Zero est un peu trop lent pour le développement : nous vous conseillons de
-développer depuis une autre machine, ou d'utiliser un Raspberry Pi 4 sur votre
-imprimante, ce qui aide beaucoup, puisque ces modèles prennent en charge OTG.
+Le Pi Zero est un peu trop lent pour le développement : développez sur une autre
+machine, ou utilisez un Raspberry Pi 4 sur votre imprimante, ce qui aide beaucoup
+et prend aussi en charge OTG.
 
-Nous utilisons `green <https://github.com/CleanCut/green>`_ pour lancer les
-tests du backend. Poetry l'installe avec les dépendances de développement : vous
-lancez donc les tests du backend simplement avec cette commande :
+Les tests du backend se lancent avec `green <https://github.com/CleanCut/green>`_,
+que Poetry installe avec les dépendances de développement :
 
 ::
 
    $ poetry run green
 
-En plus des tests, vérifiez que votre code :
+En plus des tests, votre code doit :
 
-* passe tous les contrôles de `Flake8 <https://flake8.pycqa.org/en/latest/>`_ :
+* passer tous les contrôles de `Flake8 <https://flake8.pycqa.org/en/latest/>`_ :
   ``poetry run flake8``
-* est mis en forme automatiquement par `Black
+* être mis en forme par `Black
   <https://black.readthedocs.io/en/stable/>`_ : ``poetry run black --check .``
-* est vérifié en types par `pyre <https://pyre-check.org/>`_ : ``poetry run
-  pyre``
+* passer la vérification de types de `pyre <https://pyre-check.org/>`_ :
+  ``poetry run pyre``
 
-Si vous ne connaissez pas le typage de Python, il est recommandé de vous y
-familiariser d'abord, car le code de Meepearl est `strictement typé
-<https://pyre-check.org/docs/types-in-python/#strict-mode>`_ (en anglais). La
-`PEP 484 <https://www.python.org/dev/peps/pep-0484/>`_ (en anglais) donne un bon
-aperçu des bases, et la `documentation du module
-<https://docs.python.org/3/library/typing.html>`_ ``typing`` (en anglais) est
-elle aussi une excellente ressource.
+Le code est `strictement typé
+<https://pyre-check.org/docs/types-in-python/#strict-mode>`_ (en anglais). Si le
+typage de Python est nouveau pour vous, la `PEP 484
+<https://www.python.org/dev/peps/pep-0484/>`_ (en anglais) donne un bon aperçu
+des bases, et la `documentation du module
+<https://docs.python.org/3/library/typing.html>`_ ``typing`` (en anglais) est une
+bonne référence.
 
 
 Frontend
 ~~~~~~~~
 
-Le code du frontend de Meepearl est surtout écrit en `TypeScript
+Le frontend est surtout écrit en `TypeScript
 <https://www.typescriptlang.org/>`_ avec `React <https://reactjs.org/>`_.
 L'interface est construite avec `Tailwind CSS <https://tailwindcss.com/>`_ et
 les composants `shadcn/ui <https://ui.shadcn.com/>`_. Les données sont
@@ -105,25 +99,23 @@ récupérées par `React Query <https://tanstack.com/query>`_. Nous utilisons
 `Vite <https://vitejs.dev/>`_ comme outil de construction et ``npm`` pour gérer
 les dépendances du frontend.
 
-Tout le code source du frontend se trouve dans le dossier ``frontend``.
-Placez-vous donc dans ce dossier avec ``cd`` et installez les dépendances JS
-avec :
+Tout son code source se trouve dans le dossier ``frontend``. Placez-vous-y avec
+``cd`` et installez les dépendances JS :
 
 ::
 
    $ npm install
 
-Pour lancer ``mariner`` en local, il faut empaqueter le code du frontend en une
-ressource statique que le backend peut servir. Faites-le avec :
+Pour lancer ``mariner`` en local, empaquetez le code du frontend en ressources
+statiques que le backend peut servir :
 
 ::
 
    $ npm run build
 
-Si tout se passe bien, les fichiers construits sont produits sous
-``frontend/dist``. L'aide de la page est cette documentation, sauf la page que
-vous lisez. Construisez-la une fois la page construite, dans le même dossier,
-avec Sphinx installé (``pip install -r docs/requirements.txt``) :
+Les fichiers construits vont dans ``frontend/dist``. L'aide de la page est cette
+documentation, sauf la page que vous lisez. Construisez-la après la page, dans le
+même dossier, avec Sphinx installé (``pip install -r docs/requirements.txt``) :
 
 ::
 
@@ -132,8 +124,8 @@ avec Sphinx installé (``pip install -r docs/requirements.txt``) :
 Vous pouvez alors lancer Meepearl en local avec ``poetry run
 mariner``, comme le décrit la section :ref:`Backend <Backend>`.
 
-Pour le développement, vous pouvez lancer le serveur de développement de Vite,
-qui fait passer les requêtes d'API au backend Flask :
+Pour le développement, lancez le serveur de développement de Vite, qui transmet
+les requêtes d'API au backend Flask :
 
 ::
 
@@ -180,30 +172,25 @@ ancien fichier ``.woff`` vient avec), listez-la, et copiez sa licence dans
 ``frontend/public/licenses/`` : la SIL Open Font License demande qu'elle
 accompagne la police.
 
-Vous pouvez lancer les tests du frontend avec la commande suivante :
+Lancez les tests du frontend avec :
 
 ::
 
    $ npm test
 
-Comme pour le backend, nous utilisons quelques outils pour tenir les règles de
-style et les bonnes pratiques du code. Faites donc ces vérifications sur votre
-code :
-
-* les problèmes relevés par `ESLint <https://eslint.org/>`_ : ``npm run lint``
+Comme pour le backend, vérifiez le style de votre code, ici avec
+`ESLint <https://eslint.org/>`_ : ``npm run lint``.
 
 
 Hooks pre-commit
 ~~~~~~~~~~~~~~~~
 
-Nous lançons automatiquement les tests et les vérifications de style et de
-typage sur tous les commits et toutes les pull requests, avec une `GitHub
-Action <https://docs.github.com/en/actions>`_. Vous pouvez aussi les lancer en
-local avant chaque commit, avec `pre-commit <https://pre-commit.com/>`_. Pour en
-savoir plus, voir les `instructions d'installation
-<https://pre-commit.com/#installation>`_ de pre-commit (en anglais). Une fois
-``pre-commit`` installé, mettez en place le hook de mariner en lançant ceci
-depuis votre dépôt local :
+Une `GitHub Action <https://docs.github.com/en/actions>`_ lance les tests et les
+vérifications de style et de typage sur tous les commits et toutes les pull
+requests. Vous pouvez aussi les lancer en local avant chaque commit, avec
+`pre-commit <https://pre-commit.com/>`_ (voir ses `instructions d'installation
+<https://pre-commit.com/#installation>`_, en anglais). Une fois ``pre-commit``
+installé, mettez en place le hook depuis votre dépôt local :
 
 ::
 
@@ -314,8 +301,8 @@ sert ici est repris par une fusion, pour que ses auteurs restent dans l'historiq
    $ git log --oneline HEAD..upstream/master
    $ git merge upstream/master
 
-Les noms à l'intérieur sont encore ceux de Mariner : le paquet ``mariner3d``, la commande ``mariner``,
-les dossiers, les réglages et les noms dans le code. Ils doivent le rester pour que
+Les noms à l'intérieur sont encore ceux de Mariner : le paquet ``mariner3d``, la
+commande ``mariner``, les dossiers, les réglages et les noms dans le code. Ils doivent le rester pour que
 ces fusions soient faciles, et pour ceux qui mettent à jour. Quand une fusion apporte
 le nom Mariner dans un texte de la page, d'un message ou de la documentation,
 écrivez Meepearl à la place, sauf là où le texte dit ce qui vient de Mariner ou a été
@@ -335,8 +322,8 @@ Ce qui parle à l'app Maison d'Apple est une partie de `HAP-python
 <https://github.com/ikalchev/HAP-python>`_, dans ``mariner/vendor/pyhap``, sans les
 bibliothèques qu'elle demande et dont Meepearl n'a pas l'usage. Les avis de
 sécurité connus la concernant sont cherchés avec ceux des bibliothèques, mais rien
-n'avertit de lui-même d'une nouvelle version. Rien n'y est modifié à la main. Pour en reprendre
-une, avec son numéro à la place de ``6.0.1`` :
+n'avertit de lui-même d'une nouvelle version. Rien n'y est modifié à la main. Pour en
+reprendre une, avec son numéro à la place de ``6.0.1`` :
 
 ::
 
@@ -365,12 +352,11 @@ anglais à la racine de https://jpreculeau.github.io/meepearl/ et en français s
 ``/fr/``, par le workflow ``.github/workflows/docs-pages.yaml``, chaque fois
 qu'un changement de ``docs/`` arrive sur ``master``.
 
-Si vous voulez modifier la documentation, vous pouvez le faire depuis
-l'interface de GitHub elle-même et proposer vos changements en Pull Requests,
-sans aucun développement local.
+Vous pouvez modifier la documentation depuis l'interface de GitHub elle-même et
+proposer une pull request, sans rien installer en local.
 
 Vous pouvez aussi modifier la documentation et la prévisualiser en local. Il
-vous faut seulement une copie locale du dépôt de GitHub et `Python
+vous faut seulement une copie du dépôt et `Python
 3.11 (ou plus récent) <https://www.python.org/downloads/>`_. Installez les outils
 qui construisent la documentation, depuis la racine du dépôt, dans un
 environnement virtuel (sous Windows, activez-le avec
@@ -382,8 +368,7 @@ environnement virtuel (sous Windows, activez-le avec
    $ . .venv/bin/activate
    $ pip install -r docs/requirements.txt
 
-Pour construire la documentation en local, lancez simplement les commandes
-suivantes :
+Pour construire la documentation en local :
 
 ::
 
@@ -394,8 +379,7 @@ suivantes :
 Ouvrez ensuite ``docs/_build/html/index.html`` dans votre navigateur ; le lien
 en haut de chaque page mène à la même page dans l'autre langue.
 
-Sous Windows, un fichier ``make.bat`` existe : vous pouvez le lancer à la place
-de ``make html``.
+Sous Windows, lancez le fichier ``make.bat`` à la place de ``make html``.
 
 Le wiki du dépôt est une copie de ce guide, pour qui regarde là d'abord. Rien ne s'y
 écrit à la main : modifiez ``docs/``, puis refaites la copie, avec

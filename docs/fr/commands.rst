@@ -1,15 +1,14 @@
 Référence des commandes
 =======================
 
-Meepearl est livré avec deux programmes que vous tapez dans un terminal.
-``mariner`` est le programme lui-même : sans rien après lui, il démarre Meepearl ;
-avec un mot après lui, il définit ou efface le mot de passe, le code à usage
-unique ou les clés d'accès, ou regarde ce qu'il reste à faire pour être joint
-depuis Internet. ``mariner3d-setup-pi`` est le script d'installation livré avec
-le paquet : il prépare le Raspberry Pi, demande le mot de passe, démarre Meepearl
-et, sur demande, obtient un certificat ou met un pare-feu en place. Cette page
-liste chaque commande et chaque option des deux, dit ce que chacune fait et
-renvoie à la page qui explique le sujet.
+Meepearl est livré avec deux programmes en ligne de commande. ``mariner`` est le
+programme lui-même : seul, il démarre Meepearl ; suivi d'un mot, il définit ou
+efface le mot de passe, le code à usage unique ou les clés d'accès, ou regarde
+ce qu'il reste à faire pour être joint depuis Internet. ``mariner3d-setup-pi``
+est le script d'installation livré avec le paquet : il prépare le Raspberry Pi,
+demande le mot de passe, démarre Meepearl et, sur demande, obtient un certificat
+ou met un pare-feu en place. Cette page liste chaque commande et chaque option
+des deux, et renvoie à la page qui explique chaque sujet.
 
 La commande ``mariner``
 -----------------------
@@ -34,13 +33,16 @@ Les commandes
        besoin est déjà pris ou n'est pas permis : il reste alors arrêté (voir
        :doc:`troubleshooting`). Vous le lancez rarement vous-même.
    * - ``mariner set-password``
-     - Choisit le mot de passe de Meepearl, tapé dans ce terminal. Voir :ref:`Choisir le mot de passe`.
+     - Choisit le mot de passe de Meepearl, tapé dans ce terminal. Voir
+       :ref:`Choisir le mot de passe`.
    * - ``mariner reset-password``
      - Efface un mot de passe perdu. Tant qu'un nouveau n'est pas choisi, la
-       première personne qui ouvre la page de Meepearl le choisit. Voir :ref:`Un mot de passe perdu`.
+       première personne qui ouvre la page de Meepearl le choisit. Voir
+       :ref:`Un mot de passe perdu`.
    * - ``mariner set-code``
      - Met en place le code à usage unique qui est demandé, en plus du mot de
-       passe, pour se connecter depuis Internet. Voir :ref:`Le code à usage unique`.
+       passe, pour se connecter depuis Internet. Voir
+       :ref:`Le code à usage unique`.
    * - ``mariner reset-code``
      - Supprime le code à usage unique. Tant qu'un autre n'est pas mis en place,
        personne ne se connecte depuis Internet.
@@ -168,16 +170,16 @@ dont il a besoin est déjà pris ou n'est pas permis.
 Le script ``mariner3d-setup-pi``
 --------------------------------
 
-Le script se lance avec les droits de l'administrateur (root), donc avec
-``sudo`` ; lancé par un autre compte, il le dit et ne change rien. Il peut être
+Le script se lance en root, donc avec ``sudo`` ; lancé par un autre compte, il
+le dit et ne change rien. Il peut être
 relancé à tout moment : ce qui est déjà fait est laissé tel quel. Voir :ref:`Mise
 en place automatique` pour sa place dans l'installation.
 
-Sans ``--only``, il met en place le disque USB et le port série, puis demande le mot de
-passe de Meepearl (au moins 14 caractères, tapés deux fois, non affichés) et
-démarre Meepearl. Cela demande un terminal : quand la commande est donnée à
-``ssh``, ajoutez ``-t``. Le certificat et le pare-feu ne sont jamais faits sans
-être demandés avec ``--only``.
+Sans ``--only``, il met en place le disque USB et le port série, puis demande le
+mot de passe de Meepearl (au moins 14 caractères, tapés deux fois, non affichés)
+et démarre Meepearl. Il lui faut un terminal : quand la commande est passée à
+``ssh``, ajoutez ``-t``. Le certificat et le pare-feu ne se font que s'ils sont
+demandés avec ``--only``.
 
 Les options
 ~~~~~~~~~~~
@@ -292,7 +294,9 @@ sont citées telles quelles, avec ce qu'elles veulent dire.
      - ``Not without --only firewall: --confirm`` : l'option de confirmation ne va
        pas sans « --only firewall ».
    * - ``--undo`` avec une partie autre que firewall ou certificate
-     - ``Nothing to take back for this part: --undo is for --only firewall or --only certificate.`` : il n'y a rien à retirer pour cette partie ; l'option de retrait vaut pour « --only firewall » ou « --only certificate ».
+     - ``Nothing to take back for this part: --undo is for --only firewall or --only certificate.`` :
+       il n'y a rien à retirer pour cette partie ; l'option de retrait vaut pour
+       « --only firewall » ou « --only certificate ».
    * - ``--undo`` avec ``--confirm``
      - ``--undo and --confirm are not given together`` : ces deux options ne se
        donnent pas ensemble.
@@ -321,13 +325,15 @@ Codes de sortie du script
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Code 0 quand le travail est fait, et pour ``--help``. Code 1 quand une ligne est
-refusée, quand le script n'est pas lancé en root, ou quand une partie ne
-peut pas être menée à bien, avec la raison dite. Quand une commande que le script
-lance échoue, comme ``apt-get``, le code peut être celui de cette commande. Code 130
-quand il est interrompu pendant l'obtention du certificat. ``--check`` se termine avec le code
-de ``mariner check-internet`` : 0 quand il ne reste rien à faire, 1 quand il
-reste quelque chose.
+refusée, quand le script n'est pas lancé en root, ou quand une partie ne peut
+pas être menée à bien : le script en donne la raison. Quand une commande que le
+script lance échoue, comme ``apt-get``, le code peut être celui de cette
+commande. Code 130 quand il est interrompu pendant l'obtention du certificat.
+``--check`` se termine avec le code de ``mariner check-internet`` : 0 quand il
+ne reste rien à faire, 1 quand il reste quelque chose.
 
-Pour les mêmes sujets dans le contexte de toute l'installation, voir
-:doc:`le script d'installation <setup-script>`, :doc:`internet` et
-:doc:`troubleshooting` ; pour ce que la page demande du mot de passe, :doc:`la page du mot de passe et des réglages <password-and-settings>` ; et pour le certificat que la page utilise, :doc:`HTTPS <https>`.
+Ces sujets sont replacés dans l'installation complète par :doc:`le script
+d'installation <setup-script>`, :doc:`internet` et :doc:`troubleshooting` ; ce
+que la page demande du mot de passe est dans :doc:`la page du mot de passe et
+des réglages <password-and-settings>`, et le certificat que la page utilise dans
+:doc:`HTTPS <https>`.

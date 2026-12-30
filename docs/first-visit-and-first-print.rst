@@ -1,16 +1,15 @@
 The first visit and the first print
 ===================================
 
-By the end of this page you will have opened Meepearl's page, signed in, seen
-that the printer answers, sent a file, and run a print: started it, followed
-it, paused it and stopped it. The commands of the earlier pages are not needed
-for this: you work in a browser.
+By the end of this page you will have signed in to Meepearl's page, checked that
+the printer answers, sent a file, and started, followed, paused and stopped a
+print. All of it is done in a browser.
 
 Open the page
 -------------
 
-On a computer or a phone on the same network as the board, open a browser and
-type the address the script gave you:
+From a computer or a phone on the same network as the board, open the address
+the script gave you:
 
 .. code-block:: text
 
@@ -37,9 +36,8 @@ Sign in
    :width: 300px
 
 The page shows **Sign in to Meepearl**. Type the password you chose in the
-terminal in the field **Password**, and press **Sign in**. A password that is
-not the right one is answered with **This is not the password.** and you can
-type it again.
+terminal in the field **Password**, and press **Sign in**. A wrong password is
+answered with **This is not the password.**
 
 If the page shows **Choose a password** instead, no password has been chosen
 yet, and whoever opens the page first chooses it. Choose it from the terminal
@@ -62,8 +60,9 @@ At the top right of the page a word says what the printer is doing:
 * **Ready**: the printer answers and does nothing. The page says **Ready to
   print** and has a button, **Choose a file**. This is what you want to see.
 * **Offline**: the printer does not answer. The page says **Printer not
-  answering**: check that the printer is switched on and that its cable to the
-  board is plugged in. If it stays that way, see :doc:`troubleshooting`.
+  answering**: check that the printer is switched on and that the serial
+  connection to the board is plugged in. If it stays that way, see
+  :doc:`troubleshooting`.
 * **Printing** and **Paused** are a print that is under way.
 
 The first time, the page also asks **Which printer is this?** Choose the model and press
@@ -80,7 +79,7 @@ in Meepearl too: the question mark at the top of the page opens it where you are
 Send a file
 -----------
 
-Press **Files** in the navigation. The page lists the files Meepearl holds, and
+Press **Files** in the menu. The page lists the files Meepearl holds, and
 says **This folder is empty.** when there are none. To send a file, press
 **Upload a file** and choose the file on your computer, or drop one or several
 files on the list (**Drop files here to upload them**). The page shows the
@@ -89,8 +88,8 @@ progress of the upload.
 Meepearl takes four kinds of file: ``.ctb``, ``.cbddlp``, ``.fdg`` and
 ``.photon``. A printer reads only one of them, though. In your slicer, choose
 your printer's model: the slicer then makes the kind of file that printer
-reads. Slice your model, and send the file it makes. For any other kind the
-page says that it is not a file the printer can print. Some printers reached
+reads. For any other kind the page says that it is not a file the printer can
+print. Some printers reached
 over the network take other kinds: see :doc:`supported-printers`.
 
 Once sent, the file is in the list, with its print time, its size and,
@@ -107,7 +106,8 @@ Get the printer ready as its manual says (the resin and the build plate
 included). Press the file in the list. A window opens with the name of the
 file, a preview of the print, and its figures: **Layers**, **Print time**,
 **Height**, when it **Would end around** if started now and, where the file says
-how much, the **Resin needed**. Press **Print**: the page asks whether the plate is empty, the vat filled and the lid closed. Press **Yes, print**. The
+how much, the **Resin needed**. Press **Print**: the page asks whether the
+plate is empty, the vat filled and the lid closed. Press **Yes, print**. The
 page says **Print started** and takes you back to the home page.
 
 Follow the print
@@ -119,8 +119,7 @@ Follow the print
 
 The home page shows the state **Printing**, how far the print is over a progress bar, around
 when it ends, how long is left and the name of the file being printed. **Details** opens on
-the rest, such as the layer it is at. It updates itself every
-5 seconds, on a phone as well as on a computer.
+the rest, such as the layer it is at. The page updates itself every 5 seconds.
 
 Pause and resume
 ----------------
@@ -152,7 +151,7 @@ If something does not go as expected
 
   The text says ``active (running)`` when it runs. If it says ``inactive`` or
   ``failed``, the log tells why: ``journalctl -u mariner3d -e`` shows its last
-  lines; press ``q`` to leave it. A browser that cannot reach the page while
+  lines. A browser that cannot reach the page while
   Meepearl runs is the case of :doc:`https`, in :ref:`The port of HTTPS must be
   reachable`.
 * The password is lost: :doc:`password-and-settings` says how to choose

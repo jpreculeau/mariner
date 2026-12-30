@@ -2219,7 +2219,7 @@ class UnitStartTest(_ScriptTest):
         expect(status).to_equal(0)
         expect(
             "[mariner-setup] couldn't start mariner-usb-gadget.service now"
-            " — a reboot will apply it"
+            ": a reboot will apply it"
             " (see: journalctl -u mariner-usb-gadget.service)\n" in stdout
         ).to_equal(True)
 
@@ -3282,8 +3282,8 @@ class CertificateTest(TestCase):
             f"{CERT_DOMAIN}, renewed by itself (sudo systemctl list-timers "
             f"mariner3d-acme-renew.timer).",
             "For the Internet: on the router, forward port 443 (TCP) to this "
-            "computer's port 5443 (Meepearl's HTTPS port unless you changed it) "
-            "— that port alone. Then open https://printer.example.org/.",
+            "computer's port 5443 (Meepearl's HTTPS port unless you changed it), "
+            "and that port alone. Then open https://printer.example.org/.",
             "Set up the one-time code first, from home: sudo mariner set-code. "
             "Until then nobody signs in from the Internet with the password.",
         ):

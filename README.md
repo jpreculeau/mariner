@@ -33,6 +33,8 @@ Meepearl starts from there and goes its own way: it adds services at each step o
 that you have less to do. It can also reach, without a cable, a printer that is on the network
 already, and run the devices around it.
 
+
+
 ## Features
 
 ### What comes from Mariner
@@ -50,11 +52,11 @@ already, and run the devices around it.
 
 ### What Meepearl adds
 
-- What is in each file is checked when it arrives, and anything that looks wrong is reported before you
-  print.
+- The contents of each file are checked when it arrives, and anything that looks wrong is
+  reported before you print.
 - Have a print finish at the time you choose, with an end time corrected by how long your past
   prints really took.
-- A history page, to print again from, kept with no slicer connected too.
+- A history page, kept even with no slicer connected, to print again from.
 - Watch the printer through a camera, and get a timelapse of each print.
 - Heating, ventilation, light and messages through Home Assistant. Follow the printer from
   Apple's Home, or from any program that speaks MQTT.
@@ -63,9 +65,9 @@ already, and run the devices around it.
   their `.sl1` and `.sl1s` files.
 - The page in French, a password to open it, and your settings saved to one file.
 
-Several of these were only tried with simulated devices. At its end, [How to
-print](https://jpreculeau.github.io/meepearl/how-to.html) gives the list: stay near the
-printer the first time you use them.
+Several of these were only tried with simulated devices: the end of [How to
+print](https://jpreculeau.github.io/meepearl/how-to.html) lists them. Stay near the printer
+the first time you use them.
 
 Never printed with resin? [How to print](https://jpreculeau.github.io/meepearl/how-to.html)
 takes you from the slicer to the plate, then goes through each task in a few steps. The
@@ -88,10 +90,9 @@ models.
 ## Help wanted: try it on your printer
 
 What Meepearl adds to Mariner is made by one person, who has one printer: an Elegoo Saturn S.
-The rest of it is written from published protocols and checked against simulated printers.
-**If you have one of the devices in this table, half an hour of your time will tell more than
-those simulations.**
-No programming is needed.
+The rest is written from published protocols and checked against simulated printers.
+**If you have one of the devices in this table, a trial on it will tell more than those
+simulations.** No programming is needed.
 
 | What you have | What is not known yet |
 | --- | --- |
@@ -141,8 +142,13 @@ Meepearl runs on a Raspberry Pi (or similar board) wired to the printer. The
 what to buy to the first print: the board and the cables, the wiring, the card,
 the package, the USB drive and the serial port, and the first visit.
 
-No version of Meepearl is published yet. Until the first one, take the `.deb` of a
-run, or make the Docker image from the sources: the page
+Difficulty: intermediate. You open the printer, plug three wires onto its controller
+board (sometimes after soldering pins), write a microSD card, open an ssh session and
+run a script. The wiring is the delicate part. A printer that is on the network already
+has nothing to open or wire.
+
+No version of Meepearl is published yet. Until the first one, take the `.deb` that a
+workflow run builds on GitHub, or make the Docker image from the sources: the page
 [Installing Meepearl](https://jpreculeau.github.io/meepearl/install.html) says how.
 
 Once there is one, download the package for your system from the
@@ -256,7 +262,8 @@ The documentation is published on [GitHub
 Pages](https://jpreculeau.github.io/meepearl/) and covers hardware setup,
 software installation, troubleshooting and contributing.
 
-[This blog post](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) by Luiz Ribeiro, who started Mariner, explains the setup end to end, with pictures of the
+[This blog post](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) by Luiz
+Ribeiro, who started Mariner, explains the setup end to end, with pictures of the
 modifications done to an Elegoo Mars Pro.
 
 ## Credits and license

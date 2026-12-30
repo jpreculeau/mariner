@@ -2,12 +2,11 @@ Home Assistant
 ==============
 
 `Home Assistant <https://www.home-assistant.io/>`_ is a home automation
-program that runs on a computer of yours. Linked to it, Meepearl has it send a
-message to your phone when a print needs you, can note how warm it is during
-each print, can have a heater switched off after it and a fan kept on with the
-printer, can have a light follow the print, all three with a switch on the
-home page, and can start your own automations. The link is optional, and off until you set it up: Meepearl sends
-nothing before that.
+program that runs on a computer of yours. Linked to it, Meepearl sends a message to your
+phone when a print needs you, notes the temperature during each print, switches a heater off
+after it, keeps a fan on with the printer, has a light follow the print, and starts your own
+automations. The heater, the fan and the light each get a switch on the home page. The link
+is optional, and off until you set it up: Meepearl sends nothing before that.
 
 .. contents:: On this page
    :local:
@@ -18,7 +17,7 @@ What you are told
 
 A message is sent when there is something to do, and when a print that waited begins:
 
-- a file that arrived is to be looked at before it is printed: it cannot be
+- a file that arrived needs a look before it is printed: it cannot be
   read, it is for another printer, it is too tall or takes more resin than the
   vat holds, part of it is damaged, or a layer has nothing on it (see
   :ref:`help-file`). Once for each arrival;
@@ -27,7 +26,7 @@ A message is sent when there is something to do, and when a print that waited be
   resin to be stirred, has begun;
 - a print that waited, or whose file was sent to the printer first, was not started;
 - a print stopped before its end, other than from Meepearl's page or a slicer;
-- a print was paused for you to see that it holds on the plate (see
+- a print was paused for you to check that it holds on the plate (see
   :doc:`screens`);
 - the printer has not answered for two minutes in the middle of a print;
 - the heater, if you named one, does not say that it is off;
@@ -63,9 +62,9 @@ needs ``https://``, with a certificate this computer recognises. If your Home
 Assistant answers on the usual port of the web rather than on 8123, write the
 address whole: ``http://homeassistant.local`` is taken as it is.
 
-This is set up from the local network alone. **Remove the link**
-undoes it, after a question: the address, the token and the names are erased. The token goes on being good in Home Assistant until you delete it
-there.
+The link is set up from the local network only. **Remove the link** undoes it, after a
+confirmation: the address, the token and the names are erased. The token stays valid in Home
+Assistant until you delete it there.
 
 How warm it was
 ---------------
@@ -74,11 +73,11 @@ Resin prints badly in the cold. Name a temperature sensor of Home Assistant in
 the settings, for example ``sensor.workshop_temperature``, and Meepearl reads it
 every minute while a print is under way, never otherwise. The lowest and the
 highest are shown with the print, on the home page and in the history. They are
-those of the air where the sensor is, not of the resin.
+those of the air around the sensor, not of the resin.
 
-The sensor gives degrees, Celsius or Fahrenheit, and they are shown as it gives
-them. When it says nothing, as with an empty battery, nothing is noted, and the
-print goes on just the same. **Save and try** says what it reads.
+Degrees are shown as the sensor gives them, Celsius or Fahrenheit. When it says nothing, as
+with an empty battery, nothing is noted, and the print goes on all the same. **Save and try**
+says what it reads.
 
 The heater
 ----------
@@ -99,17 +98,17 @@ on again by itself during a print. Meepearl asks until the plug says it is off;
 if it still does not after three times, you are told, provided a notification
 or a script is named.
 
-Meepearl leaves alone a plug that you switch on by hand in Home Assistant, until
-a print begins.
+Until a print begins, Meepearl leaves alone a plug that you switch on by hand in Home
+Assistant.
 
 The timer that limits it
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-If Meepearl stops during a print, nobody asks for the heater to be switched off.
-So a timer of Home Assistant is needed with it. While the heater is wanted,
-Meepearl starts that timer for 20 minutes, and again every 5 minutes. Once it no
-longer does, the timer runs out and Home Assistant switches the heater off by
-itself. That part is yours to add, in ``configuration.yaml``, with your own names:
+If Meepearl stops during a print, nothing asks for the heater to be switched off any more.
+So the heater needs a Home Assistant timer. While the heater is wanted, Meepearl starts that
+timer for 20 minutes, and again every 5 minutes. Once it no longer does, the timer runs out
+and Home Assistant switches the heater off by itself. Add that part yourself, in
+``configuration.yaml``, with your own names:
 
 .. code-block:: yaml
 
@@ -145,15 +144,14 @@ itself. That part is yours to add, in ``configuration.yaml``, with your own name
              entity_id: timer.printer_heater
 
 The word after ``automation`` keeps these apart from the automations you have
-already, which stay as they are. Restart Home Assistant for them to count.
+already, which stay as they are. Restart Home Assistant for them to take effect.
 
-The first one asks again every minute until the plug says that it is off: a plug
-out of reach for a moment is then not left on. It stops if the timer is started
-again meanwhile.
+The first one asks again every minute until the plug says that it is off, so that a plug
+out of reach for a moment is not left on. It stops if the timer is started again meanwhile.
 
-The second automation is for a restart of Home Assistant, which forgets a timer
-that was running. The heater is then switched off 20 minutes after each restart
-of Home Assistant, even one you switched on by hand, unless Meepearl sees a print.
+The second one covers a restart of Home Assistant, which forgets a running timer. The
+heater is then switched off 20 minutes after each restart of Home Assistant, even if you
+switched it on by hand, unless Meepearl sees a print.
 
 Try it before relying on it. In Home Assistant, switch the heater on, then start
 the timer for ten seconds from the developer tools: the heater must go off.
@@ -185,12 +183,12 @@ whose timer runs already:
 Switching it on when a file arrives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Switch the heater on when a file arrives** is a choice of its own, off to begin
-with. The heater is then on while you get the printer ready, and is switched off
-if no print has begun after a time you set: 60 minutes, or from 5 to 240. It is
-not switched on if the timer does not run, nor during a print. Each file that
-arrives begins that time again. While the resin is stirred before a print (see
-:ref:`help-stir-first`), the heater stays on until that is done, and a few minutes more.
+**Switch the heater on when a file arrives** is a separate choice, off by default. The heater
+is then on while you get the printer ready, and is switched off if no print has begun after a
+time you set: 60 minutes by default, from 5 to 240. It is not switched on if the timer does not
+run, nor during a print. Each file that arrives starts that time again. While the resin is
+stirred before a print (see :ref:`help-stir-first`), the heater stays on until that is done,
+and a few minutes more.
 
 Tick it only if the heater can safely come on while nobody is there: whoever
 sends a file to Meepearl switches it on.
@@ -201,11 +199,10 @@ minutes later.
 Printing once it is warm enough
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Resin prints badly in the cold. Where a sensor is named, **Wait for the right
-temperature before printing** can be ticked in the settings; it is not to begin with.
-You then set the temperatures you print at, from 22 to 35 °C to begin with, and for how
-many minutes they are to be held, 5 to begin with. What is measured is the air: resin
-warms up more slowly.
+Where a sensor is named, you can tick **Wait for the right temperature before printing** in
+the settings; it is off by default. You then set the temperatures you print at, 22 to 35 °C
+by default, and for how many minutes they must hold, 5 by default. What is measured is the
+air: resin warms up more slowly.
 
 Nothing changes when it is warm enough: a print starts at once. When it is not, the
 page asks what to do:
@@ -214,7 +211,7 @@ page asks what to do:
   once the temperature has been right for long enough. Without a heater the button is
   **Wait, then print**. Make sure first that the plate is clear, the vat filled and the
   cover closed: Meepearl cannot see them, and the printer starts with nobody next to it.
-- **Print now**: whatever the temperature. It is the only one offered when it is too hot,
+- **Print now**: whatever the temperature. It is the only choice offered when it is too hot,
   when the sensor says nothing, and from the Internet.
 
 The home page shows the print that waits, with **Give up** and **Print now**. One print
@@ -231,17 +228,17 @@ the home page says why:
 - the heater was switched off, from here or elsewhere, or another print was started;
 - Meepearl was stopped: a print that waited is never started after that.
 
-It is not tried again, and a heater switched on for that print is switched off, unless
+Meepearl does not try again, and a heater switched on for that print is switched off, unless
 another print is under way.
 
-This is for prints started from the page. A slicer that starts a print does so
-at once, as before. A print can be made to wait from the local network alone.
+This applies to prints started from the page: a slicer that starts a print does so at once.
+A print can be made to wait from the local network only.
 
 While a print drips
 ~~~~~~~~~~~~~~~~~~~
 
 Warm resin runs better. When you ask for a print to drip (see :doc:`screens`), **Heat
-meanwhile. The heater is switched off when it is over.** is ticked to begin with; the page
+meanwhile. The heater is switched off when it is over.** is ticked by default; the page
 remembers what you chose. The heater is then on for as long as the plate vibrates, its timer
 is started first, and the fan goes with it. It goes off within a minute or so once that is
 over or you stop the plate, and up to two minutes after the print itself has ended, unless it
@@ -254,8 +251,8 @@ What the printer has of its own
 Some printers have a heater, a fan or a light of their own, and look after them
 themselves. Tick them under **What the printer has of its own** when you add or change the
 model of your printer (see :doc:`screens`): nothing is then asked about them here. Meepearl
-does not switch them, for want of a documented way to do it, and because nothing would be
-known to switch such a heater off should Meepearl stop.
+does not switch them: there is no documented way to do it, and nothing would switch such a
+heater off if Meepearl stopped.
 
 The fan
 -------
@@ -265,16 +262,16 @@ Name the plug of what draws the fumes away, for example ``switch.printer_fan`` (
 begins: the printer answers, the heater goes on, a print starts. If it does not say
 that it is on, it is asked three times.
 
-Meepearl never switches it off by itself. It may be powered by the printer, and go
-off with it: a timer of Home Assistant's own does it, which Meepearl starts again
-every 5 minutes for as long as the printer answers or the heater is in use. Once
-the printer is off, the timer runs out, and Home Assistant switches the fan off. How
-long that takes is yours to set, from 5 to 240 minutes, 30 to begin with; the fan can
-go on for up to 5 minutes more. A cable that is loose for a moment changes nothing.
+Meepearl never switches it off itself: Meepearl may be powered by the printer, and go off
+with it. A Home Assistant timer does it instead, which Meepearl starts again every 5 minutes
+for as long as the printer answers or the heater is in use. Once the printer is off, the
+timer runs out, and Home Assistant switches the fan off. You set how long that takes, from 5
+to 240 minutes, 30 by default; the fan can run for up to 5 minutes more. A cable that is
+loose for a moment changes nothing.
 
-The timer is needed, and it is not the heater's. Add it to ``configuration.yaml``,
+This timer is required, and separate from the heater's. Add it to ``configuration.yaml``,
 with your own names. If there is a ``timer:`` there already, add ``printer_fan`` under
-it: the word can be there once only.
+it: that key can appear only once.
 
 .. code-block:: yaml
 
@@ -323,11 +320,11 @@ The light
 Name a light by the printer, for example ``light.printer_strip``, and the home page
 has a switch for it. A lamp on a plug (``switch.``) does as well.
 
-For a light with colours, a box in the settings, which is not ticked to begin with,
-has it take the colour of the print:
+For a light with colours, a box in the settings, unticked by default, has it take the
+colour of the print:
 
 - **amber** while the print goes on;
-- **red** when the printer is to be seen to: the print is paused, it stopped before its
+- **red** when the printer needs you: the print is paused, it stopped before its
   end, or the printer has not answered for two minutes in the middle of it;
 - **green** once it is finished.
 
@@ -338,16 +335,17 @@ white, grey or black resin leaves the light amber, for the reason below.
 
 The end is shown for half an hour. The light is then put back as it was before the
 print, off or with its own colour. Switch it off or give it another colour meanwhile,
-and Meepearl leaves it alone until the next print. It follows within 10 seconds.
+and Meepearl leaves it alone until the next print. The light follows the print within 10
+seconds.
 
 None of these colours has blue in it, and none is white: the resin for these printers
 hardens in violet light, and what hardens it takes in much less of the light of longer
 wavelengths. Keep the lid on all the same.
 
-Meepearl does not remember how the light was once it is started again: a print that is
-under way then ends, as a rule, with the light off, and a light that showed the end of
-a print stays as it is until you change it. It does not put an
-effect back either, nor the light if you remove the link while a print goes on.
+After a restart, Meepearl no longer knows how the light was: a print under way then usually
+ends with the light off, and a light that showed the end of a print stays as it is until you
+change it. Nor does it restore an effect, or the light if you remove the link during a
+print.
 
 If Meepearl is powered by the printer, it goes off with it, and the light stays as it
 is. This automation of Home Assistant switches it off then, with your own names:
@@ -371,14 +369,14 @@ The switches on the home page
 -----------------------------
 
 Once a heater, a fan or a light is named, the home page has a part headed **Equipment**, with
-a switch for each. It shows what Home Assistant says of the plug, whoever switched
-it, and not what was just asked for; next to it, when it is to go off, and how warm
-it is if a sensor is named. A plug that says nothing is **Not known**, with a button
+a switch for each. A switch shows what Home Assistant says of the plug, whoever switched
+it, not what was just asked for; next to it, when it will go off, and the temperature if a
+sensor is named. A plug that says nothing is **Not known**, with a button
 to switch it on and one to switch it off.
 
 - **The heater, on**: its timer is started first, and it is not switched on unless
   that timer runs. It goes off at the end of the print, or if none has begun after
-  the time you set (60 minutes to begin with). The fan goes on with it. From the
+  the time you set (60 minutes by default). The fan goes on with it. From the
   Internet, you are asked to confirm.
 - **The heater, off**: at once, whatever its timer does, during a print as well. It is
   asked until the plug says that it is off, and Meepearl does not switch it on again
@@ -392,7 +390,7 @@ to switch it on and one to switch it off.
 Home Assistant is asked only while the page is open and in view, every 10 seconds,
 once for all those who look. Meepearl takes no name from the page: only what is set
 up can be switched. Unlike the link itself, the switches work from the Internet too,
-for who is signed in.
+for whoever is signed in.
 
 .. _help-events:
 
@@ -452,7 +450,7 @@ is finished:
              target:
                entity_id: light.workshop
 
-``mode: queued`` has two events that come close together both run. **Save and
+With ``mode: queued``, two events that come close together both run. **Save and
 try** checks that the script exists, and does not run it.
 
 An event can come late, or not at all: when Home Assistant cannot be reached,
@@ -463,20 +461,22 @@ What Meepearl does with it
 --------------------------
 
 Meepearl calls Home Assistant's `REST API
-<https://developers.home-assistant.io/docs/api/rest/>`_ with the token. :doc:`MQTT <mqtt>`
-is another way in: it needs a broker besides Home Assistant, and tells it what the printer
-does, no more; this needs nothing more on either side. No other action is called than the notification,
-``script.turn_on`` for the script and for those of :doc:`robots <robots>`, ``switch.turn_on`` and ``switch.turn_off`` for
-the heater, ``homeassistant.turn_on`` and ``homeassistant.turn_off`` for the fan and for the
-switch of the light, ``light.turn_on`` and ``light.turn_off`` for a light that follows
-the print, and ``timer.start`` and ``timer.cancel`` for their timers. Of what Home Assistant
-knows, only the things named in the settings are asked for. Meepearl does not fire events of Home
-Assistant's own, which would take an administrator's token.
+<https://developers.home-assistant.io/docs/api/rest/>`_ with the token, which needs nothing
+more on either side. :doc:`MQTT <mqtt>` is another link: it needs a broker besides Home
+Assistant, and only tells what the printer does.
+
+The only actions called are the notification, ``script.turn_on`` for the script and for those
+of :doc:`robots <robots>`, ``switch.turn_on`` and ``switch.turn_off`` for the heater,
+``homeassistant.turn_on`` and ``homeassistant.turn_off`` for the fan and for the switch of the
+light, ``light.turn_on`` and ``light.turn_off`` for a light that follows the print, and
+``timer.start`` and ``timer.cancel`` for their timers. Meepearl reads only what is named in
+the settings. It does not fire events of Home Assistant's own, which would take an
+administrator's token.
 
 The token is kept in ``home_assistant.json``, in the folder Meepearl keeps its
 password in, which its account alone can read. It is not shown again, nor
 written in the log, and it is forgotten when the address changes.
 
-A print never waits for Home Assistant. Prints have to be followed for any of
-this but the arrival of a file: see ``[follow] enabled`` and
-``[sdcp] history_enabled`` in :doc:`configuration`.
+A print never waits for Home Assistant. All of this, except the arrival of a file, requires
+prints to be followed: see ``[follow] enabled`` and ``[sdcp] history_enabled`` in
+:doc:`configuration`.

@@ -42,7 +42,7 @@ Ce que Meepearl ajoute
   l'impression.
 - Impression finie à l'heure que vous choisissez, et heure de fin corrigée d'après la durée
   réelle de vos impressions passées.
-- Une page d'historique, d'où relancer une impression, tenue même sans trancheur connecté.
+- Une page d'historique, tenue même sans trancheur connecté, d'où relancer une impression.
 - Caméra pour voir l'imprimante, et timelapse de chaque impression.
 - Chauffage, ventilation, lumière et messages par Home Assistant. Suivi depuis Maison d'Apple,
   ou depuis tout programme qui parle MQTT.
@@ -56,8 +56,10 @@ Plusieurs de ces fonctions n'ont été essayées qu'avec des appareils simulés.
 :ref:`Ce qui n'a pas encore été essayé sur une vraie impression` : restez près de l'imprimante
 la première fois que vous vous en servez.
 
-Pour installer Meepearl, commencez par :doc:`requirements`. Pour imprimer, et pour chaque
-tâche en quelques étapes, voyez :doc:`how-to`.
+Pour installer Meepearl, commencez par :doc:`requirements`. C'est de difficulté
+intermédiaire : il faut ouvrir l'imprimante et câbler un Raspberry Pi à sa carte contrôleur,
+sauf si l'imprimante est déjà en réseau. Pour imprimer, et pour chaque tâche en quelques
+étapes, voyez :doc:`how-to`.
 
 .. toctree::
    :hidden:

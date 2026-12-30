@@ -1,27 +1,27 @@
 Réseau local et Internet
 ========================
 
-Meepearl est fait pour le réseau d'une maison ou d'un atelier. S'il doit tout de
-même être joint depuis Internet, par un port que votre box Internet (le routeur)
-redirige vers lui, une partie de ce qu'il fait reste réservée au réseau local.
+Meepearl est fait pour le réseau d'une maison ou d'un atelier. Si vous l'ouvrez tout de
+même à Internet, en redirigeant vers lui un port de votre box (le routeur), une partie de ce
+qu'il fait reste réservée au réseau local.
 
 .. warning::
 
-   Être joignable depuis Internet est nouveau dans cette version, et n'a été
+   L'accès depuis Internet est nouveau dans cette version, et n'a été
    essayé que sur peu d'installations. Un VPN reste le moyen le plus sûr de
    joindre Meepearl de l'extérieur. Si vous redirigez tout de même un port :
 
-   - redirigez **le port HTTPS seul** (5443 sur le Raspberry Pi). Jamais le port
-     en clair (5000), ni celui de SDCP (3030) : ils sont réservés au réseau
+   - redirigez **le port HTTPS seul** (5443 sur le Raspberry Pi), jamais le port HTTP
+     en clair (5000) ni celui de SDCP (3030) : ils sont réservés au réseau
      local ;
    - configurez d'abord le code à usage unique, depuis le réseau local (voir
-     plus bas) ;
+     `Se connecter depuis Internet`_) ;
    - lisez `Quand Internet passe pour le réseau local`_ : avec certaines box, et
      chez certains fournisseurs d'accès, des inconnus passent pour des
      ordinateurs de la maison ;
    - gardez l'horloge du Raspberry Pi à l'heure (elle l'est, sur un Raspberry Pi
      qui accède à Internet) : le code à usage unique en dépend ;
-   - gardez le système lui-même à jour, pas seulement Meepearl : ``sudo apt
+   - gardez tout le système à jour, pas seulement Meepearl : ``sudo apt
      update``, puis ``sudo apt full-upgrade``. Le paquet
      ``unattended-upgrades`` (``sudo apt install unattended-upgrades``) installe
      tout seul les corrections de sécurité.
@@ -29,69 +29,69 @@ redirige vers lui, une partie de ce qu'il fait reste réservée au réseau local
 Ce qui est réservé au réseau local
 ----------------------------------
 
+Tout ceci est refusé depuis Internet, même à une personne connectée :
+
 - **Ce qui sert les trancheurs** : les adresses d'UVtools (``/uvtools/…``), SDCP
   (son port, et la réponse à un trancheur qui cherche des imprimantes). Les
-  trancheurs ne donnent pas de mot de passe ; depuis Internet, ils seraient
+  trancheurs n'envoient pas de mot de passe : depuis Internet, ces accès seraient
   ouverts à n'importe qui.
 - **Éteindre ou redémarrer le Raspberry Pi** (``/api/host/shutdown`` et
-  ``/api/host/reboot``), même une fois connecté. ``host_commands = true`` sous
-  ``[internet]`` l'autorise.
-- **Le rapport de diagnostic** (``/api/diagnostics``), même une fois connecté : il
-  dit ce que sont l'imprimante et l'ordinateur.
-- **Sauvegarder les réglages et les remettre en place** (``/api/backup``), même
-  une fois connecté : le fichier dit des noms, des adresses et l'historique des
+  ``/api/host/reboot``). ``host_commands = true`` sous ``[internet]`` l'autorise.
+- **Le rapport de diagnostic** (``/api/diagnostics``) : il décrit l'imprimante et le
+  Raspberry Pi.
+- **Sauvegarder les réglages et les remettre en place** (``/api/backup``) : le fichier
+  contient des noms, des adresses et l'historique des
   impressions (voir :ref:`Sauvegarder les réglages et les remettre en place`).
-- **Le lien avec Home Assistant** (``/api/home_assistant``), même une fois connecté :
-  il fait parler Meepearl à un autre ordinateur. Le chauffage et la ventilation qui y sont
-  configurés se commandent depuis la page d'accueil pour qui est connecté, depuis
+- **Le lien avec Home Assistant** (``/api/home_assistant``) : il fait parler Meepearl à un
+  autre ordinateur. Le chauffage et la ventilation qui y sont configurés se commandent
+  toujours depuis la page d'accueil une fois connecté, depuis
   Internet aussi : y allumer le chauffage demande alors une confirmation (voir
   :doc:`home-assistant`).
-- **Le lien avec HomeKit** (``/api/homekit``), même une fois connecté : il montre le code qui
-  appaire un iPhone (voir :doc:`homekit`).
-- **Le lien avec MQTT** (``/api/mqtt``), même une fois connecté : lui aussi fait parler
-  Meepearl à un autre ordinateur (voir :doc:`mqtt`).
+- **Le lien avec HomeKit** (``/api/homekit``) : il montre le code qui appaire un iPhone
+  (voir :doc:`homekit`).
+- **Le lien avec MQTT** (``/api/mqtt``) : lui aussi fait parler Meepearl à un autre
+  ordinateur (voir :doc:`mqtt`).
 - **Programmer une impression**, ou la faire attendre la bonne température : l'imprimante se
-  lancerait sans personne à côté. Cette demande-là reçoit le code ``wait_local_only``, et le
-  journal n'en dit rien.
-- **Faire bouger le plateau** (``/api/plate``), même une fois connecté : il n'y aurait personne à
+  lancerait sans personne à côté. Cette demande reçoit le code ``wait_local_only``, et le
+  refus n'est pas écrit dans le journal.
+- **Faire bouger le plateau** (``/api/plate``) : il n'y aurait personne à
   côté de l'imprimante (voir :ref:`help-plate`). Faire remuer la résine avant une
   impression, ou lancer celle qui attend que la résine soit remuée, reçoit le code
   ``stir_local_only`` (voir :ref:`help-stir-first`).
-- **Demander quelque chose à un robot**, et en régler un (``/api/robots``), même une fois
-  connecté : il n'y aurait personne pour voir que la voie est libre (voir :doc:`robots`).
-- **L'ajout et le retrait des caméras** (``/api/cameras/settings``), même une fois
-  connecté : Meepearl interroge ensuite les adresses qu'on lui a données. Leurs images
-  sont montrées à qui est connecté, depuis Internet aussi (voir :doc:`cameras`).
-- **La mise à jour de Meepearl** depuis sa page, même une fois connecté. Cette demande-là
-  reçoit le code ``update_local_only``, et le journal n'en dit rien (voir :ref:`Mettre à jour
-  depuis la page`).
-- **La façon dont Meepearl joint l'imprimante**, même une fois connecté : depuis Internet,
-  elle n'est ni montrée ni modifiable, et le journal n'en dit rien (voir :doc:`screens`).
+- **Demander quelque chose à un robot**, et en régler un (``/api/robots``) : il n'y aurait
+  personne pour voir que la voie est libre (voir :doc:`robots`).
+- **L'ajout et le retrait des caméras** (``/api/cameras/settings``) : Meepearl interroge
+  ensuite les adresses qu'on lui a données. Leurs images
+  sont montrées à toute personne connectée, depuis Internet aussi (voir :doc:`cameras`).
+- **La mise à jour de Meepearl** depuis sa page. Cette demande reçoit le code
+  ``update_local_only``, et le refus n'est pas écrit dans le journal (voir :ref:`Mettre à
+  jour depuis la page`).
+- **La façon dont Meepearl joint l'imprimante** : depuis Internet, elle ne peut être ni vue
+  ni modifiée, et le refus n'est pas écrit dans le journal (voir :doc:`screens`).
 
-Depuis une adresse qui n'est pas locale, ces demandes reçoivent pour réponse
-``403`` avec le code ``local_network_only`` (pour un fichier, avant que la
+Depuis une adresse qui n'est pas locale, ces demandes reçoivent
+``403`` avec le code ``local_network_only`` (pour un envoi de fichier, avant que la
 moindre partie en soit reçue), et le journal dit qui a été refusé. La page
-elle-même, et tout le reste de ce qu'elle fait une fois connecté, reçoivent la
-même réponse que sur le réseau local.
+elle-même, et tout le reste de ce qu'elle fait une fois connecté, fonctionnent comme
+sur le réseau local.
 
 Sur une installation faite avec le paquet ``.deb`` ou ``.rpm``, les boutons
 « Éteindre » et « Redémarrer » s'appuient sur ``polkit``, qui donne au compte
 sous lequel Meepearl tourne le droit d'arrêter et de redémarrer le Raspberry Pi. Avec
 le ``.deb``, il lui donne aussi le droit de lancer la mise à jour de Meepearl (voir
-:ref:`Mettre à jour depuis la page`), et rien d'autre. Il est installé avec le paquet (le paquet de Meepearl recommande
-``polkitd``, au sens d'apt : il est installé avec lui, sauf si l'installation des
-paquets recommandés a été désactivée). Là où il
-manque, ou quand le Raspberry Pi n'accepte pas la commande, la page dit
+:ref:`Mettre à jour depuis la page`), et rien d'autre. ``polkitd`` est un paquet
+recommandé de Meepearl : il ne manque que là où l'installation des
+paquets recommandés a été désactivée. Là où il
+manque, ou quand le Raspberry Pi refuse la commande, la page dit
 « L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande. » (Meepearl
 n'a peut-être pas le droit de l'arrêter ni de le redémarrer) et le journal en
 donne la raison ; voir :doc:`troubleshooting`.
 
 Le Raspberry Pi s'arrête ou redémarre alors tout de suite : les autres sessions
-ouvertes sur lui, une connexion ssh comprise, sont fermées sans avertissement.
+ouvertes sur lui, une session ssh comprise, sont fermées sans avertissement.
 Pour retirer ce droit à Meepearl, créez le fichier
-``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` avec les lignes ci-dessous
-(``sudo nano /etc/polkit-1/rules.d/10-mariner3d-refused.rules``, collez-les,
-enregistrez). Il est lu avant la règle que livre le paquet, et les deux boutons
+``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` avec les lignes ci-dessous.
+Il est lu avant la règle que livre le paquet, et les deux boutons
 sont de nouveau refusés, aussitôt :
 
 .. code-block:: javascript
@@ -116,25 +116,25 @@ Se connecter depuis Internet
   choisissez-le depuis le réseau local, ou avec ``sudo mariner set-password``.
 - **Une clé d'accès remplace le mot de passe et le code à usage unique.** Là où
   la page est ouverte à son nom public, **Utiliser une clé d'accès**
-  connecte avec le verrou du téléphone ou de l'ordinateur, et cela fonctionne
+  vous connecte avec le verrou du téléphone ou de l'ordinateur,
   même là où aucun code à usage unique n'est configuré. Pour en ajouter une,
   voir :ref:`Clés d'accès`.
 - **Un code à usage unique est demandé en plus du mot de passe.** Six chiffres
   que donne une application du téléphone et qui changent toutes les trente
-  secondes (toute application qui parle TOTP : Aegis, FreeOTP, Google
+  secondes (toute application TOTP : Aegis, FreeOTP, Google
   Authenticator…). Un mot de passe deviné, ou lu quelque part, n'ouvre rien sans
   le téléphone. Tant qu'aucun code n'est configuré, aucun mot de passe ne
   connecte depuis Internet (``403`` ``code_not_set``) ; une clé d'accès, si. Le
-  code se configure, et se retire, depuis le réseau local seulement, par une personne
-  connectée, dans les réglages de la page (« Code à usage unique ») : la page
+  code se configure, et se retire, depuis le réseau local seulement, une fois
+  connecté, dans les réglages de la page (« Code à usage unique ») : la page
   donne une clé à taper dans l'application, ou un lien qui l'ouvre sur le
   téléphone, puis demande un premier code pour vérifier que le téléphone l'a bien
-  pris. Un code ne sert qu'une fois. Il est envoyé à ``/api/auth/login`` sous le
-  nom ``code``, à côté de ``password`` ; on ne dit pas lequel des deux était
+  enregistrée. Un code ne sert qu'une fois. Il est envoyé à ``/api/auth/login`` sous le
+  nom ``code``, à côté de ``password`` ; la réponse ne dit pas lequel des deux était
   faux.
 - **Être connecté chez soi ne suffit pas dehors.** Sur le réseau local, le mot
-  de passe suffit ; une session ouverte ainsi se voit demander de se connecter de
-  nouveau, avec le code, dès qu'elle arrive d'Internet (un téléphone qui quitte la maison, un
+  de passe suffit ; une session ouverte ainsi doit se reconnecter, avec le code, dès
+  qu'elle arrive d'Internet (un téléphone qui quitte la maison, un
   cookie qui a été copié). Une session ouverte avec le code, ou avec une clé
   d'accès, tient partout, avec trois exceptions : une session ouverte avec une
   clé supprimée depuis, ou avec un code remplacé ou retiré depuis, n'obtient plus
@@ -149,22 +149,22 @@ Se connecter depuis Internet
   quelque adresse qu'ils viennent, de même que les clés d'accès refusées. À 20 en
   une heure, la connexion depuis Internet est fermée jusqu'à ce que le plus
   ancien date d'une heure (``429`` ``sign_in_closed``, et une ligne dans le
-  journal), avec une clé d'accès comme avec un mot de passe. Le bouton **Se
-  connecter avec une clé d'accès** dit alors « Trop de connexions refusées depuis
+  journal), avec une clé d'accès comme avec un mot de passe. Le bouton **Utiliser une clé
+  d'accès** dit alors « Trop de connexions refusées depuis
   Internet : la connexion y est fermée pour l'instant. Réessayez plus tard, ou
   connectez-vous depuis le réseau local. » ; le formulaire du mot de passe dit
-  que la connexion y est fermée pendant tant de minutes, et qu'elle reste
+  pendant combien de minutes la connexion y est fermée, et qu'elle reste
   possible depuis le réseau local. Quiconque est déjà connecté le reste, et la
   connexion depuis le réseau local continue comme avant, avec ses propres
   compteurs : un inconnu peut vous empêcher de vous connecter de l'extérieur
   pendant un moment, jamais chez vous. Ces compteurs sont oubliés au redémarrage
   de Meepearl.
 - **Un bon mot de passe avec un mauvais code est compté à part, et gardé.** Sauf
-  si c'était vous (un code mal saisi, ou utilisé une seconde fois : un code ne
-  sert qu'une fois), cela veut dire que quelqu'un a le mot de passe et cherche le
-  code. L'inconnu reçoit la réponse qu'on fait à un mauvais mot de passe ; la
-  liste « Connexions récentes » dit la vérité. Après dix de ces échecs sans
-  connexion entre-temps (se connecter avec une clé d'accès depuis Internet ne
+  si c'était vous (un code mal saisi, ou utilisé une seconde fois), cela veut dire que
+  quelqu'un a le mot de passe et cherche le
+  code. L'inconnu reçoit la même réponse que pour un mauvais mot de passe ; la
+  liste « Connexions récentes » dit ce qui s'est vraiment passé. Après dix de ces échecs
+  sans connexion entre-temps (se connecter avec une clé d'accès depuis Internet ne
   compte pas), la connexion depuis Internet est fermée (``403`` ``code_locked``)
   jusqu'à ce que quelqu'un se connecte depuis le réseau local, ou que le mot de
   passe soit remplacé autrement que depuis Internet (changé dans la page chez
@@ -173,13 +173,13 @@ Se connecter depuis Internet
   (``reset-code`` puis ``set-code``). Si les mauvais codes n'étaient pas les
   vôtres, changez le mot de passe : quelqu'un d'autre le connaît. Une clé d'accès
   connecte encore tant que la connexion est fermée de cette façon (pas quand
-  elle l'est par vingt connexions échouées en une heure, plus haut). Téléphone
-  perdu ou changé : voir :doc:`password-and-settings`.
-- **Clés d'accès seules depuis Internet.** Une case à cocher dans les réglages de
-  la page (**Réglages**, **Accès**, **Clés d'accès**) qui fait que Meepearl refuse le mot de
-  passe et le code à usage unique depuis Internet, quiconque les tape : seules
-  les clés d'accès y connectent. Sur le réseau local, le mot de passe fonctionne
-  toujours. Les navigateurs connectés depuis Internet avec le mot de passe et le
+  elle l'est par vingt connexions échouées en une heure, plus haut). Pour un téléphone
+  perdu ou remplacé, voir :doc:`password-and-settings`.
+- **Clés d'accès seules depuis Internet.** Une case des réglages de
+  la page (**Réglages**, **Accès**, **Clés d'accès**) : une fois cochée, Meepearl refuse
+  le mot de passe et le code à usage unique depuis Internet, quelle que soit la personne
+  qui les tape, et seules les clés d'accès y connectent. Sur le réseau local, le mot de
+  passe fonctionne toujours. Les navigateurs connectés depuis Internet avec le mot de passe et le
   code y sont déconnectés pour de bon quand la case est cochée (sur le réseau
   local, ils restent connectés : pour les y déconnecter aussi, changez le mot de
   passe) ; la décocher permet de nouveau au mot de passe et au code de
@@ -207,10 +207,9 @@ voir « Votre propre certificat » dans la page sur HTTPS.
 - ``public_name`` est le nom que Meepearl a sur Internet. Meepearl répond à ce nom
   sans avoir à l'ajouter sous ``allowed_hosts``.
 - ``public_port`` est le port sur lequel la box écoute, quand ce n'est pas celui
-  vers lequel elle transmet (443 à l'extérieur, 5443 sur le Raspberry Pi, par
-  exemple ; 443 est ce que dit l'exemple ci-dessus, et ce qui est pris quand le
-  réglage est omis). Demandée en clair sous son nom public, la page est renvoyée
-  vers ce port. Il fait aussi partie de l'adresse à laquelle les clés d'accès
+  vers lequel elle redirige (443 à l'extérieur, 5443 sur le Raspberry Pi, par
+  exemple). Omis, il vaut 443. Une demande de la page en HTTP en clair, à son nom public,
+  est renvoyée vers ce port. Il fait aussi partie de l'adresse à laquelle les clés d'accès
   sont créées : avec ``public_port = 8443``, ouvrez la page à
   ``https://printer.example.org:8443`` pour ajouter une clé. Avec 443, le port ne
   s'écrit pas. Le port sur lequel Meepearl sert lui-même le HTTPS (``port`` sous
@@ -223,13 +222,13 @@ voir « Votre propre certificat » dans la page sur HTTPS.
   [internet] dans la configuration de Meepearl, sur le port qu'écoute le routeur,
   redémarrez Meepearl, puis recommencez. » Certaines box ne répondent pas à un
   ordinateur de la maison qui appelle le nom public de la maison : depuis chez
-  vous, l'adresse peut ne pas s'ouvrir même quand elle est juste, et la clé
-  s'ajoute alors depuis l'extérieur de la maison (un téléphone en données
+  vous, l'adresse peut ne pas s'ouvrir même quand elle est juste. Ajoutez alors la clé
+  depuis l'extérieur de la maison (un téléphone en données
   mobiles, connecté avec le mot de passe et le code à usage unique, qu'il faut
   configurer d'abord). Derrière un relais qui chiffre devant Meepearl, les clés
   sont créées et utilisées à l'adresse que le navigateur affiche, qui est celle
-  que fabrique ``public_port`` ; le relais doit transmettre à Meepearl le nom
-  public tel que le navigateur l'a donné (``proxy_set_header Host $http_host;``
+  que donne ``public_port`` ; le relais doit transmettre à Meepearl le nom
+  public tel que le navigateur l'a envoyé (``proxy_set_header Host $http_host;``
   pour nginx), sinon les clés ne sont pas proposées.
 - Le certificat d'un nom public vient d'une autorité (Let's Encrypt et ses
   semblables) et est renouvelé tous les deux mois environ par un programme prévu pour cela.
@@ -238,29 +237,28 @@ voir « Votre propre certificat » dans la page sur HTTPS.
   ouvertes. Une paire inutilisable (écrite à moitié, une clé qui n'est pas celle
   du certificat) est signalée une fois dans le journal, et celle qui est en
   service est gardée. Le compte de Meepearl doit pouvoir lire les deux fichiers :
-  voir :doc:`la page HTTPS <https>`, « Votre propre certificat », pour ce que le
-  programme habituel (certbot) laisse à faire de ce côté. Le script d'installation
+  voir :doc:`la page HTTPS <https>`, « Votre propre certificat », pour ce que
+  certbot, le programme habituel, vous laisse à faire. Le script d'installation
   peut aussi en obtenir un et le renouveler tout seul : voir
   `Un certificat de Let's Encrypt`_.
 
 Un certificat de Let's Encrypt
 ------------------------------
 
-Un certificat que les navigateurs acceptent sans avertissement, pour le nom par
-lequel vous joignez Meepearl depuis Internet : c'est à cela qu'il sert. C'est
+Le script d'installation peut obtenir un certificat que les navigateurs acceptent sans
+avertissement, pour le nom par lequel vous joignez Meepearl depuis Internet. C'est
 facultatif. Sans lui, Meepearl garde son propre certificat, qui fonctionne, avec
-l'avertissement la première fois (voir :doc:`https`).
+un avertissement la première fois (voir :doc:`https`).
 
 **Ce qu'il vous faut**
 
 - un nom à vous (un domaine, ou un sous-domaine tel que
-  ``printer.example.org``) dont le DNS est tenu chez BookMyName, ou chez un autre
-  fournisseur que lego connaît (voir `Un autre fournisseur DNS`_). Pour joindre
-  Meepearl depuis Internet, il a un enregistrement qui pointe vers l'adresse publique de
-  votre domicile ; pour ne l'utiliser que chez vous, il n'en faut pas (voir
-  :ref:`Ce qu'il faut pour une clé d'accès`). Garder cet
-  enregistrement à jour quand l'adresse de votre domicile change n'est pas ce que
-  fait Meepearl ;
+  ``printer.example.org``) dont le DNS est hébergé chez BookMyName, ou chez un autre
+  fournisseur que lego prend en charge (voir `Un autre fournisseur DNS`_). Pour joindre
+  Meepearl depuis Internet, ce nom doit avoir un enregistrement qui pointe vers l'adresse
+  publique de votre domicile ; pour ne l'utiliser que chez vous, il n'en faut pas (voir
+  :ref:`Ce qu'il faut pour une clé d'accès`). Meepearl ne tient pas cet
+  enregistrement à jour quand l'adresse de votre domicile change ;
 - Debian 13 (trixie), ou une version de Raspberry Pi OS qui en est issue ;
 - le mot de passe de Meepearl déjà choisi (``sudo mariner3d-setup-pi``, ou
   ``--only password``).
@@ -271,9 +269,9 @@ l'avertissement la première fois (voir :doc:`https`).
 
    $ sudo mariner3d-setup-pi --only certificate --domain printer.example.org
 
-Cette partie n'est jamais faite si vous ne la demandez pas. Elle a besoin d'un
-terminal (par ssh, une session ordinaire en est un ; quand la commande est donnée
-à ``ssh``, ajoutez ``-t``). Les options :
+Cette partie ne s'exécute que si vous la demandez. Elle a besoin d'un
+terminal : une session ssh ordinaire en est un ; quand la commande est passée
+à ``ssh`` lui-même, ajoutez ``-t``. Les options :
 
 - ``--add-backports`` : permet au script d'ajouter la source ``trixie-backports``
   de Debian, dans ``/etc/apt/sources.list.d/mariner3d-backports.sources``, et
@@ -281,7 +279,7 @@ terminal (par ssh, une session ordinaire en est un ; quand la commande est donn
   n'est pas installé, le script s'arrête, le dit, et n'a rien changé ;
 - ``--email`` : une adresse e-mail donnée à Let's Encrypt avec le compte. Elle est
   facultative ;
-- ``--dns-provider`` : l'endroit où le nom est tenu, comme lego le nomme. C'est
+- ``--dns-provider`` : le fournisseur DNS, sous le nom que lego lui donne. C'est
   ``bookmyname`` quand l'option est omise ;
 - ``--dry-run`` : dit ce qui serait fait, ne demande rien et ne change rien.
 
@@ -383,8 +381,8 @@ l'historique des commandes.
    $ sudo install -d -m 0700 /etc/mariner3d-acme /etc/mariner3d-acme/credentials
    $ sudo bash -c 'umask 077; IFS= read -r -s -p "Value: " v; echo; printf "%s" "$v" > /etc/mariner3d-acme/credentials/NAME'
 
-Remplacez ``NAME`` par le nom de la variable, tapez sa valeur (elle ne s'affiche
-pas), et appuyez sur Entrée. Recommencez pour chaque variable. Lancez ensuite la
+Remplacez ``NAME`` par le nom de la variable et tapez sa valeur (elle ne s'affiche
+pas). Recommencez pour chaque variable. Lancez ensuite la
 commande ci-dessus avec ``--dns-provider`` et le nom du fournisseur.
 
 Revenir en arrière
@@ -471,8 +469,8 @@ La commande du pare-feu
    $ sudo mariner3d-setup-pi --only firewall
 
 Elle demande Debian 13 (trixie), ou une version de Raspberry Pi OS qui en est
-issue, et nftables (``sudo apt install nftables``). Cette partie n'est jamais
-faite si vous ne la demandez pas : le passage par défaut du script ne touche pas
+issue, et nftables (``sudo apt install nftables``). Cette partie ne s'exécute
+que si vous la demandez : le passage par défaut du script ne touche pas
 au pare-feu. Avec ``--dry-run``, il affiche les règles et ne change rien.
 
 Avant la mise en place du pare-feu
@@ -614,7 +612,7 @@ Ce que le pare-feu met en place
      - Le programme qui fabrique les règles à partir des réglages de Meepearl, les
        charge et les retire. Il vient avec le paquet.
    * - ``mariner3d-firewall.service``
-     - Le service (un programme que le système démarre tout seul) qui charge la
+     - Le service qui charge la
        table à chaque démarrage. Il est activé quand le pare-feu est gardé.
    * - ``mariner3d-firewall-undo.service``
      - Ce que lance, au bout de 5 minutes, le minuteur d'un essai
@@ -726,7 +724,7 @@ de vous fermer l'accès chez vous, et de faire tomber Meepearl :
 - une adresse ouvre 30 nouvelles connexions en dix secondes au plus, tout
   Internet 150 : chacune en HTTPS coûte un peu de travail au Raspberry Pi ;
 - une connexion venue d'Internet qui ne demande rien en dix secondes est fermée,
-  de même que celle qui met plus longtemps que cela à dire ce qu'elle demande ;
+  de même que celle qui met plus longtemps que cela à envoyer sa demande ;
   une connexion qui a reçu sa réponse est fermée au bout de trente secondes si
   rien de plus n'est demandé ;
 - en IPv6, où celui qui a une adresse en a des milliards, un réseau compte pour
@@ -797,7 +795,8 @@ dit au démarrage.
 Quand Internet passe pour le réseau local
 -----------------------------------------
 
-Quatre configurations font passer des visiteurs pour des visiteurs locaux, et
+Quatre configurations font passer des visiteurs venus d'Internet pour des appareils du
+réseau local, et
 ``not_local`` est là pour elles. Pour savoir si la vôtre en est une : redirigez
 le port, ouvrez la page depuis un téléphone **en données mobiles, pas sur le
 Wi-Fi de la maison**, et regardez. Si la page demande le code à usage unique (ou
@@ -811,7 +810,7 @@ le Raspberry Pi` propose le même test.
 - **Une box qui transmet les connexions sous sa propre adresse.** La plupart
   gardent l'adresse du visiteur ; certaines la remplacent par la leur
   (``192.168.1.1``, par exemple). Réglez ``not_local = ["192.168.1.1"]`` : les
-  trancheurs du réseau local continuent de fonctionner, ils ne passent pas par la
+  trancheurs du réseau local continuent de fonctionner, puisqu'ils ne passent pas par la
   box.
 - **Une box dont l'adresse extérieure est elle-même privée** : derrière un
   fournisseur qui partage les adresses, ou derrière une seconde box. Son adresse

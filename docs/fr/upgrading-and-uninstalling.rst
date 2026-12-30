@@ -2,36 +2,34 @@ Mettre à jour et désinstaller
 =============================
 
 Cette page concerne un Raspberry Pi sur lequel Meepearl est installé et réglé.
-Elle dit quoi garder, comment installer une version plus récente, comment revenir
-en arrière, et comment retirer Meepearl, en entier ou en partie. Chaque commande
-se tape dans la session ``ssh`` que vous avez ouverte à la fin de :doc:`la
-préparation de la carte microSD <flash-the-card>`,
-sauf celles qui disent qu'elles se tapent sur votre ordinateur.
+Elle dit quoi sauvegarder, comment installer une version plus récente, comment
+revenir en arrière, et comment retirer Meepearl, en entier ou en partie. Les
+commandes se tapent dans une session ``ssh`` sur le Raspberry Pi (voir
+:doc:`flash-the-card`), sauf celles qui sont indiquées comme tapées sur votre
+ordinateur.
 
 Garder ce qui compte
 --------------------
 
-Meepearl garde ses affaires à trois endroits :
+Meepearl garde ses données à trois endroits :
 
 * ``/etc/mariner`` : ses réglages, dans ``config.toml`` et dans les fichiers de
   ``config.d``.
 * ``/var/lib/mariner`` : le mot de passe, le code à usage unique, les clés
   d'accès et les réglages que vous avez changés depuis la page (voir :ref:`Où cela est gardé`).
   Il contient aussi l'historique des impressions avec ses vidéos de timelapse, les
-  compteurs d'usure, vos résines et les modèles d'imprimante que vous avez ajoutés. Seul le compte de Meepearl peut le lire : la copie ci-dessous
-  est donc aussi secrète que votre mot de passe.
+  compteurs d'usure, vos résines et les modèles d'imprimante que vous avez
+  ajoutés. Seul le compte de Meepearl peut le lire : traitez la copie ci-dessous
+  comme votre mot de passe.
 * Les fichiers que vous imprimez, dans ``/mnt/usb_share``, qui est le
   ``files_directory`` de ``config.toml``. L'imprimante les lit dans le
   fichier-disque ``/piusb.bin``.
 
-Pour garder les deux premiers, tapez ces trois commandes. La première rend
-privé, pour vous seul, ce que vous créez à partir de maintenant dans cette
-session. La deuxième range les deux dossiers dans un seul fichier, dans votre
-dossier personnel. La troisième donne ce fichier à votre compte. À chaque fois,
-le nouveau fichier remplace le précédent : renommez d'abord l'ancien
-(``mv mariner-backup.tar.gz mariner-backup-old.tar.gz``) si vous voulez le
-garder. ``tar`` affiche « Removing leading » (il retire la barre oblique du début des
-chemins), ce qui est normal :
+Ces trois commandes sauvegardent les deux premiers dans un seul fichier, dans
+votre dossier personnel, que seul votre compte peut lire (d'où le ``umask``).
+Une nouvelle sauvegarde remplace la précédente : renommez d'abord l'ancien
+fichier si vous voulez le garder. ``tar`` affiche « Removing leading », ce qui
+est attendu :
 
 .. code-block:: console
 
@@ -44,29 +42,25 @@ Si vous avez obtenu un certificat avec ``--only certificate``, ajoutez
 ``/var/lib/mariner`` : ils contiennent l'identifiant et le mot de passe de votre
 fournisseur DNS.
 
-Copiez ensuite le fichier, et les fichiers à imprimer, sur votre ordinateur. Ces
-deux commandes se tapent dans un terminal de votre ordinateur, et non dans la
-session ``ssh`` :
+Copiez ensuite ce fichier, et les fichiers à imprimer, sur votre ordinateur. Ces
+deux commandes se tapent sur votre ordinateur :
 
 .. code-block:: console
 
    $ scp <account>@<name>.local:mariner-backup.tar.gz .
    $ scp -r <account>@<name>.local:/mnt/usb_share .
 
-Remplacez <account> par le nom du compte et <name> par le nom d'hôte.
-
-La page peut aussi sauvegarder ce qui a été réglé depuis elle dans un seul
-fichier, plus petit, sans vos mots de passe, jetons et clés : voir
-:ref:`Sauvegarder les réglages et les remettre en place`. Il ne remplace pas la
-copie ci-dessus.
+La page peut aussi enregistrer les réglages faits depuis elle dans un fichier
+plus petit, sans vos mots de passe, jetons et clés : voir
+:ref:`Sauvegarder les réglages et les remettre en place`. Ce fichier ne remplace
+pas la sauvegarde ci-dessus.
 
 Installer une version plus récente
 ----------------------------------
 
 Faites-le quand aucune impression n'est en cours. Installez le fichier plus
-récent comme l'explique la section :ref:`Installer un fichier plus récent` : c'est
-la même commande que la première fois, et cette page ne la répète pas. Voici ce
-qu'elle fait à ce qui tourne :
+récent avec la même commande que la première fois (voir :ref:`Installer un
+fichier plus récent`). Ce qui se passe alors :
 
 * Si Meepearl tournait, il redémarre sur la nouvelle version. S'il était arrêté,
   il reste arrêté.
@@ -112,20 +106,18 @@ Ce qu'il a fait est dans son journal :
 Revenir à la version précédente
 -------------------------------
 
-Le paquet n'a pas de commande pour revenir en arrière, et le dépôt du projet n'a
-pas de méthode testée pour le faire. Ce que vous pouvez faire : installer
-l'ancien fichier, pris sur la `page des versions
-<https://github.com/jpreculeau/meepearl/releases>`_, comme l'explique la section
-:ref:`L'installer`, et lire ce que ``apt`` liste avant de confirmer. Le dépôt du
-projet ne dit pas si une ancienne version lit les réglages et les données
-qu'une version plus récente a écrits : c'est pourquoi vous gardez d'abord une
-copie.
+Le retour en arrière n'a pas de commande à lui et n'a pas été testé. Vous pouvez
+installer l'ancien fichier, pris sur la `page des versions
+<https://github.com/jpreculeau/meepearl/releases>`_ (voir :ref:`L'installer`) ;
+lisez ce que ``apt`` liste avant de confirmer. Rien ne garantit qu'une ancienne
+version lise les réglages et les données qu'une version plus récente a écrits :
+d'où la sauvegarde.
 
-Pour remettre votre copie en place, arrêtez Meepearl, extrayez la copie par-dessus
-les deux dossiers, puis redémarrez Meepearl :
+Pour restaurer votre sauvegarde, arrêtez Meepearl, extrayez-la par-dessus les deux
+dossiers, puis redémarrez Meepearl :
 
 .. warning::
-   Extraire la copie remplace ce qui est maintenant dans ``/etc/mariner`` et
+   Extraire la sauvegarde remplace ce qui est maintenant dans ``/etc/mariner`` et
    ``/var/lib/mariner`` par ce qui s'y trouvait quand vous l'avez faite. Un mot
    de passe ou un réglage changé depuis est perdu.
 
@@ -139,9 +131,8 @@ Défaire d'abord le pare-feu et le certificat
 --------------------------------------------
 
 Si vous n'avez jamais lancé ``--only firewall`` ni ``--only certificate``,
-passez à la section suivante. Le script d'installation vient avec le paquet :
-une fois le paquet retiré, le script a disparu, et avec lui la façon simple de
-défaire ces deux parties. Faites-le avant.
+passez à la section suivante. Sinon, défaites ces deux parties avant de retirer
+le paquet : le script d'installation, qui les défait, part avec lui.
 
 Le pare-feu, qu'il soit gardé ou encore à l'essai :
 
@@ -163,16 +154,16 @@ Le certificat :
 Cette commande arrête le renouvellement (``mariner3d-acme-renew.timer``) et
 retire ``/etc/mariner/config.d/50-certificate.toml`` : la page de Meepearl
 utilise de nouveau son propre certificat, et les navigateurs avertissent de
-nouveau. Si votre box Internet (le routeur) redirige un port vers ce
-Raspberry Pi pour Meepearl, retirez vous-même cette règle. Ajoutez ``--dry-run`` à
-l'une ou l'autre commande pour voir ce qu'elle ferait, sans le faire. Voir :ref:`Un pare-feu pour Internet` et :ref:`Un certificat de Let's Encrypt`.
+nouveau. Si votre routeur (la box Internet) redirige un port vers ce Raspberry
+Pi pour Meepearl, retirez vous-même cette règle. Ajoutez ``--dry-run`` à l'une
+ou l'autre commande pour voir ce qu'elle ferait. Voir :ref:`Un pare-feu pour
+Internet` et :ref:`Un certificat de Let's Encrypt`.
 
 Désinstaller le paquet
 ----------------------
 
 Faites-le quand aucune impression n'est en cours : le service du disque
-s'arrête avec le paquet, et l'imprimante ne voit plus le disque. Pour retirer
-le paquet :
+s'arrête avec le paquet, et l'imprimante ne voit plus le disque.
 
 .. code-block:: console
 
@@ -186,7 +177,7 @@ Meepearl et le script ont fait. Pour retirer ceux-là aussi, purgez :
 
 .. warning::
    Une purge ne s'annule pas. Elle retire les réglages et le certificat listés
-   ci-dessous. Gardez d'abord une copie (voir `Garder ce qui compte`_).
+   ci-dessous. Sauvegardez-les d'abord (voir `Garder ce qui compte`_).
 
 .. code-block:: console
 
@@ -226,11 +217,10 @@ Ce qui reste après une purge
    * - Chemin
      - Ce que c'est
    * - ``/var/lib/mariner``
-     - Le mot de passe, le code à usage unique, les clés d'accès et les réglages
-       changés depuis la page. Il
-       contient aussi l'historique des impressions avec ses vidéos de timelapse, les
-       compteurs d'usure, vos résines et les modèles d'imprimante que vous avez ajoutés. Une installation ultérieure y retrouve le mot de
-       passe, et le script n'en demande pas un autre.
+     - Le mot de passe, le code à usage unique, les clés d'accès, les réglages
+       changés depuis la page et le reste de ce que liste `Garder ce qui compte`_.
+       Une installation ultérieure y retrouve le mot de passe, et le script n'en
+       demande pas un autre.
    * - ``/var/cache/mariner``
      - Ce que Meepearl peut refaire.
    * - ``/var/lib/mariner3d-update``
@@ -248,16 +238,14 @@ Ce qui reste après une purge
 Les lignes que le script a ajoutées aux fichiers de démarrage, les copies qu'il
 a faites de ces fichiers (nommées ``<file>.mariner.bak``) et le compte
 ``mariner`` restent aussi. Le paquet ne retire jamais le compte : une
-installation ultérieure le réutilise. Le
-programme ``lego``, si le script l'a installé pour le certificat, reste lui aussi :
-``sudo apt remove lego`` le retire.
+installation ultérieure le réutilise. Le programme ``lego`` reste lui aussi, si
+le script l'a installé pour le certificat : ``sudo apt remove lego`` le retire.
 
 Retirer à la main ce que le script a ajouté
 -------------------------------------------
 
-Rien de tout cela n'est nécessaire pour désinstaller le paquet. Faites ce que
-vous voulez, une fois le paquet retiré. Chaque partie ci-dessous dit ce
-qu'elle efface.
+Tout ceci est facultatif, et se fait une fois le paquet retiré. Chaque partie
+ci-dessous dit ce qu'elle efface.
 
 Les fichiers de démarrage
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -278,8 +266,7 @@ prochain redémarrage. Avant Bookworm, le dossier est ``/boot`` au lieu de
    $ sudo cp /boot/firmware/config.txt.mariner.bak /boot/firmware/config.txt
    $ sudo cp /boot/firmware/cmdline.txt.mariner.bak /boot/firmware/cmdline.txt
 
-Sous Armbian, tapez plutôt ces deux commandes, qui remettent en place les deux
-fichiers propres à Armbian :
+Sous Armbian, remettez plutôt ces deux fichiers en place :
 
 .. warning::
    De même : ce que vous avez changé depuis dans ces fichiers est perdu.
@@ -309,24 +296,22 @@ Le script a aussi désactivé la console du port série. Pour la réactiver :
 Le disque
 ~~~~~~~~~
 
-Regardez d'abord si le Raspberry Pi monte le disque tout seul quand il démarre :
+Vérifiez d'abord si le Raspberry Pi monte le disque au démarrage :
 
 .. code-block:: console
 
    $ grep piusb /etc/fstab
 
-Sous Raspberry Pi OS, le script n'ajoute aucune ligne de ce genre : quand la
-commande n'affiche rien, passez à la suite. Quand elle affiche une ligne, comme
-sous Armbian, supprimez-la avec ``sudo nano /etc/fstab`` avant toute autre
-chose : avec cette ligne présente et le fichier disparu, le Raspberry Pi ne
-démarre pas normalement. Tapez ensuite ``sudo umount /mnt/usb_share``. Si la
-commande répond « not mounted » (non monté), c'est normal.
+Si la commande affiche une ligne, comme sous Armbian, supprimez cette ligne avec
+``sudo nano /etc/fstab`` avant toute autre chose : avec cette ligne présente et le
+fichier disparu, le Raspberry Pi ne démarre pas normalement. Sous Raspberry Pi
+OS, le script n'ajoute aucune ligne de ce genre. Tapez ensuite
+``sudo umount /mnt/usb_share`` ; la réponse « not mounted » convient aussi.
 
 .. warning::
    ``/piusb.bin`` est le disque que voit l'imprimante. Le supprimer supprime
-   tous les fichiers qu'il contient, et rien ne les ramène. Copiez d'abord ceux
-   que vous voulez (voir `Garder ce qui compte`_). ``rmdir`` refuse un dossier
-   qui n'est pas vide.
+   définitivement tous les fichiers qu'il contient. Copiez d'abord ceux que vous
+   voulez (voir `Garder ce qui compte`_).
 
 .. code-block:: console
 
@@ -337,13 +322,11 @@ Ce que Meepearl a gardé
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 .. warning::
-   ``/var/lib/mariner`` contient votre mot de passe, votre code à usage unique
-   et vos clés d'accès. Le supprimer les supprime, et la prochaine installation
-   démarre sans mot de passe.
-   Cela supprime aussi les réglages changés depuis la page, l'historique
-   des impressions avec ses vidéos de timelapse, les compteurs d'usure, vos résines et
-   les modèles d'imprimante que vous avez ajoutés. ``/var/cache/mariner`` ne contient que ce que
-   Meepearl peut refaire.
+   ``/var/lib/mariner`` contient votre mot de passe, votre code à usage unique,
+   vos clés d'accès et le reste de ce que liste `Garder ce qui compte`_ : les
+   réglages changés depuis la page, l'historique des impressions, vos résines.
+   Le supprimer supprime tout cela, et la prochaine installation démarre sans mot
+   de passe. ``/var/cache/mariner`` ne contient que ce que Meepearl peut refaire.
 
 .. code-block:: console
 
@@ -352,10 +335,9 @@ Ce que Meepearl a gardé
 Docker et RPM
 -------------
 
-Avec Docker, téléchargez la nouvelle image, puis arrêtez et supprimez le
-conteneur, et lancez-le de nouveau avec la commande ``docker run`` de la section
-:ref:`Docker`, comme la première fois. Le volume ``mariner-state`` garde le mot
-de passe et les réglages pendant ce temps :
+Avec Docker, téléchargez la nouvelle image, arrêtez et supprimez le conteneur,
+puis relancez-le avec la commande ``docker run`` de la section :ref:`Docker`. Le
+volume ``mariner-state`` garde le mot de passe et les réglages pendant ce temps :
 
 .. code-block:: console
 
@@ -363,24 +345,23 @@ de passe et les réglages pendant ce temps :
    $ docker stop mariner
    $ docker rm mariner
 
-Une image que vous avez fabriquée depuis les sources se fabrique de nouveau au lieu de se télécharger. Dans le dossier qui contient ``meepearl``, tapez ces
-commandes à la place de ``docker pull`` :
+Une image que vous avez construite depuis les sources se reconstruit au lieu de
+se télécharger. Dans le dossier qui contient ``meepearl``, tapez ces commandes à
+la place de ``docker pull`` :
 
 .. code-block:: console
 
    $ git -C meepearl pull
    $ docker build -t meepearl meepearl
 
-Pour supprimer Meepearl et en rester là, tapez seulement ``docker stop mariner`` et
-``docker rm mariner``, et ne le lancez pas de nouveau. Le volume reste.
+Pour supprimer Meepearl, tapez seulement ``docker stop mariner`` et
+``docker rm mariner``. Le volume reste.
 
 .. warning::
-   Supprimer le volume supprime le mot de passe, le code à usage unique et les
-   clés d'accès. Un nouveau conteneur demande alors à la première personne qui
-   ouvre la page de choisir un mot de passe.
-   Cela supprime aussi les réglages changés depuis la page, l'historique
-   des impressions avec ses vidéos de timelapse, les compteurs d'usure, vos résines et
-   les modèles d'imprimante que vous avez ajoutés.
+   Supprimer le volume supprime le mot de passe, le code à usage unique, les
+   clés d'accès et le reste de ce que liste `Garder ce qui compte`_ pour
+   ``/var/lib/mariner``. Un nouveau conteneur demande alors à la première
+   personne qui ouvre la page de choisir un mot de passe.
 
 .. code-block:: console
 

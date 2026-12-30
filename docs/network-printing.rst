@@ -1,17 +1,16 @@
 Network Printing
 ================
 
-Meepearl can receive files and commands from external slicer tools over the
-network. This lets you send a sliced model directly from your desktop to the
-printer without opening the Meepearl web interface.
+Meepearl can receive files and commands from a slicer over the network: you
+send a sliced model from your desktop straight to the printer, without opening
+Meepearl's web interface. Both ways of doing so, UVtools and SDCP, come from
+Mariner 2.
 
-The feature is built on a **provider** system: each supported tool gets its own
-endpoints speaking the protocol that tool expects. A provider either adds
-routes to Meepearl's own web port, or runs its own listeners when the protocol
-dictates its ports. Both providers are enabled by default. Either can be
-switched off in the page, under **Settings**, **Files**, **Slicers**, or in
-``/etc/mariner/config.toml``, after which Meepearl must be restarted. What was chosen
-in the page comes before the file:
+Each is a **provider**: a set of endpoints that speak the protocol a tool
+expects. Both providers are enabled by default. Either can be switched off in
+the page, under **Settings**, **Files**, **Slicers**, or in
+``/etc/mariner/config.toml``, after which Meepearl must be restarted. What was
+chosen in the page comes before the file:
 
 .. code-block:: toml
 
@@ -21,9 +20,9 @@ in the page comes before the file:
    [sdcp]
    enabled = false
 
-Unlike the web interface, both act without Meepearl's password, which slicers cannot
-give, for whoever reaches them on the local network: switch off the one you do not
-use. From the Internet, both refuse.
+Slicers cannot give Meepearl's password, so both providers answer without it
+to whoever reaches them on the local network: switch off the one you do not
+use. Both refuse requests that come from the Internet.
 
 .. contents:: On this page
    :local:
@@ -36,9 +35,9 @@ Supported Providers
 UVtools
 ~~~~~~~
 
-`UVtools <https://github.com/sn4k3/UVtools>`_ is a popular MSLA/DLP slicer
-utility with built-in support for sending files to remote printers. Meepearl
-exposes a set of endpoints that UVtools can talk to natively.
+`UVtools <https://github.com/sn4k3/UVtools>`_ is a utility for
+MSLA/DLP print files that can send them to remote printers. Meepearl offers the
+endpoints it expects.
 
 Configuring UVtools
 ^^^^^^^^^^^^^^^^^^^
@@ -104,13 +103,12 @@ time.
 Using it
 ^^^^^^^^
 
-Once configured, open a sliced file in UVtools and use **File > Send To >
-<your printer name>**. UVtools uploads the file directly to Meepearl's file
-storage. Hold **Shift** while clicking the menu item to upload *and*
-immediately start printing.
+Open a sliced file in UVtools and use **File > Send To > <your printer
+name>**: UVtools uploads the file to Meepearl. Hold **Shift** while clicking the
+menu item to upload *and* start printing at once.
 
-You can also use the other operations (pause, resume, stop) from the same
-menu when a print is running.
+The same menu has the other operations (pause, resume, stop) while a print is
+running.
 
 
 SDCP (Lychee, ChiTuBox)
@@ -170,17 +168,15 @@ them for a failure, but do nothing.
 Print history
 ^^^^^^^^^^^^^
 
-Meepearl keeps no record of past prints on its own, so the provider builds one
-by watching the printer. A task opens when a print is first observed running
-and closes when the printer goes idle. Each task carries the model preview
-Meepearl already renders for the web interface, served from the same port as
-the rest of the service, so clients that show a job history display the model
-image alongside it.
+Meepearl builds its history of prints by watching the printer, and it is the
+same history that the page shows. A task opens when a print is first seen running and closes when the
+printer goes idle. Each task carries the model preview that Meepearl already
+renders for the web interface, so clients that show a job history display the
+model's picture beside it.
 
-History is written to disk as JSON and bounded to the most recent entries, so
-it survives a restart without growing without limit.
+Only the most recent tasks are kept (``history_limit``).
 
-Two things follow from history being observation driven:
+Because the history comes from watching the printer:
 
 * Meepearl looks at the printer every few seconds, whether or not a client is
   connected or the page is open (see ``[follow]`` in :doc:`configuration`), so
@@ -239,8 +235,7 @@ across restarts, which is what lets clients remember the printer. Pin
 
 .. note::
    Ports 3000 and 3030 are fixed by the protocol: clients assume them and the
-   discovery reply carries no port number. If either port is already in use,
-   Meepearl logs an error and continues serving the web interface normally.
+   discovery reply carries no port number. What happens when one of them is taken is in :ref:`Printing over SDCP`.
 
 .. note::
    SDCP's own status polling only runs while a client is connected. It shares

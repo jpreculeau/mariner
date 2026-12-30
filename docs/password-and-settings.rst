@@ -19,7 +19,7 @@ or with ``sudo mariner set-password``, never from the Internet (see
 chooses it, so do it right after installing Meepearl, before the printer is
 left on the network.
 
-To leave nobody the chance, choose it from a terminal on the computer
+To give no one else the chance, choose it from a terminal on the computer
 Meepearl runs on, before opening the page at all:
 
 .. code-block:: console
@@ -42,17 +42,9 @@ installed as a service, it says instead "There is no /var/lib/mariner yet:
 start Meepearl once first, then run this command again with sudo. If Meepearl
 runs by hand under an account of yours, run this command as that account."
 
-Where the package is installed, the commands act for the service: run as root
-or as the account ``mariner``, they read ``/etc/mariner/config.toml`` and no
-other ``config.toml`` (not one in the folder you run them from, nor one in
-root's home), and use no spare folder. Without that account, or where it is an
-account someone signs in with (numbered 1000 or more), Meepearl is run by hand:
-the commands, as root too, read the first found of ``./config.toml``,
-``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``, as Meepearl does.
-
 If an old password was left in the spare folder of a Meepearl run by hand
 (``~/.mariner/state``, see `Where this is kept`_), the command removes it and says so, for instance
-"The old password left in /home/you/.mariner/state was removed." Else Meepearl
+"The old password left in /home/you/.mariner/state was removed." Otherwise Meepearl
 would read it again if the folder it uses went away. The same goes for an
 old ``session.key``, which it calls "session key".
 
@@ -86,7 +78,7 @@ The one-time code
 -----------------
 
 From the Internet, the password is not enough: Meepearl also asks for a
-*one-time code*, six digits that an application of your phone gives and
+*one-time code*, six digits that an application on your phone gives and
 that change every half minute. On the local network the password alone
 signs in. See :doc:`internet` for what else changes from outside. An
 :ref:`access key <Access keys>` stands for the password and the code
@@ -110,12 +102,12 @@ To set it up, either:
   code in the folder Meepearl reads, says "The one-time code is set up (in
   /var/lib/mariner)." and removes an old code left in the spare folder, with
   "The old one-time code left in … was removed.". As for the password, a
-  folder of another account is refused and the command prints how to put it
+  folder that belongs to another account is refused and the command prints how to put it
   right.
 
 **Replace the phone**, in the same part of the settings, asks for the
 password and sets the code up on another phone; the old phone's codes stop
-working once the new phone's first code is given. To do away with the code:
+working once the new phone's first code is given. To remove the code:
 **Remove the code** (it asks for the password too), or
 ``sudo mariner reset-code``. It clears the code in every folder Meepearl
 may keep it in, says "The one-time code was done away with (in …)." for
@@ -143,7 +135,7 @@ Meepearl keeps only what it needs to check a key, nothing that could sign in
 in its place.
 
 At home, the password alone signs you in: an access key saves you typing it. It
-is above all for Meepearl reached from the Internet.
+is mostly useful when Meepearl is reached from the Internet.
 
 What an access key needs
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -194,7 +186,7 @@ one name.
 Some routers do not answer a computer of the house that calls the house's
 own public name from inside. If the page does not open at the public name
 from home, add the key from outside the house instead (a phone on mobile
-data, for instance): see "Adding an access key" below.
+data, for instance).
 
 Adding an access key
 ~~~~~~~~~~~~~~~~~~~~
@@ -280,7 +272,7 @@ Only access keys from the Internet
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 In the same part of the settings, the box **Only access keys from the
-Internet** is for who wants no password from outside at all. When it is on:
+Internet** is for those who want no password accepted from outside at all. When it is on:
 
 - from the Internet, the password and the one-time code are refused, whoever
   types them: only access keys are accepted;
@@ -316,7 +308,7 @@ access keys**. To turn it off, untick the box, type the password and press
 - anyone who opens Meepearl's page is told whether access keys are in use
   and, seen from the Internet, whether only access keys are accepted: the
   sign-in screen then says "From the Internet, you can sign in to Meepearl
-  only with an access key." Which keys there are is never told.
+  only with an access key." Which keys exist is never disclosed.
 
 Lost phone
 ~~~~~~~~~~
@@ -338,7 +330,7 @@ is on. So, in this order:
 4. turn the setting on again, at home, or from a page signed in with the new
    key.
 
-A lost phone does not need more than that: the password still works at home.
+Nothing more is needed: the password still works at home.
 
 If the lost phone was signed in from the Internet with the password and the
 one-time code, turning on "Only access keys from the Internet" (with a key
@@ -364,26 +356,26 @@ a one-time code is set up):
 
 It removes the record of keys (even one that cannot be read), the one set
 aside as ``access-keys.unreadable`` if there is one, and the setting "Only
-access keys from the Internet". Copy those files first if you want to keep
-them: nothing brings them back. Then no key signs in. If the setting was
-on, the password and the one-time code are accepted again from the
+access keys from the Internet", in every folder Meepearl may keep them in. Copy those
+files first if you want to keep them: nothing brings them back. Then no key signs in.
+The password, the one-time code and the local network stay as they are.
+
+If the setting was on, the password and the one-time code are accepted again from the
 Internet, as before any key existed, provided a one-time code is set up:
 if none is, the command says so and gives the command to set one up
 (``sudo mariner set-code``). It says nothing of the kind when the setting
-was not on, since nothing about the password changed. It leaves the
-password, the one-time code and the local network as they are. It ends no
-session by itself: browsers stay signed in at home, but one that was signed
-in from the Internet with a key is no longer answered from there, since the
-key is gone. Browsers that the setting had signed out stay signed out. It
-works whether Meepearl is running or not, and says so when there was nothing
+was not on, since nothing about the password changed.
+
+The command ends no session by itself: browsers stay signed in at home, but one that was
+signed in from the Internet with a key is no longer answered from there, since the
+key is gone.
+
+It works whether Meepearl is running or not, and says so when there was nothing
 to remove. If it cannot remove everything, it says so,
 and what is left where some of it was removed (the keys may be gone already,
 with the setting still on: nobody then signs in from the Internet until it
-is removed; run the command again with ``sudo``). The devices keep their own
-copy of each key, to delete in the settings of the phone, the computer or
-its password manager: it opens nothing meanwhile. It clears the keys in every
-folder Meepearl may keep them in, names each folder, then says "Meepearl
-reads …". When it removed keys from the folder Meepearl reads, it is noted in
+is removed; run the command again with ``sudo``). It names each folder it cleared, then
+says "Meepearl reads …". When it removed keys from the folder Meepearl reads, it is noted in
 the :ref:`Recent sign-ins` of the page.
 
 Access keys and a password that is reset
@@ -427,8 +419,8 @@ that the key was copied. The page says "This access key counts backwards:
 there may be a copy of it. Sign in another way, remove it in Settings and
 register it again." So do that: sign in with the
 password or another key, remove the key from **Settings**, **Access**, **Access keys**,
-and add it again from the device. Meepearl does not remove the key by
-itself: it is for you to decide.
+and add it again from the device. Meepearl does not remove the key
+itself: that is your decision.
 
 When Meepearl cannot use its record of keys
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -439,7 +431,7 @@ belongs to another account, or it is open to other accounts), your keys no
 longer sign in, and the list shows none: "No access key yet." Where the
 file belongs to another account or is open to other accounts, Meepearl's log
 says that it can be read or written by another account and is not used. A
-damaged file is said in the log only when the next key is added (below).
+damaged file is reported in the log only when the next key is added (below).
 
 If the file is only on the wrong account or too open (after a copy made as
 ``root``, say), it is not lost. Give it back before you add any key:
@@ -480,8 +472,8 @@ the record and the setting at once (see `Lost phone`_).
 Recent sign-ins
 ---------------
 
-**Settings**, **Access**, **Recent sign-ins** lists the latest things that happened at
-the door (up to fifty wrong passwords, refused access keys and closings,
+**Settings**, **Access**, **Recent sign-ins** lists the latest sign-in
+events (up to fifty wrong passwords, refused access keys and closings,
 and up to fifty of all the rest): sign-ins, wrong passwords, a right
 password sent with a wrong code, the password or the one-time code being
 changed, sign-in being closed to the Internet, and what happens to
@@ -492,7 +484,7 @@ computer are listed too ("Password cleared from a terminal on the computer",
 from a terminal on the computer"), with "This computer" in place of an
 address. Wrong passwords, or refused keys, sent one after the other from one
 place are one line, with how many; they are kept apart from the rest, so that
-a crowd of them does not push out the sign-in you are looking for. Each with
+a crowd of them does not push out the sign-in you are looking for. Each line says
 when, and where from: the local network or the Internet, and the address.
 Above the list, and in a message when you sign in, Meepearl says how many wrong
 passwords were sent between your last two visits (not counting your own
@@ -501,8 +493,8 @@ came with a wrong code. If that was not you (a code mistyped, or one used a
 second time: a code works once, and the next comes within half a minute), it
 means somebody else knows the password. What was typed is never kept.
 
-A few wrong passwords from the Internet are the lot of anything reachable
-from there. Many of them, or one from the local network that is not yours,
+Anything reachable from the Internet gets a few wrong passwords.
+Many of them, or one from the local network that is not yours,
 are worth a look: see :doc:`internet`.
 
 Signing in and out
@@ -518,7 +510,7 @@ not trust was ever signed in.
 After three failed attempts the next one has to wait: one second, then
 two, four, and so on up to thirty. A wrong password counts, and so does an
 access key that is refused. The count starts again at the first right
-one. The count is kept for each computer (by its address), so that someone
+one. It is kept for each computer (by its address), so that someone
 else's wrong passwords do not keep you waiting. Only a few computers have a
 count of their own at a time; past that the rest share one. Where
 Meepearl is made to listen over IPv6, the computers of one network share a
@@ -565,7 +557,7 @@ A password that is lost
 -----------------------
 
 It cannot be read back: it is cleared, and a new one chosen at the next
-visit. Clearing it takes someone who has the computer in hand, in either of
+visit. Clearing it takes access to the computer itself, in either of
 two ways.
 
 From a terminal on the computer Meepearl runs on (over SSH, for instance):
@@ -589,15 +581,14 @@ From a terminal on the computer Meepearl runs on (over SSH, for instance):
 - "… was left alone" is explained in `When a command leaves a folder alone`_.
 
 The command clears the password in every folder Meepearl may keep it in (see
-`Where this is kept`_), says where it was cleared, then which folder Meepearl
-reads. When the folder Meepearl reads is of another account, reached through
+`Where this is kept`_). When the folder Meepearl reads is of another account, reached through
 a link, or not a folder at all, the page stays shut: the command says so and
 prints how to put it right instead of "Until a new one is chosen…", since
 nobody can choose a password there. It does so too where it found nothing to
 clear, in place of the invitation to open the page.
 
 Until a new one is chosen, whoever opens the page first chooses it. To
-choose it yourself in the same breath, run ``sudo mariner set-password``
+choose it yourself at the same time, run ``sudo mariner set-password``
 instead: it replaces the password whether or not the old one is known.
 
 Without a terminal: switch the computer off, put its card in another
@@ -615,7 +606,7 @@ When a command leaves a folder alone
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The commands do not look into, and do not remove anything from, a folder that
-is reached through a link or that belongs to another account. They say it:
+is reached through a link or that belongs to another account. They say so:
 
 .. code-block:: console
 
@@ -680,11 +671,11 @@ terminal:
        over the network`. Shown and changed on the local network only.
    * - Pause to check that the print holds on the plate
      - Pauses each print started from Meepearl once, early on, in its
-       supports: see :doc:`screens`. Off to begin with.
+       supports: see :doc:`screens`. Off by default.
    * - Stir the resin before each print
      - Has the plate stir the resin before each print started from the page, on
        the local network, for as many minutes as you choose. Only on a printer
-       reached by its cable. Off to begin with: see :ref:`help-stir-first`.
+       reached by its cable. Off by default: see :ref:`help-stir-first`.
    * - UVtools
      - Serves the addresses UVtools sends files and commands to. Takes
        effect when Meepearl is started again.
@@ -734,8 +725,8 @@ A file is read only if it is a regular file (not a link), belongs to root,
 and no other account can write to it; the folder must be root's too, and
 closed to writing for other accounts. Files whose names do not end in
 ``.toml`` or begin with a dot (``10-name.toml.dpkg-old``, ``.draft.toml``)
-are left alone without a word. A file that is not read for another reason
-does not stop Meepearl, which starts with the rest, and is said in a line
+are skipped silently. A file that is not read for another reason
+does not stop Meepearl, which starts with the rest; the reason is given in a line
 such as "/etc/mariner/config.d/10-name.toml is not read: it does not belong
 to root": in the log at start, on a line that begins "Configuration:"
 (``journalctl -u mariner3d``), and before the output of each ``mariner``
@@ -748,7 +739,7 @@ Saving the settings and putting them back
 
 What was set from the page can be saved in one file and put back later: on
 another card, or after a mistake. Both are done in **Settings**, **Computer**,
-under **Backup of the settings**, by who is signed in, from the local network alone.
+under **Backup of the settings**, by whoever is signed in, from the local network only.
 **Save the settings** gives a file named like ``meepearl-2026-12-29.json``. To put it
 back, press **Put back a backup** and choose that file.
 
@@ -775,7 +766,7 @@ What is never in it
 ~~~~~~~~~~~~~~~~~~~
 
 - the password of the page, the access keys, the one-time code and the key that
-  signs who is signed in;
+  signs the session cookie;
 - the token of Home Assistant, the password of MQTT, the keys of the robots and
   the password of the printer;
 - what pairs an iPhone in Apple's Home: on a new card, show the printer in Home
@@ -832,10 +823,16 @@ Where this is kept
 
 In the *state directory*, ``/var/lib/mariner`` unless ``directory`` under
 ``[state]`` in ``config.toml`` names another. It belongs to the account
-Meepearl runs under and no other account can read it. Installed as a service,
-Meepearl and the ``sudo mariner ...`` commands read ``/etc/mariner/config.toml``,
-then the files of ``/etc/mariner/config.d``, and nothing else; run by hand, the first found of ``./config.toml``,
-``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``.
+Meepearl runs under and no other account can read it.
+
+Installed as a service, Meepearl reads ``/etc/mariner/config.toml``, then the files of
+``/etc/mariner/config.d``, and nothing else. Where the package is installed, the
+``sudo mariner ...`` commands act for the service: run as root or as the account ``mariner``,
+they read the same files and no other ``config.toml`` (not one in the folder you run them
+from, nor one in root's home), and use no spare folder. Without that account, or where it is
+an account someone signs in with (numbered 1000 or more), Meepearl is run by hand: the
+commands, as root too, read the first found of ``./config.toml``,
+``~/.mariner/config.toml`` and ``/etc/mariner/config.toml``, as Meepearl does.
 
 Meepearl uses **one** folder only, the folder Meepearl reads: this state
 directory or, when the state directory is not there and cannot be made
@@ -911,13 +908,13 @@ A copy of this directory is a way in: with ``session.key`` a session can be
 made without knowing the password. Keep backups and images of the card where
 you would keep the password. If a copy may have got out, change the password
 (from the page or with ``mariner set-password``): Meepearl then makes a new
-key and every session made with the old one is refused. The password is not all
-there is in it: set up a new one-time code, remove the access keys you do not
+key and every session made with the old one is refused. The directory holds
+more than the password: set up a new one-time code, remove the access keys you do not
 know, replace the token of Home Assistant and the passwords of the MQTT broker, of
 the cameras and of the printer, take the printer out of the Home application and show
 it there again (**Remove from Home**, then **Show it in Home**: this makes new keys), delete ``https-certificate.pem`` and ``https-key.pem`` for new ones
 to be made at the next start (a certificate of your own is asked for again from
-who gave it), and replace the password or key of your DNS provider if the
+whoever issued it), and replace the password or key of your DNS provider if the
 set-up script was given one: it is kept elsewhere on the card.
 
 If Meepearl cannot use this directory, or the password kept in it (they
@@ -927,7 +924,7 @@ read-only), it does not fall back on "no password yet": its page says that
 it cannot open and lets nobody in, and the slicers' interfaces stay off,
 until the directory is put right and Meepearl restarted. The log names the
 directory. A drive that goes read-only while Meepearl runs does not shut the
-page — a print can still be watched and stopped — but nothing more can be
+page (a print can still be watched and stopped), but nothing more can be
 kept: saving a setting or changing the password says so. For instance:
 
 .. code-block:: console

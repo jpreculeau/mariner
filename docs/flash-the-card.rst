@@ -8,18 +8,14 @@ with ``ssh``. The next page installs Meepearl there.
 The system to put on the card
 -----------------------------
 
-Use **Raspberry Pi OS Lite (64-bit)**, based on Debian 13 (``trixie``): the
-board runs without a screen, so the Lite version is enough, and the full
-version suits too. In Raspberry Pi Imager, it is under *Raspberry Pi OS
-(other)*. The Meepearl package is made for ``trixie`` and for ``bookworm``, and
-the parts of Meepearl that get a certificate and put a firewall on need Debian
-13 or a system based on it: ``trixie`` is the choice that leaves nothing out.
-The 64-bit system is the one that takes the ``arm64`` package.
+Use **Raspberry Pi OS Lite (64-bit)**, based on Debian 13 (``trixie``): in
+Raspberry Pi Imager, it is under *Raspberry Pi OS (other)*. The full version
+suits too. The Meepearl package is also made for ``bookworm``, but getting a
+certificate and putting a firewall on need Debian 13 or a system based on it.
+The 64-bit system takes the ``arm64`` package.
 
-Raspberry Pi Imager writes the system onto the card. Its settings let you
-fill in a few things before the card is written, so that the board is ready
-on its first start, without a screen or keyboard. Set these four, because the
-next pages rely on them:
+In the settings of Raspberry Pi Imager, set these four before you write the
+card: the next pages rely on them.
 
 .. list-table::
    :header-rows: 1
@@ -39,7 +35,8 @@ next pages rely on them:
        for itself, and will not run under one you made.
    * - The Wi-Fi network (its name, its password and its country)
      - It is how the board reaches your network, and so how you reach it,
-       with no cable. A Raspberry Pi Zero 2 W joins only a 2.4 GHz network.
+       with no cable. A Raspberry Pi Zero W or Zero 2 W joins only a 2.4 GHz
+       network.
    * - ``ssh`` turned on
      - Every command of the next pages is typed in a session opened with
        ``ssh``.
@@ -49,9 +46,8 @@ Write the card, then put it into the board.
 First start
 -----------
 
-Once the wiring of :doc:`hardware-setup` is done, power the board. Leave it
-time to finish starting: with the Wi-Fi network set on the card, the board
-joins it by itself.
+Once the wiring of :doc:`hardware-setup` is done, power the board, and leave
+it time to start and to join the Wi-Fi network.
 
 Finding the board on the network
 --------------------------------
@@ -63,16 +59,9 @@ host name you set:
 
    $ ssh <account>@<name>.local
 
-The first time, ``ssh`` asks whether you are sure you want to continue
-connecting: type ``yes`` and press Enter. It then asks for the password of the
-account.
+If that name gets no answer, use the board's numeric address in its place, as
+in ``ssh <account>@192.168.1.20``: your router's page shows it.
 
-For a board called ``printer`` the name is ``printer.local``. If that name
-gets no answer, use the board's numeric address in its place, as in
-``ssh <account>@192.168.1.20``: your router's page, or any tool that lists the
-devices of your network, shows it.
-
-When the session opens, you are on the board, and the commands you type run
-there. Leave this session open for the next page.
+Leave this session open for the next page.
 
 Next: :doc:`install`.

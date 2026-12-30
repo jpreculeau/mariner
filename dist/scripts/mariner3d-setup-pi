@@ -78,7 +78,7 @@ TLS_FOLDER=/etc/mariner/tls
 
 usage() {
   cat <<'USAGE'
-mariner3d-setup-pi — configure a Raspberry Pi or Armbian board for mariner3d.
+mariner3d-setup-pi: sets up a Raspberry Pi or an Armbian board for Meepearl.
 
 Usage:
   sudo mariner3d-setup-pi [--size MB] [--dry-run] [--force] [--only PART]
@@ -138,7 +138,7 @@ new ssh session opened by the computer's local address. It needs nftables
 --confirm, in that new session, keeps the firewall (it then stays on after a
 reboot). --undo takes it away, whether it is kept or on trial.
 
-Raspberry Pi — what it does (all steps idempotent):
+Raspberry Pi, the usb part (each step is safe to run again):
   - Adds dtoverlay=dwc2 and enable_uart=1 to config.txt
   - Adds modules-load=dwc2 to cmdline.txt after rootwait
   - Removes console=serial0,115200 from cmdline.txt
@@ -147,9 +147,9 @@ Raspberry Pi — what it does (all steps idempotent):
   - Enables mariner-usb-gadget.service (handles losetup + mount + modprobe
     at boot)
 
-Armbian — what it does:
+Armbian, the usb part:
   - Adds overlays=dwc2 and modules-load=dwc2 to /boot/armbianEnv.txt
-  - Switches console=serial → console=display in armbianEnv.txt
+  - Changes console=serial to console=display in armbianEnv.txt
   - Disables serial-getty@ttyS0 (see note below for non-ttyS0 boards)
   - Creates /piusb.bin (FAT32), /mnt/usb_share, and an /etc/fstab entry
   - Enables mariner-usb-gadget.service (fstab handles the mount; the unit
@@ -301,7 +301,7 @@ detect_platform() {
     return
   fi
 
-  echo "unsupported platform — not a Raspberry Pi or Armbian system." >&2
+  echo "unsupported platform: not a Raspberry Pi or Armbian system." >&2
   echo "re-run with --force to proceed anyway." >&2
   exit 1
 }
@@ -379,7 +379,7 @@ ensure_line_in_file() {
 
 create_piusb_image() {
   if [ -e "$ROOT/piusb.bin" ]; then
-    log "/piusb.bin already exists — leaving as-is"
+    log "/piusb.bin already exists: leaving as-is"
     return
   fi
   log "creating /piusb.bin (${SIZE_MB} MB)"
@@ -400,7 +400,7 @@ configure_fstab() {
   if getent group mariner >/dev/null; then
     gid=$(getent group mariner | cut -d: -f3)
   else
-    log "mariner group not found — install mariner3d first, then re-run"
+    log "mariner group not found: install mariner3d first, then re-run"
     return
   fi
   line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002,utf8 0 2"
@@ -433,13 +433,13 @@ disable_serial_getty() {
 
 enable_usb_gadget_unit() {
   if ! systemctl list-unit-files mariner-usb-gadget.service >/dev/null 2>&1; then
-    log "mariner-usb-gadget.service not installed — reinstall mariner3d to get it"
+    log "mariner-usb-gadget.service not installed: reinstall mariner3d to get it"
     return
   fi
   run systemctl enable mariner-usb-gadget.service
   if [ "$DRY_RUN" -eq 0 ] && [ -e "$ROOT/piusb.bin" ]; then
     systemctl start mariner-usb-gadget.service 2>/dev/null || \
-      log "couldn't start mariner-usb-gadget.service now — a reboot will apply it" \
+      log "couldn't start mariner-usb-gadget.service now: a reboot will apply it" \
           "(see: journalctl -u mariner-usb-gadget.service)"
   fi
 }
@@ -560,7 +560,7 @@ armbian_env_set_key() {
 configure_armbian() {
   local env="$ROOT/boot/armbianEnv.txt"
   if [ ! -f "$env" ]; then
-    echo "$env not found — is this an Armbian system?" >&2
+    echo "$env not found: is this an Armbian system?" >&2
     exit 1
   fi
 
@@ -574,9 +574,9 @@ configure_armbian() {
   if grep -qE '^console=serial' "$env"; then
     backup_once "$env"
     run sed -i 's/^console=serial/console=display/' "$env"
-    log "switched console=serial → console=display in armbianEnv.txt"
+    log "changed console=serial to console=display in armbianEnv.txt"
   else
-    log "armbianEnv.txt console not set to serial — skipping"
+    log "armbianEnv.txt console not set to serial: skipping"
   fi
 
   # ttyS0 is the most common Armbian debug UART. Boards using a different
@@ -692,7 +692,7 @@ choose_password() {
 
 start_mariner() {
   if [ "$DRY_RUN" -eq 0 ] && ! systemctl list-unit-files mariner3d.service >/dev/null 2>&1; then
-    echo "mariner3d.service is not installed — reinstall mariner3d, then run:" \
+    echo "mariner3d.service is not installed: reinstall mariner3d, then run" \
          "sudo mariner3d-setup-pi --only password" >&2
     exit 1
   fi
@@ -1577,7 +1577,7 @@ say_firewall_next() {
 
 say_certificate_next() {
   echo "Meepearl's page has a certificate from Let's Encrypt for $DOMAIN, renewed by itself (sudo systemctl list-timers mariner3d-acme-renew.timer)."
-  echo "For the Internet: on the router, forward port 443 (TCP) to this computer's port 5443 (Meepearl's HTTPS port unless you changed it) — that port alone. Then open https://$DOMAIN/."
+  echo "For the Internet: on the router, forward port 443 (TCP) to this computer's port 5443 (Meepearl's HTTPS port unless you changed it), and that port alone. Then open https://$DOMAIN/."
   if [ ! -e "$ROOT/var/lib/mariner/one-time-code" ] && [ ! -L "$ROOT/var/lib/mariner/one-time-code" ]; then
     echo "Set up the one-time code first, from home: sudo mariner set-code. Until then nobody signs in from the Internet with the password."
   fi

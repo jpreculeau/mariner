@@ -2,9 +2,9 @@ Installing Meepearl
 ===================
 
 By the end of this page the Meepearl package will be installed on the board.
-Meepearl does not run yet: the next page sets it up and starts it. Every command
-below is typed in the ``ssh`` session you opened at the end of
-:doc:`flash-the-card`, except the one that copies a file, which says so.
+Meepearl does not run yet: the next page sets it up and starts it. The commands
+are typed in the ``ssh`` session opened at the end of :doc:`flash-the-card`,
+except ``scp``, which runs on your computer.
 
 .. note::
    This software is provided "as is", without warranty of any kind. There is no
@@ -14,9 +14,8 @@ below is typed in the ``ssh`` session you opened at the end of
 Which file
 ----------
 
-Meepearl comes as a ``.deb`` file, the kind of package that Debian and Raspberry
-Pi OS install. A ``.deb`` is made for one Debian release and one architecture,
-and the name of the file says which:
+Meepearl comes as a ``.deb`` package, built for one Debian release and one
+architecture. The file name says which:
 
 .. code-block:: text
 
@@ -24,8 +23,7 @@ and the name of the file says which:
 
 The case this guide follows is a Raspberry Pi on 64-bit Raspberry Pi OS, based
 on Debian 13: its file is ``mariner3d_<version>-1+trixie_arm64.deb``. To find
-what your board runs, type these two commands in the ``ssh`` session. They
-print the codename of the release and the architecture:
+what your board runs:
 
 .. code-block:: console
 
@@ -34,8 +32,7 @@ print the codename of the release and the architecture:
    $ dpkg --print-architecture
    arm64
 
-If yours print other words, take the file that has them in its name. Packages
-are made for these:
+Take the file with these two words in its name. Packages are built for:
 
 * the release: ``trixie`` (Debian 13) or ``bookworm`` (Debian 12);
 * the architecture: ``arm64`` (a Raspberry Pi on 64-bit Raspberry Pi OS, and
@@ -73,99 +70,45 @@ A version that is not published yet
 
 To try a version that is not in a release yet, take its package from a run of
 the workflow ``Build .deb on demand``, on the *Actions* page of the project.
-Downloading an artifact needs you to be signed in to a GitHub account. A
-run is started when a branch whose name begins with ``build-deb/`` is pushed,
-or by hand by the project's owner. Open the run you were told to try. Near the
-bottom of its page the files it made are listed as *Artifacts*:
+You have to be signed in to a GitHub account to download an artifact. A
+run starts when a branch whose name begins with ``build-deb/`` is pushed,
+or by hand by the project's owner. Open the run you were told to try. Its files
+are listed as *Artifacts*, near the bottom of its page:
 
 * ``mariner3d-trixie-arm64`` is the one for a Raspberry Pi on 64-bit Raspberry
   Pi OS. The name is ``mariner3d-<codename>-<arch>``: a run started by hand can
   ask for ``bookworm`` or for ``amd64``, and the name then says so;
-* ``mariner3d-trixie-amd64-tried`` is not the one for the board. It is the
-  copy that the run installs in a clean container to see that the package
-  installs: leave it.
+* ``mariner3d-trixie-amd64-tried`` is not for the board: it is the copy the
+  run installs in a clean container to check that the package installs.
 
-An artifact downloads as a ``.zip`` file. Open the ``.zip`` on your computer:
-the ``.deb`` is inside it. The run keeps its files for 7 days. The version in
-the name of a build of this kind has ``~dev`` and a number in it, such as
-``<version>~dev<number>``; it is below the release that follows.
+An artifact downloads as a ``.zip`` file, with the ``.deb`` inside. The run
+keeps its files for 7 days. The version of such a build has ``~dev`` and a
+number in it, such as ``<version>~dev<number>``: it sorts below the release
+that follows.
 
 Copying it to the board
 -----------------------
 
-Either way, the file ends in the home folder of your account on the board.
+Either way, the file ends up in the home folder of your account on the board.
 
-* **From your computer**, with ``scp``. This command is typed in a terminal on
-  your computer, in the folder the file is in, and not in the ``ssh`` session.
-  The colon at the end is part of it:
+* **From your computer**, with ``scp``, from the folder that holds the file.
+  The colon at the end is part of the command:
 
   .. code-block:: console
 
      $ scp mariner3d_<version>-1+trixie_arm64.deb <account>@<name>.local:
 
   ``<account>`` and ``<name>`` are the ones you gave when you prepared the
-  card; put the full name of your file in place of the one above (type its
-  first letters and press Tab). If the file is in your *Downloads* folder,
-  type ``cd Downloads`` first. It asks for the password of the account.
-* **From the board**, with ``wget``, in the ``ssh`` session. Copy the address of
-  the file on the releases page (the link of its name), and type it after
-  ``wget``:
+  card.
+* **From the board**, with ``wget`` and the address of the file on the releases
+  page:
 
   .. code-block:: console
 
      $ wget <address of the file>
 
-  A file of a run's page is copied with ``scp``, not this way.
-
-In the ``ssh`` session, check that the file is there:
-
-.. code-block:: console
-
-   $ ls *.deb
-
-It prints the name of the file. If it prints nothing, the copy did not reach
-this folder: do it again.
-
-Installing it
--------------
-
-In the ``ssh`` session, give the name of the file after ``./``, which tells
-``apt`` that it is a file in this folder:
-
-.. code-block:: console
-
-   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
-
-Type ``./mariner3d_`` and press the Tab key, and the shell completes the rest
-of the name. ``sudo`` asks for the password of your account. ``apt`` lists
-what it will install, and asks you to confirm.
-
-Near the end of what it prints, a line from Meepearl reminds you of the next
-step:
-
-.. code-block:: console
-
-   mariner3d: to choose Meepearl's password and start it: sudo mariner3d-setup-pi
-
-The installation made an account for Meepearl to run under. It did not start
-Meepearl, and did not switch it on for the start of the board: Meepearl does not
-run until its password is chosen. To see it, type:
-
-.. code-block:: console
-
-   $ systemctl status mariner3d
-
-On the ``Loaded:`` line the text says ``disabled`` (the ``enabled`` that comes
-after ``preset:`` does not count), and on the ``Active:`` line ``inactive
-(dead)``. That is right for now.
-
-If the installation also prints, before that line, that the account "mariner"
-(uid <n>) is not the system account this package makes, an account of that
-name already existed: it is the one you made in Raspberry Pi Imager. The
-script will not set Meepearl up under it, and that account cannot be renamed
-from its own session, which is the one you are in. Prepare the card again
-with another account name (see :doc:`flash-the-card`), then go through this
-page again.
+  This does not work for the file of a run, which needs a signed-in browser:
+  use ``scp``.
 
 Checking the file first
 -----------------------
@@ -173,7 +116,7 @@ Checking the file first
 This is for the files of a published version. A package taken from a run of ``Build
 .deb on demand`` has neither list nor attestation.
 
-You need not, but you can make sure that a file is the one this project made.
+This step is optional: it makes sure that a file is the one this project built.
 The releases page also has ``mariner3d-update.txt``, the list of the ``.deb``
 files with their fingerprints, and its signature, ``mariner3d-update.txt.sig``.
 Download both next to the package, with a key of the project (a ``.pem`` file
@@ -189,10 +132,45 @@ of `dist/update-keys
 The first command says ``Signature Verified Successfully`` with one of the project's
 keys: a version is signed with only one of them. If it says ``Signature Verification
 Failure``, try the other ``.pem`` file; if none of them is right, do not install the
-file. The fingerprint the second command gives is in the list, on the line of your
-Debian release and architecture. For any file of a release, the ``.rpm`` too, GitHub's own command tells
-whether it was built by this project's workflow: ``gh attestation verify <file>
---repo jpreculeau/meepearl``.
+file. The fingerprint the second command gives must be in the list, on the line of
+your Debian release and architecture. For any file of a release, the ``.rpm``
+too, GitHub's own command tells whether this project's workflow built it: ``gh
+attestation verify <file> --repo jpreculeau/meepearl``.
+
+Installing it
+-------------
+
+Keep the ``./`` before the name: without it, ``apt`` looks for a package of
+that name in its repositories instead of the file.
+
+.. code-block:: console
+
+   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+
+Near the end of what it prints, a line from Meepearl gives the next step:
+
+.. code-block:: console
+
+   mariner3d: to choose Meepearl's password and start it: sudo mariner3d-setup-pi
+
+The installation made an account for Meepearl to run under. It did not start
+Meepearl, and did not enable it at boot: Meepearl does not run until its
+password is chosen. To check:
+
+.. code-block:: console
+
+   $ systemctl status mariner3d
+
+On the ``Loaded:`` line the text says ``disabled`` (the ``enabled`` that comes
+after ``preset:`` does not count), and on the ``Active:`` line ``inactive
+(dead)``.
+
+If the installation also prints, before that line, that the account "mariner"
+(uid <n>) is not the system account this package makes, an account of that
+name already existed: the one you made in Raspberry Pi Imager. The script will
+not set Meepearl up under it, and that account cannot be renamed from its own
+session, which is the one you are in. Prepare the card again with another
+account name (see :doc:`flash-the-card`), then go through this page again.
 
 Installing a newer file
 -----------------------
@@ -200,19 +178,20 @@ Installing a newer file
 A newer file is installed with the same command. Your settings in
 ``/etc/mariner`` stay. If you changed ``/etc/mariner/config.toml`` and the new
 package carries another one, ``dpkg`` asks what to do with it: press Enter to
-keep yours. A Meepearl that was running is started again on the new version;
+keep yours. A Meepearl that was running is restarted on the new version;
 one you had stopped stays stopped. :doc:`upgrading-and-uninstalling` says what to
-keep first, how to go back, and how to remove Meepearl.
+back up first, how to go back, and how to remove Meepearl.
 
 Coming from the original package
 --------------------------------
 
 If you had the original package, installed from its own repository, install
 this one over it as above: your settings in ``/etc/mariner`` stay (if apt asks
-what to do with ``config.toml``, press Enter to keep yours). Meepearl keeps
-running once this one is installed over it. The original had no password: choose
-one at once, with ``sudo mariner set-password``. Until then, it is for whoever opens
-the page from your network to choose it. Then remove that repository's keyring, so that a later
+what to do with ``config.toml``, press Enter to keep yours), and the service
+keeps running. The original had no password: choose one at once, with ``sudo
+mariner set-password``. Until then, whoever opens the page from your network
+before you chooses it. Once this one is installed, remove that repository's keyring, so
+that a later
 ``apt upgrade`` does not bring the original package back:
 
 .. code-block:: console
@@ -243,8 +222,8 @@ install it:
 Docker
 ~~~~~~
 
-Meepearl is available as a multi-architecture Docker image, published to GitHub
-Container Registry:
+Meepearl is published as a multi-architecture Docker image on GitHub Container
+Registry:
 
 .. code-block:: console
 
@@ -268,7 +247,7 @@ IPv6 can pass for a computer of your house (see
 
 The ``mariner-state`` volume keeps Meepearl's password, the key of its
 sessions and the settings changed from its page: without it they are lost
-each time the container is made again, and whoever opens the page first
+each time the container is recreated, and whoever opens the page first
 chooses a new password. See :doc:`password-and-settings`.
 
 For the printer to be shown in Apple's Home, the container has to be on the network

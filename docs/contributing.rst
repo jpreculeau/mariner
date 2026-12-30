@@ -4,16 +4,15 @@ Contributing
 .. highlight:: bash
 
 Contributions to Meepearl are welcome! Both code and documentation are hosted on
-our `GitHub repository <https://github.com/jpreculeau/meepearl>`_.  If you
-are not familiar with GitHub and Pull Requests, we recommend for you to read
-`GitHub's documentation
+our `GitHub repository <https://github.com/jpreculeau/meepearl>`_. If pull
+requests are new to you, see `GitHub's documentation
 <https://docs.github.com/en/github/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests>`_.
 
-This document will guide you through setting up your development environment to
-:ref:`develop Meepearl itself <Development>` and
+This page covers setting up an environment to
+:ref:`develop Meepearl itself <Development>` and to
 :ref:`write documentation <Documentation>`.
 
-Before diving into the sections below, make sure you have a checkout of the
+Start with a checkout of the
 `git repository <https://github.com/jpreculeau/meepearl>`_::
 
    $ git clone https://github.com/jpreculeau/meepearl.git
@@ -26,16 +25,13 @@ Meepearl is developed largely on top of `Python <https://www.python.org/>`_,
 `TypeScript <https://www.typescriptlang.org/>`_ and `React
 <https://reactjs.org/>`_.
 
-If you are interested to help with development, first make sure that you have
-`Python 3.11 (or newer) <https://www.python.org/downloads/>`_ installed. We also
-use `Poetry <https://python-poetry.org/>`_ for dependency management, so you
-should have that installed as well.
+You need `Python 3.11 (or newer) <https://www.python.org/downloads/>`_ and
+`Poetry <https://python-poetry.org/>`_, which manages the dependencies.
 
-If you would like to do frontend development, you should have `node.js
-<https://nodejs.org/en/>`_ 22.13 or newer installed (which includes ``npm``).
+For frontend development, you also need `node.js
+<https://nodejs.org/en/>`_ 22.13 or newer (which includes ``npm``).
 
-Once you have those dependencies installed, you can get your virtual
-environment setup with all the required Python dependencies with ``poetry``::
+Then set up the virtual environment, with all the Python dependencies::
 
    $ poetry install
 
@@ -43,79 +39,75 @@ environment setup with all the required Python dependencies with ``poetry``::
 Backend
 ~~~~~~~
 
-The Meepearl backend code is responsible for serving HTTP requests from the
-frontend and communicating with the printer. It's the core of everything and
-written in Python. All of the code is within the ``mariner`` directory of the
-Git repository.
+The backend serves the HTTP requests of the frontend and communicates with
+the printer. It is the core of everything, written in Python, and all of it
+is in the ``mariner`` directory of the repository.
 
-If you would like to run Meepearl locally, you can do so with the following
-command::
+To run Meepearl locally::
 
    $ poetry run mariner
 
 .. note::
-   Before running Meepearl locally, you will want to build the frontend's static
-   resources first. Make sure to follow the instructions from the :ref:`Frontend
+   Build the frontend's static resources first: see the :ref:`Frontend
    <Frontend>` section below.
 
-The Pi Zero is a bit too slow for development, so we recommend you to do
-development from another machine or use a Raspberry Pi 4 on your printer
-which will help considerably, since those models support OTG.
+The Pi Zero is a bit too slow for development: develop on another machine, or
+use a Raspberry Pi 4 on your printer, which helps considerably and supports
+OTG as well.
 
-We use `green <https://github.com/CleanCut/green>`_ for running backend tests.
-It is installed by Poetry along with the development dependencies, so you can
-simply run the backend tests with this command::
+The backend tests run with `green <https://github.com/CleanCut/green>`_,
+which Poetry installs with the development dependencies::
 
    $ poetry run green
 
-In addition to running tests, you will want to make sure your code:
+Besides the tests, your code must:
 
-* Passes all `Flake8 <https://flake8.pycqa.org/en/latest/>`_ checks:
+* pass all `Flake8 <https://flake8.pycqa.org/en/latest/>`_ checks:
   ``poetry run flake8``
-* Is auto-formatted with `Black <https://black.readthedocs.io/en/stable/>`_:
+* be formatted with `Black <https://black.readthedocs.io/en/stable/>`_:
   ``poetry run black --check .``
-* Is type-checked with `pyre <https://pyre-check.org/>`_: ``poetry run pyre``
+* be type-checked with `pyre <https://pyre-check.org/>`_: ``poetry run pyre``
 
-If you are not familiar with Python type-checking it is recommended for you to
-get familiarized with it first, as the Meepearl code is `strictly typed
-<https://pyre-check.org/docs/types-in-python/#strict-mode>`_. `PEP 484
-<https://www.python.org/dev/peps/pep-0484/>`_ offers a good overview of the
-basic functionality and the ``typing`` `module documentation
-<https://docs.python.org/3/library/typing.html>`_ is a great resource as well.
+The code is `strictly typed
+<https://pyre-check.org/docs/types-in-python/#strict-mode>`_. If Python
+type-checking is new to you, `PEP 484
+<https://www.python.org/dev/peps/pep-0484/>`_ gives a good overview of the
+basics, and the ``typing`` `module documentation
+<https://docs.python.org/3/library/typing.html>`_ is a good reference.
 
 
 Frontend
 ~~~~~~~~
 
-The Meepearl frontend code is largely written in `TypeScript
+The frontend is largely written in `TypeScript
 <https://www.typescriptlang.org/>`_ with `React <https://reactjs.org/>`_. The
 UI is built with `Tailwind CSS <https://tailwindcss.com/>`_ and `shadcn/ui
 <https://ui.shadcn.com/>`_ components. Data fetching is handled by `React Query
 <https://tanstack.com/query>`_. We use `Vite <https://vitejs.dev/>`_ as the
 build tool and ``npm`` to manage frontend dependencies.
 
-All of the frontend source code lives in the ``frontend`` directory. So ``cd``
-into that directory and install the JS dependencies with::
+All of its source code is in the ``frontend`` directory. ``cd`` into it and
+install the JS dependencies::
 
    $ npm install
 
-In order to run ``mariner`` locally, you will want to package the frontend code
-into a static resource that can be served by the backend. Do this with::
+To run ``mariner`` locally, package the frontend code into static resources
+that the backend can serve::
 
    $ npm run build
 
-If successful, the built assets will be generated under ``frontend/dist``. The
-help of the page is this documentation, but for the page you are reading. Build
-it once the page is, into the same folder, with Sphinx installed
+The built assets go to ``frontend/dist``. The help of the page is this
+documentation, except the page you are reading. Build it after the page, into
+the same folder, with Sphinx installed
 (``pip install -r docs/requirements.txt``)::
 
    $ docs/_guide/build.sh
 
-Now you should be able to run Meepearl locally with ``poetry run mariner`` as
-described on the :ref:`Backend <Backend>` section.
+You can now run Meepearl locally with ``poetry run mariner``, as described in
+the :ref:`Backend <Backend>` section.
 
-For development, you can run the Vite dev server which proxies API requests to
-the Flask backend::
+For development, run the Vite dev server, which proxies API requests to the
+Flask backend::
 
    $ npm run dev
 
@@ -153,30 +145,25 @@ imported in ``frontend/src/main.tsx``; OpenDyslexic is declared in
 ``frontend/src/index.css``, one ``@font-face`` per weight, so that only its
 ``woff2`` files are carried. To add one, add its package, import or declare
 the weights used (a test fails if an older ``.woff`` file comes with it),
-list it, and
-copy its licence to ``frontend/public/licenses/``: the SIL Open Font
-License asks that it goes with the font.
+list it, and copy its licence to ``frontend/public/licenses/``: the SIL Open
+Font License asks that it goes with the font.
 
-You can run the frontend tests with the following command::
+Run the frontend tests with::
 
    $ npm test
 
-Just like on the backend, we use a few tools to hold the style guidelines and
-best practices of the codebase. So make sure to do these checks on your code:
-
-* `ESLint <https://eslint.org/>`_ issues with: ``npm run lint``
+As on the backend, check the style of your code, here with
+`ESLint <https://eslint.org/>`_: ``npm run lint``.
 
 
 Pre-commit Hooks
 ~~~~~~~~~~~~~~~~
 
-We run tests, style and typing checks automatically on all commits and pull
-requests with a `GitHub Action <https://docs.github.com/en/actions>`_. However,
-you can also automatically run those locally before every commit you make with
-`pre-commit <https://pre-commit.com/>`_. See pre-commit's `installation instructions
-<https://pre-commit.com/#installation>`_ for more information. Once you have
-``pre-commit`` installed, setup the mariner hook by running this from your local
-repository::
+A `GitHub Action <https://docs.github.com/en/actions>`_ runs the tests and the
+style and typing checks on all commits and pull requests. You can also run them
+locally before every commit with `pre-commit <https://pre-commit.com/>`_ (see
+its `installation instructions <https://pre-commit.com/#installation>`_). Once
+``pre-commit`` is installed, set up the hook from your local repository::
 
    $ pre-commit install
 
@@ -315,12 +302,11 @@ https://jpreculeau.github.io/meepearl/ and French under ``/fr/``, by the workflo
 ``.github/workflows/docs-pages.yaml``, each time a change to ``docs/`` reaches
 ``master``.
 
-If you would like to make changes to the documentation, you can make those from
-the GitHub UI itself and submit those as Pull Requests without requiring any
-local development.
+You can change the documentation from the GitHub UI itself and submit a pull
+request, with nothing installed locally.
 
-You can also make changes to the documentation and preview them locally. All you
-need is a local checkout of the repository from GitHub and `Python
+You can also change the documentation and preview it locally. All you
+need is a checkout of the repository and `Python
 3.11 (or newer) <https://www.python.org/downloads/>`_. Install what the
 documentation is built with, from the root of the repository, in a virtual
 environment (on Windows, activate it with ``.venv\Scripts\activate``)::
@@ -329,17 +315,16 @@ environment (on Windows, activate it with ``.venv\Scripts\activate``)::
    $ . .venv/bin/activate
    $ pip install -r docs/requirements.txt
 
-To build the documentation locally, just run the following commands::
+To build the documentation locally::
 
    $ cd docs
    $ make html
    $ sphinx-build -b html fr _build/html/fr
 
-Then just open ``docs/_build/html/index.html`` on your browser; the link at the
+Then open ``docs/_build/html/index.html`` in your browser; the link at the
 top of each page goes to the same page in the other language.
 
-If you are building the documentation on Windows, there is a ``make.bat`` file
-which you can run instead of ``make html``.
+On Windows, run the ``make.bat`` file instead of ``make html``.
 
 The wiki of the repository is a copy of this guide, for whoever looks there first.
 Nothing is written in it by hand: change ``docs/``, then copy it again, with

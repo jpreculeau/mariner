@@ -7,7 +7,7 @@ had network support built in. You slice, pick the printer, and the file is on
 the machine: no USB stick, no web interface.
 
 This page walks through the clients that were tested with Mariner 2, with its screenshots of
-each step. The protocol details live in :ref:`Network Printing`.
+each step. The protocol details are in :ref:`Network Printing`.
 
 .. contents:: On this page
    :local:
@@ -17,8 +17,8 @@ each step. The protocol details live in :ref:`Network Printing`.
 Before you start
 ----------------
 
-* Meepearl is running and reachable from your desktop. The SDCP provider is
-  enabled by default; nothing needs to be turned on.
+* Meepearl is running and reachable from your desktop. SDCP is
+  enabled by default.
 * The computer running the slicer and the machine running Meepearl are on the
   same subnet, and the network allows UDP broadcast. Discovery sends an
   ``M99999`` broadcast on port 3000, so guest networks, client isolation and
@@ -37,8 +37,7 @@ client shows empty or zero values:
    :alt: Printer details with an empty brand and a 0x0 exposure screen
    :align: center
 
-   Nothing pinned in ``config.toml`` yet, so the brand is blank and the screen
-   reports 0x0.
+   Nothing is configured yet, so the brand is blank and the screen reports 0x0.
 
 Choose the model of your printer in the page (**Settings**, **Printer**) and every
 client shows the right thing. Without the page, set the values once in ``config.toml``:
@@ -116,9 +115,8 @@ Adding the printer
       :alt: Printer details panel showing protocol V3.0.0 and the build volume
       :align: center
 
-   The serial number is Meepearl's mainboard ID, derived from the host machine
-   ID so it stays the same across restarts. That is what lets the client
-   remember the printer.
+   The serial number is Meepearl's mainboard ID. It stays the same across
+   restarts, which is what lets the client remember the printer.
 
 Sending a file
 ~~~~~~~~~~~~~~
@@ -144,9 +142,9 @@ Sending a file
       :align: center
 
    .. warning::
-      Nothing on the printer checks that the plate is clean, levelled and that
-      the vat has resin in it. Meepearl starts whatever the client asks it to
-      start, so make sure the machine is ready before confirming.
+      Nothing checks that the plate is clean and level, or that the vat holds
+      resin: Meepearl starts whatever the client asks it to start. Make sure
+      the printer is ready before you confirm.
 
 Watching the print
 ~~~~~~~~~~~~~~~~~~
@@ -160,8 +158,9 @@ stop. All of it comes from the same serial link the web interface uses.
    :align: center
 
 While a print is running, ChiTuBox shows the printer as **Busy**. Meepearl itself
-still takes a new file that a client sends. Because of the print, it refuses only to replace
-the file being printed, or any file already there when it cannot tell which one is being printed.
+still accepts a new file from a client. It only refuses to replace the file
+being printed or, when it cannot tell which file that is, any file already
+there.
 
 .. figure:: /_static/sdcp/chitubox-printer-busy.png
    :alt: The Network Sending dialog showing the printer as busy
