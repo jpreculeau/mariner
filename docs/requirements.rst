@@ -11,7 +11,8 @@ The printer
 
 Meepearl controls resin (MSLA) 3D printers whose controller board is a ChiTu
 board. Most printers of that kind should work. The :doc:`list of tested
-printers <supported-printers>` shows the ones that have been confirmed.
+printers <supported-printers>` shows the ones that the community of Mariner
+has confirmed.
 
 Meepearl can also speak to some printers that have a network connection of their
 own, though this has not been tried on a real printer yet: see :ref:`Printers

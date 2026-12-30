@@ -478,7 +478,7 @@ ce qui touche à la sécurité ne peut reposer là-dessus seulement.
 Ce que Meepearl en fait
 -----------------------
 
-Meepearl appelle l'`API REST <https://developers.home-assistant.io/docs/api/rest/>`_ de
+Meepearl appelle l’`API REST <https://developers.home-assistant.io/docs/api/rest/>`_ de
 Home Assistant avec le jeton. :doc:`MQTT <mqtt>` est une autre voie : elle demande un courtier en
 plus de Home Assistant, et ne lui dit que ce que fait l'imprimante ; ici, il ne faut rien
 de plus d'un côté ni de l'autre. Aucune autre action

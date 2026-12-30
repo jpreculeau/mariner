@@ -43,6 +43,7 @@ Requires:       polkit
 Meepearl is a web interface for remotely controlling MSLA resin 3D printers
 that use ChiTu-based controllers. It supports multiple file formats including
 CTB, CBDDLP, FDG, and Photon files, with encrypted CTB support.
+It is built on Mariner 2 (https://github.com/mariner3d/mariner).
 
 %prep
 # Nothing to unpack — we install from the pre-built sdist
