@@ -223,10 +223,22 @@ jobs:
           apt-get install -y --reinstall ./meepearl_*.deb
           test ! -e /etc/systemd/system/multi-user.target.wants/meepearl.service
 
-      # Last: it leaves another version in place. With the real dpkg: an
+      # Near the end: it leaves another version in place. With the real dpkg: an
       # update, one that is undone, and one that is cut half way.
       - name: An update is made, undone and taken up again
         run: |
           set -euo pipefail
           test ! -e /etc/systemd/system/multi-user.target.wants/meepearl-update-resume.service
           python3 .github/check-update ./meepearl_*.deb
+
+      # Last: nothing is left. What sharing the folder writes is put there.
+      - name: A purge takes away the settings and the shared folder
+        run: |
+          set -euo pipefail
+          mkdir -p /etc/samba
+          printf '%s\n' '[global]' '[meepearl]' >/etc/samba/meepearl.conf
+          printf '%s\n' '[global]' 'include = /etc/samba/meepearl.conf' >/etc/samba/smb.conf
+          apt-get purge -y meepearl
+          test ! -e /etc/meepearl/config.toml
+          test ! -e /etc/samba/meepearl.conf
+          test "$(cat /etc/samba/smb.conf)" = '[global]'

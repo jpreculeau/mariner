@@ -70,11 +70,13 @@ class Broker:
                         if self.hangs_up == "when told":
                             raise EOFError
                         topic, rest = _text(body)
+                        number = b""
                         if kind & 0x06:
-                            if not self.deaf:
-                                there.sendall(b"\x40\x02" + rest[:2])
-                            rest = rest[2:]
+                            number, rest = rest[:2], rest[2:]
+                        # Kept, then said to be: whoever is told looks at once.
                         self._take(topic, rest.decode(), bool(kind & 1))
+                        if number and not self.deaf:
+                            there.sendall(b"\x40\x02" + number)
                     elif kind >> 4 == 12:
                         there.sendall(b"\xd0\x00")
                     elif kind >> 4 == 14:

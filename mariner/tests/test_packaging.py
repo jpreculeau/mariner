@@ -673,6 +673,10 @@ class BuildScriptTest(TestCase):
                 "An update is made, undone and taken up again",
                 "python3 .github/check-update ./meepearl_*.deb",
             ),
+            (
+                "A purge takes away the settings and the shared folder",
+                "apt-get purge -y meepearl",
+            ),
         ]
         last = installed
         for name, command in in_order:
@@ -1749,27 +1753,18 @@ if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ]; then
     echo "meepearl: Meepearl did not start again" >&2
 fi
 """
-_OUR_PURGE = """\
-case "$1" in
-  purge)
-    rm -rf /etc/meepearl-acme /var/lib/meepearl-acme /etc/meepearl/tls
-    rm -f /etc/meepearl/config.d/50-certificate.toml
-  ;;
-esac
-"""
+_OUR_POSTRM: str = (
+    (DEBIAN / "meepearl.postrm")
+    .read_text()
+    .split("\nset -e\n", 1)[1]
+    .split("#DEBHELPER#", 1)[0]
+)
 _OUR_STOP: str = (
     (DEBIAN / "meepearl.prerm")
     .read_text()
     .split("\nset -e\n", 1)[1]
     .split("#DEBHELPER#", 1)[0]
 )
-_OUR_REMOVE = f"""\
-case "$1" in
-  remove)
-    {NFT_LINE}
-  ;;
-esac
-"""
 _MAIN = "meepearl.service"
 _GADGET = "meepearl-usb-gadget.service"
 _ACME_TIMER = "meepearl-acme-renew.timer"
@@ -1809,8 +1804,7 @@ def _scripts(
         ),
         "postrm": (
             "#!/bin/sh\nset -e\n"
-            + _OUR_PURGE
-            + _OUR_REMOVE
+            + _OUR_POSTRM
             + block(_PURGE, _MAIN)
             + block(_PURGE, _GADGET)
             + "".join(block(_PURGE, unit) for unit in acme)
@@ -2291,6 +2285,29 @@ class CheckMaintainerScriptsTest(TestCase):
         ):
             expect(wrong == good).to_equal(False)
             self._fails_saying("prerm does not stop Meepearl on a removal", prerm=wrong)
+
+    def test_only_samba_is_stopped_by_a_purge(self) -> None:
+        good = _scripts()["postrm"]
+        stop = "systemctl disable --now smbd.service"
+        expect(good.count(stop)).to_equal(1)
+        for other in (
+            stop.replace("smbd", "meepearl"),
+            stop.replace("smbd", "meepearl-usb-gadget"),
+            stop.replace("smbd", "smbd nmbd"),
+            f"systemctl stop meepearl.service; {stop}",
+        ):
+            self._fails_saying(
+                "postrm stops a unit outside a block", postrm=good.replace(stop, other)
+            )
+        told = "try-reload-or-restart smbd.service"
+        expect(good.count(told)).to_equal(1)
+        self._fails_saying(
+            "postrm starts a unit by hand",
+            postrm=good.replace(told, told.replace("smbd", "meepearl")),
+        )
+        # At a purge, and at nothing else.
+        purge = good.split("  purge)\n", 1)[1].split("\n  ;;\n", 1)[0]
+        expect(stop in purge and told in purge).to_equal(True)
 
     def test_it_fails_on_a_disable_or_a_mask_that_stops_it_now(self) -> None:
         for line in (

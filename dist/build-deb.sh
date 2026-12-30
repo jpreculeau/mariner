@@ -185,6 +185,10 @@ check_maintainer_scripts() {
   # The one stop written by hand, in prerm: on a removal, never an upgrade.
   # shellcheck disable=SC2016
   local our_stop='if [ "$1" = remove ] && [ -z "${2:-}" ] && [ -d /run/systemd/system ]; then deb-systemd-invoke stop meepearl.service meepearl-usb-gadget.service meepearl-acme-renew.timer meepearl-acme-renew.service meepearl-firewall.service || true; fi'
+  # What a purge does to the Samba that the share part installed, in postrm:
+  # stopped, or, if it has another use, told that the shared folder is gone.
+  local samba_stop='systemctl disable --now smbd.service >/dev/null 2>&1 || true'
+  local samba_reload='if [ -d /run/systemd/system ]; then systemctl try-reload-or-restart smbd.service >/dev/null 2>&1 || true; fi'
   local script
   local ours='^[[:space:]]*deb-systemd-invoke try-restart meepearl\.service([[:space:]]|$)'
 
@@ -235,9 +239,9 @@ check_maintainer_scripts() {
   # blocks hold an enable, guarded by debian-installed and was-enabled, and
   # the stop of an upgrade): no unit, whatever its name is written as, is
   # enabled by deb-systemd-helper, linked under a .wants folder, or stopped
-  # (a stop is also a disable or a mask with --now; prerm has one, known to
-  # the letter), and prerm and postrm
-  # start nothing (comment lines are skipped).
+  # (a stop is also a disable or a mask with --now), and prerm and postrm
+  # start nothing (comment lines are skipped). Known to the letter, and let
+  # through: the stop of prerm, and what postrm does to Samba.
   local by_hand
   for script in postinst prerm postrm; do
     by_hand=$(without_debhelper_blocks "$dir/$script" 2>/dev/null |
@@ -249,6 +253,9 @@ check_maintainer_scripts() {
         problems=1
       fi
       by_hand=$(grep -Fxv "$our_stop" <<<"$by_hand" || true)
+    elif [ "$script" = postrm ]; then
+      by_hand=$(tr -s ' ' <<<"$by_hand" |
+        grep -Fxv -e " $samba_stop" -e " $samba_reload" || true)
     fi
     lines=$(grep -E '(^|[^-.[:alnum:]])deb-systemd-helper[[:space:]].*enable([[:space:]]|$)' <<<"$by_hand" || true)
     if [ -n "$lines" ]; then
