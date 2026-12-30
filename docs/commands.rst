@@ -1,21 +1,21 @@
 Command reference
 =================
 
-Meepearl comes with two command-line programs. ``mariner`` is the program
+Meepearl comes with two command-line programs. ``meepearl`` is the program
 itself: alone, it starts Meepearl; followed by a word, it sets or clears the
 password, the one-time code or the access keys, or looks at what is left to do
-to be reached from the Internet. ``mariner3d-setup-pi`` is the set-up script
+to be reached from the Internet. ``meepearl-setup-pi`` is the set-up script
 that comes with the package: it prepares the board, asks for the password,
 starts Meepearl, and on request gets a certificate or puts a firewall on. This
 page lists every command and option of both, and points to the page that
 explains each subject.
 
-The ``mariner`` command
------------------------
+The ``meepearl`` command
+------------------------
 
-Run by hand, ``mariner`` takes one word at most. Anything else is not a
+Run by hand, ``meepearl`` takes one word at most. Anything else is not a
 command: it prints the list of commands and stops (see `Exit statuses of
-mariner`_).
+meepearl`_).
 
 The commands
 ~~~~~~~~~~~~
@@ -26,29 +26,29 @@ The commands
 
    * - Command
      - What it does
-   * - ``mariner``
+   * - ``meepearl``
      - Starts Meepearl and keeps running. This is what the service does: the
-       package's service runs ``/usr/bin/mariner`` under the account named
-       ``mariner``, and restarts it when it stops, unless a port it needs is in
+       package's service runs ``/usr/bin/meepearl`` under the account named
+       ``meepearl``, and restarts it when it stops, unless a port it needs is in
        use or not allowed: it is then left stopped (see :doc:`troubleshooting`).
        You rarely run it yourself.
-   * - ``mariner set-password``
+   * - ``meepearl set-password``
      - Chooses Meepearl's password, typed at this terminal. See
        :ref:`Choosing the password`.
-   * - ``mariner reset-password``
+   * - ``meepearl reset-password``
      - Clears a password that is lost. Until a new one is chosen, whoever
        opens Meepearl's page first chooses it. See :ref:`A password that is
        lost`.
-   * - ``mariner set-code``
+   * - ``meepearl set-code``
      - Sets up the one-time code that is asked, besides the password, when
        signing in from the Internet. See :ref:`The one-time code`.
-   * - ``mariner reset-code``
+   * - ``meepearl reset-code``
      - Removes the one-time code. Until another is set up, nobody signs in
        from the Internet.
-   * - ``mariner reset-passkeys``
+   * - ``meepearl reset-passkeys``
      - Removes every access key, and the setting that accepts only access keys
        from the Internet. See :ref:`Access keys`.
-   * - ``mariner check-internet``
+   * - ``meepearl check-internet``
      - Looks, without changing anything, at what is left to do to be reached
        from the Internet. See :ref:`Checking from this computer`.
 
@@ -56,12 +56,12 @@ Who runs them
 ~~~~~~~~~~~~~
 
 The commands about the password, the one-time code and the access keys are for
-whoever has access to the computer itself. Run with ``sudo``, or under the ``mariner``
+whoever has access to the computer itself. Run with ``sudo``, or under the ``meepearl``
 account, they act on the folder the service keeps its records in
-(``/var/lib/mariner`` unless the settings name another: see
+(``/var/lib/meepearl`` unless the settings name another: see
 :doc:`configuration`), whichever account typed them. Run by another account,
 without ``sudo``, they act on the folder that account's own Meepearl uses: the
-folder the settings name, and, where it cannot be made, ``~/.mariner/state`` in
+folder the settings name, and, where it cannot be made, ``~/.meepearl/state`` in
 that account's home. For the installed service, use ``sudo``. If a command
 cannot look into the folder, or cannot write to it, it says so, says whether
 ``sudo`` would help, and changes nothing.
@@ -73,22 +73,22 @@ doing anything, each one says which settings files it passed over, if any (see
 What each command asks and does
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``mariner set-password``
+``meepearl set-password``
    Asks "New password for Meepearl:" and "Again:". Nothing is shown as you type.
    The password has at least 14 characters; if the two are not the same, or the
    password is not allowed, it says so and changes nothing. Once kept, every
    browser that was signed in has to sign in again. If an older password is
    left in a folder Meepearl no longer reads, it is removed too. When there is
-   no folder yet for the service, it points to ``sudo mariner3d-setup-pi --only
+   no folder yet for the service, it points to ``sudo meepearl-setup-pi --only
    password``, which makes the folder and asks for the password.
 
-``mariner reset-password``
+``meepearl reset-password``
    Asks nothing. Removes the password from every folder Meepearl may keep it in,
    and ends the sessions that were open. The next visit to Meepearl's page
-   chooses a new password, or run ``mariner set-password``. A line is added to
+   chooses a new password, or run ``meepearl set-password``. A line is added to
    Meepearl's journal of sign-ins.
 
-``mariner set-code``
+``meepearl set-code``
    Shows a key, and an address, to give to an application that makes one-time
    codes (Aegis, FreeOTP, Google Authenticator and the like). It then asks
    "Code given by the phone:", up to three times. The code is kept only once a
@@ -96,25 +96,25 @@ What each command asks and does
    so a phone that never took the key in cannot lock anyone out of the
    Internet.
 
-``mariner reset-code``
+``meepearl reset-code``
    Asks nothing. Removes the one-time code from every folder Meepearl may keep
    it in, and adds a line to the journal of sign-ins.
 
-``mariner reset-passkeys``
+``meepearl reset-passkeys``
    Asks nothing. Removes the access keys, then the setting that accepts only
    access keys from the Internet, and adds a line to the journal of sign-ins.
    Each device keeps its own copy of each key: delete it there as well. If a
    one-time code is set up, the password and the code sign in from the Internet
-   again; if none is, it says so and points to ``mariner set-code``.
+   again; if none is, it says so and points to ``meepearl set-code``.
 
-``mariner check-internet``
+``meepearl check-internet``
    Asks nothing and writes nothing. It prints one or two plain lines per check,
    each starting with ``ok:``, ``to do:`` or ``cannot tell from here:``, then
    how many things are to do. Nothing is sent but the look-up of the public
    name, which the system makes as for any name; the only connection is to the
    computer itself.
    Run it with ``sudo``, like the others, so that it looks at the folder the
-   service uses. ``sudo mariner3d-setup-pi --check`` runs this same command.
+   service uses. ``sudo meepearl-setup-pi --check`` runs this same command.
 
 What the commands keep
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -142,8 +142,8 @@ remove.
      - The journal shown as :ref:`Recent sign-ins`: the reset commands add a
        line to it, shown as coming from the terminal.
 
-Exit statuses of mariner
-~~~~~~~~~~~~~~~~~~~~~~~~
+Exit statuses of meepearl
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Each command ends with status 0 when it did what it was asked, or when there
 was nothing to do. It ends with status 1 when something was not done: the two
@@ -153,11 +153,11 @@ another account or is reached through a link, or, for ``check-internet``,
 something is left to do. A word that is not a command prints the list of
 commands and ends with status 2.
 
-``mariner`` alone, which starts Meepearl, ends with status 75 when a port it
+``meepearl`` alone, which starts Meepearl, ends with status 75 when a port it
 needs is in use or not allowed.
 
-The ``mariner3d-setup-pi`` script
----------------------------------
+The ``meepearl-setup-pi`` script
+--------------------------------
 
 The script is run as root, so with ``sudo``; run by another account, it says so
 and changes nothing. It can be run again at any time: what is already done is
@@ -215,7 +215,7 @@ The options
        :ref:`Turning it off`.
    * - ``--check``
      - Looks, without changing anything, at what is left to do to be reached
-       from the Internet: it runs ``mariner check-internet``. Given alone. See
+       from the Internet: it runs ``meepearl check-internet``. Given alone. See
        :ref:`Checking from this computer`.
    * - ``-h``, ``--help``
      - Shows the help text, and ends with status 0.
@@ -311,7 +311,7 @@ refused, when the script is not run as root, or when a part cannot be
 finished: the script gives the reason. When a command that the script runs fails, such
 as ``apt-get``, the status can be the one of that command. Status 130 when it is
 interrupted while the certificate is being made. ``--check`` ends with the status of
-``mariner check-internet``: 0 when nothing is left to do, 1 when something is.
+``meepearl check-internet``: 0 when nothing is left to do, 1 when something is.
 
 :doc:`setup-script`, :doc:`internet` and :doc:`troubleshooting` put these
 subjects back in the whole installation; what the page asks of the password is

@@ -67,7 +67,7 @@ export const en = {
   "signIn.submit": "Sign in",
   "signIn.submitting": "Signing in…",
   "signIn.lost":
-    "Password lost? On the computer Meepearl runs on, run “sudo mariner reset-password”, or put an empty file named “reset-password” on the boot drive of its card and restart it. You then choose a new one here.",
+    "Password lost? On the computer Meepearl runs on, run “sudo meepearl reset-password”, or put an empty file named “reset-password” on the boot drive of its card and restart it. You then choose a new one here.",
   "signIn.code": "One-time code",
   "signIn.code.hint": "The six digits your phone gives.",
   "signIn.code.missing": "Type the code your phone gives.",
@@ -815,7 +815,7 @@ export const en = {
   "diagnostics.report.made": "Made on",
   "diagnostics.notKnown": "Not known",
   "diagnostics.none": "None since Meepearl started.",
-  "diagnostics.mariner": "Meepearl",
+  "diagnostics.meepearl": "Meepearl",
   "diagnostics.version": "Meepearl version",
   "diagnostics.computer": "Computer",
   "diagnostics.model": "Model",

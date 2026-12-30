@@ -6,7 +6,7 @@ const AT = Date.UTC(2026, 11, 24, 8, 4, 58) / 1000;
 const NOW = new Date(Date.UTC(2026, 11, 24, 8, 5, 0));
 
 const found: Diagnostics = {
-  mariner: { version: "0.3.1" },
+  meepearl: { version: "0.3.1" },
   computer: {
     model: "Raspberry Pi 5 Model B Rev 1.0",
     system: "Debian GNU/Linux 13 (trixie)",
@@ -60,7 +60,7 @@ const found: Diagnostics = {
 
 describe("reportText", () => {
   it("says what is known, in English whatever the page is read in", () => {
-    localStorage.setItem("mariner-language", "fr");
+    localStorage.setItem("meepearl-language", "fr");
     const text = reportText(found, NOW);
 
     expect(text.split("\n")[0]).toBe("Meepearl diagnostic report");
@@ -107,7 +107,7 @@ describe("reportText", () => {
     const text = reportText(
       {
         ...found,
-        mariner: null,
+        meepearl: null,
         computer: null,
         printer: null,
         room: { files: null, spool: null },
@@ -130,7 +130,7 @@ describe("reportText", () => {
     const more = {
       ...found,
       hostname: "SENTINEL-host",
-      mariner: { ...found.mariner, address: "SENTINEL-198.51.100.7" },
+      meepearl: { ...found.meepearl, address: "SENTINEL-198.51.100.7" },
       computer: { ...found.computer, hostname: "SENTINEL-host" },
       printer: { ...found.printer, display_name: "SENTINEL-name" },
       room: {

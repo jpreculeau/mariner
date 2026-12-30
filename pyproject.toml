@@ -1,5 +1,5 @@
 [tool.poetry]
-name = "mariner"
+name = "meepearl"
 version = "0.3.1"
 description = "Web application for controlling MSLA 3D Printers based on ChiTu controllers"
 license = "MIT"
@@ -12,9 +12,13 @@ authors = [
   "Luiz Ribeiro <luizribeiro@gmail.com>",
   "Desterly", 
 ]
+# The module keeps the name of Mariner (see CLAUDE.md). The profiles of the
+# printers are Meepearl's own, and are read beside it.
+packages = [{ include = "mariner" }]
+include = [{ path = "meepearl/profiles/*.toml", format = ["sdist", "wheel"] }]
 
 [tool.poetry.scripts]
-mariner = 'mariner.cli:main'
+meepearl = 'mariner.cli:main'
 
 [tool.poetry.dependencies]
 aiohttp = "^3.14"

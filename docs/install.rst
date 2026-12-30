@@ -19,10 +19,10 @@ architecture. The file name says which:
 
 .. code-block:: text
 
-   mariner3d_<version>-1+<codename>_<arch>.deb
+   meepearl_<version>-1+<codename>_<arch>.deb
 
 The case this guide follows is a Raspberry Pi on 64-bit Raspberry Pi OS, based
-on Debian 13: its file is ``mariner3d_<version>-1+trixie_arm64.deb``. To find
+on Debian 13: its file is ``meepearl_<version>-1+trixie_arm64.deb``. To find
 what your board runs:
 
 .. code-block:: console
@@ -75,10 +75,10 @@ run starts when a branch whose name begins with ``build-deb/`` is pushed,
 or by hand by the project's owner. Open the run you were told to try. Its files
 are listed as *Artifacts*, near the bottom of its page:
 
-* ``mariner3d-trixie-arm64`` is the one for a Raspberry Pi on 64-bit Raspberry
-  Pi OS. The name is ``mariner3d-<codename>-<arch>``: a run started by hand can
+* ``meepearl-trixie-arm64`` is the one for a Raspberry Pi on 64-bit Raspberry
+  Pi OS. The name is ``meepearl-<codename>-<arch>``: a run started by hand can
   ask for ``bookworm`` or for ``amd64``, and the name then says so;
-* ``mariner3d-trixie-amd64-tried`` is not for the board: it is the copy the
+* ``meepearl-trixie-amd64-tried`` is not for the board: it is the copy the
   run installs in a clean container to check that the package installs.
 
 An artifact downloads as a ``.zip`` file, with the ``.deb`` inside. The run
@@ -96,7 +96,7 @@ Either way, the file ends up in the home folder of your account on the board.
 
   .. code-block:: console
 
-     $ scp mariner3d_<version>-1+trixie_arm64.deb <account>@<name>.local:
+     $ scp meepearl_<version>-1+trixie_arm64.deb <account>@<name>.local:
 
   ``<account>`` and ``<name>`` are the ones you gave when you prepared the
   card.
@@ -117,17 +117,17 @@ This is for the files of a published version. A package taken from a run of ``Bu
 .deb on demand`` has neither list nor attestation.
 
 This step is optional: it makes sure that a file is the one this project built.
-The releases page also has ``mariner3d-update.txt``, the list of the ``.deb``
-files with their fingerprints, and its signature, ``mariner3d-update.txt.sig``.
+The releases page also has ``meepearl-update.txt``, the list of the ``.deb``
+files with their fingerprints, and its signature, ``meepearl-update.txt.sig``.
 Download both next to the package, with a key of the project (a ``.pem`` file
 of `dist/update-keys
 <https://github.com/jpreculeau/meepearl/tree/master/dist/update-keys>`_), then:
 
 .. code-block:: console
 
-   $ openssl pkeyutl -verify -rawin -pubin -inkey <key>.pem -in mariner3d-update.txt -sigfile mariner3d-update.txt.sig
-   $ sha256sum mariner3d_<version>-1+trixie_arm64.deb
-   $ cat mariner3d-update.txt
+   $ openssl pkeyutl -verify -rawin -pubin -inkey <key>.pem -in meepearl-update.txt -sigfile meepearl-update.txt.sig
+   $ sha256sum meepearl_<version>-1+trixie_arm64.deb
+   $ cat meepearl-update.txt
 
 The first command says ``Signature Verified Successfully`` with one of the project's
 keys: a version is signed with only one of them. If it says ``Signature Verification
@@ -145,13 +145,13 @@ that name in its repositories instead of the file.
 
 .. code-block:: console
 
-   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+   $ sudo apt install ./meepearl_<version>-1+trixie_arm64.deb
 
 Near the end of what it prints, a line from Meepearl gives the next step:
 
 .. code-block:: console
 
-   mariner3d: to choose Meepearl's password and start it: sudo mariner3d-setup-pi
+   meepearl: to choose Meepearl's password and start it: sudo meepearl-setup-pi
 
 The installation made an account for Meepearl to run under. It did not start
 Meepearl, and did not enable it at boot: Meepearl does not run until its
@@ -159,13 +159,13 @@ password is chosen. To check:
 
 .. code-block:: console
 
-   $ systemctl status mariner3d
+   $ systemctl status meepearl
 
 On the ``Loaded:`` line the text says ``disabled`` (the ``enabled`` that comes
 after ``preset:`` does not count), and on the ``Active:`` line ``inactive
 (dead)``.
 
-If the installation also prints, before that line, that the account "mariner"
+If the installation also prints, before that line, that the account "meepearl"
 (uid <n>) is not the system account this package makes, an account of that
 name already existed: the one you made in Raspberry Pi Imager. The script will
 not set Meepearl up under it, and that account cannot be renamed from its own
@@ -176,31 +176,18 @@ Installing a newer file
 -----------------------
 
 A newer file is installed with the same command. Your settings in
-``/etc/mariner`` stay. If you changed ``/etc/mariner/config.toml`` and the new
+``/etc/meepearl`` stay. If you changed ``/etc/meepearl/config.toml`` and the new
 package carries another one, ``dpkg`` asks what to do with it: press Enter to
 keep yours. A Meepearl that was running is restarted on the new version;
 one you had stopped stays stopped. :doc:`upgrading-and-uninstalling` says what to
 back up first, how to go back, and how to remove Meepearl.
 
-Coming from the original package
---------------------------------
+If Mariner's package is installed
+---------------------------------
 
-If you had the original package, installed from its own repository, install
-this one over it as above: your settings in ``/etc/mariner`` stay (if apt asks
-what to do with ``config.toml``, press Enter to keep yours), and the service
-keeps running. The original had no password: choose one at once, with ``sudo
-mariner set-password``. Until then, whoever opens the page from your network
-before you chooses it. Once this one is installed, remove that repository's keyring, so
-that a later
-``apt upgrade`` does not bring the original package back:
-
-.. code-block:: console
-
-   $ sudo apt purge alejandro-md-keyring
-
-apt shows what it is about to remove: the keyring only. If it also lists
-``mariner3d``, answer ``n``: the installed ``mariner3d`` is still the original
-one, so install this package first.
+Install this one over it, as above: it takes the place of ``mariner3d`` and
+takes over your settings. :ref:`Coming from Mariner` says when to do it, what to
+back up first and what to remove afterwards.
 
 Other systems
 -------------
@@ -217,7 +204,7 @@ install it:
 
 .. code-block:: console
 
-   $ sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm
+   $ sudo dnf install ./meepearl-<version>-1.el9.<arch>.rpm
 
 Docker
 ~~~~~~
@@ -228,10 +215,10 @@ Registry:
 .. code-block:: console
 
    $ docker run -d \
-       --name mariner \
+       --name meepearl \
        --device /dev/ttyUSB0:/dev/serial0 \
        -v /mnt/usb_share:/mnt/usb_share \
-       -v mariner-state:/var/lib/mariner \
+       -v meepearl-state:/var/lib/meepearl \
        -p 0.0.0.0:5000:5000 \
        -p 0.0.0.0:5443:5443 \
        ghcr.io/jpreculeau/meepearl
@@ -245,7 +232,7 @@ Keep the ``0.0.0.0:`` before the ports: without it, a visitor who comes over
 IPv6 can pass for a computer of your house (see
 :ref:`When the Internet looks local`).
 
-The ``mariner-state`` volume keeps Meepearl's password, the key of its
+The ``meepearl-state`` volume keeps Meepearl's password, the key of its
 sessions and the settings changed from its page: without it they are lost
 each time the container is recreated, and whoever opens the page first
 chooses a new password. See :doc:`password-and-settings`.
@@ -268,7 +255,7 @@ To fetch the image ahead of running it:
    The commands the package uses for the drive are in
    ``dist/scripts/gadget-start``, in the source: put the numbers that
    ``docker run --rm --entrypoint id ghcr.io/jpreculeau/meepearl`` prints in
-   place of ``$(id -u mariner)`` and ``$(id -g mariner)``.
+   place of ``$(id -u meepearl)`` and ``$(id -g meepearl)``.
 
    The page asks whoever opens it first to choose the password: open it as
    soon as the container runs. See :doc:`password-and-settings`.

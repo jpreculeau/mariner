@@ -24,7 +24,7 @@ START = ["systemctl", "--no-ask-password", "--no-block", "start"]
 class UpdatingTest(TestCase):
     def setUp(self) -> None:
         self.warned = expect_warnings(self, "mariner.server.updating")
-        base = pathlib.Path(tempfile.mkdtemp(prefix="mariner-updating-"))
+        base = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-updating-"))
         self.addCleanup(remove_tree, base)
         for name in ("keys", "state", "files"):
             (base / name).mkdir()
@@ -74,7 +74,7 @@ class UpdatingTest(TestCase):
     def _run(self, command: List[str], **_: Any) -> Any:
         if command[:2] == ["systemctl", "is-active"]:
             expect(command[2:]).to_equal(
-                ["mariner3d-update.service", "mariner3d-update-resume.service"]
+                ["meepearl-update.service", "meepearl-update-resume.service"]
             )
             return subprocess.CompletedProcess(command, 3, self.active, b"")
         self.ran.append(command)
@@ -102,7 +102,7 @@ class UpdatingTest(TestCase):
 
     def test_from_the_button_to_the_end(self) -> None:
         expect(self._install().get_json()["under_way"]).to_equal(True)
-        expect(self.ran).to_equal([[*START, "mariner3d-update.service"]])
+        expect(self.ran).to_equal([[*START, "meepearl-update.service"]])
         # No print begins meanwhile, whoever asks.
         with self.assertRaises(UpdateUnderWay):
             printer_access.start_print("a.ctb")

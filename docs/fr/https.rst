@@ -39,19 +39,19 @@ imprimante d'un ordinateur qui prétendrait l'être. Pour qu'il vérifie, et
 n'avertisse plus jamais, donnez-lui le certificat de Meepearl à approuver :
 
 1. Copiez le certificat hors du Raspberry Pi. Il ne contient rien de secret. Sur le
-   Raspberry Pi, créez le fichier ``mariner.pem`` :
+   Raspberry Pi, créez le fichier ``meepearl.pem`` :
 
    .. code-block:: console
 
-      $ sudo cat /var/lib/mariner/https-certificate.pem > mariner.pem
+      $ sudo cat /var/lib/meepearl/https-certificate.pem > meepearl.pem
 
    Puis, sur votre ordinateur, récupérez-le :
 
    .. code-block:: console
 
-      $ scp <account>@<name>.local:mariner.pem .
+      $ scp <account>@<name>.local:meepearl.pem .
 
-2. Ajoutez ``mariner.pem`` aux certificats que votre ordinateur approuve
+2. Ajoutez ``meepearl.pem`` aux certificats que votre ordinateur approuve
    (« installer un certificat » dans les réglages du système ou du navigateur),
    pour l'identification de sites web. Certains systèmes, dont les téléphones,
    n'y acceptent que le certificat d'une *autorité de certification*, ce que
@@ -88,7 +88,7 @@ Le certificat dure treize mois, le maximum que les navigateurs acceptent, et
 Meepearl en fabrique un nouveau pendant son dernier mois, à un redémarrage :
 l'avertissement revient alors une fois, et un certificat qui était approuvé doit
 l'être de nouveau. Si le nom ou l'adresse du Raspberry Pi change, supprimez
-``/var/lib/mariner/https-certificate.pem`` et ``https-key.pem`` puis redémarrez
+``/var/lib/meepearl/https-certificate.pem`` et ``https-key.pem`` puis redémarrez
 Meepearl, pour qu'il en fabrique un pour le nouveau nom.
 
 Se connecter de nouveau
@@ -103,13 +103,13 @@ Votre propre certificat
 
 Si vous avez un certificat pour le nom sous lequel on joint l'imprimante (de
 votre propre autorité, ou d'une autorité publique), indiquez-le, avec sa clé,
-dans ``/etc/mariner/config.toml`` et redémarrez Meepearl :
+dans ``/etc/meepearl/config.toml`` et redémarrez Meepearl :
 
 .. code-block:: toml
 
    [https]
-   certificate = "/etc/mariner/printer.pem"
-   key = "/etc/mariner/printer.key"
+   certificate = "/etc/meepearl/printer.pem"
+   key = "/etc/meepearl/printer.key"
 
 C'est aussi ce qu'il faut pour les clés d'accès (voir :ref:`Clés d'accès`) : la
 page ouverte au nom du certificat, qui est le ``public_name`` de Meepearl (voir
@@ -132,7 +132,7 @@ cela, pour un nom tenu chez BookMyName ou chez un autre fournisseur DNS :
 voir :ref:`Un certificat de Let's Encrypt`.
 
 Les deux fichiers doivent être lisibles par le compte sous lequel Meepearl tourne
-(``mariner``), la clé par personne d'autre, et la clé ne doit pas être protégée
+(``meepearl``), la clé par personne d'autre, et la clé ne doit pas être protégée
 par un mot de passe : personne n'est là pour le taper quand Meepearl démarre. Le
 fichier du certificat contient le certificat, suivi de ceux des autorités qui le
 séparent de la racine, s'il y en a. Si la paire est inutilisable, Meepearl le dit
@@ -193,7 +193,7 @@ par 5443, ce que le journal dit aussi.
 
 Si un autre programme utilise déjà l'un des deux ports, Meepearl ne démarre pas du
 tout, interfaces des trancheurs comprises : son journal le dit et nomme le port
-(``journalctl -u mariner3d``). Donnez à Meepearl un autre port sous ``[http]`` ou
+(``journalctl -u meepearl``). Donnez à Meepearl un autre port sous ``[http]`` ou
 ``[https]``.
 
 Là où Meepearl ne peut pas utiliser son dossier d'état (voir
@@ -212,7 +212,7 @@ Joindre le port HTTPS depuis un script
 
 .. code-block:: console
 
-   $ curl --cacert mariner.pem https://printer.local:5443/api/csrf_token
+   $ curl --cacert meepearl.pem https://printer.local:5443/api/csrf_token
 
 ``--cacert`` fait vérifier à ``curl`` qu'il parle bien à cette imprimante, avec
 le certificat copié comme ci-dessus ; ``-k`` saute la vérification. Voir

@@ -3,12 +3,12 @@ Description=Renewal of the certificate of Meepearl's public name
 Documentation=https://github.com/jpreculeau/meepearl
 Wants=network-online.target
 After=network-online.target
-ConditionPathExists=/etc/mariner3d-acme/renew.conf
+ConditionPathExists=/etc/meepearl-acme/renew.conf
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/mariner3d/acme-certificate renew
-StateDirectory=mariner3d-acme
+ExecStart=/usr/lib/meepearl/acme-certificate renew
+StateDirectory=meepearl-acme
 StateDirectoryMode=0700
 UMask=0077
 Nice=10
@@ -19,7 +19,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true
 ProtectSystem=strict
-ReadWritePaths=-/etc/mariner/tls
+ReadWritePaths=-/etc/meepearl/tls
 ProtectHome=true
 ProtectKernelTunables=true
 ProtectKernelModules=true

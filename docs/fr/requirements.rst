@@ -39,7 +39,7 @@ Le Raspberry Pi
 ---------------
 
 Meepearl tourne sur un ordinateur monocarte que vous reliez à l'imprimante. Le
-script d'installation fourni avec le paquet, ``mariner3d-setup-pi`` (voir
+script d'installation fourni avec le paquet, ``meepearl-setup-pi`` (voir
 :doc:`setup-script`), en accepte deux sortes :
 
 * un **Raspberry Pi**, sous Raspberry Pi OS ;

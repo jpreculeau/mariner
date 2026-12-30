@@ -71,10 +71,10 @@ describe("languages", () => {
 
   it("keeps to the language the reader chose", () => {
     browserSpeaks("fr-FR");
-    localStorage.setItem("mariner-language", "en");
+    localStorage.setItem("meepearl-language", "en");
     expect(detectLanguage()).toBe("en");
     // Not to one the page does not have.
-    localStorage.setItem("mariner-language", "tlh");
+    localStorage.setItem("meepearl-language", "tlh");
     expect(detectLanguage()).toBe("fr");
   });
 
@@ -127,7 +127,7 @@ describe("languages", () => {
     expect(screen.getByText("Fichiers")).toBeInTheDocument();
     // Read aloud with the right voice, hyphenated by the right rules.
     expect(document.documentElement.lang).toBe("fr");
-    expect(localStorage.getItem("mariner-language")).toBe("fr");
+    expect(localStorage.getItem("meepearl-language")).toBe("fr");
   });
 
   it("reads in English where no language was set up", () => {

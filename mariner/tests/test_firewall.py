@@ -35,12 +35,12 @@ def _table(
 
     lines = [
         "# Meepearl's firewall, made from Meepearl's settings by",
-        "# /usr/lib/mariner3d/firewall-load. Only this table is Meepearl's.",
+        "# /usr/lib/meepearl/firewall-load. Only this table is Meepearl's.",
         "# From addresses Meepearl takes for local: everything, as before.",
         "# From any other address: Meepearl's HTTPS port alone.",
-        "table inet mariner3d",
-        "delete table inet mariner3d",
-        "table inet mariner3d {",
+        "table inet meepearl",
+        "delete table inet meepearl",
+        "table inet meepearl {",
         "\t# Always local, plus [internet] local_networks.",
         "\tset local_v4 {",
         "\t\ttype ipv4_addr; flags interval; auto-merge;",

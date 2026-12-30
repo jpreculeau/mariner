@@ -1,9 +1,9 @@
-"""Tests of `dist/scripts/mariner3d-setup-pi`, the script that sets a Raspberry
+"""Tests of `dist/scripts/meepearl-setup-pi`, the script that sets a Raspberry
 Pi or an Armbian board up as a USB drive for the printer.
 
 The script edits the boot files, `/etc/fstab` and makes a 2 GB file, as root.
 So it is never run as it is: every run goes through `_World.run`, which gives
-it a folder of its own as the root of the system (`MARINER3D_ROOT`) and a
+it a folder of its own as the root of the system (`MEEPEARL_ROOT`) and a
 `PATH` holding only stand-ins for the commands that act on the system and
 copies of a few harmless ones. Whatever path the script forgot to put in the
 folder would then find nothing, instead of the real file.
@@ -35,11 +35,11 @@ SCRIPT: pathlib.Path = (
     pathlib.Path(__file__).parent.parent.parent
     / "dist"
     / "scripts"
-    / "mariner3d-setup-pi"
+    / "meepearl-setup-pi"
 )
 
 # Whole lines (stripped, and exact) where a real path, not one under
-# MARINER3D_ROOT, is what is wanted. A line of the script that has such a path
+# MEEPEARL_ROOT, is what is wanted. A line of the script that has such a path
 # and is not one of these fails the test: it would read or change the real
 # system when tested. Words said to the owner in `log "..."` and `echo "..."`
 # are not looked at, so they are not here.
@@ -66,11 +66,11 @@ REAL_PATH_ALLOWED = (
         "the address written in the source",
     ),
     (
-        "TLS_FOLDER=/etc/mariner/tls",
+        "TLS_FOLDER=/etc/meepearl/tls",
         "the place of the pair, written in the file for Meepearl",
     ),
     (
-        "SHARE_FILE=/etc/samba/mariner3d.conf",
+        "SHARE_FILE=/etc/samba/meepearl.conf",
         "the place of the share, written in the settings of Samba",
     ),
     # What to look for in the lines of fstab: the same real paths.
@@ -128,12 +128,12 @@ BOOT_WITHOUT_ROOT: re.Pattern[str] = re.compile(NOT_UNDER_ROOT + r"\$\{?BOOT\b")
 # `command -p` looks for the commands in the real folders of the system.
 COMMAND_P: re.Pattern[str] = re.compile(r"\bcommand\s+-\w*p")
 # ROOT is given its value once, at the top, and by that line alone.
-ROOT_LINE = 'ROOT="${MARINER3D_ROOT:-}"'
+ROOT_LINE = 'ROOT="${MEEPEARL_ROOT:-}"'
 ROOT_CHANGED: re.Pattern[str] = re.compile(
-    r"(?<![\w$])(?:MARINER3D_)?ROOT\+?="
+    r"(?<![\w$])(?:MEEPEARL_)?ROOT\+?="
     r"|\$\{ROOT:?="
     r"|\b(?:unset|local|declare|typeset|readonly|export|read|for|mapfile|readarray"
-    r"|getopts|printf\s+-v)\b[^;&|]*(?<![\w$])(?<!\$\{)(?:MARINER3D_)?ROOT\b"
+    r"|getopts|printf\s+-v)\b[^;&|]*(?<![\w$])(?<!\$\{)(?:MEEPEARL_)?ROOT\b"
 )
 # Going up by `..` leaves the folder of the test: $ROOT/../etc is the real
 # /etc. (`...` in a message is not a path.)
@@ -200,7 +200,7 @@ class SetupScriptTextTest(TestCase):
         flagged = [
             'dir=/etc; printf x >"$dir"/fstab',
             "cd /; printf x >>etc/fstab",
-            "printf x >/var/lib/mariner/x",
+            "printf x >/var/lib/meepearl/x",
             "mkdir -p /usr/local/x",
             'log "creating /piusb.bin"; cp a /etc/fstab',
             'cp a "${ROOT:-}/etc/fstab"',
@@ -284,8 +284,8 @@ class SetupScriptTextTest(TestCase):
             "declare -r ROOT=x",
             "readonly ROOT",
             "export ROOT",
-            "export MARINER3D_ROOT",
-            "MARINER3D_ROOT=x",
+            "export MEEPEARL_ROOT",
+            "MEEPEARL_ROOT=x",
             ': "${ROOT:=x}"',
             "read -r ROOT",
             "printf -v ROOT x",
@@ -347,7 +347,7 @@ class SetupScriptTextTest(TestCase):
         expect(gone).to_equal([])
 
     def test_it_takes_the_root_of_the_system_from_the_environment(self) -> None:
-        expect('ROOT="${MARINER3D_ROOT:-}"' in SCRIPT.read_text()).to_equal(True)
+        expect('ROOT="${MEEPEARL_ROOT:-}"' in SCRIPT.read_text()).to_equal(True)
 
     def test_it_runs_no_string_as_a_command(self) -> None:
         # A name with a quote in it would be run as a command.
@@ -361,7 +361,7 @@ class SetupScriptTextTest(TestCase):
 
     def test_the_password_file_it_looks_for_is_the_one_mariner_keeps(self) -> None:
         expect(
-            f'"$ROOT/var/lib/mariner/{passwords.KEPT_AS}"' in SCRIPT.read_text()
+            f'"$ROOT/var/lib/meepearl/{passwords.KEPT_AS}"' in SCRIPT.read_text()
         ).to_equal(True)
 
     def test_the_password_is_never_given_to_the_cli_as_an_argument(self) -> None:
@@ -373,14 +373,14 @@ class SetupScriptTextTest(TestCase):
         commands = [
             line.strip()
             for _, line in _code_lines()
-            if re.search(r"(?:^\s*|\brun\s+|[;&|(!]\s*)mariner\s+[\w-]", line)
+            if re.search(r"(?:^\s*|\brun\s+|[;&|(!]\s*)meepearl\s+[\w-]", line)
             and not re.match(r"\s*(log|echo|printf)\b", line)
         ]
         # The other is --check: the sub-command's name, nothing after it.
         expect(commands).to_equal(
             [
-                "if ! run mariner set-password; then",
-                "mariner check-internet || status=$?",
+                "if ! run meepearl set-password; then",
+                "meepearl check-internet || status=$?",
             ]
         )
         reads = [
@@ -404,7 +404,7 @@ class SetupScriptTextTest(TestCase):
         text = "\n".join(line for _, line in _code_lines())
         used = set(re.findall(r"\$\{?([A-Z][A-Z0-9_]*)", text))
         given = set(re.findall(r"(?<![\w$])([A-Z][A-Z0-9_]*)\+?=", text))
-        outside = {"MARINER3D_ROOT", "SUDO_USER", "BASH_SOURCE"}
+        outside = {"MEEPEARL_ROOT", "SUDO_USER", "BASH_SOURCE"}
         from_the_armbian_file = {"BOARD_NAME", "BOARDFAMILY"}
         expect(sorted(used - given - outside - from_the_armbian_file)).to_equal([])
         expect(sorted(used & outside)).to_equal(sorted(outside))
@@ -464,14 +464,14 @@ class StubAndGuardTest(TestCase):
         # Only the stand-in is run here, with the paths of folders made for
         # this test: never the script.
         world = self._world()
-        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-setup-test-"))
         self.addCleanup(remove_tree, elsewhere, True)
         target = elsewhere / "x"
         target.write_text("kept")
         for of in (str(target), str(world.root / ".." / "bin" / "x"), "x"):
             done = subprocess.run(
                 [str(world.bin / "dd"), f"of={of}"],
-                env={"PATH": str(world.bin), "MARINER3D_ROOT": str(world.root)},
+                env={"PATH": str(world.bin), "MEEPEARL_ROOT": str(world.root)},
                 cwd=str(elsewhere),
                 capture_output=True,
                 text=True,
@@ -485,7 +485,7 @@ class StubAndGuardTest(TestCase):
         # Without a root, nothing is "inside" it.
         done = subprocess.run(
             [str(world.bin / "dd"), f"of={target}"],
-            env={"PATH": str(world.bin), "MARINER3D_ROOT": ""},
+            env={"PATH": str(world.bin), "MEEPEARL_ROOT": ""},
             capture_output=True,
             text=True,
             timeout=20,
@@ -499,7 +499,7 @@ class StubAndGuardTest(TestCase):
         target.write_text("old")
         done = subprocess.run(
             [str(world.bin / "dd"), "if=/dev/zero", f"of={target}", "bs=1M"],
-            env={"PATH": str(world.bin), "MARINER3D_ROOT": str(world.root)},
+            env={"PATH": str(world.bin), "MEEPEARL_ROOT": str(world.root)},
             capture_output=True,
             text=True,
             timeout=20,
@@ -513,7 +513,7 @@ class StubAndGuardTest(TestCase):
         elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="other-"))
         self.addCleanup(remove_tree, elsewhere, True)
         (elsewhere / "root").mkdir()
-        unprefixed = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        unprefixed = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-setup-test-"))
         self.addCleanup(remove_tree, unprefixed, True)
         link = world.base / "link"
         link.symlink_to("/etc")
@@ -539,7 +539,7 @@ class StubAndGuardTest(TestCase):
         home = pathlib.Path(env["HOME"])
         expect((home.parent, home.is_dir())).to_equal((world.base, True))
         expect(home.name).to_equal("home")
-        expect(env["MARINER3D_ROOT"]).to_equal(str(world.root))
+        expect(env["MEEPEARL_ROOT"]).to_equal(str(world.root))
         done = subprocess.run(
             [_tool("bash"), "-c", 'echo ~; echo "$HOME"'],
             env=env,
@@ -556,7 +556,7 @@ class StubAndGuardTest(TestCase):
 
     def test_extra_env_cannot_replace_path_root_or_home(self) -> None:
         world = self._world()
-        for name in ("PATH", "MARINER3D_ROOT", "HOME"):
+        for name in ("PATH", "MEEPEARL_ROOT", "HOME"):
             with self.assertRaises(AssertionError, msg=name):
                 world.env({name: "/somewhere"})
 
@@ -618,7 +618,7 @@ class StubAndGuardTest(TestCase):
             [str(world.bin / name), *arguments],
             env={
                 "PATH": str(world.bin),
-                "MARINER3D_ROOT": str(world.root) if root is None else root,
+                "MEEPEARL_ROOT": str(world.root) if root is None else root,
             },
             cwd=str(world.base),
             stdin=subprocess.DEVNULL,
@@ -675,7 +675,7 @@ class StubAndGuardTest(TestCase):
 
     def test_the_mv_stand_in_refuses_everything_without_a_root(self) -> None:
         world = self._world()
-        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-setup-test-"))
         self.addCleanup(remove_tree, elsewhere, True)
         (elsewhere / "x").write_text("kept")
         for root in ("", "/"):
@@ -696,10 +696,10 @@ class StubAndGuardTest(TestCase):
 
     def test_the_install_stand_in_makes_the_folder_inside_the_test_root(self) -> None:
         world = self._world()
-        form = ("-d", "-o", "mariner", "-g", "mariner", "-m", "0700")
-        done = self._stand_in(world, "install", *form, f"{world.root}/var/lib/mariner")
+        form = ("-d", "-o", "meepearl", "-g", "meepearl", "-m", "0700")
+        done = self._stand_in(world, "install", *form, f"{world.root}/var/lib/meepearl")
         expect((done.returncode, done.stderr)).to_equal((0, ""))
-        folder = world.root / "var" / "lib" / "mariner"
+        folder = world.root / "var" / "lib" / "meepearl"
         expect(oct(folder.stat().st_mode & 0o777)).to_equal("0o700")
         expect(world.calls()[-1]).to_equal(f"install {' '.join(form)} {folder}")
 
@@ -708,9 +708,9 @@ class StubAndGuardTest(TestCase):
         target = f"{world.root}/x"
         for arguments in (
             ("-d", target),
-            ("-d", "-o", "root", "-g", "mariner", "-m", "0700", target),
-            ("-d", "-o", "mariner", "-g", "mariner", "-m", "0755", target),
-            ("-d", "-o", "mariner", "-g", "mariner", "-m", "0700", target, target),
+            ("-d", "-o", "root", "-g", "meepearl", "-m", "0700", target),
+            ("-d", "-o", "meepearl", "-g", "meepearl", "-m", "0755", target),
+            ("-d", "-o", "meepearl", "-g", "meepearl", "-m", "0700", target, target),
             ("-m", "0700", target),
             (),
         ):
@@ -722,10 +722,10 @@ class StubAndGuardTest(TestCase):
 
     def test_the_install_stand_in_refuses_a_place_outside_the_test_root(self) -> None:
         world = self._world()
-        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-setup-test-"))
         self.addCleanup(remove_tree, elsewhere, True)
         (world.root / "link").symlink_to(elsewhere)
-        form = ("-d", "-o", "mariner", "-g", "mariner", "-m", "0700")
+        form = ("-d", "-o", "meepearl", "-g", "meepearl", "-m", "0700")
         for target in (
             str(elsewhere / "new"),
             f"{world.root}/../new",
@@ -746,101 +746,101 @@ class StubAndGuardTest(TestCase):
         self, world: "_World", *arguments: str, typed: str = ""
     ) -> tuple[int, str]:
         return world._at_a_terminal(
-            [str(world.bin / "mariner"), *arguments], typed, None
+            [str(world.bin / "meepearl"), *arguments], typed, None
         )
 
     def test_the_mariner_stand_in_keeps_what_was_typed_twice(self) -> None:
         world = self._world()
-        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
+        (world.root / "var" / "lib" / "meepearl").mkdir(parents=True)
         status, output = self._mariner(world, "set-password", typed="abc\nabc\n")
         expect((status, output)).to_equal((0, ""))
-        expect(world.read("var/lib/mariner/password")).to_equal("abc\n")
-        expect(world.calls()).to_equal(["mariner set-password"])
+        expect(world.read("var/lib/meepearl/password")).to_equal("abc\n")
+        expect(world.calls()).to_equal(["meepearl set-password"])
 
     def test_the_mariner_stand_in_writes_nothing_when_the_two_differ(self) -> None:
         world = self._world()
-        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
+        (world.root / "var" / "lib" / "meepearl").mkdir(parents=True)
         status, output = self._mariner(world, "set-password", typed="abc\nabd\n")
         expect((status, "do not match" in output)).to_equal((1, True))
-        expect(world.exists("var/lib/mariner/password")).to_equal(False)
+        expect(world.exists("var/lib/meepearl/password")).to_equal(False)
 
     def test_the_mariner_stand_in_needs_a_terminal_and_only_set_password(self) -> None:
         world = self._world()
-        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
+        (world.root / "var" / "lib" / "meepearl").mkdir(parents=True)
         # No terminal: the run of the helper has none.
-        done = self._stand_in(world, "mariner", "set-password")
+        done = self._stand_in(world, "meepearl", "set-password")
         expect(done.returncode).to_equal(97)
         for arguments in (("set-password", "abc"), ("status",), ()):
             status, _ = self._mariner(world, *arguments, typed="abc\nabc\n")
             expect((arguments, status)).to_equal((arguments, 97))
-        expect(world.exists("var/lib/mariner/password")).to_equal(False)
+        expect(world.exists("var/lib/meepearl/password")).to_equal(False)
 
     def test_the_mariner_stand_in_needs_its_folder_and_leaves_links_alone(self) -> None:
         world = self._world()
         status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
         expect(status).to_equal(1)
-        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-setup-test-"))
         self.addCleanup(remove_tree, elsewhere, True)
         (world.root / "var" / "lib").mkdir(parents=True)
         # A link to a real folder, and a link to nothing.
         for target in (elsewhere, elsewhere / "nothing"):
-            (world.root / "var" / "lib" / "mariner").symlink_to(target)
+            (world.root / "var" / "lib" / "meepearl").symlink_to(target)
             status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
             expect((target, status)).to_equal((target, 1))
-            (world.root / "var" / "lib" / "mariner").unlink()
+            (world.root / "var" / "lib" / "meepearl").unlink()
         expect(sorted(path.name for path in elsewhere.iterdir())).to_equal([])
 
     def test_the_mariner_stand_in_will_not_write_a_link_or_outside_the_root(
         self,
     ) -> None:
         world = self._world()
-        folder = world.root / "var" / "lib" / "mariner"
+        folder = world.root / "var" / "lib" / "meepearl"
         folder.mkdir(parents=True)
-        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-setup-test-"))
         self.addCleanup(remove_tree, elsewhere, True)
         (elsewhere / "kept").write_text("kept")
         (folder / "password").symlink_to(elsewhere / "kept")
         status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
         expect(status).to_equal(99)
         expect((elsewhere / "kept").read_text()).to_equal("kept")
-        done = self._stand_in(world, "mariner", "set-password", root="/")
+        done = self._stand_in(world, "meepearl", "set-password", root="/")
         expect(done.returncode).to_equal(97)
 
     def test_the_mariner_stand_in_ends_as_a_test_says(self) -> None:
         world = self._world()
-        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
+        (world.root / "var" / "lib" / "meepearl").mkdir(parents=True)
         for code in (1, 130):
-            (world.base / "mariner-exit").write_text(f"{code}\n")
+            (world.base / "meepearl-exit").write_text(f"{code}\n")
             status, _ = self._mariner(world, "set-password", typed="abc\nabc\n")
             expect((code, status)).to_equal((code, code))
-        expect(world.exists("var/lib/mariner/password")).to_equal(False)
+        expect(world.exists("var/lib/meepearl/password")).to_equal(False)
 
     def test_the_other_stand_ins_answer_as_a_test_says(self) -> None:
         world = self._world()
         expect(self._stand_in(world, "hostname").stdout).to_equal("testpi\n")
-        passwd = self._stand_in(world, "getent", "passwd", "mariner")
+        passwd = self._stand_in(world, "getent", "passwd", "meepearl")
         expect(passwd.stdout).to_equal(
-            "mariner:x:993:993::/nonexistent:/usr/sbin/nologin\n"
+            "meepearl:x:993:993::/nonexistent:/usr/sbin/nologin\n"
         )
-        other = _World(RASPBERRY, {"uid": 1001, "passwd": 0, "mariner-unit": 1})
+        other = _World(RASPBERRY, {"uid": 1001, "passwd": 0, "meepearl-unit": 1})
         self.addCleanup(remove_tree, other.base, True)
-        expect(self._stand_in(other, "getent", "passwd", "mariner").stdout).to_equal(
-            "mariner:x:1001:1001::/nonexistent:/usr/sbin/nologin\n"
+        expect(self._stand_in(other, "getent", "passwd", "meepearl").stdout).to_equal(
+            "meepearl:x:1001:1001::/nonexistent:/usr/sbin/nologin\n"
         )
-        missing = _World(RASPBERRY, {"passwd": 2, "no-mariner": 1})
+        missing = _World(RASPBERRY, {"passwd": 2, "no-meepearl": 1})
         self.addCleanup(remove_tree, missing.base, True)
         expect(
-            self._stand_in(missing, "getent", "passwd", "mariner").returncode
+            self._stand_in(missing, "getent", "passwd", "meepearl").returncode
         ).to_equal(2)
-        expect((missing.bin / "mariner").exists()).to_equal(False)
+        expect((missing.bin / "meepearl").exists()).to_equal(False)
         # The group is still told as before.
-        expect(self._stand_in(missing, "getent", "group", "mariner").stdout).to_equal(
-            "mariner:x:993:\n"
+        expect(self._stand_in(missing, "getent", "group", "meepearl").stdout).to_equal(
+            "meepearl:x:993:\n"
         )
         for unit, world_, code in (
-            ("mariner3d.service", world, 0),
-            ("mariner3d.service", other, 1),
-            ("mariner-usb-gadget.service", other, 0),
+            ("meepearl.service", world, 0),
+            ("meepearl.service", other, 1),
+            ("meepearl-usb-gadget.service", other, 0),
         ):
             done = self._stand_in(world_, "systemctl", "list-unit-files", unit)
             expect((unit, done.returncode)).to_equal((unit, code))
@@ -856,32 +856,32 @@ class StubAndGuardTest(TestCase):
 # The test of a path for a stand-in that writes: inside the root folder, not by
 # `..`, not a link, never without a root. {path} is the shell word to check.
 _INSIDE_ROOT = (
-    'case "$MARINER3D_ROOT" in ""|/) echo "{what} outside the test root: {path}"'
+    'case "$MEEPEARL_ROOT" in ""|/) echo "{what} outside the test root: {path}"'
     " >&2; exit 99;; esac\n"
     'case "{path}" in\n'
     '  */../*|*/..) echo "{what} outside the test root: {path}" >&2; exit 99;;\n'
-    '  "$MARINER3D_ROOT"/*) ;;\n'
+    '  "$MEEPEARL_ROOT"/*) ;;\n'
     '  *) echo "{what} outside the test root: {path}" >&2; exit 99;;\n'
     "esac\n"
     'if [ -L "{path}" ]; then echo "{what} on a link: {path}" >&2; exit 99; fi\n'
 )
-# `mariner set-password` as the tests have it: no terminal, no answer (97).
+# `meepearl set-password` as the tests have it: no terminal, no answer (97).
 # It reads two lines, and keeps the first in the file Meepearl keeps its
 # password in, when they are the same. An exit code set by the test stands
 # for a failure or a Ctrl-C: nothing is read nor written then.
 _MARINER: str = (
-    '[ "$1" = set-password ] && [ "$#" -eq 1 ] || { echo "mariner: only'
+    '[ "$1" = set-password ] && [ "$#" -eq 1 ] || { echo "meepearl: only'
     ' set-password is allowed here: $*" >&2; exit 97; }\n'
-    '[ -t 0 ] || { echo "mariner: no terminal" >&2; exit 97; }\n'
+    '[ -t 0 ] || { echo "meepearl: no terminal" >&2; exit 97; }\n'
     "code=0\n"
     "[ -e {exit_file} ] && code=$(cat {exit_file})\n"
     '[ "$code" -eq 0 ] || exit "$code"\n'
     "IFS= read -r first; IFS= read -r second\n"
     '[ "$first" = "$second" ] || { echo "The two do not match." >&2; exit 1; }\n'
-    'dir="$MARINER3D_ROOT/var/lib/mariner"\n'
-    + _INSIDE_ROOT.format(what="mariner", path="$dir/password")
-    + '[ -L "$dir" ] && { echo "mariner: the state folder is a link" >&2; exit 1; }\n'
-    '[ -d "$dir" ] || { echo "mariner: no state folder" >&2; exit 1; }\n'
+    'dir="$MEEPEARL_ROOT/var/lib/meepearl"\n'
+    + _INSIDE_ROOT.format(what="meepearl", path="$dir/password")
+    + '[ -L "$dir" ] && { echo "meepearl: the state folder is a link" >&2; exit 1; }\n'
+    '[ -d "$dir" ] || { echo "meepearl: no state folder" >&2; exit 1; }\n'
     'printf "%s\\n" "$first" > "$dir/password"\nexit 0'
 )
 
@@ -897,13 +897,13 @@ class _World:
     ) -> None:
         # One folder for everything, made for this test alone: tests are run
         # side by side, and nothing here has a name that another could take.
-        self.base = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        self.base = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-setup-test-"))
         self.root: pathlib.Path = self.base / "root"
         self.bin: pathlib.Path = self.base / "bin"
         self.calls_log: pathlib.Path = self.base / "calls.log"
         self.home: pathlib.Path = self.base / "home"
-        # What the stand-in `mariner set-password` exits with, when it is not 0.
-        self.mariner_exit_file: str = shlex.quote(str(self.base / "mariner-exit"))
+        # What the stand-in `meepearl set-password` exits with, when it is not 0.
+        self.mariner_exit_file: str = shlex.quote(str(self.base / "meepearl-exit"))
         self.root.mkdir()
         self.home.mkdir()
         self.bin.mkdir()
@@ -921,14 +921,14 @@ class _World:
             "enable": 0,
             "start": 0,
             "getent": 0,
-            # `systemctl list-unit-files mariner3d.service`
-            "mariner-unit": 0,
-            # The number of the account named mariner, and whether there is one
+            # `systemctl list-unit-files meepearl.service`
+            "meepearl-unit": 0,
+            # The number of the account named meepearl, and whether there is one
             # (2: "no such account", as getent says it).
             "uid": 993,
             "passwd": 0,
-            # 1: the package is not installed, there is no `mariner` command.
-            "no-mariner": 0,
+            # 1: the package is not installed, there is no `meepearl` command.
+            "no-meepearl": 0,
             # 0: it says "testpi"; "empty": it says nothing; another number:
             # it fails with that status.
             "hostname": 0,
@@ -944,12 +944,12 @@ class _World:
             "mv",
             'for a in "$@"; do case "$a" in\n'
             "  -f) ;;\n"
-            '  *) case "$MARINER3D_ROOT" in\n'
+            '  *) case "$MEEPEARL_ROOT" in\n'
             '       ""|/) echo "mv outside the test root: $a" >&2; exit 99;;\n'
             "     esac\n"
             '     case "$a" in\n'
             '       */../*|*/..) echo "mv outside the test root: $a" >&2; exit 99;;\n'
-            '       "$MARINER3D_ROOT"/*) ;;\n'
+            '       "$MEEPEARL_ROOT"/*) ;;\n'
             '       *) echo "mv outside the test root: $a" >&2; exit 99;;\n'
             "     esac\n"
             '     if [ -L "$a" ]; then echo "mv of a link: $a" >&2; exit 99; fi;;\n'
@@ -966,12 +966,12 @@ class _World:
             '  case "$f" in\n'
             '    */../*|*/..) echo "dd outside the test root: $a" >&2; exit 99;;\n'
             "  esac\n"
-            '  case "$MARINER3D_ROOT" in\n'
+            '  case "$MEEPEARL_ROOT" in\n'
             '    ""|/) echo "dd outside the test root: $a" >&2; exit 99;;\n'
             "  esac\n"
             '  if [ -L "$f" ]; then echo "dd on a link: $a" >&2; exit 99; fi\n'
             '  case "$f" in\n'
-            '    "$MARINER3D_ROOT"/*) : > "$f";;\n'
+            '    "$MEEPEARL_ROOT"/*) : > "$f";;\n'
             '    *) echo "dd outside the test root: $a" >&2; exit 99;;\n'
             "  esac;;\n"
             "esac; done\nexit 0",
@@ -979,8 +979,8 @@ class _World:
         self._stub(
             "systemctl",
             'case "$1" in\n'
-            f'  list-unit-files) [ "$2" = mariner3d.service ] &&'
-            f' exit {answers["mariner-unit"]}; exit {answers["list-unit-files"]};;\n'
+            f'  list-unit-files) [ "$2" = meepearl.service ] &&'
+            f' exit {answers["meepearl-unit"]}; exit {answers["list-unit-files"]};;\n'
             + "".join(
                 f"  {name}) exit {answers[name]};;\n"
                 for name in (
@@ -996,13 +996,13 @@ class _World:
         )
         self._stub(
             "getent",
-            f'if [ "$1 $2" = "passwd mariner" ]; then\n'
+            f'if [ "$1 $2" = "passwd meepearl" ]; then\n'
             f'  [ {answers["passwd"]} -ne 0 ] && exit {answers["passwd"]}\n'
-            f'  echo "mariner:x:{answers["uid"]}:{answers["uid"]}::/nonexistent:'
+            f'  echo "meepearl:x:{answers["uid"]}:{answers["uid"]}::/nonexistent:'
             '/usr/sbin/nologin"; exit 0\n'
             "fi\n"
             f'[ {answers["getent"]} -ne 0 ] && exit {answers["getent"]}\n'
-            'echo "mariner:x:993:"\nexit 0',
+            'echo "meepearl:x:993:"\nexit 0',
         )
         name = answers["hostname"]
         self._stub(
@@ -1018,19 +1018,19 @@ class _World:
             ),
         )
         # Only inside the root folder of the test, as the others. The real
-        # command would also give the folder to the account named mariner:
+        # command would also give the folder to the account named meepearl:
         # tests run as root, and there is no such account here.
         self._stub(
             "install",
-            '[ "$#" -eq 8 ] && [ "$1 $2 $3 $4 $5 $6 $7" = "-d -o mariner -g mariner'
+            '[ "$#" -eq 8 ] && [ "$1 $2 $3 $4 $5 $6 $7" = "-d -o meepearl -g meepearl'
             f' -m 0700" ] || {{ echo "install: not the form allowed: $*" >&2;'
             " exit 98; }\n"
             f"{_INSIDE_ROOT.format(what='install', path='$8')}"
             'mkdir -p -m 0700 "$8"\nexit 0',
         )
-        if not answers["no-mariner"]:
+        if not answers["no-meepearl"]:
             self._stub(
-                "mariner", _MARINER.replace("{exit_file}", self.mariner_exit_file)
+                "meepearl", _MARINER.replace("{exit_file}", self.mariner_exit_file)
             )
 
     def page_says(self, page: str | int = "https 5443\n") -> None:
@@ -1040,7 +1040,7 @@ class _World:
         unless a test puts it: no other form of it is allowed."""
         shown = self.base / "page-output"
         shown.write_text(page if isinstance(page, str) else "")
-        path = self.root / "opt/venvs/mariner3d/bin/python"
+        path = self.root / "opt/venvs/meepearl/bin/python"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             "#!/bin/sh\n"
@@ -1067,12 +1067,12 @@ class _World:
         """What the script is given: no variable of the real session, and a
         home of its own in the folder of the test, so that `~` is not the
         real one."""
-        for name in ("PATH", "MARINER3D_ROOT", "HOME"):
+        for name in ("PATH", "MEEPEARL_ROOT", "HOME"):
             if name in (extra_env or {}):
                 raise AssertionError(f"{name} is the world's, not a test's to give")
         env = {
             "PATH": str(self.bin),
-            "MARINER3D_ROOT": str(self.root),
+            "MEEPEARL_ROOT": str(self.root),
             "HOME": str(self.home),
             "LC_ALL": "C",
             **(extra_env or {}),
@@ -1233,8 +1233,8 @@ class RaspberryPiTest(_ScriptTest):
             " fsck.repair=yes rootwait modules-load=dwc2 quiet\n"
         )
         # The owner can put back what was there.
-        expect(world.read("boot/firmware/config.txt.mariner.bak")).to_equal(CONFIG)
-        expect(world.read("boot/firmware/cmdline.txt.mariner.bak")).to_equal(CMDLINE)
+        expect(world.read("boot/firmware/config.txt.meepearl.bak")).to_equal(CONFIG)
+        expect(world.read("boot/firmware/cmdline.txt.meepearl.bak")).to_equal(CMDLINE)
         expect((world.root / "mnt" / "usb_share").is_dir()).to_equal(True)
         expect(world.exists("piusb.bin")).to_equal(True)
         expect(stdout.splitlines()[-1]).to_equal(
@@ -1251,16 +1251,16 @@ class RaspberryPiTest(_ScriptTest):
             ]
         ).to_equal(
             [
-                "sync -- <root>/boot/firmware/cmdline.txt.mariner.tmp",
-                "mv -f <root>/boot/firmware/cmdline.txt.mariner.tmp"
+                "sync -- <root>/boot/firmware/cmdline.txt.meepearl.tmp",
+                "mv -f <root>/boot/firmware/cmdline.txt.meepearl.tmp"
                 " <root>/boot/firmware/cmdline.txt",
                 "sync ",
                 "systemctl disable serial-getty@ttyS0.service",
                 "systemctl stop serial-getty@ttyS0.service",
                 "dd if=/dev/zero of=<root>/piusb.bin bs=1M count=2048 status=progress",
                 "mkdosfs <root>/piusb.bin -F 32 -I",
-                "systemctl enable mariner-usb-gadget.service",
-                "systemctl start mariner-usb-gadget.service",
+                "systemctl enable meepearl-usb-gadget.service",
+                "systemctl start meepearl-usb-gadget.service",
             ]
         )
 
@@ -1275,8 +1275,8 @@ class RaspberryPiTest(_ScriptTest):
         expect(status).to_equal(0)
         expect(world.snapshot()).to_equal(first)
         # The backups are still the files as they were first.
-        expect(world.read("boot/firmware/config.txt.mariner.bak")).to_equal(CONFIG)
-        expect(world.read("boot/firmware/cmdline.txt.mariner.bak")).to_equal(CMDLINE)
+        expect(world.read("boot/firmware/config.txt.meepearl.bak")).to_equal(CONFIG)
+        expect(world.read("boot/firmware/cmdline.txt.meepearl.bak")).to_equal(CMDLINE)
         expect([c for c in world.calls() if c.startswith(("dd", "mkdosfs"))]).to_equal(
             []
         )
@@ -1306,7 +1306,7 @@ class RaspberryPiTest(_ScriptTest):
         expect(self.world.read("boot/config.txt")).to_equal(
             CONFIG + "dtoverlay=dwc2\nenable_uart=1\n"
         )
-        expect(self.world.exists("boot/config.txt.mariner.bak")).to_equal(True)
+        expect(self.world.exists("boot/config.txt.meepearl.bak")).to_equal(True)
         expect("boot partition: /boot\n" in stdout).to_equal(True)
 
     def test_it_stops_when_there_is_no_config_txt(self) -> None:
@@ -1334,9 +1334,9 @@ class RaspberryPiTest(_ScriptTest):
 
 TYPED = "correct horse battery\ncorrect horse battery\n"
 SECRET = "correct horse battery"
-FOLDER = "<root>/var/lib/mariner"
-ENABLE = "systemctl enable --now mariner3d.service"
-INSTALL = f"install -d -o mariner -g mariner -m 0700 {FOLDER}"
+FOLDER = "<root>/var/lib/meepearl"
+ENABLE = "systemctl enable --now meepearl.service"
+INSTALL = f"install -d -o meepearl -g meepearl -m 0700 {FOLDER}"
 
 
 class PasswordTest(_ScriptTest):
@@ -1417,14 +1417,14 @@ class PasswordTest(_ScriptTest):
     def test_a_link_named_password_counts_as_a_password(self) -> None:
         # What the server sees is anything of that name, a dangling link too.
         world = self._world()
-        (world.root / "var" / "lib" / "mariner").mkdir(parents=True)
-        (world.root / "var/lib/mariner/password").symlink_to(world.base / "nowhere")
+        (world.root / "var" / "lib" / "meepearl").mkdir(parents=True)
+        (world.root / "var/lib/meepearl/password").symlink_to(world.base / "nowhere")
         status, stdout, _ = world.run("--only", "password")
         expect(status).to_equal(0)
         expect(self._changes()).to_equal([ENABLE])
-        expect("To change it: sudo mariner set-password" in stdout).to_equal(True)
+        expect("To change it: sudo meepearl set-password" in stdout).to_equal(True)
         expect(
-            [c for c in world.calls() if c.startswith("mariner set-password")]
+            [c for c in world.calls() if c.startswith("meepearl set-password")]
         ).to_equal([])
 
     def test_force_does_not_get_past_the_terminal(self) -> None:
@@ -1448,8 +1448,8 @@ class PasswordTest(_ScriptTest):
         world = self._world()
         status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
         expect(status).to_equal(0)
-        expect(self._changes()).to_equal([INSTALL, "mariner set-password", ENABLE])
-        expect(world.read("var/lib/mariner/password")).to_equal(SECRET + "\n")
+        expect(self._changes()).to_equal([INSTALL, "meepearl set-password", ENABLE])
+        expect(world.read("var/lib/meepearl/password")).to_equal(SECRET + "\n")
         expect(
             "Choose Meepearl's password: at least 14 characters, typed twice, "
             "not shown." in output
@@ -1463,7 +1463,7 @@ class PasswordTest(_ScriptTest):
         expect(SECRET in output).to_equal(False)
         expect(SECRET in world.calls_log.read_text()).to_equal(False)
         for path in world.root.rglob("*"):
-            if path.is_file() and path != world.root / "var/lib/mariner/password":
+            if path.is_file() and path != world.root / "var/lib/meepearl/password":
                 expect((str(path), SECRET.encode() in path.read_bytes())).to_equal(
                     (str(path), False)
                 )
@@ -1471,17 +1471,17 @@ class PasswordTest(_ScriptTest):
     def test_nothing_is_started_when_no_password_was_chosen(self) -> None:
         for code in (1, 130):
             world = self._world()
-            (world.base / "mariner-exit").write_text(f"{code}\n")
+            (world.base / "meepearl-exit").write_text(f"{code}\n")
             status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
             expect((code, status)).to_equal((code, 1))
             expect(
                 "No password was chosen: Meepearl was not started."
-                " Run: sudo mariner3d-setup-pi --only password" in output
+                " Run: sudo meepearl-setup-pi --only password" in output
             ).to_equal(True)
             expect(
                 [c for c in world.calls() if c.startswith("systemctl enable")]
             ).to_equal([])
-            expect(world.exists("var/lib/mariner/password")).to_equal(False)
+            expect(world.exists("var/lib/meepearl/password")).to_equal(False)
 
     def test_two_different_passwords_start_nothing(self) -> None:
         world = self._world()
@@ -1496,29 +1496,29 @@ class PasswordTest(_ScriptTest):
         )
 
     def test_a_password_already_chosen_is_not_asked_again(self) -> None:
-        world = self._world({**RASPBERRY, "var/lib/mariner/password": "kept\n"})
+        world = self._world({**RASPBERRY, "var/lib/meepearl/password": "kept\n"})
         status, stdout, _ = world.run("--only", "password")
         expect(status).to_equal(0)
         expect(self._changes()).to_equal([ENABLE])
-        expect("To change it: sudo mariner set-password" in stdout).to_equal(True)
-        expect(world.read("var/lib/mariner/password")).to_equal("kept\n")
+        expect("To change it: sudo meepearl set-password" in stdout).to_equal(True)
+        expect(world.read("var/lib/meepearl/password")).to_equal("kept\n")
         expect("Meepearl is running" in stdout).to_equal(True)
 
     def test_an_existing_folder_is_left_alone(self) -> None:
-        world = self._world({**RASPBERRY, "var/lib/mariner/other": ""})
+        world = self._world({**RASPBERRY, "var/lib/meepearl/other": ""})
         status, _ = world.run_at_a_terminal("--only", "password", typed=TYPED)
         expect(status).to_equal(0)
-        expect(self._changes()).to_equal(["mariner set-password", ENABLE])
+        expect(self._changes()).to_equal(["meepearl set-password", ENABLE])
 
     def test_a_link_where_the_folder_goes_is_left_alone_and_nothing_starts(
         self,
     ) -> None:
         world = self._world()
         (world.root / "var" / "lib").mkdir(parents=True)
-        (world.root / "var" / "lib" / "mariner").symlink_to(world.base / "nowhere")
+        (world.root / "var" / "lib" / "meepearl").symlink_to(world.base / "nowhere")
         status, _ = world.run_at_a_terminal("--only", "password", typed=TYPED)
         expect(status).to_equal(1)
-        expect(self._changes()).to_equal(["mariner set-password"])
+        expect(self._changes()).to_equal(["meepearl set-password"])
         expect((world.base / "nowhere").exists()).to_equal(False)
 
     def test_a_dry_run_asks_nothing_and_needs_no_terminal(self) -> None:
@@ -1529,10 +1529,10 @@ class PasswordTest(_ScriptTest):
             expect((arguments, status)).to_equal((arguments, 0))
             root = str(world.root)
             for line in (
-                "[dry-run] install -d -o mariner -g mariner -m 0700"
-                f" {root}/var/lib/mariner",
-                "[dry-run] mariner set-password",
-                "[dry-run] systemctl enable --now mariner3d.service",
+                "[dry-run] install -d -o meepearl -g meepearl -m 0700"
+                f" {root}/var/lib/meepearl",
+                "[dry-run] meepearl set-password",
+                "[dry-run] systemctl enable --now meepearl.service",
             ):
                 expect((arguments, line in stdout.splitlines())).to_equal(
                     (arguments, True)
@@ -1542,7 +1542,11 @@ class PasswordTest(_ScriptTest):
             )
             expect(world.snapshot()).to_equal(before)
             expect(
-                [c for c in world.calls() if c.startswith(("mariner", "install", "dd"))]
+                [
+                    c
+                    for c in world.calls()
+                    if c.startswith(("meepearl", "install", "dd"))
+                ]
             ).to_equal([])
             expect([c for c in world.calls() if "enable --now" in c]).to_equal([])
             # Nor does it need the name of the machine: it is not given.
@@ -1552,7 +1556,7 @@ class PasswordTest(_ScriptTest):
             expect("5443" in stdout or "5050" in stdout).to_equal(False)
 
     def test_a_dry_run_needs_no_systemd(self) -> None:
-        world = self._world(stubs={"mariner-unit": 1})
+        world = self._world(stubs={"meepearl-unit": 1})
         status, _, _ = world.run("--dry-run", "--only", "password")
         expect(status).to_equal(0)
         expect([c for c in world.calls() if c.startswith("systemctl list")]).to_equal(
@@ -1577,7 +1581,7 @@ class PasswordTest(_ScriptTest):
             # The message's own lines: the one saying where the script works
             # is as long as the temporary folder is.
             for line in stderr.splitlines():
-                if not line.startswith("[mariner-setup] "):
+                if not line.startswith("[meepearl-setup] "):
                     expect((uid, line, len(line) <= 80)).to_equal((uid, line, True))
             self._nothing_was_changed(world, before)
         for uid in (1, 999):
@@ -1586,18 +1590,22 @@ class PasswordTest(_ScriptTest):
             expect((uid, status)).to_equal((uid, 0))
 
     def test_without_the_package_it_says_to_install_it(self) -> None:
-        for stubs in ({"no-mariner": 1}, {"passwd": 2}, {"no-mariner": 1, "passwd": 2}):
+        for stubs in (
+            {"no-meepearl": 1},
+            {"passwd": 2},
+            {"no-meepearl": 1, "passwd": 2},
+        ):
             world = self._world(stubs=stubs)
             before = world.snapshot()
             status, _, stderr = world.run("--only", "password")
             expect((stubs, status)).to_equal((stubs, 1))
-            expect((stubs, "Install the mariner3d package first." in stderr)).to_equal(
+            expect((stubs, "Install the meepearl package first." in stderr)).to_equal(
                 (stubs, True)
             )
             self._nothing_was_changed(world, before)
 
     def test_the_usb_part_alone_needs_neither_terminal_nor_package(self) -> None:
-        world = self._world(stubs={"no-mariner": 1, "passwd": 2})
+        world = self._world(stubs={"no-meepearl": 1, "passwd": 2})
         status, stdout, _ = world.run("--only", "usb")
         expect(status).to_equal(0)
         expect(world.exists("piusb.bin")).to_equal(True)
@@ -1605,7 +1613,7 @@ class PasswordTest(_ScriptTest):
             "Reboot to apply the boot-time changes: sudo reboot"
         )
         expect(
-            [c for c in world.calls() if c.startswith(("getent passwd", "mariner"))]
+            [c for c in world.calls() if c.startswith(("getent passwd", "meepearl"))]
         ).to_equal([])
 
     def test_the_password_part_alone_does_not_look_at_the_platform(self) -> None:
@@ -1618,10 +1626,10 @@ class PasswordTest(_ScriptTest):
         )
 
     def test_a_unit_that_is_missing_says_to_reinstall(self) -> None:
-        world = self._world(stubs={"mariner-unit": 1})
+        world = self._world(stubs={"meepearl-unit": 1})
         status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
         expect(status).to_equal(1)
-        expect("reinstall mariner3d" in output).to_equal(True)
+        expect("reinstall meepearl" in output).to_equal(True)
         expect([c for c in world.calls() if c.startswith("systemctl enable")]).to_equal(
             []
         )
@@ -1671,10 +1679,12 @@ class PasswordTest(_ScriptTest):
         calls = self._pi_calls()
         drive = next(i for i, c in enumerate(calls) if c.startswith("dd "))
         expect(
-            drive < calls.index(INSTALL) < calls.index("mariner set-password")
+            drive < calls.index(INSTALL) < calls.index("meepearl set-password")
         ).to_equal(True)
-        expect(calls.index("mariner set-password") < calls.index(ENABLE)).to_equal(True)
-        expect(world.read("var/lib/mariner/password")).to_equal(SECRET + "\n")
+        expect(calls.index("meepearl set-password") < calls.index(ENABLE)).to_equal(
+            True
+        )
+        expect(world.read("var/lib/meepearl/password")).to_equal(SECRET + "\n")
 
     def _says(
         self, page: "str | int", stubs: Mapping[str, int | str] | None = None
@@ -1791,7 +1801,7 @@ class PasswordTest(_ScriptTest):
 
     def test_without_the_stand_in_at_all_none_is_said_either(self) -> None:
         world = self._world()
-        (world.root / "opt/venvs/mariner3d/bin/python").unlink()
+        (world.root / "opt/venvs/meepearl/bin/python").unlink()
         status, output = world.run_at_a_terminal("--only", "password", typed=TYPED)
         expect(status).to_equal(0)
         expect("Where the page is" in output).to_equal(True)
@@ -1806,7 +1816,7 @@ class DryRunTest(_ScriptTest):
         status, stdout, _ = world.run_usb("--dry-run")
         expect(status).to_equal(0)
         expect(world.snapshot()).to_equal(before)
-        expect(world.exists("boot/firmware/config.txt.mariner.bak")).to_equal(False)
+        expect(world.exists("boot/firmware/config.txt.meepearl.bak")).to_equal(False)
         changing = (
             "dd",
             "mkdosfs",
@@ -1828,7 +1838,7 @@ class DryRunTest(_ScriptTest):
         expect(status).to_equal(0)
         expect("[dry-run] sed -i -E" in stdout).to_equal(True)
         expect(before["etc/fstab"]).to_equal(FSTAB.encode())
-        expect(self.world.exists("etc/fstab.mariner.bak")).to_equal(False)
+        expect(self.world.exists("etc/fstab.meepearl.bak")).to_equal(False)
 
     def test_an_unknown_system_is_refused(self) -> None:
         status, _, stderr = self._run(files={})
@@ -1859,7 +1869,7 @@ class DryRunTest(_ScriptTest):
         status, stdout, _ = self._run("--help")
         expect(status).to_equal(0)
         expect(
-            "Usage:\n  sudo mariner3d-setup-pi [--size MB] [--dry-run] [--force]"
+            "Usage:\n  sudo meepearl-setup-pi [--size MB] [--dry-run] [--force]"
             in stdout
         ).to_equal(True)
         expect(self.world.calls()).to_equal([])
@@ -1888,8 +1898,8 @@ class ArmbianTest(_ScriptTest):
         # The real paths, not the folder of the test: the system reads them
         # when it starts.
         expect(world.read("etc/fstab")).to_equal(FSTAB + FSTAB_LINE)
-        expect(world.read("boot/armbianEnv.txt.mariner.bak")).to_equal(ARMBIAN_ENV)
-        expect(world.read("etc/fstab.mariner.bak")).to_equal(FSTAB)
+        expect(world.read("boot/armbianEnv.txt.meepearl.bak")).to_equal(ARMBIAN_ENV)
+        expect(world.read("etc/fstab.meepearl.bak")).to_equal(FSTAB)
 
     def test_a_second_run_changes_nothing(self) -> None:
         self._armbian()
@@ -1910,9 +1920,9 @@ class ArmbianTest(_ScriptTest):
     def test_without_the_group_it_leaves_fstab_alone(self) -> None:
         status, stdout, _ = self._armbian(stubs={"getent": 2})
         expect(status).to_equal(0)
-        expect("mariner group not found" in stdout).to_equal(True)
+        expect("meepearl group not found" in stdout).to_equal(True)
         expect(self.world.read("etc/fstab")).to_equal(FSTAB)
-        expect(self.world.exists("etc/fstab.mariner.bak")).to_equal(False)
+        expect(self.world.exists("etc/fstab.meepearl.bak")).to_equal(False)
 
 
 class TestOnlyRootTest(_ScriptTest):
@@ -1923,13 +1933,13 @@ class TestOnlyRootTest(_ScriptTest):
         before = world.snapshot()
         status, stdout, stderr = world.run(extra_env={"SUDO_USER": "x"})
         expect((status, stdout)).to_equal((1, ""))
-        expect(stderr).to_equal("MARINER3D_ROOT is for tests only\n")
+        expect(stderr).to_equal("MEEPEARL_ROOT is for tests only\n")
         expect(world.calls()).to_equal([])
         expect(world.snapshot()).to_equal(before)
 
     def test_it_says_where_it_works_when_given_a_root(self) -> None:
         _, _, stderr = self._run()
-        expect(stderr).to_equal(f"[mariner-setup] working under {self.world.root}\n")
+        expect(stderr).to_equal(f"[meepearl-setup] working under {self.world.root}\n")
 
 
 class SizeOptionTest(_ScriptTest):
@@ -1976,7 +1986,7 @@ class DryRunBackupTest(_ScriptTest):
         _, stdout, _ = self._run()
         cfg = f"{self.world.root}/boot/firmware/config.txt"
         expect(
-            f"[mariner-setup] backed up {cfg} -> {cfg}.mariner.bak\n" in stdout
+            f"[meepearl-setup] backed up {cfg} -> {cfg}.meepearl.bak\n" in stdout
         ).to_equal(True)
         expect("would back up" in stdout).to_equal(False)
 
@@ -1987,29 +1997,29 @@ class CmdlineTest(_ScriptTest):
         # and a Pi that no longer starts.
         status, _, _ = self._run()
         expect(status).to_equal(0)
-        expect(self.world.exists("boot/firmware/cmdline.txt.mariner.tmp")).to_equal(
+        expect(self.world.exists("boot/firmware/cmdline.txt.meepearl.tmp")).to_equal(
             False
         )
         cmdline = "<root>/boot/firmware/cmdline.txt"
-        move = f"mv -f {cmdline}.mariner.tmp {cmdline}"
+        move = f"mv -f {cmdline}.meepearl.tmp {cmdline}"
         calls = self._pi_calls()
         expect(calls.count(move)).to_equal(1)
         # The new content is on the card before the name changes, and the
         # disk is told again to write what was moved.
-        expect(calls[calls.index(move) - 1]).to_equal(f"sync -- {cmdline}.mariner.tmp")
+        expect(calls[calls.index(move) - 1]).to_equal(f"sync -- {cmdline}.meepearl.tmp")
         expect(calls[calls.index(move) + 1]).to_equal("sync ")
 
     def test_a_dry_run_leaves_it_and_writes_no_other_file(self) -> None:
         status, stdout, _ = self._run("--dry-run")
         expect(status).to_equal(0)
         expect(self.world.read("boot/firmware/cmdline.txt")).to_equal(CMDLINE)
-        expect(self.world.exists("boot/firmware/cmdline.txt.mariner.tmp")).to_equal(
+        expect(self.world.exists("boot/firmware/cmdline.txt.meepearl.tmp")).to_equal(
             False
         )
         cmdline = f"{self.world.root}/boot/firmware/cmdline.txt"
         steps = [
-            f"[dry-run] sync -- {cmdline}.mariner.tmp",
-            f"[dry-run] mv -f {cmdline}.mariner.tmp {cmdline}",
+            f"[dry-run] sync -- {cmdline}.meepearl.tmp",
+            f"[dry-run] mv -f {cmdline}.meepearl.tmp {cmdline}",
             "[dry-run] sync",
         ]
         lines = stdout.splitlines()
@@ -2128,7 +2138,7 @@ class LastLineWithoutNewlineTest(_ScriptTest):
 
     def test_the_owner_keeps_the_last_line_in_the_backup_as_it_was(self) -> None:
         self._config("arm_64bit=1")
-        expect(self.world.read("boot/firmware/config.txt.mariner.bak")).to_equal(
+        expect(self.world.read("boot/firmware/config.txt.meepearl.bak")).to_equal(
             "arm_64bit=1"
         )
 
@@ -2163,7 +2173,7 @@ class WindowsLineEndingsTest(_ScriptTest):
     def test_the_lines_it_would_add_are_found_with_a_cr_in_the_file(self) -> None:
         text = "arm_64bit=1\r\n[all]\r\ndtoverlay=dwc2\r\nenable_uart=1\r\n"
         expect(self._config(text)).to_equal(text)
-        expect(self.world.exists("boot/firmware/config.txt.mariner.bak")).to_equal(
+        expect(self.world.exists("boot/firmware/config.txt.meepearl.bak")).to_equal(
             False
         )
         self._second_run_changes_nothing()
@@ -2212,7 +2222,7 @@ class WindowsLineEndingsTest(_ScriptTest):
     def test_the_file_of_the_owner_is_not_rewritten(self) -> None:
         text = "arm_64bit=1\r\n[cm4]\r\nx=1\r\n"
         self._config(text)
-        expect(self.world.read("boot/firmware/config.txt.mariner.bak")).to_equal(text)
+        expect(self.world.read("boot/firmware/config.txt.meepearl.bak")).to_equal(text)
         expect(self.world.read("boot/firmware/config.txt").startswith(text)).to_equal(
             True
         )
@@ -2223,9 +2233,9 @@ class UnitStartTest(_ScriptTest):
         status, stdout, _ = self._run(stubs={"start": 1})
         expect(status).to_equal(0)
         expect(
-            "[mariner-setup] couldn't start mariner-usb-gadget.service now"
+            "[meepearl-setup] couldn't start meepearl-usb-gadget.service now"
             ": a reboot will apply it"
-            " (see: journalctl -u mariner-usb-gadget.service)\n" in stdout
+            " (see: journalctl -u meepearl-usb-gadget.service)\n" in stdout
         ).to_equal(True)
 
     def test_no_hint_when_it_starts(self) -> None:
@@ -2249,7 +2259,7 @@ class SourcedScriptTest(_ScriptTest):
             ],
             env={
                 "PATH": str(world.bin),
-                "MARINER3D_ROOT": str(world.root),
+                "MEEPEARL_ROOT": str(world.root),
                 "LC_ALL": "C",
             },
             cwd=str(world.root),
@@ -2258,7 +2268,7 @@ class SourcedScriptTest(_ScriptTest):
             timeout=20,
         )
         expect((done.stdout, done.stderr, done.returncode)).to_equal(
-            ("sourced\n", f"[mariner-setup] working under {world.root}\n", 0)
+            ("sourced\n", f"[meepearl-setup] working under {world.root}\n", 0)
         )
         expect(world.calls()).to_equal([])
         expect(world.snapshot()).to_equal(before)
@@ -2273,7 +2283,7 @@ def _check_test_root(root: pathlib.Path, base: pathlib.Path) -> None:
         raise AssertionError(f"root too near the top of the system: {real_root}")
     if real_root.parent != real_base:
         raise AssertionError(f"root {real_root} is not directly in {real_base}")
-    if not real_base.name.startswith("mariner-setup-test-"):
+    if not real_base.name.startswith("meepearl-setup-test-"):
         raise AssertionError(f"{real_base} was not made for a test")
     if real_base.parent != pathlib.Path(tempfile.gettempdir()).resolve():
         raise AssertionError(f"{real_base} is not in the temporary folder")
@@ -2303,27 +2313,27 @@ POLICY_GOOD = "lego:\n  Installed: (none)\n  Candidate: 4.35.2-3~bpo13+1\n"
 POLICY_OLD = "lego:\n  Installed: (none)\n  Candidate: 4.9.1-4\n"
 POLICY_NONE = "lego:\n  Installed: (none)\n  Candidate: (none)\n"
 SAN = "X509v3 Subject Alternative Name: \n    DNS:{}\n"
-SOURCE_FILE = "etc/apt/sources.list.d/mariner3d-backports.sources"
+SOURCE_FILE = "etc/apt/sources.list.d/meepearl-backports.sources"
 SOURCE_TEXT = (
     "Types: deb\nURIs: http://deb.debian.org/debian\nSuites: trixie-backports\n"
     "Components: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.pgp\n"
 )
 KEYRING = "usr/share/keyrings/debian-archive-keyring.pgp"
-CRED = "etc/mariner3d-acme/credentials"
-MARKER = "etc/mariner3d-acme/credentials.verified"
-DROPIN = "etc/mariner/config.d/50-certificate.toml"
+CRED = "etc/meepearl-acme/credentials"
+MARKER = "etc/meepearl-acme/credentials.verified"
+DROPIN = "etc/meepearl/config.d/50-certificate.toml"
 DROPIN_TEXT = (
-    "# Written by mariner3d-setup-pi --only certificate. Delete it to go back"
+    "# Written by meepearl-setup-pi --only certificate. Delete it to go back"
     " to Meepearl's own certificate.\n"
-    '[https]\ncertificate = "/etc/mariner/tls/fullchain.pem"\n'
-    'key = "/etc/mariner/tls/privkey.pem"\n\n'
+    '[https]\ncertificate = "/etc/meepearl/tls/fullchain.pem"\n'
+    'key = "/etc/meepearl/tls/privkey.pem"\n\n'
     f'[internet]\npublic_name = "{CERT_DOMAIN}"\n'
 )
 CERT_FILES: Dict[str, str] = {
     **RASPBERRY,
     "etc/os-release": TRIXIE,
-    "var/lib/mariner/password": "x\n",
-    "etc/mariner/config.d/10-other.toml": "# the owner's\n",
+    "var/lib/meepearl/password": "x\n",
+    "etc/meepearl/config.d/10-other.toml": "# the owner's\n",
     KEYRING: "keyring",
     "etc/apt/sources.list.d/debian.sources": "Types: deb\nSuites: trixie\n",
 }
@@ -2334,7 +2344,7 @@ CERT_CHECKED = (
     "lego",
     "acme-certificate",
 )
-NOT_ASKED = "Choose Meepearl's password first: sudo mariner3d-setup-pi --only password"
+NOT_ASKED = "Choose Meepearl's password first: sudo meepearl-setup-pi --only password"
 
 
 class _CertWorld(_World):
@@ -2364,7 +2374,7 @@ class _CertWorld(_World):
             "install",
             'case "$*" in\n'
             '  "-d -m 0700 "*) [ "$#" -eq 4 ] || exit 98; dir=$4; mode=0700;;\n'
-            '  "-d -o root -g mariner -m 0750 "*) [ "$#" -eq 8 ] || exit 98;'
+            '  "-d -o root -g meepearl -m 0750 "*) [ "$#" -eq 8 ] || exit 98;'
             " dir=$8; mode=0750;;\n"
             '  *) echo "install: not the form allowed: $*" >&2; exit 98;;\n'
             "esac\n"
@@ -2430,7 +2440,7 @@ class _CertWorld(_World):
         (self.control / "checkend").write_text("0\n")
         (self.control / "trial-exit").write_text("0\n")
         (self.control / "real-exit").write_text("0\n")
-        tls = '"$MARINER3D_ROOT/etc/mariner/tls"'
+        tls = '"$MEEPEARL_ROOT/etc/meepearl/tls"'
         self._stub(
             "acme-certificate",
             'case "$*" in\n'
@@ -2443,7 +2453,7 @@ class _CertWorld(_World):
             '  *) echo "acme-certificate: not the form allowed: $*" >&2; exit '
             "98;;\nesac",
         )
-        program = self.root / "usr/lib/mariner3d/acme-certificate"
+        program = self.root / "usr/lib/meepearl/acme-certificate"
         program.parent.mkdir(parents=True, exist_ok=True)
         program.write_text(
             f'#!/bin/sh\nexec {shlex.quote(str(self.bin))}/acme-certificate "$@"\n'
@@ -2493,7 +2503,7 @@ class _CertWorld(_World):
             "systemctl",
             'case "$*" in\n'
             f'  "disable --now {RENEW_TIMER}") exit "$(cat {c}/undo-disable-exit)";;\n'
-            '  "try-restart mariner3d.service")'
+            '  "try-restart meepearl.service")'
             f' exit "$(cat {c}/undo-restart-exit)";;\n'
             '  *) echo "systemctl: not the form allowed: $*" >&2; exit 98;;\nesac',
         )
@@ -2571,7 +2581,7 @@ class CertificateStandInsTest(TestCase):
                 [str(self.world.bin / name), *arguments],
                 env={
                     "PATH": str(self.world.bin),
-                    "MARINER3D_ROOT": str(self.world.root),
+                    "MEEPEARL_ROOT": str(self.world.root),
                 },
                 capture_output=True,
                 text=True,
@@ -2607,7 +2617,7 @@ class CertificateStandInsTest(TestCase):
         expect(done.stdout).to_equal(LEGO_OLD)
 
     def test_the_rm_and_chmod_stand_ins_stay_in_the_test_root(self) -> None:
-        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="mariner-setup-test-"))
+        elsewhere = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-setup-test-"))
         self.addCleanup(remove_tree, elsewhere, True)
         (elsewhere / "x").write_text("kept")
         for name, arguments in (
@@ -2619,7 +2629,7 @@ class CertificateStandInsTest(TestCase):
                 [str(self.world.bin / name), *arguments],
                 env={
                     "PATH": str(self.world.bin),
-                    "MARINER3D_ROOT": str(self.world.root),
+                    "MEEPEARL_ROOT": str(self.world.root),
                 },
                 capture_output=True,
                 text=True,
@@ -2699,7 +2709,7 @@ class CertificateUndoStandInsTest(TestCase):
 
         for name, arguments in (
             ("undo-disable-exit", ("disable", "--now", RENEW_TIMER)),
-            ("undo-restart-exit", ("try-restart", "mariner3d.service")),
+            ("undo-restart-exit", ("try-restart", "meepearl.service")),
         ):
             expect((name, call(*arguments))).to_equal((name, 0))
             world.set(name, "4")
@@ -2707,9 +2717,9 @@ class CertificateUndoStandInsTest(TestCase):
         for arguments in (
             ("enable", "--now", RENEW_TIMER),
             ("disable", RENEW_TIMER),
-            ("disable", "--now", "mariner3d.service"),
-            ("restart", "mariner3d.service"),
-            ("stop", "mariner3d-acme-renew.timer"),
+            ("disable", "--now", "meepearl.service"),
+            ("restart", "meepearl.service"),
+            ("stop", "meepearl-acme-renew.timer"),
         ):
             expect((arguments, call(*arguments))).to_equal((arguments, 98))
         expect(world.calls()[:2]).to_equal(
@@ -2840,7 +2850,7 @@ class CertificateTest(TestCase):
     # What is refused before anything is changed.
 
     def test_it_is_refused_until_the_password_is_chosen(self) -> None:
-        (self.world.root / "var/lib/mariner/password").unlink()
+        (self.world.root / "var/lib/meepearl/password").unlink()
         self.refused_before_any_change(said=NOT_ASKED)
 
     def test_it_is_refused_on_bookworm(self) -> None:
@@ -2855,12 +2865,12 @@ class CertificateTest(TestCase):
         self.refused_before_any_change(said="Debian 13 (trixie)")
 
     def test_it_is_refused_when_the_program_is_missing(self) -> None:
-        (self.world.root / "usr/lib/mariner3d/acme-certificate").unlink()
-        self.refused_before_any_change(said="reinstall mariner3d")
+        (self.world.root / "usr/lib/meepearl/acme-certificate").unlink()
+        self.refused_before_any_change(said="reinstall meepearl")
 
     def test_it_is_refused_without_the_package(self) -> None:
-        (self.world.bin / "mariner").unlink()
-        self.refused_before_any_change(said="Install the mariner3d package first.")
+        (self.world.bin / "meepearl").unlink()
+        self.refused_before_any_change(said="Install the meepearl package first.")
 
     def test_an_old_or_missing_lego_is_refused_without_the_flag(self) -> None:
         said = (
@@ -2939,7 +2949,7 @@ class CertificateTest(TestCase):
 
     def test_another_provider_needs_its_files(self) -> None:
         said = (
-            "Put the provider's values in /etc/mariner3d-acme/credentials first, "
+            "Put the provider's values in /etc/meepearl-acme/credentials first, "
             "one file per variable (see the documentation)."
         )
         self.refused_before_any_change("--dns-provider", "ovh", said=said)
@@ -2949,14 +2959,14 @@ class CertificateTest(TestCase):
 
     def test_another_provider_with_a_file_is_never_asked(self) -> None:
         self.world.put(f"{CRED}/OVH_APPLICATION_KEY", "k", 0o600)
-        (self.world.root / "etc/mariner3d-acme").chmod(0o700)
+        (self.world.root / "etc/meepearl-acme").chmod(0o700)
         (self.world.root / CRED).chmod(0o700)
         status, _, _ = self.go("--dns-provider", "ovh")
         expect(status).to_equal(0)
         expect(
             [c for c in self.calls() if c.startswith("systemd-ask-password")]
         ).to_equal([])
-        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+        expect(self.world.read("etc/meepearl-acme/renew.conf")).to_equal(
             f"DOMAIN={CERT_DOMAIN}\nDNS_PROVIDER=ovh\n"
         )
 
@@ -2969,7 +2979,7 @@ class CertificateTest(TestCase):
             file = self.world.root / CRED / name
             file.chmod(0o644)
             out = self.refused_before_any_change(said="chmod 600")
-            expect(f"/etc/mariner3d-acme/credentials/{name}" in out).to_equal(True)
+            expect(f"/etc/meepearl-acme/credentials/{name}" in out).to_equal(True)
             file.chmod(0o600)
         (self.world.root / CRED).chmod(0o755)
         out = self.refused_before_any_change(said="chmod 700")
@@ -2989,9 +2999,9 @@ class CertificateTest(TestCase):
             (self.world.control / f"stat-uid-{name}").unlink()
 
     def test_force_gets_past_none_of_the_refusals(self) -> None:
-        (self.world.root / "var/lib/mariner/password").unlink()
+        (self.world.root / "var/lib/meepearl/password").unlink()
         self.refused_before_any_change("--force", said=NOT_ASKED)
-        self.world.put("var/lib/mariner/password", "x\n")
+        self.world.put("var/lib/meepearl/password", "x\n")
         self.world.put("etc/os-release", BOOKWORM)
         self.refused_before_any_change("--force", said="Debian 13 (trixie)")
 
@@ -3016,7 +3026,7 @@ class CertificateTest(TestCase):
                 "apt-get install -y -t trixie-backports lego",
             ]
         )
-        expect(self.world.exists(SOURCE_FILE + ".mariner.tmp")).to_equal(False)
+        expect(self.world.exists(SOURCE_FILE + ".meepearl.tmp")).to_equal(False)
 
     def test_no_source_is_written_when_one_already_names_the_backports(self) -> None:
         self.world.set_lego(None)
@@ -3151,7 +3161,7 @@ class CertificateTest(TestCase):
         expect(
             [c for c in self.calls() if c.startswith(("acme", "systemctl", "openssl"))]
         ).to_equal([])
-        expect(self.world.exists("etc/mariner3d-acme/renew.conf")).to_equal(False)
+        expect(self.world.exists("etc/meepearl-acme/renew.conf")).to_equal(False)
 
     def test_an_empty_answer_is_refused_and_leaves_nothing(self) -> None:
         status, output, _ = self.go(typed="\n\n")
@@ -3176,28 +3186,28 @@ class CertificateTest(TestCase):
         self.world.credentials()
         status, stdout, stderr = self.go("--email", CERT_EMAIL)
         expect(status).to_equal(0)
-        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+        expect(self.world.read("etc/meepearl-acme/renew.conf")).to_equal(
             f"DOMAIN={CERT_DOMAIN}\nDNS_PROVIDER=bookmyname\nEMAIL={CERT_EMAIL}\n"
         )
         expect(
             oct(
-                (self.world.root / "etc/mariner3d-acme/renew.conf").stat().st_mode
+                (self.world.root / "etc/meepearl-acme/renew.conf").stat().st_mode
                 & 0o777
             )
         ).to_equal("0o600")
         expect(CERT_EMAIL in stdout + stderr).to_equal(False)
         expect(self.world.secrets_found_in(CERT_EMAIL)).to_equal(
-            ["root/etc/mariner3d-acme/renew.conf"]
+            ["root/etc/meepearl-acme/renew.conf"]
         )
 
     def test_leaving_out_the_email_keeps_the_one_in_place(self) -> None:
         self.world.credentials()
         self.go("--email", CERT_EMAIL)
-        before = self.world.read("etc/mariner3d-acme/renew.conf")
+        before = self.world.read("etc/meepearl-acme/renew.conf")
         self.world.forget_calls()
         status, stdout, stderr = self.go()
         expect(status).to_equal(0)
-        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(before)
+        expect(self.world.read("etc/meepearl-acme/renew.conf")).to_equal(before)
         expect([c for c in self.calls() if c.startswith("acme")]).to_equal([])
         expect(CERT_EMAIL in stdout + stderr).to_equal(False)
 
@@ -3218,7 +3228,7 @@ class CertificateTest(TestCase):
         expect([c for c in self.calls() if c.startswith("acme")]).to_equal(
             ["acme-certificate run --staging", "acme-certificate run"]
         )
-        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+        expect(self.world.read("etc/meepearl-acme/renew.conf")).to_equal(
             f"DOMAIN={CERT_DOMAIN}\nDNS_PROVIDER=bookmyname\nEMAIL=other@example.org\n"
         )
 
@@ -3235,16 +3245,16 @@ class CertificateTest(TestCase):
     def test_another_email_whose_run_fails_puts_the_first_back(self) -> None:
         self.world.credentials()
         self.go("--email", CERT_EMAIL)
-        before = self.world.read("etc/mariner3d-acme/renew.conf")
+        before = self.world.read("etc/meepearl-acme/renew.conf")
         self.world.set("trial-exit", "1\n")
         status, _, _ = self.go("--email", "other@example.org")
         expect(status).to_equal(1)
-        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(before)
+        expect(self.world.read("etc/meepearl-acme/renew.conf")).to_equal(before)
 
     def test_renew_conf_without_an_email(self) -> None:
         self.world.credentials()
         self.go()
-        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+        expect(self.world.read("etc/meepearl-acme/renew.conf")).to_equal(
             f"DOMAIN={CERT_DOMAIN}\nDNS_PROVIDER=bookmyname\n"
         )
 
@@ -3258,8 +3268,8 @@ class CertificateTest(TestCase):
             [
                 "acme-certificate run --staging",
                 "acme-certificate run",
-                "systemctl try-restart mariner3d.service",
-                "systemctl enable --now mariner3d-acme-renew.timer",
+                "systemctl try-restart meepearl.service",
+                "systemctl enable --now meepearl-acme-renew.timer",
             ]
         )
         expect(
@@ -3269,12 +3279,12 @@ class CertificateTest(TestCase):
         expect(self.world.read(DROPIN)).to_equal(DROPIN_TEXT)
         expect(oct((self.world.root / DROPIN).stat().st_mode & 0o777)).to_equal("0o644")
         expect(
-            oct((self.world.root / "etc/mariner/tls").stat().st_mode & 0o777)
+            oct((self.world.root / "etc/meepearl/tls").stat().st_mode & 0o777)
         ).to_equal("0o750")
         expect(
             [
                 p.name
-                for p in (self.world.root / "etc/mariner/config.d").iterdir()
+                for p in (self.world.root / "etc/meepearl/config.d").iterdir()
                 if "tmp" in p.name
             ]
         ).to_equal([])
@@ -3285,11 +3295,11 @@ class CertificateTest(TestCase):
         for line in (
             f"Meepearl's page has a certificate from Let's Encrypt for "
             f"{CERT_DOMAIN}, renewed by itself (sudo systemctl list-timers "
-            f"mariner3d-acme-renew.timer).",
+            f"meepearl-acme-renew.timer).",
             "For the Internet: on the router, forward port 443 (TCP) to this "
             "computer's port 5443 (Meepearl's HTTPS port unless you changed it), "
             "and that port alone. Then open https://printer.example.org/.",
-            "Set up the one-time code first, from home: sudo mariner set-code. "
+            "Set up the one-time code first, from home: sudo meepearl set-code. "
             "Until then nobody signs in from the Internet with the password.",
         ):
             expect((line, line in stdout)).to_equal((line, True))
@@ -3297,13 +3307,13 @@ class CertificateTest(TestCase):
 
     def test_the_one_time_code_reminder_goes_when_the_code_is_there(self) -> None:
         self.world.credentials()
-        self.world.put("var/lib/mariner/one-time-code", "x")
+        self.world.put("var/lib/meepearl/one-time-code", "x")
         _, stdout, _ = self.go()
         expect("one-time code" in stdout).to_equal(False)
         world = _CertWorld()
         self.addCleanup(remove_tree, world.base, True)
         world.credentials()
-        (world.root / "var/lib/mariner/one-time-code").symlink_to("nowhere")
+        (world.root / "var/lib/meepearl/one-time-code").symlink_to("nowhere")
         _, stdout, _ = self.go(world=world)
         expect("one-time code" in stdout).to_equal(False)
 
@@ -3322,9 +3332,9 @@ class CertificateTest(TestCase):
             [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
         ).to_equal(["acme-certificate run --staging"])
         expect(self.world.exists(DROPIN)).to_equal(False)
-        expect(self.world.exists("etc/mariner/tls/fullchain.pem")).to_equal(False)
+        expect(self.world.exists("etc/meepearl/tls/fullchain.pem")).to_equal(False)
         # Nothing was there before: no half set-up is left.
-        expect(self.world.exists("etc/mariner3d-acme/renew.conf")).to_equal(False)
+        expect(self.world.exists("etc/meepearl-acme/renew.conf")).to_equal(False)
         # Nothing proved these credentials: they are not kept.
         expect(self.world.exists(f"{CRED}/BOOKMYNAME_PASSWORD")).to_equal(False)
 
@@ -3353,7 +3363,7 @@ class CertificateTest(TestCase):
         ).to_equal(True)
         expect(
             [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
-        ).to_equal(["systemctl enable --now mariner3d-acme-renew.timer"])
+        ).to_equal(["systemctl enable --now meepearl-acme-renew.timer"])
         expect(self.world.read(DROPIN)).to_equal(DROPIN_TEXT)
 
     def test_what_a_version_before_wrote_beside_the_settings_restarts_nothing(
@@ -3369,7 +3379,7 @@ class CertificateTest(TestCase):
         expect(status).to_equal(0)
         expect(
             [c for c in self.calls() if c.startswith(("acme", "systemctl"))]
-        ).to_equal(["systemctl enable --now mariner3d-acme-renew.timer"])
+        ).to_equal(["systemctl enable --now meepearl-acme-renew.timer"])
         expect(self.world.read(DROPIN)).to_equal(before)
 
     # The credentials are trusted only when a trial has passed with them.
@@ -3445,14 +3455,14 @@ class CertificateTest(TestCase):
     def test_another_provider_whose_trial_fails_changes_nothing(self) -> None:
         self.world.credentials()
         self.go()
-        before = self.world.read("etc/mariner3d-acme/renew.conf")
+        before = self.world.read("etc/meepearl-acme/renew.conf")
         self.world.set("trial-exit", "1\n")
         status, stdout, stderr = self.go("--dns-provider", "ovh")
         expect(status).to_equal(1)
         expect(self.CHECK in stdout + stderr).to_equal(True)
         for name in self.BOTH:
             expect((name, self.world.exists(f"{CRED}/{name}"))).to_equal((name, True))
-        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(before)
+        expect(self.world.read("etc/meepearl-acme/renew.conf")).to_equal(before)
         expect((self.world.root / MARKER).read_bytes()).to_equal(b"bookmyname\n")
 
     def test_a_value_typed_while_the_clock_is_behind_the_marker_is_tried(self) -> None:
@@ -3472,7 +3482,7 @@ class CertificateTest(TestCase):
         control = shlex.quote(str(self.world.control))
         self.world._stub(
             "acme-certificate",
-            f'[ -e "$MARINER3D_ROOT/{MARKER}" ] && echo yes >> {control}/seen'
+            f'[ -e "$MEEPEARL_ROOT/{MARKER}" ] && echo yes >> {control}/seen'
             f" || echo no >> {control}/seen\nexit 0",
         )
         status, _, _ = self.go()
@@ -3493,7 +3503,7 @@ class CertificateTest(TestCase):
         status, stdout, _ = self.go("--dry-run")
         expect(status).to_equal(0)
         expect(
-            "[dry-run] <root>/usr/lib/mariner3d/acme-certificate run --staging"
+            "[dry-run] <root>/usr/lib/meepearl/acme-certificate run --staging"
             in stdout.replace(str(self.world.root), "<root>")
         ).to_equal(True)
         expect(self.world.snapshot()).to_equal(before)
@@ -3529,7 +3539,7 @@ class CertificateTest(TestCase):
         self.world.forget_calls()
         status, _, _ = self.go(domain="new.example.org")
         expect(status).to_equal(0)
-        expect(self.world.read("etc/mariner3d-acme/renew.conf")).to_equal(
+        expect(self.world.read("etc/meepearl-acme/renew.conf")).to_equal(
             "DOMAIN=new.example.org\nDNS_PROVIDER=bookmyname\n"
         )
         expect('public_name = "new.example.org"' in self.world.read(DROPIN)).to_equal(
@@ -3541,15 +3551,15 @@ class CertificateTest(TestCase):
             [
                 "acme-certificate run --staging",
                 "acme-certificate run",
-                "systemctl try-restart mariner3d.service",
-                "systemctl enable --now mariner3d-acme-renew.timer",
+                "systemctl try-restart meepearl.service",
+                "systemctl enable --now meepearl-acme-renew.timer",
             ]
         )
 
     # The settings of the renewal when a run for another name does not work.
 
-    RENEW = "etc/mariner3d-acme/renew.conf"
-    PREV = "etc/mariner3d-acme/renew.conf.mariner.prev"
+    RENEW = "etc/meepearl-acme/renew.conf"
+    PREV = "etc/meepearl-acme/renew.conf.meepearl.prev"
     PUT_BACK = "The settings of the renewal are as they were."
 
     def _set_up_for_the_first_name(self) -> str:
@@ -3716,7 +3726,7 @@ class CertificateTest(TestCase):
         "did not pass with them: run the command again to type them."
     )
     CHECK = (
-        "Check the values in /etc/mariner3d-acme/credentials, "
+        "Check the values in /etc/meepearl-acme/credentials, "
         "then run the command again."
     )
     BOTH = ("BOOKMYNAME_USERNAME", "BOOKMYNAME_PASSWORD")
@@ -3788,7 +3798,7 @@ class CertificateTest(TestCase):
 
     def test_a_failed_trial_of_another_providers_files_leaves_them_alone(self) -> None:
         self.world.put(f"{CRED}/OVH_APPLICATION_KEY", "k", 0o600)
-        (self.world.root / "etc/mariner3d-acme").chmod(0o700)
+        (self.world.root / "etc/meepearl-acme").chmod(0o700)
         (self.world.root / CRED).chmod(0o700)
         self.world.set("trial-exit", "1\n")
         status, stdout, stderr = self.go("--dns-provider", "ovh")
@@ -3860,7 +3870,7 @@ class CertificateTest(TestCase):
         self,
     ) -> None:
         self.world.put(f"{CRED}/BOOKMYNAME_USERNAME", "wronglogin", 0o600)
-        (self.world.root / "etc/mariner3d-acme").chmod(0o700)
+        (self.world.root / "etc/meepearl-acme").chmod(0o700)
         (self.world.root / CRED).chmod(0o700)
         self.world.set("trial-exit", "1\n")
         status, stdout, stderr = self.go(typed=f"{CERT_PASSWORD}\n")
@@ -3895,11 +3905,11 @@ class CertificateTest(TestCase):
             "[dry-run] apt-get update",
             "[dry-run] apt-get install -y -t trixie-backports lego",
             "[dry-run] would ask for the BookMyName login and keep it in "
-            "/etc/mariner3d-acme/credentials/BOOKMYNAME_USERNAME",
+            "/etc/meepearl-acme/credentials/BOOKMYNAME_USERNAME",
             "[dry-run] would ask for the BookMyName password and keep it in "
-            "/etc/mariner3d-acme/credentials/BOOKMYNAME_PASSWORD",
-            "[dry-run] systemctl try-restart mariner3d.service",
-            "[dry-run] systemctl enable --now mariner3d-acme-renew.timer",
+            "/etc/meepearl-acme/credentials/BOOKMYNAME_PASSWORD",
+            "[dry-run] systemctl try-restart meepearl.service",
+            "[dry-run] systemctl enable --now meepearl-acme-renew.timer",
         ):
             expect((line, line in stdout)).to_equal((line, True))
         expect(
@@ -3948,7 +3958,7 @@ class CertificateTextTest(TestCase):
         text = SCRIPT.read_text()
         body = text.split("\nput_renew_conf_back() {", 1)[1].split("\n}\n", 1)[0]
         lines = [line.strip() for line in body.splitlines() if line.strip()]
-        expect(lines[0]).to_equal('local file="$ROOT/etc/mariner3d-acme/renew.conf"')
+        expect(lines[0]).to_equal('local file="$ROOT/etc/meepearl-acme/renew.conf"')
         expect(lines[1]).to_equal("trap - INT TERM HUP")
 
     def test_the_password_the_script_is_given_is_never_in_a_command_substitution(
@@ -4016,7 +4026,7 @@ class CertificateTextTest(TestCase):
         body = lines[slice(start, end)]
         umask = body.index("umask 077")
         redirection = [
-            i for i, line in enumerate(body) if '>"$file.mariner.tmp"' in line
+            i for i, line in enumerate(body) if '>"$file.meepearl.tmp"' in line
         ]
         expect(len(redirection)).to_equal(1)
         expect(body[umask - 1]).to_equal("(")
@@ -4055,14 +4065,14 @@ class CertificateTextTest(TestCase):
 # The firewall part (--only firewall): the checks, and the 5-minute trial.
 # ---------------------------------------------------------------------------
 
-FW_PROGRAM = "usr/lib/mariner3d/firewall-load"
-FW_PYTHON = "opt/venvs/mariner3d/bin/python"
+FW_PROGRAM = "usr/lib/meepearl/firewall-load"
+FW_PYTHON = "opt/venvs/meepearl/bin/python"
 FW_TIMER = (
-    "systemd-run --unit=mariner3d-firewall-undo --on-active=5min"
+    "systemd-run --unit=meepearl-firewall-undo --on-active=5min"
     " --timer-property=AccuracySec=1s --timer-property=RemainAfterElapse=no"
 )
 FW_RULES = (
-    "table inet mariner3d {\n\t# the rules, as the stand-in says them\n"
+    "table inet meepearl {\n\t# the rules, as the stand-in says them\n"
     "\ttcp dport 5443 accept\n}\n"
 )
 FW_LISTEN = (
@@ -4075,7 +4085,7 @@ FW_HOME = "0      0      192.168.1.20:22      192.168.1.34:51514\n"
 FW_SAID_AT_THE_END = (
     "The firewall is on for 5 minutes, as a trial.\n"
     "Open a NEW ssh session to this computer, and in it run:\n"
-    "  sudo mariner3d-setup-pi --only firewall --confirm\n"
+    "  sudo meepearl-setup-pi --only firewall --confirm\n"
     "Open it by this computer's local address (not its Internet one), and do not\n"
     "confirm from this session: it stays open whatever the firewall does.\n"
     "If the new session does not open, do nothing: after the 5 minutes the\n"
@@ -4087,7 +4097,7 @@ FW_SAID_WHEN_KEPT = (
     " now.\n"
     "The firewall is on for 5 minutes, as a trial.\n"
     "Open a NEW ssh session to this computer, and in it run:\n"
-    "  sudo mariner3d-setup-pi --only firewall --confirm\n"
+    "  sudo meepearl-setup-pi --only firewall --confirm\n"
     "Open it by this computer's local address (not its Internet one), and do not\n"
     "confirm from this session: it stays open whatever the firewall does.\n"
     "If the new session does not open, do nothing: after the 5 minutes the\n"
@@ -4122,7 +4132,7 @@ def fw_open(peer: str) -> str:
         "of this computer: open a new session by its local address (for example\n"
         "ssh -4 pi@192.168.1.20) and run this again from there.\n"
         "If it is another network of yours (a VPN), add it under\n"
-        "[internet] local_networks in /etc/mariner/config.toml.\n"
+        "[internet] local_networks in /etc/meepearl/config.toml.\n"
         "If it is not yours (a visitor from the Internet), do not add it: wait until\n"
         "it has closed, or close the router's forwarding of that port, then run this\n"
         "again.\n"
@@ -4140,8 +4150,8 @@ FW_CHANGING = (
     "systemctl start",
     "firewall-load",
 )
-FW_UNIT = "mariner3d-firewall.service"
-FW_UNDO_TIMER = "mariner3d-firewall-undo.timer"
+FW_UNIT = "meepearl-firewall.service"
+FW_UNDO_TIMER = "meepearl-firewall-undo.timer"
 FW_IS_WAITING = f"systemctl is-active --quiet {FW_UNDO_TIMER}"
 FW_IS_KEPT = f"systemctl is-enabled --quiet {FW_UNIT}"
 FW_ALREADY_KEPT = "The firewall is already kept: nothing waits to be confirmed.\n"
@@ -4153,12 +4163,12 @@ FW_CONFIRM_CALLS = [
 FW_KEPT = (
     "The firewall is kept: from addresses that are not local, only Meepearl's"
     " page answers.\n"
-    "To take it away: sudo mariner3d-setup-pi --only firewall --undo\n"
+    "To take it away: sudo meepearl-setup-pi --only firewall --undo\n"
 )
 FW_NOTHING_WAITS = (
     "No trial is waiting to be confirmed (the 5 minutes are over, the computer"
     " was restarted, or none was started): the firewall is not kept. Run the"
-    " firewall part again: sudo mariner3d-setup-pi --only firewall."
+    " firewall part again: sudo meepearl-setup-pi --only firewall."
 )
 FW_UNDO_CALLS: List[str] = [
     FW_IS_WAITING,
@@ -4168,24 +4178,24 @@ FW_UNDO_CALLS: List[str] = [
     "firewall-load ",
 ]
 FW_UNDONE = "Meepearl's firewall was taken away.\n"
-RENEW_TIMER = "mariner3d-acme-renew.timer"
+RENEW_TIMER = "meepearl-acme-renew.timer"
 CERT_UNDO_CALLS = [
     f"systemctl disable --now {RENEW_TIMER}",
     f"rm -f <root>/{DROPIN}",
-    "systemctl try-restart mariner3d.service",
+    "systemctl try-restart meepearl.service",
 ]
 CERT_UNDONE = (
     "Meepearl's page uses its own certificate again: browsers warn about it once\n"
     "more. The Let's Encrypt certificate is no longer renewed.\n"
     "The public name that the certificate part had set is gone with it: unless\n"
-    "public_name is written in /etc/mariner/config.toml, signing in with an\n"
+    "public_name is written in /etc/meepearl/config.toml, signing in with an\n"
     "access key, and from the Internet by that name, is off until the certificate\n"
     "part is run again.\n"
     "If the router forwards a port to this computer for Meepearl, remove that rule.\n"
     "Kept: the login and password of the DNS provider, the settings and the\n"
-    "certificates (in /etc/mariner3d-acme, /var/lib/mariner3d-acme and\n"
-    "/etc/mariner/tls). Running the certificate part again takes them up.\n"
-    "sudo apt purge mariner3d removes them, and Meepearl with them.\n"
+    "certificates (in /etc/meepearl-acme, /var/lib/meepearl-acme and\n"
+    "/etc/meepearl/tls). Running the certificate part again takes them up.\n"
+    "sudo apt purge meepearl removes them, and Meepearl with them.\n"
 )
 
 
@@ -4241,20 +4251,20 @@ class _FirewallWorld(_World):
         self._stub(
             "systemctl",
             'case "$*" in\n'
-            '  "is-enabled --quiet mariner3d-firewall.service")'
+            '  "is-enabled --quiet meepearl-firewall.service")'
             f' [ -e {c}/disabled-now ] && exit "$(cat {c}/enabled-after-disable)";'
             f' exit "$(cat {c}/enabled)";;\n'
-            '  "is-active --quiet mariner3d-firewall-undo.timer")'
+            '  "is-active --quiet meepearl-firewall-undo.timer")'
             f' exit "$(cat {c}/timer-active)";;\n'
             f'  "is-active --quiet firewalld") exit "$(cat {c}/firewalld)";;\n'
-            '  "disable mariner3d-firewall.service")'
+            '  "disable meepearl-firewall.service")'
             f' exit "$(cat {c}/disable-exit)";;\n'
-            f'  "stop mariner3d-firewall-undo.timer") exit "$(cat {c}/stop-exit)";;\n'
-            '  "enable mariner3d-firewall.service")'
+            f'  "stop meepearl-firewall-undo.timer") exit "$(cat {c}/stop-exit)";;\n'
+            '  "enable meepearl-firewall.service")'
             f' exit "$(cat {c}/enable-exit)";;\n'
-            '  "start mariner3d-firewall.service")'
+            '  "start meepearl-firewall.service")'
             f' exit "$(cat {c}/start-exit)";;\n'
-            '  "disable --now mariner3d-firewall.service")'
+            '  "disable --now meepearl-firewall.service")'
             f" code=$(cat {c}/disable-now-exit);"
             f' [ "$code" = 0 ] && : > {c}/disabled-now; exit "$code";;\n'
             f"  *) {refuse.format(n='systemctl')};;\nesac",
@@ -4356,14 +4366,14 @@ class FirewallStandInsTest(TestCase):
         load = str(self.world.root / FW_PROGRAM)
         for program, arguments in (
             (self.bin("nft"), ("flush", "ruleset")),
-            (self.bin("nft"), ("delete", "table", "inet", "mariner3d")),
+            (self.bin("nft"), ("delete", "table", "inet", "meepearl")),
             (self.bin("nft"), ("-f", "-")),
             (self.bin("systemctl"), ("enable", "ufw.service")),
             (self.bin("systemctl"), ("start", "ufw.service")),
             (self.bin("systemctl"), ("disable", "--now", "ufw.service")),
             (self.bin("systemctl"), ("disable", "--now")),
-            (self.bin("systemctl"), ("enable", "--now", "mariner3d-firewall.service")),
-            (self.bin("systemctl"), ("stop", "mariner3d-firewall.service")),
+            (self.bin("systemctl"), ("enable", "--now", "meepearl-firewall.service")),
+            (self.bin("systemctl"), ("stop", "meepearl-firewall.service")),
             (self.bin("systemctl"), ("stop", "ufw")),
             (self.bin("systemctl"), ("disable", "ufw")),
             (self.bin("systemctl"), ("is-active", "ssh")),
@@ -4392,7 +4402,7 @@ class FirewallStandInsTest(TestCase):
         expect(self.call(self.bin("nft"), "-c", "-f", "-")[0]).to_equal(1)
         self.world.set("enabled", "0")
         status, _ = self.call(
-            self.bin("systemctl"), "is-enabled", "--quiet", "mariner3d-firewall.service"
+            self.bin("systemctl"), "is-enabled", "--quiet", "meepearl-firewall.service"
         )
         expect(status).to_equal(0)
         expect(self.call(self.bin("ss"), "-Htnl")).to_equal((0, FW_LISTEN))
@@ -4447,7 +4457,7 @@ class FirewallTest(TestCase):
         said = [
             line
             for line in stderr.splitlines(True)
-            if not line.startswith("[mariner-setup] working under")
+            if not line.startswith("[meepearl-setup] working under")
         ]
         return status, stdout, "".join(said)
 
@@ -4457,7 +4467,7 @@ class FirewallTest(TestCase):
         self.world.forget_calls()
         status, stdout, stderr = self.go(*arguments)
         expect((status, said in stderr, stdout.count(said))).to_equal((1, True, 0))
-        if "Install the mariner3d package" not in said:
+        if "Install the meepearl package" not in said:
             expect(stderr.rstrip().endswith("Nothing was changed.")).to_equal(True)
         expect(self.world.snapshot()).to_equal(before)
         expect(self.world.changes()).to_equal([])
@@ -4478,15 +4488,15 @@ class FirewallTest(TestCase):
         return {
             "no program": (
                 lambda: (w.root / FW_PROGRAM).unlink(),
-                "The package is not complete: reinstall mariner3d.",
+                "The package is not complete: reinstall meepearl.",
             ),
             "no python": (
                 lambda: (w.root / FW_PYTHON).unlink(),
-                "The package is not complete: reinstall mariner3d.",
+                "The package is not complete: reinstall meepearl.",
             ),
             "no account": (
-                lambda: w.remove("mariner"),
-                "Install the mariner3d package first.",
+                lambda: w.remove("meepearl"),
+                "Install the meepearl package first.",
             ),
             "bookworm": (
                 lambda: w.put("etc/os-release", BOOKWORM),
@@ -4551,7 +4561,7 @@ class FirewallTest(TestCase):
                 fw_open("203.0.113.9").removesuffix("Nothing was changed.\n"),
             ),
             "no https port": (
-                lambda: w.set("rules", "table inet mariner3d {\n}\n"),
+                lambda: w.set("rules", "table inet meepearl {\n}\n"),
                 FW_NO_PORT,
             ),
             "ss lines not understood": (
@@ -4670,7 +4680,7 @@ class FirewallTest(TestCase):
             self.scenarios()[name][0]()
         order = []
         undo = {
-            "no account": lambda: w._stub("mariner", "exit 0"),
+            "no account": lambda: w._stub("meepearl", "exit 0"),
             "no program": lambda: w._program(FW_PROGRAM, "firewall-load", "exit 0"),
             "bookworm": lambda: w.put("etc/os-release", TRIXIE),
             "no nft": lambda: w._stub("nft", self._nft_body()),
@@ -4898,7 +4908,7 @@ class FirewallTest(TestCase):
     def test_the_port_is_read_from_the_accept_line_of_tcp_only(self) -> None:
         # (udp dport 67 is the router's, and a comment is not a rule.)
         rules = (
-            "table inet mariner3d {\n\t# tcp dport 1 accept\n"
+            "table inet meepearl {\n\t# tcp dport 1 accept\n"
             "\tip saddr 0.0.0.0 udp dport 67 accept\n"
             "\ttcp dport 8443 accept\n}\n"
         )
@@ -5310,8 +5320,8 @@ class FirewallTest(TestCase):
                         for c in self.world.calls()
                         if c.startswith(
                             (
-                                "systemctl is-enabled --quiet mariner3d-firewall",
-                                "systemctl disable mariner3d-firewall",
+                                "systemctl is-enabled --quiet meepearl-firewall",
+                                "systemctl disable meepearl-firewall",
                             )
                         )
                     ],
@@ -5354,7 +5364,7 @@ class FirewallTextTest(TestCase):
         for line in lines[:end]:
             expect((line, len(line) <= 80)).to_equal((line, True))
         expect(
-            "  sudo mariner3d-setup-pi --only firewall [--dry-run]" in lines
+            "  sudo meepearl-setup-pi --only firewall [--dry-run]" in lines
         ).to_equal(True)
         expect(
             "confirmed from a new ssh session opened by the computer's local"
@@ -5432,7 +5442,7 @@ def _said(stderr: str) -> str:
     return "".join(
         line
         for line in stderr.splitlines(True)
-        if not line.startswith("[mariner-setup] working under")
+        if not line.startswith("[meepearl-setup] working under")
     )
 
 
@@ -5440,15 +5450,15 @@ def _seed_the_state_of_mariner(
     world: "_FirewallWorld | _CertWorld",
 ) -> dict[str, bytes]:
     """Meepearl's own state and settings, which no undo touches."""
-    world.put("var/lib/mariner/password", "the hash\n")
-    world.put("var/lib/mariner/one-time-code", "the code\n")
+    world.put("var/lib/meepearl/password", "the hash\n")
+    world.put("var/lib/meepearl/one-time-code", "the code\n")
     world.put(
-        "etc/mariner/config.toml", "[internet]\nlocal_networks = ['10.0.0.0/8']\n"
+        "etc/meepearl/config.toml", "[internet]\nlocal_networks = ['10.0.0.0/8']\n"
     )
     names = (
-        "var/lib/mariner/password",
-        "var/lib/mariner/one-time-code",
-        "etc/mariner/config.toml",
+        "var/lib/meepearl/password",
+        "var/lib/meepearl/one-time-code",
+        "etc/meepearl/config.toml",
     )
     return {name: (world.root / name).read_bytes() for name in names}
 
@@ -5536,7 +5546,7 @@ class FirewallConfirmTest(TestCase):
         expect((status, stdout)).to_equal((1, ""))
         expect(stderr).to_equal(
             "The firewall is kept, but could not be loaded again now: see"
-            " journalctl -u mariner3d-firewall.service.\n"
+            " journalctl -u meepearl-firewall.service.\n"
         )
         expect(self.world.changes()).to_equal(FW_CONFIRM_CALLS)
 
@@ -5567,10 +5577,10 @@ class FirewallConfirmTest(TestCase):
                 world.set("timer-active", "0")
                 if name == "no program":
                     (world.root / FW_PROGRAM).unlink()
-                    said = "The package is not complete: reinstall mariner3d."
+                    said = "The package is not complete: reinstall meepearl."
                 else:
-                    world.remove("mariner")
-                    said = "Install the mariner3d package first."
+                    world.remove("meepearl")
+                    said = "Install the meepearl package first."
                 before = world.snapshot()
                 status, stdout, stderr = self.go(world=world)
                 expect((status, said in stderr)).to_equal((1, True))
@@ -5587,7 +5597,7 @@ class FirewallConfirmTest(TestCase):
         self.world.set("timer-active", "1")
         (self.world.root / FW_PROGRAM).unlink()
         status, _, stderr = self.go()
-        expect((status, "reinstall mariner3d" in stderr)).to_equal((1, True))
+        expect((status, "reinstall meepearl" in stderr)).to_equal((1, True))
         expect(self.world.shown()).to_equal([])
 
     def test_confirm_in_a_dry_run_changes_nothing(self) -> None:
@@ -5662,12 +5672,12 @@ class UndoTest(TestCase):
         self.addCleanup(remove_tree, self.cert.base, True)
         self.cert.undo_systemctl()
         self.cert.put(DROPIN, DROPIN_TEXT)
-        self.cert.put("etc/mariner3d-acme/credentials/BOOKMYNAME_USERNAME", "me", 0o600)
-        self.cert.put("etc/mariner3d-acme/credentials/BOOKMYNAME_PASSWORD", "pw", 0o600)
-        self.cert.put("etc/mariner3d-acme/renew.conf", "settings\n", 0o600)
-        self.cert.put("var/lib/mariner3d-acme/accounts/key", "the account\n")
-        self.cert.put("etc/mariner/tls/fullchain.pem", "FAKE-CHAIN\n")
-        self.cert.put("etc/mariner/tls/privkey.pem", "FAKE-KEY\n", 0o600)
+        self.cert.put("etc/meepearl-acme/credentials/BOOKMYNAME_USERNAME", "me", 0o600)
+        self.cert.put("etc/meepearl-acme/credentials/BOOKMYNAME_PASSWORD", "pw", 0o600)
+        self.cert.put("etc/meepearl-acme/renew.conf", "settings\n", 0o600)
+        self.cert.put("var/lib/meepearl-acme/accounts/key", "the account\n")
+        self.cert.put("etc/meepearl/tls/fullchain.pem", "FAKE-CHAIN\n")
+        self.cert.put("etc/meepearl/tls/privkey.pem", "FAKE-KEY\n", 0o600)
         self.cert.put(SOURCE_FILE, SOURCE_TEXT)
 
     def firewall(
@@ -5695,9 +5705,9 @@ class UndoTest(TestCase):
             for name, value in self.cert.snapshot().items()
             if name.startswith(
                 (
-                    "etc/mariner3d-acme",
-                    "var/lib/mariner3d-acme",
-                    "etc/mariner/tls",
+                    "etc/meepearl-acme",
+                    "var/lib/meepearl-acme",
+                    "etc/meepearl/tls",
                     "etc/apt",
                 )
             )
@@ -5734,7 +5744,7 @@ class UndoTest(TestCase):
             ("stop-exit", "The timer of the trial could not be stopped."),
             (
                 "disable-now-exit",
-                "mariner3d-firewall.service could not be disabled.",
+                "meepearl-firewall.service could not be disabled.",
             ),
             (
                 "load-follow-exit",
@@ -5814,10 +5824,10 @@ class UndoTest(TestCase):
                 self.addCleanup(remove_tree, world.base, True)
                 if name == "no program":
                     (world.root / FW_PROGRAM).unlink()
-                    said = "The package is not complete: reinstall mariner3d."
+                    said = "The package is not complete: reinstall meepearl."
                 else:
-                    world.remove("mariner")
-                    said = "Install the mariner3d package first."
+                    world.remove("meepearl")
+                    said = "Install the meepearl package first."
                 before = world.snapshot()
                 status, stdout, stderr = self.firewall(world=world)
                 expect((status, said in stderr)).to_equal((1, True))
@@ -5837,7 +5847,7 @@ class UndoTest(TestCase):
         expect(stdout).to_equal(CERT_UNDONE)
         expect(self.cert_calls()).to_equal(CERT_UNDO_CALLS)
         expect(self.cert.exists(DROPIN)).to_equal(False)
-        expect(self.cert.exists("etc/mariner/config.d/10-other.toml")).to_equal(True)
+        expect(self.cert.exists("etc/meepearl/config.d/10-other.toml")).to_equal(True)
         # No drop-in: no restart.
         self.cert.forget_calls()
         status, stdout, stderr = self.certificate()
@@ -5866,7 +5876,7 @@ class UndoTest(TestCase):
 
     def test_undo_certificate_goes_on_after_a_step_that_fails(self) -> None:
         for control, said in (
-            ("undo-disable-exit", "mariner3d-acme-renew.timer could not be disabled."),
+            ("undo-disable-exit", "meepearl-acme-renew.timer could not be disabled."),
             ("undo-restart-exit", "Meepearl could not be restarted:"),
         ):
             with self.subTest(control=control):
@@ -5918,10 +5928,10 @@ class UndoTest(TestCase):
         world = _CertWorld()
         self.addCleanup(remove_tree, world.base, True)
         world.put(DROPIN, DROPIN_TEXT)
-        (world.bin / "mariner").unlink()
+        (world.bin / "meepearl").unlink()
         before = world.snapshot()
         status, _, stderr = self.certificate(world=world)
-        expect((status, "Install the mariner3d package first." in stderr)).to_equal(
+        expect((status, "Install the meepearl package first." in stderr)).to_equal(
             (1, True)
         )
         expect(world.snapshot()).to_equal(before)
@@ -5939,7 +5949,7 @@ class UndoTest(TestCase):
         world.undo_systemctl()
         world.put(DROPIN, DROPIN_TEXT)
         world.put("etc/os-release", BOOKWORM)
-        (world.root / "var/lib/mariner/password").unlink()
+        (world.root / "var/lib/meepearl/password").unlink()
         world.set_lego(None)
         status, stdout, stderr = self.certificate(world=world)
         expect((status, stderr, stdout)).to_equal((0, "", CERT_UNDONE))
@@ -5995,7 +6005,7 @@ class UndoTest(TestCase):
                 {name: (self.cert.root / name).read_bytes() for name in seeded}
             ).to_equal(seeded)
         # The folders themselves are there too.
-        expect(self.cert.exists("var/lib/mariner")).to_equal(True)
+        expect(self.cert.exists("var/lib/meepearl")).to_equal(True)
 
     def test_undo_in_a_dry_run_changes_nothing(self) -> None:
         self.fw.set("timer-active", "0")
@@ -6022,7 +6032,7 @@ class UndoTest(TestCase):
             [
                 f"[dry-run] systemctl disable --now {RENEW_TIMER}",
                 f"[dry-run] rm -f {self.cert.root}/{DROPIN}",
-                "[dry-run] systemctl try-restart mariner3d.service",
+                "[dry-run] systemctl try-restart meepearl.service",
             ]
         )
         expect(stdout.splitlines()[-1]).to_equal("Dry run: nothing was changed.")
@@ -6048,8 +6058,8 @@ SMB_CONF = (
     "[global]\n   workgroup = WORKGROUP\n\n[homes]\n   read only = yes\n\n"
     "[print$]\n   path = /var/lib/samba/printers\n"
 )
-SHARE_LINE = "include = /etc/samba/mariner3d.conf\n"
-SHARE_FILE = "etc/samba/mariner3d.conf"
+SHARE_LINE = "include = /etc/samba/meepearl.conf\n"
+SHARE_FILE = "etc/samba/meepearl.conf"
 # The commands of the share part that change something.
 SHARE_CHANGING = (
     "apt-get",
@@ -6075,18 +6085,18 @@ SHARE_GLOBAL = f"""[global]
    smb ports = 445
 """
 SHARE_CALLS = [
-    "smbpasswd -a mariner",
-    "rm -f <root>/etc/samba/mariner3d.conf.mariner.trial",
-    "mv -f <root>/etc/samba/mariner3d.conf.mariner.tmp"
-    " <root>/etc/samba/mariner3d.conf",
+    "smbpasswd -a meepearl",
+    "rm -f <root>/etc/samba/meepearl.conf.meepearl.trial",
+    "mv -f <root>/etc/samba/meepearl.conf.meepearl.tmp"
+    " <root>/etc/samba/meepearl.conf",
     "systemctl enable smbd.service",
     "systemctl reload-or-restart smbd.service",
 ]
 SHARE_UNDO_CALLS = [
-    "smbpasswd -x mariner",
+    "smbpasswd -x meepearl",
     "systemctl reload smbd.service",
     "smbcontrol smbd close-share meepearl",
-    "rm -f <root>/etc/samba/mariner3d.conf",
+    "rm -f <root>/etc/samba/meepearl.conf",
 ]
 SHARE_NO_TERMINAL = (
     "The password of the shared folder is typed at a terminal: run this command"
@@ -6126,7 +6136,7 @@ class _ShareWorld(_World):
         self.set("others", "")
         self.set("addresses", "2001:db8::5 172.32.0.1 10.0.0.12 192.168.1.20 \n")
         self.account: pathlib.Path = self.control / "account"
-        self.account.write_text("mariner" if account else "")
+        self.account.write_text("meepearl" if account else "")
         c = shlex.quote(str(self.control))
         refuse = 'echo "{n}: not the form allowed: $*" >&2; exit 98'
         self._stub(
@@ -6172,7 +6182,7 @@ class _ShareWorld(_World):
             "testparm",
             f'[ "$#" -eq 2 ] && [ "$1" = -s ] || {{ {refuse.format(n="testparm")}; }}\n'
             "echo 'Load smb config files' >&2\n"
-            f'case "$2" in *.mariner.trial) cat "$2" > {c}/tried;'
+            f'case "$2" in *.meepearl.trial) cat "$2" > {c}/tried;'
             f' code="$(cat {c}/trial-exit)";;'
             f' *) code="$(cat {c}/testparm-exit)";; esac\n'
             '[ "$code" = 0 ] || exit "$code"\n'
@@ -6181,19 +6191,19 @@ class _ShareWorld(_World):
         self._stub(
             "pdbedit",
             'case "$*" in\n'
-            f'  "-L -u mariner") [ -s {c}/account ] || exit 255;;\n'
-            f'  -L) if [ -s {c}/account ]; then echo "mariner:990:"; fi;'
+            f'  "-L -u meepearl") [ -s {c}/account ] || exit 255;;\n'
+            f'  -L) if [ -s {c}/account ]; then echo "meepearl:990:"; fi;'
             f" cat {c}/others;;\n"
             f"  *) {refuse.format(n='pdbedit')};;\nesac",
         )
         self._stub(
             "smbpasswd",
             'case "$*" in\n'
-            '  "-a mariner") [ -t 0 ] || exit 97;'
+            '  "-a meepearl") [ -t 0 ] || exit 97;'
             f' code="$(cat {c}/add-exit)";'
-            f' [ "$code" != 0 ] || echo mariner > {c}/account;'
+            f' [ "$code" != 0 ] || echo meepearl > {c}/account;'
             ' exit "$code";;\n'
-            f'  "-x mariner") code="$(cat {c}/remove-exit)";'
+            f'  "-x meepearl") code="$(cat {c}/remove-exit)";'
             f' [ "$code" != 0 ] || : > {c}/account;'
             ' exit "$code";;\n'
             f"  *) {refuse.format(n='smbpasswd')};;\nesac",
@@ -6209,7 +6219,7 @@ class _ShareWorld(_World):
             (self.base / "samba").mkdir()
             for name in ("smbd", "testparm", "pdbedit", "smbpasswd", "smbcontrol"):
                 (self.bin / name).rename(self.base / "samba" / name)
-        path = self.root / "opt/venvs/mariner3d/bin/python"
+        path = self.root / "opt/venvs/meepearl/bin/python"
         path.parent.mkdir(parents=True)
         path.write_text(
             "#!/bin/sh\n"
@@ -6271,13 +6281,13 @@ class ShareTest(TestCase):
         expect((status, told)).to_equal((0, told))
         expect(world.changes()).to_equal(SHARE_CALLS)
         expect(world.read("etc/samba/smb.conf")).to_equal(SMB_CONF + SHARE_LINE)
-        expect(world.read("etc/samba/smb.conf.mariner.bak")).to_equal(SMB_CONF)
+        expect(world.read("etc/samba/smb.conf.meepearl.bak")).to_equal(SMB_CONF)
         lines = [line.strip() for line in world.read(SHARE_FILE).splitlines()]
         for line in (
             "[meepearl]",
             "path = /mnt/usb_share",
-            "valid users = mariner",
-            "force user = mariner",
+            "valid users = meepearl",
+            "force user = meepearl",
             "writable = yes",
             "guest ok = no",
             "follow symlinks = no",
@@ -6305,12 +6315,12 @@ class ShareTest(TestCase):
             "\\\\10.0.0.12\\meepearl  or  smb://10.0.0.12/meepearl\n",
             "at least 12 characters",
             # The whole of that Samba is not this script's to close.
-            "sudo mariner3d-setup-pi --only firewall\n",
-            "User name: mariner.",
-            "sudo mariner3d-setup-pi --only share --undo\n",
+            "sudo meepearl-setup-pi --only firewall\n",
+            "User name: meepearl.",
+            "sudo meepearl-setup-pi --only share --undo\n",
         ):
             expect((line, line in told)).to_equal((line, True))
-        leftovers = [name for name in world.snapshot() if ".mariner.t" in name]
+        leftovers = [name for name in world.snapshot() if ".meepearl.t" in name]
         expect(leftovers).to_equal([])
 
     def test_a_second_run_changes_nothing_and_says_how_to_change_the_password(
@@ -6323,7 +6333,7 @@ class ShareTest(TestCase):
         # No terminal is needed any more: nothing is typed.
         status, stdout, _ = world.run("--only", "share")
         expect(status).to_equal(0)
-        expect("To change it: sudo smbpasswd mariner" in stdout).to_equal(True)
+        expect("To change it: sudo smbpasswd meepearl" in stdout).to_equal(True)
         expect(world.changes()).to_equal(SHARE_CALLS[1:])
         expect(world.snapshot()).to_equal(before)
 
@@ -6553,7 +6563,7 @@ class ShareTest(TestCase):
         status, told = self.share(world)
         expect((status, "nothing is shared" in told)).to_equal((1, True))
         expect(world.snapshot()).to_equal(before)
-        expect(world.changes()).to_equal(["smbpasswd -a mariner"])
+        expect(world.changes()).to_equal(["smbpasswd -a meepearl"])
 
     def test_samba_that_does_not_start_is_said(self) -> None:
         for step in ("enable-exit", "reload-exit"):
@@ -6661,7 +6671,7 @@ class ShareTest(TestCase):
             for _, line in _code_lines()
             if re.search(r"\bsmbpasswd\s+-[as]", line)
         ]
-        expect(typed).to_equal(["if ! run smbpasswd -a mariner; then"])
+        expect(typed).to_equal(["if ! run smbpasswd -a meepearl; then"])
 
 
 class UndoTextTest(TestCase):
@@ -6675,11 +6685,11 @@ class UndoTextTest(TestCase):
         for line in lines[:end]:
             expect((line, len(line) <= 80)).to_equal((line, True))
         for form in (
-            "  sudo mariner3d-setup-pi --only firewall --confirm [--dry-run]",
-            "  sudo mariner3d-setup-pi --only firewall --undo [--dry-run]",
-            "  sudo mariner3d-setup-pi --only certificate --undo [--dry-run]",
-            "  sudo mariner3d-setup-pi --only share [--dry-run]",
-            "  sudo mariner3d-setup-pi --only share --undo [--dry-run]",
+            "  sudo meepearl-setup-pi --only firewall --confirm [--dry-run]",
+            "  sudo meepearl-setup-pi --only firewall --undo [--dry-run]",
+            "  sudo meepearl-setup-pi --only certificate --undo [--dry-run]",
+            "  sudo meepearl-setup-pi --only share [--dry-run]",
+            "  sudo meepearl-setup-pi --only share --undo [--dry-run]",
         ):
             expect((form, form in lines)).to_equal((form, True))
         text = "\n".join(lines[:end])
@@ -6696,7 +6706,7 @@ CHECK_SUMMARY = "1 thing is left to do.\n"
 
 
 class _CheckWorld(_FirewallWorld):
-    """The firewall world, with a `mariner` that knows `check-internet` alone:
+    """The firewall world, with a `meepearl` that knows `check-internet` alone:
     it logs its arguments, prints what a test sets in `control` and exits with
     the status a test sets."""
 
@@ -6711,8 +6721,8 @@ class _CheckWorld(_FirewallWorld):
             f'[ "$1" = -u ] && echo {user}\nexit 0',
         )
         self._stub(
-            "mariner",
-            '[ "$*" = check-internet ] || { echo "mariner: only check-internet'
+            "meepearl",
+            '[ "$*" = check-internet ] || { echo "meepearl: only check-internet'
             ' is allowed here: $*" >&2; exit 98; }\n'
             f"cat {c}/check-out; cat {c}/check-said >&2\n"
             f'exit "$(cat {c}/check-status)"',
@@ -6731,7 +6741,9 @@ class CheckTest(TestCase):
                 self.world.forget_calls()
                 got, _, _ = self.world.run("--check")
                 expect(got).to_equal(status)
-                expect(self.world.calls()).to_equal(["id -u", "mariner check-internet"])
+                expect(self.world.calls()).to_equal(
+                    ["id -u", "meepearl check-internet"]
+                )
 
     def test_check_lets_its_lines_through_and_adds_nothing(self) -> None:
         self.world.set("check-said", "cannot tell from here: the log\n")
@@ -6744,7 +6756,7 @@ class CheckTest(TestCase):
         before = self.world.snapshot()
         self.world.run("--check")
         expect(self.world.snapshot()).to_equal(before)
-        expect(self.world.calls()).to_equal(["id -u", "mariner check-internet"])
+        expect(self.world.calls()).to_equal(["id -u", "meepearl check-internet"])
         expect(self.world.changes()).to_equal([])
 
     def test_check_is_given_alone(self) -> None:
@@ -6777,31 +6789,31 @@ class CheckTest(TestCase):
         status, stdout, stderr = world.run("--check")
         expect((status, stdout)).to_equal((1, ""))
         expect("this script must be run as root" in stderr).to_equal(True)
-        expect("mariner check-internet" in world.calls()).to_equal(False)
+        expect("meepearl check-internet" in world.calls()).to_equal(False)
 
     def test_check_without_the_package(self) -> None:
-        self.world.remove("mariner")
+        self.world.remove("meepearl")
         status, stdout, stderr = self.world.run("--check")
         expect((status, stdout)).to_equal((1, ""))
-        expect(_said(stderr)).to_equal("Install the mariner3d package first.\n")
+        expect(_said(stderr)).to_equal("Install the meepearl package first.\n")
         expect(self.world.calls()).to_equal(["id -u"])
 
     def test_check_is_not_stopped_by_what_stops_the_other_parts(self) -> None:
         # Not Debian 13, no nft, no program for the firewall, and an account
-        # named mariner that is a login account.
+        # named meepearl that is a login account.
         world = _CheckWorld({**RASPBERRY, "etc/os-release": "ID=debian\n"})
         self.addCleanup(remove_tree, world.base, True)
         world.remove("nft")
         (world.root / FW_PROGRAM).unlink()
         world._stub(
             "getent",
-            'echo "mariner:x:1001:1001::/home/mariner:/bin/bash"; exit 0',
+            'echo "meepearl:x:1001:1001::/home/meepearl:/bin/bash"; exit 0',
         )
         world.set("check-status", "0")
         status, stdout, stderr = world.run("--check")
         expect((status, stdout)).to_equal((0, CHECK_LINES + CHECK_SUMMARY))
         expect(_said(stderr)).to_equal("")
-        expect(world.calls()).to_equal(["id -u", "mariner check-internet"])
+        expect(world.calls()).to_equal(["id -u", "meepearl check-internet"])
 
     def test_usage_has_the_form_and_the_option_and_fits_in_80_columns(self) -> None:
         status, stdout, _ = self.world.run("--help")
@@ -6810,11 +6822,11 @@ class CheckTest(TestCase):
         end = [i for i, line in enumerate(lines) if line.startswith("Raspberry Pi")][0]
         for line in lines[:end]:
             expect((line, len(line) <= 80)).to_equal((line, True))
-        expect("  sudo mariner3d-setup-pi --check" in lines).to_equal(True)
+        expect("  sudo meepearl-setup-pi --check" in lines).to_equal(True)
         option = [i for i, line in enumerate(lines) if line.startswith("  --check ")]
         expect(len(option)).to_equal(1)
         text = " ".join(
             line.strip() for line in itertools.islice(lines, option[0], option[0] + 3)
         )
         expect("without changing anything" in text).to_equal(True)
-        expect("(mariner check-internet)" in text).to_equal(True)
+        expect("(meepearl check-internet)" in text).to_equal(True)

@@ -9,7 +9,7 @@ Mariner 2.
 Each is a **provider**: a set of endpoints that speak the protocol a tool
 expects. Both providers are enabled by default. Either can be switched off in
 the page, under **Settings**, **Files**, **Slicers**, or in
-``/etc/mariner/config.toml``, after which Meepearl must be restarted. What was
+``/etc/meepearl/config.toml``, after which Meepearl must be restarted. What was
 chosen in the page comes before the file:
 
 .. code-block:: toml
@@ -52,7 +52,7 @@ Configuring UVtools
    :Name: Any label you like (e.g. ``Meepearl``).
    :Host: The IP address or hostname of your Meepearl instance.
    :Port: The port Meepearl listens on: ``5000`` on a packaged install, as
-      set in ``/etc/mariner/config.toml``, and ``5050`` when no
+      set in ``/etc/meepearl/config.toml``, and ``5050`` when no
       configuration file sets one.
    :Extensions: ``ctb;cbddlp;fdg;photon``
 
@@ -229,7 +229,7 @@ its brand, names, resolution and build volume come before those written here:
 
 .. note::
    The history is kept with what Meepearl keeps from one start to the next
-   (``directory`` under ``[state]``, ``/var/lib/mariner`` by default), so it
+   (``directory`` under ``[state]``, ``/var/lib/meepearl`` by default), so it
    outlives a restart. Set ``history_path`` to keep it elsewhere.
 
 The mainboard ID is derived from the host's machine-id so it stays stable

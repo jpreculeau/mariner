@@ -3,7 +3,7 @@ Running the set-up script
 
 By the end of this page the board will show the printer a USB drive, will use
 its serial port to talk to the printer, and Meepearl will be running with the
-password you chose. The package ships a script, ``mariner3d-setup-pi``, that
+password you chose. The package ships a script, ``meepearl-setup-pi``, that
 does all of it; the end of the page gives the same steps by hand.
 
 Before you run it
@@ -15,7 +15,7 @@ Before you run it
   not supported; ``--force`` makes it go on as for a Raspberry Pi, at your own risk,
   and it stops again if there is no ``config.txt`` in the boot folder. On an ordinary
   computer, or with the ``.rpm``, make the folder of the files, ``sudo install -d -o
-  mariner -g mariner /mnt/usb_share``, then type ``sudo mariner3d-setup-pi --only
+  meepearl -g meepearl /mnt/usb_share``, then type ``sudo meepearl-setup-pi --only
   password``: the script asks for the password and starts Meepearl.
 * You have a password ready: at least 14 characters. A few words make a good
   one.
@@ -24,7 +24,7 @@ Before you run it
 
   .. code-block:: console
 
-     $ ssh -t <account>@<name>.local sudo mariner3d-setup-pi
+     $ ssh -t <account>@<name>.local sudo meepearl-setup-pi
 
   Without a terminal the script stops before it changes anything.
 
@@ -33,14 +33,14 @@ Automated setup
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi
+   $ sudo meepearl-setup-pi
 
 The script does three things, in this order:
 
 #. **The drive and the serial port.** It adds the lines that turn on the USB
    gadget and the serial port to the boot files, makes the file ``/piusb.bin``
    (2048 MB, the drive the printer sees) and the folder ``/mnt/usb_share``,
-   turns on the ``mariner-usb-gadget.service`` unit, and stops the board using
+   turns on the ``meepearl-usb-gadget.service`` unit, and stops the board using
    its serial port as a console. It picks the right files for a Raspberry Pi
    or for Armbian, and the right boot folder (``/boot/firmware`` or ``/boot``);
    on a Raspberry Pi 3A+ it uses peripheral mode.
@@ -53,11 +53,11 @@ It prints a line for each change. These are examples of the first ones:
 
 .. code-block:: console
 
-   [mariner-setup] platform: Raspberry Pi (<model of the board>)
-   [mariner-setup] boot partition: <folder of the boot files>
-   [mariner-setup] backed up <file> -> <file>.mariner.bak
-   [mariner-setup] added to <file>: <line added>
-   [mariner-setup] creating /piusb.bin (<size> MB)
+   [meepearl-setup] platform: Raspberry Pi (<model of the board>)
+   [meepearl-setup] boot partition: <folder of the boot files>
+   [meepearl-setup] backed up <file> -> <file>.meepearl.bak
+   [meepearl-setup] added to <file>: <line added>
+   [meepearl-setup] creating /piusb.bin (<size> MB)
 
 Making the drive takes a while: ``dd`` shows a counter of what it has written.
 Do not interrupt it. On the first run the script may also print the line
@@ -66,13 +66,13 @@ and the restart at the end of this page puts the service to work.
 
 .. code-block:: console
 
-   [mariner-setup] couldn't start mariner-usb-gadget.service now: a reboot will apply it (see: journalctl -u mariner-usb-gadget.service)
+   [meepearl-setup] couldn't start meepearl-usb-gadget.service now: a reboot will apply it (see: journalctl -u meepearl-usb-gadget.service)
 
 Then the password:
 
 .. code-block:: console
 
-   [mariner-setup] Choose Meepearl's password: at least 14 characters, typed twice, not shown.
+   [meepearl-setup] Choose Meepearl's password: at least 14 characters, typed twice, not shown.
    New password for Meepearl:
    Again:
 
@@ -115,7 +115,7 @@ To see what the script would do without changing anything, add ``--dry-run``:
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi --dry-run
+   $ sudo meepearl-setup-pi --dry-run
 
 Nothing is asked: each change that would be made is printed in a line that
 begins with ``[dry-run]``, such as:
@@ -131,11 +131,11 @@ The options you need
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi --size 4096   # a 4 GB drive instead of 2 GB
-   $ sudo mariner3d-setup-pi --only usb    # the drive and the serial port only
-   $ sudo mariner3d-setup-pi --only password  # the password and the start only
-   $ sudo mariner3d-setup-pi --only share  # the shared folder, on the local network
-   $ sudo mariner3d-setup-pi --help
+   $ sudo meepearl-setup-pi --size 4096   # a 4 GB drive instead of 2 GB
+   $ sudo meepearl-setup-pi --only usb    # the drive and the serial port only
+   $ sudo meepearl-setup-pi --only password  # the password and the start only
+   $ sudo meepearl-setup-pi --only share  # the shared folder, on the local network
+   $ sudo meepearl-setup-pi --help
 
 * ``--size`` gives the size of the drive in megabytes, as a whole number. It
   counts only when the drive is made: once ``/piusb.bin`` exists, the script
@@ -159,14 +159,14 @@ The script can be run again at any time: it does only what is not done yet.
 * ``/piusb.bin`` is not made again (the script says that it already exists
   and that it is leaving it as it is), and the files on it are not touched.
 * A password that is chosen is not asked again: the script says so, and that
-  ``sudo mariner set-password`` changes it.
+  ``sudo meepearl set-password`` changes it.
 * Before it changes a file for the first time, it keeps a copy of it next to
-  it, as ``<file>.mariner.bak``. That copy is never written over by a later
+  it, as ``<file>.meepearl.bak``. That copy is never written over by a later
   run. To put a file back as it was, copy its backup over it:
 
   .. code-block:: console
 
-     $ sudo cp /boot/firmware/config.txt.mariner.bak /boot/firmware/config.txt
+     $ sudo cp /boot/firmware/config.txt.meepearl.bak /boot/firmware/config.txt
 
   This undoes what the script added to ``config.txt``: after the next restart
   the printer no longer sees the drive, and the serial port is no longer
@@ -187,7 +187,7 @@ password is chosen. Neither is needed to use Meepearl at home.
   5 minutes as a trial, and kept with ``--only firewall --confirm`` from a new
   ssh session; see :ref:`A firewall for the Internet`.
 
-``--check`` changes nothing: ``sudo mariner3d-setup-pi --check`` only looks at
+``--check`` changes nothing: ``sudo meepearl-setup-pi --check`` only looks at
 what is left to do to be reached from the Internet. See :ref:`Checking from this
 computer`. What the script refuses, and why, is in :ref:`What the script
 refuses`.
@@ -200,7 +200,7 @@ script stops on your board. Should they ever differ, the script is the
 reference.
 
 .. note::
-   The package includes a ``mariner-usb-gadget.service`` systemd unit that
+   The package includes a ``meepearl-usb-gadget.service`` systemd unit that
    handles loading ``g_mass_storage`` at boot. If you previously followed the
    manual instructions and used ``/etc/rc.local``, delete the
    ``modprobe g_mass_storage`` line from it: the unit handles that now.
@@ -221,8 +221,8 @@ Bookworm the files are in ``/boot``.)
 
 .. code-block:: console
 
-   $ sudo cp -n /boot/firmware/cmdline.txt /boot/firmware/cmdline.txt.mariner.bak
-   $ sudo cp -n /boot/firmware/config.txt /boot/firmware/config.txt.mariner.bak
+   $ sudo cp -n /boot/firmware/cmdline.txt /boot/firmware/cmdline.txt.meepearl.bak
+   $ sudo cp -n /boot/firmware/config.txt /boot/firmware/config.txt.meepearl.bak
 
 A mistake in ``cmdline.txt`` can keep the board from booting: hence the copy.
 
@@ -291,26 +291,26 @@ Create the mount point:
    $ sudo mkdir -p /mnt/usb_share
 
 **Armbian only**: add an ``/etc/fstab`` entry so the container is mounted at
-boot (``<gid>`` is the numeric GID of the ``mariner`` group, given by
-``getent group mariner | cut -d: -f3``):
+boot (``<gid>`` is the numeric GID of the ``meepearl`` group, given by
+``getent group meepearl | cut -d: -f3``):
 
 .. code-block:: text
 
    /piusb.bin /mnt/usb_share vfat users,gid=<gid>,umask=002,utf8 0 2
 
-On Raspberry Pi OS the ``mariner-usb-gadget.service`` unit handles the mount
+On Raspberry Pi OS the ``meepearl-usb-gadget.service`` unit handles the mount
 via ``losetup`` directly; no fstab entry is needed.
 
 Enabling the systemd unit
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The package includes a ``mariner-usb-gadget.service`` unit that runs at boot
+The package includes a ``meepearl-usb-gadget.service`` unit that runs at boot
 to set up the loop device, mount ``/piusb.bin``, and load ``g_mass_storage``.
 Enable it once:
 
 .. code-block:: console
 
-   $ sudo systemctl enable --now mariner-usb-gadget.service
+   $ sudo systemctl enable --now meepearl-usb-gadget.service
 
 After a reboot the printer should see the contents of ``/mnt/usb_share``.
 
@@ -350,9 +350,9 @@ start Meepearl and enable it at boot:
 
 .. code-block:: console
 
-   $ sudo install -d -o mariner -g mariner -m 0700 /var/lib/mariner
-   $ sudo mariner set-password
-   $ sudo systemctl enable --now mariner3d.service
+   $ sudo install -d -o meepearl -g meepearl -m 0700 /var/lib/meepearl
+   $ sudo meepearl set-password
+   $ sudo systemctl enable --now meepearl.service
 
 The boot files are read only when the board starts: restart it.
 

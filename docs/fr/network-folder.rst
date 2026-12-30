@@ -29,7 +29,7 @@ dans une session ``ssh`` sur le Raspberry Pi :
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi --only share
+   $ sudo meepearl-setup-pi --only share
 
 Le script installe Samba, le programme qui partage les dossiers, s'il n'est pas déjà là. Il
 demande ensuite le mot de passe du dossier partagé, deux fois, sans l'afficher. Samba le lit
@@ -48,7 +48,7 @@ dossier à votre façon, le script le dit et ne change rien.
 L'ouvrir
 --------
 
-Le nom d'utilisateur est ``mariner``, et le mot de passe celui que vous venez de choisir.
+Le nom d'utilisateur est ``meepearl``, et le mot de passe celui que vous venez de choisir.
 ``<name>`` est le nom d'hôte du Raspberry Pi.
 
 * Windows : dans la barre d'adresse de l'Explorateur de fichiers, tapez
@@ -102,7 +102,7 @@ Changer le mot de passe
 
 .. code-block:: console
 
-   $ sudo smbpasswd mariner
+   $ sudo smbpasswd meepearl
 
 La commande demande deux fois le nouveau mot de passe. Les ordinateurs et les téléphones qui
 gardaient l'ancien demanderont le nouveau.
@@ -112,7 +112,7 @@ L'arrêter
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi --only share --undo
+   $ sudo meepearl-setup-pi --only share --undo
 
 Le dossier n'est plus partagé, et son mot de passe est retiré. Les fichiers restent.
 
@@ -140,9 +140,9 @@ numérique.
 
 .. rubric:: Le mot de passe est refusé
 
-Le nom d'utilisateur est ``mariner``, pas le nom de votre compte, et le mot de passe n'est pas
+Le nom d'utilisateur est ``meepearl``, pas le nom de votre compte, et le mot de passe n'est pas
 celui de Meepearl. Windows met parfois le nom de l'ordinateur devant : tapez alors
-``.\mariner``. Si cela ne suffit pas, choisissez un autre mot de passe (`Changer le mot de
+``.\meepearl``. Si cela ne suffit pas, choisissez un autre mot de passe (`Changer le mot de
 passe`_).
 
 .. rubric:: Le fichier est là, mais n'est pas annoncé
@@ -152,7 +152,7 @@ imprime sont annoncés. Voyez ensuite ce que le journal de Meepearl dit du dossi
 
 .. code-block:: console
 
-   $ sudo journalctl -u mariner3d.service | grep "folder"
+   $ sudo journalctl -u meepearl.service | grep "folder"
 
 Chaque fichier annoncé a une ligne avec ``A file was put in the folder``. Une ligne avec ``The
 folder of the files is not looked at`` donne la raison pour laquelle Meepearl ne peut pas lire

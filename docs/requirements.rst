@@ -38,7 +38,7 @@ The board
 ---------
 
 Meepearl runs on a small computer board that you wire to the printer. The
-set-up script that comes with the package, ``mariner3d-setup-pi`` (see
+set-up script that comes with the package, ``meepearl-setup-pi`` (see
 :doc:`setup-script`), accepts two kinds of board:
 
 * a **Raspberry Pi**, running Raspberry Pi OS;

@@ -92,7 +92,7 @@ donne la raison ; voir :doc:`troubleshooting`.
 Le Raspberry Pi s'arrête ou redémarre alors tout de suite : les autres sessions
 ouvertes sur lui, une session ssh comprise, sont fermées sans avertissement.
 Pour retirer ce droit à Meepearl, créez le fichier
-``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` avec les lignes ci-dessous.
+``/etc/polkit-1/rules.d/10-meepearl-refused.rules`` avec les lignes ci-dessous.
 Il est lu avant la règle que livre le paquet, et les deux boutons
 sont de nouveau refusés, aussitôt :
 
@@ -105,7 +105,7 @@ sont de nouveau refusés, aussitôt :
            "org.freedesktop.login1.reboot",
            "org.freedesktop.login1.reboot-multiple-sessions"
        ];
-       if (subject.user == "mariner" && refused.indexOf(action.id) >= 0) {
+       if (subject.user == "meepearl" && refused.indexOf(action.id) >= 0) {
            return polkit.Result.NO;
        }
    });
@@ -115,7 +115,7 @@ Se connecter depuis Internet
 
 - **Le mot de passe ne se choisit pas depuis là.** Sur un Meepearl qui n'en a pas
   encore, un visiteur venu d'Internet est refusé (``local_network_only``) :
-  choisissez-le depuis le réseau local, ou avec ``sudo mariner set-password``.
+  choisissez-le depuis le réseau local, ou avec ``sudo meepearl set-password``.
 - **Une clé d'accès remplace le mot de passe et le code à usage unique.** Là où
   la page est ouverte à son nom public, **Utiliser une clé d'accès**
   vous connecte avec le verrou du téléphone ou de l'ordinateur,
@@ -200,8 +200,8 @@ Son nom et son certificat
    [https]
    # Copies that Meepearl's account can read: see "A certificate of your own"
    # in the page about HTTPS.
-   certificate = "/etc/mariner/printer.example.org.fullchain.pem"
-   key = "/etc/mariner/printer.example.org.privkey.pem"
+   certificate = "/etc/meepearl/printer.example.org.fullchain.pem"
+   key = "/etc/meepearl/printer.example.org.privkey.pem"
 
 Le commentaire de ce bloc dit : des copies que le compte de Meepearl peut lire ;
 voir « Votre propre certificat » dans la page sur HTTPS.
@@ -262,21 +262,21 @@ un avertissement la première fois (voir :doc:`https`).
   :ref:`Ce qu'il faut pour une clé d'accès`). Meepearl ne tient pas cet
   enregistrement à jour quand l'adresse de votre domicile change ;
 - Debian 13 (trixie), ou une version de Raspberry Pi OS qui en est issue ;
-- le mot de passe de Meepearl déjà choisi (``sudo mariner3d-setup-pi``, ou
+- le mot de passe de Meepearl déjà choisi (``sudo meepearl-setup-pi``, ou
   ``--only password``).
 
 **La commande**
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only certificate --domain printer.example.org
+   $ sudo meepearl-setup-pi --only certificate --domain printer.example.org
 
 Cette partie ne s'exécute que si vous la demandez. Elle a besoin d'un
 terminal : une session ssh ordinaire en est un ; quand la commande est passée
 à ``ssh`` lui-même, ajoutez ``-t``. Les options :
 
 - ``--add-backports`` : permet au script d'ajouter la source ``trixie-backports``
-  de Debian, dans ``/etc/apt/sources.list.d/mariner3d-backports.sources``, et
+  de Debian, dans ``/etc/apt/sources.list.d/meepearl-backports.sources``, et
   d'y installer lego, lego seul. Sans elle, et là où lego 4.25.2 ou plus récent
   n'est pas installé, le script s'arrête, le dit, et n'a rien changé ;
 - ``--email`` : une adresse e-mail donnée à Let's Encrypt avec le compte. Elle est
@@ -298,7 +298,7 @@ terminal : une session ssh ordinaire en est un ; quand la commande est passée
    et un mot de passe déjà gardés ne sont pas redemandés.
 #. Elle fait d'abord un essai avec le service de test de Let's Encrypt. Prouver
    le nom par le DNS peut prendre jusqu'à dix minutes.
-#. Elle obtient le certificat, et le met dans ``/etc/mariner/tls``.
+#. Elle obtient le certificat, et le met dans ``/etc/meepearl/tls``.
 #. Elle dit à Meepearl de l'utiliser, et redémarre Meepearl quand c'est nouveau.
 #. Elle active le renouvellement quotidien.
 
@@ -309,7 +309,7 @@ avec eux, pour le fournisseur DNS de cet essai. Quand l'essai échoue avec des
 valeurs avec lesquelles aucun essai n'a encore réussi, elles ne sont pas gardées
 et sont redemandées (pour un autre fournisseur, les fichiers sont laissés tels
 quels). Pour les taper de nouveau plus tard, supprimez les deux fichiers de
-``/etc/mariner3d-acme/credentials`` et lancez la commande : l'essai est refait
+``/etc/meepearl-acme/credentials`` et lancez la commande : l'essai est refait
 aussitôt. Un essai ou un certificat qui n'a pas été obtenu ne met rien en place :
 Meepearl garde le certificat qu'il avait, et les réglages du renouvellement sont
 remis comme ils étaient (ou ne sont pas laissés du tout, quand il n'y en avait
@@ -328,22 +328,22 @@ commande, pour un autre nom, ou pour vérifier que tout est en place.
 
    * - Fichier ou dossier
      - Ce qu'il contient, et qui peut le lire
-   * - ``/etc/mariner3d-acme/renew.conf``
+   * - ``/etc/meepearl-acme/renew.conf``
      - Le nom, le fournisseur DNS et l'adresse e-mail donnée, s'il y en a une. Root
        seulement.
-   * - ``/etc/mariner3d-acme/credentials/``
+   * - ``/etc/meepearl-acme/credentials/``
      - L'identifiant et le mot de passe du fournisseur DNS, un fichier pour
        chacun. Root seulement.
-   * - ``/etc/mariner3d-acme/credentials.verified``
+   * - ``/etc/meepearl-acme/credentials.verified``
      - Dit qu'un essai a réussi avec ce que contient le dossier, pour ce
        fournisseur DNS. Root seulement.
-   * - ``/var/lib/mariner3d-acme/``
+   * - ``/var/lib/meepearl-acme/``
      - Ce que lego garde (son compte, le certificat et sa clé), et
        ``last.log``. Root seulement.
-   * - ``/etc/mariner/tls/``
+   * - ``/etc/meepearl/tls/``
      - La copie que Meepearl lit : ``fullchain.pem`` et ``privkey.pem``. Root, et
        le compte de Meepearl.
-   * - ``/etc/mariner/config.d/50-certificate.toml``
+   * - ``/etc/meepearl/config.d/50-certificate.toml``
      - Dit à Meepearl d'utiliser cette paire, et règle ``public_name`` sur votre
        nom. Tout le monde peut le lire.
 
@@ -355,24 +355,24 @@ varie de six heures au plus), et le fait renouveler quand il lui reste moins de
 
 .. code-block:: shell-session
 
-   $ systemctl list-timers mariner3d-acme-renew.timer
+   $ systemctl list-timers meepearl-acme-renew.timer
 
 Pour renouveler à la main, et lire ce que le programme a dit :
 
 .. code-block:: shell-session
 
-   $ sudo systemctl start mariner3d-acme-renew.service
-   $ journalctl -u mariner3d-acme-renew
+   $ sudo systemctl start meepearl-acme-renew.service
+   $ journalctl -u meepearl-acme-renew
 
 Meepearl prend le certificat renouvelé sans être redémarré. Une copie de la
-dernière sortie de lego est gardée dans ``/var/lib/mariner3d-acme/last.log``. Si
+dernière sortie de lego est gardée dans ``/var/lib/meepearl-acme/last.log``. Si
 cela ne fonctionne pas, voir :doc:`troubleshooting`.
 
 Un autre fournisseur DNS
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 Nommez le fournisseur avec ``--dns-provider``, comme le fait lego, et mettez
-d'abord ses valeurs dans ``/etc/mariner3d-acme/credentials`` : un fichier pour
+d'abord ses valeurs dans ``/etc/meepearl-acme/credentials`` : un fichier pour
 chacune, nommé comme lego nomme la variable (``lego dnshelp -c NAME`` les
 énumère, avec leurs noms en majuscules), lisible par root seul. Les valeurs sont
 tapées, non écrites dans une commande : ainsi elles ne restent pas dans
@@ -380,8 +380,8 @@ l'historique des commandes.
 
 .. code-block:: shell-session
 
-   $ sudo install -d -m 0700 /etc/mariner3d-acme /etc/mariner3d-acme/credentials
-   $ sudo bash -c 'umask 077; IFS= read -r -s -p "Value: " v; echo; printf "%s" "$v" > /etc/mariner3d-acme/credentials/NAME'
+   $ sudo install -d -m 0700 /etc/meepearl-acme /etc/meepearl-acme/credentials
+   $ sudo bash -c 'umask 077; IFS= read -r -s -p "Value: " v; echo; printf "%s" "$v" > /etc/meepearl-acme/credentials/NAME'
 
 Remplacez ``NAME`` par le nom de la variable et tapez sa valeur (elle ne s'affiche
 pas). Recommencez pour chaque variable. Lancez ensuite la
@@ -394,14 +394,14 @@ Pour que Meepearl utilise de nouveau son propre certificat :
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only certificate --undo
+   $ sudo meepearl-setup-pi --only certificate --undo
 
 Cette commande n'accepte ni nom ni autre option. La page de Meepearl utilise de nouveau son
 propre certificat : les navigateurs avertissent de nouveau. Le certificat n'est
 plus renouvelé. Le nom public que la partie certificat avait réglé disparaît avec
 le fichier : se connecter avec une clé d'accès, ou depuis Internet par ce nom, ne
 fonctionne donc plus jusqu'à ce que la partie certificat soit relancée, ou que
-``public_name`` soit écrit dans ``/etc/mariner/config.toml``. Si votre box
+``public_name`` soit écrit dans ``/etc/meepearl/config.toml``. Si votre box
 redirige un port vers ce Raspberry Pi pour Meepearl et que Meepearl ne doit plus
 être joint, retirez la règle de redirection. L'identifiant et le mot de passe du
 fournisseur DNS, les réglages et les certificats sont gardés : relancer la partie
@@ -411,9 +411,9 @@ certificat les reprend.
 
 .. code-block:: shell-session
 
-   $ sudo systemctl disable --now mariner3d-acme-renew.timer
-   $ sudo rm /etc/mariner/config.d/50-certificate.toml
-   $ sudo systemctl try-restart mariner3d
+   $ sudo systemctl disable --now meepearl-acme-renew.timer
+   $ sudo rm /etc/meepearl/config.d/50-certificate.toml
+   $ sudo systemctl try-restart meepearl
 
 Le script ne redémarre Meepearl que si ce fichier était là, et seulement s'il
 tourne. À la main, le redémarrage n'est nécessaire que si le fichier était là ;
@@ -421,11 +421,11 @@ tourne. À la main, le redémarrage n'est nécessaire que si le fichier était l
 script.
 
 Ce fichier réglait aussi ``public_name`` : mettez-le dans
-``/etc/mariner/config.toml`` si vous voulez le garder. Le reste de ce qui a été
+``/etc/meepearl/config.toml`` si vous voulez le garder. Le reste de ce qui a été
 fabriqué peut être supprimé quand vous n'en avez plus besoin :
-``/etc/mariner/tls``, ``/etc/mariner3d-acme``, ``/var/lib/mariner3d-acme`` et, si
-le script l'a ajouté, ``/etc/apt/sources.list.d/mariner3d-backports.sources``.
-Purger le paquet (``sudo apt purge mariner3d``) les supprime aussi.
+``/etc/meepearl/tls``, ``/etc/meepearl-acme``, ``/var/lib/meepearl-acme`` et, si
+le script l'a ajouté, ``/etc/apt/sources.list.d/meepearl-backports.sources``.
+Purger le paquet (``sudo apt purge meepearl``) les supprime aussi.
 
 La box et le code à usage unique
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -468,7 +468,7 @@ La commande du pare-feu
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only firewall
+   $ sudo meepearl-setup-pi --only firewall
 
 Elle demande Debian 13 (trixie), ou une version de Raspberry Pi OS qui en est
 issue, et nftables (``sudo apt install nftables``). Cette partie ne s'exécute
@@ -492,8 +492,8 @@ refuse :
   « Meepearl's settings cannot be used as they are » (les réglages de Meepearl ne
   peuvent pas être utilisés tels quels), et le script s'arrête : le pare-feu
   l'écarterait. Écrivez chacune comme une adresse ou un réseau, tel que
-  ``192.168.1.0/24``, dans ``/etc/mariner/config.toml`` (ou dans le fichier de
-  ``/etc/mariner/config.d`` qui la contient).
+  ``192.168.1.0/24``, dans ``/etc/meepearl/config.toml`` (ou dans le fichier de
+  ``/etc/meepearl/config.d`` qui la contient).
 - **Des règles que nft refuse.** Il dit « nft refused Meepearl's firewall
   rules. » (nft a refusé les règles du pare-feu de Meepearl).
 - **Une connexion ouverte en ce moment que le pare-feu limiterait.** Il dit
@@ -503,7 +503,7 @@ refuse :
   l'adresse IPv6 d'Internet du Raspberry Pi : ouvrez une nouvelle session par
   l'adresse locale (par exemple ``ssh -4 pi@192.168.1.20``) et relancez la
   commande depuis là. Si c'est un autre réseau à vous (un VPN), ajoutez-le sous
-  ``[internet] local_networks`` dans ``/etc/mariner/config.toml``. Si ce n'est
+  ``[internet] local_networks`` dans ``/etc/meepearl/config.toml``. Si ce n'est
   pas le vôtre (un visiteur venu d'Internet), ne l'ajoutez pas : attendez que la
   connexion se soit fermée, ou fermez la redirection de ce port sur la box, puis
   relancez la commande. Une simple visite de la page de Meepearl depuis
@@ -546,7 +546,7 @@ bon. Dans cet ordre :
 
       The firewall is on for 5 minutes, as a trial.
       Open a NEW ssh session to this computer, and in it run:
-        sudo mariner3d-setup-pi --only firewall --confirm
+        sudo meepearl-setup-pi --only firewall --confirm
       Open it by this computer's local address (not its Internet one), and do not
       confirm from this session: it stays open whatever the firewall does.
       If the new session does not open, do nothing: after the 5 minutes the
@@ -588,7 +588,7 @@ Quand le pare-feu est gardé
 Il est chargé à chaque démarrage du Raspberry Pi, avant que le réseau soit en
 place, et refait chaque fois à partir des réglages de Meepearl. Après avoir changé
 ``[https] port``, ``local_networks`` ou ``not_local``, relancez ``sudo
-mariner3d-setup-pi --only firewall``. Le script dit « The firewall you had kept
+meepearl-setup-pi --only firewall``. Le script dit « The firewall you had kept
 is on trial again, with the settings as they are now. » : il faut le confirmer de
 nouveau ; sinon, il est retiré après les 5 minutes, et reste retiré.
 
@@ -597,7 +597,7 @@ Retirer le pare-feu
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only firewall --undo
+   $ sudo meepearl-setup-pi --only firewall --undo
 
 Cette commande retire le pare-feu, qu'il soit gardé ou à l'essai.
 
@@ -610,19 +610,19 @@ Ce que le pare-feu met en place
 
    * - Nom
      - Ce que c'est
-   * - ``/usr/lib/mariner3d/firewall-load``
+   * - ``/usr/lib/meepearl/firewall-load``
      - Le programme qui fabrique les règles à partir des réglages de Meepearl, les
        charge et les retire. Il vient avec le paquet.
-   * - ``mariner3d-firewall.service``
+   * - ``meepearl-firewall.service``
      - Le service qui charge la
        table à chaque démarrage. Il est activé quand le pare-feu est gardé.
-   * - ``mariner3d-firewall-undo.service``
+   * - ``meepearl-firewall-undo.service``
      - Ce que lance, au bout de 5 minutes, le minuteur d'un essai
-       (``mariner3d-firewall-undo.timer``, présent pendant un essai seulement) :
+       (``meepearl-firewall-undo.timer``, présent pendant un essai seulement) :
        il retire un pare-feu qui n'a pas été confirmé.
-   * - ``inet mariner3d``
+   * - ``inet meepearl``
      - La table elle-même, dans le noyau. Pour la voir :
-       ``sudo nft list table inet mariner3d``.
+       ``sudo nft list table inet meepearl``.
 
 Rien de tout cela n'est gardé dans un fichier à part : la table existe si le
 service est activé, et elle est refaite chaque fois à partir des réglages.
@@ -634,16 +634,16 @@ Ce que le pare-feu ne couvre pas
   Raspberry Pi.
 - Seule la table de Meepearl est à Meepearl : les autres tables sont laissées telles
   quelles, et un autre gestionnaire de pare-feu est refusé.
-- Arrêter le service à la main (``sudo systemctl stop mariner3d-firewall``, ou la
+- Arrêter le service à la main (``sudo systemctl stop meepearl-firewall``, ou la
   même chose pour ``nftables``) retire la table jusqu'au prochain démarrage du
   Raspberry Pi. Il en va de même de tout ce qui vide toutes les tables du
   pare-feu, comme démarrer ``nftables`` alors qu'il ne tournait pas, ou ``nft
-  flush ruleset``. ``mariner check-internet`` dit alors que le pare-feu est gardé
+  flush ruleset``. ``meepearl check-internet`` dit alors que le pare-feu est gardé
   mais pas chargé.
-- Après ``sudo apt remove mariner3d``, la table est retirée. Le pare-feu peut
+- Après ``sudo apt remove meepearl``, la table est retirée. Le pare-feu peut
   rester marqué comme gardé, et une installation ultérieure du paquet le
   chargerait alors de nouveau au démarrage suivant : lancez ``--undo`` avant de
-  désinstaller si vous ne le voulez pas. ``sudo apt purge mariner3d`` (qui
+  désinstaller si vous ne le voulez pas. ``sudo apt purge meepearl`` (qui
   supprime aussi Meepearl lui-même) l'oublie.
 
 Vérifier depuis le Raspberry Pi
@@ -651,9 +651,9 @@ Vérifier depuis le Raspberry Pi
 
 .. code-block:: shell-session
 
-   $ mariner check-internet
+   $ meepearl check-internet
 
-``sudo mariner3d-setup-pi --check`` fait la même chose. Cette vérification regarde seulement.
+``sudo meepearl-setup-pi --check`` fait la même chose. Cette vérification regarde seulement.
 Elle ne change rien. Chaque ligne commence par l'un de ces trois mots, que le
 programme écrit en anglais :
 
@@ -685,7 +685,7 @@ Ce que la vérification examine
    donne ``to do:`` : elle ne peut pas être jointe depuis Internet.
 #. Le pare-feu : si un essai attend d'être confirmé, s'il est gardé, s'il est
    chargé. Là où il l'est, la vérification ajoute : « After changing Meepearl's
-   settings: ``sudo mariner3d-setup-pi --only firewall`` » (après avoir changé
+   settings: ``sudo meepearl-setup-pi --only firewall`` » (après avoir changé
    les réglages de Meepearl). Si le nom mène à l'adresse IPv6 propre du Raspberry
    Pi et qu'aucun pare-feu n'est gardé, c'est à faire.
 #. Si un mot de passe erroné récent a été vu comme venant d'Internet : ``ok:`` si

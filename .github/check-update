@@ -24,7 +24,7 @@ from pathlib import Path
 if not Path("/.dockerenv").exists():
     sys.exit("only in a container")
 
-loader = importlib.machinery.SourceFileLoader("update", "/usr/lib/mariner3d/update")
+loader = importlib.machinery.SourceFileLoader("update", "/usr/lib/meepearl/update")
 update = importlib.util.module_from_spec(
     importlib.util.spec_from_loader(loader.name, loader)
 )
@@ -61,14 +61,14 @@ def publish(version):
     )
     control.write_text(text)
     # What a version ships changes: without an answer, dpkg would ask.
-    with (tree / "etc" / "mariner" / "config.toml").open("a") as shipped:
+    with (tree / "etc" / "meepearl" / "config.toml").open("a") as shipped:
         shipped.write(f"# as shipped with {version}\n")
-    name = f"mariner3d_{version}-1+{codename}_{architecture}.deb"
+    name = f"meepearl_{version}-1+{codename}_{architecture}.deb"
     sh("dpkg-deb", "-Zgzip", "-z1", "-b", tree, folder / name)
     shutil.rmtree(tree)
     here = Path(__file__).resolve().parent.parent / "dist" / "make-update-list"
     sh(here, version, folder)
-    listed = folder / "mariner3d-update.txt"
+    listed = folder / "meepearl-update.txt"
     sh(
         *("openssl", "pkeyutl", "-sign", "-rawin", "-inkey", key),
         *("-in", listed, "-out", f"{listed}.sig"),
@@ -127,11 +127,11 @@ def ends(phase, version, what="install"):
     assert (code, said) == (0, phase), (code, said)
     deb_version = f"{version}-1+{codename}"
     assert update.is_in_place(deb_version), update.installed()
-    sh("/opt/venvs/mariner3d/bin/python", "-c", "import mariner")
+    sh("/opt/venvs/meepearl/bin/python", "-c", "import mariner")
     print(f"ok: {phase} {version}", flush=True)
 
 
-conf = Path("/etc/mariner/config.toml")
+conf = Path("/etc/meepearl/config.toml")
 conf.write_text(conf.read_text() + "\n# changed by hand\n")
 publish("90.0.0")
 sh("dpkg", "--force-confold", "-i", next((published / "v90.0.0").glob("*.deb")))
@@ -169,7 +169,7 @@ try:
 except KeyboardInterrupt:
     pass
 update.put_in_place = real_put
-left = real_run(["dpkg", "-l", "mariner3d"])[1].splitlines()[-1]
+left = real_run(["dpkg", "-l", "meepearl"])[1].splitlines()[-1]
 print("cut:", left)
 assert not left.startswith("ii "), left
 ends("done", "90.0.2", "resume")

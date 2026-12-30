@@ -1488,7 +1488,7 @@ class MarinerServerTest(TestCase):
     def test_an_error_nobody_planned_for_tells_nothing_of_the_inside(self) -> None:
         with patch(
             "mariner.server.api.os.scandir",
-            side_effect=RuntimeError("secret /home/mariner/thing"),
+            side_effect=RuntimeError("secret /home/meepearl/thing"),
         ), self.assertLogs("mariner.server.app", level="ERROR") as logs:
             response = self.client.get("/api/list_files")
         expect(response.status_code).to_equal(500)
@@ -2499,9 +2499,9 @@ class MarinerServerTest(TestCase):
         expect(os.path.exists("/mnt/usb_share/.upload-0123abcd.part")).to_equal(True)
 
     def test_delete_file_that_is_not_file(self) -> None:
-        self.fs.create_dir("/mnt/usb_share/mariner")
+        self.fs.create_dir("/mnt/usb_share/meepearl")
         with patch("os.remove") as remove_mock:
-            response = self.client.post("/api/delete_file?filename=mariner")
+            response = self.client.post("/api/delete_file?filename=meepearl")
         remove_mock.assert_not_called()
         expect(response.status_code).to_equal(400)
 

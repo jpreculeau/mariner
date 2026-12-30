@@ -694,7 +694,7 @@ const signedOutListeners = new Set<() => void>();
 // The session's cookie is not enough to be let in, because the browser
 // sends it to the page of every program on the same computer; the key
 // is kept where only pages of this very address can read.
-const PAGE_KEY = "mariner-page-key";
+const PAGE_KEY = "meepearl-page-key";
 let pageKey: string | null | undefined;
 
 function getPageKey(): string | null {
@@ -782,7 +782,7 @@ async function fetchWithToken(
     const csrf = getCsrfToken();
     if (csrf) headers["X-CSRFToken"] = csrf;
     const key = getPageKey();
-    if (key) headers["X-Mariner-Key"] = key;
+    if (key) headers["X-Meepearl-Key"] = key;
     return fetch(url, { ...options, headers });
   };
   const res = await send();
@@ -935,7 +935,7 @@ function sendFile(
     const csrf = getCsrfToken();
     if (csrf) request.setRequestHeader("X-CSRFToken", csrf);
     const key = getPageKey();
-    if (key) request.setRequestHeader("X-Mariner-Key", key);
+    if (key) request.setRequestHeader("X-Meepearl-Key", key);
     request.upload.onprogress = (event) => {
       if (onProgress && event.lengthComputable && event.total > 0) {
         // Short of all of it, which only `onload` below can tell.
@@ -1187,7 +1187,7 @@ export interface Room {
  * it. A part that could not be read is null.
  */
 export interface Diagnostics {
-  mariner: { version: string | null } | null;
+  meepearl: { version: string | null } | null;
   computer: {
     model: string | null;
     system: string | null;
@@ -1344,7 +1344,7 @@ export const api = {
     const answer = await apiFetch<Partial<Diagnostics>>("/api/diagnostics");
     const room = answer?.room;
     return {
-      mariner: answer?.mariner ?? null,
+      meepearl: answer?.meepearl ?? null,
       computer: answer?.computer ?? null,
       printer: answer?.printer ?? null,
       room: { files: room?.files ?? null, spool: room?.spool ?? null },

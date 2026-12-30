@@ -4,11 +4,11 @@ installed from Meepearl's page.
 
   make-update-list <version> <folder of the .deb files>
 
-It writes `mariner3d-update.txt` in that folder. The list is then signed, by
+It writes `meepearl-update.txt` in that folder. The list is then signed, by
 whoever holds the private key, on a computer of theirs:
 
   openssl pkeyutl -sign -rawin -inkey <private key> \\
-    -in mariner3d-update.txt -out mariner3d-update.txt.sig
+    -in meepearl-update.txt -out meepearl-update.txt.sig
 
 (docs/contributing.rst says how with a key kept in a YubiKey.) Both files go
 with the .deb files of the release. The public half of the key is a `.pem`
@@ -21,13 +21,13 @@ import re
 import sys
 from pathlib import Path
 
-NAME = "mariner3d-update.txt"
+NAME = "meepearl-update.txt"
 
 
 def lines(version: str, folder: Path) -> str:
-    said = ["mariner3d-update 1", f"version {version}"]
+    said = ["meepearl-update 1", f"version {version}"]
     named = re.compile(
-        rf"mariner3d_{re.escape(version)}-1\+([a-z0-9]+)_([a-z0-9]+)\.deb"
+        rf"meepearl_{re.escape(version)}-1\+([a-z0-9]+)_([a-z0-9]+)\.deb"
     )
     for path in sorted(folder.glob("*.deb")):
         found = named.fullmatch(path.name)

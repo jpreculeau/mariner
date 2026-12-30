@@ -106,9 +106,9 @@ def _under_voltage() -> Optional[bool]:
     return None
 
 
-def _mariner() -> Dict[str, Any]:
+def _meepearl() -> Dict[str, Any]:
     try:
-        version: Optional[str] = importlib.metadata.version("mariner")
+        version: Optional[str] = importlib.metadata.version("meepearl")
     except importlib.metadata.PackageNotFoundError:
         version = None
     return {"version": _words(version)}
@@ -185,7 +185,7 @@ def report() -> Dict[str, Any]:
     """What the diagnostics page shows. The parts are read one by one: a
     part that cannot be read is None, the others are given."""
     return {
-        "mariner": _safely(_mariner),
+        "meepearl": _safely(_meepearl),
         "computer": _safely(_computer),
         "printer": _safely(_printer),
         "room": {

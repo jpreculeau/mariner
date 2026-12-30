@@ -230,7 +230,7 @@ describe("api client", () => {
       {
         possible: true,
         usable_here: true,
-        public_name: "mariner.example",
+        public_name: "meepearl.example",
         keys: [{ id: "a", name: "Phone", created: 5, last_used: null }],
       },
       { challenge: "AQID" },
@@ -325,7 +325,7 @@ describe("api client", () => {
           JSON.stringify({
             possible: true,
             usable_here: true,
-            public_name: "mariner.example",
+            public_name: "meepearl.example",
             keys: [{ id: "a", name: "Phone", created: 5, last_used: null }],
             only_from_internet: true,
           }),
@@ -348,7 +348,7 @@ describe("api client", () => {
   it("starts a sign-in with a key with an empty body, and gives what it answers", async () => {
     const asked = {
       challenge: "AQID",
-      rpId: "mariner.example",
+      rpId: "meepearl.example",
       timeout: 120000,
       userVerification: "required",
       allowCredentials: [],
@@ -419,7 +419,7 @@ describe("api client", () => {
       await api.signIn("correct horse battery");
       await api.printStatus();
       const headers = fetchMock.mock.calls[1][1].headers;
-      expect(headers["X-Mariner-Key"]).toBe("k");
+      expect(headers["X-Meepearl-Key"]).toBe("k");
       expect(headers["X-CSRFToken"]).toBe("t");
     });
 
@@ -439,7 +439,7 @@ describe("api client", () => {
         "/api/auth/passkeys/signin/finish",
       );
       const headers = fetchMock.mock.calls[1][1].headers;
-      expect(headers["X-Mariner-Key"]).toBe("k");
+      expect(headers["X-Meepearl-Key"]).toBe("k");
       expect(headers["X-CSRFToken"]).toBe("t");
     });
   });
@@ -450,7 +450,7 @@ describe("api client", () => {
         JSON.stringify({
           possible: true,
           usable_here: true,
-          public_name: "mariner.example",
+          public_name: "meepearl.example",
           keys: [
             { id: "a", name: "Phone", created: 5, last_used: null },
             { id: 7, name: "Number id", created: 5, last_used: null },

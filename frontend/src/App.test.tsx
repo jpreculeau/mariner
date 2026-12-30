@@ -221,7 +221,7 @@ describe("App", () => {
       ask_which_printer: false,
     };
     const nothingYet = {
-      mariner: null,
+      meepearl: null,
       computer: null,
       printer: null,
       room: { files: null, spool: null },

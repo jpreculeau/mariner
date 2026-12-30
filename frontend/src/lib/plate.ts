@@ -9,8 +9,8 @@ export const STIR_BESIDES_SECS = 90;
 
 const AT_FIRST: Record<PlateWork, number> = { stir: 5, drip: 10 };
 
-const minutesKey = (what: PlateWork) => `mariner.plate.${what}.minutes`;
-const hiddenKey = (what: PlateWork) => `mariner.plate.${what}.warned`;
+const minutesKey = (what: PlateWork) => `meepearl.plate.${what}.minutes`;
+const hiddenKey = (what: PlateWork) => `meepearl.plate.${what}.warned`;
 
 /** For how long it was last asked to. */
 export function lastMinutes(what: PlateWork): number {
@@ -22,7 +22,7 @@ export function keepMinutes(what: PlateWork, minutes: number): void {
   remember(minutesKey(what), String(minutes));
 }
 
-const HEAT = "mariner.plate.heat";
+const HEAT = "meepearl.plate.heat";
 
 /** Whether the heater is to be on while a print drips, unless said otherwise. */
 export const isHeatWanted = (): boolean => remembered(HEAT) !== "no";

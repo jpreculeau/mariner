@@ -68,7 +68,7 @@ export const fr: Record<TextKey, string> = {
   "signIn.submit": "Se connecter",
   "signIn.submitting": "Connexion…",
   "signIn.lost":
-    "Mot de passe perdu\u202f? Sur l'ordinateur qui fait tourner Meepearl, lancez «\u00a0sudo mariner reset-password\u00a0», ou déposez un fichier vide nommé «\u00a0reset-password\u00a0» sur la partition de démarrage de sa carte puis redémarrez-le. Un nouveau mot de passe se choisit alors ici.",
+    "Mot de passe perdu\u202f? Sur l'ordinateur qui fait tourner Meepearl, lancez «\u00a0sudo meepearl reset-password\u00a0», ou déposez un fichier vide nommé «\u00a0reset-password\u00a0» sur la partition de démarrage de sa carte puis redémarrez-le. Un nouveau mot de passe se choisit alors ici.",
   "signIn.code": "Code à usage unique",
   "signIn.code.hint": "Les six chiffres donnés par votre téléphone.",
   "signIn.code.missing": "Saisissez le code donné par votre téléphone.",
@@ -840,7 +840,7 @@ export const fr: Record<TextKey, string> = {
   "diagnostics.report.made": "Fait le",
   "diagnostics.notKnown": "Inconnu",
   "diagnostics.none": "Aucun depuis le démarrage de Meepearl.",
-  "diagnostics.mariner": "Meepearl",
+  "diagnostics.meepearl": "Meepearl",
   "diagnostics.version": "Version de Meepearl",
   "diagnostics.computer": "Ordinateur",
   "diagnostics.model": "Modèle",

@@ -19,10 +19,10 @@ une architecture. Le nom du fichier dit lesquelles :
 
 .. code-block:: text
 
-   mariner3d_<version>-1+<codename>_<arch>.deb
+   meepearl_<version>-1+<codename>_<arch>.deb
 
 Le cas que suit ce guide est un Raspberry Pi sous Raspberry Pi OS 64 bits, basé
-sur Debian 13 : son fichier est ``mariner3d_<version>-1+trixie_arm64.deb``. Pour
+sur Debian 13 : son fichier est ``meepearl_<version>-1+trixie_arm64.deb``. Pour
 savoir ce que fait tourner votre Raspberry Pi :
 
 .. code-block:: console
@@ -79,10 +79,10 @@ commence par ``build-deb/`` est poussée, ou à la main par le propriétaire du
 projet. Ouvrez l'exécution qu'on vous a dit d'essayer. Ses fichiers sont listés
 sous *Artifacts*, vers le bas de sa page :
 
-* ``mariner3d-trixie-arm64`` est celui d'un Raspberry Pi sous Raspberry Pi OS
-  64 bits. Le nom est ``mariner3d-<codename>-<arch>`` : une exécution démarrée à
+* ``meepearl-trixie-arm64`` est celui d'un Raspberry Pi sous Raspberry Pi OS
+  64 bits. Le nom est ``meepearl-<codename>-<arch>`` : une exécution démarrée à
   la main peut demander ``bookworm`` ou ``amd64``, et le nom le dit alors ;
-* ``mariner3d-trixie-amd64-tried`` n'est pas pour le Raspberry Pi : c'est la
+* ``meepearl-trixie-amd64-tried`` n'est pas pour le Raspberry Pi : c'est la
   copie que l'exécution installe dans un conteneur propre pour vérifier que le
   paquet s'installe.
 
@@ -102,7 +102,7 @@ compte sur le Raspberry Pi.
 
   .. code-block:: console
 
-     $ scp mariner3d_<version>-1+trixie_arm64.deb <account>@<name>.local:
+     $ scp meepearl_<version>-1+trixie_arm64.deb <account>@<name>.local:
 
   ``<account>`` est le nom du compte et ``<name>`` le nom d'hôte, ceux que vous
   avez donnés en préparant la carte microSD.
@@ -124,16 +124,16 @@ de ``Build .deb on demand`` n'a ni liste ni attestation.
 
 Cette étape est facultative : elle assure qu'un fichier est bien celui que ce
 projet a construit. La page des versions propose aussi
-``mariner3d-update.txt``, la liste des fichiers ``.deb`` avec leurs empreintes, et sa
-signature, ``mariner3d-update.txt.sig``. Téléchargez les deux à côté du paquet, avec
+``meepearl-update.txt``, la liste des fichiers ``.deb`` avec leurs empreintes, et sa
+signature, ``meepearl-update.txt.sig``. Téléchargez les deux à côté du paquet, avec
 une clé du projet (un fichier ``.pem`` de `dist/update-keys
 <https://github.com/jpreculeau/meepearl/tree/master/dist/update-keys>`_), puis :
 
 .. code-block:: console
 
-   $ openssl pkeyutl -verify -rawin -pubin -inkey <key>.pem -in mariner3d-update.txt -sigfile mariner3d-update.txt.sig
-   $ sha256sum mariner3d_<version>-1+trixie_arm64.deb
-   $ cat mariner3d-update.txt
+   $ openssl pkeyutl -verify -rawin -pubin -inkey <key>.pem -in meepearl-update.txt -sigfile meepearl-update.txt.sig
+   $ sha256sum meepearl_<version>-1+trixie_arm64.deb
+   $ cat meepearl-update.txt
 
 La première commande dit ``Signature Verified Successfully`` (signature vérifiée) avec
 l'une des clés du projet : une version n'est signée qu'avec une seule d'entre elles. Si
@@ -152,14 +152,14 @@ dans ses dépôts au lieu du fichier.
 
 .. code-block:: console
 
-   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+   $ sudo apt install ./meepearl_<version>-1+trixie_arm64.deb
 
 Vers la fin de ce qu'il affiche, une ligne de Meepearl donne l'étape suivante,
 le choix du mot de passe et le démarrage :
 
 .. code-block:: console
 
-   mariner3d: to choose Meepearl's password and start it: sudo mariner3d-setup-pi
+   meepearl: to choose Meepearl's password and start it: sudo meepearl-setup-pi
 
 L'installation a créé le compte sous lequel Meepearl tourne. Elle n'a pas démarré
 Meepearl, et ne l'a pas activé au démarrage du Raspberry Pi : Meepearl ne tourne
@@ -167,15 +167,15 @@ pas tant que son mot de passe n'est pas choisi. Pour le vérifier :
 
 .. code-block:: console
 
-   $ systemctl status mariner3d
+   $ systemctl status meepearl
 
 Sur la ligne ``Loaded:``, le texte dit ``disabled`` (le ``enabled`` qui vient
 après ``preset:`` ne compte pas), et sur la ligne ``Active:``, ``inactive
 (dead)``.
 
 Si l'installation affiche aussi, avant cette ligne,
-« mariner3d: the account "mariner" (uid <n>) is not the system account this
-package makes. » (le compte « mariner » n'est pas le compte système que crée ce
+« meepearl: the account "meepearl" (uid <n>) is not the system account this
+package makes. » (le compte « meepearl » n'est pas le compte système que crée ce
 paquet), c'est qu'un compte de ce nom existait déjà : celui que vous avez créé
 dans Raspberry Pi Imager. Le script ne mettra pas Meepearl en place sous ce
 compte, et ce compte ne peut pas être renommé depuis sa propre session, qui est
@@ -186,32 +186,19 @@ Installer un fichier plus récent
 --------------------------------
 
 Un fichier plus récent s'installe avec la même commande. Vos réglages dans
-``/etc/mariner`` restent. Si vous avez modifié ``/etc/mariner/config.toml`` et
+``/etc/meepearl`` restent. Si vous avez modifié ``/etc/meepearl/config.toml`` et
 que le nouveau paquet en apporte un autre, ``dpkg`` demande quoi en faire :
 appuyez sur Entrée pour garder le vôtre. Un Meepearl qui tournait est redémarré
 sur la nouvelle version ; un Meepearl que vous aviez arrêté reste arrêté.
 :doc:`upgrading-and-uninstalling` dit quoi sauvegarder d'abord, comment revenir
 en arrière et comment désinstaller Meepearl.
 
-Si vous aviez le paquet d'origine
----------------------------------
+Si le paquet de Mariner est installé
+------------------------------------
 
-Si vous aviez le paquet d'origine, installé depuis son propre dépôt, installez
-celui-ci par-dessus comme ci-dessus : vos réglages dans ``/etc/mariner``
-restent (si apt demande quoi faire de ``config.toml``, appuyez sur Entrée pour
-garder le vôtre), et le service continue de tourner. Le paquet d'origine n'avait
-pas de mot de passe : choisissez-en un aussitôt, avec ``sudo mariner
-set-password``. D'ici là, la première personne qui ouvre la page depuis votre
-réseau le choisit. Une fois ce paquet installé, supprimez le trousseau de clés de l'ancien dépôt, pour
-qu'un ``apt upgrade`` ultérieur ne ramène pas le paquet d'origine :
-
-.. code-block:: console
-
-   $ sudo apt purge alejandro-md-keyring
-
-apt montre ce qu'il va supprimer : le trousseau de clés seulement. S'il liste
-aussi ``mariner3d``, répondez ``n`` : le ``mariner3d`` installé est encore celui
-d'origine, installez donc d'abord ce paquet-ci.
+Installez celui-ci par-dessus, comme ci-dessus : il prend la place de
+``mariner3d`` et reprend vos réglages. :ref:`Venir de Mariner` dit quand le
+faire, quoi sauvegarder d'abord et quoi supprimer ensuite.
 
 Les autres systèmes
 -------------------
@@ -229,7 +216,7 @@ installez-le :
 
 .. code-block:: console
 
-   $ sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm
+   $ sudo dnf install ./meepearl-<version>-1.el9.<arch>.rpm
 
 Docker
 ~~~~~~
@@ -240,10 +227,10 @@ Registry :
 .. code-block:: console
 
    $ docker run -d \
-       --name mariner \
+       --name meepearl \
        --device /dev/ttyUSB0:/dev/serial0 \
        -v /mnt/usb_share:/mnt/usb_share \
-       -v mariner-state:/var/lib/mariner \
+       -v meepearl-state:/var/lib/meepearl \
        -p 0.0.0.0:5000:5000 \
        -p 0.0.0.0:5443:5443 \
        ghcr.io/jpreculeau/meepearl
@@ -257,7 +244,7 @@ Gardez le ``0.0.0.0:`` devant les ports : sans lui, un visiteur venu en IPv6 pe
 passer pour un ordinateur de la maison (voir
 :ref:`Quand Internet passe pour le réseau local`).
 
-Le volume ``mariner-state`` garde le mot de passe de Meepearl, la clé de ses
+Le volume ``meepearl-state`` garde le mot de passe de Meepearl, la clé de ses
 sessions et les réglages changés depuis sa page : sans lui, ils sont perdus à
 chaque fois que le conteneur est recréé, et la première personne qui ouvre la
 page choisit un nouveau mot de passe. Voir :doc:`password-and-settings`.
@@ -280,7 +267,7 @@ Pour récupérer l'image avant de la lancer :
    écrire. Les commandes que le paquet utilise pour le disque sont dans
    ``dist/scripts/gadget-start``, dans les sources : mettez les nombres
    qu'affiche ``docker run --rm --entrypoint id ghcr.io/jpreculeau/meepearl`` à
-   la place de ``$(id -u mariner)`` et de ``$(id -g mariner)``.
+   la place de ``$(id -u meepearl)`` et de ``$(id -g meepearl)``.
 
    La page demande à la première personne qui l'ouvre de choisir le mot de
    passe : ouvrez-la dès que le conteneur tourne. Voir :doc:`password-and-settings`.

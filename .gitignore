@@ -14,10 +14,11 @@ frontend/node_modules
 *.deb
 .direnv/
 
-dist/mariner-*
+dist/meepearl-*.tar.gz
+dist/meepearl-*.whl
 dist/debian/.debhelper/
-dist/debian/mariner3d.debhelper.log
-dist/debian/mariner3d/
+dist/debian/meepearl.debhelper.log
+dist/debian/meepearl/
 
 # Sphinx
 _build/

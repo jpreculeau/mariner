@@ -4,8 +4,8 @@ version before it back.
 
   update check    say which version there is ("available 2.1.0", "none"):
                   needs no right, and changes nothing
-  update install  what mariner3d-update.service runs, as root
-  update resume   what mariner3d-update-resume.service runs, as root, when
+  update install  what meepearl-update.service runs, as root
+  update resume   what meepearl-update-resume.service runs, as root, when
                   the power went off in the middle
 
 It takes nothing from who asks for it: neither a version nor an address. What
@@ -35,14 +35,14 @@ from pathlib import Path
 from typing import Callable, Dict, IO, Iterator, List, NamedTuple, Optional, Tuple
 
 RELEASES = "https://github.com/jpreculeau/meepearl/releases"
-LIST_NAME = "mariner3d-update.txt"
-KEYS = Path("/usr/lib/mariner3d/update-keys")
-STORE = Path("/var/lib/mariner3d-update")
+LIST_NAME = "meepearl-update.txt"
+KEYS = Path("/usr/lib/meepearl/update-keys")
+STORE = Path("/var/lib/meepearl-update")
 # Where Meepearl answers. It is written by its account: read as such.
-ANSWER = Path("/var/lib/mariner/update-answer")
+ANSWER = Path("/var/lib/meepearl/update-answer")
 
-PACKAGE = "mariner3d"
-SERVICE = "mariner3d.service"
+PACKAGE = "meepearl"
+SERVICE = "meepearl.service"
 
 MOST_LIST_BYTES = 8 * 1024
 # 64 with an Ed25519 key, at most 72 with an ECDSA P-256 one, as hardware keys make.
@@ -116,7 +116,7 @@ def run(command: List[str], secs: float = 60) -> Tuple[int, str]:
 def parse_list(text: str) -> List[Package]:
     """The packages that a list whose signature was checked names."""
     lines = text.split("\n")
-    if lines[0] != "mariner3d-update 1" or lines[-1] != "":
+    if lines[0] != "meepearl-update 1" or lines[-1] != "":
         raise Refused("untrusted")
     key, _, version = lines[1].partition(" ")
     if key != "version" or not _VERSION.fullmatch(version):
@@ -426,7 +426,7 @@ def _is_had(lock: IO[str]) -> bool:
 
 def newer() -> Tuple[Path, Package]:
     """Fetch the newest list in a folder of its own."""
-    folder = Path(tempfile.mkdtemp(prefix="mariner3d-list-"))
+    folder = Path(tempfile.mkdtemp(prefix="meepearl-list-"))
     try:
         package = for_here(fetch_list(f"{RELEASES}/latest/download", folder))
         if not is_newer(package.deb_version, installed()):

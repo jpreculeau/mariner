@@ -809,8 +809,8 @@ class PageTest(PageChecks, TestCase):
             config.DROP_INS,
             config.HERE_SETTINGS,
             config.HOME_SETTINGS,
-            "sudo systemctl restart mariner3d",
-            "sudo nano /etc/mariner/config.toml",
+            "sudo systemctl restart meepearl",
+            "sudo nano /etc/meepearl/config.toml",
         ):
             expect((path, path in flat)).to_equal((path, True))
         for word in ("order of their names", "belong to root", "valid TOML"):

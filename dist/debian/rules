@@ -12,14 +12,14 @@ DEB_UPSTREAM_VERSION=$(shell dpkg-parsechangelog -l$(DEB_DEBIAN_DIR)/changelog \
 
 # Meepearl itself is neither enabled nor started by a new installation:
 # nothing listens until its owner has chosen the password.
-# mariner3d-setup-pi asks for the password, then starts it. After an upgrade,
+# meepearl-setup-pi asks for the password, then starts it. After an upgrade,
 # postinst starts again a Meepearl that was running (see there).
 # The USB gadget is the drive the printer reads from. --no-start keeps
 # dpkg from starting it before the user has set it up, and
 # --no-stop-on-upgrade keeps an upgrade from stopping it, which would pull
 # the drive out from under the printer, mid-print included, until reboot.
 # The renewal of the certificate is a service the timer starts, and the
-# timer. The package neither enables nor starts them: mariner3d-setup-pi
+# timer. The package neither enables nor starts them: meepearl-setup-pi
 # does, once there is a certificate to renew. An upgrade does not stop the
 # timer either, so that one that was switched on keeps running.
 # The firewall is a service and the unit that takes its table away when a
@@ -33,20 +33,21 @@ DEB_UPSTREAM_VERSION=$(shell dpkg-parsechangelog -l$(DEB_DEBIAN_DIR)/changelog \
 # is what it is doing.
 override_dh_installsystemd:
 	dh_installsystemd --no-enable --no-start --no-stop-on-upgrade
-	dh_installsystemd --name mariner-usb-gadget --no-start --no-stop-on-upgrade
-	dh_installsystemd --name mariner3d-acme-renew --no-enable --no-start --no-stop-on-upgrade
-	dh_installsystemd --name mariner3d-firewall --no-enable --no-start --no-stop-on-upgrade
-	dh_installsystemd --name mariner3d-firewall-undo --no-enable --no-start --no-stop-on-upgrade
-	dh_installsystemd --name mariner3d-update --no-enable --no-start --no-stop-on-upgrade
-	dh_installsystemd --name mariner3d-update-resume --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name meepearl-usb-gadget --no-start --no-stop-on-upgrade
+	dh_installsystemd --name meepearl-acme-renew --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name meepearl-firewall --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name meepearl-firewall-undo --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name meepearl-update --no-enable --no-start --no-stop-on-upgrade
+	dh_installsystemd --name meepearl-update-resume --no-enable --no-start --no-stop-on-upgrade
 
 override_dh_fixperms:
 	dh_fixperms
-	chmod 0755 debian/mariner3d/usr/lib/mariner3d/gadget-start
-	chmod 0755 debian/mariner3d/usr/lib/mariner3d/gadget-stop
-	chmod 0755 debian/mariner3d/usr/lib/mariner3d/acme-certificate
-	chmod 0755 debian/mariner3d/usr/lib/mariner3d/firewall-load
-	chmod 0755 debian/mariner3d/usr/lib/mariner3d/update
+	chmod 0755 debian/meepearl/usr/lib/meepearl/gadget-start
+	chmod 0755 debian/meepearl/usr/lib/meepearl/gadget-stop
+	chmod 0755 debian/meepearl/usr/lib/meepearl/acme-certificate
+	chmod 0755 debian/meepearl/usr/lib/meepearl/firewall-load
+	chmod 0755 debian/meepearl/usr/lib/meepearl/update
+	chmod 0755 debian/meepearl/usr/lib/meepearl/take-over
 
 # The virtualenv only works with the Python it was made with, so the
 # package asks for that minor version (see python-depends). Python module
@@ -60,14 +61,14 @@ override_dh_gencontrol:
 PYTHON_VERSION=$(subst ~,.,$(DEB_UPSTREAM_VERSION))
 
 override_dh_virtualenv:
-	tar xvzf "mariner-$(PYTHON_VERSION).tar.gz"
+	tar xvzf "meepearl-$(PYTHON_VERSION).tar.gz"
 	# dh_virtualenv resolves dependencies with pip and never reads
 	# poetry.lock, so without this the shipped venv can differ from what CI
 	# tested. requirements.txt is exported from the lock during the build;
 	# when it is absent (local builds) pip falls back to the sdist metadata.
 	if [ -f requirements.txt ]; then \
-		cp requirements.txt "mariner-$(PYTHON_VERSION)/requirements.txt"; \
+		cp requirements.txt "meepearl-$(PYTHON_VERSION)/requirements.txt"; \
 	fi
 	dh_virtualenv \
 		--python python3 \
-		--sourcedirectory="mariner-$(PYTHON_VERSION)"
+		--sourcedirectory="meepearl-$(PYTHON_VERSION)"

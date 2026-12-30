@@ -231,7 +231,7 @@ class StartupTest(TestCase):
                 answer = password_refusal(
                     "POST",
                     "/api/upload_file",
-                    {"Cookie": "a=b", "X-Mariner-Key": "the key"},
+                    {"Cookie": "a=b", "X-Meepearl-Key": "the key"},
                     "203.0.113.5",
                 )
         self.assertEqual(answer, {"code": "x"})

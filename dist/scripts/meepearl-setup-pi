@@ -1,5 +1,5 @@
 #!/bin/bash
-# mariner3d-setup-pi — one-shot SBC configuration for mariner3d.
+# meepearl-setup-pi — one-shot SBC configuration for meepearl.
 #
 # Two parts, run in this order:
 #   usb       configures the USB gadget (mass storage) and UART serial so the
@@ -17,7 +17,7 @@
 #             with Samba, under a password of its own (--only share).
 # Meepearl starts once its password is chosen. Idempotent: safe to re-run
 # (a password already chosen is not asked again). All edited files are backed
-# up to *.mariner.bak on first run.
+# up to *.meepearl.bak on first run.
 #
 # Supported platforms: Raspberry Pi OS, Armbian.
 # See https://github.com/jpreculeau/meepearl for details.
@@ -26,14 +26,14 @@ set -euo pipefail
 
 # Empty on a real system. The tests give it a folder of their own, put in
 # front of every path of the system that is read or written here.
-ROOT="${MARINER3D_ROOT:-}"
+ROOT="${MEEPEARL_ROOT:-}"
 if [ -n "$ROOT" ]; then
   # For the tests only: under sudo the variable would be whoever typed it.
   if [ -n "${SUDO_USER:-}" ]; then
-    echo "MARINER3D_ROOT is for tests only" >&2
+    echo "MEEPEARL_ROOT is for tests only" >&2
     exit 1
   fi
-  echo "[mariner-setup] working under $ROOT" >&2
+  echo "[meepearl-setup] working under $ROOT" >&2
 fi
 
 SIZE_MB=2048
@@ -47,8 +47,8 @@ ADDRESS=
 # The scheme and the port of the page, as Meepearl says them: empty if unknown.
 PAGE_SCHEME=
 PAGE_PORT=
-# The Python of the package's virtualenv (dh-virtualenv: /opt/venvs/mariner3d).
-PYTHON="$ROOT/opt/venvs/mariner3d/bin/python"
+# The Python of the package's virtualenv (dh-virtualenv: /opt/venvs/meepearl).
+PYTHON="$ROOT/opt/venvs/meepearl/bin/python"
 # What the firewall part is given and cannot use: the options of the USB part.
 USB_FLAGS=
 # The rules of the firewall, as the package makes them.
@@ -76,10 +76,10 @@ KEYRING_NAME=
 # Written in the files that the system and Meepearl read: the real places.
 KEYRING_FOLDER=/usr/share/keyrings
 APT_SOURCE_URI=http://deb.debian.org/debian
-TLS_FOLDER=/etc/mariner/tls
+TLS_FOLDER=/etc/meepearl/tls
 # The part that shares the files: its settings, as Samba is told to read them,
 # the folder that is shared, and the addresses to open it by.
-SHARE_FILE=/etc/samba/mariner3d.conf
+SHARE_FILE=/etc/samba/meepearl.conf
 SHARE_FOLDER=
 SHARE_ACCOUNT_MADE=0
 # 1 when Samba is here because of this script alone: what holds for the whole
@@ -92,19 +92,19 @@ SHARE_LOCAL="127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 
 
 usage() {
   cat <<'USAGE'
-mariner3d-setup-pi: sets up a Raspberry Pi or an Armbian board for Meepearl.
+meepearl-setup-pi: sets up a Raspberry Pi or an Armbian board for Meepearl.
 
 Usage:
-  sudo mariner3d-setup-pi [--size MB] [--dry-run] [--force] [--only PART]
-  sudo mariner3d-setup-pi --only certificate --domain NAME [--email ADDRESS]
-                          [--dns-provider NAME] [--add-backports] [--dry-run]
-  sudo mariner3d-setup-pi --only firewall [--dry-run]
-  sudo mariner3d-setup-pi --only firewall --confirm [--dry-run]
-  sudo mariner3d-setup-pi --only firewall --undo [--dry-run]
-  sudo mariner3d-setup-pi --only certificate --undo [--dry-run]
-  sudo mariner3d-setup-pi --only share [--dry-run]
-  sudo mariner3d-setup-pi --only share --undo [--dry-run]
-  sudo mariner3d-setup-pi --check
+  sudo meepearl-setup-pi [--size MB] [--dry-run] [--force] [--only PART]
+  sudo meepearl-setup-pi --only certificate --domain NAME [--email ADDRESS]
+                         [--dns-provider NAME] [--add-backports] [--dry-run]
+  sudo meepearl-setup-pi --only firewall [--dry-run]
+  sudo meepearl-setup-pi --only firewall --confirm [--dry-run]
+  sudo meepearl-setup-pi --only firewall --undo [--dry-run]
+  sudo meepearl-setup-pi --only certificate --undo [--dry-run]
+  sudo meepearl-setup-pi --only share [--dry-run]
+  sudo meepearl-setup-pi --only share --undo [--dry-run]
+  sudo meepearl-setup-pi --check
 
 Without --only, it does the USB drive and serial port, then asks for
 Meepearl's password (at least 14 characters, typed twice, not shown) and
@@ -123,7 +123,7 @@ Options:
   --undo       With --only firewall, certificate or share: take it back
                (see below)
   --check      Look, without changing anything, at what is left to do to be
-               reached from the Internet (mariner check-internet); given alone
+               reached from the Internet (meepearl check-internet); given alone
   -h, --help   Show this help
 
 The certificate part (--only certificate; Debian 13 or Raspberry Pi OS based
@@ -133,7 +133,7 @@ the name given, puts it in Meepearl's page and renews it by itself:
   --dns-provider NAME  Where the name is kept (default: bookmyname). Its
                        login and password are asked at the terminal and kept
                        for the renewals. Another provider: put its values in
-                       /etc/mariner3d-acme/credentials first, one file per
+                       /etc/meepearl-acme/credentials first, one file per
                        variable (see the documentation)
   --email ADDRESS      An address given to Let's Encrypt with the account
                        (optional; lego shows it in what it prints)
@@ -144,7 +144,7 @@ Run it again for another name, or to check that everything is in place.
 To go back to Meepearl's own certificate: --only certificate --undo. Meepearl
 stops using the certificate and it is no longer renewed; the login and
 password of the DNS provider, the settings and the certificates are kept
-(sudo apt purge mariner3d removes them). It takes no name or other option.
+(sudo apt purge meepearl removes them). It takes no name or other option.
 
 The firewall part (--only firewall; Debian 13 or Raspberry Pi OS based on it)
 limits the computers whose address is not local to Meepearl's page. It checks
@@ -159,7 +159,7 @@ The share part (--only share; after the usb part) makes the folder of the
 printer's files a shared folder of the local network: a computer or a phone
 opens it like any other, to drop sliced files in it. It installs Samba if it
 is not there, and asks at the terminal for the password of this folder; the
-user name is mariner. Addresses that are not local are refused.
+user name is meepearl. Addresses that are not local are refused.
 --undo stops sharing. The files stay. A Samba that this script installed is
 stopped, not removed, unless it has been given another use since.
 
@@ -169,7 +169,7 @@ Raspberry Pi, the usb part (each step is safe to run again):
   - Removes console=serial0,115200 from cmdline.txt
   - Disables serial-getty@ttyS0
   - Creates /piusb.bin (FAT32) and /mnt/usb_share
-  - Enables mariner-usb-gadget.service (handles losetup + mount + modprobe
+  - Enables meepearl-usb-gadget.service (handles losetup + mount + modprobe
     at boot)
 
 Armbian, the usb part:
@@ -177,7 +177,7 @@ Armbian, the usb part:
   - Changes console=serial to console=display in armbianEnv.txt
   - Disables serial-getty@ttyS0 (see note below for non-ttyS0 boards)
   - Creates /piusb.bin (FAT32), /mnt/usb_share, and an /etc/fstab entry
-  - Enables mariner-usb-gadget.service (fstab handles the mount; the unit
+  - Enables meepearl-usb-gadget.service (fstab handles the mount; the unit
     handles modprobe)
 
 Note: USB gadget support requires OTG-capable hardware. Not all Armbian
@@ -269,7 +269,7 @@ parse_args() {
   fi
 }
 
-log() { printf '[mariner-setup] %s\n' "$*"; }
+log() { printf '[meepearl-setup] %s\n' "$*"; }
 
 # Runs the command given as separate arguments (no shell string to parse).
 run() {
@@ -341,7 +341,9 @@ detect_platform() {
 # ---------------------------------------------------------------------------
 
 backup_once() {
-  local f="$1" bak="${1}.mariner.bak"
+  local f="$1" bak="${1}.meepearl.bak"
+  # A copy made when this script came with mariner3d is the one of before.
+  [ ! -e "$1.mariner.bak" ] || return 0
   if [ ! -e "$bak" ] && [ -e "$f" ]; then
     run cp -a "$f" "$bak"
     if [ "$DRY_RUN" -eq 1 ]; then
@@ -427,10 +429,10 @@ ensure_mount_point() {
 
 configure_fstab() {
   local gid line
-  if getent group mariner >/dev/null; then
-    gid=$(getent group mariner | cut -d: -f3)
+  if getent group meepearl >/dev/null; then
+    gid=$(getent group meepearl | cut -d: -f3)
   else
-    log "mariner group not found: install mariner3d first, then re-run"
+    log "meepearl group not found: install meepearl first, then re-run"
     return
   fi
   line="/piusb.bin /mnt/usb_share vfat users,gid=$gid,umask=002,utf8 0 2"
@@ -462,15 +464,15 @@ disable_serial_getty() {
 }
 
 enable_usb_gadget_unit() {
-  if ! systemctl list-unit-files mariner-usb-gadget.service >/dev/null 2>&1; then
-    log "mariner-usb-gadget.service not installed: reinstall mariner3d to get it"
+  if ! systemctl list-unit-files meepearl-usb-gadget.service >/dev/null 2>&1; then
+    log "meepearl-usb-gadget.service not installed: reinstall meepearl to get it"
     return
   fi
-  run systemctl enable mariner-usb-gadget.service
+  run systemctl enable meepearl-usb-gadget.service
   if [ "$DRY_RUN" -eq 0 ] && [ -e "$ROOT/piusb.bin" ]; then
-    systemctl start mariner-usb-gadget.service 2>/dev/null || \
-      log "couldn't start mariner-usb-gadget.service now: a reboot will apply it" \
-          "(see: journalctl -u mariner-usb-gadget.service)"
+    systemctl start meepearl-usb-gadget.service 2>/dev/null || \
+      log "couldn't start meepearl-usb-gadget.service now: a reboot will apply it" \
+          "(see: journalctl -u meepearl-usb-gadget.service)"
   fi
 }
 
@@ -540,12 +542,12 @@ configure_rpi() {
     if [ "$DRY_RUN" -eq 1 ]; then
       printf '[dry-run] would write to %s:\n%s\n' "$cmdline" "$content"
     else
-      printf '%s\n' "$content" >"$cmdline.mariner.tmp"
+      printf '%s\n' "$content" >"$cmdline.meepearl.tmp"
     fi
     # The new content is on the card before the name changes: else a power
     # cut right after the move could leave the new name on an empty file.
-    run sync -- "$cmdline.mariner.tmp"
-    run mv -f "$cmdline.mariner.tmp" "$cmdline"
+    run sync -- "$cmdline.meepearl.tmp"
+    run mv -f "$cmdline.meepearl.tmp" "$cmdline"
     run sync
   fi
 
@@ -598,7 +600,7 @@ configure_armbian() {
   armbian_env_set_key "overlays"  "dwc2"             1
   armbian_env_set_key "extraargs" "modules-load=dwc2" 1
 
-  # Switch kernel serial console away from the UART mariner needs.
+  # Switch kernel serial console away from the UART meepearl needs.
   # Only touch it when explicitly set to serial — if absent, Armbian defaults
   # to display and the UART is already free.
   if grep -qE '^console=serial' "$env"; then
@@ -651,19 +653,19 @@ phase_usb() {
 password_is_set() {
   # Anything of that name, a link that leads nowhere too: it is what the
   # server sees.
-  { [ -e "$ROOT/var/lib/mariner/password" ] || [ -L "$ROOT/var/lib/mariner/password" ]; }
+  { [ -e "$ROOT/var/lib/meepearl/password" ] || [ -L "$ROOT/var/lib/meepearl/password" ]; }
 }
 
 # The package and the account it makes: said before anything is changed.
 check_account() {
   local uid
-  uid=$(getent passwd mariner 2>/dev/null | cut -d: -f3) || uid=
-  if ! command -v mariner >/dev/null 2>&1 || [[ ! $uid =~ ^[0-9]+$ ]]; then
-    echo "Install the mariner3d package first." >&2
+  uid=$(getent passwd meepearl 2>/dev/null | cut -d: -f3) || uid=
+  if ! command -v meepearl >/dev/null 2>&1 || [[ ! $uid =~ ^[0-9]+$ ]]; then
+    echo "Install the meepearl package first." >&2
     exit 1
   fi
   if [ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ]; then
-    echo "An account named mariner exists, and it is not the one the package makes." >&2
+    echo "An account named meepearl exists, and it is not the one the package makes." >&2
     echo "This account cannot be renamed from its own session. The simplest is to" >&2
     echo "install the system again with another account name (on a Raspberry Pi:" >&2
     echo "prepare the card again), then go through the installation again." >&2
@@ -704,8 +706,8 @@ check_before_changing() {
 # Only when nothing is there, not even a link: a folder that exists keeps
 # its owner and its mode, and what is in the way is for Meepearl to say.
 make_state_folder() {
-  if [ ! -e "$ROOT/var/lib/mariner" ] && [ ! -L "$ROOT/var/lib/mariner" ]; then
-    run install -d -o mariner -g mariner -m 0700 "$ROOT/var/lib/mariner"
+  if [ ! -e "$ROOT/var/lib/meepearl" ] && [ ! -L "$ROOT/var/lib/meepearl" ]; then
+    run install -d -o meepearl -g meepearl -m 0700 "$ROOT/var/lib/meepearl"
   fi
 }
 
@@ -713,24 +715,24 @@ make_state_folder() {
 # through this script.
 choose_password() {
   if password_is_set; then
-    log "A password is already chosen. To change it: sudo mariner set-password"
+    log "A password is already chosen. To change it: sudo meepearl set-password"
     return
   fi
   log "Choose Meepearl's password: at least 14 characters, typed twice, not shown."
-  if ! run mariner set-password; then
+  if ! run meepearl set-password; then
     echo "No password was chosen: Meepearl was not started." \
-         "Run: sudo mariner3d-setup-pi --only password" >&2
+         "Run: sudo meepearl-setup-pi --only password" >&2
     exit 1
   fi
 }
 
-start_mariner() {
-  if [ "$DRY_RUN" -eq 0 ] && ! systemctl list-unit-files mariner3d.service >/dev/null 2>&1; then
-    echo "mariner3d.service is not installed: reinstall mariner3d, then run" \
-         "sudo mariner3d-setup-pi --only password" >&2
+start_meepearl() {
+  if [ "$DRY_RUN" -eq 0 ] && ! systemctl list-unit-files meepearl.service >/dev/null 2>&1; then
+    echo "meepearl.service is not installed: reinstall meepearl, then run" \
+         "sudo meepearl-setup-pi --only password" >&2
     exit 1
   fi
-  run systemctl enable --now mariner3d.service
+  run systemctl enable --now meepearl.service
 }
 
 # Sets PAGE_SCHEME and PAGE_PORT from "https 5443" or "http 5000", and leaves
@@ -749,7 +751,7 @@ read_the_page() {
 phase_password() {
   make_state_folder
   choose_password
-  start_mariner
+  start_meepearl
   # Said at the end, and only when Meepearl was started.
   if [ "$DRY_RUN" -eq 0 ]; then
     local name
@@ -848,7 +850,7 @@ check_root_only() {
 }
 
 check_credentials() {
-  local folder="$ROOT/etc/mariner3d-acme/credentials" name file missing=0 count=0
+  local folder="$ROOT/etc/meepearl-acme/credentials" name file missing=0 count=0
   for file in "$folder"/*; do
     [ -f "$file" ] || continue
     count=$((count + 1))
@@ -863,7 +865,7 @@ check_credentials() {
              "the command is given to ssh, add -t)."
     fi
   elif [ "$count" -eq 0 ]; then
-    echo "Put the provider's values in /etc/mariner3d-acme/credentials first, one file per variable (see the documentation). Nothing was changed." >&2
+    echo "Put the provider's values in /etc/meepearl-acme/credentials first, one file per variable (see the documentation). Nothing was changed." >&2
     exit 1
   fi
   if [ -d "$folder" ]; then
@@ -887,7 +889,7 @@ is_trixie() {
 check_certificate_part() {
   check_account
   if ! password_is_set; then
-    echo "Choose Meepearl's password first: sudo mariner3d-setup-pi --only password. Nothing was changed." >&2
+    echo "Choose Meepearl's password first: sudo meepearl-setup-pi --only password. Nothing was changed." >&2
     exit 1
   fi
   if [ -z "$DOMAIN" ] || ! is_a_name "$DOMAIN"; then
@@ -896,9 +898,9 @@ check_certificate_part() {
   if ! is_trixie; then
     refuse "The certificate part needs Debian 13 (trixie) or Raspberry Pi OS based on it."
   fi
-  if [ ! -x "$ROOT/usr/lib/mariner3d/acme-certificate" ] \
-      || [ ! -d "$ROOT/etc/mariner/config.d" ]; then
-    refuse "The package is not complete: reinstall mariner3d."
+  if [ ! -x "$ROOT/usr/lib/meepearl/acme-certificate" ] \
+      || [ ! -d "$ROOT/etc/meepearl/config.d" ]; then
+    refuse "The package is not complete: reinstall meepearl."
   fi
   if ! lego_is_ready; then
     if [ "$ADD_BACKPORTS" -eq 0 ]; then
@@ -918,19 +920,19 @@ source_names_backports() {
 }
 
 add_backports_source() {
-  local file="$ROOT/etc/apt/sources.list.d/mariner3d-backports.sources"
+  local file="$ROOT/etc/apt/sources.list.d/meepearl-backports.sources"
   if source_names_backports; then
     log "a source for trixie-backports is already there"
     return
   fi
   find_keyring
   if [ "$DRY_RUN" -eq 1 ]; then
-    echo "[dry-run] would add the source trixie-backports in /etc/apt/sources.list.d/mariner3d-backports.sources"
+    echo "[dry-run] would add the source trixie-backports in /etc/apt/sources.list.d/meepearl-backports.sources"
   else
     printf 'Types: deb\nURIs: %s\nSuites: trixie-backports\nComponents: main\nSigned-By: %s\n' \
-      "$APT_SOURCE_URI" "$KEYRING_FOLDER/$KEYRING_NAME" >"$file.mariner.tmp"
-    chmod 0644 "$file.mariner.tmp"
-    mv -f "$file.mariner.tmp" "$file"
+      "$APT_SOURCE_URI" "$KEYRING_FOLDER/$KEYRING_NAME" >"$file.meepearl.tmp"
+    chmod 0644 "$file.meepearl.tmp"
+    mv -f "$file.meepearl.tmp" "$file"
     SOURCE_ADDED=1
     log "added the source trixie-backports"
   fi
@@ -946,7 +948,7 @@ backports_candidate() {
 }
 
 get_lego() {
-  local file="$ROOT/etc/apt/sources.list.d/mariner3d-backports.sources"
+  local file="$ROOT/etc/apt/sources.list.d/meepearl-backports.sources"
   add_backports_source
   run apt-get update
   if [ "$DRY_RUN" -eq 1 ]; then
@@ -969,11 +971,11 @@ get_lego() {
 
 make_certificate_folders() {
   local folder
-  for folder in "$ROOT/etc/mariner3d-acme" "$ROOT/etc/mariner3d-acme/credentials"; do
+  for folder in "$ROOT/etc/meepearl-acme" "$ROOT/etc/meepearl-acme/credentials"; do
     if [ ! -d "$folder" ]; then run install -d -m 0700 "$folder"; fi
   done
-  if [ ! -d "$ROOT/etc/mariner/tls" ]; then
-    run install -d -o root -g mariner -m 0750 "$ROOT/etc/mariner/tls"
+  if [ ! -d "$ROOT/etc/meepearl/tls" ]; then
+    run install -d -o root -g meepearl -m 0750 "$ROOT/etc/meepearl/tls"
   fi
 }
 
@@ -981,12 +983,12 @@ make_certificate_folders() {
 # holds it, and it is in no argument of any command.
 keep_typed_value() {
   local name="$1" what="$2" visible="$3" prompt="$4"
-  local file="$ROOT/etc/mariner3d-acme/credentials/$name" tmp
-  tmp="$file.mariner.tmp"
+  local file="$ROOT/etc/meepearl-acme/credentials/$name" tmp
+  tmp="$file.meepearl.tmp"
   local flags=(--emoji=no --timeout=0)
   [ ! -s "$file" ] || return 0
   if [ "$DRY_RUN" -eq 1 ]; then
-    echo "[dry-run] would ask for the BookMyName $what and keep it in /etc/mariner3d-acme/credentials/$name"
+    echo "[dry-run] would ask for the BookMyName $what and keep it in /etc/meepearl-acme/credentials/$name"
     return
   fi
   if [ "$visible" -eq 1 ] && ask_can_show; then flags+=(--echo=yes); fi
@@ -1004,7 +1006,7 @@ keep_typed_value() {
   chmod 0600 "$tmp"
   mv -f "$tmp" "$file"
   # No trial has passed with a value just typed.
-  rm -f "$ROOT/etc/mariner3d-acme/credentials.verified"
+  rm -f "$ROOT/etc/meepearl-acme/credentials.verified"
   log "kept the BookMyName $what"
 }
 
@@ -1022,10 +1024,10 @@ keep_credentials() {
 # A run that was cut short may have left the settings of the renewal aside:
 # they are put back first, so that this run starts from what was there.
 restore_leftover_renew_conf() {
-  local file="$ROOT/etc/mariner3d-acme/renew.conf"
+  local file="$ROOT/etc/meepearl-acme/renew.conf"
   [ "$DRY_RUN" -eq 0 ] || return 0
-  if [ -f "$file.mariner.prev" ]; then
-    mv -f "$file.mariner.prev" "$file"
+  if [ -f "$file.meepearl.prev" ]; then
+    mv -f "$file.meepearl.prev" "$file"
     log "put back the settings of the renewal that an earlier run had put aside"
   fi
 }
@@ -1035,8 +1037,8 @@ restore_leftover_renew_conf() {
 # It holds the DNS provider's name. True when it is there, for this provider,
 # and no file of the folder is newer than it.
 credentials_verified() {
-  local folder="$ROOT/etc/mariner3d-acme/credentials" file count=0
-  local marker="$ROOT/etc/mariner3d-acme/credentials.verified"
+  local folder="$ROOT/etc/meepearl-acme/credentials" file count=0
+  local marker="$ROOT/etc/meepearl-acme/credentials.verified"
   [ -f "$marker" ] || return 1
   [ "$(cat "$marker")" = "$DNS_PROVIDER" ] || return 1
   for file in "$folder"/*; do
@@ -1048,7 +1050,7 @@ credentials_verified() {
 }
 
 mark_credentials_verified() {
-  local marker="$ROOT/etc/mariner3d-acme/credentials.verified"
+  local marker="$ROOT/etc/meepearl-acme/credentials.verified"
   [ "$DRY_RUN" -eq 0 ] || return 0
   ( umask 077; printf '%s\n' "$DNS_PROVIDER" >"$marker" )
   chmod 0600 "$marker"
@@ -1058,7 +1060,7 @@ mark_credentials_verified() {
 # be what is wrong: BookMyName's login and password are not kept (the next run
 # types them again); another provider's files are the owner's, and stay.
 stop_after_failed_trial() {
-  local verified="$1" folder="$ROOT/etc/mariner3d-acme"
+  local verified="$1" folder="$ROOT/etc/meepearl-acme"
   put_renew_conf_back
   echo "The trial did not work: nothing was put in place. Meepearl keeps the certificate it had." >&2
   if [ "$verified" -eq 0 ]; then
@@ -1067,7 +1069,7 @@ stop_after_failed_trial() {
             "$folder/credentials/BOOKMYNAME_PASSWORD" "$folder/credentials.verified"
       echo "The BookMyName login and password were not kept, since the trial did not pass with them: run the command again to type them." >&2
     else
-      echo "Check the values in /etc/mariner3d-acme/credentials, then run the command again." >&2
+      echo "Check the values in /etc/meepearl-acme/credentials, then run the command again." >&2
     fi
   fi
   exit 1
@@ -1075,11 +1077,11 @@ stop_after_failed_trial() {
 
 # The settings in use are kept aside until the run has worked.
 keep_renew_conf_aside() {
-  local file="$ROOT/etc/mariner3d-acme/renew.conf"
+  local file="$ROOT/etc/meepearl-acme/renew.conf"
   RENEW_HAD=0
   [ "$DRY_RUN" -eq 0 ] || return 0
   if [ -f "$file" ]; then
-    ( umask 077; cp -p "$file" "$file.mariner.prev" )
+    ( umask 077; cp -p "$file" "$file.meepearl.prev" )
     RENEW_HAD=1
   fi
 }
@@ -1087,10 +1089,10 @@ keep_renew_conf_aside() {
 # The run did not work: the settings are as they were before it, or are not
 # there at all when there were none.
 put_renew_conf_back() {
-  local file="$ROOT/etc/mariner3d-acme/renew.conf"
+  local file="$ROOT/etc/meepearl-acme/renew.conf"
   trap - INT TERM HUP
   if [ "$RENEW_HAD" -eq 1 ]; then
-    mv -f "$file.mariner.prev" "$file"
+    mv -f "$file.meepearl.prev" "$file"
   else
     rm -f "$file"
   fi
@@ -1099,13 +1101,13 @@ put_renew_conf_back() {
 
 drop_renew_conf_aside() {
   [ "$DRY_RUN" -eq 0 ] || return 0
-  rm -f "$ROOT/etc/mariner3d-acme/renew.conf.mariner.prev"
+  rm -f "$ROOT/etc/meepearl-acme/renew.conf.meepearl.prev"
 }
 
 write_renew_conf() {
-  local file="$ROOT/etc/mariner3d-acme/renew.conf"
+  local file="$ROOT/etc/meepearl-acme/renew.conf"
   if [ "$DRY_RUN" -eq 1 ]; then
-    echo "[dry-run] would write /etc/mariner3d-acme/renew.conf"
+    echo "[dry-run] would write /etc/meepearl-acme/renew.conf"
     return
   fi
   # An address left out stays the one in place.
@@ -1126,16 +1128,16 @@ write_renew_conf() {
     {
       printf 'DOMAIN=%s\nDNS_PROVIDER=%s\n' "$DOMAIN" "$DNS_PROVIDER"
       if [ -n "$EMAIL" ]; then printf 'EMAIL=%s\n' "$EMAIL"; fi
-    } >"$file.mariner.tmp"
+    } >"$file.meepearl.tmp"
   )
-  chmod 0600 "$file.mariner.tmp"
-  mv -f "$file.mariner.tmp" "$file"
+  chmod 0600 "$file.meepearl.tmp"
+  mv -f "$file.meepearl.tmp" "$file"
 }
 
 # True when the certificate in place is for this name and good for 30 days
 # more. Says until when.
 certificate_in_place() {
-  local pem="$ROOT/etc/mariner/tls/fullchain.pem" names end
+  local pem="$ROOT/etc/meepearl/tls/fullchain.pem" names end
   [ -f "$pem" ] || return 1
   openssl x509 -noout -checkend 2592000 -in "$pem" >/dev/null 2>&1 || return 1
   names=$(openssl x509 -noout -ext subjectAltName -in "$pem" 2>/dev/null || true)
@@ -1166,12 +1168,12 @@ get_certificate() {
     log "First a trial with Let's Encrypt's test service. Proving the name through the DNS can take up to ten minutes."
   fi
   catch_interruption
-  if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run --staging; then
+  if ! run "$ROOT/usr/lib/meepearl/acme-certificate" run --staging; then
     stop_after_failed_trial "$verified"
   fi
   mark_credentials_verified
   [ "$in_place" -eq 0 ] || return 0
-  if ! run "$ROOT/usr/lib/mariner3d/acme-certificate" run; then
+  if ! run "$ROOT/usr/lib/meepearl/acme-certificate" run; then
     put_renew_conf_back
     echo "The certificate could not be made: nothing was put in place. Meepearl keeps the certificate it had." >&2
     exit 1
@@ -1180,16 +1182,16 @@ get_certificate() {
 
 # The file that tells Meepearl to use the pair. Rewritten only when it differs.
 write_dropin() {
-  local file="$ROOT/etc/mariner/config.d/50-certificate.toml" tmp
-  tmp="$file.mariner.tmp"
+  local file="$ROOT/etc/meepearl/config.d/50-certificate.toml" tmp
+  tmp="$file.meepearl.tmp"
   DROPIN_CHANGED=0
   if [ "$DRY_RUN" -eq 1 ]; then
-    echo "[dry-run] would write /etc/mariner/config.d/50-certificate.toml"
+    echo "[dry-run] would write /etc/meepearl/config.d/50-certificate.toml"
     DROPIN_CHANGED=1
     return
   fi
   {
-    printf '%s\n' "# Written by mariner3d-setup-pi --only certificate. Delete it to go back to Meepearl's own certificate."
+    printf '%s\n' "# Written by meepearl-setup-pi --only certificate. Delete it to go back to Meepearl's own certificate."
     printf '[https]\ncertificate = "%s/fullchain.pem"\nkey = "%s/privkey.pem"\n\n' "$TLS_FOLDER" "$TLS_FOLDER"
     printf '[internet]\npublic_name = "%s"\n' "$DOMAIN"
   } >"$tmp"
@@ -1214,9 +1216,9 @@ phase_certificate() {
   trap - INT TERM HUP
   write_dropin
   if [ "$DROPIN_CHANGED" -eq 1 ]; then
-    run systemctl try-restart mariner3d.service
+    run systemctl try-restart meepearl.service
   fi
-  run systemctl enable --now mariner3d-acme-renew.timer
+  run systemctl enable --now meepearl-acme-renew.timer
 }
 
 # ---------------------------------------------------------------------------
@@ -1250,8 +1252,8 @@ share_section() {
 [meepearl]
    comment = Files for the printer (Meepearl)
    path = $SHARE_FOLDER
-   valid users = mariner
-   force user = mariner
+   valid users = meepearl
+   force user = meepearl
    writable = yes
    guest ok = no
    follow symlinks = no
@@ -1290,8 +1292,8 @@ SECTION
 
 # What goes in the file: with "folder", the folder too.
 share_settings() {
-  echo "# Written by mariner3d-setup-pi --only share, and written again each time it is"
-  echo "# run. To stop sharing: sudo mariner3d-setup-pi --only share --undo"
+  echo "# Written by meepearl-setup-pi --only share, and written again each time it is"
+  echo "# run. To stop sharing: sudo meepearl-setup-pi --only share --undo"
   if [ "$SAMBA_OURS" -eq 1 ]; then share_global; fi
   if [ "$1" = folder ]; then share_section; fi
 }
@@ -1317,14 +1319,14 @@ samba_is_ours() {
 }
 
 share_account_is_there() {
-  command -v pdbedit >/dev/null 2>&1 && pdbedit -L -u mariner >/dev/null 2>&1
+  command -v pdbedit >/dev/null 2>&1 && pdbedit -L -u meepearl >/dev/null 2>&1
 }
 
 # The folder of the files, as Meepearl itself has it in its settings. It goes
 # in a file that Samba reads, where % and quotes have a meaning.
 find_share_folder() {
   local re='^/[^%"\\[:cntrl:]]+$'
-  [ -x "$PYTHON" ] || refuse "The package is not complete: reinstall mariner3d."
+  [ -x "$PYTHON" ] || refuse "The package is not complete: reinstall meepearl."
   SHARE_FOLDER=$("$PYTHON" -I -c \
     'from mariner import config; print(config.get_files_directory())' 2>/dev/null) \
     || refuse "The folder of the files could not be told from Meepearl's settings:" \
@@ -1336,7 +1338,7 @@ find_share_folder() {
   SHARE_FOLDER=${SHARE_FOLDER%/}
   if [ ! -d "$ROOT$SHARE_FOLDER" ]; then
     refuse "The folder of the files is not there: $SHARE_FOLDER. Do the USB part" \
-           "first: sudo mariner3d-setup-pi --only usb."
+           "first: sudo meepearl-setup-pi --only usb."
   fi
 }
 
@@ -1410,13 +1412,13 @@ get_samba() {
 # through this script.
 choose_share_password() {
   if share_account_is_there; then
-    log "The shared folder already has a password. To change it: sudo smbpasswd mariner"
+    log "The shared folder already has a password. To change it: sudo smbpasswd meepearl"
     return
   fi
   log "Choose the password of the shared folder, typed twice, not shown. Take at least 12 characters, and not Meepearl's password: computers and phones keep this one."
-  if ! run smbpasswd -a mariner; then
+  if ! run smbpasswd -a meepearl; then
     echo "No password was chosen: nothing is shared." \
-         "Run this again: sudo mariner3d-setup-pi --only share" >&2
+         "Run this again: sudo meepearl-setup-pi --only share" >&2
     exit 1
   fi
   SHARE_ACCOUNT_MADE=1
@@ -1434,8 +1436,8 @@ share_settings_are_good() {
 
 write_share_settings() {
   local file="$ROOT$SHARE_FILE" what="$1" new trial
-  new="$file.mariner.tmp"
-  trial="$file.mariner.trial"
+  new="$file.meepearl.tmp"
+  trial="$file.meepearl.trial"
   if [ "$DRY_RUN" -eq 1 ]; then
     echo "[dry-run] would write $SHARE_FILE:"
     share_settings "$what"
@@ -1443,7 +1445,7 @@ write_share_settings() {
     if ! { share_settings "$what" >"$new" && chmod 0644 "$new" \
         && share_settings_are_good "$new" "$trial" "$what"; }; then
       rm -f "$new" "$trial"
-      if [ "$SHARE_ACCOUNT_MADE" -eq 1 ]; then smbpasswd -x mariner >/dev/null || true; fi
+      if [ "$SHARE_ACCOUNT_MADE" -eq 1 ]; then smbpasswd -x meepearl >/dev/null || true; fi
       echo "Samba does not take these settings: they were not put in place, and its own are as they were. Nothing is shared." >&2
       exit 1
     fi
@@ -1490,13 +1492,13 @@ samba_has_other_uses() {
   told=$(pdbedit -L 2>/dev/null) || return 0
   mapfile -t lines <<<"$told"
   for line in "${lines[@]}"; do
-    case "$line" in ""|mariner:*) ;; *) return 0 ;; esac
+    case "$line" in ""|meepearl:*) ;; *) return 0 ;; esac
   done
   return 1
 }
 
 undo_not_finished() {
-  echo "$1 To finish, run this again: sudo mariner3d-setup-pi --only share --undo" >&2
+  echo "$1 To finish, run this again: sudo meepearl-setup-pi --only share --undo" >&2
   exit 1
 }
 
@@ -1513,7 +1515,7 @@ phase_undo_share() {
   if samba_is_ours; then SAMBA_OURS=1; fi
   if command -v smbd >/dev/null 2>&1; then has_samba=1; fi
   if share_is_written && share_account_is_there; then
-    run smbpasswd -x mariner \
+    run smbpasswd -x meepearl \
       || undo_not_finished "The password of the shared folder could not be removed: the folder is still shared."
   fi
   if [ "$SAMBA_OURS" -eq 1 ]; then
@@ -1549,9 +1551,9 @@ put_global_alone() {
     echo "[dry-run] would take the folder out of $SHARE_FILE"
     return
   fi
-  if ! { share_settings nothing >"$file.mariner.tmp" \
-      && chmod 0644 "$file.mariner.tmp" \
-      && mv -f "$file.mariner.tmp" "$file"; }; then
+  if ! { share_settings nothing >"$file.meepearl.tmp" \
+      && chmod 0644 "$file.meepearl.tmp" \
+      && mv -f "$file.meepearl.tmp" "$file"; }; then
     undo_not_finished "$SHARE_FILE could not be written."
   fi
 }
@@ -1596,24 +1598,24 @@ say_share_next() {
     printf '  If the name is not found, or the computer is refused:  %s  or  %s\n' \
       "\\\\$number\\meepearl" "smb://$number/meepearl"
   fi
-  echo "User name: mariner. Password: the one of the shared folder, not Meepearl's."
+  echo "User name: meepearl. Password: the one of the shared folder, not Meepearl's."
   echo "From there, do not delete, rename or replace the file that is being printed:"
   echo "Meepearl's page refuses to, the folder cannot."
   if [ "$SAMBA_OURS" -eq 0 ]; then
     echo "Samba was here before: it refuses this folder to addresses that are not local,"
-    echo "but still answers them. Keep a firewall: sudo mariner3d-setup-pi --only firewall"
+    echo "but still answers them. Keep a firewall: sudo meepearl-setup-pi --only firewall"
   fi
-  echo "To stop sharing: sudo mariner3d-setup-pi --only share --undo"
+  echo "To stop sharing: sudo meepearl-setup-pi --only share --undo"
 }
 
 # ---------------------------------------------------------------------------
 # The firewall: the checks, and the trial
 # ---------------------------------------------------------------------------
 
-# Outside a trial, the table exists if and only if mariner3d-firewall.service
+# Outside a trial, the table exists if and only if meepearl-firewall.service
 # is enabled: the state is in systemd and in the kernel, and this script keeps
 # none of its own. The trial is a transient timer that starts
-# mariner3d-firewall-undo.service after 5 minutes; it is started before the
+# meepearl-firewall-undo.service after 5 minutes; it is started before the
 # table is loaded, and it is the only clean-up there is.
 
 # The address of "ADDRESS:PORT" as ss writes it: no port, no brackets, no zone
@@ -1721,7 +1723,7 @@ check_no_connection_is_cut() {
       echo "of this computer: open a new session by its local address (for example" >&2
       echo "ssh -4 pi@192.168.1.20) and run this again from there." >&2
       echo "If it is another network of yours (a VPN), add it under" >&2
-      echo "[internet] local_networks in /etc/mariner/config.toml." >&2
+      echo "[internet] local_networks in /etc/meepearl/config.toml." >&2
       echo "If it is not yours (a visitor from the Internet), do not add it: wait until" >&2
       echo "it has closed, or close the router's forwarding of that port, then run this" >&2
       echo "again." >&2
@@ -1751,7 +1753,7 @@ check_settings_and_rules() {
   if ! unreadable=$("$PYTHON" -I -m mariner.firewall check 2>&1); then
     echo "Meepearl's settings cannot be used as they are, and the firewall would leave out what it does not understand:" >&2
     printf '%s\n' "$unreadable" >&2
-    echo "Write each network as an address or a network, such as 192.168.1.0/24, in /etc/mariner/config.toml. Nothing was changed." >&2
+    echo "Write each network as an address or a network, such as 192.168.1.0/24, in /etc/meepearl/config.toml. Nothing was changed." >&2
     exit 1
   fi
   if ! FW_RULES=$("$PYTHON" -I -m mariner.firewall rules) \
@@ -1785,9 +1787,9 @@ warn_about_the_firewall() {
 # The program of the package that loads and takes away the table; the trial
 # needs the Python of the package as well (python given as an argument).
 check_firewall_program() {
-  if [ ! -x "$ROOT/usr/lib/mariner3d/firewall-load" ] \
+  if [ ! -x "$ROOT/usr/lib/meepearl/firewall-load" ] \
       || { [ "${1:-}" = python ] && [ ! -x "$PYTHON" ]; }; then
-    refuse "The package is not complete: reinstall mariner3d."
+    refuse "The package is not complete: reinstall meepearl."
   fi
 }
 
@@ -1822,25 +1824,25 @@ say_kept_is_off() {
 # it). The timer comes before the table: whatever happens after, the firewall
 # is taken away by itself in 5 minutes unless it is confirmed.
 phase_firewall() {
-  local load="$ROOT/usr/lib/mariner3d/firewall-load"
+  local load="$ROOT/usr/lib/meepearl/firewall-load"
   if [ "$DRY_RUN" -eq 1 ]; then
     echo "[dry-run] the rules that would be loaded:"
     printf '%s\n' "$FW_RULES"
   fi
-  if systemctl is-enabled --quiet mariner3d-firewall.service; then
+  if systemctl is-enabled --quiet meepearl-firewall.service; then
     FW_WAS_KEPT=1
-    run systemctl disable --now mariner3d-firewall.service || {
-      echo "mariner3d-firewall.service could not be disabled and stopped: no trial was started, and the firewall may be as it was or half undone (see systemctl status mariner3d-firewall.service)." >&2
+    run systemctl disable --now meepearl-firewall.service || {
+      echo "meepearl-firewall.service could not be disabled and stopped: no trial was started, and the firewall may be as it was or half undone (see systemctl status meepearl-firewall.service)." >&2
       exit 1
     }
-    if [ "$DRY_RUN" -eq 0 ] && systemctl is-enabled --quiet mariner3d-firewall.service; then
-      echo "mariner3d-firewall.service is still enabled after being disabled (it was enabled by another way than this script's): no trial was started. See systemctl is-enabled mariner3d-firewall.service." >&2
-      echo "The firewall you had kept is off now: sudo systemctl start mariner3d-firewall.service puts it back." >&2
+    if [ "$DRY_RUN" -eq 0 ] && systemctl is-enabled --quiet meepearl-firewall.service; then
+      echo "meepearl-firewall.service is still enabled after being disabled (it was enabled by another way than this script's): no trial was started. See systemctl is-enabled meepearl-firewall.service." >&2
+      echo "The firewall you had kept is off now: sudo systemctl start meepearl-firewall.service puts it back." >&2
       exit 1
     fi
   fi
-  if systemctl is-active --quiet mariner3d-firewall-undo.timer; then
-    run systemctl stop mariner3d-firewall-undo.timer || {
+  if systemctl is-active --quiet meepearl-firewall-undo.timer; then
+    run systemctl stop meepearl-firewall-undo.timer || {
       echo "The timer of an earlier trial could not be stopped: the firewall was not loaded." >&2
       say_kept_is_off
       exit 1
@@ -1851,16 +1853,16 @@ phase_firewall() {
     say_kept_is_off
     exit 1
   }
-  if ! run systemd-run --unit=mariner3d-firewall-undo --on-active=5min \
+  if ! run systemd-run --unit=meepearl-firewall-undo --on-active=5min \
       --timer-property=AccuracySec=1s --timer-property=RemainAfterElapse=no; then
     echo "The 5-minute timer could not be started: the firewall was not loaded." >&2
     say_kept_is_off
-    echo "If a timer of an earlier trial is in the way: sudo systemctl reset-failed mariner3d-firewall-undo.timer" >&2
+    echo "If a timer of an earlier trial is in the way: sudo systemctl reset-failed meepearl-firewall-undo.timer" >&2
     exit 1
   fi
   if ! run "$load" try; then
     run "$load" || true
-    run systemctl stop mariner3d-firewall-undo.timer || true
+    run systemctl stop meepearl-firewall-undo.timer || true
     echo "The firewall could not be loaded: nothing was kept." >&2
     exit 1
   fi
@@ -1875,29 +1877,29 @@ check_before_taking_back() {
   if wants firewall; then
     check_firewall_program
   fi
-  if [ "$CONFIRM" -eq 1 ] && ! systemctl is-active --quiet mariner3d-firewall-undo.timer; then
-    if systemctl is-enabled --quiet mariner3d-firewall.service; then
+  if [ "$CONFIRM" -eq 1 ] && ! systemctl is-active --quiet meepearl-firewall-undo.timer; then
+    if systemctl is-enabled --quiet meepearl-firewall.service; then
       echo "The firewall is already kept: nothing waits to be confirmed."
       exit 0
     fi
     refuse "No trial is waiting to be confirmed (the 5 minutes are over, the computer" \
            "was restarted, or none was started): the firewall is not kept. Run the" \
-           "firewall part again: sudo mariner3d-setup-pi --only firewall."
+           "firewall part again: sudo meepearl-setup-pi --only firewall."
   fi
 }
 
 # --confirm: the trial is kept. The service is enabled first: if that cannot
 # be done, the timer is left running, and it takes the firewall away.
 phase_confirm() {
-  run systemctl enable mariner3d-firewall.service || {
+  run systemctl enable meepearl-firewall.service || {
     echo "The firewall could not be kept: it will be taken away when the 5 minutes are over." >&2
     exit 1
   }
-  run systemctl stop mariner3d-firewall-undo.timer || {
+  run systemctl stop meepearl-firewall-undo.timer || {
     echo "The timer of the trial could not be stopped (it may just have ended): the firewall is kept either way." >&2
   }
-  run systemctl start mariner3d-firewall.service || {
-    echo "The firewall is kept, but could not be loaded again now: see journalctl -u mariner3d-firewall.service." >&2
+  run systemctl start meepearl-firewall.service || {
+    echo "The firewall is kept, but could not be loaded again now: see journalctl -u meepearl-firewall.service." >&2
     exit 1
   }
 }
@@ -1906,22 +1908,22 @@ phase_confirm() {
 # says that one did.
 phase_undo_firewall() {
   local failed=0
-  if systemctl is-active --quiet mariner3d-firewall-undo.timer; then
-    run systemctl stop mariner3d-firewall-undo.timer || {
+  if systemctl is-active --quiet meepearl-firewall-undo.timer; then
+    run systemctl stop meepearl-firewall-undo.timer || {
       echo "The timer of the trial could not be stopped." >&2
       failed=1
     }
   fi
-  if ! run systemctl disable --now mariner3d-firewall.service; then
-    echo "mariner3d-firewall.service could not be disabled." >&2
+  if ! run systemctl disable --now meepearl-firewall.service; then
+    echo "meepearl-firewall.service could not be disabled." >&2
     failed=1
-  elif [ "$DRY_RUN" -eq 0 ] && systemctl is-enabled --quiet mariner3d-firewall.service; then
-    echo "mariner3d-firewall.service is still enabled (by another way than this script's): the firewall was not taken away. See systemctl is-enabled mariner3d-firewall.service." >&2
+  elif [ "$DRY_RUN" -eq 0 ] && systemctl is-enabled --quiet meepearl-firewall.service; then
+    echo "meepearl-firewall.service is still enabled (by another way than this script's): the firewall was not taken away. See systemctl is-enabled meepearl-firewall.service." >&2
     failed=1
   fi
   # Follows the service, which is now disabled: it takes away a table that a
   # trial left.
-  run "$ROOT/usr/lib/mariner3d/firewall-load" || {
+  run "$ROOT/usr/lib/meepearl/firewall-load" || {
     echo "The table of Meepearl's firewall could not be taken away." >&2
     failed=1
   }
@@ -1931,19 +1933,19 @@ phase_undo_firewall() {
 # What was kept is for a new run of the certificate part, or for the purge of
 # the package (its postrm): nothing but the use and the renewal is undone here.
 phase_undo_certificate() {
-  local file="$ROOT/etc/mariner/config.d/50-certificate.toml" failed=0
-  run systemctl disable --now mariner3d-acme-renew.timer || {
-    echo "mariner3d-acme-renew.timer could not be disabled." >&2
+  local file="$ROOT/etc/meepearl/config.d/50-certificate.toml" failed=0
+  run systemctl disable --now meepearl-acme-renew.timer || {
+    echo "meepearl-acme-renew.timer could not be disabled." >&2
     failed=1
   }
   if [ -e "$file" ] || [ -L "$file" ]; then
     if run rm -f "$file"; then
-      run systemctl try-restart mariner3d.service || {
-        echo "Meepearl could not be restarted: restart it with sudo systemctl restart mariner3d.service." >&2
+      run systemctl try-restart meepearl.service || {
+        echo "Meepearl could not be restarted: restart it with sudo systemctl restart meepearl.service." >&2
         failed=1
       }
     else
-      echo "/etc/mariner/config.d/50-certificate.toml could not be removed." >&2
+      echo "/etc/meepearl/config.d/50-certificate.toml could not be removed." >&2
       failed=1
     fi
   fi
@@ -1960,7 +1962,7 @@ phase_undo() {
 
 say_firewall_kept() {
   echo "The firewall is kept: from addresses that are not local, only Meepearl's page answers."
-  echo "To take it away: sudo mariner3d-setup-pi --only firewall --undo"
+  echo "To take it away: sudo meepearl-setup-pi --only firewall --undo"
 }
 
 say_undone() {
@@ -1972,14 +1974,14 @@ say_undone() {
     echo "Meepearl's page uses its own certificate again: browsers warn about it once"
     echo "more. The Let's Encrypt certificate is no longer renewed."
     echo "The public name that the certificate part had set is gone with it: unless"
-    echo "public_name is written in /etc/mariner/config.toml, signing in with an"
+    echo "public_name is written in /etc/meepearl/config.toml, signing in with an"
     echo "access key, and from the Internet by that name, is off until the certificate"
     echo "part is run again."
     echo "If the router forwards a port to this computer for Meepearl, remove that rule."
     echo "Kept: the login and password of the DNS provider, the settings and the"
-    echo "certificates (in /etc/mariner3d-acme, /var/lib/mariner3d-acme and"
-    echo "/etc/mariner/tls). Running the certificate part again takes them up."
-    echo "sudo apt purge mariner3d removes them, and Meepearl with them."
+    echo "certificates (in /etc/meepearl-acme, /var/lib/meepearl-acme and"
+    echo "/etc/meepearl/tls). Running the certificate part again takes them up."
+    echo "sudo apt purge meepearl removes them, and Meepearl with them."
   fi
 }
 
@@ -1989,7 +1991,7 @@ say_firewall_next() {
   fi
   echo "The firewall is on for 5 minutes, as a trial."
   echo "Open a NEW ssh session to this computer, and in it run:"
-  echo "  sudo mariner3d-setup-pi --only firewall --confirm"
+  echo "  sudo meepearl-setup-pi --only firewall --confirm"
   echo "Open it by this computer's local address (not its Internet one), and do not"
   echo "confirm from this session: it stays open whatever the firewall does."
   echo "If the new session does not open, do nothing: after the 5 minutes the"
@@ -2003,10 +2005,10 @@ say_firewall_next() {
 }
 
 say_certificate_next() {
-  echo "Meepearl's page has a certificate from Let's Encrypt for $DOMAIN, renewed by itself (sudo systemctl list-timers mariner3d-acme-renew.timer)."
+  echo "Meepearl's page has a certificate from Let's Encrypt for $DOMAIN, renewed by itself (sudo systemctl list-timers meepearl-acme-renew.timer)."
   echo "For the Internet: on the router, forward port 443 (TCP) to this computer's port 5443 (Meepearl's HTTPS port unless you changed it), and that port alone. Then open https://$DOMAIN/."
-  if [ ! -e "$ROOT/var/lib/mariner/one-time-code" ] && [ ! -L "$ROOT/var/lib/mariner/one-time-code" ]; then
-    echo "Set up the one-time code first, from home: sudo mariner set-code. Until then nobody signs in from the Internet with the password."
+  if [ ! -e "$ROOT/var/lib/meepearl/one-time-code" ] && [ ! -L "$ROOT/var/lib/meepearl/one-time-code" ]; then
+    echo "Set up the one-time code first, from home: sudo meepearl set-code. Until then nobody signs in from the Internet with the password."
   fi
 }
 
@@ -2053,11 +2055,11 @@ say_what_next() {
 # and its status are the ones of this command: nothing is added after it.
 phase_check() {
   local status=0
-  if ! command -v mariner >/dev/null 2>&1; then
-    echo "Install the mariner3d package first." >&2
+  if ! command -v meepearl >/dev/null 2>&1; then
+    echo "Install the meepearl package first." >&2
     exit 1
   fi
-  mariner check-internet || status=$?
+  meepearl check-internet || status=$?
   exit "$status"
 }
 

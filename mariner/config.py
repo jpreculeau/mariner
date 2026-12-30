@@ -11,15 +11,15 @@ import ipaddress
 import re
 import toml
 
-SERVICE_ACCOUNT = "mariner"
+SERVICE_ACCOUNT = "meepearl"
 # The accounts people sign in with are numbered from here on Debian, on
 # Raspberry Pi OS and on the systems the rpm is made for.
 FIRST_ORDINARY_UID = 1000
 HERE_SETTINGS = "config.toml"
-HOME_SETTINGS = "~/.mariner/config.toml"
-PACKAGED_SETTINGS = "/etc/mariner/config.toml"
+HOME_SETTINGS = "~/.meepearl/config.toml"
+PACKAGED_SETTINGS = "/etc/meepearl/config.toml"
 # Files a script may leave beside the packaged settings, read after them.
-DROP_INS = "/etc/mariner/config.d"
+DROP_INS = "/etc/meepearl/config.d"
 
 
 def service_uid(account: str = SERVICE_ACCOUNT) -> Optional[int]:
@@ -710,7 +710,7 @@ def get_state_directory() -> str:
     the page. ``directory`` under ``[state]``; the default is the folder
     systemd makes for the service.
     """
-    default_directory = "/var/lib/mariner"
+    default_directory = "/var/lib/meepearl"
     state_config = _get_config().get("state")
     if not isinstance(state_config, dict):
         return default_directory
@@ -720,7 +720,7 @@ def get_state_directory() -> str:
 # Where things are kept when the state directory cannot be made: in the
 # home of the account Meepearl runs under. For a Meepearl run by hand, not for
 # the installed service, whose account has no home (see state_fallbacks).
-STATE_FALLBACKS: List[str] = ["~/.mariner/state"]
+STATE_FALLBACKS: List[str] = ["~/.meepearl/state"]
 
 
 def state_fallbacks(for_the_service: bool) -> List[str]:
@@ -792,7 +792,7 @@ def state_directory_to_write(
     return None
 
 
-DEFAULT_CACHE_DIRECTORY = "/var/cache/mariner"
+DEFAULT_CACHE_DIRECTORY = "/var/cache/meepearl"
 
 
 def get_cache_directory() -> str:

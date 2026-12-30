@@ -1,4 +1,4 @@
-"""``mariner check-internet``: what can be seen from this computer of the way
+"""``meepearl check-internet``: what can be seen from this computer of the way
 Meepearl is open to the Internet, and what is left to do. Read-only.
 
 Standard library only, and not the web application: this is run by whoever has
@@ -54,10 +54,10 @@ WRONG_PASSWORD = "wrong_password"
 # Shown as it is kept by the files of mariner.passwords, .totp and .webauthn:
 # their constants are used by the command line, which names the files.
 CERTIFICATE_DROP_IN = "50-certificate.toml"
-RENEW_TIMER = "mariner3d-acme-renew.timer"
-FIREWALL_SERVICE = "mariner3d-firewall.service"
-FIREWALL_TRIAL = "mariner3d-firewall-undo.timer"
-FIREWALL_TABLE = ("inet", "mariner3d")
+RENEW_TIMER = "meepearl-acme-renew.timer"
+FIREWALL_SERVICE = "meepearl-firewall.service"
+FIREWALL_TRIAL = "meepearl-firewall-undo.timer"
+FIREWALL_TABLE = ("inet", "meepearl")
 FEWEST_DAYS_LEFT = 15
 RECENT_SECS: int = 30 * 60
 _DAY = 86400.0
@@ -146,8 +146,8 @@ def check_settings(env: Surroundings) -> List[Result]:
             _result(
                 TODO,
                 "no public name is set. In a file ending in .toml in",
-                f"{env.drop_ins}, write: [internet] public_name = "
-                '"printer.example.org"',
+                f"{env.drop_ins}, write:",
+                '[internet] public_name = "printer.example.org"',
             )
         )
     else:
@@ -190,7 +190,7 @@ def check_it_answers(env: Surroundings) -> List[Result]:
                 TODO,
                 "Meepearl does not answer on this computer, on port "
                 f"{env.https_port}:",
-                "sudo systemctl status mariner3d.service",
+                "sudo systemctl status meepearl.service",
             )
         ]
     return [
@@ -220,7 +220,7 @@ def check_certificate(env: Surroundings, answers: bool = True) -> List[Result]:
             _result(
                 TODO,
                 f"no certificate a browser trusts for {name}. To get one:",
-                f"sudo mariner3d-setup-pi --only certificate --domain {name}",
+                f"sudo meepearl-setup-pi --only certificate --domain {name}",
             )
         ]
     if shown.not_after is None:
@@ -271,7 +271,7 @@ def check_signing_in(env: Surroundings) -> List[Result]:
             _result(
                 UNKNOWN,
                 "no folder of Meepearl's to look in from here: if no password",
-                "is set yet, run: sudo mariner set-password",
+                "is set yet, run: sudo meepearl set-password",
             )
         ]
     try:
@@ -297,14 +297,14 @@ def check_signing_in(env: Surroundings) -> List[Result]:
         return [
             _result(
                 TODO,
-                "no password is set: sudo mariner set-password",
+                "no password is set: sudo meepearl set-password",
                 "Until then nobody signs in from the Internet.",
             )
         ]
     return [
         _result(
             TODO,
-            "no one-time code and no access key: sudo mariner set-code",
+            "no one-time code and no access key: sudo meepearl set-code",
             "Until then nobody signs in from the Internet with the password.",
         )
     ]
@@ -414,7 +414,7 @@ def check_firewall(env: Surroundings, own_ipv6: bool = False) -> List[Result]:
             _result(
                 TODO,
                 "a trial of the firewall waits and will be undone: confirm it",
-                "from a new ssh session: sudo mariner3d-setup-pi --only firewall "
+                "from a new ssh session: sudo meepearl-setup-pi --only firewall "
                 "--confirm",
             )
         ]
@@ -425,14 +425,14 @@ def check_firewall(env: Surroundings, own_ipv6: bool = False) -> List[Result]:
                     TODO,
                     "this computer is reachable over IPv6 without the router in",
                     "between, with all it serves: put the firewall on:",
-                    "sudo mariner3d-setup-pi --only firewall",
+                    "sudo meepearl-setup-pi --only firewall",
                 )
             ]
         return [
             _result(
                 UNKNOWN,
                 "whether the router forwards more than Meepearl's port (a firewall",
-                "guards against that: sudo mariner3d-setup-pi --only firewall)",
+                "guards against that: sudo meepearl-setup-pi --only firewall)",
             )
         ]
     try:
@@ -445,7 +445,7 @@ def check_firewall(env: Surroundings, own_ipv6: bool = False) -> List[Result]:
                 OK,
                 "Meepearl's firewall is on and loaded.",
                 "After changing Meepearl's settings: "
-                "sudo mariner3d-setup-pi --only firewall",
+                "sudo meepearl-setup-pi --only firewall",
             )
         ]
     if any(one in said.lower() for one in _REFUSED):

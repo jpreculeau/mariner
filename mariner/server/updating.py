@@ -23,14 +23,14 @@ from mariner.server import heating, printer_access, provenance, sending, state, 
 
 logger: logging.Logger = logging.getLogger(__name__)
 
-PROGRAM = Path("/usr/lib/mariner3d/update")
-KEYS = Path("/usr/lib/mariner3d/update-keys")
+PROGRAM = Path("/usr/lib/meepearl/update")
+KEYS = Path("/usr/lib/meepearl/update-keys")
 # Written by the service, for this to read.
-TOLD = Path("/var/lib/mariner3d-update/state")
+TOLD = Path("/var/lib/meepearl-update/state")
 # Where the service looks for what Meepearl answers, and nowhere else.
-ANSWERED_IN = Path("/var/lib/mariner")
-SERVICE = "mariner3d-update.service"
-RESUMES = "mariner3d-update-resume.service"
+ANSWERED_IN = Path("/var/lib/meepearl")
+SERVICE = "meepearl-update.service"
+RESUMES = "meepearl-update-resume.service"
 _ANSWERED_AS = "update-answer"
 
 # What the service says of itself while it is at work.

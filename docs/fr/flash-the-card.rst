@@ -32,7 +32,7 @@ d'écrire la carte : les pages suivantes s'appuient dessus.
    * - Le compte (un nom d'utilisateur et un mot de passe)
      - C'est le compte avec lequel vous vous connectez par ``ssh``, et celui
        dont ``sudo`` demande le mot de passe dans les commandes des pages
-       suivantes. Ne l'appelez pas ``mariner`` : le paquet de Meepearl crée
+       suivantes. Ne l'appelez pas ``meepearl`` : le paquet de Meepearl crée
        lui-même un compte de ce nom, et ne fonctionnera pas sous un compte que
        vous auriez créé.
    * - Le réseau Wi-Fi (son nom, son mot de passe et son pays)

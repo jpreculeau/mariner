@@ -46,7 +46,7 @@ def _file(profile: str) -> pathlib.Path:
 
 
 def _profile(name: str) -> Dict[str, Any]:
-    return tomllib.loads((ROOT / f"mariner/profiles/{name}.toml").read_text())
+    return tomllib.loads((ROOT / f"meepearl/profiles/{name}.toml").read_text())
 
 
 def _rook() -> List[Triangle]:

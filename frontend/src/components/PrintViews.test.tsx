@@ -80,7 +80,7 @@ describe("PrintViews", () => {
   });
 
   it("goes back to another when the one kept is no more", async () => {
-    localStorage.setItem("mariner.printView", "camera:gone");
+    localStorage.setItem("meepearl.printView", "camera:gone");
     draw();
     expect(await large(/camera Plate/)).toBeInTheDocument();
   });

@@ -15,12 +15,14 @@ one nor the session of another of the reader's browsers, set here by
 another program, must come before the reader's own.
 """
 
-from typing import Any, Callable, Dict, Iterator, Mapping, Optional
+from typing import Any, Callable, Dict, Iterator, Mapping, Optional, Union
 
 from flask import Flask, Request
 from flask.sessions import SecureCookieSession, SecureCookieSessionInterface
 from itsdangerous import BadSignature
+from werkzeug.datastructures import Headers
 
+# As in Mariner: under another name, everybody would have to sign in again.
 COOKIE_NAME = "mariner_session"
 # Over HTTPS. Under this prefix a browser takes the cookie only from
 # HTTPS, for this host alone and for all of its paths: another program
@@ -37,7 +39,15 @@ _LONGEST = 4096
 # the better. Set by mariner.server.auth.
 rank: Optional[Callable[[Mapping[str, Any], str], int]] = None
 # Sent with the session: see mariner.server.auth.
-KEY_HEADER = "X-Mariner-Key"
+KEY_HEADER = "X-Meepearl-Key"
+# Its name before the program's changed. A page that was open then sends it
+# until it is loaded again. What it carries is checked in the same way.
+EARLIER_KEY_HEADER = "X-Mariner-Key"
+
+
+def sent_key(headers: Union[Headers, Mapping[str, str]]) -> str:
+    """The key that came with a request, or nothing."""
+    return headers.get(KEY_HEADER) or headers.get(EARLIER_KEY_HEADER) or ""
 
 
 def _values(cookie_header: str, name: str) -> Iterator[str]:
@@ -95,6 +105,6 @@ class Sessions(SecureCookieSessionInterface):
             read(
                 app,
                 request.headers.get("Cookie", ""),
-                request.headers.get(KEY_HEADER, ""),
+                sent_key(request.headers),
             )
         )

@@ -10,7 +10,7 @@
 %global __brp_python_bytecompile %{nil}
 %global debug_package %{nil}
 
-Name:           mariner3d
+Name:           meepearl
 Version:        %{_version}
 Release:        1%{?dist}
 Summary:        Web application for controlling MSLA 3D Printers
@@ -18,7 +18,7 @@ Summary:        Web application for controlling MSLA 3D Printers
 # dist/test-pieces, whose licences go with them.
 License:        MIT AND Apache-2.0 AND CC-BY-SA-4.0
 URL:            https://github.com/jpreculeau/meepearl
-Source0:        mariner-%{version}.tar.gz
+Source0:        meepearl-%{version}.tar.gz
 
 BuildRequires:  python3.12-devel
 BuildRequires:  python3.12-pip
@@ -38,6 +38,9 @@ Requires:       libxslt
 Requires:       zlib
 Requires:       openssl
 Requires:       polkit
+# The package of Mariner 2 is taken away, and what it left is taken over.
+Obsoletes:      mariner3d
+Conflicts:      mariner3d
 
 %description
 Meepearl is a web interface for remotely controlling MSLA resin 3D printers
@@ -53,51 +56,59 @@ It is built on Mariner 2 (https://github.com/mariner3d/mariner).
 
 %install
 # Create virtualenv and install the package from sdist
-%{python} -m venv %{buildroot}/opt/venvs/mariner3d
+%{python} -m venv %{buildroot}/opt/venvs/meepearl
 # Pin dependencies to the versions in poetry.lock first, so the shipped venv
 # matches what CI tested. pip would otherwise resolve them fresh from the
 # sdist metadata and pick up newer releases.
 if [ -f /build/dist/requirements.txt ]; then
-    %{buildroot}/opt/venvs/mariner3d/bin/pip install --no-cache-dir \
+    %{buildroot}/opt/venvs/meepearl/bin/pip install --no-cache-dir \
         -r /build/dist/requirements.txt
 fi
-%{buildroot}/opt/venvs/mariner3d/bin/pip install --no-cache-dir \
-    /root/rpmbuild/SOURCES/mariner-%{version}.tar.gz
+%{buildroot}/opt/venvs/meepearl/bin/pip install --no-cache-dir \
+    /root/rpmbuild/SOURCES/meepearl-%{version}.tar.gz
 
 # Clean up virtualenv artifacts not needed at runtime
-find %{buildroot}/opt/venvs/mariner3d -type f -name "*.pyc" -delete
-find %{buildroot}/opt/venvs/mariner3d -name ".gitignore" -delete
-sed -i "s|%{buildroot}||g" %{buildroot}/opt/venvs/mariner3d/bin/* \
-    %{buildroot}/opt/venvs/mariner3d/pyvenv.cfg
+find %{buildroot}/opt/venvs/meepearl -type f -name "*.pyc" -delete
+find %{buildroot}/opt/venvs/meepearl -name ".gitignore" -delete
+sed -i "s|%{buildroot}||g" %{buildroot}/opt/venvs/meepearl/bin/* \
+    %{buildroot}/opt/venvs/meepearl/pyvenv.cfg
 
 # Install frontend assets into the virtualenv
-cp -r /build/frontend/dist/ %{buildroot}/opt/venvs/mariner3d/
+cp -r /build/frontend/dist/ %{buildroot}/opt/venvs/meepearl/
 
 # Install systemd services
-install -D -m 0644 /build/dist/rpm/mariner3d.service \
-    %{buildroot}%{_unitdir}/mariner3d.service
-install -D -m 0644 /build/dist/rpm/mariner-usb-gadget.service \
-    %{buildroot}%{_unitdir}/mariner-usb-gadget.service
+install -D -m 0644 /build/dist/rpm/meepearl.service \
+    %{buildroot}%{_unitdir}/meepearl.service
+install -D -m 0644 /build/dist/rpm/meepearl-usb-gadget.service \
+    %{buildroot}%{_unitdir}/meepearl-usb-gadget.service
 
 # Install Raspberry Pi setup helper and USB gadget scripts
-install -D -m 0755 /build/dist/scripts/mariner3d-setup-pi \
-    %{buildroot}%{_sbindir}/mariner3d-setup-pi
+install -D -m 0755 /build/dist/scripts/meepearl-setup-pi \
+    %{buildroot}%{_sbindir}/meepearl-setup-pi
 install -D -m 0755 /build/dist/scripts/gadget-start \
-    %{buildroot}%{_prefix}/lib/mariner3d/gadget-start
+    %{buildroot}%{_prefix}/lib/meepearl/gadget-start
 install -D -m 0755 /build/dist/scripts/gadget-stop \
-    %{buildroot}%{_prefix}/lib/mariner3d/gadget-stop
+    %{buildroot}%{_prefix}/lib/meepearl/gadget-stop
+
+# What takes over an installation of the package mariner3d
+install -D -m 0755 /build/dist/scripts/take-over \
+    %{buildroot}%{_prefix}/lib/meepearl/take-over
 
 # The right to stop and restart the computer, for the buttons of the page
-install -D -m 0644 /build/dist/polkit/50-mariner3d.rules \
-    %{buildroot}%{_datadir}/polkit-1/rules.d/50-mariner3d.rules
+install -D -m 0644 /build/dist/polkit/50-meepearl.rules \
+    %{buildroot}%{_datadir}/polkit-1/rules.d/50-meepearl.rules
 
 # Install default config
 install -D -m 0644 /build/config.toml \
-    %{buildroot}%{_sysconfdir}/mariner/config.toml
+    %{buildroot}%{_sysconfdir}/meepearl/config.toml
+
+# The same, to know one that nobody changed (see take-over)
+install -D -m 0644 /build/config.toml \
+    %{buildroot}%{_prefix}/lib/meepearl/config.toml
 
 # Where an installation script leaves settings of its own, read after the
 # file above: the file is never edited, so an upgrade never asks about them
-install -d -m 0755 %{buildroot}%{_sysconfdir}/mariner/config.d
+install -d -m 0755 %{buildroot}%{_sysconfdir}/meepearl/config.d
 
 # The MIT license requires the copyright notice to ship with every copy
 install -D -m 0644 /build/LICENSE.txt \
@@ -105,40 +116,70 @@ install -D -m 0644 /build/LICENSE.txt \
 
 # Create /usr/bin symlink
 install -d %{buildroot}%{_bindir}
-ln -sf /opt/venvs/mariner3d/bin/mariner %{buildroot}%{_bindir}/mariner
-
-%pre
-# Create mariner system user if it doesn't exist
-getent passwd mariner >/dev/null || \
-    useradd -r -s /sbin/nologin -d /nonexistent mariner
-usermod -aG dialout,video mariner 2>/dev/null || true
+ln -sf /opt/venvs/meepearl/bin/meepearl %{buildroot}%{_bindir}/meepearl
 
 %post
-%systemd_post mariner3d.service
-%systemd_post mariner-usb-gadget.service
+%systemd_post meepearl.service
+%systemd_post meepearl-usb-gadget.service
+# Said while the package mariner3d is still there: its removal, which comes
+# next, switches its units off.
+rm -f /run/meepearl-was-on
+if [ "$1" -eq 1 ]; then
+    if systemctl is-enabled --quiet mariner-usb-gadget.service 2>/dev/null; then
+        systemctl enable meepearl-usb-gadget.service
+        echo meepearl-usb-gadget.service >>/run/meepearl-was-on
+    fi
+    if systemctl is-enabled --quiet mariner3d.service 2>/dev/null; then
+        systemctl enable meepearl.service
+        echo meepearl.service >>/run/meepearl-was-on
+    fi
+fi
+
+%posttrans
+# Once the package mariner3d is gone, and nothing runs under its account.
+%{_prefix}/lib/meepearl/take-over account || exit 1
+if ! getent passwd meepearl >/dev/null; then
+    # useradd makes the group too, and refuses to when it is there already.
+    if getent group meepearl >/dev/null; then
+        useradd -r -g meepearl -s /sbin/nologin -d /nonexistent meepearl
+    else
+        useradd -r -s /sbin/nologin -d /nonexistent meepearl
+    fi || {
+        echo "meepearl: the account \"meepearl\" was not made: Meepearl cannot run" >&2
+        exit 1
+    }
+fi
+usermod -aG dialout,video meepearl || :
+%{_prefix}/lib/meepearl/take-over || :
+if [ -e /run/meepearl-was-on ]; then
+    xargs systemctl start </run/meepearl-was-on || :
+    rm -f /run/meepearl-was-on
+fi
 
 %preun
-%systemd_preun mariner3d.service
-%systemd_preun mariner-usb-gadget.service
+%systemd_preun meepearl.service
+%systemd_preun meepearl-usb-gadget.service
 
 %postun
-%systemd_postun_with_restart mariner3d.service
-%systemd_postun mariner-usb-gadget.service
+%systemd_postun_with_restart meepearl.service
+%systemd_postun meepearl-usb-gadget.service
 
 %files
-%dir /opt/venvs/mariner3d
-/opt/venvs/mariner3d/*
-%{_bindir}/mariner
-%{_sbindir}/mariner3d-setup-pi
-%dir %{_prefix}/lib/mariner3d
-%{_prefix}/lib/mariner3d/gadget-start
-%{_prefix}/lib/mariner3d/gadget-stop
-%{_unitdir}/mariner3d.service
-%{_unitdir}/mariner-usb-gadget.service
-%{_datadir}/polkit-1/rules.d/50-mariner3d.rules
-%dir %{_sysconfdir}/mariner
-%config(noreplace) %{_sysconfdir}/mariner/config.toml
-%dir %{_sysconfdir}/mariner/config.d
+%dir /opt/venvs/meepearl
+/opt/venvs/meepearl/*
+%{_bindir}/meepearl
+%{_sbindir}/meepearl-setup-pi
+%dir %{_prefix}/lib/meepearl
+%{_prefix}/lib/meepearl/gadget-start
+%{_prefix}/lib/meepearl/gadget-stop
+%{_prefix}/lib/meepearl/take-over
+%{_prefix}/lib/meepearl/config.toml
+%{_unitdir}/meepearl.service
+%{_unitdir}/meepearl-usb-gadget.service
+%{_datadir}/polkit-1/rules.d/50-meepearl.rules
+%dir %{_sysconfdir}/meepearl
+%config(noreplace) %{_sysconfdir}/meepearl/config.toml
+%dir %{_sysconfdir}/meepearl/config.d
 %license %{_licensedir}/%{name}/LICENSE.txt
 
 %changelog

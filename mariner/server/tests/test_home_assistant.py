@@ -324,6 +324,9 @@ class SendingTest(_Linked):
                     {
                         "entity_id": "script.printer",
                         "variables": {
+                            "meepearl_event": event.value,
+                            "meepearl_file": "part.ctb",
+                            # What they were called first.
                             "mariner_event": event.value,
                             "mariner_file": "part.ctb",
                         },
@@ -351,7 +354,7 @@ class SendingTest(_Linked):
         self._link(script="script.printer")
         home_assistant.send(Event.PRINT_FINISHED, "{{ states('x') }}{% if %}.ctb")
         for _, body in self.there.told():
-            said = body.get("message") or body["variables"]["mariner_file"]
+            said = body.get("message") or body["variables"]["meepearl_file"]
             expect("states('x')" in said).to_equal(True)
             expect("{" in said or "}" in said).to_equal(False)
         self._save(script="")

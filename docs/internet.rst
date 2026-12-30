@@ -83,7 +83,7 @@ reason; see :doc:`troubleshooting`.
 The computer then stops or restarts at once: other sessions open on it, an SSH
 session included, are closed without warning. To take that right
 away from Meepearl, create the file
-``/etc/polkit-1/rules.d/10-mariner3d-refused.rules`` with the lines below.
+``/etc/polkit-1/rules.d/10-meepearl-refused.rules`` with the lines below.
 It is read before the rule the package ships, and the two buttons are refused
 again, at once:
 
@@ -96,7 +96,7 @@ again, at once:
            "org.freedesktop.login1.reboot",
            "org.freedesktop.login1.reboot-multiple-sessions"
        ];
-       if (subject.user == "mariner" && refused.indexOf(action.id) >= 0) {
+       if (subject.user == "meepearl" && refused.indexOf(action.id) >= 0) {
            return polkit.Result.NO;
        }
    });
@@ -106,7 +106,7 @@ Signing in from the Internet
 
 - **The password is not chosen from there.** On a Meepearl that has none
   yet, a visitor from the Internet is refused (``local_network_only``):
-  choose it from the local network, or with ``sudo mariner set-password``.
+  choose it from the local network, or with ``sudo meepearl set-password``.
 - **An access key replaces the password and the one-time code.** Where the
   page is open at its public name, **Use an access key** signs you in
   with the lock of the phone or computer, even where no
@@ -187,8 +187,8 @@ Its name and its certificate
    [https]
    # Copies that Meepearl's account can read: see "A certificate of your own"
    # in the page about HTTPS.
-   certificate = "/etc/mariner/printer.example.org.fullchain.pem"
-   key = "/etc/mariner/printer.example.org.privkey.pem"
+   certificate = "/etc/meepearl/printer.example.org.fullchain.pem"
+   key = "/etc/meepearl/printer.example.org.privkey.pem"
 
 - ``public_name`` is the name Meepearl has on the Internet. Meepearl answers
   to it without it being listed under ``allowed_hosts``.
@@ -243,21 +243,21 @@ the first time (see :doc:`https`).
   at home only, it needs none (see :ref:`What an access key needs`). Meepearl does not
   keep that record up to date when your home's address changes;
 - Debian 13 (trixie), or Raspberry Pi OS based on it;
-- Meepearl's password already chosen (``sudo mariner3d-setup-pi``, or
+- Meepearl's password already chosen (``sudo meepearl-setup-pi``, or
   ``--only password``).
 
 **The command**
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only certificate --domain printer.example.org
+   $ sudo meepearl-setup-pi --only certificate --domain printer.example.org
 
 This part runs only when you ask for it. It needs a terminal: an ordinary SSH
 session is one; when the command is passed to ``ssh`` itself, add
 ``-t``. The options:
 
 - ``--add-backports``: lets the script add Debian's ``trixie-backports``
-  source, in ``/etc/apt/sources.list.d/mariner3d-backports.sources``, and
+  source, in ``/etc/apt/sources.list.d/meepearl-backports.sources``, and
   install lego from it, lego alone. Without it, and where lego 4.25.2 or
   later is not installed, the script stops, says so, and has changed
   nothing;
@@ -279,7 +279,7 @@ session is one; when the command is passed to ``ssh`` itself, add
    already kept are not asked again.
 #. It makes a trial with Let's Encrypt's test service first. Proving the
    name through the DNS can take up to ten minutes.
-#. It gets the certificate, and puts it in ``/etc/mariner/tls``.
+#. It gets the certificate, and puts it in ``/etc/meepearl/tls``.
 #. It tells Meepearl to use it, and restarts Meepearl when that is new.
 #. It switches the daily renewal on.
 
@@ -290,7 +290,7 @@ DNS provider of that trial. When the
 trial fails with values that no trial has passed with yet, they are not kept
 and are asked again (for another provider, the files are left as they are).
 To type them again later, delete the two files in
-``/etc/mariner3d-acme/credentials`` and run the command: the trial is made
+``/etc/meepearl-acme/credentials`` and run the command: the trial is made
 again at once. A trial or a certificate that was not obtained puts nothing in
 place: Meepearl keeps the certificate it had, and the settings of the renewal
 are put back as they were (or not left at all, when there were none). If a
@@ -309,21 +309,21 @@ another name, or to check that everything is in place.
 
    * - File or folder
      - What it holds, and who can read it
-   * - ``/etc/mariner3d-acme/renew.conf``
+   * - ``/etc/meepearl-acme/renew.conf``
      - The name, the DNS provider and the address given, if any. Root only.
-   * - ``/etc/mariner3d-acme/credentials/``
+   * - ``/etc/meepearl-acme/credentials/``
      - The login and password of the DNS provider, one file for each. Root
        only.
-   * - ``/etc/mariner3d-acme/credentials.verified``
+   * - ``/etc/meepearl-acme/credentials.verified``
      - Says that a trial passed with what the folder holds, for that DNS
        provider. Root only.
-   * - ``/var/lib/mariner3d-acme/``
+   * - ``/var/lib/meepearl-acme/``
      - What lego keeps (its account, the certificate and its key), and
        ``last.log``. Root only.
-   * - ``/etc/mariner/tls/``
+   * - ``/etc/meepearl/tls/``
      - The copy Meepearl reads: ``fullchain.pem`` and ``privkey.pem``. Root,
        and Meepearl's account.
-   * - ``/etc/mariner/config.d/50-certificate.toml``
+   * - ``/etc/meepearl/config.d/50-certificate.toml``
      - Tells Meepearl to use that pair, and sets ``public_name`` to your
        name. Everyone can read it.
 
@@ -335,32 +335,32 @@ days left. To see when it runs next:
 
 .. code-block:: shell-session
 
-   $ systemctl list-timers mariner3d-acme-renew.timer
+   $ systemctl list-timers meepearl-acme-renew.timer
 
 To renew by hand, and read what it said:
 
 .. code-block:: shell-session
 
-   $ sudo systemctl start mariner3d-acme-renew.service
-   $ journalctl -u mariner3d-acme-renew
+   $ sudo systemctl start meepearl-acme-renew.service
+   $ journalctl -u meepearl-acme-renew
 
 Meepearl takes the renewed certificate without being restarted. A copy of
-lego's last output is kept in ``/var/lib/mariner3d-acme/last.log``. If it
+lego's last output is kept in ``/var/lib/meepearl-acme/last.log``. If it
 does not work, see :doc:`troubleshooting`.
 
 Another DNS provider
 ~~~~~~~~~~~~~~~~~~~~
 
 Name the provider with ``--dns-provider``, as lego does, and put its values
-in ``/etc/mariner3d-acme/credentials`` first: one file for each, named as
+in ``/etc/meepearl-acme/credentials`` first: one file for each, named as
 lego names the variable (``lego dnshelp -c NAME`` lists them, with their
 names in capitals), readable by root alone. The values are typed, not
 written in a command: that keeps them out of the shell's history.
 
 .. code-block:: shell-session
 
-   $ sudo install -d -m 0700 /etc/mariner3d-acme /etc/mariner3d-acme/credentials
-   $ sudo bash -c 'umask 077; IFS= read -r -s -p "Value: " v; echo; printf "%s" "$v" > /etc/mariner3d-acme/credentials/NAME'
+   $ sudo install -d -m 0700 /etc/meepearl-acme /etc/meepearl-acme/credentials
+   $ sudo bash -c 'umask 077; IFS= read -r -s -p "Value: " v; echo; printf "%s" "$v" > /etc/meepearl-acme/credentials/NAME'
 
 Replace ``NAME`` with the variable's name and type its value (it is not shown).
 Do it again for each variable. Then run the command
@@ -373,14 +373,14 @@ To have Meepearl use its own certificate again:
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only certificate --undo
+   $ sudo meepearl-setup-pi --only certificate --undo
 
 It takes no name or other option. Meepearl's page uses its own certificate
 again: browsers warn about it once more. The certificate is no longer
 renewed. The public name that the certificate part had set is gone with
 the file, so signing in with an access key, and from the Internet by that
 name, is off until the certificate part is run again, or until
-``public_name`` is written in ``/etc/mariner/config.toml``. If the router
+``public_name`` is written in ``/etc/meepearl/config.toml``. If the router
 forwards a port to this computer for Meepearl and Meepearl is no longer to be
 reached, remove the forwarding rule. The login and password of the DNS
 provider, the settings and the certificates are kept, so that running the
@@ -390,21 +390,21 @@ By hand, the same is:
 
 .. code-block:: shell-session
 
-   $ sudo systemctl disable --now mariner3d-acme-renew.timer
-   $ sudo rm /etc/mariner/config.d/50-certificate.toml
-   $ sudo systemctl try-restart mariner3d
+   $ sudo systemctl disable --now meepearl-acme-renew.timer
+   $ sudo rm /etc/meepearl/config.d/50-certificate.toml
+   $ sudo systemctl try-restart meepearl
 
 The script restarts Meepearl only if that file was there, and only when
 Meepearl is running. By hand, the restart is needed only if the file was
 there; ``try-restart`` leaves Meepearl alone when it is stopped, as the
 script does.
 
-That file also set ``public_name``: put it in ``/etc/mariner/config.toml``
+That file also set ``public_name``: put it in ``/etc/meepearl/config.toml``
 if you want to keep it. What else was made can be deleted once you do not
-need it: ``/etc/mariner/tls``, ``/etc/mariner3d-acme``,
-``/var/lib/mariner3d-acme`` and, if the script added it,
-``/etc/apt/sources.list.d/mariner3d-backports.sources``. Purging the package
-(``sudo apt purge mariner3d``) removes these too.
+need it: ``/etc/meepearl/tls``, ``/etc/meepearl-acme``,
+``/var/lib/meepearl-acme`` and, if the script added it,
+``/etc/apt/sources.list.d/meepearl-backports.sources``. Purging the package
+(``sudo apt purge meepearl``) removes these too.
 
 The router, and the one-time code
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -446,7 +446,7 @@ The command of the firewall
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only firewall
+   $ sudo meepearl-setup-pi --only firewall
 
 It needs Debian 13 (trixie), or Raspberry Pi OS based on it, and nftables
 (``sudo apt install nftables``). This part runs only when you ask for
@@ -468,7 +468,7 @@ Nothing was changed. Among what it checks, and what to do when it refuses:
   is listed under "Meepearl's settings cannot be used as they are", and the
   script stops: the firewall would leave it out. Write
   each as an address or a network, such as ``192.168.1.0/24``, in
-  ``/etc/mariner/config.toml`` (or the file under ``/etc/mariner/config.d``
+  ``/etc/meepearl/config.toml`` (or the file under ``/etc/meepearl/config.d``
   that holds it).
 - **Rules that nft refuses.** It says "nft refused Meepearl's firewall
   rules."
@@ -479,7 +479,7 @@ Nothing was changed. Among what it checks, and what to do when it refuses:
   session by the local address (for example ``ssh -4 pi@192.168.1.20``) and
   run the command again from there. If it is another network of yours (a
   VPN), add it under ``[internet] local_networks`` in
-  ``/etc/mariner/config.toml``. If it is not yours (a visitor from the
+  ``/etc/meepearl/config.toml``. If it is not yours (a visitor from the
   Internet), do not add it: wait until it has closed, or close the router's
   forwarding of that port, then run the command again. A visit of Meepearl's
   own page from outside does not stop it.
@@ -513,7 +513,7 @@ that a mistake cannot shut you out for good. In this order:
 
       The firewall is on for 5 minutes, as a trial.
       Open a NEW ssh session to this computer, and in it run:
-        sudo mariner3d-setup-pi --only firewall --confirm
+        sudo meepearl-setup-pi --only firewall --confirm
       Open it by this computer's local address (not its Internet one), and do not
       confirm from this session: it stays open whatever the firewall does.
       If the new session does not open, do nothing: after the 5 minutes the
@@ -538,7 +538,7 @@ Once the firewall is kept
 
 It is loaded at each start of the computer, before the network is up, and
 made again from Meepearl's settings each time. After changing ``[https]
-port``, ``local_networks`` or ``not_local``, run ``sudo mariner3d-setup-pi
+port``, ``local_networks`` or ``not_local``, run ``sudo meepearl-setup-pi
 --only firewall`` again. The script says "The firewall you had kept is on
 trial again, with the settings as they are now.": it has to be confirmed
 again; if it is not, it is taken away after the 5 minutes, and stays away.
@@ -548,7 +548,7 @@ Taking the firewall away
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only firewall --undo
+   $ sudo meepearl-setup-pi --only firewall --undo
 
 It takes the firewall away whether it is kept or on trial.
 
@@ -561,19 +561,19 @@ What the firewall puts in place
 
    * - Name
      - What it is
-   * - ``/usr/lib/mariner3d/firewall-load``
+   * - ``/usr/lib/meepearl/firewall-load``
      - The program that makes the rules from Meepearl's settings, loads them
        and takes them away. It comes with the package.
-   * - ``mariner3d-firewall.service``
+   * - ``meepearl-firewall.service``
      - The service that loads the table at each start. It is enabled when the
        firewall is kept.
-   * - ``mariner3d-firewall-undo.service``
-     - What the timer of a trial (``mariner3d-firewall-undo.timer``, there
+   * - ``meepearl-firewall-undo.service``
+     - What the timer of a trial (``meepearl-firewall-undo.timer``, there
        during a trial only) starts after 5 minutes: it takes away a firewall
        that was not confirmed.
-   * - ``inet mariner3d``
+   * - ``inet meepearl``
      - The table itself, in the kernel. To see it:
-       ``sudo nft list table inet mariner3d``.
+       ``sudo nft list table inet meepearl``.
 
 Nothing of it is kept in a file of its own: the table exists if the service
 is enabled, and it is made again from the settings each time.
@@ -585,16 +585,16 @@ What the firewall does not cover
   computer.
 - Only Meepearl's table is Meepearl's: other tables are left as they are, and
   another firewall manager is refused.
-- Stopping the service by hand (``sudo systemctl stop mariner3d-firewall``,
+- Stopping the service by hand (``sudo systemctl stop meepearl-firewall``,
   or the same for ``nftables``) takes the table away until the computer is
   started again. So does anything that clears every table of the firewall,
   such as starting ``nftables`` while it was not running, or ``nft flush
-  ruleset``. ``mariner check-internet`` then says that the firewall is kept but
+  ruleset``. ``meepearl check-internet`` then says that the firewall is kept but
   not loaded.
-- After ``sudo apt remove mariner3d`` the table is taken away. The firewall
+- After ``sudo apt remove meepearl`` the table is taken away. The firewall
   may stay marked as kept, and a later installation of the package would then
   load it again at the next start: run ``--undo`` before removing if you do
-  not want that. ``sudo apt purge mariner3d`` (which removes Meepearl
+  not want that. ``sudo apt purge meepearl`` (which removes Meepearl
   itself too) forgets it.
 
 Checking from this computer
@@ -602,9 +602,9 @@ Checking from this computer
 
 .. code-block:: shell-session
 
-   $ mariner check-internet
+   $ meepearl check-internet
 
-``sudo mariner3d-setup-pi --check`` does the same. It only looks. It
+``sudo meepearl-setup-pi --check`` does the same. It only looks. It
 changes nothing. Each line begins with one of three words:
 
 - ``ok:`` this is in place;
@@ -633,7 +633,7 @@ What the check looks at
    customers is to do: it cannot be reached from the Internet.
 #. The firewall: whether a trial waits to be confirmed, whether it is kept,
    whether it is loaded. Where it is, the check adds: "After changing
-   Meepearl's settings: ``sudo mariner3d-setup-pi --only firewall``". If the
+   Meepearl's settings: ``sudo meepearl-setup-pi --only firewall``". If the
    name leads to this computer's own IPv6 address and no firewall is kept,
    that is to do.
 #. Whether a recent wrong password was seen as coming from the Internet:

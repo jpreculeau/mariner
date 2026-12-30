@@ -416,13 +416,13 @@ Vos propres automatisations
 ---------------------------
 
 Un script de Home Assistant, nommé dans les réglages, est lancé à chaque événement, avec
-deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
+deux variables : ``meepearl_event`` et ``meepearl_file``, le nom du fichier.
 
 .. list-table::
    :header-rows: 1
    :widths: 30 70
 
-   * - ``mariner_event``
+   * - ``meepearl_event``
      - Quand
    * - ``file_received``
      - Un fichier est arrivé, depuis la page, un trancheur ou le dossier partagé.
@@ -462,7 +462,7 @@ est terminée :
    printer:
      mode: queued
      sequence:
-       - if: "{{ mariner_event == 'print_finished' }}"
+       - if: "{{ meepearl_event == 'print_finished' }}"
          then:
            - action: light.turn_on
              target:

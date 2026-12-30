@@ -213,7 +213,7 @@ describe("sorting the list", () => {
 
   it("restores the choice kept from the last visit", async () => {
     localStorage.setItem(
-      "mariner-file-list",
+      "meepearl-file-list",
       JSON.stringify({ key: "name", direction: "desc", hideHidden: true }),
     );
     renderFiles();
@@ -236,13 +236,13 @@ describe("sorting the list", () => {
     sortBy("size-asc");
     fireEvent.click(fromMore("Show hidden files", "More actions", "checkbox"));
 
-    expect(JSON.parse(localStorage.getItem("mariner-file-list") ?? "")).toEqual(
-      { key: "size", direction: "asc", hideHidden: true },
-    );
+    expect(
+      JSON.parse(localStorage.getItem("meepearl-file-list") ?? ""),
+    ).toEqual({ key: "size", direction: "asc", hideHidden: true });
   });
 
   it("falls back to the default when the kept value is broken", async () => {
-    localStorage.setItem("mariner-file-list", "{not json");
+    localStorage.setItem("meepearl-file-list", "{not json");
     renderFiles();
     await screen.findByText("bravo.ctb");
     expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveValue(
@@ -327,7 +327,7 @@ describe("what each row says", () => {
   });
 
   it("writes them in the language of the page", async () => {
-    localStorage.setItem("mariner-language", "fr");
+    localStorage.setItem("meepearl-language", "fr");
     renderFiles();
     await screen.findByText("alpha.ctb");
     const alpha = screen.getByText("alpha.ctb").closest("li") as HTMLElement;
@@ -341,7 +341,7 @@ describe("what each row says", () => {
 
 describe("French", () => {
   it("names the new controls", async () => {
-    localStorage.setItem("mariner-language", "fr");
+    localStorage.setItem("meepearl-language", "fr");
     renderFiles();
     await screen.findByText("alpha.ctb");
     const select = screen.getByRole("combobox", { name: "Trier par" });
@@ -613,7 +613,7 @@ describe("several files", () => {
   });
 
   it("says it in French", async () => {
-    localStorage.setItem("mariner-language", "fr");
+    localStorage.setItem("meepearl-language", "fr");
     vi.spyOn(api, "uploadFile").mockReturnValue(new Promise<void>(() => {}));
     const input = renderFiles();
     await screen.findByText("alpha.ctb");

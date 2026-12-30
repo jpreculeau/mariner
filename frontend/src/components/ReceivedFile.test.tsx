@@ -312,7 +312,7 @@ describe("the file received last", () => {
       expect(finishIn).toBeGreaterThan(9 * 3600 - 60);
       expect(finishIn).toBeLessThanOrEqual(9 * 3600);
       // Offered first for the next one.
-      expect(localStorage.getItem("mariner.finishAt")).toBe("07:00");
+      expect(localStorage.getItem("meepearl.finishAt")).toBe("07:00");
     });
 
     it("says that it heats, and asks for a time", async () => {

@@ -40,7 +40,7 @@ La connexion
 
    * - Depuis Internet, la connexion demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Configurez-le depuis le réseau local, dans les réglages de Meepearl.
      - ``code_not_set``
-     - Connectez-vous depuis le réseau local et configurez le code à usage unique dans les réglages, ou lancez ``sudo mariner set-code`` sur le Raspberry Pi. Voir :ref:`Le code à usage unique`.
+     - Connectez-vous depuis le réseau local et configurez le code à usage unique dans les réglages, ou lancez ``sudo meepearl set-code`` sur le Raspberry Pi. Voir :ref:`Le code à usage unique`.
 
    * - La connexion depuis Internet avec le mot de passe est fermée, après trop de tentatives échouées, jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter ; les autres moyens d'en sortir sont dans la documentation, rubrique Dépannage.
      - ``code_locked``
@@ -60,7 +60,7 @@ La connexion
 
    * - Aucun mot de passe n'a encore été choisi.
      - ``password_not_set``
-     - Ouvrez la page de Meepearl dans un navigateur et choisissez-y un mot de passe, ou lancez ``sudo mariner set-password`` sur le Raspberry Pi. Voir :ref:`Choisir le mot de passe`.
+     - Ouvrez la page de Meepearl dans un navigateur et choisissez-y un mot de passe, ou lancez ``sudo meepearl set-password`` sur le Raspberry Pi. Voir :ref:`Choisir le mot de passe`.
 
    * - Un mot de passe a déjà été choisi. Connectez-vous avec celui-ci.
      - ``password_already_set``
@@ -92,7 +92,7 @@ La connexion
 
    * - Meepearl ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve : sa page reste fermée.
      - ``state_unavailable``
-     - Sur le Raspberry Pi qui fait tourner Meepearl, le journal de Meepearl indique le dossier : faites de ce dossier, et de tout ce qu'il contient, la propriété du compte sous lequel tourne Meepearl (il se nomme mariner), vérifiez qu'il est accessible en écriture, puis redémarrez Meepearl. Voir :doc:`password-and-settings`.
+     - Sur le Raspberry Pi qui fait tourner Meepearl, le journal de Meepearl indique le dossier : faites de ce dossier, et de tout ce qu'il contient, la propriété du compte sous lequel tourne Meepearl (il se nomme meepearl), vérifiez qu'il est accessible en écriture, puis redémarrez Meepearl. Voir :doc:`password-and-settings`.
 
    * - Cette page n'est plus à jour. Rechargez-la et réessayez.
      - ``token_refused``
@@ -318,7 +318,7 @@ Fichiers et envois
 
    * - Ce fichier n'a pas pu être lu sur le disque.
      - ``file_read_failed``
-     - Réessayez. Si cela échoue encore, le journal de Meepearl dit pourquoi : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
+     - Réessayez. Si cela échoue encore, le journal de Meepearl dit pourquoi : ``sudo journalctl -u meepearl``. Voir :ref:`Autres problèmes`.
 
 
 L'impression et l'imprimante
@@ -630,7 +630,7 @@ Le Raspberry Pi qui fait tourner Meepearl
 
    * - L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande.
      - ``host_command_refused``
-     - Le journal de Meepearl donne la raison : ``sudo journalctl -u mariner3d``. Avec le paquet, le droit d'arrêter et de redémarrer le Raspberry Pi passe par ``polkit`` : vérifiez que ``polkitd`` est installé. Voir :doc:`internet`.
+     - Le journal de Meepearl donne la raison : ``sudo journalctl -u meepearl``. Avec le paquet, le droit d'arrêter et de redémarrer le Raspberry Pi passe par ``polkit`` : vérifiez que ``polkitd`` est installé. Voir :doc:`internet`.
 
 
 Imprimer depuis un trancheur
@@ -682,7 +682,7 @@ Autres
 
    * - Meepearl a rencontré une erreur. Son journal en dit plus.
      - ``internal_error``
-     - Le journal de Meepearl en dit plus : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
+     - Le journal de Meepearl en dit plus : ``sudo journalctl -u meepearl``. Voir :ref:`Autres problèmes`.
 
    * - Meepearl est injoignable. Vérifiez que l'ordinateur qui le fait tourner est allumé et relié au réseau.
      - ``network``

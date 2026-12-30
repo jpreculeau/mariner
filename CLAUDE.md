@@ -10,7 +10,7 @@ It is a tool of its own, built on Mariner 2 (`mariner3d/mariner`) and gone in an
 
 ## Rules of this fork
 
-- Only the name that is shown is Meepearl. The command `mariner`, the package `mariner3d`, the services, the folders, the settings and the names in the code keep theirs. `docs/contributing.rst` says how the work of the original is taken in.
+- All that a user sees, types or finds on their computer is named Meepearl: the package, the command `meepearl`, the services, the folders, the settings. The Python module alone stays `mariner/`: every merge from Mariner 2 names its files and its imports by it. What Mariner does not have, such as the profiles of printers, goes under `meepearl/`. `mariner/tests/test_name.py` holds to it; `docs/contributing.rst` says how the work of the original is taken in.
 - These change the most there: `mariner/printer.py`, `mariner/config.py`, `mariner/server/api.py`, `mariner/server/providers/`, `mariner/file_formats/` and `frontend/src/lib/api.ts`. Keep them close to the original: small additions, nothing moved, renamed or put in another layout.
 - New routes, screens and tests go in new files. In a merge, keep the pages as they are here, and leave out what was removed here.
 - The printer is spoken to through `mariner/server/printer_access.py` alone. What speaks to a printer over the network is in `mariner/server/links/`, one module for each protocol.
@@ -39,7 +39,7 @@ It is a tool of its own, built on Mariner 2 (`mariner3d/mariner`) and gone in an
 poetry install
 
 # Run the server
-poetry run mariner
+poetry run meepearl
 
 # Run tests
 poetry run green

@@ -45,7 +45,7 @@ is in the ``mariner`` directory of the repository.
 
 To run Meepearl locally::
 
-   $ poetry run mariner
+   $ poetry run meepearl
 
 .. note::
    Build the frontend's static resources first: see the :ref:`Frontend
@@ -91,7 +91,7 @@ install the JS dependencies::
 
    $ npm install
 
-To run ``mariner`` locally, package the frontend code into static resources
+To run ``meepearl`` locally, package the frontend code into static resources
 that the backend can serve::
 
    $ npm run build
@@ -103,7 +103,7 @@ the same folder, with Sphinx installed
 
    $ docs/_guide/build.sh
 
-You can now run Meepearl locally with ``poetry run mariner``, as described in
+You can now run Meepearl locally with ``poetry run meepearl``, as described in
 the :ref:`Backend <Backend>` section.
 
 For development, run the Vite dev server, which proxies API requests to the
@@ -115,12 +115,12 @@ The dev server speaks to Meepearl in the clear, which Meepearl refuses once it
 serves its page over HTTPS, and it sends its requests to port 5050. The
 ``config.toml`` at the root of the repository, where you run Meepearl from, is
 the one the package installs: port 5000, over HTTPS. (Meepearl run by hand reads
-the first found of ``./config.toml``, ``~/.mariner/config.toml`` and
-``/etc/mariner/config.toml``; on a computer where the package is installed, a
-run as root reads ``/etc/mariner/config.toml``, then the files of
-``/etc/mariner/config.d``, and nothing else, as the service does.
+the first found of ``./config.toml``, ``~/.meepearl/config.toml`` and
+``/etc/meepearl/config.toml``; on a computer where the package is installed, a
+run as root reads ``/etc/meepearl/config.toml``, then the files of
+``/etc/meepearl/config.d``, and nothing else, as the service does.
 The package is taken to be installed where there is a system account named
-``mariner``, the one it makes; an account of that name that someone signs in
+``meepearl``, the one it makes; an account of that name that someone signs in
 with changes nothing.) For development, set the port under
 ``[http]`` to 5050, and under ``[https]`` put ``enabled = false`` in place of
 the line ``#enabled = true`` (without the ``#``). Do not add these tables a
@@ -185,7 +185,7 @@ on the page of the run, kept for 7 days, with a version such as
 ``2.0.0~dev42``. Downloading it takes being signed in to GitHub; it comes as a
 ``.zip`` to unpack. Install the package from the folder it is in::
 
-   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+   $ sudo apt install ./meepearl_<version>-1+trixie_arm64.deb
 
 A release is made by the same script, ``dist/build-deb.sh``.
 
@@ -215,23 +215,23 @@ Before the first version, look in :doc:`install`, in both languages, and in the 
 files for what says that there is no version yet, and put it right.
 
 Pushing a tag such as ``v2.0.0`` runs every check, builds the packages and leaves
-a **draft** release, which nobody else sees. Download ``mariner3d-update.txt``
+a **draft** release, which nobody else sees. Download ``meepearl-update.txt``
 from it and see where it comes from, then sign it::
 
-   $ gh attestation verify mariner3d-update.txt --repo jpreculeau/meepearl
-   $ openssl pkeyutl -sign -rawin -inkey meepearl-1.key -in mariner3d-update.txt -out mariner3d-update.txt.sig
+   $ gh attestation verify meepearl-update.txt --repo jpreculeau/meepearl
+   $ openssl pkeyutl -sign -rawin -inkey meepearl-1.key -in meepearl-update.txt -out meepearl-update.txt.sig
 
 With a YubiKey, the second command is this one. It asks for the PIN, then waits a few
 seconds for the YubiKey to be touched, and says ``Authentication error`` if it was not::
 
-   $ yubico-piv-tool -a verify-pin --sign -s 9c -A ECCP256 -H SHA256 -i mariner3d-update.txt -o mariner3d-update.txt.sig
+   $ yubico-piv-tool -a verify-pin --sign -s 9c -A ECCP256 -H SHA256 -i meepearl-update.txt -o meepearl-update.txt.sig
 
 Either way, make sure that the check Meepearl makes answers
 ``Signature Verified Successfully`` with the ``.pem`` file of the key that signed::
 
-   $ openssl pkeyutl -verify -rawin -pubin -inkey meepearl-1.pem -in mariner3d-update.txt -sigfile mariner3d-update.txt.sig
+   $ openssl pkeyutl -verify -rawin -pubin -inkey meepearl-1.pem -in meepearl-update.txt -sigfile meepearl-update.txt.sig
 
-Add ``mariner3d-update.txt.sig`` to the draft and publish it: only then do the
+Add ``meepearl-update.txt.sig`` to the draft and publish it: only then do the
 Meepearls in place find it, and only then is the Docker image of that version made
 and published. The signature is that of the packages; it does not cover the image.
 
@@ -255,14 +255,16 @@ the history::
    $ git log --oneline HEAD..upstream/master
    $ git merge upstream/master
 
-The names inside are still those of Mariner: the package ``mariner3d``, the command
-``mariner``, the folders, the settings and the names in the code. They are to stay
-so for these merges to be easy, and for those who upgrade. Where a merge brings
-the name Mariner to a text of the page, of a message or of the documentation, write
-Meepearl instead, except where it says what comes from Mariner or was tried with it: the
-first lines, the list of printers and the page on SDCP clients.
-``git grep -w "Mariner 2"`` finds most of them. Old entries of
-the changelog, the credits and the license keep it too.
+The Python code keeps the name of Mariner: the module is ``mariner/``, as there, since a merge
+names its files and its imports by it. All that a user sees, types or finds on their computer
+bears the name of Meepearl instead: the package, the commands, the services, the folders. So
+does what Mariner does not have, such as the profiles of printers in ``meepearl/profiles``.
+Where a merge brings the name Mariner to one of these, or to a text of the page, of a message
+or of the documentation, write Meepearl instead, except where it says what comes from Mariner
+or was tried with it: the first lines, the list of printers and the page on SDCP clients.
+``mariner/tests/test_name.py`` fails where the old name of the package or of a folder comes
+back, and ``git grep -w "Mariner 2"`` finds most of the other cases. Old entries of the
+changelog, the credits and the license keep it too.
 
 ``CLAUDE.md``, at the root of the repository, says which files are to stay close to
 those of the original, and what goes in files of its own.

@@ -567,7 +567,6 @@ def signed_in_with(held: Mapping[str, Any], strict: bool = False) -> bool:
 # own. So signing in also gives the page a key, which it keeps where only
 # pages of this very address can read, and sends with each request; the
 # session holds its hash.
-KEY_HEADER: str = sessions.KEY_HEADER
 _KEY_AS = "key"
 # Asked for by the browser itself, for a picture in the page: it sends no
 # key. Looking only.
@@ -638,7 +637,7 @@ def _from_internet() -> bool:
 
 
 def is_signed_in() -> bool:
-    return let_in(session, request.headers.get(KEY_HEADER, ""), _from_internet())
+    return let_in(session, sessions.sent_key(request.headers), _from_internet())
 
 
 def _sign_in(
@@ -1246,7 +1245,7 @@ def _state_answer() -> Response:
     # Strict: what says whether the session is in force, if it cannot be
     # read just now, is told as unavailable and not as signed out.
     signed_in = let_in(
-        session, request.headers.get(KEY_HEADER, ""), from_internet, strict=True
+        session, sessions.sent_key(request.headers), from_internet, strict=True
     )
     if signed_in:
         # The month starts again here: when the page is opened, not with
@@ -1377,7 +1376,7 @@ def setup() -> Response:
             "local_network_only",
             "Local Network Only",
             "The password is chosen from the local network, or with "
-            "the command mariner set-password, not from the Internet.",
+            "the command meepearl set-password, not from the Internet.",
             403,
         )
     given = _given("password")
@@ -1549,7 +1548,7 @@ def logout() -> Response:
             # it is asked, and the Internet check reads more than it needs.
             if let_in(
                 session,
-                request.headers.get(KEY_HEADER, ""),
+                sessions.sent_key(request.headers),
                 from_internet=False,
                 strict=True,
             ):

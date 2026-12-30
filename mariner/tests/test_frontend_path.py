@@ -84,7 +84,7 @@ class FrontendAssetsPathTest(TestCase):
         expect(self._chosen()).to_equal(self.built)
 
     def test_the_folder_of_the_packages_is_the_one_they_install_to(self) -> None:
-        expect(app.PACKAGED_PAGE_DIRECTORY).to_equal(Path("/opt/venvs/mariner3d/dist"))
+        expect(app.PACKAGED_PAGE_DIRECTORY).to_equal(Path("/opt/venvs/meepearl/dist"))
 
 
 class CompressedPageTest(TestCase):

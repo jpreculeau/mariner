@@ -47,7 +47,7 @@ WHATS = (
     "passkey_copied",
     "passkeys_only_on",
     "passkeys_only_off",
-    # Noted by the commands of a terminal (``mariner reset-password``...).
+    # Noted by the commands of a terminal (``meepearl reset-password``...).
     "password_reset_cli",
     "code_reset_cli",
     "passkeys_reset_cli",

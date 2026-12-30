@@ -53,7 +53,7 @@ Pour lancer Meepearl en local :
 
 ::
 
-   $ poetry run mariner
+   $ poetry run meepearl
 
 .. note::
    Construisez d'abord les ressources statiques du frontend : voir la section
@@ -106,7 +106,7 @@ Tout son code source se trouve dans le dossier ``frontend``. Placez-vous-y avec
 
    $ npm install
 
-Pour lancer ``mariner`` en local, empaquetez le code du frontend en ressources
+Pour lancer ``meepearl`` en local, empaquetez le code du frontend en ressources
 statiques que le backend peut servir :
 
 ::
@@ -122,7 +122,7 @@ même dossier, avec Sphinx installé (``pip install -r docs/requirements.txt``)�
    $ docs/_guide/build.sh
 
 Vous pouvez alors lancer Meepearl en local avec ``poetry run
-mariner``, comme le décrit la section :ref:`Backend <Backend>`.
+meepearl``, comme le décrit la section :ref:`Backend <Backend>`.
 
 Pour le développement, lancez le serveur de développement de Vite, qui transmet
 les requêtes d'API au backend Flask :
@@ -135,12 +135,12 @@ Le serveur de développement parle à Meepearl en clair, ce que Meepearl refuse 
 qu'il sert sa page en HTTPS, et il envoie ses requêtes au port 5050. Le
 ``config.toml`` à la racine du dépôt, d'où vous lancez Meepearl, est celui
 qu'installe le paquet : port 5000, en HTTPS. (Meepearl lancé à la main lit le
-premier fichier trouvé parmi ``./config.toml``, ``~/.mariner/config.toml`` et
-``/etc/mariner/config.toml`` ; sur un ordinateur où le paquet est installé, un
-lancement en root lit ``/etc/mariner/config.toml``, puis les fichiers de
-``/etc/mariner/config.d``, et rien d'autre, comme le fait le
+premier fichier trouvé parmi ``./config.toml``, ``~/.meepearl/config.toml`` et
+``/etc/meepearl/config.toml`` ; sur un ordinateur où le paquet est installé, un
+lancement en root lit ``/etc/meepearl/config.toml``, puis les fichiers de
+``/etc/meepearl/config.d``, et rien d'autre, comme le fait le
 service. Le paquet est considéré comme installé là où il existe un compte
-système nommé ``mariner``, celui qu'il crée ; un compte de ce nom avec lequel
+système nommé ``meepearl``, celui qu'il crée ; un compte de ce nom avec lequel
 quelqu'un se connecte ne change rien.) Pour le développement, réglez le port
 sous ``[http]`` sur 5050, et sous ``[https]`` mettez ``enabled = false`` à la
 place de la ligne ``#enabled = true`` (sans le ``#``). N'ajoutez pas ces tables
@@ -217,7 +217,7 @@ télécharger demande d'être connecté à GitHub ; il arrive sous forme de ``.
 
 ::
 
-   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+   $ sudo apt install ./meepearl_<version>-1+trixie_arm64.deb
 
 Une version publiée est faite par le même script, ``dist/build-deb.sh``.
 
@@ -253,12 +253,12 @@ deux fichiers README ce qui dit qu'il n'y a pas encore de version, et corrigez-l
 
 Envoyer une étiquette comme ``v2.0.0`` lance toutes les vérifications, fabrique les
 paquets et laisse une version **en brouillon**, que personne d'autre ne voit.
-Téléchargez-y ``mariner3d-update.txt``, vérifiez d'où il vient, puis signez-le :
+Téléchargez-y ``meepearl-update.txt``, vérifiez d'où il vient, puis signez-le :
 
 ::
 
-   $ gh attestation verify mariner3d-update.txt --repo jpreculeau/meepearl
-   $ openssl pkeyutl -sign -rawin -inkey meepearl-1.key -in mariner3d-update.txt -out mariner3d-update.txt.sig
+   $ gh attestation verify meepearl-update.txt --repo jpreculeau/meepearl
+   $ openssl pkeyutl -sign -rawin -inkey meepearl-1.key -in meepearl-update.txt -out meepearl-update.txt.sig
 
 Avec une YubiKey, la seconde commande est celle-ci. Elle demande le PIN, puis attend
 quelques secondes que vous touchiez la YubiKey, et dit ``Authentication error`` si vous ne
@@ -266,16 +266,16 @@ l'avez pas fait :
 
 ::
 
-   $ yubico-piv-tool -a verify-pin --sign -s 9c -A ECCP256 -H SHA256 -i mariner3d-update.txt -o mariner3d-update.txt.sig
+   $ yubico-piv-tool -a verify-pin --sign -s 9c -A ECCP256 -H SHA256 -i meepearl-update.txt -o meepearl-update.txt.sig
 
 Dans les deux cas, assurez-vous que la vérification que fait Meepearl répond
 ``Signature Verified Successfully`` avec le fichier ``.pem`` de la clé qui a signé :
 
 ::
 
-   $ openssl pkeyutl -verify -rawin -pubin -inkey meepearl-1.pem -in mariner3d-update.txt -sigfile mariner3d-update.txt.sig
+   $ openssl pkeyutl -verify -rawin -pubin -inkey meepearl-1.pem -in meepearl-update.txt -sigfile meepearl-update.txt.sig
 
-Ajoutez ``mariner3d-update.txt.sig`` au brouillon et publiez-le : c'est seulement
+Ajoutez ``meepearl-update.txt.sig`` au brouillon et publiez-le : c'est seulement
 alors que les Meepearl installés la trouvent, et que l'image Docker de cette version
 est fabriquée et publiée. La signature est celle des paquets ; elle ne couvre pas
 l'image.
@@ -301,13 +301,16 @@ sert ici est repris par une fusion, pour que ses auteurs restent dans l'historiq
    $ git log --oneline HEAD..upstream/master
    $ git merge upstream/master
 
-Les noms à l'intérieur sont encore ceux de Mariner : le paquet ``mariner3d``, la
-commande ``mariner``, les dossiers, les réglages et les noms dans le code. Ils doivent le rester pour que
-ces fusions soient faciles, et pour ceux qui mettent à jour. Quand une fusion apporte
-le nom Mariner dans un texte de la page, d'un message ou de la documentation,
-écrivez Meepearl à la place, sauf là où le texte dit ce qui vient de Mariner ou a été
-essayé avec lui : les premières lignes, la liste des imprimantes et la page des clients
-SDCP. ``git grep -w "Mariner 2"`` en trouve la plupart.
+Le code Python garde le nom de Mariner : le module est ``mariner/``, comme là-bas, car une
+fusion nomme ainsi ses fichiers et ses imports. Tout ce que l'utilisateur voit, tape ou trouve
+sur son ordinateur porte en revanche le nom de Meepearl : le paquet, les commandes, les
+services, les dossiers. De même pour ce que Mariner n'a pas, comme les profils d'imprimantes de
+``meepearl/profiles``. Quand une fusion apporte le nom Mariner dans l'un d'eux, ou dans un
+texte de la page, d'un message ou de la documentation, écrivez Meepearl à la place, sauf là où
+le texte dit ce qui vient de Mariner ou a été essayé avec lui : les premières lignes, la liste
+des imprimantes et la page des clients SDCP. ``mariner/tests/test_name.py`` échoue quand
+l'ancien nom du paquet ou d'un dossier revient, et ``git grep -w "Mariner 2"`` trouve la
+plupart des autres cas.
 Les anciennes entrées du journal des modifications, les remerciements et la
 licence le gardent aussi.
 

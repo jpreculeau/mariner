@@ -31,7 +31,7 @@ card: the next pages rely on them.
    * - The account (a user name and a password)
      - It is the account you sign in with over ``ssh``, and the one whose
        password ``sudo`` asks for in the commands of the next pages. Do not
-       call it ``mariner``: the Meepearl package makes an account of that name
+       call it ``meepearl``: the Meepearl package makes an account of that name
        for itself, and will not run under one you made.
    * - The Wi-Fi network (its name, its password and its country)
      - It is how the board reaches your network, and so how you reach it,

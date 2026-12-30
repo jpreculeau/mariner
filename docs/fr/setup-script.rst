@@ -4,7 +4,7 @@ Lancer le script d'installation
 À la fin de cette page, le Raspberry Pi montrera à l'imprimante un disque USB,
 se servira de son port série pour parler à l'imprimante, et Meepearl tournera avec
 le mot de passe que vous avez choisi. Le paquet contient un script,
-``mariner3d-setup-pi``, qui fait tout cela ; la fin de cette page donne les
+``meepearl-setup-pi``, qui fait tout cela ; la fin de cette page donne les
 mêmes étapes à la main.
 
 Avant de le lancer
@@ -17,8 +17,8 @@ Avant de le lancer
   ``--force`` le fait poursuivre comme pour un Raspberry Pi, à vos risques et périls,
   et il s'arrête encore s'il n'y a pas de ``config.txt`` dans le dossier de démarrage.
   Sur un ordinateur ordinaire, ou avec le ``.rpm``, créez le dossier des fichiers,
-  ``sudo install -d -o mariner -g mariner /mnt/usb_share``, puis tapez ``sudo
-  mariner3d-setup-pi --only password`` : le script demande le mot de passe et démarre
+  ``sudo install -d -o meepearl -g meepearl /mnt/usb_share``, puis tapez ``sudo
+  meepearl-setup-pi --only password`` : le script demande le mot de passe et démarre
   Meepearl.
 * Vous avez un mot de passe prêt : au moins 14 caractères. Quelques mots font un
   bon mot de passe.
@@ -27,7 +27,7 @@ Avant de le lancer
 
   .. code-block:: console
 
-     $ ssh -t <account>@<name>.local sudo mariner3d-setup-pi
+     $ ssh -t <account>@<name>.local sudo meepearl-setup-pi
 
   Sans terminal, le script s'arrête avant de rien modifier.
 
@@ -36,14 +36,14 @@ Mise en place automatique
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi
+   $ sudo meepearl-setup-pi
 
 Le script fait trois choses, dans cet ordre :
 
 #. **Le disque et le port série.** Il ajoute aux fichiers de démarrage les lignes
    qui activent le gadget USB et le port série, crée le fichier ``/piusb.bin``
    (2048 Mo, le disque que voit l'imprimante) et le dossier ``/mnt/usb_share``,
-   active le service ``mariner-usb-gadget.service``, et empêche le Raspberry Pi
+   active le service ``meepearl-usb-gadget.service``, et empêche le Raspberry Pi
    d'utiliser son port série comme console. Il choisit les bons fichiers pour un
    Raspberry Pi ou pour Armbian, et le bon dossier de démarrage (``/boot/firmware``
    ou ``/boot``) ; sur un Raspberry Pi 3A+, il utilise le mode périphérique.
@@ -56,11 +56,11 @@ Il affiche une ligne par modification. Voici des exemples des premières :
 
 .. code-block:: console
 
-   [mariner-setup] platform: Raspberry Pi (<model of the board>)
-   [mariner-setup] boot partition: <folder of the boot files>
-   [mariner-setup] backed up <file> -> <file>.mariner.bak
-   [mariner-setup] added to <file>: <line added>
-   [mariner-setup] creating /piusb.bin (<size> MB)
+   [meepearl-setup] platform: Raspberry Pi (<model of the board>)
+   [meepearl-setup] boot partition: <folder of the boot files>
+   [meepearl-setup] backed up <file> -> <file>.meepearl.bak
+   [meepearl-setup] added to <file>: <line added>
+   [meepearl-setup] creating /piusb.bin (<size> MB)
 
 La création du disque prend un moment : ``dd`` affiche un compteur de ce qu'il
 a déjà écrit. Ne l'interrompez pas. Au premier lancement, le script peut aussi
@@ -70,13 +70,13 @@ service en route.
 
 .. code-block:: console
 
-   [mariner-setup] couldn't start mariner-usb-gadget.service now: a reboot will apply it (see: journalctl -u mariner-usb-gadget.service)
+   [meepearl-setup] couldn't start meepearl-usb-gadget.service now: a reboot will apply it (see: journalctl -u meepearl-usb-gadget.service)
 
 Puis le mot de passe :
 
 .. code-block:: console
 
-   [mariner-setup] Choose Meepearl's password: at least 14 characters, typed twice, not shown.
+   [meepearl-setup] Choose Meepearl's password: at least 14 characters, typed twice, not shown.
    New password for Meepearl:
    Again:
 
@@ -120,7 +120,7 @@ Pour voir ce que le script ferait sans rien modifier, ajoutez ``--dry-run`` :
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi --dry-run
+   $ sudo meepearl-setup-pi --dry-run
 
 Rien n'est demandé : chaque modification qui serait faite est affichée dans une
 ligne qui commence par ``[dry-run]``, par exemple :
@@ -138,11 +138,11 @@ Les options utiles
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi --size 4096   # a 4 GB drive instead of 2 GB
-   $ sudo mariner3d-setup-pi --only usb    # the drive and the serial port only
-   $ sudo mariner3d-setup-pi --only password  # the password and the start only
-   $ sudo mariner3d-setup-pi --only share  # the shared folder, on the local network
-   $ sudo mariner3d-setup-pi --help
+   $ sudo meepearl-setup-pi --size 4096   # a 4 GB drive instead of 2 GB
+   $ sudo meepearl-setup-pi --only usb    # the drive and the serial port only
+   $ sudo meepearl-setup-pi --only password  # the password and the start only
+   $ sudo meepearl-setup-pi --only share  # the shared folder, on the local network
+   $ sudo meepearl-setup-pi --help
 
 * ``--size`` donne la taille du disque en mégaoctets, en nombre entier. Elle ne
   compte que lors de la fabrication du disque : une fois ``/piusb.bin`` présent,
@@ -168,14 +168,14 @@ encore fait.
 * ``/piusb.bin`` n'est pas fabriqué de nouveau (le script dit qu'il existe déjà et
   qu'il le laisse tel quel), et les fichiers qu'il contient ne sont pas touchés.
 * Un mot de passe déjà choisi n'est pas redemandé : le script le dit, et indique
-  que ``sudo mariner set-password`` le change.
+  que ``sudo meepearl set-password`` le change.
 * Avant de modifier un fichier pour la première fois, le script en garde une copie
-  à côté, sous le nom ``<file>.mariner.bak``. Une relance ne remplace jamais cette
+  à côté, sous le nom ``<file>.meepearl.bak``. Une relance ne remplace jamais cette
   copie. Pour remettre un fichier comme il était, recopiez sa sauvegarde par-dessus :
 
   .. code-block:: console
 
-     $ sudo cp /boot/firmware/config.txt.mariner.bak /boot/firmware/config.txt
+     $ sudo cp /boot/firmware/config.txt.meepearl.bak /boot/firmware/config.txt
 
   Cela annule ce que le script a ajouté à ``config.txt`` : après le prochain
   redémarrage, l'imprimante ne voit plus le disque, et le port série n'est plus
@@ -198,7 +198,7 @@ vous.
   ``--only firewall --confirm`` depuis une nouvelle session ssh. Voir
   :ref:`Un pare-feu pour Internet`.
 
-``--check`` ne modifie rien : ``sudo mariner3d-setup-pi --check`` regarde seulement
+``--check`` ne modifie rien : ``sudo meepearl-setup-pi --check`` regarde seulement
 ce qu'il reste à faire pour être joint depuis Internet. Voir
 :ref:`Vérifier depuis le Raspberry Pi`. Ce que le script refuse, et pourquoi, est
 décrit dans :ref:`Ce que le script refuse`.
@@ -211,7 +211,7 @@ s'arrête sur votre Raspberry Pi. Si elles venaient à différer, c'est le scrip
 qui fait foi.
 
 .. note::
-   Le paquet contient un service systemd ``mariner-usb-gadget.service`` qui charge
+   Le paquet contient un service systemd ``meepearl-usb-gadget.service`` qui charge
    ``g_mass_storage`` au démarrage. Si vous avez suivi auparavant les instructions
    à la main et utilisé ``/etc/rc.local``, supprimez-y la ligne
    ``modprobe g_mass_storage`` : le service s'en charge désormais.
@@ -232,8 +232,8 @@ départ. (Avant Bookworm, les fichiers sont dans ``/boot``.)
 
 .. code-block:: console
 
-   $ sudo cp -n /boot/firmware/cmdline.txt /boot/firmware/cmdline.txt.mariner.bak
-   $ sudo cp -n /boot/firmware/config.txt /boot/firmware/config.txt.mariner.bak
+   $ sudo cp -n /boot/firmware/cmdline.txt /boot/firmware/cmdline.txt.meepearl.bak
+   $ sudo cp -n /boot/firmware/config.txt /boot/firmware/config.txt.meepearl.bak
 
 Une erreur dans ``cmdline.txt`` peut empêcher le Raspberry Pi de démarrer : d'où
 la copie.
@@ -306,26 +306,26 @@ Créez le point de montage :
    $ sudo mkdir -p /mnt/usb_share
 
 **Armbian uniquement** : ajoutez une entrée ``/etc/fstab`` pour que le fichier-disque
-soit monté au démarrage (``<gid>`` est le GID numérique du groupe ``mariner``,
-donné par ``getent group mariner | cut -d: -f3``) :
+soit monté au démarrage (``<gid>`` est le GID numérique du groupe ``meepearl``,
+donné par ``getent group meepearl | cut -d: -f3``) :
 
 .. code-block:: text
 
    /piusb.bin /mnt/usb_share vfat users,gid=<gid>,umask=002,utf8 0 2
 
-Sur Raspberry Pi OS, le service ``mariner-usb-gadget.service`` monte le fichier
+Sur Raspberry Pi OS, le service ``meepearl-usb-gadget.service`` monte le fichier
 directement avec ``losetup`` : aucune entrée fstab n'est nécessaire.
 
 Activer le service
 ^^^^^^^^^^^^^^^^^^
 
-Le paquet contient un service ``mariner-usb-gadget.service`` qui tourne au
+Le paquet contient un service ``meepearl-usb-gadget.service`` qui tourne au
 démarrage pour mettre en place le périphérique de bouclage (*loop device*), monter
 ``/piusb.bin`` et charger ``g_mass_storage``. Activez-le une fois :
 
 .. code-block:: console
 
-   $ sudo systemctl enable --now mariner-usb-gadget.service
+   $ sudo systemctl enable --now meepearl-usb-gadget.service
 
 Après un redémarrage, l'imprimante devrait voir le contenu de ``/mnt/usb_share``.
 
@@ -367,9 +367,9 @@ démarrage du Raspberry Pi :
 
 .. code-block:: console
 
-   $ sudo install -d -o mariner -g mariner -m 0700 /var/lib/mariner
-   $ sudo mariner set-password
-   $ sudo systemctl enable --now mariner3d.service
+   $ sudo install -d -o meepearl -g meepearl -m 0700 /var/lib/meepearl
+   $ sudo meepearl set-password
+   $ sudo systemctl enable --now meepearl.service
 
 Les fichiers de démarrage ne sont lus qu'au démarrage du Raspberry Pi : redémarrez-le.
 

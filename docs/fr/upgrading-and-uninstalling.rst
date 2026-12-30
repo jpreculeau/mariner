@@ -13,9 +13,9 @@ Garder ce qui compte
 
 Meepearl garde ses données à trois endroits :
 
-* ``/etc/mariner`` : ses réglages, dans ``config.toml`` et dans les fichiers de
+* ``/etc/meepearl`` : ses réglages, dans ``config.toml`` et dans les fichiers de
   ``config.d``.
-* ``/var/lib/mariner`` : le mot de passe, le code à usage unique, les clés
+* ``/var/lib/meepearl`` : le mot de passe, le code à usage unique, les clés
   d'accès et les réglages que vous avez changés depuis la page (voir :ref:`Où cela est gardé`).
   Il contient aussi l'historique des impressions avec ses vidéos de timelapse, les
   compteurs d'usure, vos résines et les modèles d'imprimante que vous avez
@@ -35,12 +35,12 @@ est attendu :
 .. code-block:: console
 
    $ umask 077
-   $ sudo tar -czf mariner-backup.tar.gz /etc/mariner /var/lib/mariner
-   $ sudo chown "$USER": mariner-backup.tar.gz
+   $ sudo tar -czf meepearl-backup.tar.gz /etc/meepearl /var/lib/meepearl
+   $ sudo chown "$USER": meepearl-backup.tar.gz
 
 Si vous avez obtenu un certificat avec ``--only certificate``, ajoutez
-``/etc/mariner3d-acme`` et ``/var/lib/mariner3d-acme`` après
-``/var/lib/mariner`` : ils contiennent l'identifiant et le mot de passe de votre
+``/etc/meepearl-acme`` et ``/var/lib/meepearl-acme`` après
+``/var/lib/meepearl`` : ils contiennent l'identifiant et le mot de passe de votre
 fournisseur DNS.
 
 Copiez ensuite ce fichier, et les fichiers à imprimer, sur votre ordinateur. Ces
@@ -48,7 +48,7 @@ deux commandes se tapent sur votre ordinateur :
 
 .. code-block:: console
 
-   $ scp <account>@<name>.local:mariner-backup.tar.gz .
+   $ scp <account>@<name>.local:meepearl-backup.tar.gz .
    $ scp -r <account>@<name>.local:/mnt/usb_share .
 
 La page peut aussi enregistrer les réglages faits depuis elle dans un fichier
@@ -67,11 +67,11 @@ fichier plus récent`). Ce qui se passe alors :
   il reste arrêté.
 * Le mot de passe et les réglages ne sont pas touchés. Si aucun mot de passe
   n'a encore été choisi, l'installation dit comment faire :
-  ``sudo mariner set-password``.
-* Si vous avez modifié ``/etc/mariner/config.toml`` et que le nouveau paquet en
+  ``sudo meepearl set-password``.
+* Si vous avez modifié ``/etc/meepearl/config.toml`` et que le nouveau paquet en
   apporte un autre, ``dpkg`` demande quoi faire. Appuyez sur Entrée pour garder
   le vôtre.
-* Le service du disque, ``mariner-usb-gadget.service``, n'est pas arrêté :
+* Le service du disque, ``meepearl-usb-gadget.service``, n'est pas arrêté :
   l'imprimante garde son disque. Le renouvellement du certificat et le pare-feu
   restent tels qu'ils sont.
 
@@ -92,7 +92,7 @@ S'il y en a une, **Mettre à jour** l'installe :
 * La demande ne se fait que depuis le réseau local, imprimante allumée et au
   repos, chauffage éteint, aucune impression en attente, plateau immobile et aucun
   robot au travail. Aucune impression ne peut commencer avant la fin.
-* Un service à part, ``mariner3d-update.service``, fait le travail. Il vérifie la
+* Un service à part, ``meepearl-update.service``, fait le travail. Il vérifie la
   signature de la version, ne prend rien de plus ancien que ce qui est en place,
   et ne change aucun autre paquet. Vos réglages restent comme ils sont.
 * Si la nouvelle version ne démarre pas, celle d'avant est remise. Si le courant
@@ -102,7 +102,7 @@ Ce qu'il a fait est dans son journal :
 
 .. code-block:: console
 
-   $ sudo journalctl -u 'mariner3d-update*'
+   $ sudo journalctl -u 'meepearl-update*'
 
 Revenir à la version précédente
 -------------------------------
@@ -118,15 +118,149 @@ Pour restaurer votre sauvegarde, arrêtez Meepearl, extrayez-la par-dessus les d
 dossiers, puis redémarrez Meepearl :
 
 .. warning::
-   Extraire la sauvegarde remplace ce qui est maintenant dans ``/etc/mariner`` et
-   ``/var/lib/mariner`` par ce qui s'y trouvait quand vous l'avez faite. Un mot
+   Extraire la sauvegarde remplace ce qui est maintenant dans ``/etc/meepearl`` et
+   ``/var/lib/meepearl`` par ce qui s'y trouvait quand vous l'avez faite. Un mot
    de passe ou un réglage changé depuis est perdu.
 
 .. code-block:: console
 
+   $ sudo systemctl stop meepearl
+   $ sudo tar -xzf meepearl-backup.tar.gz -C /
+   $ sudo systemctl start meepearl
+
+Venir de Mariner
+----------------
+
+Ceci concerne un Raspberry Pi qui a le paquet ``mariner3d`` : celui de Mariner 2, sur lequel
+Meepearl est bâti, ou celui d'un Meepearl d'avant sa première version. Le paquet propre à
+Meepearl, ``meepearl``, prend sa place. La page de l'ancien ne l'annonce pas : vous installez
+le fichier vous-même.
+
+.. warning::
+   Faites-le quand aucune impression n'est en cours : le service est arrêté pendant
+   l'installation, et ne suit plus l'impression.
+
+Faites d'abord une sauvegarde, sous les anciens noms :
+
+.. code-block:: console
+
+   $ umask 077
+   $ sudo tar -czf mariner-backup.tar.gz /etc/mariner /var/lib/mariner \
+       /etc/mariner3d-acme /var/lib/mariner3d-acme \
+       /etc/systemd/system/mariner3d.service.d \
+       /etc/polkit-1/rules.d/10-mariner3d-refused.rules
+
+``tar`` nomme ce que vous n'avez pas, et s'en passe. Si ``/etc/mariner`` ou
+``/var/lib/mariner`` est un lien vers un autre endroit, ajoutez cet endroit : ``tar`` ne
+sauvegarde que le lien.
+
+Installez ensuite Meepearl comme le dit :ref:`L'installer`. ``apt`` liste ``mariner3d`` parmi
+ce qu'il supprime : c'est attendu. L'installation reprend ce que l'ancien paquet avait :
+
+* Vos réglages passent de ``/etc/mariner`` à ``/etc/meepearl``, et ce que Meepearl garde passe
+  de ``/var/lib/mariner`` à ``/var/lib/meepearl`` : le mot de passe, le code à usage unique,
+  les clés d'accès, l'historique des impressions et ses vidéos. Un ``config.toml`` que vous
+  n'avez jamais modifié laisse la place à celui de Meepearl.
+* Le certificat, son renouvellement et le pare-feu continuent sous les noms de Meepearl.
+* Ce qui était activé l'est de nouveau, et démarre. Ce que vous aviez désactivé le reste, sauf
+  le disque, que l'installation active toujours pour le prochain démarrage.
+* Le compte ``mariner`` est renommé ``meepearl``. Si c'est celui avec lequel vous ouvrez votre
+  session, il est laissé tel quel, et l'installation dit quoi faire pour le disque.
+* Les trancheurs, Home Assistant, Maison d'Apple, vos clés d'accès et votre navigateur
+  reconnaissent toujours Meepearl comme celui qu'ils connaissaient.
+
+Si le courant est coupé au milieu, tapez la commande ci-dessous ; si elle n'affiche rien,
+installez de nouveau le paquet. L'une comme l'autre reprend là où l'installation s'était
+arrêtée :
+
+.. code-block:: console
+
+   $ sudo dpkg --configure -a
+
+Si l'installation dit que quelque chose « is left where it is » (est laissé où il est), un
+Meepearl a déjà été installé ici, et garde ce qu'il avait alors. Pour prendre plutôt ce que
+Mariner a laissé, mettez de côté ce qui est à Meepearl et installez de nouveau le paquet :
+
+.. code-block:: console
+
+   $ sudo systemctl stop meepearl
+   $ aside=/root/meepearl-$(date +%F-%H%M)
+   $ sudo mkdir -p "$aside/etc" "$aside/lib" "$aside/system"
+   $ sudo mv /etc/meepearl* "$aside/etc"
+   $ sudo mv /var/lib/meepearl* "$aside/lib"
+   $ sudo mv /etc/systemd/system/meepearl.service.d "$aside/system"
+   $ sudo mv /etc/polkit-1/rules.d/10-meepearl-refused.rules "$aside/system"
+   $ sudo apt install --reinstall ./meepearl_<version>_<arch>.deb
+   $ sudo systemctl start meepearl
+
+Mariner n'avait pas de mot de passe : choisissez-en un aussitôt, avec
+``sudo meepearl set-password``. D'ici là, la première personne qui ouvre la page depuis votre
+réseau le choisit.
+
+Supprimez ensuite ce qui reste de l'ancien paquet. Rien de ce qui a été repris ne part avec
+lui. La deuxième commande est pour le trousseau de clés du dépôt de Mariner, si le paquet
+venait de là : si ``apt`` liste aussi ``meepearl`` parmi ce qu'il supprime, répondez ``n``.
+
+.. warning::
+   Attendez que la page de Meepearl s'ouvre et montre vos réglages : une purge ne s'annule
+   pas.
+
+.. code-block:: console
+
+   $ sudo apt purge mariner3d
+   $ sudo apt purge alejandro-md-keyring
+
+Les commandes ont de nouveaux noms : ``meepearl`` pour ``mariner``, ``meepearl-setup-pi`` pour
+``mariner3d-setup-pi``, et ``meepearl.service`` pour ``mariner3d.service``. Les copies que le
+script d'installation a faites des fichiers de démarrage gardent leur nom,
+``<file>.mariner.bak``. Pour un Mariner lancé à la main, renommez vous-même son dossier :
+``mv ~/.mariner ~/.meepearl``.
+
+Pour revenir en arrière, là encore sans impression en cours : les commandes ci-dessous rendent
+au compte son ancien nom, installent l'ancien paquet, mettent de côté ce que Meepearl a, dans
+un dossier daté de ``/root``, et remettent votre sauvegarde en place. ``mv`` nomme ce que vous
+n'avez pas.
+
+.. warning::
+   Ce que Meepearl a gardé depuis l'installation, comme un nouveau mot de passe ou les
+   dernières impressions, n'est pas dans la sauvegarde. Cela reste dans le dossier mis de
+   côté.
+
+.. code-block:: console
+
+   $ sudo systemctl disable --now meepearl meepearl-firewall meepearl-acme-renew.timer
+   $ sudo systemctl disable --now meepearl-usb-gadget
+   $ sudo usermod -l mariner meepearl
+   $ sudo groupmod -n mariner meepearl
+   $ sudo apt install ./mariner3d_<version>_<arch>.deb
    $ sudo systemctl stop mariner3d
+   $ aside=/root/meepearl-$(date +%F-%H%M)
+   $ sudo mkdir -p "$aside/etc" "$aside/lib" "$aside/system"
+   $ sudo mv /etc/meepearl* "$aside/etc"
+   $ sudo mv /var/lib/meepearl* "$aside/lib"
+   $ sudo mv /etc/systemd/system/meepearl.service.d "$aside/system"
+   $ sudo mv /etc/polkit-1/rules.d/10-meepearl-refused.rules "$aside/system"
+   $ sudo apt purge meepearl
    $ sudo tar -xzf mariner-backup.tar.gz -C /
-   $ sudo systemctl start mariner3d
+   $ sudo systemctl enable mariner-usb-gadget mariner3d
+
+Réactivez le pare-feu et le renouvellement du certificat, si vous les aviez :
+
+.. code-block:: console
+
+   $ sudo systemctl enable mariner3d-firewall
+   $ sudo systemctl enable mariner3d-acme-renew.timer
+
+Puis redémarrez l'ordinateur :
+
+.. code-block:: console
+
+   $ sudo reboot
+
+Avec Docker, rien n'est repris tout seul. Arrêtez et supprimez l'ancien conteneur, puis lancez
+la commande de la section :ref:`Docker` avec votre ancien volume au nouvel endroit,
+``-v mariner-state:/var/lib/meepearl``. Sans lui, la page n'a pas de mot de passe, et la
+première personne qui l'ouvre en choisit un.
 
 Défaire d'abord le pare-feu et le certificat
 --------------------------------------------
@@ -140,10 +274,10 @@ Le pare-feu, qu'il soit gardé ou encore à l'essai :
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi --only firewall --undo
+   $ sudo meepearl-setup-pi --only firewall --undo
 
 Cette commande arrête le minuteur de l'essai, éteint le pare-feu
-(``mariner3d-firewall.service``) et retire sa table. Elle se termine par le
+(``meepearl-firewall.service``) et retire sa table. Elle se termine par le
 message « Meepearl's firewall was taken away. » : le pare-feu de Meepearl a été
 retiré.
 
@@ -151,10 +285,10 @@ Le certificat :
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi --only certificate --undo
+   $ sudo meepearl-setup-pi --only certificate --undo
 
-Cette commande arrête le renouvellement (``mariner3d-acme-renew.timer``) et
-retire ``/etc/mariner/config.d/50-certificate.toml`` : la page de Meepearl
+Cette commande arrête le renouvellement (``meepearl-acme-renew.timer``) et
+retire ``/etc/meepearl/config.d/50-certificate.toml`` : la page de Meepearl
 utilise de nouveau son propre certificat, et les navigateurs avertissent de
 nouveau. Si votre routeur (la box Internet) redirige un port vers ce Raspberry
 Pi pour Meepearl, retirez vous-même cette règle.
@@ -163,7 +297,7 @@ Le dossier partagé, qui reste partagé quand le paquet est retiré sans purge 
 
 .. code-block:: console
 
-   $ sudo mariner3d-setup-pi --only share --undo
+   $ sudo meepearl-setup-pi --only share --undo
 
 Ajoutez ``--dry-run`` à l'une de ces commandes pour voir ce qu'elle ferait. Voir
 :ref:`Un pare-feu pour Internet`, :ref:`Un certificat de Let's Encrypt` et
@@ -172,15 +306,15 @@ Ajoutez ``--dry-run`` à l'une de ces commandes pour voir ce qu'elle ferait. Voi
 Désinstaller le paquet
 ----------------------
 
-Faites-le quand aucune impression n'est en cours : le service du disque
-s'arrête avec le paquet, et l'imprimante ne voit plus le disque.
+Faites-le quand aucune impression n'est en cours : Meepearl et le service du
+disque s'arrêtent avec le paquet, et l'imprimante ne voit plus le disque.
 
 .. code-block:: console
 
-   $ sudo apt remove mariner3d
+   $ sudo apt remove meepearl
 
 ``apt remove`` retire les fichiers propres au paquet : le programme dans
-``/opt/venvs/mariner3d``, les commandes ``mariner`` et ``mariner3d-setup-pi``,
+``/opt/venvs/meepearl``, les commandes ``meepearl`` et ``meepearl-setup-pi``,
 les services, les minuteurs et la règle ``polkit``. Il retire aussi la table du
 pare-feu s'il y en a une de chargée. Il garde vos réglages et tout ce que
 Meepearl et le script ont fait. Pour retirer ceux-là aussi, purgez :
@@ -191,7 +325,7 @@ Meepearl et le script ont fait. Pour retirer ceux-là aussi, purgez :
 
 .. code-block:: console
 
-   $ sudo apt purge mariner3d
+   $ sudo apt purge meepearl
 
 Ce qu'une purge retire
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -202,21 +336,21 @@ Ce qu'une purge retire
 
    * - Chemin
      - Ce que c'est
-   * - ``/etc/mariner/config.toml``
+   * - ``/etc/meepearl/config.toml``
      - Le fichier de réglages que le paquet a installé. ``dpkg`` le retire,
        comme il le fait pour le fichier de réglages de tout paquet qu'il purge.
-   * - ``/etc/mariner/config.d/50-certificate.toml``
+   * - ``/etc/meepearl/config.d/50-certificate.toml``
      - Ce que la partie certificat a réglé.
-   * - ``/etc/mariner/tls``
+   * - ``/etc/meepearl/tls``
      - Le certificat et sa clé, la copie que Meepearl lit.
-   * - ``/etc/mariner3d-acme``
+   * - ``/etc/meepearl-acme``
      - L'identifiant et le mot de passe du fournisseur DNS, et les réglages du
        renouvellement.
-   * - ``/var/lib/mariner3d-acme``
+   * - ``/var/lib/meepearl-acme``
      - Ce que garde le renouvellement : son compte, le certificat et sa clé.
-   * - ``/etc/apt/sources.list.d/mariner3d-backports.sources``
+   * - ``/etc/apt/sources.list.d/meepearl-backports.sources``
      - La source des backports de Debian, seulement quand le script l'a écrite.
-   * - ``/etc/samba/mariner3d.conf``
+   * - ``/etc/samba/meepearl.conf``
      - Les réglages du dossier partagé. La ligne qui les nomme dans les réglages
        de Samba est retirée aussi, ainsi que le mot de passe du dossier. Un Samba
        installé par le script est arrêté ; s'il a reçu un autre usage depuis, il
@@ -232,18 +366,18 @@ Ce qui reste après une purge
 
    * - Chemin
      - Ce que c'est
-   * - ``/var/lib/mariner``
+   * - ``/var/lib/meepearl``
      - Le mot de passe, le code à usage unique, les clés d'accès, les réglages
        changés depuis la page et le reste de ce que liste `Garder ce qui compte`_.
        Une installation ultérieure y retrouve le mot de passe, et le script n'en
        demande pas un autre.
-   * - ``/var/cache/mariner``
+   * - ``/var/cache/meepearl``
      - Ce que Meepearl peut refaire.
-   * - ``/var/lib/mariner3d-update``
+   * - ``/var/lib/meepearl-update``
      - Seulement quand Meepearl a été mis à jour depuis sa page : le paquet de la
        version en place, gardé pour la remettre si une mise à jour suivante échoue.
-       ``sudo rm -r /var/lib/mariner3d-update`` le retire.
-   * - ``/etc/mariner/config.d/``
+       ``sudo rm -r /var/lib/meepearl-update`` le retire.
+   * - ``/etc/meepearl/config.d/``
      - Seulement quand vous y avez écrit vos propres fichiers de réglages.
        ``dpkg`` dit que le dossier n'est pas vide, et le laisse avec eux.
    * - ``/piusb.bin``
@@ -252,12 +386,15 @@ Ce qui reste après une purge
      - Le dossier sur lequel le disque est monté.
 
 Les lignes que le script a ajoutées aux fichiers de démarrage, les copies qu'il
-a faites de ces fichiers (nommées ``<file>.mariner.bak``) et le compte
-``mariner`` restent aussi. Le paquet ne retire jamais le compte : une
+a faites de ces fichiers (nommées ``<file>.meepearl.bak``) et le compte
+``meepearl`` restent aussi. Le paquet ne retire jamais le compte : une
 installation ultérieure le réutilise. Le programme ``lego`` reste lui aussi, si
 le script l'a installé pour le certificat : ``sudo apt remove lego`` le retire.
 Samba reste de même, si le script l'a installé pour le dossier partagé (voir
 :doc:`network-folder`).
+
+Si vous réinstallez Meepearl plus tard, redémarrez l'ordinateur : Meepearl et le
+disque reviennent avec lui.
 
 Retirer à la main ce que le script a ajouté
 -------------------------------------------
@@ -281,8 +418,8 @@ prochain redémarrage. Avant Bookworm, le dossier est ``/boot`` au lieu de
 
 .. code-block:: console
 
-   $ sudo cp /boot/firmware/config.txt.mariner.bak /boot/firmware/config.txt
-   $ sudo cp /boot/firmware/cmdline.txt.mariner.bak /boot/firmware/cmdline.txt
+   $ sudo cp /boot/firmware/config.txt.meepearl.bak /boot/firmware/config.txt
+   $ sudo cp /boot/firmware/cmdline.txt.meepearl.bak /boot/firmware/cmdline.txt
 
 Sous Armbian, remettez plutôt ces deux fichiers en place :
 
@@ -291,8 +428,8 @@ Sous Armbian, remettez plutôt ces deux fichiers en place :
 
 .. code-block:: console
 
-   $ sudo cp /boot/armbianEnv.txt.mariner.bak /boot/armbianEnv.txt
-   $ sudo cp /etc/fstab.mariner.bak /etc/fstab
+   $ sudo cp /boot/armbianEnv.txt.meepearl.bak /boot/armbianEnv.txt
+   $ sudo cp /etc/fstab.meepearl.bak /etc/fstab
 
 Le script ne copie un fichier qu'une seule fois, avant de le modifier pour la
 première fois, et pas du tout quand la ligne voulue y était déjà : un fichier
@@ -340,28 +477,28 @@ Ce que Meepearl a gardé
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 .. warning::
-   ``/var/lib/mariner`` contient votre mot de passe, votre code à usage unique,
+   ``/var/lib/meepearl`` contient votre mot de passe, votre code à usage unique,
    vos clés d'accès et le reste de ce que liste `Garder ce qui compte`_ : les
    réglages changés depuis la page, l'historique des impressions, vos résines.
    Le supprimer supprime tout cela, et la prochaine installation démarre sans mot
-   de passe. ``/var/cache/mariner`` ne contient que ce que Meepearl peut refaire.
+   de passe. ``/var/cache/meepearl`` ne contient que ce que Meepearl peut refaire.
 
 .. code-block:: console
 
-   $ sudo rm -r /var/lib/mariner /var/cache/mariner
+   $ sudo rm -r /var/lib/meepearl /var/cache/meepearl
 
 Docker et RPM
 -------------
 
 Avec Docker, téléchargez la nouvelle image, arrêtez et supprimez le conteneur,
 puis relancez-le avec la commande ``docker run`` de la section :ref:`Docker`. Le
-volume ``mariner-state`` garde le mot de passe et les réglages pendant ce temps :
+volume ``meepearl-state`` garde le mot de passe et les réglages pendant ce temps :
 
 .. code-block:: console
 
    $ docker pull ghcr.io/jpreculeau/meepearl
-   $ docker stop mariner
-   $ docker rm mariner
+   $ docker stop meepearl
+   $ docker rm meepearl
 
 Une image que vous avez construite depuis les sources se reconstruit au lieu de
 se télécharger. Dans le dossier qui contient ``meepearl``, tapez ces commandes à
@@ -372,21 +509,21 @@ la place de ``docker pull`` :
    $ git -C meepearl pull
    $ docker build -t meepearl meepearl
 
-Pour supprimer Meepearl, tapez seulement ``docker stop mariner`` et
-``docker rm mariner``. Le volume reste.
+Pour supprimer Meepearl, tapez seulement ``docker stop meepearl`` et
+``docker rm meepearl``. Le volume reste.
 
 .. warning::
    Supprimer le volume supprime le mot de passe, le code à usage unique, les
    clés d'accès et le reste de ce que liste `Garder ce qui compte`_ pour
-   ``/var/lib/mariner``. Un nouveau conteneur demande alors à la première
+   ``/var/lib/meepearl``. Un nouveau conteneur demande alors à la première
    personne qui ouvre la page de choisir un mot de passe.
 
 .. code-block:: console
 
-   $ docker volume rm mariner-state
+   $ docker volume rm meepearl-state
 
 Avec le RPM, installez le fichier plus récent avec la commande de la section
 :ref:`Les autres systèmes`, et désinstallez le paquet avec
-``sudo dnf remove mariner3d``. Les parties pare-feu et certificat du script
+``sudo dnf remove meepearl``. Les parties pare-feu et certificat du script
 sont pour Debian 13 : sous Rocky Linux, RHEL et AlmaLinux, il n'y a rien à
 défaire. Si Meepearl tournait, il est redémarré après une mise à jour.

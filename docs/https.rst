@@ -36,19 +36,19 @@ pretending to be it. To have it check, and never warn again, give it Meepearl's
 certificate to trust:
 
 1. Copy the certificate off the Pi. It holds nothing secret. On the Pi, make the
-   file ``mariner.pem``:
+   file ``meepearl.pem``:
 
    .. code-block:: console
 
-      $ sudo cat /var/lib/mariner/https-certificate.pem > mariner.pem
+      $ sudo cat /var/lib/meepearl/https-certificate.pem > meepearl.pem
 
    Then, on your computer, fetch it:
 
    .. code-block:: console
 
-      $ scp <account>@<name>.local:mariner.pem .
+      $ scp <account>@<name>.local:meepearl.pem .
 
-2. Add ``mariner.pem`` to the certificates your computer trusts ("install a
+2. Add ``meepearl.pem`` to the certificates your computer trusts ("install a
    certificate" in the settings of the system or of the browser), for
    identifying web sites. Some systems, phones among them, only take the
    certificate of an *authority* there, which this one is not: on those,
@@ -84,7 +84,7 @@ The certificate lasts thirteen months, the longest browsers accept, and
 Meepearl makes a new one in its last month, at a restart: the warning then
 comes back once, and a certificate that was trusted has to be trusted
 again. If the name or the address of the Pi changes, delete
-``/var/lib/mariner/https-certificate.pem`` and ``https-key.pem`` and restart
+``/var/lib/meepearl/https-certificate.pem`` and ``https-key.pem`` and restart
 Meepearl to have one made for the new name.
 
 Signing in again
@@ -98,13 +98,13 @@ A certificate of your own
 
 If you have a certificate for the name the printer is reached by (from your
 own authority, or from a public one), name it and its key in
-``/etc/mariner/config.toml`` and restart Meepearl:
+``/etc/meepearl/config.toml`` and restart Meepearl:
 
 .. code-block:: toml
 
    [https]
-   certificate = "/etc/mariner/printer.pem"
-   key = "/etc/mariner/printer.key"
+   certificate = "/etc/meepearl/printer.pem"
+   key = "/etc/meepearl/printer.key"
 
 This is also what :ref:`access keys <Access keys>` need: the page open at
 the name of the certificate, which is Meepearl's ``public_name`` (see
@@ -125,7 +125,7 @@ On a Debian 13 Pi, the set-up script can do all of this, for a name
 kept at BookMyName or at another DNS provider: see
 :ref:`A certificate from Let's Encrypt`.
 
-Both files must be readable by the account Meepearl runs under (``mariner``),
+Both files must be readable by the account Meepearl runs under (``meepearl``),
 the key by nobody else, and the key must not be kept under a password:
 nobody is there to type it when Meepearl starts. The certificate file holds
 the certificate followed by those of the authorities between it and the root,
@@ -183,7 +183,7 @@ the log says too.
 
 If another program already uses one of the two ports, Meepearl does not
 start at all, slicers' interfaces included: its log says so and names the
-port (``journalctl -u mariner3d``). Give Meepearl another one under ``[http]``
+port (``journalctl -u meepearl``). Give Meepearl another one under ``[http]``
 or ``[https]``.
 
 Where Meepearl cannot use its state directory (see
@@ -202,7 +202,7 @@ Reaching the HTTPS port from a script
 
 .. code-block:: console
 
-   $ curl --cacert mariner.pem https://printer.local:5443/api/csrf_token
+   $ curl --cacert meepearl.pem https://printer.local:5443/api/csrf_token
 
 ``--cacert`` has ``curl`` check that it is talking to this printer, with the
 certificate copied as above; ``-k`` skips the check. See

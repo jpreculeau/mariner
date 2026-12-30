@@ -169,15 +169,15 @@ class LetInTest(_Setup):
     def test_a_session_of_a_key_without_the_page_key_is_not_let_in(self) -> None:
         mark = _keep()
         client = self._key_session(mark, INTERNET)
-        client.environ_base.pop("HTTP_X_MARINER_KEY")
+        client.environ_base.pop("HTTP_X_MEEPEARL_KEY")
         expect(self._opens(client)).to_equal(401)
 
     def test_nor_with_the_page_key_of_another_session(self) -> None:
         mark = _keep()
         client = self._key_session(mark, INTERNET)
         other = self._signed_in(LOCAL)
-        client.environ_base["HTTP_X_MARINER_KEY"] = other.environ_base[
-            "HTTP_X_MARINER_KEY"
+        client.environ_base["HTTP_X_MEEPEARL_KEY"] = other.environ_base[
+            "HTTP_X_MEEPEARL_KEY"
         ]
         expect(self._opens(client)).to_equal(401)
 
@@ -192,12 +192,12 @@ class LetInTest(_Setup):
         # Asked for by the browser itself, which sends no page key.
         mark = _keep()
         client = self._key_session(mark, INTERNET)
-        client.environ_base.pop("HTTP_X_MARINER_KEY")
+        client.environ_base.pop("HTTP_X_MEEPEARL_KEY")
         expect(self._preview(client) == 401).to_equal(False)
 
     def test_not_to_a_session_of_the_password_from_the_internet(self) -> None:
         client = self._signed_in(LOCAL)
-        client.environ_base.pop("HTTP_X_MARINER_KEY")
+        client.environ_base.pop("HTTP_X_MEEPEARL_KEY")
         expect(self._preview(client) == 401).to_equal(False)
         client.environ_base["REMOTE_ADDR"] = INTERNET
         expect(self._preview(client)).to_equal(401)
@@ -206,7 +206,7 @@ class LetInTest(_Setup):
         mark = _keep()
         _keep("two")
         client = self._key_session(mark, INTERNET)
-        client.environ_base.pop("HTTP_X_MARINER_KEY")
+        client.environ_base.pop("HTTP_X_MEEPEARL_KEY")
         expect(self._preview(client) == 401).to_equal(False)
         passkeys.remove("one")
         expect(self._preview(client)).to_equal(401)
@@ -220,7 +220,7 @@ class LetInTest(_Setup):
             headers=self._at(client),
         )
         expect(changed.status_code).to_equal(200)
-        client.environ_base["HTTP_X_MARINER_KEY"] = changed.get_json()["page_key"]
+        client.environ_base["HTTP_X_MEEPEARL_KEY"] = changed.get_json()["page_key"]
         return changed
 
     def test_changing_the_password_from_the_internet_keeps_a_session_of_a_key(
@@ -303,7 +303,7 @@ class LetInTest(_Setup):
     ) -> None:
         _keep()
         coded = self._signed_in(INTERNET)
-        coded.environ_base.pop("HTTP_X_MARINER_KEY")
+        coded.environ_base.pop("HTTP_X_MEEPEARL_KEY")
         expect(self._preview(coded) == 401).to_equal(False)
         _only_keys_from_the_internet(True)
         expect(self._preview(coded)).to_equal(401)
@@ -359,7 +359,7 @@ class LetInTest(_Setup):
             headers=self._at(client),
         )
         expect(response.status_code).to_equal(200)
-        client.environ_base["HTTP_X_MARINER_KEY"] = response.get_json()["page_key"]
+        client.environ_base["HTTP_X_MEEPEARL_KEY"] = response.get_json()["page_key"]
         expect(self._opens(client)).to_equal(200)
         expect(self._opens(old)).to_equal(401)
 
@@ -411,7 +411,7 @@ class LetInTest(_Setup):
             headers=self._at(stamped),
         )
         expect(response.status_code).to_equal(200)
-        stamped.environ_base["HTTP_X_MARINER_KEY"] = response.get_json()["page_key"]
+        stamped.environ_base["HTTP_X_MEEPEARL_KEY"] = response.get_json()["page_key"]
         expect(self._opens(stamped)).to_equal(200)
         record = json.loads(none_throws(state.read(totp.KEPT_AS)))
         expect(record["ended"] >= 1).to_equal(True)
@@ -2070,8 +2070,8 @@ class SignOutWithAKeyReadFailsTest(_Setup):
             kept = dict(held)
         with self._held(copy) as held:
             held.update(kept)
-        copy.environ_base["HTTP_X_MARINER_KEY"] = client.environ_base[
-            "HTTP_X_MARINER_KEY"
+        copy.environ_base["HTTP_X_MEEPEARL_KEY"] = client.environ_base[
+            "HTTP_X_MEEPEARL_KEY"
         ]
         return copy
 

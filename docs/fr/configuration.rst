@@ -21,7 +21,7 @@ Le fichier est au format TOML. Quelques lignes en montrent presque tout :
    log_level = "INFO"            # text goes in double quotes
    [http]                        # a section: its settings follow it
    port = 5000                   # a number is written as it is
-   allowed_hosts = ["printer.example.org", "mariner.home"]   # a list
+   allowed_hosts = ["printer.example.org", "meepearl.home"]   # a list
    [https]
    enabled = true                # yes or no is written true or false
 
@@ -40,13 +40,13 @@ Où les réglages sont gardés
 ---------------------------
 
 Là où Meepearl est installé depuis le paquet, il lit
-``/etc/mariner/config.toml``. Pour changer un réglage, modifiez ce fichier :
+``/etc/meepearl/config.toml``. Pour changer un réglage, modifiez ce fichier :
 
 .. code-block:: console
 
-   $ sudo nano /etc/mariner/config.toml
+   $ sudo nano /etc/meepearl/config.toml
 
-Les fichiers nommés ``*.toml`` dans ``/etc/mariner/config.d`` sont lus après lui,
+Les fichiers nommés ``*.toml`` dans ``/etc/meepearl/config.d`` sont lus après lui,
 dans l'ordre de leurs noms : ``10-first.toml`` avant ``20-second.toml``. Chacun
 ne change que ce qu'il règle, réglage par réglage ; le reste demeure comme les
 fichiers précédents l'ont laissé. Une liste ou un texte qu'un fichier ultérieur
@@ -57,11 +57,11 @@ La partie certificat de :doc:`internet` laisse ses
 réglages dans un fichier de ce dossier.
 
 Là où Meepearl est lancé à la main, et non comme un service, il lit le premier de
-``config.toml`` dans le dossier d'où il est lancé, ``~/.mariner/config.toml``
+``config.toml`` dans le dossier d'où il est lancé, ``~/.meepearl/config.toml``
 dans le dossier personnel du compte sous lequel il tourne, et
-``/etc/mariner/config.toml``. Les fichiers de ``config.d`` ne sont lus qu'après
-``/etc/mariner/config.toml``. Les commandes comme ``sudo mariner set-password``
-agissent pour le service : elles lisent ``/etc/mariner/config.toml``, puis les
+``/etc/meepearl/config.toml``. Les fichiers de ``config.d`` ne sont lus qu'après
+``/etc/meepearl/config.toml``. Les commandes comme ``sudo meepearl set-password``
+agissent pour le service : elles lisent ``/etc/meepearl/config.toml``, puis les
 fichiers de ``config.d``, et aucun autre.
 
 Un fichier qui n'est pas correct
@@ -71,13 +71,13 @@ Un fichier de ``config.d`` que Meepearl ne peut pas utiliser (il appartient à
 quelqu'un d'autre, tout le monde peut y écrire, c'est un lien, ou ce n'est pas du
 TOML valide) est écarté, et Meepearl démarre avec le reste. Le journal le dit au
 démarrage, dans une ligne qui commence par « Configuration: », et :doc:`troubleshooting` montre
-comment le lire. ``/etc/mariner/config.toml`` lui-même doit être du TOML valide :
+comment le lire. ``/etc/meepearl/config.toml`` lui-même doit être du TOML valide :
 s'il ne l'est pas, Meepearl s'arrête aussitôt, et le service le relance toutes les
 quelques secondes, pour qu'il s'arrête de nouveau. Son journal (``journalctl -u
-mariner3d -e``) montre alors, à chaque fois,
+meepearl -e``) montre alors, à chaque fois,
 juste au-dessus des lignes de systemd sur l'arrêt, une ligne qui dit ce qui ne va
 pas : le plus souvent ``TomlDecodeError``, avec la ligne et la colonne de
-l'erreur. Corrigez-la, puis lancez ``sudo systemctl restart mariner3d``.
+l'erreur. Corrigez-la, puis lancez ``sudo systemctl restart meepearl``.
 
 Le traitement d'une valeur du mauvais type dépend du réglage.
 Là où une entrée ci-dessous dit que la valeur est écartée ou qu'une autre
@@ -99,7 +99,7 @@ redémarrez-le :
 
 .. code-block:: console
 
-   $ sudo systemctl restart mariner3d
+   $ sudo systemctl restart meepearl
 
 Quelques réglages peuvent aussi être changés depuis la page de Meepearl une fois
 connecté (``printer_display_name``, ``printer_profile``, ``printer_link``, ``uvtools_enabled``,
@@ -211,7 +211,7 @@ Ce que Meepearl calcule sur les fichiers est gardé ici entre deux requêtes.
      - Défaut
      - Ce qu'il fait
    * - ``[cache] directory``
-     - ``"/var/cache/mariner"``
+     - ``"/var/cache/meepearl"``
      - L'endroit où Meepearl garde ce qu'il calcule sur les fichiers, comme leurs détails et leurs vignettes. Il est vidé à chaque démarrage.
 
 La section [https]
@@ -283,7 +283,7 @@ Ce que Meepearl garde pour lui d'un démarrage au suivant.
      - Défaut
      - Ce qu'il fait
    * - ``[state] directory``
-     - ``"/var/lib/mariner"``
+     - ``"/var/lib/meepearl"``
      - Le dossier où Meepearl garde ce qui doit survivre à un redémarrage, pour lui seul : la clé qui signe les sessions, le condensat du mot de passe (une empreinte qui ne permet pas de retrouver le mot de passe), les réglages changés depuis la page, l'historique des impressions montré aux trancheurs et sur la page. Le service reçoit le dossier par défaut. Pour faire tourner plusieurs instances sur un même Raspberry Pi, donnez à chacune un dossier à elle. Pour le détail, :doc:`la page du mot de passe et des réglages <password-and-settings>` dit ce qui y est gardé.
 
 La section [uvtools]

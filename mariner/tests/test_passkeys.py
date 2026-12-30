@@ -625,7 +625,7 @@ class WhereTest(_WithState):
                 f"{RP_ID}.evil.test",
                 f"{RP_ID}@evil.test",
                 "localhost:5050",
-                "mariner.local",
+                "meepearl.local",
                 "",
             ):
                 expect(passkeys.usable_here(other)).to_equal(False)

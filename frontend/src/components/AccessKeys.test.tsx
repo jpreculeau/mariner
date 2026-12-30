@@ -53,8 +53,8 @@ const laptop: Passkey = {
 const answer = (more: Partial<PasskeysAnswer> = {}): PasskeysAnswer => ({
   possible: true,
   usable_here: true,
-  public_name: "mariner.example",
-  address: "https://mariner.example",
+  public_name: "meepearl.example",
+  address: "https://meepearl.example",
   keys: [],
   only_from_internet: false,
   most: 10,
@@ -64,8 +64,8 @@ const answer = (more: Partial<PasskeysAnswer> = {}): PasskeysAnswer => ({
 
 const OPTIONS = {
   challenge: "AQID",
-  rp: { id: "mariner.example", name: "Meepearl" },
-  user: { id: "BAUG", name: "mariner", displayName: "Meepearl" },
+  rp: { id: "meepearl.example", name: "Meepearl" },
+  user: { id: "BAUG", name: "meepearl", displayName: "Meepearl" },
   pubKeyCredParams: [{ type: "public-key", alg: -7 }],
   excludeCredentials: [{ type: "public-key", id: "-__-" }],
 };
@@ -79,8 +79,8 @@ function browserCan(create: unknown) {
 }
 
 const named = (more: Partial<PublicName> = {}): PublicName => ({
-  name: "mariner.example",
-  at_home: "https://mariner.example:5443",
+  name: "meepearl.example",
+  at_home: "https://meepearl.example:5443",
   leads: "elsewhere",
   this_computer: "192.168.1.20",
   certificate: "trusted",
@@ -159,11 +159,11 @@ describe("AccessKeys", () => {
 
   it("gives the address that opens from where the name leads", async () => {
     vi.spyOn(api, "passkeys").mockResolvedValue(
-      answer({ usable_here: false, address: "https://mariner.example" }),
+      answer({ usable_here: false, address: "https://meepearl.example" }),
     );
     for (const [leads, address] of [
-      ["here", "https://mariner.example:5443"],
-      ["elsewhere", "https://mariner.example"],
+      ["here", "https://meepearl.example:5443"],
+      ["elsewhere", "https://meepearl.example"],
     ] as const) {
       vi.spyOn(api, "publicName").mockResolvedValue(named({ leads }));
       renderIt();
@@ -217,7 +217,7 @@ describe("AccessKeys", () => {
     );
     renderIt();
     expect(await screen.findByText("My phone")).toBeInTheDocument();
-    expect(screen.getByText(/https:\/\/mariner\.example/)).toBeInTheDocument();
+    expect(screen.getByText(/https:\/\/meepearl\.example/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Remove/ })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Add an access key" }),
@@ -1873,11 +1873,11 @@ describe("AccessKeys", () => {
       );
       renderIt();
       const link = await screen.findByRole("link", {
-        name: "https://mariner.example",
+        name: "https://meepearl.example",
       });
       expect(link).toHaveAttribute(
         "href",
-        "https://mariner.example/settings/access",
+        "https://meepearl.example/settings/access",
       );
     });
 
@@ -1918,7 +1918,7 @@ describe("AccessKeys", () => {
       vi.spyOn(api, "passkeys").mockResolvedValue(
         answer({
           usable_here: false,
-          public_name: "mariner.example",
+          public_name: "meepearl.example",
           address: null,
         }),
       );

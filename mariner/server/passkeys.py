@@ -168,7 +168,7 @@ def creation_options(challenge: str, user: str, name: str) -> Dict[str, Any]:
     return {
         "challenge": challenge,
         "rp": {"id": rp_id(), "name": name},
-        "user": {"id": user, "name": "mariner", "displayName": name},
+        "user": {"id": user, "name": "meepearl", "displayName": name},
         "pubKeyCredParams": [
             {"type": "public-key", "alg": algorithm}
             for algorithm in webauthn.ALGORITHMS

@@ -25,15 +25,15 @@ RUN pip install --no-cache-dir poetry==2.4.3 poetry-plugin-export==1.10.2
 WORKDIR /build
 COPY pyproject.toml poetry.lock ./
 # Made where it stays: what is in it is written with its place.
-RUN python -m venv /opt/venvs/mariner3d && \
+RUN python -m venv /opt/venvs/meepearl && \
     poetry export --only main --output requirements.txt && \
-    /opt/venvs/mariner3d/bin/pip install --no-cache-dir -r requirements.txt
+    /opt/venvs/meepearl/bin/pip install --no-cache-dir -r requirements.txt
 COPY . .
 # That of the tag, when a version is published.
 ARG VERSION=
 RUN if [ -n "$VERSION" ]; then poetry version "$VERSION"; fi && \
     poetry build --format wheel && \
-    /opt/venvs/mariner3d/bin/pip install --no-cache-dir --no-deps dist/*.whl
+    /opt/venvs/meepearl/bin/pip install --no-cache-dir --no-deps dist/*.whl
 
 # Stage 3: Runtime
 FROM python:3.11-slim
@@ -41,23 +41,23 @@ FROM python:3.11-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libxml2 libxslt1.1 zlib1g openssl \
   && rm -rf /var/lib/apt/lists/* \
-  && useradd -r -s /sbin/nologin -d /nonexistent mariner \
-  && usermod -aG dialout mariner \
-  && install -d -o mariner -g mariner -m 0700 /var/lib/mariner /var/cache/mariner
+  && useradd -r -s /sbin/nologin -d /nonexistent meepearl \
+  && usermod -aG dialout meepearl \
+  && install -d -o meepearl -g meepearl -m 0700 /var/lib/meepearl /var/cache/meepearl
 
-COPY --from=python-builder /opt/venvs/mariner3d /opt/venvs/mariner3d
-COPY --from=frontend-builder /build/frontend/dist /opt/venvs/mariner3d/dist
-COPY --from=guide-builder /build/guide /opt/venvs/mariner3d/dist/guide
-COPY config.toml /etc/mariner/config.toml
-COPY LICENSE.txt /usr/share/doc/mariner3d/LICENSE.txt
+COPY --from=python-builder /opt/venvs/meepearl /opt/venvs/meepearl
+COPY --from=frontend-builder /build/frontend/dist /opt/venvs/meepearl/dist
+COPY --from=guide-builder /build/guide /opt/venvs/meepearl/dist/guide
+COPY config.toml /etc/meepearl/config.toml
+COPY LICENSE.txt /usr/share/doc/meepearl/LICENSE.txt
 
-ENV PATH="/opt/venvs/mariner3d/bin:${PATH}"
+ENV PATH="/opt/venvs/meepearl/bin:${PATH}"
 
 EXPOSE 5000 5443
 # What must outlast the container: the key of sessions, the password's hash,
 # the settings changed from the page.
-VOLUME /var/lib/mariner
-USER mariner
+VOLUME /var/lib/meepearl
+USER meepearl
 # An image that could not start is not made.
 RUN python -c "import mariner.server, mariner.cli"
-ENTRYPOINT ["mariner"]
+ENTRYPOINT ["meepearl"]

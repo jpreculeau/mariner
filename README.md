@@ -163,50 +163,40 @@ Take the `.deb` made for your Debian release (`bookworm` or `trixie`, see
 running 64-bit Raspberry Pi OS needs `arm64`; a 32-bit Raspberry Pi OS and the
 first models (Pi Zero W and Pi 1) need `armhf`: `dpkg --print-architecture`
 tells which. The release names the file
-`mariner3d_<version>-1+<codename>_<arch>.deb`. Install
+`meepearl_<version>-1+<codename>_<arch>.deb`. Install
 it from the folder it is in, here for a Raspberry Pi on trixie:
 
 ```shell
-sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+sudo apt install ./meepearl_<version>-1+trixie_arm64.deb
 ```
 
-Had the original package, installed from its own repository? Install this one
-over it as above: your settings in `/etc/mariner` stay (if apt asks what to do
-with `config.toml`, press Enter to keep yours). Once this one is installed,
-remove that repository's keyring, so that a later `apt upgrade` does not bring
-the original package back:
-
-```shell
-sudo apt purge alejandro-md-keyring
-```
-
-apt shows what it is about to remove: the keyring only. If it also lists
-`mariner3d`, answer `n`: the installed `mariner3d` is still the original one, so
-install this package first.
+Have Mariner's package, `mariner3d`, installed? Install this one over it: it takes its place
+and takes over your settings. Do it when no print is under way: see
+[Coming from Mariner](https://jpreculeau.github.io/meepearl/upgrading-and-uninstalling.html).
 
 **Rocky Linux / RHEL / AlmaLinux 9**
 
 Take the `.rpm` for your architecture (`x86_64` or `aarch64`) and install it.
 
 ```shell
-sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm
+sudo dnf install ./meepearl-<version>-1.el9.<arch>.rpm
 ```
 
 **Docker**
 
 ```shell
 docker run -d \
-    --name mariner \
+    --name meepearl \
     --device /dev/ttyUSB0:/dev/serial0 \
     -v /mnt/usb_share:/mnt/usb_share \
-    -v mariner-state:/var/lib/mariner \
+    -v meepearl-state:/var/lib/meepearl \
     -p 0.0.0.0:5000:5000 \
     -p 0.0.0.0:5443:5443 \
     ghcr.io/jpreculeau/meepearl
 ```
 
 The image is published to GitHub Container Registry as
-`ghcr.io/jpreculeau/meepearl`. The `mariner-state` volume keeps Meepearl's
+`ghcr.io/jpreculeau/meepearl`. The `meepearl-state` volume keeps Meepearl's
 password and settings; change `/dev/ttyUSB0` to your serial port.
 
 Once the package is installed, the helper script configures the boot partition,
@@ -215,7 +205,7 @@ Meepearl's password (this needs a terminal; an ordinary SSH session will do),
 starts Meepearl and gives the address to open. Run it, then reboot the Raspberry Pi:
 
 ```shell
-sudo mariner3d-setup-pi
+sudo meepearl-setup-pi
 ```
 
 `--only usb` does the drive and the serial port alone, `--only password` the
@@ -236,7 +226,7 @@ to port 5050 and turn HTTPS off, as the contributing guide says:
 
 ```shell
 poetry install
-poetry run mariner
+poetry run meepearl
 ```
 
 Run the frontend on port 3000; it proxies `/api` to port 5050:

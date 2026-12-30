@@ -351,7 +351,7 @@ class _Page(FlaskClient):
         response = super().open(*args, **kwargs)
         body = response.get_json(silent=True) if response.is_json else None
         if isinstance(body, dict) and "page_key" in body:
-            self.environ_base["HTTP_X_MARINER_KEY"] = body["page_key"]
+            self.environ_base["HTTP_X_MEEPEARL_KEY"] = body["page_key"]
         return response
 
 
@@ -496,7 +496,7 @@ class FirstVisitTest(_WithClient):
         expect(self.state_of()["signed_in"]).to_equal(False)
 
     def test_the_key_of_sessions_is_the_one_kept_when_one_is_chosen(self) -> None:
-        # ``mariner reset-password`` removed the key while Meepearl ran:
+        # ``meepearl reset-password`` removed the key while Meepearl ran:
         # signed with the one in memory, the session would end at the
         # next start.
         restored = patch.dict(self.application.config, {"SECRET_KEY": b"m" * 32})
@@ -578,7 +578,7 @@ class SignInTest(_WithClient):
         auth.set_password(PASSWORD)
 
     def test_the_key_of_sessions_is_the_one_kept_when_signing_in(self) -> None:
-        # ``mariner set-password`` removed the key while Meepearl ran.
+        # ``meepearl set-password`` removed the key while Meepearl ran.
         restored = patch.dict(self.application.config, {"SECRET_KEY": b"m" * 32})
         restored.start()
         self.addCleanup(restored.stop)
@@ -766,7 +766,7 @@ class StayingSignedOutTest(_WithClient):
     def test_a_passing_failure_does_not_let_a_signed_out_session_back(self) -> None:
         with self.client.session_transaction() as held:
             before = dict(held)
-        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        key = self.client.environ_base["HTTP_X_MEEPEARL_KEY"]
         self.post("/api/auth/logout")
         auth.forget_signed_out()
         fault = failing_once(os.open, auth._SIGNED_OUT_AS, errno.EMFILE)
@@ -803,7 +803,7 @@ class StayingSignedOutTest(_WithClient):
     def _signed_out_when_the_write_fails(self, fails: Any) -> Any:
         with self.client.session_transaction() as held:
             before = dict(held)
-        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        key = self.client.environ_base["HTTP_X_MEEPEARL_KEY"]
         with fails, self.assertLogs("mariner.server.auth", level="WARNING"):
             response = self.post("/api/auth/logout")
         # The cookie goes, and what is signed out of is held in memory.
@@ -867,7 +867,7 @@ class StayingSignedOutTest(_WithClient):
         # Copied beforehand, or put back by an answer on its way.
         with self.client.session_transaction() as held:
             before = dict(held)
-        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        key = self.client.environ_base["HTTP_X_MEEPEARL_KEY"]
         self.post("/api/auth/logout")
         expect(auth.let_in(before, key)).to_equal(False)
         # Nor after a restart: what was signed out of is kept.
@@ -886,7 +886,7 @@ class StayingSignedOutTest(_WithClient):
             client = self.application.test_client()
             client.post("/api/auth/login", json={"password": PASSWORD})
             with client.session_transaction() as held:
-                clients.append((dict(held), client.environ_base["HTTP_X_MARINER_KEY"]))
+                clients.append((dict(held), client.environ_base["HTTP_X_MEEPEARL_KEY"]))
             client.post("/api/auth/logout")
         expect([auth.let_in(held, key) for held, key in clients]).to_equal([False] * 30)
 
@@ -1248,7 +1248,7 @@ class NothingKeptTest(_WithClient):
         expect(response.get_json()["code"]).to_equal("state_unavailable")
 
     def test_what_says_it_is_shut_names_no_folder(self) -> None:
-        folder = self.root / "kept-here-by-mariner"
+        folder = self.root / "kept-here-by-meepearl"
         with patch("mariner.config.get_state_directory", return_value=str(folder)):
             response = self.client.get("/api/list_files")
         expect(response.status_code).to_equal(503)
@@ -1258,7 +1258,7 @@ class NothingKeptTest(_WithClient):
         expect(folder.name in body["description"]).to_equal(False)
 
     def test_the_folder_it_cannot_use_is_logged_once(self) -> None:
-        folder = self.root / "kept-here-by-mariner"
+        folder = self.root / "kept-here-by-meepearl"
         with patch("mariner.config.get_state_directory", return_value=str(folder)):
             self.client.get("/api/list_files")
             self.client.get("/api/list_files")
@@ -1274,7 +1274,7 @@ class NothingKeptTest(_WithClient):
         # Where another folder than the one asked for is in use, either
         # may be the one to look at: neither is told in the answer.
         asked = self.root / "asked-for-by-the-configuration"
-        in_use = self.root / "in-use-by-mariner"
+        in_use = self.root / "in-use-by-meepearl"
         with patch("mariner.config.get_state_directory", return_value=str(asked)):
             with patch.object(state, "_directory", in_use):
                 answer = auth._unavailable()
@@ -1290,7 +1290,7 @@ class NothingKeptTest(_WithClient):
             expect(folder.name in answer["description"]).to_equal(False)
 
     def test_one_folder_is_named_once_in_the_line(self) -> None:
-        folder = self.root / "kept-here-by-mariner"
+        folder = self.root / "kept-here-by-meepearl"
         with patch("mariner.config.get_state_directory", return_value=str(folder)):
             with patch.object(state, "_directory", folder):
                 auth._unavailable()
@@ -1302,7 +1302,7 @@ class NothingKeptTest(_WithClient):
         expect(said[0].count(str(folder))).to_equal(1)
 
     def test_a_trailing_slash_does_not_name_the_folder_twice(self) -> None:
-        folder = self.root / "kept-here-by-mariner"
+        folder = self.root / "kept-here-by-meepearl"
         with patch(
             "mariner.config.get_state_directory", return_value=str(folder) + "/"
         ):
@@ -1317,7 +1317,7 @@ class NothingKeptTest(_WithClient):
         expect("asked for" in said[0]).to_equal(False)
 
     def test_the_folder_is_named_again_a_while_later(self) -> None:
-        folder: Path = self.root / "kept-here-by-mariner"
+        folder: Path = self.root / "kept-here-by-meepearl"
 
         def named() -> int:
             return len(
@@ -1355,7 +1355,7 @@ class PageKeyTest(_WithClient):
         self.key = answer.get_json()["page_key"]
         # From here on, what holds the cookie without the key: the page
         # of another program on the same computer.
-        del self.client.environ_base["HTTP_X_MARINER_KEY"]
+        del self.client.environ_base["HTTP_X_MEEPEARL_KEY"]
 
     def test_signing_in_gives_the_page_a_key_of_its_own(self) -> None:
         expect(len(self.key) >= 32).to_equal(True)
@@ -1370,16 +1370,28 @@ class PageKeyTest(_WithClient):
         expect(self.state_of()["signed_in"]).to_equal(False)
 
     def test_with_the_key_it_is(self) -> None:
-        headers = {"X-Mariner-Key": self.key}
+        headers = {"X-Meepearl-Key": self.key}
         response = self.client.get("/api/list_files?path=nowhere", headers=headers)
         expect(response.status_code).to_equal(404)
         state_now = self.client.get("/api/auth/state", headers=headers).get_json()
         expect(state_now["signed_in"]).to_equal(True)
 
+    def test_a_page_opened_before_the_name_changed_goes_on(self) -> None:
+        # It sends its key under the header of then, until it is loaded again.
+        for headers, status in (
+            ({"X-Mariner-Key": self.key}, 404),
+            ({"X-Mariner-Key": self.key + "x"}, 401),
+            ({"X-Mariner-Key": ""}, 401),
+            # The header of now counts when both are there.
+            ({"X-Meepearl-Key": "x", "X-Mariner-Key": self.key}, 401),
+        ):
+            response = self.client.get("/api/list_files?path=nowhere", headers=headers)
+            expect((headers, response.status_code)).to_equal((headers, status))
+
     def test_a_wrong_key_is_not(self) -> None:
         for wrong in ("", "x", self.key + "x", self.key[:-1]):
             response = self.client.get(
-                "/api/list_files", headers={"X-Mariner-Key": wrong}
+                "/api/list_files", headers={"X-Meepearl-Key": wrong}
             )
             expect(response.status_code).to_equal(401)
 
@@ -1388,7 +1400,9 @@ class PageKeyTest(_WithClient):
         theirs = other.post("/api/auth/login", json={"password": PASSWORD}).get_json()[
             "page_key"
         ]
-        response = self.client.get("/api/list_files", headers={"X-Mariner-Key": theirs})
+        response = self.client.get(
+            "/api/list_files", headers={"X-Meepearl-Key": theirs}
+        )
         expect(response.status_code).to_equal(401)
 
     def test_a_picture_is_shown_without_it(self) -> None:
@@ -1407,12 +1421,12 @@ class PageKeyTest(_WithClient):
         answer = self.client.post(
             "/api/auth/password",
             json={"current": PASSWORD, "new": "a new passphrase!"},
-            headers={"X-Mariner-Key": self.key},
+            headers={"X-Meepearl-Key": self.key},
         )
         expect(answer.status_code).to_equal(200)
         new = answer.get_json()["page_key"]
         expect(new == self.key).to_equal(False)
-        response = self.client.get("/api/settings", headers={"X-Mariner-Key": new})
+        response = self.client.get("/api/settings", headers={"X-Meepearl-Key": new})
         expect(response.status_code).to_equal(200)
 
 
@@ -1424,13 +1438,13 @@ class OnlyTheCookieTest(_WithClient):
         super().setUp()
         auth.set_password(PASSWORD)
         self.post("/api/auth/login", password=PASSWORD)
-        self.key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        self.key = self.client.environ_base["HTTP_X_MEEPEARL_KEY"]
         with self.client.session_transaction() as held:
             self.held = dict(held)
 
     def _without_the_key(self) -> Any:
         other = self.application.test_client()
-        other.environ_base.pop("HTTP_X_MARINER_KEY", None)
+        other.environ_base.pop("HTTP_X_MEEPEARL_KEY", None)
         with other.session_transaction() as held:
             held.update(self.held)
         return other
@@ -1779,7 +1793,7 @@ class ReadFailsDuringTheCheckTest(_WithClient):
     ) -> None:
         with self.client.session_transaction() as held:
             before = dict(held)
-        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        key = self.client.environ_base["HTTP_X_MEEPEARL_KEY"]
         with patch("os.open", side_effect=failing_once(os.open, passwords.KEPT_AS)):
             expect(auth.signed_in_with(before)).to_equal(False)
         with patch("os.open", side_effect=failing_once(os.open, passwords.KEPT_AS)):
@@ -1865,7 +1879,7 @@ class ReadFailsDuringTheCheckTest(_WithClient):
     ) -> None:
         with self.client.session_transaction() as held:
             before = dict(held)
-        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        key = self.client.environ_base["HTTP_X_MEEPEARL_KEY"]
         real_open: Callable[..., int] = os.open
         reads: List[int] = []
 
@@ -1894,7 +1908,7 @@ class ReadFailsDuringTheCheckTest(_WithClient):
     ) -> None:
         with self.client.session_transaction() as held:
             before = dict(held)
-        key = self.client.environ_base["HTTP_X_MARINER_KEY"]
+        key = self.client.environ_base["HTTP_X_MEEPEARL_KEY"]
         expect(auth.let_in(before, key)).to_equal(True)
         expect(self.post("/api/auth/logout").status_code).to_equal(200)
         expect(auth.let_in(before, key)).to_equal(False)
@@ -2012,8 +2026,8 @@ class SignInAgainReadFailsTest(_ReadsFailInTurn):
             kept = dict(held)
         with copy.session_transaction() as held:
             held.update(kept)
-        copy.environ_base["HTTP_X_MARINER_KEY"] = client.environ_base[
-            "HTTP_X_MARINER_KEY"
+        copy.environ_base["HTTP_X_MEEPEARL_KEY"] = client.environ_base[
+            "HTTP_X_MEEPEARL_KEY"
         ]
         return copy
 

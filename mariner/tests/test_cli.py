@@ -79,7 +79,7 @@ class CommandLineTest(TestCase):
         # Not as an administrator unless a test says so, whoever runs
         # the tests.
         with patch("os.geteuid", return_value=euid), patch.object(
-            sys, "argv", ["mariner", *arguments]
+            sys, "argv", ["meepearl", *arguments]
         ), patch("getpass.getpass", side_effect=answer), patch(
             "builtins.input", side_effect=answer
         ), patch.object(
@@ -101,7 +101,7 @@ class CommandLineTest(TestCase):
     def test_a_command_says_first_what_the_settings_passed_over(self) -> None:
         # A drop-in that was skipped may be the one that names the folder
         # the command acts on: said before the command's own words.
-        line = "/etc/mariner/config.d/10-a.toml is not read: it is a link"
+        line = "/etc/meepearl/config.d/10-a.toml is not read: it is a link"
         with patch("mariner.config.passed_over", return_value=[line]):
             expect(self._run("reset-password")).to_equal(0)
         shown = self.out.getvalue().splitlines()
@@ -111,12 +111,12 @@ class CommandLineTest(TestCase):
     def test_a_command_says_nothing_extra_when_nothing_was_passed_over(self) -> None:
         with patch("mariner.config.passed_over", return_value=[]):
             self._run("reset-password")
-        expect(self.out.getvalue().startswith("/etc/mariner")).to_equal(False)
+        expect(self.out.getvalue().startswith("/etc/meepearl")).to_equal(False)
         expect("is not read" in self.out.getvalue()).to_equal(False)
 
     def test_starting_mariner_leaves_saying_it_to_the_log_of_the_server(self) -> None:
         # The server logs each such line once at start: not twice.
-        line = "/etc/mariner/config.d/10-a.toml is not read: it is a link"
+        line = "/etc/meepearl/config.d/10-a.toml is not read: it is a link"
         with patch("mariner.config.passed_over", return_value=[line]), patch(
             "mariner.cli._serve"
         ):
@@ -307,7 +307,7 @@ class CommandLineTest(TestCase):
                 f"    return_value={str(self.state)!r})",
                 "apart = patch('mariner.config.STATE_FALLBACKS',",
                 f"    [{str(self.root / 'own')!r}])",
-                "asked = patch.object(sys, 'argv', ['mariner', 'reset-password'])",
+                "asked = patch.object(sys, 'argv', ['meepearl', 'reset-password'])",
                 "with there, apart, asked:",
                 "    try:",
                 "        cli.main()",
@@ -484,7 +484,7 @@ class CommandLineTest(TestCase):
 
     def _run_plain(self, *arguments: str) -> int:
         with patch("os.geteuid", return_value=1000), patch.object(
-            sys, "argv", ["mariner", *arguments]
+            sys, "argv", ["meepearl", *arguments]
         ), patch.object(sys, "stdout", self.out), patch.object(sys, "stderr", self.out):
             try:
                 cli.main()
@@ -887,7 +887,7 @@ class CommandLineTest(TestCase):
         expect("sign in from the Internet again" in said).to_equal(False)
         expect("asks for a one-time code" in said).to_equal(True)
         expect("none is set up" in said).to_equal(True)
-        expect("mariner set-code" in said).to_equal(True)
+        expect("meepearl set-code" in said).to_equal(True)
 
     def test_reset_passkeys_does_not_say_what_it_did_not_change(self) -> None:
         # Keys kept, but "only access keys" was never turned on.
@@ -1095,7 +1095,7 @@ class CommandLineTest(TestCase):
         # whoever owns it, and the file is given to the folder's owner.
         self.state.mkdir(mode=0o700)
         with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
-            "pwd.getpwnam", side_effect=KeyError("mariner")
+            "pwd.getpwnam", side_effect=KeyError("meepearl")
         ), self._owned_by(1000), patch("os.fchown") as chown:
             status = self._run("set-password", typed=self._GOOD, euid=0)
         expect(status).to_equal(0)
@@ -1142,7 +1142,7 @@ class CommandLineTest(TestCase):
     ) -> None:
         self.state.mkdir(mode=0o700)
         with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
-            "pwd.getpwnam", side_effect=KeyError("mariner")
+            "pwd.getpwnam", side_effect=KeyError("meepearl")
         ), self._owned_by(1000), patch("os.fchown"):
             status = self._run("set-code", typed=(self._code_of_the_moment,), euid=0)
         expect(status).to_equal(0)
@@ -1152,7 +1152,7 @@ class CommandLineTest(TestCase):
         (self.root / "real").mkdir(mode=0o700)
         self.state.symlink_to(self.root / "real")
         with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
-            "pwd.getpwnam", side_effect=KeyError("mariner")
+            "pwd.getpwnam", side_effect=KeyError("meepearl")
         ):
             status = self._run("set-password", typed=self._GOOD, euid=0)
         expect(status).to_equal(1)
@@ -1164,7 +1164,7 @@ class CommandLineTest(TestCase):
         # Not root, no service account: the folder must be this account's.
         self.state.mkdir(mode=0o700)
         with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
-            "pwd.getpwnam", side_effect=KeyError("mariner")
+            "pwd.getpwnam", side_effect=KeyError("meepearl")
         ), self._owned_by(1000):
             status = self._run("set-password", typed=self._GOOD, euid=1001)
         expect(status).to_equal(1)
@@ -1540,7 +1540,7 @@ class CommandLineTest(TestCase):
         said = self.out.getvalue()
         expect(said.count("reached through a link")).to_equal(1)
         expect("Open Meepearl's page" in said).to_equal(False)
-        expect("mariner set-password" in said).to_equal(False)
+        expect("meepearl set-password" in said).to_equal(False)
         expect("remove them by hand" in said).to_equal(False)
         expect("was left alone" in said).to_equal(False)
 
@@ -1581,7 +1581,7 @@ class CommandLineTest(TestCase):
         self.state.write_bytes(b"not a folder")
         self._old_ones(totp.KEPT_AS)
         with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
-            "pwd.getpwnam", side_effect=KeyError("mariner")
+            "pwd.getpwnam", side_effect=KeyError("meepearl")
         ):
             self._run("reset-code", euid=0)
         said = self.out.getvalue()
@@ -1838,7 +1838,7 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         with patch.object(cli, "_service_uid", _REAL_SERVICE_UID), patch(
-            "pwd.getpwnam", side_effect=KeyError("mariner")
+            "pwd.getpwnam", side_effect=KeyError("meepearl")
         ):
             self._old_ones(totp.KEPT_AS)
             expect(self._run("reset-code", euid=0)).to_equal(0)
@@ -1856,7 +1856,7 @@ class CommandLineTest(TestCase):
         expect("belongs to another account" in said).to_equal(False)
         expect("Give " in said).to_equal(False)
         expect("Open Meepearl's page" in said).to_equal(False)
-        expect("mariner set-password" in said).to_equal(False)
+        expect("meepearl set-password" in said).to_equal(False)
 
     def test_a_reset_that_finds_nothing_says_a_file_there_is_not_a_folder(
         self,
@@ -2038,7 +2038,7 @@ class CommandLineTest(TestCase):
         etc = self.root / "etc"
         etc.mkdir()
         (etc / "config.toml").write_text(f'[state]\ndirectory = "{self.state}"\n')
-        roothome = self.root / "roothome" / ".mariner"
+        roothome = self.root / "roothome" / ".meepearl"
         roothome.mkdir(parents=True)
         for name, value in (
             ("PACKAGED_SETTINGS", str(etc / "config.toml")),
@@ -2075,7 +2075,7 @@ class CommandLineTest(TestCase):
         self,
     ) -> None:
         decoy = self._installed_as_a_service()
-        (self.root / "roothome" / ".mariner" / "config.toml").write_text(
+        (self.root / "roothome" / ".meepearl" / "config.toml").write_text(
             f'[state]\ndirectory = "{decoy}"\n'
         )
         self.state.mkdir(mode=0o700)
@@ -2107,7 +2107,7 @@ class CommandLineTest(TestCase):
                 expect(self._run(command, typed=typed, euid=0)).to_equal(1)
                 said = " ".join(self.out.getvalue().split())
                 expect(
-                    f"There is no {self.state} yet: run sudo mariner3d-setup-pi"
+                    f"There is no {self.state} yet: run sudo meepearl-setup-pi"
                     " --only password, which makes it and asks for the password."
                     in said
                 ).to_equal(True)
@@ -2125,7 +2125,7 @@ class CommandLineTest(TestCase):
                 expect(self._run(command, typed=typed, euid=0)).to_equal(1)
                 said = self.out.getvalue()
                 expect("start Meepearl once" in said).to_equal(True)
-                expect("mariner3d-setup-pi" in said).to_equal(False)
+                expect("meepearl-setup-pi" in said).to_equal(False)
 
     def test_reset_password_as_root_does_not_clear_a_spare_folder_where_the_service_is_installed(  # noqa: E501
         self,
@@ -2170,7 +2170,7 @@ class CommandLineTest(TestCase):
         own.mkdir(mode=0o700)
         with patch("mariner.config.service_uid", return_value=None), patch.object(
             cli, "_service_uid", _REAL_SERVICE_UID
-        ), patch("pwd.getpwnam", side_effect=KeyError("mariner")), patch("os.fchown"):
+        ), patch("pwd.getpwnam", side_effect=KeyError("meepearl")), patch("os.fchown"):
             status = self._run("set-password", typed=self._GOOD, euid=0)
         expect(status).to_equal(0)
         expect((own / "password").exists()).to_equal(True)

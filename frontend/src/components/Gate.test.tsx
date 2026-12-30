@@ -681,7 +681,7 @@ describe("Gate", () => {
     act(() => {
       window.dispatchEvent(
         new StorageEvent("storage", {
-          key: "mariner-page-key",
+          key: "meepearl-page-key",
           newValue: "another-tab",
         }),
       );
@@ -733,7 +733,7 @@ describe("Gate", () => {
     );
     act(() => {
       window.dispatchEvent(
-        new StorageEvent("storage", { key: "mariner-page-key" }),
+        new StorageEvent("storage", { key: "meepearl-page-key" }),
       );
     });
     await waitFor(() => expect(state).toHaveBeenCalledTimes(2));
@@ -902,7 +902,7 @@ describe("Gate", () => {
         unavailable: true,
       });
       window.dispatchEvent(
-        new StorageEvent("storage", { key: "mariner-page-key" }),
+        new StorageEvent("storage", { key: "meepearl-page-key" }),
       );
       throw new ApiError(
         503,
@@ -1082,7 +1082,7 @@ describe("Gate", () => {
     );
     act(() => {
       window.dispatchEvent(
-        new StorageEvent("storage", { key: "mariner-page-key" }),
+        new StorageEvent("storage", { key: "meepearl-page-key" }),
       );
     });
     await waitFor(() => expect(state).toHaveBeenCalledTimes(2));
@@ -1412,7 +1412,7 @@ describe("Gate", () => {
     });
     const asked = {
       challenge: "AQID",
-      rpId: "mariner.example",
+      rpId: "meepearl.example",
       timeout: 120000,
       userVerification: "required" as const,
       allowCredentials: [],
@@ -1578,7 +1578,7 @@ describe("Gate", () => {
       expect(Array.from(new Uint8Array(publicKey.challenge))).toEqual([
         1, 2, 3,
       ]);
-      expect(publicKey.rpId).toBe("mariner.example");
+      expect(publicKey.rpId).toBe("meepearl.example");
       expect(publicKey.userVerification).toBe("required");
       expect(publicKey.allowCredentials).toEqual([]);
       expect(finish).toHaveBeenCalledTimes(1);
@@ -2258,7 +2258,7 @@ describe("Gate", () => {
         act(() => {
           window.dispatchEvent(
             new StorageEvent("storage", {
-              key: "mariner-page-key",
+              key: "meepearl-page-key",
               newValue: "another-tab",
             }),
           );
@@ -2327,7 +2327,7 @@ describe("Gate", () => {
           act(() => {
             window.dispatchEvent(
               new StorageEvent("storage", {
-                key: "mariner-page-key",
+                key: "meepearl-page-key",
                 newValue: "another-tab",
               }),
             );

@@ -16,7 +16,7 @@ est refusé : une rangée de touches, quelques caractères répétés, ou un ou
 mots courants, comme le nom d'une imprimante, avec quelques chiffres. Un mot de
 passe plus court, choisi avec une version antérieure, ouvre toujours la page ; le prochain
 mot de passe choisi devra être plus long. On le choisit depuis le réseau local
-ou avec ``sudo mariner set-password``, jamais depuis Internet (voir
+ou avec ``sudo meepearl set-password``, jamais depuis Internet (voir
 :doc:`internet`). La
 première personne qui ouvre la page le choisit : faites-le donc juste après
 avoir installé Meepearl, avant de laisser l'imprimante branchée sur le réseau.
@@ -26,10 +26,10 @@ terminal du Raspberry Pi qui fait tourner Meepearl, avant même d'ouvrir la page
 
 .. code-block:: console
 
-   $ sudo mariner set-password
+   $ sudo meepearl set-password
    New password for Meepearl:
    Again:
-   The password was set (in /var/lib/mariner).
+   The password was set (in /var/lib/meepearl).
    Every browser that was signed in has to sign in again.
 
 Le terminal répond en anglais : il demande le mot de passe deux fois, confirme qu'il est
@@ -38,24 +38,24 @@ choisi et rappelle que chaque navigateur connecté doit se connecter de nouveau.
 La même commande remplace un mot de passe à tout moment, et déconnecte tous les
 navigateurs. Elle écrit le mot de passe dans le dossier que Meepearl lit, et dit
 lequel. Là où Meepearl n'est pas installé comme service mais lancé à la main sous votre propre compte,
-lancez-la avec ce compte (``mariner set-password``, sans ``sudo``), pour qu'elle
+lancez-la avec ce compte (``meepearl set-password``, sans ``sudo``), pour qu'elle
 agisse sur le dossier que ce compte utilise. S'il n'y a pas encore de dossier où
 écrire et que Meepearl est installé comme service, la commande dit « There is no
-/var/lib/mariner yet: run sudo mariner3d-setup-pi --only password, which makes
-it and asks for the password. » (il n'y a pas encore de /var/lib/mariner :
-lancez sudo mariner3d-setup-pi --only password, qui crée ce dossier et demande
+/var/lib/meepearl yet: run sudo meepearl-setup-pi --only password, which makes
+it and asks for the password. » (il n'y a pas encore de /var/lib/meepearl :
+lancez sudo meepearl-setup-pi --only password, qui crée ce dossier et demande
 le mot de passe). Là où Meepearl n'est pas installé comme service, elle dit
-plutôt « There is no /var/lib/mariner yet: start Meepearl once first, then run
+plutôt « There is no /var/lib/meepearl yet: start Meepearl once first, then run
 this command again with sudo. If Meepearl runs by hand under an account of yours,
-run this command as that account. » (il n'y a pas encore de /var/lib/mariner :
+run this command as that account. » (il n'y a pas encore de /var/lib/meepearl :
 démarrez d'abord Meepearl une fois, puis relancez cette commande avec sudo. Si
 Meepearl tourne à la main sous un de vos comptes, lancez cette commande avec ce
 compte).
 
 Si un ancien mot de passe est resté dans le dossier de secours d'un Meepearl
-lancé à la main (``~/.mariner/state``, voir `Où cela est gardé`_), la commande le
+lancé à la main (``~/.meepearl/state``, voir `Où cela est gardé`_), la commande le
 supprime et le dit, par exemple « The old password left in
-/home/you/.mariner/state was removed. » (l'ancien mot de passe resté dans ce
+/home/you/.meepearl/state was removed. » (l'ancien mot de passe resté dans ce
 dossier a été supprimé). Sinon Meepearl le relirait si le dossier qu'il utilise
 disparaissait. Il en va de même d'un ancien ``session.key``, qu'elle appelle
 « session key ».
@@ -67,21 +67,21 @@ recommencer, et rien n'est changé :
 
 .. code-block:: console
 
-   /var/lib/mariner belongs to another account than the one Meepearl
+   /var/lib/meepearl belongs to another account than the one Meepearl
    runs under: Meepearl does not use it, its page stays shut.
    To put it right:
-       sudo chown -R mariner:mariner /var/lib/mariner
-       sudo chmod 700 /var/lib/mariner
+       sudo chown -R meepearl:meepearl /var/lib/meepearl
+       sudo chmod 700 /var/lib/meepearl
    then run this command again.
    Nothing was changed.
 
-La commande nomme le compte sous lequel Meepearl tourne : ``mariner`` là où ce
+La commande nomme le compte sous lequel Meepearl tourne : ``meepearl`` là où ce
 compte existe (le service), sinon votre propre compte.
 
 Si ce dossier est atteint par un lien, la
 commande le dit, vous demande de nommer le dossier lui-même sous ``[state]``
 dans ``config.toml``, et ne change rien. Si le dossier de secours
-(``~/.mariner/state``) est un lien ou appartient à un autre compte, il est
+(``~/.meepearl/state``) est un lien ou appartient à un autre compte, il est
 *laissé intact* : voir `Quand une commande laisse un dossier intact`_.
 
 Le mot de passe n'est pas gardé tel qu'on le tape, mais sous forme de
@@ -110,11 +110,11 @@ Pour le configurer, au choix :
 
   .. code-block:: console
 
-     $ sudo mariner set-code
+     $ sudo meepearl set-code
 
   Cette commande affiche la même clé et demande le même premier code. Elle garde
   le code dans le dossier que Meepearl lit, dit « The one-time code is set up (in
-  /var/lib/mariner). » (le code à usage unique est configuré) et supprime un
+  /var/lib/meepearl). » (le code à usage unique est configuré) et supprime un
   ancien code resté dans le dossier de secours, en disant « The old one-time
   code left in … was removed. » (l'ancien code resté dans … a été supprimé).
   Comme pour le mot de passe, un dossier d'un autre compte est refusé et la
@@ -124,7 +124,7 @@ Pour le configurer, au choix :
 passe et configure le code sur un autre téléphone ; les codes de l'ancien
 téléphone cessent de fonctionner dès que le premier code du nouveau est donné.
 Pour se passer du code : **Retirer le code** (le mot de passe est
-demandé aussi), ou ``sudo mariner reset-code``. Cette commande efface le code
+demandé aussi), ou ``sudo meepearl reset-code``. Cette commande efface le code
 dans tous les dossiers où Meepearl peut le garder, dit « The one-time code was
 done away with (in …). » (le code à usage unique a été supprimé) pour chacun,
 puis « Meepearl reads … » (Meepearl lit …), et, quand elle a retiré le code du
@@ -317,7 +317,7 @@ autres choses à savoir :
   déconnectez-vous dans ce navigateur ou changez le mot de passe). Désactiver le
   réglage permet de nouveau au mot de passe et au code de se connecter depuis
   Internet, dans une nouvelle session : aucune session antérieure ne revient, et
-  redémarrer Meepearl ou lancer ``mariner reset-passkeys`` n'en ramène aucune non
+  redémarrer Meepearl ou lancer ``meepearl reset-passkeys`` n'en ramène aucune non
   plus. Les sessions ouvertes sur le réseau local et celles ouvertes avec une clé
   d'accès ne sont pas touchées ;
 - tant qu'il est activé, la dernière clé ne peut pas être supprimée :
@@ -366,9 +366,9 @@ unique est configuré) :
 
 .. code-block:: console
 
-   $ sudo mariner reset-passkeys
-   The access keys were removed (in /var/lib/mariner).
-   Meepearl reads /var/lib/mariner.
+   $ sudo meepearl reset-passkeys
+   The access keys were removed (in /var/lib/meepearl).
+   Meepearl reads /var/lib/meepearl.
    The password and the one-time code sign in from the Internet again.
    If too many wrong one-time codes had closed that, sign in
    once from the local network first.
@@ -376,7 +376,7 @@ unique est configuré) :
    The devices keep their own copy of each key: delete it there.
 
 Le terminal répond en anglais : les clés ont été supprimées, Meepearl lit
-/var/lib/mariner, et le mot de passe et le code à usage unique permettent de
+/var/lib/meepearl, et le mot de passe et le code à usage unique permettent de
 nouveau de se connecter depuis Internet. Si trop de codes erronés avaient fermé
 cette connexion, connectez-vous d'abord une fois depuis le réseau local. Les
 navigateurs déconnectés quand le réglage a été activé le restent. Les appareils
@@ -392,7 +392,7 @@ Si le réglage était activé, le mot
 de passe et le code à usage unique sont de nouveau acceptés depuis Internet,
 comme avant qu'une clé existe, à condition qu'un code à usage unique soit
 configuré : s'il n'y en a pas, la commande le dit et donne la commande pour en
-configurer un (``sudo mariner set-code``). Elle ne dit rien de tel quand le
+configurer un (``sudo meepearl set-code``). Elle ne dit rien de tel quand le
 réglage n'était pas activé, puisque rien n'a changé pour le mot de passe.
 
 La commande ne termine aucune session d'elle-même : les navigateurs restent connectés
@@ -412,7 +412,7 @@ la page.
 Clés d'accès et mot de passe effacé
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Effacer le mot de passe (``mariner reset-password``, ou le fichier vide sur la
+Effacer le mot de passe (``meepearl reset-password``, ou le fichier vide sur la
 partition de démarrage : voir plus bas) laisse les clés, et le réglage
 « Clés d'accès seules depuis Internet », comme ils sont. Choisir ou changer le mot de
 passe aussi. L'effacer déconnecte quand même tous les navigateurs, y compris ceux
@@ -420,7 +420,7 @@ qui étaient connectés avec une clé.
 
 Tant qu'aucun mot de passe n'est choisi, les clés ne permettent pas de se
 connecter : choisissez d'abord un mot de passe, depuis le réseau local ou avec
-``sudo mariner set-password``. Les clés fonctionnent de nouveau dès qu'il est choisi.
+``sudo meepearl set-password``. Les clés fonctionnent de nouveau dès qu'il est choisi.
 
 Une clé ne remplace pas le mot de passe là où la page le demande : ajouter ou
 supprimer une clé, activer ou désactiver « Clés d'accès seules depuis
@@ -461,7 +461,7 @@ il appartient à un autre compte, ou il est ouvert à d'autres comptes), vos cl�
 ne permettent plus de se connecter, et la liste n'en montre aucune : « Aucune
 clé d'accès pour le moment. » Là où le fichier appartient à un autre compte ou
 est ouvert à d'autres comptes, le journal système de Meepearl (``journalctl -u
-mariner3d``) dit qu'il peut être lu ou écrit par un autre compte et qu'il n'est
+meepearl``) dit qu'il peut être lu ou écrit par un autre compte et qu'il n'est
 pas utilisé. Un fichier abîmé n'est signalé dans le journal que lorsque la
 prochaine clé est ajoutée (voir plus bas).
 
@@ -471,8 +471,8 @@ de Meepearl, fermé aux autres comptes, avant d'ajouter une clé :
 
 .. code-block:: console
 
-   $ sudo chown mariner:mariner /var/lib/mariner/access-keys
-   $ sudo chmod 600 /var/lib/mariner/access-keys
+   $ sudo chown meepearl:meepearl /var/lib/meepearl/access-keys
+   $ sudo chmod 600 /var/lib/meepearl/access-keys
 
 (avec le dossier d'état et le compte de votre installation, s'ils sont
 différents). Vos clés permettent de nouveau de se connecter aussitôt.
@@ -500,7 +500,7 @@ vous, puis, au choix :
   depuis l'extérieur de la maison avec le mot de passe et le code à usage unique,
   puis réactivez le réglage.
 
-Ou, depuis un terminal du Raspberry Pi, ``sudo mariner reset-passkeys`` supprime
+Ou, depuis un terminal du Raspberry Pi, ``sudo meepearl reset-passkeys`` supprime
 le fichier et le réglage d'un coup (voir `Téléphone perdu`_).
 
 Connexions récentes
@@ -606,19 +606,19 @@ exemple) :
 
 .. code-block:: console
 
-   $ sudo mariner reset-password
-   The password was cleared (in /var/lib/mariner).
-   Meepearl reads /var/lib/mariner.
-   Until a new one is chosen, whoever opens Meepearl's page first chooses it. To choose it here instead, run: mariner set-password
+   $ sudo meepearl reset-password
+   The password was cleared (in /var/lib/meepearl).
+   Meepearl reads /var/lib/meepearl.
+   Until a new one is chosen, whoever opens Meepearl's page first chooses it. To choose it here instead, run: meepearl set-password
 
 - Quand elle a réussi, la commande dit où le mot de passe a été effacé, puis
   quel dossier Meepearl lit, comme ci-dessus. La dernière ligne dit que, tant
   qu'un nouveau mot de passe n'est pas choisi, la première personne qui ouvre la
-  page le choisit, et que mariner set-password permet de le choisir ici.
+  page le choisit, et que meepearl set-password permet de le choisir ici.
 - « No
   password was set (looked in …). » veut dire que ce compte n'en a trouvé aucun
   à effacer. Sauf si la page est fermée (voir plus bas), la commande dit alors
-  « Open Meepearl's page to choose one, or run: mariner set-password » (ouvrez la
+  « Open Meepearl's page to choose one, or run: meepearl set-password » (ouvrez la
   page de Meepearl pour en choisir un, ou lancez cette commande) et « If Meepearl
   runs under another account than this one, run this command as that account. »
   (si Meepearl tourne sous un autre compte, lancez la commande avec ce compte).
@@ -637,7 +637,7 @@ quand elle n'a rien trouvé à effacer, à la place de l'invitation à ouvrir la
 
 Tant qu'un nouveau n'est pas choisi, la première personne qui ouvre la page le
 choisit. Pour le choisir vous-même du même coup, lancez plutôt
-``sudo mariner set-password`` : elle remplace le mot de passe, que l'ancien soit
+``sudo meepearl set-password`` : elle remplace le mot de passe, que l'ancien soit
 connu ou non.
 
 Sans terminal : éteignez le Raspberry Pi, mettez sa carte microSD dans un autre
@@ -660,7 +660,7 @@ Les commandes ne regardent pas dans un dossier atteint par un lien ou appartenan
 
 .. code-block:: console
 
-   /home/you/.mariner/state was left alone: it belongs to another account.
+   /home/you/.meepearl/state was left alone: it belongs to another account.
    If Meepearl's records are there, remove them by hand.
    Everything else was done: only that folder was not touched.
 
@@ -669,7 +669,7 @@ autre compte, de supprimer à la main les fichiers de Meepearl qui s'y trouvent,
 que tout le reste a été fait : seul ce dossier n'a pas été touché.
 
 (« it is reached through a link » à la place de « it belongs to another account »
-pour un lien.) Cela n'est dit que du dossier de secours (``~/.mariner/state``).
+pour un lien.) Cela n'est dit que du dossier de secours (``~/.meepearl/state``).
 Pour le dossier que Meepearl lit lui-même, la commande dit plutôt pourquoi sa page
 est fermée et que faire, comme plus haut. La dernière ligne est là quand quelque
 chose a été fait et que tout le reste s'est bien passé. Là où une commande laisse
@@ -687,7 +687,7 @@ mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent
 fait pour garder les affaires de Meepearl ailleurs, nommez plutôt le vrai dossier
 sous ``[state]`` dans ``config.toml`` : Meepearl ne suit pas les liens. Sinon,
 supprimez le lien lui-même, pas ce vers quoi il mène : ``rm`` suivi de son nom,
-sans ``/`` à la fin (par exemple ``rm /home/you/.mariner/state``).
+sans ``/`` à la fin (par exemple ``rm /home/you/.meepearl/state``).
 
 Une commande qui ne peut pas du tout regarder dans le dossier (ce compte n'en a
 pas le droit) dit « This account may not look into the folder Meepearl keeps
@@ -763,13 +763,13 @@ Réglages dans des fichiers séparés
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Là où le paquet est installé, Meepearl lit les fichiers nommés ``*.toml`` dans
-``/etc/mariner/config.d`` après ``/etc/mariner/config.toml``, dans l'ordre de
+``/etc/meepearl/config.d`` après ``/etc/meepearl/config.toml``, dans l'ordre de
 leurs noms (``10-name.toml`` avant ``20-other.toml`` ; l'ordre est celui des
 caractères, donc commencez chaque nom par deux chiffres : ``9-x.toml`` viendrait
 après ``10-name.toml``). Chacun ne change que ce qu'il règle : une table qu'il
 nomme est changée clé par clé, une liste qu'il règle remplace la liste d'avant, et
 le dernier fichier l'emporte là où deux règlent la même clé. Par exemple
-``/etc/mariner/config.d/10-name.toml`` :
+``/etc/meepearl/config.d/10-name.toml`` :
 
 .. code-block:: toml
 
@@ -778,9 +778,9 @@ le dernier fichier l'emporte là où deux règlent la même clé. Par exemple
    max_upload_size_mb = 4096
 
 Rien d'autre dans ``config.toml`` ne change. Le service et les commandes
-``sudo mariner ...`` les lisent de la même façon ; un Meepearl lancé à la main
+``sudo meepearl ...`` les lisent de la même façon ; un Meepearl lancé à la main
 avec un ``config.toml`` à lui (dans le dossier d'où il est lancé, ou dans
-``~/.mariner``) ne lit aucun fichier de ce dossier.
+``~/.meepearl``) ne lit aucun fichier de ce dossier.
 
 Un fichier n'est lu que si c'est un fichier ordinaire (pas un lien), qu'il
 appartient à root et qu'aucun autre compte ne peut y écrire ; le dossier doit aussi appartenir à root, et être fermé en écriture aux autres comptes. Les fichiers dont le
@@ -788,11 +788,11 @@ nom ne se termine pas par ``.toml`` ou commence par un point
 (``10-name.toml.dpkg-old``, ``.draft.toml``) sont ignorés sans message. Un
 fichier qui n'est pas lu pour une autre raison n'arrête pas Meepearl, qui démarre
 avec le reste, et la raison est dite dans une ligne comme
-« /etc/mariner/config.d/10-name.toml is not read: it does not belong to root »
+« /etc/meepearl/config.d/10-name.toml is not read: it does not belong to root »
 (ce fichier n'est pas lu : il n'appartient pas à root) : dans le journal au
 démarrage, sur une ligne qui commence par « Configuration: »
-(``journalctl -u mariner3d``), et avant la sortie de chaque commande
-``mariner``. Le paquet crée le dossier et n'y met aucun fichier, si bien qu'une
+(``journalctl -u meepearl``), et avant la sortie de chaque commande
+``meepearl``. Le paquet crée le dossier et n'y met aucun fichier, si bien qu'une
 mise à jour du paquet ne pose jamais de question sur ces fichiers ; désinstaller
 le paquet laisse ceux que vous avez ajoutés, à vous de les supprimer.
 
@@ -836,7 +836,7 @@ Ce qui n'y est jamais
 - ce qui jumelle un iPhone dans l'application Maison d'Apple : sur une nouvelle
   carte, montrez l'imprimante dans Maison et jumelez-la de nouveau ;
 - le journal des connexions ;
-- ``config.toml`` et les autres fichiers de ``/etc/mariner`` ;
+- ``config.toml`` et les autres fichiers de ``/etc/meepearl`` ;
 - les fichiers à imprimer et les vidéos de timelapse ;
 - l'apparence de la page, que chaque navigateur garde pour lui.
 
@@ -889,24 +889,24 @@ Meepearl plus récent l'a écrit : mettez d'abord celui-ci à jour.
 Où cela est gardé
 -----------------
 
-Dans le *dossier d'état*, ``/var/lib/mariner`` sauf si ``directory`` sous
+Dans le *dossier d'état*, ``/var/lib/meepearl`` sauf si ``directory`` sous
 ``[state]`` dans ``config.toml`` en nomme un autre. Il appartient au compte sous
 lequel Meepearl tourne et aucun autre compte ne peut le lire.
 
-Installé comme service, Meepearl lit ``/etc/mariner/config.toml``, puis les fichiers de
-``/etc/mariner/config.d``, et rien d'autre. Là où le paquet est installé, les commandes
-``sudo mariner ...`` agissent pour le service : lancées en tant que root ou avec le compte
-``mariner``, elles lisent les mêmes fichiers et aucun autre ``config.toml`` (ni un dans le
+Installé comme service, Meepearl lit ``/etc/meepearl/config.toml``, puis les fichiers de
+``/etc/meepearl/config.d``, et rien d'autre. Là où le paquet est installé, les commandes
+``sudo meepearl ...`` agissent pour le service : lancées en tant que root ou avec le compte
+``meepearl``, elles lisent les mêmes fichiers et aucun autre ``config.toml`` (ni un dans le
 dossier d'où vous les lancez, ni un dans le dossier personnel de root), et n'utilisent pas
 de dossier de secours. Sans ce compte, ou quand c'est un compte avec lequel quelqu'un se
 connecte (numéroté 1000 ou plus), Meepearl est lancé à la main : les commandes, même avec
-root, lisent le premier trouvé de ``./config.toml``, ``~/.mariner/config.toml`` et
-``/etc/mariner/config.toml``, comme le fait Meepearl.
+root, lisent le premier trouvé de ``./config.toml``, ``~/.meepearl/config.toml`` et
+``/etc/meepearl/config.toml``, comme le fait Meepearl.
 
 Meepearl n'utilise **qu'un** dossier, le dossier que Meepearl lit : ce dossier
 d'état ou, quand le dossier d'état n'existe pas et ne peut pas être créé (Meepearl
 lancé à la main, sans droit sur ``/var/lib``), le dossier de secours,
-``~/.mariner/state``, dans le dossier personnel du compte sous lequel il tourne.
+``~/.meepearl/state``, dans le dossier personnel du compte sous lequel il tourne.
 Le dossier de secours n'est utilisé que lorsque Meepearl est lancé à la main,
 jamais par le service installé depuis le paquet ni par les commandes qui agissent
 pour lui : un dossier qui existe mais que Meepearl ne peut pas utiliser n'est pas
@@ -916,7 +916,7 @@ lien, sa page reste fermée, et le mot de passe et les réglages ne sont lus dan
 aucun autre dossier en attendant. Les commandes du terminal (``set-password``,
 ``set-code``, ``reset-password``, ``reset-code`` et ``reset-passkeys``)
 suivent la même règle : elles écrivent là où Meepearl lit, et disent de quel
-dossier il s'agit, dans une ligne comme « Meepearl reads /var/lib/mariner. »
+dossier il s'agit, dans une ligne comme « Meepearl reads /var/lib/meepearl. »
 Chacune supprime aussi, dans l'autre des deux dossiers, ce qu'un passage
 précédent y a laissé sous les mêmes noms (``set-password`` un ancien ``password``
 et ``session.key``, ``set-code`` un ancien ``one-time-code``, les commandes
@@ -981,7 +981,7 @@ Une copie de ce dossier est une porte d'entrée : avec ``session.key``, une
 session peut être fabriquée sans connaître le mot de passe. Gardez les
 sauvegardes et les images de la carte microSD là où vous garderiez le mot de
 passe. Si une copie a pu tomber entre de mauvaises mains, changez le mot de
-passe (depuis la page ou avec ``mariner set-password``) : Meepearl fabrique alors
+passe (depuis la page ou avec ``meepearl set-password``) : Meepearl fabrique alors
 une nouvelle clé de session (``session.key``) et toute session faite avec
 l'ancienne est refusée. Ce dossier ne contient pas que le mot de passe : configurez
 un nouveau code à usage unique, supprimez les clés d'accès que vous ne reconnaissez
@@ -1000,7 +1000,7 @@ carte microSD (ou le support qui porte ce dossier) est en lecture seule), il ne
 se rabat pas sur « pas encore de mot de passe » : sa page dit qu'elle ne peut
 pas s'ouvrir et ne laisse entrer personne, et les interfaces des trancheurs
 restent éteintes, jusqu'à ce que le dossier soit remis en ordre et Meepearl
-redémarré. Le journal système (``journalctl -u mariner3d``) nomme le dossier.
+redémarré. Le journal système (``journalctl -u meepearl``) nomme le dossier.
 Une carte ou un support qui passe en lecture seule pendant que Meepearl tourne ne
 ferme pas la page (on peut toujours suivre et arrêter une impression), mais
 plus rien ne peut être gardé : enregistrer un réglage ou changer le mot de passe
@@ -1008,16 +1008,16 @@ le dit. Par exemple :
 
 .. code-block:: console
 
-   $ sudo chown -R mariner:mariner /var/lib/mariner
-   $ sudo chmod 700 /var/lib/mariner
-   $ sudo systemctl restart mariner3d
+   $ sudo chown -R meepearl:meepearl /var/lib/meepearl
+   $ sudo chmod 700 /var/lib/meepearl
+   $ sudo systemctl restart meepearl
 
-Le service peut écrire sous ``/var/lib/mariner`` et ``/var/cache/mariner`` et lit
+Le service peut écrire sous ``/var/lib/meepearl`` et ``/var/cache/meepearl`` et lit
 les dossiers personnels des utilisateurs sans y écrire. Il ne peut pas acquérir de
 droits qu'il n'avait pas au démarrage (``NoNewPrivileges``) : éteindre le
 Raspberry Pi depuis la page passe par les droits donnés au compte de Meepearl, pas par un appel à ``sudo``. Si vous réglez ``files_directory``, ``spool_directory`` ou le
 dossier d'état sous ``/home``, autorisez-le avec un fichier complémentaire
-(``sudo systemctl edit mariner3d``) :
+(``sudo systemctl edit meepearl``) :
 
 .. code-block:: ini
 
@@ -1031,19 +1031,19 @@ Un script se connecte comme le fait la page, et garde le cookie qu'on lui donne�
 
 .. code-block:: console
 
-   $ curl -s --cacert mariner.pem -c jar https://printer.local:5443/api/csrf_token
+   $ curl -s --cacert meepearl.pem -c jar https://printer.local:5443/api/csrf_token
    {"csrf_token":"IjM4..."}
-   $ curl -s --cacert mariner.pem -b jar -c jar -H 'X-CSRFToken: IjM4...' \
+   $ curl -s --cacert meepearl.pem -b jar -c jar -H 'X-CSRFToken: IjM4...' \
          -H 'Content-Type: application/json' \
          -d '{"password":"correct horse battery"}' \
          https://printer.local:5443/api/auth/login
    {"csrf_token":"ImE1...","page_key":"u3Jk...","success":true}
-   $ curl -s --cacert mariner.pem -b jar -H 'X-Mariner-Key: u3Jk...' \
+   $ curl -s --cacert meepearl.pem -b jar -H 'X-Meepearl-Key: u3Jk...' \
          https://printer.local:5443/api/print_status
 
-``mariner.pem`` est le certificat de Meepearl, copié comme le dit :doc:`la page
+``meepearl.pem`` est le certificat de Meepearl, copié comme le dit :doc:`la page
 HTTPS <https>`. La réponse à la connexion porte la clé à envoyer avec chaque
-requête à partir de là (``X-Mariner-Key``), et le jeton à envoyer avec celles qui
+requête à partir de là (``X-Meepearl-Key``), et le jeton à envoyer avec celles qui
 changent quelque chose (``X-CSRFToken``). Sans le cookie et la clé ensemble, les
 adresses de la page répondent ``401`` avec le code ``login_required``, ou
 ``password_not_set`` quand aucun mot de passe n'a encore été choisi. Autres

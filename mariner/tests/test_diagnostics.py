@@ -244,14 +244,14 @@ class ReportTest(_WithReport):
             [
                 "computer",
                 "exchanges",
-                "mariner",
+                "meepearl",
                 "printer",
                 "problems",
                 "problems_since_start",
                 "room",
             ]
         )
-        expect(sorted(body["mariner"])).to_equal(["version"])
+        expect(sorted(body["meepearl"])).to_equal(["version"])
         expect(sorted(body["computer"])).to_equal(
             ["kernel", "model", "python", "system", "under_voltage"]
         )
@@ -399,7 +399,7 @@ class NothingSecretTest(_WithReport):
         sentinels = {
             "password": PASSWORD,
             "code": secret_code,
-            "page key": self.client.environ_base["HTTP_X_MARINER_KEY"],
+            "page key": self.client.environ_base["HTTP_X_MEEPEARL_KEY"],
             "public name": "sentinel-public.example.org",
             "shown name": "Sentinel Printer",
             "allowed host": "sentinel-allowed.example",

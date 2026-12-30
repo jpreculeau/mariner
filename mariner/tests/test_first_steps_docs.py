@@ -21,7 +21,7 @@ from mariner.tests.test_command_reference import script_options
 
 ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
 DOCS: pathlib.Path = ROOT / "docs"
-SCRIPT: str = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+SCRIPT: str = (ROOT / "dist" / "scripts" / "meepearl-setup-pi").read_text()
 CONFIG_PY: str = (ROOT / "mariner" / "config.py").read_text()
 CONFIG_TOML: str = (ROOT / "config.toml").read_text()
 RELEASE: str = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
@@ -57,7 +57,7 @@ BANNED_PHRASES = (
 DEBIAN_NAMES = {"buster", "bullseye", "bookworm", "trixie", "forky"}
 ARCHITECTURES = {"amd64", "arm64", "armhf", "i386", "armel", "x86_64", "aarch64"}
 # The programs the three pages may have a reader type.
-PROGRAMS = {"mariner3d-setup-pi", "ssh"}
+PROGRAMS = {"meepearl-setup-pi", "ssh"}
 
 
 def text_of(page: str) -> str:
@@ -122,7 +122,7 @@ def built_codenames() -> Set[str]:
 
 def built_architectures() -> Set[str]:
     found = set(re.findall(r"^\s+arch: (\w+)$", RELEASE, re.MULTILINE))
-    found |= set(re.findall(r"mariner3d_\*_(\w+)\.deb", RELEASE))
+    found |= set(re.findall(r"meepearl_\*_(\w+)\.deb", RELEASE))
     return found
 
 
@@ -257,7 +257,7 @@ class FirstStepsDocumentationTest(TestCase):
         options = script_options()
         for page in PAGES:
             for one in commands_of(page):
-                if program_of(one) == "mariner3d-setup-pi":
+                if program_of(one) == "meepearl-setup-pi":
                     for option in re.findall(r"(?<![\w-])--[a-z][\w-]*", one):
                         expect((page, option, option in options)).to_equal(
                             (page, option, True)

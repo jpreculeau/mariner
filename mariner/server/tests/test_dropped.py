@@ -388,7 +388,7 @@ print("alive")
         source += inspect.getsource(files.is_closed)
         source += "print(is_closed(sys.argv[1]))"
         service = configparser.ConfigParser(strict=False, interpolation=None)
-        service.read(package / "dist/debian/mariner3d.service")
+        service.read(package / "dist/debian/meepearl.service")
         rights = service["Service"]["AmbientCapabilities"].split()
         given = ",".join("+" + right[4:].lower() for right in rights)
         folder = tempfile.mkdtemp(dir="/tmp")

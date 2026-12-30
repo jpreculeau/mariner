@@ -94,10 +94,10 @@ describe("the theme", () => {
   });
 
   it("takes no choice from what was kept without being asked", () => {
-    localStorage.setItem("mariner-theme", "default");
+    localStorage.setItem("meepearl-theme", "default");
     themeForPrinter(printer("ELEGOO", "Saturn S"));
     expect(themeInUse().id).toBe("saturn");
-    localStorage.setItem("mariner-theme", "photon");
+    localStorage.setItem("meepearl-theme", "photon");
     expect(themeInUse().id).toBe("photon");
   });
 

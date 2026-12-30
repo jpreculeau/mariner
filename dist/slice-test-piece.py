@@ -39,7 +39,7 @@ _FDG_ROW = struct.Struct("<3f6I")
 # speed, a second retract and its speed, three rests, brightness.
 _FDG_LAYER = struct.Struct("<3f6II11f")
 
-# By the name of the profile of the printer in mariner/profiles, for a standard
+# By the name of the profile of the printer in meepearl/profiles, for a standard
 # resin: times in seconds, lift in mm, speeds in mm a minute. The source is that
 # of the times under the light. What it leaves out is:
 # - for the Mars and the Mars 3, as in files that ChiTuBox made for a Mars Pro

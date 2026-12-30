@@ -21,7 +21,7 @@ The file is in the TOML format. A few lines show nearly all of it:
    log_level = "INFO"            # text goes in double quotes
    [http]                        # a section: its settings follow it
    port = 5000                   # a number is written as it is
-   allowed_hosts = ["printer.example.org", "mariner.home"]   # a list
+   allowed_hosts = ["printer.example.org", "meepearl.home"]   # a list
    [https]
    enabled = true                # yes or no is written true or false
 
@@ -34,13 +34,13 @@ Where the settings are kept
 ---------------------------
 
 Where Meepearl is installed from the package, it reads
-``/etc/mariner/config.toml``. To change a setting, edit that file:
+``/etc/meepearl/config.toml``. To change a setting, edit that file:
 
 .. code-block:: console
 
-   $ sudo nano /etc/mariner/config.toml
+   $ sudo nano /etc/meepearl/config.toml
 
-Files named ``*.toml`` in ``/etc/mariner/config.d`` are read after it, in the
+Files named ``*.toml`` in ``/etc/meepearl/config.d`` are read after it, in the
 order of their names: ``10-first.toml`` before ``20-second.toml``. Each one
 changes only what it sets, setting by setting; the rest stays as the
 earlier files left it. A list or a text that a later file sets takes the
@@ -50,11 +50,11 @@ a dot, or that does not end in ``.toml``, is not read. The certificate part
 of :doc:`internet` leaves its settings in a file of this folder.
 
 Where Meepearl is run by hand, and not as a service, it reads the first of
-``config.toml`` in the folder it is run from, ``~/.mariner/config.toml`` in
-the home of the account it runs as, and ``/etc/mariner/config.toml``. The
-files of ``config.d`` are read only after ``/etc/mariner/config.toml``. The
-commands such as ``sudo mariner set-password`` act for the service: they read
-``/etc/mariner/config.toml``, then the files of ``config.d``, and no other.
+``config.toml`` in the folder it is run from, ``~/.meepearl/config.toml`` in
+the home of the account it runs as, and ``/etc/meepearl/config.toml``. The
+files of ``config.d`` are read only after ``/etc/meepearl/config.toml``. The
+commands such as ``sudo meepearl set-password`` act for the service: they read
+``/etc/meepearl/config.toml``, then the files of ``config.d``, and no other.
 
 A file that is not right
 ------------------------
@@ -63,12 +63,12 @@ A file of ``config.d`` that Meepearl cannot use (it belongs to someone else,
 anyone can write to it, it is a link, or it is not valid TOML) is passed over
 and Meepearl starts with the rest. The log says so at the start, in a line
 that begins with "Configuration:", and :doc:`troubleshooting` shows how to
-read it. ``/etc/mariner/config.toml`` itself has to be valid TOML: if it is
+read it. ``/etc/meepearl/config.toml`` itself has to be valid TOML: if it is
 not, Meepearl stops at once, and the service starts it again every few seconds,
-only for it to stop again. Its log (``journalctl -u mariner3d -e``) then shows each
+only for it to stop again. Its log (``journalctl -u meepearl -e``) then shows each
 time, just above systemd's lines about the stop, a
 line saying what is wrong: most often ``TomlDecodeError``, with the line and
-column of the mistake. Fix it, then run ``sudo systemctl restart mariner3d``.
+column of the mistake. Fix it, then run ``sudo systemctl restart meepearl``.
 
 How a value of the wrong type is handled depends on the setting. Where an entry
 below says that the value is passed over or that another value is used, Meepearl takes
@@ -88,7 +88,7 @@ Meepearl reads the files once, when it starts. After a change, restart it:
 
 .. code-block:: console
 
-   $ sudo systemctl restart mariner3d
+   $ sudo systemctl restart meepearl
 
 A few settings can also be changed from Meepearl's own page once signed in
 (``printer_display_name``, ``printer_profile``, ``printer_link``,
@@ -201,7 +201,7 @@ What Meepearl works out about files is kept here between two requests.
      - Default
      - What it does
    * - ``[cache] directory``
-     - ``"/var/cache/mariner"``
+     - ``"/var/cache/meepearl"``
      - Where Meepearl keeps what it works out about files, such as their details and thumbnails. It is emptied at each start.
 
 The [https] section
@@ -273,7 +273,7 @@ What Meepearl keeps for itself from one start to the next.
      - Default
      - What it does
    * - ``[state] directory``
-     - ``"/var/lib/mariner"``
+     - ``"/var/lib/meepearl"``
      - The folder where Meepearl keeps what must outlast a restart, for itself alone: the key that signs sessions, the password's hash, the settings changed from the page, the history of prints shown to slicers and on the page. The service is given the default folder. To run several instances on one computer, give each a folder of its own. :doc:`password-and-settings` says what is kept there.
 
 The [uvtools] section

@@ -353,7 +353,7 @@ def take(camera: Camera) -> bytes:
 
 def _burst_from_ribbon(camera: Camera) -> Generator[bytes, None, None]:
     memory = _IN_MEMORY if os.access(_IN_MEMORY, os.W_OK) else None
-    with _ribbon, tempfile.TemporaryDirectory("-mariner", dir=memory) as made:
+    with _ribbon, tempfile.TemporaryDirectory("-meepearl", dir=memory) as made:
         folder = Path(made)
         command = _tool(
             camera,

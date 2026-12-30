@@ -9,7 +9,7 @@ SDCP, viennent de Mariner 2.
 Chacun est un **fournisseur** : un ensemble d'adresses qui parlent le protocole
 qu'un outil attend. Les deux fournisseurs sont activés par défaut. Vous pouvez
 désactiver l'un ou l'autre dans la page, sous **Réglages**, **Fichiers**,
-**Trancheurs**, ou dans ``/etc/mariner/config.toml`` ; Meepearl doit ensuite être
+**Trancheurs**, ou dans ``/etc/meepearl/config.toml`` ; Meepearl doit ensuite être
 redémarré. Ce qui a été choisi dans la page passe avant le fichier :
 
 .. code-block:: toml
@@ -53,7 +53,7 @@ Configurer UVtools
    :Name: Le nom de votre choix (par exemple ``Meepearl``).
    :Host: L'adresse IP ou le nom du Raspberry Pi qui fait tourner Meepearl.
    :Port: Le port sur lequel Meepearl écoute : ``5000`` avec une installation
-      par le paquet, comme le règle ``/etc/mariner/config.toml``, et ``5050``
+      par le paquet, comme le règle ``/etc/meepearl/config.toml``, et ``5050``
       quand aucun fichier de configuration n'en fixe un.
    :Extensions: ``ctb;cbddlp;fdg;photon``
 
@@ -248,7 +248,7 @@ gardées ; le chemin de l'historique est par défaut dans le dossier d'état.
 
 .. note::
    L'historique est gardé avec ce que Meepearl garde d'un démarrage au suivant
-   (``directory`` sous ``[state]``, ``/var/lib/mariner`` par défaut) : il
+   (``directory`` sous ``[state]``, ``/var/lib/meepearl`` par défaut) : il
    survit donc à un redémarrage. Réglez ``history_path`` pour le garder
    ailleurs.
 

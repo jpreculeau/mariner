@@ -125,13 +125,13 @@ export function reportText(found: Diagnostics, now: Date): string {
   const { t } = w;
   const known = (value: string | null) => value ?? t("diagnostics.notKnown");
   const line = (label: string, value: string) => `${label}: ${value}`;
-  const { mariner, computer, printer, room } = found;
+  const { meepearl, computer, printer, room } = found;
   const lines: string[] = [
     t("diagnostics.report.title"),
     line(t("diagnostics.report.made"), now.toISOString()),
     "",
-    t("diagnostics.mariner"),
-    line(t("diagnostics.version"), known(mariner?.version ?? null)),
+    t("diagnostics.meepearl"),
+    line(t("diagnostics.version"), known(meepearl?.version ?? null)),
     "",
     t("diagnostics.computer"),
     line(t("diagnostics.model"), known(computer?.model ?? null)),

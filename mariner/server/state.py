@@ -160,7 +160,7 @@ def directory() -> Path:
             ),
         )
         return made
-    made = Path(tempfile.mkdtemp(prefix="mariner-state-"))
+    made = Path(tempfile.mkdtemp(prefix="meepearl-state-"))
     _directory = made
     _makeshift = True
     logger.warning(

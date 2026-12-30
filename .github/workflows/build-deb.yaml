@@ -83,7 +83,7 @@ jobs:
       - name: Upload .deb artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: mariner3d-${{ inputs.codename }}-${{ inputs.arch }}${{ inputs.artifact-suffix }}
+          name: meepearl-${{ inputs.codename }}-${{ inputs.arch }}${{ inputs.artifact-suffix }}
           path: output/*.deb
           if-no-files-found: error
           retention-days: ${{ inputs.retention-days }}

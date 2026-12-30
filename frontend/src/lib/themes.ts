@@ -291,8 +291,8 @@ export function coloursOf(
   return colours;
 }
 
-const CHOSEN_KEY = "mariner-theme";
-const OF_THE_PRINTER_KEY = "mariner-theme-printer";
+const CHOSEN_KEY = "meepearl-theme";
+const OF_THE_PRINTER_KEY = "meepearl-theme-printer";
 
 // What a browser that keeps nothing would forget: it holds for this visit.
 const unkept = new Map<string, string>();

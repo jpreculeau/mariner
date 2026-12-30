@@ -31,7 +31,7 @@ class NothingLeftBehindTest(TestCase):
     def test_what_the_application_parses_is_kept_in_a_folder_of_the_tests(
         self,
     ) -> None:
-        # Not under /var/cache/mariner, whichever test module was imported
+        # Not under /var/cache/meepearl, whichever test module was imported
         # first: looked at where the application keeps it, not by watching
         # the folder of the service, which a Meepearl that runs may write to.
         kept_in = str(flask_app.config["CACHE_DIR"])
@@ -62,9 +62,9 @@ class StateFoldersTest(TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         root = Path(directory.name)
-        (root / "mariner-state-x").mkdir()
-        (root / "mariner-other").mkdir()
+        (root / "meepearl-state-x").mkdir()
+        (root / "meepearl-other").mkdir()
         with patch.object(leftovers, "TEMPDIR_AT_START", str(root)):
             with patch("tempfile.gettempdir", return_value=str(root)):
                 found = leftovers.state_folders()
-        self.assertEqual(found, [str(root / "mariner-state-x")])
+        self.assertEqual(found, [str(root / "meepearl-state-x")])

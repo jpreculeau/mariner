@@ -43,7 +43,7 @@ describe("the time a print is to be over by", () => {
     expect(lastFinish()).toBe("18:30");
     keepFinish("");
     expect(lastFinish()).toBe("18:30");
-    localStorage.setItem("mariner.finishAt", "broken");
+    localStorage.setItem("meepearl.finishAt", "broken");
     expect(lastFinish()).toBe("08:00");
   });
 });

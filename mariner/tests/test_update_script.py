@@ -33,7 +33,7 @@ LATEST = "latest/download"
 
 
 def _load() -> Any:
-    loader = importlib.machinery.SourceFileLoader("mariner3d_update", str(SCRIPT))
+    loader = importlib.machinery.SourceFileLoader("meepearl_update", str(SCRIPT))
     spec = importlib.util.spec_from_loader(loader.name, loader)
     assert spec is not None
     module = importlib.util.module_from_spec(spec)
@@ -72,9 +72,9 @@ class _System:
         self.crashes = False
 
     def publish(self, version: str, latest: bool = True, key: str = "key") -> None:
-        name = f"mariner3d_{version}-1+trixie_arm64.deb"
+        name = f"meepearl_{version}-1+trixie_arm64.deb"
         content = f"{version}-1+trixie".encode() * 100
-        lines = ["mariner3d-update 1", f"version {version}"]
+        lines = ["meepearl-update 1", f"version {version}"]
         for codename in ("bookworm", "trixie"):
             lines.append(
                 f"package {codename} arm64 {len(content)}"
@@ -94,8 +94,8 @@ class _System:
             *("-in", str(signed), "-out", str(signature)),
         )
         for where in [f"download/v{version}"] + ([LATEST] if latest else []):
-            self.releases[f"{where}/mariner3d-update.txt"] = text.encode()
-            self.releases[f"{where}/mariner3d-update.txt.sig"] = signature.read_bytes()
+            self.releases[f"{where}/meepearl-update.txt"] = text.encode()
+            self.releases[f"{where}/meepearl-update.txt.sig"] = signature.read_bytes()
 
     def fetch(self, address: str, to: pathlib.Path, most: int) -> None:
         self._maybe_off(f"fetch {address}")
@@ -130,9 +130,9 @@ class _System:
             return 0, (self.status if status else "") + self.version
         if command[0] == "dpkg-deb":
             version = pathlib.Path(command[-1]).read_bytes().decode()
-            return 0, f"mariner3d {version[:len(version) // 100]} arm64"
+            return 0, f"meepearl {version[:len(version) // 100]} arm64"
         if command[0] == "apt-get":
-            return 0, f"Inst mariner3d\n{self.also_touched}Conf mariner3d\n"
+            return 0, f"Inst meepearl\n{self.also_touched}Conf meepearl\n"
         if command[0] == "dpkg":
             version = pathlib.Path(command[-1]).name.split("_")[1]
             if version in self.refused:
@@ -143,7 +143,7 @@ class _System:
             self._maybe_off("(unpacking)")
             self.version, self.status = version, "ii "
             return 0, ""
-        if said == "systemctl restart mariner3d.service":
+        if said == "systemctl restart meepearl.service":
             if self.status == "ii " and self.version not in self.broken:
                 self.answer("up")
             return 0, ""
@@ -170,7 +170,7 @@ class UpdateScriptTest(TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.keys = pathlib.Path(tempfile.mkdtemp(prefix="mariner-update-keys-"))
+        cls.keys = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-update-keys-"))
         cls.addClassCleanup(remove_tree, cls.keys)
         for name in ("key", "spare", "other"):
             private = str(cls.keys / f"{name}.private")
@@ -188,7 +188,7 @@ class UpdateScriptTest(TestCase):
 
     def setUp(self) -> None:
         self.update = _load()
-        base = pathlib.Path(tempfile.mkdtemp(prefix="mariner-update-test-"))
+        base = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-update-test-"))
         self.addCleanup(remove_tree, base)
         for name in ("keys", "store", "tmp"):
             (base / name).mkdir()
@@ -411,7 +411,7 @@ class UpdateScriptTest(TestCase):
 
         self.update.run = run
         package = self.update.parse_list(
-            self.system.releases[f"{LATEST}/mariner3d-update.txt"].decode()
+            self.system.releases[f"{LATEST}/meepearl-update.txt"].decode()
         )[1]
         self.system.version = package.deb_version
         expect(self.update.is_up(package)).to_equal(False)
@@ -486,7 +486,7 @@ class UpdateScriptTest(TestCase):
         self._is_untouched("untrusted")
         self.system.publish("2.1.0", key="spare")
         expect(self.update.main(["check"])).to_equal(0)
-        listed = f"{LATEST}/mariner3d-update.txt"
+        listed = f"{LATEST}/meepearl-update.txt"
         right = self.system.releases[listed + ".sig"]
         for wrong in (b"", right[:-1], bytes(64), right[:-1] + bytes([right[-1] ^ 1])):
             self.system.releases[listed + ".sig"] = wrong
@@ -508,7 +508,7 @@ class UpdateScriptTest(TestCase):
         for _ in range(12):
             self.system.publish("2.1.0", key="hardware")
             expect(self.update.main(["check"])).to_equal(0)
-        listed = f"{LATEST}/mariner3d-update.txt"
+        listed = f"{LATEST}/meepearl-update.txt"
         right = self.system.releases[listed + ".sig"]
         for wrong in (right[:-1], right[:-1] + bytes([right[-1] ^ 1]), right + right):
             self.system.releases[listed + ".sig"] = wrong
@@ -528,7 +528,7 @@ class UpdateScriptTest(TestCase):
         expect(self.system.ran).to_equal([])
 
     def test_a_package_that_is_not_the_one_named(self) -> None:
-        name = "download/v2.1.0/mariner3d_2.1.0-1+trixie_arm64.deb"
+        name = "download/v2.1.0/meepearl_2.1.0-1+trixie_arm64.deb"
         right = self.system.releases[name]
         for wrong in (right[:-1], b"x" + right[1:]):
             self.system.releases[name] = wrong
@@ -536,14 +536,14 @@ class UpdateScriptTest(TestCase):
             self._is_untouched("untrusted")
 
     def test_a_list_that_says_something_else_of_the_file(self) -> None:
-        listed = f"{LATEST}/mariner3d-update.txt"
+        listed = f"{LATEST}/meepearl-update.txt"
         right = self.system.releases[listed].decode()
         size = len("2.1.0-1+trixie") * 100
         self.system.publish_list("2.1.0", right.replace(f" {size} ", f" {size + 1} "))
         self.update.main(["install"])
         self._is_untouched("untrusted")
         # Signed as 2.1.0, and it is another version inside.
-        name = "download/v2.1.0/mariner3d_2.1.0-1+trixie_arm64.deb"
+        name = "download/v2.1.0/meepearl_2.1.0-1+trixie_arm64.deb"
         inside = b"1.0.0-1+trixie" * 100
         was = hashlib.sha256(self.system.releases[name]).hexdigest()
         self.system.publish_list(
@@ -584,7 +584,7 @@ class UpdateScriptTest(TestCase):
         expect(self._state()[0]).to_equal("no_way_back")
         self.system.version = "2.0.0-1+trixie"
         # The list of another version, signed all the same.
-        for name in ("mariner3d-update.txt", "mariner3d-update.txt.sig"):
+        for name in ("meepearl-update.txt", "meepearl-update.txt.sig"):
             self.system.releases[f"download/v2.0.0/{name}"] = self.system.releases[
                 f"download/v2.1.0/{name}"
             ]
@@ -617,9 +617,9 @@ class UpdateScriptTest(TestCase):
 
     def test_lists_that_are_none(self) -> None:
         sha = "0" * 64
-        good = f"mariner3d-update 1\nversion 2.1.0\npackage trixie arm64 9 {sha}\n"
+        good = f"meepearl-update 1\nversion 2.1.0\npackage trixie arm64 9 {sha}\n"
         expect(self.update.parse_list(good)[0].file_name).to_equal(
-            "mariner3d_2.1.0-1+trixie_arm64.deb"
+            "meepearl_2.1.0-1+trixie_arm64.deb"
         )
         for wrong in (
             "",
@@ -655,18 +655,18 @@ class MakeListTest(TestCase):
         )
 
     def test_what_it_makes_is_read(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="mariner-update-test-") as name:
+        with tempfile.TemporaryDirectory(prefix="meepearl-update-test-") as name:
             folder = pathlib.Path(name)
             expect(self._make(folder).returncode).to_equal(1)
             for codename in ("bookworm", "trixie"):
-                deb = folder / f"mariner3d_2.1.0-1+{codename}_arm64.deb"
+                deb = folder / f"meepearl_2.1.0-1+{codename}_arm64.deb"
                 deb.write_bytes(codename.encode())
             expect(self._make(folder).returncode).to_equal(0)
-            packages = _load().parse_list((folder / "mariner3d-update.txt").read_text())
+            packages = _load().parse_list((folder / "meepearl-update.txt").read_text())
             expect([package.file_name for package in packages]).to_equal(
                 sorted(path.name for path in folder.glob("*.deb"))
             )
-            (folder / "mariner3d_2.0.0-1+trixie_arm64.deb").touch()
+            (folder / "meepearl_2.0.0-1+trixie_arm64.deb").touch()
             expect(self._make(folder).returncode).to_equal(1)
 
     def test_no_private_key_is_kept_with_the_public_ones(self) -> None:
@@ -679,7 +679,7 @@ class MakeListTest(TestCase):
 class FetchTest(TestCase):
     def setUp(self) -> None:
         self.update = _load()
-        base = pathlib.Path(tempfile.mkdtemp(prefix="mariner-update-test-"))
+        base = pathlib.Path(tempfile.mkdtemp(prefix="meepearl-update-test-"))
         self.addCleanup(remove_tree, base)
         self.to = base / "file"
 
@@ -737,35 +737,35 @@ class PackagingTest(TestCase):
     DEBIAN: pathlib.Path = SCRIPT.parent.parent / "debian"
 
     def _unit(self, name: str) -> List[str]:
-        path = self.DEBIAN / f"mariner3d.{name}.service"
+        path = self.DEBIAN / f"meepearl.{name}.service"
         return path.read_text().splitlines()
 
     def test_what_the_package_carries(self) -> None:
         # Nothing of the folder it is started from, nor of the environment.
         expect(SCRIPT.read_text().splitlines()[0]).to_equal("#!/usr/bin/python3 -I")
-        carried = (self.DEBIAN / "mariner3d.install").read_text().splitlines()
+        carried = (self.DEBIAN / "meepearl.install").read_text().splitlines()
         for line in (
-            "scripts/update usr/lib/mariner3d/",
-            "update-keys usr/lib/mariner3d/",
+            "scripts/update usr/lib/meepearl/",
+            "update-keys usr/lib/meepearl/",
         ):
             expect((line, line in carried)).to_equal((line, True))
 
     def test_the_two_services(self) -> None:
         for name, what in (
-            ("mariner3d-update", "install"),
-            ("mariner3d-update-resume", "resume"),
+            ("meepearl-update", "install"),
+            ("meepearl-update-resume", "resume"),
         ):
             unit = self._unit(name)
             for line in (
-                f"ExecStart=/usr/lib/mariner3d/update {what}",
-                "StateDirectory=mariner3d-update",
+                f"ExecStart=/usr/lib/meepearl/update {what}",
+                "StateDirectory=meepearl-update",
                 # For Meepearl to read in it.
                 "StateDirectoryMode=0755",
                 "PrivateTmp=true",
             ):
                 expect((name, line, line in unit)).to_equal((name, line, True))
         # Each start of Meepearl asks for it.
-        condition = "ConditionPathExists=/var/lib/mariner3d-update/under-way"
-        resumes = self._unit("mariner3d-update-resume")
+        condition = "ConditionPathExists=/var/lib/meepearl-update/under-way"
+        resumes = self._unit("meepearl-update-resume")
         for line in (condition, "StartLimitIntervalSec=1h", "StartLimitBurst=3"):
             expect((line, line in resumes)).to_equal((line, True))

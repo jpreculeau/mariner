@@ -42,7 +42,7 @@ describe("NameForKeys", () => {
     expect(command()).toBeUndefined();
     type("Name for Meepearl", " Printer.Example.org ");
     expect(command()).toBe(
-      "sudo mariner3d-setup-pi --only certificate --domain printer.example.org --add-backports",
+      "sudo meepearl-setup-pi --only certificate --domain printer.example.org --add-backports",
     );
     type("Where its DNS is kept", "ovh");
     expect(command()).toMatch(

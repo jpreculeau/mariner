@@ -64,35 +64,13 @@ validate_arguments() {
     usage
     return 2
   fi
-  if ! above_the_original "$3"; then
-    echo "ERROR: version '$3' is not above 1.1.0, the last of the original" >&2
-    echo "  package: installed over it, apt would not take this one." >&2
-    return 2
-  fi
-}
-
-# Whether a version is above 1.1.0, the last one the original project
-# published. This package is installed over the original's; with the
-# same version or a lower one apt would keep what is there.
-above_the_original() {
-  local shape='^([0-9]+)\.([0-9]+)\.([0-9]+)'
-  [[ "${1:-}" =~ $shape ]] || return 1
-  local major=$((10#${BASH_REMATCH[1]})) minor=$((10#${BASH_REMATCH[2]}))
-  local patch=$((10#${BASH_REMATCH[3]}))
-  if [ "$major" -ne 1 ]; then
-    [ "$major" -gt 1 ]
-  elif [ "$minor" -ne 1 ]; then
-    [ "$minor" -gt 1 ]
-  else
-    [ "$patch" -gt 0 ]
-  fi
 }
 
 # The version the Debian package has, as Python and Poetry spell it.
 #
 # Debian writes a development version 2.0.0~dev42, which sorts below 2.0.0;
 # Poetry takes only PEP 440 (2.0.0.dev42) and writes the sdist as
-# mariner-2.0.0.dev42.tar.gz, which dist/debian/rules unpacks under that
+# meepearl-2.0.0.dev42.tar.gz, which dist/debian/rules unpacks under that
 # name too (it cuts the Debian version at the first `+` or `-`, so what is
 # left is this version with `~`). A release version has no `~` and is
 # the same in both.
@@ -120,23 +98,25 @@ check_contents() {
   local deb=$1 listing pattern missing=0
   listing=$(dpkg-deb -c "$deb")
   for pattern in \
-    ' \./etc/mariner/config\.toml$' \
-    ' \./etc/mariner/config\.d/$' \
-    ' \./opt/venvs/mariner3d/dist/index\.html$' \
-    ' \./opt/venvs/mariner3d/dist/assets/index-.*\.js\.gz$' \
-    ' \./opt/venvs/mariner3d/dist/guide/en/contents\.json$' \
-    ' \./opt/venvs/mariner3d/dist/guide/en/contents\.json\.gz$' \
-    ' \./opt/venvs/mariner3d/dist/guide/fr/contents\.json$' \
-    ' \./(usr/)?lib/systemd/system/mariner3d\.service$' \
-    ' \./(usr/)?lib/systemd/system/mariner3d-acme-renew\.service$' \
-    ' \./(usr/)?lib/systemd/system/mariner3d-acme-renew\.timer$' \
-    ' \./usr/lib/mariner3d/acme-certificate$' \
-    ' \./(usr/)?lib/systemd/system/mariner3d-firewall\.service$' \
-    ' \./(usr/)?lib/systemd/system/mariner3d-firewall-undo\.service$' \
-    ' \./usr/lib/mariner3d/firewall-load$' \
-    ' \./usr/sbin/mariner3d-setup-pi$' \
-    ' \./usr/share/polkit-1/rules\.d/50-mariner3d\.rules$' \
-    ' \./usr/share/polkit-1/rules\.d/50-mariner3d-update\.rules$'; do
+    ' \./etc/meepearl/config\.toml$' \
+    ' \./etc/meepearl/config\.d/$' \
+    ' \./opt/venvs/meepearl/dist/index\.html$' \
+    ' \./opt/venvs/meepearl/dist/assets/index-.*\.js\.gz$' \
+    ' \./opt/venvs/meepearl/dist/guide/en/contents\.json$' \
+    ' \./opt/venvs/meepearl/dist/guide/en/contents\.json\.gz$' \
+    ' \./opt/venvs/meepearl/dist/guide/fr/contents\.json$' \
+    ' \./(usr/)?lib/systemd/system/meepearl\.service$' \
+    ' \./(usr/)?lib/systemd/system/meepearl-acme-renew\.service$' \
+    ' \./(usr/)?lib/systemd/system/meepearl-acme-renew\.timer$' \
+    ' \./usr/lib/meepearl/acme-certificate$' \
+    ' \./(usr/)?lib/systemd/system/meepearl-firewall\.service$' \
+    ' \./(usr/)?lib/systemd/system/meepearl-firewall-undo\.service$' \
+    ' \./usr/lib/meepearl/firewall-load$' \
+    ' \./usr/lib/meepearl/take-over$' \
+    ' \./opt/venvs/meepearl/lib/python3[^/]*/site-packages/meepearl/profiles/.*\.toml$' \
+    ' \./usr/sbin/meepearl-setup-pi$' \
+    ' \./usr/share/polkit-1/rules\.d/50-meepearl\.rules$' \
+    ' \./usr/share/polkit-1/rules\.d/50-meepearl-update\.rules$'; do
     if ! grep -Eq "$pattern" <<<"$listing"; then
       echo "ERROR: $deb does not contain a file matching:$pattern" >&2
       missing=1
@@ -145,7 +125,7 @@ check_contents() {
   # A version that carries no key could never be updated from its page, nor be
   # given one afterwards. A build to try, which has a `~`, may do without.
   if [[ "$(dpkg-deb -f "$deb" Version)" != *~* ]] &&
-    ! grep -Eq ' \./usr/lib/mariner3d/update-keys/[^/]+\.pem$' <<<"$listing"; then
+    ! grep -Eq ' \./usr/lib/meepearl/update-keys/[^/]+\.pem$' <<<"$listing"; then
     echo "ERROR: $deb has no key to check updates with (dist/update-keys)" >&2
     missing=1
   fi
@@ -195,15 +175,18 @@ without_debhelper_blocks() {
 # unpacks them. A block names a unit with or without quotes.
 check_maintainer_scripts() {
   local dir=$1 problems=0 block found=0 found_timer=0 found_firewall=0 lines
-  local main='mariner3d\.service' gadget='mariner-usb-gadget\.service'
-  local acme='mariner3d-acme-renew\.(service|timer)'
-  local acme_timer='mariner3d-acme-renew\.timer'
+  local main='meepearl\.service' gadget='meepearl-usb-gadget\.service'
+  local acme='meepearl-acme-renew\.(service|timer)'
+  local acme_timer='meepearl-acme-renew\.timer'
   # The firewall: the service, and the static unit that takes its table away.
-  local firewall='mariner3d-firewall(-undo)?\.service'
-  local firewall_service='mariner3d-firewall\.service'
-  local nft_line='^[[:space:]]*if command -v nft >/dev/null 2>&1; then nft delete table inet mariner3d 2>/dev/null \|\| true; fi[[:space:]]*$'
+  local firewall='meepearl-firewall(-undo)?\.service'
+  local firewall_service='meepearl-firewall\.service'
+  local nft_line='^[[:space:]]*if command -v nft >/dev/null 2>&1; then nft delete table inet meepearl 2>/dev/null \|\| true; fi[[:space:]]*$'
+  # The one stop written by hand, in prerm: on a removal, never an upgrade.
+  # shellcheck disable=SC2016
+  local our_stop='if [ "$1" = remove ] && [ -z "${2:-}" ] && [ -d /run/systemd/system ]; then deb-systemd-invoke stop meepearl.service meepearl-usb-gadget.service meepearl-acme-renew.timer meepearl-acme-renew.service meepearl-firewall.service || true; fi'
   local script
-  local ours='^[[:space:]]*deb-systemd-invoke try-restart mariner3d\.service([[:space:]]|$)'
+  local ours='^[[:space:]]*deb-systemd-invoke try-restart meepearl\.service([[:space:]]|$)'
 
   # postinst: one start of anything, ours; none inside a block of debhelper's.
   # Counted as many times as it is written, so a second one after a || or a ;
@@ -211,16 +194,16 @@ check_maintainer_scripts() {
   lines=$(logical_lines "$dir/postinst" 2>/dev/null | grep 'deb-systemd-invoke' || true)
   if [ -z "$lines" ]; then
     echo "ERROR: postinst has no deb-systemd-invoke line; expected exactly one:" >&2
-    echo "  deb-systemd-invoke try-restart mariner3d.service" >&2
+    echo "  deb-systemd-invoke try-restart meepearl.service" >&2
     problems=1
   elif [ "$(grep -o 'deb-systemd-invoke' <<<"$lines" | wc -l)" -ne 1 ]; then
     echo "ERROR: postinst must have exactly one deb-systemd-invoke (try-restart" >&2
-    echo "  mariner3d.service), found:" >&2
+    echo "  meepearl.service), found:" >&2
     echo "$lines" >&2
     problems=1
   elif ! grep -Eq "$ours" <<<"$lines"; then
     echo "ERROR: postinst has a deb-systemd-invoke line that is not" >&2
-    echo "  'deb-systemd-invoke try-restart mariner3d.service':" >&2
+    echo "  'deb-systemd-invoke try-restart meepearl.service':" >&2
     echo "$lines" >&2
     problems=1
   fi
@@ -241,7 +224,7 @@ check_maintainer_scripts() {
   for script in postinst prerm postrm; do
     lines=$(logical_lines "$dir/$script" 2>/dev/null |
       grep -E '(^|[^-.[:alnum:]])(systemctl|service|invoke-rc\.d|deb-systemd-invoke)[[:space:]].*(start|restart|enable)([[:space:]]|$)' |
-      grep -vE '^[[:space:]]*#' | grep 'mariner3d-firewall' || true)
+      grep -vE '^[[:space:]]*#' | grep 'meepearl-firewall' || true)
     if [ -n "$lines" ]; then
       echo "ERROR: $script starts or enables a unit of the firewall:" >&2
       echo "$lines" >&2
@@ -252,12 +235,21 @@ check_maintainer_scripts() {
   # blocks hold an enable, guarded by debian-installed and was-enabled, and
   # the stop of an upgrade): no unit, whatever its name is written as, is
   # enabled by deb-systemd-helper, linked under a .wants folder, or stopped
-  # (a stop is also a disable or a mask with --now), and prerm and postrm
+  # (a stop is also a disable or a mask with --now; prerm has one, known to
+  # the letter), and prerm and postrm
   # start nothing (comment lines are skipped).
   local by_hand
   for script in postinst prerm postrm; do
     by_hand=$(without_debhelper_blocks "$dir/$script" 2>/dev/null |
       logical_lines | grep -vE '^[[:space:]]*#' || true)
+    if [ "$script" = prerm ]; then
+      by_hand=$(tr -s ' ' <<<"$by_hand")
+      if ! grep -Fxq "$our_stop" <<<"$by_hand"; then
+        echo "ERROR: prerm does not stop Meepearl on a removal (is dist/debian/meepearl.prerm used?)" >&2
+        problems=1
+      fi
+      by_hand=$(grep -Fxv "$our_stop" <<<"$by_hand" || true)
+    fi
     lines=$(grep -E '(^|[^-.[:alnum:]])deb-systemd-helper[[:space:]].*enable([[:space:]]|$)' <<<"$by_hand" || true)
     if [ -n "$lines" ]; then
       echo "ERROR: $script enables a unit by deb-systemd-helper outside a block debhelper added:" >&2
@@ -293,11 +285,11 @@ check_maintainer_scripts() {
     fi
     if grep -Eq "$main" <<<"$block"; then
       if ! grep -q 'debian-installed' <<<"$block"; then
-        echo "ERROR: postinst: a block for mariner3d.service lacks debian-installed" >&2
+        echo "ERROR: postinst: a block for meepearl.service lacks debian-installed" >&2
         problems=1
       fi
       if grep -q 'new installations run enable' <<<"$block"; then
-        echo "ERROR: postinst: a block for mariner3d.service says new installations run enable" >&2
+        echo "ERROR: postinst: a block for meepearl.service says new installations run enable" >&2
         problems=1
       fi
     fi
@@ -336,15 +328,15 @@ check_maintainer_scripts() {
     fi
   done < <(debhelper_blocks "$dir/postinst" 2>/dev/null)
   if [ "$found" -ne 1 ]; then
-    echo "ERROR: postinst has no block for mariner-usb-gadget.service with was-enabled" >&2
+    echo "ERROR: postinst has no block for meepearl-usb-gadget.service with was-enabled" >&2
     problems=1
   fi
   if [ "$found_timer" -ne 1 ]; then
-    echo "ERROR: postinst has no block for mariner3d-acme-renew.timer" >&2
+    echo "ERROR: postinst has no block for meepearl-acme-renew.timer" >&2
     problems=1
   fi
   if [ "$found_firewall" -ne 1 ]; then
-    echo "ERROR: postinst has no block for mariner3d-firewall.service" >&2
+    echo "ERROR: postinst has no block for meepearl-firewall.service" >&2
     problems=1
   fi
 
@@ -362,30 +354,30 @@ check_maintainer_scripts() {
     fi
   done < <(debhelper_blocks "$dir/prerm" 2>/dev/null)
 
-  # postrm: the state debhelper keeps for mariner3d.service, for the timer
+  # postrm: the state debhelper keeps for meepearl.service, for the timer
   # of the renewal and for the firewall is purged.
   if ! grep -Eq "deb-systemd-helper purge .*$main" "$dir/postrm" 2>/dev/null; then
-    echo "ERROR: postrm has no 'deb-systemd-helper purge' for mariner3d.service" >&2
+    echo "ERROR: postrm has no 'deb-systemd-helper purge' for meepearl.service" >&2
     problems=1
   fi
   if ! grep -Eq "deb-systemd-helper purge .*$acme_timer" "$dir/postrm" 2>/dev/null; then
-    echo "ERROR: postrm has no 'deb-systemd-helper purge' for mariner3d-acme-renew.timer" >&2
+    echo "ERROR: postrm has no 'deb-systemd-helper purge' for meepearl-acme-renew.timer" >&2
     problems=1
   fi
   if ! grep -Eq "deb-systemd-helper purge .*$firewall_service" "$dir/postrm" 2>/dev/null; then
-    echo "ERROR: postrm has no 'deb-systemd-helper purge' for mariner3d-firewall.service" >&2
+    echo "ERROR: postrm has no 'deb-systemd-helper purge' for meepearl-firewall.service" >&2
     problems=1
   fi
 
   # Our own part of postrm: the files of the certificate part go on a purge.
-  if ! grep -Eq '^[[:space:]]*rm -rf /etc/mariner3d-acme([[:space:]]|$)' "$dir/postrm" 2>/dev/null; then
-    echo "ERROR: postrm does not remove /etc/mariner3d-acme on a purge (is dist/debian/mariner3d.postrm used?)" >&2
+  if ! grep -Eq '^[[:space:]]*rm -rf /etc/meepearl-acme([[:space:]]|$)' "$dir/postrm" 2>/dev/null; then
+    echo "ERROR: postrm does not remove /etc/meepearl-acme on a purge (is dist/debian/meepearl.postrm used?)" >&2
     problems=1
   fi
   # A trial of the firewall may be waiting when the package goes, and the
   # program that would end it goes too: the postrm takes the table away.
   if ! grep -Eq "$nft_line" "$dir/postrm" 2>/dev/null; then
-    echo "ERROR: postrm does not take Meepearl's firewall table away on a removal (is dist/debian/mariner3d.postrm used?)" >&2
+    echo "ERROR: postrm does not take Meepearl's firewall table away on a removal (is dist/debian/meepearl.postrm used?)" >&2
     problems=1
   fi
 
@@ -480,8 +472,8 @@ main() {
 
   # Build Python sdist (used by dh-virtualenv)
   poetry build
-  test -f "dist/mariner-${pyversion}.tar.gz" || {
-    echo "ERROR: Poetry did not write dist/mariner-${pyversion}.tar.gz" >&2
+  test -f "dist/meepearl-${pyversion}.tar.gz" || {
+    echo "ERROR: Poetry did not write dist/meepearl-${pyversion}.tar.gz" >&2
     ls dist >&2
     exit 1
   }
@@ -522,7 +514,7 @@ main() {
   done
 
   echo "Depends/Pre-Depends (sanity check):"
-  dpkg-deb -f output/mariner3d_*.deb Pre-Depends Depends || true
+  dpkg-deb -f output/meepearl_*.deb Pre-Depends Depends || true
 }
 
 if [ "${1:-}" != "--lib" ]; then

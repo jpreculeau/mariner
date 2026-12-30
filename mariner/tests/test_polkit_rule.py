@@ -10,8 +10,8 @@ from pyexpect import expect
 from mariner.tests.folders import remove_tree
 
 ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
-RULE: pathlib.Path = ROOT / "dist" / "polkit" / "50-mariner3d.rules"
-UPDATE_RULE: pathlib.Path = RULE.with_name("50-mariner3d-update.rules")
+RULE: pathlib.Path = ROOT / "dist" / "polkit" / "50-meepearl.rules"
+UPDATE_RULE: pathlib.Path = RULE.with_name("50-meepearl-update.rules")
 
 # What polkit does with the rule, played with a stand-in for its `polkit`
 # object: the rules are collected, then each is asked about every
@@ -63,7 +63,7 @@ def _ask(
 
 class PolkitRuleTest(TestCase):
     def test_the_service_account_may_stop_and_restart_the_computer(self) -> None:
-        count, answers = _ask([("mariner", action) for action in GRANTED])
+        count, answers = _ask([("meepearl", action) for action in GRANTED])
         expect(count).to_equal(1)
         expect(answers).to_equal(["yes"] * 4)
 
@@ -82,20 +82,20 @@ class PolkitRuleTest(TestCase):
             "org.freedesktop.login1.power-offX",
             "xorg.freedesktop.login1.reboot",
         ]
-        _, answers = _ask([("mariner", action) for action in others])
+        _, answers = _ask([("meepearl", action) for action in others])
         expect(answers).to_equal([None] * len(others))
 
     def test_of_the_services_it_may_only_start_the_update(self) -> None:
         manage = "org.freedesktop.systemd1.manage-units"
-        update = {"unit": "mariner3d-update.service", "verb": "start"}
+        update = {"unit": "meepearl-update.service", "verb": "start"}
         asked: List[Any] = [
-            ("mariner", manage, update),
+            ("meepearl", manage, update),
             ("pi", manage, update),
-            ("mariner", manage, {**update, "verb": "stop"}),
-            ("mariner", manage, {**update, "verb": "restart"}),
-            ("mariner", manage, {**update, "unit": "ssh.service"}),
-            ("mariner", manage, {**update, "unit": "mariner3d-update-resume.service"}),
-            ("mariner", "org.freedesktop.systemd1.manage-unit-files", update),
+            ("meepearl", manage, {**update, "verb": "stop"}),
+            ("meepearl", manage, {**update, "verb": "restart"}),
+            ("meepearl", manage, {**update, "unit": "ssh.service"}),
+            ("meepearl", manage, {**update, "unit": "meepearl-update-resume.service"}),
+            ("meepearl", "org.freedesktop.systemd1.manage-unit-files", update),
         ]
         _, answers = _ask(asked, UPDATE_RULE)
         expect(answers).to_equal(["yes"] + [None] * 6)
@@ -142,10 +142,8 @@ class RefusingRuleTest(TestCase):
         page = (ROOT / "docs" / "internet.rst").read_text()
         # Told to be a file read before the package's: the first rule
         # that answers is the one polkit goes by.
-        expect("/etc/polkit-1/rules.d/10-mariner3d-refused.rules" in page).to_equal(
-            True
-        )
-        block = page.split("10-mariner3d-refused.rules", 1)[1]
+        expect("/etc/polkit-1/rules.d/10-meepearl-refused.rules" in page).to_equal(True)
+        block = page.split("10-meepearl-refused.rules", 1)[1]
         block = block.split(".. code-block:: javascript\n", 1)[1]
         lines = []
         for line in block.splitlines()[1:]:
@@ -165,7 +163,7 @@ class RefusingRuleTest(TestCase):
 
     def test_it_refuses_what_the_package_s_rule_gives(self) -> None:
         rule = self._documented()
-        count, answers = _ask([("mariner", action) for action in GRANTED], rule)
+        count, answers = _ask([("meepearl", action) for action in GRANTED], rule)
         expect(count).to_equal(1)
         expect(answers).to_equal(["no"] * 4)
 
@@ -174,7 +172,7 @@ class RefusingRuleTest(TestCase):
         pairs = [
             ("root", GRANTED[0]),
             ("pi", GRANTED[2]),
-            ("mariner", "org.freedesktop.login1.suspend"),
-            ("mariner", "org.freedesktop.systemd1.manage-units"),
+            ("meepearl", "org.freedesktop.login1.suspend"),
+            ("meepearl", "org.freedesktop.systemd1.manage-units"),
         ]
         expect(_ask(pairs, rule)[1]).to_equal([None] * 4)

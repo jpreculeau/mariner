@@ -65,23 +65,23 @@ GUIDE = (
 
 BUILD_DEB: str = (ROOT / ".github" / "workflows" / "build-deb.yaml").read_text()
 BUILD_SCRIPT: str = (ROOT / "dist" / "build-deb.sh").read_text()
-POSTINST: str = (ROOT / "dist" / "debian" / "mariner3d.postinst").read_text()
+POSTINST: str = (ROOT / "dist" / "debian" / "meepearl.postinst").read_text()
 RULES: str = (ROOT / "dist" / "debian" / "rules").read_text()
 DASHBOARD: str = (ROOT / "frontend" / "src" / "pages" / "Index.tsx").read_text()
 DOCKERFILE: str = (ROOT / "Dockerfile").read_text()
-SPEC: str = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+SPEC: str = (ROOT / "dist" / "rpm" / "meepearl.spec").read_text()
 PASSWORDS: str = (ROOT / "mariner" / "passwords.py").read_text()
 LABELS: str = (ROOT / "frontend" / "src" / "lib" / "i18n" / "en.ts").read_text()
 LABELS_FR: str = (ROOT / "frontend" / "src" / "lib" / "i18n" / "fr.ts").read_text()
 FIRST_FR = "fr/first-visit-and-first-print.rst"
 # The units of the package: dh_installsystemd drops the package's name from
-# the front of the file's name (mariner3d.mariner3d-acme-renew.timer), and
-# keeps the unit of the service itself as mariner3d.service.
+# the front of the file's name (meepearl.meepearl-acme-renew.timer), and
+# keeps the unit of the service itself as meepearl.service.
 UNITS: Set[str] = {
     (
-        "mariner3d.service"
-        if path.name == "mariner3d.service"
-        else path.name.removeprefix("mariner3d.")
+        "meepearl.service"
+        if path.name == "meepearl.service"
+        else path.name.removeprefix("meepearl.")
     )
     for pattern in ("*.service", "*.timer")
     for path in (ROOT / "dist" / "debian").glob(pattern)
@@ -99,8 +99,8 @@ BY_HAND = (
     "sudo dd bs=1M if=/dev/zero of=/piusb.bin count=2048",
     "sudo mkdosfs /piusb.bin -F 32 -I",
     "sudo mkdir -p /mnt/usb_share",
-    "getent group mariner | cut -d: -f3",
-    "sudo systemctl enable --now mariner-usb-gadget.service",
+    "getent group meepearl | cut -d: -f3",
+    "sudo systemctl enable --now meepearl-usb-gadget.service",
     "sudo systemctl stop serial-getty@ttyS0",
     "sudo systemctl disable serial-getty@ttyS0",
     "dtoverlay=dwc2",
@@ -154,7 +154,7 @@ def console_lines(page: str) -> Iterator[Tuple[str, bool]]:
 def commands_in(page: str) -> List[str]:
     """What the reader types: the console blocks, and the literals that start
     with a program of this repository, or with ``sudo`` and one of them."""
-    own = {"mariner", "mariner3d-setup-pi"}
+    own = {"meepearl", "meepearl-setup-pi"}
     inline = []
     for one in literals(text_of(page)):
         words = one.split()
@@ -261,16 +261,16 @@ class InstallDocumentationTest(TestCase):
         expect('"1s/([^)]*)/(${version}-1+${codename})/"' in BUILD_SCRIPT).to_equal(
             True
         )
-        expect("mariner3d_<version>-1+<codename>_<arch>.deb" in RELEASE).to_equal(True)
-        found = re.findall(r"mariner3d_<version>-1\+(\w+)_(\w+)\.deb", text_of(INSTALL))
+        expect("meepearl_<version>-1+<codename>_<arch>.deb" in RELEASE).to_equal(True)
+        found = re.findall(r"meepearl_<version>-1\+(\w+)_(\w+)\.deb", text_of(INSTALL))
         expect(len(found) >= 2).to_equal(True)
         for codename, arch in found:
             expect((codename, codename in built_codenames())).to_equal((codename, True))
             expect((arch, arch in built_architectures())).to_equal((arch, True))
         # nothing of the form is written another way
-        for one in re.findall(r"mariner3d_\S+?\.deb", text_of(INSTALL)):
+        for one in re.findall(r"meepearl_\S+?\.deb", text_of(INSTALL)):
             shaped = re.fullmatch(
-                r"mariner3d_<version>-1\+(?:\w+|<codename>)_(?:\w+|<arch>)\.deb", one
+                r"meepearl_<version>-1\+(?:\w+|<codename>)_(?:\w+|<arch>)\.deb", one
             )
             expect((one, shaped is not None)).to_equal((one, True))
 
@@ -301,7 +301,7 @@ class InstallDocumentationTest(TestCase):
 
     def test_the_artifacts_are_those_the_workflows_keep(self) -> None:
         expect(
-            "name: mariner3d-${{ inputs.codename }}-${{ inputs.arch }}"
+            "name: meepearl-${{ inputs.codename }}-${{ inputs.arch }}"
             "${{ inputs.artifact-suffix }}" in BUILD_DEB
         ).to_equal(True)
         codenames = re.search(r"codename:.*?options: \[([\w, ]+)\]", ON_DEMAND, re.S)
@@ -313,8 +313,8 @@ class InstallDocumentationTest(TestCase):
         found = [
             one
             for one in literals(text_of(INSTALL))
-            if re.fullmatch(r"mariner3d-\w+-\w+(?:-tried)?", one)
-            and one != "mariner3d-setup-pi"
+            if re.fullmatch(r"meepearl-\w+-\w+(?:-tried)?", one)
+            and one != "meepearl-setup-pi"
         ]
         expect(len(found) >= 2).to_equal(True)
         for one in found:
@@ -350,7 +350,7 @@ class InstallDocumentationTest(TestCase):
         for page in PAGES:
             expect((page, len(commands_in(page)) >= 2)).to_equal((page, True))
         expect(
-            "sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb"
+            "sudo apt install ./meepearl_<version>-1+trixie_arm64.deb"
             in commands_in(INSTALL)
         ).to_equal(True)
 
@@ -358,7 +358,7 @@ class InstallDocumentationTest(TestCase):
         options = script_options()
         for page in PAGES:
             for one in commands_in(page):
-                if program_of(one) != "mariner3d-setup-pi":
+                if program_of(one) != "meepearl-setup-pi":
                     continue
                 for option in re.findall(r"(?<![\w-])--?[a-z][\w-]*", one):
                     expect((page, option, option in options)).to_equal(
@@ -379,7 +379,7 @@ class InstallDocumentationTest(TestCase):
     def test_every_mariner_command_exists(self) -> None:
         for page in PAGES:
             for one in commands_in(page):
-                if program_of(one) == "mariner":
+                if program_of(one) == "meepearl":
                     words = one.split()
                     words = words[1:] if words[0] == "sudo" else words
                     expect((page, one, " ".join(words[:2]) in dispatched())).to_equal(
@@ -392,9 +392,9 @@ class InstallDocumentationTest(TestCase):
             for line, typed in console_lines(page):
                 if typed or not line.startswith(
                     (
-                        "[mariner-setup] ",
+                        "[meepearl-setup] ",
                         "[dry-run] ",
-                        "mariner3d:",
+                        "meepearl:",
                         "Meepearl ",
                         "New ",
                         "Again",
@@ -405,7 +405,7 @@ class InstallDocumentationTest(TestCase):
                 ):
                     continue
                 shown += 1
-                line = line.removeprefix("[mariner-setup] ")
+                line = line.removeprefix("[meepearl-setup] ")
                 # The script puts this part in through a variable ($warns).
                 warns = "the browser warns once about the certificate"
                 line = line.replace("(%s)" % warns, "<>" if warns in PRINTED else "")
@@ -423,8 +423,8 @@ class InstallDocumentationTest(TestCase):
 
     def test_the_script_saves_what_it_edits_and_asks_for_a_restart(self) -> None:
         text = _flat(text_of(SETUP))
-        expect("${1}.mariner.bak" in SCRIPT).to_equal(True)
-        expect("``<file>.mariner.bak``" in text).to_equal(True)
+        expect("${1}.meepearl.bak" in SCRIPT).to_equal(True)
+        expect("``<file>.meepearl.bak``" in text).to_equal(True)
         expect("sudo reboot" in SCRIPT).to_equal(True)
         expect("sudo reboot" in commands_in(SETUP)).to_equal(True)
         expect("leaving as-is" in SCRIPT).to_equal(True)
@@ -442,8 +442,8 @@ class InstallDocumentationTest(TestCase):
         expect('[ ! -e "$bak" ]' in SCRIPT).to_equal(True)
         for name in ("cmdline.txt", "config.txt"):
             file = f"/boot/firmware/{name}"
-            expect(f"$ sudo cp -n {file} {file}.mariner.bak" in text).to_equal(True)
-            expect(f"$ sudo cp {file} {file}.mariner.bak" in text).to_equal(False)
+            expect(f"$ sudo cp -n {file} {file}.meepearl.bak" in text).to_equal(True)
+            expect(f"$ sudo cp {file} {file}.meepearl.bak" in text).to_equal(False)
 
     def test_docker_is_given_the_serial_port_its_settings_name(self) -> None:
         settings = (ROOT / "config.toml").read_text()
@@ -452,7 +452,7 @@ class InstallDocumentationTest(TestCase):
         expect(f"--device /dev/ttyUSB0:{port.group(1)} " in text_of(INSTALL)).to_equal(
             True
         )
-        copied = "COPY config.toml /etc/mariner/config.toml"
+        copied = "COPY config.toml /etc/meepearl/config.toml"
         expect(copied in (ROOT / "Dockerfile").read_text()).to_equal(True)
 
     def test_the_ports_are_the_defaults_of_the_settings(self) -> None:
@@ -508,15 +508,14 @@ class InstallDocumentationTest(TestCase):
         # the same steps as the section on Docker and the other systems says
         for step in (
             "docker pull ghcr.io/jpreculeau/meepearl",
-            "sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm",
-            "sudo apt install ./mariner3d_",
-            "sudo apt purge alejandro-md-keyring",
-            "-v mariner-state:/var/lib/mariner",
+            "sudo dnf install ./meepearl-<version>-1.el9.<arch>.rpm",
+            "sudo apt install ./meepearl_",
+            "-v meepearl-state:/var/lib/meepearl",
             "--device /dev/ttyUSB0",
             "-v /mnt/usb_share:/mnt/usb_share",
         ):
             expect((step, step in _flat(text_of(INSTALL)))).to_equal((step, True))
-        expect("systemctl status mariner3d" in text_of(FIRST)).to_equal(True)
+        expect("systemctl status meepearl" in text_of(FIRST)).to_equal(True)
 
     def test_the_steps_by_hand_are_what_the_script_does(self) -> None:
         text = text_of(SETUP)
@@ -535,8 +534,8 @@ class InstallDocumentationTest(TestCase):
             "serial-getty@ttyS0.service",
             '"overlays"  "dwc2"',
             '"extraargs" "modules-load=dwc2"',
-            "getent group mariner | cut -d: -f3",
-            "systemctl enable mariner-usb-gadget.service",
+            "getent group meepearl | cut -d: -f3",
+            "systemctl enable meepearl-usb-gadget.service",
             "console=display",
         ):
             expect((one, one in SCRIPT)).to_equal((one, True))
@@ -624,17 +623,19 @@ class InstallDocumentationTest(TestCase):
         text = text_of(FIRST)
         for target in (":doc:`troubleshooting`", ":doc:`errors`", ":doc:`https`"):
             expect((target, target in text)).to_equal((target, True))
-        expect("journalctl -u mariner3d" in text).to_equal(True)
+        expect("journalctl -u meepearl" in text).to_equal(True)
 
     # -- the corrections of the review (round 1) -------------------------------
 
     def test_the_steps_by_hand_end_with_the_password_and_the_start(self) -> None:
         text = by_hand()
-        typed = script_commands("make_state_folder", "choose_password", "start_mariner")
+        typed = script_commands(
+            "make_state_folder", "choose_password", "start_meepearl"
+        )
         expect(len(typed)).to_equal(3)
         # the password is chosen before Meepearl is started, as in the script
-        expect(typed[1].endswith("mariner set-password")).to_equal(True)
-        expect(typed[2].endswith("enable --now mariner3d.service")).to_equal(True)
+        expect(typed[1].endswith("meepearl set-password")).to_equal(True)
+        expect(typed[2].endswith("enable --now meepearl.service")).to_equal(True)
         at = [text.index("$ " + one) for one in typed + ["sudo reboot"]]
         expect(at).to_equal(sorted(at))
 
@@ -668,7 +669,7 @@ class InstallDocumentationTest(TestCase):
         for phrase in (
             "The password was set (in",
             "Every browser that was signed in has to sign in again.",
-            "couldn't start mariner-usb-gadget.service now: a reboot will apply it",
+            "couldn't start meepearl-usb-gadget.service now: a reboot will apply it",
         ):
             expect((phrase, phrase in text)).to_equal((phrase, True))
             expect((phrase, phrase in PRINTED)).to_equal((phrase, True))
@@ -688,7 +689,7 @@ class InstallDocumentationTest(TestCase):
             is not None
         ).to_equal(True)
         # the unit of the USB gadget is enabled, so nothing is claimed of "nothing"
-        expect("--name mariner-usb-gadget --no-start" in RULES).to_equal(True)
+        expect("--name meepearl-usb-gadget --no-start" in RULES).to_equal(True)
         text = _flat(text_of(INSTALL))
         expect("started nothing" in text or "switched nothing" in text).to_equal(False)
         expect("did not start Meepearl" in text).to_equal(True)
@@ -699,7 +700,7 @@ class InstallDocumentationTest(TestCase):
             and "on the ``Active:`` line ``inactive (dead)``" in text
         ).to_equal(True)
         # a package installed from a file has no repository to be fetched from
-        expect("--reinstall mariner3d" in text).to_equal(False)
+        expect("--reinstall meepearl" in text).to_equal(False)
 
     def test_the_card_page_warns_against_the_account_name_the_package_refuses(
         self,
@@ -725,7 +726,7 @@ class InstallDocumentationTest(TestCase):
             "Préparez de nouveau la carte microSD" in _flat(text_of("fr/install.rst"))
         ).to_equal(True)
         expect(
-            'the account "mariner" (uid <n>) is not the system account this package'
+            'the account "meepearl" (uid <n>) is not the system account this package'
             " makes." in _flat(text_of("fr/install.rst"))
         ).to_equal(True)
 
@@ -765,7 +766,7 @@ class InstallDocumentationTest(TestCase):
                 "the sending",
                 "phone as on a computer",
                 "asks for peripheral mode",
-                "uploaded to mariner",
+                "uploaded to meepearl",
                 "by removing",
             ):
                 expect((page, wrong, wrong in text)).to_equal((page, wrong, False))

@@ -1,7 +1,7 @@
 [Unit]
 Description=End of an update of Meepearl that a power cut stopped
 Documentation=https://github.com/jpreculeau/meepearl
-ConditionPathExists=/var/lib/mariner3d-update/under-way
+ConditionPathExists=/var/lib/meepearl-update/under-way
 # Each start of Meepearl asks for it: where nothing can be installed, it leaves
 # the owner the time to put that right.
 StartLimitIntervalSec=1h
@@ -9,8 +9,8 @@ StartLimitBurst=3
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/mariner3d/update resume
-StateDirectory=mariner3d-update
+ExecStart=/usr/lib/meepearl/update resume
+StateDirectory=meepearl-update
 StateDirectoryMode=0755
 # apt, dpkg and what the package runs once installed write in many places:
 # the files of the system are not kept from it.

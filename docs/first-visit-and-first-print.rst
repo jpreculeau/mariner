@@ -41,7 +41,7 @@ answered with **This is not the password.**
 
 If the page shows **Choose a password** instead, no password has been chosen
 yet, and whoever opens the page first chooses it. Choose it from the terminal
-before anyone else does, with ``sudo mariner set-password``: see
+before anyone else does, with ``sudo meepearl set-password``: see
 :doc:`password-and-settings`.
 
 .. _help-printer-answers:
@@ -147,10 +147,10 @@ If something does not go as expected
 
   .. code-block:: console
 
-     $ systemctl status mariner3d
+     $ systemctl status meepearl
 
   The text says ``active (running)`` when it runs. If it says ``inactive`` or
-  ``failed``, the log tells why: ``journalctl -u mariner3d -e`` shows its last
+  ``failed``, the log tells why: ``journalctl -u meepearl -e`` shows its last
   lines. A browser that cannot reach the page while
   Meepearl runs is the case of :doc:`https`, in :ref:`The port of HTTPS must be
   reachable`.

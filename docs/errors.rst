@@ -39,7 +39,7 @@ Signing in
 
    * - Signing in from the Internet takes a one-time code besides the password, and none is set up. Set it up from the local network, in Meepearl's settings.
      - ``code_not_set``
-     - Sign in from the local network and set up the one-time code in the settings, or run ``sudo mariner set-code`` on the computer. See :ref:`The one-time code`.
+     - Sign in from the local network and set up the one-time code in the settings, or run ``sudo meepearl set-code`` on the computer. See :ref:`The one-time code`.
 
    * - Signing in from the Internet with the password is closed, after too many failed attempts, until somebody signs in from the local network. You can still sign in with an access key; the other ways to open it again are in the documentation, under Troubleshooting.
      - ``code_locked``
@@ -59,7 +59,7 @@ Signing in
 
    * - No password has been chosen yet.
      - ``password_not_set``
-     - Open Meepearl's page in a browser and choose a password there, or run ``sudo mariner set-password`` on the computer. See :ref:`Choosing the password`.
+     - Open Meepearl's page in a browser and choose a password there, or run ``sudo meepearl set-password`` on the computer. See :ref:`Choosing the password`.
 
    * - A password has already been chosen. Sign in with it; if it is lost, Meepearl's documentation says how to start over.
      - ``password_already_set``
@@ -326,7 +326,7 @@ Files and uploads
 
    * - Meepearl failed to read *the file's name*. Try again; if it keeps failing, the logs say why.
      - ``file_read_failed``
-     - Try again. If it keeps failing, Meepearl's log says why: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
+     - Try again. If it keeps failing, Meepearl's log says why: ``sudo journalctl -u meepearl``. See :ref:`Other Issues`.
 
 Printing and the printer
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -647,7 +647,7 @@ The computer
 
    * - The computer Meepearl runs on did not accept the command. Meepearl may not have the right to stop or restart it.
      - ``host_command_refused``
-     - Meepearl's log has the reason: ``sudo journalctl -u mariner3d``. With the package, the right to stop and restart the computer comes through ``polkit``: check that ``polkitd`` is installed. See :doc:`internet`.
+     - Meepearl's log has the reason: ``sudo journalctl -u meepearl``. With the package, the right to stop and restart the computer comes through ``polkit``: check that ``polkitd`` is installed. See :doc:`internet`.
 
 Printing from a slicer
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -685,7 +685,7 @@ Other
 
        The one-time code is set up from the local network, not from the Internet.
 
-       The password is chosen from the local network, or with the command mariner set-password, not from the Internet.
+       The password is chosen from the local network, or with the command meepearl set-password, not from the Internet.
 
        The service for slicers is available only from the local network, not from the Internet.
 
@@ -723,7 +723,7 @@ Other
 
    * - Meepearl ran into an error. Its log says more.
      - ``internal_error``
-     - Meepearl's log says more: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
+     - Meepearl's log says more: ``sudo journalctl -u meepearl``. See :ref:`Other Issues`.
 
    * - Meepearl cannot be reached. Check that the computer running it is switched on and on the network.
      - ``network``

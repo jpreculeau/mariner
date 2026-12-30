@@ -1,0 +1,17 @@
+#!/bin/sh
+
+set -e
+
+# A package that is removed does not leave its program running, nor the
+# printer's drive in place. Only then: an upgrade is not called "remove", and a
+# second word says that another package takes the place of this one. The units
+# are stopped in the reverse of the order they start in, so the drive comes
+# after Meepearl. build-deb.sh knows this line, and lets no other stop a unit.
+if [ "$1" = remove ] && [ -z "${2:-}" ] && [ -d /run/systemd/system ]; then \
+  deb-systemd-invoke stop meepearl.service meepearl-usb-gadget.service \
+  meepearl-acme-renew.timer meepearl-acme-renew.service \
+  meepearl-firewall.service || true; fi
+
+#DEBHELPER#
+
+exit 0

@@ -294,7 +294,7 @@ class DegradedTest(TestCase):
         # With nowhere else, a folder of the temporary directory is made:
         # it is not left there.
         self.addCleanup(remove_tree, made, ignore_errors=True)
-        expect(made.name.startswith("mariner-state-")).to_equal(True)
+        expect(made.name.startswith("meepearl-state-")).to_equal(True)
         expect(state.is_makeshift()).to_equal(True)
 
     def test_a_folder_that_changes_hands_while_mariner_runs_is_one(self) -> None:

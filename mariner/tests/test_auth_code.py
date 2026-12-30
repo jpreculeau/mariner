@@ -67,7 +67,7 @@ class CodeKeptTest(_WithState):
         expect(auth.check_code(after)).to_equal(False)
 
     def test_a_code_set_up_from_a_terminal_serves_at_once(self) -> None:
-        # ``mariner set-code`` while Meepearl runs: what is remembered of
+        # ``meepearl set-code`` while Meepearl runs: what is remembered of
         # the last code of the old secret is nothing to the new one.
         old = _set_up()
         expect(auth.check_code(_code(old, 30))).to_equal(True)
@@ -323,7 +323,7 @@ class SessionsAndPlacesTest(_FromPlaces):
             json={"current": PASSWORD, "new": "another one, longer!"},
         )
         expect(changed.status_code).to_equal(200)
-        client.environ_base["HTTP_X_MARINER_KEY"] = changed.get_json()["page_key"]
+        client.environ_base["HTTP_X_MEEPEARL_KEY"] = changed.get_json()["page_key"]
         expect(self.state_of(client)["signed_in"]).to_equal(True)
         expect(client.get("/api/settings").status_code).to_equal(200)
 
@@ -335,7 +335,7 @@ class SessionsAndPlacesTest(_FromPlaces):
             "/api/auth/password",
             json={"current": PASSWORD, "new": "another one, longer!"},
         )
-        client.environ_base["HTTP_X_MARINER_KEY"] = changed.get_json()["page_key"]
+        client.environ_base["HTTP_X_MEEPEARL_KEY"] = changed.get_json()["page_key"]
         client.environ_base["REMOTE_ADDR"] = INTERNET
         expect(self.state_of(client)["signed_in"]).to_equal(False)
 
@@ -368,7 +368,7 @@ class SessionsAndPlacesTest(_FromPlaces):
         self._sign_in(client)
         with client.session_transaction() as held:
             session = dict(held)
-        key = client.environ_base["HTTP_X_MARINER_KEY"]
+        key = client.environ_base["HTTP_X_MEEPEARL_KEY"]
         expect(auth.refusal("/api/upload_file", session, key, "POST", LOCAL)).to_equal(
             None
         )
@@ -530,7 +530,7 @@ class PasswordKnownTest(_FromPlaces):
             expect(self._guess().get_json()["code"]).to_equal("code_locked")
 
     def test_a_code_set_up_from_a_terminal_starts_from_nothing_too(self) -> None:
-        # ``mariner reset-code`` then ``set-code`` while Meepearl runs,
+        # ``meepearl reset-code`` then ``set-code`` while Meepearl runs,
         # after the Internet was closed: the new phone's code opens.
         _set_up()
         for _ in range(auth.WRONG_CODES_BEFORE_CLOSING):
@@ -590,7 +590,7 @@ class PasswordKnownTest(_FromPlaces):
         )
 
     def test_a_password_set_from_a_terminal_opens_the_internet_again(self) -> None:
-        # ``sudo mariner set-password`` while Meepearl runs: the guesser no
+        # ``sudo meepearl set-password`` while Meepearl runs: the guesser no
         # longer has it, and nobody need sign in at home besides.
         secret = _set_up()
         for _ in range(auth.WRONG_CODES_BEFORE_CLOSING):
@@ -1130,8 +1130,8 @@ class SignOutFromTheInternetReadFailsTest(_FromPlaces):
             kept = dict(held)
         with copy.session_transaction() as held:
             held.update(kept)
-        copy.environ_base["HTTP_X_MARINER_KEY"] = client.environ_base[
-            "HTTP_X_MARINER_KEY"
+        copy.environ_base["HTTP_X_MEEPEARL_KEY"] = client.environ_base[
+            "HTTP_X_MEEPEARL_KEY"
         ]
         return copy
 

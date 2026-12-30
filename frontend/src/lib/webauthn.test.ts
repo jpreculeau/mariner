@@ -80,8 +80,8 @@ describe("supported", () => {
 describe("forCreate", () => {
   const options = {
     challenge: "AQID",
-    rp: { id: "mariner.example", name: "Meepearl" },
-    user: { id: "BAUG", name: "mariner", displayName: "Meepearl" },
+    rp: { id: "meepearl.example", name: "Meepearl" },
+    user: { id: "BAUG", name: "meepearl", displayName: "Meepearl" },
     pubKeyCredParams: [{ type: "public-key", alg: -7 }],
     excludeCredentials: [
       { type: "public-key", id: "-__-" },
@@ -116,7 +116,7 @@ describe("forCreate", () => {
     expect(made.attestation).toBe("none");
     expect(made.timeout).toBe(60000);
     expect(made.somethingNew).toEqual({ kept: true });
-    expect((made.user as { name: string }).name).toBe("mariner");
+    expect((made.user as { name: string }).name).toBe("meepearl");
   });
 
   it("copes with no excluded keys", () => {
@@ -164,7 +164,7 @@ describe("forGet", () => {
   it("turns the challenge into bytes and passes the rest", () => {
     const asked = forGet({
       challenge: "AQID",
-      rpId: "mariner.example",
+      rpId: "meepearl.example",
       timeout: 120000,
       userVerification: "required",
       allowCredentials: [],
@@ -172,7 +172,7 @@ describe("forGet", () => {
     expect(Array.from(new Uint8Array(asked.challenge as ArrayBuffer))).toEqual([
       1, 2, 3,
     ]);
-    expect(asked.rpId).toBe("mariner.example");
+    expect(asked.rpId).toBe("meepearl.example");
     expect(asked.timeout).toBe(120000);
     expect(asked.userVerification).toBe("required");
     expect(asked.allowCredentials).toEqual([]);
@@ -181,7 +181,7 @@ describe("forGet", () => {
   it("asks for no particular key, whatever it was given", () => {
     const asked = forGet({
       challenge: "AQ",
-      rpId: "mariner.example",
+      rpId: "meepearl.example",
       timeout: 1,
       userVerification: "required",
       allowCredentials: [{ type: "public-key", id: "AQ" }],

@@ -49,10 +49,10 @@ export const fonts: ReadingFont[] = [
   },
 ];
 
-const FONT_KEY = "mariner-typeface";
+const FONT_KEY = "meepearl-typeface";
 // Earlier versions wrote "hyperlegible" there without being asked: it is no
 // choice. The other one was.
-const EARLIER_KEY = "mariner-font";
+const EARLIER_KEY = "meepearl-font";
 
 function fontOf(id: string | null): ReadingFont {
   return fonts.find((font) => font.id === id) || fonts[0];

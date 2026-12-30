@@ -77,7 +77,7 @@ describe("the backup of the settings", () => {
     vi.spyOn(api, "updates").mockRejectedValue(new Error("unread"));
     vi.spyOn(api, "upkeep").mockRejectedValue(new Error("unread"));
     vi.spyOn(api, "diagnostics").mockResolvedValue({
-      mariner: null,
+      meepearl: null,
       computer: null,
       printer: null,
       room: { files: null, spool: null },

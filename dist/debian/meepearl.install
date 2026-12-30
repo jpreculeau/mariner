@@ -1,0 +1,13 @@
+../frontend/dist/ opt/venvs/meepearl
+../config.toml etc/meepearl/
+../config.toml usr/lib/meepearl/
+scripts/meepearl-setup-pi usr/sbin/
+scripts/gadget-start usr/lib/meepearl/
+scripts/gadget-stop usr/lib/meepearl/
+scripts/acme-certificate usr/lib/meepearl/
+scripts/firewall-load usr/lib/meepearl/
+scripts/update usr/lib/meepearl/
+scripts/take-over usr/lib/meepearl/
+update-keys usr/lib/meepearl/
+polkit/50-meepearl.rules usr/share/polkit-1/rules.d/
+polkit/50-meepearl-update.rules usr/share/polkit-1/rules.d/

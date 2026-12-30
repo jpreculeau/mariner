@@ -1,6 +1,6 @@
 """Noticing what is done in the folder without passing through Meepearl.
 
-The folder can be shared on the network (``mariner3d-setup-pi --only share``),
+The folder can be shared on the network (``meepearl-setup-pi --only share``),
 and files copied into it over ssh. Once such a file is whole, it is told of as
 one sent from the page is: written out to the drive, which the printer reads by
 itself, then announced, which has it looked over (see ``arrival``). One that is

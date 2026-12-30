@@ -37,7 +37,7 @@ const shown: SettingsResponse = {
 };
 
 const nothingYet: Diagnostics = {
-  mariner: null,
+  meepearl: null,
   computer: null,
   printer: null,
   room: { files: null, spool: null },
@@ -205,8 +205,8 @@ describe("Settings", () => {
     vi.spyOn(api, "passkeys").mockResolvedValue({
       possible: true,
       usable_here: false,
-      public_name: "mariner.example",
-      address: "https://mariner.example",
+      public_name: "meepearl.example",
+      address: "https://meepearl.example",
       keys: [],
       only_from_internet: false,
       most: 10,

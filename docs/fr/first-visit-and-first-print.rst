@@ -41,7 +41,7 @@ mot de passe, la page répond **Ce n'est pas le mot de passe.**
 
 Si la page affiche **Choisir un mot de passe** à la place, aucun mot de passe n'a
 encore été choisi : c'est la personne qui ouvre la page en premier qui le choisit.
-Choisissez-le depuis le terminal avant tout le monde, avec ``sudo mariner
+Choisissez-le depuis le terminal avant tout le monde, avec ``sudo meepearl
 set-password`` : voir :doc:`password-and-settings`.
 
 .. _help-printer-answers:
@@ -154,10 +154,10 @@ Si quelque chose ne se passe pas comme prévu
 
   .. code-block:: console
 
-     $ systemctl status mariner3d
+     $ systemctl status meepearl
 
   Le texte affiche ``active (running)`` lorsque Meepearl fonctionne. S'il affiche
-  ``inactive`` ou ``failed``, le journal dit pourquoi : ``journalctl -u mariner3d
+  ``inactive`` ou ``failed``, le journal dit pourquoi : ``journalctl -u meepearl
   -e`` en montre les dernières lignes. Un
   navigateur qui n'arrive pas à joindre la page alors que Meepearl fonctionne relève
   du cas de :doc:`HTTPS <https>`, à la section :ref:`Le port HTTPS doit être

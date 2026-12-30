@@ -15,9 +15,11 @@ from pyexpect import expect
 from mariner.server import EXIT_PORT_TAKEN
 
 ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
+# A profile, where a package has it.
+PROFILE = "opt/venvs/meepearl/lib/python3.13/site-packages/meepearl/profiles/x.toml"
 UNITS: List[pathlib.Path] = [
-    ROOT / "dist" / "debian" / "mariner3d.service",
-    ROOT / "dist" / "rpm" / "mariner3d.service",
+    ROOT / "dist" / "debian" / "meepearl.service",
+    ROOT / "dist" / "rpm" / "meepearl.service",
 ]
 
 
@@ -37,9 +39,9 @@ class ServiceUnitTest(TestCase):
         # the password would not outlast a restart of the computer, and
         # the cache would be back in /tmp.
         service = _service(UNITS[0])
-        expect(service["StateDirectory"]).to_equal("mariner")
+        expect(service["StateDirectory"]).to_equal("meepearl")
         expect(service["StateDirectoryMode"]).to_equal("0700")
-        expect(service["CacheDirectory"]).to_equal("mariner")
+        expect(service["CacheDirectory"]).to_equal("meepearl")
         expect(service["CacheDirectoryMode"]).to_equal("0700")
 
     def test_no_right_or_call_it_has_no_use_for_is_left_to_it(self) -> None:
@@ -107,7 +109,7 @@ class ServiceUnitTest(TestCase):
         service = _service(UNITS[0])
         for setting in ("PrivateDevices", "PrivateNetwork", "DevicePolicy"):
             expect(setting in service).to_equal(False)
-        expect(service["User"]).to_equal("mariner")
+        expect(service["User"]).to_equal("meepearl")
 
 
 class WorkflowsTest(TestCase):
@@ -142,7 +144,7 @@ class CertificateToolTest(TestCase):
         expect("openssl" in depends[0]).to_equal(True)
 
     def test_the_rpm_package_asks_for_it(self) -> None:
-        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        spec = (ROOT / "dist" / "rpm" / "meepearl.spec").read_text()
         expect("Requires:       openssl\n" in spec).to_equal(True)
 
     def test_the_image_has_it_and_opens_the_port(self) -> None:
@@ -330,7 +332,7 @@ class PackageIdentityTest(TestCase):
         # cannot be installed from the file alone.
         depends = _control_field("Depends")
         expect("alejandro" in depends.lower()).to_equal(False)
-        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        spec = (ROOT / "dist" / "rpm" / "meepearl.spec").read_text()
         requires = [x for x in spec.splitlines() if x.startswith("Requires:")]
         expect(len(requires) > 3).to_equal(True)
         expect(any("alejandro" in line.lower() for line in requires)).to_equal(False)
@@ -340,7 +342,7 @@ class PackageIdentityTest(TestCase):
         # is where to look for the program and for help.
         expect(FORK in _control_field("Homepage")).to_equal(True)
         expect(_control_field("Maintainer")).to_equal(NOREPLY)
-        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        spec = (ROOT / "dist" / "rpm" / "meepearl.spec").read_text()
         urls = [x for x in spec.splitlines() if x.startswith("URL:")]
         expect(len(urls)).to_equal(1)
         expect(FORK in urls[0]).to_equal(True)
@@ -364,7 +366,7 @@ class PackageIdentityTest(TestCase):
         import re
 
         lines = (ROOT / "dist" / "debian" / "changelog").read_text().splitlines()
-        header = re.fullmatch(r"mariner3d \((\S+)\) (\w+); urgency=\w+", lines[0])
+        header = re.fullmatch(r"meepearl \((\S+)\) (\w+); urgency=\w+", lines[0])
         expect(header is not None).to_equal(True)
         assert header is not None
         # Above every version of the original, whose last is 1.1.0: apt
@@ -438,37 +440,11 @@ class PackageIdentityTest(TestCase):
         # added to the computer.
         for path in (ROOT / "docs" / "install.rst", ROOT / "README.md"):
             text = path.read_text()
-            expect((path.name, "sudo apt install ./mariner3d_" in text)).to_equal(
+            expect((path.name, "sudo apt install ./meepearl_" in text)).to_equal(
                 (path.name, True)
             )
             for gone in ("apt-key", "signed-by", "sources.list", "| sudo", "|sudo"):
                 expect((path.name, gone in text.lower())).to_equal((path.name, False))
-
-    def test_who_had_the_original_keeps_their_settings(self) -> None:
-        # The original package depends on its repository's keyring:
-        # removing the keyring while it is installed removes the package
-        # with it, and a purge takes the settings in /etc/mariner along.
-        # Once this fork's package has taken its place, nothing depends
-        # on the keyring any more.
-        for path in (ROOT / "docs" / "install.rst", ROOT / "README.md"):
-            text = " ".join(path.read_text().split())
-            start = text.lower().index("had the original package")
-            end = text.index("apt purge alejandro-md-keyring", start)
-            told = text[start:end]
-            expect((path.name, "once this one is installed" in told.lower())).to_equal(
-                (path.name, True)
-            )
-            expect((path.name, "first" in told.lower())).to_equal((path.name, False))
-            # What to do should the removal offer to take Meepearl away
-            # too, and at the question dpkg asks about changed settings.
-            until = end + 700
-            after = text[end:until].lower()
-            expect(
-                (path.name, "lists `mariner3d`" in after.replace("``", "`"))
-            ).to_equal((path.name, True))
-            expect((path.name, "press enter" in told.lower())).to_equal(
-                (path.name, True)
-            )
 
 
 WORKFLOWS: pathlib.Path = ROOT / ".github" / "workflows"
@@ -624,11 +600,11 @@ class BuildScriptTest(TestCase):
         text = _workflow("build-deb-on-demand.yaml")
         smoke = text.split("image: debian:trixie", 1)[1]
         for command in (
-            "apt-get install -y ./mariner3d_",
-            "id mariner",
-            "test -f /etc/mariner/config.toml",
-            "test -f /opt/venvs/mariner3d/dist/index.html",
-            "/opt/venvs/mariner3d/bin/python -c",
+            "apt-get install -y ./meepearl_",
+            "id meepearl",
+            "test -f /etc/meepearl/config.toml",
+            "test -f /opt/venvs/meepearl/dist/index.html",
+            "/opt/venvs/meepearl/bin/python -c",
         ):
             expect((command, command in smoke)).to_equal((command, True))
 
@@ -642,14 +618,14 @@ class BuildScriptTest(TestCase):
         ]["steps"]
         names = [step.get("name") for step in steps]
         run = {step.get("name"): step.get("run", "") for step in steps}
-        wants = "/etc/systemd/system/multi-user.target.wants/mariner3d.service"
+        wants = "/etc/systemd/system/multi-user.target.wants/meepearl.service"
         installed = names.index("Install it")
         in_order = [
             ("Meepearl is not enabled by a new installation", f"test ! -e {wants}"),
-            ("Meepearl has no state folder yet", "test ! -e /var/lib/mariner"),
+            ("Meepearl has no state folder yet", "test ! -e /var/lib/meepearl"),
             (
                 "The account of the service is a system account",
-                'test "$(id -u mariner)" -lt 1000',
+                'test "$(id -u meepearl)" -lt 1000',
             ),
             (
                 "The links of the units are shown",
@@ -657,37 +633,37 @@ class BuildScriptTest(TestCase):
             ),
             (
                 "The set-up script says what it would do for the password",
-                "mariner3d-setup-pi --dry-run --only password",
+                "meepearl-setup-pi --dry-run --only password",
             ),
             (
                 "The units of the renewal are there and not enabled",
-                "test -x /usr/lib/mariner3d/acme-certificate",
+                "test -x /usr/lib/meepearl/acme-certificate",
             ),
             (
                 "The certificate part asks for the password first",
-                "mariner3d-setup-pi --dry-run --only certificate --domain "
+                "meepearl-setup-pi --dry-run --only certificate --domain "
                 "printer.example.org",
             ),
             (
                 "Nothing of the certificate was made",
-                "test ! -e /etc/apt/sources.list.d/mariner3d-backports.sources",
+                "test ! -e /etc/apt/sources.list.d/meepearl-backports.sources",
             ),
             (
                 "The program and the units of the firewall are there",
-                "test -x /usr/lib/mariner3d/firewall-load",
+                "test -x /usr/lib/meepearl/firewall-load",
             ),
             (
                 "The firewall is not enabled by a new installation",
                 "test ! -e /etc/systemd/system/multi-user.target.wants/"
-                "mariner3d-firewall.service",
+                "meepearl-firewall.service",
             ),
             (
                 "The rules of the firewall are made by the program of the package",
-                "/opt/venvs/mariner3d/bin/python -I -m mariner.firewall rules",
+                "/opt/venvs/meepearl/bin/python -I -m mariner.firewall rules",
             ),
             (
                 "An installation over an enabled Meepearl keeps it enabled",
-                f"ln -s /usr/lib/systemd/system/mariner3d.service {wants}",
+                f"ln -s /usr/lib/systemd/system/meepearl.service {wants}",
             ),
             (
                 "An installation over a Meepearl its owner disabled keeps it disabled",
@@ -695,7 +671,7 @@ class BuildScriptTest(TestCase):
             ),
             (
                 "An update is made, undone and taken up again",
-                "python3 .github/check-update ./mariner3d_*.deb",
+                "python3 .github/check-update ./meepearl_*.deb",
             ),
         ]
         last = installed
@@ -706,7 +682,7 @@ class BuildScriptTest(TestCase):
             expect((name, command in run[name])).to_equal((name, True))
         for name in (in_order[11][0], in_order[12][0]):
             expect(
-                (name, "apt-get install -y --reinstall ./mariner3d_*.deb" in run[name])
+                (name, "apt-get install -y --reinstall ./meepearl_*.deb" in run[name])
             ).to_equal((name, True))
         expect(f"test -L {wants}" in run[in_order[11][0]]).to_equal(True)
         expect(f"test ! -e {wants}" in run[in_order[12][0]]).to_equal(True)
@@ -716,18 +692,18 @@ class BuildScriptTest(TestCase):
         for text in (
             "set -euo pipefail",
             "| tee /dev/stderr",
-            "| grep -F '[dry-run] mariner set-password'",
+            "| grep -F '[dry-run] meepearl set-password'",
         ):
             expect((text, text in script)).to_equal((text, True))
         # The renewal: its two units are shipped and left alone, and the
         # program is there to run.
         units = run[in_order[5][0]]
         for text in (
-            "test -f /usr/lib/systemd/system/mariner3d-acme-renew.service",
-            "test -f /usr/lib/systemd/system/mariner3d-acme-renew.timer",
+            "test -f /usr/lib/systemd/system/meepearl-acme-renew.service",
+            "test -f /usr/lib/systemd/system/meepearl-acme-renew.timer",
             "test ! -e /etc/systemd/system/timers.target.wants/"
-            "mariner3d-acme-renew.timer",
-            "test -x /usr/lib/mariner3d/acme-certificate",
+            "meepearl-acme-renew.timer",
+            "test -x /usr/lib/meepearl/acme-certificate",
         ):
             expect((text, text in units)).to_equal((text, True))
         # Asked for the certificate before any password: the answer is a
@@ -737,7 +713,7 @@ class BuildScriptTest(TestCase):
         for text in (
             "set -euo pipefail",
             "status=0",
-            "mariner3d-setup-pi --dry-run --only certificate --domain "
+            "meepearl-setup-pi --dry-run --only certificate --domain "
             "printer.example.org >/tmp/out 2>&1 || status=$?",
             "cat /tmp/out",
             'test "$status" -eq 1',
@@ -750,17 +726,17 @@ class BuildScriptTest(TestCase):
         shipped = run[in_order[8][0]]
         for text in (
             "set -euo pipefail",
-            "test -x /usr/lib/mariner3d/firewall-load",
-            "test -f /usr/lib/systemd/system/mariner3d-firewall.service",
-            "test -f /usr/lib/systemd/system/mariner3d-firewall-undo.service",
+            "test -x /usr/lib/meepearl/firewall-load",
+            "test -f /usr/lib/systemd/system/meepearl-firewall.service",
+            "test -f /usr/lib/systemd/system/meepearl-firewall-undo.service",
         ):
             expect((text, text in shipped)).to_equal((text, True))
         left = run[in_order[9][0]]
         for text in (
             "set -euo pipefail",
             "test ! -e /etc/systemd/system/multi-user.target.wants/"
-            "mariner3d-firewall.service",
-            "test -z \"$(find /etc/systemd/system -name 'mariner3d-firewall*' "
+            "meepearl-firewall.service",
+            "test -z \"$(find /etc/systemd/system -name 'meepearl-firewall*' "
             '2>/dev/null)"',
         ):
             expect((text, text in left)).to_equal((text, True))
@@ -771,11 +747,11 @@ class BuildScriptTest(TestCase):
             "set -euo pipefail",
             "cd /",
             "status=0",
-            "/opt/venvs/mariner3d/bin/python -I -m mariner.firewall rules "
+            "/opt/venvs/meepearl/bin/python -I -m mariner.firewall rules "
             ">/tmp/firewall-rules 2>&1 || status=$?",
             "cat /tmp/firewall-rules",
             'test "$status" -eq 0',
-            "grep -F 'table inet mariner3d' /tmp/firewall-rules",
+            "grep -F 'table inet meepearl' /tmp/firewall-rules",
         ):
             expect((text, text in made)).to_equal((text, True))
         expect(
@@ -784,10 +760,10 @@ class BuildScriptTest(TestCase):
         # Nothing was made by that.
         none = run[in_order[7][0]]
         for text in (
-            "test ! -e /etc/mariner3d-acme",
-            "test ! -e /var/lib/mariner3d-acme",
-            "test ! -e /etc/mariner/tls",
-            "test ! -e /etc/apt/sources.list.d/mariner3d-backports.sources",
+            "test ! -e /etc/meepearl-acme",
+            "test ! -e /var/lib/meepearl-acme",
+            "test ! -e /etc/meepearl/tls",
+            "test ! -e /etc/apt/sources.list.d/meepearl-backports.sources",
         ):
             expect((text, text in none)).to_equal((text, True))
 
@@ -806,10 +782,10 @@ class BuildScriptTest(TestCase):
         # It empties the folder that the package is then put in.
         expect(checkout["name"]).to_equal("Checkout")
         download = fetched["with"]["name"]
-        expect(download).to_equal("mariner3d-trixie-amd64-tried")
+        expect(download).to_equal("meepearl-trixie-amd64-tried")
         shared = _workflow("build-deb.yaml")
         expect(
-            "name: mariner3d-${{ inputs.codename }}-${{ inputs.arch }}"
+            "name: meepearl-${{ inputs.codename }}-${{ inputs.arch }}"
             "${{ inputs.artifact-suffix }}\n" in shared
         ).to_equal(True)
 
@@ -855,18 +831,18 @@ class BuildScriptTest(TestCase):
         # make the package give; one changed without the other would
         # fail every build, or check nothing.
         debian = ROOT / "dist" / "debian"
-        installed = (debian / "mariner3d.install").read_text()
-        expect("../config.toml etc/mariner/" in installed).to_equal(True)
-        expect("scripts/mariner3d-setup-pi usr/sbin/" in installed).to_equal(True)
-        expect("../frontend/dist/ opt/venvs/mariner3d" in installed).to_equal(True)
+        installed = (debian / "meepearl.install").read_text()
+        expect("../config.toml etc/meepearl/" in installed).to_equal(True)
+        expect("scripts/meepearl-setup-pi usr/sbin/" in installed).to_equal(True)
+        expect("../frontend/dist/ opt/venvs/meepearl" in installed).to_equal(True)
         script = SCRIPT.read_text()
         for name in (
-            "./etc/mariner/config.toml",
-            "./opt/venvs/mariner3d/dist/index.html",
-            "./opt/venvs/mariner3d/dist/guide/en/contents.json",
-            "./opt/venvs/mariner3d/dist/guide/fr/contents.json",
-            "./usr/sbin/mariner3d-setup-pi",
-            "mariner3d.service",
+            "./etc/meepearl/config.toml",
+            "./opt/venvs/meepearl/dist/index.html",
+            "./opt/venvs/meepearl/dist/guide/en/contents.json",
+            "./opt/venvs/meepearl/dist/guide/fr/contents.json",
+            "./usr/sbin/meepearl-setup-pi",
+            "meepearl.service",
         ):
             expect((name, name.replace(".", "\\.") in script)).to_equal((name, True))
 
@@ -908,10 +884,6 @@ class BuildScriptTest(TestCase):
             ("trixie", "mips", "1.0"),
             ("trixie", "arm64", "1.0; rm -rf x"),
             ("trixie", "arm64", "v1.0"),
-            # Not above the last version of the original (see below).
-            ("trixie", "arm64", "1.1.0"),
-            ("trixie", "arm64", "1.0.9"),
-            ("trixie", "arm64", "1.1.0~dev7"),
             ("trixie", "arm64", "0.9"),
             # Shapes the rules or Poetry would spell another way, found
             # out only once the build is well under way.
@@ -928,31 +900,8 @@ class BuildScriptTest(TestCase):
             expect((arguments, error != "")).to_equal((arguments, True))
             expect((arguments, recorded)).to_equal((arguments, ""))
 
-    def _above_the_original(self, version: str) -> int:
-        return subprocess.run(
-            [
-                "bash",
-                "-c",
-                f'source "{SCRIPT}" --lib; above_the_original "$1"',
-                "-",
-                version,
-            ],
-            capture_output=True,
-            cwd=ROOT,
-        ).returncode
-
-    def test_a_package_is_always_newer_than_the_original(self) -> None:
-        # Someone who has the original installs this one over it. Were the
-        # version the same or lower, apt would install nothing, and the
-        # next step they are told (removing the other repository's
-        # keyring) would take the original away with its settings.
-        for version in ("1.1.1", "1.2.0", "2.0.0", "2.0.0~dev42", "10.0.0"):
-            expect((version, self._above_the_original(version))).to_equal((version, 0))
-        for version in ("1.1.0", "1.1.0~dev1", "1.0.99", "0.3.1", "1.1", "x"):
-            expect((version, self._above_the_original(version) != 0)).to_equal(
-                (version, True)
-            )
-        # A release says so before any of its packages is made: the rpm,
+    def test_a_release_checks_its_version_before_making_anything(self) -> None:
+        # Before any of its packages is made: the rpm,
         # the first models' package and the image carry the same version.
         import yaml
 
@@ -1028,7 +977,7 @@ class BuildScriptTest(TestCase):
         expect(release.count("--without-hashes")).to_equal(1)
 
     def test_the_rules_unpack_the_file_poetry_makes(self) -> None:
-        # Poetry's file is mariner-<python version>.tar.gz; the rules know
+        # Poetry's file is meepearl-<python version>.tar.gz; the rules know
         # the Debian version, and spell it the same way.
         rules = (ROOT / "dist" / "debian" / "rules").read_text()
         expect("$(subst ~,.,$(DEB_UPSTREAM_VERSION))" in rules).to_equal(True)
@@ -1036,49 +985,49 @@ class BuildScriptTest(TestCase):
         # copy of the pinned requirements, the folder the package is
         # made from.
         expect(rules.count("$(DEB_UPSTREAM_VERSION)")).to_equal(1)
-        expect(rules.count("mariner-$(PYTHON_VERSION)")).to_equal(3)
-        expect('tar xvzf "mariner-$(DEB_UPSTREAM_VERSION).tar.gz"' in rules).to_equal(
+        expect(rules.count("meepearl-$(PYTHON_VERSION)")).to_equal(3)
+        expect('tar xvzf "meepearl-$(DEB_UPSTREAM_VERSION).tar.gz"' in rules).to_equal(
             False
         )
 
 
 DEBIAN: pathlib.Path = ROOT / "dist" / "debian"
-RULE_PLACE = "usr/share/polkit-1/rules.d/50-mariner3d.rules"
-UPDATE_RULE_PLACE = "usr/share/polkit-1/rules.d/50-mariner3d-update.rules"
+RULE_PLACE = "usr/share/polkit-1/rules.d/50-meepearl.rules"
+UPDATE_RULE_PLACE = "usr/share/polkit-1/rules.d/50-meepearl-update.rules"
 # What the renewal of the certificate adds to the package, by place.
 ACME_PLACES = {
-    "lib/systemd/system/mariner3d-acme-renew.service": "",
-    "usr/lib/systemd/system/mariner3d-acme-renew.timer": "",
-    "usr/lib/mariner3d/acme-certificate": "",
+    "lib/systemd/system/meepearl-acme-renew.service": "",
+    "usr/lib/systemd/system/meepearl-acme-renew.timer": "",
+    "usr/lib/meepearl/acme-certificate": "",
 }
 # What the firewall adds to the package, by place.
 FIREWALL_PLACES = {
-    "lib/systemd/system/mariner3d-firewall.service": "",
-    "usr/lib/systemd/system/mariner3d-firewall-undo.service": "",
-    "usr/lib/mariner3d/firewall-load": "",
+    "lib/systemd/system/meepearl-firewall.service": "",
+    "usr/lib/systemd/system/meepearl-firewall-undo.service": "",
+    "usr/lib/meepearl/firewall-load": "",
 }
 # The line of the postrm that takes the firewall's table away on a removal.
 NFT_LINE = (
     "if command -v nft >/dev/null 2>&1; then "
-    "nft delete table inet mariner3d 2>/dev/null || true; fi"
+    "nft delete table inet meepearl 2>/dev/null || true; fi"
 )
 
 
 POSTRM_PURGE = [
-    "rm -rf /etc/mariner3d-acme /var/lib/mariner3d-acme /etc/mariner/tls",
-    "rm -f /etc/mariner/config.d/50-certificate.toml",
-    "if [ -f /etc/apt/sources.list.d/mariner3d-backports.sources ] &&",
-    '[ "$(head -n 1 /etc/apt/sources.list.d/mariner3d-backports.sources)" = '
+    "rm -rf /etc/meepearl-acme /var/lib/meepearl-acme /etc/meepearl/tls",
+    "rm -f /etc/meepearl/config.d/50-certificate.toml",
+    "if [ -f /etc/apt/sources.list.d/meepearl-backports.sources ] &&",
+    '[ "$(head -n 1 /etc/apt/sources.list.d/meepearl-backports.sources)" = '
     '"Types: deb" ] &&',
     "grep -qx 'Suites: trixie-backports' "
-    "/etc/apt/sources.list.d/mariner3d-backports.sources; then",
-    "rm -f /etc/apt/sources.list.d/mariner3d-backports.sources",
+    "/etc/apt/sources.list.d/meepearl-backports.sources; then",
+    "rm -f /etc/apt/sources.list.d/meepearl-backports.sources",
     "fi",
     "used=",
-    "if grep -qsx 'include = /etc/samba/mariner3d.conf' /etc/samba/smb.conf; then",
-    "if command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x mariner"
+    "if grep -qsx 'include = /etc/samba/meepearl.conf' /etc/samba/smb.conf; then",
+    "if command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x meepearl"
     " >/dev/null 2>&1 || true; fi",
-    "if ! grep -qsxF '[global]' /etc/samba/mariner3d.conf || ! command -v smbd"
+    "if ! grep -qsxF '[global]' /etc/samba/meepearl.conf || ! command -v smbd"
     " >/dev/null 2>&1; then",
     ":",
     "elif shares=$(testparm -s /etc/samba/smb.conf 2>/dev/null </dev/null) &&",
@@ -1088,19 +1037,19 @@ POSTRM_PURGE = [
     "systemctl disable --now smbd.service >/dev/null 2>&1 || true",
     "else",
     "used=yes",
-    "sed -i '/^\\[meepearl\\]$/,$d' /etc/samba/mariner3d.conf",
-    'echo "Samba goes on, since it has another use. /etc/samba/mariner3d.conf'
+    "sed -i '/^\\[meepearl\\]$/,$d' /etc/samba/meepearl.conf",
+    'echo "Samba goes on, since it has another use. /etc/samba/meepearl.conf'
     ' is kept: it closes Samba to addresses that are not local."',
     "fi",
     'if [ -z "$used" ]; then sed -i --follow-symlinks \'\\#^include ='
-    " /etc/samba/mariner3d.conf$#d' /etc/samba/smb.conf; fi",
+    " /etc/samba/meepearl.conf$#d' /etc/samba/smb.conf; fi",
     "if [ -d /run/systemd/system ]; then systemctl try-reload-or-restart"
     " smbd.service >/dev/null 2>&1 || true; fi",
     "if command -v smbcontrol >/dev/null 2>&1; then smbcontrol smbd"
     " close-share meepearl >/dev/null 2>&1 || true; fi",
     "fi",
     'if [ -z "$used" ]; then',
-    "rm -f /etc/samba/mariner3d.conf",
+    "rm -f /etc/samba/meepearl.conf",
     "fi",
 ]
 # Every line of the postrm that is not a comment or blank, as it must be:
@@ -1163,16 +1112,16 @@ class PostrmTextTest(TestCase):
     """The postrm is read, never run: it removes files of the real system."""
 
     ALLOWED = {
-        "/etc/mariner3d-acme",
-        "/var/lib/mariner3d-acme",
-        "/etc/mariner/tls",
-        "/etc/mariner/config.d/50-certificate.toml",
-        "/etc/apt/sources.list.d/mariner3d-backports.sources",
-        "/etc/samba/mariner3d.conf",
+        "/etc/meepearl-acme",
+        "/var/lib/meepearl-acme",
+        "/etc/meepearl/tls",
+        "/etc/meepearl/config.d/50-certificate.toml",
+        "/etc/apt/sources.list.d/meepearl-backports.sources",
+        "/etc/samba/meepearl.conf",
     }
 
     def text(self) -> str:
-        return (DEBIAN / "mariner3d.postrm").read_text()
+        return (DEBIAN / "meepearl.postrm").read_text()
 
     def code(self) -> list[str]:
         return [
@@ -1190,7 +1139,7 @@ class PostrmTextTest(TestCase):
     def test_the_file_is_there_with_a_shebang_the_debhelper_token_and_good_syntax(
         self,
     ) -> None:
-        path = DEBIAN / "mariner3d.postrm"
+        path = DEBIAN / "meepearl.postrm"
         expect(path.exists()).to_equal(True)
         text = self.text()
         expect(text.startswith("#!/bin/sh\n")).to_equal(True)
@@ -1209,23 +1158,23 @@ class PostrmTextTest(TestCase):
         real = self.text()
         mutations = {
             "find in purge": real.replace(
-                "    rm -f /etc/mariner/config.d/50-certificate.toml\n",
-                "    rm -f /etc/mariner/config.d/50-certificate.toml\n"
+                "    rm -f /etc/meepearl/config.d/50-certificate.toml\n",
+                "    rm -f /etc/meepearl/config.d/50-certificate.toml\n"
                 "    find /etc -delete\n",
             ),
             "variable": real.replace(
-                "    rm -f /etc/mariner/config.d/50-certificate.toml\n",
-                "    rm -f /etc/mariner/config.d/50-certificate.toml\n"
-                '    d=/var/lib/mariner; rm -r "$d"\n',
+                "    rm -f /etc/meepearl/config.d/50-certificate.toml\n",
+                "    rm -f /etc/meepearl/config.d/50-certificate.toml\n"
+                '    d=/var/lib/meepearl; rm -r "$d"\n',
             ),
             "nested case": real.replace(
-                "    rm -f /etc/mariner/config.d/50-certificate.toml\n",
-                "    rm -f /etc/mariner/config.d/50-certificate.toml\n"
-                '    case "$2" in x) rm -rf /etc/mariner;;\n    esac\n',
+                "    rm -f /etc/meepearl/config.d/50-certificate.toml\n",
+                "    rm -f /etc/meepearl/config.d/50-certificate.toml\n"
+                '    case "$2" in x) rm -rf /etc/meepearl;;\n    esac\n',
             ),
             "rm outside": real.replace(
                 "  *)\n",
-                "  *)\n    rm -rf /var/lib/mariner\n",
+                "  *)\n    rm -rf /var/lib/meepearl\n",
             ),
             "redirection outside": real.replace("exit 0\n", "exit 0\n: > /etc/fstab\n"),
             "eval outside": real.replace("exit 0\n", 'eval "$1"\nexit 0\n'),
@@ -1236,7 +1185,7 @@ class PostrmTextTest(TestCase):
             "chmod outside": real.replace("exit 0\n", "chmod 777 /etc\nexit 0\n"),
             "sh -c outside": real.replace("exit 0\n", "sh -c 'rm -rf /etc'\nexit 0\n"),
             "no table taken away": real.replace(NFT_LINE, ":"),
-            "another table": real.replace("inet mariner3d", "inet filter"),
+            "another table": real.replace("inet meepearl", "inet filter"),
             "flush outside": real.replace("exit 0\n", "nft flush ruleset\nexit 0\n"),
         }
         for name, text in mutations.items():
@@ -1261,8 +1210,8 @@ class PostrmTextTest(TestCase):
                 expect((line, path.startswith("/"))).to_equal((line, True))
                 removed.append(path)
         expect(sorted(removed)).to_equal(sorted(self.ALLOWED))
-        expect("/var/lib/mariner" in removed).to_equal(False)
-        expect("/etc/mariner" in removed).to_equal(False)
+        expect("/var/lib/meepearl" in removed).to_equal(False)
+        expect("/etc/meepearl" in removed).to_equal(False)
         expect(
             [line for line in self.code() if re.search(r"\brm\b.*\*", line)]
         ).to_equal([])
@@ -1279,14 +1228,14 @@ class PostrmTextTest(TestCase):
         lines = self.purge_branch()
         (found,) = [one for one in lines if "sed -i --follow" in one]
         expect(
-            lines.index(found) < lines.index("rm -f /etc/samba/mariner3d.conf")
+            lines.index(found) < lines.index("rm -f /etc/samba/meepearl.conf")
         ).to_equal(True)
         line = found.partition("then ")[2].removesuffix("; fi")
         with tempfile.TemporaryDirectory() as folder:
             settings = pathlib.Path(folder) / "smb.conf"
             settings.write_text(
                 "[global]\ninclude = /etc/samba/other.conf\n"
-                "include = /etc/samba/mariner3d.conf\n"
+                "include = /etc/samba/meepearl.conf\n"
             )
             *command, target = shlex.split(line)
             expect(target).to_equal("/etc/samba/smb.conf")
@@ -1312,9 +1261,9 @@ class PostrmTextTest(TestCase):
             part = part.replace("/run/systemd/system", str(root / "system"))
             expect(re.findall(r"(?<![\w/.-])/(?:etc|run|var|usr)/", part)).to_equal([])
             before = f"[homes]\n{settings}"
-            line = f"include = {root}/samba/mariner3d.conf\n"
+            line = f"include = {root}/samba/meepearl.conf\n"
             (root / "samba/smb.conf").write_text(before + line)
-            shared = root / "samba/mariner3d.conf"
+            shared = root / "samba/meepearl.conf"
             closed = "[global]\n   hosts deny = ALL\n" if ours else ""
             shared.write_text(closed + "[meepearl]\n   path = /srv/x\n")
             answers = {
@@ -1364,7 +1313,7 @@ class PostrmTextTest(TestCase):
         ):
             calls, kept, shared, said = self._purged(True, settings, accounts, wrong)
             expect("disable" in calls).to_equal(False)
-            expect("smbpasswd -x mariner" in calls).to_equal(True)
+            expect("smbpasswd -x meepearl" in calls).to_equal(True)
             expect(kept).to_equal(f"[homes]\n{settings}<line>")
             expect(shared).to_equal("[global]\n   hosts deny = ALL\n")
             expect("Samba goes on" in said).to_equal(True)
@@ -1382,14 +1331,14 @@ class PostrmTextTest(TestCase):
         expect(named).to_equal([NFT_LINE])
         expect(NFT_LINE).to_equal(
             "if command -v nft >/dev/null 2>&1; then "
-            "nft delete table inet mariner3d 2>/dev/null || true; fi"
+            "nft delete table inet meepearl 2>/dev/null || true; fi"
         )
 
     def test_the_postrm_is_clean_for_shellcheck_where_that_is_installed(self) -> None:
         if shutil.which("shellcheck") is None:
             self.skipTest("shellcheck is not installed")
         done = subprocess.run(
-            ["shellcheck", "-s", "sh", str(DEBIAN / "mariner3d.postrm")],
+            ["shellcheck", "-s", "sh", str(DEBIAN / "meepearl.postrm")],
             capture_output=True,
             text=True,
         )
@@ -1408,61 +1357,63 @@ class PolkitRuleShippedTest(TestCase):
     the page need, reaches the installation by both packages."""
 
     def test_the_debian_package_installs_the_rule_where_polkit_reads_it(self) -> None:
-        installed = (DEBIAN / "mariner3d.install").read_text().splitlines()
+        installed = (DEBIAN / "meepearl.install").read_text().splitlines()
         expect(
-            "polkit/50-mariner3d.rules usr/share/polkit-1/rules.d/" in installed
+            "polkit/50-meepearl.rules usr/share/polkit-1/rules.d/" in installed
         ).to_equal(True)
         expect(
-            "polkit/50-mariner3d-update.rules usr/share/polkit-1/rules.d/" in installed
+            "polkit/50-meepearl-update.rules usr/share/polkit-1/rules.d/" in installed
         ).to_equal(True)
-        expect((DEBIAN.parent / "polkit" / "50-mariner3d.rules").is_file()).to_equal(
+        expect((DEBIAN.parent / "polkit" / "50-meepearl.rules").is_file()).to_equal(
             True
         )
 
     def test_the_rpm_package_installs_the_same_rule_there(self) -> None:
-        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
-        expect("/build/dist/polkit/50-mariner3d.rules" in spec).to_equal(True)
-        expect("%{_datadir}/polkit-1/rules.d/50-mariner3d.rules" in spec).to_equal(True)
+        spec = (ROOT / "dist" / "rpm" / "meepearl.spec").read_text()
+        expect("/build/dist/polkit/50-meepearl.rules" in spec).to_equal(True)
+        expect("%{_datadir}/polkit-1/rules.d/50-meepearl.rules" in spec).to_equal(True)
         files = spec.split("%files", 1)[1].split("%changelog", 1)[0]
         expect(
-            "%{_datadir}/polkit-1/rules.d/50-mariner3d.rules" in files.splitlines()
+            "%{_datadir}/polkit-1/rules.d/50-meepearl.rules" in files.splitlines()
         ).to_equal(True)
         # Not the one of the update: this package has no such service.
-        expect("50-mariner3d-update" in spec).to_equal(False)
-        expect("mariner3d-update.service" in spec).to_equal(False)
+        expect("50-meepearl-update" in spec).to_equal(False)
+        expect("meepearl-update.service" in spec).to_equal(False)
 
     def test_the_package_recommends_what_answers_for_the_rule(self) -> None:
         # Recommended, not required: without it the buttons are refused,
         # as the page says, and the rest works.
         expect("polkitd" in _control_field("Recommends").split(", ")).to_equal(True)
         expect("polkitd" in _control_field("Depends")).to_equal(False)
-        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        spec = (ROOT / "dist" / "rpm" / "meepearl.spec").read_text()
         expect("Requires:       polkit\n" in spec).to_equal(True)
 
     def test_the_build_looks_for_the_rule_in_the_package(self) -> None:
         expect(
-            "usr/share/polkit-1/rules\\.d/50-mariner3d\\.rules" in _script()
+            "usr/share/polkit-1/rules\\.d/50-meepearl\\.rules" in _script()
         ).to_equal(True)
 
     def test_the_check_of_the_contents_fails_without_the_rule(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             wanted: Dict[str, Optional[str]] = {
-                "etc/mariner/config.toml": "",
-                "etc/mariner/config.d": None,
-                "opt/venvs/mariner3d/dist/index.html": "",
-                "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
-                "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
-                "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
-                "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
-                "lib/systemd/system/mariner3d.service": "",
-                "usr/sbin/mariner3d-setup-pi": "",
+                "etc/meepearl/config.toml": "",
+                "etc/meepearl/config.d": None,
+                "opt/venvs/meepearl/dist/index.html": "",
+                "opt/venvs/meepearl/dist/assets/index-Q-zpu2Rs.js.gz": "",
+                PROFILE: "",
+                "usr/lib/meepearl/take-over": "",
+                "opt/venvs/meepearl/dist/guide/en/contents.json": "",
+                "opt/venvs/meepearl/dist/guide/en/contents.json.gz": "",
+                "opt/venvs/meepearl/dist/guide/fr/contents.json": "",
+                "lib/systemd/system/meepearl.service": "",
+                "usr/sbin/meepearl-setup-pi": "",
                 **ACME_PLACES,
                 **FIREWALL_PLACES,
             }
             without = _make_deb(pathlib.Path(folder) / "without", wanted, {})
             done = _check("check_contents", without)
             expect(done.returncode).to_equal(1)
-            expect("50-mariner3d" in done.stderr).to_equal(True)
+            expect("50-meepearl" in done.stderr).to_equal(True)
             wanted[RULE_PLACE] = ""
             wanted[UPDATE_RULE_PLACE] = ""
             with_rule = _make_deb(pathlib.Path(folder) / "with", wanted, {})
@@ -1471,16 +1422,18 @@ class PolkitRuleShippedTest(TestCase):
     def test_a_version_is_not_made_without_a_key_to_check_updates_with(self) -> None:
         # It could not be updated from its page, ever.
         wanted: Dict[str, Optional[str]] = {
-            "etc/mariner/config.toml": "",
-            "etc/mariner/config.d": None,
-            "opt/venvs/mariner3d/dist/index.html": "",
-            "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
-            "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
-            "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
-            "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
-            "lib/systemd/system/mariner3d.service": "",
-            "usr/sbin/mariner3d-setup-pi": "",
-            "usr/lib/mariner3d/update-keys/README": "",
+            "etc/meepearl/config.toml": "",
+            "etc/meepearl/config.d": None,
+            "opt/venvs/meepearl/dist/index.html": "",
+            "opt/venvs/meepearl/dist/assets/index-Q-zpu2Rs.js.gz": "",
+            PROFILE: "",
+            "usr/lib/meepearl/take-over": "",
+            "opt/venvs/meepearl/dist/guide/en/contents.json": "",
+            "opt/venvs/meepearl/dist/guide/en/contents.json.gz": "",
+            "opt/venvs/meepearl/dist/guide/fr/contents.json": "",
+            "lib/systemd/system/meepearl.service": "",
+            "usr/sbin/meepearl-setup-pi": "",
+            "usr/lib/meepearl/update-keys/README": "",
             RULE_PLACE: "",
             UPDATE_RULE_PLACE: "",
             **ACME_PLACES,
@@ -1496,7 +1449,7 @@ class PolkitRuleShippedTest(TestCase):
             trial = {"Version": "2.0.0~dev7-1+trixie"}
             done = _check("check_contents", _make_deb(top / "trial", wanted, trial))
             expect((done.stderr, done.returncode)).to_equal(("", 0))
-            wanted["usr/lib/mariner3d/update-keys/meepearl-1.pem"] = ""
+            wanted["usr/lib/meepearl/update-keys/meepearl-1.pem"] = ""
             done = _check("check_contents", _make_deb(top / "one", wanted, version))
             expect((done.stderr, done.returncode)).to_equal(("", 0))
 
@@ -1505,14 +1458,16 @@ class PolkitRuleShippedTest(TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory() as folder:
             wanted: Dict[str, Optional[str]] = {
-                "etc/mariner/config.toml": "",
-                "opt/venvs/mariner3d/dist/index.html": "",
-                "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
-                "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
-                "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
-                "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
-                "lib/systemd/system/mariner3d.service": "",
-                "usr/sbin/mariner3d-setup-pi": "",
+                "etc/meepearl/config.toml": "",
+                "opt/venvs/meepearl/dist/index.html": "",
+                "opt/venvs/meepearl/dist/assets/index-Q-zpu2Rs.js.gz": "",
+                PROFILE: "",
+                "usr/lib/meepearl/take-over": "",
+                "opt/venvs/meepearl/dist/guide/en/contents.json": "",
+                "opt/venvs/meepearl/dist/guide/en/contents.json.gz": "",
+                "opt/venvs/meepearl/dist/guide/fr/contents.json": "",
+                "lib/systemd/system/meepearl.service": "",
+                "usr/sbin/meepearl-setup-pi": "",
                 RULE_PLACE: "",
                 UPDATE_RULE_PLACE: "",
                 **ACME_PLACES,
@@ -1524,24 +1479,24 @@ class PolkitRuleShippedTest(TestCase):
             # The pattern is written as a regular expression.
             expect("config\\.d/" in done.stderr).to_equal(True)
             # A file of that name is not the folder.
-            wanted["etc/mariner/config.d"] = ""
+            wanted["etc/meepearl/config.d"] = ""
             as_a_file = _make_deb(pathlib.Path(folder) / "file", wanted, {})
             expect(_check("check_contents", as_a_file).returncode).to_equal(1)
-            wanted["etc/mariner/config.d"] = None
+            wanted["etc/meepearl/config.d"] = None
             with_it = _make_deb(pathlib.Path(folder) / "with", wanted, {})
             expect(_check("check_contents", with_it).returncode).to_equal(0)
 
     def test_the_debian_package_makes_the_folder_of_drop_ins(self) -> None:
-        dirs = (DEBIAN / "mariner3d.dirs").read_text().splitlines()
-        expect("etc/mariner/config.d" in dirs).to_equal(True)
+        dirs = (DEBIAN / "meepearl.dirs").read_text().splitlines()
+        expect("etc/meepearl/config.d" in dirs).to_equal(True)
 
     def test_the_rpm_package_makes_the_folder_of_drop_ins(self) -> None:
-        spec = (ROOT / "dist" / "rpm" / "mariner3d.spec").read_text()
+        spec = (ROOT / "dist" / "rpm" / "meepearl.spec").read_text()
         expect(
-            "install -d -m 0755 %{buildroot}%{_sysconfdir}/mariner/config.d" in spec
+            "install -d -m 0755 %{buildroot}%{_sysconfdir}/meepearl/config.d" in spec
         ).to_equal(True)
         files = spec.split("%files", 1)[1].split("%changelog", 1)[0]
-        expect("%dir %{_sysconfdir}/mariner/config.d" in files.splitlines()).to_equal(
+        expect("%dir %{_sysconfdir}/meepearl/config.d" in files.splitlines()).to_equal(
             True
         )
 
@@ -1564,7 +1519,7 @@ def _make_deb(
         else:
             place.write_text(text)
     control = {
-        "Package": "mariner3d",
+        "Package": "meepearl",
         "Version": "1.0~dev1",
         "Architecture": "all",
         "Maintainer": "x <x@example.org>",
@@ -1737,18 +1692,24 @@ fi
 _OUR_RESTART = """\
 if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ]; then
   systemctl --system daemon-reload >/dev/null || true
-  deb-systemd-invoke try-restart mariner3d.service || \\
-    echo "mariner3d: Meepearl did not start again" >&2
+  deb-systemd-invoke try-restart meepearl.service || \\
+    echo "meepearl: Meepearl did not start again" >&2
 fi
 """
 _OUR_PURGE = """\
 case "$1" in
   purge)
-    rm -rf /etc/mariner3d-acme /var/lib/mariner3d-acme /etc/mariner/tls
-    rm -f /etc/mariner/config.d/50-certificate.toml
+    rm -rf /etc/meepearl-acme /var/lib/meepearl-acme /etc/meepearl/tls
+    rm -f /etc/meepearl/config.d/50-certificate.toml
   ;;
 esac
 """
+_OUR_STOP: str = (
+    (DEBIAN / "meepearl.prerm")
+    .read_text()
+    .split("\nset -e\n", 1)[1]
+    .split("#DEBHELPER#", 1)[0]
+)
 _OUR_REMOVE = f"""\
 case "$1" in
   remove)
@@ -1756,12 +1717,12 @@ case "$1" in
   ;;
 esac
 """
-_MAIN = "mariner3d.service"
-_GADGET = "mariner-usb-gadget.service"
-_ACME_TIMER = "mariner3d-acme-renew.timer"
-_ACME_SERVICE = "mariner3d-acme-renew.service"
-_FIREWALL = "mariner3d-firewall.service"
-_FIREWALL_UNDO = "mariner3d-firewall-undo.service"
+_MAIN = "meepearl.service"
+_GADGET = "meepearl-usb-gadget.service"
+_ACME_TIMER = "meepearl-acme-renew.timer"
+_ACME_SERVICE = "meepearl-acme-renew.service"
+_FIREWALL = "meepearl-firewall.service"
+_FIREWALL_UNDO = "meepearl-firewall-undo.service"
 
 
 def _scripts(
@@ -1787,6 +1748,7 @@ def _scripts(
         ),
         "prerm": (
             "#!/bin/sh\nset -e\n"
+            + _OUR_STOP
             + block(_STOP, _MAIN)
             + block(_STOP, _GADGET)
             + "".join(block(_STOP, unit) for unit in acme)
@@ -1921,7 +1883,7 @@ class CheckMaintainerScriptsTest(TestCase):
         text = self._postinst().replace(
             _debhelper_block(_DONT_ENABLE, _ACME_TIMER, True), ""
         )
-        self._fails_saying("no block for mariner3d-acme-renew.timer", postinst=text)
+        self._fails_saying("no block for meepearl-acme-renew.timer", postinst=text)
 
     def test_it_fails_without_any_block_for_the_renewal(self) -> None:
         text = (
@@ -1931,7 +1893,7 @@ class CheckMaintainerScriptsTest(TestCase):
             + _OUR_RESTART
             + "exit 0\n"
         )
-        self._fails_saying("no block for mariner3d-acme-renew.timer", postinst=text)
+        self._fails_saying("no block for meepearl-acme-renew.timer", postinst=text)
 
     def test_it_fails_on_a_prerm_that_stops_the_renewal_whatever_the_reason(
         self,
@@ -1970,7 +1932,7 @@ class CheckMaintainerScriptsTest(TestCase):
             + _debhelper_block(_PURGE, _GADGET, True)
             + _debhelper_block(_PURGE, _ACME_SERVICE, True)
         )
-        self._fails_saying("purge' for mariner3d-acme-renew.timer", postrm=postrm)
+        self._fails_saying("purge' for meepearl-acme-renew.timer", postrm=postrm)
 
     def test_it_fails_on_a_postrm_that_lost_our_purge_of_the_certificate_files(
         self,
@@ -1982,7 +1944,7 @@ class CheckMaintainerScriptsTest(TestCase):
             + _debhelper_block(_PURGE, _ACME_TIMER, True)
             + _debhelper_block(_PURGE, _ACME_SERVICE, True)
         )
-        self._fails_saying("postrm does not remove /etc/mariner3d-acme", postrm=postrm)
+        self._fails_saying("postrm does not remove /etc/meepearl-acme", postrm=postrm)
 
     def test_good_scripts_pass_with_blocks_for_the_static_undo_unit_too(self) -> None:
         for quoted in ("yes", "no"):
@@ -2010,16 +1972,16 @@ class CheckMaintainerScriptsTest(TestCase):
         text = self._postinst().replace(
             _debhelper_block(_DONT_ENABLE, _FIREWALL, True), ""
         )
-        self._fails_saying("no block for mariner3d-firewall.service", postinst=text)
+        self._fails_saying("no block for meepearl-firewall.service", postinst=text)
 
     def test_it_fails_on_a_postinst_that_starts_a_unit_of_the_firewall(self) -> None:
         for line in (
-            "deb-systemd-invoke start 'mariner3d-firewall.service'",
-            "deb-systemd-invoke try-restart mariner3d-firewall.service",
-            "systemctl start mariner3d-firewall.service",
-            "service mariner3d-firewall restart",
-            "invoke-rc.d mariner3d-firewall start",
-            "systemctl enable --now mariner3d-firewall-undo.service",
+            "deb-systemd-invoke start 'meepearl-firewall.service'",
+            "deb-systemd-invoke try-restart meepearl-firewall.service",
+            "systemctl start meepearl-firewall.service",
+            "service meepearl-firewall restart",
+            "invoke-rc.d meepearl-firewall start",
+            "systemctl enable --now meepearl-firewall-undo.service",
         ):
             text = self._postinst().replace("exit 0\n", f"{line}\nexit 0\n")
             self._fails_saying(
@@ -2028,7 +1990,7 @@ class CheckMaintainerScriptsTest(TestCase):
 
     def test_it_fails_on_a_start_of_the_firewall_inside_a_debhelper_block(self) -> None:
         extra = _debhelper_block(
-            "deb-systemd-invoke start 'mariner3d-firewall.service' "
+            "deb-systemd-invoke start 'meepearl-firewall.service' "
             ">/dev/null || true\n",
             _FIREWALL,
             True,
@@ -2044,8 +2006,8 @@ class CheckMaintainerScriptsTest(TestCase):
         good = _scripts()
         for script in ("prerm", "postrm"):
             for line in (
-                "deb-systemd-invoke start mariner3d-firewall.service",
-                "systemctl restart mariner3d-firewall-undo.service",
+                "deb-systemd-invoke start meepearl-firewall.service",
+                "systemctl restart meepearl-firewall-undo.service",
             ):
                 self._fails_saying(
                     f"{script} starts or enables a unit of the firewall",
@@ -2056,8 +2018,7 @@ class CheckMaintainerScriptsTest(TestCase):
         # (A stop written by hand outside a block is refused: see below.)
         text = self._postinst().replace(
             "exit 0\n",
-            "# systemctl start mariner3d-firewall.service is for the owner\n"
-            "exit 0\n",
+            "# systemctl start meepearl-firewall.service is for the owner\n" "exit 0\n",
         )
         done = self._fixture(postinst=text)
         expect((done.stderr, done.returncode)).to_equal(("", 0))
@@ -2185,7 +2146,7 @@ class CheckMaintainerScriptsTest(TestCase):
             good.replace(purge, ""),
             good.replace(_FIREWALL, "other.service"),
         ):
-            self._fails_saying("purge' for mariner3d-firewall.service", postrm=postrm)
+            self._fails_saying("purge' for meepearl-firewall.service", postrm=postrm)
 
     def test_it_fails_on_a_postrm_without_the_line_that_takes_the_table_away(
         self,
@@ -2195,7 +2156,7 @@ class CheckMaintainerScriptsTest(TestCase):
         for name, postrm in {
             "without": good.replace(NFT_LINE, ":"),
             "not an nft delete": good.replace("nft delete table", "nft list table"),
-            "another table": good.replace("inet mariner3d", "inet filter"),
+            "another table": good.replace("inet meepearl", "inet filter"),
         }.items():
             expect((name, postrm != good)).to_equal((name, True))
             self._fails_saying(
@@ -2204,7 +2165,7 @@ class CheckMaintainerScriptsTest(TestCase):
 
     def test_it_fails_on_a_second_start_inside_a_debhelper_block(self) -> None:
         extra = _debhelper_block(
-            "deb-systemd-invoke start 'mariner3d.service' >/dev/null || true\n",
+            "deb-systemd-invoke start 'meepearl.service' >/dev/null || true\n",
             _MAIN,
             True,
         )
@@ -2215,10 +2176,10 @@ class CheckMaintainerScriptsTest(TestCase):
         self,
     ) -> None:
         for line in (
-            "systemctl start mariner3d.service",
-            "service mariner3d start",
-            "invoke-rc.d mariner3d restart",
-            "systemctl enable --now mariner3d.service",
+            "systemctl start meepearl.service",
+            "service meepearl start",
+            "invoke-rc.d meepearl restart",
+            "systemctl enable --now meepearl.service",
         ):
             text = self._postinst().replace("exit 0\n", f"{line}\nexit 0\n")
             done = self._fixture(postinst=text)
@@ -2230,18 +2191,18 @@ class CheckMaintainerScriptsTest(TestCase):
     def test_it_fails_on_a_start_after_the_reload_on_the_same_line(self) -> None:
         line = (
             "systemctl --system daemon-reload >/dev/null || true; "
-            "systemctl start mariner3d.service"
+            "systemctl start meepearl.service"
         )
         text = self._postinst().replace("exit 0\n", f"{line}\nexit 0\n")
         done = self._fixture(postinst=text)
         expect((done.returncode, done.stdout)).to_equal((1, ""))
-        expect(("systemctl start mariner3d.service" in done.stderr)).to_equal(True)
+        expect(("systemctl start meepearl.service" in done.stderr)).to_equal(True)
 
     def test_it_passes_a_comment_and_debhelpers_own_reload(self) -> None:
         text = self._postinst().replace(
             "exit 0\n",
             "# the service will restart\n"
-            "# systemctl start mariner3d.service is for the owner\n"
+            "# systemctl start meepearl.service is for the owner\n"
             "\tsystemctl --system daemon-reload >/dev/null || true\n"
             "exit 0\n",
         )
@@ -2254,24 +2215,34 @@ class CheckMaintainerScriptsTest(TestCase):
         # A comment does not go on over its backslash.
         text = self._postinst().replace(
             "exit 0\n",
-            "# start it again: \\\nsystemctl start mariner3d.service\nexit 0\n",
+            "# start it again: \\\nsystemctl start meepearl.service\nexit 0\n",
         )
         self._fails_saying("starts, restarts or enables something", postinst=text)
 
     def test_it_fails_on_a_start_cut_over_two_lines(self) -> None:
         for line in (
-            "systemctl \\\n    start mariner3d.service",
-            "service mariner3d \\\n    restart",
+            "systemctl \\\n    start meepearl.service",
+            "service meepearl \\\n    restart",
             "systemctl --system daemon-reload >/dev/null || true; \\\n"
-            "  systemctl start mariner3d.service",
+            "  systemctl start meepearl.service",
         ):
             text = self._postinst().replace("exit 0\n", f"{line}\nexit 0\n")
             self._fails_saying("starts, restarts or enables something", postinst=text)
 
+    def test_it_fails_without_our_stop_or_with_another(self) -> None:
+        good = _scripts()["prerm"]
+        for wrong in (
+            good.replace(_OUR_STOP, ""),
+            good.replace('[ -z "${2:-}" ] && ', "", 1),
+            good.replace('"$1" = remove ]', '"$1" != purge ]', 1),
+        ):
+            expect(wrong == good).to_equal(False)
+            self._fails_saying("prerm does not stop Meepearl on a removal", prerm=wrong)
+
     def test_it_fails_on_a_disable_or_a_mask_that_stops_it_now(self) -> None:
         for line in (
-            "systemctl disable --now mariner3d.service",
-            "systemctl mask --now mariner3d.service",
+            "systemctl disable --now meepearl.service",
+            "systemctl mask --now meepearl.service",
         ):
             for script in ("postinst", "prerm", "postrm"):
                 self._fails_saying(
@@ -2307,13 +2278,13 @@ class CheckMaintainerScriptsTest(TestCase):
 
     def test_it_fails_on_a_second_start_after_ours_on_the_same_line(self) -> None:
         for more in (
-            "|| deb-systemd-invoke start mariner3d.service",
-            "; deb-systemd-invoke restart mariner3d-firewall.service",
-            "&& deb-systemd-invoke try-restart mariner3d.service",
+            "|| deb-systemd-invoke start meepearl.service",
+            "; deb-systemd-invoke restart meepearl-firewall.service",
+            "&& deb-systemd-invoke try-restart meepearl.service",
         ):
             text = self._postinst().replace(
-                "deb-systemd-invoke try-restart mariner3d.service ||",
-                f"deb-systemd-invoke try-restart mariner3d.service {more}\n  true ||",
+                "deb-systemd-invoke try-restart meepearl.service ||",
+                f"deb-systemd-invoke try-restart meepearl.service {more}\n  true ||",
             )
             expect(text != self._postinst()).to_equal(True)
             self._fails_saying("exactly one", postinst=text)
@@ -2321,10 +2292,10 @@ class CheckMaintainerScriptsTest(TestCase):
     def test_it_fails_on_a_start_written_by_hand_in_prerm_or_postrm(self) -> None:
         for script in ("prerm", "postrm"):
             for line in (
-                "systemctl restart mariner3d.service",
-                "systemctl start mariner3d.service",
-                "deb-systemd-invoke start mariner3d.service",
-                "service mariner3d restart",
+                "systemctl restart meepearl.service",
+                "systemctl start meepearl.service",
+                "deb-systemd-invoke start meepearl.service",
+                "service meepearl restart",
             ):
                 self._fails_saying(
                     f"{script} starts a unit by hand",
@@ -2334,13 +2305,13 @@ class CheckMaintainerScriptsTest(TestCase):
 
     def test_it_fails_when_our_line_that_starts_it_again_carries_more(self) -> None:
         for more in (
-            "systemctl start mariner3d.service",
-            'echo "$(systemctl start mariner3d.service)" >&2',
-            'echo "`systemctl start mariner3d.service`" >&2',
-            'echo "did not start again" >&2; systemctl start mariner3d.service',
+            "systemctl start meepearl.service",
+            'echo "$(systemctl start meepearl.service)" >&2',
+            'echo "`systemctl start meepearl.service`" >&2',
+            'echo "did not start again" >&2; systemctl start meepearl.service',
         ):
             text = self._postinst().replace(
-                'echo "mariner3d: Meepearl did not start again" >&2', more
+                'echo "meepearl: Meepearl did not start again" >&2', more
             )
             expect(text != self._postinst()).to_equal(True)
             self._fails_saying("starts, restarts or enables something", postinst=text)
@@ -2357,7 +2328,7 @@ class CheckMaintainerScriptsTest(TestCase):
                 (_DONT_ENABLE, _FIREWALL),
             )
         )
-        shipped = (DEBIAN / "mariner3d.postinst").read_text()
+        shipped = (DEBIAN / "meepearl.postinst").read_text()
         text = shipped.replace("#DEBHELPER#", blocks)
         expect(text != shipped).to_equal(True)
         done = self._fixture(postinst=text)
@@ -2369,7 +2340,7 @@ class CheckMaintainerScriptsTest(TestCase):
 
     def test_it_fails_on_two_deb_systemd_invoke_lines(self) -> None:
         text = self._postinst().replace(
-            "exit 0\n", "deb-systemd-invoke try-restart mariner3d.service\nexit 0\n"
+            "exit 0\n", "deb-systemd-invoke try-restart meepearl.service\nexit 0\n"
         )
         self._fails_saying("exactly one", postinst=text)
 
@@ -2381,9 +2352,9 @@ class CheckMaintainerScriptsTest(TestCase):
         self,
     ) -> None:
         text = self._postinst().replace(
-            "if deb-systemd-helper debian-installed 'mariner3d.service'; then",
+            "if deb-systemd-helper debian-installed 'meepearl.service'; then",
             "# was-enabled defaults to true, so new installations run enable.\n"
-            "\tif deb-systemd-helper debian-installed 'mariner3d.service'; then",
+            "\tif deb-systemd-helper debian-installed 'meepearl.service'; then",
         )
         self._fails_saying("new installations run enable", postinst=text)
 
@@ -2445,7 +2416,7 @@ class CheckMaintainerScriptsTest(TestCase):
             for name in ("postinst", "prerm", "postrm"):
                 (top / "pkg" / "DEBIAN" / name).chmod(0o755)
             (top / "pkg" / "DEBIAN" / "control").write_text(
-                "Package: mariner3d\nVersion: 1.0\nArchitecture: all\n"
+                "Package: meepearl\nVersion: 1.0\nArchitecture: all\n"
                 "Maintainer: x <x@example.org>\nDescription: test\n"
             )
             deb = top / "pkg.deb"
@@ -2507,7 +2478,7 @@ def _printed(text: str) -> list[str]:
     and the uid get a plausible value."""
     lines = re.findall(r'^\s*echo "(.*?)"(?: >&2)?$', text, re.M)
     return [
-        line.replace('\\"$USER\\"', '"mariner"').replace("$uid", "1001")
+        line.replace('\\"$USER\\"', '"meepearl"').replace("$uid", "1001")
         for line in lines
     ]
 
@@ -2521,7 +2492,7 @@ _STARTS_BY_ANOTHER_WAY: re.Pattern[str] = re.compile(
 
 def _starts_another_way(text: str) -> list[str]:
     """The lines of a postinst that start, restart or enable something other
-    than by our `deb-systemd-invoke try-restart mariner3d.service` line (which
+    than by our `deb-systemd-invoke try-restart meepearl.service` line (which
     the pattern does not match) and the comments."""
     return [
         line
@@ -2534,7 +2505,7 @@ class MaintainerScriptTest(TestCase):
     def test_the_installation_does_not_trace_every_command(self) -> None:
         # set -x would write each command, with its values, into the
         # output of the installation.
-        script = DEBIAN / "mariner3d.postinst"
+        script = DEBIAN / "meepearl.postinst"
         expect("set -x" in script.read_text()).to_equal(False)
         for command in (["sh", "-n"], ["shellcheck", "-s", "sh"]):
             done = subprocess.run(
@@ -2542,13 +2513,57 @@ class MaintainerScriptTest(TestCase):
             )
             expect((command, done.stdout, done.returncode)).to_equal((command, "", 0))
 
+    def test_a_removal_stops_everything_and_an_upgrade_nothing(self) -> None:
+        text = (DEBIAN / "meepearl.prerm").read_text()
+        said: list[str] = []
+        with tempfile.TemporaryDirectory() as folder:
+            here = pathlib.Path(folder)
+            calls = here / "calls"
+            stub = here / "deb-systemd-invoke"
+            stub.write_text(f'#!/bin/sh\necho "$*" >> "{calls}"\nexit 1\n')
+            stub.chmod(0o755)
+            script = here / "prerm"
+            script.write_text(text.replace("/run/systemd/system", folder))
+            for arguments, stops in (
+                (["upgrade", "2.0.1"], 0),
+                (["failed-upgrade", "2.0.0"], 0),
+                (["deconfigure", "in-favour", "x", "1"], 0),
+                (["remove", "in-favour", "x", "1"], 0),
+                (["remove"], 1),
+            ):
+                calls.write_text("")
+                done = subprocess.run(
+                    ["sh", str(script), *arguments],
+                    env={"PATH": f"{folder}:/usr/bin:/bin"},
+                )
+                said = calls.read_text().splitlines()
+                # One that does not stop does not keep the package from going.
+                expect((arguments, done.returncode, len(said))).to_equal(
+                    (arguments, 0, stops)
+                )
+        for unit in (_MAIN, _GADGET, _ACME_TIMER, _ACME_SERVICE, _FIREWALL):
+            expect((unit, unit in said[0].split())).to_equal((unit, True))
+        # The order is that of the units: the drive is there before Meepearl.
+        gadget = (DEBIAN / "meepearl.meepearl-usb-gadget.service").read_text()
+        expect("Before=meepearl.service\n" in gadget).to_equal(True)
+        checked = subprocess.run(
+            ["shellcheck", "-s", "sh", str(DEBIAN / "meepearl.prerm")]
+        )
+        expect(checked.returncode).to_equal(0)
+
+    def test_the_rpm_stops_them_on_a_removal_only(self) -> None:
+        spec = (ROOT / "dist" / "rpm" / "meepearl.spec").read_text()
+        gone = spec.split("%preun\n", 1)[1].split("\n\n", 1)[0].splitlines()
+        # systemd's own: `disable --now`, when no version is left.
+        expect(gone).to_equal([f"%systemd_preun {one}" for one in (_MAIN, _GADGET)])
+
     def test_a_new_installation_enables_and_starts_nothing(self) -> None:
         rules = (DEBIAN / "rules").read_text().splitlines()
         expect(
             "\tdh_installsystemd --no-enable --no-start --no-stop-on-upgrade" in rules
         ).to_equal(True)
         expect(
-            "\tdh_installsystemd --name mariner-usb-gadget --no-start"
+            "\tdh_installsystemd --name meepearl-usb-gadget --no-start"
             " --no-stop-on-upgrade" in rules
         ).to_equal(True)
         # No other call, which would enable or start by default.
@@ -2556,7 +2571,7 @@ class MaintainerScriptTest(TestCase):
         expect(len(calls)).to_equal(7)
 
     def _postinst(self) -> str:
-        return (DEBIAN / "mariner3d.postinst").read_text()
+        return (DEBIAN / "meepearl.postinst").read_text()
 
     def _after_debhelper(self) -> str:
         return self._postinst().split("#DEBHELPER#", 1)[1]
@@ -2568,13 +2583,13 @@ class MaintainerScriptTest(TestCase):
             in after
         ).to_equal(True)
         reload = after.index("systemctl --system daemon-reload")
-        restart = after.index("deb-systemd-invoke try-restart mariner3d.service")
+        restart = after.index("deb-systemd-invoke try-restart meepearl.service")
         expect(reload < restart).to_equal(True)
         text = self._postinst()
         expect("deb-systemd-invoke start" in text).to_equal(False)
         expect("deb-systemd-invoke restart" in text).to_equal(False)
         for line in text.splitlines():
-            if "mariner3d" in line and "systemctl" in line:
+            if "meepearl" in line and "systemctl" in line:
                 expect(
                     (
                         line,
@@ -2586,15 +2601,15 @@ class MaintainerScriptTest(TestCase):
         text = self._postinst()
         expect(_starts_another_way(text)).to_equal([])
         for added in (
-            "service mariner3d start",
-            "systemctl enable mariner3d",
-            "invoke-rc.d mariner3d restart",
+            "service meepearl start",
+            "systemctl enable meepearl",
+            "invoke-rc.d meepearl restart",
         ):
             mutated = text.replace("\nexit 0\n", f"\n  {added}\nexit 0\n")
             expect((added, _starts_another_way(mutated))).to_equal(
                 (added, [f"  {added}"])
             )
-        chained = "systemctl daemon-reload; systemctl start mariner3d"
+        chained = "systemctl daemon-reload; systemctl start meepearl"
         mutated = text.replace("\nexit 0\n", f"\n  {chained}\nexit 0\n")
         expect(_starts_another_way(mutated)).to_equal([f"  {chained}"])
         commented = text.replace(
@@ -2603,7 +2618,7 @@ class MaintainerScriptTest(TestCase):
         expect(_starts_another_way(commented)).to_equal([])
 
     def test_the_postinst_is_plain_sh(self) -> None:
-        script = DEBIAN / "mariner3d.postinst"
+        script = DEBIAN / "meepearl.postinst"
         expect(self._postinst().startswith("#!/bin/sh\n")).to_equal(True)
         expect("set -x" in self._postinst()).to_equal(False)
         for shell in ("sh", "dash"):
@@ -2626,7 +2641,7 @@ class MaintainerScriptTest(TestCase):
         expect(len(messages) > 0).to_equal(True)
         said = " ".join(" ".join(_printed(block)).split())
         expect(
-            'the account "mariner" (uid 1001) is not the system account this package'
+            'the account "meepearl" (uid 1001) is not the system account this package'
             " makes." in said
         ).to_equal(True)
         expect(
@@ -2649,12 +2664,12 @@ class MaintainerScriptTest(TestCase):
 
     def test_a_new_installation_says_how_to_finish(self) -> None:
         text = self._postinst()
-        hint = text.split('if [ -z "${2:-}" ]; then', 1)[1].split("\n  fi\n", 1)[0]
-        expect("sudo mariner3d-setup-pi" in hint).to_equal(True)
+        hint = text.split('if [ -z "${2:-}" ]; then\n', 1)[1].split("\n  else\n", 1)[0]
+        expect("sudo meepearl-setup-pi" in hint).to_equal(True)
 
     def test_an_upgrade_without_a_password_says_how_to_choose_one(self) -> None:
         text = self._postinst()
-        line = "mariner3d: to choose Meepearl's password: sudo mariner set-password"
+        line = "meepearl: to choose Meepearl's password: sudo meepearl set-password"
         expect(text.count(line)).to_equal(1)
         before, after = text.split('if [ -z "${2:-}" ]; then', 1)
         hint, rest = after.split("\n  else\n", 1)
@@ -2663,8 +2678,8 @@ class MaintainerScriptTest(TestCase):
         branch = rest.split("\n  fi\n", 1)[0]
         expect(line in branch).to_equal(True)
         condition = branch.split(line, 1)[0]
-        expect("[ ! -e /var/lib/mariner/password ]" in condition).to_equal(True)
-        expect("[ ! -L /var/lib/mariner/password ]" in condition).to_equal(True)
+        expect("[ ! -e /var/lib/meepearl/password ]" in condition).to_equal(True)
+        expect("[ ! -L /var/lib/meepearl/password ]" in condition).to_equal(True)
         expect(condition.lstrip().startswith("if ")).to_equal(True)
         message = line.lower()
         for word in ("anyone", "visitor", "open", "without a password", "exposed"):
@@ -2674,8 +2689,8 @@ class MaintainerScriptTest(TestCase):
         expect('configure "$@"' in self._postinst()).to_equal(True)
 
 
-ACME_SERVICE: pathlib.Path = DEBIAN / "mariner3d.mariner3d-acme-renew.service"
-ACME_TIMER: pathlib.Path = DEBIAN / "mariner3d.mariner3d-acme-renew.timer"
+ACME_SERVICE: pathlib.Path = DEBIAN / "meepearl.meepearl-acme-renew.service"
+ACME_TIMER: pathlib.Path = DEBIAN / "meepearl.meepearl-acme-renew.timer"
 ACME_WRAPPER: pathlib.Path = ROOT / "dist" / "scripts" / "acme-certificate"
 
 
@@ -2694,7 +2709,7 @@ class CertificateRenewalUnitsTest(TestCase):
         service = _unit(ACME_SERVICE)["Service"]
         expect(service["Type"]).to_equal("oneshot")
         expect(service["ExecStart"]).to_equal(
-            "/usr/lib/mariner3d/acme-certificate renew"
+            "/usr/lib/meepearl/acme-certificate renew"
         )
 
     def test_the_service_runs_as_root_because_it_reads_what_only_root_reads(
@@ -2737,8 +2752,8 @@ class CertificateRenewalUnitsTest(TestCase):
     ) -> None:
         service = _unit(ACME_SERVICE)["Service"]
         # The dash: the folder may not exist yet.
-        expect(service["ReadWritePaths"]).to_equal("-/etc/mariner/tls")
-        expect(service["StateDirectory"]).to_equal("mariner3d-acme")
+        expect(service["ReadWritePaths"]).to_equal("-/etc/meepearl/tls")
+        expect(service["StateDirectory"]).to_equal("meepearl-acme")
         expect(service["StateDirectoryMode"]).to_equal("0700")
         expect(service["UMask"]).to_equal("0077")
 
@@ -2755,7 +2770,7 @@ class CertificateRenewalUnitsTest(TestCase):
         unit = _unit(ACME_SERVICE)["Unit"]
         expect(unit["Wants"]).to_equal("network-online.target")
         expect(unit["After"]).to_equal("network-online.target")
-        expect(unit["ConditionPathExists"]).to_equal("/etc/mariner3d-acme/renew.conf")
+        expect(unit["ConditionPathExists"]).to_equal("/etc/meepearl-acme/renew.conf")
 
     def test_the_service_has_no_install_section(self) -> None:
         # Only the timer is ever switched on.
@@ -2788,7 +2803,7 @@ class CertificateRenewalUnitsTest(TestCase):
                     "OnFailure",
                 ):
                     value = parser[section].get(key, "")
-                    expect((path.name, key, "mariner3d.service" in value)).to_equal(
+                    expect((path.name, key, "meepearl.service" in value)).to_equal(
                         (path.name, key, False)
                     )
 
@@ -2804,7 +2819,7 @@ class CertificateRenewalUnitsTest(TestCase):
         self,
     ) -> None:
         # dh_installsystemd puts them in place, from their names.
-        installed = (DEBIAN / "mariner3d.install").read_text()
+        installed = (DEBIAN / "meepearl.install").read_text()
         expect("acme-renew" in installed).to_equal(False)
 
 
@@ -2857,16 +2872,14 @@ class CertificateWrapperShippedTest(TestCase):
             expect((command, done.stdout, done.returncode)).to_equal((command, "", 0))
 
     def test_the_debian_package_installs_it_next_to_the_gadget_scripts(self) -> None:
-        installed = (DEBIAN / "mariner3d.install").read_text().splitlines()
-        expect("scripts/acme-certificate usr/lib/mariner3d/" in installed).to_equal(
-            True
-        )
-        expect(installed.count("scripts/gadget-start usr/lib/mariner3d/")).to_equal(1)
+        installed = (DEBIAN / "meepearl.install").read_text().splitlines()
+        expect("scripts/acme-certificate usr/lib/meepearl/" in installed).to_equal(True)
+        expect(installed.count("scripts/gadget-start usr/lib/meepearl/")).to_equal(1)
 
     def test_it_is_made_executable_by_the_rules(self) -> None:
         rules = (DEBIAN / "rules").read_text().splitlines()
         expect(
-            "\tchmod 0755 debian/mariner3d/usr/lib/mariner3d/acme-certificate" in rules
+            "\tchmod 0755 debian/meepearl/usr/lib/meepearl/acme-certificate" in rules
         ).to_equal(True)
 
     def test_the_units_of_the_renewal_are_installed_but_never_enabled_or_started(
@@ -2876,30 +2889,32 @@ class CertificateWrapperShippedTest(TestCase):
         calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
         expect(len(calls)).to_equal(7)
         expect(calls[2]).to_equal(
-            "\tdh_installsystemd --name mariner3d-acme-renew --no-enable --no-start"
+            "\tdh_installsystemd --name meepearl-acme-renew --no-enable --no-start"
             " --no-stop-on-upgrade"
         )
 
     def test_the_check_of_the_contents_wants_the_units_and_the_wrapper(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             wanted: Dict[str, Optional[str]] = {
-                "etc/mariner/config.toml": "",
-                "etc/mariner/config.d": None,
-                "opt/venvs/mariner3d/dist/index.html": "",
-                "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
-                "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
-                "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
-                "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
-                "lib/systemd/system/mariner3d.service": "",
-                "usr/sbin/mariner3d-setup-pi": "",
+                "etc/meepearl/config.toml": "",
+                "etc/meepearl/config.d": None,
+                "opt/venvs/meepearl/dist/index.html": "",
+                "opt/venvs/meepearl/dist/assets/index-Q-zpu2Rs.js.gz": "",
+                PROFILE: "",
+                "usr/lib/meepearl/take-over": "",
+                "opt/venvs/meepearl/dist/guide/en/contents.json": "",
+                "opt/venvs/meepearl/dist/guide/en/contents.json.gz": "",
+                "opt/venvs/meepearl/dist/guide/fr/contents.json": "",
+                "lib/systemd/system/meepearl.service": "",
+                "usr/sbin/meepearl-setup-pi": "",
                 RULE_PLACE: "",
                 UPDATE_RULE_PLACE: "",
                 **FIREWALL_PLACES,
             }
             expected = {
-                "mariner3d-acme-renew.service": "lib/systemd/system/",
-                "mariner3d-acme-renew.timer": "usr/lib/systemd/system/",
-                "acme-certificate": "usr/lib/mariner3d/",
+                "meepearl-acme-renew.service": "lib/systemd/system/",
+                "meepearl-acme-renew.timer": "usr/lib/systemd/system/",
+                "acme-certificate": "usr/lib/meepearl/",
             }
             for index, (name, where) in enumerate(expected.items()):
                 without = {**wanted}
@@ -2920,8 +2935,8 @@ class CertificateWrapperShippedTest(TestCase):
 
 
 FIREWALL_LOAD: pathlib.Path = ROOT / "dist" / "scripts" / "firewall-load"
-FIREWALL_UNIT: pathlib.Path = DEBIAN / "mariner3d.mariner3d-firewall.service"
-FIREWALL_UNDO: pathlib.Path = DEBIAN / "mariner3d.mariner3d-firewall-undo.service"
+FIREWALL_UNIT: pathlib.Path = DEBIAN / "meepearl.meepearl-firewall.service"
+FIREWALL_UNDO: pathlib.Path = DEBIAN / "meepearl.meepearl-firewall-undo.service"
 
 
 class FirewallShippedTest(TestCase):
@@ -2932,20 +2947,20 @@ class FirewallShippedTest(TestCase):
     def test_the_debian_package_installs_the_program_next_to_the_others(
         self,
     ) -> None:
-        installed = (DEBIAN / "mariner3d.install").read_text().splitlines()
-        expect(installed.count("scripts/firewall-load usr/lib/mariner3d/")).to_equal(1)
+        installed = (DEBIAN / "meepearl.install").read_text().splitlines()
+        expect(installed.count("scripts/firewall-load usr/lib/meepearl/")).to_equal(1)
         expect(FIREWALL_LOAD.is_file()).to_equal(True)
 
     def test_the_debian_package_does_not_install_the_units_by_the_list_of_files(
         self,
     ) -> None:
-        installed = (DEBIAN / "mariner3d.install").read_text()
-        expect("mariner3d-firewall" in installed).to_equal(False)
+        installed = (DEBIAN / "meepearl.install").read_text()
+        expect("meepearl-firewall" in installed).to_equal(False)
 
     def test_it_is_made_executable_by_the_rules(self) -> None:
         rules = (DEBIAN / "rules").read_text().splitlines()
         expect(
-            "\tchmod 0755 debian/mariner3d/usr/lib/mariner3d/firewall-load" in rules
+            "\tchmod 0755 debian/meepearl/usr/lib/meepearl/firewall-load" in rules
         ).to_equal(True)
         # Inside the rule that follows dh_fixperms, which would reset it.
         text = (DEBIAN / "rules").read_text()
@@ -2961,10 +2976,10 @@ class FirewallShippedTest(TestCase):
         rules = (DEBIAN / "rules").read_text().splitlines()
         calls = [line for line in rules if line.strip().startswith("dh_installsystemd")]
         for name in (
-            "mariner3d-firewall",
-            "mariner3d-firewall-undo",
-            "mariner3d-update",
-            "mariner3d-update-resume",
+            "meepearl-firewall",
+            "meepearl-firewall-undo",
+            "meepearl-update",
+            "meepearl-update-resume",
         ):
             expect(
                 (
@@ -2986,15 +3001,17 @@ class FirewallShippedTest(TestCase):
     def test_the_check_of_the_contents_wants_the_program_and_both_units(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             wanted: Dict[str, Optional[str]] = {
-                "etc/mariner/config.toml": "",
-                "etc/mariner/config.d": None,
-                "opt/venvs/mariner3d/dist/index.html": "",
-                "opt/venvs/mariner3d/dist/assets/index-Q-zpu2Rs.js.gz": "",
-                "opt/venvs/mariner3d/dist/guide/en/contents.json": "",
-                "opt/venvs/mariner3d/dist/guide/en/contents.json.gz": "",
-                "opt/venvs/mariner3d/dist/guide/fr/contents.json": "",
-                "lib/systemd/system/mariner3d.service": "",
-                "usr/sbin/mariner3d-setup-pi": "",
+                "etc/meepearl/config.toml": "",
+                "etc/meepearl/config.d": None,
+                "opt/venvs/meepearl/dist/index.html": "",
+                "opt/venvs/meepearl/dist/assets/index-Q-zpu2Rs.js.gz": "",
+                PROFILE: "",
+                "usr/lib/meepearl/take-over": "",
+                "opt/venvs/meepearl/dist/guide/en/contents.json": "",
+                "opt/venvs/meepearl/dist/guide/en/contents.json.gz": "",
+                "opt/venvs/meepearl/dist/guide/fr/contents.json": "",
+                "lib/systemd/system/meepearl.service": "",
+                "usr/sbin/meepearl-setup-pi": "",
                 RULE_PLACE: "",
                 UPDATE_RULE_PLACE: "",
                 **ACME_PLACES,
@@ -3013,13 +3030,13 @@ class FirewallShippedTest(TestCase):
                 )
             # The service is not the undo unit, nor the other way round.
             confused = {**wanted, **FIREWALL_PLACES}
-            del confused["usr/lib/systemd/system/mariner3d-firewall-undo.service"]
-            confused["usr/lib/systemd/system/mariner3d-firewall.service"] = ""
-            del confused["lib/systemd/system/mariner3d-firewall.service"]
+            del confused["usr/lib/systemd/system/meepearl-firewall-undo.service"]
+            confused["usr/lib/systemd/system/meepearl-firewall.service"] = ""
+            del confused["lib/systemd/system/meepearl-firewall.service"]
             deb = _make_deb(pathlib.Path(folder) / "confused", confused, {})
             done = _check("check_contents", deb)
             expect(done.returncode).to_equal(1)
-            expect("mariner3d-firewall-undo" in done.stderr).to_equal(True)
+            expect("meepearl-firewall-undo" in done.stderr).to_equal(True)
             deb = _make_deb(
                 pathlib.Path(folder) / "with", {**wanted, **FIREWALL_PLACES}, {}
             )
@@ -3035,7 +3052,7 @@ class FirewallShippedTest(TestCase):
         for parser in (unit, undo):
             expect(
                 parser["Service"]["ExecStart"].startswith(
-                    "/usr/lib/mariner3d/firewall-load"
+                    "/usr/lib/meepearl/firewall-load"
                 )
             ).to_equal(True)
 
@@ -3115,3 +3132,24 @@ class DocsPagesWorkflowTest(TestCase):
             "actions/deploy-pages@",
         ):
             expect((action, f"uses: {action}" in text)).to_equal((action, True))
+
+
+class ProfilesTest(TestCase):
+    def test_the_profiles_go_in_the_wheel_and_the_sdist(self) -> None:
+        # They are outside `mariner/`, the module, which is all that Poetry
+        # packs by itself. Every package and the image are made of these two.
+        from mariner.server import profiles
+
+        folder = profiles._SHIPPED
+        expect(folder).to_equal(ROOT / "meepearl" / "profiles")
+        project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+        (packed,) = [
+            one
+            for one in project["tool"]["poetry"]["include"]
+            if one["path"] == "meepearl/profiles/*.toml"
+        ]
+        expect(sorted(packed["format"])).to_equal(["sdist", "wheel"])
+        expect(set(ROOT.glob(packed["path"]))).to_equal(set(folder.iterdir()))
+        expect(len(list(folder.iterdir())) >= 13).to_equal(True)
+        left_out = (ROOT / ".dockerignore").read_text().split()
+        expect([one for one in left_out if "meepearl" in one]).to_equal([])
