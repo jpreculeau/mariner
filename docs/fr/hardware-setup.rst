@@ -19,9 +19,9 @@ sa carte microSD se prépare à la page suivante.
   c'est le port que le logiciel appelle ``/dev/serial0``, utilisé à la vitesse
   de ``115200`` bauds (bits par seconde).
 
-Le :doc:`script d'installation <setup-script>` prépare les deux liaisons du côté
-du Raspberry Pi. Ce qu'il ne peut pas faire, c'est le câblage : c'est à vous de
-le faire.
+Le câblage est le plus difficile, il vient donc en premier. Le reste se fait depuis votre
+ordinateur : la carte microSD, le paquet, puis un script qui règle les deux liaisons sur
+le Raspberry Pi (:doc:`setup-script`).
 
 Les branchements
 ----------------
@@ -47,7 +47,8 @@ Les branchements
      - Le port d'alimentation (le Raspberry Pi 4B fait exception : voir
        l'étape 1 ci-dessous)
      - Un bloc d'alimentation, ou un convertisseur de 12 V en 5 V alimenté par
-       l'alimentation de l'imprimante elle-même
+       l'alimentation de l'imprimante elle-même ; pour un Zero W ou un
+       Zero 2 W, voir aussi :doc:`requirements`
      - Le courant dont le Raspberry Pi a besoin pour fonctionner
 
 Ce qu'il faut vérifier sur votre imprimante
@@ -76,11 +77,16 @@ broches du Raspberry Pi fonctionnent en 3,3 V. Vérifiez que le port de
 l'imprimante fonctionne lui aussi en 3,3 V : du 5 V sur le RX du Raspberry Pi
 l'endommage.
 
+Sur une ELEGOO Saturn S, le port série est le connecteur J6 de la carte contrôleur : GND,
+TX, RX et 5 V. Deux propriétaires y ont branché le leur, et l'un d'eux a `noté les fils
+<https://github.com/Lippy1968/SaturnP4/blob/main/docs/BRINGUP.md>`_ (en anglais). Fiez-vous
+à ce qui est inscrit sur votre carte, pas à la couleur des fils.
+
 .. warning::
 
    Ne branchez pas la ligne 5 V de la liaison série, sauf si vous voulez que la
    carte contrôleur de l'imprimante alimente votre Raspberry Pi (cela peut
-   marcher avec un Pi Zero W ; les autres modèles n'y arriveront probablement
+   marcher avec un Pi Zero W ou Zero 2 W ; les autres modèles n'y arriveront probablement
    pas). Il en va de même pour la ligne 5 V du câble USB : mettez un petit
    morceau de ruban adhésif sur le seul contact 5 V de la fiche USB pour
    l'isoler, et laissez les autres contacts à nu : ils transportent les données.
@@ -119,8 +125,8 @@ Un guide extérieur
 ------------------
 
 Cet `article de blog
-<https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/>`_ (en anglais)
-est un guide extérieur, qui n'est pas maintenu avec Meepearl. Il montre le même
+<https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/>`_ (en anglais) de
+Luiz Ribeiro, qui a commencé Mariner, est un guide extérieur. Il montre le même
 câblage en détail pour une Elegoo Mars Pro, et peut servir d'exemple pour une
 autre imprimante.
 

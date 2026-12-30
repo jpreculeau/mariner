@@ -50,7 +50,7 @@ already, and run the devices around it.
 
 ### What Meepearl adds
 
-- Each file is checked when it arrives, and anything that looks wrong is reported before you
+- What is in each file is checked when it arrives, and anything that looks wrong is reported before you
   print.
 - Have a print finish at the time you choose, with an end time corrected by how long your past
   prints really took.

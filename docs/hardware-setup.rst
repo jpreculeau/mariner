@@ -15,8 +15,9 @@ What the two links are for
   pause, stop and so on) and reads what the printer answers. On the board it
   is the port the software calls ``/dev/serial0``, used at ``115200``.
 
-The set-up script, on the :doc:`setup-script` page, prepares both on the board
-side. What it cannot do is the wiring, which is yours.
+The wiring is the hardest part, so it comes first. The rest is done from your
+computer: the card, the package, then a script that sets the two links up on the board
+(:doc:`setup-script`).
 
 The connections
 ---------------
@@ -40,7 +41,7 @@ The connections
    * - Power
      - The power port (a Raspberry Pi 4B is the exception: see step 1 below)
      - A power supply, or a 12 V to 5 V converter fed from the printer's own
-       power supply
+       power supply; for a Zero W or Zero 2 W, see also :doc:`requirements`
      - The power the board runs on
 
 What to check on your printer
@@ -64,11 +65,16 @@ board's TX goes to the printer's RX, the board's RX to the printer's TX, and the
 two grounds are joined. The Raspberry Pi's pins work at 3.3 V. Check that the
 printer's port works at 3.3 V too: 5 V on the board's RX damages it.
 
+On an ELEGOO Saturn S, the serial port is the connector J6 of the controller board: GND,
+TX, RX and 5 V. Two owners wired theirs to it, one of whom `wrote down the wires
+<https://github.com/Lippy1968/SaturnP4/blob/main/docs/BRINGUP.md>`_. Go by what is printed
+on your board, not by the colours of the wires.
+
 .. warning::
 
    Do not connect the 5 V line of the serial connection, unless you want the
    printer's board to power your Raspberry Pi (this might work with a Pi Zero
-   W; other boards probably will not manage). The same goes for the 5 V line
+   W or Zero 2 W; other boards probably will not manage). The same goes for the 5 V line
    of the USB cable: put a small piece of tape over the 5 V contact alone of
    the USB plug, and leave the other contacts bare: they carry the data. If the
    board is powered from the printer's controller board, do not also plug in
@@ -104,7 +110,7 @@ An outside guide
 
 This `blog post
 <https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/>`_ is an
-outside guide, not maintained with Meepearl. It shows the same wiring in detail
+outside guide by Luiz Ribeiro, who started Mariner. It shows the same wiring in detail
 for an Elegoo Mars Pro, and can serve as an example for another printer.
 
 Next: :doc:`flash-the-card`.

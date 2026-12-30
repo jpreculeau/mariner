@@ -51,7 +51,7 @@ déjà en réseau, et piloter les équipements qui l'entourent.
 
 ### Ce que Meepearl ajoute
 
-- Examen de chaque fichier à son arrivée : ce qui y paraît anormal est signalé avant
+- Examen du contenu de chaque fichier à son arrivée : ce qui y paraît anormal est signalé avant
   l'impression.
 - Impression finie à l'heure que vous choisissez, et heure de fin corrigée d'après la durée
   réelle de vos impressions passées.

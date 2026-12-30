@@ -65,9 +65,19 @@ of megabytes: the card then needs that number instead of 2048 MB.
 Power
 -----
 
-The board needs power of its own. Either a power supply plugged into the
-board's power port, or a 12 V to 5 V converter fed from the printer's own
-power supply. :doc:`hardware-setup` shows where it goes.
+The board can be powered in one of three ways, never two at a time:
+
+* a power supply plugged into the board's power port;
+* a 12 V to 5 V converter fed from the printer's own power supply: measure that
+  voltage first, for not every printer runs on 12 V;
+* the 5 V of the printer's controller board, with a Raspberry Pi Zero W or Zero 2 W
+  alone. It saves a supply, but such a board is `said to give about 500 mA
+  <https://github.com/rudetrooper/Octoprint-Chituboard>`_, which leaves little to
+  spare, above all with a camera. In the settings, the section **Diagnostics** tells
+  when the board is under voltage: look at it during a print. Switching the printer
+  off then switches the board off at once: wait for the end of an upload or an update.
+
+:doc:`hardware-setup` shows where it goes.
 
 The two connections
 -------------------

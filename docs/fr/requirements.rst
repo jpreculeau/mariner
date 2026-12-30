@@ -71,9 +71,20 @@ nombre de mégaoctets : la carte doit alors avoir ce nombre de mégaoctets libr
 L'alimentation
 --------------
 
-Le Raspberry Pi a besoin de sa propre alimentation. Soit un bloc
-d'alimentation branché sur son port d'alimentation, soit un convertisseur de
-12 V en 5 V alimenté par l'alimentation de l'imprimante elle-même.
+Le Raspberry Pi peut être alimenté de trois façons, jamais deux à la fois :
+
+* un bloc d'alimentation branché sur son port d'alimentation ;
+* un convertisseur de 12 V en 5 V alimenté par l'alimentation de l'imprimante
+  elle-même : mesurez d'abord cette tension, car toutes les imprimantes ne
+  fonctionnent pas en 12 V ;
+* le 5 V de la carte contrôleur de l'imprimante, avec un Raspberry Pi Zero W ou Zero
+  2 W seulement. C'est une alimentation de moins, mais une telle carte `donnerait
+  environ 500 mA <https://github.com/rudetrooper/Octoprint-Chituboard>`_, ce qui
+  laisse peu de marge, surtout avec une caméra. Dans les réglages, la section
+  **Diagnostic** dit quand le Raspberry Pi est en sous-tension : regardez-la pendant
+  une impression. Éteindre l'imprimante éteint alors aussitôt le Raspberry Pi :
+  attendez la fin d'un envoi de fichier ou d'une mise à jour.
+
 Voir :doc:`hardware-setup` pour savoir où le brancher.
 
 Les deux liaisons
