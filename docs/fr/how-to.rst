@@ -464,6 +464,7 @@ première fois que vous vous en servez :
 * une caméra, le timelapse, et ce que la caméra dit d'une imprimante qui ne répond plus ;
 * la lumière qui suit une impression ;
 * les robots, MQTT, Matter, et l'app Maison d'Apple avec un iPhone ;
-* les imprimantes jointes par le réseau (voir :doc:`supported-printers`).
+* les imprimantes jointes par le réseau (voir :doc:`supported-printers`) ;
+* le dossier partagé (voir :doc:`network-folder`).
 
 Page suivante : :doc:`screens`.

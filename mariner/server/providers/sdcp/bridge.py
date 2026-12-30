@@ -22,6 +22,7 @@ from mariner.server.files import (
     NotPrintable,
     holds_a_transfer_in_progress,
     is_directory,
+    is_kept_by_macos,
     is_regular_file,
     move_aside,
     remove_entry,
@@ -377,6 +378,8 @@ class PrinterBridge:
                         continue
                     if get_file_extension(entry.name) not in supported:
                         continue
+                    if is_kept_by_macos(entry.path):
+                        continue
                     candidates.append((entry.stat().st_mtime, entry.name))
         except OSError:
             return []
@@ -453,6 +456,9 @@ class PrinterBridge:
         except NotPrintable as error:
             if error.reason == NotPrintable.UNSUPPORTED:
                 return int(constants.PrintCtrlAck.UNKNOWN_FORMAT)
+            if error.reason == NotPrintable.INCOMPLETE:
+                logger.warning("SDCP: start print refused: the file is not whole yet")
+                return int(constants.PrintCtrlAck.FILEIO_FAILED)
             return int(constants.PrintCtrlAck.NOT_FOUND)
         except PrintAlreadyRunning:
             logger.warning("SDCP: start print refused: a print is running")

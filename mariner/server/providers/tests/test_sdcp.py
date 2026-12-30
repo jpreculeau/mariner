@@ -537,6 +537,12 @@ class SDCPBridgeTest(TestCase):
         expect(ack).to_equal(int(constants.PrintCtrlAck.OK))
         self.printer_mock.start_printing.assert_called_once_with(name)
 
+    def test_start_print_refuses_a_file_that_is_still_being_copied(self) -> None:
+        with patch("mariner.server.files.is_closed", return_value=False):
+            ack = self.bridge.start_print("/local/foobar.ctb")
+        expect(ack).to_equal(int(constants.PrintCtrlAck.FILEIO_FAILED))
+        self.printer_mock.start_printing.assert_not_called()
+
     def test_start_print_missing_file(self) -> None:
         ack = self.bridge.start_print("/local/nope.ctb")
         expect(ack).to_equal(int(constants.PrintCtrlAck.NOT_FOUND))

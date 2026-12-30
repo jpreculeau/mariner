@@ -719,13 +719,6 @@ class MarinerServerTest(TestCase):
                 "directories": [{"dirname": "subdir", "last_modified": ANY}],
                 "files": [
                     {
-                        "filename": "._foobar.ctb",
-                        "path": "._foobar.ctb",
-                        "size_bytes": ANY,
-                        "last_modified": ANY,
-                        "can_be_printed": False,
-                    },
-                    {
                         "filename": "foobar.ctb",
                         "path": "foobar.ctb",
                         "size_bytes": ANY,
@@ -842,6 +835,27 @@ class MarinerServerTest(TestCase):
         expect(files["corrupt.ctb"]["can_be_printed"]).to_equal(False)
         # The healthy file alongside it is still reported normally.
         expect(files["foobar.ctb"]["can_be_printed"]).to_equal(True)
+
+    def test_a_name_the_printer_cannot_be_given_is_listed_as_not_printable(
+        self,
+    ) -> None:
+        # The page refuses it. The network folder and ssh do not.
+        for path in ("l'an.ctb", "l'an/foobar.ctb"):
+            self.fs.create_file(
+                f"/mnt/usb_share/{path}", contents=self.ctb_file_contents
+            )
+        (listed,) = [
+            one
+            for one in self.client.get("/api/list_files").get_json()["files"]
+            if one["filename"] == "l'an.ctb"
+        ]
+        expect(listed["can_be_printed"]).to_equal(False)
+        (within,) = self.client.get(
+            "/api/list_files", query_string={"path": "l'an"}
+        ).get_json()["files"]
+        expect((within["path"], within["can_be_printed"])).to_equal(
+            ("l'an/foobar.ctb", False)
+        )
 
     def test_listing_a_file_the_drive_fails_on_keeps_its_name_on_one_log_line(
         self,
@@ -1090,6 +1104,21 @@ class MarinerServerTest(TestCase):
         response = self.client.post("/api/printer/command/resume_print")
         expect(response.get_json()).to_equal({"success": True})
         self.printer_mock.resume_printing.assert_called_once_with()
+
+    def test_a_file_that_is_still_being_copied_is_not_printed(self) -> None:
+        # Some give a file its whole size first: it can be read long before
+        # it is whole.
+        with patch("mariner.server.files.is_closed", return_value=False):
+            files = self.client.get("/api/list_files").get_json()["files"]
+            expect([one["can_be_printed"] for one in files]).to_equal(
+                [False] * len(files)
+            )
+            response = self.client.post(
+                "/api/printer/command/start_print?filename=foobar.ctb"
+            )
+        expect(response.status_code).to_equal(409)
+        expect(response.get_json()["code"]).to_equal("file_being_written")
+        self.printer_mock.start_printing.assert_not_called()
 
     def test_command_start_printing_while_a_print_is_running(self) -> None:
         self._printer_is_printing("other.ctb")

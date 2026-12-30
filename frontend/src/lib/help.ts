@@ -51,6 +51,7 @@ const TABS: Record<string, HelpAt[]> = {
     "screens.help-settings-files",
     "screens.help-settings-slicers",
     "network-printing",
+    "network-folder",
   ],
   access: [
     "screens.help-settings-password",

@@ -24,6 +24,9 @@ Slicers cannot give Meepearl's password, so both providers answer without it
 to whoever reaches them on the local network: switch off the one you do not
 use. Both refuse requests that come from the Internet.
 
+To copy files into a shared folder instead, from a computer or a phone, see
+:doc:`network-folder`.
+
 .. contents:: On this page
    :local:
    :depth: 2

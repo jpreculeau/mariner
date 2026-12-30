@@ -98,6 +98,8 @@ export default function Files() {
     queryKey: ["files", currentPath],
     queryFn: () => api.listFiles(currentPath),
     enabled: view === "all",
+    // A file can be put there by another way than this page.
+    refetchInterval: 10_000,
   });
   const printed = useQuery({
     queryKey: PRINTED_FILES,

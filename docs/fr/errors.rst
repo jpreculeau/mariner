@@ -280,6 +280,10 @@ Fichiers et envois
      - ``name_not_allowed``
      - Renommez le fichier ou le dossier, puis envoyez-le de nouveau. Voir :ref:`Noms de fichiers`.
 
+   * - Ce fichier est encore en cours de copie. Réessayez une fois la copie terminée.
+     - ``file_being_written``
+     - Attendez la fin de la copie, puis réessayez. Voir :doc:`network-folder`.
+
    * - Ce nom est celui d'un dossier, pas d'un fichier.
      - ``name_is_a_folder``
      - Donnez un autre nom au fichier. Voir :ref:`Noms de fichiers`.

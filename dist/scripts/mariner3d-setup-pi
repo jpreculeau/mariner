@@ -13,6 +13,8 @@
 #   firewall  checks that Meepearl's firewall can be put on without cutting
 #             anyone off, then puts it on for a 5-minute trial that takes
 #             itself away (--only firewall).
+#   share     shares the folder of the printer's files on the local network,
+#             with Samba, under a password of its own (--only share).
 # Meepearl starts once its password is chosen. Idempotent: safe to re-run
 # (a password already chosen is not asked again). All edited files are backed
 # up to *.mariner.bak on first run.
@@ -75,6 +77,18 @@ KEYRING_NAME=
 KEYRING_FOLDER=/usr/share/keyrings
 APT_SOURCE_URI=http://deb.debian.org/debian
 TLS_FOLDER=/etc/mariner/tls
+# The part that shares the files: its settings, as Samba is told to read them,
+# the folder that is shared, and the addresses to open it by.
+SHARE_FILE=/etc/samba/mariner3d.conf
+SHARE_FOLDER=
+SHARE_ACCOUNT_MADE=0
+# 1 when Samba is here because of this script alone: what holds for the whole
+# of it can then be set too.
+SAMBA_OURS=0
+# After --undo: stopped, or kept for another use. Empty when it was here before,
+# or is no longer.
+SAMBA_IS=
+SHARE_LOCAL="127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 ::1 fe80::/10 fc00::/7"
 
 usage() {
   cat <<'USAGE'
@@ -88,6 +102,8 @@ Usage:
   sudo mariner3d-setup-pi --only firewall --confirm [--dry-run]
   sudo mariner3d-setup-pi --only firewall --undo [--dry-run]
   sudo mariner3d-setup-pi --only certificate --undo [--dry-run]
+  sudo mariner3d-setup-pi --only share [--dry-run]
+  sudo mariner3d-setup-pi --only share --undo [--dry-run]
   sudo mariner3d-setup-pi --check
 
 Without --only, it does the USB drive and serial port, then asks for
@@ -98,13 +114,14 @@ add -t).
 Options:
   --only PART  Do one part only: usb (the drive and the serial port),
                password (the password, then start Meepearl) or
-               certificate or firewall (see below; each is done only
-               when asked for)
+               certificate, firewall or share (see below; each is done
+               only when asked for)
   --size MB    Size of /piusb.bin in MB (default: 2048)
   --dry-run    Print what would be done without changing anything
   --force      Skip platform detection (use at your own risk)
   --confirm    With --only firewall: keep the firewall that is on trial
-  --undo       With --only firewall or certificate: take it back (see below)
+  --undo       With --only firewall, certificate or share: take it back
+               (see below)
   --check      Look, without changing anything, at what is left to do to be
                reached from the Internet (mariner check-internet); given alone
   -h, --help   Show this help
@@ -137,6 +154,14 @@ new ssh session opened by the computer's local address. It needs nftables
 (sudo apt install nftables).
 --confirm, in that new session, keeps the firewall (it then stays on after a
 reboot). --undo takes it away, whether it is kept or on trial.
+
+The share part (--only share; after the usb part) makes the folder of the
+printer's files a shared folder of the local network: a computer or a phone
+opens it like any other, to drop sliced files in it. It installs Samba if it
+is not there, and asks at the terminal for the password of this folder; the
+user name is mariner. Addresses that are not local are refused.
+--undo stops sharing. The files stay. A Samba that this script installed is
+stopped, not removed, unless it has been given another use since.
 
 Raspberry Pi, the usb part (each step is safe to run again):
   - Adds dtoverlay=dwc2 and enable_uart=1 to config.txt
@@ -179,8 +204,8 @@ parse_args() {
           usage 1
         fi
         case "${2:-}" in
-          usb|password|certificate|firewall) ONLY=$2; ONLY_GIVEN=1; shift 2 ;;
-          *) echo "unknown part: ${2:-} (usb, password, certificate or firewall)" >&2; usage 1 ;;
+          usb|password|certificate|firewall|share) ONLY=$2; ONLY_GIVEN=1; shift 2 ;;
+          *) echo "unknown part: ${2:-} (usb, password, certificate, firewall or share)" >&2; usage 1 ;;
         esac ;;
       --domain)
         CERT_FLAGS="$CERT_FLAGS --domain"
@@ -217,8 +242,9 @@ parse_args() {
     echo "Not without --only firewall: --confirm" >&2
     usage 1
   fi
-  if [ "$UNDO" -eq 1 ] && [ "$ONLY" != firewall ] && [ "$ONLY" != certificate ]; then
-    echo "Nothing to take back for this part: --undo is for --only firewall or --only certificate." >&2
+  if [ "$UNDO" -eq 1 ] && [ "$ONLY" != firewall ] && [ "$ONLY" != certificate ] \
+      && [ "$ONLY" != share ]; then
+    echo "Nothing to take back for this part: --undo is for --only firewall, --only certificate or --only share." >&2
     usage 1
   fi
   if [ "$UNDO" -eq 1 ] && [ "$CONFIRM" -eq 1 ]; then
@@ -235,6 +261,10 @@ parse_args() {
   fi
   if [ -n "$USB_FLAGS" ] && [ "$ONLY" = firewall ]; then
     echo "Not with --only firewall:$USB_FLAGS" >&2
+    usage 1
+  fi
+  if [ -n "$USB_FLAGS" ] && [ "$ONLY" = share ]; then
+    echo "Not with --only share:$USB_FLAGS" >&2
     usage 1
   fi
 }
@@ -593,10 +623,10 @@ configure_armbian() {
 # ---------------------------------------------------------------------------
 
 # True when this part is to be done: no --only, or this one.
-# The certificate and the firewall are never part of the default run.
+# The certificate, the firewall and the share are never part of the default run.
 wants() {
   case "$1" in
-    certificate|firewall) [ "$ONLY" = "$1" ]; return ;;
+    certificate|firewall|share) [ "$ONLY" = "$1" ]; return ;;
   esac
   [ -z "$ONLY" ] || [ "$ONLY" = "$1" ]
 }
@@ -654,6 +684,10 @@ check_before_changing() {
   fi
   if wants firewall; then
     check_firewall_part
+    return
+  fi
+  if wants share; then
+    check_share_part
     return
   fi
   wants password || return 0
@@ -1186,6 +1220,393 @@ phase_certificate() {
 }
 
 # ---------------------------------------------------------------------------
+# The folder of the printer's files, on the local network
+# ---------------------------------------------------------------------------
+
+# What Meepearl itself would refuse is refused here too: its own files on their
+# way in, and the kinds of file that no printer it drives can print. The kinds
+# that a printer can print (.ctb .cbddlp .fdg .photon .sl1 .sl1s) are never in
+# this list, whatever the printer of the settings is. The small files that a
+# Mac writes beside each file (._name) are let through: refusing them makes the
+# Finder give up on the file itself, and Meepearl does not show them.
+share_refused() {
+  local kind list="/"
+  for kind in ".upload-*.part" .sdcp_uploads; do list="$list$kind/"; done
+  for kind in 3mf stl obj step stp amf ply lys lyt chitubox vdb \
+      gcode bgcode gco g x3g ufp \
+      zip 7z rar gz tar \
+      phz goo pws pw0 pwmo pwmx pwms pwma pwmb pmsq cws zcode zcodex prz osla nanodlp svgx; do
+    list="$list*.$kind/"
+  done
+  printf '%s\n' "$list"
+}
+
+# The section that Samba reads. The drive of the printer is FAT32, which keeps
+# neither the attributes nor the rights that Windows would set: none is asked
+# for. No lock is lent to the computers, so that what is on the drive is what
+# Meepearl and the printer read.
+share_section() {
+  cat <<SECTION
+[meepearl]
+   comment = Files for the printer (Meepearl)
+   path = $SHARE_FOLDER
+   valid users = mariner
+   force user = mariner
+   writable = yes
+   guest ok = no
+   follow symlinks = no
+   wide links = no
+   hosts allow = $SHARE_LOCAL
+   hosts deny = ALL
+   veto files = $(share_refused)
+   delete veto files = no
+   store dos attributes = no
+   ea support = no
+   nt acl support = no
+   map archive = no
+   map hidden = no
+   map system = no
+   map readonly = no
+   oplocks = no
+   level2 oplocks = no
+SECTION
+}
+
+# For the whole of Samba, where this script installed it: whoever is not local
+# is turned away before anything is asked. In a share alone, that comes after
+# the password. This is read after the settings of the system, and takes their
+# place. It is also how a later run knows that Samba is here because of this
+# script.
+share_global() {
+  cat <<SECTION
+[global]
+   hosts allow = $SHARE_LOCAL
+   hosts deny = ALL
+   unix password sync = no
+   disable netbios = yes
+   smb ports = 445
+SECTION
+}
+
+# What goes in the file: with "folder", the folder too.
+share_settings() {
+  echo "# Written by mariner3d-setup-pi --only share, and written again each time it is"
+  echo "# run. To stop sharing: sudo mariner3d-setup-pi --only share --undo"
+  if [ "$SAMBA_OURS" -eq 1 ]; then share_global; fi
+  if [ "$1" = folder ]; then share_section; fi
+}
+
+samba_is_there() {
+  command -v smbd >/dev/null 2>&1 && command -v testparm >/dev/null 2>&1 \
+    && command -v smbpasswd >/dev/null 2>&1 && [ -f "$ROOT/etc/samba/smb.conf" ]
+}
+
+share_is_included() {
+  grep -qxF "include = $SHARE_FILE" "$ROOT/etc/samba/smb.conf" 2>/dev/null
+}
+
+share_is_written() {
+  grep -qsxF '[meepearl]' "$ROOT$SHARE_FILE"
+}
+
+# Its block for the whole of Samba is in the file, and the file is read. The
+# program itself may have been taken away since, and its settings with it.
+samba_is_ours() {
+  grep -qsxF '[global]' "$ROOT$SHARE_FILE" \
+    && { share_is_included || [ ! -e "$ROOT/etc/samba/smb.conf" ]; }
+}
+
+share_account_is_there() {
+  command -v pdbedit >/dev/null 2>&1 && pdbedit -L -u mariner >/dev/null 2>&1
+}
+
+# The folder of the files, as Meepearl itself has it in its settings. It goes
+# in a file that Samba reads, where % and quotes have a meaning.
+find_share_folder() {
+  local re='^/[^%"\\[:cntrl:]]+$'
+  [ -x "$PYTHON" ] || refuse "The package is not complete: reinstall mariner3d."
+  SHARE_FOLDER=$("$PYTHON" -I -c \
+    'from mariner import config; print(config.get_files_directory())' 2>/dev/null) \
+    || refuse "The folder of the files could not be told from Meepearl's settings:" \
+              "is there an error in config.toml?"
+  if ! [[ $SHARE_FOLDER =~ $re ]]; then
+    refuse "The folder of the files, in Meepearl's settings, has a name that Samba" \
+           "cannot be given: $(printf '%q' "$SHARE_FOLDER")."
+  fi
+  SHARE_FOLDER=${SHARE_FOLDER%/}
+  if [ ! -d "$ROOT$SHARE_FOLDER" ]; then
+    refuse "The folder of the files is not there: $SHARE_FOLDER. Do the USB part" \
+           "first: sudo mariner3d-setup-pi --only usb."
+  fi
+}
+
+# Someone may already share the folder in a way of their own: it is left alone.
+check_no_other_share() {
+  local settings line path name=""
+  local -a lines
+  settings=$(testparm -s "$ROOT/etc/samba/smb.conf" 2>/dev/null </dev/null) \
+    || refuse "Samba is here already, and its settings have an error (see: testparm -s)."
+  mapfile -t lines <<<"$settings"
+  for line in "${lines[@]}"; do
+    line=${line#"${line%%[![:space:]]*}"}
+    if [[ $line == "["*"]" ]]; then
+      name=${line#"["}
+      name=${name%"]"}
+      if [ "${name,,}" != meepearl ]; then continue; fi
+      if share_is_included && share_is_written; then continue; fi
+      refuse "Samba's settings (smb.conf) already have a share named meepearl," \
+             "which this script did not make."
+    fi
+    [[ $line == "path = "* ]] || continue
+    if [ "${name,,}" = meepearl ]; then continue; fi
+    path=${line#path = }
+    if [ "${path%/}" = "$SHARE_FOLDER" ]; then
+      refuse "Samba's settings (smb.conf) already share $SHARE_FOLDER, under the" \
+             "name $name: that share is left as it is. To have the one of this" \
+             "script instead, take that section out of smb.conf, then run this again."
+    fi
+  done
+}
+
+check_share_part() {
+  check_account
+  find_share_folder
+  if samba_is_ours; then SAMBA_OURS=1; fi
+  if samba_is_there; then
+    check_no_other_share
+  elif ! command -v apt-get >/dev/null 2>&1; then
+    refuse "Samba is not installed, and there is no apt-get to install it with."
+  fi
+  if [ "$DRY_RUN" -eq 0 ] && ! share_account_is_there \
+      && ! { [ -t 0 ] && [ -t 1 ]; }; then
+    refuse "The password of the shared folder is typed at a terminal: run this" \
+           "command in one, with its output not sent elsewhere (when the command is" \
+           "given to ssh, add -t)."
+  fi
+}
+
+# Settings left by a Samba that was there before are somebody's: that one is
+# not taken for ours.
+get_samba() {
+  if [ ! -e "$ROOT/etc/samba/smb.conf" ]; then SAMBA_OURS=1; fi
+  log "Samba, the program that shares folders, is not installed: installing it with apt-get."
+  run apt-get update
+  run apt-get install -y --no-install-recommends samba
+  if [ "$DRY_RUN" -eq 0 ] && ! samba_is_there; then
+    echo "Samba could not be installed. Nothing is shared." >&2
+    exit 1
+  fi
+  [ "$SAMBA_OURS" -eq 1 ] || return 0
+  # At once, so that it holds, and is known by the next run, even if this one
+  # stops at the password.
+  [ "$DRY_RUN" -eq 1 ] || write_share_settings nothing
+  run systemctl restart smbd.service || true
+  # What finds computers by their old Windows names: of no use here.
+  run systemctl disable --now nmbd.service \
+    || log "nmbd.service was not stopped: it is of no use here, but does no harm."
+}
+
+# The password is typed to Samba itself, on this terminal: it does not pass
+# through this script.
+choose_share_password() {
+  if share_account_is_there; then
+    log "The shared folder already has a password. To change it: sudo smbpasswd mariner"
+    return
+  fi
+  log "Choose the password of the shared folder, typed twice, not shown. Take at least 12 characters, and not Meepearl's password: computers and phones keep this one."
+  if ! run smbpasswd -a mariner; then
+    echo "No password was chosen: nothing is shared." \
+         "Run this again: sudo mariner3d-setup-pi --only share" >&2
+    exit 1
+  fi
+  SHARE_ACCOUNT_MADE=1
+}
+
+# Tried on a copy of Samba's settings, before anything of them is changed.
+share_settings_are_good() {
+  local new="$1" trial="$2" what="$3" told
+  { grep -vxF "include = $SHARE_FILE" "$ROOT/etc/samba/smb.conf" || true
+    printf '\n'
+    cat "$new"; } >"$trial" || return 1
+  told=$(testparm -s "$trial" 2>/dev/null </dev/null) || return 1
+  [ "$what" != folder ] || grep -qxF '[meepearl]' <<<"$told"
+}
+
+write_share_settings() {
+  local file="$ROOT$SHARE_FILE" what="$1" new trial
+  new="$file.mariner.tmp"
+  trial="$file.mariner.trial"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] would write $SHARE_FILE:"
+    share_settings "$what"
+  else
+    if ! { share_settings "$what" >"$new" && chmod 0644 "$new" \
+        && share_settings_are_good "$new" "$trial" "$what"; }; then
+      rm -f "$new" "$trial"
+      if [ "$SHARE_ACCOUNT_MADE" -eq 1 ]; then smbpasswd -x mariner >/dev/null || true; fi
+      echo "Samba does not take these settings: they were not put in place, and its own are as they were. Nothing is shared." >&2
+      exit 1
+    fi
+    rm -f "$trial"
+    mv -f "$new" "$file"
+  fi
+  if ! share_is_included; then
+    backup_once "$ROOT/etc/samba/smb.conf"
+    append_line "$ROOT/etc/samba/smb.conf" "include = $SHARE_FILE"
+  fi
+}
+
+phase_share() {
+  local how=reload-or-restart
+  if ! samba_is_there; then get_samba; fi
+  # The port is only looked at when Samba starts.
+  if [ "$SAMBA_OURS" -eq 1 ]; then how=restart; fi
+  # Samba just installed: its settings were not there to be looked at.
+  if [ "$DRY_RUN" -eq 0 ]; then check_no_other_share; fi
+  choose_share_password
+  write_share_settings folder
+  if ! { run systemctl enable smbd.service \
+      && run systemctl "$how" smbd.service; }; then
+    echo "The settings are in place, but Samba did not start: see systemctl status smbd.service, then run this again." >&2
+    exit 1
+  fi
+}
+
+# Whether Samba is used for something else than what this script shares: a share
+# that is not one of those it comes with, or another account. When it cannot be
+# told, it is taken to be.
+samba_has_other_uses() {
+  local told line
+  local -a lines
+  told=$(testparm -s "$ROOT/etc/samba/smb.conf" 2>/dev/null </dev/null) || return 0
+  mapfile -t lines <<<"$told"
+  for line in "${lines[@]}"; do
+    [[ $line == "["*"]" ]] || continue
+    case "${line,,}" in
+      "[global]"|"[homes]"|"[printers]"|"[print$]"|"[meepearl]") ;;
+      *) return 0 ;;
+    esac
+  done
+  told=$(pdbedit -L 2>/dev/null) || return 0
+  mapfile -t lines <<<"$told"
+  for line in "${lines[@]}"; do
+    case "$line" in ""|mariner:*) ;; *) return 0 ;; esac
+  done
+  return 1
+}
+
+undo_not_finished() {
+  echo "$1 To finish, run this again: sudo mariner3d-setup-pi --only share --undo" >&2
+  exit 1
+}
+
+# The account goes first: without it nobody opens the folder. What is left in
+# the file until the end says that something is left to take back, and whose
+# the account is.
+#
+# Where this script installed Samba, what holds for the whole of it stays, with
+# the line that names the file: it answers local addresses alone if it is
+# started again, and a later run knows it. It is stopped, unless it has been
+# given another use since.
+phase_undo_share() {
+  local has_samba=0
+  if samba_is_ours; then SAMBA_OURS=1; fi
+  if command -v smbd >/dev/null 2>&1; then has_samba=1; fi
+  if share_is_written && share_account_is_there; then
+    run smbpasswd -x mariner \
+      || undo_not_finished "The password of the shared folder could not be removed: the folder is still shared."
+  fi
+  if [ "$SAMBA_OURS" -eq 1 ]; then
+    if share_is_written; then put_global_alone; fi
+    if [ "$has_samba" -eq 1 ] && ! samba_has_other_uses; then
+      run systemctl disable --now smbd.service \
+        || undo_not_finished "Samba could not be stopped."
+      SAMBA_IS=stopped
+      return
+    fi
+  elif share_is_included; then
+    run sed -i --follow-symlinks "\#^include = $SHARE_FILE\$#d" "$ROOT/etc/samba/smb.conf" \
+      || undo_not_finished "The line include = $SHARE_FILE could not be taken out of the settings of Samba (smb.conf)."
+  elif [ ! -e "$ROOT$SHARE_FILE" ]; then
+    return
+  fi
+  if [ "$SAMBA_OURS" -eq 1 ] && [ "$has_samba" -eq 1 ]; then SAMBA_IS=kept; fi
+  if [ "$has_samba" -eq 1 ] && systemctl is-active --quiet smbd.service; then
+    run systemctl reload smbd.service \
+      || undo_not_finished "Samba could not be told of its new settings."
+    # A computer that has the folder open keeps it until it is told.
+    run smbcontrol smbd close-share meepearl || true
+  fi
+  if [ "$SAMBA_OURS" -eq 0 ] && [ -e "$ROOT$SHARE_FILE" ]; then
+    run rm -f "$ROOT$SHARE_FILE" \
+      || undo_not_finished "$SHARE_FILE could not be removed."
+  fi
+}
+
+put_global_alone() {
+  local file="$ROOT$SHARE_FILE"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] would take the folder out of $SHARE_FILE"
+    return
+  fi
+  if ! { share_settings nothing >"$file.mariner.tmp" \
+      && chmod 0644 "$file.mariner.tmp" \
+      && mv -f "$file.mariner.tmp" "$file"; }; then
+    undo_not_finished "$SHARE_FILE could not be written."
+  fi
+}
+
+say_share_undone() {
+  echo "The folder is no longer shared, and its password is removed. The files stay."
+  if [ "$SAMBA_IS" = stopped ]; then
+    echo "Samba, which this script had installed, is stopped. sudo apt remove samba"
+    echo "removes it."
+  elif [ "$SAMBA_IS" = kept ]; then
+    echo "Samba is not stopped: it has been given another use since. It still answers"
+    echo "local addresses only."
+  fi
+}
+
+# The first address of this computer that is local, in numbers: for the
+# networks where the name is not found, or leads to an address that is not
+# local.
+local_address() {
+  local one
+  local -a all
+  mapfile -t all < <(hostname -I 2>/dev/null | tr ' ' '\n')
+  for one in "${all[@]}"; do
+    if [[ $one =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)[0-9.]+$ ]]; then
+      printf '%s\n' "$one"
+      return
+    fi
+  done
+}
+
+say_share_next() {
+  local name number
+  name=$(hostname 2>/dev/null) || name=
+  name=${name%%.*}
+  number=$(local_address)
+  echo "The folder of the printer's files is shared on the local network."
+  if [ -n "$name" ]; then
+    printf '  Windows:             %s\n' "\\\\$name.local\\meepearl"
+    printf '  Mac, Linux, iPhone:  %s\n' "smb://$name.local/meepearl"
+  fi
+  if [ -n "$number" ]; then
+    printf '  If the name is not found, or the computer is refused:  %s  or  %s\n' \
+      "\\\\$number\\meepearl" "smb://$number/meepearl"
+  fi
+  echo "User name: mariner. Password: the one of the shared folder, not Meepearl's."
+  echo "From there, do not delete, rename or replace the file that is being printed:"
+  echo "Meepearl's page refuses to, the folder cannot."
+  if [ "$SAMBA_OURS" -eq 0 ]; then
+    echo "Samba was here before: it refuses this folder to addresses that are not local,"
+    echo "but still answers them. Keep a firewall: sudo mariner3d-setup-pi --only firewall"
+  fi
+  echo "To stop sharing: sudo mariner3d-setup-pi --only share --undo"
+}
+
+# ---------------------------------------------------------------------------
 # The firewall: the checks, and the trial
 # ---------------------------------------------------------------------------
 
@@ -1530,7 +1951,11 @@ phase_undo_certificate() {
 }
 
 phase_undo() {
-  if wants firewall; then phase_undo_firewall; else phase_undo_certificate; fi
+  case "$ONLY" in
+    firewall) phase_undo_firewall ;;
+    share) phase_undo_share ;;
+    *) phase_undo_certificate ;;
+  esac
 }
 
 say_firewall_kept() {
@@ -1541,6 +1966,8 @@ say_firewall_kept() {
 say_undone() {
   if wants firewall; then
     echo "Meepearl's firewall was taken away."
+  elif wants share; then
+    say_share_undone
   else
     echo "Meepearl's page uses its own certificate again: browsers warn about it once"
     echo "more. The Let's Encrypt certificate is no longer renewed."
@@ -1616,6 +2043,7 @@ say_what_next() {
   fi
   if wants certificate; then say_certificate_next; fi
   if wants firewall; then say_firewall_next; fi
+  if wants share; then say_share_next; fi
   if wants usb; then
     echo "Reboot to apply the boot-time changes: sudo reboot"
   fi
@@ -1647,6 +2075,7 @@ main() {
     if wants password; then phase_password; fi
     if wants certificate; then phase_certificate; fi
     if wants firewall; then phase_firewall; fi
+    if wants share; then phase_share; fi
   fi
   say_what_next
 }

@@ -288,6 +288,10 @@ Files and uploads
      - ``name_not_allowed``
      - Rename the file or folder and send it again. See :ref:`File Names`.
 
+   * - This file is still being copied. Try again once the copy is over.
+     - ``file_being_written``
+     - Wait until the copy is over, then try again. See :doc:`network-folder`.
+
    * - This is the name of a folder, not of a file.
      - ``name_is_a_folder``
      - Give the file another name. See :ref:`File Names`.

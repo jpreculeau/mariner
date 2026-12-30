@@ -25,6 +25,9 @@ fournisseurs répondent donc sans lui à quiconque les atteint sur le réseau
 local. Désactivez celui que vous n'utilisez pas. Tous deux refusent les
 demandes venues d'Internet.
 
+Pour copier plutôt vos fichiers dans un dossier partagé, depuis un ordinateur ou
+un téléphone, voir :doc:`network-folder`.
+
 .. contents:: Sur cette page
    :local:
    :depth: 2

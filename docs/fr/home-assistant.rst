@@ -425,7 +425,7 @@ deux variables : ``mariner_event`` et ``mariner_file``, le nom du fichier.
    * - ``mariner_event``
      - Quand
    * - ``file_received``
-     - Un fichier est arrivé, depuis la page ou un trancheur.
+     - Un fichier est arrivé, depuis la page, un trancheur ou le dossier partagé.
    * - ``file_to_see``
      - Un fichier reçu est à regarder avant de l'imprimer. Une fois par arrivée. Voir :ref:`help-file`.
    * - ``print_started``

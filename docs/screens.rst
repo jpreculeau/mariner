@@ -355,7 +355,8 @@ first**, **Name, A to Z**, **Name, Z to A**, **Largest first** and **Smallest fi
 menu ``⋯``, the box **Show hidden files** is ticked by default, so the files whose names start
 with a dot are listed; untick it to hide them. If you hide them and only hidden files are
 there, the page says **Only hidden files are here. Show them to see them.** The browser
-remembers both choices.
+remembers both choices. The files that macOS leaves for itself (``.DS_Store``,
+``._model.ctb``) are never listed.
 
 Folders come first, then files. A folder shows its name and its date; press it to open it, and
 press the first row, marked ``..``, to go up one level. A file shows a picture of what it
@@ -490,9 +491,10 @@ so: the vat will need topping up along the way. The print can be started as usua
 
 .. _help-file-check:
 
-A file is also checked when it arrives, from the page or from a slicer. The window says if it
-is taller than the printer can print, provided the size of the printer is known. Then, while
-nothing is printing, Meepearl reads the file itself: it looks for a part that was never
+A file is also checked when it arrives, from the page, from a slicer or through the
+:doc:`shared folder <network-folder>`. The window says if it is taller than the printer can
+print, provided the size of the printer is known. Then, while nothing is printing, Meepearl
+reads the file itself: it looks for a part that was never
 written, a damaged layer and an empty layer between two others. It reads 16 layers in full,
 spread from the first to the last, and every layer that takes up next to no room. In an
 ``.sl1`` file, the parts are checked for damage, but empty layers are not looked for. In a

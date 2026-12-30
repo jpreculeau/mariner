@@ -407,7 +407,7 @@ two variables: ``mariner_event`` and ``mariner_file``, the name of the file.
    * - ``mariner_event``
      - When
    * - ``file_received``
-     - A file arrived, from the page or a slicer.
+     - A file arrived, from the page, a slicer or the shared folder.
    * - ``file_to_see``
      - A file that arrived is to be looked at before it is printed. Once for each arrival. See :ref:`help-file`.
    * - ``print_started``

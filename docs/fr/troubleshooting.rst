@@ -401,6 +401,11 @@ qui s'est arrêté en route : le début du fichier est là, les dernières couc
 non, et l'impression s'arrêterait à mi-chemin. Envoyez de nouveau le fichier
 depuis le trancheur.
 
+Un fichier dont le nom, ou celui de son dossier, contient une apostrophe est listé
+de la même façon : l'imprimante ne peut pas recevoir ce nom. La page refuse ces
+noms, mais un fichier peut arriver autrement, par exemple par :doc:`le dossier
+partagé <network-folder>`. Renommez-le.
+
 Les autres causes sont un fichier endommagé sur le disque USB, et un fichier fait par
 une version de trancheur dont Meepearl ne connaît pas encore le format. La raison
 est dans les journaux, à la fin d'une ligne qui contient ``Could not read``,

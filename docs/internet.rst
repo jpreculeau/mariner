@@ -31,6 +31,8 @@ All of this is refused from the Internet, even to someone who is signed in:
 - **What serves slicers**: the UVtools addresses (``/uvtools/…``), SDCP
   (its port, and the answer to a slicer looking for printers). Slicers send
   no password: from the Internet, these would be open to anyone.
+- **The shared folder**, if you turned it on: Samba serves it, and refuses it to addresses
+  that are not local (see :doc:`network-folder`).
 - **Stopping or restarting the computer** (``/api/host/shutdown`` and
   ``/api/host/reboot``). ``host_commands = true`` under ``[internet]`` allows it.
 - **The diagnostic report** (``/api/diagnostics``): it describes the printer and the

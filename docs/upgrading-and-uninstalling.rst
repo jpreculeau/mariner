@@ -122,9 +122,9 @@ and start Meepearl again:
 Undoing the firewall and the certificate first
 ----------------------------------------------
 
-If you never ran ``--only firewall`` or ``--only certificate``, go on to the
-next section. Otherwise undo these two parts before you remove the package: the
-set-up script that undoes them goes with it.
+If you never ran ``--only firewall``, ``--only certificate`` or ``--only share``,
+go on to the next section. Otherwise undo these parts before you remove the
+package: the set-up script that undoes them goes with it.
 
 The firewall, whether it is kept or still on trial:
 
@@ -145,9 +145,18 @@ The certificate:
 It stops the renewal (``mariner3d-acme-renew.timer``) and removes
 ``/etc/mariner/config.d/50-certificate.toml``, so Meepearl's page uses its own
 certificate again and browsers warn about it once more. If the router forwards
-a port to this computer for Meepearl, remove that rule yourself. Add
-``--dry-run`` to either command to see what it would do. See :ref:`A firewall
-for the Internet` and :ref:`A certificate from Let's Encrypt`.
+a port to this computer for Meepearl, remove that rule yourself.
+
+The shared folder, which stays shared when the package is removed without a
+purge:
+
+.. code-block:: console
+
+   $ sudo mariner3d-setup-pi --only share --undo
+
+Add ``--dry-run`` to any of these commands to see what it would do. See :ref:`A
+firewall for the Internet`, :ref:`A certificate from Let's Encrypt` and
+:doc:`network-folder`.
 
 Removing the package
 --------------------
@@ -196,6 +205,12 @@ What a purge removes
      - What the renewal keeps: its account, the certificate and its key.
    * - ``/etc/apt/sources.list.d/mariner3d-backports.sources``
      - The source of Debian's backports, only when the script wrote it.
+   * - ``/etc/samba/mariner3d.conf``
+     - The settings of the shared folder. The line that names them in Samba's own
+       settings goes too, and so does the password of the folder. A Samba that the
+       script installed is stopped; if it has been given another use since, it
+       keeps running, and this file stays with its line, to keep Samba to local
+       addresses.
 
 What stays after a purge
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -229,7 +244,8 @@ The lines the script added to the boot files, the copies it made of those
 files (named ``<file>.mariner.bak``), and the account ``mariner`` stay too. The
 package never removes the account: a later installation uses it again. So does
 the program ``lego``, if the script installed it for the certificate: ``sudo apt
-remove lego`` removes it.
+remove lego`` removes it. And so does Samba, if the script installed it for the
+shared folder (see :doc:`network-folder`).
 
 Taking away by hand what the script added
 -----------------------------------------

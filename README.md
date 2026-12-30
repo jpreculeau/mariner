@@ -61,6 +61,8 @@ already, and run the devices around it.
 - Reminders to change the film, the screen or the filter.
 - Drive a printer that is on the network already: SDCP v3, or Odyssey and the Prusa SL1 with
   their `.sl1` and `.sl1s` files.
+- Drop sliced files from a computer or a phone, into a shared folder of the local network
+  (optional, with a password of its own).
 - The page in French, a password to open it, and your settings saved to one file.
 
 Several of these were only tried with simulated devices: the end of [How to

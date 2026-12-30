@@ -48,6 +48,8 @@ What Meepearl adds
 - Reminders to change the film, the screen or the filter.
 - Drive a printer that is on the network already: SDCP v3, or Odyssey and the Prusa SL1 with
   their ``.sl1`` and ``.sl1s`` files.
+- Drop sliced files from a computer or a phone, into a :doc:`shared folder <network-folder>`
+  of the local network (optional, with a password of its own).
 - The page in French, a :doc:`password <password-and-settings>` to open it, and your settings
   saved to one file.
 
@@ -75,6 +77,7 @@ drive your printer over the network. To print, and for each task in a few steps,
    internet
    network-printing
    sdcp-clients
+   network-folder
    home-assistant
    homekit
    mqtt

@@ -166,8 +166,8 @@ left as it is. See :ref:`Automated setup` for how it fits in the installation.
 Without ``--only``, it does the USB drive and the serial port, then asks for
 Meepearl's password (at least 14 characters, typed twice, not shown) and starts
 Meepearl. That needs a terminal: when the command is given to ``ssh``, add
-``-t``. The certificate and the firewall are done only when asked for with
-``--only``.
+``-t``. The certificate, the firewall and the shared folder are done only when
+asked for with ``--only``.
 
 The options
 ~~~~~~~~~~~
@@ -210,8 +210,9 @@ The options
        it stays on after a reboot. Run it in the new ssh session. See
        :ref:`The trial of the firewall`.
    * - ``--undo``
-     - With ``--only firewall`` or ``--only certificate``: takes that part
-       back. See :ref:`Taking the firewall away` and :ref:`Going back`.
+     - With ``--only firewall``, ``--only certificate`` or ``--only share``: takes
+       that part back. See :ref:`Taking the firewall away`, :ref:`Going back` and
+       :ref:`Turning it off`.
    * - ``--check``
      - Looks, without changing anything, at what is left to do to be reached
        from the Internet: it runs ``mariner check-internet``. Given alone. See
@@ -243,6 +244,10 @@ The parts
      - Puts a firewall on for the Internet, for a trial of 5 minutes that
        takes itself away unless it is kept with ``--confirm``. Done only when
        asked for. See :ref:`A firewall for the Internet`.
+   * - ``share``
+     - Shares the folder of the printer's files on the local network, with Samba,
+       under a password of its own that it asks for. Done only when asked for.
+       See :doc:`network-folder`.
 
 What the script refuses
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -275,8 +280,8 @@ that were given.
      - ``--check is given alone``
    * - ``--confirm`` without ``--only firewall``
      - ``Not without --only firewall: --confirm``
-   * - ``--undo`` with a part other than firewall or certificate
-     - ``Nothing to take back for this part: --undo is for --only firewall or --only certificate.``
+   * - ``--undo`` with a part other than firewall, certificate or share
+     - ``Nothing to take back for this part: --undo is for --only firewall, --only certificate or --only share.``
    * - ``--undo`` with ``--confirm``
      - ``--undo and --confirm are not given together``
    * - ``--undo`` with ``--only certificate`` and any of ``--size``,
@@ -288,6 +293,8 @@ that were given.
      - ``Only with --only certificate:``
    * - ``--size`` or ``--force`` with ``--only firewall``
      - ``Not with --only firewall:``
+   * - ``--size`` or ``--force`` with ``--only share``
+     - ``Not with --only share:``
 
 ``--only certificate`` without ``--domain``, or with a name that is not one in
 lower case, is refused a little later, before anything is changed, with

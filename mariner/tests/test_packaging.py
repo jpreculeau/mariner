@@ -44,7 +44,9 @@ class ServiceUnitTest(TestCase):
 
     def test_no_right_or_call_it_has_no_use_for_is_left_to_it(self) -> None:
         service = _service(UNITS[0])
-        expect(service["CapabilityBoundingSet"]).to_equal("")
+        # Only what files.is_closed needs for a file of another account.
+        expect(service["CapabilityBoundingSet"]).to_equal("CAP_LEASE")
+        expect(service["AmbientCapabilities"]).to_equal("CAP_LEASE")
         expect(service["SystemCallFilter"]).to_equal("@system-service")
         # A call that is not let through is refused, not the end of Meepearl.
         expect(service["SystemCallErrorNumber"]).to_equal("EPERM")
@@ -1072,6 +1074,34 @@ POSTRM_PURGE = [
     "/etc/apt/sources.list.d/mariner3d-backports.sources; then",
     "rm -f /etc/apt/sources.list.d/mariner3d-backports.sources",
     "fi",
+    "used=",
+    "if grep -qsx 'include = /etc/samba/mariner3d.conf' /etc/samba/smb.conf; then",
+    "if command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x mariner"
+    " >/dev/null 2>&1 || true; fi",
+    "if ! grep -qsxF '[global]' /etc/samba/mariner3d.conf || ! command -v smbd"
+    " >/dev/null 2>&1; then",
+    ":",
+    "elif shares=$(testparm -s /etc/samba/smb.conf 2>/dev/null </dev/null) &&",
+    "! printf '%s\\n' \"$shares\" | grep '^\\[' | grep -qvixE"
+    " '\\[(global|homes|printers|print\\$|meepearl)\\]' &&",
+    'accounts=$(pdbedit -L 2>/dev/null) && [ -z "$accounts" ]; then',
+    "systemctl disable --now smbd.service >/dev/null 2>&1 || true",
+    "else",
+    "used=yes",
+    "sed -i '/^\\[meepearl\\]$/,$d' /etc/samba/mariner3d.conf",
+    'echo "Samba goes on, since it has another use. /etc/samba/mariner3d.conf'
+    ' is kept: it closes Samba to addresses that are not local."',
+    "fi",
+    'if [ -z "$used" ]; then sed -i --follow-symlinks \'\\#^include ='
+    " /etc/samba/mariner3d.conf$#d' /etc/samba/smb.conf; fi",
+    "if [ -d /run/systemd/system ]; then systemctl try-reload-or-restart"
+    " smbd.service >/dev/null 2>&1 || true; fi",
+    "if command -v smbcontrol >/dev/null 2>&1; then smbcontrol smbd"
+    " close-share meepearl >/dev/null 2>&1 || true; fi",
+    "fi",
+    'if [ -z "$used" ]; then',
+    "rm -f /etc/samba/mariner3d.conf",
+    "fi",
 ]
 # Every line of the postrm that is not a comment or blank, as it must be:
 # the purge branch as above, the other branches, and nothing else anywhere.
@@ -1138,6 +1168,7 @@ class PostrmTextTest(TestCase):
         "/etc/mariner/tls",
         "/etc/mariner/config.d/50-certificate.toml",
         "/etc/apt/sources.list.d/mariner3d-backports.sources",
+        "/etc/samba/mariner3d.conf",
     }
 
     def text(self) -> str:
@@ -1218,7 +1249,7 @@ class PostrmTextTest(TestCase):
         expect(len(in_rm) > 0).to_equal(True)
         expect(in_rm).to_equal(in_branch)
 
-    def test_the_paths_removed_are_exactly_the_five_written_out(self) -> None:
+    def test_the_paths_removed_are_exactly_those_written_out(self) -> None:
         removed = []
         for line in self.code():
             match = re.match(r"(?:then\s+)?rm\s+((?:-\w+\s+)*)(.*)$", line)
@@ -1241,6 +1272,102 @@ class PostrmTextTest(TestCase):
         expect("grep -qx 'Suites: trixie-backports'" in text).to_equal(True)
         expect('= "Types: deb"' in text).to_equal(True)
         expect(text.index("grep -qx") < text.index("rm -f /etc/apt")).to_equal(True)
+
+    def test_the_line_in_the_settings_of_samba_goes_before_the_file_it_names(
+        self,
+    ) -> None:
+        lines = self.purge_branch()
+        (found,) = [one for one in lines if "sed -i --follow" in one]
+        expect(
+            lines.index(found) < lines.index("rm -f /etc/samba/mariner3d.conf")
+        ).to_equal(True)
+        line = found.partition("then ")[2].removesuffix("; fi")
+        with tempfile.TemporaryDirectory() as folder:
+            settings = pathlib.Path(folder) / "smb.conf"
+            settings.write_text(
+                "[global]\ninclude = /etc/samba/other.conf\n"
+                "include = /etc/samba/mariner3d.conf\n"
+            )
+            *command, target = shlex.split(line)
+            expect(target).to_equal("/etc/samba/smb.conf")
+            subprocess.run([*command, str(settings)], check=True, timeout=20)
+            expect(settings.read_text()).to_equal(
+                "[global]\ninclude = /etc/samba/other.conf\n"
+            )
+
+    def _purged(
+        self, ours: bool, settings: str = "", accounts: str = "", wrong: bool = False
+    ) -> tuple[str, str, Optional[str], str]:
+        """The part of the purge that is for Samba, in a folder of its own with
+        stand-ins: what was called, then what is left of the settings of Samba,
+        of the file of the share, and what was said."""
+        text = self.text()
+        start = text.index("    used=\n")
+        part = text[start:].partition("  ;;")[0]
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for name in ("samba", "system", "bin"):
+                (root / name).mkdir()
+            part = part.replace("/etc/samba", str(root / "samba"))
+            part = part.replace("/run/systemd/system", str(root / "system"))
+            expect(re.findall(r"(?<![\w/.-])/(?:etc|run|var|usr)/", part)).to_equal([])
+            before = f"[homes]\n{settings}"
+            line = f"include = {root}/samba/mariner3d.conf\n"
+            (root / "samba/smb.conf").write_text(before + line)
+            shared = root / "samba/mariner3d.conf"
+            closed = "[global]\n   hosts deny = ALL\n" if ours else ""
+            shared.write_text(closed + "[meepearl]\n   path = /srv/x\n")
+            answers = {
+                "testparm": "exit 1" if wrong else f"cat {root}/samba/*.conf",
+                "pdbedit": f"printf '%s' '{accounts}'",
+                "smbd": "exit 98",
+            }
+            for name in (*answers, "smbpasswd", "smbcontrol", "systemctl"):
+                stub = root / "bin" / name
+                stub.write_text(
+                    f'#!/bin/sh\necho "{name} $1 $2 $3" >> {root}/calls\n'
+                    + answers.get(name, "")
+                )
+                stub.chmod(0o755)
+            done = subprocess.run(
+                ["sh", "-c", "set -e\n" + part],
+                env={"PATH": f"{root}/bin:/usr/bin:/bin"},
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            expect((done.stderr, done.returncode)).to_equal(("", 0))
+            calls = (root / "calls").read_text()
+            kept = (root / "samba/smb.conf").read_text().replace(line, "<line>")
+            return (
+                calls,
+                kept,
+                shared.read_text() if shared.exists() else None,
+                (done.stdout),
+            )
+
+    def test_the_purge_stops_the_samba_that_the_script_installed(self) -> None:
+        calls, settings, shared, said = self._purged(ours=True)
+        expect("systemctl disable --now smbd.service" in calls).to_equal(True)
+        expect((settings, shared, said)).to_equal(("[homes]\n", None, ""))
+        # Another one goes on.
+        calls, settings, shared, said = self._purged(ours=False)
+        expect("disable" in calls).to_equal(False)
+        expect((settings, shared, said)).to_equal(("[homes]\n", None, ""))
+
+    def test_the_purge_keeps_a_samba_with_another_use_closed(self) -> None:
+        family = "[family]\n   path = /srv/family\n"
+        for settings, accounts, wrong in (
+            (family, "", False),
+            ("", "someone:1000:", False),
+            ("", "", True),
+        ):
+            calls, kept, shared, said = self._purged(True, settings, accounts, wrong)
+            expect("disable" in calls).to_equal(False)
+            expect("smbpasswd -x mariner" in calls).to_equal(True)
+            expect(kept).to_equal(f"[homes]\n{settings}<line>")
+            expect(shared).to_equal("[global]\n   hosts deny = ALL\n")
+            expect("Samba goes on" in said).to_equal(True)
 
     def test_a_removal_takes_the_table_of_the_firewall_away_and_does_no_more(
         self,

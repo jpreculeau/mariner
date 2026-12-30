@@ -134,6 +134,7 @@ The options you need
    $ sudo mariner3d-setup-pi --size 4096   # a 4 GB drive instead of 2 GB
    $ sudo mariner3d-setup-pi --only usb    # the drive and the serial port only
    $ sudo mariner3d-setup-pi --only password  # the password and the start only
+   $ sudo mariner3d-setup-pi --only share  # the shared folder, on the local network
    $ sudo mariner3d-setup-pi --help
 
 * ``--size`` gives the size of the drive in megabytes, as a whole number. It
@@ -143,7 +144,8 @@ The options you need
 * ``--only`` does one part. ``usb`` is the drive and the serial port,
   ``password`` is the password and the start; both run when ``--only`` is left
   out. ``certificate`` and ``firewall`` run only when asked for, as the section
-  `Parts for the Internet`_ below says.
+  `Parts for the Internet`_ below says. So does ``share``, which shares the folder
+  of the files on the local network (see :doc:`network-folder`).
 * ``--dry-run`` is above, ``--force`` is in `Before you run it`_, and ``--help``
   shows the usage. :doc:`commands` lists every option.
 

@@ -449,6 +449,7 @@ you use them:
 * a camera, the timelapse, and what the camera says of a printer that no longer answers;
 * the light that follows a print;
 * robots, MQTT, Matter, and Apple's Home with an iPhone;
-* the printers reached over the network (see :doc:`supported-printers`).
+* the printers reached over the network (see :doc:`supported-printers`);
+* the shared folder (see :doc:`network-folder`).
 
 Next: :doc:`screens`.

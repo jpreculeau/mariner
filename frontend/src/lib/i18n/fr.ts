@@ -1626,6 +1626,8 @@ export const fr: Record<TextKey, string> = {
   "error.folder_exists": "Un dossier ou un fichier porte déjà ce nom.",
   "error.name_not_allowed":
     'Ce nom ne peut pas être utilisé. Évitez les apostrophes, les barres obliques et ces caractères\u00a0: \\\u00a0:\u00a0*\u00a0?\u00a0"\u00a0<\u00a0>\u00a0|\u00a0; ne le terminez pas par un point, et restez sous 255\u00a0caractères.',
+  "error.file_being_written":
+    "Ce fichier est encore en cours de copie. Réessayez une fois la copie terminée.",
   "error.name_is_a_folder": "Ce nom est celui d'un dossier, pas d'un fichier.",
   "error.upload_unanswered":
     "Meepearl n'a pas répondu après l'envoi du fichier. Regardez la liste\u00a0: le fichier y est peut-être.",

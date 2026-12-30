@@ -47,10 +47,17 @@ ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
 RestrictRealtime=true
-# No right of the administrator's, none of the system calls a service has no
-# use for, and no sight of the programs of other accounts. ProtectClock and
-# PrivateDevices are left out on purpose: both take the serial port away.
-CapabilityBoundingSet=
+# One right of the administrator's, and no other: CAP_LEASE, to take a lease on
+# a file that belongs to another account. Mounted from /etc/fstab without uid=,
+# the printer's drive gives all of its files to root; mounted by gadget-start,
+# to mariner, who then needs no right. A lease gives no way to read or change
+# the file: it is how Meepearl knows that nobody has it open to write in it any
+# more. One that is still being copied can look whole, and is not to be printed.
+CapabilityBoundingSet=CAP_LEASE
+AmbientCapabilities=CAP_LEASE
+# None of the system calls a service has no use for, and no sight of the
+# programs of other accounts. ProtectClock and PrivateDevices are left out on
+# purpose: both take the serial port away.
 RestrictNamespaces=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 SystemCallArchitectures=native

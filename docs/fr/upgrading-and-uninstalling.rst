@@ -131,9 +131,10 @@ dossiers, puis redémarrez Meepearl :
 Défaire d'abord le pare-feu et le certificat
 --------------------------------------------
 
-Si vous n'avez jamais lancé ``--only firewall`` ni ``--only certificate``,
-passez à la section suivante. Sinon, défaites ces deux parties avant de retirer
-le paquet : le script d'installation, qui les défait, part avec lui.
+Si vous n'avez jamais lancé ``--only firewall``, ``--only certificate`` ni
+``--only share``, passez à la section suivante. Sinon, défaites ces parties
+avant de retirer le paquet : le script d'installation, qui les défait, part
+avec lui.
 
 Le pare-feu, qu'il soit gardé ou encore à l'essai :
 
@@ -156,9 +157,17 @@ Cette commande arrête le renouvellement (``mariner3d-acme-renew.timer``) et
 retire ``/etc/mariner/config.d/50-certificate.toml`` : la page de Meepearl
 utilise de nouveau son propre certificat, et les navigateurs avertissent de
 nouveau. Si votre routeur (la box Internet) redirige un port vers ce Raspberry
-Pi pour Meepearl, retirez vous-même cette règle. Ajoutez ``--dry-run`` à l'une
-ou l'autre commande pour voir ce qu'elle ferait. Voir :ref:`Un pare-feu pour
-Internet` et :ref:`Un certificat de Let's Encrypt`.
+Pi pour Meepearl, retirez vous-même cette règle.
+
+Le dossier partagé, qui reste partagé quand le paquet est retiré sans purge :
+
+.. code-block:: console
+
+   $ sudo mariner3d-setup-pi --only share --undo
+
+Ajoutez ``--dry-run`` à l'une de ces commandes pour voir ce qu'elle ferait. Voir
+:ref:`Un pare-feu pour Internet`, :ref:`Un certificat de Let's Encrypt` et
+:doc:`network-folder`.
 
 Désinstaller le paquet
 ----------------------
@@ -207,6 +216,12 @@ Ce qu'une purge retire
      - Ce que garde le renouvellement : son compte, le certificat et sa clé.
    * - ``/etc/apt/sources.list.d/mariner3d-backports.sources``
      - La source des backports de Debian, seulement quand le script l'a écrite.
+   * - ``/etc/samba/mariner3d.conf``
+     - Les réglages du dossier partagé. La ligne qui les nomme dans les réglages
+       de Samba est retirée aussi, ainsi que le mot de passe du dossier. Un Samba
+       installé par le script est arrêté ; s'il a reçu un autre usage depuis, il
+       continue de tourner, et ce fichier reste avec sa ligne, pour limiter Samba
+       aux adresses locales.
 
 Ce qui reste après une purge
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -241,6 +256,8 @@ a faites de ces fichiers (nommées ``<file>.mariner.bak``) et le compte
 ``mariner`` restent aussi. Le paquet ne retire jamais le compte : une
 installation ultérieure le réutilise. Le programme ``lego`` reste lui aussi, si
 le script l'a installé pour le certificat : ``sudo apt remove lego`` le retire.
+Samba reste de même, si le script l'a installé pour le dossier partagé (voir
+:doc:`network-folder`).
 
 Retirer à la main ce que le script a ajouté
 -------------------------------------------

@@ -27,6 +27,7 @@ from mariner.server import (
     cameras,
     certificate,
     diagnostics,
+    dropped,
     early,
     equipment,
     fan,
@@ -426,6 +427,7 @@ def main() -> None:
     cameras.start()
     timelapse.start()
     arrival.start()
+    dropped.start()
 
     # A password that is lost is cleared by a file on the boot drive.
     auth.clear_if_asked_on_the_boot_drive()

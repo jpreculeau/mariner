@@ -287,7 +287,7 @@ class CommandReferenceTest(TestCase):
 
     def test_the_options_are_found_in_the_script(self) -> None:
         expect(len(script_options()) >= 12).to_equal(True)
-        expect(len(script_parts())).to_equal(4)
+        expect(len(script_parts())).to_equal(5)
         expect(len(script_refusals()) >= 10).to_equal(True)
 
     def test_every_option_the_parser_matches_is_on_the_page(self) -> None:
@@ -353,6 +353,7 @@ class CommandReferenceTest(TestCase):
             '"$UNDO" -eq 1 ] && [ "$CONFIRM" -eq 1 ]',
             '[ -n "$CERT_FLAGS" ] && [ "$ONLY" != certificate ]',
             '[ -n "$USB_FLAGS" ] && [ "$ONLY" = firewall ]',
+            '[ -n "$USB_FLAGS" ] && [ "$ONLY" = share ]',
         ):
             expect((needle, needle in parser)).to_equal((needle, True))
         flat = _flat(_section("commands.rst", "What the script refuses")).replace(
@@ -361,11 +362,12 @@ class CommandReferenceTest(TestCase):
         for sentence in (
             "--check with any other option",
             "--confirm without --only firewall",
-            "--undo with a part other than firewall or certificate",
+            "--undo with a part other than firewall, certificate or share",
             "--undo with --confirm",
             "--domain, --dns-provider, --email or --add-backports "
             "without --only certificate",
             "--size or --force with --only firewall",
+            "--size or --force with --only share",
         ):
             expect((sentence, sentence in flat)).to_equal((sentence, True))
 

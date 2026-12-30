@@ -1579,6 +1579,8 @@ export const en = {
   "error.folder_exists": "A folder or a file of this name is already there.",
   "error.name_not_allowed":
     'This name cannot be used. Leave out apostrophes, slashes and the characters \\ : * ? " < > |, do not end it with a dot, and keep it under 255 characters.',
+  "error.file_being_written":
+    "This file is still being copied. Try again once the copy is over.",
   "error.name_is_a_folder": "This is the name of a folder, not of a file.",
   "error.upload_unanswered":
     "Meepearl did not answer after the file was sent. Look at the list: the file may be there.",

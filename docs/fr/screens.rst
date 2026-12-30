@@ -385,7 +385,8 @@ petits d'abord**. Dans le menu ``⋯``, la case **Afficher les fichiers cachés*
 défaut : les fichiers dont le nom commence par un point sont listés ; décochez-la pour les
 masquer. Si vous les masquez et qu'il n'y a que des fichiers cachés, la page affiche **Il n'y a
 ici que des fichiers cachés. Affichez-les pour les voir.** Le navigateur retient ces deux
-choix.
+choix. Les fichiers que macOS laisse pour lui-même (``.DS_Store``, ``._model.ctb``) ne sont
+jamais listés.
 
 Les dossiers viennent en premier, puis les fichiers. Un dossier affiche son nom et sa date ;
 appuyez dessus pour l'ouvrir, et sur la première ligne, marquée ``..``, pour remonter d'un
@@ -537,9 +538,9 @@ lance comme d'habitude.
 
 .. _help-file-check:
 
-Un fichier est aussi vérifié à son arrivée, depuis la page ou depuis un trancheur. La fenêtre
-dit s'il est plus haut que ce que l'imprimante peut imprimer, à condition que la taille de
-l'imprimante soit connue. Puis, tant que rien ne s'imprime, Meepearl lit le fichier lui-même :
+Un fichier est aussi vérifié à son arrivée, depuis la page, depuis un trancheur ou par le
+:doc:`dossier partagé <network-folder>`. La fenêtre dit s'il est plus haut que ce que
+l'imprimante peut imprimer, à condition que la taille de l'imprimante soit connue. Puis, tant que rien ne s'imprime, Meepearl lit le fichier lui-même :
 il cherche une partie jamais écrite, une couche abîmée et une couche vide entre deux autres. Il
 lit 16 couches en entier, réparties de la première à la dernière, et chaque couche qui ne prend
 presque pas de place. Dans un fichier ``.sl1``, les parties sont vérifiées, mais les couches

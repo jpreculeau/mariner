@@ -44,6 +44,7 @@ from mariner.server.providers.base import NetworkPrintProvider
 from mariner.server import home_assistant
 from mariner.server.files import (
     NotPrintable,
+    is_kept_by_macos,
     is_regular_file,
     modification_time,
     remove_entry,
@@ -249,7 +250,8 @@ class UVToolsProvider(NetworkPrintProvider):
             relative = start_print(filename)
         except NotPrintable as error:
             logger.warning("UVTools: not printing %r: %s", filename, error.reason)
-            abort(404 if error.reason == NotPrintable.MISSING else 400)
+            statuses = {NotPrintable.MISSING: 404, NotPrintable.INCOMPLETE: 409}
+            abort(statuses.get(error.reason, 400))
         except PrintAlreadyRunning:
             logger.warning("UVTools: not printing %r: a print is running", filename)
             abort(409)
@@ -323,6 +325,7 @@ class UVToolsProvider(NetworkPrintProvider):
                     )
                     and is_regular_file(entry)
                     and get_file_extension(entry.name) in supported
+                    and not is_kept_by_macos(entry.path)
                 ):
                     file_list.append(entry.name)
 

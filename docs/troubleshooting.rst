@@ -375,6 +375,11 @@ cause is a transfer that stopped part of the way: the start of the file is
 there, the last layers are not, and the print would stop midway. Send the
 file again from the slicer.
 
+A file whose name, or whose folder's name, has an apostrophe is listed the same
+way: the printer cannot be given that name. The page refuses such names, but a
+file can come another way, such as :doc:`the shared folder <network-folder>`.
+Rename it.
+
 The other causes are a file damaged on the drive, and a file made by a
 slicer version whose format Meepearl does not know yet. The reason is in the
 logs, at the end of a line holding ``Could not read``, written when the

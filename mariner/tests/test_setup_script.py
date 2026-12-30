@@ -28,6 +28,7 @@ from unittest import TestCase, mock
 from pyexpect import expect
 
 from mariner import passwords
+from mariner.file_formats.utils import get_supported_extensions
 from mariner.tests.folders import remove_tree
 
 SCRIPT: pathlib.Path = (
@@ -67,6 +68,10 @@ REAL_PATH_ALLOWED = (
     (
         "TLS_FOLDER=/etc/mariner/tls",
         "the place of the pair, written in the file for Meepearl",
+    ),
+    (
+        "SHARE_FILE=/etc/samba/mariner3d.conf",
+        "the place of the share, written in the settings of Samba",
     ),
     # What to look for in the lines of fstab: the same real paths.
     (
@@ -5951,7 +5956,7 @@ class UndoTest(TestCase):
                 expect((status, "Usage:" in stdout)).to_equal((1, True))
                 expect(
                     "Nothing to take back for this part: --undo is for --only"
-                    " firewall or --only certificate." in stderr
+                    " firewall, --only certificate or --only share." in stderr
                 ).to_equal(True)
                 expect(world.snapshot()).to_equal(before)
                 expect([c for c in world.shown() if not c.startswith("id")]).to_equal(
@@ -6039,8 +6044,628 @@ class UndoTest(TestCase):
         expect(self.cert.exists(DROPIN)).to_equal(True)
 
 
+SMB_CONF = (
+    "[global]\n   workgroup = WORKGROUP\n\n[homes]\n   read only = yes\n\n"
+    "[print$]\n   path = /var/lib/samba/printers\n"
+)
+SHARE_LINE = "include = /etc/samba/mariner3d.conf\n"
+SHARE_FILE = "etc/samba/mariner3d.conf"
+# The commands of the share part that change something.
+SHARE_CHANGING = (
+    "apt-get",
+    "smbpasswd",
+    "smbcontrol",
+    "rm",
+    "mv",
+    "systemctl enable",
+    "systemctl reload",
+    "systemctl restart",
+    "systemctl disable",
+)
+SHARE_LOCAL = (
+    "hosts allow = 127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
+    " 169.254.0.0/16 ::1 fe80::/10 fc00::/7"
+)
+# What holds for the whole of Samba, where the script installed it.
+SHARE_GLOBAL = f"""[global]
+   {SHARE_LOCAL}
+   hosts deny = ALL
+   unix password sync = no
+   disable netbios = yes
+   smb ports = 445
+"""
+SHARE_CALLS = [
+    "smbpasswd -a mariner",
+    "rm -f <root>/etc/samba/mariner3d.conf.mariner.trial",
+    "mv -f <root>/etc/samba/mariner3d.conf.mariner.tmp"
+    " <root>/etc/samba/mariner3d.conf",
+    "systemctl enable smbd.service",
+    "systemctl reload-or-restart smbd.service",
+]
+SHARE_UNDO_CALLS = [
+    "smbpasswd -x mariner",
+    "systemctl reload smbd.service",
+    "smbcontrol smbd close-share meepearl",
+    "rm -f <root>/etc/samba/mariner3d.conf",
+]
+SHARE_NO_TERMINAL = (
+    "The password of the shared folder is typed at a terminal: run this command"
+    " in one, with its output not sent elsewhere (when the command is given to"
+    " ssh, add -t). Nothing was changed.\n"
+)
+
+
+class _ShareWorld(_World):
+    """The world of the script's tests with the stand-ins of the share part.
+    Each logs its arguments, answers from a file of `control`, and refuses
+    (98) a form that the script may not use."""
+
+    def __init__(self, installed: bool = True, account: bool = False) -> None:
+        # Imported here: that module imports this one.
+        from mariner.tests import test_acme_certificate as acme
+
+        super().__init__(RASPBERRY)
+        (self.root / "mnt/usb_share").mkdir(parents=True)
+        self.control: pathlib.Path = self.base / "control"
+        self.control.mkdir()
+        for name in (
+            "apt-exit",
+            "testparm-exit",
+            "trial-exit",
+            "add-exit",
+            "remove-exit",
+            "enable-exit",
+            "reload-exit",
+            "disable-exit",
+            "running-exit",
+            "nmbd-exit",
+            "python-exit",
+        ):
+            self.set(name, "0")
+        self.set("folder", "/mnt/usb_share\n")
+        self.set("others", "")
+        self.set("addresses", "2001:db8::5 172.32.0.1 10.0.0.12 192.168.1.20 \n")
+        self.account: pathlib.Path = self.control / "account"
+        self.account.write_text("mariner" if account else "")
+        c = shlex.quote(str(self.control))
+        refuse = 'echo "{n}: not the form allowed: $*" >&2; exit 98'
+        self._stub(
+            "hostname",
+            f'case "$*" in "") echo testpi;; -I) cat {c}/addresses;;'
+            f" *) {refuse.format(n='hostname')};; esac",
+        )
+        self._stub(
+            "systemctl",
+            'case "$*" in\n'
+            f'  "enable smbd.service") exit "$(cat {c}/enable-exit)";;\n'
+            f'  "disable --now smbd.service") exit "$(cat {c}/disable-exit)";;\n'
+            f'  "disable --now nmbd.service") exit "$(cat {c}/nmbd-exit)";;\n'
+            '  "reload-or-restart smbd.service"|"restart smbd.service"'
+            '|"reload smbd.service")'
+            f' exit "$(cat {c}/reload-exit)";;\n'
+            '  "is-active --quiet smbd.service")'
+            f' exit "$(cat {c}/running-exit)";;\n'
+            f"  *) {refuse.format(n='systemctl')};;\nesac",
+        )
+        checked = cast(Callable[..., None], acme._AcmeWorld._checked)
+        checked(self, "rm", "-f", real="rm")
+        checked(self, "chmod", "", real="chmod", modes=True)
+        # Samba comes with the packages, and its settings with it.
+        smb_conf = shlex.quote(str(self.root / "etc/samba/smb.conf"))
+        ready = shlex.quote(str(self.base / "samba"))
+        self._stub(
+            "apt-get",
+            'case "$*" in\n'
+            "  update) exit 0;;\n"
+            '  "install -y --no-install-recommends samba")'
+            f' code="$(cat {c}/apt-exit)"; [ "$code" = 0 ] || exit "$code"\n'
+            f"    mkdir -p {shlex.quote(str(self.root / 'etc/samba'))}\n"
+            f"    cat {c}/smb.conf > {smb_conf}\n"
+            f"    cp -p {ready}/* {shlex.quote(str(self.bin))}/;;\n"
+            f"  *) {refuse.format(n='apt-get')};;\nesac",
+        )
+        self.set("smb.conf", SMB_CONF)
+        self._stub("smbd", "exit 98")
+        # It writes the settings back as they were given, with a tab in front
+        # of each value, as the real one does.
+        self._stub(
+            "testparm",
+            f'[ "$#" -eq 2 ] && [ "$1" = -s ] || {{ {refuse.format(n="testparm")}; }}\n'
+            "echo 'Load smb config files' >&2\n"
+            f'case "$2" in *.mariner.trial) cat "$2" > {c}/tried;'
+            f' code="$(cat {c}/trial-exit)";;'
+            f' *) code="$(cat {c}/testparm-exit)";; esac\n'
+            '[ "$code" = 0 ] || exit "$code"\n'
+            "sed -e 's/^ */\t/' -e 's/^\t\\[/[/' \"$2\"",
+        )
+        self._stub(
+            "pdbedit",
+            'case "$*" in\n'
+            f'  "-L -u mariner") [ -s {c}/account ] || exit 255;;\n'
+            f'  -L) if [ -s {c}/account ]; then echo "mariner:990:"; fi;'
+            f" cat {c}/others;;\n"
+            f"  *) {refuse.format(n='pdbedit')};;\nesac",
+        )
+        self._stub(
+            "smbpasswd",
+            'case "$*" in\n'
+            '  "-a mariner") [ -t 0 ] || exit 97;'
+            f' code="$(cat {c}/add-exit)";'
+            f' [ "$code" != 0 ] || echo mariner > {c}/account;'
+            ' exit "$code";;\n'
+            f'  "-x mariner") code="$(cat {c}/remove-exit)";'
+            f' [ "$code" != 0 ] || : > {c}/account;'
+            ' exit "$code";;\n'
+            f"  *) {refuse.format(n='smbpasswd')};;\nesac",
+        )
+        self._stub(
+            "smbcontrol",
+            f'[ "$*" = "smbd close-share meepearl" ] || '
+            f"{{ {refuse.format(n='smbcontrol')}; }}",
+        )
+        if installed:
+            self.put("etc/samba/smb.conf", SMB_CONF)
+        else:
+            (self.base / "samba").mkdir()
+            for name in ("smbd", "testparm", "pdbedit", "smbpasswd", "smbcontrol"):
+                (self.bin / name).rename(self.base / "samba" / name)
+        path = self.root / "opt/venvs/mariner3d/bin/python"
+        path.parent.mkdir(parents=True)
+        path.write_text(
+            "#!/bin/sh\n"
+            f'echo "python $*" >> {shlex.quote(str(self.calls_log))}\n'
+            '[ "$*" = "-I -c from mariner import config;'
+            ' print(config.get_files_directory())" ] || exit 98\n'
+            f'cat {c}/folder; exit "$(cat {c}/python-exit)"\n'
+        )
+        path.chmod(0o755)
+
+    def has_account(self) -> bool:
+        return bool(self.account.read_text())
+
+    def set(self, name: str, text: str) -> None:
+        (self.control / name).write_text(text)
+
+    def put(self, name: str, text: str) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def changes(self) -> list[str]:
+        return [
+            call.replace(str(self.root), "<root>")
+            for call in self.calls()
+            if call.startswith(SHARE_CHANGING)
+        ]
+
+
+class ShareTest(TestCase):
+    def world(self, installed: bool = True, account: bool = False) -> _ShareWorld:
+        world = _ShareWorld(installed, account)
+        self.addCleanup(remove_tree, world.base, True)
+        return world
+
+    def share(self, world: _ShareWorld, *arguments: str) -> tuple[int, str]:
+        return world.run_at_a_terminal("--only", "share", *arguments)
+
+    def undo(self, world: _ShareWorld, *arguments: str) -> tuple[int, str, str]:
+        status, stdout, stderr = world.run("--only", "share", "--undo", *arguments)
+        return status, stdout, _said(stderr)
+
+    def assert_refused(
+        self, world: _ShareWorld, said: str, terminal: bool = True
+    ) -> None:
+        before = world.snapshot()
+        if terminal:
+            status, told = self.share(world)
+        else:
+            status, _, told = world.run("--only", "share")
+        expect((status, said in told, told)).to_equal((1, True, told))
+        expect(told.endswith("Nothing was changed.\n")).to_equal(True)
+        expect(world.changes()).to_equal([])
+        expect(world.snapshot()).to_equal(before)
+
+    def test_it_shares_the_folder_of_the_files(self) -> None:
+        world = self.world()
+        status, told = self.share(world)
+        expect((status, told)).to_equal((0, told))
+        expect(world.changes()).to_equal(SHARE_CALLS)
+        expect(world.read("etc/samba/smb.conf")).to_equal(SMB_CONF + SHARE_LINE)
+        expect(world.read("etc/samba/smb.conf.mariner.bak")).to_equal(SMB_CONF)
+        lines = [line.strip() for line in world.read(SHARE_FILE).splitlines()]
+        for line in (
+            "[meepearl]",
+            "path = /mnt/usb_share",
+            "valid users = mariner",
+            "force user = mariner",
+            "writable = yes",
+            "guest ok = no",
+            "follow symlinks = no",
+            "wide links = no",
+            SHARE_LOCAL,
+            "hosts deny = ALL",
+            # The drive keeps none of these: without it a copy can fail.
+            "store dos attributes = no",
+            "ea support = no",
+            "nt acl support = no",
+            "map archive = no",
+        ):
+            expect((line, line in lines)).to_equal((line, True))
+        expect("[global]" in lines).to_equal(False)
+        mode = (world.root / SHARE_FILE).stat().st_mode & 0o777
+        expect(mode).to_equal(0o644)
+        # Tried first, beside what Samba had.
+        expect((world.control / "tried").read_text()).to_equal(
+            SMB_CONF + "\n" + world.read(SHARE_FILE)
+        )
+        for line in (
+            "\\\\testpi.local\\meepearl\n",
+            " smb://testpi.local/meepearl\n",
+            "If the name is not found, or the computer is refused:  "
+            "\\\\10.0.0.12\\meepearl  or  smb://10.0.0.12/meepearl\n",
+            "at least 12 characters",
+            # The whole of that Samba is not this script's to close.
+            "sudo mariner3d-setup-pi --only firewall\n",
+            "User name: mariner.",
+            "sudo mariner3d-setup-pi --only share --undo\n",
+        ):
+            expect((line, line in told)).to_equal((line, True))
+        leftovers = [name for name in world.snapshot() if ".mariner.t" in name]
+        expect(leftovers).to_equal([])
+
+    def test_a_second_run_changes_nothing_and_says_how_to_change_the_password(
+        self,
+    ) -> None:
+        world = self.world()
+        self.share(world)
+        before = world.snapshot()
+        world.forget_calls()
+        # No terminal is needed any more: nothing is typed.
+        status, stdout, _ = world.run("--only", "share")
+        expect(status).to_equal(0)
+        expect("To change it: sudo smbpasswd mariner" in stdout).to_equal(True)
+        expect(world.changes()).to_equal(SHARE_CALLS[1:])
+        expect(world.snapshot()).to_equal(before)
+
+    def test_it_installs_samba_when_it_is_missing(self) -> None:
+        world = self.world(installed=False)
+        status, told = self.share(world)
+        expect((status, told)).to_equal((0, told))
+        expect(world.changes()).to_equal(
+            [
+                "apt-get update",
+                "apt-get install -y --no-install-recommends samba",
+                *SHARE_CALLS[1:3],
+                "systemctl restart smbd.service",
+                "systemctl disable --now nmbd.service",
+                *SHARE_CALLS[:-1],
+                "systemctl restart smbd.service",
+            ]
+        )
+        expect("is not installed: installing it" in told).to_equal(True)
+        # The whole of it is closed to what is not local, not the share alone.
+        expect(SHARE_GLOBAL + "[meepearl]\n" in world.read(SHARE_FILE)).to_equal(True)
+        expect("--only firewall" in told).to_equal(False)
+        # Known by the next run.
+        before = world.snapshot()
+        world.forget_calls()
+        expect(world.run("--only", "share")[0]).to_equal(0)
+        expect(world.snapshot()).to_equal(before)
+        expect(world.changes()).to_equal(
+            [*SHARE_CALLS[1:-1], "systemctl restart smbd.service"]
+        )
+
+    def test_a_samba_it_installed_is_closed_even_without_a_password(self) -> None:
+        world = self.world(installed=False)
+        world.set("add-exit", "1")
+        world.set("nmbd-exit", "1")
+        status, told = self.share(world)
+        expect((status, "nothing is shared" in told)).to_equal((1, True))
+        expect(world.read(SHARE_FILE).endswith(SHARE_GLOBAL)).to_equal(True)
+        world.set("add-exit", "0")
+        expect(self.share(world)[0]).to_equal(0)
+        expect(SHARE_GLOBAL + "[meepearl]\n" in world.read(SHARE_FILE)).to_equal(True)
+
+    def test_undo_stops_the_samba_it_installed_and_keeps_it_closed(self) -> None:
+        # From a share, or from a run that stopped at the password.
+        for shared in (True, False):
+            world = self.world(installed=False)
+            world.set("add-exit", "0" if shared else "1")
+            self.share(world)
+            world.set("add-exit", "0")
+            world.forget_calls()
+            status, stdout, stderr = self.undo(world)
+            expect((status, stderr)).to_equal((0, ""))
+            stop = "systemctl disable --now smbd.service"
+            taken_back = [SHARE_UNDO_CALLS[0], SHARE_CALLS[2]] if shared else []
+            expect(world.changes()).to_equal([*taken_back, stop])
+            expect("is stopped. sudo apt remove samba" in stdout).to_equal(True)
+            expect(world.has_account()).to_equal(False)
+            expect(world.read(SHARE_FILE).endswith(SHARE_GLOBAL)).to_equal(True)
+            expect(SHARE_LINE in world.read("etc/samba/smb.conf")).to_equal(True)
+            # Again: it still knows that this Samba is its own.
+            before = world.snapshot()
+            world.forget_calls()
+            expect(self.undo(world)[0]).to_equal(0)
+            expect(world.changes()).to_equal([stop])
+            expect(world.snapshot()).to_equal(before)
+            # And so does the next share, which starts it again.
+            world.forget_calls()
+            status, told = self.share(world)
+            expect((status, "--only firewall" in told)).to_equal((0, False))
+            expect(world.changes()).to_equal(
+                [*SHARE_CALLS[:-1], "systemctl restart smbd.service"]
+            )
+            expect(SHARE_GLOBAL + "[meepearl]\n" in world.read(SHARE_FILE)).to_equal(
+                True
+            )
+
+    def test_undo_does_not_stop_a_samba_that_has_another_use_since(self) -> None:
+        for other in ("share", "account", "unknown"):
+            world = self.world(installed=False)
+            self.share(world)
+            if other == "share":
+                with open(world.root / "etc/samba/smb.conf", "a") as settings:
+                    settings.write("[Family]\n   path = /srv/family\n")
+            elif other == "account":
+                world.set("others", "someone:1000:\n")
+            else:
+                world.set("testparm-exit", "1")
+            world.forget_calls()
+            status, stdout, stderr = self.undo(world)
+            expect((other, status, stderr)).to_equal((other, 0, ""))
+            expect(world.changes()).to_equal(
+                [SHARE_UNDO_CALLS[0], SHARE_CALLS[2], *SHARE_UNDO_CALLS[1:3]]
+            )
+            expect("Samba is not stopped" in stdout).to_equal(True)
+            expect(world.read(SHARE_FILE).endswith(SHARE_GLOBAL)).to_equal(True)
+            expect(SHARE_LINE in world.read("etc/samba/smb.conf")).to_equal(True)
+
+    def test_undo_of_the_samba_it_installed_is_taken_up_again(self) -> None:
+        for step in ("remove-exit", "disable-exit"):
+            world = self.world(installed=False)
+            self.share(world)
+            world.set(step, "1")
+            status, stdout, stderr = self.undo(world)
+            expect((step, status, "run this again" in stderr)).to_equal((step, 1, True))
+            expect("no longer shared" in stdout).to_equal(False)
+            world.set(step, "0")
+            expect(self.undo(world)[0]).to_equal(0)
+            expect(world.has_account()).to_equal(False)
+            expect(world.changes()[-1]).to_equal("systemctl disable --now smbd.service")
+
+    def test_its_samba_is_known_again_once_it_was_taken_away(self) -> None:
+        # Removed, which leaves its settings, or purged, which does not.
+        for purged in (True, False):
+            world = self.world(installed=False)
+            self.share(world)
+            for name in ("smbd", "testparm", "pdbedit", "smbpasswd", "smbcontrol"):
+                (world.bin / name).unlink()
+            if purged:
+                (world.root / "etc/samba/smb.conf").unlink()
+            else:
+                world.set("smb.conf", world.read("etc/samba/smb.conf"))
+            world.set("account", "")
+            status, stdout, stderr = self.undo(world)
+            expect((status, stderr, "Samba" in stdout)).to_equal((0, "", False))
+            status, told = self.share(world)
+            expect((status, "--only firewall" in told)).to_equal((0, False))
+            expect(SHARE_GLOBAL + "[meepearl]\n" in world.read(SHARE_FILE)).to_equal(
+                True
+            )
+
+    def test_settings_an_earlier_samba_left_are_not_taken_for_its_own(self) -> None:
+        world = self.world(installed=False)
+        world.put("etc/samba/smb.conf", SMB_CONF)
+        status, told = self.share(world)
+        expect((status, "--only firewall" in told)).to_equal((0, True))
+        expect("[global]" in world.read(SHARE_FILE)).to_equal(False)
+        expect("systemctl disable --now nmbd.service" in world.changes()).to_equal(
+            False
+        )
+
+    def test_an_installation_that_fails_shares_nothing(self) -> None:
+        world = self.world(installed=False)
+        world.set("apt-exit", "100")
+        status, _ = self.share(world)
+        expect(status != 0).to_equal(True)
+        expect(world.exists(SHARE_FILE)).to_equal(False)
+        expect(world.has_account()).to_equal(False)
+
+    def test_the_refused_kinds_never_have_one_that_a_printer_prints(self) -> None:
+        world = self.world()
+        self.share(world)
+        refused = re.findall(r"veto files = (.*)", world.read(SHARE_FILE))[0]
+        names = refused.strip("/").split("/")
+        printed = get_supported_extensions()
+        expect(len(printed) >= 6).to_equal(True)
+        expect(sorted(one for one in printed if f"*{one}" in names)).to_equal([])
+        for name in (".upload-*.part", ".sdcp_uploads", "*.3mf", "*.gcode", "*.stl"):
+            expect((name, name in names)).to_equal((name, True))
+        # What a Mac writes beside each file is let through.
+        expect([one for one in names if one.startswith("._")]).to_equal([])
+
+    def test_without_a_terminal_it_changes_nothing(self) -> None:
+        for installed in (True, False):
+            world = self.world(installed=installed)
+            self.assert_refused(world, SHARE_NO_TERMINAL, terminal=False)
+
+    def test_a_share_made_by_hand_is_left_alone(self) -> None:
+        for path in ("/mnt/usb_share", "/mnt/usb_share/"):
+            world = self.world()
+            world.put("etc/samba/smb.conf", SMB_CONF + f"[resin]\n   path = {path}\n")
+            self.assert_refused(
+                world, "already share /mnt/usb_share, under the name resin:"
+            )
+
+    def test_a_share_of_that_name_made_by_hand_is_left_alone(self) -> None:
+        world = self.world()
+        world.put("etc/samba/smb.conf", SMB_CONF + "[Meepearl]\n   path = /srv/x\n")
+        self.assert_refused(world, "already have a share named meepearl")
+
+    def test_settings_of_samba_with_an_error_are_left_alone(self) -> None:
+        world = self.world()
+        world.set("testparm-exit", "1")
+        self.assert_refused(world, "its settings have an error")
+
+    def test_a_folder_that_cannot_be_shared_is_refused(self) -> None:
+        for folder, said in (
+            ("/mnt/not-there\n", "is not there: /mnt/not-there."),
+            ("/mnt/usb%share\n", "cannot be given"),
+            ('/mnt/usb"share\n', "cannot be given"),
+            ("/mnt/usb_share\nx\n", "cannot be given"),
+            ("usb_share\n", "cannot be given"),
+            ("", "cannot be given"),
+        ):
+            with self.subTest(folder=folder):
+                world = self.world()
+                world.set("folder", folder)
+                self.assert_refused(world, said)
+        world = self.world()
+        world.set("python-exit", "1")
+        self.assert_refused(world, "could not be told from Meepearl's settings")
+
+    def test_settings_that_samba_refuses_are_not_put_in_place(self) -> None:
+        world = self.world()
+        world.set("trial-exit", "1")
+        before = world.snapshot()
+        status, told = self.share(world)
+        expect((status, "Samba does not take these settings" in told)).to_equal(
+            (1, True)
+        )
+        expect(world.snapshot()).to_equal(before)
+        # The password it had just been given goes too.
+        expect(world.has_account()).to_equal(False)
+        # One that was there before stays, and so does the share in place.
+        world = self.world()
+        self.share(world)
+        before = world.snapshot()
+        world.set("trial-exit", "1")
+        status, _ = self.share(world)
+        expect(status).to_equal(1)
+        expect(world.snapshot()).to_equal(before)
+        expect(world.has_account()).to_equal(True)
+
+    def test_no_password_chosen_shares_nothing(self) -> None:
+        world = self.world()
+        world.set("add-exit", "1")
+        before = world.snapshot()
+        status, told = self.share(world)
+        expect((status, "nothing is shared" in told)).to_equal((1, True))
+        expect(world.snapshot()).to_equal(before)
+        expect(world.changes()).to_equal(["smbpasswd -a mariner"])
+
+    def test_samba_that_does_not_start_is_said(self) -> None:
+        for step in ("enable-exit", "reload-exit"):
+            world = self.world()
+            world.set(step, "1")
+            status, told = self.share(world)
+            expect((step, status, "Samba did not start" in told)).to_equal(
+                (step, 1, True)
+            )
+            expect("is shared on the local network" in told).to_equal(False)
+
+    def test_a_dry_run_changes_nothing(self) -> None:
+        for installed in (True, False):
+            for arguments in ((), ("--undo",)):
+                world = self.world(installed=installed)
+                before = world.snapshot()
+                status, stdout, _ = world.run(
+                    "--only", "share", *arguments, "--dry-run"
+                )
+                expect(status).to_equal(0)
+                expect(world.changes()).to_equal([])
+                expect(world.snapshot()).to_equal(before)
+                expect("Dry run: nothing was changed." in stdout).to_equal(True)
+
+    def test_it_is_not_part_of_the_run_without_a_part(self) -> None:
+        world = self.world()
+        _, stdout, _ = world.run("--dry-run")
+        expect("samba" in stdout.lower() or "share]" in stdout).to_equal(False)
+
+    def test_undo_takes_back_what_the_part_did(self) -> None:
+        world = self.world()
+        world.put("mnt/usb_share/model.ctb", "a model")
+        self.share(world)
+        world.forget_calls()
+        status, stdout, stderr = self.undo(world)
+        expect((status, stderr)).to_equal((0, ""))
+        expect(world.changes()).to_equal(SHARE_UNDO_CALLS)
+        expect(world.read("etc/samba/smb.conf")).to_equal(SMB_CONF)
+        expect(world.exists(SHARE_FILE)).to_equal(False)
+        expect(world.has_account()).to_equal(False)
+        expect(world.read("mnt/usb_share/model.ctb")).to_equal("a model")
+        # That Samba was here before: nothing to say of it.
+        expect("Samba" in stdout).to_equal(False)
+        # Again: nothing is left to take back.
+        world.forget_calls()
+        before = world.snapshot()
+        expect(self.undo(world)[0]).to_equal(0)
+        expect(world.snapshot()).to_equal(before)
+
+    def test_undo_leaves_the_account_of_another_share_alone(self) -> None:
+        world = self.world(account=True)
+        expect(self.undo(world)[0]).to_equal(0)
+        expect((world.has_account(), world.changes())).to_equal((True, []))
+
+    def test_undo_that_could_not_finish_is_taken_up_again(self) -> None:
+        for step in ("remove-exit", "reload-exit"):
+            world = self.world()
+            self.share(world)
+            world.set(step, "1")
+            status, _, stderr = self.undo(world)
+            expect((status, "To finish, run this again" in stderr)).to_equal((1, True))
+            world.set(step, "0")
+            world.forget_calls()
+            expect(self.undo(world)[0]).to_equal(0)
+            expect((world.has_account(), world.exists(SHARE_FILE))).to_equal(
+                (False, False)
+            )
+
+    def test_undo_without_samba_is_fine(self) -> None:
+        world = self.world(installed=False)
+        world.set("running-exit", "4")
+        status, _, stderr = self.undo(world)
+        expect((status, stderr)).to_equal((0, ""))
+        expect(world.changes()).to_equal([])
+
+    def test_undo_stops_at_a_step_that_fails(self) -> None:
+        for step, said, done in (
+            ("reload-exit", "Samba could not be told", 2),
+            ("remove-exit", "The password of the shared folder could not be", 1),
+        ):
+            world = self.world()
+            self.share(world)
+            world.forget_calls()
+            world.set(step, "1")
+            status, stdout, stderr = self.undo(world)
+            expect((step, status, said in stderr)).to_equal((step, 1, True))
+            expect(world.changes()).to_equal(SHARE_UNDO_CALLS[:done])
+            expect("no longer shared" in stdout).to_equal(False)
+
+    def test_the_options_of_the_other_parts_are_refused_with_it(self) -> None:
+        for arguments, said in (
+            (("--force",), "Not with --only share: --force"),
+            (("--size", "4"), "Not with --only share: --size"),
+            (("--email", "a@example.org"), "Only with --only certificate: --email"),
+            (("--confirm",), "Not without --only firewall: --confirm"),
+        ):
+            world = self.world()
+            status, _, stderr = world.run("--only", "share", *arguments)
+            expect((said, status, said in stderr)).to_equal((said, 1, True))
+            expect(world.changes()).to_equal([])
+
+    def test_the_password_never_goes_through_the_script(self) -> None:
+        typed = [
+            line.strip()
+            for _, line in _code_lines()
+            if re.search(r"\bsmbpasswd\s+-[as]", line)
+        ]
+        expect(typed).to_equal(["if ! run smbpasswd -a mariner; then"])
+
+
 class UndoTextTest(TestCase):
-    def test_usage_has_the_three_forms_and_fits_in_80_columns(self) -> None:
+    def test_usage_has_the_forms_and_fits_in_80_columns(self) -> None:
         world = _World(RASPBERRY)
         self.addCleanup(remove_tree, world.base, True)
         status, stdout, _ = world.run("--help")
@@ -6053,6 +6678,8 @@ class UndoTextTest(TestCase):
             "  sudo mariner3d-setup-pi --only firewall --confirm [--dry-run]",
             "  sudo mariner3d-setup-pi --only firewall --undo [--dry-run]",
             "  sudo mariner3d-setup-pi --only certificate --undo [--dry-run]",
+            "  sudo mariner3d-setup-pi --only share [--dry-run]",
+            "  sudo mariner3d-setup-pi --only share --undo [--dry-run]",
         ):
             expect((form, form in lines)).to_equal((form, True))
         text = "\n".join(lines[:end])

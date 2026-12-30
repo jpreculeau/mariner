@@ -35,6 +35,8 @@ Tout ceci est refusé depuis Internet, même à une personne connectée :
   (son port, et la réponse à un trancheur qui cherche des imprimantes). Les
   trancheurs n'envoient pas de mot de passe : depuis Internet, ces accès seraient
   ouverts à n'importe qui.
+- **Le dossier partagé**, si vous l'avez mis en route : c'est Samba qui le sert, et il le
+  refuse aux adresses qui ne sont pas locales (voir :doc:`network-folder`).
 - **Éteindre ou redémarrer le Raspberry Pi** (``/api/host/shutdown`` et
   ``/api/host/reboot``). ``host_commands = true`` sous ``[internet]`` l'autorise.
 - **Le rapport de diagnostic** (``/api/diagnostics``) : il décrit l'imprimante et le

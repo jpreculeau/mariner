@@ -49,6 +49,8 @@ Ce que Meepearl ajoute
 - Rappels pour changer le film, l'écran ou le filtre.
 - Pilotage d'une imprimante déjà en réseau : SDCP v3, ou bien Odyssey et la Prusa SL1 avec
   leurs fichiers ``.sl1`` et ``.sl1s``.
+- Déposez vos fichiers tranchés depuis l'ordinateur ou le téléphone, dans un :doc:`dossier
+  partagé <network-folder>` du réseau local (facultatif, avec son propre mot de passe).
 - La page en français, un :doc:`mot de passe <password-and-settings>` pour l'ouvrir, et la
   sauvegarde des réglages dans un fichier.
 
@@ -78,6 +80,7 @@ sauf si Meepearl peut piloter votre imprimante par le réseau. Pour imprimer, et
    internet
    network-printing
    sdcp-clients
+   network-folder
    home-assistant
    homekit
    mqtt

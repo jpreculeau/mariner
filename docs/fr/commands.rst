@@ -178,8 +178,8 @@ en place automatique` pour sa place dans l'installation.
 Sans ``--only``, il met en place le disque USB et le port série, puis demande le
 mot de passe de Meepearl (au moins 14 caractères, tapés deux fois, non affichés)
 et démarre Meepearl. Il lui faut un terminal : quand la commande est passée à
-``ssh``, ajoutez ``-t``. Le certificat et le pare-feu ne se font que s'ils sont
-demandés avec ``--only``.
+``ssh``, ajoutez ``-t``. Le certificat, le pare-feu et le dossier partagé ne se
+font que s'ils sont demandés avec ``--only``.
 
 Les options
 ~~~~~~~~~~~
@@ -224,8 +224,9 @@ Les options
        reste en place après un redémarrage. À lancer dans la nouvelle session
        ssh. Voir :ref:`L'essai du pare-feu`.
    * - ``--undo``
-     - Avec ``--only firewall`` ou ``--only certificate`` : retire cette partie.
-       Voir :ref:`Retirer le pare-feu` et :ref:`Revenir en arrière`.
+     - Avec ``--only firewall``, ``--only certificate`` ou ``--only share`` : retire
+       cette partie. Voir :ref:`Retirer le pare-feu`, :ref:`Revenir en arrière` et
+       :ref:`L'arrêter`.
    * - ``--check``
      - Regarde, sans rien modifier, ce qu'il reste à faire pour être joint depuis
        Internet : il lance ``mariner check-internet``. À donner seule. Voir
@@ -256,6 +257,10 @@ Les parties
      - Met en place un pare-feu pour Internet, à l'essai pendant 5 minutes : il se
        retire tout seul, sauf s'il est gardé avec ``--confirm``. Fait seulement
        sur demande. Voir :ref:`Un pare-feu pour Internet`.
+   * - ``share``
+     - Partage le dossier des fichiers de l'imprimante sur le réseau local, avec
+       Samba, sous un mot de passe propre à ce dossier, qu'elle demande. Fait
+       seulement sur demande. Voir :doc:`network-folder`.
 
 Ce que le script refuse
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -293,10 +298,10 @@ sont citées telles quelles, avec ce qu'elles veulent dire.
    * - ``--confirm`` sans ``--only firewall``
      - ``Not without --only firewall: --confirm`` : l'option de confirmation ne va
        pas sans « --only firewall ».
-   * - ``--undo`` avec une partie autre que firewall ou certificate
-     - ``Nothing to take back for this part: --undo is for --only firewall or --only certificate.`` :
+   * - ``--undo`` avec une partie autre que firewall, certificate ou share
+     - ``Nothing to take back for this part: --undo is for --only firewall, --only certificate or --only share.`` :
        il n'y a rien à retirer pour cette partie ; l'option de retrait vaut pour
-       « --only firewall » ou « --only certificate ».
+       « --only firewall », « --only certificate » ou « --only share ».
    * - ``--undo`` avec ``--confirm``
      - ``--undo and --confirm are not given together`` : ces deux options ne se
        donnent pas ensemble.
@@ -312,6 +317,9 @@ sont citées telles quelles, avec ce qu'elles veulent dire.
    * - ``--size`` ou ``--force`` avec ``--only firewall``
      - ``Not with --only firewall:`` : pas avec « --only firewall », suivi des
        options données.
+   * - ``--size`` ou ``--force`` avec ``--only share``
+     - ``Not with --only share:`` : pas avec « --only share », suivi des options
+       données.
 
 ``--only certificate`` sans ``--domain``, ou avec un nom qui n'est pas un nom en
 minuscules, est refusé un peu plus tard, avant que rien ne soit modifié, avec

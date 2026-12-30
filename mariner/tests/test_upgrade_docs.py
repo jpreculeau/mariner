@@ -107,7 +107,7 @@ class UpgradeDocumentationTest(TestCase):
 
     def test_a_purge_removes_the_paths_of_the_postrm_and_no_other(self) -> None:
         listed = paths_in(_section(PAGE, PURGED))
-        expect(len(postrm_removed())).to_equal(5)
+        expect(len(postrm_removed())).to_equal(6)
         expect(sorted(listed)).to_equal(sorted(postrm_removed() | DPKG_REMOVES))
 
     def test_what_stays_is_not_in_the_postrm(self) -> None:
