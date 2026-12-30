@@ -1075,10 +1075,15 @@ POSTRM_PURGE = [
     "fi",
     'if [ -z "$used" ]; then',
     "rm -f /etc/samba/meepearl.conf",
+    "limited=",
+    "if [ -e /etc/systemd/system/smbd.service.d/meepearl.conf ]; then limited=yes; fi",
     "rm -f /etc/systemd/system/smbd.service.d/meepearl.conf",
     "rmdir /etc/systemd/system/smbd.service.d 2>/dev/null || true",
-    "if [ -d /run/systemd/system ]; then systemctl daemon-reload"
+    "if [ -d /run/systemd/system ]; then",
+    "systemctl daemon-reload >/dev/null 2>&1 || true",
+    'if [ -n "$limited" ]; then systemctl try-restart smbd.service'
     " >/dev/null 2>&1 || true; fi",
+    "fi",
     "fi",
 ]
 # Every line of the postrm that is not a comment or blank, as it must be:
@@ -1338,7 +1343,8 @@ class PostrmTextTest(TestCase):
             # that held them goes with them.
             expect(limits.exists()).to_equal(shared.exists())
             expect(limits.parent.exists()).to_equal(shared.exists())
-            expect("systemctl daemon-reload" in calls).to_equal(not shared.exists())
+            told = "systemctl daemon-reload  \nsystemctl try-restart smbd.service "
+            expect(told in calls).to_equal(not shared.exists())
             return (
                 calls,
                 kept,
@@ -2314,15 +2320,19 @@ class CheckMaintainerScriptsTest(TestCase):
             self._fails_saying(
                 "postrm stops a unit outside a block", postrm=good.replace(stop, other)
             )
-        told = "try-reload-or-restart smbd.service"
-        expect(good.count(told)).to_equal(1)
-        self._fails_saying(
-            "postrm starts a unit by hand",
-            postrm=good.replace(told, told.replace("smbd", "meepearl")),
-        )
-        # At a purge, and at nothing else.
         purge = good.split("  purge)\n", 1)[1].split("\n  ;;\n", 1)[0]
-        expect(stop in purge and told in purge).to_equal(True)
+        for told in (
+            "systemctl try-reload-or-restart smbd.service",
+            "systemctl try-restart smbd.service",
+        ):
+            expect(good.count(told)).to_equal(1)
+            self._fails_saying(
+                "postrm starts a unit by hand",
+                postrm=good.replace(told, told.replace("smbd", "meepearl")),
+            )
+            # At a purge, and at nothing else.
+            expect(told in purge).to_equal(True)
+        expect(stop in purge).to_equal(True)
 
     def test_it_fails_on_a_disable_or_a_mask_that_stops_it_now(self) -> None:
         for line in (

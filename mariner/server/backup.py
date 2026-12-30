@@ -35,6 +35,7 @@ from typing import (
 from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner import config
+from mariner.own_version import own_version
 from mariner.server import (
     cameras,
     home_assistant,
@@ -50,7 +51,6 @@ from mariner.server import (
     updating,
     upkeep,
 )
-from mariner.server.own_version import own_version
 from mariner.server.providers.sdcp.history import HistoryStore, TaskRecord, recorder
 from mariner.server.wear import Worn
 

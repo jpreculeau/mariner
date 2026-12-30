@@ -6381,10 +6381,11 @@ class ShareTest(TestCase):
         expect(world.changes()).to_equal(
             [
                 "apt-get update",
+                # Before the package starts it.
+                *SHARE_LIMITS_CALLS,
                 "apt-get install -y --no-install-recommends samba",
                 *SHARE_CALLS[1:3],
-                # Before it starts again.
-                *SHARE_LIMITS_CALLS,
+                "systemctl daemon-reload",
                 "systemctl restart smbd.service",
                 "systemctl disable --now nmbd.service",
                 *SHARE_CALLS[:3],
@@ -6575,8 +6576,18 @@ class ShareTest(TestCase):
             world.set("account", "")
             status, stdout, stderr = self.undo(world)
             expect((status, stderr, "Samba" in stdout)).to_equal((0, "", False))
+            # As a share made before there were limits leaves it.
+            (world.root / SHARE_LIMITS_FILE).unlink()
+            world.forget_calls()
             status, told = self.share(world)
             expect((status, "--only firewall" in told)).to_equal((0, False))
+            expect(world.changes()[:4]).to_equal(
+                [
+                    "apt-get update",
+                    *SHARE_LIMITS_CALLS,
+                    "apt-get install -y --no-install-recommends samba",
+                ]
+            )
             expect(SHARE_GLOBAL + "[meepearl]\n" in world.read(SHARE_FILE)).to_equal(
                 True
             )
@@ -6702,7 +6713,12 @@ class ShareTest(TestCase):
             expect("disable --now nmbd.service" in told).to_equal(closed)
             expect(self.share(world)[0]).to_equal(0)
             expect(world.read(SHARE_FILE) in told).to_equal(True)
-            expect(SHARE_LIMITS in told).to_equal(closed)
+            # Written before Samba is there, and once in all.
+            expect(told.count(SHARE_LIMITS)).to_equal(1)
+            # And taken off again, where Samba turns out to be somebody's.
+            off = f"rm -f {world.root}/{SHARE_LIMITS_FILE}"
+            expect(off in told).to_equal(not closed)
+            expect(told.index(SHARE_LIMITS) < told.index("install -y")).to_equal(True)
             expect(world.exists(SHARE_LIMITS_FILE)).to_equal(closed)
 
     def _follow(self, world: _ShareWorld, cut: int, when: str) -> None:
@@ -6722,7 +6738,9 @@ class ShareTest(TestCase):
             f"  {mkdir} -p {etc}; [ -e {etc}/smb.conf ] || cat {c}/smb.conf"
             f" > {etc}/smb.conf\n"
             f"  {cp} -p {world.base}/samba/* {world.bin}/\n"
-            f"  {read}; echo yes > {c}/enabled\nfi",
+            f"  {read}; echo yes > {c}/enabled\n"
+            f"  cat {c}/limits > {c}/limits-first\n"
+            f"  cat {c}/limits > {c}/limits-held\nfi",
         )
         world._stub(
             "systemctl",
@@ -6734,6 +6752,8 @@ class ShareTest(TestCase):
             f" [ ! -s {c}/told ] || {{ {read}; }};;\n"
             f'  "daemon-reload  ") cat {etc}/../{SHARE_LIMITS_FILE[4:]}'
             f" > {c}/limits 2>/dev/null || : > {c}/limits;;\n"
+            f'  "try-restart smbd.service ") [ ! -s {c}/told ]'
+            f" || {{ {read}; cat {c}/limits > {c}/limits-held; }};;\n"
             f"  *restart*smbd.service*) {read}; cat {c}/limits > {c}/limits-held;;\n"
             "esac",
         )
@@ -6742,6 +6762,7 @@ class ShareTest(TestCase):
         (c / "cut-at").write_text(str(cut))
         (c / "count").write_text("0")
         (c / "limits").write_text("")
+        (c / "limits-held").write_text("")
         for name in SHARE_CUT:
             for folder in (world.bin, world.base / "samba"):
                 stub = folder / name
@@ -6846,6 +6867,15 @@ class ShareTest(TestCase):
             # What its owner did not ask for: told at once, and at the next start.
             for settings in (told.read_text(), on_disk):
                 expect((case, SHARE_GLOBAL in settings)).to_equal((case, True))
+        first_start = world.control / "limits-first"
+        if first_start.exists():
+            # From the moment the package starts it.
+            expect((case, first_start.read_text())).to_equal((case, SHARE_LIMITS))
+        if name == "family" and runs_now:
+            # Somebody's settings were waiting for it: it is not held to them.
+            held = (world.control / "limits-held").read_text()
+            expect((case, held)).to_equal((case, ""))
+            expect((case, world.exists(SHARE_LIMITS_FILE))).to_equal((case, False))
         if installed_by_it and then == "share":
             expect((case, world.read(SHARE_LIMITS_FILE))).to_equal((case, SHARE_LIMITS))
             held = (world.control / "limits-held").read_text()
@@ -6899,12 +6929,16 @@ class ShareTest(TestCase):
     def test_an_installation_that_fails_shares_nothing(self) -> None:
         world = self.world(installed=False)
         world.set("apt-exit", "100")
-        status, _ = self.share(world)
-        expect(status != 0).to_equal(True)
+        status, told = self.share(world)
+        expect(status).to_equal(100)
+        expect("sudo meepearl-setup-pi --only share --undo" in told).to_equal(True)
         expect("[" in world.read(SHARE_FILE)).to_equal(False)
         expect(world.has_account()).to_equal(False)
+        # One that was unpacked and not set up may run already.
+        expect(world.read(SHARE_LIMITS_FILE)).to_equal(SHARE_LIMITS)
         expect(self.undo(world)[0]).to_equal(0)
         expect(world.exists(SHARE_FILE)).to_equal(False)
+        expect(world.exists(SHARE_LIMITS_FILE)).to_equal(False)
 
     def test_the_refused_kinds_never_have_one_that_a_printer_prints(self) -> None:
         world = self.world()

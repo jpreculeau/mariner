@@ -189,6 +189,7 @@ check_maintainer_scripts() {
   # stopped, or, if it has another use, told that the shared folder is gone.
   local samba_stop='systemctl disable --now smbd.service >/dev/null 2>&1 || true'
   local samba_reload='if [ -d /run/systemd/system ]; then systemctl try-reload-or-restart smbd.service >/dev/null 2>&1 || true; fi'
+  local samba_again="if [ -n \"\$limited\" ]; then systemctl try-restart smbd.service >/dev/null 2>&1 || true; fi"
   local script
   local ours='^[[:space:]]*deb-systemd-invoke try-restart meepearl\.service([[:space:]]|$)'
 
@@ -255,7 +256,7 @@ check_maintainer_scripts() {
       by_hand=$(grep -Fxv "$our_stop" <<<"$by_hand" || true)
     elif [ "$script" = postrm ]; then
       by_hand=$(tr -s ' ' <<<"$by_hand" |
-        grep -Fxv -e " $samba_stop" -e " $samba_reload" || true)
+        grep -Fxv -e " $samba_stop" -e " $samba_reload" -e " $samba_again" || true)
     fi
     lines=$(grep -E '(^|[^-.[:alnum:]])deb-systemd-helper[[:space:]].*enable([[:space:]]|$)' <<<"$by_hand" || true)
     if [ -n "$lines" ]; then

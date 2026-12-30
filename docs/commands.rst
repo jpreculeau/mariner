@@ -51,6 +51,8 @@ The commands
    * - ``meepearl check-internet``
      - Looks, without changing anything, at what is left to do to be reached
        from the Internet. See :ref:`Checking from this computer`.
+   * - ``meepearl --version``
+     - Says which version is installed.
 
 Who runs them
 ~~~~~~~~~~~~~
@@ -67,8 +69,8 @@ cannot look into the folder, or cannot write to it, it says so, says whether
 ``sudo`` would help, and changes nothing.
 
 None of them needs Meepearl to be running, and none of them starts it. Before
-doing anything, each one says which settings files it passed over, if any (see
-:doc:`configuration`).
+doing anything, each one but ``--version`` says which settings files it passed
+over, if any (see :doc:`configuration`).
 
 What each command asks and does
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

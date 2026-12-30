@@ -158,7 +158,7 @@ stop. All of it comes from the same serial link the web interface uses.
    :align: center
 
 While a print is running, ChiTuBox shows the printer as **Busy**. Meepearl itself
-still accepts a new file from a client. The print only makes it refuse to
+still accepts a new file from a client. During a print, it also refuses to
 replace the file being printed or, when it cannot tell which file that is, any
 file already there.
 

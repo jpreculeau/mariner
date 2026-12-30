@@ -566,6 +566,33 @@ class CommandLineTest(TestCase):
         expect("set-code" in self.out.getvalue()).to_equal(True)
         expect("reset-code" in self.out.getvalue()).to_equal(True)
 
+    def test_the_version_is_said_alone(self) -> None:
+        with patch.object(cli, "own_version", return_value="1.2.3"):
+            cli_out = io.StringIO()
+            with patch.object(sys, "argv", ["meepearl", "--version"]):
+                with patch.object(sys, "stdout", cli_out):
+                    cli.main()
+        expect(cli_out.getvalue()).to_equal("meepearl 1.2.3\n")
+        self._run("--frobnicate")
+        expect("meepearl --version" in self.out.getvalue()).to_equal(True)
+
+    def test_the_version_does_not_load_the_server(self) -> None:
+        # Loading it takes time, and makes the folders it keeps things in.
+        code = (
+            "import sys; sys.argv = ['meepearl', '--version']; "
+            "from mariner import cli; cli.main(); "
+            "print([m for m in sys.modules"
+            " if m == 'flask' or m.startswith('mariner.server')])"
+        )
+        done = subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        expect(done.returncode).to_equal(0)
+        expect(done.stdout.splitlines()[1:]).to_equal(["[]"])
+
     # -- the access keys ---------------------------------------------------------
 
     def _keep_keys(self, aside: bool = True, only: bool = True) -> None:

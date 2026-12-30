@@ -32,10 +32,10 @@ from flask import Blueprint, Response, jsonify, make_response, request
 from paho.mqtt.enums import CallbackAPIVersion
 
 from mariner import config
+from mariner.own_version import own_version
 from mariner.printer import has_control_character
 from mariner.server import home_assistant, homekit, how_it_goes, state
 from mariner.server.outgoing import Problem, host_of, is_near
-from mariner.server.own_version import own_version
 
 logger: logging.Logger = logging.getLogger(__name__)
 

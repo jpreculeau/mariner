@@ -23,9 +23,9 @@ from typing import Any, Dict, NamedTuple, Optional, Tuple
 from flask import Blueprint, Response, abort, jsonify, request
 
 from mariner import config
+from mariner.own_version import own_version
 from mariner.server import home_assistant, how_it_goes, state
 from mariner.server.home_assistant import Event
-from mariner.server.own_version import own_version
 
 logger: logging.Logger = logging.getLogger(__name__)
 

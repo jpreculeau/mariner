@@ -59,9 +59,15 @@ case "$1" in
     # What systemd was told of that Samba goes with the file, or stays with it.
     if [ -z "$used" ]; then
       rm -f /etc/samba/meepearl.conf
+      limited=
+      if [ -e /etc/systemd/system/smbd.service.d/meepearl.conf ]; then limited=yes; fi
       rm -f /etc/systemd/system/smbd.service.d/meepearl.conf
       rmdir /etc/systemd/system/smbd.service.d 2>/dev/null || true
-      if [ -d /run/systemd/system ]; then systemctl daemon-reload >/dev/null 2>&1 || true; fi
+      if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        # One that goes on is held to it until it starts again.
+        if [ -n "$limited" ]; then systemctl try-restart smbd.service >/dev/null 2>&1 || true; fi
+      fi
     fi
   ;;
 

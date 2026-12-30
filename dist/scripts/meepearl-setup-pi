@@ -104,6 +104,8 @@ SHARE_LOCAL_V4="127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/
 SHARE_LOCAL="$SHARE_LOCAL_V4 ::1 fe80::/10 fc00::/7"
 # What systemd adds to the service of a Samba that this script installed.
 SAMBA_LIMITS=/etc/systemd/system/smbd.service.d/meepearl.conf
+# 1 once a dry run has said so.
+SAMBA_LIMITS_SAID=0
 
 usage() {
   cat <<'USAGE'
@@ -1331,6 +1333,8 @@ write_samba_limits() {
   if [ -f "$file" ] && [ "$(samba_limits)" = "$(cat "$file")" ]; then
     :
   elif [ "$DRY_RUN" -eq 1 ]; then
+    if [ "$SAMBA_LIMITS_SAID" -eq 1 ]; then return; fi
+    SAMBA_LIMITS_SAID=1
     echo "[dry-run] would write $SAMBA_LIMITS:"
     samba_limits
   else
@@ -1342,13 +1346,14 @@ write_samba_limits() {
   run systemctl daemon-reload
 }
 
-# Samba was this script's, and has been installed again by somebody since, with
-# new settings: what was set for the service then does not stay on it. Emptied
+# Samba turns out to be somebody's: installed on settings of theirs, or installed
+# again by them since. What was set for the service does not stay on it. Emptied
 # first, and removed once that holds: a run that is cut is taken up by the next
 # one.
 drop_samba_limits() {
   local file="$ROOT$SAMBA_LIMITS"
-  [ -e "$file" ] || return 0
+  # In a dry run, those it said it would write.
+  [ -e "$file" ] || [ "$SAMBA_LIMITS_SAID" -eq 1 ] || return 0
   run cp /dev/null "$file"
   run systemctl daemon-reload
   run systemctl try-restart smbd.service || true
@@ -1488,6 +1493,12 @@ tell_whose_samba() {
   SAMBA_NEW=0
 }
 
+samba_not_installed() {
+  echo "Samba could not be installed. Nothing is shared. Run this again, or take" \
+       "back what was written for Samba: sudo meepearl-setup-pi --only share --undo" >&2
+  exit "$1"
+}
+
 get_samba() {
   if ! samba_is_there; then
     if [ "$SAMBA_OURS" -eq 0 ] && ! command -v smbd >/dev/null 2>&1; then
@@ -1496,11 +1507,11 @@ get_samba() {
     fi
     log "Samba, the program that shares folders, is not installed: installing it with apt-get."
     run apt-get update
-    run apt-get install -y --no-install-recommends samba
-    if [ "$DRY_RUN" -eq 0 ] && ! samba_is_there; then
-      echo "Samba could not be installed. Nothing is shared." >&2
-      exit 1
-    fi
+    # The package starts Samba at once, open to every address: what limits it is
+    # there first.
+    if [ "$SAMBA_NEW" -eq 1 ] || [ "$SAMBA_OURS" -eq 1 ]; then write_samba_limits; fi
+    run apt-get install -y --no-install-recommends samba || samba_not_installed "$?"
+    if [ "$DRY_RUN" -eq 0 ] && ! samba_is_there; then samba_not_installed 1; fi
   fi
   if [ "$SAMBA_NEW" -eq 1 ]; then tell_whose_samba; fi
   if [ "$SAMBA_OURS" -eq 0 ]; then
