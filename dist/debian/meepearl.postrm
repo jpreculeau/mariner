@@ -24,7 +24,9 @@ case "$1" in
     # goes before the file it names.
     used=
     if grep -qsx 'include = /etc/samba/meepearl.conf' /etc/samba/smb.conf; then
-      if command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x meepearl >/dev/null 2>&1 || true; fi
+      if grep -qsxF '[meepearl]' /etc/samba/meepearl.conf &&
+        ! grep -qsxF '# The account meepearl of Samba was there before.' /etc/samba/meepearl.conf &&
+        command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x meepearl >/dev/null 2>&1 || true; fi
       if ! grep -qsxF '[global]' /etc/samba/meepearl.conf || ! command -v smbd >/dev/null 2>&1; then
         :
       elif shares=$(testparm -s /etc/samba/smb.conf 2>/dev/null </dev/null) &&
@@ -33,10 +35,10 @@ case "$1" in
         systemctl disable --now smbd.service >/dev/null 2>&1 || true
       else
         used=yes
-        sed -i '/^\[meepearl\]$/,$d' /etc/samba/meepearl.conf
+        sed -i '/^\[meepearl\]$/,$d' /etc/samba/meepearl.conf || true
         echo "Samba goes on, since it has another use. /etc/samba/meepearl.conf is kept: it closes Samba to addresses that are not local."
       fi
-      if [ -z "$used" ]; then sed -i --follow-symlinks '\#^include = /etc/samba/meepearl.conf$#d' /etc/samba/smb.conf; fi
+      if [ -z "$used" ]; then sed -i --follow-symlinks '\#^include = /etc/samba/meepearl.conf$#d' /etc/samba/smb.conf || used=yes; fi
       if [ -d /run/systemd/system ]; then systemctl try-reload-or-restart smbd.service >/dev/null 2>&1 || true; fi
       if command -v smbcontrol >/dev/null 2>&1; then smbcontrol smbd close-share meepearl >/dev/null 2>&1 || true; fi
     fi

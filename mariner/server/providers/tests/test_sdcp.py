@@ -43,6 +43,7 @@ from mariner.server.providers.sdcp.service import (
     SDCPService,
 )
 from mariner.server import printer_access
+from mariner.server.dropped import Watch
 from mariner.server.home_assistant import Event
 from mariner.server.printer_access import FileInUse
 from mariner.server.providers.sdcp import uploads
@@ -1265,7 +1266,12 @@ class UploadManagerTest(TestCase):
     def test_single_chunk_upload(self) -> None:
         payload = b"x" * 512
         with patch("mariner.server.home_assistant.tell") as told:
+            watch = Watch()
+            watch.look()
             result = self._upload(payload)
+            # The watch of the folder does not tell of it a second time.
+            for _ in range(8):
+                watch.look()
         told.assert_called_once_with(Event.FILE_RECEIVED, "model.ctb")
         expect(result.ok).to_equal(True)
         expect(result.completed).to_equal(True)

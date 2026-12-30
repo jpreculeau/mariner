@@ -6128,12 +6128,15 @@ class _ShareWorld(_World):
             "reload-exit",
             "disable-exit",
             "running-exit",
+            "list-exit",
             "nmbd-exit",
             "python-exit",
         ):
             self.set(name, "0")
         self.set("folder", "/mnt/usb_share\n")
         self.set("others", "")
+        # The command at the end of which the script is killed.
+        self.set("cut", "")
         self.set("addresses", "2001:db8::5 172.32.0.1 10.0.0.12 192.168.1.20 \n")
         self.account: pathlib.Path = self.control / "account"
         self.account.write_text("meepearl" if account else "")
@@ -6170,8 +6173,9 @@ class _ShareWorld(_World):
             '  "install -y --no-install-recommends samba")'
             f' code="$(cat {c}/apt-exit)"; [ "$code" = 0 ] || exit "$code"\n'
             f"    mkdir -p {shlex.quote(str(self.root / 'etc/samba'))}\n"
-            f"    cat {c}/smb.conf > {smb_conf}\n"
-            f"    cp -p {ready}/* {shlex.quote(str(self.bin))}/;;\n"
+            f"    [ -e {smb_conf} ] || cat {c}/smb.conf > {smb_conf}\n"
+            f"    cp -p {ready}/* {shlex.quote(str(self.bin))}/\n"
+            f'    [ "$(cat {c}/cut)" != apt-get ] || kill -9 "$PPID";;\n'
             f"  *) {refuse.format(n='apt-get')};;\nesac",
         )
         self.set("smb.conf", SMB_CONF)
@@ -6193,7 +6197,7 @@ class _ShareWorld(_World):
             'case "$*" in\n'
             f'  "-L -u meepearl") [ -s {c}/account ] || exit 255;;\n'
             f'  -L) if [ -s {c}/account ]; then echo "meepearl:990:"; fi;'
-            f" cat {c}/others;;\n"
+            f' cat {c}/others; exit "$(cat {c}/list-exit)";;\n'
             f"  *) {refuse.format(n='pdbedit')};;\nesac",
         )
         self._stub(
@@ -6202,6 +6206,7 @@ class _ShareWorld(_World):
             '  "-a meepearl") [ -t 0 ] || exit 97;'
             f' code="$(cat {c}/add-exit)";'
             f' [ "$code" != 0 ] || echo meepearl > {c}/account;'
+            f' [ "$(cat {c}/cut)" != smbpasswd ] || kill -9 "$PPID";'
             ' exit "$code";;\n'
             f'  "-x meepearl") code="$(cat {c}/remove-exit)";'
             f' [ "$code" != 0 ] || : > {c}/account;'
@@ -6411,7 +6416,7 @@ class ShareTest(TestCase):
             )
 
     def test_undo_does_not_stop_a_samba_that_has_another_use_since(self) -> None:
-        for other in ("share", "account", "unknown"):
+        for other in ("share", "account", "near", "unknown", "unlisted"):
             world = self.world(installed=False)
             self.share(world)
             if other == "share":
@@ -6419,6 +6424,10 @@ class ShareTest(TestCase):
                     settings.write("[Family]\n   path = /srv/family\n")
             elif other == "account":
                 world.set("others", "someone:1000:\n")
+            elif other == "near":
+                world.set("others", "mariner2:1001:\n")
+            elif other == "unlisted":
+                world.set("list-exit", "1")
             else:
                 world.set("testparm-exit", "1")
             world.forget_calls()
@@ -6465,22 +6474,106 @@ class ShareTest(TestCase):
             )
 
     def test_settings_an_earlier_samba_left_are_not_taken_for_its_own(self) -> None:
+        for settings, others, account in (
+            (SMB_CONF + "[family]\n   path = /srv/family\n", "", False),
+            (SMB_CONF, "someone:1000:\n", False),
+            (SMB_CONF, "", True),
+        ):
+            world = self.world(installed=False, account=account)
+            world.put("etc/samba/smb.conf", settings)
+            world.set("others", others)
+            status, told = self.share(world)
+            expect((status, "--only firewall" in told)).to_equal((0, True))
+            expect("[global]" in world.read(SHARE_FILE)).to_equal(False)
+            expect("systemctl disable --now nmbd.service" in world.changes()).to_equal(
+                False
+            )
+            expect(self.undo(world)[0]).to_equal(0)
+            expect((world.has_account(), world.exists(SHARE_FILE))).to_equal(
+                (account, False)
+            )
+            expect(world.read("etc/samba/smb.conf")).to_equal(settings)
+
+    def test_settings_that_came_without_a_samba_do_not_make_it_somebody_s(self) -> None:
+        # samba-common, which smbclient needs, brings them.
         world = self.world(installed=False)
         world.put("etc/samba/smb.conf", SMB_CONF)
         status, told = self.share(world)
+        expect((status, "--only firewall" in told)).to_equal((0, False))
+        expect(SHARE_GLOBAL + "[meepearl]\n" in world.read(SHARE_FILE)).to_equal(True)
+        expect("not installed" in world.read(SHARE_FILE)).to_equal(False)
+
+    def test_a_run_cut_once_samba_is_installed_is_taken_up_again(self) -> None:
+        for settings in (True, False):
+            for again in (True, False):
+                world = self.world(installed=False)
+                if settings:
+                    world.put("etc/samba/smb.conf", SMB_CONF)
+                world.set("cut", "apt-get")
+                expect(self.share(world)[0] != 0).to_equal(True)
+                world.set("cut", "")
+                world.forget_calls()
+                if again:
+                    status, told = self.share(world)
+                    expect((status, "--only firewall" in told)).to_equal((0, False))
+                    expect(
+                        SHARE_GLOBAL + "[meepearl]\n" in world.read(SHARE_FILE)
+                    ).to_equal(True)
+                    expect(
+                        "systemctl disable --now nmbd.service" in world.changes()
+                    ).to_equal(True)
+                else:
+                    status, stdout, stderr = self.undo(world)
+                    expect((status, stderr)).to_equal((0, ""))
+                    expect(world.changes()[-1]).to_equal(
+                        "systemctl disable --now smbd.service"
+                    )
+                    expect("password" in stdout).to_equal(False)
+                    expect(world.read(SHARE_FILE).endswith(SHARE_GLOBAL)).to_equal(True)
+
+    def test_a_run_cut_after_the_password_is_undone_whole(self) -> None:
+        for installed in (True, False):
+            world = self.world(installed=installed)
+            world.set("cut", "smbpasswd")
+            expect(self.share(world)[0] != 0).to_equal(True)
+            expect(world.has_account()).to_equal(True)
+            world.set("cut", "")
+            status, stdout, stderr = self.undo(world)
+            expect((status, stderr)).to_equal((0, ""))
+            expect("Its password is removed." in stdout).to_equal(True)
+            expect(world.has_account()).to_equal(False)
+            expect(world.exists(SHARE_FILE)).to_equal(not installed)
+            # Again: nothing is removed, and nothing is said to be.
+            expect("password" in self.undo(world)[1]).to_equal(False)
+
+    def test_undo_keeps_an_account_that_was_there_before_the_share(self) -> None:
+        world = self.world(account=True)
+        for _ in range(2):
+            expect(self.share(world)[0]).to_equal(0)
+        world.forget_calls()
+        status, stdout, _ = self.undo(world)
+        expect((status, world.has_account())).to_equal((0, True))
+        expect("Its password is removed" in stdout).to_equal(False)
+        expect("was there before" in stdout).to_equal(True)
+        expect(world.changes()).to_equal(SHARE_UNDO_CALLS[1:])
+
+    def test_the_block_alone_does_not_make_a_samba_its_own(self) -> None:
+        # The settings of Samba do not name the file: it is another Samba.
+        world = self.world()
+        world.put(SHARE_FILE, SHARE_GLOBAL)
+        status, told = self.share(world)
         expect((status, "--only firewall" in told)).to_equal((0, True))
         expect("[global]" in world.read(SHARE_FILE)).to_equal(False)
-        expect("systemctl disable --now nmbd.service" in world.changes()).to_equal(
-            False
-        )
 
     def test_an_installation_that_fails_shares_nothing(self) -> None:
         world = self.world(installed=False)
         world.set("apt-exit", "100")
         status, _ = self.share(world)
         expect(status != 0).to_equal(True)
-        expect(world.exists(SHARE_FILE)).to_equal(False)
+        expect("[" in world.read(SHARE_FILE)).to_equal(False)
         expect(world.has_account()).to_equal(False)
+        expect(self.undo(world)[0]).to_equal(0)
+        expect(world.exists(SHARE_FILE)).to_equal(False)
 
     def test_the_refused_kinds_never_have_one_that_a_printer_prints(self) -> None:
         world = self.world()
@@ -6512,6 +6605,16 @@ class ShareTest(TestCase):
         world = self.world()
         world.put("etc/samba/smb.conf", SMB_CONF + "[Meepearl]\n   path = /srv/x\n")
         self.assert_refused(world, "already have a share named meepearl")
+        # Also beside what an undo leaves, which has no share.
+        world = self.world(installed=False)
+        self.share(world)
+        self.undo(world)
+        settings = world.read("etc/samba/smb.conf")
+        world.put("etc/samba/smb.conf", settings + "[Meepearl]\n   path = /srv/x\n")
+        world.forget_calls()
+        self.assert_refused(world, "already have a share named meepearl")
+        # Nor is it stopped with what the script takes back.
+        expect("Samba is not stopped" in self.undo(world)[1]).to_equal(True)
 
     def test_settings_of_samba_with_an_error_are_left_alone(self) -> None:
         world = self.world()
@@ -6563,7 +6666,9 @@ class ShareTest(TestCase):
         status, told = self.share(world)
         expect((status, "nothing is shared" in told)).to_equal((1, True))
         expect(world.snapshot()).to_equal(before)
-        expect(world.changes()).to_equal(["smbpasswd -a meepearl"])
+        expect(world.changes()).to_equal(
+            ["smbpasswd -a meepearl", "rm -f <root>/etc/samba/meepearl.conf"]
+        )
 
     def test_samba_that_does_not_start_is_said(self) -> None:
         for step in ("enable-exit", "reload-exit"):

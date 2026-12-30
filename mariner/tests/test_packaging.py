@@ -1025,7 +1025,10 @@ POSTRM_PURGE = [
     "fi",
     "used=",
     "if grep -qsx 'include = /etc/samba/meepearl.conf' /etc/samba/smb.conf; then",
-    "if command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x meepearl"
+    "if grep -qsxF '[meepearl]' /etc/samba/meepearl.conf &&",
+    "! grep -qsxF '# The account meepearl of Samba was there before.'"
+    " /etc/samba/meepearl.conf &&",
+    "command -v smbpasswd >/dev/null 2>&1; then smbpasswd -x meepearl"
     " >/dev/null 2>&1 || true; fi",
     "if ! grep -qsxF '[global]' /etc/samba/meepearl.conf || ! command -v smbd"
     " >/dev/null 2>&1; then",
@@ -1037,12 +1040,12 @@ POSTRM_PURGE = [
     "systemctl disable --now smbd.service >/dev/null 2>&1 || true",
     "else",
     "used=yes",
-    "sed -i '/^\\[meepearl\\]$/,$d' /etc/samba/meepearl.conf",
+    "sed -i '/^\\[meepearl\\]$/,$d' /etc/samba/meepearl.conf || true",
     'echo "Samba goes on, since it has another use. /etc/samba/meepearl.conf'
     ' is kept: it closes Samba to addresses that are not local."',
     "fi",
     'if [ -z "$used" ]; then sed -i --follow-symlinks \'\\#^include ='
-    " /etc/samba/meepearl.conf$#d' /etc/samba/smb.conf; fi",
+    " /etc/samba/meepearl.conf$#d' /etc/samba/smb.conf || used=yes; fi",
     "if [ -d /run/systemd/system ]; then systemctl try-reload-or-restart"
     " smbd.service >/dev/null 2>&1 || true; fi",
     "if command -v smbcontrol >/dev/null 2>&1; then smbcontrol smbd"
@@ -1230,7 +1233,7 @@ class PostrmTextTest(TestCase):
         expect(
             lines.index(found) < lines.index("rm -f /etc/samba/meepearl.conf")
         ).to_equal(True)
-        line = found.partition("then ")[2].removesuffix("; fi")
+        line = found.partition("then ")[2].removesuffix(" || used=yes; fi")
         with tempfile.TemporaryDirectory() as folder:
             settings = pathlib.Path(folder) / "smb.conf"
             settings.write_text(
@@ -1245,7 +1248,14 @@ class PostrmTextTest(TestCase):
             )
 
     def _purged(
-        self, ours: bool, settings: str = "", accounts: str = "", wrong: bool = False
+        self,
+        ours: bool,
+        settings: str = "",
+        accounts: str = "",
+        wrong: bool = False,
+        shared_too: bool = True,
+        before: bool = False,
+        sed: str = "",
     ) -> tuple[str, str, Optional[str], str]:
         """The part of the purge that is for Samba, in a folder of its own with
         stand-ins: what was called, then what is left of the settings of Samba,
@@ -1260,16 +1270,21 @@ class PostrmTextTest(TestCase):
             part = part.replace("/etc/samba", str(root / "samba"))
             part = part.replace("/run/systemd/system", str(root / "system"))
             expect(re.findall(r"(?<![\w/.-])/(?:etc|run|var|usr)/", part)).to_equal([])
-            before = f"[homes]\n{settings}"
+            other = f"[homes]\n{settings}"
             line = f"include = {root}/samba/meepearl.conf\n"
-            (root / "samba/smb.conf").write_text(before + line)
+            (root / "samba/smb.conf").write_text(other + line)
             shared = root / "samba/meepearl.conf"
             closed = "[global]\n   hosts deny = ALL\n" if ours else ""
-            shared.write_text(closed + "[meepearl]\n   path = /srv/x\n")
+            mark = (
+                "# The account meepearl of Samba was there before.\n" if before else ""
+            )
+            section = "[meepearl]\n   path = /srv/x\n" if shared_too else ""
+            shared.write_text(mark + closed + section)
             answers = {
                 "testparm": "exit 1" if wrong else f"cat {root}/samba/*.conf",
                 "pdbedit": f"printf '%s' '{accounts}'",
                 "smbd": "exit 98",
+                **({"sed": sed} if sed else {}),
             }
             for name in (*answers, "smbpasswd", "smbcontrol", "systemctl"):
                 stub = root / "bin" / name
@@ -1303,6 +1318,27 @@ class PostrmTextTest(TestCase):
         calls, settings, shared, said = self._purged(ours=False)
         expect("disable" in calls).to_equal(False)
         expect((settings, shared, said)).to_equal(("[homes]\n", None, ""))
+
+    def test_the_purge_removes_the_account_of_its_share_alone(self) -> None:
+        for shared_too, before, removed in (
+            (True, False, True),
+            # Undone, then an account made by hand; or one that was there.
+            (False, False, False),
+            (True, True, False),
+        ):
+            for ours in (True, False):
+                calls = self._purged(ours, shared_too=shared_too, before=before)[0]
+                expect("smbpasswd -x meepearl" in calls).to_equal(removed)
+
+    def test_the_purge_goes_on_and_keeps_the_file_that_is_still_named(self) -> None:
+        for ours, settings in (
+            (True, ""),
+            (False, ""),
+            (True, "[family]\n   path = /srv/family\n"),
+        ):
+            _, kept, shared, _ = self._purged(ours, settings, sed="exit 4")
+            expect(kept).to_equal(f"[homes]\n{settings}<line>")
+            expect(shared is None).to_equal(False)
 
     def test_the_purge_keeps_a_samba_with_another_use_closed(self) -> None:
         family = "[family]\n   path = /srv/family\n"
