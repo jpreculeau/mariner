@@ -50,22 +50,24 @@ already, and run the devices around it.
 
 ### What Meepearl adds
 
-- Each file is checked when it arrives, and anything that looks wrong is reported before you
-  print.
+- The contents of each file are checked when it arrives, and anything that looks wrong is
+  reported before you print.
 - Have a print finish at the time you choose, with an end time corrected by how long your past
   prints really took.
-- A history page, to print again from, kept with no slicer connected too.
+- A history page, kept even with no slicer connected, to print again from.
 - Watch the printer through a camera, and get a timelapse of each print.
 - Heating, ventilation, light and messages through Home Assistant. Follow the printer from
   Apple's Home, or from any program that speaks MQTT.
 - Reminders to change the film, the screen or the filter.
 - Drive a printer that is on the network already: SDCP v3, or Odyssey and the Prusa SL1 with
   their `.sl1` and `.sl1s` files.
+- Drop sliced files from a computer or a phone, into a shared folder of the local network
+  (optional, with a password of its own).
 - The page in French, a password to open it, and your settings saved to one file.
 
-Several of these were only tried with simulated devices. At its end, [How to
-print](https://jpreculeau.github.io/meepearl/how-to.html) gives the list: stay near the
-printer the first time you use them.
+Several of these were only tried with simulated devices: the end of [How to
+print](https://jpreculeau.github.io/meepearl/how-to.html) lists them. Stay near the printer
+the first time you use them.
 
 Never printed with resin? [How to print](https://jpreculeau.github.io/meepearl/how-to.html)
 takes you from the slicer to the plate, then goes through each task in a few steps. The
@@ -88,10 +90,9 @@ models.
 ## Help wanted: try it on your printer
 
 What Meepearl adds to Mariner is made by one person, who has one printer: an Elegoo Saturn S.
-The rest of it is written from published protocols and checked against simulated printers.
-**If you have one of the devices in this table, half an hour of your time will tell more than
-those simulations.**
-No programming is needed.
+The rest is written from published protocols and checked against simulated printers.
+**If you have one of the devices in this table, a trial on it will tell more than those
+simulations.** No programming is needed.
 
 | What you have | What is not known yet |
 | --- | --- |
@@ -141,8 +142,14 @@ Meepearl runs on a Raspberry Pi (or similar board) wired to the printer. The
 what to buy to the first print: the board and the cables, the wiring, the card,
 the package, the USB drive and the serial port, and the first visit.
 
-No version of Meepearl is published yet. Until the first one, take the `.deb` of a
-run, or make the Docker image from the sources: the page
+Difficulty: intermediate. You open the printer, plug three wires onto its controller
+board (sometimes after soldering pins onto the Raspberry Pi), write a microSD card, open
+an ssh session and run a script. The wiring is the delicate part. With a printer that
+Meepearl can drive over the network (not tried on a real one yet), there is nothing to
+open or wire.
+
+No version of Meepearl is published yet. Until the first one, take the `.deb` that a
+workflow run builds on GitHub, or make the Docker image from the sources: the page
 [Installing Meepearl](https://jpreculeau.github.io/meepearl/install.html) says how.
 
 Once there is one, download the package for your system from the
@@ -156,50 +163,40 @@ Take the `.deb` made for your Debian release (`bookworm` or `trixie`, see
 running 64-bit Raspberry Pi OS needs `arm64`; a 32-bit Raspberry Pi OS and the
 first models (Pi Zero W and Pi 1) need `armhf`: `dpkg --print-architecture`
 tells which. The release names the file
-`mariner3d_<version>-1+<codename>_<arch>.deb`. Install
+`meepearl_<version>-1+<codename>_<arch>.deb`. Install
 it from the folder it is in, here for a Raspberry Pi on trixie:
 
 ```shell
-sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
+sudo apt install ./meepearl_<version>-1+trixie_arm64.deb
 ```
 
-Had the original package, installed from its own repository? Install this one
-over it as above: your settings in `/etc/mariner` stay (if apt asks what to do
-with `config.toml`, press Enter to keep yours). Once this one is installed,
-remove that repository's keyring, so that a later `apt upgrade` does not bring
-the original package back:
-
-```shell
-sudo apt purge alejandro-md-keyring
-```
-
-apt shows what it is about to remove: the keyring only. If it also lists
-`mariner3d`, answer `n`: the installed `mariner3d` is still the original one, so
-install this package first.
+Have Mariner's package, `mariner3d`, installed? Install this one over it: it takes its place
+and takes over your settings. Do it when no print is under way: see
+[Coming from Mariner](https://jpreculeau.github.io/meepearl/upgrading-and-uninstalling.html).
 
 **Rocky Linux / RHEL / AlmaLinux 9**
 
 Take the `.rpm` for your architecture (`x86_64` or `aarch64`) and install it.
 
 ```shell
-sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm
+sudo dnf install ./meepearl-<version>-1.el9.<arch>.rpm
 ```
 
 **Docker**
 
 ```shell
 docker run -d \
-    --name mariner \
+    --name meepearl \
     --device /dev/ttyUSB0:/dev/serial0 \
     -v /mnt/usb_share:/mnt/usb_share \
-    -v mariner-state:/var/lib/mariner \
+    -v meepearl-state:/var/lib/meepearl \
     -p 0.0.0.0:5000:5000 \
     -p 0.0.0.0:5443:5443 \
     ghcr.io/jpreculeau/meepearl
 ```
 
 The image is published to GitHub Container Registry as
-`ghcr.io/jpreculeau/meepearl`. The `mariner-state` volume keeps Meepearl's
+`ghcr.io/jpreculeau/meepearl`. The `meepearl-state` volume keeps Meepearl's
 password and settings; change `/dev/ttyUSB0` to your serial port.
 
 Once the package is installed, the helper script configures the boot partition,
@@ -208,7 +205,7 @@ Meepearl's password (this needs a terminal; an ordinary SSH session will do),
 starts Meepearl and gives the address to open. Run it, then reboot the Raspberry Pi:
 
 ```shell
-sudo mariner3d-setup-pi
+sudo meepearl-setup-pi
 ```
 
 `--only usb` does the drive and the serial port alone, `--only password` the
@@ -229,7 +226,7 @@ to port 5050 and turn HTTPS off, as the contributing guide says:
 
 ```shell
 poetry install
-poetry run mariner
+poetry run meepearl
 ```
 
 Run the frontend on port 3000; it proxies `/api` to port 5050:
@@ -256,7 +253,8 @@ The documentation is published on [GitHub
 Pages](https://jpreculeau.github.io/meepearl/) and covers hardware setup,
 software installation, troubleshooting and contributing.
 
-[This blog post](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) by Luiz Ribeiro, who started Mariner, explains the setup end to end, with pictures of the
+[This blog post](https://l9o.dev/posts/controlling-an-elegoo-mars-pro-remotely/) by Luiz
+Ribeiro, who started Mariner, explains the setup end to end, with pictures of the
 modifications done to an Elegoo Mars Pro.
 
 ## Credits and license

@@ -3,9 +3,8 @@ Installer Meepearl
 
 À la fin de cette page, le paquet de Meepearl sera installé sur le Raspberry Pi.
 Meepearl ne tourne pas encore : la page suivante le met en place et le démarre.
-Toutes les commandes ci-dessous se tapent dans la session ``ssh`` que vous avez
-ouverte à la fin de la page précédente (:doc:`flash-the-card`), sauf celle qui
-copie un fichier, qui le précise.
+Les commandes se tapent dans la session ``ssh`` ouverte à la fin de
+:doc:`flash-the-card`, sauf ``scp``, qui se lance sur votre ordinateur.
 
 .. note::
    Ce logiciel est fourni « tel quel », sans garantie d'aucune sorte. Rien ne
@@ -15,18 +14,16 @@ copie un fichier, qui le précise.
 Quel fichier
 ------------
 
-Meepearl se présente sous la forme d'un fichier ``.deb``, le genre de paquet que
-Debian et Raspberry Pi OS installent. Un ``.deb`` est fait pour une version de
-Debian et une architecture, et le nom du fichier dit lesquelles :
+Meepearl est fourni en paquet ``.deb``, construit pour une version de Debian et
+une architecture. Le nom du fichier dit lesquelles :
 
 .. code-block:: text
 
-   mariner3d_<version>-1+<codename>_<arch>.deb
+   meepearl_<version>-1+<codename>_<arch>.deb
 
 Le cas que suit ce guide est un Raspberry Pi sous Raspberry Pi OS 64 bits, basé
-sur Debian 13 : son fichier est ``mariner3d_<version>-1+trixie_arm64.deb``. Pour
-savoir ce que fait tourner votre Raspberry Pi, tapez ces deux commandes dans la
-session ``ssh``. Elles affichent le nom de code de la version et l'architecture :
+sur Debian 13 : son fichier est ``meepearl_<version>-1+trixie_arm64.deb``. Pour
+savoir ce que fait tourner votre Raspberry Pi :
 
 .. code-block:: console
 
@@ -35,8 +32,8 @@ session ``ssh``. Elles affichent le nom de code de la version et l'architecture�
    $ dpkg --print-architecture
    arm64
 
-Si les vôtres affichent d'autres mots, prenez le fichier qui les a dans son nom.
-Les paquets sont faits pour :
+Prenez le fichier dont le nom contient ces deux mots. Les paquets sont construits
+pour :
 
 * la version : ``trixie`` (Debian 13) ou ``bookworm`` (Debian 12) ;
 * l'architecture : ``arm64`` (un Raspberry Pi sous Raspberry Pi OS 64 bits, et
@@ -68,7 +65,7 @@ Depuis la page des versions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 La `page des versions <https://github.com/jpreculeau/meepearl/releases>`_ (*releases*)
-de ce fork liste les fichiers de chaque version. Prenez celui de votre version et
+du projet liste les fichiers de chaque version. Prenez celui de votre version et
 de votre architecture.
 
 Une version pas encore publiée
@@ -76,24 +73,23 @@ Une version pas encore publiée
 
 Pour essayer une version qui n'est pas encore sortie, prenez son paquet dans
 une exécution (*run*) du workflow ``Build .deb on demand``, sur
-la page *Actions* du projet. Télécharger un artefact demande d'être connecté à
-un compte GitHub. Une exécution démarre quand une branche dont le nom commence
-par ``build-deb/`` est envoyée, ou à la main par le propriétaire du projet.
-Ouvrez l'exécution qu'on vous a dit d'essayer. Vers le bas de sa page, les
-fichiers qu'elle a faits sont listés sous *Artifacts* :
+la page *Actions* du projet. Il faut être connecté à un compte GitHub pour
+télécharger un artefact. Une exécution démarre quand une branche dont le nom
+commence par ``build-deb/`` est poussée, ou à la main par le propriétaire du
+projet. Ouvrez l'exécution qu'on vous a dit d'essayer. Ses fichiers sont listés
+sous *Artifacts*, vers le bas de sa page :
 
-* ``mariner3d-trixie-arm64`` est celui d'un Raspberry Pi sous Raspberry Pi OS
-  64 bits. Le nom est ``mariner3d-<codename>-<arch>`` : une exécution démarrée à
+* ``meepearl-trixie-arm64`` est celui d'un Raspberry Pi sous Raspberry Pi OS
+  64 bits. Le nom est ``meepearl-<codename>-<arch>`` : une exécution démarrée à
   la main peut demander ``bookworm`` ou ``amd64``, et le nom le dit alors ;
-* ``mariner3d-trixie-amd64-tried`` n'est pas celui du Raspberry Pi. C'est la
+* ``meepearl-trixie-amd64-tried`` n'est pas pour le Raspberry Pi : c'est la
   copie que l'exécution installe dans un conteneur propre pour vérifier que le
-  paquet s'installe : laissez-la.
+  paquet s'installe.
 
-Un artefact se télécharge sous la forme d'un fichier ``.zip``. Ouvrez le
-``.zip`` sur votre ordinateur : le ``.deb`` est dedans. L'exécution garde ses
-fichiers 7 jours. La version dans le nom d'un paquet de ce genre contient
-``~dev`` et un nombre, comme ``<version>~dev<number>`` ; elle est plus petite
-que celle de la version publiée qui suit.
+Un artefact se télécharge en ``.zip``, avec le ``.deb`` dedans. L'exécution
+garde ses fichiers 7 jours. La version d'un tel paquet contient ``~dev`` et un
+nombre, comme ``<version>~dev<number>`` : elle se classe avant la version
+publiée qui suit.
 
 Le copier sur le Raspberry Pi
 -----------------------------
@@ -101,84 +97,24 @@ Le copier sur le Raspberry Pi
 Dans les deux cas, le fichier se retrouve dans le dossier personnel de votre
 compte sur le Raspberry Pi.
 
-* **Depuis votre ordinateur**, avec ``scp``. Cette commande se tape dans un
-  terminal sur votre ordinateur, dans le dossier où se trouve le fichier, et
-  non dans la session ``ssh``. Les deux-points à la fin en font partie :
+* **Depuis votre ordinateur**, avec ``scp``, depuis le dossier où se trouve le
+  fichier. Les deux-points à la fin font partie de la commande :
 
   .. code-block:: console
 
-     $ scp mariner3d_<version>-1+trixie_arm64.deb <account>@<name>.local:
+     $ scp meepearl_<version>-1+trixie_arm64.deb <account>@<name>.local:
 
-  Remplacez ``<account>`` par le nom du compte et ``<name>`` par le nom d'hôte,
-  ceux que vous avez donnés en préparant la carte microSD ; mettez le nom complet de votre fichier à la place de celui
-  ci-dessus (tapez ses premières lettres puis appuyez sur la touche Tab). Si le
-  fichier est dans votre dossier *Downloads* (Téléchargements), tapez d'abord
-  ``cd Downloads``. La commande demande le mot de passe du compte.
-* **Depuis le Raspberry Pi**, avec ``wget``, dans la session ``ssh``. Copiez
-  l'adresse du fichier sur la page des versions (le lien de son nom), et tapez-la
-  après ``wget`` :
+  ``<account>`` est le nom du compte et ``<name>`` le nom d'hôte, ceux que vous
+  avez donnés en préparant la carte microSD.
+* **Depuis le Raspberry Pi**, avec ``wget`` et l'adresse du fichier sur la page
+  des versions :
 
   .. code-block:: console
 
      $ wget <address of the file>
 
-  Un fichier de la page d'une exécution se copie avec ``scp``, pas de cette
-  façon.
-
-Dans la session ``ssh``, vérifiez que le fichier est là :
-
-.. code-block:: console
-
-   $ ls *.deb
-
-La commande affiche le nom du fichier. Si elle n'affiche rien, la copie n'est
-pas arrivée dans ce dossier : recommencez.
-
-L'installer
------------
-
-Dans la session ``ssh``, donnez le nom du fichier après ``./``, ce qui dit à
-``apt`` que c'est un fichier de ce dossier :
-
-.. code-block:: console
-
-   $ sudo apt install ./mariner3d_<version>-1+trixie_arm64.deb
-
-Tapez ``./mariner3d_`` puis appuyez sur la touche Tab, et le shell complète le
-reste du nom. ``sudo`` demande le mot de passe de votre compte. ``apt`` liste ce
-qu'il va installer, et vous demande de confirmer.
-
-Vers la fin de ce qu'il affiche, une ligne de Meepearl rappelle l'étape
-suivante :
-
-.. code-block:: console
-
-   mariner3d: to choose Meepearl's password and start it: sudo mariner3d-setup-pi
-
-Cette ligne dit, en anglais : « pour choisir le mot de passe de Meepearl et le
-démarrer : sudo mariner3d-setup-pi ». C'est la commande de la page suivante.
-
-L'installation a créé un compte sous lequel Meepearl tourne. Elle n'a pas démarré
-Meepearl, et ne l'a pas activé au démarrage du Raspberry Pi : Meepearl ne tourne
-pas tant que son mot de passe n'est pas choisi. Pour le voir, tapez :
-
-.. code-block:: console
-
-   $ systemctl status mariner3d
-
-Sur la ligne ``Loaded:``, le texte dit ``disabled`` (désactivé ; le ``enabled``
-qui vient après ``preset:`` ne compte pas), et sur la ligne ``Active:``,
-``inactive (dead)`` (arrêté). C'est normal pour le moment.
-
-Si l'installation affiche aussi, avant cette ligne,
-« mariner3d: the account "mariner" (uid <n>) is not the system account this
-package makes. » (le compte « mariner » n'est pas le compte système
-que crée ce paquet ; <n> est un numéro),
-c'est qu'un compte de ce nom existait déjà : c'est celui que vous avez créé dans
-Raspberry Pi Imager. Le script ne mettra pas Meepearl en place sous ce compte, et
-ce compte ne peut pas être renommé depuis sa propre session, qui est celle où
-vous êtes. Préparez de nouveau la carte microSD avec un autre nom de compte
-(voir :doc:`flash-the-card`), puis refaites cette page depuis le début.
+  Cela ne marche pas pour le fichier d'une exécution, qui demande un navigateur
+  connecté à GitHub : passez par ``scp``.
 
 Vérifier d'abord le fichier
 ---------------------------
@@ -186,60 +122,83 @@ Vérifier d'abord le fichier
 Ceci vaut pour les fichiers d'une version publiée. Un paquet pris dans une exécution
 de ``Build .deb on demand`` n'a ni liste ni attestation.
 
-Ce n'est pas obligatoire, mais vous pouvez vous assurer qu'un fichier est bien celui
-que ce projet a fabriqué. La page des versions propose aussi
-``mariner3d-update.txt``, la liste des fichiers ``.deb`` avec leurs empreintes, et sa
-signature, ``mariner3d-update.txt.sig``. Téléchargez les deux à côté du paquet, avec
+Cette étape est facultative : elle assure qu'un fichier est bien celui que ce
+projet a construit. La page des versions propose aussi
+``meepearl-update.txt``, la liste des fichiers ``.deb`` avec leurs empreintes, et sa
+signature, ``meepearl-update.txt.sig``. Téléchargez les deux à côté du paquet, avec
 une clé du projet (un fichier ``.pem`` de `dist/update-keys
 <https://github.com/jpreculeau/meepearl/tree/master/dist/update-keys>`_), puis :
 
 .. code-block:: console
 
-   $ openssl pkeyutl -verify -rawin -pubin -inkey <key>.pem -in mariner3d-update.txt -sigfile mariner3d-update.txt.sig
-   $ sha256sum mariner3d_<version>-1+trixie_arm64.deb
-   $ cat mariner3d-update.txt
+   $ openssl pkeyutl -verify -rawin -pubin -inkey <key>.pem -in meepearl-update.txt -sigfile meepearl-update.txt.sig
+   $ sha256sum meepearl_<version>-1+trixie_arm64.deb
+   $ cat meepearl-update.txt
 
 La première commande dit ``Signature Verified Successfully`` (signature vérifiée) avec
 l'une des clés du projet : une version n'est signée qu'avec une seule d'entre elles. Si
 elle dit ``Signature Verification Failure``, essayez l'autre fichier ``.pem`` ; si aucun
-ne convient, n'installez pas le fichier. L'empreinte que donne la deuxième commande est
-dans la liste, sur la ligne de votre version de
-Debian et de votre architecture. Pour n'importe quel fichier d'une version publiée, le
-``.rpm`` compris, la
-commande de GitHub dit s'il a été fabriqué par le workflow de ce projet : ``gh
-attestation verify <file> --repo jpreculeau/meepearl``.
+ne convient, n'installez pas le fichier. L'empreinte que donne la deuxième commande
+doit figurer dans la liste, sur la ligne de votre version de Debian et de votre
+architecture. Pour n'importe quel fichier d'une version publiée, le ``.rpm``
+compris, la commande de GitHub dit si le workflow de ce projet l'a construit :
+``gh attestation verify <file> --repo jpreculeau/meepearl``.
+
+L'installer
+-----------
+
+Gardez le ``./`` devant le nom : sans lui, ``apt`` cherche un paquet de ce nom
+dans ses dépôts au lieu du fichier.
+
+.. code-block:: console
+
+   $ sudo apt install ./meepearl_<version>-1+trixie_arm64.deb
+
+Vers la fin de ce qu'il affiche, une ligne de Meepearl donne l'étape suivante,
+le choix du mot de passe et le démarrage :
+
+.. code-block:: console
+
+   meepearl: to choose Meepearl's password and start it: sudo meepearl-setup-pi
+
+L'installation a créé le compte sous lequel Meepearl tourne. Elle n'a pas démarré
+Meepearl, et ne l'a pas activé au démarrage du Raspberry Pi : Meepearl ne tourne
+pas tant que son mot de passe n'est pas choisi. Pour le vérifier :
+
+.. code-block:: console
+
+   $ systemctl status meepearl
+
+Sur la ligne ``Loaded:``, le texte dit ``disabled`` (le ``enabled`` qui vient
+après ``preset:`` ne compte pas), et sur la ligne ``Active:``, ``inactive
+(dead)``.
+
+Si l'installation affiche aussi, avant cette ligne,
+« meepearl: the account "meepearl" (uid <n>) is not the system account this
+package makes. » (le compte « meepearl » n'est pas le compte système que crée ce
+paquet), c'est qu'un compte de ce nom existait déjà : celui que vous avez créé
+dans Raspberry Pi Imager. Le script ne mettra pas Meepearl en place sous ce
+compte, et ce compte ne peut pas être renommé depuis sa propre session, qui est
+celle où vous êtes. Préparez de nouveau la carte microSD avec un autre nom de
+compte (voir :doc:`flash-the-card`), puis reprenez cette page au début.
 
 Installer un fichier plus récent
 --------------------------------
 
 Un fichier plus récent s'installe avec la même commande. Vos réglages dans
-``/etc/mariner`` restent. Si vous avez modifié ``/etc/mariner/config.toml`` et
+``/etc/meepearl`` restent. Si vous avez modifié ``/etc/meepearl/config.toml`` et
 que le nouveau paquet en apporte un autre, ``dpkg`` demande quoi en faire :
 appuyez sur Entrée pour garder le vôtre. Un Meepearl qui tournait est redémarré
 sur la nouvelle version ; un Meepearl que vous aviez arrêté reste arrêté.
-Pour savoir ce qu'il faut sauvegarder d'abord, comment revenir en arrière et
-comment désinstaller Meepearl, voir :doc:`upgrading-and-uninstalling`.
+:doc:`upgrading-and-uninstalling` dit quoi sauvegarder d'abord, comment revenir
+en arrière et comment désinstaller Meepearl.
 
-Si vous aviez le paquet d'origine
----------------------------------
+Si le paquet de Mariner est installé
+------------------------------------
 
-Si vous aviez le paquet d'origine, installé depuis son propre dépôt, installez
-celui-ci par-dessus comme ci-dessus : vos réglages dans ``/etc/mariner``
-restent (si apt demande quoi faire de ``config.toml``, appuyez sur Entrée pour
-garder le vôtre). Une fois ce paquet-ci installé par-dessus, Meepearl continue de
-tourner. Le paquet d'origine n'avait pas de mot de passe : choisissez-en un
-aussitôt, avec ``sudo mariner set-password``. D'ici là, la première personne qui
-ouvre la page depuis votre réseau le choisit. Supprimez ensuite le trousseau de clés de
-l'ancien dépôt, pour qu'un ``apt upgrade`` ultérieur ne ramène pas le paquet
-d'origine :
-
-.. code-block:: console
-
-   $ sudo apt purge alejandro-md-keyring
-
-apt montre ce qu'il va supprimer : le trousseau de clés seulement. S'il liste
-aussi ``mariner3d``, répondez ``n`` : le ``mariner3d`` installé est encore celui
-d'origine, installez donc d'abord ce paquet-ci.
+Installez celui-ci par-dessus, comme ci-dessus : il prend la place de
+``mariner3d`` et reprend vos réglages. :ref:`Venir de Mariner` dit quand le
+faire, quoi sauvegarder d'abord et quoi supprimer ensuite.
 
 Les autres systèmes
 -------------------
@@ -257,21 +216,21 @@ installez-le :
 
 .. code-block:: console
 
-   $ sudo dnf install ./mariner3d-<version>-1.el9.<arch>.rpm
+   $ sudo dnf install ./meepearl-<version>-1.el9.<arch>.rpm
 
 Docker
 ~~~~~~
 
-Meepearl est disponible sous la forme d'une image Docker multi-architecture,
-publiée sur le GitHub Container Registry :
+Meepearl est publié en image Docker multi-architecture sur le GitHub Container
+Registry :
 
 .. code-block:: console
 
    $ docker run -d \
-       --name mariner \
+       --name meepearl \
        --device /dev/ttyUSB0:/dev/serial0 \
        -v /mnt/usb_share:/mnt/usb_share \
-       -v mariner-state:/var/lib/mariner \
+       -v meepearl-state:/var/lib/meepearl \
        -p 0.0.0.0:5000:5000 \
        -p 0.0.0.0:5443:5443 \
        ghcr.io/jpreculeau/meepearl
@@ -285,9 +244,9 @@ Gardez le ``0.0.0.0:`` devant les ports : sans lui, un visiteur venu en IPv6 pe
 passer pour un ordinateur de la maison (voir
 :ref:`Quand Internet passe pour le réseau local`).
 
-Le volume ``mariner-state`` garde le mot de passe de Meepearl, la clé de ses
+Le volume ``meepearl-state`` garde le mot de passe de Meepearl, la clé de ses
 sessions et les réglages changés depuis sa page : sans lui, ils sont perdus à
-chaque fois que le conteneur est refait, et la première personne qui ouvre la
+chaque fois que le conteneur est recréé, et la première personne qui ouvre la
 page choisit un nouveau mot de passe. Voir :doc:`password-and-settings`.
 
 Pour montrer l'imprimante dans Maison d'Apple, le conteneur doit être sur le réseau
@@ -301,14 +260,14 @@ Pour récupérer l'image avant de la lancer :
 
 .. note::
    Sur un Raspberry Pi relié à l'imprimante, prenez le paquet : il met aussi en
-   place le disque que voit l'imprimante. L'image ne contient que Meepearl : avec
+   place le disque que voit l'imprimante. L'image ne contient que Meepearl. Avec
    Docker, vous préparez vous-même la machine hôte : la fonction gadget USB et
    le port série, comme le dit la section :ref:`Faire la même chose à la main`, et le
    disque, monté sur ``/mnt/usb_share`` pour que le compte du conteneur puisse y
    écrire. Les commandes que le paquet utilise pour le disque sont dans
    ``dist/scripts/gadget-start``, dans les sources : mettez les nombres
    qu'affiche ``docker run --rm --entrypoint id ghcr.io/jpreculeau/meepearl`` à
-   la place de ``$(id -u mariner)`` et de ``$(id -g mariner)``.
+   la place de ``$(id -u meepearl)`` et de ``$(id -g meepearl)``.
 
    La page demande à la première personne qui l'ouvre de choisir le mot de
    passe : ouvrez-la dès que le conteneur tourne. Voir :doc:`password-and-settings`.

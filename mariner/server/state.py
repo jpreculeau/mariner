@@ -40,8 +40,8 @@ _unkept_for_a_read = False
 NOT_WRITTEN = {
     "code": "state_not_written",
     "title": "Not Kept",
-    "description": "Meepearl could not keep this: the folder it keeps its "
-    "password and settings in cannot be written. The drive may be full or "
+    "description": "Meepearl could not save this: the folder where it keeps its "
+    "password and settings cannot be written to. The drive may be full or "
     "read-only. Nothing was changed.",
 }
 
@@ -160,7 +160,7 @@ def directory() -> Path:
             ),
         )
         return made
-    made = Path(tempfile.mkdtemp(prefix="mariner-state-"))
+    made = Path(tempfile.mkdtemp(prefix="meepearl-state-"))
     _directory = made
     _makeshift = True
     logger.warning(

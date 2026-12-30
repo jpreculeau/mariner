@@ -153,7 +153,7 @@ describe("Equipment", () => {
       .mockResolvedValue(done(now([heater(), fan()])));
     fireEvent.click(await theSwitch("Heater"));
     expect(
-      await screen.findByText("Asked. Waiting for the plug to say so."),
+      await screen.findByText("Asked. Waiting for the plug to confirm."),
     ).toBeInTheDocument();
     expect(send).toHaveBeenCalledWith("heater", true, false);
     expect(await theSwitch("Heater")).not.toBeChecked();
@@ -178,7 +178,7 @@ describe("Equipment", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(21_000);
     });
-    expect(screen.getByRole("alert")).toHaveTextContent("Go and see it.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Go and check.");
     // Asked more often meanwhile.
     expect(vi.mocked(api.equipment).mock.calls.length - asked).toBeGreaterThan(
       5,

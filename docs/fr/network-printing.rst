@@ -2,17 +2,15 @@ Impression en réseau
 ====================
 
 Meepearl peut recevoir des fichiers et des commandes d'un trancheur, par le
-réseau. Vous envoyez ainsi un modèle tranché, depuis votre ordinateur,
-directement à l'imprimante, sans ouvrir l'interface web de Meepearl.
+réseau : vous envoyez un modèle tranché de votre ordinateur à l'imprimante, sans
+ouvrir l'interface web de Meepearl. Les deux moyens de le faire, UVtools et
+SDCP, viennent de Mariner 2.
 
-Cette fonction repose sur des **fournisseurs** : chaque outil pris en charge a
-ses propres adresses, qui parlent le protocole que cet outil attend. Un
-fournisseur ajoute soit des adresses au port web de Meepearl lui-même, soit ses
-propres points d'écoute quand le protocole impose ses ports. Les deux
-fournisseurs sont activés par défaut. Vous pouvez désactiver l'un ou l'autre dans la
-page, sous **Réglages**, **Fichiers**, **Trancheurs**, ou dans
-``/etc/mariner/config.toml`` ; Meepearl doit ensuite être redémarré. Ce qui a été choisi
-dans la page passe avant le fichier :
+Chacun est un **fournisseur** : un ensemble d'adresses qui parlent le protocole
+qu'un outil attend. Les deux fournisseurs sont activés par défaut. Vous pouvez
+désactiver l'un ou l'autre dans la page, sous **Réglages**, **Fichiers**,
+**Trancheurs**, ou dans ``/etc/meepearl/config.toml`` ; Meepearl doit ensuite être
+redémarré. Ce qui a été choisi dans la page passe avant le fichier :
 
 .. code-block:: toml
 
@@ -22,10 +20,13 @@ dans la page passe avant le fichier :
    [sdcp]
    enabled = false
 
-Contrairement à l'interface web, les deux agissent sans le mot de passe de Meepearl,
-que les trancheurs ne savent pas donner, pour quiconque les atteint sur le réseau
-local : désactivez celui que vous n'utilisez pas. Depuis Internet, les deux
-refusent.
+Les trancheurs ne savent pas donner le mot de passe de Meepearl : les deux
+fournisseurs répondent donc sans lui à quiconque les atteint sur le réseau
+local. Désactivez celui que vous n'utilisez pas. Tous deux refusent les
+demandes venues d'Internet.
+
+Pour copier plutôt vos fichiers dans un dossier partagé, depuis un ordinateur ou
+un téléphone, voir :doc:`network-folder`.
 
 .. contents:: Sur cette page
    :local:
@@ -38,10 +39,9 @@ Les fournisseurs pris en charge
 UVtools
 ~~~~~~~
 
-`UVtools <https://github.com/sn4k3/UVtools>`_ est un utilitaire populaire pour
-les imprimantes MSLA/DLP, qui sait envoyer des fichiers à des imprimantes
-distantes. Meepearl expose un ensemble d'adresses auxquelles UVtools parle
-directement.
+`UVtools <https://github.com/sn4k3/UVtools>`_ est un utilitaire pour
+les fichiers d'impression MSLA/DLP, qui sait les envoyer à des imprimantes
+distantes. Meepearl offre les adresses qu'il attend.
 
 Configurer UVtools
 ^^^^^^^^^^^^^^^^^^
@@ -53,7 +53,7 @@ Configurer UVtools
    :Name: Le nom de votre choix (par exemple ``Meepearl``).
    :Host: L'adresse IP ou le nom du Raspberry Pi qui fait tourner Meepearl.
    :Port: Le port sur lequel Meepearl écoute : ``5000`` avec une installation
-      par le paquet, comme le règle ``/etc/mariner/config.toml``, et ``5050``
+      par le paquet, comme le règle ``/etc/meepearl/config.toml``, et ``5050``
       quand aucun fichier de configuration n'en fixe un.
    :Extensions: ``ctb;cbddlp;fdg;photon``
 
@@ -107,21 +107,20 @@ moment de la requête.
 L'utiliser
 ^^^^^^^^^^
 
-Une fois UVtools configuré, ouvrez un fichier tranché et choisissez **File >
-Send To > <nom de votre imprimante>**. UVtools envoie le fichier directement
-dans le dossier des fichiers de Meepearl. Maintenez la touche **Shift** (Maj)
-enfoncée en cliquant sur l'élément de menu pour envoyer le fichier *et* lancer
-aussitôt l'impression.
+Ouvrez un fichier tranché dans UVtools et choisissez **File > Send To > <nom de
+votre imprimante>** : UVtools envoie le fichier à Meepearl. Maintenez la touche
+**Shift** (Maj) enfoncée en cliquant sur l'élément de menu pour envoyer le
+fichier *et* lancer aussitôt l'impression.
 
-Vous pouvez aussi utiliser les autres opérations (pause, reprise, arrêt) depuis
-le même menu pendant une impression.
+Le même menu contient les autres opérations (pause, reprise, arrêt) pendant une
+impression.
 
 
 SDCP (Lychee, ChiTuBox)
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 SDCP (Smart Device Control Protocol) est le protocole que parlent nativement
-les cartes contrôleurs ChiTu capables de réseau. Meepearl met en œuvre le côté
+les cartes contrôleurs ChiTu dotées du réseau. Meepearl met en œuvre le côté
 appareil de **SDCP v3.0.0** : les clients qui le prennent en charge (Lychee
 Slicer et ChiTuBox entre autres) découvrent et pilotent Meepearl comme si l'imprimante avait le
 réseau intégré.
@@ -176,18 +175,16 @@ acceptées, pour que les clients n'y voient pas un échec, mais ne font rien.
 Historique des impressions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Meepearl ne garde, de lui-même, aucune trace des impressions passées ; le fournisseur en
-construit donc une en surveillant l'imprimante. Une tâche s'ouvre quand une
-impression est vue pour la première fois en cours, et se ferme quand
-l'imprimante redevient inactive. Chaque tâche porte l'aperçu du modèle que
-Meepearl calcule déjà pour l'interface web, servi par le même port que le reste
-du service : les clients qui montrent un historique des travaux affichent ainsi
-l'image du modèle à côté.
+Meepearl construit son historique des impressions en surveillant l'imprimante,
+et c'est le même que celui que montre la page. Une tâche s'ouvre quand une impression
+est vue pour la première fois en cours, et se ferme quand l'imprimante redevient
+inactive. Chaque tâche porte l'aperçu du modèle que Meepearl calcule déjà pour
+l'interface web : les clients qui montrent un historique des travaux affichent
+ainsi l'image du modèle à côté.
 
-L'historique est écrit sur le disque en JSON et limité aux entrées les plus
-récentes : il survit donc à un redémarrage sans grossir sans limite.
+Seules les tâches les plus récentes sont gardées (``history_limit``).
 
-Deux choses découlent d'un historique fondé sur l'observation :
+Comme l'historique vient de l'observation de l'imprimante :
 
 * Meepearl regarde l'imprimante toutes les quelques secondes, qu'un client soit
   connecté ou non, que la page soit ouverte ou non (voir ``[follow]`` dans
@@ -251,7 +248,7 @@ gardées ; le chemin de l'historique est par défaut dans le dossier d'état.
 
 .. note::
    L'historique est gardé avec ce que Meepearl garde d'un démarrage au suivant
-   (``directory`` sous ``[state]``, ``/var/lib/mariner`` par défaut) : il
+   (``directory`` sous ``[state]``, ``/var/lib/meepearl`` par défaut) : il
    survit donc à un redémarrage. Réglez ``history_path`` pour le garder
    ailleurs.
 
@@ -262,9 +259,8 @@ si vous avez besoin d'une valeur précise.
 
 .. note::
    Les ports 3000 et 3030 sont fixés par le protocole : les clients les
-   supposent, et la réponse de découverte ne porte aucun numéro de port. Si
-   l'un des deux est déjà utilisé, Meepearl écrit une erreur dans son journal et
-   continue de servir normalement l'interface web.
+   supposent, et la réponse de découverte ne porte aucun numéro de port. Ce
+   qui se passe quand l'un des deux est pris est dans :ref:`Impression par SDCP`.
 
 .. note::
    L'interrogation de l'état propre à SDCP ne tourne que pendant qu'un client est
@@ -277,7 +273,7 @@ Comment cela fonctionne
 
 Un fournisseur fait l'une de deux choses, selon ce que son protocole exige.
 
-Les fournisseurs qui peuvent vivre sur le port web de Meepearl enregistrent un
+Les fournisseurs qui peuvent passer par le port web de Meepearl enregistrent un
 *blueprint* Flask sous leur préfixe d'adresse (``/uvtools/``). Ceux dont le
 protocole impose ses propres ports et ses propres transports, comme SDCP avec sa
 découverte UDP et son WebSocket, lancent plutôt leurs propres points d'écoute

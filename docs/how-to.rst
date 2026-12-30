@@ -1,11 +1,11 @@
 How to print, and how to do the rest
 ====================================
 
-This page is for whoever has never printed with resin, and for whoever wants to do one
-thing and go. The first part takes a model from the computer to the plate, one step after
-the other. Each part after it is one task, in a few steps. It takes for granted that
-Meepearl is installed and that you can sign in: if not, start with :doc:`requirements`,
-then :doc:`first-visit-and-first-print`. Every button is told in :doc:`screens`.
+This page is for anyone who has never printed with resin, and for anyone who wants to do
+one thing and move on. The first part takes a model from the computer to the plate, step by
+step. Each part after it is one task, in a few steps. Meepearl must be installed and you
+must be able to sign in: if not, start with :doc:`requirements`, then
+:doc:`first-visit-and-first-print`. :doc:`screens` describes every button.
 
 .. contents:: On this page
    :local:
@@ -24,8 +24,8 @@ program that cuts your model into these layers: Lychee Slicer, ChiTuBox and othe
    and safety glasses, and air the room. The alcohol used to wash a model burns easily: keep
    it away from flames, sparks and heaters. Pour neither resin nor washing liquid down the
    sink: harden what is left in the sun, outdoors, in an open container away from any flame,
-   then throw it away by the rules of where you live.
-   What the maker of the resin says comes first.
+   then dispose of it according to your local rules.
+   The resin maker's instructions come first.
 
 1. Slice the model
 ~~~~~~~~~~~~~~~~~~
@@ -38,33 +38,33 @@ plate, then slice.
 2. Send the file
 ~~~~~~~~~~~~~~~~
 
-In Lychee Slicer, open the settings of the printer, press *Discover*
-next to *Ethernet/Wifi*, and Meepearl is found; that is done once. Then *Send wirelessly
-to* sends the file. :doc:`sdcp-clients` shows it picture by picture, for ChiTuBox as well. From any other
+In Lychee Slicer, open the printer settings and press *Discover* next to *Ethernet/Wifi*:
+Lychee finds Meepearl. You do this once. After that, *Send wirelessly to* sends the file.
+:doc:`sdcp-clients` shows each step in pictures, for ChiTuBox too. From any other
 slicer, save the file and send it from the page of Meepearl: **Files**, **Upload a file**.
 
 3. Get the printer ready
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-The plate is clean, empty and screwed tight. The vat has no
-hardened piece in it, and is filled with resin that was shaken, below its mark. The lid is
-closed. The first time, level the plate as the manual of the printer says.
+Check that the plate is clean, empty and screwed tight, and that the vat holds no hardened
+piece and is filled, below its mark, with well-shaken resin. Close the lid. The first time,
+level the plate as the printer's manual says.
 
 4. Open Meepearl
 ~~~~~~~~~~~~~~~~
 
-The file that has just come is on the home page, with when it would
-end and the resin it needs.
+The file that has just arrived is on the home page, with the time its print would end and
+the resin it needs.
 
 .. figure:: /_static/screens/home-received.en.webp
-   :alt: The home page with a file that was just received: a lighthouse, when it would end, the resin needed, and the button Print
+   :alt: The home page with a file that was just received: the Meepearl rook, when it would end, the resin needed, and the button Print
    :width: 300px
 
 5. Start the print
 ~~~~~~~~~~~~~~~~~~
 
-Press **Print**. The page shows what it knows, and asks about what it cannot see: the
-last print taken off, the vat filled, the lid closed. Go and look, then press
+Press **Print**. The page shows what it knows, and asks about what it cannot see: that the
+last print was taken off, the vat is filled and the lid is closed. Go and look, then press
 **Yes, print**.
 
 .. figure:: /_static/screens/print-question.en.webp
@@ -74,8 +74,8 @@ last print taken off, the vat filled, the lid closed. Go and look, then press
 6. Follow it from where you are
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The home page says how far it is and when it ends. You
-can close it: the print goes on without it.
+The home page shows how far the print is and when it ends. You can close the page: the
+print carries on without it.
 
 .. figure:: /_static/screens/home-printing.en.webp
    :alt: The home page during a print: 41 %, when it ends, how long is left, and the buttons Pause and Stop
@@ -94,7 +94,7 @@ When the print is over, the home page says **Print completed**.
 ~~~~~~~~~~~~~~~~~~~~~
 
 Keep your gloves on. Let the model drip, unscrew the plate and lift the model
-off with a scraper. Wash it as the maker of the resin says, let it dry, take the supports
+off with a scraper. Wash it as the resin maker says, let it dry, take the supports
 off, then harden it under ultraviolet light. Close the lid: daylight hardens the resin left in
 the vat.
 
@@ -134,8 +134,8 @@ in the supports, for you to go and look.
    :alt: The page asks whether the print holds on the plate, with the buttons Resume and Stop
    :width: 300px
 
-It is for ``.ctb`` files, and there is no pause where Meepearl is not sure to be in the
-supports.
+This is for ``.ctb`` files, and Meepearl does not pause where it cannot be sure that it is
+in the supports.
 
 Have a print over when you want it
 ----------------------------------
@@ -146,13 +146,13 @@ come home.
 1. Get the printer ready as for any print, at the last moment you can: resin that stands for
    hours settles.
 2. In the question before the print, tick **Finish at a time I choose**, and give the time
-   under **Over around**. The page says when it would start.
+   under **Finished around**. The page says when it would start.
 3. Press **Set for later**, and leave the printer on.
 4. Until it starts, the home page shows **Print set for later**. **Print now** starts it at
-   once, **Give up** forgets it.
+   once, **Give up** cancels it.
 
-If anything changed meanwhile, a printer switched off or a file replaced, the print is not
-started and the home page says why. More in :ref:`help-finish-at`.
+If something has changed in the meantime, such as a printer switched off or a file
+replaced, the print does not start and the home page says why. See :ref:`help-finish-at`.
 
 .. figure:: /_static/screens/print-finish-at.en.webp
    :alt: The question before a print, with Finish at a time I choose ticked, the time, and the button Set for later
@@ -161,10 +161,10 @@ started and the home page says why. More in :ref:`help-finish-at`.
 Pause or stop a print
 ---------------------
 
-* **Pause** acts at once, and **Resume** goes on. A pause can leave a line on the model: pause
-  in the supports rather than in the model.
-* **Stop** asks first. A print that was stopped cannot be resumed: it is started again from
-  the first layer.
+* **Pause** acts at once, and **Resume** carries on. A pause can leave a line on the model:
+  pause in the supports rather than in the model.
+* **Stop** asks you to confirm. A stopped print cannot be resumed: it has to start again
+  from the first layer.
 
 .. figure:: /_static/screens/stop-question.en.webp
    :alt: The question before a print is stopped, with the buttons Stop the print and Keep printing
@@ -188,7 +188,7 @@ Meepearl can heat first and print once it is warm.
    :doc:`home-assistant` shows how to make the timer.
 2. Then, when it is too cold, the question before a print has **Heat, then print**.
 3. The home page shows the temperature while the print waits. If it is not warm enough in
-   time, an hour at most, the print is not started and the page says why. **Give up** ends
+   time, an hour at most, the print does not start and the page says why. **Give up** ends
    the wait.
 
 .. figure:: /_static/screens/print-cold.en.webp
@@ -218,13 +218,13 @@ Each print then keeps the name of its resin in the history.
 Stir the resin
 --------------
 
-Resin that stands for hours settles: its colour goes to the bottom, and prints come out
+Resin that stands for hours settles: its pigment sinks to the bottom, and prints come out
 uneven. The plate can stir it for you, going up and down in the vat. This is for a printer
 reached by its cable. It has not been tried on a real printer yet: stay beside it, with
 its switch within reach.
 
-1. Look at the plate and at the vat: nothing on the first, nothing hard in the second.
-   Whatever is there would be pressed through the film.
+1. Check that there is nothing on the plate and nothing hard in the vat: it would be
+   pressed through the film.
 2. On the home page, press **Stir the resin**, and choose for how many minutes: 5 will
    usually do for a resin that stood for a night.
 3. Answer the question with **Yes, stir**. The plate finds the bottom first, then goes up and
@@ -233,7 +233,7 @@ its switch within reach.
 
 What has settled in the corners is not reached: stir that by hand, with a plastic scraper.
 
-To have it done before each print, tick **Stir the resin first** in the question that comes
+To have it done before each print, tick **Stir the resin first** in the question
 before a print, or **Stir the resin before each print** in the settings, tab **Printer**. See
 :ref:`help-stir-first`.
 
@@ -244,11 +244,11 @@ If the resin stood in the vat for weeks or months:
 2. Pour the resin through a filter, and look at the film: a hard piece would be crushed
    against the screen. Pour it back into the vat.
 3. Stir it for 10 minutes, look, and do it again as often as it takes, until the colour is
-   the same everywhere. You can choose **Down to the film, at your own risk** then, once you
-   have made sure that nothing hard is left.
+   the same everywhere. Once you are sure that nothing hard is left, you can choose
+   **Down to the film, at your own risk**.
 
-It is better not to leave it there: put it back in a bottle that lets no light in when nothing
-is to be printed for some days.
+Better not to leave resin in the vat: pour it back into an opaque bottle when you will not
+print for a few days.
 
 .. figure:: /_static/screens/plate-stir.en.webp
    :alt: The question before the resin is stirred: for how many minutes, what to beware of, and the buttons Yes, stir and Not yet
@@ -260,16 +260,16 @@ Have a print drip sooner
 1. When a print is over, leave it on the plate, above the vat.
 2. On the home page, press **Have it drip**, choose for how many minutes, then press
    **Yes, vibrate**. The plate vibrates where it is, for some seconds at a time, and the page
-   says about how many times a second. They may be fewer, if the printer goes slower than it
-   is asked. If a heater is set up, it can be on meanwhile: leave the box ticked.
+   says about how many times a second. The real number may be lower, if the printer moves
+   more slowly than asked. If a heater is set up, it can be on meanwhile: leave the box ticked.
 3. Let it drip a while longer, then take it off as usual.
 
 This too is for a printer reached by its cable and has not been tried on a real printer
 yet. A model that holds badly may fall into the vat, and vibrations may in time loosen the
 screws of the plate: look at them now and then.
 
-By calculation the vibrations gain little, as plates are slow, and they do not throw resin
-about. What does most is the wait: about ten minutes, and after that little more comes. Warmth
+By calculation, the vibrations gain little, because a plate moves slowly, and they do not
+throw resin about. Waiting does the most: after about ten minutes, little more comes off. Warmth
 does the same sooner: at 30 °C a film of resin takes about a quarter less time to thin out
 than at 25 °C. What stays between supports, in small details and in hollows does not come down
 by itself: tilt the plate by hand over the vat, or wash it off.
@@ -278,10 +278,10 @@ Put the files in order
 ----------------------
 
 1. Open **Files**. **Recent** and **Frequent** show what was printed; the field
-   **Find a name** looks for a name.
-2. Press a file to see its picture and its figures.
-3. The menu ``⋯`` of its window has **Rename or move** and **Delete**. A file that is deleted
-   cannot be brought back.
+   **Find a name** finds a file by its name.
+2. Press a file to see its picture and its details.
+3. The menu ``⋯`` of its window has **Rename or move** and **Delete**. A deleted file
+   cannot be recovered.
 4. The menu ``⋯`` of the page has **New folder**.
 
 .. figure:: /_static/screens/files.en.webp
@@ -295,19 +295,20 @@ Put the files in order
 Know that a file is whole
 -------------------------
 
-A transfer that stops part way, or a card that fails, can leave a file that
-prints badly. Meepearl looks a file over when it arrives.
+A transfer that stops part way, or a failing card, can leave a file that prints badly.
+Meepearl checks each file when it arrives.
 
 1. Send the file, from the slicer or from the page.
-2. Open **Files** and press the file. Its window says what was found: it is
-   **Not printable** (it cannot be read), it is for another printer, it is too tall, it takes more resin than
-   the vat holds, part of it is damaged, or a layer has nothing on it.
-3. If something is damaged, send the file again. For a layer with nothing on it,
-   slice the model again and look at its supports.
+2. Open **Files** and press the file. Its window says what was found: the file is
+   **Not printable** (it cannot be read), is for another printer, is too tall, takes more
+   resin than the vat holds, is partly damaged, or has an empty layer.
 
-Not all damage is found: a file of which nothing is said may still be bad.
-Nothing is refused, and you decide. To be told on your phone, see `Be told on
-your phone`_. More in :ref:`help-file`.
+3. If something is damaged, send the file again. For an empty layer, slice the model again
+   and look at its supports.
+
+Not all damage is found: a file with no remark may still be bad. Meepearl refuses
+nothing: you decide. To be told on your phone, see `Be told on your phone`_. More in
+:ref:`help-file`.
 
 Look after the printer
 ----------------------
@@ -316,7 +317,7 @@ Meepearl counts what wears: the film of the vat, the screen and, where a fan is
 set up, its filter.
 
 1. In **Settings**, **Upkeep**, press **Set a reminder** under a part, type after how much
-   you want to be told, then press **Save**.
+   use you want to be told, then press **Save**.
 2. When the reminder comes, go and look. Press **Still good** to be told again later, or
    **I changed it** once you changed the part.
 
@@ -333,8 +334,8 @@ See the printer from another room
 2. In **Settings**, **Equipment**, under **Cameras**, fill in its name and where it is, then
    press **Add this camera**.
 3. Its picture is on the home page. For a video of each print, choose the
-   **Camera of the timelapse** and press **Save the timelapse**. It takes a program to
-   install once: see :doc:`cameras`.
+   **Camera of the timelapse** and press **Save the timelapse**. This needs a program that
+   you install once: see :doc:`cameras`.
 
 .. figure:: /_static/screens/settings-cameras.en.webp
    :alt: The part of the settings where a camera is added
@@ -355,7 +356,7 @@ is over, stops by itself, waits for you, or when the printer no longer answers.
 :doc:`home-assistant` says where to find each of these.
 
 With an iPhone and no Home Assistant, the printer can be shown in Apple's Home instead, which
-tells of less: see :doc:`homekit`. For other programs, see :doc:`mqtt`.
+reports less: see :doc:`homekit`. For other programs, see :doc:`mqtt`.
 To have a robot open the lid or take the plate off, see :doc:`robots`.
 
 .. figure:: /_static/screens/settings-equipment.en.webp
@@ -369,7 +370,7 @@ Put the page on your phone's home screen
 * On Android, in Chrome: the menu, then *Add to Home screen*.
 
 The page then opens from its icon. In **Settings**, **Appearance**, choose its background, light
-or dark, its colours, its letters and its language; the browser of each device keeps its own.
+or dark, its colours, its typeface and its language; the browser of each device keeps its own.
 
 .. figure:: /_static/screens/settings-appearance.en.webp
    :alt: The tab Appearance of the settings: the background and the colours
@@ -378,20 +379,22 @@ or dark, its colours, its letters and its language; the browser of each device k
 When something is wrong
 -----------------------
 
-The page gives a message
-   Press **What to do?** beside it: the guide opens at the right
-   place. The question mark at the top opens it at the screen you are on.
+The page shows a message
+   Press **What to do?** beside it: the guide opens at the right place. The question mark
+   at the top opens it at the screen you are on.
 
 The printer does not answer
-   Check that it is switched on, then its cable. **See the diagnostics** shows what Meepearl last heard of it.
+   Check that it is switched on, then its cable. **See the diagnostics** shows what Meepearl
+   last heard from it.
 
 It stopped answering during a print
-   The page keeps how far it was. Go and look before
-   you switch anything off: the printer may be going on.
+   The page keeps how far the print had got. Go and look before you switch anything off:
+   the printer may still be printing.
 
 The print failed
-   Meepearl does not see that a model came off: only you can. Stop it,
-   put gloves and glasses on, empty the vat through a filter, and look at the supports, the first layers and the temperature.
+   Meepearl cannot see that a model has come off the plate: only you can. Stop the print, put
+   gloves and glasses on, empty the vat through a filter, and look at the supports, the
+   first layers and the temperature.
 
 .. figure:: /_static/screens/home-offline.en.webp
    :alt: The home page when the printer does not answer, with the button See the diagnostics
@@ -435,7 +438,7 @@ Switch everything off
 What was not tried on a real print yet
 --------------------------------------
 
-These parts were tried with simulated devices alone. Stay near the printer the first time
+These parts have only been tried with simulated devices. Stay near the printer the first time
 you use them:
 
 * stirring the resin, from the home page or before a print;
@@ -446,6 +449,7 @@ you use them:
 * a camera, the timelapse, and what the camera says of a printer that no longer answers;
 * the light that follows a print;
 * robots, MQTT, Matter, and Apple's Home with an iPhone;
-* the printers reached over the network (see :doc:`supported-printers`).
+* the printers reached over the network (see :doc:`supported-printers`);
+* the shared folder (see :doc:`network-folder`).
 
 Next: :doc:`screens`.

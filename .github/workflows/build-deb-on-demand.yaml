@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           first=$(head -n 1 dist/debian/changelog)
-          base=$(sed -E 's/^mariner3d \(([^)]+)\).*/\1/' <<<"$first")
+          base=$(sed -E 's/^meepearl \(([^)]+)\).*/\1/' <<<"$first")
           base=${base%%-*}
           base=${base%%~*}
           version="${base}~dev${RUN_NUMBER}"
@@ -93,48 +93,48 @@ jobs:
       - name: Download the package
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: mariner3d-trixie-amd64-tried
+          name: meepearl-trixie-amd64-tried
           path: .
 
       - name: Install it
         run: |
           set -euo pipefail
           apt-get update
-          apt-get install -y ./mariner3d_*.deb
+          apt-get install -y ./meepearl_*.deb
 
       # One step for each thing looked at: the name of the step that
       # fails says what is missing.
       - name: The account of the service is there
-        run: id mariner
+        run: id meepearl
 
       - name: The settings and the page are there
         run: |
-          test -f /etc/mariner/config.toml
-          test -f /opt/venvs/mariner3d/dist/index.html
+          test -f /etc/meepearl/config.toml
+          test -f /opt/venvs/meepearl/dist/index.html
 
       - name: The program has a Python to run on
         run: |
-          ls -l /opt/venvs/mariner3d/bin/
-          /opt/venvs/mariner3d/bin/python --version
+          ls -l /opt/venvs/meepearl/bin/
+          /opt/venvs/meepearl/bin/python --version
 
       # The command's own --help exits 2 (it takes no option); loading
       # the program is the check, as for the armhf package.
       - name: The program loads
         run: |
           cd /
-          /opt/venvs/mariner3d/bin/python -c \
+          /opt/venvs/meepearl/bin/python -c \
             "import mariner.server, mariner.cli, Crypto.Cipher.AES"
 
       # What a new installation leaves alone: Meepearl is not enabled and has
       # no state folder yet, and its account is not one someone signs in with.
       - name: Meepearl is not enabled by a new installation
-        run: test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d.service
+        run: test ! -e /etc/systemd/system/multi-user.target.wants/meepearl.service
 
       - name: Meepearl has no state folder yet
-        run: test ! -e /var/lib/mariner
+        run: test ! -e /var/lib/meepearl
 
       - name: The account of the service is a system account
-        run: test "$(id -u mariner)" -lt 1000
+        run: test "$(id -u meepearl)" -lt 1000
 
       # Information for a first look at a run: which units the installation
       # linked.
@@ -146,17 +146,17 @@ jobs:
       - name: The set-up script says what it would do for the password
         run: |
           set -euo pipefail
-          mariner3d-setup-pi --dry-run --only password | tee /dev/stderr | grep -F '[dry-run] mariner set-password'
+          meepearl-setup-pi --dry-run --only password | tee /dev/stderr | grep -F '[dry-run] meepearl set-password'
 
       # The renewal of the certificate: its units are shipped and not
       # switched on by the installation.
       - name: The units of the renewal are there and not enabled
         run: |
           set -euo pipefail
-          test -f /usr/lib/systemd/system/mariner3d-acme-renew.service
-          test -f /usr/lib/systemd/system/mariner3d-acme-renew.timer
-          test ! -e /etc/systemd/system/timers.target.wants/mariner3d-acme-renew.timer
-          test -x /usr/lib/mariner3d/acme-certificate
+          test -f /usr/lib/systemd/system/meepearl-acme-renew.service
+          test -f /usr/lib/systemd/system/meepearl-acme-renew.timer
+          test ! -e /etc/systemd/system/timers.target.wants/meepearl-acme-renew.timer
+          test -x /usr/lib/meepearl/acme-certificate
 
       # No password is chosen in the container: the certificate part says so
       # and stops, with status 1. Any other status, or another message, fails.
@@ -164,7 +164,7 @@ jobs:
         run: |
           set -euo pipefail
           status=0
-          mariner3d-setup-pi --dry-run --only certificate --domain printer.example.org >/tmp/out 2>&1 || status=$?
+          meepearl-setup-pi --dry-run --only certificate --domain printer.example.org >/tmp/out 2>&1 || status=$?
           cat /tmp/out
           test "$status" -eq 1
           grep -F "Choose Meepearl's password first" /tmp/out
@@ -172,10 +172,10 @@ jobs:
       - name: Nothing of the certificate was made
         run: |
           set -euo pipefail
-          test ! -e /etc/mariner3d-acme
-          test ! -e /var/lib/mariner3d-acme
-          test ! -e /etc/mariner/tls
-          test ! -e /etc/apt/sources.list.d/mariner3d-backports.sources
+          test ! -e /etc/meepearl-acme
+          test ! -e /var/lib/meepearl-acme
+          test ! -e /etc/meepearl/tls
+          test ! -e /etc/apt/sources.list.d/meepearl-backports.sources
 
       # The firewall: its program and its two units are shipped, and the
       # installation switches none of them on. The undo unit is static, so it
@@ -183,15 +183,15 @@ jobs:
       - name: The program and the units of the firewall are there
         run: |
           set -euo pipefail
-          test -x /usr/lib/mariner3d/firewall-load
-          test -f /usr/lib/systemd/system/mariner3d-firewall.service
-          test -f /usr/lib/systemd/system/mariner3d-firewall-undo.service
+          test -x /usr/lib/meepearl/firewall-load
+          test -f /usr/lib/systemd/system/meepearl-firewall.service
+          test -f /usr/lib/systemd/system/meepearl-firewall-undo.service
 
       - name: The firewall is not enabled by a new installation
         run: |
           set -euo pipefail
-          test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d-firewall.service
-          test -z "$(find /etc/systemd/system -name 'mariner3d-firewall*' 2>/dev/null)"
+          test ! -e /etc/systemd/system/multi-user.target.wants/meepearl-firewall.service
+          test -z "$(find /etc/systemd/system -name 'meepearl-firewall*' 2>/dev/null)"
 
       # The text of the rules, made by the interpreter and the module of the
       # package from its settings. If it cannot be made, the step shows what
@@ -201,10 +201,10 @@ jobs:
           set -euo pipefail
           cd /
           status=0
-          /opt/venvs/mariner3d/bin/python -I -m mariner.firewall rules >/tmp/firewall-rules 2>&1 || status=$?
+          /opt/venvs/meepearl/bin/python -I -m mariner.firewall rules >/tmp/firewall-rules 2>&1 || status=$?
           cat /tmp/firewall-rules
           test "$status" -eq 0
-          grep -F 'table inet mariner3d' /tmp/firewall-rules
+          grep -F 'table inet meepearl' /tmp/firewall-rules
 
       # Installed again over what its owner chose, from the folder that holds
       # the package.
@@ -212,21 +212,33 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /etc/systemd/system/multi-user.target.wants
-          ln -s /usr/lib/systemd/system/mariner3d.service /etc/systemd/system/multi-user.target.wants/mariner3d.service
-          apt-get install -y --reinstall ./mariner3d_*.deb
-          test -L /etc/systemd/system/multi-user.target.wants/mariner3d.service
+          ln -s /usr/lib/systemd/system/meepearl.service /etc/systemd/system/multi-user.target.wants/meepearl.service
+          apt-get install -y --reinstall ./meepearl_*.deb
+          test -L /etc/systemd/system/multi-user.target.wants/meepearl.service
 
       - name: An installation over a Meepearl its owner disabled keeps it disabled
         run: |
           set -euo pipefail
-          rm -f /etc/systemd/system/multi-user.target.wants/mariner3d.service
-          apt-get install -y --reinstall ./mariner3d_*.deb
-          test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d.service
+          rm -f /etc/systemd/system/multi-user.target.wants/meepearl.service
+          apt-get install -y --reinstall ./meepearl_*.deb
+          test ! -e /etc/systemd/system/multi-user.target.wants/meepearl.service
 
-      # Last: it leaves another version in place. With the real dpkg: an
+      # Near the end: it leaves another version in place. With the real dpkg: an
       # update, one that is undone, and one that is cut half way.
       - name: An update is made, undone and taken up again
         run: |
           set -euo pipefail
-          test ! -e /etc/systemd/system/multi-user.target.wants/mariner3d-update-resume.service
-          python3 .github/check-update ./mariner3d_*.deb
+          test ! -e /etc/systemd/system/multi-user.target.wants/meepearl-update-resume.service
+          python3 .github/check-update ./meepearl_*.deb
+
+      # Last: nothing is left. What sharing the folder writes is put there.
+      - name: A purge takes away the settings and the shared folder
+        run: |
+          set -euo pipefail
+          mkdir -p /etc/samba
+          printf '%s\n' '[global]' '[meepearl]' >/etc/samba/meepearl.conf
+          printf '%s\n' '[global]' 'include = /etc/samba/meepearl.conf' >/etc/samba/smb.conf
+          apt-get purge -y meepearl
+          test ! -e /etc/meepearl/config.toml
+          test ! -e /etc/samba/meepearl.conf
+          test "$(cat /etc/samba/smb.conf)" = '[global]'

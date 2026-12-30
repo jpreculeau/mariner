@@ -119,7 +119,9 @@ describe("a print that waits for the right temperature", () => {
       ...waits,
       waiting: { ...waits.waiting!, starts_at: 1_799_990_000, warms: true },
     });
-    expect(await screen.findByText(/to be warm enough as well/)).toBeVisible();
+    expect(
+      await screen.findByText(/It must be warm enough as well/),
+    ).toBeVisible();
   });
 
   it("says that the heater is still to come on", async () => {

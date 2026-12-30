@@ -11,10 +11,10 @@ from mariner import internet_check
 from mariner.tests.test_certificate_docs import _flat, _section, _usage
 
 ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
-SETUP: str = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+SETUP: str = (ROOT / "dist" / "scripts" / "meepearl-setup-pi").read_text()
 LOAD: str = (ROOT / "dist" / "scripts" / "firewall-load").read_text()
 CHECK: str = (ROOT / "mariner" / "internet_check.py").read_text()
-POSTRM: str = (ROOT / "dist" / "debian" / "mariner3d.postrm").read_text()
+POSTRM: str = (ROOT / "dist" / "debian" / "meepearl.postrm").read_text()
 CERTIFICATE = "A certificate from Let's Encrypt"
 FIREWALL = "A firewall for the Internet"
 CHECKING = "Checking from this computer"
@@ -31,7 +31,7 @@ SAID_BY_THE_SCRIPT = (
     "No trial is waiting to be confirmed",
     "The firewall is already kept: nothing waits to be confirmed.",
     "The 5-minute timer could not be started: the firewall was not loaded.",
-    "sudo systemctl reset-failed mariner3d-firewall-undo.timer",
+    "sudo systemctl reset-failed meepearl-firewall-undo.timer",
     "A connection is open from",
     "new connections from there would be refused",
     "ssh -4 pi@192.168.1.20",
@@ -108,27 +108,27 @@ class FirewallDocumentationTest(TestCase):
     def test_the_commands_are_written_exactly(self) -> None:
         section = _section("internet.rst", FIREWALL)
         for command in (
-            "sudo mariner3d-setup-pi --only firewall",
-            "sudo mariner3d-setup-pi --only firewall --confirm",
-            "sudo mariner3d-setup-pi --only firewall --undo",
+            "sudo meepearl-setup-pi --only firewall",
+            "sudo meepearl-setup-pi --only firewall --confirm",
+            "sudo meepearl-setup-pi --only firewall --undo",
             "sudo apt install nftables",
-            "sudo nft list table inet mariner3d",
+            "sudo nft list table inet meepearl",
             "ssh -4 pi@192.168.1.20",
         ):
             expect((command, command in section)).to_equal((command, True))
         checking = _section("internet.rst", CHECKING)
-        for command in ("mariner check-internet", "sudo mariner3d-setup-pi --check"):
+        for command in ("meepearl check-internet", "sudo meepearl-setup-pi --check"):
             expect((command, command in checking)).to_equal((command, True))
         going_back = _section("internet.rst", "Going back")
         expect(
-            "sudo mariner3d-setup-pi --only certificate --undo" in going_back
+            "sudo meepearl-setup-pi --only certificate --undo" in going_back
         ).to_equal(True)
 
     def test_every_form_of_the_usage_is_in_the_page(self) -> None:
         forms = [
             re.sub(r"\s*\[--dry-run\]", "", line.strip())
             for line in _usage().splitlines()
-            if line.strip().startswith("sudo mariner3d-setup-pi")
+            if line.strip().startswith("sudo meepearl-setup-pi")
             and (
                 "--only firewall" in line
                 or "--only certificate --undo" in line
@@ -199,7 +199,7 @@ class FirewallDocumentationTest(TestCase):
         bullet = next(
             line
             for line in changelog.splitlines()
-            if "`mariner check-internet`" in line
+            if "`meepearl check-internet`" in line
         )
         pages = _flat(
             _page()
@@ -291,8 +291,8 @@ class FirewallDocumentationTest(TestCase):
         at = [
             body.index(marker)
             for marker in (
-                "disable --now mariner3d-firewall.service",
-                "systemd-run --unit=mariner3d-firewall-undo",
+                "disable --now meepearl-firewall.service",
+                "systemd-run --unit=meepearl-firewall-undo",
                 'run "$load" try',
             )
         ]
@@ -367,9 +367,9 @@ class FirewallDocumentationTest(TestCase):
             "It also checks that the package is complete, that the system is "
             "Debian 13, that nftables and systemd-run are installed, and that it "
             "can read the open connections.",
-            "(or the file under ``/etc/mariner/config.d`` that holds it)",
+            "(or the file under ``/etc/meepearl/config.d`` that holds it)",
             "``nft flush ruleset``",
-            "``mariner check-internet`` then says that the firewall is kept but "
+            "``meepearl check-internet`` then says that the firewall is kept but "
             "not loaded.",
             "The firewall may stay marked as kept, and a later installation of "
             "the package would then load it again at the next start: run "
@@ -382,28 +382,28 @@ class FirewallDocumentationTest(TestCase):
         expect("The command of the firewall\n" in _page()).to_equal(True)
         going_back = _flat(_section("internet.rst", "Going back"))
         for sentence in (
-            "sudo systemctl try-restart mariner3d",
+            "sudo systemctl try-restart meepearl",
             "The script restarts Meepearl only if that file was there, and only "
             "when Meepearl is running.",
             "the restart is needed only if the file was there",
         ):
             expect((sentence, sentence in going_back)).to_equal((sentence, True))
-        expect("run systemctl try-restart mariner3d.service" in SETUP).to_equal(True)
+        expect("run systemctl try-restart meepearl.service" in SETUP).to_equal(True)
 
     def test_the_table_of_what_is_put_in_place_lists_the_four_things(self) -> None:
         section = _section("internet.rst", FIREWALL)
         for thing in (
-            "/usr/lib/mariner3d/firewall-load",
-            "mariner3d-firewall.service",
-            "mariner3d-firewall-undo.service",
-            "inet mariner3d",
+            "/usr/lib/meepearl/firewall-load",
+            "meepearl-firewall.service",
+            "meepearl-firewall-undo.service",
+            "inet meepearl",
         ):
             expect((thing, f"``{thing}``" in section)).to_equal((thing, True))
         expect("list-table" in section).to_equal(True)
-        expect("/usr/lib/mariner3d/firewall-load" in SETUP).to_equal(True)
-        expect("inet mariner3d" in LOAD).to_equal(True)
-        for unit in ("mariner3d-firewall", "mariner3d-firewall-undo"):
-            path = ROOT / "dist" / "debian" / f"mariner3d.{unit}.service"
+        expect("/usr/lib/meepearl/firewall-load" in SETUP).to_equal(True)
+        expect("inet meepearl" in LOAD).to_equal(True)
+        for unit in ("meepearl-firewall", "meepearl-firewall-undo"):
+            path = ROOT / "dist" / "debian" / f"meepearl.{unit}.service"
             expect((unit, path.exists())).to_equal((unit, True))
 
     def test_what_it_does_not_cover_is_what_the_code_does(self) -> None:
@@ -411,16 +411,16 @@ class FirewallDocumentationTest(TestCase):
         for sentence in (
             "Ports published by containers",
             "other tables are left as they are",
-            "systemctl stop mariner3d-firewall",
-            "sudo apt remove mariner3d",
-            "``sudo apt purge mariner3d``",
+            "systemctl stop meepearl-firewall",
+            "sudo apt remove meepearl",
+            "``sudo apt purge meepearl``",
         ):
             expect((sentence, sentence in section)).to_equal((sentence, True))
         expect("Connections that come through a VPN" in section).to_equal(False)
-        expect("nft delete table inet mariner3d" in POSTRM).to_equal(True)
+        expect("nft delete table inet meepearl" in POSTRM).to_equal(True)
         expect(
-            "ExecStop=/usr/lib/mariner3d/firewall-load off"
-            in (ROOT / "dist/debian/mariner3d.mariner3d-firewall.service").read_text()
+            "ExecStop=/usr/lib/meepearl/firewall-load off"
+            in (ROOT / "dist/debian/meepearl.meepearl-firewall.service").read_text()
         ).to_equal(True)
 
     def test_the_check_names_its_three_words_and_its_end(self) -> None:
@@ -464,7 +464,7 @@ class FirewallDocumentationTest(TestCase):
             "After changing Meepearl's settings",
         ):
             expect((sentence, sentence in section)).to_equal((sentence, True))
-        expect("sudo mariner3d-setup-pi --only firewall" in section).to_equal(True)
+        expect("sudo meepearl-setup-pi --only firewall" in section).to_equal(True)
         expect("After changing Meepearl's settings: " in CHECK).to_equal(True)
         expect("a provider shares among " in CHECK).to_equal(True)
 
@@ -474,13 +474,13 @@ class FirewallDocumentationTest(TestCase):
 
     def test_the_certificate_way_back_leads_with_the_command(self) -> None:
         section = _flat(_section("internet.rst", "Going back"))
-        command = "sudo mariner3d-setup-pi --only certificate --undo"
+        command = "sudo meepearl-setup-pi --only certificate --undo"
         expect(section.index(command) < section.lower().index("by hand")).to_equal(True)
         for sentence in (
             "browsers warn about it once more",
             "signing in with an access key",
             "``public_name``",
-            "``/etc/mariner/config.toml``",
+            "``/etc/meepearl/config.toml``",
             "forwarding rule",
         ):
             expect((sentence, sentence in section)).to_equal((sentence, True))
@@ -508,7 +508,7 @@ class FirewallDocumentationTest(TestCase):
         ):
             expect((sentence, sentence in flat)).to_equal((sentence, True))
         expect(":ref:`A firewall for the Internet`" in section).to_equal(True)
-        expect("sudo systemctl restart mariner3d-firewall.service" in section).to_equal(
+        expect("sudo systemctl restart meepearl-firewall.service" in section).to_equal(
             True
         )
 
@@ -543,7 +543,7 @@ class FirewallDocumentationTest(TestCase):
         features = "### \U0001f680 Features"
         needles = (
             "--only firewall",
-            "mariner check-internet",
+            "meepearl check-internet",
             "--only certificate --undo",
         )
         for needle in needles:

@@ -112,7 +112,7 @@ describe("Gate", () => {
       vi.spyOn(api, "choosePassword").mockRejectedValue(
         new ApiError(
           400,
-          "A password has at least 14 characters.",
+          "A password must have at least 14 characters.",
           "password_too_short",
         ),
       );
@@ -123,7 +123,9 @@ describe("Gate", () => {
       fireEvent.click(screen.getByRole("button", { name: "Set the password" }));
 
       const alert = await screen.findByRole("alert");
-      expect(alert).toHaveTextContent("A password has at least 14 characters.");
+      expect(alert).toHaveTextContent(
+        "A password must have at least 14 characters.",
+      );
       const field = screen.getByLabelText("New password");
       expect(field).toHaveAttribute("aria-invalid", "true");
       expect(field.getAttribute("aria-describedby")).toContain(alert.id);
@@ -536,7 +538,7 @@ describe("Gate", () => {
   it("a sign-out that is not kept still leaves the page signed out and says why", async () => {
     // The browser is signed out at once; only keeping it failed.
     const sentence =
-      "This browser is signed out, but Meepearl could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.";
+      "This browser is signed out, but Meepearl could not save that: the folder where it keeps its password and settings cannot be written to. The drive may be full or read-only.";
     vi.spyOn(api, "authState").mockResolvedValue({
       password_set: true,
       signed_in: true,
@@ -679,7 +681,7 @@ describe("Gate", () => {
     act(() => {
       window.dispatchEvent(
         new StorageEvent("storage", {
-          key: "mariner-page-key",
+          key: "meepearl-page-key",
           newValue: "another-tab",
         }),
       );
@@ -731,7 +733,7 @@ describe("Gate", () => {
     );
     act(() => {
       window.dispatchEvent(
-        new StorageEvent("storage", { key: "mariner-page-key" }),
+        new StorageEvent("storage", { key: "meepearl-page-key" }),
       );
     });
     await waitFor(() => expect(state).toHaveBeenCalledTimes(2));
@@ -900,7 +902,7 @@ describe("Gate", () => {
         unavailable: true,
       });
       window.dispatchEvent(
-        new StorageEvent("storage", { key: "mariner-page-key" }),
+        new StorageEvent("storage", { key: "meepearl-page-key" }),
       );
       throw new ApiError(
         503,
@@ -1080,7 +1082,7 @@ describe("Gate", () => {
     );
     act(() => {
       window.dispatchEvent(
-        new StorageEvent("storage", { key: "mariner-page-key" }),
+        new StorageEvent("storage", { key: "meepearl-page-key" }),
       );
     });
     await waitFor(() => expect(state).toHaveBeenCalledTimes(2));
@@ -1145,7 +1147,7 @@ describe("Gate", () => {
       vi.spyOn(api, "signIn").mockRejectedValue(
         new ApiError(
           401,
-          "This is not the password, or not the code of the moment.",
+          "This is not the password, or not the current one-time code.",
           "wrong_password",
         ),
       );
@@ -1410,7 +1412,7 @@ describe("Gate", () => {
     });
     const asked = {
       challenge: "AQID",
-      rpId: "mariner.example",
+      rpId: "meepearl.example",
       timeout: 120000,
       userVerification: "required" as const,
       allowCredentials: [],
@@ -1576,7 +1578,7 @@ describe("Gate", () => {
       expect(Array.from(new Uint8Array(publicKey.challenge))).toEqual([
         1, 2, 3,
       ]);
-      expect(publicKey.rpId).toBe("mariner.example");
+      expect(publicKey.rpId).toBe("meepearl.example");
       expect(publicKey.userVerification).toBe("required");
       expect(publicKey.allowCredentials).toEqual([]);
       expect(finish).toHaveBeenCalledTimes(1);
@@ -1683,7 +1685,7 @@ describe("Gate", () => {
       expect(button).not.toHaveAttribute("aria-disabled");
       fireEvent.click(button);
       await waitFor(() =>
-        expect(region).toHaveTextContent("Follow your device…"),
+        expect(region).toHaveTextContent("Follow the prompts on your device…"),
       );
       expect(button).toHaveAttribute("aria-disabled", "true");
       expect(screen.getByRole("button", { name: BUTTON })).toBe(button);
@@ -1785,7 +1787,11 @@ describe("Gate", () => {
         ],
         ["malformed", 400, "What was sent is not what Meepearl expects."],
         ["passkey_sign_in_expired", 409, "This sign-in took too long."],
-        ["passkey_copied", 401, "This access key counts backwards."],
+        [
+          "passkey_copied",
+          401,
+          "The counter of this access key went backwards.",
+        ],
       ])("says %s in its own words", async (code, status, words, said) => {
         deviceCan(vi.fn().mockResolvedValue(signed()));
         vi.spyOn(api, "finishKeySignIn").mockRejectedValue(
@@ -1895,7 +1901,7 @@ describe("Gate", () => {
         vi.spyOn(api, "finishKeySignIn").mockRejectedValue(
           new ApiError(
             401,
-            "This access key counts backwards.",
+            "The counter of this access key went backwards.",
             "passkey_copied",
           ),
         );
@@ -2252,7 +2258,7 @@ describe("Gate", () => {
         act(() => {
           window.dispatchEvent(
             new StorageEvent("storage", {
-              key: "mariner-page-key",
+              key: "meepearl-page-key",
               newValue: "another-tab",
             }),
           );
@@ -2321,7 +2327,7 @@ describe("Gate", () => {
           act(() => {
             window.dispatchEvent(
               new StorageEvent("storage", {
-                key: "mariner-page-key",
+                key: "meepearl-page-key",
                 newValue: "another-tab",
               }),
             );

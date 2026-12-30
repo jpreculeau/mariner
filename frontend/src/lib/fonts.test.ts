@@ -37,9 +37,9 @@ describe("fonts", () => {
 
   it("keeps what was chosen in an earlier version, and only that", () => {
     // It wrote its first one down without being asked.
-    localStorage.setItem("mariner-font", "hyperlegible");
+    localStorage.setItem("meepearl-font", "hyperlegible");
     expect(getStoredFontId()).toBe("outfit");
-    localStorage.setItem("mariner-font", "opendyslexic");
+    localStorage.setItem("meepearl-font", "opendyslexic");
     expect(getStoredFontId()).toBe("opendyslexic");
     chooseFont("hyperlegible");
     expect(getStoredFontId()).toBe("hyperlegible");
@@ -74,7 +74,7 @@ describe("fonts", () => {
   });
 
   it("takes an unknown choice for the first", () => {
-    localStorage.setItem("mariner-typeface", "comic");
+    localStorage.setItem("meepearl-typeface", "comic");
     expect(getStoredFontId()).toBe("outfit");
     applyFont("comic");
     expect(root().getPropertyValue("--font-body")).toContain(

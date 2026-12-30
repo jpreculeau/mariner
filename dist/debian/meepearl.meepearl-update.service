@@ -6,8 +6,8 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/mariner3d/update install
-StateDirectory=mariner3d-update
+ExecStart=/usr/lib/meepearl/update install
+StateDirectory=meepearl-update
 StateDirectoryMode=0755
 # apt, dpkg and what the package runs once installed write in many places:
 # the files of the system are not kept from it.

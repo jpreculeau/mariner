@@ -10,7 +10,7 @@ import { formatCount } from "@/lib/i18n/core";
 import { remember, remembered } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
-const CHOSEN = "mariner.printView";
+const CHOSEN = "meepearl.printView";
 // Meepearl rests after a layer it drew: this is about as long.
 const ASK_AGAIN_MS = 3000;
 

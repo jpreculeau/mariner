@@ -38,7 +38,7 @@ describe("ThemeSwitcher", () => {
     expect(
       document.documentElement.style.getPropertyValue("--font-body"),
     ).toContain("OpenDyslexic");
-    expect(localStorage.getItem("mariner-typeface")).toBe("opendyslexic");
+    expect(localStorage.getItem("meepearl-typeface")).toBe("opendyslexic");
   });
 
   it("shows each typeface in its own letters", async () => {
@@ -58,7 +58,7 @@ describe("ThemeSwitcher", () => {
     });
     fireEvent.click(saturn);
     expect(saturn).toHaveAttribute("aria-pressed", "true");
-    expect(localStorage.getItem("mariner-theme")).toBe("saturn");
+    expect(localStorage.getItem("meepearl-theme")).toBe("saturn");
   });
 
   it("goes light and dark, and says which", async () => {
@@ -114,7 +114,7 @@ describe("ThemeSwitcher", () => {
         "Des lettres dessinées pour ne pas se confondre, titres compris",
       ),
     ).toBeInTheDocument();
-    expect(localStorage.getItem("mariner-language")).toBe("fr");
+    expect(localStorage.getItem("meepearl-language")).toBe("fr");
   });
 
   it("is a named place, with its choices in named groups", async () => {

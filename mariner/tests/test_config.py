@@ -33,11 +33,11 @@ class ConfigurationTest(TestCase):
         here = Path(os.getcwd()) / "config.toml"
         self.fs.create_file(str(here), contents='files_directory = "/from/here"\n')
         self.fs.create_file(
-            os.path.expanduser("~/.mariner/config.toml"),
+            os.path.expanduser("~/.meepearl/config.toml"),
             contents='files_directory = "/from/home"\n',
         )
         self.fs.create_file(
-            "/etc/mariner/config.toml", contents='files_directory = "/from/etc"\n'
+            "/etc/meepearl/config.toml", contents='files_directory = "/from/etc"\n'
         )
 
     def _files_directory_as(self, euid: int, service: object) -> Path:
@@ -55,7 +55,7 @@ class ConfigurationTest(TestCase):
     def test_root_reads_the_packaged_settings_alone_where_the_service_is_installed(
         self,
     ) -> None:
-        # So that `sudo mariner set-password` acts on what the service uses.
+        # So that `sudo meepearl set-password` acts on what the service uses.
         self._three_settings_files()
         expect(self._files_directory_as(0, 999)).to_equal(Path("/from/etc"))
 
@@ -74,7 +74,7 @@ class ConfigurationTest(TestCase):
     def test_the_service_with_no_packaged_settings_reads_none(self) -> None:
         self.fs.create_file("config.toml", contents="[http]\nport = 6000\n")
         self.fs.create_file(
-            os.path.expanduser("~/.mariner/config.toml"),
+            os.path.expanduser("~/.meepearl/config.toml"),
             contents="[http]\nport = 6001\n",
         )
         expect(
@@ -115,7 +115,7 @@ class ConfigurationTest(TestCase):
             found = SimpleNamespace(pw_uid=uid)
             with patch("mariner.config.pwd.getpwnam", return_value=found):
                 expect((uid, _REAL_SERVICE_UID())).to_equal((uid, service))
-        with patch("mariner.config.pwd.getpwnam", side_effect=KeyError("mariner")):
+        with patch("mariner.config.pwd.getpwnam", side_effect=KeyError("meepearl")):
             expect(_REAL_SERVICE_UID()).to_equal(None)
 
     def test_the_service_has_no_spare_folder(self) -> None:
@@ -136,8 +136,8 @@ class ConfigurationTest(TestCase):
 
         # Not in /tmp: any account can make a folder there before Meepearl
         # does, and what is there is gone at each restart.
-        expect(config.get_cache_directory()).to_equal("/var/cache/mariner")
-        expect(config.get_state_directory()).to_equal("/var/lib/mariner")
+        expect(config.get_cache_directory()).to_equal("/var/cache/meepearl")
+        expect(config.get_state_directory()).to_equal("/var/lib/meepearl")
         # Kept with what lasts, unless a place is named for it.
         expect(config.get_sdcp_history_path()).to_equal(None)
 
@@ -152,7 +152,7 @@ class ConfigurationTest(TestCase):
 
     def test_can_customize_the_upload_limit_and_where_uploads_wait(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [http]
 max_upload_size_mb = 300
@@ -166,7 +166,7 @@ spool_directory = "/srv/spool"
         expect(config.get_http_allowed_origins()).to_equal([])
         config._get_config.cache_clear()
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents='[http]\nallowed_origins = ["https://printer.example.org"]\n',
         )
         expect(config.get_http_allowed_origins()).to_equal(
@@ -175,7 +175,7 @@ spool_directory = "/srv/spool"
 
     def test_one_address_of_mariner_s_page_can_be_given_alone(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents='[http]\nallowed_origins = "https://printer.example.org"\n',
         )
         expect(config.get_http_allowed_origins()).to_equal(
@@ -187,7 +187,7 @@ spool_directory = "/srv/spool"
         expect(config.get_sdcp_enabled()).to_equal(True)
         config._get_config.cache_clear()
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="[uvtools]\nenabled = false\n[sdcp]\nenabled = false\n",
         )
         expect(config.get_uvtools_enabled()).to_equal(False)
@@ -196,7 +196,7 @@ spool_directory = "/srv/spool"
     def test_a_switch_set_to_something_else_than_true_or_false_is_off(self) -> None:
         # Written "false" between quotes, it would otherwise count as on.
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents='[uvtools]\nenabled = "false"\n[sdcp]\nenabled = "no"\n',
         )
         expect(config.get_uvtools_enabled()).to_equal(False)
@@ -206,15 +206,15 @@ spool_directory = "/srv/spool"
         expect(config.get_http_allowed_hosts()).to_equal([])
         config._get_config.cache_clear()
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents='[http]\nallowed_hosts = ["printer.example.org", "*"]\n',
         )
         expect(config.get_http_allowed_hosts()).to_equal(["printer.example.org", "*"])
-        self.fs.remove("/etc/mariner/config.toml")
+        self.fs.remove("/etc/meepearl/config.toml")
         config._get_config.cache_clear()
         # One name given without the brackets is one name.
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents='[http]\nallowed_hosts = "printer.example.org"\n',
         )
         expect(config.get_http_allowed_hosts()).to_equal(["printer.example.org"])
@@ -223,17 +223,17 @@ spool_directory = "/srv/spool"
         for number, value in enumerate(("0", "-5", '"big"', "1.5", "true")):
             config._get_config.cache_clear()
             self.fs.create_file(
-                "/etc/mariner/config.toml",
+                "/etc/meepearl/config.toml",
                 contents=f"[http]\nmax_upload_size_mb = {value}\n",
             )
             expect(config.get_max_upload_bytes()).to_equal(2048 * 1024 * 1024)
-            self.fs.remove("/etc/mariner/config.toml")
+            self.fs.remove("/etc/meepearl/config.toml")
 
     def test_settings_that_are_passed_over_are_named(self) -> None:
         expect(config.ignored_settings()).to_equal([])
         config._get_config.cache_clear()
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents='[http]\nmax_upload_size_mb = "4096"\n'
             '[uvtools]\nenabled = "false"\n[sdcp]\nenabled = 1\n',
         )
@@ -246,7 +246,7 @@ spool_directory = "/srv/spool"
         expect(config.get_resin_price_per_kg()).to_equal(None)
         config._get_config.cache_clear()
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="[resin]\nprice_per_litre = 55\nprice_per_kg = 49.5\n",
         )
         expect(config.get_resin_price_per_litre()).to_equal(55.0)
@@ -257,7 +257,7 @@ spool_directory = "/srv/spool"
         for value in ('"40"', "true", "0", "-3", "inf", "nan"):
             config._get_config.cache_clear()
             self.fs.create_file(
-                "/etc/mariner/config.toml",
+                "/etc/meepearl/config.toml",
                 contents=f"[resin]\nprice_per_litre = {value}\n"
                 f"price_per_kg = {value}\n",
             )
@@ -266,12 +266,12 @@ spool_directory = "/srv/spool"
             named = " ".join(config.ignored_settings())
             for setting in ("[resin] price_per_litre", "[resin] price_per_kg"):
                 expect((value, setting in named)).to_equal((value, True))
-            self.fs.remove("/etc/mariner/config.toml")
+            self.fs.remove("/etc/meepearl/config.toml")
 
     def test_resin_currency_follows_an_explicit_setting(self) -> None:
         config._get_config.cache_clear()
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents='[resin]\nprice_per_kg = 40\ncurrency = "gbp"\n',
         )
         # Written lower case, read as the ISO code.
@@ -291,13 +291,13 @@ spool_directory = "/srv/spool"
         for value in ('"euros"', '"E1R"', '""', "12", "true"):
             config._get_config.cache_clear()
             self.fs.create_file(
-                "/etc/mariner/config.toml", contents=f"[resin]\ncurrency = {value}\n"
+                "/etc/meepearl/config.toml", contents=f"[resin]\ncurrency = {value}\n"
             )
             with patch.dict(os.environ, quiet):
                 expect((value, config.get_resin_currency())).to_equal((value, "EUR"))
             named = " ".join(config.ignored_settings())
             expect((value, "[resin] currency" in named)).to_equal((value, True))
-            self.fs.remove("/etc/mariner/config.toml")
+            self.fs.remove("/etc/meepearl/config.toml")
 
     def test_resin_currency_is_read_where_a_service_has_no_locale(self) -> None:
         self.fs.create_file(
@@ -337,17 +337,17 @@ spool_directory = "/srv/spool"
 
     def test_can_customize_files_directory(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
-files_directory = "/var/mariner"
+files_directory = "/var/meepearl"
             """,
         )
-        expect(config.get_files_directory()).to_equal(Path("/var/mariner"))
+        expect(config.get_files_directory()).to_equal(Path("/var/meepearl"))
 
     def test_an_account_with_no_home_at_all_reads_the_other_places(self) -> None:
         # No HOME, and an account the system has no line for.
         self.fs.create_file(
-            "/etc/mariner/config.toml", contents='files_directory = "/srv/files"\n'
+            "/etc/meepearl/config.toml", contents='files_directory = "/srv/files"\n'
         )
         with patch(
             "pyfakefs.fake_pathlib.FakePath.expanduser",
@@ -357,22 +357,22 @@ files_directory = "/var/mariner"
 
     def test_reads_config_from_home_directory(self) -> None:
         self.fs.create_file(
-            Path("~/.mariner/config.toml").expanduser(),
+            Path("~/.meepearl/config.toml").expanduser(),
             contents="""
-files_directory = "/home/mariner/files"
+files_directory = "/home/meepearl/files"
             """,
         )
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
-files_directory = "/var/mariner"
+files_directory = "/var/meepearl"
             """,
         )
-        expect(config.get_files_directory()).to_equal(Path("/home/mariner/files"))
+        expect(config.get_files_directory()).to_equal(Path("/home/meepearl/files"))
 
     def test_can_customize_printer_settings(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [printer]
 display_name = "Elegoo Mars"
@@ -386,7 +386,7 @@ baudrate = 9600
 
     def test_can_customize_http_settings(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [http]
 host = "127.0.0.1"
@@ -398,7 +398,7 @@ port = 80
 
     def test_can_customize_https_settings(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [https]
 enabled = false
@@ -414,7 +414,7 @@ key = "/etc/ssl/private/printer.key"
 
     def test_https_settings_that_are_passed_over_are_named(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [https]
 enabled = "no"
@@ -432,7 +432,7 @@ certificate = "/etc/ssl/printer.pem"
 
     def test_the_public_name_and_port_are_read(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [internet]
 public_name = "Saturn.Example.org."
@@ -447,7 +447,7 @@ public_port = 8443
         self,
     ) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [internet]
 public_name = "https://saturn.example.org/"
@@ -469,7 +469,7 @@ public_port = 70000
 
     def test_can_say_what_is_local_and_what_is_not(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [internet]
 local_networks = ["203.0.113.0/24"]
@@ -484,7 +484,7 @@ host_commands = true
 
     def test_internet_settings_that_are_passed_over_are_named(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [internet]
 local_networks = ["203.0.113.0/24", "everything"]
@@ -507,35 +507,35 @@ host_commands = "yes"
         for given in ('"abc"', "70000", "0", "true"):
             config._get_config.cache_clear()
             self.fs.create_file(
-                "/etc/mariner/config.toml", contents=f"[https]\nport = {given}\n"
+                "/etc/meepearl/config.toml", contents=f"[https]\nport = {given}\n"
             )
             expect(config.get_https_port()).to_equal(5443)
             expect("[https] port" in " ".join(config.ignored_settings())).to_equal(True)
-            self.fs.remove("/etc/mariner/config.toml")
+            self.fs.remove("/etc/meepearl/config.toml")
 
     def test_can_say_where_things_are_kept(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [state]
-directory = "/srv/mariner"
+directory = "/srv/meepearl"
 
 [sdcp]
 history_path = "/srv/history.json"
             """,
         )
-        expect(config.get_state_directory()).to_equal("/srv/mariner")
+        expect(config.get_state_directory()).to_equal("/srv/meepearl")
         expect(config.get_sdcp_history_path()).to_equal(Path("/srv/history.json"))
 
     def test_can_customize_cache_settings(self) -> None:
         self.fs.create_file(
-            "/etc/mariner/config.toml",
+            "/etc/meepearl/config.toml",
             contents="""
 [cache]
-directory = "/dev/shm/mariner/"
+directory = "/dev/shm/meepearl/"
             """,
         )
-        expect(config.get_cache_directory()).to_equal("/dev/shm/mariner/")
+        expect(config.get_cache_directory()).to_equal("/dev/shm/meepearl/")
 
 
 class StateDirectoriesTest(unittest.TestCase):
@@ -644,11 +644,11 @@ class StateDirectoriesTest(unittest.TestCase):
         expect(self.asked).to_equal([self.wanted, self.own])
 
 
-FOLDER = "/etc/mariner/config.d"
+FOLDER = "/etc/meepearl/config.d"
 
 
 class DropInsTest(TestCase):
-    """Files in /etc/mariner/config.d, read after the packaged settings.
+    """Files in /etc/meepearl/config.d, read after the packaged settings.
 
     An installation script puts its settings there so that the file the
     package ships, which the owner may have changed, is never edited.
@@ -670,7 +670,7 @@ class DropInsTest(TestCase):
         self.addCleanup(reset_ids)
 
     def _packaged(self, text: str = "") -> None:
-        self.fs.create_file("/etc/mariner/config.toml", contents=text)
+        self.fs.create_file("/etc/meepearl/config.toml", contents=text)
 
     def _folder(self, mode: int = 0o755) -> None:
         if not os.path.isdir(FOLDER):
@@ -898,7 +898,7 @@ class DropInsTest(TestCase):
         self._packaged("[http]\nport = 6000\n")
         self._with_a_drop_in()
         self.fs.create_file(
-            os.path.expanduser("~/.mariner/config.toml"),
+            os.path.expanduser("~/.meepearl/config.toml"),
             contents="[http]\nport = 6003\n",
         )
         expect(self._port()).to_equal(6003)
@@ -936,7 +936,7 @@ class DropInsTest(TestCase):
             True, "x", "y", config.PACKAGED_SETTINGS, FOLDER, 0
         )
         expect(found).to_equal(
-            ["/etc/mariner/config.toml", f"{FOLDER}/10-a.toml", f"{FOLDER}/20-b.toml"]
+            ["/etc/meepearl/config.toml", f"{FOLDER}/10-a.toml", f"{FOLDER}/20-b.toml"]
         )
 
     # -- what is said ----------------------------------------------------------

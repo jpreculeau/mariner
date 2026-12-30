@@ -567,7 +567,6 @@ def signed_in_with(held: Mapping[str, Any], strict: bool = False) -> bool:
 # own. So signing in also gives the page a key, which it keeps where only
 # pages of this very address can read, and sends with each request; the
 # session holds its hash.
-KEY_HEADER: str = sessions.KEY_HEADER
 _KEY_AS = "key"
 # Asked for by the browser itself, for a picture in the page: it sends no
 # key. Looking only.
@@ -638,7 +637,7 @@ def _from_internet() -> bool:
 
 
 def is_signed_in() -> bool:
-    return let_in(session, request.headers.get(KEY_HEADER, ""), _from_internet())
+    return let_in(session, sessions.sent_key(request.headers), _from_internet())
 
 
 def _sign_in(
@@ -1163,8 +1162,8 @@ def _signed_out_not_kept() -> Response:
     return _refuse(
         "signed_out_not_kept",
         "Signed Out, Not Kept",
-        "This browser is signed out, but Meepearl could not keep it: the "
-        "folder it keeps its password and settings in cannot be written. "
+        "This browser is signed out, but Meepearl could not save that: the folder "
+        "where it keeps its password and settings cannot be written to. "
         "The drive may be full or read-only.",
         500,
     )
@@ -1246,7 +1245,7 @@ def _state_answer() -> Response:
     # Strict: what says whether the session is in force, if it cannot be
     # read just now, is told as unavailable and not as signed out.
     signed_in = let_in(
-        session, request.headers.get(KEY_HEADER, ""), from_internet, strict=True
+        session, sessions.sent_key(request.headers), from_internet, strict=True
     )
     if signed_in:
         # The month starts again here: when the page is opened, not with
@@ -1377,7 +1376,7 @@ def setup() -> Response:
             "local_network_only",
             "Local Network Only",
             "The password is chosen from the local network, or with "
-            "the command mariner set-password, not from the Internet.",
+            "the command meepearl set-password, not from the Internet.",
             403,
         )
     given = _given("password")
@@ -1445,8 +1444,8 @@ def login() -> Response:
             "Sign-In Closed From The Internet",
             "Signing in from the Internet with the password is closed, after "
             "too many failed attempts, until somebody signs in from the local "
-            "network. An access key still signs in; the other ways out are in "
-            "the documentation, under Troubleshooting.",
+            "network. You can still sign in with an access key; the other ways to "
+            "open it again are in the documentation, under Troubleshooting.",
             403,
         )
     if from_internet:
@@ -1504,7 +1503,7 @@ def login() -> Response:
             "wrong_password",
             "Wrong Password",
             "This is not the password"
-            + (", or not the code of the moment." if from_internet else "."),
+            + (", or not the current one-time code." if from_internet else "."),
             401,
         )
     note_success(count)
@@ -1549,7 +1548,7 @@ def logout() -> Response:
             # it is asked, and the Internet check reads more than it needs.
             if let_in(
                 session,
-                request.headers.get(KEY_HEADER, ""),
+                sessions.sent_key(request.headers),
                 from_internet=False,
                 strict=True,
             ):
@@ -1592,7 +1591,7 @@ def change_password() -> Response:
         return _refuse(
             "wrong_password",
             "Wrong Password",
-            "This is not the password in place.",
+            "This is not the current password.",
             401,
         )
     # The current one was right: whatever follows is not a wrong attempt.
@@ -1691,7 +1690,7 @@ def _unless_the_password_is_given() -> Optional[Response]:
         return _refuse(
             "wrong_password",
             "Wrong Password",
-            "This is not the password in place.",
+            "This is not the current password.",
             401,
         )
     note_success("change")
@@ -1733,8 +1732,8 @@ def code_confirm() -> Response:
         return _refuse(
             "wrong_code",
             "Wrong Code",
-            "This is not the code of the moment. Check that the phone took "
-            "the key in, and that its clock is right.",
+            "This is not the current one-time code. Check that the phone has saved "
+            "the key, and that its clock is right.",
             400,
         )
     logger.warning("A one-time code was set up from %s", request.remote_addr)
@@ -1792,7 +1791,7 @@ def _for_passkeys(
         return _refuse(
             "passkeys_not_here",
             "Open The Public Name",
-            "Access keys are used with the page opened at its public name "
+            "Access keys only work with the page opened at its public name "
             f"over HTTPS, {next(iter(passkeys.origins()), '')}, and not at an "
             "IP address or another name.",
             409,
@@ -1837,7 +1836,7 @@ def passkey_start() -> Response:
         return _refuse(
             "passkeys_full",
             "Access Keys Full",
-            f"{passkeys.MAX_KEYS} access keys are kept, which is the most. "
+            f"{passkeys.MAX_KEYS} access keys are registered, which is the most. "
             "Remove one first.",
             409,
         )
@@ -1883,7 +1882,7 @@ def passkey_finish() -> Response:
         return _refuse(
             "passkey_not_started",
             "Not Started",
-            "This access key is no longer being made: it took more than "
+            "This access key can no longer be added: it took more than "
             f"{passkeys.CHALLENGE_SECS // 60} minutes, or something changed "
             "meanwhile. Start again.",
             409,
@@ -2103,7 +2102,7 @@ def _for_signing_in_with_a_key() -> Optional[Response]:
         return _refuse(
             "passkeys_not_here",
             "Open The Public Name",
-            "Access keys are used with the page opened at its public name "
+            "Access keys only work with the page opened at its public name "
             f"over HTTPS, {next(iter(passkeys.origins()), '')}, and not at an "
             "IP address or another name.",
             409,
@@ -2238,14 +2237,14 @@ def passkey_sign_in_finish() -> Response:
         if error.code != "passkey_copied":
             return _refuse_the_key(error.code)
         logger.warning(
-            "An access key counts backwards: there may be a copy of it (from %s)",
+            "The counter of an access key went backwards: a copy may exist (from %s)",
             request.remote_addr,
         )
         journal.note("passkey_copied", request.remote_addr)
         return _refuse(
             "passkey_copied",
             "Access Key Copied",
-            "This access key counts backwards: there may be a copy of it. "
+            "The counter of this access key went backwards: there may be a copy of it. "
             "Sign in another way, remove it in Settings and register it "
             "again.",
             401,

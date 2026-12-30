@@ -592,7 +592,13 @@ def _run_script(held: Held, event: Event, file: str) -> None:
         "/api/services/script/turn_on",
         {
             "entity_id": held["script"],
-            "variables": {"mariner_event": event.value, "mariner_file": file},
+            "variables": {
+                "meepearl_event": event.value,
+                "meepearl_file": file,
+                # What they were called first: scripts there may read them.
+                "mariner_event": event.value,
+                "mariner_file": file,
+            },
         },
     )
 

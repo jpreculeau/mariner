@@ -43,6 +43,7 @@ from mariner.server.providers.sdcp.service import (
     SDCPService,
 )
 from mariner.server import printer_access
+from mariner.server.dropped import Watch
 from mariner.server.home_assistant import Event
 from mariner.server.printer_access import FileInUse
 from mariner.server.providers.sdcp import uploads
@@ -536,6 +537,12 @@ class SDCPBridgeTest(TestCase):
         ack = self.bridge.start_print(f"/local/{name}")
         expect(ack).to_equal(int(constants.PrintCtrlAck.OK))
         self.printer_mock.start_printing.assert_called_once_with(name)
+
+    def test_start_print_refuses_a_file_that_is_still_being_copied(self) -> None:
+        with patch("mariner.server.files.is_closed", return_value=False):
+            ack = self.bridge.start_print("/local/foobar.ctb")
+        expect(ack).to_equal(int(constants.PrintCtrlAck.FILEIO_FAILED))
+        self.printer_mock.start_printing.assert_not_called()
 
     def test_start_print_missing_file(self) -> None:
         ack = self.bridge.start_print("/local/nope.ctb")
@@ -1259,7 +1266,12 @@ class UploadManagerTest(TestCase):
     def test_single_chunk_upload(self) -> None:
         payload = b"x" * 512
         with patch("mariner.server.home_assistant.tell") as told:
+            watch = Watch()
+            watch.look()
             result = self._upload(payload)
+            # The watch of the folder does not tell of it a second time.
+            for _ in range(8):
+                watch.look()
         told.assert_called_once_with(Event.FILE_RECEIVED, "model.ctb")
         expect(result.ok).to_equal(True)
         expect(result.completed).to_equal(True)

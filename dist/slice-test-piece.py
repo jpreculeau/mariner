@@ -20,11 +20,15 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zipfile
 from typing import Any, Dict, Tuple
 
 ROOT = pathlib.Path(__file__).parents[1]
 PIECES = ROOT / "frontend/public/test-pieces"
 ROOK = PIECES / "meepearl-rook.stl"
+# What the screen of the printer and the lists of files show of it: drawn from
+# the .stl, on black, 4 by 3 as the place for it in most formats.
+PICTURE = ROOT / "dist/meepearl-rook.png"
 LAYER_MM = 0.05
 # In a .fdg, the places of the number of layers, of where their table is, and of
 # the two delays with the light off: that of the bottom layers, and the other.
@@ -35,7 +39,7 @@ _FDG_ROW = struct.Struct("<3f6I")
 # speed, a second retract and its speed, three rests, brightness.
 _FDG_LAYER = struct.Struct("<3f6II11f")
 
-# By the name of the profile of the printer in mariner/profiles, for a standard
+# By the name of the profile of the printer in meepearl/profiles, for a standard
 # resin: times in seconds, lift in mm, speeds in mm a minute. The source is that
 # of the times under the light. What it leaves out is:
 # - for the Mars and the Mars 3, as in files that ChiTuBox made for a Mars Pro
@@ -143,20 +147,21 @@ def cut(profile: str, uvtools: pathlib.Path, folder: pathlib.Path) -> None:
         folder / f"{profile}.{ending}" for ending in ("printer.ini", "ini", "sl1")
     )
     printer.write_text(_printer(ini, told))
-    print_.write_text(
-        f"""layer_height = {LAYER_MM}
+    print_.write_text(f"""layer_height = {LAYER_MM}
 initial_layer_height = {LAYER_MM}
 exposure_time = {told['exposure']}
 initial_exposure_time = {told['bottom_exposure']}
 faded_layers = {told['bottom_layers']}
 supports_enable = 0
 pad_enable = 0
-"""
-    )
+""")
     _run(
         *("prusa-slicer", "--export-sla", "--load", printer, "--load", print_),
         *("--center", f"{wide / 2},{high / 2}", "-o", sliced, ROOK),
     )
+    # Without one, UVtools puts the first layer in its place: a white disc.
+    with zipfile.ZipFile(sliced, "a") as archive:
+        archive.write(PICTURE, "thumbnail/thumbnail800x600.png")
     _run(
         *(uvtools / "UVtoolsCmd", "--no-progress", "convert"),
         *(sliced, told["kind"], file_of(profile)),

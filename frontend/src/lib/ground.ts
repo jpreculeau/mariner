@@ -5,7 +5,7 @@ import { applyTheme } from "@/lib/themes";
 export const grounds = ["dark", "light", "device"] as const;
 export type Ground = (typeof grounds)[number];
 
-const GROUND_KEY = "mariner-ground";
+const GROUND_KEY = "meepearl-ground";
 // For this visit, in a browser that keeps nothing.
 let chosen: Ground | null = null;
 

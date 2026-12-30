@@ -1,11 +1,11 @@
 """Tests of `dist/scripts/firewall-load`, the program that puts the kernel in
-line with one rule: outside a 5-minute trial, the table `inet mariner3d`
-exists if and only if `mariner3d-firewall.service` is enabled, and what it
+line with one rule: outside a 5-minute trial, the table `inet meepearl`
+exists if and only if `meepearl-firewall.service` is enabled, and what it
 holds is always made again from Meepearl's settings.
 
 It is never run as it is. Every run goes through `_FirewallWorld.run`, which
 is the `_World` of the tests of the set-up script (the folder that stands for
-the system, `MARINER3D_ROOT`, and the guard that refuses any other folder)
+the system, `MEEPEARL_ROOT`, and the guard that refuses any other folder)
 with a `PATH` that holds only stand-ins: `nft`, `systemctl`, `flock` and `id`.
 They write down what they are given in `calls.log` (and `nft` what it is
 given on its input, in the folder `control`), and refuse every form that the
@@ -29,17 +29,17 @@ from mariner.tests.folders import remove_tree
 
 DIST: pathlib.Path = pathlib.Path(__file__).parent.parent.parent / "dist"
 SCRIPT: pathlib.Path = DIST / "scripts" / "firewall-load"
-UNIT: pathlib.Path = DIST / "debian" / "mariner3d.mariner3d-firewall.service"
-UNDO_UNIT: pathlib.Path = DIST / "debian" / "mariner3d.mariner3d-firewall-undo.service"
+UNIT: pathlib.Path = DIST / "debian" / "meepearl.meepearl-firewall.service"
+UNDO_UNIT: pathlib.Path = DIST / "debian" / "meepearl.meepearl-firewall-undo.service"
 
 # Where the package puts the Python of Meepearl (dh-virtualenv: see
-# dist/debian/mariner3d.install and .links), inside the root of the test.
-PYTHON = "opt/venvs/mariner3d/bin/python"
+# dist/debian/meepearl.install and .links), inside the root of the test.
+PYTHON = "opt/venvs/meepearl/bin/python"
 MARK = "RULES-MARK-7f3a"
 RULES = (
-    "table inet mariner3d\n"
-    "delete table inet mariner3d\n"
-    "table inet mariner3d {\n"
+    "table inet meepearl\n"
+    "delete table inet meepearl\n"
+    "table inet meepearl {\n"
     f"\t# {MARK}\n"
     "\tchain input { tcp dport 5050 accept }\n"
     "}\n"
@@ -51,11 +51,11 @@ NO_NFT = "nft is not installed\n"
 NOT_DELETED = "nft could not remove the table of Meepearl's firewall.\n"
 
 PYTHON_CALL = "python -I -m mariner.firewall rules"
-IS_ENABLED = "systemctl is-enabled --quiet mariner3d-firewall.service"
+IS_ENABLED = "systemctl is-enabled --quiet meepearl-firewall.service"
 CHECK = "nft -c -f -"
 LOAD = "nft -f -"
-LIST = "nft list table inet mariner3d"
-DELETE = "nft delete table inet mariner3d"
+LIST = "nft list table inet meepearl"
+DELETE = "nft delete table inet meepearl"
 
 # Whole lines (stripped) of the program that the guard of the set-up script
 # would flag and that are not paths of the system. None is needed.
@@ -74,9 +74,9 @@ UNIT_LINES = [
     "[Service]",
     "Type=oneshot",
     "RemainAfterExit=yes",
-    "ExecStart=/usr/lib/mariner3d/firewall-load try",
-    "ExecReload=/usr/lib/mariner3d/firewall-load",
-    "ExecStop=/usr/lib/mariner3d/firewall-load off",
+    "ExecStart=/usr/lib/meepearl/firewall-load try",
+    "ExecReload=/usr/lib/meepearl/firewall-load",
+    "ExecStop=/usr/lib/meepearl/firewall-load off",
     "[Install]",
     "WantedBy=multi-user.target",
 ]
@@ -86,7 +86,7 @@ UNDO_LINES = [
     "Documentation=https://github.com/jpreculeau/meepearl",
     "[Service]",
     "Type=oneshot",
-    "ExecStart=/usr/lib/mariner3d/firewall-load",
+    "ExecStart=/usr/lib/meepearl/firewall-load",
 ]
 
 
@@ -133,9 +133,9 @@ class _FirewallWorld(setup._World):
             f"  '-c -f -') {cat} > {c}/stdin-check;"
             f" exit {self._status('check-exit')};;\n"
             f"  '-f -') {cat} > {c}/stdin-load; exit {self._status('load-exit')};;\n"
-            "  'list table inet mariner3d')"
+            "  'list table inet meepearl')"
             f" exit {self._status('list-exit')};;\n"
-            "  'delete table inet mariner3d')"
+            "  'delete table inet meepearl')"
             f" exit {self._status('delete-exit')};;\n"
             '  *) echo "nft: not the form allowed: $*" >&2; exit 98;;\n'
             "esac",
@@ -144,7 +144,7 @@ class _FirewallWorld(setup._World):
     def stand_in_systemctl(self) -> None:
         self._stub(
             "systemctl",
-            '[ "$*" = "is-enabled --quiet mariner3d-firewall.service" ] ||'
+            '[ "$*" = "is-enabled --quiet meepearl-firewall.service" ] ||'
             ' { echo "systemctl: not the form allowed: $*" >&2; exit 98; }\n'
             f"exit {self._status('enabled-exit')}",
         )
@@ -275,18 +275,18 @@ class LoadTest(_FirewallTest):
         self.run_it("try")
         calls = "\n".join(self.world.calls())
         expect(MARK in calls).to_equal(False)
-        expect("mariner3d {" in calls).to_equal(False)
+        expect("meepearl {" in calls).to_equal(False)
         expect(self.world.stdin_of("load")).to_equal(RULES)
         # And in no file: the only thing the program made is the lock.
         expect(sorted(self.world.snapshot())).to_equal(
             [
                 "opt",
                 "opt/venvs",
-                "opt/venvs/mariner3d",
-                "opt/venvs/mariner3d/bin",
+                "opt/venvs/meepearl",
+                "opt/venvs/meepearl/bin",
                 PYTHON,
                 "run",
-                "run/mariner3d-firewall.lock",
+                "run/meepearl-firewall.lock",
             ]
         )
 
@@ -374,7 +374,7 @@ class LockAndRefusalsTest(_FirewallTest):
             expect((arguments, calls[0])).to_equal((arguments, "id -u"))
             expect((arguments, calls[1])).to_equal((arguments, "flock 9"))
             expect(calls.count("flock 9")).to_equal(1)
-        lock = self.world.root / "run" / "mariner3d-firewall.lock"
+        lock = self.world.root / "run" / "meepearl-firewall.lock"
         expect(lock.is_file()).to_equal(True)
         expect(lock.read_text()).to_equal("")
 
@@ -386,12 +386,12 @@ class LockAndRefusalsTest(_FirewallTest):
             expect((arguments, status, stdout)).to_equal((arguments, 1, ""))
             expect(stderr.startswith("this script must be run as root")).to_equal(True)
         expect(world.calls()).to_equal(["id -u"] * 3)
-        expect(world.snapshot().get("run/mariner3d-firewall.lock")).to_equal(None)
+        expect(world.snapshot().get("run/meepearl-firewall.lock")).to_equal(None)
 
     def test_a_test_root_under_sudo_is_refused(self) -> None:
         status, stdout, stderr = self.run_it("off", extra_env={"SUDO_USER": "pi"})
         expect((status, stdout, stderr)).to_equal(
-            (1, "", "MARINER3D_ROOT is for tests only\n")
+            (1, "", "MEEPEARL_ROOT is for tests only\n")
         )
         expect(self.world.calls()).to_equal([])
 
@@ -410,7 +410,7 @@ class LockAndRefusalsTest(_FirewallTest):
             expect((arguments, status, stdout)).to_equal((arguments, 2, ""))
             expect(stderr.startswith("Usage: firewall-load")).to_equal(True)
         expect(self.world.calls()).to_equal([])
-        expect("run/mariner3d-firewall.lock" in sorted(self.world.snapshot())).to_equal(
+        expect("run/meepearl-firewall.lock" in sorted(self.world.snapshot())).to_equal(
             False
         )
 
@@ -428,7 +428,7 @@ class StandInsTest(TestCase):
         path = self.world.root / PYTHON if name == "python" else self.world.bin / name
         return subprocess.run(
             [str(path), *arguments],
-            env={"PATH": str(self.world.bin), "MARINER3D_ROOT": str(self.world.root)},
+            env={"PATH": str(self.world.bin), "MEEPEARL_ROOT": str(self.world.root)},
             cwd=str(self.world.base),
             input=text,
             capture_output=True,
@@ -443,15 +443,15 @@ class StandInsTest(TestCase):
         done = self.stand_in("nft", "-f", "-", text="B\n")
         expect((done.returncode, self.world.stdin_of("load"))).to_equal((3, "B\n"))
         expect(
-            self.stand_in("nft", "list", "table", "inet", "mariner3d").returncode
+            self.stand_in("nft", "list", "table", "inet", "meepearl").returncode
         ).to_equal(1)
         self.world.table_there()
         expect(
-            self.stand_in("nft", "list", "table", "inet", "mariner3d").returncode
+            self.stand_in("nft", "list", "table", "inet", "meepearl").returncode
         ).to_equal(0)
         self.world.set_exit("delete", 4)
         expect(
-            self.stand_in("nft", "delete", "table", "inet", "mariner3d").returncode
+            self.stand_in("nft", "delete", "table", "inet", "meepearl").returncode
         ).to_equal(4)
 
     def test_nft_refuses_every_other_form(self) -> None:
@@ -462,13 +462,13 @@ class StandInsTest(TestCase):
             ("list", "tables"),
             ("list", "table", "inet", "filter"),
             ("delete", "table", "inet", "filter"),
-            ("delete", "table", "ip", "mariner3d"),
-            ("delete", "table", "inet", "mariner3d", "x"),
+            ("delete", "table", "ip", "meepearl"),
+            ("delete", "table", "inet", "meepearl", "x"),
             ("-f", "/etc/nftables.conf"),
             ("-c", "-f", "/etc/nftables.conf"),
             ("-f", "-", "x"),
             ("-c", "-f", "-", "x"),
-            ("add", "table", "inet", "mariner3d"),
+            ("add", "table", "inet", "meepearl"),
             ("-e", "-f", "-"),
         ):
             done = self.stand_in("nft", *arguments, text="x")
@@ -477,18 +477,18 @@ class StandInsTest(TestCase):
         expect(self.world.stdin_of("check")).to_equal(None)
 
     def test_systemctl_knows_one_form(self) -> None:
-        form = ("is-enabled", "--quiet", "mariner3d-firewall.service")
+        form = ("is-enabled", "--quiet", "meepearl-firewall.service")
         expect(self.stand_in("systemctl", *form).returncode).to_equal(0)
         self.world.enabled(False)
         expect(self.stand_in("systemctl", *form).returncode).to_equal(1)
         for arguments in (
             (),
-            ("is-enabled", "mariner3d-firewall.service"),
-            ("is-enabled", "--quiet", "mariner3d.service"),
+            ("is-enabled", "meepearl-firewall.service"),
+            ("is-enabled", "--quiet", "meepearl.service"),
             ("is-enabled", "--quiet", "nftables.service"),
-            ("enable", "mariner3d-firewall.service"),
-            ("disable", "--now", "mariner3d-firewall.service"),
-            ("start", "mariner3d-firewall.service"),
+            ("enable", "meepearl-firewall.service"),
+            ("disable", "--now", "meepearl-firewall.service"),
+            ("start", "meepearl-firewall.service"),
             ("daemon-reload",),
             (*form, "x"),
         ):
@@ -585,7 +585,7 @@ class TheTextOfTheProgramTest(TestCase):
 
     def test_only_one_table_is_ever_named_and_only_by_four_commands(self) -> None:
         text = "\n".join(line for _, line in self.lines())
-        expect(sorted(set(re.findall(r"\binet\s+(\w+)", text)))).to_equal(["mariner3d"])
+        expect(sorted(set(re.findall(r"\binet\s+(\w+)", text)))).to_equal(["meepearl"])
         expect(re.findall(r"\bnft\s+(?:list|delete)\s+table\s+(\w+)", text)).to_equal(
             ["inet"] * 2
         )
@@ -615,7 +615,7 @@ class TheTextOfTheProgramTest(TestCase):
         for number, line in self.lines():
             for redirection in re.findall(r"(?<![\w$])(\d?>>?)\s*([^\s;]+)", line):
                 allowed = (
-                    ("9>", '"$ROOT/run/mariner3d-firewall.lock"'),
+                    ("9>", '"$ROOT/run/meepearl-firewall.lock"'),
                     (">", "/dev/null"),
                     ("2>", "/dev/null"),
                     (">", "&2"),
@@ -683,7 +683,7 @@ class TheUnitsTest(TestCase):
         parser.read(UNIT)
         expect(parser.sections()).to_equal(["Unit", "Service", "Install"])
         expect(parser["Service"]["ExecStop"]).to_equal(
-            "/usr/lib/mariner3d/firewall-load off"
+            "/usr/lib/meepearl/firewall-load off"
         )
 
     def test_the_table_is_not_dropped_at_shutdown(self) -> None:
@@ -697,5 +697,5 @@ class TheUnitsTest(TestCase):
             text = re.sub(r"https://\S+", "", "\n".join(_lines(unit)))
             paths = set(re.findall(r"(?<![\w:./-])/[A-Za-z][\w./-]*", text))
             expect((unit.name, paths)).to_equal(
-                (unit.name, {"/usr/lib/mariner3d/firewall-load"})
+                (unit.name, {"/usr/lib/meepearl/firewall-load"})
             )

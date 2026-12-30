@@ -5,7 +5,7 @@ from unittest import TestCase
 from pyexpect import expect
 
 ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
-SETUP: str = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+SETUP: str = (ROOT / "dist" / "scripts" / "meepearl-setup-pi").read_text()
 ACME: str = (ROOT / "dist" / "scripts" / "acme-certificate").read_text()
 SECTION_TITLE = "A certificate from Let's Encrypt"
 
@@ -36,21 +36,21 @@ class CertificateDocumentationTest(TestCase):
     def test_the_section_is_in_the_page_about_the_internet(self) -> None:
         section = _section("internet.rst", SECTION_TITLE)
         expect(
-            "sudo mariner3d-setup-pi --only certificate --domain" in section
+            "sudo meepearl-setup-pi --only certificate --domain" in section
         ).to_equal(True)
 
     def test_the_paths_of_the_table_are_those_of_the_programs(self) -> None:
         section = _section("internet.rst", SECTION_TITLE)
         programs = SETUP + ACME
         for path in (
-            "/etc/mariner3d-acme/renew.conf",
-            "/etc/mariner3d-acme/credentials/",
-            "/etc/mariner3d-acme/credentials.verified",
-            "/var/lib/mariner3d-acme/",
-            "/etc/mariner/tls/",
-            "/etc/mariner/config.d/50-certificate.toml",
-            "/etc/apt/sources.list.d/mariner3d-backports.sources",
-            "/var/lib/mariner3d-acme/last.log",
+            "/etc/meepearl-acme/renew.conf",
+            "/etc/meepearl-acme/credentials/",
+            "/etc/meepearl-acme/credentials.verified",
+            "/var/lib/meepearl-acme/",
+            "/etc/meepearl/tls/",
+            "/etc/meepearl/config.d/50-certificate.toml",
+            "/etc/apt/sources.list.d/meepearl-backports.sources",
+            "/var/lib/meepearl-acme/last.log",
         ):
             expect((path, f"``{path}``" in section)).to_equal((path, True))
             if "apt" not in path and "last.log" not in path:
@@ -118,7 +118,7 @@ class CertificateDocumentationTest(TestCase):
             "they are not kept and are asked again (for another provider, the "
             "files are left as they are).",
             "To type them again later, delete the two files in "
-            "``/etc/mariner3d-acme/credentials`` and run the command: the trial "
+            "``/etc/meepearl-acme/credentials`` and run the command: the trial "
             "is made again at once.",
         ):
             expect((sentence, sentence in section)).to_equal((sentence, True))

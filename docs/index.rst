@@ -37,24 +37,28 @@ What comes from Mariner
 What Meepearl adds
 ~~~~~~~~~~~~~~~~~~
 
-- Each file is checked when it arrives, and anything that looks wrong is reported before you
-  print.
+- The contents of each file are checked when it arrives, and anything that looks wrong is
+  reported before you print.
 - Have a print finish at the time you choose, with an end time corrected by how long your past
   prints really took.
-- A history page, to print again from, kept with no slicer connected too.
+- A history page, kept even with no slicer connected, to print again from.
 - Watch the printer through a camera, and get a timelapse of each print.
 - Heating, ventilation, light and messages through Home Assistant. Follow the printer from
   Apple's Home, or from any program that speaks MQTT.
 - Reminders to change the film, the screen or the filter.
 - Drive a printer that is on the network already: SDCP v3, or Odyssey and the Prusa SL1 with
   their ``.sl1`` and ``.sl1s`` files.
-- The page in French, a :doc:`password <password-and-settings>` to open it, and your settings saved to one file.
+- Drop sliced files from a computer or a phone, into a :doc:`shared folder <network-folder>`
+  of the local network (optional, with a password of its own).
+- The page in French, a :doc:`password <password-and-settings>` to open it, and your settings
+  saved to one file.
 
 Several of these were only tried with simulated devices. :ref:`What was not tried on a real
 print yet` has the list: stay near the printer the first time you use them.
 
-To set Meepearl up, start with :doc:`requirements`. To print, and for each task in a few
-steps, see :doc:`how-to`.
+To set Meepearl up, start with :doc:`requirements`. It is of intermediate difficulty: you
+open the printer and wire a Raspberry Pi to its controller board, unless Meepearl can
+drive your printer over the network. To print, and for each task in a few steps, see :doc:`how-to`.
 
 .. toctree::
    :hidden:
@@ -73,6 +77,7 @@ steps, see :doc:`how-to`.
    internet
    network-printing
    sdcp-clients
+   network-folder
    home-assistant
    homekit
    mqtt

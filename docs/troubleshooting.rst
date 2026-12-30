@@ -6,93 +6,84 @@ Common Issues
 
 .. rubric:: Meepearl is not running after installation
 
-A new installation of the package does not start Meepearl: it starts once its
-password is chosen. ``systemctl status mariner3d`` shows it ``inactive`` and
-``disabled``, and nothing answers at port 5443 (or 5000), until ``sudo
-mariner3d-setup-pi`` has asked for the password. The installation ends with
-the command to run; if you already ran the script for the drive and the serial
-port, ``sudo mariner3d-setup-pi --only password`` does the rest. The password
-is typed at a terminal: run the command in one (over SSH, an ordinary session
-is one; when the command is given to ``ssh``, add ``-t``). An upgrade is
-different: a Meepearl that was running is started again, and one that was
-stopped stays stopped. After an upgrade, the installation says how to choose
-a password when none was chosen yet (``sudo mariner set-password``).
+A new installation of the package does not start Meepearl: it starts once its password is
+chosen. Until then, ``systemctl status meepearl`` shows it ``inactive`` and ``disabled``, and
+nothing answers at port 5443 (or 5000). Run ``sudo meepearl-setup-pi``, the command the
+installation ends with, or ``sudo meepearl-setup-pi --only password`` if the script already
+set up the drive and the serial port. The password is typed at a terminal: when the command is
+given to ``ssh``, add ``-t``.
+
+An upgrade starts again a Meepearl that was running, and leaves a stopped one stopped. Where no
+password was chosen yet, it says how to choose one (``sudo meepearl set-password``).
 
 .. rubric:: Slow WiFi
 
-If uploading or accessing Meepearl is too slow, the following might help:
+If uploads or the page are slow:
 
-* If you are powering your Raspberry Pi from a 5V pin on the printer's
-  mainboard, try using an external power supply or a buck converter from the
-  printer's 12V line. WiFi reception has been reported to be weaker when
-  powering the RPi directly from the printer's mainboard.
+* If the Raspberry Pi is powered from a 5 V pin of the printer's mainboard, try an external
+  power supply or a buck converter on the printer's 12 V line (never two supplies at once: see
+  :doc:`hardware-setup`). WiFi reception has been reported to be weaker on the mainboard's 5 V.
 * `Use an external antenna
   <https://www.briandorey.com/post/raspberry-pi-zero-w-external-antenna-mod>`_.
-* Try moving the RPi to outside of the printer case.
-* Try moving your RPi closer to your router, `consider using ethernet
-  <https://www.raspberrypi-spy.co.uk/2020/05/adding-ethernet-to-a-pi-zero/>`_ or
-  a different model such as the RPi 4B, which has onboard ethernet.
+* Move the Raspberry Pi out of the printer's case.
+* Move the Raspberry Pi closer to the router, `use Ethernet
+  <https://www.raspberrypi-spy.co.uk/2020/05/adding-ethernet-to-a-pi-zero/>`_, or take a model
+  with an Ethernet port, such as the Raspberry Pi 4B.
 
 .. rubric:: Disk init fail
 
-If your printer is returning an error such as ``//Disk init fail!\r\n``, it
-means your Raspberry Pi is not properly configured to use Linux's USB Gadget
-mode and your printer is failing to see the virtual disk shared by the RPi.
-Please refer to the :ref:`USB Gadget Setup` section of the documentation and
-check your setup carefully.
+If the printer answers ``//Disk init fail!\r\n``, it does not see the virtual drive the
+Raspberry Pi shares: USB gadget mode is not set up properly. Go through :ref:`USB Gadget Setup`
+again.
 
-Often, this can be one of these issues:
+The usual causes:
 
-* **Check for bad USB cables.** Your Micro USB cable should be able to transfer
-  data. There are a lot of USB cables out there that don't have the D+/D- data
-  lines connected and only have the 5V and GND pins connected. Check that your
-  USB cable works with other devices!
-* If you once followed the manual instructions and used ``/etc/rc.local``,
-  delete the ``modprobe g_mass_storage`` line from it: the
-  ``mariner-usb-gadget.service`` unit, installed by the package, loads it now
-  (see the note at the top of "Doing the same by hand" in
+* **Check for bad USB cables.** Many USB cables carry power only (5 V and GND), without the
+  D+/D- data lines. Try the cable with another device.
+* If you once followed the manual instructions and used ``/etc/rc.local``, delete the
+  ``modprobe g_mass_storage`` line from it: the ``meepearl-usb-gadget.service`` unit, installed
+  by the package, loads it now (see the note at the top of "Doing the same by hand" in
   :doc:`setup-script`).
-* Make sure ``dtoverlay=dwc2`` is under the ``[all]`` section of your
-  ``/boot/firmware/config.txt`` (``/boot/config.txt`` before Bookworm).
+* Make sure ``dtoverlay=dwc2`` is under the ``[all]`` section of ``/boot/firmware/config.txt``
+  (``/boot/config.txt`` before Bookworm).
 * Make sure your Raspberry Pi `supports USB OTG
   <https://en.wikipedia.org/wiki/Raspberry_Pi#Specifications>`_.
 
 
 .. rubric:: No such file or directory: /dev/serial0
 
-If you are seeing this on the logs for the ``mariner3d`` service on
-``journalctl``, this means your serial port is not setup properly. Please refer
-to the :ref:`Setting up the serial port` section of the installation guide.
+This line, in the log of the ``meepearl`` service (``journalctl -u meepearl``), means that
+the serial port is not set up: see :ref:`Setting up the serial port`.
 
 .. rubric:: Meepearl does not start: a port is in use
 
 When another program already uses a port Meepearl needs (the one under
 ``[http]``, and the one under ``[https]`` where the page is served over
 HTTPS), Meepearl stops at once and the service is left stopped: a port in
-use does not free itself by starting again. ``systemctl status mariner3d``
-shows it as ``failed``, and its log (``journalctl -u mariner3d``) has a line
+use does not free itself by starting again. ``systemctl status meepearl``
+shows it as ``failed``, and its log (``journalctl -u meepearl``) has a line
 beginning "Meepearl cannot listen on" that names the port.
 
 To see which program holds the port, run ``sudo ss -ltnp`` and look for the
 port's number in the list. Once that program is stopped, or the port of
 Meepearl is changed under ``[http]`` or ``[https]`` in
-``/etc/mariner/config.toml``, start Meepearl again with
-``sudo systemctl restart mariner3d``.
+``/etc/meepearl/config.toml``, start Meepearl again with
+``sudo systemctl restart meepearl``.
 
 The same line, with "needs rights Meepearl is not given" in it, is written
 when the port set is under 1024: choose 1024 or above.
 
 .. rubric:: A line says a settings file "is not read"
 
-A line of the log at start (``journalctl -u mariner3d``), beginning
-"Configuration:", or printed before the output of a ``mariner`` command, such
-as "/etc/mariner/config.d/10-name.toml is not read: it does not belong to
-root", names a file of ``/etc/mariner/config.d`` that was passed over; Meepearl
-started with the rest. Look with ``ls -l /etc/mariner/config.d``: the folder
-and each file must belong to root and no other account may write to them
-(mode ``644`` for a file, ``755`` for the folder), a file must be a regular
-file and not a link, and its text must be valid TOML. Put it right, then
-start Meepearl again with ``sudo systemctl restart mariner3d``.
+A line such as "/etc/meepearl/config.d/10-name.toml is not read: it does not belong to root"
+names a file of ``/etc/meepearl/config.d`` that was left out; Meepearl started with the rest.
+The line is in the log at start (``journalctl -u meepearl``), where it begins with
+"Configuration:", or is printed before the output of a ``meepearl`` command.
+
+Look with ``ls -l /etc/meepearl/config.d``: the folder and each file must belong to root, and no
+other account may write to them (mode ``644`` for a file, ``755`` for the folder); a file must
+be a regular file, not a link, and hold valid TOML. Put it right, then start Meepearl again
+with ``sudo systemctl restart meepearl``.
 
 File Names
 ----------
@@ -244,15 +235,12 @@ are protected: the file is then refused.
 
 .. rubric:: Meepearl answers "Name Not Allowed" (error 403, ``host_not_allowed``)
 
-Meepearl answers to its IP address and to names of the kind used on a local
-network: a single word such as ``mariner``, the name of the computer it
-runs on, or a name ending in ``.local``, ``.lan``, ``.home``,
-``.home.arpa``, ``.internal`` or ``.localdomain``. (This is custom, not
-law: no ordinary web site can own a single word or a name with one of these
-endings today.) If you reach it under
-another name, one your router gives (``mariner.fritz.box``), one of a VPN
-(Tailscale's ``.ts.net``) or of your own domain, add that name, without a
-port, under ``[http]`` in ``/etc/mariner/config.toml`` and restart Meepearl:
+Meepearl answers to its IP address and to names of the kind used on a local network: a single
+word such as ``meepearl``, the name of the computer it runs on, or a name ending in ``.local``,
+``.lan``, ``.home``, ``.home.arpa``, ``.internal`` or ``.localdomain``. If you reach it under
+another name, one your router gives (``meepearl.fritz.box``), one of a VPN (Tailscale's
+``.ts.net``) or of your own domain, add that name, without a port, under ``[http]`` in
+``/etc/meepearl/config.toml`` and restart Meepearl:
 
 .. code-block:: toml
 
@@ -269,7 +257,7 @@ from a link and do not know the name, leave the setting alone.
 .. rubric:: A request is refused as coming from another site (error 403, ``cross_site_request``)
 
 For this refusal, the one before and the one after, Meepearl's log says who was refused
-and what the request said of itself (``journalctl -u mariner3d``), once a
+and what the request said of itself (``journalctl -u meepearl``), once a
 minute at most for the same client and reason.
 
 When a browser says which page a request comes from, Meepearl serves only
@@ -282,7 +270,7 @@ Behind a relay such as nginx, every request of the page is refused, so that
 it shows no files and no printer, when the relay asks Meepearl under another
 name or port than the browser used. Have the relay pass the name on as it
 came (``proxy_set_header Host $http_host;``), or give the address the
-browser shows, whole, under ``[http]`` in ``/etc/mariner/config.toml``:
+browser shows, whole, under ``[http]`` in ``/etc/meepearl/config.toml``:
 
 .. code-block:: toml
 
@@ -327,8 +315,8 @@ it.
 .. rubric:: A request is refused as too large (error 413, ``request_too_large``)
 
 Only the addresses files are sent to (``/api/upload_file`` and
-``/uvtools/upload/``) take 512 KB or more, or data of no size said
-beforehand. Nothing Meepearl's page or a slicer sends elsewhere comes near
+``/uvtools/upload/``) take 512 KB or more, or data whose size is not
+given beforehand. Nothing Meepearl's page or a slicer sends elsewhere comes near
 that size. A script that sends even a small request in pieces
 (``Transfer-Encoding: chunked``) to another address is refused too: have it
 say the length.
@@ -344,25 +332,25 @@ upload loses it; send the file again.
 
 Files can be 2048 MB at most, from the web page and from slicers. To accept
 larger ones, set ``max_upload_size_mb`` under ``[http]`` in
-``/etc/mariner/config.toml`` and restart Meepearl. The answer comes from the
+``/etc/meepearl/config.toml`` and restart Meepearl. The answer comes from the
 web server itself, as plain text.
 
 .. rubric:: A file is refused for want of room (error 507, ``upload_not_stored``)
 
-While it arrives, a file is kept in ``/var/tmp``, on the drive of the
-computer Meepearl runs on, which must have room for it: twice its size for a
-file sent from the web page, its size for one sent through UVtools, and 64 MB
-that Meepearl leaves free for the system. Where files are kept on that same
-drive, which is not how Meepearl is installed, the file itself counts once
-more. A file that says how large it is,
-as the web page and slicers do, is refused before Meepearl takes any of it
-in when that room is not there. Room is measured when a file starts to
-arrive: of several sent at once, or of one that does not say how large it
-is, one may still find the drive full on the way, and its connection is
-then closed without an answer. Free some room, or set another place on a drive as
-``spool_directory`` under ``[http]``. If that place cannot be used, Meepearl
-says so in the logs at start and falls back on ``/tmp``; where ``/tmp`` is
-held in memory there is little room in it.
+While it arrives, a file is kept in ``/var/tmp``, on the drive of the computer Meepearl runs
+on. That drive needs room for twice the file's size when it comes from the web page, for its
+size when it comes through UVtools, and for 64 MB that Meepearl leaves free for the system.
+Where files are kept on that same drive, which is not how Meepearl is installed, the file
+counts once more.
+
+A file that says how large it is, as the web page and slicers do, is refused before Meepearl
+takes any of it in when that room is not there. Room is measured when a file starts to arrive:
+of several sent at once, or of one that does not say how large it is, one may still find the
+drive full on the way, and its connection is then closed without an answer.
+
+Free some room, or name another folder, on a drive, as ``spool_directory`` under ``[http]``. If
+that folder cannot be used, Meepearl says so in the logs at start and falls back on ``/tmp``;
+where ``/tmp`` is held in memory there is little room in it.
 
 The same code with error 500 means the file did arrive and the printer's
 drive, where files are stored, had no room for it.
@@ -387,6 +375,11 @@ cause is a transfer that stopped part of the way: the start of the file is
 there, the last layers are not, and the print would stop midway. Send the
 file again from the slicer.
 
+A file whose name, or whose folder's name, has an apostrophe is listed the same
+way: the printer cannot be given that name. The page refuses such names, but a
+file can come another way, such as :doc:`the shared folder <network-folder>`.
+Rename it.
+
 The other causes are a file damaged on the drive, and a file made by a
 slicer version whose format Meepearl does not know yet. The reason is in the
 logs, at the end of a line holding ``Could not read``, written when the
@@ -394,7 +387,7 @@ file is first read:
 
 .. code-block:: shell-session
 
-   $ sudo journalctl -u mariner3d.service | grep "Could not read .*: "
+   $ sudo journalctl -u meepearl.service | grep "Could not read .*: "
 
 The line is written once for each version of the file. If it is no longer in
 the logs, restart Meepearl or send the file again.
@@ -433,7 +426,7 @@ the printer is busy.
 
 When you start a print, the page says "The printer did not accept the command.
 Check that it is switched on, and connected by its cable or the network.", and the log
-(``sudo journalctl -u mariner3d.service``) has "File is not existed or empty":
+(``sudo journalctl -u meepearl.service``) has "File is not existed or empty":
 the printer did not find the file on its drive, or found nothing in it. Check
 that the file is in the list, send it again from the slicer, then start the
 print again. If the printer finds none of the files, see "Disk init fail" above.
@@ -487,7 +480,7 @@ code are refused from the Internet. Sign in with an access key, or from the
 local network with the password. To have the password from outside again,
 sign in from the local network and turn the setting off, under **Settings**, **Access**,
 **Access keys**.
-Only if there is no way left to sign in, ``sudo mariner reset-passkeys`` on
+Only if there is no way left to sign in, ``sudo meepearl reset-passkeys`` on
 the computer Meepearl runs on turns it off and removes every key. That lowers
 the protection and is rarely the only way out: from home, the password still
 works, and the way to go on after a lost phone is in :ref:`Lost phone`.
@@ -495,7 +488,7 @@ works, and the way to go on after a lost phone is in :ref:`Lost phone`.
 .. rubric:: "This access key was not accepted." (error 401, ``passkey_refused``)
 
 Meepearl says the same whatever the reason; the log gives it
-(``journalctl -u mariner3d``). The usual ones: the key was removed from
+(``journalctl -u meepearl``). The usual ones: the key was removed from
 Meepearl's list, it is for another Meepearl, or the page is open at a port
 that is neither ``public_port`` nor the one Meepearl serves HTTPS on (see
 :doc:`internet`). Sign in another way, look at
@@ -509,13 +502,13 @@ the local network." where it does not. It is a hint, not the diagnosis.
 "This sign-in took too long, or was already used. Start again." (error 409,
 ``passkey_sign_in_expired``) only asks to press the button again.
 
-After too many failed sign-ins from the Internet, the button **Use an access key** says "Too many failed sign-ins from the Internet: signing in
-from there is closed for now. Try again later, or sign in from the local
-network." (the password form says it in its own words: see
+After too many failed sign-ins from the Internet, the button **Use an access key** says "Too
+many failed sign-ins from the Internet: signing in from there is closed for now. Try again
+later, or sign in from the local network." (the password form says it in its own words: see
 :doc:`internet`).
 
-"This access key counts backwards: there may be a copy of it. Sign in
-another way, remove it in Settings and register it again." (error 401,
+"The counter of this access key went backwards: there may be a copy of it.
+Sign in another way, remove it in Settings and register it again." (error 401,
 ``passkey_copied``) is as it says: see :ref:`Access keys in the journal`.
 
 .. rubric:: An access key cannot be added
@@ -531,7 +524,7 @@ Under **Settings**, **Access**, **Access keys**, the page says why:
   have been renewed: run the command the page writes, with the same DNS provider as
   the first time.
 * Under **What is ready**, a name that "leads nowhere yet" or "leads elsewhere than to
-  this computer": in the DNS of your home, make it lead to the address the page
+  this computer": in your home network's DNS, make it lead to the address the page
   gives. Where the router sends the name on to Meepearl from the Internet, "elsewhere"
   is as it should be.
 * "To add an access key, open this page at" followed by an address, which is
@@ -543,11 +536,10 @@ Under **Settings**, **Access**, **Access keys**, the page says why:
 * "This browser cannot make access keys. Open this page in another browser
   to add one."
 
-After pressing **Add an access key**, "Cancelled, refused by the browser, or
-the device took too long. If the browser showed a certificate warning for
-this page, access keys cannot be made here." means that you cancelled, or
-the browser refused, or the device was too slow. If the browser warned about the certificate, give Meepearl
-a certificate for its public name (see :doc:`https`). Also:
+After pressing **Add an access key**, the page may say "Cancelled, refused by the browser, or
+the device took too long. If the browser showed a certificate warning for this page, access
+keys cannot be made here." After a certificate warning, give Meepearl a certificate for its
+public name (see :doc:`https`). Also:
 
 * "This device already holds an access key for Meepearl." It is in the list
   already. To make a new one on this device, remove the old one from the
@@ -558,7 +550,7 @@ a certificate for its public name (see :doc:`https`). Also:
 * "This device makes a kind of key Meepearl does not take. Try another
   device."
 * "You have 10 access keys, the most allowed. Remove one to add another."
-* "This access key is no longer being made: it took more than 3 minutes, or something
+* "This access key can no longer be added: it took more than 3 minutes, or something
   changed meanwhile. Start again." The device was not used within three
   minutes of pressing "Add an access key": press the button again.
 
@@ -587,57 +579,54 @@ the key again from the address you used.
 
 .. rubric:: "… was left alone: it belongs to another account." (or "… it is reached through a link.") from a terminal command
 
-Printed by ``mariner set-password``, ``set-code``, ``reset-password``,
-``reset-code`` or ``reset-passkeys`` for the spare folder
-(``~/.mariner/state``, used by a Meepearl run by hand only), when it is reached through a link or belongs to
-another account. The command does not look into it or remove anything from it,
-and ends as failed (status 1, which matters only to scripts), even though
-everything else was done. Look in that folder. If Meepearl's files are there
-(``password``, ``one-time-code``, ``access-keys``, ``access-keys.unreadable``,
-``access-keys-only``, ``session.key``, ``https-key.pem``,
-``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``, ``cameras.json``,
-``settings.json``), remove them by hand: they may hold a password or
-another secret. Other files there (``sign-ins``,
-``signed-out.json``, ``sdcp_history.json``) do no harm and
-may be removed too. If it is a link you made to keep Meepearl's things elsewhere, name the real folder under
-``[state]`` in ``config.toml`` instead: Meepearl does not follow links.
-Otherwise remove the link itself, not what it leads to: ``rm`` followed
-by its name, with no ``/`` at the end (for instance
-``rm /home/you/.mariner/state``). Where the command
-also says "Everything else was done: only that folder was not touched.",
-nothing more is needed. For the folder Meepearl reads, the command says instead why its
-page is shut and what to do. See :ref:`When a command leaves a folder alone`.
+Printed by ``meepearl set-password``, ``set-code``, ``reset-password``, ``reset-code`` or
+``reset-passkeys`` for the spare folder (``~/.meepearl/state``, used by a Meepearl run by hand
+only), when it is reached through a link or belongs to another account. The command does not
+look into it or remove anything from it, and ends as failed (status 1, which matters only to
+scripts), even though everything else was done.
+
+Look in that folder. If Meepearl's files are there (``password``, ``one-time-code``,
+``access-keys``, ``access-keys.unreadable``, ``access-keys-only``, ``session.key``,
+``https-key.pem``, ``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``,
+``cameras.json``, ``settings.json``), remove them by hand: they may hold a password or another
+secret. Other files there (``sign-ins``, ``signed-out.json``, ``sdcp_history.json``) do no harm
+and may be removed too.
+
+If it is a link you made to keep Meepearl's things elsewhere, name the real folder under
+``[state]`` in ``config.toml`` instead: Meepearl does not follow links. Otherwise remove the
+link itself, not what it leads to: ``rm`` followed by its name, with no ``/`` at the end (for
+instance ``rm /home/you/.meepearl/state``). Where the command also says "Everything else was
+done: only that folder was not touched.", nothing more is needed. For the folder Meepearl
+reads, the command says instead why its page is shut and what to do. See :ref:`When a command
+leaves a folder alone`.
 
 .. rubric:: "Signing in from the Internet with the password is closed, after too many failed attempts…" when signing in from the Internet (error 403, ``code_locked``)
 
-The whole message is "Signing in from the Internet with the password is closed,
-after too many failed attempts, until somebody signs in from the local network.
-An access key still signs in; the other ways out are in the documentation, under
-Troubleshooting." The page does not say more to a stranger; the journal of
-sign-ins does ("Right password, wrong one-time code"). Ten wrong one-time codes were sent with the right password,
-with no sign-in between: either the owner's own slips (a code mistyped, or
-used a second time) or somebody who knows the password. Signing in from the
-Internet with the password is closed, and any of these opens it again:
+The whole message is "Signing in from the Internet with the password is closed, after too many
+failed attempts, until somebody signs in from the local network. You can still sign in with an
+access key; the other ways to open it again are in the documentation, under Troubleshooting."
+The page does not say more to a stranger; the journal of sign-ins does ("Right password, wrong one-time code"). Ten wrong
+one-time codes were sent with the right password, with no sign-in between: either the owner's
+own slips (a code mistyped, or used a second time) or somebody who knows the password. Any of
+these opens that way of signing in again:
 
 * sign in from the local network (at home);
 * replace the password other than from the Internet: change it in the page
-  at home, or run ``sudo mariner set-password`` in a terminal (``sudo mariner
+  at home, or run ``sudo meepearl set-password`` in a terminal (``sudo meepearl
   reset-password`` also works, but the new password is then chosen from the
   local network);
-* set up a new one-time code from a terminal: ``sudo mariner reset-code``, then
-  ``sudo mariner set-code``.
+* set up a new one-time code from a terminal: ``sudo meepearl reset-code``, then
+  ``sudo meepearl set-code``.
 
-Meanwhile an access key still signs in from the Internet. Unless the wrong
+Meanwhile you can still sign in from the Internet with an access key. Unless the wrong
 codes were your own, change the password: whoever sent them knew it. See also
 :doc:`internet`.
 
 .. rubric:: "This is the last access key…" when removing one (error 409, ``passkeys_only_last_key``)
 
-The whole message is "This is the last access key, and from the Internet
-only access keys sign in. Turn that off first, or add another key." While
-"Only access keys from the Internet" is on, the last key cannot be removed:
-nobody could sign in from the Internet afterwards. Add another key first, or
-turn the setting off, then remove it.
+The whole message is "This is the last access key, and only access keys can sign in from the
+Internet. Turn that off first, or add another key." While "Only access keys from the Internet"
+is on, the last key cannot be removed: nobody could sign in from the Internet afterwards.
 
 .. rubric:: "The computer Meepearl runs on did not accept the command. Meepearl may not have the right to stop or restart it." (error 503, ``host_command_refused``)
 
@@ -649,7 +638,7 @@ it is there and running:
 .. code-block:: shell-session
 
    $ systemctl status polkit
-   $ ls /usr/share/polkit-1/rules.d/50-mariner3d.rules
+   $ ls /usr/share/polkit-1/rules.d/50-meepearl.rules
 
 If ``polkit`` is not installed, install it (``sudo apt install polkitd``,
 ``sudo dnf install polkit``) and try again. Where Meepearl is started some
@@ -661,36 +650,34 @@ unless ``host_commands = true`` is set under ``[internet]``; see
 The certificate from Let's Encrypt was not obtained or renewed
 ---------------------------------------------------------------
 
-This is about the certificate that ``sudo mariner3d-setup-pi --only
+This is about the certificate that ``sudo meepearl-setup-pi --only
 certificate`` gets (see :ref:`A certificate from Let's Encrypt`). Look first
 at what the program said, then at the journal of the renewal and at the copy
 of lego's last output:
 
 .. code-block:: shell-session
 
-   $ journalctl -u mariner3d-acme-renew
-   $ sudo cat /var/lib/mariner3d-acme/last.log
+   $ journalctl -u meepearl-acme-renew
+   $ sudo cat /var/lib/meepearl-acme/last.log
 
 The program ends its message with a line that says what it makes of the
 output. The lines, and what to do:
 
-- "Let's Encrypt asks to wait before trying again: see the time in the lines
-  above." Wait until then, and run the same command again.
-- "A CAA record of the domain does not allow Let's Encrypt." Change the CAA
-  record of the domain at your DNS provider so that it allows Let's Encrypt.
-- "Let's Encrypt did not find the right record in the DNS: the DNS provider
-  can be slow to show it. Run the same command again later." The record that
-  proves the name was made, but Let's Encrypt did not see it yet. Wait a few
-  minutes, and run the same command again.
-- "The DNS record was not seen in time: the DNS provider can be slow. Run the
-  same command again later." Proving the name through the DNS can take up to
-  ten minutes, and a provider is sometimes slower than that.
-- "The DNS provider may have refused the login or password: check them on its
-  site. To type them again, delete the files in /etc/mariner3d-acme/credentials,
-  then run the set-up again." Check the login and the password on the
-  provider's site first; if they are wrong, delete the files named, then run
-  the set-up command again and type them again.
-- "The lines above say why." Read the lines before it.
+- "Let's Encrypt asks to wait before trying again: see the time in the lines above." Wait until
+  then, and run the same command again.
+- "A CAA record of the domain does not allow Let's Encrypt." Change that record at your DNS
+  provider.
+- "Let's Encrypt did not find the right record in the DNS: the DNS provider can be slow to show
+  it. Run the same command again later." The record that proves the name was made, but Let's
+  Encrypt did not see it yet. Wait a few minutes.
+- "The DNS record was not seen in time: the DNS provider can be slow. Run the same command
+  again later." Proving the name through the DNS can take up to ten minutes, and a provider is
+  sometimes slower than that.
+- "The DNS provider may have refused the login or password: check them on its site. To type
+  them again, delete the files in /etc/meepearl-acme/credentials, then run the set-up again."
+  Delete the files only if the login or the password is wrong: the set-up command then asks for
+  them again.
+- "The lines above say why." No other line fits: the reason is in lego's output, just above.
 
 The set-up script makes a trial with Let's Encrypt's test service before the
 real certificate. If the trial did not work, nothing was put in place and
@@ -704,7 +691,7 @@ once with the test service, even when a certificate is already in place.
 The firewall part of the set-up script was refused or does not hold
 --------------------------------------------------------------------
 
-This is about ``sudo mariner3d-setup-pi --only firewall``, described under
+This is about ``sudo meepearl-setup-pi --only firewall``, described under
 :ref:`A firewall for the Internet`. When the script refuses before it has
 changed anything, it says so, and nothing was changed.
 
@@ -718,7 +705,7 @@ three cases:
   of this computer. Open a new session by the local address, for example
   ``ssh -4 pi@192.168.1.20``, and run the command again from there.
 - It is another network of yours, such as a VPN. Add it under ``[internet]
-  local_networks`` in ``/etc/mariner/config.toml``, and run the command again.
+  local_networks`` in ``/etc/meepearl/config.toml``, and run the command again.
 - It is not yours: a visitor from the Internet. Do not add it: wait until it
   has closed, or close the router's forwarding of that port, then run the
   command again.
@@ -739,14 +726,14 @@ run this again." Do that:
 
 .. rubric:: "No trial is waiting to be confirmed"
 
-You ran ``sudo mariner3d-setup-pi --only firewall --confirm`` when no trial
+You ran ``sudo meepearl-setup-pi --only firewall --confirm`` when no trial
 was waiting: the 5 minutes are over, the computer was restarted, or none was
 started. The script says "the firewall is not kept". Run the firewall part
 again, and confirm it from a new session before the 5 minutes end:
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only firewall
+   $ sudo meepearl-setup-pi --only firewall
 
 Where the script says "The firewall is already kept: nothing waits to be
 confirmed.", the firewall was confirmed before: there is nothing more to do.
@@ -763,24 +750,24 @@ the script gives the command to clear it:
 
 .. code-block:: shell-session
 
-   $ sudo systemctl reset-failed mariner3d-firewall-undo.timer
+   $ sudo systemctl reset-failed meepearl-firewall-undo.timer
 
 Then run the firewall part again, and confirm it from a new session before the 5
 minutes are over.
 
 .. rubric:: The firewall is kept but not loaded
 
-``mariner check-internet`` says "to do: the firewall is kept but not loaded:
-sudo systemctl restart mariner3d-firewall.service and see: journalctl -u
-mariner3d-firewall.service". Do both:
+``meepearl check-internet`` says "to do: the firewall is kept but not loaded:
+sudo systemctl restart meepearl-firewall.service and see: journalctl -u
+meepearl-firewall.service". Do both:
 
 .. code-block:: shell-session
 
-   $ sudo systemctl restart mariner3d-firewall.service
-   $ journalctl -u mariner3d-firewall.service
+   $ sudo systemctl restart meepearl-firewall.service
+   $ journalctl -u meepearl-firewall.service
 
 The journal gives the reason. Check also the entries under ``[internet]``
-in ``/etc/mariner/config.toml``: each is an address or a network.
+in ``/etc/meepearl/config.toml``: each is an address or a network.
 
 .. rubric:: A program at home hangs or is refused when it uses the computer's name
 
@@ -791,16 +778,17 @@ by themselves. For one that does not, use the local address (for instance
 ``ssh -4 pi@192.168.1.20``). Declare the home's IPv6 network under
 ``[internet] local_networks`` only if your provider gives you a prefix that
 never changes, and then only your own /64: a prefix that changes would later
-be someone else's. Then run ``sudo mariner3d-setup-pi --only firewall``
+be someone else's. Then run ``sudo meepearl-setup-pi --only firewall``
 again, and confirm it. See :doc:`internet`.
 
 Asking for help
 ---------------
 
-When the printer does not answer or refuses a file, open **Settings**, **Computer**, and go to **Diagnostics** (the home page links to it when the printer does
-not answer; see :doc:`screens`). It shows whether the serial port opened, what
-the printer last said, whether the power supply is under voltage at that
-moment (a drop in the past is not kept), and the free space.
+When the printer does not answer or refuses a file, open **Settings**, **Computer**, and go to
+**Diagnostics** (the home page links to it when the printer does not answer; see
+:doc:`screens`). It shows whether the serial port opened, what the printer last said, whether
+the power supply is under voltage at that moment (a drop in the past is not kept), and the free
+space.
 
 **Download the report** saves the same as a text file, in English whatever the
 language of the page, to attach when asking for help. It holds the version of
@@ -827,11 +815,11 @@ attach it.
 Other Issues
 ------------
 
-If your issue isn't listed above, check the ``mariner3d`` logs for clues:
+If your issue isn't listed above, check Meepearl's log for clues:
 
 .. code-block:: shell-session
 
-   $ sudo journalctl -u mariner3d.service
+   $ sudo journalctl -u meepearl.service
 
 Also check the message buffer of the Linux kernel for errors:
 
@@ -839,7 +827,6 @@ Also check the message buffer of the Linux kernel for errors:
 
    $ sudo dmesg
 
-Carefully read the :doc:`installation guide <requirements>` once again and, if none of that
-helps, `file an issue on GitHub
-<https://github.com/jpreculeau/meepearl/issues/new/choose>`_, and attach the
-report described under :ref:`Asking for help`!
+If none of that helps, go through the :doc:`installation guide <requirements>` once again, then
+`file an issue on GitHub <https://github.com/jpreculeau/meepearl/issues/new/choose>`_ and
+attach the report described under :ref:`Asking for help`.

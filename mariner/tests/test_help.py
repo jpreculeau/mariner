@@ -116,7 +116,7 @@ class HelpIsCarriedTest(TestCase):
         expect(self.MADE in dockerfile).to_equal(True)
         final = dockerfile.rsplit("\nFROM ", 1)[1]
         expect(
-            "COPY --from=guide-builder /build/guide /opt/venvs/mariner3d/dist/guide"
+            "COPY --from=guide-builder /build/guide /opt/venvs/meepearl/dist/guide"
             in final
         ).to_equal(True)
 

@@ -159,10 +159,10 @@ export function Diagnostics() {
       )}
       {data && (
         <>
-          <Group title={t("diagnostics.mariner")}>
+          <Group title={t("diagnostics.meepearl")}>
             <Rows
               rows={[
-                [t("diagnostics.version"), data.mariner?.version ?? unknown],
+                [t("diagnostics.version"), data.meepearl?.version ?? unknown],
               ]}
             />
           </Group>

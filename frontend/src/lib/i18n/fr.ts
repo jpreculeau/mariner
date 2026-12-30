@@ -68,7 +68,7 @@ export const fr: Record<TextKey, string> = {
   "signIn.submit": "Se connecter",
   "signIn.submitting": "Connexion…",
   "signIn.lost":
-    "Mot de passe perdu\u202f? Sur l'ordinateur qui fait tourner Meepearl, lancez «\u00a0sudo mariner reset-password\u00a0», ou déposez un fichier vide nommé «\u00a0reset-password\u00a0» sur la partition de démarrage de sa carte puis redémarrez-le. Un nouveau mot de passe se choisit alors ici.",
+    "Mot de passe perdu\u202f? Sur l'ordinateur qui fait tourner Meepearl, lancez «\u00a0sudo meepearl reset-password\u00a0», ou déposez un fichier vide nommé «\u00a0reset-password\u00a0» sur la partition de démarrage de sa carte puis redémarrez-le. Un nouveau mot de passe se choisit alors ici.",
   "signIn.code": "Code à usage unique",
   "signIn.code.hint": "Les six chiffres donnés par votre téléphone.",
   "signIn.code.missing": "Saisissez le code donné par votre téléphone.",
@@ -112,7 +112,7 @@ export const fr: Record<TextKey, string> = {
     "Fichiers et commandes envoyés par UVtools, sur le port que Meepearl garde en clair pour les trancheurs.",
   "settings.sdcp": "Lychee et ChiTuBox (SDCP)",
   "settings.sdcp.hint":
-    "L'impression en réseau que parlent Lychee Slicer et ChiTuBox\u00a0: découverte, fichiers et commandes sur les ports 3000 et 3030.",
+    "Le protocole d'impression en réseau de Lychee Slicer et ChiTuBox\u00a0: découverte, fichiers et commandes sur les ports 3000 et 3030.",
   "settings.prints": "Impressions",
   "settings.stir": "Remuer la résine avant chaque impression",
   "settings.stir.hint":
@@ -315,7 +315,7 @@ export const fr: Record<TextKey, string> = {
   "homekit.notPossible":
     "HomeKit demande un système 64 bits, et celui de cet ordinateur est en 32 bits.",
   "homekit.setUp": "Montrer dans Maison",
-  "homekit.starting": "Préparation, quelques secondes.",
+  "homekit.starting": "Préparation. Cela prend quelques secondes.",
   "homekit.code":
     "Sur l'iPhone, ouvrez Maison, touchez +, puis Ajouter un accessoire, puis Plus d'options. Choisissez l'imprimante et tapez ce code\u00a0:",
   "homekit.code.hint":
@@ -599,9 +599,9 @@ export const fr: Record<TextKey, string> = {
   "settings.keys.state.unreachable": "Le certificat n'a pas pu être examiné.",
   "settings.keys.state.here": "{name} mène à Meepearl.",
   "settings.keys.state.nowhere":
-    "{name} ne mène encore nulle part. Dans le DNS de votre maison (la box, AdGuard Home, Pi-hole…), faites-le mener à {address}.",
+    "{name} ne mène encore nulle part. Dans le DNS de votre réseau local (la box, AdGuard Home, Pi-hole…), faites-le mener à {address}.",
   "settings.keys.state.elsewhere":
-    "{name} mène ailleurs qu'à cet ordinateur. C'est normal si votre box l'envoie ici. Sinon, dans le DNS de votre maison, faites-le mener à {address}.",
+    "{name} mène ailleurs qu'à cet ordinateur. C'est normal si votre box l'envoie ici. Sinon, dans le DNS de votre réseau local, faites-le mener à {address}.",
   "settings.keys.state.unknown": "Impossible de savoir où mène {name}.",
   "settings.keys.notHere":
     "Pour ajouter une clé d'accès, ouvrez cette page à l'adresse {name}.",
@@ -730,7 +730,7 @@ export const fr: Record<TextKey, string> = {
     "Meepearl n'a pas répondu\u00a0: l'ordinateur est peut-être en train de s'arrêter, ou n'a peut-être pas reçu la demande. Vérifiez avant de le débrancher.",
 
   "status.idle": "Prête",
-  "status.waiting": "Attend",
+  "status.waiting": "En attente",
   "status.robot": "Robot au travail",
   "status.moving": "En mouvement",
   "status.printing": "En cours",
@@ -806,7 +806,7 @@ export const fr: Record<TextKey, string> = {
   "backup.save": "Sauvegarder les réglages",
   "backup.pick": "Remettre une sauvegarde",
   "backup.leftOut":
-    "Absents du fichier\u00a0: les mots de passe, les jetons, les clés, le code à usage unique, l'apparence de la page, les fichiers à imprimer, les vidéos et l'association avec HomeKit.",
+    "Absents du fichier\u00a0: les mots de passe, les jetons, les clés, le code à usage unique, l'apparence de la page, les fichiers à imprimer, les vidéos et le jumelage avec HomeKit.",
   "backup.notOne":
     "Ce fichier n'est pas une sauvegarde de Meepearl. Rien n'a été changé.",
   "backup.ask.title": "Remettre cette sauvegarde\u00a0?",
@@ -840,7 +840,7 @@ export const fr: Record<TextKey, string> = {
   "diagnostics.report.made": "Fait le",
   "diagnostics.notKnown": "Inconnu",
   "diagnostics.none": "Aucun depuis le démarrage de Meepearl.",
-  "diagnostics.mariner": "Meepearl",
+  "diagnostics.meepearl": "Meepearl",
   "diagnostics.version": "Version de Meepearl",
   "diagnostics.computer": "Ordinateur",
   "diagnostics.model": "Modèle",
@@ -1028,7 +1028,7 @@ export const fr: Record<TextKey, string> = {
   "files.show.frequent": "Fréquents",
   "files.search": "Chercher un nom",
   "files.none.recent":
-    "Aucun fichier déjà imprimé n'est ici. Chacun s'ajoute tout seul une fois son impression terminée.",
+    "Aucun des fichiers présents n'a encore été imprimé. Chacun s'ajoute tout seul une fois son impression terminée.",
   "files.none.frequent":
     "Aucun fichier n'a encore été imprimé plus d'une fois.",
   "files.found": "Noms trouvés\u00a0: {count}",
@@ -1036,7 +1036,7 @@ export const fr: Record<TextKey, string> = {
   "files.folder": "Dossier : {path}",
   "upkeep.title": "Entretien",
   "upkeep.intro":
-    "Ce que Meepearl compte de ce qui s'use. Indiquez après combien vous voulez un rappel\u00a0: il invite à aller regarder, et n'empêche jamais de lancer une impression.",
+    "Meepearl compte l'usage des pièces qui s'usent. Indiquez après combien vous voulez un rappel\u00a0: il invite à aller regarder, et n'empêche jamais de lancer une impression.",
   "upkeep.notFollowed":
     "Rien n'est compté\u00a0: Meepearl est réglé pour ne pas garder l'historique des impressions.",
   "upkeep.film": "Film de la cuve",
@@ -1060,7 +1060,7 @@ export const fr: Record<TextKey, string> = {
   "upkeep.filter.countedTo":
     "Compté jusqu'au {date}\u00a0: la suite sera ajoutée quand Home Assistant la donnera.",
   "upkeep.film.due":
-    "Le film de la cuve a fait ce que vous avez indiqué\u00a0: cherchez des rayures, un voile ou des creux.",
+    "Le film de la cuve a atteint le nombre de couches que vous avez indiqué\u00a0: cherchez des rayures, un voile ou des creux.",
   "upkeep.screen.due":
     "L'écran a été allumé aussi longtemps que vous l'avez indiqué\u00a0: cherchez des zones pâles ou éteintes sur son image.",
   "upkeep.filter.due":
@@ -1300,17 +1300,17 @@ export const fr: Record<TextKey, string> = {
   "robots.key.kept": "Une clé est gardée. Laissez vide pour la garder",
   "robots.key.again": "À taper de nouveau : elle allait avec l'autre adresse",
   "robots.minutes": "C'est fait en",
-  "robots.after": "Le lui demander tout seul",
+  "robots.after": "Le lui demander automatiquement",
   "robots.after.never": "Jamais : seulement quand on appuie sur son bouton",
   "robots.after.count": "Après une impression terminée : {time}",
   "robots.after.hint":
     "Laissez à la résine le temps de s'égoutter. Personne n'est là pour regarder : ne le choisissez que pour un robot qui ne peut blesser personne.",
   "robots.notFollowed":
-    "Les impressions ne sont pas suivies\u00a0: rien ne sera demandé tout seul.",
+    "Les impressions ne sont pas suivies\u00a0: rien ne sera demandé automatiquement.",
   "robots.ask.text":
     "Tant que ce n'est pas fait, aucune impression ne démarre et le plateau ne bouge pas. Meepearl ne peut pas arrêter un robot : gardez son propre interrupteur à portée de main.",
   "robots.ask.question":
-    "La voie est-elle libre pour lui, sans les mains de personne à côté ?",
+    "La voie est-elle libre pour lui, sans aucune main à proximité\u00a0?",
   "robots.ask.yes": "Oui, demander",
   "robots.now": "Au travail : {name}",
   "robots.meanwhile":
@@ -1399,16 +1399,15 @@ export const fr: Record<TextKey, string> = {
   "plate.why.printer_silent":
     "L'imprimante ne disait plus où était son plateau.",
   "plate.why.not_followed":
-    "Le plateau n'était pas là où il était envoyé. Allez voir que rien ne le retient.",
+    "Le plateau n'était pas là où il était envoyé. Allez vérifier que rien ne le retient.",
   "plate.why.too_low":
     "Le plateau est trop près de la cuve\u00a0: les vibrations sont pour un plateau relevé, comme après une impression.",
   "plate.why.too_quick":
-    "Rien ne montre que l'imprimante va aussi lentement que demandé, ce qu'il faut près du film. Le mode d'emploi dit comment faire remuer la résine de plus haut.",
+    "Rien ne montre que l'imprimante va aussi lentement que demandé, ce qu'il faut près du film. Le guide dit comment faire remuer la résine de plus haut.",
   "plate.why.moves_already":
     "Le plateau bougeait déjà. Réessayez quand il sera immobile.",
-  "plate.why.refused": "L'imprimante n'a pas pris l'ordre.",
-  "plate.why.failed":
-    "Quelque chose s'est mal passé en route. Le journal dit quoi.",
+  "plate.why.refused": "L'imprimante n'a pas accepté l'ordre.",
+  "plate.why.failed": "Quelque chose s'est mal passé. Le journal dit quoi.",
   "watched.text":
     "Cette imprimante est seulement suivie\u00a0: Meepearl montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
   "link.password": "Mot de passe de l'imprimante",
@@ -1417,14 +1416,14 @@ export const fr: Record<TextKey, string> = {
   "link.password.halot":
     "Celui choisi sur son écran. Cette imprimante le fait envoyer sous une forme que toute personne sur votre réseau peut défaire\u00a0: prenez-en un qui ne serve nulle part ailleurs.",
   "link.password.kept":
-    "Il y en a un de gardé. Laissez vide pour continuer avec lui.",
+    "Un mot de passe est gardé. Laissez vide pour le conserver.",
   "link.address": "Adresse de l'imprimante",
   "link.address.hint":
     "Son adresse IP, telle que son écran l'affiche. Meepearl n'a pas encore été essayé par le réseau sur une vraie imprimante\u00a0: restez à côté pour la première impression.",
   "link.save": "Enregistrer et essayer",
-  "link.answers": "C'est enregistré. L'imprimante répond.",
+  "link.answers": "Enregistré. L'imprimante répond.",
   "link.silent":
-    "C'est enregistré, mais l'imprimante ne répond pas. Vérifiez son adresse, et son mot de passe si elle en a un.",
+    "Enregistré, mais l'imprimante ne répond pas. Vérifiez son adresse, et son mot de passe si elle en a un.",
   "sending.title": "Envoi du fichier à l'imprimante",
   "sending.then":
     "{percent}\u00a0% envoyés. L'impression commence quand le fichier est entièrement arrivé.",
@@ -1455,7 +1454,7 @@ export const fr: Record<TextKey, string> = {
     "Le chauffage n'a pas pu être éteint\u00a0: allez le voir.",
   "waiting.why.too_hot": "Il a fait trop chaud.",
   "waiting.why.too_long":
-    "La bonne température n'a pas été atteinte, ou pas tenue assez longtemps, à temps.",
+    "La bonne température n'a pas été atteinte à temps, ou n'a pas tenu assez longtemps.",
   "waiting.why.temperature_unknown":
     "Le capteur ne donnait plus la température.",
   "waiting.why.printer_silent": "L'imprimante ne se disait plus prête.",
@@ -1500,7 +1499,7 @@ export const fr: Record<TextKey, string> = {
   "error.code_not_set":
     "Depuis Internet, la connexion demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Configurez-le depuis le réseau local, dans les réglages de Meepearl.",
   "error.wrong_code":
-    "Ce n'est pas le code du moment. Vérifiez que le téléphone a bien pris la clé et que son horloge est à l'heure.",
+    "Ce n'est pas le code du moment. Vérifiez que le téléphone a bien enregistré la clé et que son horloge est à l'heure.",
   "error.sign_in_closed":
     "Trop de tentatives de connexion ont échoué depuis Internet. La connexion depuis Internet est fermée pendant {minutes}\u00a0min\u202f; elle reste possible depuis le réseau local.",
   "error.password_too_common":
@@ -1539,7 +1538,7 @@ export const fr: Record<TextKey, string> = {
   "error.no_timelapse": "Il n'y a plus de vidéo de cette impression.",
   "error.equipment_not_set_up":
     "Cet équipement n'est pas configuré dans les réglages de Meepearl.",
-  "error.equipment_not_valid": "Il faut dire allumé ou éteint.",
+  "error.equipment_not_valid": "Dites s'il faut allumer ou éteindre.",
   "error.mqtt_not_valid":
     "Rien n'a été changé. Vérifiez l'adresse, le port, l'utilisateur et le sujet.",
   "error.home_assistant_not_valid":
@@ -1568,7 +1567,7 @@ export const fr: Record<TextKey, string> = {
   "error.plate_moving":
     "Le plateau bouge déjà. Attendez la fin, ou arrêtez-le.",
   "error.plate_not_empty":
-    "La résine se remue avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.",
+    "La résine ne se remue qu'avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.",
   "error.vat_not_checked":
     "Un débris dur dans la cuve peut percer le film et casser l'écran quand le plateau y descend. Filtrez la résine, passez une spatule en plastique sur le film, et dites-le.",
   "error.film_out_of_reach":
@@ -1582,7 +1581,7 @@ export const fr: Record<TextKey, string> = {
   "error.robot_not_ready":
     "L'imprimante ne dit pas qu'elle est au repos : rien n'a été demandé au robot. Vérifiez que l'imprimante est allumée et au repos, puis réessayez dans un instant.",
   "error.robot_unknown": "Ce robot n'est plus réglé. Rechargez la page.",
-  "error.robot_over": "Ce robot n'est plus attendu.",
+  "error.robot_over": "Meepearl n'attend plus ce robot.",
   "error.robots_changed":
     "Rien n'a été changé\u00a0: les robots ont été modifiés entre-temps depuis une autre page. Réessayez.",
   "error.robots_not_valid":
@@ -1605,7 +1604,7 @@ export const fr: Record<TextKey, string> = {
   "error.wait_no_heater":
     "Le chauffage n'a pas pu être allumé, et rien n'a été lancé. Voir Réglages, Équipements, Home Assistant.",
   "error.wait_heater_left":
-    "L'impression est abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.",
+    "L'impression a été abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.",
   "error.wait_over": "Cette impression n'attend plus.",
   "error.wait_started": "Trop tard\u00a0: l'impression a commencé.",
   "error.wait_file_changed":
@@ -1627,6 +1626,8 @@ export const fr: Record<TextKey, string> = {
   "error.folder_exists": "Un dossier ou un fichier porte déjà ce nom.",
   "error.name_not_allowed":
     'Ce nom ne peut pas être utilisé. Évitez les apostrophes, les barres obliques et ces caractères\u00a0: \\\u00a0:\u00a0*\u00a0?\u00a0"\u00a0<\u00a0>\u00a0|\u00a0; ne le terminez pas par un point, et restez sous 255\u00a0caractères.',
+  "error.file_being_written":
+    "Ce fichier est encore en cours de copie. Réessayez une fois la copie terminée.",
   "error.name_is_a_folder": "Ce nom est celui d'un dossier, pas d'un fichier.",
   "error.upload_unanswered":
     "Meepearl n'a pas répondu après l'envoi du fichier. Regardez la liste\u00a0: le fichier y est peut-être.",
@@ -1726,17 +1727,17 @@ export const fr: Record<TextKey, string> = {
   "error.update_not_started":
     "L'ordinateur qui fait tourner Meepearl n'a pas lancé la mise à jour.",
   "error.update_looking":
-    "Une nouvelle version est déjà en train d'être cherchée. Attendez un instant, puis réessayez.",
+    "Meepearl cherche déjà une nouvelle version. Attendez un instant, puis réessayez.",
   "error.update_unreachable":
-    "Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que l'ordinateur qui fait tourner Meepearl a accès à Internet.",
+    "Meepearl n'a pas pu chercher de nouvelle version. Vérifiez que l'ordinateur qui le fait tourner a accès à Internet.",
   "error.update_untrusted":
     "Ce qui a été trouvé n'est pas signé par les auteurs de Meepearl. Rien n'a été installé.",
   "error.backup_not_valid":
-    "Rien n'a été changé\u00a0: ce fichier ne peut pas être repris.",
+    "Rien n'a été changé\u00a0: ce fichier ne peut pas être remis.",
   "error.backup_too_new":
     "Rien n'a été changé\u00a0: cette sauvegarde vient d'un Meepearl plus récent. Mettez d'abord celui-ci à jour.",
   "error.restore_not_now":
-    "Rien n'a été changé\u00a0: les réglages sont remis quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.",
+    "Rien n'a été changé\u00a0: les réglages ne peuvent être remis que quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.",
   "error.printer_busy":
     "L'imprimante n'est pas encore prête\u202f: après une pause, elle finit de relever le plateau. Réessayez dans quelques secondes.",
   "error.file_unreadable":

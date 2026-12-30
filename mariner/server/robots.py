@@ -632,7 +632,7 @@ _REFUSALS = [
     {
         "code": "robot_unknown",
         "title": "No Such Robot",
-        "description": "This robot is not set up any more. Load the page again.",
+        "description": "This robot is no longer set up. Reload the page.",
     },
     {
         "code": "robots_changed",
@@ -643,7 +643,7 @@ _REFUSALS = [
     {
         "code": "robot_over",
         "title": "Nothing to Wait For",
-        "description": "This robot is not waited for any more.",
+        "description": "Meepearl is no longer waiting for this robot.",
     },
 ]
 

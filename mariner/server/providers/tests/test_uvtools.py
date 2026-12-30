@@ -269,6 +269,12 @@ class UVToolsProviderTest(TestCase):
         expect(response.get_json()).to_equal({"success": True})
         self.printer_mock.start_printing.assert_called_once_with("foobar.ctb")
 
+    def test_print_file_refuses_one_that_is_still_being_copied(self) -> None:
+        with patch("mariner.server.files.is_closed", return_value=False):
+            response = self.client.get("/uvtools/print/foobar.ctb")
+        expect(response.status_code).to_equal(409)
+        self.printer_mock.start_printing.assert_not_called()
+
     def test_print_file_refuses_a_quote(self) -> None:
         self.fs.create_file("/mnt/usb_share/it's.ctb", contents=b"x")
         response = self.client.get("/uvtools/print/it%27s.ctb")

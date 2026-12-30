@@ -93,7 +93,7 @@ export function CommandForName({ name: known = "" }: { name?: string }) {
     A_NAME.test(domain) && A_PROVIDER.test(kept)
       ? [
           "sudo",
-          "mariner3d-setup-pi",
+          "meepearl-setup-pi",
           "--only certificate",
           "--domain",
           domain,

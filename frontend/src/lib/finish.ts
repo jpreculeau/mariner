@@ -1,6 +1,6 @@
 import { remember, remembered } from "@/lib/storage";
 
-const CHOSEN = "mariner.finishAt";
+const CHOSEN = "meepearl.finishAt";
 const AT_FIRST = "08:00";
 
 const isTime = (text: string | null): text is string =>

@@ -232,7 +232,7 @@ describe("the files printed before, on the page of files", () => {
     ).toBeInTheDocument();
     filterBy("Recent");
     expect(
-      screen.getByText(/No file printed before is here/),
+      screen.getByText(/None of the files here has been printed yet/),
     ).toBeInTheDocument();
   });
 

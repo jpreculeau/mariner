@@ -214,24 +214,24 @@ describe("the key of the page", () => {
     await api.signIn("secret words");
     await api.printStatus();
     await api.deleteFile("a.ctb");
-    expect(sent(1)["X-Mariner-Key"]).toBe("the-key");
-    expect(sent(2)["X-Mariner-Key"]).toBe("the-key");
+    expect(sent(1)["X-Meepearl-Key"]).toBe("the-key");
+    expect(sent(2)["X-Meepearl-Key"]).toBe("the-key");
   });
 
   it("is kept for the next time the page is opened", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(signedIn());
     await api.signIn("secret words");
-    expect(localStorage.getItem("mariner-page-key")).toBe("the-key");
+    expect(localStorage.getItem("meepearl-page-key")).toBe("the-key");
   });
 
   it("is the one that was kept, in a page opened anew", async () => {
     forgetPageKey();
-    localStorage.setItem("mariner-page-key", "kept-key");
+    localStorage.setItem("meepearl-page-key", "kept-key");
     globalThis.fetch = vi
       .fn()
       .mockImplementation(() => Promise.resolve(json(200, {})));
     await api.printStatus();
-    expect(sent(0)["X-Mariner-Key"]).toBe("kept-key");
+    expect(sent(0)["X-Meepearl-Key"]).toBe("kept-key");
   });
 
   it("is the one another tab was given since", async () => {
@@ -242,9 +242,9 @@ describe("the key of the page", () => {
       .mockResolvedValueOnce(signedIn())
       .mockImplementation(() => Promise.resolve(json(200, {})));
     await api.signIn("secret words");
-    localStorage.setItem("mariner-page-key", "newer-key");
+    localStorage.setItem("meepearl-page-key", "newer-key");
     await api.printStatus();
-    expect(sent(1)["X-Mariner-Key"]).toBe("newer-key");
+    expect(sent(1)["X-Meepearl-Key"]).toBe("newer-key");
   });
 
   it("is forgotten when signing out was not kept", async () => {
@@ -259,7 +259,7 @@ describe("the key of the page", () => {
     await expect(api.signOut()).rejects.toMatchObject({
       code: "signed_out_not_kept",
     });
-    expect(localStorage.getItem("mariner-page-key")).toBeNull();
+    expect(localStorage.getItem("meepearl-page-key")).toBeNull();
   });
 
   it("is forgotten on signing out", async () => {
@@ -272,8 +272,8 @@ describe("the key of the page", () => {
     await api.signIn("secret words");
     await api.signOut();
     await api.printStatus();
-    expect(localStorage.getItem("mariner-page-key")).toBeNull();
-    expect(sent(2)["X-Mariner-Key"]).toBeUndefined();
+    expect(localStorage.getItem("meepearl-page-key")).toBeNull();
+    expect(sent(2)["X-Meepearl-Key"]).toBeUndefined();
   });
 
   it("goes with a file that is sent", async () => {
@@ -284,7 +284,7 @@ describe("the key of the page", () => {
       .mockImplementation(() => Promise.resolve(json(200, {})));
     await api.signIn("secret words");
     await api.uploadFile(new File(["x"], "a.ctb"));
-    expect(FakeXhr.requests[0].headers["X-Mariner-Key"]).toBe("the-key");
+    expect(FakeXhr.requests[0].headers["X-Meepearl-Key"]).toBe("the-key");
     vi.unstubAllGlobals();
   });
 

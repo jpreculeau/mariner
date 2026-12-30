@@ -1,22 +1,18 @@
 What the page says when something goes wrong
 ============================================
 
-When a request does not go through, Meepearl's page says why in a few words,
-beside what you were doing: in a small message that goes away by itself, or
-under the form you were filling in. This page lists those words, with what to
-do next.
+When a request does not go through, Meepearl's page says why in a few words, beside what you
+were doing: in a small message that stays until you close it, or under the form you were
+filling in. This page lists those words, with what to do next.
 
-The words are in English here. When the interface is set to French, it says
-the same things in French, in its own words. Most English messages are the
-ones Meepearl itself gives, so they can be a little fuller than the French ones:
-they name the file, or give a number. The few that the page words itself, in
-every language, are shown here as the page shows them.
+The messages are given here in English. In French, the page says the same things in its own
+words; the English ones, which mostly come from Meepearl itself, can be a little fuller: they
+name the file, or give a number.
 
-To find a message, search this page (in the browser, with Ctrl+F or Cmd+F) for
-its first words. A part of a message that changes from one time to the next,
-such as the name of a file or a number, is written in *italics* here. The code
-beside each message is what a script or a log shows for it; the code tells you
-what the message is about even where its words differ a little.
+To find a message, search this page for its first words. A part of a message that changes from
+one time to the next, such as the name of a file or a number, is written in *italics* here. The
+code beside each message is what a script or a log shows for it; the code tells you what the
+message is about even where its words differ a little.
 
 Signing in
 ~~~~~~~~~~
@@ -29,9 +25,9 @@ Signing in
      - Code
      - What to do
 
-   * - This is not the password in place.
+   * - This is not the current password.
 
-       This is not the password, or not the code of the moment.
+       This is not the password, or not the current one-time code.
 
        This is not the password.
      - ``wrong_password``
@@ -43,13 +39,13 @@ Signing in
 
    * - Signing in from the Internet takes a one-time code besides the password, and none is set up. Set it up from the local network, in Meepearl's settings.
      - ``code_not_set``
-     - Sign in from the local network and set up the one-time code in the settings, or run ``sudo mariner set-code`` on the computer. See :ref:`The one-time code`.
+     - Sign in from the local network and set up the one-time code in the settings, or run ``sudo meepearl set-code`` on the computer. See :ref:`The one-time code`.
 
-   * - Signing in from the Internet with the password is closed, after too many failed attempts, until somebody signs in from the local network. An access key still signs in; the other ways out are in the documentation, under Troubleshooting.
+   * - Signing in from the Internet with the password is closed, after too many failed attempts, until somebody signs in from the local network. You can still sign in with an access key; the other ways to open it again are in the documentation, under Troubleshooting.
      - ``code_locked``
-     - Sign in from the local network: signing in from the Internet with the password then opens again. Meanwhile an access key still signs in. See :ref:`The one-time code`.
+     - Sign in from the local network: signing in from the Internet with the password then opens again. Meanwhile you can still sign in with an access key. See :ref:`The one-time code`.
 
-   * - This is not the code of the moment. Check that the phone took the key in, and that its clock is right.
+   * - This is not the current one-time code. Check that the phone has saved the key, and that its clock is right.
      - ``wrong_code``
      - Check that the phone's clock is right, then type the code it shows now. See :ref:`The one-time code`.
 
@@ -63,7 +59,7 @@ Signing in
 
    * - No password has been chosen yet.
      - ``password_not_set``
-     - Open Meepearl's page in a browser and choose a password there, or run ``sudo mariner set-password`` on the computer. See :ref:`Choosing the password`.
+     - Open Meepearl's page in a browser and choose a password there, or run ``sudo meepearl set-password`` on the computer. See :ref:`Choosing the password`.
 
    * - A password has already been chosen. Sign in with it; if it is lost, Meepearl's documentation says how to start over.
      - ``password_already_set``
@@ -73,7 +69,7 @@ Signing in
      - ``password_missing``
      - Type the password and try again. A script sends it as text in a JSON object. See :ref:`Choosing the password`.
 
-   * - This password holds what is not text.
+   * - This password contains something that is not text.
      - ``password_not_text``
      - Choose a password made of ordinary typed characters. See :ref:`Choosing the password`.
 
@@ -81,15 +77,15 @@ Signing in
      - ``password_too_common``
      - Choose a password that is less easy to guess. See :ref:`Choosing the password`.
 
-   * - A password has at most 1024 characters.
+   * - A password can have at most 1024 characters.
      - ``password_too_long``
      - Choose a password of at most 1024 characters. See :ref:`Choosing the password`.
 
-   * - A password has at least 14 characters.
+   * - A password must have at least 14 characters.
      - ``password_too_short``
      - Choose a longer password: at least 14 characters. See :ref:`Choosing the password`.
 
-   * - This browser is signed out, but Meepearl could not keep it: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only.
+   * - This browser is signed out, but Meepearl could not save that: the folder where it keeps its password and settings cannot be written to. The drive may be full or read-only.
      - ``signed_out_not_kept``
      - Free room on the drive where Meepearl keeps its password and settings, or make that folder writable, then sign out again. See :doc:`password-and-settings`.
 
@@ -101,17 +97,17 @@ Signing in
      - ``token_refused``
      - Reload the page and try again. A script first asks for a token, as the words say. See :doc:`troubleshooting`.
 
-   * - This access key is already kept.
+   * - This access key is already registered.
      - ``passkey_already_there``
      - Nothing to do: the key is in the list under Settings. See :ref:`Adding an access key`.
 
-   * - This access key counts backwards: there may be a copy of it.
+   * - The counter of this access key went backwards: there may be a copy of it.
 
-       This access key counts backwards: there may be a copy of it. Sign in another way, remove it in Settings and register it again.
+       The counter of this access key went backwards: there may be a copy of it. Sign in another way, remove it in Settings and register it again.
      - ``passkey_copied``
      - Sign in another way, remove the key in Settings and add it again. See :ref:`Access keys in the journal`.
 
-   * - Give a name of at most 40 characters, on one line, with no character that cannot be seen or that this Meepearl does not know.
+   * - Give a name of at most 40 characters, on one line, with no invisible character and none that this Meepearl does not know.
      - ``passkey_name_invalid``
      - Give a shorter name, on one line, with ordinary characters. See :ref:`Adding an access key`.
 
@@ -119,9 +115,9 @@ Signing in
      - ``passkey_not_found``
      - Look at the list of keys under Settings: the key may be removed already. See :ref:`Removing an access key`.
 
-   * - This access key is no longer being made: it took more than *a number* minutes, or something changed meanwhile. Start again.
+   * - This access key can no longer be added: it took more than *a number* minutes, or something changed meanwhile. Start again.
 
-       This access key was started before the others were kept anew. Start again.
+       The access keys were removed or replaced since this one was started. Start again.
      - ``passkey_not_started``
      - Press the button to add the access key again. See :ref:`Adding an access key`.
 
@@ -137,7 +133,7 @@ Signing in
      - ``passkey_sign_in_expired``
      - Press the sign-in button again. See :ref:`Access keys and signing in`.
 
-   * - *a number* access keys are kept, which is the most. Remove one first.
+   * - *a number* access keys are registered, which is the most. Remove one first.
      - ``passkeys_full``
      - Remove a key you no longer use, then add the new one. See :ref:`Removing an access key`.
 
@@ -145,7 +141,7 @@ Signing in
      - ``passkeys_none``
      - Add an access key first, then turn the setting on. See :ref:`Only access keys from the Internet`.
 
-   * - Access keys are used with the page opened at its public name over HTTPS, *the public name*, and not at an IP address or another name.
+   * - Access keys only work with the page opened at its public name over HTTPS, *the public name*, and not at an IP address or another name.
      - ``passkeys_not_here``
      - Open the page at Meepearl's public name over HTTPS, then use or add the key. See :ref:`What an access key needs`.
 
@@ -153,7 +149,7 @@ Signing in
      - ``passkeys_only``
      - Sign in with an access key, or from the local network with the password. See :ref:`Access keys and signing in`.
 
-   * - This is the last access key, and from the Internet only access keys sign in. Turn that off first, or add another key.
+   * - This is the last access key, and only access keys can sign in from the Internet. Turn that off first, or add another key.
      - ``passkeys_only_last_key``
      - Turn "only access keys from the Internet" off first, or add another key. See :ref:`Only access keys from the Internet`.
 
@@ -206,7 +202,7 @@ Files and uploads
      - ``file_too_large``
      - Send a smaller file. The largest size is set by ``max_upload_size_mb`` under ``[http]``. See :doc:`configuration`.
 
-   * - Only a file being sent may be this large, or of no size said beforehand.
+   * - Only a file being sent may be this large, or come without its size given beforehand.
      - ``request_too_large``
      - Send files to the upload addresses only, and have a script say the length of what it sends. See :doc:`troubleshooting`.
 
@@ -216,9 +212,9 @@ Files and uploads
      - ``upload_not_stored``
      - For the first words, free room on the drive the files are kept on. For the second, free room on the drive of the computer Meepearl runs on (``/var/tmp`` unless ``spool_directory`` under ``[http]`` names another place). Then send the file again. See :doc:`troubleshooting`.
 
-   * - Folders can be *a number* deep at most. Make this one higher up.
+   * - Folders can be *a number* levels deep at most. Create this one higher up.
 
-       Folders can be *a number* deep at most. Choose a folder higher up.
+       Folders can be *a number* levels deep at most. Choose a folder higher up.
      - ``folder_too_deep``
      - Make the folder, or put it, higher up. See :ref:`File Names`.
 
@@ -231,7 +227,7 @@ Files and uploads
      - Reload the page and try again. A program that asks for it finds how in
        :doc:`screens`.
 
-   * - This is not something Meepearl follows for this printer.
+   * - Meepearl does not keep track of this for this printer.
      - ``upkeep_not_found``
      - Set the fan up first (see :doc:`home-assistant`), or have Meepearl keep the
        history of prints (see :doc:`configuration`).
@@ -248,7 +244,7 @@ Files and uploads
      - ``backup_too_new``
      - See :doc:`upgrading-and-uninstalling`, then put the backup back again.
 
-   * - Nothing was changed: settings are put back when nothing prints, waits to be printed, moves or heats.
+   * - Nothing was changed: settings can be put back only when nothing is printing, waiting to be printed, moving or heating.
      - ``restore_not_now``
      - Wait until nothing is going on, then try again. See :ref:`Saving the settings and putting them back`.
 
@@ -276,7 +272,7 @@ Files and uploads
      - ``kind_changed``
      - Keep the end of the name, such as ``.ctb``. See :ref:`File Names`.
 
-   * - A folder cannot be moved into itself, nor into a folder it holds.
+   * - A folder cannot be moved into itself, or into a folder inside it.
      - ``folder_into_itself``
      - Choose a folder outside it. See :ref:`File Names`.
 
@@ -292,7 +288,11 @@ Files and uploads
      - ``name_not_allowed``
      - Rename the file or folder and send it again. See :ref:`File Names`.
 
-   * - A folder has this name, not a file.
+   * - This file is still being copied. Try again once the copy is over.
+     - ``file_being_written``
+     - Wait until the copy is over, then try again. See :doc:`network-folder`.
+
+   * - This is the name of a folder, not of a file.
      - ``name_is_a_folder``
      - Give the file another name. See :ref:`File Names`.
 
@@ -326,7 +326,7 @@ Files and uploads
 
    * - Meepearl failed to read *the file's name*. Try again; if it keeps failing, the logs say why.
      - ``file_read_failed``
-     - Try again. If it keeps failing, Meepearl's log says why: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
+     - Try again. If it keeps failing, Meepearl's log says why: ``sudo journalctl -u meepearl``. See :ref:`Other Issues`.
 
 Printing and the printer
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -367,15 +367,15 @@ Printing and the printer
      - ``print_just_started``
      - Try again half a minute later. See :doc:`troubleshooting`.
 
-   * - The plate can be moved from here on a printer reached by its cable alone.
+   * - The plate can be moved from here only on a printer reached by its cable.
      - ``plate_by_cable_only``
      - Move the plate from the printer's own screen. See :ref:`help-plate`.
 
-   * - The plate is moving already. Wait until it is over, or stop it.
+   * - The plate is already moving. Wait until it has finished, or stop it.
      - ``plate_moving``
      - Wait until it is over, or press **Stop the plate** on the home page. See :ref:`help-plate`.
 
-   * - The resin is stirred with nothing on the plate. Take the last print off first, and say so.
+   * - The resin can be stirred only with nothing on the plate. Take the last print off first, and say so.
      - ``plate_not_empty``
      - Take the last print off, then ask again. A script says so with ``plate_empty``. See :ref:`help-plate`.
 
@@ -387,7 +387,7 @@ Printing and the printer
      - ``film_out_of_reach``
      - Have the resin stirred without going down to the film, or remove ``stir_down_to_mm`` from the configuration. See :doc:`configuration`.
 
-   * - The resin can be stirred before a print that is started from the local network alone. Nothing was started.
+   * - The resin can be stirred before a print only if that print is started from the local network. Nothing was started.
      - ``stir_local_only``
      - Start the print from the local network, or without having the resin stirred. See :ref:`help-stir-first`.
 
@@ -403,11 +403,11 @@ Printing and the printer
      - ``robots_changed``
      - Look at the robots as they are now, then do it again. See :ref:`help-robots-set-up`.
 
-   * - This robot is not waited for any more.
+   * - Meepearl is no longer waiting for this robot.
      - ``robot_over``
      - Nothing: it was done, or somebody saw to it already. See :doc:`robots`.
 
-   * - This robot is not set up any more. Load the page again.
+   * - This robot is no longer set up. Reload the page.
      - ``robot_unknown``
      - Load the page again. See :doc:`robots`.
 
@@ -423,7 +423,7 @@ Printing and the printer
      - ``plate_over``
      - Nothing: it had stopped already. See :ref:`help-plate`.
 
-   * - Another print is waiting to start already. Give it up first, on the home page.
+   * - Another print is already waiting to start. Give it up first, on the home page.
      - ``already_waiting``
      - Give the first one up on the home page, or let it be printed. See :doc:`home-assistant`.
 
@@ -431,11 +431,11 @@ Printing and the printer
      - ``finish_too_soon``
      - Choose another time in the window that starts the print. See :doc:`screens`.
 
-   * - A print can start no later than in 24 hours. Choose an earlier time.
+   * - A print can start at most 24 hours from now. Choose an earlier time.
      - ``finish_too_late``
      - Choose a time closer to now, or start the print later on. See :doc:`screens`.
 
-   * - The file does not say how long its print takes: when it would end cannot be chosen.
+   * - The file does not say how long its print takes, so you cannot choose when it ends.
      - ``finish_unknown``
      - Start the print at once, or slice the file again. See :doc:`screens`.
 
@@ -443,7 +443,7 @@ Printing and the printer
      - ``wait_not_set_up``
      - See :doc:`home-assistant`.
 
-   * - A print can be made to wait from the local network alone.
+   * - A print can be made to wait only from the local network.
      - ``wait_local_only``
      - Ask from the local network, or print now. See :doc:`home-assistant`.
 
@@ -455,7 +455,7 @@ Printing and the printer
      - ``wait_no_heater``
      - Try the link in the settings. See :doc:`home-assistant`.
 
-   * - The print is given up, but the heater could not be switched off. Go and see it.
+   * - The print was given up, but the heater could not be switched off. Go and check it.
      - ``wait_heater_left``
      - Switch the heater off by hand. See :doc:`home-assistant`.
 
@@ -499,7 +499,7 @@ Printing and the printer
      - ``paused_cannot_stop``
      - Resume the print, then stop it. See :ref:`Printers reached over the network`.
 
-   * - Meepearl is only updated from the local network.
+   * - Meepearl can only be updated from the local network.
      - ``update_local_only``
      - Ask from the local network. See :ref:`Updating from the page`.
 
@@ -515,7 +515,7 @@ Printing and the printer
      - ``update_printing``
      - Wait until the print is over. See :ref:`Updating from the page`.
 
-   * - A print is waiting to start. Update Meepearl once it is over, or give it up, on the home page.
+   * - A print is waiting to start. Update Meepearl once that print is over, or give it up on the home page.
      - ``update_print_waiting``
      - Wait, or give up the print that waits on the home page. See :ref:`Updating from the page`.
 
@@ -539,11 +539,11 @@ Printing and the printer
      - ``update_not_started``
      - Check that ``polkitd`` is installed. See :ref:`Updating from the page`.
 
-   * - A newer version is being looked for already. Wait a moment, then try again.
+   * - Meepearl is already looking for a newer version. Wait a moment, then try again.
      - ``update_looking``
      - Wait a moment. See :ref:`Updating from the page`.
 
-   * - The newer versions could not be looked for. Check that the computer Meepearl runs on can reach the Internet.
+   * - Meepearl could not look for newer versions. Check that the computer it runs on can reach the Internet.
      - ``update_unreachable``
      - Check the connection, then try again. See :ref:`Updating from the page`.
 
@@ -598,7 +598,7 @@ Changing settings
      - ``equipment_not_set_up``
      - The heater or the fan was removed from the settings meanwhile. Load the page again, or name it again. See :doc:`home-assistant`.
 
-   * - On or off is to be said.
+   * - Say whether it should be on or off.
      - ``equipment_not_valid``
      - Only a program that calls Meepearl sees this: ``on`` is to be ``true`` or ``false``. See :doc:`home-assistant`.
 
@@ -622,7 +622,7 @@ Changing settings
      - ``no_timelapse``
      - It goes with its print, once this one leaves the history. See :doc:`cameras`.
 
-   * - There is no picture of this camera just now.
+   * - There is no picture from this camera just now.
      - ``no_picture``
      - Wait a few seconds, or see on the home page what is wrong with it. See :doc:`cameras`.
 
@@ -630,7 +630,7 @@ Changing settings
      - ``restart_not_available``
      - Restart Meepearl yourself, the way it was started. See :ref:`Taking a change into account`.
 
-   * - Meepearl could not keep this: the folder it keeps its password and settings in cannot be written. The drive may be full or read-only. Nothing was changed.
+   * - Meepearl could not save this: the folder where it keeps its password and settings cannot be written to. The drive may be full or read-only. Nothing was changed.
      - ``state_not_written``
      - Free room on the drive, or make the folder writable, then do it again: nothing was changed. See :doc:`password-and-settings`.
 
@@ -647,7 +647,7 @@ The computer
 
    * - The computer Meepearl runs on did not accept the command. Meepearl may not have the right to stop or restart it.
      - ``host_command_refused``
-     - Meepearl's log has the reason: ``sudo journalctl -u mariner3d``. With the package, the right to stop and restart the computer comes through ``polkit``: check that ``polkitd`` is installed. See :doc:`internet`.
+     - Meepearl's log has the reason: ``sudo journalctl -u meepearl``. With the package, the right to stop and restart the computer comes through ``polkit``: check that ``polkitd`` is installed. See :doc:`internet`.
 
 Printing from a slicer
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -660,7 +660,7 @@ Printing from a slicer
      - Code
      - What to do
 
-   * - These addresses are for slicers, and are not served to a web browser or to a program that says what browsers say. A script must give itself a name of its own (User-Agent) and leave out the headers Accept-Language, Range, Icy-MetaData, Purpose and Sec-Purpose.
+   * - These addresses are for slicers, and are not served to a web browser or to a program that presents itself as one. A script must send a User-Agent of its own and leave out the headers Accept-Language, Range, Icy-MetaData, Purpose and Sec-Purpose.
      - ``browser_not_served``
      - Use a slicer or UVtools at this address, not a web browser. See :ref:`Network Printing`.
 
@@ -675,45 +675,45 @@ Other
      - Code
      - What to do
 
-   * - Meepearl's page is served over HTTPS, and answers nothing of its own in the clear: use *the address to use* instead.
+   * - Meepearl's page is served over HTTPS only, not over plain HTTP: use *the address to use* instead.
 
-       Meepearl's page is served over HTTPS, and answers nothing of its own in the clear.
+       Meepearl's page is served over HTTPS only, not over plain HTTP.
      - ``https_required``
      - Open Meepearl's page at its https:// address. See :doc:`https`.
 
-   * - Stopping or restarting the computer is answered on the local network alone, not from the Internet.
+   * - Stopping or restarting the computer is available only from the local network, not from the Internet.
 
        The one-time code is set up from the local network, not from the Internet.
 
-       The password is chosen from the local network, or with the command mariner set-password, not from the Internet.
+       The password is chosen from the local network, or with the command meepearl set-password, not from the Internet.
 
-       What serves slicers is answered on the local network alone, not from the Internet.
+       The service for slicers is available only from the local network, not from the Internet.
 
-       The diagnostic report is answered on the local network alone, not from the Internet.
+       The diagnostic report is available only from the local network, not from the Internet.
 
-       The backup of the settings is answered on the local network alone, not from the Internet.
+       The backup of the settings is available only from the local network, not from the Internet.
 
-       The link to Home Assistant is answered on the local network alone, not from the Internet.
+       The link to Home Assistant is available only from the local network, not from the Internet.
 
-       The link to HomeKit is answered on the local network alone, not from the Internet.
+       The link to HomeKit is available only from the local network, not from the Internet.
 
-       The link to MQTT is answered on the local network alone, not from the Internet.
+       The link to MQTT is available only from the local network, not from the Internet.
 
-       Moving the plate is answered on the local network alone, not from the Internet.
+       Moving the plate is available only from the local network, not from the Internet.
 
-       Asking a robot for something is answered on the local network alone, not from the Internet.
+       Asking a robot for something is available only from the local network, not from the Internet.
 
-       The setting up of cameras is answered on the local network alone, not from the Internet.
+       Setting up cameras is available only from the local network, not from the Internet.
 
-       The way to the printer is answered on the local network alone, not from the Internet.
+       Changing how to reach the printer is available only from the local network, not from the Internet.
      - ``local_network_only``
      - Do it from a computer on the local network. See :ref:`What is local`.
 
-   * - This request comes from a page that is not Meepearl's and was not served.
+   * - This request comes from a page that is not Meepearl's, and was refused.
      - ``cross_site_request``
      - Open Meepearl's own page and do it from there. See :doc:`https`.
 
-   * - Meepearl answers to its address and to names of the local network. To reach it under another name, add that name to allowed_hosts under [http] in its configuration.
+   * - Meepearl only answers at its own address and at names of the local network. To reach it under another name, add that name to allowed_hosts under [http] in its configuration.
      - ``host_not_allowed``
      - Open the page by Meepearl's address or a name of the local network, or add the name to ``allowed_hosts`` under ``[http]``. See :ref:`The [http] section`.
 
@@ -723,7 +723,7 @@ Other
 
    * - Meepearl ran into an error. Its log says more.
      - ``internal_error``
-     - Meepearl's log says more: ``sudo journalctl -u mariner3d``. See :ref:`Other Issues`.
+     - Meepearl's log says more: ``sudo journalctl -u meepearl``. See :ref:`Other Issues`.
 
    * - Meepearl cannot be reached. Check that the computer running it is switched on and on the network.
      - ``network``

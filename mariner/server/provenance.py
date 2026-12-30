@@ -145,8 +145,8 @@ def local_only(what: str) -> Dict[str, str]:
     return {
         "code": "local_network_only",
         "title": "Local Network Only",
-        "description": f"{what} is answered on the local network alone, "
-        "not from the Internet.",
+        "description": f"{what} is available only from the local network, not from the "
+        "Internet.",
     }
 
 
@@ -167,13 +167,13 @@ def refusal(path: str, address: object) -> Optional[Dict[str, str]]:
     if path == _ROBOTS or path.startswith(_ROBOTS + "/"):
         return None if is_local(address) else local_only("Asking a robot for something")
     if path == _CAMERAS or path.startswith(_CAMERAS + "/"):
-        return None if is_local(address) else local_only("The setting up of cameras")
+        return None if is_local(address) else local_only("Setting up cameras")
     for_slicers = path == _FOR_SLICERS or path.startswith(_FOR_SLICERS + "/")
     host_command = path.startswith(_HOST_COMMANDS)
     if not (for_slicers or host_command) or is_local(address):
         return None
     if for_slicers:
-        return local_only("What serves slicers")
+        return local_only("The service for slicers")
     if config.get_host_commands_from_internet():
         return None
     return local_only("Stopping or restarting the computer")

@@ -27,6 +27,7 @@ from mariner.server import (
     cameras,
     certificate,
     diagnostics,
+    dropped,
     early,
     equipment,
     fan,
@@ -426,6 +427,7 @@ def main() -> None:
     cameras.start()
     timelapse.start()
     arrival.start()
+    dropped.start()
 
     # A password that is lost is cleared by a file on the boot drive.
     auth.clear_if_asked_on_the_boot_drive()
@@ -469,10 +471,8 @@ def main() -> None:
     # Asked for before a body is taken in, not once it has been stored.
     early.password_refusal = lambda method, path, headers, peer: auth.refusal(
         path,
-        sessions.read(
-            flask_app, headers.get("Cookie", ""), headers.get(auth.KEY_HEADER, "")
-        ),
-        headers.get(auth.KEY_HEADER, ""),
+        sessions.read(flask_app, headers.get("Cookie", ""), sessions.sent_key(headers)),
+        sessions.sent_key(headers),
         method,
         peer,
     )

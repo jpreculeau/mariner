@@ -140,7 +140,7 @@ describe("StartDialog", () => {
     });
     show();
     expect(
-      await screen.findByText(/^The plate is moving already/),
+      await screen.findByText(/^The plate is already moving/),
     ).toBeVisible();
     await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     fireEvent.click(yes());

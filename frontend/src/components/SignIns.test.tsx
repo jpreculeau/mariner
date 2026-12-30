@@ -156,7 +156,7 @@ describe("SignIns", () => {
     expect(rows[1]).toHaveTextContent("Wrong password, 12 times");
     expect(rows[2]).toHaveTextContent("Right password, wrong one-time code");
     expect(rows[3]).toHaveTextContent(
-      "Password sign-in closed from the Internet until someone signs in at home",
+      "Password sign-in closed from the Internet until someone signs in from the local network",
     );
   });
 

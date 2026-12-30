@@ -249,7 +249,7 @@ describe("the file received last", () => {
           name: "Finish at a time I choose",
         }),
       );
-      const field = within(dialog).getByLabelText("Over around");
+      const field = within(dialog).getByLabelText("Finished around");
       if (time !== undefined)
         fireEvent.change(field, { target: { value: time } });
       return field;
@@ -312,7 +312,7 @@ describe("the file received last", () => {
       expect(finishIn).toBeGreaterThan(9 * 3600 - 60);
       expect(finishIn).toBeLessThanOrEqual(9 * 3600);
       // Offered first for the next one.
-      expect(localStorage.getItem("mariner.finishAt")).toBe("07:00");
+      expect(localStorage.getItem("meepearl.finishAt")).toBe("07:00");
     });
 
     it("says that it heats, and asks for a time", async () => {
@@ -377,7 +377,7 @@ describe("the file received last", () => {
       });
       await act(() => vi.advanceTimersByTimeAsync(60_000));
       await waitFor(() =>
-        expect(dialog).toHaveTextContent("Another print is waiting"),
+        expect(dialog).toHaveTextContent("Another print is already waiting"),
       );
       const button = await yes("Set for later");
       expect(button).toHaveAttribute("aria-disabled", "true");

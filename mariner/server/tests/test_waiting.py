@@ -931,6 +931,12 @@ class WaitingTest(TestCase):
         )
         expect(self._started()).to_equal([])
 
+    def test_a_file_that_is_being_written(self) -> None:
+        written = patch("mariner.server.files.is_closed", return_value=False)
+        self.addCleanup(written.stop)
+        self._at_the_last_moment(written.start, "file_changed")
+        expect(self._started()).to_equal([])
+
     def test_a_file_that_is_gone(self) -> None:
         self._at_the_last_moment((self.files / "a.ctb").unlink, "file_changed")
         expect(self._started()).to_equal([])

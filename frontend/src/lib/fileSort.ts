@@ -27,7 +27,7 @@ export const SORT_OPTIONS: {
   { value: "size-asc" },
 ];
 
-const STORAGE_KEY = "mariner-file-list";
+const STORAGE_KEY = "meepearl-file-list";
 
 const SORT_KEYS: SortKey[] = ["modified", "name", "size"];
 const DIRECTIONS: SortDirection[] = ["asc", "desc"];

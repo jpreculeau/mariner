@@ -135,7 +135,7 @@ _NOT_FOUND = {
 def _named(given: Any) -> Dict[str, Any]:
     """The brand and model *given* to say which one. NotAProfile if not."""
     if not isinstance(given, dict):
-        raise NotAProfile("the brand and the model are to be said")
+        raise NotAProfile("give the brand and the model")
     for part in ("brand", "model"):
         if not isinstance(given.get(part), str):
             raise NotAProfile(f"{part} is missing", part)

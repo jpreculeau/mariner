@@ -16,9 +16,9 @@ Type=oneshot
 RemainAfterExit=yes
 # Started, the unit loads the table: it does not ask whether it is enabled.
 # A reload and the undo unit follow the service instead.
-ExecStart=/usr/lib/mariner3d/firewall-load try
-ExecReload=/usr/lib/mariner3d/firewall-load
-ExecStop=/usr/lib/mariner3d/firewall-load off
+ExecStart=/usr/lib/meepearl/firewall-load try
+ExecReload=/usr/lib/meepearl/firewall-load
+ExecStop=/usr/lib/meepearl/firewall-load off
 
 [Install]
 WantedBy=multi-user.target

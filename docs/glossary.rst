@@ -1,7 +1,7 @@
 Glossary
 ========
 
-The words that the other pages use, and that you may not know yet.
+The technical words that the other pages use.
 
 .. glossary::
 
@@ -23,8 +23,8 @@ The words that the other pages use, and that you may not know yet.
 
    certificate
      A file that proves to your browser who is on the other end of a
-     connection. Meepearl makes its own, so the browser warns that it is not
-     trusted at first. The connection is encrypted all the same. See
+     connection. Meepearl makes its own, so the browser first warns that it is
+     not trusted. The connection is encrypted all the same. See
      :doc:`https`.
 
    codename

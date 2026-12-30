@@ -1,14 +1,14 @@
 [Unit]
-Description=mariner3d Printer Controller
+Description=Meepearl Printer Controller
 Documentation=https://github.com/jpreculeau/meepearl
 After=network.target
 # Does nothing unless the power went off during an update. Only the .deb
 # package has it.
-Wants=mariner3d-update-resume.service
+Wants=meepearl-update-resume.service
 
 [Service]
-User=mariner
-ExecStart=/usr/bin/mariner
+User=meepearl
+ExecStart=/usr/bin/meepearl
 # Started again when it stops, whatever the reason. This is also how it is
 # restarted from its page after a change of settings.
 Restart=always
@@ -22,12 +22,12 @@ OOMPolicy=continue
 # Each connection and each file being sent is a file held open.
 LimitNOFILE=4096
 
-# Folders of its own: /var/lib/mariner for what must outlast a restart
+# Folders of its own: /var/lib/meepearl for what must outlast a restart
 # (the key of sessions, the password's hash, settings changed from the
-# page), /var/cache/mariner for what can be made again.
-StateDirectory=mariner
+# page), /var/cache/meepearl for what can be made again.
+StateDirectory=meepearl
 StateDirectoryMode=0700
-CacheDirectory=mariner
+CacheDirectory=meepearl
 CacheDirectoryMode=0700
 
 # A ceiling on what it writes to the log: any device of the network can
@@ -47,10 +47,17 @@ ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
 RestrictRealtime=true
-# No right of the administrator's, none of the system calls a service has no
-# use for, and no sight of the programs of other accounts. ProtectClock and
-# PrivateDevices are left out on purpose: both take the serial port away.
-CapabilityBoundingSet=
+# One right of the administrator's, and no other: CAP_LEASE, to take a lease on
+# a file that belongs to another account. Mounted from /etc/fstab without uid=,
+# the printer's drive gives all of its files to root; mounted by gadget-start,
+# to meepearl, who then needs no right. A lease gives no way to read or change
+# the file: it is how Meepearl knows that nobody has it open to write in it any
+# more. One that is still being copied can look whole, and is not to be printed.
+CapabilityBoundingSet=CAP_LEASE
+AmbientCapabilities=CAP_LEASE
+# None of the system calls a service has no use for, and no sight of the
+# programs of other accounts. ProtectClock and PrivateDevices are left out on
+# purpose: both take the serial port away.
 RestrictNamespaces=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 SystemCallArchitectures=native

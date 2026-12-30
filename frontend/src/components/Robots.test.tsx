@@ -125,7 +125,7 @@ describe("robots on the dashboard", () => {
     await screen.findByText(/Nothing answers/);
     expect(await screen.findByText("Not done: Open the lid")).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Nothing answers at its address. It was asked for nothing.",
+      "Nothing answers at its address. Nothing was asked of it.",
     );
     expect(screen.getByRole("alert")).not.toHaveTextContent(/No print can/);
   });
@@ -177,7 +177,7 @@ describe("the settings of robots", () => {
     expect(screen.getByText(/Home Assistant is not linked yet/)).toBeVisible();
     expect(screen.queryByLabelText("Key (optional)")).toBeNull();
     type("It is done within", "10");
-    type("Ask it by itself", "30");
+    type("Ask it automatically", "30");
     await press("Save");
     await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
     expect(save).toHaveBeenCalledExactlyOnceWith(
@@ -311,7 +311,7 @@ describe("the settings of robots", () => {
     within(<RobotSettings />);
     await press("Add a robot");
     expect(screen.queryByText(/Prints are not followed/)).toBeNull();
-    type("Ask it by itself", "30");
+    type("Ask it automatically", "30");
     expect(screen.getByText(/Prints are not followed/)).toBeVisible();
   });
 

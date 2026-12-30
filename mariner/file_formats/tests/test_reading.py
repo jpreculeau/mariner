@@ -19,7 +19,7 @@ class _Pair(LittleEndianStruct):
 
 def _point(red: int, green: int, blue: int, repeats: int = 0) -> bytes:
     """One run of the preview encoding: a colour, shown 1 + *repeats* times."""
-    color = red | (green << 6) | (blue << 11)
+    color = (red << 11) | (green << 6) | blue
     if repeats:
         return struct.pack("<HH", color | (1 << 5), repeats)
     return struct.pack("<H", color)

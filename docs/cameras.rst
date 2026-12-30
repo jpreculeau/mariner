@@ -2,9 +2,9 @@ Cameras
 =======
 
 Meepearl can show a picture of the printer on its home page, from one or more
-cameras, so that you see how a print goes without walking to it. Cameras are
-optional: until you add one, nothing is taken and nothing is asked of any
-device.
+cameras, so that you see how a print is going without walking over to it.
+Cameras are optional: until you add one, Meepearl takes no picture and contacts
+no device.
 
 .. contents:: On this page
    :local:
@@ -14,21 +14,21 @@ What you see
 ------------
 
 Each camera has its picture on the home page, with its name and the time it
-was taken. The picture is renewed every 10 to 20 seconds for as long as somebody has
+was taken. The picture is refreshed every 10 to 20 seconds while somebody has
 the page open; half a minute after the last look, Meepearl stops taking
-pictures and forgets those it has. Only the last one of each camera is held:
-none is saved, unless you ask for `A timelapse of each print`_, and none is
-sent anywhere but to the page.
+pictures and discards those it has. Only the latest picture of each camera is
+held: none is saved, unless you ask for `A timelapse of each print`_, and none
+is sent anywhere but to the page.
 
-It is a picture from time to time, not a video. Taking it never holds up the
-print, nor the page: it is done apart, one camera after the other, and with
-the lowest claim on the computer.
+It is an occasional picture, not a video. Taking it never holds up the print
+or the page: it is done separately, one camera after the other, at the lowest
+priority.
 
-A camera that gives no picture says why in its place, and is tried again at
-the next turn.
+When a camera gives no picture, the reason is shown in its place, and Meepearl
+tries again on the next round.
 
 When the printer stops answering during a print, the home page also says what
-the pictures tell, a few minutes after it is opened:
+the pictures suggest, a few minutes after you open it:
 
 * **The camera sees something move**, and when it last did: the print seems to
   go on.
@@ -38,13 +38,14 @@ the pictures tell, a few minutes after it is opened:
 * **The camera cannot tell whether something still moves**: it is too dark, the
   light changes too much, or the pictures are too few or always the same.
 
-It is a hint, from what differs between one picture and the next; go and see the
-printer all the same. If the camera writes the time in its pictures, switch that
-off in its settings: large figures can pass for a movement. Nothing is started, paused or stopped by it. The
-pictures are compared in your browser, for as long as the page is open. This was
-not tried on a real print yet.
+This is only a hint, drawn from what differs between one picture and the next:
+go and see the printer all the same. Meepearl starts, pauses or stops nothing
+because of it. If the camera stamps the time on its pictures, switch that off
+in its settings: large digits can pass for movement. The pictures are compared
+in your browser, while the page is open. This has not been tried on a real
+print yet.
 
-Point it at the printer alone. In the European Union, a camera that also shows
+Point the camera at the printer alone. In the European Union, a camera that also shows
 people other than your household, in a shared workshop or in the street, falls
 under the rules on personal data: tell them that it is there, and do not keep
 pictures of them.
@@ -53,11 +54,11 @@ A camera on the ribbon connector
 --------------------------------
 
 This is a camera module plugged into the camera connector of the Raspberry Pi.
-A Raspberry Pi Zero has a small connector of 22 contacts: it takes a cable
-sold for it, not the one that comes with most camera modules.
+A Raspberry Pi Zero has a smaller connector, with 22 contacts: it needs the
+cable sold for it, not the one supplied with most camera modules.
 
-#. Shut the computer down and unplug its power supply, then plug the ribbon in
-   at both ends. Start it again.
+#. Shut the Raspberry Pi down and unplug its power supply, then plug the
+   ribbon in at both ends and start it again.
 #. Install the camera tool of Raspberry Pi OS, if it is not there:
 
    .. code-block:: console
@@ -82,19 +83,19 @@ hand, add that account to the group ``video`` and restart Meepearl.
 A camera on the network
 -----------------------
 
-This is any device or program that gives a single picture, in JPEG, at an
-address: many network cameras do, as do programs such as motion or
-mjpg-streamer. In **Settings**, **Equipment**, **Cameras**, choose the network, give the
+Any device or program that serves a single JPEG picture at an address will do:
+many network cameras, and programs such as motion or mjpg-streamer. In
+**Settings**, **Equipment**, **Cameras**, choose the network, and give the
 camera a name and that address, for example
 ``http://camera.local/picture.jpg``. Open the address in a browser first: it
-has to show one still picture, not a page nor a video.
+has to show one still picture, not a page or a video.
 
-- The picture has 4 MB at most, and comes within 15 seconds.
+- The picture must be 4 MB at most, and arrive within 15 seconds.
 - An address outside your local network has to begin with ``https://``.
-- An address that sends on to another is not followed: give the last one.
+- Redirections are not followed: give the final address.
 - A name and a password before the host (``http://name:password@...``) are not
-  taken. A password after ``?`` is: Meepearl then keeps it for its own account
-  alone, does not show it again and does not write it in its log.
+  accepted. A password after ``?`` is: Meepearl then keeps it for its own
+  account alone, does not show it again and does not write it in its log.
 
 A timelapse of each print
 -------------------------
@@ -102,25 +103,26 @@ A timelapse of each print
 One of the cameras can take the pictures of a timelapse: a short video in which
 the print grows. It is off until you choose the camera. In **Settings**, **Equipment**,
 **Cameras**, under **Timelapse of the prints**, choose the **Camera of the
-timelapse** and the **Length of the video, in seconds** (15 to begin with), and
+timelapse** and the **Length of the video, in seconds** (15 by default), and
 save. The videos are made by a program that you install once:
 
 .. code-block:: console
 
    $ sudo apt install ffmpeg
 
-Then there is nothing to do. During each print, a picture is taken every so
-many layers, as many as the length asks for, with the plate at the top of its
-lift, so that the model shows and stays in its place. The print is neither
-paused nor slowed down. A printer that does not say how high its plate is has
-its pictures taken all the same, with the plate wherever it is. A print whose
-file Meepearl cannot read has one every 30 seconds, whatever the length asked for.
+After that, there is nothing to do. During each print, a picture is taken every
+few layers, as many as the chosen length requires, with the plate at the top of
+its lift, so that the model is visible and stays in the same place. The print
+is neither paused nor slowed down. If the printer does not report how high its
+plate is, the pictures are taken all the same, wherever the plate is. If
+Meepearl cannot read the file of a print, one is taken every 30 seconds,
+whatever the length chosen.
 
 Once the print is over and no other is under way, the video is made. That takes
 a few minutes on a small Raspberry Pi. The video is checked, then the pictures
 are removed. **See the video** shows it, in the history and on the home page
 with the last print, and **Keep the video** saves it on your own device. A
-print that was stopped has its video too, from ten pictures on.
+stopped print gets its video too, if it has at least ten pictures.
 
 - **Room.** The pictures of a print take some 100 MB on the drive for a video of 15
   seconds, and four times that for one of 60, until it is made. A video takes 1 MB for
@@ -139,12 +141,12 @@ print that was stopped has its video too, from ten pictures on.
 Who can see and change them
 ---------------------------
 
-The pictures and the videos are shown to whoever is signed in, from the Internet too if you
-opened Meepearl to it. Think of what else the camera sees.
+Anyone who is signed in sees the pictures and the videos, from the Internet too
+if you opened Meepearl to it. Mind what else the camera sees.
 
-Cameras are added and removed, and the timelapse is set, from the local network alone, by who is signed
-in, as Meepearl then asks the addresses it was given. There are four at most.
-To change one, remove it and add it again.
+Only someone signed in, on the local network, can add or remove a camera or set
+the timelapse, because Meepearl then fetches the addresses it was given. Four
+cameras at most. To change one, remove it and add it again.
 
 .. _help-no-picture:
 
@@ -158,8 +160,8 @@ When there is no picture
    * - What the page says
      - What to do
    * - The Raspberry Pi sees no camera.
-     - Check both ends of the ribbon, the computer shut down and unplugged,
-       and which way the contacts face. ``rpicam-still --list-cameras`` has to
+     - Check both ends of the ribbon, with the Raspberry Pi shut down and
+       unplugged, and which way the contacts face. ``rpicam-still --list-cameras`` has to
        show the camera.
    * - The camera tool is missing.
      - Install ``rpicam-apps-lite``, as above.
@@ -173,8 +175,8 @@ When there is no picture
      - Give an address that needs none, or that holds it after ``?`` if the
        camera takes it there.
    * - The camera did not finish its answer in time.
-     - It may be busy or far from the Wi-Fi: it is tried again by itself. If
-       it goes on, choose a smaller picture in the camera.
+     - It may be busy or far from the Wi-Fi: Meepearl tries again by itself.
+       If it keeps happening, choose a smaller picture in the camera's settings.
    * - The camera gave an error.
      - Check the address. For a camera on the ribbon, check that no other
        program is using it.

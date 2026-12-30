@@ -146,11 +146,11 @@ describe("file list preferences", () => {
   });
 
   it("fall back to the defaults when the stored value is unusable", () => {
-    localStorage.setItem("mariner-file-list", "{not json");
+    localStorage.setItem("meepearl-file-list", "{not json");
     expect(loadPreferences()).toEqual(DEFAULT_PREFERENCES);
 
     localStorage.setItem(
-      "mariner-file-list",
+      "meepearl-file-list",
       JSON.stringify({ key: "colour", direction: "up", hideHidden: true }),
     );
     expect(loadPreferences()).toEqual({
@@ -159,7 +159,7 @@ describe("file list preferences", () => {
     });
 
     localStorage.setItem(
-      "mariner-file-list",
+      "meepearl-file-list",
       JSON.stringify({ key: "name", direction: "asc", hideHidden: "yes" }),
     );
     expect(loadPreferences()).toEqual({

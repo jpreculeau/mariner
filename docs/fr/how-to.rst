@@ -26,8 +26,7 @@ et d'autres.
    modèle s'enflamme facilement : tenez-le loin des flammes, des étincelles et des chauffages.
    Ne versez ni résine ni liquide de lavage dans l'évier : faites durcir les restes au soleil,
    dehors, dans un récipient ouvert et loin de toute flamme, puis jetez-les selon les règles
-   de votre commune. Ce que dit le fabricant de la résine
-   passe avant tout.
+   de votre commune. Ce que dit le fabricant de la résine passe avant tout.
 
 1. Trancher le modèle
 ~~~~~~~~~~~~~~~~~~~~~
@@ -40,35 +39,35 @@ modèle et ajoutez des supports, qui le tiennent au plateau, puis tranchez.
 2. Envoyer le fichier
 ~~~~~~~~~~~~~~~~~~~~~
 
-Dans Lychee Slicer, ouvrez les réglages de l'imprimante, appuyez
-sur *Discover* à côté de *Ethernet/Wifi*, et Meepearl est trouvé ; cela se fait une seule
-fois. Ensuite, *Send wirelessly to* envoie le fichier. :doc:`sdcp-clients` le montre image
-par image, pour ChiTuBox aussi. Depuis un autre trancheur, enregistrez le fichier et
+Dans Lychee Slicer, ouvrez les réglages de l'imprimante et appuyez sur *Discover* à côté de
+*Ethernet/Wifi* : Lychee trouve Meepearl. Cela se fait une seule fois. Ensuite,
+*Send wirelessly to* envoie le fichier. :doc:`sdcp-clients` montre chaque étape en images,
+pour ChiTuBox aussi. Depuis un autre trancheur, enregistrez le fichier et
 envoyez-le depuis la page de Meepearl : **Fichiers**, **Envoyer un fichier**.
 
 3. Préparer l'imprimante
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-Le plateau est propre, vide et bien vissé. La cuve ne contient
-aucun morceau durci, et elle est remplie d'une résine bien secouée, sous son repère. Le capot
-est fermé. La première fois, réglez le plateau comme le dit le manuel de l'imprimante.
+Vérifiez que le plateau est propre, vide et bien vissé, que la cuve ne contient aucun
+morceau durci et qu'elle est remplie, sous son repère, d'une résine bien secouée. Fermez le
+capot. La première fois, réglez le plateau comme le dit le manuel de l'imprimante.
 
 4. Ouvrir Meepearl
 ~~~~~~~~~~~~~~~~~~
 
-Le fichier qui vient d'arriver est sur la page d'accueil, avec
-l'heure à laquelle il finirait et la résine nécessaire.
+Le fichier qui vient d'arriver est sur la page d'accueil, avec l'heure à laquelle son
+impression finirait et la résine nécessaire.
 
 .. figure:: ../_static/screens/home-received.fr.webp
-   :alt: La page d'accueil avec un fichier qui vient d'arriver : un phare, l'heure de fin, la résine nécessaire et le bouton Imprimer
+   :alt: La page d'accueil avec un fichier qui vient d'arriver : la tour Meepearl, l'heure de fin, la résine nécessaire et le bouton Imprimer
    :width: 300px
 
 5. Lancer l'impression
 ~~~~~~~~~~~~~~~~~~~~~~
 
 Appuyez sur **Imprimer**. La page montre ce qu'elle sait, et demande ce qu'elle ne voit
-pas : la dernière impression retirée, la cuve remplie, le capot fermé. Allez voir, puis
-appuyez sur **Oui, imprimer**.
+pas : que la dernière impression est retirée, la cuve remplie et le capot fermé. Allez voir,
+puis appuyez sur **Oui, imprimer**.
 
 .. figure:: ../_static/screens/print-question.fr.webp
    :alt: La question avant une impression : la résine demandée, la température, l'heure de fin, la résine dans la cuve, et les boutons Oui, imprimer et Pas encore
@@ -77,8 +76,8 @@ appuyez sur **Oui, imprimer**.
 6. Suivre d'où vous êtes
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-La page d'accueil dit où en est l'impression et quand elle
-finit. Vous pouvez la fermer : l'impression continue sans elle.
+La page d'accueil montre où en est l'impression et quand elle finit. Vous pouvez fermer la
+page : l'impression continue sans elle.
 
 .. figure:: ../_static/screens/home-printing.fr.webp
    :alt: La page d'accueil pendant une impression : 41 %, l'heure de fin, le temps restant, et les boutons Pause et Arrêter
@@ -138,13 +137,13 @@ faire une pause, une seule fois, dans les supports, pour que vous alliez voir.
    :alt: La page demande si l'impression tient au plateau, avec les boutons Reprendre et Arrêter
    :width: 300px
 
-C'est pour les fichiers ``.ctb``, et il n'y a pas de pause là où Meepearl n'est pas sûr
-d'être dans les supports.
+C'est pour les fichiers ``.ctb``, et Meepearl ne fait pas de pause là où il ne peut pas
+être sûr d'être dans les supports.
 
 Finir une impression à l'heure voulue
 -------------------------------------
 
-Meepearl peut calculer quand lancer, pour que l'impression soit tout juste finie quand vous
+Meepearl peut calculer quand la lancer, pour que l'impression soit tout juste finie quand vous
 vous levez ou rentrez.
 
 1. Préparez l'imprimante comme pour toute impression, le plus tard possible : une résine qui
@@ -153,10 +152,10 @@ vous levez ou rentrez.
    l'heure sous **Finie vers**. La page dit quand l'impression serait lancée.
 3. Appuyez sur **Programmer**, et laissez l'imprimante allumée.
 4. Jusqu'au lancement, la page d'accueil affiche **Impression programmée**.
-   **Imprimer maintenant** la lance aussitôt, **Abandonner** l'oublie.
+   **Imprimer maintenant** la lance aussitôt, **Abandonner** l'annule.
 
-Si quelque chose a changé entre-temps, une imprimante éteinte ou un fichier remplacé,
-l'impression n'est pas lancée et la page d'accueil dit pourquoi. La suite est dans
+Si quelque chose a changé entre-temps, par exemple une imprimante éteinte ou un fichier
+remplacé, l'impression n'est pas lancée et la page d'accueil dit pourquoi. Voir
 :ref:`help-finish-at`.
 
 .. figure:: ../_static/screens/print-finish-at.fr.webp
@@ -168,8 +167,8 @@ Mettre en pause ou arrêter
 
 * **Pause** agit tout de suite, et **Reprendre** continue. Une pause peut laisser une ligne sur
   le modèle : faites-la dans les supports plutôt que dans le modèle.
-* **Arrêter** demande d'abord. Une impression arrêtée ne peut pas être reprise : elle se relance
-  depuis la première couche.
+* **Arrêter** demande confirmation. Une impression arrêtée ne peut pas être reprise : il
+  faut la relancer depuis la première couche.
 
 .. figure:: ../_static/screens/stop-question.fr.webp
    :alt: La question avant d'arrêter une impression, avec les boutons Arrêter l'impression et Continuer l'impression
@@ -224,13 +223,13 @@ Chaque impression garde alors le nom de sa résine dans l'historique.
 Remuer la résine
 ----------------
 
-Une résine restée des heures au repos se dépose : sa couleur descend au fond, et les
+Une résine restée des heures au repos se dépose : ses pigments descendent au fond, et les
 impressions sortent inégales. Le plateau peut la remuer pour vous, en montant et en descendant
 dans la cuve. C'est pour une imprimante reliée par son câble. Cela n'a pas encore été essayé
 sur une vraie imprimante : restez à côté, son interrupteur à portée de main.
 
-1. Regardez le plateau et la cuve : rien sur le premier, rien de dur dans la seconde. Ce qui
-   s'y trouve serait poussé à travers le film.
+1. Vérifiez qu'il n'y a rien sur le plateau et rien de dur dans la cuve : ce serait poussé à
+   travers le film.
 2. Sur la page d'accueil, appuyez sur **Remuer la résine**, et choisissez pendant combien de
    minutes : 5 suffisent d'habitude pour une résine restée une nuit au repos.
 3. Répondez à la question par **Oui, remuer**. Le plateau cherche d'abord le fond, puis monte
@@ -241,8 +240,8 @@ sur une vraie imprimante : restez à côté, son interrupteur à portée de mai
 Ce qui s'est déposé dans les coins n'est pas atteint : remuez-le à la main, avec une spatule
 en plastique.
 
-Pour le faire avant chaque impression, cochez **Remuer d'abord la résine** dans la question qui
-précède une impression, ou **Remuer la résine avant chaque impression** dans les réglages,
+Pour le faire avant chaque impression, cochez **Remuer d'abord la résine** dans la question
+avant une impression, ou **Remuer la résine avant chaque impression** dans les réglages,
 onglet **Imprimante**. Voir :ref:`help-stir-first`.
 
 Si la résine est restée dans la cuve des semaines ou des mois :
@@ -252,11 +251,11 @@ Si la résine est restée dans la cuve des semaines ou des mois :
 2. Versez la résine à travers un filtre, et regardez le film : un morceau dur serait écrasé
    contre l'écran. Remettez-la dans la cuve.
 3. Remuez-la 10 minutes, regardez, et recommencez autant de fois qu'il le faut, jusqu'à ce que
-   la couleur soit la même partout. Vous pouvez alors choisir **Jusqu'au film, à vos risques**,
-   une fois sûr qu'il ne reste rien de dur.
+   la couleur soit la même partout. Une fois sûr qu'il ne reste rien de dur, vous pouvez choisir
+   **Jusqu'au film, à vos risques**.
 
-Mieux vaut ne pas l'y laisser : remettez-la dans une bouteille opaque quand rien n'est à
-imprimer pendant quelques jours.
+Mieux vaut ne pas laisser de résine dans la cuve : remettez-la dans une bouteille opaque
+quand vous n'imprimez pas pendant quelques jours.
 
 .. figure:: ../_static/screens/plate-stir.fr.webp
    :alt: La question avant de remuer la résine : pendant combien de minutes, ce à quoi prendre garde, et les boutons Oui, remuer et Pas encore
@@ -268,8 +267,8 @@ imprimer pendant quelques jours.
 1. L'impression finie, laissez-la sur le plateau, au-dessus de la cuve.
 2. Sur la page d'accueil, appuyez sur **Faire égoutter**, choisissez pendant combien de
    minutes, puis appuyez sur **Oui, vibrer**. Le plateau vibre là où il est, quelques
-   secondes à la fois, et la page dit environ combien de fois par seconde. Ce peut être moins,
-   si l'imprimante va plus lentement qu'on ne le lui demande. Si un chauffage est réglé, il
+   secondes à la fois, et la page dit environ combien de fois par seconde. Le nombre réel
+   peut être plus bas, si l'imprimante va plus lentement que demandé. Si un chauffage est réglé, il
    peut être allumé pendant ce temps : laissez la case cochée.
 3. Laissez égoutter encore un moment, puis retirez-la comme d'habitude.
 
@@ -278,8 +277,8 @@ sur une vraie imprimante. Une pièce qui tient mal peut tomber dans la cuve, et 
 vibrations peuvent à la longue desserrer les vis du plateau : regardez-les de temps en temps.
 
 D'après le calcul, les vibrations font gagner peu, car un plateau est lent, et elles ne
-projettent pas de résine. Ce qui fait le plus, c'est l'attente : une dizaine de minutes, et
-ensuite il ne vient plus grand-chose. La chaleur donne le même résultat plus tôt : à
+projettent pas de résine. C'est l'attente qui fait le plus : après une dizaine de minutes,
+il ne vient plus grand-chose. La chaleur donne le même résultat plus tôt : à
 30 °C, un film de résine met environ un quart de temps en moins à s'amincir qu'à 25 °C. Ce
 qui reste entre les supports, dans les petits détails et dans les creux ne descend pas tout
 seul : inclinez le plateau à la main au-dessus de la cuve, ou lavez la pièce.
@@ -288,8 +287,8 @@ Ranger les fichiers
 -------------------
 
 1. Ouvrez **Fichiers**. **Récents** et **Fréquents** montrent ce qui a été imprimé ; le champ
-   **Chercher un nom** cherche un nom.
-2. Appuyez sur un fichier pour voir son image et ses chiffres.
+   **Chercher un nom** retrouve un fichier par son nom.
+2. Appuyez sur un fichier pour voir son image et ses détails.
 3. Le menu ``⋯`` de sa fenêtre contient **Renommer ou déplacer** et **Supprimer**. Un fichier supprimé
    ne peut pas être récupéré.
 4. Le menu ``⋯`` de la page contient **Nouveau dossier**.
@@ -305,21 +304,21 @@ Ranger les fichiers
 Savoir qu'un fichier est entier
 -------------------------------
 
-Un transfert interrompu, ou une carte qui faiblit, peut laisser un fichier qui
-s'imprime mal. Meepearl examine un fichier à son arrivée.
+Un transfert interrompu, ou une carte qui faiblit, peut laisser un fichier qui s'imprime
+mal. Meepearl examine chaque fichier à son arrivée.
 
 1. Envoyez le fichier, depuis le trancheur ou depuis la page.
-2. Ouvrez **Fichiers** et appuyez sur le fichier. Sa fenêtre dit ce qui a été
-   trouvé : il est **Non imprimable** (il ne peut pas être lu), il est prévu pour une autre imprimante, il
-   est trop haut, il demande plus de résine que la cuve n'en contient, une
-   partie est abîmée, ou une couche ne porte rien.
-3. Si quelque chose est abîmé, envoyez de nouveau le fichier. Pour une couche qui
-   ne porte rien, tranchez de nouveau le modèle et regardez ses supports.
+2. Ouvrez **Fichiers** et appuyez sur le fichier. Sa fenêtre dit ce qui a été trouvé : le
+   fichier est **Non imprimable** (il ne peut pas être lu), est prévu pour une autre
+   imprimante, est trop haut, demande plus de résine que la cuve n'en contient, est en partie
+   abîmé, ou a une couche vide.
 
-Tous les dommages ne sont pas trouvés : un fichier dont rien n'est dit peut tout
-de même être mauvais. Rien n'est refusé, et c'est vous qui décidez. Pour en être
-averti sur votre téléphone, voir `Être prévenu sur son téléphone`_. La suite
-dans :ref:`help-file`.
+3. Si quelque chose est abîmé, envoyez de nouveau le fichier. Pour une couche vide, tranchez
+   de nouveau le modèle et regardez ses supports.
+
+Tous les dommages ne sont pas trouvés : un fichier sans remarque peut tout de même être
+mauvais. Meepearl ne refuse rien : c'est vous qui décidez. Pour en être averti sur votre
+téléphone, voir `Être prévenu sur son téléphone`_. Voir aussi :ref:`help-file`.
 
 Entretenir l'imprimante
 -----------------------
@@ -327,8 +326,8 @@ Entretenir l'imprimante
 Meepearl compte ce qui s'use : le film de la cuve, l'écran et, si une ventilation est
 reliée, son filtre.
 
-1. Dans **Réglages**, **Entretien**, appuyez sur **Ajouter un rappel** sous une pièce, tapez au
-   bout de combien vous voulez être prévenu, puis appuyez sur **Enregistrer**.
+1. Dans **Réglages**, **Entretien**, appuyez sur **Ajouter un rappel** sous une pièce, indiquez au
+   bout de combien d'usage vous voulez être prévenu, puis appuyez sur **Enregistrer**.
 2. Quand le rappel arrive, allez regarder. Appuyez sur **Encore bon** pour être prévenu plus
    tard, ou sur **Je l'ai changé** une fois la pièce changée.
 
@@ -345,8 +344,8 @@ Voir l'imprimante depuis une autre pièce
 2. Dans **Réglages**, **Équipements**, sous **Caméras**, donnez son nom et l'endroit où elle
    est, puis appuyez sur **Ajouter cette caméra**.
 3. Son image est sur la page d'accueil. Pour une vidéo de chaque impression, choisissez la
-   **Caméra du timelapse** et appuyez sur **Enregistrer le timelapse**. Il faut un programme à
-   installer une fois : voir :doc:`cameras`.
+   **Caméra du timelapse** et appuyez sur **Enregistrer le timelapse**. Il faut pour cela un
+   programme à installer une fois : voir :doc:`cameras`.
 
 .. figure:: ../_static/screens/settings-cameras.fr.webp
    :alt: La partie des réglages où une caméra s'ajoute
@@ -382,7 +381,7 @@ Mettre la page sur l'écran d'accueil du téléphone
 * Sur Android, dans Chrome : le menu, puis *Ajouter à l'écran d'accueil*.
 
 La page s'ouvre alors depuis son icône. Dans **Réglages**, **Apparence**, choisissez son
-fond, clair ou sombre, ses couleurs, ses lettres et sa langue ; le navigateur de chaque
+fond, clair ou sombre, ses couleurs, sa police et sa langue ; le navigateur de chaque
 appareil garde ses propres choix.
 
 .. figure:: ../_static/screens/settings-appearance.fr.webp
@@ -392,21 +391,22 @@ appareil garde ses propres choix.
 Quand quelque chose ne va pas
 -----------------------------
 
-La page donne un message
-   Appuyez sur **Que faire ?** à côté : le guide s'ouvre au bon
-   endroit. Le point d'interrogation en haut l'ouvre à l'écran où vous êtes.
+La page affiche un message
+   Appuyez sur **Que faire ?** à côté : le guide s'ouvre au bon endroit. Le point
+   d'interrogation en haut l'ouvre à l'écran où vous êtes.
 
 L'imprimante ne répond pas
-   Vérifiez qu'elle est allumée, puis son câble. **Voir le diagnostic** montre ce que Meepearl en a su en dernier.
+   Vérifiez qu'elle est allumée, puis son câble. **Voir le diagnostic** montre ce que
+   Meepearl en a su en dernier.
 
 Elle a cessé de répondre pendant une impression
-   La page garde où elle en était. Allez
-   voir avant d'éteindre quoi que ce soit : l'imprimante continue peut-être.
+   La page garde où en était l'impression. Allez voir avant d'éteindre quoi que ce soit :
+   l'imprimante imprime peut-être encore.
 
 L'impression est ratée
-   Meepearl ne voit pas qu'un modèle s'est décollé : vous seul le
-   pouvez. Arrêtez-la, mettez des gants et des lunettes, videz la cuve à travers un filtre, et
-   regardez les supports, les premières couches et la température.
+   Meepearl ne peut pas voir qu'un modèle s'est décollé du plateau : vous seul le pouvez.
+   Arrêtez l'impression, mettez des gants et des lunettes, videz la cuve à travers un filtre,
+   et regardez les supports, les premières couches et la température.
 
 .. figure:: ../_static/screens/home-offline.fr.webp
    :alt: La page d'accueil quand l'imprimante ne répond pas, avec le bouton Voir le diagnostic
@@ -464,6 +464,7 @@ première fois que vous vous en servez :
 * une caméra, le timelapse, et ce que la caméra dit d'une imprimante qui ne répond plus ;
 * la lumière qui suit une impression ;
 * les robots, MQTT, Matter, et l'app Maison d'Apple avec un iPhone ;
-* les imprimantes jointes par le réseau (voir :doc:`supported-printers`).
+* les imprimantes jointes par le réseau (voir :doc:`supported-printers`) ;
+* le dossier partagé (voir :doc:`network-folder`).
 
 Page suivante : :doc:`screens`.

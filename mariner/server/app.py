@@ -30,11 +30,11 @@ from mariner.server import auth, https, origin, provenance, refusals, sessions
 logger: logging.Logger = logging.getLogger(__name__)
 
 
-# Where the packages put the page (see dist/debian/mariner3d.install, the rpm
+# Where the packages put the page (see dist/debian/meepearl.install, the rpm
 # spec and the Dockerfile): in the virtualenv's own folder, which the first
 # choice below finds as well. Named for a virtualenv that is run from
 # elsewhere than where it was copied to.
-PACKAGED_PAGE_DIRECTORY = Path("/opt/venvs/mariner3d/dist")
+PACKAGED_PAGE_DIRECTORY = Path("/opt/venvs/meepearl/dist")
 
 
 def choose_frontend_assets_path(
@@ -154,7 +154,7 @@ def _can_hold_the_cache(wanted: str) -> bool:
 
 def _own_folder() -> str:
     """A folder for this account alone, the same from one start to the next."""
-    folder = os.path.join(tempfile.gettempdir(), f"mariner-{os.geteuid()}")
+    folder = os.path.join(tempfile.gettempdir(), f"meepearl-{os.geteuid()}")
     try:
         os.mkdir(folder, 0o700)
     except FileExistsError:
@@ -166,7 +166,7 @@ def _own_folder() -> str:
             return folder
     except OSError:
         pass
-    return tempfile.mkdtemp(prefix="mariner-")
+    return tempfile.mkdtemp(prefix="meepearl-")
 
 
 def usable_cache_directory(wanted: str) -> str:
@@ -314,7 +314,7 @@ def ask_for_the_password() -> Optional[Tuple[Response, int]]:
     refused = auth.refusal(
         request.path,
         session,
-        request.headers.get(auth.KEY_HEADER, ""),
+        sessions.sent_key(request.headers),
         request.method,
         request.remote_addr,
     )
@@ -366,7 +366,7 @@ def _name_not_allowed_page() -> Response:
 and to names of a local network, so that a web site cannot point a name of
 its own at your printer and drive it through your browser.</p>
 <p>If this is a name you gave the printer yourself, add it to
-<code>/etc/mariner/config.toml</code> and restart Meepearl:</p>
+<code>/etc/meepearl/config.toml</code> and restart Meepearl:</p>
 <pre>[http]
 allowed_hosts = ["{name}"]</pre>
 <p>If it is not, or you do not know it, do not: open Meepearl by its IP

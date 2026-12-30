@@ -176,10 +176,8 @@ NUMBER: re.Pattern[str] = re.compile(r"(?<![^\W\d])\d+(?:\.\d+)*")
 # - password-and-settings, troubleshooting: the English quotes the page's
 #   message with "3 minutes"; the French quotes the French message, which does
 #   not give the delay (the page says "trois minutes" a few lines further).
-# - setup-script: as for https, the 4 GB and 2 GB of the commented commands.
 DIFFERENT_NUMBERS: Dict[Tuple[str, str], Tuple[List[str], List[str]]] = {
     ("https", "Another port, or no HTTPS"): (["1024"], []),
-    ("setup-script", "The options you need"): (["2", "4"], []),
     ("password-and-settings", "Adding an access key"): ([], ["3"]),
     ("troubleshooting", "Access keys and signing in"): ([], ["3"]),
 }

@@ -14,9 +14,9 @@ neither a hole nor in one of these is not found: nothing said does not mean
 that all is well.
 
 The layers of a ``.ctb`` file are looked at, no others: of the formats it comes
-from, only the holes are looked for. Of a ``.sl1`` file, which carries a sum
-for each of its parts, all is checked for damage, and a layer with nothing on
-it is not looked for.
+from, only the holes are looked for. Of a ``.sl1`` file, every part is read
+against the sum the file carries for it, and a layer with nothing on it is not
+looked for.
 """
 
 import pathlib

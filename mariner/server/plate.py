@@ -605,20 +605,20 @@ _REFUSALS = [
     {
         "code": "plate_by_cable_only",
         "title": "By Cable Only",
-        "description": "The plate can be moved from here on a printer reached by "
-        "its cable alone.",
+        "description": "The plate can be moved from here only on a printer reached by "
+        "its cable.",
     },
     {
         "code": "plate_moving",
         "title": "Plate Moving",
-        "description": "The plate is moving already. Wait until it is over, or "
+        "description": "The plate is already moving. Wait until it has finished, or "
         "stop it.",
     },
     {
         "code": "plate_not_empty",
         "title": "Plate Not Empty",
-        "description": "The resin is stirred with nothing on the plate. Take the "
-        "last print off first, and say so.",
+        "description": "The resin can be stirred only with nothing on the plate. Take "
+        "the last print off first, and say so.",
     },
     {
         "code": "vat_not_checked",
@@ -636,8 +636,8 @@ _REFUSALS = [
     {
         "code": "stir_local_only",
         "title": "Local Network Only",
-        "description": "The resin can be stirred before a print that is started "
-        "from the local network alone. Nothing was started.",
+        "description": "The resin can be stirred before a print only if that print is "
+        "started from the local network. Nothing was started.",
     },
     {
         "code": "plate_not_ready",

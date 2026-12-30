@@ -46,7 +46,9 @@ describe("the update of Meepearl", () => {
       .mockResolvedValue(now({ under_way: true }));
     show(now());
     await press("Look for a newer version");
-    expect(await screen.findByText("Version 2.1.0 is there.")).toBeVisible();
+    expect(
+      await screen.findByText("Version 2.1.0 is available."),
+    ).toBeVisible();
     expect(screen.getByRole("link", { name: "What is new" })).toHaveAttribute(
       "href",
       "https://github.com/jpreculeau/meepearl/releases/tag/v2.1.0",

@@ -129,7 +129,7 @@ class RegistrationTest(_Setup):
         options = started.get_json()
         expect(options["rp"]["id"]).to_equal(RP_ID)
         expect(len(options["user"]["id"])).to_equal(22)
-        expect(options["user"]["name"]).to_equal("mariner")
+        expect(options["user"]["name"]).to_equal("meepearl")
         expect(options["pubKeyCredParams"]).to_equal(
             [
                 {"type": "public-key", "alg": -7},
@@ -361,7 +361,7 @@ class RefusedAnswersTest(_Setup):
         client = self._signed_in()
         options = self._start(client).get_json()
         made = Authenticator().create(options["challenge"])
-        # What ``mariner reset-passkeys`` does to the record.
+        # What ``meepearl reset-passkeys`` does to the record.
         state.remove(webauthn.KEPT_AS)
         response = self._finish(client, made)
         expect(response.status_code).to_equal(409)

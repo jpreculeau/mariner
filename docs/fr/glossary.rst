@@ -1,8 +1,7 @@
 Glossaire
 =========
 
-Les mots que les autres pages emploient, et que vous ne connaissez peut-être pas
-encore.
+Les termes techniques que les autres pages emploient.
 
 .. glossary::
 
@@ -13,8 +12,8 @@ encore.
      :doc:`install`.
 
    box Internet (routeur)
-     Votre box Internet (le routeur) relie votre réseau local à Internet. Sa
-     propre page liste les appareils de votre réseau, avec leurs adresses. Voir
+     Le boîtier qui relie votre réseau local à Internet. Sa propre page liste
+     les appareils de votre réseau, avec leurs adresses. Voir
      :doc:`flash-the-card`.
 
    certificat
@@ -27,8 +26,8 @@ encore.
      Un moyen de se connecter à Meepearl depuis Internet avec votre téléphone ou
      votre ordinateur et son propre verrou (empreinte, visage ou code de
      déverrouillage). Elle remplace à la fois le mot de passe et le code à usage
-     unique. Certains appareils l'appellent *passkey* : c'est la même chose sous un autre
-     nom. Voir :doc:`password-and-settings`.
+     unique. Les navigateurs l'appellent *passkey* : c'est la même chose sous un
+     autre nom. Voir :doc:`password-and-settings`.
 
    code à usage unique
      Un code à six chiffres que vous donne une application de votre téléphone, et
@@ -52,8 +51,7 @@ encore.
 
    gadget USB (USB gadget)
      Un mode du Raspberry Pi dans lequel il présente un disque USB à l'appareil
-     branché sur son port USB : c'est le disque USB que voit l'imprimante. Ici,
-     elle voit le disque qui contient les
+     branché sur son port USB. Ici, l'imprimante voit le disque qui contient les
      fichiers à imprimer. Voir :doc:`setup-script`.
 
    HTTPS
@@ -78,8 +76,8 @@ encore.
    pare-feu (firewall)
      Un ensemble de règles du système qui décide quelles connexions réseau sont
      acceptées et lesquelles sont refusées. Meepearl peut en mettre un en place
-     sur le Raspberry Pi qui le fait tourner, pour que, depuis l'extérieur du réseau local, seule sa
-     page HTTPS réponde. Voir :doc:`internet`.
+     sur son Raspberry Pi, pour que, depuis l'extérieur du réseau local, seule
+     sa page HTTPS réponde. Voir :doc:`internet`.
 
    port
      Un numéro qui dit à un ordinateur à quel programme une connexion est
@@ -116,7 +114,8 @@ encore.
 
    TOTP
      La norme qu'utilise l'application de votre téléphone pour fabriquer le code
-     à usage unique. Toute application qui parle TOTP convient. Voir :doc:`password-and-settings`.
+     à usage unique. Toute application qui parle TOTP convient. Voir
+     :doc:`password-and-settings`.
 
    trancheur
      Le programme qui transforme un modèle 3D en fichier que lit une imprimante.

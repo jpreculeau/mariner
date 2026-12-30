@@ -8,7 +8,7 @@ import { LanguageProvider } from "@/lib/i18n";
 const AT = Date.UTC(2026, 11, 24, 8, 4, 58) / 1000;
 
 const found: Diagnostics = {
-  mariner: { version: "0.3.1" },
+  meepearl: { version: "0.3.1" },
   computer: {
     model: "Raspberry Pi 5 Model B Rev 1.0",
     system: "Debian GNU/Linux 13 (trixie)",

@@ -4,6 +4,7 @@ Nobody looks into these files before they are printed: they are read back
 here, against the settings they were made with and the object itself.
 """
 
+import io
 import json
 import math
 import pathlib
@@ -12,6 +13,7 @@ import tomllib
 from typing import Any, BinaryIO, Dict, List, Tuple
 from unittest import TestCase
 
+import png
 from pyexpect import expect
 
 from mariner.file_formats.ctb import CTBHeader, CTBParam
@@ -44,7 +46,7 @@ def _file(profile: str) -> pathlib.Path:
 
 
 def _profile(name: str) -> Dict[str, Any]:
-    return tomllib.loads((ROOT / f"mariner/profiles/{name}.toml").read_text())
+    return tomllib.loads((ROOT / f"meepearl/profiles/{name}.toml").read_text())
 
 
 def _rook() -> List[Triangle]:
@@ -334,3 +336,26 @@ class SlicedRookTest(TestCase):
                     along = (high - twice_row / points) / 2 * side
                     expect(across).close_to(x - middle[0], 0.02)
                     expect(along).close_to(y - middle[1], 0.02)
+
+    def test_its_picture_is_the_rook_in_the_colours_of_the_figurine(self) -> None:
+        # Turquoise with a pearl on top, on black: not the first layer, which is
+        # what a file made without a picture shows.
+        for profile in SLICED:
+            with self.subTest(profile=profile):
+                path = _file(profile)
+                picture = get_file_format(str(path)).read_preview(path)
+                written = io.BytesIO()
+                picture.write(written)
+                read = png.Reader(bytes=written.getvalue()).read()
+                width: int = read[0]
+                height: int = read[1]
+                rows: List[bytes] = [bytes(row) for row in read[2]]
+
+                def at(across: float, down: float) -> Tuple[int, ...]:
+                    first = 3 * int(across * width)
+                    return tuple(rows[int(down * height)][first + i] for i in range(3))
+
+                expect([at(0, 0), at(0.99, 0.99)]).to_equal([(0, 0, 0)] * 2)
+                red, green, blue = at(0.5, 0.88)
+                expect(green > 2 * red and blue > 2 * red).to_equal(True)
+                expect(min(at(0.5, 0.13)) > 20).to_equal(True)

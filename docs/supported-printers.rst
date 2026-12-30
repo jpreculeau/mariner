@@ -60,7 +60,7 @@ Choose it in the page's settings (see :doc:`screens`) or in :doc:`the configurat
 <configuration>`. Then:
 
 - the printer prints from its own memory. Meepearl sends it the file first, which takes from
-  seconds to minutes; the home page shows how far it is, and it can be given up. The print
+  seconds to minutes; the home page shows how far it is, and the upload can be given up. The print
   starts once the whole file is there, if the printer still says that it is at rest;
 - the layer under way is the one the printer tells;
 - the printer must be on the local network: another address is not spoken to. Give it a fixed
@@ -93,7 +93,7 @@ Printer profiles
 ----------------
 
 A profile says what is true of every printer of one model. Meepearl comes with one
-for most of the printers above, in the folder ``mariner/profiles`` of its
+for most of the printers above, in the folder ``meepearl/profiles`` of its
 repository, one file for each model; choose yours in the page's settings, or add it
 there (see :doc:`screens`). A file looks like this:
 

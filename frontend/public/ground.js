@@ -4,7 +4,17 @@
 (function () {
   var ground = null;
   try {
-    ground = localStorage.getItem("mariner-ground");
+    // What this browser kept while Meepearl still bore the name of Mariner:
+    // moved here, before anything reads it.
+    Object.keys(localStorage).forEach(function (kept) {
+      if (!/^mariner[-.]/.test(kept)) return;
+      var ours = "meepearl" + kept.slice("mariner".length);
+      if (localStorage.getItem(ours) === null) {
+        localStorage.setItem(ours, localStorage.getItem(kept));
+      }
+      localStorage.removeItem(kept);
+    });
+    ground = localStorage.getItem("meepearl-ground");
   } catch (error) {
     // A browser that keeps nothing.
   }

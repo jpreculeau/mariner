@@ -52,7 +52,7 @@ from mariner.file_formats.utils import (
     UnsupportedFileFormat,
     get_file_extension,
 )
-from mariner.printer import PrinterState, PrintStatus
+from mariner.printer import PrinterState, PrintStatus, is_safe_for_printer
 from mariner.server.links import printed_extensions
 from mariner.server import (
     sending,
@@ -80,7 +80,9 @@ from mariner.server.files import (
     move_entry,
     MAX_FOLDER_DEPTH,
     folder_depth,
+    is_being_written,
     is_hidden_entry,
+    is_kept_by_macos,
     is_macos_companion,
     printable_relative_path,
     size_and_date,
@@ -699,6 +701,8 @@ def list_files() -> Union[str, Response]:
                 # Something on its way in or out, or the SDCP transfer
                 # folder. See files.is_hidden_entry.
                 continue
+            if not dir_entry.is_symlink() and is_kept_by_macos(dir_entry.path):
+                continue
             # A link leading out of the files directory is listed, so
             # that it can be removed, but nothing of what it leads to is
             # read or told: not its size or its date, nor its date by
@@ -741,7 +745,14 @@ def list_files() -> Union[str, Response]:
                     "last_modified": last_modified,
                 }
 
-                if sliced_model_file:
+                # One put there by another way than the page can have a name
+                # that the printer cannot be given, or not be whole yet: no
+                # print starts from it.
+                if (
+                    sliced_model_file
+                    and is_safe_for_printer(file_data["path"])
+                    and not is_being_written(path / dir_entry.name)
+                ):
                     file_data = {
                         "print_time_secs": sliced_model_file.print_time_secs,
                         **_expected(
@@ -1141,7 +1152,7 @@ def _refuse_name_is_a_folder() -> NoReturn:
     _refuse(
         "name_is_a_folder",
         "Name Taken By A Folder",
-        "A folder has this name, not a file.",
+        "This is the name of a folder, not of a file.",
     )
 
 
@@ -1175,12 +1186,13 @@ _CANNOT_MOVE: Dict[str, Tuple[str, str, str]] = {
     CannotMove.INTO_ITSELF: (
         "folder_into_itself",
         "Folder Into Itself",
-        "A folder cannot be moved into itself, nor into a folder it holds.",
+        "A folder cannot be moved into itself, or into a folder inside it.",
     ),
     CannotMove.TOO_DEEP: (
         "folder_too_deep",
         "Too Many Folders Deep",
-        f"Folders can be {MAX_FOLDER_DEPTH} deep at most. Choose a folder higher up.",
+        f"Folders can be {MAX_FOLDER_DEPTH} levels deep at most. Choose a folder "
+        "higher up.",
     ),
     CannotMove.TRANSFER: (
         "transfer_in_progress",
@@ -1268,7 +1280,7 @@ def create_directory() -> Union[str, Response]:
         _refuse(
             "folder_too_deep",
             "Too Many Folders Deep",
-            f"Folders can be {MAX_FOLDER_DEPTH} deep at most. Make this one "
+            f"Folders can be {MAX_FOLDER_DEPTH} levels deep at most. Create this one "
             "higher up.",
         )
 
@@ -1517,6 +1529,14 @@ def printer_command(command: str) -> Union[str, Response]:
                 _refuse_gone()
             if error.reason == NotPrintable.UNSUPPORTED:
                 _refuse_type()
+            if error.reason == NotPrintable.INCOMPLETE:
+                _refuse(
+                    "file_being_written",
+                    "File Not Whole Yet",
+                    "This file is still being copied. Try again once the copy "
+                    "is over.",
+                    409,
+                )
             _refuse_name()
         except UpdateUnderWay:
             return updating.refusal("update_under_way")

@@ -168,7 +168,7 @@ def creation_options(challenge: str, user: str, name: str) -> Dict[str, Any]:
     return {
         "challenge": challenge,
         "rp": {"id": rp_id(), "name": name},
-        "user": {"id": user, "name": "mariner", "displayName": name},
+        "user": {"id": user, "name": "meepearl", "displayName": name},
         "pubKeyCredParams": [
             {"type": "public-key", "alg": algorithm}
             for algorithm in webauthn.ALGORITHMS
@@ -450,8 +450,7 @@ def clean_name(given: str) -> str:
         raise Refused(
             "passkey_name_invalid",
             f"Give a name of at most {NAME_AT_MOST} characters, on one line, "
-            "with no character that cannot be seen or that this Meepearl "
-            "does not know.",
+            "with no invisible character and none that this Meepearl does not know.",
             400,
         )
     return name
@@ -511,8 +510,8 @@ def add(
         if record is None and started and not state.exists(webauthn.KEPT_AS):
             raise Refused(
                 "passkey_not_started",
-                "This access key was started before the others were kept "
-                "anew. Start again.",
+                "The access keys were removed or replaced since this one was started. "
+                "Start again.",
                 409,
             )
         if record is None:
@@ -524,21 +523,21 @@ def add(
             # replaced since. A browser would not find it again.
             raise Refused(
                 "passkey_not_started",
-                "This access key was started before the others were kept "
-                "anew. Start again.",
+                "The access keys were removed or replaced since this one was started. "
+                "Start again.",
                 409,
             )
         if len(kept) >= MAX_KEYS:
             raise Refused(
                 "passkeys_full",
-                f"{MAX_KEYS} access keys are kept, which is the most. Remove "
+                f"{MAX_KEYS} access keys are registered, which is the most. Remove "
                 "one first.",
                 409,
             )
         if any(one["id"] == found["id"] for one in kept):
             raise Refused(
                 "passkey_already_there",
-                "This access key is already kept.",
+                "This access key is already registered.",
                 409,
             )
         kept.append(
@@ -571,8 +570,8 @@ def remove(identifier: str) -> List[Dict[str, Any]]:
         if not left and only_from_internet():
             raise Refused(
                 "passkeys_only_last_key",
-                "This is the last access key, and from the Internet only access "
-                "keys sign in. Turn that off first, or add another key.",
+                "This is the last access key, and only access keys can sign in from "
+                "the Internet. Turn that off first, or add another key.",
                 409,
             )
         _keep(record["user"], left, record)
@@ -708,7 +707,8 @@ def signed_with(
                 raise
             raise Refused(
                 "passkey_copied",
-                "This access key counts backwards: there may be a copy of it.",
+                "The counter of this access key went backwards: there may be a copy "
+                "of it.",
                 401,
             )
         kept = [

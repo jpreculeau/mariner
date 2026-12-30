@@ -43,13 +43,13 @@ class CrossSiteTest(TestCase):
 
     def test_the_default_port_may_be_left_out_on_either_side(self) -> None:
         expect(
-            _refusal({"Origin": "http://mariner.local"}, "mariner.local:80")
+            _refusal({"Origin": "http://meepearl.local"}, "meepearl.local:80")
         ).to_equal(None)
         expect(
-            _refusal({"Origin": "http://mariner.local:80"}, "mariner.local")
+            _refusal({"Origin": "http://meepearl.local:80"}, "meepearl.local")
         ).to_equal(None)
         expect(
-            _refusal({"Origin": "https://mariner.local"}, "mariner.local:443")
+            _refusal({"Origin": "https://meepearl.local"}, "meepearl.local:443")
         ).to_equal(None)
 
     def test_what_the_browser_says_of_the_site_counts_before_the_origin(self) -> None:
@@ -248,15 +248,15 @@ class HostTest(TestCase):
             "[fe80::1]:5050",
             "[::1]",
             "localhost:5050",
-            "mariner:5050",
-            "mariner.local:5050",
+            "meepearl:5050",
+            "meepearl.local:5050",
             "MARINER.LOCAL",
             "printer.lan",
             "printer.home.arpa:5050",
             "printer.internal",
             "my_pi",
             "my_pi.local",
-            "mariner.local.:5050",
+            "meepearl.local.:5050",
         ):
             expect(_refusal({}, host)).to_equal(None)
 
@@ -270,7 +270,7 @@ class HostTest(TestCase):
             "local.evil.example",
             "a.b",
             "evil.com",
-            "mariner.fritz.box",
+            "meepearl.fritz.box",
         ):
             refusal = _refusal({"Sec-Fetch-Site": "same-origin"}, host)
             expect(none_throws(refusal).code).to_equal("host_not_allowed")
@@ -304,7 +304,7 @@ class HostTest(TestCase):
             "exa mple.local",
             "[::1",
             ":5050",
-            "mariner.local:80a",
+            "meepearl.local:80a",
             "[::1]x",
         ):
             expect(_refusal({}, host)).different(None)

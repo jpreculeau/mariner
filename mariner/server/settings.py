@@ -303,7 +303,7 @@ def save() -> Response:
         # What Meepearl speaks to is not to be chosen from afar.
         if not provenance.is_local(request.remote_addr):
             return make_response(
-                jsonify(provenance.local_only("The way to the printer")), 403
+                jsonify(provenance.local_only("Changing how to reach the printer")), 403
             )
     try:
         change(given)

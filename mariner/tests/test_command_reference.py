@@ -1,7 +1,7 @@
 """The page of commands (docs/commands.rst) holds to the programs it describes.
 
-Two programs: ``mariner`` (mariner/cli.py) and ``mariner3d-setup-pi``
-(dist/scripts/mariner3d-setup-pi). Neither is run here, nor imported: their
+Two programs: ``meepearl`` (mariner/cli.py) and ``meepearl-setup-pi``
+(dist/scripts/meepearl-setup-pi). Neither is run here, nor imported: their
 text is read. The sub-commands come from the syntax tree of ``main()``; the
 options, the parts and the refusals come from the ``case`` arms and the
 ``echo ... usage 1`` lines of the script's ``parse_args``. The page, and the
@@ -20,7 +20,7 @@ from mariner.tests.test_certificate_docs import _flat, _section
 
 ROOT: pathlib.Path = pathlib.Path(__file__).parent.parent.parent
 CLI: str = (ROOT / "mariner" / "cli.py").read_text()
-SCRIPT: str = (ROOT / "dist" / "scripts" / "mariner3d-setup-pi").read_text()
+SCRIPT: str = (ROOT / "dist" / "scripts" / "meepearl-setup-pi").read_text()
 PAGE: pathlib.Path = ROOT / "docs" / "commands.rst"
 # The page in each language, and the titles of its sections (the French page
 # has the headings of the English one, level for level).
@@ -29,7 +29,7 @@ TITLES = {
     "en": {
         "commands": "The commands",
         "keeps": "What the commands keep",
-        "exits": "Exit statuses of mariner",
+        "exits": "Exit statuses of meepearl",
         "options": "The options",
         "parts": "The parts",
         "refuses": "What the script refuses",
@@ -37,7 +37,7 @@ TITLES = {
     "fr": {
         "commands": "Les commandes",
         "keeps": "Ce que les commandes gardent",
-        "exits": "Codes de sortie de mariner",
+        "exits": "Codes de sortie de meepearl",
         "options": "Les options",
         "parts": "Les parties",
         "refuses": "Ce que le script refuse",
@@ -84,7 +84,7 @@ def dispatched() -> Set[str]:
                 for one in cast(ast.List, node.comparators[0]).elts
                 if isinstance(one, ast.Constant)
             ]
-            found.add(" ".join(["mariner"] + words))
+            found.add(" ".join(["meepearl"] + words))
     return found
 
 
@@ -109,7 +109,7 @@ def starts_the_server_without_argument() -> bool:
 
 
 def usage_of_cli() -> Set[str]:
-    """The commands of ``_USAGE``: each line that starts with ``mariner``."""
+    """The commands of ``_USAGE``: each line that starts with ``meepearl``."""
     for node in ast.parse(CLI).body:
         if (
             isinstance(node, ast.Assign)
@@ -120,7 +120,7 @@ def usage_of_cli() -> Set[str]:
             return {
                 " ".join(match.split())
                 for match in re.findall(
-                    r"^(?:usage:)?\s*(mariner(?: [a-z-]+)?)(?=\s{2,})",
+                    r"^(?:usage:)?\s*(meepearl(?: [a-z-]+)?)(?=\s{2,})",
                     text,
                     re.MULTILINE,
                 )
@@ -228,7 +228,7 @@ class CommandReferenceTest(TestCase):
     def setUp(self) -> None:
         self.text = PAGE.read_text()
 
-    # -- mariner -------------------------------------------------------------
+    # -- meepearl -------------------------------------------------------------
 
     def test_the_commands_are_found_in_the_code(self) -> None:
         # a guard against a reading that finds nothing and so agrees with an
@@ -246,7 +246,7 @@ class CommandReferenceTest(TestCase):
 
     def test_the_page_lists_no_command_main_does_not_answer(self) -> None:
         for page in PAGES:
-            extra = sorted(page_commands(page) - dispatched() - {"mariner"})
+            extra = sorted(page_commands(page) - dispatched() - {"meepearl"})
             expect((page, "not answered by main()", extra)).to_equal(
                 (page, "not answered by main()", [])
             )
@@ -256,14 +256,14 @@ class CommandReferenceTest(TestCase):
         expect(("not in _USAGE", sorted(dispatched() - usage))).to_equal(
             ("not in _USAGE", [])
         )
-        expect(("only in _USAGE", sorted(usage - dispatched() - {"mariner"}))).to_equal(
-            ("only in _USAGE", [])
-        )
+        expect(
+            ("only in _USAGE", sorted(usage - dispatched() - {"meepearl"}))
+        ).to_equal(("only in _USAGE", []))
 
     def test_the_bare_command_starts_mariner_and_is_on_the_page(self) -> None:
         for page in PAGES:
-            expect((page, "mariner" in page_commands(page))).to_equal((page, True))
-        expect("mariner" in usage_of_cli()).to_equal(True)
+            expect((page, "meepearl" in page_commands(page))).to_equal((page, True))
+        expect("meepearl" in usage_of_cli()).to_equal(True)
 
     def test_the_page_says_what_an_unknown_word_gives(self) -> None:
         section = _flat(section_of("commands.rst", "exits"))
@@ -283,11 +283,11 @@ class CommandReferenceTest(TestCase):
         expect('_JOURNAL = "sign-ins"' in CLI).to_equal(True)
         expect('"session.key"' in CLI).to_equal(True)
 
-    # -- mariner3d-setup-pi --------------------------------------------------
+    # -- meepearl-setup-pi --------------------------------------------------
 
     def test_the_options_are_found_in_the_script(self) -> None:
         expect(len(script_options()) >= 12).to_equal(True)
-        expect(len(script_parts())).to_equal(4)
+        expect(len(script_parts())).to_equal(5)
         expect(len(script_refusals()) >= 10).to_equal(True)
 
     def test_every_option_the_parser_matches_is_on_the_page(self) -> None:
@@ -353,6 +353,7 @@ class CommandReferenceTest(TestCase):
             '"$UNDO" -eq 1 ] && [ "$CONFIRM" -eq 1 ]',
             '[ -n "$CERT_FLAGS" ] && [ "$ONLY" != certificate ]',
             '[ -n "$USB_FLAGS" ] && [ "$ONLY" = firewall ]',
+            '[ -n "$USB_FLAGS" ] && [ "$ONLY" = share ]',
         ):
             expect((needle, needle in parser)).to_equal((needle, True))
         flat = _flat(_section("commands.rst", "What the script refuses")).replace(
@@ -361,11 +362,12 @@ class CommandReferenceTest(TestCase):
         for sentence in (
             "--check with any other option",
             "--confirm without --only firewall",
-            "--undo with a part other than firewall or certificate",
+            "--undo with a part other than firewall, certificate or share",
             "--undo with --confirm",
             "--domain, --dns-provider, --email or --add-backports "
             "without --only certificate",
             "--size or --force with --only firewall",
+            "--size or --force with --only share",
         ):
             expect((sentence, sentence in flat)).to_equal((sentence, True))
 

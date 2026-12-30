@@ -1,19 +1,18 @@
 MQTT
 ====
 
-MQTT est un moyen, pour les appareils d'une maison, de se dire des choses à travers un seul
-programme, le *courtier* (« broker » en anglais), `Mosquitto <https://mosquitto.org/>`_ par
-exemple. Relié à un courtier, Meepearl y dit ce que fait l'imprimante : openHAB, Node-RED,
+MQTT permet aux appareils d'une maison d'échanger des messages par un seul programme, le
+*courtier* (« broker » en anglais), `Mosquitto <https://mosquitto.org/>`_ par exemple. Relié à un courtier, Meepearl y dit ce que fait l'imprimante : openHAB, Node-RED,
 Matterbridge, Home Assistant et bien d'autres peuvent l'écouter. Le lien est facultatif, et
 coupé tant que vous ne le configurez pas.
 
 **Meepearl ne fait qu'y parler.** Il n'écoute rien : ce qui est envoyé au courtier ne peut ni
 faire bouger l'imprimante, ni lancer une impression.
 
-Avec Home Assistant, choisissez selon ce que vous voulez. Le lien de la page
-:doc:`home-assistant` fait davantage : messages sur le téléphone, chauffage, ventilation,
-lumière. Celui-ci donne à Home Assistant l'état de l'imprimante, à afficher et à utiliser
-dans des automatisations. Les deux peuvent être configurés ensemble.
+Avec Home Assistant, il existe deux liens. Celui de la page :doc:`home-assistant` fait
+davantage : messages sur le téléphone, chauffage, ventilation, lumière. Celui-ci donne à Home
+Assistant l'état de l'imprimante, à afficher et à utiliser dans des automatisations. Les deux
+peuvent être configurés ensemble.
 
 .. contents:: Sur cette page
    :local:
@@ -24,7 +23,7 @@ dans des automatisations. Les deux peuvent être configurés ensemble.
 Relier Meepearl à un courtier
 -----------------------------
 
-#. Ayez un courtier sur le réseau local. Dans Home Assistant, c'est le module complémentaire
+#. Il vous faut un courtier sur le réseau local. Dans Home Assistant, c'est le module complémentaire
    **Mosquitto broker**.
 #. Sur le courtier, créez un utilisateur pour Meepearl. Si le courtier permet de dire ce
    qu'un utilisateur a le droit de faire, laissez-le écrire sous ``meepearl/``, pour Home
@@ -50,10 +49,10 @@ Relier Meepearl à un courtier
      - Cochez-la si le courtier accepte ces connexions. Son certificat doit être reconnu par
        cet ordinateur, et fait pour le nom que vous avez donné.
    * - **Sujet**
-     - Ce par quoi commence tout ce que dit Meepearl, ``meepearl`` au départ. Si vous avez
+     - Le préfixe de tout ce que dit Meepearl, ``meepearl`` par défaut. Si vous avez
        deux Meepearl, donnez à chacun le sien.
    * - **Apparaître tout seul dans Home Assistant**
-     - Home Assistant fait alors de lui-même un appareil de l'imprimante, si son
+     - Home Assistant crée alors de lui-même un appareil pour l'imprimante, si son
        intégration MQTT est configurée.
    * - **Apparaître dans Matterbridge, pour Matter**
      - Voir :ref:`help-matter`.
@@ -62,16 +61,16 @@ Une connexion non sécurisée ne se fait qu'avec une adresse du réseau local (v
 :ref:`Ce qui est local`) : le mot de passe y passe en clair. Toute autre adresse
 demande la connexion sécurisée.
 
-Le lien se règle seulement depuis le réseau local. **Retirer le lien** l'annule, et reprend ce
-que Meepearl avait laissé sur le courtier, si le courtier répond à ce moment-là.
+Le lien se configure depuis le réseau local seulement. **Retirer le lien** l'annule, et
+supprime ce que Meepearl avait laissé sur le courtier, si le courtier répond à ce moment-là.
 
 .. _help-matter:
 
 Matter, avec Matterbridge
 -------------------------
 
-Matter est ce que les applications d'Apple, de Google, d'Amazon et de Samsung ont en commun
-pour parler aux appareils d'une maison. `Matterbridge <https://matterbridge.io/>`_ est un
+Matter est la norme que partagent les applications domotiques d'Apple, de Google, d'Amazon et
+de Samsung pour parler aux appareils. `Matterbridge <https://matterbridge.io/>`_ est un
 programme gratuit qui leur montre des appareils qui ne le parlent pas. Avec son `module MQTT
 <https://github.com/Luligu/matterbridge-mqtt>`_, il fait de l'imprimante deux capteurs :
 
@@ -94,8 +93,8 @@ les deux : celui du courtier, par exemple.
 #. Dans les réglages de Meepearl, onglet **Équipements**, partie **MQTT**, cochez
    **Apparaître dans Matterbridge, pour Matter** et appuyez sur **Enregistrer et essayer**.
    Les deux capteurs apparaissent sur la page de Matterbridge.
-#. Dans l'application de votre maison, ajoutez un appareil et lisez le code que montre la page
-   de Matterbridge.
+#. Dans votre application domotique, ajoutez un appareil et scannez ou tapez le code que montre la
+   page de Matterbridge.
 
 Quand Meepearl est arrêté, ou ne sait plus ce que fait l'imprimante, l'application dit que le
 capteur ne répond pas. Après une coupure de courant ou de réseau, elle montre le capteur comme
@@ -116,11 +115,11 @@ dans les réglages : Matterbridge refuse un second capteur du même nom.
 .. note::
 
    Essayé avec Matterbridge 3.11.9 et la version 1.0.3 du module, jusqu'aux capteurs sur sa
-   page. Pas encore essayé avec l'application d'une maison : dites-nous ce qu'il en est, sur
+   page. Pas encore essayé avec une application domotique : dites-nous ce qu'il en est, sur
    `GitHub <https://github.com/jpreculeau/meepearl/issues>`_.
 
-Avec un iPhone et pas d'autre maison que celle d'Apple, :doc:`homekit` fait la même chose sans
-rien entre les deux.
+Avec un iPhone et pas d'autre application domotique que celle d'Apple, :doc:`homekit` fait la
+même chose sans rien entre les deux.
 
 Ce qui est dit
 --------------
@@ -157,10 +156,11 @@ L'état :
      "starts_at": null
    }
 
-``state`` vaut ``idle`` (au repos), ``starting`` (démarre), ``printing`` (imprime),
-``paused`` (en pause) ou ``unreachable`` (ne répond pas). ``waiting`` est le fichier d'une
-impression programmée, ou qui attend la bonne température ou que la résine soit remuée, et
-``starts_at`` le moment où elle doit être lancée. Les heures sont en temps universel. Ce qui n'est pas connu vaut ``null``.
+``state`` vaut ``idle`` (au repos), ``starting`` (démarre), ``printing`` (imprime), ``paused``
+(en pause) ou ``unreachable`` (ne répond pas). ``waiting`` est le fichier d'une impression
+programmée, ou qui attend la bonne température ou que la résine soit remuée, et ``starts_at``
+le moment où elle doit être lancée. Les heures sont en temps universel (UTC). Ce qui n'est pas
+connu vaut ``null``.
 
 Un événement a une sorte et, s'il y en a un, un fichier :
 
@@ -172,7 +172,7 @@ Les sortes sont celles données à un script de Home Assistant : le tableau est
 :doc:`home-assistant`, sous :ref:`help-events`.
 
 Si le courtier est injoignable, Meepearl réessaie tout seul, de moins en moins souvent, toutes
-les 5 minutes au plus long. Un événement qui n'a pas pu être dit dans les 5 minutes est
+les 5 minutes au plus. Un événement qui n'a pas pu être dit dans les 5 minutes est
 abandonné, pour ne pas passer pour une nouveauté. Rien de ce qui touche à la sécurité ne peut
 reposer là-dessus seulement.
 
@@ -181,5 +181,5 @@ Une impression n'attend jamais le courtier. Les impressions doivent être suivie
 :doc:`configuration`.
 
 Le mot de passe est gardé dans ``mqtt.json``, dans le dossier où Meepearl garde le sien, que
-seul son compte peut lire. Il n'est ni montré ensuite, ni écrit dans le journal, et il est
+seul son compte peut lire. Il n'est plus affiché ensuite, ni écrit dans le journal, et il est
 oublié quand l'adresse, le port ou le type de connexion change.

@@ -57,7 +57,7 @@ describe("what the page is drawn on", () => {
     chooseGround("light");
     expect(root).not.toHaveClass("dark");
     expect(ink()).toBe(hslOf(themes[0].ink.light));
-    expect(localStorage.getItem("mariner-ground")).toBe("light");
+    expect(localStorage.getItem("meepearl-ground")).toBe("light");
     chooseGround("dark");
     expect(root).toHaveClass("dark");
     expect(ink()).toBe(hslOf(themes[0].ink.dark));
@@ -83,7 +83,7 @@ describe("what the page is drawn on", () => {
       device(prefersLight);
       for (const chosen of [null, "dark", "light", "device", "pink"]) {
         localStorage.clear();
-        if (chosen) localStorage.setItem("mariner-ground", chosen);
+        if (chosen) localStorage.setItem("meepearl-ground", chosen);
         early();
         expect(root.classList.contains("dark"), `${chosen}`).toBe(
           !(chosen === "light" || (chosen === "device" && prefersLight)),
@@ -100,6 +100,27 @@ describe("what the page is drawn on", () => {
     expect(html.split("</head>")[0]).toContain(
       '<script src="/ground.js"></script>',
     );
+  });
+
+  it("first takes up what was kept under the name of Mariner", () => {
+    const early = new Function(
+      readFileSync(resolve(__dirname, "../../public/ground.js"), "utf-8"),
+    );
+    device(false);
+    localStorage.setItem("mariner-ground", "light");
+    localStorage.setItem("mariner.finishAt", "07:00");
+    localStorage.setItem("mariner-theme", "photon");
+    localStorage.setItem("meepearl-theme", "saturn");
+    localStorage.setItem("marinersomething", "of another");
+    early();
+    early();
+    expect(root).not.toHaveClass("dark");
+    expect({ ...localStorage }).toEqual({
+      "meepearl-ground": "light",
+      "meepearl.finishAt": "07:00",
+      "meepearl-theme": "saturn",
+      marinersomething: "of another",
+    });
   });
 
   it("is applied, and followed, as the page starts", () => {

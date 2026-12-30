@@ -3,8 +3,13 @@
 set -e
 
 configure() {
-  USER="mariner"
+  USER="meepearl"
 
+  # What the package mariner3d had here is taken over (see take-over): the
+  # account first. That script is also what starts again the units it had on.
+  # Each time, not at the first installation alone: a Mariner put back, then
+  # Meepearl again, is an upgrade to dpkg. With nothing left, it does nothing.
+  /usr/lib/meepearl/take-over account
   if ! id -u "$USER" >/dev/null 2>&1; then
     adduser \
       --quiet \
@@ -13,7 +18,7 @@ configure() {
       --disabled-login \
       --disabled-password \
       --no-create-home \
-      --gecos "mariner3d daemon" \
+      --gecos "Meepearl daemon" \
       "$USER"
   fi
 
@@ -23,19 +28,22 @@ configure() {
 
   uid=$(id -u "$USER")
   if [ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ]; then
-    echo "mariner3d: the account \"$USER\" (uid $uid) is not the system account" >&2
+    echo "meepearl: the account \"$USER\" (uid $uid) is not the system account" >&2
     echo "  this package makes." >&2
-    echo "  The service runs under it and the mariner commands treat Meepearl as run" >&2
-    echo "  by hand under it, so mariner3d-setup-pi will not set it up." >&2
+    echo "  The service runs under it and the \"meepearl\" commands treat Meepearl as run" >&2
+    echo "  by hand under it, so meepearl-setup-pi will not set it up." >&2
     echo "  This account cannot be renamed from its own session. The simplest is" >&2
     echo "  to install the system again with another account name (on a Raspberry" >&2
     echo "  Pi: prepare the card again), then go through the installation again." >&2
   fi
+  /usr/lib/meepearl/take-over
   if [ -z "${2:-}" ]; then
-    echo "mariner3d: to choose Meepearl's password and start it: sudo mariner3d-setup-pi"
+    if [ ! -e /var/lib/meepearl/password ]; then
+      echo "meepearl: to choose Meepearl's password and start it: sudo meepearl-setup-pi"
+    fi
   else
-    if [ ! -e /var/lib/mariner/password ] && [ ! -L /var/lib/mariner/password ]; then
-      echo "mariner3d: to choose Meepearl's password: sudo mariner set-password"
+    if [ ! -e /var/lib/meepearl/password ] && [ ! -L /var/lib/meepearl/password ]; then
+      echo "meepearl: to choose Meepearl's password: sudo meepearl set-password"
     fi
   fi
 }
@@ -62,8 +70,8 @@ esac
 # reload the units either.
 if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ]; then
   systemctl --system daemon-reload >/dev/null || true
-  deb-systemd-invoke try-restart mariner3d.service || \
-    echo "mariner3d: Meepearl did not start again; see: journalctl -u mariner3d" >&2
+  deb-systemd-invoke try-restart meepearl.service || \
+    echo "meepearl: Meepearl did not start again; see: journalctl -u meepearl" >&2
 fi
 
 exit 0

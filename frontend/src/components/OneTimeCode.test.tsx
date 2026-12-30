@@ -97,7 +97,7 @@ describe("OneTimeCode", () => {
   it("says by the field that a code is wrong", async () => {
     vi.spyOn(api, "startCode").mockResolvedValue({ secret: SECRET, uri: URI });
     vi.spyOn(api, "confirmCode").mockRejectedValue(
-      new ApiError(400, "This is not the code of the moment.", "wrong_code"),
+      new ApiError(400, "This is not the current one-time code.", "wrong_code"),
     );
     renderIt();
     fireEvent.click(screen.getByRole("button", { name: "Set up the code" }));
@@ -105,7 +105,7 @@ describe("OneTimeCode", () => {
     type("Code given by the phone", "000000");
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This is not the code of the moment.",
+      "This is not the current one-time code.",
     );
     expect(screen.getByLabelText("Code given by the phone")).toHaveAttribute(
       "aria-invalid",

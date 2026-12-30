@@ -62,6 +62,30 @@ describe("Files", () => {
     });
   });
 
+  it("shows a file that came by another way than the page", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderFiles();
+      await waitFor(() => expect(api.listFiles).toHaveBeenCalledTimes(1));
+      vi.mocked(api.listFiles).mockResolvedValue({
+        directories: [],
+        files: [
+          {
+            filename: "dropped.ctb",
+            path: "dropped.ctb",
+            size_bytes: 10,
+            last_modified: 1584347400,
+            can_be_printed: false,
+          },
+        ],
+      });
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(await screen.findByText("dropped.ctb")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("takes no file for a printer that is only watched", async () => {
     vi.spyOn(api, "printStatus").mockResolvedValue({
       state: "IDLE",

@@ -13,8 +13,8 @@ from typing import Dict, List, Tuple
 
 # Where Meepearl keeps things when run as a service, and where run by hand.
 PLACES_NEVER_MADE: Tuple[str, str] = (
-    "/var/lib/mariner",
-    os.path.expanduser("~/.mariner"),
+    "/var/lib/meepearl",
+    os.path.expanduser("~/.meepearl"),
 )
 
 # Where temporary files go at the start: a test that sends them elsewhere
@@ -30,7 +30,7 @@ def state_folders() -> List[str]:
     return sorted(
         path
         for place in places
-        for path in glob.glob(os.path.join(place, "mariner-state-*"))
+        for path in glob.glob(os.path.join(place, "meepearl-state-*"))
     )
 
 

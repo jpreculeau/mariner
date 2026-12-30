@@ -1,4 +1,4 @@
-"""`mariner check-internet`: every outside thing is a fake here.
+"""`meepearl check-internet`: every outside thing is a fake here.
 
 Nothing opens a socket, resolves a name, or runs systemctl or nft: the
 module is given functions, and the tests give it fakes (some of which raise
@@ -50,13 +50,13 @@ class Fakes:
         self.resolves: Any = ["93.184.216.34"]
         self.own: List[str] = ["fe80::1", "192.168.1.5"]
         self.commands: Dict[Tuple[str, ...], Any] = {
-            ("systemctl", "is-enabled", "mariner3d-firewall.service"): (0, "enabled"),
-            ("systemctl", "is-active", "mariner3d-firewall-undo.timer"): (
+            ("systemctl", "is-enabled", "meepearl-firewall.service"): (0, "enabled"),
+            ("systemctl", "is-active", "meepearl-firewall-undo.timer"): (
                 3,
                 "inactive",
             ),
-            ("nft", "list", "table", "inet", "mariner3d"): (0, "table inet mariner3d"),
-            ("systemctl", "is-enabled", "mariner3d-acme-renew.timer"): (0, "enabled"),
+            ("nft", "list", "table", "inet", "meepearl"): (0, "table inet meepearl"),
+            ("systemctl", "is-enabled", "meepearl-acme-renew.timer"): (0, "enabled"),
         }
         self.asked: List[Any] = []
 
@@ -101,10 +101,10 @@ class Fakes:
             public_port=443,
             https_port=5443,
             https_enabled=self.https,
-            drop_ins="/etc/mariner/config.d",
+            drop_ins="/etc/meepearl/config.d",
             state_folder=self.state,
             exists=lambda path: self.drop_in
-            and path == "/etc/mariner/config.d/50-certificate.toml",
+            and path == "/etc/meepearl/config.d/50-certificate.toml",
             connect=connect,
             handshake=handshake,
             resolve=resolve,
@@ -144,7 +144,7 @@ class SettingsTest(TestCase):
         result = internet_check.check_settings(fakes.surroundings())[0]
         self.assertEqual(result.status, TODO)
         text = says(result)
-        for needle in ("public_name", "[internet]", "/etc/mariner/config.d"):
+        for needle in ("public_name", "[internet]", "/etc/meepearl/config.d"):
             self.assertIn(needle, text)
 
     def test_https_that_is_off_is_to_do(self) -> None:
@@ -167,7 +167,7 @@ class AnswersHereTest(TestCase):
         fakes.listening = False
         result = first(internet_check.check_it_answers(fakes.surroundings()))
         self.assertEqual(result.status, TODO)
-        self.assertIn("sudo systemctl status mariner3d.service", says(result))
+        self.assertIn("sudo systemctl status meepearl.service", says(result))
 
     def test_with_https_off_nothing_is_tried_on_the_https_port(self) -> None:
         fakes = Fakes()
@@ -207,7 +207,7 @@ class CertificateTest(TestCase):
         result = self.check(fakes)
         self.assertEqual(result.status, TODO)
         self.assertIn(
-            f"sudo mariner3d-setup-pi --only certificate --domain {NAME}",
+            f"sudo meepearl-setup-pi --only certificate --domain {NAME}",
             says(result),
         )
 
@@ -246,17 +246,17 @@ class RenewalTest(TestCase):
         fakes.command(
             "systemctl",
             "is-enabled",
-            "mariner3d-acme-renew.timer",
+            "meepearl-acme-renew.timer",
             answer=(1, "disabled"),
         )
         result = first(internet_check.check_renewal(fakes.surroundings()))
         self.assertEqual(result.status, TODO)
-        self.assertIn("mariner3d-acme-renew.timer", says(result))
+        self.assertIn("meepearl-acme-renew.timer", says(result))
 
     def test_without_systemctl_it_is_cannot_tell(self) -> None:
         fakes = Fakes()
         fakes.drop_in = True
-        del fakes.commands[("systemctl", "is-enabled", "mariner3d-acme-renew.timer")]
+        del fakes.commands[("systemctl", "is-enabled", "meepearl-acme-renew.timer")]
         result = first(internet_check.check_renewal(fakes.surroundings()))
         self.assertEqual(result.status, UNKNOWN)
 
@@ -278,7 +278,7 @@ class SigningInTest(TestCase):
         fakes.held = {passwords.KEPT_AS}
         result = self.check(fakes)
         self.assertEqual(result.status, TODO)
-        self.assertIn("sudo mariner set-code", says(result))
+        self.assertIn("sudo meepearl set-code", says(result))
         self.assertIn("nobody", says(result))
 
     def test_a_code_without_a_password_is_to_do_with_set_password(self) -> None:
@@ -460,20 +460,20 @@ class FirewallTest(TestCase):
             (
                 "Meepearl's firewall is on and loaded.",
                 "After changing Meepearl's settings: "
-                "sudo mariner3d-setup-pi --only firewall",
+                "sudo meepearl-setup-pi --only firewall",
             ),
         )
 
     def test_enabled_without_its_table_is_to_do_with_restart_and_journal(self) -> None:
         fakes = Fakes()
         fakes.command(
-            "nft", "list", "table", "inet", "mariner3d", answer=(1, "No such file")
+            "nft", "list", "table", "inet", "meepearl", answer=(1, "No such file")
         )
         result = self.check(fakes)
         self.assertEqual(result.status, TODO)
         for needle in (
-            "sudo systemctl restart mariner3d-firewall.service",
-            "journalctl -u mariner3d-firewall.service",
+            "sudo systemctl restart meepearl-firewall.service",
+            "journalctl -u meepearl-firewall.service",
         ):
             self.assertIn(needle, says(result))
 
@@ -482,12 +482,12 @@ class FirewallTest(TestCase):
         fakes.command(
             "systemctl",
             "is-active",
-            "mariner3d-firewall-undo.timer",
+            "meepearl-firewall-undo.timer",
             answer=(0, "active"),
         )
         result = self.check(fakes)
         self.assertEqual(result.status, TODO)
-        self.assertIn("sudo mariner3d-setup-pi --only firewall --confirm", says(result))
+        self.assertIn("sudo meepearl-setup-pi --only firewall --confirm", says(result))
         self.assertIn("ssh", says(result))
 
     def test_no_firewall_and_ipv6_of_this_computer_is_to_do(self) -> None:
@@ -495,13 +495,13 @@ class FirewallTest(TestCase):
         fakes.command(
             "systemctl",
             "is-enabled",
-            "mariner3d-firewall.service",
+            "meepearl-firewall.service",
             answer=(1, "disabled"),
         )
         result = self.check(fakes, own_ipv6=True)
         self.assertEqual(result.status, TODO)
         self.assertIn("IPv6", says(result))
-        self.assertIn("sudo mariner3d-setup-pi --only firewall", says(result))
+        self.assertIn("sudo meepearl-setup-pi --only firewall", says(result))
 
     def test_no_firewall_without_ipv6_is_cannot_tell_and_says_what_it_guards(
         self,
@@ -510,12 +510,12 @@ class FirewallTest(TestCase):
         fakes.command(
             "systemctl",
             "is-enabled",
-            "mariner3d-firewall.service",
+            "meepearl-firewall.service",
             answer=(1, "disabled"),
         )
         result = self.check(fakes)
         self.assertEqual(result.status, UNKNOWN)
-        self.assertIn("sudo mariner3d-setup-pi --only firewall", says(result))
+        self.assertIn("sudo meepearl-setup-pi --only firewall", says(result))
 
     def test_without_systemctl_it_is_cannot_tell(self) -> None:
         fakes = Fakes()
@@ -524,7 +524,7 @@ class FirewallTest(TestCase):
 
     def test_without_nft_it_is_cannot_tell(self) -> None:
         fakes = Fakes()
-        del fakes.commands[("nft", "list", "table", "inet", "mariner3d")]
+        del fakes.commands[("nft", "list", "table", "inet", "meepearl")]
         self.assertEqual(self.check(fakes).status, UNKNOWN)
 
     def test_nft_refused_to_a_plain_account_is_cannot_tell_with_sudo(self) -> None:
@@ -534,7 +534,7 @@ class FirewallTest(TestCase):
             "list",
             "table",
             "inet",
-            "mariner3d",
+            "meepearl",
             answer=(1, "Operation not permitted (you must be root)"),
         )
         result = self.check(fakes)

@@ -63,6 +63,7 @@ class StartupTest(TestCase):
             server.cameras,
             server.timelapse,
             server.arrival,
+            server.dropped,
         ):
             started = patch.object(running, "start")
             started.start()
@@ -93,6 +94,16 @@ class StartupTest(TestCase):
             # is then started, as CacheBootstrapper().start() is.
             recorder.start = lambda: None  # type: ignore[attr-defined]
             return recorder
+
+        # Beside the others below: Python nests no more than twenty.
+        for name, running in (
+            ("waiting", server.waiting),
+            ("arrival", server.arrival),
+            ("dropped", server.dropped),
+        ):
+            started = patch.object(running, "start", side_effect=record(name))
+            started.start()
+            self.addCleanup(started.stop)
 
         with patch.object(
             server.logging, "basicConfig", side_effect=record("logging")
@@ -158,10 +169,15 @@ class StartupTest(TestCase):
                 "thermometer",
                 "heating",
                 "fan",
+                "waiting",
                 "light",
                 "upkeep",
                 "cameras",
                 "timelapse",
+                # Before what notices the files that came another way: it is
+                # told of them.
+                "arrival",
+                "dropped",
                 "serve",
             ],
         )
@@ -215,7 +231,7 @@ class StartupTest(TestCase):
                 answer = password_refusal(
                     "POST",
                     "/api/upload_file",
-                    {"Cookie": "a=b", "X-Mariner-Key": "the key"},
+                    {"Cookie": "a=b", "X-Meepearl-Key": "the key"},
                     "203.0.113.5",
                 )
         self.assertEqual(answer, {"code": "x"})

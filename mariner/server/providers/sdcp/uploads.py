@@ -24,6 +24,7 @@ from mariner.server.links import printed_extensions
 from mariner.server import home_assistant
 from mariner.server.files import (
     SDCP_SCRATCH_DIRNAME,
+    note_stored,
     resolve_entry_in_files_directory,
     safe_filename,
 )
@@ -434,6 +435,7 @@ class UploadManager:
             # replacement.
             with self._unless_in_use(destination):
                 os.replace(session.scratch_path, destination)
+                note_stored(destination)
         except FileInUse as error:
             logger.warning(
                 "SDCP: not replacing %s: %s", session.filename, error.usage.value

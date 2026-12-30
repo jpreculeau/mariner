@@ -267,7 +267,7 @@ describe("The plate", () => {
   it("says in the window why it does not move", async () => {
     vi.spyOn(api, "plate").mockResolvedValue(STILL);
     vi.spyOn(api, "movePlate").mockRejectedValue(
-      new ApiError(409, "The plate is moving already.", "plate_moving"),
+      new ApiError(409, "The plate is already moving.", "plate_moving"),
     );
     renderHome();
     fireEvent.click(
@@ -275,7 +275,7 @@ describe("The plate", () => {
     );
     press("Yes, stir");
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The plate is moving already.",
+      "The plate is already moving.",
     );
   });
 

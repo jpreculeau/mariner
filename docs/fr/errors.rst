@@ -1,21 +1,20 @@
 Ce que dit la page quand quelque chose ne va pas
 ================================================
 
-Quand une demande n'aboutit pas, la page de Meepearl dit pourquoi en quelques
-mots, à côté de ce que vous faisiez : dans un petit message qui disparaît tout
-seul, ou sous le formulaire que vous remplissiez. Cette page liste ces mots,
-avec ce qu'il faut faire ensuite.
+Quand une demande n'aboutit pas, la page de Meepearl dit pourquoi en quelques mots, à côté de
+ce que vous faisiez : dans un petit message qui reste jusqu'à ce que vous le fermiez, ou sous
+le formulaire que vous remplissiez. Cette page liste ces mots, avec ce qu'il faut faire
+ensuite.
 
 Les mots donnés ici sont ceux de l'interface en français, tels que la page les
 affiche. Quand l'interface est réglée en anglais, elle dit la même chose en
 anglais, souvent un peu plus en détail : les messages anglais nomment le fichier
 ou donnent un nombre.
 
-Pour trouver un message, cherchez ses premiers mots dans cette page (dans le
-navigateur, avec Ctrl+F ou Cmd+F). Une partie de message qui change d'une fois
-à l'autre, comme un nombre ou une liste, est écrite en *italique* ici. Le code
-à côté de chaque message est ce qu'un script ou un journal en montre ; le code
-dit de quoi parle le message, même quand ses mots diffèrent un peu.
+Pour trouver un message, cherchez ses premiers mots dans cette page. Une partie de message qui
+change d'une fois à l'autre, comme un nombre ou une liste, est écrite en *italique* ici. Le
+code à côté de chaque message est ce qu'un script ou un journal en montre ; le code dit de quoi
+parle le message, même quand ses mots diffèrent un peu.
 
 
 La connexion
@@ -41,13 +40,13 @@ La connexion
 
    * - Depuis Internet, la connexion demande un code à usage unique en plus du mot de passe, et aucun n'est configuré. Configurez-le depuis le réseau local, dans les réglages de Meepearl.
      - ``code_not_set``
-     - Connectez-vous depuis le réseau local et configurez le code à usage unique dans les réglages, ou lancez ``sudo mariner set-code`` sur le Raspberry Pi. Voir :ref:`Le code à usage unique`.
+     - Connectez-vous depuis le réseau local et configurez le code à usage unique dans les réglages, ou lancez ``sudo meepearl set-code`` sur le Raspberry Pi. Voir :ref:`Le code à usage unique`.
 
    * - La connexion depuis Internet avec le mot de passe est fermée, après trop de tentatives échouées, jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une clé d'accès permet toujours de se connecter ; les autres moyens d'en sortir sont dans la documentation, rubrique Dépannage.
      - ``code_locked``
      - Connectez-vous depuis le réseau local : la connexion depuis Internet avec le mot de passe se rouvre alors. Entre-temps, une clé d'accès permet toujours de se connecter. Voir :ref:`Le code à usage unique`.
 
-   * - Ce n'est pas le code du moment. Vérifiez que le téléphone a bien pris la clé et que son horloge est à l'heure.
+   * - Ce n'est pas le code du moment. Vérifiez que le téléphone a bien enregistré la clé et que son horloge est à l'heure.
      - ``wrong_code``
      - Vérifiez que l'horloge du téléphone est à l'heure, puis tapez le code qu'il affiche maintenant. Voir :ref:`Le code à usage unique`.
 
@@ -61,7 +60,7 @@ La connexion
 
    * - Aucun mot de passe n'a encore été choisi.
      - ``password_not_set``
-     - Ouvrez la page de Meepearl dans un navigateur et choisissez-y un mot de passe, ou lancez ``sudo mariner set-password`` sur le Raspberry Pi. Voir :ref:`Choisir le mot de passe`.
+     - Ouvrez la page de Meepearl dans un navigateur et choisissez-y un mot de passe, ou lancez ``sudo meepearl set-password`` sur le Raspberry Pi. Voir :ref:`Choisir le mot de passe`.
 
    * - Un mot de passe a déjà été choisi. Connectez-vous avec celui-ci.
      - ``password_already_set``
@@ -93,7 +92,7 @@ La connexion
 
    * - Meepearl ne peut pas utiliser le dossier où il garde son mot de passe, ou le mot de passe qui s'y trouve : sa page reste fermée.
      - ``state_unavailable``
-     - Sur le Raspberry Pi qui fait tourner Meepearl, le journal de Meepearl indique le dossier : faites de ce dossier, et de tout ce qu'il contient, la propriété du compte sous lequel tourne Meepearl (il se nomme mariner), vérifiez qu'il est accessible en écriture, puis redémarrez Meepearl. Voir :doc:`password-and-settings`.
+     - Sur le Raspberry Pi qui fait tourner Meepearl, le journal de Meepearl indique le dossier : faites de ce dossier, et de tout ce qu'il contient, la propriété du compte sous lequel tourne Meepearl (il se nomme meepearl), vérifiez qu'il est accessible en écriture, puis redémarrez Meepearl. Voir :doc:`password-and-settings`.
 
    * - Cette page n'est plus à jour. Rechargez-la et réessayez.
      - ``token_refused``
@@ -229,7 +228,7 @@ Fichiers et envois
      - ``resin_not_valid``
      - Donnez à la résine un nom de 1 à 60 caractères, et une couleur. Voir :doc:`screens`.
 
-   * - Rien n'a été changé : ce fichier ne peut pas être repris.
+   * - Rien n'a été changé : ce fichier ne peut pas être remis.
      - ``backup_not_valid``
      - Choisissez un fichier sauvegardé avec **Sauvegarder les réglages**. Voir :ref:`Sauvegarder les réglages et les remettre en place`.
 
@@ -237,7 +236,7 @@ Fichiers et envois
      - ``backup_too_new``
      - Voir :doc:`upgrading-and-uninstalling`, puis remettez la sauvegarde.
 
-   * - Rien n'a été changé : les réglages sont remis quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.
+   * - Rien n'a été changé : les réglages ne peuvent être remis que quand rien ne s'imprime, n'attend d'être imprimé, ne bouge ni ne chauffe.
      - ``restore_not_now``
      - Attendez que rien ne soit en cours, puis réessayez. Voir :ref:`Sauvegarder les réglages et les remettre en place`.
 
@@ -281,6 +280,10 @@ Fichiers et envois
      - ``name_not_allowed``
      - Renommez le fichier ou le dossier, puis envoyez-le de nouveau. Voir :ref:`Noms de fichiers`.
 
+   * - Ce fichier est encore en cours de copie. Réessayez une fois la copie terminée.
+     - ``file_being_written``
+     - Attendez la fin de la copie, puis réessayez. Voir :doc:`network-folder`.
+
    * - Ce nom est celui d'un dossier, pas d'un fichier.
      - ``name_is_a_folder``
      - Donnez un autre nom au fichier. Voir :ref:`Noms de fichiers`.
@@ -315,7 +318,7 @@ Fichiers et envois
 
    * - Ce fichier n'a pas pu être lu sur le disque.
      - ``file_read_failed``
-     - Réessayez. Si cela échoue encore, le journal de Meepearl dit pourquoi : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
+     - Réessayez. Si cela échoue encore, le journal de Meepearl dit pourquoi : ``sudo journalctl -u meepearl``. Voir :ref:`Autres problèmes`.
 
 
 L'impression et l'imprimante
@@ -357,7 +360,7 @@ L'impression et l'imprimante
      - ``plate_moving``
      - Attendez la fin, ou appuyez sur **Arrêter le plateau** sur la page d'accueil. Voir :ref:`help-plate`.
 
-   * - La résine se remue avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.
+   * - La résine ne se remue qu'avec un plateau vide. Retirez d'abord la dernière impression, et dites-le.
      - ``plate_not_empty``
      - Retirez la dernière impression, puis redemandez. Un script le dit avec ``plate_empty``. Voir :ref:`help-plate`.
 
@@ -385,7 +388,7 @@ L'impression et l'imprimante
      - ``robots_changed``
      - Regardez les robots tels qu'ils sont maintenant, puis recommencez. Voir :ref:`help-robots-set-up`.
 
-   * - Ce robot n'est plus attendu.
+   * - Meepearl n'attend plus ce robot.
      - ``robot_over``
      - Rien : c'était fait, ou quelqu'un s'en est déjà occupé. Voir :doc:`robots`.
 
@@ -437,7 +440,7 @@ L'impression et l'imprimante
      - ``wait_no_heater``
      - Essayez le lien dans les réglages. Voir :doc:`home-assistant`.
 
-   * - L'impression est abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.
+   * - L'impression a été abandonnée, mais le chauffage n'a pas pu être éteint. Allez le voir.
      - ``wait_heater_left``
      - Éteignez le chauffage à la main. Voir :doc:`home-assistant`.
 
@@ -517,11 +520,11 @@ L'impression et l'imprimante
      - ``update_not_started``
      - Vérifiez que ``polkitd`` est installé. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Une nouvelle version est déjà en train d'être cherchée. Attendez un instant, puis réessayez.
+   * - Meepearl cherche déjà une nouvelle version. Attendez un instant, puis réessayez.
      - ``update_looking``
      - Attendez un instant. Voir :ref:`Mettre à jour depuis la page`.
 
-   * - Les nouvelles versions n'ont pas pu être cherchées. Vérifiez que l'ordinateur qui fait tourner Meepearl a accès à Internet.
+   * - Meepearl n'a pas pu chercher de nouvelle version. Vérifiez que l'ordinateur qui le fait tourner a accès à Internet.
      - ``update_unreachable``
      - Vérifiez la connexion, puis réessayez. Voir :ref:`Mettre à jour depuis la page`.
 
@@ -577,7 +580,7 @@ Changer les réglages
      - ``equipment_not_set_up``
      - Le chauffage ou la ventilation a été retiré des réglages entre-temps. Rechargez la page, ou nommez-le de nouveau. Voir :doc:`home-assistant`.
 
-   * - Il faut dire allumé ou éteint.
+   * - Dites s'il faut allumer ou éteindre.
      - ``equipment_not_valid``
      - Seul un programme qui appelle Meepearl voit ceci : ``on`` doit valoir ``true`` ou ``false``. Voir :doc:`home-assistant`.
 
@@ -627,7 +630,7 @@ Le Raspberry Pi qui fait tourner Meepearl
 
    * - L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande.
      - ``host_command_refused``
-     - Le journal de Meepearl donne la raison : ``sudo journalctl -u mariner3d``. Avec le paquet, le droit d'arrêter et de redémarrer le Raspberry Pi passe par ``polkit`` : vérifiez que ``polkitd`` est installé. Voir :doc:`internet`.
+     - Le journal de Meepearl donne la raison : ``sudo journalctl -u meepearl``. Avec le paquet, le droit d'arrêter et de redémarrer le Raspberry Pi passe par ``polkit`` : vérifiez que ``polkitd`` est installé. Voir :doc:`internet`.
 
 
 Imprimer depuis un trancheur
@@ -679,7 +682,7 @@ Autres
 
    * - Meepearl a rencontré une erreur. Son journal en dit plus.
      - ``internal_error``
-     - Le journal de Meepearl en dit plus : ``sudo journalctl -u mariner3d``. Voir :ref:`Autres problèmes`.
+     - Le journal de Meepearl en dit plus : ``sudo journalctl -u meepearl``. Voir :ref:`Autres problèmes`.
 
    * - Meepearl est injoignable. Vérifiez que l'ordinateur qui le fait tourner est allumé et relié au réseau.
      - ``network``

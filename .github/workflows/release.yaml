@@ -155,20 +155,20 @@ jobs:
               cd dist && dpkg-buildpackage -us -uc -b && cd ..
 
               mkdir -p output
-              cp mariner3d_*_armhf.deb output/
-              sh .github/raspbian/check-armv6 output/mariner3d_*_armhf.deb
+              cp meepearl_*_armhf.deb output/
+              sh .github/raspbian/check-armv6 output/meepearl_*_armhf.deb
 
               # It asks for the Python it was built with, as the other
               # packages do (dist/build-deb.sh checks theirs).
-              dpkg-deb -f output/mariner3d_*_armhf.deb Depends | grep -F "python3 (>="
+              dpkg-deb -f output/meepearl_*_armhf.deb Depends | grep -F "python3 (>="
 
               # Load the packaged app on the emulated Pi Zero W. Not from /src,
               # or Python would import the checkout instead of the package.
               # Only /opt is copied: unpacking onto / would replace the /lib
               # symlink with a directory.
-              dpkg-deb -x output/mariner3d_*_armhf.deb /tmp/package
+              dpkg-deb -x output/meepearl_*_armhf.deb /tmp/package
               cp -a /tmp/package/opt/. /opt/
-              cd / && /opt/venvs/mariner3d/bin/python -c \
+              cd / && /opt/venvs/meepearl/bin/python -c \
                 "import mariner.server, mariner.cli, Crypto.Cipher.AES"
             '
 
@@ -178,7 +178,7 @@ jobs:
         run: |
           set -euo pipefail
           source dist/build-deb.sh --lib
-          for deb in output/mariner3d_*_armhf.deb; do
+          for deb in output/meepearl_*_armhf.deb; do
             check_contents "$deb"
             check_scripts "$deb"
             check_dependencies "$deb"
@@ -274,13 +274,13 @@ jobs:
 
               # Create rpmbuild structure
               mkdir -p /root/rpmbuild/{SOURCES,SPECS}
-              cp dist/mariner-${VERSION}.tar.gz /root/rpmbuild/SOURCES/
-              cp dist/rpm/mariner3d.spec /root/rpmbuild/SPECS/
+              cp dist/meepearl-${VERSION}.tar.gz /root/rpmbuild/SOURCES/
+              cp dist/rpm/meepearl.spec /root/rpmbuild/SPECS/
 
               # Build RPM
               rpmbuild -bb \
                 --define "_version ${VERSION}" \
-                /root/rpmbuild/SPECS/mariner3d.spec
+                /root/rpmbuild/SPECS/meepearl.spec
 
               mkdir -p /build/output
               cp /root/rpmbuild/RPMS/*/*.rpm /build/output/
@@ -319,7 +319,7 @@ jobs:
           python3 -m venv /tmp/sbom
           /tmp/sbom/bin/pip install --quiet cyclonedx-bom==9.0.2
           /tmp/sbom/bin/cyclonedx-py poetry --only main \
-            --output-file output/mariner3d-server.cdx.json
+            --output-file output/meepearl-server.cdx.json
           # HAP-python is kept in the sources, so the lock does not name it.
           version="$(sed -n 's/^hap-python==\([^ ]*\) .*/\1/p' mariner/vendor/pyhap/TAKEN_FROM)"
           test -n "$version"
@@ -329,15 +329,15 @@ jobs:
               purl: "pkg:pypi/hap-python@\($version)",
               licenses: [{license: {id: "Apache-2.0"}}],
               pedigree: {notes: "In part, and changed: see mariner/vendor/pyhap."}
-            }]' output/mariner3d-server.cdx.json > /tmp/server.json
-          mv /tmp/server.json output/mariner3d-server.cdx.json
+            }]' output/meepearl-server.cdx.json > /tmp/server.json
+          mv /tmp/server.json output/meepearl-server.cdx.json
           # Not `npm sbom`, which leaves React out.
           (cd frontend && npx --yes @cyclonedx/cyclonedx-npm@7.0.1 \
             --package-lock-only --omit dev \
-            --output-file ../output/mariner3d-page.cdx.json)
-          grep --quiet '"name": "flask"' output/mariner3d-server.cdx.json
-          grep --quiet '"name": "hap-python"' output/mariner3d-server.cdx.json
-          grep --quiet '"name": "react"' output/mariner3d-page.cdx.json
+            --output-file ../output/meepearl-page.cdx.json)
+          grep --quiet '"name": "flask"' output/meepearl-server.cdx.json
+          grep --quiet '"name": "hap-python"' output/meepearl-server.cdx.json
+          grep --quiet '"name": "react"' output/meepearl-page.cdx.json
 
       - name: Upload the lists
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -361,11 +361,11 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: "{mariner3d-*,deb-*,rpm-*,components}"
+          pattern: "{meepearl-*,deb-*,rpm-*,components}"
           path: packages-raw
           merge-multiple: false
 
-      # The files keep their own names: mariner3d_<version>-1+<codename>_<arch>.deb
+      # The files keep their own names: meepearl_<version>-1+<codename>_<arch>.deb
       # is already different for each codename and architecture, armhf
       # included (its architecture is in the name), and so are the rpm
       # files. Two of one name would be one lost: that stops the release.

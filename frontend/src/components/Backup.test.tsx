@@ -77,7 +77,7 @@ describe("the backup of the settings", () => {
     vi.spyOn(api, "updates").mockRejectedValue(new Error("unread"));
     vi.spyOn(api, "upkeep").mockRejectedValue(new Error("unread"));
     vi.spyOn(api, "diagnostics").mockResolvedValue({
-      mariner: null,
+      meepearl: null,
       computer: null,
       printer: null,
       room: { files: null, spool: null },
@@ -298,10 +298,14 @@ describe("the backup of the settings", () => {
     [
       400,
       "backup_not_valid",
-      /n'a été changé : ce fichier ne peut pas être repris/,
+      /n'a été changé : ce fichier ne peut pas être remis/,
     ],
     [400, "backup_too_new", /Mettez d'abord celui-ci à jour/],
-    [409, "restore_not_now", /sont remis quand rien ne s'imprime/],
+    [
+      409,
+      "restore_not_now",
+      /ne peuvent être remis que quand rien ne s'imprime/,
+    ],
     [403, "local_network_only", /uniquement depuis le réseau local/],
   ])(
     "says why it was refused with %i, and stays",

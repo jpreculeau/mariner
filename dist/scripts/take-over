@@ -1,0 +1,243 @@
+#!/bin/sh
+# take-over: makes Meepearl's what the package mariner3d left on this computer.
+# Mariner 2 has a package of that name, and so did Meepearl before its first
+# version. Run by the installation of the package `meepearl`.
+#
+#   take-over account   the system account, renamed: it keeps its number, so
+#                       its files, and the drive as it is mounted, stay its own
+#   take-over           the rest: settings, state, certificate, units
+#
+# The power may go off at any point: each thing is changed where it is, then
+# moved in one go, and what was moved is not looked at again. Run a second
+# time, this goes on from where it was, or finds nothing to do. Since things
+# are moved, purging mariner3d later takes none of them away. What would take
+# the place of something of Meepearl's is left where it is, and said. Each
+# installation and upgrade runs this: Mariner may have been put back since.
+
+set -eu
+
+# Empty on a real system. The tests give it a folder of their own, put in
+# front of every path of the system that is read or written here.
+ROOT="${MEEPEARL_ROOT:-}"
+if [ -n "$ROOT" ] && [ -n "${SUDO_USER:-}" ]; then
+  # For the tests only: under sudo the variable would be whoever typed it.
+  echo "MEEPEARL_ROOT is for tests only" >&2
+  exit 1
+fi
+
+UNITS="$ROOT/etc/systemd/system"
+TOOK=
+LEFT=
+
+log() { echo "meepearl: $*"; }
+
+is_there() { [ -e "$1" ] || [ -L "$1" ]; }
+
+take_account() {
+  uid=$(id -u mariner 2>/dev/null) || return 0
+  # The package mariner3d goes without stopping its service, which holds the
+  # ports, and an account that runs something is not renamed. The unit of the
+  # drive is left as it is: the printer may be reading a file from it.
+  if [ -d "$ROOT/run/systemd/system" ]; then
+    systemctl stop mariner3d-acme-renew.timer mariner3d-acme-renew.service mariner3d.service \
+      2>/dev/null || true
+  fi
+  # An account that someone signs in with is theirs: it is left alone.
+  if [ "$uid" -eq 0 ] || [ "$uid" -ge 1000 ] || id -u meepearl >/dev/null 2>&1; then
+    return 0
+  fi
+  if getent group mariner >/dev/null; then groupmod -n meepearl mariner; fi
+  usermod -l meepearl -c "Meepearl daemon" mariner || {
+    log "the account mariner is in use. Stop what runs under it, then type:" >&2
+    log "  sudo dpkg --configure -a   (with the .rpm: sudo dnf reinstall meepearl)" >&2
+    return 1
+  }
+  log "the account mariner is now named meepearl"
+}
+
+# The places of the files, in what is written in one. Followed by a / or by the
+# end of the name: /etc/mariner-2 is something else.
+rename_places() {
+  if [ -L "$1" ]; then
+    log "$1 is a link: the old names in the file it leads to are for you to change" >&2
+    return 0
+  fi
+  [ -f "$1" ] || return 0
+  sed -i -E \
+    -e 's#/(etc|var/lib|var/cache)/mariner([^[:alnum:]_.-]|$)#/\1/meepearl\2#g' \
+    -e 's#/(etc|var/lib)/mariner3d-acme([^[:alnum:]_.-]|$)#/\1/meepearl-acme\2#g' \
+    "$1"
+  # On the card before it is moved: else a power cut could leave it empty.
+  sync -- "$1"
+}
+
+# In a drop-in of a unit: its places, then the account, the programs and the
+# units it names.
+rename_in_unit() {
+  rename_places "$1"
+  [ -f "$1" ] && [ ! -L "$1" ] || return 0
+  sed -i -E \
+    -e 's#^([[:space:]]*(User|Group)[[:space:]]*=[[:space:]]*)mariner[[:space:]]*$#\1meepearl#' \
+    -e 's#/usr/bin/mariner([^[:alnum:]_.-]|$)#/usr/bin/meepearl\1#g' \
+    -e 's#/(usr/lib|opt/venvs)/mariner3d([^[:alnum:]_.-]|$)#/\1/meepearl\2#g' \
+    -e 's#mariner(3d)?((-[a-z]+)*\.(service|timer))#meepearl\2#g' \
+    "$1"
+  sync -- "$1"
+}
+
+leave() {
+  LEFT=yes
+  log "$2 is already there: $1 is left where it is" >&2
+}
+
+carry() {
+  is_there "$1" || return 0
+  # A folder that holds nothing is not in the way.
+  rmdir "$2" 2>/dev/null || true
+  if is_there "$2"; then
+    leave "$1" "$2"
+    return 0
+  fi
+  mv -T "$1" "$2"
+  TOOK=yes
+  log "$1 is now $2"
+}
+
+# As dpkg would do it for a newer version of one package: a file its owner did
+# not change gives way to the new one, a file they changed is kept.
+take_config() {
+  is_there "$1" || return 0
+  if [ -f "$1" ] && dpkg-query -W -f '${Conffiles}\n' mariner3d 2>/dev/null |
+    grep -qF " /etc/mariner/config.toml $(md5sum <"$1" | cut -d ' ' -f 1)"; then
+    return 0
+  fi
+  new="$ROOT/etc/meepearl/config.toml"
+  if is_there "$new" && ! cmp -s "$new" "$ROOT/usr/lib/meepearl/config.toml"; then
+    leave "$1" "$new"
+    return 0
+  fi
+  rename_places "$1"
+  mv -fT "$1" "$new"
+  TOOK=yes
+  log "the settings of /etc/mariner/config.toml are now in /etc/meepearl/config.toml"
+}
+
+take_files() {
+  old="$ROOT/etc/mariner"
+  if [ -L "$old" ]; then
+    # What is at the other end may be on another disk, or serve elsewhere.
+    log "$old is a link to $(readlink "$old"): its settings are not taken over." >&2
+    log "  Copy them into /etc/meepearl, with meepearl for mariner in the paths they hold," >&2
+    log "  then remove the link." >&2
+  elif [ -d "$old" ]; then
+    mkdir -p "$ROOT/etc/meepearl/config.d"
+    # The second is how rpm keeps it, when it removes the package.
+    take_config "$old/config.toml"
+    take_config "$old/config.toml.rpmsave"
+    for one in "$old/config.d"/* "$old/config.d"/.[!.]*; do
+      rename_places "$one"
+      carry "$one" "$ROOT/etc/meepearl/config.d/${one##*/}"
+    done
+    rmdir "$old/config.d" 2>/dev/null || true
+    for one in "$old"/* "$old"/.[!.]*; do
+      case "${one##*/}" in config.toml | config.d) continue ;; esac
+      carry "$one" "$ROOT/etc/meepearl/${one##*/}"
+    done
+    rmdir "$old" 2>/dev/null || true
+  fi
+  carry "$ROOT/etc/mariner3d-acme" "$ROOT/etc/meepearl-acme"
+  carry "$ROOT/var/lib/mariner3d-acme" "$ROOT/var/lib/meepearl-acme"
+  carry "$ROOT/var/lib/mariner" "$ROOT/var/lib/meepearl"
+  sources="$ROOT/etc/apt/sources.list.d"
+  carry "$sources/mariner3d-backports.sources" "$sources/meepearl-backports.sources"
+  # The rule that the guide has written, to refuse the Shut down button.
+  rules="$ROOT/etc/polkit-1/rules.d"
+  if [ -f "$rules/10-mariner3d-refused.rules" ]; then
+    sed -i 's/"mariner"/"meepearl"/g' "$rules/10-mariner3d-refused.rules"
+    carry "$rules/10-mariner3d-refused.rules" "$rules/10-meepearl-refused.rules"
+  fi
+  # What is made again, and packages of the old name.
+  rm -rf "$ROOT/var/cache/mariner" "$ROOT/var/lib/mariner3d-update"
+}
+
+# Where the two accounts are there, the certificate stays readable by the one
+# that Meepearl runs under. systemd does the same for /var/lib/meepearl.
+give_to_meepearl() {
+  gid=$(getent group mariner | cut -d : -f 3)
+  [ -n "$gid" ] && getent group meepearl >/dev/null || return 0
+  for one in "$ROOT/etc/meepearl" "$ROOT/etc/meepearl-acme"; do
+    [ ! -d "$one" ] || find "$one" -gid "$gid" -exec chgrp -h meepearl {} +
+  done
+}
+
+say_what_is_left() {
+  if [ -n "$LEFT" ]; then
+    log "Meepearl does not use what is left there. The guide says what to do:" >&2
+    log "  Upgrading and uninstalling, Coming from Mariner" >&2
+  fi
+  [ -n "$TOOK" ] && uid=$(id -u mariner 2>/dev/null) && [ "$uid" -ge 1000 ] || return 0
+  log "the account mariner is one that someone signs in with: it is left alone, and" >&2
+  log "  Meepearl runs under an account of its own, meepearl." >&2
+  [ -e "$ROOT/piusb.bin" ] || return 0
+  gid=$(getent group mariner | cut -d : -f 3)
+  if grep -Eq "^[[:space:]]*/piusb\.bin[[:space:]].*gid=($gid|mariner)([^[:alnum:]]|$)" "$ROOT/etc/fstab" 2>/dev/null; then
+    log "  In /etc/fstab, on the line of /piusb.bin, replace gid=$gid by gid=$(id -g meepearl)." >&2
+  fi
+  log "  Then restart the computer: until then Meepearl cannot write on the drive." >&2
+}
+
+# A unit that was switched on leaves its link when its package goes: it is what
+# says so. It is taken away last, so that nothing is forgotten.
+take_unit() {
+  old=$1 new=$2
+  for link in "$UNITS"/*.wants/"$old"; do
+    [ -L "$link" ] || continue
+    systemctl enable "$new"
+    rm -f "$link"
+    SWITCHED_ON="$SWITCHED_ON $new"
+  done
+}
+
+# The settings its owner added to a unit, whichever it is.
+take_drop_ins() {
+  for folder in "$UNITS"/mariner3d*.d "$UNITS"/mariner-usb-gadget.service.d; do
+    [ -d "$folder" ] || continue
+    name=${folder##*/}
+    name=${name#mariner3d}
+    for one in "$folder"/*; do rename_in_unit "$one"; done
+    carry "$folder" "$UNITS/meepearl${name#mariner}"
+  done
+}
+
+take_units() {
+  SWITCHED_ON=
+  # In the order they are started in: the firewall is there before the page.
+  take_unit mariner-usb-gadget.service meepearl-usb-gadget.service
+  take_unit mariner3d-firewall.service meepearl-firewall.service
+  take_unit mariner3d.service meepearl.service
+  take_unit mariner3d-acme-renew.timer meepearl-acme-renew.timer
+  [ -n "$SWITCHED_ON" ] && [ -d "$ROOT/run/systemd/system" ] || return 0
+  systemctl daemon-reload || true
+  for unit in $SWITCHED_ON; do
+    if command -v deb-systemd-invoke >/dev/null 2>&1; then
+      deb-systemd-invoke start "$unit"
+    else
+      systemctl start "$unit"
+    fi || log "$unit did not start; see: journalctl -u $unit" >&2
+  done
+}
+
+case "${1:-}" in
+  account) take_account ;;
+  "")
+    take_files
+    give_to_meepearl
+    take_drop_ins
+    take_units
+    say_what_is_left
+    ;;
+  *)
+    echo "Usage: take-over [account]" >&2
+    exit 2
+    ;;
+esac

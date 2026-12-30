@@ -1,14 +1,14 @@
 Configuration reference
 =======================
 
-Everything Meepearl can be told is written in one small text file, and every
-setting has a value of its own when the file says nothing about it. This page
-lists them all: the name of each setting, the value Meepearl uses when it is
-left out, what it does, and which values it accepts. Most people never need
+Meepearl's settings are written in one small text file, and every
+setting has a default when the file leaves it out. This page
+lists them all: the name of each setting, its default, what it does, and which values it
+accepts. Most installations never need
 to change any of them: the pages about :doc:`HTTPS <https>`, :doc:`the
 Internet <internet>`, :doc:`network printing <network-printing>` and
 :doc:`the password and the page's own settings <password-and-settings>` say
-which ones to reach for, and when.
+which ones to change, and when.
 
 How the file is written
 -----------------------
@@ -21,7 +21,7 @@ The file is in the TOML format. A few lines show nearly all of it:
    log_level = "INFO"            # text goes in double quotes
    [http]                        # a section: its settings follow it
    port = 5000                   # a number is written as it is
-   allowed_hosts = ["printer.example.org", "mariner.home"]   # a list
+   allowed_hosts = ["printer.example.org", "meepearl.home"]   # a list
    [https]
    enabled = true                # yes or no is written true or false
 
@@ -34,13 +34,13 @@ Where the settings are kept
 ---------------------------
 
 Where Meepearl is installed from the package, it reads
-``/etc/mariner/config.toml``. To change something, open it with an editor:
+``/etc/meepearl/config.toml``. To change a setting, edit that file:
 
 .. code-block:: console
 
-   $ sudo nano /etc/mariner/config.toml
+   $ sudo nano /etc/meepearl/config.toml
 
-Files named ``*.toml`` in ``/etc/mariner/config.d`` are read after it, in the
+Files named ``*.toml`` in ``/etc/meepearl/config.d`` are read after it, in the
 order of their names: ``10-first.toml`` before ``20-second.toml``. Each one
 changes only what it sets, setting by setting; the rest stays as the
 earlier files left it. A list or a text that a later file sets takes the
@@ -50,11 +50,11 @@ a dot, or that does not end in ``.toml``, is not read. The certificate part
 of :doc:`internet` leaves its settings in a file of this folder.
 
 Where Meepearl is run by hand, and not as a service, it reads the first of
-``config.toml`` in the folder it is run from, ``~/.mariner/config.toml`` in
-the home of the account it runs as, and ``/etc/mariner/config.toml``. The
-files of ``config.d`` are read only after ``/etc/mariner/config.toml``. The
-commands such as ``sudo mariner set-password`` act for the service: they read
-``/etc/mariner/config.toml``, then the files of ``config.d``, and no other.
+``config.toml`` in the folder it is run from, ``~/.meepearl/config.toml`` in
+the home of the account it runs as, and ``/etc/meepearl/config.toml``. The
+files of ``config.d`` are read only after ``/etc/meepearl/config.toml``. The
+commands such as ``sudo meepearl set-password`` act for the service: they read
+``/etc/meepearl/config.toml``, then the files of ``config.d``, and no other.
 
 A file that is not right
 ------------------------
@@ -63,20 +63,19 @@ A file of ``config.d`` that Meepearl cannot use (it belongs to someone else,
 anyone can write to it, it is a link, or it is not valid TOML) is passed over
 and Meepearl starts with the rest. The log says so at the start, in a line
 that begins with "Configuration:", and :doc:`troubleshooting` shows how to
-read it. ``/etc/mariner/config.toml`` itself has to be valid TOML: if it is
-not, Meepearl stops at once, and the service starts it again every few seconds
-to stop again. Its log (``journalctl -u mariner3d -e``; press ``q`` to
-leave it) then shows each time, just above systemd's lines about the stop, a
+read it. ``/etc/meepearl/config.toml`` itself has to be valid TOML: if it is
+not, Meepearl stops at once, and the service starts it again every few seconds,
+only for it to stop again. Its log (``journalctl -u meepearl -e``) then shows each
+time, just above systemd's lines about the stop, a
 line saying what is wrong: most often ``TomlDecodeError``, with the line and
-column of the mistake. Put
-it right, then run ``sudo systemctl restart mariner3d``.
+column of the mistake. Fix it, then run ``sudo systemctl restart meepearl``.
 
-A value of the wrong kind is dealt with setting by setting. For the ones
-below that say it is passed over or that another value is used, Meepearl takes
-the value it has when the setting is left out, and says so in the log at the
-start, so that a mistake does not pass unseen. The others are not checked as
+How a value of the wrong type is handled depends on the setting. Where an entry
+below says that the value is passed over or that another value is used, Meepearl takes
+the default, and says so in the log at the
+start, so that a mistake does not go unnoticed. The others are not checked as
 closely: write numbers as numbers and true or false without quotes, and a list
-in square brackets. Otherwise the value may be misread without a word:
+in square brackets. Otherwise the value may be misread silently:
 ``history_enabled = "false"``, in quotes, keeps the history on. An unreadable
 ``[printer] baudrate`` leaves the printer out of reach. An unreadable number
 under ``[sdcp]`` keeps the SDCP interface from starting. An unreadable
@@ -89,9 +88,7 @@ Meepearl reads the files once, when it starts. After a change, restart it:
 
 .. code-block:: console
 
-   $ sudo systemctl restart mariner3d
-
-A change made in the files does not reach a Meepearl that is already running.
+   $ sudo systemctl restart meepearl
 
 A few settings can also be changed from Meepearl's own page once signed in
 (``printer_display_name``, ``printer_profile``, ``printer_link``,
@@ -108,7 +105,7 @@ within seconds, without a restart (see :doc:`https`).
 The settings
 ------------
 
-Each table below gives the setting, the value used when it is left out, and
+Each table below gives the setting, its default, and
 what it does. Where the file the package installs gives a setting another
 value than that, the entry says so. The sections come in the order of that
 file.
@@ -177,7 +174,7 @@ Where Meepearl's page is served, and what it accepts. Names and addresses are ex
      - The address Meepearl listens on. ``"0.0.0.0"`` means every address of this computer: use it only on a network you trust.
    * - ``[http] port``
      - ``5050``
-     - The TCP port Meepearl listens on, for the page and for slicers. A port below 1024 is not one Meepearl is allowed to use. The file Meepearl installs sets ``5000``: with the file as installed, the page is at port 5000, not at the port used when the setting is left out. Where the page is served over HTTPS, browsers are sent on to ``[https] port``.
+     - The TCP port Meepearl listens on, for the page and for slicers. Meepearl is not allowed to use a port below 1024. The file Meepearl installs sets ``5000``: with the file as installed, the page is at port 5000, not 5050. Where the page is served over HTTPS, browsers are sent on to ``[https] port``.
    * - ``[http] allowed_hosts``
      - ``[]``
      - Names Meepearl answers to, besides its IP address and the names of a local network. Needed only to reach it under another name, given without a port. A single text instead of a list counts as a list of one; ``"*"`` allows any name.
@@ -204,7 +201,7 @@ What Meepearl works out about files is kept here between two requests.
      - Default
      - What it does
    * - ``[cache] directory``
-     - ``"/var/cache/mariner"``
+     - ``"/var/cache/meepearl"``
      - Where Meepearl keeps what it works out about files, such as their details and thumbnails. It is emptied at each start.
 
 The [https] section
@@ -233,7 +230,7 @@ Meepearl serves its page over HTTPS by itself. :doc:`https` shows what the brows
      - The path of the key of that certificate. Both files have to be readable by Meepearl's account, the key by nobody else.
    * - ``[https] strict_transport``
      - ``false``
-     - Whether browsers are told to go to ``public_name`` over HTTPS alone, for a year from their last visit. See :ref:`HTTPS alone at the public name` before you switch it on. Anything else than ``true`` is taken for false, and the log says so.
+     - Whether browsers are told to go to ``public_name`` over HTTPS alone, for a year from their last visit. See :ref:`HTTPS alone at the public name` before you switch it on. Anything other than ``true`` is taken for false, and the log says so.
 
 The [internet] section
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -255,7 +252,7 @@ What is kept for the local network, and how Meepearl is reached from the Interne
      - Addresses or networks that are not local whatever they look like, for where the Internet arrives under a local address: a router that passes connections on under its own address, or a tunnel or relay on this computer (then ``"127.0.0.1"``). An entry that is not a network is passed over, and the log says so.
    * - ``[internet] host_commands``
      - ``false``
-     - Whether who is signed in can stop or restart the computer from the Internet. Only ``true`` allows it; anything else is taken for false, and the log says so.
+     - Whether someone who is signed in can stop or restart the computer from the Internet. Only ``true`` allows it; anything else is taken for false, and the log says so.
    * - ``[internet] public_name``
      - not set
      - The name Meepearl is reached under from the Internet, as in ``"printer.example.org"``, without ``https://`` or a port. Meepearl answers to it besides its address and local names. A value that is not a name is passed over, and the log says so.
@@ -276,7 +273,7 @@ What Meepearl keeps for itself from one start to the next.
      - Default
      - What it does
    * - ``[state] directory``
-     - ``"/var/lib/mariner"``
+     - ``"/var/lib/meepearl"``
      - The folder where Meepearl keeps what must outlast a restart, for itself alone: the key that signs sessions, the password's hash, the settings changed from the page, the history of prints shown to slicers and on the page. The service is given the default folder. To run several instances on one computer, give each a folder of its own. :doc:`password-and-settings` says what is kept there.
 
 The [uvtools] section
@@ -375,7 +372,7 @@ What the resin costs, so that the page can show what a print costs where its fil
      - The price of a kilogram of resin, as a number above zero. The cost of a print is then its weight of resin times this price, and comes before the price per litre when both are set. Anything else is passed over, and the log says so.
    * - ``[resin] currency``
      - not set: taken from the system locale
-     - The money the cost is shown in, as an ISO 4217 code such as ``"EUR"`` or ``"GBP"``. Left out, it follows the place the system locale names (``fr_FR`` gives euros); where the money of that place is not known, the cost is shown as a bare number. If the page shows another money than yours, such as pounds on a system left in ``en_GB``, write yours here.
+     - The currency the cost is shown in, as an ISO 4217 code such as ``"EUR"`` or ``"GBP"``. Left out, it follows the place the system locale names (``fr_FR`` gives euros); where the currency of that place is not known, the cost is shown as a bare number. If the page shows a currency other than yours, such as pounds on a system left in ``en_GB``, write yours here.
 
 The [follow] section
 ~~~~~~~~~~~~~~~~~~~~

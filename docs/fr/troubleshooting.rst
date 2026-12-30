@@ -6,59 +6,49 @@ Problèmes courants
 
 .. rubric:: Meepearl ne tourne pas après l'installation
 
-Une nouvelle installation du paquet ne démarre pas Meepearl : il démarre une fois
-son mot de passe choisi. ``systemctl status mariner3d`` le montre ``inactive`` et
-``disabled`` (inactif et désactivé), et rien ne répond au port 5443 (ou 5000),
-tant que ``sudo mariner3d-setup-pi`` n'a pas demandé le mot de passe.
-L'installation se termine par la commande à lancer ; si vous avez déjà lancé le
-script pour le disque USB et le port série, ``sudo mariner3d-setup-pi --only
-password`` fait le reste. Le mot de passe se tape dans un terminal : lancez la
-commande dans un terminal (par ssh, une session ordinaire en est un ; quand la
-commande est donnée à ``ssh``, ajoutez ``-t``). Une mise à jour est différente : un
-Meepearl qui tournait est redémarré, et un Meepearl qui était arrêté reste arrêté.
-Après une mise à jour, l'installation dit comment choisir un mot de passe quand
-aucun n'a encore été choisi (``sudo mariner set-password``).
+Une nouvelle installation du paquet ne démarre pas Meepearl : il démarre une fois son mot de
+passe choisi. D'ici là, ``systemctl status meepearl`` le montre ``inactive`` et ``disabled``
+(inactif et désactivé), et rien ne répond au port 5443 (ou 5000). Lancez ``sudo
+meepearl-setup-pi``, la commande qu'indique la fin de l'installation, ou ``sudo
+meepearl-setup-pi --only password`` si le script a déjà préparé le disque USB et le port
+série. Le mot de passe se tape dans un terminal : quand la commande est donnée à ``ssh``,
+ajoutez ``-t``.
+
+Une mise à jour redémarre un Meepearl qui tournait, et laisse arrêté celui qui l'était. Si
+aucun mot de passe n'a encore été choisi, elle dit comment en choisir un (``sudo meepearl
+set-password``).
 
 .. rubric:: Wi-Fi lent
 
-Si l'envoi de fichiers ou l'accès à Meepearl est trop lent, ceci peut aider :
+Si l'envoi de fichiers ou la page sont lents :
 
-* Si vous alimentez votre Raspberry Pi depuis une broche 5 V de la carte mère de
-  l'imprimante, essayez une alimentation externe ou un convertisseur abaisseur
-  (buck) branché sur la ligne 12 V de l'imprimante. On a signalé que la réception
-  Wi-Fi est plus faible quand le Raspberry Pi est alimenté directement par la
-  carte mère de l'imprimante.
+* Si le Raspberry Pi est alimenté par une broche 5 V de la carte mère de l'imprimante, essayez
+  une alimentation externe ou un convertisseur abaisseur (buck) branché sur la ligne 12 V de
+  l'imprimante (jamais deux alimentations à la fois : voir :doc:`hardware-setup`). La réception
+  Wi-Fi a été signalée plus faible avec le 5 V de la carte mère.
 * `Utilisez une antenne externe
-  <https://www.briandorey.com/post/raspberry-pi-zero-w-external-antenna-mod>`_
-  (en anglais).
-* Essayez de sortir le Raspberry Pi du boîtier de l'imprimante.
-* Essayez de rapprocher votre Raspberry Pi de votre box Internet (le routeur),
-  `envisagez d'utiliser Ethernet
-  <https://www.raspberrypi-spy.co.uk/2020/05/adding-ethernet-to-a-pi-zero/>`_
-  (en anglais) ou un autre modèle, tel que le Raspberry Pi 4B, qui a Ethernet
-  intégré.
+  <https://www.briandorey.com/post/raspberry-pi-zero-w-external-antenna-mod>`_ (en anglais).
+* Sortez le Raspberry Pi du boîtier de l'imprimante.
+* Rapprochez le Raspberry Pi de la box Internet (le routeur), `passez à Ethernet
+  <https://www.raspberrypi-spy.co.uk/2020/05/adding-ethernet-to-a-pi-zero/>`_ (en anglais), ou
+  prenez un modèle doté d'un port Ethernet, comme le Raspberry Pi 4B.
 
 .. rubric:: Disk init fail
 
-Si votre imprimante renvoie une erreur comme ``//Disk init fail!\r\n`` (« échec
-d'initialisation du disque »), cela veut dire que votre Raspberry Pi n'est pas
-bien configuré pour utiliser le mode « gadget USB » de Linux et que votre
-imprimante ne voit pas le disque virtuel que partage le Raspberry Pi. Reportez-vous
-à la section :ref:`Configuration du gadget USB` de la documentation et vérifiez
-soigneusement votre installation.
+Si l'imprimante renvoie ``//Disk init fail!\r\n`` (« échec d'initialisation du disque »), elle
+ne voit pas le disque virtuel que partage le Raspberry Pi : le mode « gadget USB » de Linux
+n'est pas bien configuré. Reprenez :ref:`Configuration du gadget USB`.
 
-Souvent, c'est l'un de ces problèmes :
+Les causes habituelles :
 
-* **Vérifiez que le câble USB n'est pas mauvais.** Votre câble Micro USB doit
-  pouvoir transférer des données. Beaucoup de câbles USB n'ont pas les lignes de
-  données D+/D- connectées et n'ont que les broches 5 V et GND. Vérifiez que
-  votre câble USB fonctionne avec d'autres appareils !
-* Si vous avez suivi un jour les instructions manuelles et utilisé
-  ``/etc/rc.local``, supprimez-en la ligne ``modprobe g_mass_storage`` : l'unité
-  ``mariner-usb-gadget.service``, installée par le paquet, la charge maintenant
-  (voir la note au début de « Faire la même chose à la main » dans
-  :doc:`la page du script d'installation <setup-script>`).
-* Vérifiez que ``dtoverlay=dwc2`` est sous la section ``[all]`` de votre
+* **Vérifiez que le câble USB n'est pas mauvais.** Beaucoup de câbles USB ne transportent que
+  l'alimentation (5 V et GND), sans les lignes de données D+/D-. Essayez le câble avec un autre
+  appareil.
+* Si vous avez suivi un jour les instructions manuelles et utilisé ``/etc/rc.local``,
+  supprimez-en la ligne ``modprobe g_mass_storage`` : l'unité ``meepearl-usb-gadget.service``,
+  installée par le paquet, la charge maintenant (voir la note au début de « Faire la même chose
+  à la main » dans :doc:`la page du script d'installation <setup-script>`).
+* Vérifiez que ``dtoverlay=dwc2`` est sous la section ``[all]`` de
   ``/boot/firmware/config.txt`` (``/boot/config.txt`` avant Bookworm).
 * Vérifiez que votre Raspberry Pi `prend en charge l'USB OTG
   <https://en.wikipedia.org/wiki/Raspberry_Pi#Specifications>`_ (en anglais).
@@ -66,26 +56,24 @@ Souvent, c'est l'un de ces problèmes :
 
 .. rubric:: No such file or directory: /dev/serial0
 
-Si vous voyez cela (« aucun fichier ou dossier de ce nom ») dans le journal
-système du service ``mariner3d`` (un programme que le système démarre tout
-seul), avec ``journalctl``, c'est que votre port série n'est pas bien configuré.
-Reportez-vous à la section :ref:`Configurer le port série` du guide
-d'installation.
+Cette ligne (« aucun fichier ou dossier de ce nom »), dans le journal du service ``meepearl``
+(``journalctl -u meepearl``), veut dire que le port série n'est pas configuré : voir
+:ref:`Configurer le port série`.
 
 .. rubric:: Meepearl ne démarre pas : un port est utilisé
 
 Quand un autre programme utilise déjà un port dont Meepearl a besoin (celui qui
 est sous ``[http]``, et celui qui est sous ``[https]`` là où la page est servie
 en HTTPS), Meepearl s'arrête aussitôt et le service reste arrêté : un port utilisé
-ne se libère pas en redémarrant. ``systemctl status mariner3d`` le montre
-``failed`` (en échec), et son journal (``journalctl -u mariner3d``) contient une
+ne se libère pas en redémarrant. ``systemctl status meepearl`` le montre
+``failed`` (en échec), et son journal (``journalctl -u meepearl``) contient une
 ligne qui commence par « Meepearl cannot listen on » (Meepearl ne peut pas écouter
 sur) et qui nomme le port.
 
 Pour voir quel programme tient le port, lancez ``sudo ss -ltnp`` et cherchez le
 numéro du port dans la liste. Une fois ce programme arrêté, ou le port de Meepearl
-changé sous ``[http]`` ou ``[https]`` dans ``/etc/mariner/config.toml``,
-redémarrez Meepearl avec ``sudo systemctl restart mariner3d``.
+changé sous ``[http]`` ou ``[https]`` dans ``/etc/meepearl/config.toml``,
+redémarrez Meepearl avec ``sudo systemctl restart meepearl``.
 
 La même ligne, avec « needs rights Meepearl is not given » (demande des droits que
 Meepearl n'a pas) dedans, est écrite quand le port réglé est inférieur à 1024 :
@@ -93,17 +81,16 @@ choisissez 1024 ou plus.
 
 .. rubric:: Une ligne dit qu'un fichier de réglages « is not read »
 
-Une ligne du journal au démarrage (``journalctl -u mariner3d``), qui commence par
-« Configuration: », ou affichée avant la sortie d'une commande ``mariner``, comme
-« /etc/mariner/config.d/10-name.toml is not read: it does not belong to root »
-(ce fichier n'est pas lu : il n'appartient pas à root), nomme un fichier de
-``/etc/mariner/config.d`` qui a été écarté ; Meepearl a démarré avec le reste.
-Regardez avec ``ls -l /etc/mariner/config.d`` : le dossier et chaque fichier
-doivent appartenir à root et aucun autre compte ne doit pouvoir y écrire (mode
-``644`` pour un fichier, ``755`` pour le dossier), un fichier doit être un
-fichier ordinaire et non un lien, et son texte doit être du TOML valide. Remettez
-les choses en ordre, puis redémarrez Meepearl avec ``sudo systemctl restart
-mariner3d``.
+Une ligne comme « /etc/meepearl/config.d/10-name.toml is not read: it does not belong to root »
+(ce fichier n'est pas lu : il n'appartient pas à root) nomme un fichier de
+``/etc/meepearl/config.d`` qui a été écarté ; Meepearl a démarré avec le reste. La ligne est
+dans le journal au démarrage (``journalctl -u meepearl``), où elle commence par
+« Configuration: », ou s'affiche avant la sortie d'une commande ``meepearl``.
+
+Regardez avec ``ls -l /etc/meepearl/config.d`` : le dossier et chaque fichier doivent appartenir
+à root, et aucun autre compte ne doit pouvoir y écrire (mode ``644`` pour un fichier, ``755``
+pour le dossier) ; un fichier doit être un fichier ordinaire, pas un lien, et contenir du TOML
+valide. Corrigez, puis redémarrez Meepearl avec ``sudo systemctl restart meepearl``.
 
 Noms de fichiers
 ----------------
@@ -267,15 +254,12 @@ protégés : le fichier est alors refusé.
 
 .. rubric:: Meepearl dit « Meepearl ne répond pas au nom sous lequel cette page a été ouverte. » (erreur 403, ``host_not_allowed``)
 
-Meepearl répond à son adresse IP et aux noms du genre de ceux qu'on utilise sur un
-réseau local : un mot seul comme ``mariner``, le nom de l'ordinateur sur lequel
-il tourne, ou un nom qui se termine par ``.local``, ``.lan``, ``.home``,
-``.home.arpa``, ``.internal`` ou ``.localdomain``. (C'est une coutume, pas une
-loi : aucun site web ordinaire ne peut aujourd'hui posséder un mot seul ni un nom
-qui se termine ainsi.) Si vous le joignez sous un autre nom, un nom que donne
-votre box (``mariner.fritz.box``), un nom d'un VPN (le ``.ts.net`` de Tailscale)
-ou de votre propre domaine, ajoutez ce nom, sans port, sous ``[http]`` dans
-``/etc/mariner/config.toml`` et redémarrez Meepearl :
+Meepearl répond à son adresse IP et aux noms en usage sur un réseau local : un mot seul comme
+``meepearl``, le nom de l'ordinateur sur lequel il tourne, ou un nom qui se termine par
+``.local``, ``.lan``, ``.home``, ``.home.arpa``, ``.internal`` ou ``.localdomain``. Si vous le
+joignez sous un autre nom, celui que donne votre box (``meepearl.fritz.box``), celui d'un VPN
+(le ``.ts.net`` de Tailscale) ou de votre propre domaine, ajoutez ce nom, sans port, sous
+``[http]`` dans ``/etc/meepearl/config.toml`` et redémarrez Meepearl :
 
 .. code-block:: toml
 
@@ -294,7 +278,7 @@ que vous ne connaissez pas le nom, ne touchez pas au réglage.
 
 Pour ce refus, celui d'avant et celui d'après, le journal de Meepearl dit qui a
 été refusé et ce que la demande disait d'elle-même (``journalctl -u
-mariner3d``), une fois par minute au plus pour le même client et le même motif.
+meepearl``), une fois par minute au plus pour le même client et le même motif.
 
 Quand un navigateur dit de quelle page vient une demande, Meepearl ne sert que les
 demandes de ses propres pages. Un signet, une adresse tapée et un lien vers
@@ -307,7 +291,7 @@ si bien qu'elle ne montre ni fichiers ni imprimante, quand le relais interroge
 Meepearl sous un autre nom ou un autre port que celui qu'a utilisé le navigateur.
 Faites transmettre le nom par le relais tel qu'il est arrivé
 (``proxy_set_header Host $http_host;``), ou donnez l'adresse que montre le
-navigateur, en entier, sous ``[http]`` dans ``/etc/mariner/config.toml`` :
+navigateur, en entier, sous ``[http]`` dans ``/etc/meepearl/config.toml`` :
 
 .. code-block:: toml
 
@@ -371,26 +355,26 @@ change de réseau au milieu d'un envoi le perd ; envoyez de nouveau le fichier.
 
 Les fichiers peuvent faire 2048 Mo au plus, depuis la page web comme depuis les
 trancheurs. Pour en accepter de plus gros, réglez ``max_upload_size_mb`` sous
-``[http]`` dans ``/etc/mariner/config.toml`` et redémarrez Meepearl. La réponse
+``[http]`` dans ``/etc/meepearl/config.toml`` et redémarrez Meepearl. La réponse
 vient du serveur web lui-même, en texte brut.
 
 .. rubric:: Un fichier est refusé faute de place (erreur 507, ``upload_not_stored``)
 
-Pendant qu'il arrive, un fichier est gardé dans ``/var/tmp``, sur le disque du
-Raspberry Pi qui fait tourner Meepearl, qui doit avoir la place pour lui : le
-double de sa taille pour un fichier envoyé depuis la page web, sa taille pour un
-fichier envoyé par UVtools, et 64 Mo que Meepearl laisse libres pour le système.
-Là où les fichiers sont gardés sur ce même disque, ce qui n'est pas la façon dont
-Meepearl est installé, le fichier lui-même compte une fois de plus. Un fichier qui
-annonce sa taille, comme le font la page web et les trancheurs, est refusé avant
-que Meepearl n'en reçoive la moindre partie quand cette place n'est pas là. La
-place est mesurée quand un fichier commence à arriver : parmi plusieurs fichiers
-envoyés à la fois, ou pour un fichier qui n'annonce pas sa taille, l'un peut
-encore trouver le disque plein en route, et sa connexion est alors fermée sans
-réponse. Libérez de la place, ou réglez un autre emplacement sur un disque comme
-``spool_directory`` sous ``[http]``. Si cet emplacement ne peut pas être utilisé,
-Meepearl le dit dans les journaux au démarrage et se rabat sur ``/tmp`` ; là où
-``/tmp`` est tenu en mémoire, il y a peu de place dedans.
+Pendant qu'il arrive, un fichier est gardé dans ``/var/tmp``, sur le disque du Raspberry Pi qui
+fait tourner Meepearl. Ce disque doit avoir la place pour le double de sa taille s'il vient de
+la page web, pour sa taille s'il vient par UVtools, et pour 64 Mo que Meepearl laisse libres
+pour le système. Là où les fichiers sont gardés sur ce même disque, ce qui n'est pas la façon
+dont Meepearl est installé, le fichier compte une fois de plus.
+
+Un fichier qui annonce sa taille, comme le font la page web et les trancheurs, est refusé avant
+que Meepearl n'en reçoive la moindre partie quand cette place manque. La place est mesurée
+quand un fichier commence à arriver : parmi plusieurs fichiers envoyés à la fois, ou pour un
+fichier qui n'annonce pas sa taille, l'un peut encore trouver le disque plein en route, et sa
+connexion est alors fermée sans réponse.
+
+Libérez de la place, ou donnez un autre dossier, sur un disque, comme ``spool_directory`` sous
+``[http]``. Si ce dossier ne peut pas être utilisé, Meepearl le dit dans les journaux au
+démarrage et se rabat sur ``/tmp`` ; là où ``/tmp`` est tenu en mémoire, il y a peu de place.
 
 Le même code avec l'erreur 500 veut dire que le fichier est bien arrivé et que le
 disque USB que voit l'imprimante, où les fichiers sont enregistrés, n'avait pas
@@ -417,6 +401,11 @@ qui s'est arrêté en route : le début du fichier est là, les dernières couc
 non, et l'impression s'arrêterait à mi-chemin. Envoyez de nouveau le fichier
 depuis le trancheur.
 
+Un fichier dont le nom, ou celui de son dossier, contient une apostrophe est listé
+de la même façon : l'imprimante ne peut pas recevoir ce nom. La page refuse ces
+noms, mais un fichier peut arriver autrement, par exemple par :doc:`le dossier
+partagé <network-folder>`. Renommez-le.
+
 Les autres causes sont un fichier endommagé sur le disque USB, et un fichier fait par
 une version de trancheur dont Meepearl ne connaît pas encore le format. La raison
 est dans les journaux, à la fin d'une ligne qui contient ``Could not read``,
@@ -424,7 +413,7 @@ est dans les journaux, à la fin d'une ligne qui contient ``Could not read``,
 
 .. code-block:: shell-session
 
-   $ sudo journalctl -u mariner3d.service | grep "Could not read .*: "
+   $ sudo journalctl -u meepearl.service | grep "Could not read .*: "
 
 La ligne est écrite une fois pour chaque version du fichier. Si elle n'est plus
 dans les journaux, redémarrez Meepearl ou envoyez de nouveau le fichier.
@@ -463,7 +452,7 @@ SDCP apprend que l'imprimante est occupée.
 
 Quand vous lancez une impression, la page dit « L'imprimante n'a pas accepté la
 commande. Vérifiez qu'elle est allumée et bien reliée, par son câble ou par le
-réseau. », et le journal (``sudo journalctl -u mariner3d.service``) contient « File is not
+réseau. », et le journal (``sudo journalctl -u meepearl.service``) contient « File is not
 existed or empty » (le fichier n'existe pas ou est vide) : l'imprimante n'a pas
 trouvé le fichier sur son disque, ou n'y a rien trouvé. Vérifiez que le fichier
 est dans la liste, envoyez-le de nouveau depuis le trancheur, puis relancez
@@ -522,7 +511,7 @@ usage unique sont refusés depuis Internet. Connectez-vous avec une clé d'accè
 ou depuis le réseau local avec le mot de passe. Pour pouvoir de nouveau utiliser
 le mot de passe depuis l'extérieur, connectez-vous depuis le réseau local et
 désactivez le réglage, sous **Réglages**, **Accès**, **Clés d'accès**. Seulement s'il ne
-reste aucun moyen de se connecter, ``sudo mariner reset-passkeys`` sur le
+reste aucun moyen de se connecter, ``sudo meepearl reset-passkeys`` sur le
 Raspberry Pi qui fait tourner Meepearl le désactive et supprime toutes les clés.
 Cela abaisse la protection et n'est que rarement la seule issue : depuis chez
 vous, le mot de passe fonctionne toujours, et la marche à suivre après un
@@ -531,7 +520,7 @@ téléphone perdu est dans :ref:`Téléphone perdu`.
 .. rubric:: « Cette clé d'accès n'a pas été acceptée. » (erreur 401, ``passkey_refused``)
 
 Meepearl dit la même chose quelle que soit la raison ; le journal la donne
-(``journalctl -u mariner3d``). Les raisons habituelles : la clé a été supprimée
+(``journalctl -u meepearl``). Les raisons habituelles : la clé a été supprimée
 de la liste de Meepearl, elle est pour un autre Meepearl, ou la page est ouverte à
 un port qui n'est ni ``public_port`` ni celui sur lequel Meepearl sert le HTTPS
 (voir :doc:`internet`). Connectez-vous autrement, regardez la liste sous
@@ -547,10 +536,10 @@ C'est une piste, pas le diagnostic.
 409, ``passkey_sign_in_expired``) demande seulement d'appuyer de nouveau sur le
 bouton.
 
-Après trop de connexions échouées depuis Internet, le bouton **Utiliser une clé d'accès** dit « Trop de connexions refusées depuis Internet : la
-connexion y est fermée pour l'instant. Réessayez plus tard, ou connectez-vous
-depuis le réseau local. » (le formulaire du mot de passe le dit avec ses propres
-mots : voir :doc:`internet`).
+Après trop de connexions échouées depuis Internet, le bouton **Utiliser une clé d'accès** dit
+« Trop de connexions refusées depuis Internet : la connexion y est fermée pour l'instant.
+Réessayez plus tard, ou connectez-vous depuis le réseau local. » (le formulaire du mot de passe
+le dit avec ses propres mots : voir :doc:`internet`).
 
 « Le compteur de cette clé d'accès a reculé : il en existe peut-être une copie.
 Connectez-vous autrement, supprimez-la dans les réglages et enregistrez-la à
@@ -570,7 +559,7 @@ Sous **Réglages**, **Accès**, **Clés d'accès**, la page dit pourquoi :
   aurait dû être renouvelé : lancez la commande que la page écrit, avec le même
   fournisseur DNS que la première fois.
 * Sous **Ce qui est prêt**, un nom qui « ne mène encore nulle part » ou qui « mène
-  ailleurs qu'à cet ordinateur » : dans le DNS de votre maison, faites-le mener à
+  ailleurs qu'à cet ordinateur » : dans le DNS de votre réseau local, faites-le mener à
   l'adresse que donne la page. Si la box envoie le nom à Meepearl depuis Internet,
   « ailleurs » est normal.
 * « Pour ajouter une clé d'accès, ouvrez cette page à l'adresse » suivie d'une
@@ -582,12 +571,11 @@ Sous **Réglages**, **Accès**, **Clés d'accès**, la page dit pourquoi :
 * « Ce navigateur ne peut pas créer de clés d'accès. Ouvrez cette page dans un
   autre navigateur pour en ajouter une. »
 
-Après avoir appuyé sur **Ajouter une clé d'accès**, « Opération annulée, refusée
-par le navigateur, ou l'appareil a mis trop de temps. Si le navigateur a affiché
-un avertissement de certificat pour cette page, aucune clé d'accès ne peut y être
-créée. » veut dire que vous avez annulé, ou que le navigateur a refusé, ou que
-l'appareil a été trop lent. Si le navigateur a averti au sujet du certificat,
-donnez à Meepearl un certificat pour son nom public (voir :doc:`https`). Et aussi :
+Après un appui sur **Ajouter une clé d'accès**, la page peut dire « Opération annulée, refusée
+par le navigateur, ou l'appareil a mis trop de temps. Si le navigateur a affiché un
+avertissement de certificat pour cette page, aucune clé d'accès ne peut y être créée. » Après
+un avertissement de certificat, donnez à Meepearl un certificat pour son nom public (voir
+:doc:`https`). Et aussi :
 
 * « Cet appareil détient déjà une clé d'accès pour Meepearl. » Elle est déjà dans
   la liste. Pour en créer une nouvelle sur cet appareil, supprimez d'abord
@@ -630,52 +618,47 @@ ajoutez de nouveau la clé depuis l'adresse que vous avez utilisée.
 
 .. rubric:: « … was left alone: it belongs to another account. » (ou « … it is reached through a link. ») après une commande du terminal
 
-Affiché par ``mariner set-password``, ``set-code``, ``reset-password``,
-``reset-code`` ou ``reset-passkeys`` pour le dossier de secours
-(``~/.mariner/state``, utilisé seulement par un Meepearl lancé à la main), quand
-il est atteint par un lien ou appartient à un autre compte. Le message dit que le
-dossier a été laissé intact, parce qu'il appartient à un autre compte (ou qu'il
-est atteint par un lien). La commande n'y regarde pas et n'en supprime rien, et
-se termine en échec (code 1, ce qui ne compte que pour les scripts), même si tout
-le reste a été fait. Regardez dans ce dossier. Si les fichiers de Meepearl s'y
-trouvent (``password``, ``one-time-code``, ``access-keys``,
-``access-keys.unreadable``, ``access-keys-only``, ``session.key``, ``https-key.pem``,
-``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``, ``cameras.json``,
-``settings.json``), supprimez-les
-à la main : ils peuvent contenir un
-mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent (``sign-ins``,
-``signed-out.json``, ``sdcp_history.json``) ne font aucun mal
-et peuvent aussi être supprimés. Si c'est un lien que vous avez fait pour garder
-les affaires de Meepearl ailleurs, nommez plutôt le vrai dossier sous ``[state]``
-dans ``config.toml`` : Meepearl ne suit pas les liens. Sinon, supprimez le lien
-lui-même, pas ce vers quoi il mène : ``rm`` suivi de son nom, sans ``/`` à la fin
-(par exemple ``rm /home/you/.mariner/state``). Là où la commande dit aussi
-« Everything else was done: only that folder was not touched. » (tout le reste a
-été fait : seul ce dossier n'a pas été touché), rien de plus n'est nécessaire.
-Pour le dossier que Meepearl lit, la commande dit plutôt pourquoi sa page est
-fermée et ce qu'il faut faire. Voir :ref:`Quand une commande laisse un dossier
-intact`.
+Affiché par ``meepearl set-password``, ``set-code``, ``reset-password``, ``reset-code`` ou
+``reset-passkeys`` pour le dossier de secours (``~/.meepearl/state``, utilisé seulement par un
+Meepearl lancé à la main), quand il est atteint par un lien ou appartient à un autre compte. La
+commande n'y regarde pas et n'en supprime rien, et se termine en échec (code 1, ce qui ne
+compte que pour les scripts), même si tout le reste a été fait.
+
+Regardez dans ce dossier. Si les fichiers de Meepearl s'y trouvent (``password``,
+``one-time-code``, ``access-keys``, ``access-keys.unreadable``, ``access-keys-only``,
+``session.key``, ``https-key.pem``, ``home_assistant.json``, ``mqtt.json``, ``robots.json``,
+``homekit.keys``, ``cameras.json``, ``settings.json``), supprimez-les à la main : ils peuvent
+contenir un mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent
+(``sign-ins``, ``signed-out.json``, ``sdcp_history.json``) ne font aucun mal et peuvent aussi
+être supprimés.
+
+Si c'est un lien que vous avez fait pour garder les affaires de Meepearl ailleurs, nommez
+plutôt le vrai dossier sous ``[state]`` dans ``config.toml`` : Meepearl ne suit pas les liens.
+Sinon, supprimez le lien lui-même, pas ce vers quoi il mène : ``rm`` suivi de son nom, sans
+``/`` à la fin (par exemple ``rm /home/you/.meepearl/state``). Là où la commande dit aussi
+« Everything else was done: only that folder was not touched. » (tout le reste a été fait :
+seul ce dossier n'a pas été touché), rien de plus n'est nécessaire. Pour le dossier que
+Meepearl lit, la commande dit plutôt pourquoi sa page est fermée et ce qu'il faut faire. Voir
+:ref:`Quand une commande laisse un dossier intact`.
 
 .. rubric:: « La connexion depuis Internet avec le mot de passe est fermée, après trop de tentatives échouées… » à la connexion depuis Internet (erreur 403, ``code_locked``)
 
-Le message entier est « La connexion depuis Internet avec le mot de passe est
-fermée, après trop de tentatives échouées, jusqu'à ce que quelqu'un se connecte
-depuis le réseau local. Une clé d'accès permet toujours de se connecter ; les
-autres moyens d'en sortir sont dans la documentation, rubrique Dépannage. »
-La page n'en dit pas plus à un inconnu ; le journal des connexions, si
-(« Bon mot de passe, mauvais code à usage unique »).
-Dix codes à usage unique erronés ont été envoyés avec le bon mot de passe, sans connexion entre-temps : ce sont soit les erreurs du propriétaire
-lui-même (un code mal saisi, ou utilisé une seconde fois), soit quelqu'un qui
-connaît le mot de passe. La connexion depuis Internet avec le mot de passe est
-fermée, et l'un de ces gestes la rouvre :
+Le message entier est « La connexion depuis Internet avec le mot de passe est fermée, après
+trop de tentatives échouées, jusqu'à ce que quelqu'un se connecte depuis le réseau local. Une
+clé d'accès permet toujours de se connecter ; les autres moyens d'en sortir sont dans la
+documentation, rubrique Dépannage. » La page n'en dit pas plus à un inconnu ; le journal des
+connexions le dit (« Bon mot de passe, mauvais code à usage unique »). Dix codes à usage unique
+erronés ont été envoyés avec le bon mot de passe, sans connexion entre-temps : ce sont soit les
+erreurs du propriétaire lui-même (un code mal saisi, ou utilisé une seconde fois), soit
+quelqu'un qui connaît le mot de passe. L'un de ces gestes rouvre cette connexion :
 
 * connectez-vous depuis le réseau local (chez vous) ;
 * remplacez le mot de passe autrement que depuis Internet : changez-le dans la
-  page chez vous, ou lancez ``sudo mariner set-password`` dans un terminal
-  (``sudo mariner reset-password`` fonctionne aussi, mais le nouveau mot de passe
+  page chez vous, ou lancez ``sudo meepearl set-password`` dans un terminal
+  (``sudo meepearl reset-password`` fonctionne aussi, mais le nouveau mot de passe
   est alors choisi depuis le réseau local) ;
-* configurez un nouveau code à usage unique depuis un terminal : ``sudo mariner
-  reset-code``, puis ``sudo mariner set-code``.
+* configurez un nouveau code à usage unique depuis un terminal : ``sudo meepearl
+  reset-code``, puis ``sudo meepearl set-code``.
 
 Entre-temps, une clé d'accès permet toujours de se connecter depuis Internet. Si
 les mauvais codes n'étaient pas les vôtres, changez le mot de passe : celui qui
@@ -683,12 +666,10 @@ les a envoyés le connaissait. Voir aussi :doc:`internet`.
 
 .. rubric:: « C'est la dernière clé d'accès… » quand on en supprime une (erreur 409, ``passkeys_only_last_key``)
 
-Le message entier est « C'est la dernière clé d'accès, et depuis Internet seules
-les clés d'accès permettent de se connecter. Désactivez d'abord cette option, ou
-ajoutez une autre clé. » Tant que « Clés d'accès seules depuis Internet » est
-activé, la dernière clé ne peut pas être supprimée : plus personne ne pourrait
-ensuite se connecter depuis Internet. Ajoutez d'abord une autre clé, ou
-désactivez le réglage, puis supprimez-la.
+Le message entier est « C'est la dernière clé d'accès, et depuis Internet seules les clés
+d'accès permettent de se connecter. Désactivez d'abord cette option, ou ajoutez une autre
+clé. » Tant que « Clés d'accès seules depuis Internet » est activé, la dernière clé ne peut pas
+être supprimée : plus personne ne pourrait ensuite se connecter depuis Internet.
 
 .. rubric:: « L'ordinateur qui fait tourner Meepearl n'a pas accepté la commande. » (erreur 503, ``host_command_refused``)
 
@@ -701,7 +682,7 @@ est là et que ``polkit`` tourne :
 .. code-block:: shell-session
 
    $ systemctl status polkit
-   $ ls /usr/share/polkit-1/rules.d/50-mariner3d.rules
+   $ ls /usr/share/polkit-1/rules.d/50-meepearl.rules
 
 Si ``polkit`` n'est pas installé, installez-le (``sudo apt install polkitd``,
 ``sudo dnf install polkit``) et réessayez. Là où Meepearl est lancé autrement que
@@ -712,47 +693,42 @@ depuis un terminal. Depuis Internet, les boutons restent refusés sauf si
 Le certificat de Let's Encrypt n'a pas été obtenu ou renouvelé
 ---------------------------------------------------------------
 
-Il s'agit du certificat qu'obtient ``sudo mariner3d-setup-pi --only certificate``
+Il s'agit du certificat qu'obtient ``sudo meepearl-setup-pi --only certificate``
 (voir :ref:`Un certificat de Let's Encrypt`). Regardez d'abord ce que le programme
 a dit, puis le journal du renouvellement et la copie de la dernière sortie de
 lego :
 
 .. code-block:: shell-session
 
-   $ journalctl -u mariner3d-acme-renew
-   $ sudo cat /var/lib/mariner3d-acme/last.log
+   $ journalctl -u meepearl-acme-renew
+   $ sudo cat /var/lib/meepearl-acme/last.log
 
 Le programme termine son message par une ligne qui dit ce qu'il comprend de la
 sortie. Voici ces lignes, et ce qu'il faut faire :
 
-- « Let's Encrypt asks to wait before trying again: see the time in the lines
-  above. » (Let's Encrypt demande d'attendre avant de réessayer : voir l'heure
-  dans les lignes qui précèdent.) Attendez jusque-là, et relancez la même
-  commande.
-- « A CAA record of the domain does not allow Let's Encrypt. » (un enregistrement
-  CAA du domaine n'autorise pas Let's Encrypt.) Changez l'enregistrement CAA du
-  domaine chez votre fournisseur DNS pour qu'il autorise Let's Encrypt.
-- « Let's Encrypt did not find the right record in the DNS: the DNS provider can
-  be slow to show it. Run the same command again later. » (Let's Encrypt n'a pas
-  trouvé le bon enregistrement dans le DNS : le fournisseur DNS peut être lent à
-  l'afficher. Relancez la même commande plus tard.) L'enregistrement qui prouve
-  le nom a été créé, mais Let's Encrypt ne l'a pas encore vu. Attendez quelques
-  minutes, et relancez la même commande.
-- « The DNS record was not seen in time: the DNS provider can be slow. Run the
-  same command again later. » (l'enregistrement DNS n'a pas été vu à temps : le
-  fournisseur DNS peut être lent. Relancez la même commande plus tard.) Prouver le
-  nom par le DNS peut prendre jusqu'à dix minutes, et un fournisseur est parfois
-  plus lent que cela.
-- « The DNS provider may have refused the login or password: check them on its
-  site. To type them again, delete the files in /etc/mariner3d-acme/credentials,
-  then run the set-up again. » (le fournisseur DNS a peut-être refusé
-  l'identifiant ou le mot de passe : vérifiez-les sur son site. Pour les taper de
-  nouveau, supprimez les fichiers de /etc/mariner3d-acme/credentials, puis
-  relancez l'installation.) Vérifiez d'abord l'identifiant et le mot de passe sur
-  le site du fournisseur ; s'ils sont faux, supprimez les fichiers nommés, puis
-  relancez la commande d'installation et tapez-les de nouveau.
-- « The lines above say why. » (les lignes qui précèdent disent pourquoi.) Lisez
-  les lignes qui précèdent.
+- « Let's Encrypt asks to wait before trying again: see the time in the lines above. » (Let's
+  Encrypt demande d'attendre avant de réessayer : voir l'heure dans les lignes qui précèdent.)
+  Attendez jusque-là, et relancez la même commande.
+- « A CAA record of the domain does not allow Let's Encrypt. » (un enregistrement CAA du
+  domaine n'autorise pas Let's Encrypt.) Changez cet enregistrement chez votre fournisseur DNS.
+- « Let's Encrypt did not find the right record in the DNS: the DNS provider can be slow to
+  show it. Run the same command again later. » (Let's Encrypt n'a pas trouvé le bon
+  enregistrement dans le DNS : le fournisseur DNS peut être lent à l'afficher. Relancez la même
+  commande plus tard.) L'enregistrement qui prouve le nom a été créé, mais Let's Encrypt ne l'a
+  pas encore vu. Attendez quelques minutes.
+- « The DNS record was not seen in time: the DNS provider can be slow. Run the same command
+  again later. » (l'enregistrement DNS n'a pas été vu à temps : le fournisseur DNS peut être
+  lent. Relancez la même commande plus tard.) Prouver le nom par le DNS peut prendre jusqu'à
+  dix minutes, et un fournisseur est parfois plus lent que cela.
+- « The DNS provider may have refused the login or password: check them on its site. To type
+  them again, delete the files in /etc/meepearl-acme/credentials, then run the set-up again. »
+  (le fournisseur DNS a peut-être refusé l'identifiant ou le mot de passe : vérifiez-les sur
+  son site. Pour les taper de nouveau, supprimez les fichiers de
+  /etc/meepearl-acme/credentials, puis relancez l'installation.) Ne supprimez les fichiers que
+  si l'identifiant ou le mot de passe est faux : la commande d'installation les redemande
+  alors.
+- « The lines above say why. » (les lignes qui précèdent disent pourquoi.) Aucune autre ligne
+  ne convient : la raison est dans la sortie de lego, juste au-dessus.
 
 Le script d'installation fait un essai avec le service de test de Let's Encrypt
 avant le vrai certificat. Si l'essai n'a pas fonctionné, rien n'a été mis en
@@ -767,7 +743,7 @@ de test, même quand un certificat est déjà en place.
 La partie pare-feu du script d'installation a été refusée ou ne tient pas
 -------------------------------------------------------------------------
 
-Il s'agit de ``sudo mariner3d-setup-pi --only firewall``, décrit sous :ref:`Un
+Il s'agit de ``sudo meepearl-setup-pi --only firewall``, décrit sous :ref:`Un
 pare-feu pour Internet`. Quand le script refuse avant d'avoir rien changé, il le
 dit, et rien n'a été changé.
 
@@ -782,7 +758,7 @@ nouvelles connexions venant de là seraient refusées). Il y a trois cas :
   locale, par exemple ``ssh -4 pi@192.168.1.20``, et relancez la commande depuis
   là.
 - C'est un autre réseau à vous, comme un VPN. Ajoutez-le sous ``[internet]
-  local_networks`` dans ``/etc/mariner/config.toml``, et relancez la commande.
+  local_networks`` dans ``/etc/meepearl/config.toml``, et relancez la commande.
 - Elle n'est pas à vous : c'est un visiteur venu d'Internet. Ne l'ajoutez pas :
   attendez que la connexion se soit fermée, ou fermez la redirection de ce port
   sur la box, puis relancez la commande.
@@ -805,7 +781,7 @@ nftables, puis relancez ceci). Faites-le :
 
 .. rubric:: « No trial is waiting to be confirmed »
 
-Vous avez lancé ``sudo mariner3d-setup-pi --only firewall --confirm`` alors
+Vous avez lancé ``sudo meepearl-setup-pi --only firewall --confirm`` alors
 qu'aucun essai n'attendait : les 5 minutes sont écoulées, le Raspberry Pi a été
 redémarré, ou aucun essai n'a été lancé. Le script dit « the firewall is not
 kept » (le pare-feu n'est pas gardé). Relancez la partie pare-feu, et confirmez-la
@@ -813,7 +789,7 @@ depuis une nouvelle session avant la fin des 5 minutes :
 
 .. code-block:: shell-session
 
-   $ sudo mariner3d-setup-pi --only firewall
+   $ sudo meepearl-setup-pi --only firewall
 
 Là où le script dit « The firewall is already kept: nothing waits to be
 confirmed. » (le pare-feu est déjà gardé : rien n'attend d'être confirmé), le
@@ -834,26 +810,26 @@ donne la commande pour l'effacer :
 
 .. code-block:: shell-session
 
-   $ sudo systemctl reset-failed mariner3d-firewall-undo.timer
+   $ sudo systemctl reset-failed meepearl-firewall-undo.timer
 
 Relancez ensuite la partie pare-feu, et confirmez-la depuis une nouvelle session
 avant la fin des 5 minutes.
 
 .. rubric:: Le pare-feu est gardé mais n'est pas chargé
 
-``mariner check-internet`` dit « to do: the firewall is kept but not loaded: sudo
-systemctl restart mariner3d-firewall.service and see: journalctl -u
-mariner3d-firewall.service » (à faire : le pare-feu est gardé mais n'est pas
+``meepearl check-internet`` dit « to do: the firewall is kept but not loaded: sudo
+systemctl restart meepearl-firewall.service and see: journalctl -u
+meepearl-firewall.service » (à faire : le pare-feu est gardé mais n'est pas
 chargé : redémarrez le service du pare-feu et consultez son journal). Faites les
 deux :
 
 .. code-block:: shell-session
 
-   $ sudo systemctl restart mariner3d-firewall.service
-   $ journalctl -u mariner3d-firewall.service
+   $ sudo systemctl restart meepearl-firewall.service
+   $ journalctl -u meepearl-firewall.service
 
 Le journal donne la raison. Vérifiez aussi les entrées sous ``[internet]`` dans
-``/etc/mariner/config.toml`` : chacune est une adresse ou un réseau.
+``/etc/meepearl/config.toml`` : chacune est une adresse ou un réseau.
 
 .. rubric:: Un programme chez vous se bloque ou est refusé quand il utilise le nom du Raspberry Pi
 
@@ -865,16 +841,16 @@ l'adresse locale. Pour un programme qui ne le fait pas, utilisez l'adresse local
 sous ``[internet] local_networks`` que si votre fournisseur vous donne un préfixe
 qui ne change jamais, et alors seulement votre propre /64 : un préfixe qui change
 serait plus tard celui de quelqu'un d'autre. Relancez ensuite ``sudo
-mariner3d-setup-pi --only firewall``, et confirmez-le. Voir :doc:`internet`.
+meepearl-setup-pi --only firewall``, et confirmez-le. Voir :doc:`internet`.
 
 Demander de l'aide
 ------------------
 
-Quand l'imprimante ne répond pas ou refuse un fichier, ouvrez **Réglages**, **Ordinateur**, et allez à
-**Diagnostic** (la page d'accueil y renvoie quand l'imprimante ne
-répond pas ; voir :doc:`screens`). Elle montre si le port série s'est ouvert, ce que
-l'imprimante a dit en dernier, si l'alimentation est en sous-tension à cet instant (une
-baisse passée n'est pas gardée), et la place libre.
+Quand l'imprimante ne répond pas ou refuse un fichier, ouvrez **Réglages**, **Ordinateur**, et
+allez à **Diagnostic** (la page d'accueil y renvoie quand l'imprimante ne répond pas ; voir
+:doc:`screens`). Elle montre si le port série s'est ouvert, ce que l'imprimante a dit en
+dernier, si l'alimentation est en sous-tension à cet instant (une baisse passée n'est pas
+gardée), et la place libre.
 
 **Télécharger le rapport** enregistre la même chose dans un fichier texte, en anglais
 quelle que soit la langue de la page, à joindre à une demande d'aide. Il contient la
@@ -901,11 +877,11 @@ Autres problèmes
 ----------------
 
 Si votre problème n'est pas décrit plus haut, cherchez des indices dans le
-journal de ``mariner3d`` :
+journal de Meepearl :
 
 .. code-block:: shell-session
 
-   $ sudo journalctl -u mariner3d.service
+   $ sudo journalctl -u meepearl.service
 
 Regardez aussi s'il y a des erreurs dans les messages du noyau Linux :
 
@@ -913,7 +889,6 @@ Regardez aussi s'il y a des erreurs dans les messages du noyau Linux :
 
    $ sudo dmesg
 
-Relisez attentivement le :doc:`guide d'installation <requirements>` et, si rien
-de tout cela n'aide, `ouvrez un ticket sur GitHub
-<https://github.com/jpreculeau/meepearl/issues/new/choose>`_ en joignant le rapport décrit
-sous :ref:`Demander de l'aide` !
+Si rien de tout cela n'aide, reprenez le :doc:`guide d'installation <requirements>`, puis
+`ouvrez un ticket sur GitHub <https://github.com/jpreculeau/meepearl/issues/new/choose>`_ en
+joignant le rapport décrit sous :ref:`Demander de l'aide`.

@@ -8,7 +8,8 @@ from pyexpect import expect
 
 from mariner import config
 from mariner.server.app import app
-from mariner.server.files import is_macos_companion
+from mariner.server.files import is_kept_by_macos, is_macos_companion
+from mariner.server.providers.sdcp.bridge import PrinterBridge
 
 
 class MacosCompanionTest(TestCase):
@@ -26,6 +27,31 @@ class MacosCompanionTest(TestCase):
         marked = b"\x00\x05\x16\x07\x00\x02\x00\x00Mac OS X        rest"
         expect(is_macos_companion(self._file("._model.ctb", marked))).to_equal(True)
         expect(is_macos_companion(str(self.root / "._model.ctb"))).to_equal(True)
+
+    def test_with_what_it_keeps_of_a_folder_it_is_told_to_nobody(self) -> None:
+        marked = b"\x00\x05\x16\x07\x00\x02\x00\x00Mac OS X        rest"
+        for name, contents, kept in (
+            ("._model.ctb", marked, True),
+            (".DS_Store", b"\x00\x00\x00\x01Bud1", True),
+            ("._other.ctb", b"a model", False),
+            (".hidden.ctb", b"a model", False),
+            ("model.ctb", b"a model", False),
+        ):
+            expect((name, is_kept_by_macos(self._file(name, contents)))).to_equal(
+                (name, kept)
+            )
+        with (
+            patch("mariner.config.get_files_directory", return_value=self.root),
+            patch("mariner.server.auth.let_in", return_value=True),
+        ):
+            client = app.test_client()
+            listed = client.get("/api/list_files").get_json()["files"]
+            sent = client.get("/uvtools/files").get_json()["files"]
+            asked = PrinterBridge()._printable_files_newest_first(9)
+        names = ["._other.ctb", ".hidden.ctb", "model.ctb"]
+        expect(sorted(one["filename"] for one in listed)).to_equal(names)
+        expect(sorted(sent)).to_equal(names)
+        expect(sorted(asked)).to_equal(names)
 
     def test_the_name_alone_does_not_make_one(self) -> None:
         expect(is_macos_companion(self._file("._model.ctb", b"a model"))).to_equal(

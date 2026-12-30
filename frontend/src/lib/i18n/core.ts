@@ -13,7 +13,7 @@ export const languages: { id: Lang; name: string }[] = [
 ];
 
 const texts: Record<Lang, Record<TextKey, string>> = { en, fr };
-export const LANGUAGE_KEY = "mariner-language";
+export const LANGUAGE_KEY = "meepearl-language";
 
 function known(tag: string | null | undefined): Lang | null {
   const primary = (tag || "").toLowerCase().split("-")[0];

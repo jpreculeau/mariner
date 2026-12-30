@@ -1,6 +1,6 @@
 """Printer profiles: what is true of every printer of one model.
 
-One TOML file for each model, in ``mariner/profiles``: its brand and name,
+One TOML file for each model, in ``meepearl/profiles``: its brand and name,
 the pixels of its screen, what it can print and, where that is known,
 how much resin its vat holds and what it has of its own: a heater, a fan, a
 light. The one chosen tells slicers which printer
@@ -22,7 +22,8 @@ from flask import Blueprint, Response, jsonify, make_response, request
 
 from mariner import config
 
-_SHIPPED: Path = Path(__file__).resolve().parent.parent / "profiles"
+# Beside this module, in the repository as in what is installed: Mariner has none.
+_SHIPPED: Path = Path(__file__).resolve().parents[2] / "meepearl" / "profiles"
 _LARGEST_FILE: int = 8 * 1024
 _LONGEST_NAME = 64
 _MOST_SOURCES = 8

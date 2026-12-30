@@ -11,16 +11,20 @@ those lines. ``safe_filename`` and ``printable_relative_path`` both apply it.
 """
 
 import errno
+import fcntl
 import logging
 import os
 import secrets
 import shutil
+import signal
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import (
     Callable,
     ContextManager,
+    Dict,
     FrozenSet,
+    Iterable,
     Iterator,
     List,
     Optional,
@@ -52,6 +56,75 @@ _SCRATCH_SUFFIX = ".part"
 # Where the SDCP provider assembles chunked transfers, inside the files
 # directory.
 SDCP_SCRATCH_DIRNAME = ".sdcp_uploads"
+
+# The size of a file and when it was last changed.
+Version = Tuple[int, int]
+
+# The files Meepearl put in place itself since it started, for those that came
+# another way to be told from them (see ``dropped``).
+_stored: Dict[str, Version] = {}
+
+
+def note_stored(path: Path) -> None:
+    """Meepearl has just put the file at *path* in place, and tells of it."""
+    try:
+        status = path.stat()
+    except OSError:
+        return
+    # The filesystem gives an entry in any mix of upper and lower case.
+    _stored[str(path).casefold()] = (status.st_size, status.st_mtime_ns)
+
+
+def stored_here(path: str, version: Version) -> bool:
+    return _stored.get(path.casefold()) == version
+
+
+# Those that are still arriving, as ``dropped`` has seen it.
+_arriving: FrozenSet[str] = frozenset()
+
+
+def note_arriving(paths: Iterable[str]) -> None:
+    global _arriving
+    _arriving = frozenset(paths)
+
+
+def is_being_written(path: Union[str, Path]) -> bool:
+    """Whether the file at *path* is not whole yet: somebody still writes in it.
+
+    Its size and its contents do not say so. Whoever copies it can give it its
+    whole size first, and write its start, with all that is read of it here,
+    long before its end.
+    """
+    path = os.path.realpath(str(path))
+    closed = is_closed(path)
+    return path in _arriving if closed is None else not closed
+
+
+def is_closed(path: str) -> Optional[bool]:
+    """Whether nobody has the file at *path* open to write in it; None if that
+    cannot be told.
+
+    The kernel grants a lease for reading on that condition alone. It is given
+    back at once. Should somebody open the file in between, they wait for that,
+    and the holder is sent a signal: one that is ignored unless asked for, in
+    place of SIGIO, which would end Meepearl.
+    """
+    try:
+        file = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except BlockingIOError:
+        return False
+    except OSError:
+        return None
+    try:
+        fcntl.fcntl(file, fcntl.F_SETSIG, signal.SIGURG)
+        fcntl.fcntl(file, fcntl.F_SETLEASE, fcntl.F_RDLCK)
+        fcntl.fcntl(file, fcntl.F_SETLEASE, fcntl.F_UNLCK)
+        return True
+    except OSError as error:
+        # Refused to who does not own the file, and by some filesystems.
+        return False if error.errno == errno.EAGAIN else None
+    finally:
+        os.close(file)
 
 
 def safe_filename(filename: Optional[str]) -> Optional[str]:
@@ -207,6 +280,8 @@ class NotPrintable(Exception):
     MISSING = "missing"
     # The file exists but is not in a format the printer can print.
     UNSUPPORTED = "unsupported"
+    # Somebody is still writing it.
+    INCOMPLETE = "incomplete"
 
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
@@ -238,6 +313,8 @@ def printable_relative_path(name: str) -> str:
     if not is_safe_for_printer(relative):
         # Possible only through a symbolic link whose target has such a name.
         raise NotPrintable(NotPrintable.UNSAFE)
+    if is_being_written(path):
+        raise NotPrintable(NotPrintable.INCOMPLETE)
     return relative
 
 
@@ -291,6 +368,12 @@ def is_macos_companion(path: Union[str, Path]) -> bool:
             return b"Mac OS X" in file.read(32)
     except OSError:
         return False
+
+
+def is_kept_by_macos(path: Union[str, Path]) -> bool:
+    """Whether the file at *path* is one that macOS leaves in the folders it
+    opens, for itself: it is told to nobody."""
+    return os.path.basename(str(path)) == ".DS_Store" or is_macos_companion(path)
 
 
 # How many folders deep a folder may be made. Far more than sorting models
@@ -617,6 +700,7 @@ def replacing(
         yield scratch
         with guard(destination):
             os.replace(scratch, destination)
+            note_stored(destination)
     except BaseException:
         _remove_quietly(scratch)
         raise

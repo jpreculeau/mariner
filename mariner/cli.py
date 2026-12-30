@@ -1,4 +1,4 @@
-"""``mariner``: start Meepearl, or set or clear its password, its
+"""``meepearl``: start Meepearl, or set or clear its password, its
 one-time code or its access keys.
 
 The commands about the password, the code and the keys are for whoever has the
@@ -19,18 +19,18 @@ from typing import Callable, Dict, List, Optional, Tuple, Union
 
 from mariner import config, internet_check, passwords, totp, webauthn
 
-_USAGE = """usage: mariner                  start Meepearl
-       mariner set-password     choose Meepearl's password, typed here
-       mariner reset-password   clear a password that is lost: the next
-                                visit to Meepearl's page chooses one
-       mariner set-code         set up the one-time code asked, besides
-                                the password, from the Internet
-       mariner reset-code       do away with it: nobody then signs in
-                                from the Internet
-       mariner reset-passkeys   remove every access key, and the setting that
-                                accepts only them from the Internet
-       mariner check-internet   look, without changing anything, at what is left
-                                to do to be reached from the Internet"""
+_USAGE = """usage: meepearl                  start Meepearl
+       meepearl set-password     choose Meepearl's password, typed here
+       meepearl reset-password   clear a password that is lost: the next
+                                 visit to Meepearl's page chooses one
+       meepearl set-code         set up the one-time code asked, besides
+                                 the password, from the Internet
+       meepearl reset-code       do away with it: nobody then signs in
+                                 from the Internet
+       meepearl reset-passkeys   remove every access key, and the setting that
+                                 accepts only them from the Internet
+       meepearl check-internet   look, without changing anything, at what is left
+                                 to do to be reached from the Internet"""
 
 
 def _serve() -> None:
@@ -68,7 +68,7 @@ def _reset_password() -> int:
             # Said by what follows: nobody chooses a password in a page that
             # stays shut, and set-password would not write there either.
             return
-        print("Open Meepearl's page to choose one, or run: mariner set-password")
+        print("Open Meepearl's page to choose one, or run: meepearl set-password")
         print(
             "If Meepearl runs under another account than this one, run this "
             "command as that account."
@@ -81,7 +81,7 @@ def _reset_password() -> int:
             return
         print(
             "Until a new one is chosen, whoever opens Meepearl's page first "
-            "chooses it. To choose it here instead, run: mariner set-password"
+            "chooses it. To choose it here instead, run: meepearl set-password"
         )
 
     return _reset(
@@ -110,7 +110,7 @@ def _holds(folder: str, name: str) -> bool:
     return True
 
 
-_SERVICE_ACCOUNT = "mariner"
+_SERVICE_ACCOUNT = "meepearl"
 
 
 def _runs_under_another_account() -> bool:
@@ -128,7 +128,7 @@ def _with_sudo() -> str:
 
 def _say_the_setup_script_makes_it() -> None:
     """For the service: its set-up script makes the folder and asks for the password."""
-    print(f"There is no {_folders()[0]} yet: run sudo mariner3d-setup-pi")
+    print(f"There is no {_folders()[0]} yet: run sudo meepearl-setup-pi")
     print("--only password, which makes it and asks for the password.")
 
 
@@ -688,7 +688,7 @@ def _set_code() -> int:
         step = totp.step_of(secret, typed, time.time())
         if step is not None:
             break
-        print("This is not the code of the moment.")
+        print("This is not the current one-time code.")
     if step is None:
         # Else a phone that never took the key in would lock its owner
         # out of the Internet.
@@ -792,7 +792,7 @@ def _reset_passkeys() -> int:
                     "as well,"
                 )
                 print("and none is set up: until it is, nobody signs in from there.")
-                print("To set it up, run: mariner set-code")
+                print("To set it up, run: meepearl set-code")
         print("The devices keep their own copy of each key: delete it there.")
 
     return _reset(

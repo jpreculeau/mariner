@@ -936,7 +936,7 @@ describe("Index", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
 
     expect(
-      await screen.findByRole("heading", { name: /^Last heard of at / }),
+      await screen.findByRole("heading", { name: /^Last heard from at / }),
     ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
       "The print may be going on. Check that the computer running Meepearl",
@@ -957,7 +957,7 @@ describe("Index", () => {
     });
     renderIndex();
     expect(
-      await screen.findByRole("heading", { name: /^Last heard of at 2:32/ }),
+      await screen.findByRole("heading", { name: /^Last heard from at 2:32/ }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/^The print was paused. The printer does not answer/),
@@ -981,7 +981,7 @@ describe("Index", () => {
         last_seen: { ...printing, state, ends_at: null, seen_at: 1767277920 },
       });
       renderIndex();
-      await screen.findByRole("heading", { name: /^Last heard of at/ });
+      await screen.findByRole("heading", { name: /^Last heard from at/ });
       await screen.findByText("Vat");
       expect(
         screen.queryByText(/looking for something that moves/) !== null,
@@ -1086,7 +1086,7 @@ describe("Index", () => {
 
       fireEvent.click(pause);
 
-      await screen.findByRole("heading", { name: /^Last heard of/ });
+      await screen.findByRole("heading", { name: /^Last heard from/ });
       expect(document.activeElement).toBe(content);
     } finally {
       content.remove();

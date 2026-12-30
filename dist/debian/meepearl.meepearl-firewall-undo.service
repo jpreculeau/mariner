@@ -7,4 +7,4 @@ Documentation=https://github.com/jpreculeau/meepearl
 # table away; if the owner confirmed in the meantime (the unit is enabled),
 # it loads the same rules again.
 Type=oneshot
-ExecStart=/usr/lib/mariner3d/firewall-load
+ExecStart=/usr/lib/meepearl/firewall-load

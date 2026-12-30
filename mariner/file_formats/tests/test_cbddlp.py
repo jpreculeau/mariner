@@ -44,11 +44,10 @@ class CBDDLPFileTest(TestCase):
         expect(preview_image.info["bitdepth"]).to_equal(5)
         expect(preview_image.info["alpha"]).is_false()
         # The file's bytes depend on the zlib that made them; the pixels do
-        # not. The digest is that of the picture the reference file (made
-        # with zlib 1.3) shows: that file's MD5 was 1e80ffc6bd1e975f9c943dfbcb990be5.
+        # not. The object is blue, as ChiTuBox shows it.
         decoded = decode_png(bytes.getvalue())
         expect((decoded.width, decoded.height)).to_equal((400, 300))
         expect((decoded.planes, decoded.alpha)).to_equal((3, False))
         expect(decoded.pixel_digest).to_equal(
-            "fefff058c09278658181cb73e41db7e8d2fce549e266416946c0389131020bb4"
+            "5d9dfc18a270bb8de382b5b8e7a72f03d90f5ae143719f3a9dee61360a3e2f99"
         )

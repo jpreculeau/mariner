@@ -1,20 +1,20 @@
-# mariner configuration file
+# meepearl configuration file
 # =============================================================================
-# This file holds the configuration of mariner.
+# This file holds the configuration of meepearl.
 #
-# Installed as a service (from the package): /etc/mariner/config.toml. It is
-# read by the service and by the `sudo mariner ...` commands, which act on the
+# Installed as a service (from the package): /etc/meepearl/config.toml. It is
+# read by the service and by the `sudo meepearl ...` commands, which act on the
 # folder the service uses; no other place is read.
 #
 # On an installation from the package, files named *.toml in
-# /etc/mariner/config.d are read after it, in the order of their names, each
+# /etc/meepearl/config.d are read after it, in the order of their names, each
 # changing only what it sets. They must belong to root and be writable by root
 # alone.
 #
 # Run by hand: the first found of
 #   * ./config.toml (the running directory)
-#   * ~/.mariner/config.toml (home directory) of the account Meepearl runs as
-#   * /etc/mariner/config.toml
+#   * ~/.meepearl/config.toml (home directory) of the account Meepearl runs as
+#   * /etc/meepearl/config.toml
 #
 # The config is formatted in the TOML format, see https://toml.io/en/ for
 # details on how TOML formats work.
@@ -30,11 +30,11 @@ log_level = "INFO"
 # The name which will be displayed for the printer in the UI. By default no
 # printer name is displayed. Uncomment this line and set it to whatever you
 # want if you want to show a name on the print status. Useful for people with
-# multiple printers running multiple instances of mariner.
+# multiple printers running multiple instances of meepearl.
 #display_name = "Elegoo Mars Pro"
 
 # Serial port settings. Most of the time the default values are fine. This
-# is generally only helpful if you aren't running mariner on a Raspberry Pi
+# is generally only helpful if you aren't running meepearl on a Raspberry Pi
 # or if you are running with a printer that uses a different baud rate.
 serial_port = "/dev/serial0"
 baudrate = 115200
@@ -42,7 +42,7 @@ baudrate = 115200
 [http]
 # Hostname or IP address (string) on which to listen. Default is 0.0.0.0, which
 # means "all IP addresses on this host". Note that listening on 0.0.0.0 assumes
-# that your mariner instance is running on a trusted network.
+# that your meepearl instance is running on a trusted network.
 host = "0.0.0.0"
 # TCP port on which to listen
 port = 5000
@@ -66,10 +66,10 @@ spool_directory = "/var/tmp"
 
 [cache]
 # Directory in which cached information such as file metadata and thumbnails
-# will be stored. Emptied at each start. Default is /var/cache/mariner, which
+# will be stored. Emptied at each start. Default is /var/cache/meepearl, which
 # the service is given; if it cannot be used Meepearl says so in the log and
 # uses a folder of its own under /tmp.
-#directory = "/var/cache/mariner"
+#directory = "/var/cache/meepearl"
 
 [https]
 # Meepearl serves its page over HTTPS by itself, on this port; the port under
@@ -79,8 +79,8 @@ spool_directory = "/var/tmp"
 #port = 5443
 # A certificate of your own and its key, in place of the one Meepearl makes
 # for itself. Both readable by Meepearl's account, the key by nobody else.
-#certificate = "/etc/mariner/printer.pem"
-#key = "/etc/mariner/printer.key"
+#certificate = "/etc/meepearl/printer.pem"
+#key = "/etc/meepearl/printer.key"
 # Have browsers keep to HTTPS at public_name (below), for a year from their
 # last visit. Only with a certificate they trust, that is renewed in time.
 #strict_transport = false
@@ -111,9 +111,9 @@ spool_directory = "/var/tmp"
 # alone: the key that signs sessions, the password's hash, the secret of
 # the one-time code, the journal of sign-ins, the settings changed from its
 # page, the history of prints shown to slicers. Default is
-# /var/lib/mariner, which the service is given. Run several instances on one
+# /var/lib/meepearl, which the service is given. Run several instances on one
 # computer with a directory each.
-#directory = "/var/lib/mariner"
+#directory = "/var/lib/meepearl"
 
 # Interfaces for slicers. Both are on unless switched off here or in the
 # page's settings, which come first. Neither is behind Meepearl's password:

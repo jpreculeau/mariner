@@ -22,7 +22,7 @@ from flask.testing import _get_werkzeug_version
 
 from mariner import config
 
-_apart: str = tempfile.mkdtemp(prefix="mariner-tests-")
+_apart: str = tempfile.mkdtemp(prefix="meepearl-tests-")
 # The folder of the tests' own, for the checks made at the end of a run.
 APART: str = _apart
 atexit.register(lambda: shutil.rmtree(_apart, ignore_errors=True))
@@ -30,7 +30,7 @@ atexit.register(lambda: shutil.rmtree(_apart, ignore_errors=True))
 config.STATE_FALLBACKS[:] = [_apart + "/state"]
 
 # What the application parses is kept in a folder chosen when it is
-# imported: here, one of the tests' own, not /var/cache/mariner.
+# imported: here, one of the tests' own, not /var/cache/meepearl.
 with patch.object(
     config, "get_cache_directory", return_value=_apart + "/cache"
 ), warnings.catch_warnings():

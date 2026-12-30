@@ -38,17 +38,19 @@ Ce qui vient de Mariner
 Ce que Meepearl ajoute
 ~~~~~~~~~~~~~~~~~~~~~~
 
-- Examen de chaque fichier à son arrivée : ce qui y paraît anormal est signalé avant
+- Examen du contenu de chaque fichier à son arrivée : ce qui y paraît anormal est signalé avant
   l'impression.
 - Impression finie à l'heure que vous choisissez, et heure de fin corrigée d'après la durée
   réelle de vos impressions passées.
-- Une page d'historique, d'où relancer une impression, tenue même sans trancheur connecté.
+- Une page d'historique, tenue même sans trancheur connecté, d'où relancer une impression.
 - Caméra pour voir l'imprimante, et timelapse de chaque impression.
 - Chauffage, ventilation, lumière et messages par Home Assistant. Suivi depuis Maison d'Apple,
   ou depuis tout programme qui parle MQTT.
 - Rappels pour changer le film, l'écran ou le filtre.
 - Pilotage d'une imprimante déjà en réseau : SDCP v3, ou bien Odyssey et la Prusa SL1 avec
   leurs fichiers ``.sl1`` et ``.sl1s``.
+- Déposez vos fichiers tranchés depuis l'ordinateur ou le téléphone, dans un :doc:`dossier
+  partagé <network-folder>` du réseau local (facultatif, avec son propre mot de passe).
 - La page en français, un :doc:`mot de passe <password-and-settings>` pour l'ouvrir, et la
   sauvegarde des réglages dans un fichier.
 
@@ -56,8 +58,10 @@ Plusieurs de ces fonctions n'ont été essayées qu'avec des appareils simulés.
 :ref:`Ce qui n'a pas encore été essayé sur une vraie impression` : restez près de l'imprimante
 la première fois que vous vous en servez.
 
-Pour installer Meepearl, commencez par :doc:`requirements`. Pour imprimer, et pour chaque
-tâche en quelques étapes, voyez :doc:`how-to`.
+Pour installer Meepearl, commencez par :doc:`requirements`. C'est de difficulté
+intermédiaire : il faut ouvrir l'imprimante et câbler un Raspberry Pi à sa carte contrôleur,
+sauf si Meepearl peut piloter votre imprimante par le réseau. Pour imprimer, et pour chaque tâche en quelques
+étapes, voyez :doc:`how-to`.
 
 .. toctree::
    :hidden:
@@ -76,6 +80,7 @@ tâche en quelques étapes, voyez :doc:`how-to`.
    internet
    network-printing
    sdcp-clients
+   network-folder
    home-assistant
    homekit
    mqtt

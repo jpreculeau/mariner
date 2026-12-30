@@ -8,10 +8,10 @@
 #   acme-certificate renew             renew it when it has less than 30 days
 #                                      left (what the daily timer runs)
 #   acme-certificate deploy            put the certificate of the store in
-#                                      /etc/mariner/tls
+#                                      /etc/meepearl/tls
 #
-# The settings are in /etc/mariner3d-acme/renew.conf, the login and password
-# of the DNS provider in the files of /etc/mariner3d-acme/credentials (kept
+# The settings are in /etc/meepearl-acme/renew.conf, the login and password
+# of the DNS provider in the files of /etc/meepearl-acme/credentials (kept
 # for root alone: this program never reads them, lego does). Nothing here asks
 # a question or needs a terminal.
 
@@ -20,21 +20,21 @@ umask 077
 
 # Empty on a real system. The tests give it a folder of their own, put in
 # front of every path of the system that is read or written here.
-ROOT="${MARINER3D_ROOT:-}"
+ROOT="${MEEPEARL_ROOT:-}"
 if [ -n "$ROOT" ]; then
   # For the tests only: under sudo the variable would be whoever typed it.
   if [ -n "${SUDO_USER:-}" ]; then
-    echo "MARINER3D_ROOT is for tests only" >&2
+    echo "MEEPEARL_ROOT is for tests only" >&2
     exit 1
   fi
 fi
 
-STORE="$ROOT/var/lib/mariner3d-acme"
+STORE="$ROOT/var/lib/meepearl-acme"
 STAGING="$STORE/staging"
 LAST_LOG="$STORE/last.log"
-CONF="$ROOT/etc/mariner3d-acme/renew.conf"
-CREDENTIALS="$ROOT/etc/mariner3d-acme/credentials"
-TLS="$ROOT/etc/mariner/tls"
+CONF="$ROOT/etc/meepearl-acme/renew.conf"
+CREDENTIALS="$ROOT/etc/meepearl-acme/credentials"
+TLS="$ROOT/etc/meepearl/tls"
 STAGING_SERVER=https://acme-staging-v02.api.letsencrypt.org/directory
 
 DOMAIN=
@@ -58,7 +58,7 @@ refuse() {
 read_settings() {
   local key value label
   [ -f "$CONF" ] || {
-    echo "No settings in /etc/mariner3d-acme/renew.conf: run mariner3d-setup-pi first." >&2
+    echo "No settings in /etc/meepearl-acme/renew.conf: run meepearl-setup-pi first." >&2
     exit 1
   }
   # One at a time, the settings read included: the daily timer and a command
@@ -104,11 +104,11 @@ load_credentials() {
   local file name found=0
   shopt -s nullglob dotglob
   if [ ! -d "$CREDENTIALS" ]; then
-    echo "No credentials in /etc/mariner3d-acme/credentials" >&2
+    echo "No credentials in /etc/meepearl-acme/credentials" >&2
     exit 1
   fi
   if [ "$(stat -c %a "$CREDENTIALS")" != 700 ]; then
-    echo "The folder of the credentials must be open to root alone: sudo chmod 700 /etc/mariner3d-acme/credentials" >&2
+    echo "The folder of the credentials must be open to root alone: sudo chmod 700 /etc/meepearl-acme/credentials" >&2
     exit 1
   fi
   for file in "$CREDENTIALS"/*; do
@@ -118,7 +118,7 @@ load_credentials() {
       exit 1
     fi
     if [ "$(stat -c %a "$file")" != 600 ]; then
-      echo "The file $name must be open to root alone: sudo chmod 600 /etc/mariner3d-acme/credentials/$name" >&2
+      echo "The file $name must be open to root alone: sudo chmod 600 /etc/meepearl-acme/credentials/$name" >&2
       exit 1
     fi
     export "${name}_FILE=$file"
@@ -126,7 +126,7 @@ load_credentials() {
   done
   shopt -u nullglob dotglob
   if [ "$found" -eq 0 ]; then
-    echo "No credentials in /etc/mariner3d-acme/credentials" >&2
+    echo "No credentials in /etc/meepearl-acme/credentials" >&2
     exit 1
   fi
   # The DNS provider can be slow to show a new record.
@@ -200,7 +200,7 @@ hint() {
   elif grep -qE 'propagation|time limit exceeded' "$LAST_LOG"; then
     echo "The DNS record was not seen in time: the DNS provider can be slow. Run the same command again later." >&2
   elif provider_refused; then
-    echo "The DNS provider may have refused the login or password: check them on its site. To type them again, delete the files in /etc/mariner3d-acme/credentials, then run the set-up again." >&2
+    echo "The DNS provider may have refused the login or password: check them on its site. To type them again, delete the files in /etc/meepearl-acme/credentials, then run the set-up again." >&2
   else
     echo "The lines above say why." >&2
   fi
@@ -238,7 +238,7 @@ deploy() {
     refuse "No certificate for $DOMAIN in the store yet"
   fi
   [ -d "$TLS" ] || {
-    echo "The folder /etc/mariner/tls does not exist: run mariner3d-setup-pi first." >&2
+    echo "The folder /etc/meepearl/tls does not exist: run meepearl-setup-pi first." >&2
     exit 1
   }
   if [ -f "$chain" ] && [ -f "$private" ] && cmp -s "$crt" "$chain" && cmp -s "$key" "$private"; then
@@ -251,14 +251,14 @@ deploy() {
   if pair_matches "$chain" "$private"; then
     matched=1
   fi
-  install -o root -g mariner -m 0640 "$key" "$TLS/.privkey.pem.new"
-  install -o root -g mariner -m 0640 "$crt" "$TLS/.fullchain.pem.new"
+  install -o root -g meepearl -m 0640 "$key" "$TLS/.privkey.pem.new"
+  install -o root -g meepearl -m 0640 "$crt" "$TLS/.fullchain.pem.new"
   mv -f "$TLS/.privkey.pem.new" "$private"
   mv -f "$TLS/.fullchain.pem.new" "$chain"
   echo "The certificate for $DOMAIN is in place."
   if [ "$present" -eq 1 ] && [ "$matched" -eq 0 ]; then
-    systemctl try-restart mariner3d.service ||
-      echo "Restart Meepearl for it to use the certificate: sudo systemctl restart mariner3d"
+    systemctl try-restart meepearl.service ||
+      echo "Restart Meepearl for it to use the certificate: sudo systemctl restart meepearl"
   fi
 }
 
