@@ -45,11 +45,10 @@ class PhotonFileTest(TestCase):
         expect(preview_image.info["bitdepth"]).to_equal(5)
         expect(preview_image.info["alpha"]).is_false()
         # The file's bytes depend on the zlib that made them; the pixels do
-        # not. The digest is that of the picture the reference file (made
-        # with zlib 1.3) shows: that file's MD5 was 44e523ed707f3dfcad8071fe46c537f3.
+        # not. The object is blue, as ChiTuBox shows it.
         decoded = decode_png(bytes.getvalue())
         expect((decoded.width, decoded.height)).to_equal((400, 300))
         expect((decoded.planes, decoded.alpha)).to_equal((3, False))
         expect(decoded.pixel_digest).to_equal(
-            "3da3f20d208414afd1f5a9fe01cb710ef0cb611307f70636e4f3eaaa5d2fef57"
+            "96d7ea035e377f58fd6f49e330e0115260b7bfaceeb441fbf1b6c496f2fb3d0e"
         )

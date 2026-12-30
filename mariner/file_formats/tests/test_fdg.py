@@ -44,11 +44,10 @@ class FDGFileTest(TestCase):
         expect(preview_image.info["bitdepth"]).to_equal(5)
         expect(preview_image.info["alpha"]).is_false()
         # The file's bytes depend on the zlib that made them; the pixels do
-        # not. The digest is that of the picture the reference file (made
-        # with zlib 1.3) shows: that file's MD5 was 8d83ad0d68d29f3a1fddce251c061782.
+        # not. The object is blue, as ChiTuBox shows it.
         decoded = decode_png(bytes.getvalue())
         expect((decoded.width, decoded.height)).to_equal((400, 300))
         expect((decoded.planes, decoded.alpha)).to_equal((3, False))
         expect(decoded.pixel_digest).to_equal(
-            "b086e6562a80a4e7e9be61b833db360a1b0a6c72ef994cb1f8b64ccb6edde82b"
+            "22c09b6c77979e4eef14fdeefc7fab74c2be0be98246b2b4ce84e373fdff666a"
         )

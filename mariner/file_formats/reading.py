@@ -248,7 +248,8 @@ _REPEAT_RGB15_MASK: int = 1 << 5
 def decode_preview(width: int, height: int, data: bytes) -> png.Image:
     """Decode a run-length encoded RGB15 preview of *width* by *height*.
 
-    Each point is 16 bits; when bit 5 is set, the next 16 bits say how many
+    Each point is 16 bits: red in the five highest, then green, and blue in
+    the five lowest. When bit 5 is set, the next 16 bits say how many
     more times it repeats. Decoding stops once *height* rows are complete,
     whatever *data* still holds: a run can stand for thousands of points,
     so a few bytes could otherwise ask for a picture of any size.
@@ -273,7 +274,7 @@ def decode_preview(width: int, height: int, data: bytes) -> png.Image:
             repeat += (data[position] | (data[position + 1] << 8)) & 0xFFF
             position += 2
         points += (
-            bytes((color16 & 0x1F, (color16 >> 6) & 0x1F, (color16 >> 11) & 0x1F))
+            bytes(((color16 >> 11) & 0x1F, (color16 >> 6) & 0x1F, color16 & 0x1F))
             * repeat
         )
 

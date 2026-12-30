@@ -334,3 +334,22 @@ class SlicedRookTest(TestCase):
                     along = (high - twice_row / points) / 2 * side
                     expect(across).close_to(x - middle[0], 0.02)
                     expect(along).close_to(y - middle[1], 0.02)
+
+    def test_its_picture_is_the_rook_in_the_colours_of_the_figurine(self) -> None:
+        # Turquoise with a pearl on top, on black: not the first layer, which is
+        # what a file made without a picture shows.
+        for profile in SLICED:
+            with self.subTest(profile=profile):
+                path = _file(profile)
+                picture = get_file_format(str(path)).read_preview(path)
+                rows = [bytes(row) for row in picture.rows]
+                width, height = picture.info["width"], picture.info["height"]
+
+                def at(across: float, down: float) -> Tuple[int, ...]:
+                    start = 3 * int(across * width)
+                    return tuple(rows[int(down * height)][start : start + 3])
+
+                expect([at(0, 0), at(0.99, 0.99)]).to_equal([(0, 0, 0)] * 2)
+                red, green, blue = at(0.5, 0.88)
+                expect(green > 2 * red and blue > 2 * red).to_equal(True)
+                expect(min(at(0.5, 0.13)) > 20).to_equal(True)

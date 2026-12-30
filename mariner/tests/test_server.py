@@ -1303,7 +1303,7 @@ class MarinerServerTest(TestCase):
         expect((decoded.width, decoded.height)).to_equal((400, 300))
         expect((decoded.planes, decoded.alpha)).to_equal((3, False))
         expect(decoded.pixel_digest).to_equal(
-            "a6e854a3d373a08e226c649e15287204e346f9c969a030e21fa688f279c1ad11"
+            "e75a7d7483d30377b1a0aaf9e4fb0047325323c97c21d8fdb0535153e6415a2c"
         )
 
     def test_file_preview_with_invalid_path(self) -> None:

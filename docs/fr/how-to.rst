@@ -60,7 +60,7 @@ Le fichier qui vient d'arriver est sur la page d'accueil, avec
 l'heure à laquelle il finirait et la résine nécessaire.
 
 .. figure:: ../_static/screens/home-received.fr.webp
-   :alt: La page d'accueil avec un fichier qui vient d'arriver : un phare, l'heure de fin, la résine nécessaire et le bouton Imprimer
+   :alt: La page d'accueil avec un fichier qui vient d'arriver : la tour Meepearl, l'heure de fin, la résine nécessaire et le bouton Imprimer
    :width: 300px
 
 5. Lancer l'impression

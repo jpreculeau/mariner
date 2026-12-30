@@ -57,7 +57,7 @@ The file that has just come is on the home page, with when it would
 end and the resin it needs.
 
 .. figure:: /_static/screens/home-received.en.webp
-   :alt: The home page with a file that was just received: a lighthouse, when it would end, the resin needed, and the button Print
+   :alt: The home page with a file that was just received: the Meepearl rook, when it would end, the resin needed, and the button Print
    :width: 300px
 
 5. Start the print

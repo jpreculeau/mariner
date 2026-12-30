@@ -44,11 +44,10 @@ class CTBFileTest(TestCase):
         expect(preview_image.info["bitdepth"]).to_equal(5)
         expect(preview_image.info["alpha"]).is_false()
         # The file's bytes depend on the zlib that made them; the pixels do
-        # not. The digest is that of the picture the reference file (made
-        # with zlib 1.3) shows: that file's MD5 was ca98c806d42898ba70626e556f714928.
+        # not. The object is blue, as ChiTuBox shows it.
         decoded = decode_png(bytes.getvalue())
         expect((decoded.width, decoded.height)).to_equal((400, 300))
         expect((decoded.planes, decoded.alpha)).to_equal((3, False))
         expect(decoded.pixel_digest).to_equal(
-            "a6e854a3d373a08e226c649e15287204e346f9c969a030e21fa688f279c1ad11"
+            "e75a7d7483d30377b1a0aaf9e4fb0047325323c97c21d8fdb0535153e6415a2c"
         )
