@@ -233,6 +233,9 @@ Si vous partagez le dossier des fichiers, arrêtez d'abord le partage :
    dernières impressions, n'est pas dans la sauvegarde. Cela reste dans le dossier mis de
    côté.
 
+Lancez ces commandes une par une. Si ``apt install`` échoue, arrêtez-vous là : les suivantes
+retirent les réglages de Meepearl.
+
 .. code-block:: console
 
    $ sudo systemctl disable --now meepearl meepearl-firewall meepearl-acme-renew.timer
@@ -357,6 +360,9 @@ Ce qu'une purge retire
      - Ce que garde le renouvellement : son compte, le certificat et sa clé.
    * - ``/etc/apt/sources.list.d/meepearl-backports.sources``
      - La source des backports de Debian, seulement quand le script l'a écrite.
+   * - ``/etc/systemd/system/smbd.service.d/meepearl.conf``
+     - Ce qui limite au réseau local un Samba installé par le script. Il reste dans
+       le même cas que le fichier ci-dessous.
    * - ``/etc/samba/meepearl.conf``
      - Les réglages du dossier partagé. La ligne qui les nomme dans les réglages
        de Samba est retirée aussi, ainsi que le mot de passe du dossier, sauf si Samba
@@ -423,6 +429,9 @@ prochain redémarrage. Avant Bookworm, le dossier est ``/boot`` au lieu de
    Chacune des commandes ci-dessous remet un fichier comme il était quand le
    script l'a modifié pour la première fois. Ce que vous y avez changé depuis
    est perdu.
+
+Si vous veniez de Mariner, les copies peuvent se nommer ``.mariner.bak`` : ``ls``
+montre celles que vous avez.
 
 .. code-block:: console
 

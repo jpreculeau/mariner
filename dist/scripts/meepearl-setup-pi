@@ -100,7 +100,10 @@ SHARE_ACCOUNT_IS=
 # After --undo: stopped, or kept for another use. Empty when it was here before,
 # or is no longer.
 SAMBA_IS=
-SHARE_LOCAL="127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 ::1 fe80::/10 fc00::/7"
+SHARE_LOCAL_V4="127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16"
+SHARE_LOCAL="$SHARE_LOCAL_V4 ::1 fe80::/10 fc00::/7"
+# What systemd adds to the service of a Samba that this script installed.
+SAMBA_LIMITS=/etc/systemd/system/smbd.service.d/meepearl.conf
 
 usage() {
   cat <<'USAGE'
@@ -171,7 +174,8 @@ The share part (--only share; after the usb part) makes the folder of the
 printer's files a shared folder of the local network: a computer or a phone
 opens it like any other, to drop sliced files in it. It installs Samba if it
 is not there, and asks at the terminal for the password of this folder; the
-user name is meepearl. Addresses that are not local are refused.
+user name is meepearl. Addresses that are not local are refused. A Samba that
+this script installs answers the local network alone, over IPv4.
 --undo stops sharing. The files stay. A Samba that this script installed is
 stopped, not removed, unless it has been given another use since.
 
@@ -1260,6 +1264,8 @@ share_refused() {
 # for. No lock is lent to the computers, so that what is on the drive is what
 # Meepearl and the printer read.
 share_section() {
+  local allowed=$SHARE_LOCAL
+  if [ "$SAMBA_OURS" -eq 1 ]; then allowed=$SHARE_LOCAL_V4; fi
   cat <<SECTION
 [meepearl]
    comment = Files for the printer (Meepearl)
@@ -1270,7 +1276,7 @@ share_section() {
    guest ok = no
    follow symlinks = no
    wide links = no
-   hosts allow = $SHARE_LOCAL
+   hosts allow = $allowed
    hosts deny = ALL
    veto files = $(share_refused)
    delete veto files = no
@@ -1290,16 +1296,64 @@ SECTION
 # is turned away before anything is asked. In a share alone, that comes after
 # the password. This is read after the settings of the system, and takes their
 # place. It is also how a later run knows that Samba is here because of this
-# script.
+# script. IPv4 alone: see samba_limits.
 share_global() {
   cat <<SECTION
 [global]
-   hosts allow = $SHARE_LOCAL
+   hosts allow = $SHARE_LOCAL_V4
    hosts deny = ALL
    unix password sync = no
    disable netbios = yes
    smb ports = 445
 SECTION
+}
+
+# "hosts allow" speaks once the port has answered. This keeps a Samba that this
+# script installed from answering at all: it opens no IPv6 port, since a board
+# often has an Internet address there, and what comes from an IPv4 address that
+# is not local never reaches it. Samba's own "interfaces" would only take the
+# addresses that the board has at the moment Samba starts.
+samba_limits() {
+  cat <<UNIT
+# Written by meepearl-setup-pi --only share: Samba answers the local network
+# alone, over IPv4.
+[Service]
+RestrictAddressFamilies=~AF_INET6
+IPAddressDeny=any
+IPAddressAllow=$SHARE_LOCAL_V4
+UNIT
+}
+
+# Holds from the next start of Samba. The units are read again each time: a run
+# may have been cut just before it.
+write_samba_limits() {
+  local file="$ROOT$SAMBA_LIMITS"
+  if [ -f "$file" ] && [ "$(samba_limits)" = "$(cat "$file")" ]; then
+    :
+  elif [ "$DRY_RUN" -eq 1 ]; then
+    echo "[dry-run] would write $SAMBA_LIMITS:"
+    samba_limits
+  else
+    mkdir -p "${file%/*}"
+    samba_limits >"$file.meepearl.tmp"
+    chmod 0644 "$file.meepearl.tmp"
+    mv -f "$file.meepearl.tmp" "$file"
+  fi
+  run systemctl daemon-reload
+}
+
+# Samba was this script's, and has been installed again by somebody since, with
+# new settings: what was set for the service then does not stay on it. Emptied
+# first, and removed once that holds: a run that is cut is taken up by the next
+# one.
+drop_samba_limits() {
+  local file="$ROOT$SAMBA_LIMITS"
+  [ -e "$file" ] || return 0
+  run cp /dev/null "$file"
+  run systemctl daemon-reload
+  run systemctl try-restart smbd.service || true
+  run rm -f "$file"
+  run systemctl daemon-reload
 }
 
 # What goes in the file: with "folder", the folder too.
@@ -1542,13 +1596,14 @@ write_share_settings() {
     append_line "$ROOT/etc/samba/smb.conf" "include = $SHARE_FILE"
   fi
   [ "$DRY_RUN" -eq 1 ] || mv -f "$new" "$file"
+  if [ "$SAMBA_OURS" -eq 1 ]; then write_samba_limits; fi
 }
 
 phase_share() {
   local how=reload-or-restart
   if [ "$SAMBA_NEW" -eq 1 ] || ! samba_is_there; then get_samba; fi
   # The port is only looked at when Samba starts.
-  if [ "$SAMBA_OURS" -eq 1 ]; then how=restart; fi
+  if [ "$SAMBA_OURS" -eq 1 ]; then how=restart; else drop_samba_limits; fi
   # Samba just installed: its settings were not there to be looked at.
   if [ "$DRY_RUN" -eq 0 ]; then check_no_other_share; fi
   if [ "$SHARE_ACCOUNT_MINE" -eq 0 ] && share_account_is_there; then
@@ -1626,6 +1681,7 @@ phase_undo_share() {
     tell_whose_samba
     if [ "$SAMBA_OURS" -eq 1 ]; then write_share_settings nothing; fi
   fi
+  if [ "$SAMBA_OURS" -eq 0 ]; then drop_samba_limits; fi
   if [ -e "$ROOT$SHARE_FILE" ] && share_account_is_there; then
     if [ "$SHARE_ACCOUNT_MINE" -eq 0 ]; then
       SHARE_ACCOUNT_IS=kept
@@ -1692,7 +1748,7 @@ say_share_undone() {
     echo "removes it."
   elif [ "$SAMBA_IS" = kept ]; then
     echo "Samba is not stopped: it has been given another use since. It still answers"
-    echo "local addresses only."
+    echo "local addresses only, over IPv4."
   fi
 }
 

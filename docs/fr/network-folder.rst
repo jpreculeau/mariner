@@ -36,7 +36,8 @@ demande ensuite le mot de passe du dossier partagé, deux fois, sans l'afficher.
 directement : le script ne le voit jamais. Prenez au moins 12 caractères, et pas le mot de
 passe de Meepearl : les ordinateurs et les téléphones gardent celui-ci.
 
-Un Samba installé par le script écarte toute adresse qui n'est pas locale. Un Samba qui était
+Un Samba installé par le script ne répond qu'au réseau local, en IPv4 : il n'ouvre aucun port
+IPv6, et une adresse qui n'est pas locale n'obtient aucune réponse. Un Samba qui était
 là avant garde ses réglages : il refuse ce dossier à ces adresses, mais leur répond encore.
 Gardez dans ce cas un pare-feu, comme :ref:`celui de Meepearl <Un pare-feu pour Internet>`.
 
@@ -118,8 +119,12 @@ Le dossier n'est plus partagé, et son mot de passe est retiré, sauf si Samba a
 ``meepearl``. Les fichiers restent.
 
 Un Samba installé par le script est arrêté, sauf si vous lui avez donné depuis un autre partage
-ou un autre compte : il continue alors de tourner, pour les adresses locales seulement.
-``sudo apt remove samba`` le retire. Un Samba qui était là avant continue de tourner comme
+ou un autre compte : il continue alors de tourner, pour les adresses IPv4 locales seulement.
+``sudo apt remove samba`` le retire. Si vous réinstallez Samba pour votre propre usage, ce
+qui le limite au réseau local est toujours là. Pour l'enlever, retirez la ligne
+``include = /etc/samba/meepearl.conf`` de ``/etc/samba/smb.conf``, puis les fichiers
+``/etc/samba/meepearl.conf`` et ``/etc/systemd/system/smbd.service.d/meepearl.conf``,
+activez Samba avec ``sudo systemctl enable smbd.service``, et redémarrez le Raspberry Pi. Un Samba qui était là avant continue de tourner comme
 avant.
 
 .. _help-network-folder-trouble:
@@ -135,9 +140,10 @@ demande rien.
 
 .. rubric:: L'ordinateur est refusé, parfois avant toute demande de mot de passe
 
-Le dossier ne répond qu'aux adresses locales. Par son nom, un ordinateur peut joindre le
-Raspberry Pi à son adresse Internet (IPv6), qui n'est pas locale. Prenez là aussi l'adresse
-numérique.
+Le dossier ne répond qu'aux adresses locales. Par son nom, un ordinateur peut essayer d'abord
+l'adresse Internet (IPv6) du Raspberry Pi, qui n'est pas locale. Prenez là aussi l'adresse
+numérique. Un ordinateur sans adresse IPv4 ne peut pas ouvrir un dossier servi par le Samba que
+le script a installé.
 
 .. rubric:: Le mot de passe est refusé
 

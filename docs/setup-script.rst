@@ -161,7 +161,8 @@ The script can be run again at any time: it does only what is not done yet.
 * A password that is chosen is not asked again: the script says so, and that
   ``sudo meepearl set-password`` changes it.
 * Before it changes a file for the first time, it keeps a copy of it next to
-  it, as ``<file>.meepearl.bak``. That copy is never written over by a later
+  it, as ``<file>.meepearl.bak`` (``<file>.mariner.bak`` if it dates from before
+  the package ``meepearl``). That copy is never written over by a later
   run. To put a file back as it was, copy its backup over it:
 
   .. code-block:: console

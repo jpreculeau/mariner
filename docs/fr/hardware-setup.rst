@@ -60,7 +60,9 @@ fonctionne lui aussi en 3,3 V : du 5 V sur le RX du Raspberry Pi l'endommage.
 Sur une Elegoo Saturn S, le port série est le connecteur J6 de la carte contrôleur : GND,
 TX, RX et 5 V. Deux propriétaires y ont branché le leur, et l'un d'eux a `noté les fils
 <https://github.com/Lippy1968/SaturnP4/blob/main/docs/BRINGUP.md>`_ (en anglais). Fiez-vous
-à ce qui est inscrit sur votre carte, pas à la couleur des fils.
+à ce qui est inscrit sur votre carte, pas à la couleur des fils. L'ordinateur
+de ce propriétaire a sa propre alimentation, et le 5 V de J6 y reste non branché :
+l'avertissement ci-dessous dit quand il peut servir.
 
 .. warning::
 

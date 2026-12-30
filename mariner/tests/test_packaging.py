@@ -1054,8 +1054,9 @@ POSTRM_PURGE = [
     "systemctl disable --now smbd.service >/dev/null 2>&1 || true",
     'elif [ "$ours" = closed ]; then',
     "used=yes",
-    'echo "Samba goes on, since it has another use. /etc/samba/meepearl.conf'
-    ' is kept: it closes Samba to addresses that are not local."',
+    'echo "Samba goes on, since it has another use. What closes it to'
+    " addresses that are not local is kept: /etc/samba/meepearl.conf and, if it is"
+    ' there, /etc/systemd/system/smbd.service.d/meepearl.conf."',
     "else",
     'echo "Samba, which meepearl-setup-pi had installed, goes on, since it has'
     ' another use."',
@@ -1074,6 +1075,10 @@ POSTRM_PURGE = [
     "fi",
     'if [ -z "$used" ]; then',
     "rm -f /etc/samba/meepearl.conf",
+    "rm -f /etc/systemd/system/smbd.service.d/meepearl.conf",
+    "rmdir /etc/systemd/system/smbd.service.d 2>/dev/null || true",
+    "if [ -d /run/systemd/system ]; then systemctl daemon-reload"
+    " >/dev/null 2>&1 || true; fi",
     "fi",
 ]
 # Every line of the postrm that is not a comment or blank, as it must be:
@@ -1142,6 +1147,7 @@ class PostrmTextTest(TestCase):
         "/etc/meepearl/config.d/50-certificate.toml",
         "/etc/apt/sources.list.d/meepearl-backports.sources",
         "/etc/samba/meepearl.conf",
+        "/etc/systemd/system/smbd.service.d/meepearl.conf",
     }
 
     def text(self) -> str:
@@ -1290,6 +1296,10 @@ class PostrmTextTest(TestCase):
                 (root / name).mkdir()
             part = part.replace("/etc/samba", str(root / "samba"))
             part = part.replace("/run/systemd/system", str(root / "system"))
+            part = part.replace("/etc/systemd/system", str(root / "units"))
+            limits = root / "units/smbd.service.d/meepearl.conf"
+            limits.parent.mkdir(parents=True)
+            limits.write_text("[Service]\n")
             expect(re.findall(r"(?<![\w/.-])/(?:etc|run|var|usr)/", part)).to_equal([])
             other = f"[homes]\n{settings}"
             line = f"include = {root}/samba/meepearl.conf\n"
@@ -1324,6 +1334,11 @@ class PostrmTextTest(TestCase):
             expect((done.stderr, done.returncode)).to_equal(("", 0))
             calls = (root / "calls").read_text()
             kept = (root / "samba/smb.conf").read_text().replace(line, "<line>")
+            # The limits of the service go, or stay, with the file; the folder
+            # that held them goes with them.
+            expect(limits.exists()).to_equal(shared.exists())
+            expect(limits.parent.exists()).to_equal(shared.exists())
+            expect("systemctl daemon-reload" in calls).to_equal(not shared.exists())
             return (
                 calls,
                 kept,

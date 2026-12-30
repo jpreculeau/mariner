@@ -71,6 +71,11 @@ REAL_PATH_ALLOWED = (
         "the place of the pair, written in the file for Meepearl",
     ),
     (
+        "SAMBA_LIMITS=/etc/systemd/system/smbd.service.d/meepearl.conf",
+        "a name, used after $ROOT",
+    ),
+    ("RestrictAddressFamilies=~AF_INET6", "a setting of systemd, not a folder"),
+    (
         "SHARE_FILE=/etc/samba/meepearl.conf",
         "the place of the share, written in the settings of Samba",
     ),
@@ -6068,23 +6073,36 @@ SHARE_CHANGING = (
     "smbcontrol",
     "rm",
     "mv",
+    "systemctl daemon-reload",
     "systemctl enable",
     "systemctl reload",
     "systemctl restart",
+    "systemctl try-restart",
     "systemctl disable",
 )
-SHARE_LOCAL = (
-    "hosts allow = 127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
-    " 169.254.0.0/16 ::1 fe80::/10 fc00::/7"
-)
+SHARE_LOCAL_V4 = "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16"
+SHARE_LOCAL = f"hosts allow = {SHARE_LOCAL_V4} ::1 fe80::/10 fc00::/7"
 # What holds for the whole of Samba, where the script installed it.
 SHARE_GLOBAL = f"""[global]
-   {SHARE_LOCAL}
+   hosts allow = {SHARE_LOCAL_V4}
    hosts deny = ALL
    unix password sync = no
    disable netbios = yes
    smb ports = 445
 """
+SHARE_LIMITS_FILE = "etc/systemd/system/smbd.service.d/meepearl.conf"
+SHARE_LIMITS = f"""\
+# Written by meepearl-setup-pi --only share: Samba answers the local network
+# alone, over IPv4.
+[Service]
+RestrictAddressFamilies=~AF_INET6
+IPAddressDeny=any
+IPAddressAllow={SHARE_LOCAL_V4}
+"""
+SHARE_LIMITS_CALLS = [
+    f"mv -f <root>/{SHARE_LIMITS_FILE}.meepearl.tmp" f" <root>/{SHARE_LIMITS_FILE}",
+    "systemctl daemon-reload",
+]
 SHARE_CALLS = [
     "smbpasswd -a meepearl",
     "rm -f <root>/etc/samba/meepearl.conf.meepearl.trial",
@@ -6160,12 +6178,14 @@ class _ShareWorld(_World):
         self._stub(
             "systemctl",
             'case "$*" in\n'
+            "  daemon-reload) exit 0;;\n"
             f'  "enable smbd.service") exit "$(cat {c}/enable-exit)";;\n'
             f'  "disable --now smbd.service") exit "$(cat {c}/disable-exit)";;\n'
             f'  "disable --now nmbd.service") exit "$(cat {c}/nmbd-exit)";;\n'
             '  "reload-or-restart smbd.service"|"restart smbd.service"'
             '|"reload smbd.service")'
             f' exit "$(cat {c}/reload-exit)";;\n'
+            '  "try-restart smbd.service") exit 0;;\n'
             '  "is-active --quiet smbd.service")'
             f' exit "$(cat {c}/running-exit)";;\n'
             f"  *) {refuse.format(n='systemctl')};;\nesac",
@@ -6317,6 +6337,8 @@ class ShareTest(TestCase):
         ):
             expect((line, line in lines)).to_equal((line, True))
         expect("[global]" in lines).to_equal(False)
+        # That Samba has uses of its own: its service is left as it is.
+        expect(world.exists(SHARE_LIMITS_FILE)).to_equal(False)
         mode = (world.root / SHARE_FILE).stat().st_mode & 0o777
         expect(mode).to_equal(0o644)
         # Tried first, beside what Samba had.
@@ -6361,15 +6383,23 @@ class ShareTest(TestCase):
                 "apt-get update",
                 "apt-get install -y --no-install-recommends samba",
                 *SHARE_CALLS[1:3],
+                # Before it starts again.
+                *SHARE_LIMITS_CALLS,
                 "systemctl restart smbd.service",
                 "systemctl disable --now nmbd.service",
-                *SHARE_CALLS[:-1],
+                *SHARE_CALLS[:3],
+                "systemctl daemon-reload",
+                "systemctl enable smbd.service",
                 "systemctl restart smbd.service",
             ]
         )
         expect("is not installed: installing it" in told).to_equal(True)
         # The whole of it is closed to what is not local, not the share alone.
         expect(SHARE_GLOBAL + "[meepearl]\n" in world.read(SHARE_FILE)).to_equal(True)
+        expect("::" in world.read(SHARE_FILE)).to_equal(False)
+        expect(world.read(SHARE_LIMITS_FILE)).to_equal(SHARE_LIMITS)
+        mode = (world.root / SHARE_LIMITS_FILE).stat().st_mode & 0o777
+        expect(mode).to_equal(0o644)
         expect("--only firewall" in told).to_equal(False)
         # Known by the next run.
         before = world.snapshot()
@@ -6377,8 +6407,71 @@ class ShareTest(TestCase):
         expect(world.run("--only", "share")[0]).to_equal(0)
         expect(world.snapshot()).to_equal(before)
         expect(world.changes()).to_equal(
-            [*SHARE_CALLS[1:-1], "systemctl restart smbd.service"]
+            [
+                *SHARE_CALLS[1:3],
+                "systemctl daemon-reload",
+                "systemctl enable smbd.service",
+                "systemctl restart smbd.service",
+            ]
         )
+
+    def test_a_share_from_before_the_limits_gets_them(self) -> None:
+        world = self.world(installed=False)
+        self.share(world)
+        for left in ("", "[Service]\n"):
+            (world.root / SHARE_LIMITS_FILE).unlink()
+            if left:
+                world.put(SHARE_LIMITS_FILE, left)
+            world.forget_calls()
+            expect(world.run("--only", "share")[0]).to_equal(0)
+            expect(world.read(SHARE_LIMITS_FILE)).to_equal(SHARE_LIMITS)
+            changes = world.changes()
+            expect(
+                changes.index("systemctl daemon-reload")
+                < changes.index("systemctl restart smbd.service")
+            ).to_equal(True)
+
+    def test_a_samba_installed_again_by_its_owner_loses_the_limits(self) -> None:
+        for undo in (False, True):
+            world = self.world(installed=False)
+            self.share(world)
+            self.undo(world)
+            # Purged with its settings, then installed again for another use.
+            family = SMB_CONF + "[family]\n   path = /srv/family\n"
+            world.put("etc/samba/smb.conf", family)
+            before = world.snapshot()
+            arguments = ("--undo",) if undo else ()
+            told = self.share(world, "--dry-run", *arguments)[1]
+            expect(f"rm -f {world.root}/{SHARE_LIMITS_FILE}" in told).to_equal(True)
+            expect(world.snapshot()).to_equal(before)
+            world.forget_calls()
+            status = self.undo(world)[0] if undo else self.share(world)[0]
+            expect((undo, status)).to_equal((undo, 0))
+            expect((undo, world.exists(SHARE_LIMITS_FILE))).to_equal((undo, False))
+            expect("systemctl try-restart smbd.service" in world.changes()).to_equal(
+                True
+            )
+
+    def test_limits_taken_off_are_taken_off_again_after_a_cut(self) -> None:
+        # Emptied, then the power went off before systemd was told.
+        world = self.world()
+        world.put(SHARE_LIMITS_FILE, "")
+        expect(self.share(world)[0]).to_equal(0)
+        expect(world.exists(SHARE_LIMITS_FILE)).to_equal(False)
+        expect(world.changes()[:4]).to_equal(
+            [
+                "systemctl daemon-reload",
+                "systemctl try-restart smbd.service",
+                f"rm -f <root>/{SHARE_LIMITS_FILE}",
+                "systemctl daemon-reload",
+            ]
+        )
+
+    def test_a_dry_run_of_a_share_in_place_does_not_write_the_limits(self) -> None:
+        world = self.world(installed=False)
+        self.share(world)
+        told = self.share(world, "--dry-run")[1]
+        expect((SHARE_LIMITS in told, "daemon-reload" in told)).to_equal((False, True))
 
     def test_a_samba_it_installed_is_closed_even_without_a_password(self) -> None:
         world = self.world(installed=False)
@@ -6419,7 +6512,12 @@ class ShareTest(TestCase):
             status, told = self.share(world)
             expect((status, "--only firewall" in told)).to_equal((0, False))
             expect(world.changes()).to_equal(
-                [*SHARE_CALLS[:-1], "systemctl restart smbd.service"]
+                [
+                    *SHARE_CALLS[:3],
+                    "systemctl daemon-reload",
+                    "systemctl enable smbd.service",
+                    "systemctl restart smbd.service",
+                ]
             )
             expect(SHARE_GLOBAL + "[meepearl]\n" in world.read(SHARE_FILE)).to_equal(
                 True
@@ -6604,6 +6702,8 @@ class ShareTest(TestCase):
             expect("disable --now nmbd.service" in told).to_equal(closed)
             expect(self.share(world)[0]).to_equal(0)
             expect(world.read(SHARE_FILE) in told).to_equal(True)
+            expect(SHARE_LIMITS in told).to_equal(closed)
+            expect(world.exists(SHARE_LIMITS_FILE)).to_equal(closed)
 
     def _follow(self, world: _ShareWorld, cut: int, when: str) -> None:
         """The world with a Samba that keeps what it was last told, and where
@@ -6632,12 +6732,16 @@ class ShareTest(TestCase):
             f'  "is-active --quiet smbd.service") [ -s {c}/told ];;\n'
             f'  "try-reload-or-restart smbd.service "|"reload smbd.service ")'
             f" [ ! -s {c}/told ] || {{ {read}; }};;\n"
-            f"  *restart*smbd.service*) {read};;\nesac",
+            f'  "daemon-reload  ") cat {etc}/../{SHARE_LIMITS_FILE[4:]}'
+            f" > {c}/limits 2>/dev/null || : > {c}/limits;;\n"
+            f"  *restart*smbd.service*) {read}; cat {c}/limits > {c}/limits-held;;\n"
+            "esac",
         )
         reals = world.base / "reals"
         reals.mkdir()
         (c / "cut-at").write_text(str(cut))
         (c / "count").write_text("0")
+        (c / "limits").write_text("")
         for name in SHARE_CUT:
             for folder in (world.bin, world.base / "samba"):
                 stub = folder / name
@@ -6665,6 +6769,7 @@ class ShareTest(TestCase):
         text = (SCRIPT.parent.parent / "debian/meepearl.postrm").read_text()
         part = text.partition("    used=\n")[2].partition("  ;;")[0]
         part = re.sub("(?<!include = )/etc/samba", f"{world.root}/etc/samba", part)
+        part = part.replace("/etc/systemd", f"{world.root}/etc/systemd")
         part = part.replace("/run/systemd/system", str(world.root))
         done = subprocess.run(
             [_tool("sh"), "-c", "set -e\nused=\n" + part],
@@ -6741,6 +6846,10 @@ class ShareTest(TestCase):
             # What its owner did not ask for: told at once, and at the next start.
             for settings in (told.read_text(), on_disk):
                 expect((case, SHARE_GLOBAL in settings)).to_equal((case, True))
+        if installed_by_it and then == "share":
+            expect((case, world.read(SHARE_LIMITS_FILE))).to_equal((case, SHARE_LIMITS))
+            held = (world.control / "limits-held").read_text()
+            expect((case, held)).to_equal((case, SHARE_LIMITS))
         if installed_by_it and then != "share" and not theirs:
             enabled = bool((world.control / "enabled").read_text())
             expect((case, runs_now, enabled)).to_equal((case, False, False))
@@ -6749,6 +6858,7 @@ class ShareTest(TestCase):
         if then == "purge" and not (theirs and installed_by_it):
             expect((case, SHARE_LINE in on_disk)).to_equal((case, False))
             expect((case, world.exists(SHARE_FILE))).to_equal((case, False))
+            expect((case, world.exists(SHARE_LIMITS_FILE))).to_equal((case, False))
         remove_tree(world.base, True)
         return happened
 
