@@ -4,6 +4,7 @@ Nobody looks into these files before they are printed: they are read back
 here, against the settings they were made with and the object itself.
 """
 
+import io
 import json
 import math
 import pathlib
@@ -12,6 +13,7 @@ import tomllib
 from typing import Any, BinaryIO, Dict, List, Tuple
 from unittest import TestCase
 
+import png
 from pyexpect import expect
 
 from mariner.file_formats.ctb import CTBHeader, CTBParam
@@ -342,12 +344,16 @@ class SlicedRookTest(TestCase):
             with self.subTest(profile=profile):
                 path = _file(profile)
                 picture = get_file_format(str(path)).read_preview(path)
-                rows = [bytes(row) for row in picture.rows]
-                width, height = picture.info["width"], picture.info["height"]
+                written = io.BytesIO()
+                picture.write(written)
+                read = png.Reader(bytes=written.getvalue()).read()
+                width: int = read[0]
+                height: int = read[1]
+                rows: List[bytes] = [bytes(row) for row in read[2]]
 
                 def at(across: float, down: float) -> Tuple[int, ...]:
-                    start = 3 * int(across * width)
-                    return tuple(rows[int(down * height)][start : start + 3])
+                    first = 3 * int(across * width)
+                    return tuple(rows[int(down * height)][first + i] for i in range(3))
 
                 expect([at(0, 0), at(0.99, 0.99)]).to_equal([(0, 0, 0)] * 2)
                 red, green, blue = at(0.5, 0.88)
