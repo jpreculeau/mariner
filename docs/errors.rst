@@ -133,6 +133,14 @@ Signing in
      - ``passkey_sign_in_expired``
      - Press the sign-in button again. See :ref:`Access keys and signing in`.
 
+   * - *a number* applications have a key, which is the most. Take one back first.
+     - ``app_keys_full``
+     - 20 applications have a key. Take back one that is no longer used, then let the new one in. See :ref:`help-apps-link`.
+
+   * - This application no longer waits for an answer. Ask again from the application.
+     - ``app_request_gone``
+     - It waited for more than five minutes, was answered from another page, or Meepearl restarted. Ask again from the application. See :ref:`help-apps-link`.
+
    * - *a number* access keys are registered, which is the most. Remove one first.
      - ``passkeys_full``
      - Remove a key you no longer use, then add the new one. See :ref:`Removing an access key`.
@@ -700,6 +708,8 @@ Other
        The link to Home Assistant is available only from the local network, not from the Internet.
 
        The link to HomeKit is available only from the local network, not from the Internet.
+
+       Letting applications in is available only from the local network, not from the Internet.
 
        The link to MQTT is available only from the local network, not from the Internet.
 

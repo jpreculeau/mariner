@@ -104,6 +104,7 @@ apprendra plus que ces simulations.** Il n'est pas nécessaire de savoir program
 | Une imprimante à carte ChiTu, par son câble, qui **n'est pas dans la liste** de celles qui ont été essayées | Si elle répond et imprime |
 | Une **caméra sur le connecteur à nappe** d'un Raspberry Pi, ou un **Pi Zero W** ou un **Pi 1** | Si les images, le timelapse et le paquet y fonctionnent |
 | Un **iPhone** ou un **iPad**, et Meepearl sur un système 64 bits | Si l'imprimante peut être ajoutée à Maison, et si Maison prévient d'une impression : [comment faire](https://jpreculeau.github.io/meepearl/fr/homekit.html) |
+| Un téléphone avec **OctoApp** ou **OctoPod** | Si l'application peut entrer, et si elle suit une impression : [comment faire](https://jpreculeau.github.io/meepearl/fr/mobile-apps.html) |
 | Une maison qui parle **Matter** (Apple, Google, Amazon, Samsung) et un courtier MQTT | Si l'imprimante y apparaît par Matterbridge : [comment faire](https://jpreculeau.github.io/meepearl/fr/mqtt.html) |
 | Un **robot** qui ouvre le capot ou retire le plateau | Si Meepearl peut le lui demander et l'attendre : [comment faire](https://jpreculeau.github.io/meepearl/fr/robots.html) |
 | N'importe quelle imprimante à résine | Ce que contient sa cuve et les chiffres de son écran, pour [son profil](https://jpreculeau.github.io/meepearl/fr/supported-printers.html) |

@@ -678,7 +678,7 @@ scripts), même si tout le reste a été fait. Regardez dans ce dossier. Si les
 fichiers de Meepearl s'y trouvent (``password``, ``one-time-code``,
 ``access-keys``, ``access-keys.unreadable``, ``access-keys-only``,
 ``session.key``, ``https-key.pem``,
-``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``, ``cameras.json``,
+``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``, ``app-keys.json``, ``cameras.json``,
 ``settings.json``), supprimez-les
 à la main : ils peuvent contenir un
 mot de passe ou un autre secret. Les autres fichiers qui s'y trouvent
@@ -939,6 +939,8 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 - ``homekit.json`` : si l'imprimante est montrée dans l'application Maison d'Apple, et
   ``homekit.keys``, ce qui prouve qu'un iPhone est jumelé (voir :doc:`homekit`) : aussi secret
   que le mot de passe ;
+- ``app-keys.json`` : les applications qui suivent les impressions, avec un condensat de la clé de
+  chacune (voir :doc:`mobile-apps`). Supprimez-le pour leur fermer la porte à toutes ;
 - ``mqtt.json`` : le lien avec MQTT, avec son mot de passe (voir :doc:`mqtt`) ;
 - ``robots.json`` : les robots, avec leurs clés (voir :doc:`robots`) ;
 - ``cameras.json`` : les caméras (voir :doc:`cameras`), avec le mot de passe qu'une

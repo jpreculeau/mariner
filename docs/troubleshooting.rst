@@ -611,7 +611,7 @@ scripts), even though everything else was done.
 Look in that folder. If Meepearl's files are there (``password``, ``one-time-code``,
 ``access-keys``, ``access-keys.unreadable``, ``access-keys-only``, ``session.key``,
 ``https-key.pem``, ``home_assistant.json``, ``mqtt.json``, ``robots.json``, ``homekit.keys``,
-``cameras.json``, ``settings.json``), remove them by hand: they may hold a password or another
+``app-keys.json``, ``cameras.json``, ``settings.json``), remove them by hand: they may hold a password or another
 secret. Other files there (``sign-ins``, ``signed-out.json``, ``sdcp_history.json``) do no harm
 and may be removed too.
 

@@ -83,6 +83,7 @@ sauf si Meepearl peut piloter votre imprimante par le réseau. Pour imprimer, et
    network-folder
    home-assistant
    homekit
+   mobile-apps
    mqtt
    robots
    cameras

@@ -774,6 +774,17 @@ which can then tell you that a print is over or that the printer needs you. Pres
 Home**, and type the code shown into the iPhone. **Remove from Home** undoes it, after a
 question if a phone is paired. See :doc:`homekit`.
 
+.. _help-settings-apps:
+
+Settings: Follow in a mobile app
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In the tab **Equipment**. Optional: answers applications made for OctoPrint, such as OctoApp and
+OctoPod, which can then follow a print, and pause, resume or stop it. The address to give them
+shows there, with the applications that have a key and a button to take each back. One that asks to
+be let in shows at the top of the page, whichever is open: **Refuse** or **Allow**. See
+:doc:`mobile-apps`.
+
 .. _help-settings-mqtt:
 
 Settings: MQTT

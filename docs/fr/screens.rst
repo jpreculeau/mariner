@@ -841,6 +841,17 @@ besoin de vous. Appuyez sur **Montrer dans Maison**, et tapez sur l'iPhone le co
 s'affiche. **Retirer de Maison** l'annule, après une question si un téléphone est jumelé. Voir
 :doc:`homekit`.
 
+.. _help-settings-apps:
+
+Réglages : Suivi dans une application mobile
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Dans l'onglet **Équipements**. Facultatif : répond à des applications faites pour OctoPrint, comme
+OctoApp et OctoPod, qui peuvent alors suivre une impression, la mettre en pause, la reprendre ou
+l'arrêter. L'adresse à leur donner s'y affiche, avec les applications qui ont une clé et un bouton
+pour retirer chacune. Celle qui demande à entrer s'affiche en haut de la page, quelle que soit la
+page ouverte : **Refuser** ou **Autoriser**. Voir :doc:`mobile-apps`.
+
 .. _help-settings-mqtt:
 
 Réglages : MQTT

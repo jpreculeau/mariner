@@ -130,6 +130,14 @@ La connexion
      - ``passkey_sign_in_expired``
      - Appuyez de nouveau sur « Utiliser une clé d'accès ». Voir :ref:`Clés d'accès et connexion`.
 
+   * - Le nombre maximal d'applications ont déjà une clé. Retirez-en une d'abord.
+     - ``app_keys_full``
+     - 20 applications ont une clé. Retirez-en une qui ne sert plus, puis laissez entrer la nouvelle. Voir :ref:`help-apps-link`.
+
+   * - Cette application n'attend plus de réponse. Refaites la demande depuis l'application.
+     - ``app_request_gone``
+     - Elle a attendu plus de cinq minutes, a eu sa réponse depuis une autre page, ou Meepearl a redémarré. Refaites la demande depuis l'application. Voir :ref:`help-apps-link`.
+
    * - *un nombre* clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.
      - ``passkeys_full``
      - Supprimez une clé que vous n'utilisez plus, puis ajoutez la nouvelle. Voir :ref:`Supprimer une clé d'accès`.

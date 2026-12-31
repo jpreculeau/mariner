@@ -103,7 +103,7 @@ redémarrez-le :
 
 Quelques réglages peuvent aussi être changés depuis la page de Meepearl une fois
 connecté (``printer_display_name``, ``printer_profile``, ``printer_link``, ``uvtools_enabled``,
-``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check``, ``stir_before_print``, ``stir_after_hours`` et ``printer_later``, qui fait que la page
+``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check``, ``stir_before_print``, ``stir_after_hours``, ``octoprint_enabled`` et ``printer_later``, qui fait que la page
 ne demande plus quelle est l'imprimante), comme l'explique :doc:`la page du mot de passe et des réglages <password-and-settings>`. Ce qui est changé là est gardé dans le dossier d'état et passe avant les
 fichiers. Parmi eux, ``uvtools_enabled`` et ``sdcp_enabled`` sont lus au
 démarrage de Meepearl : changés depuis la page, ils gardent l'ancienne valeur
@@ -361,6 +361,25 @@ Quand le modèle de l'imprimante est choisi dans les réglages de la page (voir 
    * - ``[sdcp] history_path``
      - non défini : gardé dans le dossier d'état
      - Le fichier où l'historique est gardé, si vous le voulez ailleurs. Omis, il est gardé avec ce que Meepearl garde d'un démarrage au suivant (voir ``[state] directory``).
+
+La section [octoprint]
+~~~~~~~~~~~~~~~~~~~~~~
+
+Des réponses pour les applications faites pour OctoPrint, afin qu'elles suivent une impression : voir :doc:`mobile-apps`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 16 60
+
+   * - Réglage
+     - Défaut
+     - Ce qu'il fait
+   * - ``[octoprint] enabled``
+     - ``false``
+     - Indique si Meepearl répond à ces applications. Changé depuis les réglages de la page, où il prend effet tout de suite, ce que dit la page passe avant.
+   * - ``[octoprint] port``
+     - ``5001``
+     - Le port TCP où elles ont leur réponse, un nombre entier qu'aucune autre partie de Meepearl n'utilise. Il est en HTTPS là où la page l'est. Toute autre valeur est ignorée, 5001 est utilisé, et le journal le dit.
 
 La section [resin]
 ~~~~~~~~~~~~~~~~~~

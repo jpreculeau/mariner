@@ -80,6 +80,7 @@ drive your printer over the network. To print, and for each task in a few steps,
    network-folder
    home-assistant
    homekit
+   mobile-apps
    mqtt
    robots
    cameras

@@ -370,6 +370,7 @@ plus.
 
 Avec un iPhone et sans Home Assistant, l'imprimante peut être montrée dans Maison, d'Apple, qui en
 dit moins : voir :doc:`homekit`. Pour d'autres programmes, voir :doc:`mqtt`.
+Pour regarder une impression depuis une application du téléphone, voir :doc:`mobile-apps`.
 Pour qu'un robot ouvre le capot ou retire le plateau, voir :doc:`robots`.
 
 .. figure:: ../_static/screens/settings-equipment.fr.webp

@@ -51,6 +51,8 @@ Tout ceci est refusé depuis Internet, même à une personne connectée :
   :doc:`home-assistant`).
 - **Le lien avec HomeKit** (``/api/homekit``) : il montre le code qui jumelle un iPhone
   (voir :doc:`homekit`).
+- **Les applications qui suivent les impressions** (``/api/apps``) : il donne les clés d'un
+  port à part, qui ne répond qu'au réseau local (voir :doc:`mobile-apps`).
 - **Le lien avec MQTT** (``/api/mqtt``) : lui aussi fait parler Meepearl à un autre
   ordinateur (voir :doc:`mqtt`).
 - **Programmer une impression**, ou la faire attendre la bonne température : l'imprimante se
