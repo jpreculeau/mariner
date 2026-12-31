@@ -1816,7 +1816,7 @@ export const fr: Record<TextKey, string> = {
   "error.passkeys_full":
     "{count} clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.",
   "error.app_keys_full":
-    "Le nombre maximal d'applications ont déjà une clé. Retirez-en une d'abord.",
+    "Le nombre maximal d'applications ayant une clé est atteint. Retirez-en une d'abord.",
   "error.app_request_gone":
     "Cette application n'attend plus de réponse. Refaites la demande depuis l'application.",
   "error.passkey_not_started":
