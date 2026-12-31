@@ -73,7 +73,7 @@ export function AppRequests() {
         }),
       );
       // The button that was pressed goes with the question.
-      moveOn(now.requests.length);
+      moveOn(now.requests.filter(({ allowed }) => !allowed).length);
     } catch (failure) {
       if (!saidByThePage(failure))
         toast.error(errorText(failure, t, lang), helpForError(failure));

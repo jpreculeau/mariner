@@ -66,7 +66,11 @@ describe("AppRequests", () => {
     ["Refuse", false],
   ])("%s answers the application", async (name, allow) => {
     draw(asking);
-    const answer = vi.spyOn(api, "answerApp").mockResolvedValue(none);
+    // Let in, it is still told of until it has fetched its key.
+    const answer = vi.spyOn(api, "answerApp").mockResolvedValue({
+      ...none,
+      requests: allow ? [{ ...asking.requests[0], allowed: true }] : [],
+    });
     expect(
       await screen.findByRole("heading", { name: question }),
     ).toBeVisible();

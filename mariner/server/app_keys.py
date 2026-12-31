@@ -299,15 +299,15 @@ def forget_requests() -> None:
 def ask(name: object, address: Optional[str]) -> str:
     """Note that an application asks for a key, and give it what to come back
     with. One that asks again takes the place of what it asked before."""
-    place = provenance.place_of(address)
+    # By device, and not by network: over IPv6 that would be the whole home.
+    # What all may ask together holds one that changes addresses.
+    place = provenance.shown(address)
     with _lock:
         _drop_the_old()
         if place in _refused:
             raise WasRefused()
         others = {
-            token: one
-            for token, one in _requests.items()
-            if provenance.place_of(one.address) != place
+            token: one for token, one in _requests.items() if one.address != place
         }
         if (
             len(others) >= MOST_REQUESTS
@@ -319,9 +319,7 @@ def ask(name: object, address: Optional[str]) -> str:
         _asked.append((now, place))
         _requests.clear()
         _requests.update(others)
-        _requests[token] = Request(
-            secrets.token_hex(4), clean_name(name), provenance.shown(address), now
-        )
+        _requests[token] = Request(secrets.token_hex(4), clean_name(name), place, now)
     return token
 
 
@@ -341,7 +339,8 @@ def answer(request_id: object, allowed: bool) -> Optional[Request]:
             if one.id == request_id and not (one.allowed and allowed):
                 if not allowed:
                     del _requests[token]
-                    _note_refused(provenance.place_of(one.address))
+                    if not one.allowed:
+                        _note_refused(one.address)
                 elif len(_keys()) >= MOST_KEYS:
                     raise TooMany()
                 else:

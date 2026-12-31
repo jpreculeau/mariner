@@ -274,7 +274,12 @@ def _can_be_stopped(status: PrintStatus) -> bool:
         # Not begun yet, or not said to be.
         or sending.path_under_way() is not None
         or printer_access.file_just_started() is not None
-        or (status.state == PrinterState.CLOSED and printer_access.may_be_printing())
+        or printer_access.plate_is_moving()
+        # Silent, or it answers without a word of a print.
+        or (
+            not printer_access.is_confirmed_idle(status)
+            and printer_access.may_be_printing()
+        )
     )
 
 
@@ -282,13 +287,13 @@ def command(given: Dict[str, Any], is_still_let: Callable[[], bool]) -> str:
     """Do what is asked of the print under way, as the page's buttons do; what
     was done. Raises Refused, or what the printer led to.
 
-    *is_still_let* says whether the key is still good. It is asked last: the
-    printer can take seconds to answer, and the key be taken back meanwhile.
+    *is_still_let* says whether the key is still good, and this still on. It is
+    asked last: the printer can take seconds to answer, and either end meanwhile.
     """
 
     def make_sure() -> None:
         if not is_still_let():
-            raise Refused(403, "This key is no longer good.")
+            raise Refused(403, "This is no longer allowed.")
 
     asked, action = given.get("command"), given.get("action", "toggle")
     if asked in ("start", "restart"):
@@ -419,10 +424,13 @@ def _listed_file(path: str) -> Optional[Path]:
         )
         or get_file_extension(path) not in printed_extensions()
         or is_macos_companion(here)
-        or not here.is_file()
     ):
         return None
-    return here
+    try:
+        return here if here.is_file() else None
+    except OSError:
+        # A name too long for the drive, for one.
+        return None
 
 
 def _with_its_time(found: Dict[str, Any], here: Path) -> Dict[str, Any]:

@@ -27,11 +27,14 @@ from mariner.server import (
     app_keys,
     auth,
     cameras,
+    home_assistant,
     how_it_goes,
     journal,
+    mqtt,
     printer_access,
     provenance,
     refusals,
+    robots,
     state,
     unreadable,
 )
@@ -93,6 +96,11 @@ class _Served(IsolatedAsyncioTestCase):
                 return_value=self.printer,
             ),
             patch("mariner.server.home_assistant.temperature", self.temperature),
+            # Its own: a print left open there would be seen by other tests.
+            patch(
+                "mariner.server.providers.sdcp.history.default_path",
+                return_value=self.root / "history.json",
+            ),
             patch("mariner.server.auth.let_in", return_value=True),
             patch.object(service, "EVERY_SECS", 0.05),
             patch.object(service, "_LOOK_SERVES_SECS", 0.0),
@@ -106,7 +114,10 @@ class _Served(IsolatedAsyncioTestCase):
             app_keys.forget,
             journal.forget,
             cameras.forget,
+            home_assistant.forget,
             how_it_goes.forget,
+            mqtt.forget,
+            robots.forget,
             printer_access.forget_everything,
             reset_progress_tracking,
             forget_recorder,
@@ -417,6 +428,44 @@ class SocketTest(_Served):
             expect(refused.exception.status).to_equal(503)
             await ws.close()
 
+    async def test_who_does_not_say_whose_it_is_leaves_room(self) -> None:
+        self._on()
+        key = self._key()
+        listens = await self._listens(key)
+        held = [
+            await self.http.ws_connect(self.base + SOCKET)
+            for _ in range(service.UNKNOWN_AT_MOST)
+        ]
+        with self.assertRaises(aiohttp.WSServerHandshakeError) as refused:
+            await self.http.ws_connect(self.base + SOCKET)
+        expect(refused.exception.status).to_equal(503)
+        for ws in held:
+            await ws.close()
+        await (await self._listens(key)).close()
+        await listens.close()
+
+    async def test_a_printer_slow_to_answer_is_not_said_to_be_off(self) -> None:
+        self._on()
+        key = self._key()
+        self._prints()
+        ws = await self._listens(key)
+        seen: PrintStatus = self.printer.get_print_status.return_value
+
+        def slow() -> PrintStatus:
+            time.sleep(0.5)
+            return seen
+
+        with patch.object(service, "_UNKNOWN_WAITS_SECS", 0.1):
+            expect((await self._command(key, command="pause"))[0]).to_equal(204)
+            self.printer.get_print_status.side_effect = slow
+            served: Any = octoprint._service
+            for _ in range(4):
+                # As after each command that worked.
+                served._found = None
+                said = await self._hears(ws, "current")
+                expect(said["state"]["text"]).to_equal("Printing")
+        await ws.close()
+
     async def test_the_printer_is_not_asked_while_nobody_listens(self) -> None:
         self._on()
         await asyncio.sleep(0.3)
@@ -581,6 +630,47 @@ class PrinterTest(_Served):
         self.printer.pause_printing.assert_not_called()
         self.printer.stop_printing.assert_not_called()
 
+    async def test_switched_off_meanwhile_nothing_is_done(self) -> None:
+        self._prints()
+        seen: PrintStatus = self.printer.get_print_status.return_value
+        looked: threading.Event = threading.Event()
+        served: Any = octoprint._service
+
+        def slow() -> PrintStatus:
+            looked.set()
+            # Until it is switched off.
+            for _ in range(500):
+                if served._stopping.is_set():
+                    break
+                time.sleep(0.01)
+            return seen
+
+        self.printer.get_print_status.side_effect = slow
+        asked = asyncio.ensure_future(self._command(self.key, command="cancel"))
+        await asyncio.to_thread(looked.wait, 5)
+        await asyncio.to_thread(octoprint.stop)
+        # Nothing goes on once it is off.
+        left = [one.name for one in threading.enumerate() if "applic" in one.name]
+        expect(left).to_equal([])
+        await asyncio.gather(asked, return_exceptions=True)
+        self.printer.stop_printing.assert_not_called()
+
+    async def test_what_the_page_can_stop_can_be_stopped(self) -> None:
+        stops = Mock()
+        printer_access.plate_moves(stops)
+        self.addCleanup(printer_access.plate_moves, None)
+        expect((await self._command(self.key, command="cancel"))[0]).to_equal(204)
+        stops.assert_called_once_with()
+        printer_access.plate_moves(None)
+        # A bare "ok", which does not say that nothing prints.
+        self.printer.get_print_status.return_value = PrintStatus(
+            state=PrinterState.IDLE
+        )
+        self.printer.stop_printing.reset_mock()
+        with patch.object(printer_access, "may_be_printing", return_value=True):
+            expect((await self._command(self.key, command="cancel"))[0]).to_equal(204)
+        self.printer.stop_printing.assert_called_once_with()
+
     async def test_nothing_to_pause_nor_to_stop(self) -> None:
         for given in ({"command": "cancel"}, {"command": "pause", "action": "pause"}):
             expect((await self._command(self.key, **given))[0]).to_equal(409)
@@ -659,7 +749,13 @@ class PrinterTest(_Served):
         expect(said["gcodeAnalysis"]["estimatedPrintTime"] > 0).to_equal(True)
         _, said = await self._ask("/api/files/local/Rings", self.key)
         expect(len(said["children"])).to_equal(1)
-        for gone in ("none.ctb", "..%2Fs%2Fapp-keys.json", "stairs.ctb/a", "."):
+        for gone in (
+            "a" * 3000 + ".ctb",
+            "none.ctb",
+            "..%2Fs%2Fapp-keys.json",
+            "stairs.ctb/a",
+            ".",
+        ):
             status, _ = await self._ask(f"/api/files/local/{gone}", self.key)
             expect((gone, status)).to_equal((gone, 404))
         with patch.object(answers, "MOST_FILES", 1):

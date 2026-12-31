@@ -20,7 +20,7 @@ from aiohttp import WSMsgType, web
 
 from mariner.exceptions import MarinerException
 from mariner.server import app_keys, cameras, home_assistant, origin, refusals, tls
-from mariner.server import unreadable
+from mariner.server import provenance, unreadable
 from mariner.server.providers.octoprint import answers, welcome
 from mariner.server.providers.octoprint.door import Door
 
@@ -43,6 +43,8 @@ _WARMTH_SERVES_SECS = 300.0
 _CERTIFICATE_EVERY_SECS = 60.0
 
 SOCKETS_AT_MOST = 16
+# Of these, from one place, those that have yet to say whose they are.
+UNKNOWN_AT_MOST = 4
 STREAMS_AT_MOST = 2
 # How long a socket may stay without saying whose it is.
 UNKNOWN_SECS: float = 30.0
@@ -182,6 +184,9 @@ class Service:
             loop.call_soon_threadsafe(stopping.set)
         if thread is not None:
             thread.join(20)
+        # Off, nothing more is said to the printer: a command that was waiting
+        # for it finds that it is over (see ``_command``).
+        self._commands.shutdown()
 
     def is_alive(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
@@ -249,7 +254,6 @@ class Service:
             door.close()
             for client in self._clients:
                 client.cut()
-            self._commands.shutdown(wait=False)
             await runner.cleanup()
 
     async def _go_on(
@@ -542,13 +546,14 @@ class Service:
         if self._is_commanding:
             return _error(409, "The printer is still being told something else.")
         self._is_commanding = True
-        assert self._loop is not None
+        stopping = self._stopping
+        assert self._loop is not None and stopping is not None
         try:
             done = await self._loop.run_in_executor(
                 self._commands,
                 answers.command,
                 given,
-                lambda: key_id in app_keys.good_ids(),
+                lambda: not stopping.is_set() and key_id in app_keys.good_ids(),
             )
         except (MarinerException, OSError) as error:
             # What the serial line raises is an OSError too.
@@ -607,7 +612,13 @@ class Service:
     # -- the socket ----------------------------------------------------------
 
     async def _socket(self, request: web.Request) -> Any:
-        if len(self._clients) >= SOCKETS_AT_MOST:
+        place = provenance.place_of(request.remote)
+        unknown = [
+            one
+            for one in self._clients
+            if one.key_id is None and provenance.place_of(one.address) == place
+        ]
+        if len(self._clients) >= SOCKETS_AT_MOST or len(unknown) >= UNKNOWN_AT_MOST:
             return _error(503, "Too many applications are connected.")
         ws = web.WebSocketResponse(
             heartbeat=30.0, compress=False, max_msg_size=_LARGEST_BODY
@@ -672,7 +683,9 @@ class Service:
                 told.append(client)
             elif client.key_id is not None:
                 client.cut()
-        await self._tell(told, look)
+        if look is not answers.UNHEARD:
+            # Else it is being looked at: they are told once something is known.
+            await self._tell(told, look)
 
     async def _tell(self, clients: Any, look: answers.Look) -> None:
         now: Dict[str, Any] = await self._aside(answers.current, look, self._celsius())

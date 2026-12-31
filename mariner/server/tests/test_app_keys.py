@@ -210,11 +210,15 @@ class AppKeysTest(TestCase):
             app_keys.ask("a", f"192.168.1.{number}")
         with self.assertRaises(app_keys.TooMany):
             app_keys.ask("a", "192.168.1.99")
-        # Over IPv6 a device has as many addresses as it likes.
+        # Another device of the home is another, over IPv6 too.
         app_keys.forget_requests()
         app_keys.ask("a", "fd00::1")
         app_keys.ask("b", "fd00::2")
-        expect(len(app_keys.waiting())).to_equal(1)
+        expect(len(app_keys.waiting())).to_equal(2)
+        app_keys.answer(app_keys.waiting()[0].id, False)
+        with self.assertRaises(app_keys.WasRefused):
+            app_keys.ask("a", "fd00::1")
+        app_keys.ask("b", "fd00::2")
 
     def test_no_key_can_be_promised_that_there_is_no_room_for(self) -> None:
         with patch.object(app_keys, "MOST_KEYS", 1):
@@ -238,6 +242,8 @@ class AppKeysTest(TestCase):
         expect(app_keys.waiting()).to_equal([])
         expect(app_keys.collect(token)).to_equal((False, None))
         expect(app_keys.listed()).to_equal([])
+        # That is no refusal: it may ask again.
+        app_keys.ask("OctoApp", "192.168.1.20")
 
     def test_who_was_refused_is_not_heard_for_an_hour(self) -> None:
         # Not enough of them to use up what all may ask together.
