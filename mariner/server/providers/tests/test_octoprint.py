@@ -13,12 +13,14 @@ import sys
 import tempfile
 import threading
 import time
+from asyncio import sslproto
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from unittest import IsolatedAsyncioTestCase, TestCase, skipUnless
 from unittest.mock import Mock, patch
 
 import aiohttp
+from aiohttp import web
 from pyexpect import expect
 
 from mariner import config
@@ -1031,6 +1033,33 @@ class SecuredTest(_Served):
         await ws.close()
         with self.assertRaises(aiohttp.ClientConnectionError):
             await self._ask(self.base.replace("https", "http") + "/")
+
+    async def test_one_that_is_going_keeps_nobody_out(self) -> None:
+        # As a connection over TLS is once closed twice, until it is gone.
+        gone: Any = None
+        going = Mock(transport=sslproto._SSLProtocolTransport(gone, gone))
+        self._on()
+        with patch.object(web.Server, "connections", [going]):
+            status, _ = await asyncio.wait_for(self._ask("/"), 10)
+        expect(status).to_equal(200)
+
+    async def test_one_that_is_going_still_counts(self) -> None:
+        self._on()
+        trusting = ssl.create_default_context(cafile=self.pair[0])
+        trusting.check_hostname = False
+        with patch.object(door, "CONNECTIONS_PER_CLIENT", 2):
+            for _ in range(2):
+                _, writer = await asyncio.open_connection(
+                    "127.0.0.1", self.port, ssl=trusting
+                )
+                self.addCleanup(writer.close)
+            await asyncio.sleep(0.1)
+            with patch.object(
+                sslproto._SSLProtocolTransport,
+                "get_extra_info",
+                side_effect=AttributeError,
+            ), self.assertRaises(aiohttp.ClientConnectionError):
+                await asyncio.wait_for(self._ask("/"), 10)
 
     async def test_who_never_ends_the_greeting_is_counted(self) -> None:
         self._on()

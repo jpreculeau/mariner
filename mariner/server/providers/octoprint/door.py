@@ -8,7 +8,7 @@ its greeting over TLS is counted with the others.
 import asyncio
 import logging
 import ssl
-from typing import Any, List, Optional, Set, Tuple, cast
+from typing import Any, Dict, Optional, Set, Tuple, cast
 
 from aiohttp import web
 
@@ -51,6 +51,9 @@ class Door:
         self._greeted: Set[asyncio.Transport] = set()
         self._tasks: Set["asyncio.Task[None]"] = set()
         self._listening: Optional[asyncio.AbstractServer] = None
+        # Where each connection of the server came from: one over TLS that is
+        # being closed no longer says it, and still counts.
+        self._came_from: Dict[Any, str] = {}
 
     async def open(self, host: str, port: int) -> Tuple[str, int]:
         """Listen; where, for a port left to the system."""
@@ -73,8 +76,10 @@ class Door:
         if not provenance.is_local(address):
             self._turn_away(transport, address, "it is not of the local network")
             return
-        there: List[Any] = [one.transport for one in self._server.connections]
-        held = [_from(one) for one in [*there, *self._greeted]]
+        self._came_from = {
+            one: self._came_from.get(one, "") for one in self._server.connections
+        }
+        held = [*self._came_from.values(), *map(_from, self._greeted)]
         if provenance.no_room_for(
             address, held, CONNECTION_LIMIT, CONNECTIONS_PER_CLIENT
         ):
@@ -82,11 +87,11 @@ class Door:
             return
         secured = self._secured
         if secured is None:
-            self._hand_over(transport, b"")
+            self._hand_over(transport, b"", address)
             return
         transport.pause_reading()
         self._greeted.add(transport)
-        task = asyncio.ensure_future(self._greet(transport, secured))
+        task = asyncio.ensure_future(self._greet(transport, secured, address))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
@@ -103,7 +108,7 @@ class Door:
         transport.abort()
 
     async def _greet(
-        self, transport: asyncio.Transport, secured: ssl.SSLContext
+        self, transport: asyncio.Transport, secured: ssl.SSLContext, address: str
     ) -> None:
         greeting = _Greeting()
         try:
@@ -123,10 +128,13 @@ class Door:
         finally:
             self._greeted.discard(transport)
         if through is not None and not greeting.is_over:
-            self._hand_over(through, greeting.held)
+            self._hand_over(through, greeting.held, address)
 
-    def _hand_over(self, transport: asyncio.Transport, held: bytes) -> None:
+    def _hand_over(
+        self, transport: asyncio.Transport, held: bytes, address: str
+    ) -> None:
         handler = self._server()
+        self._came_from[handler] = address
         transport.set_protocol(handler)
         handler.connection_made(transport)
         if held:
