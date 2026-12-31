@@ -64,6 +64,10 @@ class Progress(Enum):
     DONE = "done"
 
 
+# The pause is still to be made.
+_TO_COME = (Progress.SEARCHING, Progress.PLANNED, Progress.ASKED)
+
+
 class _Check:
     """The check of one print. Changed under ``_lock`` only."""
 
@@ -140,12 +144,7 @@ def _search(check: _Check) -> None:
 def under_way() -> bool:
     """Whether there is a print to look at every time."""
     check = _check
-    return check is not None and check.progress in (
-        Progress.SEARCHING,
-        Progress.PLANNED,
-        Progress.ASKED,
-        Progress.PAUSED,
-    )
+    return check is not None and check.progress in (*_TO_COME, Progress.PAUSED)
 
 
 def _is_of(check: _Check, selected_file: str) -> bool:
@@ -161,6 +160,16 @@ def look(status: PrintStatus, selected_file: str, layer: Optional[int]) -> None:
     now = time.monotonic()
     if now - check.answered_at >= _SILENCE_SECS:
         logger.info("The printer was out of reach: no pause to check adhesion")
+        if (
+            check.progress in _TO_COME
+            and status.state == PrinterState.PRINTING
+            and layer is not None
+            and layer >= (check.printed or 0)
+            and _is_of(check, selected_file)
+        ):
+            # The same print by all appearances, though not surely: told of,
+            # but not paused.
+            _went_on(check)
         _end(check)
         return
     check.answered_at = now

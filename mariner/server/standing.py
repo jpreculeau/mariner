@@ -22,19 +22,17 @@ logger: logging.Logger = logging.getLogger(__name__)
 # When it was last stirred to the end, in seconds since 1970.
 _KEPT_AS = "stirred"
 
-# What systemd-timesyncd has while it runs, the file in it once the clock was
-# set from the network since the computer started; and a clock with a battery.
-_TIMESYNCD = "/run/systemd/timesync"
-_BATTERY_CLOCK = "/sys/class/rtc/rtc0"
+# Made by systemd-timesyncd once the clock was set from the network since the
+# computer started.
+_CLOCK_WAS_SET = "/run/systemd/timesync/synchronized"
 
 
 def _is_clock_right() -> bool:
     """Whether the clock can be gone by. That of a small board stops with its
     power and goes on from there until the network sets it: resin that stood for
-    three days would seem to have stood for a minute."""
-    if os.path.isdir(_TIMESYNCD):
-        return os.path.exists(f"{_TIMESYNCD}/synchronized")
-    return os.path.exists(_BATTERY_CLOCK)
+    three days would seem to have stood for a minute. A clock in the hardware
+    proves nothing: many boards have one without a battery."""
+    return os.path.exists(_CLOCK_WAS_SET)
 
 
 def was_stirred() -> None:

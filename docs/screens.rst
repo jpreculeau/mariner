@@ -268,7 +268,8 @@ for a print set for much later, tick the box yourself.
 The box is ticked as well where Meepearl cannot tell: nothing printed nor stirred yet, no print
 history kept (see :doc:`configuration`), or a clock that may be wrong. A Raspberry Pi without a
 battery for its clock loses the time when its power goes; until it has set it again from the
-Internet, the box is ticked before each print.
+Internet, the box is ticked before each print. Only ``systemd-timesyncd``, which Raspberry Pi OS
+uses, tells Meepearl that the clock was set: with another time service, the box is always ticked.
 
 What you confirm before a print holds for the stirring too: the plate is empty, and nothing
 hard is in the vat. This has not been tried on a real printer yet: run it once from the home

@@ -33,7 +33,7 @@ attendait commence :
 - une impression s'est arrêtée avant la fin, autrement que depuis la page de Meepearl
   ou un trancheur ;
 - une impression a été mise en pause pour que vous vérifiiez qu'elle tient sur le
-  plateau (voir :doc:`screens`) ;
+  plateau (voir :doc:`screens`), ou cette pause n'a pas eu lieu et l'impression continue ;
 - l'imprimante ne répond plus depuis deux minutes en pleine impression ;
 - l'alimentation de l'ordinateur qui fait tourner Meepearl a faibli pendant une impression,
   qui peut échouer pour cela. Une fois par impression (voir :ref:`help-under-voltage`) ;
@@ -445,7 +445,7 @@ deux variables : ``meepearl_event`` et ``meepearl_file``, le nom du fichier.
    * - ``check_pause``
      - Elle a été mise en pause pour vérifier son accroche au plateau.
    * - ``check_missed``
-     - Elle devait l'être, ne l'a pas été, et continue.
+     - Elle devait l'être, ne l'a pas été, et continue. Si Meepearl a été redémarré entre-temps, ce n'est pas annoncé.
    * - ``printer_silent``
      - L'imprimante ne répond plus en pleine impression.
    * - ``under_voltage``

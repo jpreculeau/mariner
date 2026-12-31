@@ -29,16 +29,16 @@ class StandingTest(TestCase):
         self.recorder: Optional[PrintRecorder] = PrintRecorder(
             HistoryStore(self.root / "history.json", 10)
         )
-        for name in ("timesync", "rtc0"):
-            (self.root / name).mkdir()
-        (self.root / "timesync" / "synchronized").touch()
+        (self.root / "synchronized").touch()
         for replaced in (
             patch(
                 "mariner.config.get_state_directory", return_value=str(self.root / "s")
             ),
             patch("mariner.server.standing.recorder", lambda: self.recorder),
-            patch("mariner.server.standing._TIMESYNCD", str(self.root / "timesync")),
-            patch("mariner.server.standing._BATTERY_CLOCK", str(self.root / "rtc0")),
+            patch(
+                "mariner.server.standing._CLOCK_WAS_SET",
+                str(self.root / "synchronized"),
+            ),
         ):
             self.enterContext(replaced)
         self.clock: Any = self.enterContext(freeze_time("2026-01-01 12:00:00"))
@@ -92,12 +92,7 @@ class StandingTest(TestCase):
 
     def test_a_clock_that_nothing_has_set_is_not_gone_by(self) -> None:
         self._print()
-        (self.root / "timesync" / "synchronized").unlink()
-        expect(standing.rested_secs()).to_equal(None)
-        # Kept by something else than systemd-timesyncd: by its battery then.
-        (self.root / "timesync").rmdir()
-        expect(standing.rested_secs()).to_equal(0)
-        (self.root / "rtc0").rmdir()
+        (self.root / "synchronized").unlink()
         expect(standing.rested_secs()).to_equal(None)
 
     def test_without_a_history_nothing_is_known(self) -> None:

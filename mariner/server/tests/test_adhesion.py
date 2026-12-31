@@ -466,6 +466,27 @@ class AdhesionTest(TestCase):
                 self._print_layers(9, 14)
                 expect(self._pauses()).to_equal(pauses)
 
+    def test_no_pause_after_a_silence_is_told(self) -> None:
+        told = self.enterContext(patch("mariner.server.home_assistant.tell"))
+        # Begun again lower: switched off, and another print of the file.
+        for goes_on_at, times in ((9, 1), (14, 1), (1, 0)):
+            with self.subTest(goes_on_at=goes_on_at):
+                told.reset_mock()
+                self._idle()
+                adhesion.forget()
+                printer_access.forget_everything()
+                self._start()
+                self._print_layers(1, 9)
+                self.printer.get_print_status.return_value = PrintStatus(
+                    state=PrinterState.CLOSED, silent=True
+                )
+                for _ in range(10):
+                    self._look()
+                self._print_layers(goes_on_at, 30)
+                expect(
+                    [c.args[0] for c in told.mock_calls].count(Event.CHECK_MISSED)
+                ).to_equal(times)
+
     def test_layers_that_begin_again_are_another_print(self) -> None:
         for back_to, pauses in ((4, 1), (3, 0)):
             with self.subTest(back_to=back_to):

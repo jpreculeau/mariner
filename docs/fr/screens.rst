@@ -292,7 +292,8 @@ La case est cochée aussi quand Meepearl ne peut pas le savoir : rien n'a encor
 remué, l'historique des impressions n'est pas gardé (voir :doc:`configuration`), ou l'horloge
 est peut-être fausse. Un Raspberry Pi dont l'horloge n'a pas de pile perd l'heure quand le
 courant est coupé ; tant qu'il ne l'a pas reprise sur Internet, la case est cochée avant chaque
-impression.
+impression. Seul ``systemd-timesyncd``, celui de Raspberry Pi OS, dit à Meepearl que l'horloge a
+été réglée : avec un autre service de temps, la case est toujours cochée.
 
 Ce que vous confirmez avant une impression vaut aussi pour le brassage : le plateau est vide,
 et il n'y a rien de dur dans la cuve. Cela n'a pas encore été essayé sur une vraie imprimante :
