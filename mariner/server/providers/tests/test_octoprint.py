@@ -3,6 +3,7 @@ to the port as they do, and to Meepearl's page as somebody signed in does."""
 
 import asyncio
 import json
+import os
 import logging
 import shutil
 import socket
@@ -749,6 +750,19 @@ class PrinterTest(_Served):
         expect(said["gcodeAnalysis"]["estimatedPrintTime"] > 0).to_equal(True)
         _, said = await self._ask("/api/files/local/Rings", self.key)
         expect(len(said["children"])).to_equal(1)
+        # A name that would lead elsewhere if it were not written as in an address.
+        odd = self.files / "Rings #2"
+        odd.mkdir()
+        shutil.copy(STAIRS, odd / "50% a?.ctb")
+        _, said = await self._ask("/api/files?recursive=true", self.key)
+        (folder,) = [one for one in said["files"] if one["name"] == odd.name]
+        for one in (folder, *folder["children"]):
+            _, found = await self._ask(one["refs"]["resource"], self.key)
+            expect(found["path"]).to_equal(one["path"])
+        # Nor does one that is not in UTF-8 take the others with it.
+        shutil.copy(STAIRS, self.files / os.fsdecode(b"caf\xe9.ctb"))
+        status, said = await self._ask("/api/files", self.key)
+        expect((status, len(said["files"]))).to_equal((200, 4))
         for gone in (
             "a" * 3000 + ".ctb",
             "none.ctb",

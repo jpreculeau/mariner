@@ -11,6 +11,7 @@ import time
 from itertools import islice
 from pathlib import Path
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from urllib.parse import quote
 
 from mariner import config
 from mariner.file_formats.utils import get_file_extension
@@ -332,12 +333,17 @@ def command(given: Dict[str, Any], is_still_let: Callable[[], bool]) -> str:
 # -- the files ----------------------------------------------------------------
 
 
+def _address(base: str, path: str) -> str:
+    # From its bytes: a name need not be in UTF-8.
+    return f"{base}/api/files/local/{quote(os.fsencode(path))}"
+
+
 def _entry(path: str, base: str) -> Dict[str, Any]:
     return {
         **_file_of(path),
         "type": "machinecode",
         "typePath": ["machinecode", "gcode"],
-        "refs": {"resource": f"{base}/api/files/local/{path}"},
+        "refs": {"resource": _address(base, path)},
         "gcodeAnalysis": {},
         "prints": {},
     }
@@ -363,7 +369,7 @@ def _tree(base: str) -> List[Dict[str, Any]]:
                     "children": folders[folder],
                     "size": None,
                     "date": None,
-                    "refs": {"resource": f"{base}/api/files/local/{folder}"},
+                    "refs": {"resource": _address(base, folder)},
                 }
             )
         return folders[folder]
