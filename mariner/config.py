@@ -670,6 +670,12 @@ def ignored_settings() -> List[str]:
             f"[plate] stir_before_print = {stir_minutes!r} is not a whole number "
             f"of minutes from 0 to {LONGEST_STIR_MINUTES}: 0 is used"
         )
+    stir_after = _plate_config().get("stir_after_hours", 0)
+    if not _valid_stir_after_hours(stir_after):
+        found.append(
+            f"[plate] stir_after_hours = {stir_after!r} is not a whole number "
+            f"of hours from 0 to {LONGEST_STIR_AFTER_HOURS}: 0 is used"
+        )
     down_to = _plate_config().get("stir_down_to_mm", LOWEST_STIR_MM)
     if not _valid_stir_down_to(down_to):
         found.append(
@@ -1038,6 +1044,23 @@ def get_stir_before_print() -> int:
     if value is None:
         value = _plate_config().get("stir_before_print", 0)
     return value if _valid_stir_before_print(value) else 0
+
+
+# A month.
+LONGEST_STIR_AFTER_HOURS = 720
+
+
+def _valid_stir_after_hours(value: Any) -> bool:
+    return type(value) is int and 0 <= value <= LONGEST_STIR_AFTER_HOURS
+
+
+def get_stir_after_hours() -> int:
+    """After how many hours of rest the resin is stirred before a print, where
+    it is. 0: before each one."""
+    value = overrides.get("stir_after_hours")
+    if value is None:
+        value = _plate_config().get("stir_after_hours", 0)
+    return value if _valid_stir_after_hours(value) else 0
 
 
 LOWEST_STIR_MM = 0.5

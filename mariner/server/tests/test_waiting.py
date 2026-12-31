@@ -1775,9 +1775,17 @@ class WaitingTest(TestCase):
                 "/api/waiting/question", environ_overrides={"REMOTE_ADDR": address}
             ).get_json()["stir"]
 
-        expect(told()).to_equal({"minutes": 0})
+        unknown = {"minutes": 0, "setting_minutes": 0, "rested_secs": None}
+        expect(told()).to_equal(unknown)
         with patch("mariner.config.get_stir_before_print", return_value=5):
-            expect(told()).to_equal({"minutes": 5})
+            expect(told()).to_equal({**unknown, "minutes": 5, "setting_minutes": 5})
+            with (
+                patch("mariner.config.get_stir_after_hours", return_value=12),
+                patch("mariner.server.standing.rested_secs", return_value=3600),
+            ):
+                expect(told()).to_equal(
+                    {"minutes": 0, "setting_minutes": 5, "rested_secs": 3600}
+                )
             expect(told("203.0.113.9")).to_equal(None)
             # The setting is for the page to go by: nobody else asked for it.
             self.there.warm("22")

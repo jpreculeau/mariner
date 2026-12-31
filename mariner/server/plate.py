@@ -28,8 +28,9 @@ A move is sent only once the printer says that the last one brought the plate
 where it was to go; vibrations, by half a second of them. If it does not, or says
 nothing, or prints, nothing more is sent and that is said.
 
-While the plate moves no print begins from here. Nothing is kept on the disk: a
-Meepearl that stops leaves the plate where its last move ends.
+While the plate moves no print begins from here. Nothing is kept on the disk but
+when the resin was last stirred to the end: a Meepearl that stops leaves the plate
+where its last move ends.
 """
 
 import logging
@@ -49,6 +50,7 @@ from mariner.server import (
     links,
     printer_access,
     sending,
+    standing,
     waiting,
 )
 
@@ -488,6 +490,8 @@ def _run(moves: _Moves) -> None:
             _current, _ended = None, _Ended(moves.id, moves.what, why)
             printer_access.plate_moves(None)
     logger.info("The plate moves no more: %s", why or "over")
+    if moves.what == STIR and why is None and not moves.stopped.is_set():
+        standing.was_stirred()
     if moves.then is not None:
         moves.then(why, moves.stopped.is_set())
 

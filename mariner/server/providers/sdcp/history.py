@@ -467,6 +467,15 @@ class HistoryStore:
         with self._lock:
             return replace(self._tasks[0]) if self._tasks else None
 
+    def last_seen_at(self) -> Optional[int]:
+        """When the newest print ended, or was last seen if it has not, in
+        seconds since 1970. One that a power cut left open is not under way."""
+        with self._lock:
+            if not self._tasks:
+                return None
+            task = self._tasks[0]
+            return task.end_time or _seen_at(task, task.begin_time)
+
     def finished_tasks(self) -> List[TaskRecord]:
         """Copies of the tasks that have ended, newest first."""
         with self._lock:

@@ -167,6 +167,7 @@ class _Backup(TestCase):
             {
                 "printer_display_name": "Pearl",
                 "stir_before_print": 7,
+                "stir_after_hours": 12,
                 "adhesion_check": True,
                 "printer_profile": PROFILE,
                 "printer_link": {

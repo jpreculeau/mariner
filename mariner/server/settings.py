@@ -76,6 +76,13 @@ def _checked(given: Mapping[str, Any]) -> Dict[str, Any]:
                     f"{config.LONGEST_STIR_MINUTES}"
                 )
             kept[name] = value
+        elif name == "stir_after_hours":
+            longest = config.LONGEST_STIR_AFTER_HOURS
+            if type(value) is not int or not 0 <= value <= longest:
+                raise NotASetting(
+                    f"{name} is a whole number of hours from 0 to {longest}"
+                )
+            kept[name] = value
         elif name == "printer_profile":
             try:
                 kept[name] = None if value is None else profiles.checked(value)
@@ -164,6 +171,7 @@ def current() -> Dict[str, Any]:
         "assume_printer_off": config.get_assume_printer_off(),
         "adhesion_check": config.get_adhesion_check(),
         "stir_before_print": config.get_stir_before_print(),
+        "stir_after_hours": config.get_stir_after_hours(),
         "printer_profile": config.get_printer_profile(),
     }
 

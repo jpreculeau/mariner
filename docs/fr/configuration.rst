@@ -103,7 +103,7 @@ redémarrez-le :
 
 Quelques réglages peuvent aussi être changés depuis la page de Meepearl une fois
 connecté (``printer_display_name``, ``printer_profile``, ``printer_link``, ``uvtools_enabled``,
-``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check``, ``stir_before_print`` et ``printer_later``, qui fait que la page
+``sdcp_enabled``, ``assume_printer_off``, ``adhesion_check``, ``stir_before_print``, ``stir_after_hours`` et ``printer_later``, qui fait que la page
 ne demande plus quelle est l'imprimante), comme l'explique :doc:`la page du mot de passe et des réglages <password-and-settings>`. Ce qui est changé là est gardé dans le dossier d'état et passe avant les
 fichiers. Parmi eux, ``uvtools_enabled`` et ``sdcp_enabled`` sont lus au
 démarrage de Meepearl : changés depuis la page, ils gardent l'ancienne valeur
@@ -419,6 +419,9 @@ La section [plate]
    * - ``[plate] stir_before_print``
      - ``0``
      - Pendant combien de minutes le plateau remue la résine avant une impression lancée depuis la page, jusqu'à 30 ; ``0`` pour ne pas le faire (voir :ref:`help-stir-first`). Modifié depuis les réglages de la page, c'est ce que dit la page qui l'emporte ; la question qui précède une impression peut dire autrement pour celle-là. Seulement sur une imprimante reliée par son câble. Toute autre valeur est ignorée, et le journal le dit.
+   * - ``[plate] stir_after_hours``
+     - ``0``
+     - Après combien d'heures de repos la résine est remuée avant une impression, jusqu'à 720 ; ``0`` pour le faire avant chacune. Compté depuis la dernière impression ou le dernier brassage par le plateau ; quand cela n'est pas connu, le brassage est proposé. N'a d'effet qu'avec ``stir_before_print`` (voir :ref:`help-stir-first`). Modifié depuis les réglages de la page, c'est ce que dit la page qui l'emporte. Toute autre valeur est ignorée, et le journal le dit.
    * - ``[plate] stir_down_to_mm``
      - ``0.5``
      - Jusqu'à quelle distance du film le plateau descend pour remuer la résine, en millimètres, de 0,5 à 3. Sa vitesse a été calculée pour un plateau d'environ 192 x 120 mm et des résines courantes : écrivez plus pour un plateau plus grand ou une résine très épaisse. À 3, il ne descend plus lentement du tout, pour une imprimante qui ne sait pas le faire ; au-dessus de 2,6, 3 est utilisé. Au-dessus de 0,5, la page ne propose plus d'aller jusqu'au film. Toute autre valeur est ignorée, 3 est utilisé, et le journal le dit.

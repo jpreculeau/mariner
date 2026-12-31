@@ -243,6 +243,7 @@ Stirring the resin before a print
 For a printer reached by its cable, and only from the local network, the question before a
 print has the box **Stir the resin first**, with a number of minutes. It is ticked if the
 settings say so (see `Settings: Prints`_), and what you change here applies to this print only.
+Where Meepearl can tell, the question also says how long the resin has stood.
 
 * The plate stirs the resin, touching the film only once at the start, then the print starts by
   itself. The home page says **The resin is being stirred** and what is printed next. The end
@@ -257,6 +258,17 @@ settings say so (see `Settings: Prints`_), and what you change here applies to t
 * The resin is never stirred for a print started from the printer's own screen, from a slicer
   or from the Internet: from there, a print that waits for the resin to be stirred can only be
   given up.
+
+If the settings say **Only when the resin has stood for long enough**, the box is ticked once
+that many hours have gone by since the last print, however it ended, or since the plate last
+stirred the resin to the end. Meepearl does not know what you do by hand, such as stirring,
+pouring in another resin or changing the vat. The time is counted when the question is asked:
+for a print set for much later, tick the box yourself.
+
+The box is ticked as well where Meepearl cannot tell: nothing printed nor stirred yet, no print
+history kept (see :doc:`configuration`), or a clock that may be wrong. A Raspberry Pi without a
+battery for its clock loses the time when its power goes; until it has set it again from the
+Internet, the box is ticked before each print.
 
 What you confirm before a print holds for the stirring too: the plate is empty, and nothing
 hard is in the vat. This has not been tried on a real printer yet: run it once from the home
@@ -714,8 +726,13 @@ Settings: Prints
 In the tab **Printer**. A first box, **Pause to check that the print holds on the plate**,
 unticked by default: see `Checking that a print holds`_.
 
-For a printer reached by its cable, a second box, **Stir the resin before each print**, with a
-number of minutes, also unticked by default: see `Stirring the resin before a print`_.
+For a printer reached by its cable, a second box, **Stir the resin before printing**, with a
+number of minutes, also unticked by default. Once it is ticked, **When** has two choices:
+
+* **Before each print**, the default;
+* **Only when the resin has stood for long enough**, with a number of hours, 12 to begin with.
+
+See `Stirring the resin before a print`_.
 
 .. _help-settings-home-assistant:
 

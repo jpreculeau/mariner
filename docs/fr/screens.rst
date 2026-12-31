@@ -264,7 +264,8 @@ Remuer la résine avant une impression
 Pour une imprimante reliée par son câble, et seulement depuis le réseau local, la question
 avant une impression a la case **Remuer d'abord la résine**, avec le nombre de minutes. Elle
 est cochée si les réglages le disent (voir `Réglages : Impressions`_), et ce que vous y changez
-ne vaut que pour cette impression.
+ne vaut que pour cette impression. Quand Meepearl peut le savoir, la question dit aussi depuis
+combien de temps la résine repose.
 
 * Le plateau remue la résine, en ne touchant le film qu'une fois, au début, puis l'impression
   part toute seule. La page d'accueil affiche **La résine est remuée** et ce qui est imprimé
@@ -279,6 +280,19 @@ ne vaut que pour cette impression.
 * La résine n'est jamais remuée pour une impression lancée depuis l'écran de l'imprimante, un
   trancheur ou Internet : de là, celle qui attend que la résine soit remuée ne peut être
   qu'abandonnée.
+
+Si les réglages disent **Seulement si la résine a reposé assez longtemps**, la case est cochée
+une fois ce nombre d'heures passé depuis la dernière impression, quelle qu'en soit la fin, ou
+depuis que le plateau a remué la résine jusqu'au bout pour la dernière fois. Meepearl ne sait
+pas ce que vous faites à la main : remuer, verser une autre résine, changer de cuve. Le temps
+est compté au moment de la question : pour une impression programmée bien plus tard, cochez la
+case vous-même.
+
+La case est cochée aussi quand Meepearl ne peut pas le savoir : rien n'a encore été imprimé ni
+remué, l'historique des impressions n'est pas gardé (voir :doc:`configuration`), ou l'horloge
+est peut-être fausse. Un Raspberry Pi dont l'horloge n'a pas de pile perd l'heure quand le
+courant est coupé ; tant qu'il ne l'a pas reprise sur Internet, la case est cochée avant chaque
+impression.
 
 Ce que vous confirmez avant une impression vaut aussi pour le brassage : le plateau est vide,
 et il n'y a rien de dur dans la cuve. Cela n'a pas encore été essayé sur une vraie imprimante :
@@ -773,9 +787,15 @@ Réglages : Impressions
 Dans l'onglet **Imprimante**. Une première case, **Faire une pause pour vérifier l'accroche au
 plateau**, décochée par défaut : voir `Vérifier l'accroche d'une impression`_.
 
-Pour une imprimante reliée par son câble, une seconde case, **Remuer la résine avant chaque
-impression**, avec le nombre de minutes, décochée par défaut elle aussi : voir `Remuer la
-résine avant une impression`_.
+Pour une imprimante reliée par son câble, une seconde case, **Remuer la résine avant
+d'imprimer**, avec le nombre de minutes, décochée par défaut elle aussi. Une fois cochée,
+**Quand** propose deux choix :
+
+* **Avant chaque impression**, par défaut ;
+* **Seulement si la résine a reposé assez longtemps**, avec un nombre d'heures, 12 pour
+  commencer.
+
+Voir `Remuer la résine avant une impression`_.
 
 .. _help-settings-home-assistant:
 

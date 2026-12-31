@@ -50,6 +50,7 @@ import { ErrorLine } from "@/components/WhatToDo";
 import { helpForError } from "@/lib/help";
 import { errorText, saidByThePage } from "@/lib/errors";
 import { MinutesOption } from "@/components/MinutesOption";
+import { StirWhen } from "@/components/StirWhen";
 import { printerChanged } from "@/lib/printerModels";
 import { useI18n, type TextKey } from "@/lib/i18n";
 import { useIsWide } from "@/hooks/use-is-wide";
@@ -551,6 +552,15 @@ export default function Settings() {
                     atFirst={data.settings.stir_before_print || 5}
                     disabled={saving !== null}
                     onChange={(minutes) => keep({ stir_before_print: minutes })}
+                  />
+                )}
+              {data.printer_link?.kind === "serial" &&
+                !!data.settings.stir_before_print &&
+                data.settings.stir_after_hours !== undefined && (
+                  <StirWhen
+                    hours={data.settings.stir_after_hours}
+                    disabled={saving !== null}
+                    onChange={(hours) => keep({ stir_after_hours: hours })}
                   />
                 )}
             </Part>

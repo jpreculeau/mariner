@@ -234,7 +234,8 @@ its switch within reach.
 What has settled in the corners is not reached: stir that by hand, with a plastic scraper.
 
 To have it done before each print, tick **Stir the resin first** in the question
-before a print, or **Stir the resin before each print** in the settings, tab **Printer**. See
+before a print, or **Stir the resin before printing** in the settings, tab **Printer**, which can also
+do it only when the resin has stood for so many hours. See
 :ref:`help-stir-first`.
 
 If the resin stood in the vat for weeks or months:

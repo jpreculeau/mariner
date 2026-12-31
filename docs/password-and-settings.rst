@@ -672,9 +672,10 @@ terminal:
    * - Pause to check that the print holds on the plate
      - Pauses each print started from Meepearl once, early on, in its
        supports: see :doc:`screens`. Off by default.
-   * - Stir the resin before each print
+   * - Stir the resin before printing
      - Has the plate stir the resin before each print started from the page, on
-       the local network, for as many minutes as you choose. Only on a printer
+       the local network, for as many minutes as you choose; or only when the
+       resin has stood for as many hours as you choose. Only on a printer
        reached by its cable. Off by default: see :ref:`help-stir-first`.
    * - UVtools
      - Serves the addresses UVtools sends files and commands to. Takes
@@ -890,6 +891,7 @@ resets everything they clear). The folder Meepearl reads holds:
 - ``sdcp_history.json``: the prints shown to the slicer as past tasks and on the page;
 - ``waiting``: the name of the print that is set for later, or waits until it is
   warm enough or until the resin is stirred, if one does;
+- ``stirred``: when the plate last stirred the resin to the end;
 - ``resins.json``: the resins that were added, and which one is in the vat;
 - ``upkeep.json``: when the film, the screen and the filter were changed, after how much to
   be reminded, and how long the fan was on;

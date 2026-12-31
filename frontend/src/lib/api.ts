@@ -293,6 +293,8 @@ export interface Settings {
   /** For how many minutes the resin is stirred before a print, 0 if it is not.
    * Not said by an older server. */
   stir_before_print?: number;
+  /** After how many hours of rest it is, 0 for before each print. */
+  stir_after_hours?: number;
   /** Asked which printer this is, somebody put it off. */
   printer_later?: boolean;
 }
@@ -553,8 +555,15 @@ export interface BeforePrint {
   /** Null for nothing; not said by an older server. */
   later?: LaterWarmth | null;
   /** Whether the resin can be stirred first, and for how many minutes it is
-   * unless told otherwise, 0 if it is not. */
-  stir?: { minutes: number } | null;
+   * unless told otherwise, 0 if it is not. The rest is not said by an older
+   * server. */
+  stir?: {
+    minutes: number;
+    /** For how many minutes when it is, by the settings; 0 for never. */
+    setting_minutes?: number;
+    /** For how long it has stood, null if that is not known. */
+    rested_secs?: number | null;
+  } | null;
 }
 
 export interface PrintWaits {

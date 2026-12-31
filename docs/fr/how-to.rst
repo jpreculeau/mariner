@@ -241,8 +241,8 @@ Ce qui s'est déposé dans les coins n'est pas atteint : remuez-le à la main, 
 en plastique.
 
 Pour le faire avant chaque impression, cochez **Remuer d'abord la résine** dans la question
-avant une impression, ou **Remuer la résine avant chaque impression** dans les réglages,
-onglet **Imprimante**. Voir :ref:`help-stir-first`.
+avant une impression, ou **Remuer la résine avant d'imprimer** dans les réglages, onglet
+**Imprimante**, qui peut aussi ne le faire que si la résine a reposé tant d'heures. Voir :ref:`help-stir-first`.
 
 Si la résine est restée dans la cuve des semaines ou des mois :
 

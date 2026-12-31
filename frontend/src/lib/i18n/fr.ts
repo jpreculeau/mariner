@@ -114,12 +114,23 @@ export const fr: Record<TextKey, string> = {
   "settings.sdcp.hint":
     "Le protocole d'impression en réseau de Lychee Slicer et ChiTuBox\u00a0: découverte, fichiers et commandes sur les ports 3000 et 3030.",
   "settings.prints": "Impressions",
-  "settings.stir": "Remuer la résine avant chaque impression",
+  "settings.stir": "Remuer la résine avant d'imprimer",
   "settings.stir.hint":
     "Le plateau la remue une fois l'impression demandée, après l'attente de la bonne température s'il y en a une, et l'impression part ensuite. Seulement pour les impressions lancées depuis cette page, sur le réseau local\u00a0: vous pouvez choisir autrement à chaque fois. À activer une fois que vous l'avez vu faire depuis la page d'accueil.",
   "settings.adhesion": "Faire une pause pour vérifier l'accroche au plateau",
   "settings.adhesion.hint":
     "Une seule fois, quelques couches après le début des supports, pour ne laisser aucune marque sur la pièce. L'impression attend ensuite que vous la repreniez ou l'arrêtiez. Si Meepearl n'est pas sûr de l'endroit où sont les supports, il ne fait pas de pause. Vous pouvez choisir autrement à chaque impression lancée depuis la page.",
+  "settings.stir.when": "Quand",
+  "settings.stir.each": "Avant chaque impression",
+  "settings.stir.rested": "Seulement si la résine a reposé assez longtemps",
+  "settings.stir.rested.hint":
+    "Depuis la dernière impression ou le dernier brassage par le plateau. Si Meepearl ne peut pas le savoir, il propose de remuer.",
+  "settings.stir.hours": "A reposé au moins",
+  "settings.stir.hour": "{count}\u00a0heure",
+  "settings.stir.count": "{count}\u00a0heures",
+  "stir.stood.short": "Elle repose depuis moins d'une heure.",
+  "stir.stood.hours": "Elle repose depuis {count}\u00a0h.",
+  "stir.stood.days": "Elle repose depuis {count}\u00a0jours.",
   "stir.first": "Remuer d'abord la résine",
   "stir.first.hint":
     "Plateau vide, et rien de dur dans la cuve\u00a0: le plateau descend une fois jusqu'au film.",

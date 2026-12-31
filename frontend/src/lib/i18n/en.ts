@@ -110,12 +110,23 @@ export const en = {
   "settings.sdcp.hint":
     "The network printing protocol of Lychee Slicer and ChiTuBox: discovery, files and commands on ports 3000 and 3030.",
   "settings.prints": "Prints",
-  "settings.stir": "Stir the resin before each print",
+  "settings.stir": "Stir the resin before printing",
   "settings.stir.hint":
     "The plate stirs it once you ask for the print, after the wait for the right temperature if there is one; the print starts after that. Only for prints started from this page, on the local network: you can choose otherwise for each one. Turn this on once you have watched it done from the home page.",
   "settings.adhesion": "Pause to check that the print holds on the plate",
   "settings.adhesion.hint":
     "Once, a few layers into the supports, so that no line is left on the model. The print then waits for you to resume or stop it. If Meepearl is not sure where the supports are, it does not pause. You can choose otherwise for each print when you start it from the page.",
+  "settings.stir.when": "When",
+  "settings.stir.each": "Before each print",
+  "settings.stir.rested": "Only when the resin has stood for long enough",
+  "settings.stir.rested.hint":
+    "Since the last print or the last stirring by the plate. If Meepearl cannot tell, it proposes to stir.",
+  "settings.stir.hours": "Stood for at least",
+  "settings.stir.hour": "{count} hour",
+  "settings.stir.count": "{count} hours",
+  "stir.stood.short": "It has stood for less than an hour.",
+  "stir.stood.hours": "It has stood for {count}\u00a0h.",
+  "stir.stood.days": "It has stood for {count}\u00a0days.",
   "stir.first": "Stir the resin first",
   "stir.first.hint":
     "With an empty plate, and nothing hard in the vat: the plate goes down to the film once.",

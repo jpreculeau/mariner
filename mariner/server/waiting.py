@@ -49,6 +49,7 @@ from mariner.server import (
     printer_access,
     provenance,
     sending,
+    standing,
     state,
 )
 from mariner.server.files import (
@@ -268,13 +269,21 @@ def later() -> Optional[Dict[str, Any]]:
 
 def can_be_stirred() -> Optional[Dict[str, Any]]:
     """For how many minutes the resin is stirred before a print unless told
-    otherwise, 0 if it is not; None where the plate cannot do it."""
+    otherwise, 0 if it is not; how many the settings say for when it is; and for
+    how long it has stood. None where the plate cannot do it."""
     # Here, not at the top, as below: it imports this module.
     from mariner.server import plate
 
     if not plate.is_possible():
         return None
-    return {"minutes": config.get_stir_before_print()}
+    minutes = config.get_stir_before_print()
+    rested = standing.rested_secs()
+    is_early = rested is not None and rested < 3600 * config.get_stir_after_hours()
+    return {
+        "minutes": 0 if is_early else minutes,
+        "setting_minutes": minutes,
+        "rested_secs": rested,
+    }
 
 
 def ask(
