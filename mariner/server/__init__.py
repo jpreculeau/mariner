@@ -21,6 +21,7 @@ from mariner.server.app import (
     frontend_dist_directory,
 )
 from mariner.server import (
+    apps,
     arrival,
     auth,
     backup,
@@ -85,6 +86,7 @@ flask_app.register_blueprint(upkeep.upkeep_api)
 flask_app.register_blueprint(home_assistant.home_assistant_api)
 flask_app.register_blueprint(mqtt.mqtt_api)
 flask_app.register_blueprint(homekit.homekit_api)
+flask_app.register_blueprint(apps.apps_api)
 flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)
 flask_app.register_blueprint(timelapse.timelapse_api)

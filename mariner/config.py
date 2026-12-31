@@ -682,7 +682,12 @@ def ignored_settings() -> List[str]:
             f"[plate] stir_down_to_mm = {down_to!r} is not a number from "
             f"{LOWEST_STIR_MM:g} to {HIGHEST_STIR_MM:g}: {HIGHEST_STIR_MM:g} is used"
         )
-    for section in ("uvtools", "sdcp", "follow", "adhesion_check"):
+    if "port" in _octoprint_config() and not _is_a_port(_octoprint_config()["port"]):
+        found.append(
+            f"[octoprint] port = {_octoprint_config()['port']!r} is not a port (a "
+            f"whole number from 1 to 65535): {DEFAULT_OCTOPRINT_PORT} is used"
+        )
+    for section in ("uvtools", "sdcp", "octoprint", "follow", "adhesion_check"):
         section_config = _get_config().get(section)
         if isinstance(section_config, dict) and "enabled" in section_config:
             value = section_config["enabled"]
@@ -841,6 +846,26 @@ def get_sdcp_enabled() -> bool:
     if isinstance(overrides.get("sdcp_enabled"), bool):
         return overrides["sdcp_enabled"]
     return _switch(_sdcp_config().get("enabled", True))
+
+
+DEFAULT_OCTOPRINT_PORT = 5001
+
+
+def _octoprint_config() -> Dict[str, Any]:
+    octoprint_config = _get_config().get("octoprint")
+    return octoprint_config if isinstance(octoprint_config, dict) else {}
+
+
+def get_octoprint_enabled() -> bool:
+    """Whether applications made for OctoPrint are answered. Off at first."""
+    if isinstance(overrides.get("octoprint_enabled"), bool):
+        return overrides["octoprint_enabled"]
+    return _switch(_octoprint_config().get("enabled", False))
+
+
+def get_octoprint_port() -> int:
+    port = _octoprint_config().get("port", DEFAULT_OCTOPRINT_PORT)
+    return port if _is_a_port(port) else DEFAULT_OCTOPRINT_PORT
 
 
 def get_printer_profile() -> Optional[Dict[str, Any]]:

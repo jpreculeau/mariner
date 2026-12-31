@@ -8,6 +8,7 @@ anyone. Some of what it does is then kept for the local network:
 - stopping or restarting the computer, unless the owner allows it;
 - the diagnostic report, which says what the printer and the computer are;
 - the backup of the settings, and putting them back;
+- letting applications made for OctoPrint in, which serve at home alone;
 - the link to Home Assistant and the setting up of cameras, which have
   Meepearl speak to another device.
 
@@ -44,6 +45,7 @@ _HOME_ASSISTANT = "/api/home_assistant"
 _CAMERAS = "/api/cameras/settings"
 _MQTT = "/api/mqtt"
 _HOMEKIT = "/api/homekit"
+_APPS = "/api/apps"
 _PLATE = "/api/plate"
 _ROBOTS = "/api/robots"
 
@@ -162,6 +164,8 @@ def refusal(path: str, address: object) -> Optional[Dict[str, str]]:
         return None if is_local(address) else local_only("The link to MQTT")
     if path == _HOMEKIT:
         return None if is_local(address) else local_only("The link to HomeKit")
+    if path == _APPS or path.startswith(_APPS + "/"):
+        return None if is_local(address) else local_only("Letting applications in")
     if path == _PLATE or path.startswith(_PLATE + "/"):
         return None if is_local(address) else local_only("Moving the plate")
     if path == _ROBOTS or path.startswith(_ROBOTS + "/"):

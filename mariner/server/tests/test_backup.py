@@ -50,6 +50,7 @@ OTHERS = (
     "password.json",
     "passkeys.json",
     "totp.json",
+    "app-keys.json",
     "homekit.json",
     "homekit-keys.json",
     "journal.json",

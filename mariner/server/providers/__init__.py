@@ -5,6 +5,7 @@ from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 
 from mariner.server.providers.base import NetworkPrintProvider
+from mariner.server.providers.octoprint import OctoPrintProvider
 from mariner.server.providers.sdcp import SDCPProvider
 from mariner.server.providers.uvtools import UVToolsProvider
 
@@ -13,6 +14,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 _providers: List[NetworkPrintProvider] = [
     UVToolsProvider(),
     SDCPProvider(),
+    OctoPrintProvider(),
 ]
 
 
