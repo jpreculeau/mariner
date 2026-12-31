@@ -427,7 +427,8 @@ those that are left.
 Meepearl never removes a file by itself. These are left out of the list: a file sliced or sent
 again since it was printed to its end, the file the printer prints or has selected, the one
 that waits to be printed, one that is still being copied, and links. Meepearl knows only the
-prints it counted (see above); delete the others by hand.
+prints it counted (see above); delete the others by hand. A file printed before this list
+existed is in it once it has been printed again.
 
 If a file cannot be removed, the window says which one and why. If the printer does not answer,
 the page asks first, once for all the files that are left: **Delete anyway** goes ahead, only

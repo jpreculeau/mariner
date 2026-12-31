@@ -93,6 +93,7 @@ from mariner.server.files import (
     resolve_in_files_directory,
     safe_filename,
     stays_in_files_directory,
+    told_version,
 )
 from mariner.server.fit import fits, misfit, screen_of, too_tall, vat_exceeded
 from mariner.server.printer_access import (
@@ -1096,8 +1097,13 @@ def delete_file() -> Union[str, Response]:
         _refuse_gone()
     if not (os.path.isfile(path) or os.path.islink(path)):
         abort(400)
+    # Which one was shown, for whoever chose it in a list: another may have
+    # taken its name since.
+    wanted = request.args.get("version")
     try:
         with _guard_for_this_request()(path):
+            if wanted is not None and wanted != told_version(os.lstat(path)):
+                _refuse_replaced()
             remove_entry(path)
     except FileInUse as error:
         _abort_file_in_use(error, replacing_it=False)
@@ -1166,6 +1172,16 @@ def _refuse_gone() -> NoReturn:
         "This file is no longer there: it was removed or renamed since the "
         "list was shown.",
         404,
+    )
+
+
+def _refuse_replaced() -> NoReturn:
+    _refuse(
+        "file_replaced",
+        "File Replaced",
+        "Another file has taken this name since the list was shown: nothing "
+        "was deleted.",
+        409,
     )
 
 

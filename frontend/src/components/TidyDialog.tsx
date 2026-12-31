@@ -15,6 +15,7 @@ import { PrinterOffDialog } from "@/components/PrinterOffDialog";
 import { ErrorLine } from "@/components/WhatToDo";
 import { api, ApiError, type Tidying } from "@/lib/api";
 import { saidByThePage } from "@/lib/errors";
+import { helpForError } from "@/lib/help";
 import { useI18n } from "@/lib/i18n";
 import { TIDYING } from "@/lib/prints";
 
@@ -52,12 +53,18 @@ export function TidyDialog({
 }) {
   const { t, date, fileSize } = useI18n();
   const queryClient = useQueryClient();
-  const { data, error } = useQuery({
+  const reading = useQuery({
     queryKey: TIDYING,
     queryFn: () => api.tidying(),
     enabled: open,
+    // As the list of the files.
+    refetchInterval: 10_000,
   });
-  // Those the reader ticked; null until they tick or untick one.
+  // What was read before the window opened is not shown: it may be old.
+  const [openedAt, setOpenedAt] = useState(Infinity);
+  const data = reading.dataUpdatedAt >= openedAt ? reading.data : undefined;
+  const error = reading.isFetching ? null : reading.error;
+  // Those that are ticked; null until the list is there.
   const [chosen, setChosen] = useState<Set<string> | null>(null);
   // How many are being removed, and which one it has come to.
   const [progress, setProgress] = useState<{
@@ -76,15 +83,22 @@ export function TidyDialog({
 
   useEffect(() => {
     if (!open) return;
+    setOpenedAt(Date.now());
     setChosen(null);
     setOutcome(null);
     queryClient.invalidateQueries({ queryKey: TIDYING });
     return () => {
+      setOpenedAt(Infinity);
       // Closing the window, or leaving the page, spares what is still there;
       // opening it again changes nothing to that.
       if (underWay.current) underWay.current.stopped = true;
     };
   }, [open, queryClient]);
+
+  // Ticked once: no other gets ticked by itself when the list changes.
+  useEffect(() => {
+    if (data) setChosen((now) => now ?? enoughOf(data));
+  }, [data]);
 
   const ticked = chosen ?? (data ? enoughOf(data) : new Set<string>());
   const picked = data?.files.filter((file) => ticked.has(file.path)) ?? [];
@@ -110,7 +124,15 @@ export function TidyDialog({
     queryClient.invalidateQueries({ queryKey: ["history"] });
     queryClient.invalidateQueries({ queryKey: ["lastPrint"] });
     if (failed.length === 0 || stopped) {
-      if (removed.length > 0) toast.success(freed({ removed, failed }));
+      if (failed.length > 0) {
+        const files = failed.map(({ path }) => path).join(", ");
+        toast.error(
+          `${freed({ removed, failed })} ${t("tidy.failed.which", { files })}`,
+          helpForError(failed[0].error),
+        );
+      } else if (removed.length > 0) {
+        toast.success(freed({ removed, failed }));
+      }
       if (!stopped) onOpenChange(false);
       return;
     }
@@ -146,7 +168,10 @@ export function TidyDialog({
         if (run.stopped) break;
         setProgress({ number: before + index + 1, count });
         try {
-          await api.deleteFile(file.path, { ignoreUnreachablePrinter });
+          await api.deleteFile(file.path, {
+            ignoreUnreachablePrinter,
+            version: file.version,
+          });
           removed = [...removed, file];
         } catch (failure) {
           if (saidByThePage(failure)) return;

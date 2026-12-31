@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TidyDialog } from "./TidyDialog";
 import { api, ApiError, type Tidying } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
+import { TIDYING } from "@/lib/prints";
 
 vi.mock("@/components/ui/sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -27,23 +28,37 @@ const said: Tidying = {
   files: [
     {
       path: "old/rook.ctb",
+      version: "v-old/rook",
       size_bytes: 30 * MB,
       last_end_time: DAY,
       prints: 1,
     },
-    { path: "bust.ctb", size_bytes: 40 * MB, last_end_time: DAY, prints: 3 },
-    { path: "key.ctb", size_bytes: 10 * MB, last_end_time: DAY, prints: 1 },
+    {
+      path: "bust.ctb",
+      version: "v-bust",
+      size_bytes: 40 * MB,
+      last_end_time: DAY,
+      prints: 3,
+    },
+    {
+      path: "key.ctb",
+      version: "v-key",
+      size_bytes: 10 * MB,
+      last_end_time: DAY,
+      prints: 1,
+    },
   ],
 };
 
 const silent = () =>
   new ApiError(409, "No answer.", "printer_not_answering", undefined, true);
 
-function show() {
+function show(known?: Tidying) {
   const onOpenChange = vi.fn();
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (known) client.setQueryData(TIDYING, known, { updatedAt: 1 });
   const drawn = (open: boolean) => (
     <QueryClientProvider client={client}>
       <TidyDialog open={open} onOpenChange={onOpenChange} />
@@ -51,6 +66,7 @@ function show() {
   );
   const { rerender } = render(drawn(true));
   return {
+    client,
     onOpenChange,
     close: () => rerender(drawn(false)),
     reopen: () => rerender(drawn(true)),
@@ -65,6 +81,7 @@ describe("TidyDialog", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
     vi.spyOn(api, "tidying").mockResolvedValue(structuredClone(said));
   });
 
@@ -168,8 +185,11 @@ describe("TidyDialog", () => {
     press("Delete anyway");
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(remove.mock.calls.slice(1)).toEqual([
-      ["old/rook.ctb", { ignoreUnreachablePrinter: true }],
-      ["bust.ctb", { ignoreUnreachablePrinter: true }],
+      [
+        "old/rook.ctb",
+        { ignoreUnreachablePrinter: true, version: "v-old/rook" },
+      ],
+      ["bust.ctb", { ignoreUnreachablePrinter: true, version: "v-bust" }],
     ]);
   });
 
@@ -229,5 +249,52 @@ describe("TidyDialog", () => {
       await screen.findByText(/no file here that was printed to its end/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+  });
+
+  it("shows nothing of what was read before it opened", async () => {
+    let answer = (_: Tidying) => {};
+    vi.mocked(api.tidying).mockImplementation(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    show(said);
+    expect(screen.getByText("Loading files…")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+    await act(async () => answer({ ...said, files: said.files.slice(1) }));
+    expect(await screen.findByText("bust.ctb")).toBeInTheDocument();
+    expect(screen.queryByText("old/rook.ctb")).toBeNull();
+  });
+
+  it("ticks no other file by itself when the list changes", async () => {
+    const { client } = show();
+    await screen.findByText("bust.ctb");
+    vi.mocked(api.tidying).mockResolvedValue({
+      ...said,
+      files: said.files.slice(1),
+    });
+    await act(() => client.invalidateQueries({ queryKey: TIDYING }));
+    await waitFor(() => expect(screen.queryByText("old/rook.ctb")).toBeNull());
+    expect(box(/bust/)).toBeChecked();
+    expect(box(/key/)).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: "Remove 1 file" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says what could not be removed before it was stopped, too", async () => {
+    let fail = (_: Error) => {};
+    vi.spyOn(api, "deleteFile").mockImplementation(
+      () => new Promise((_, reject) => (fail = reject)),
+    );
+    const { close } = show();
+    await screen.findByText("bust.ctb");
+    press("Remove 2 files");
+    await screen.findByText("Removing 1 of 2…");
+    close();
+    await act(async () => fail(new ApiError(409, "In use.", "file_in_use")));
+    expect(toast.error).toHaveBeenCalledWith(
+      "No file was removed. Could not be removed: old/rook.ctb",
+      "errors.error-file_in_use",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

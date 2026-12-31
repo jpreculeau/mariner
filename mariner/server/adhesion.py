@@ -18,7 +18,7 @@ import threading
 import time
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from mariner import config
 from mariner.exceptions import CommandNotSent
@@ -65,7 +65,7 @@ class Progress(Enum):
 
 
 # The pause is still to be made.
-_TO_COME = (Progress.SEARCHING, Progress.PLANNED, Progress.ASKED)
+_TO_COME: Tuple[Progress, ...] = (Progress.SEARCHING, Progress.PLANNED, Progress.ASKED)
 
 
 class _Check:

@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -22,13 +23,14 @@ class TidyingTest(TestCase):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.folder: Path = folder / "files"
         self.folder.mkdir()
-        self.store = HistoryStore(folder / "kept" / "history.json")
+        self.kept_in: Path = folder / "kept"
+        self.store = HistoryStore(self.kept_in / "history.json")
         self.room: Any = SimpleNamespace(free=GB, total=2 * GB)
         self.last_seen: Dict[str, Any] = {}
         access = "mariner.server.printer_access."
         for name, value in (
             ("mariner.config.get_files_directory", self.folder),
-            ("mariner.server.tidying.recorder", SimpleNamespace(store=self.store)),
+            ("mariner.server.tidying.recorder", self),
             ("mariner.server.tidying.shutil.disk_usage", self.room),
         ):
             self.enterContext(patch(name, return_value=value))
@@ -50,6 +52,9 @@ class TidyingTest(TestCase):
         application.app.config["WTF_CSRF_ENABLED"] = False
         self.client = application.app.test_client()
 
+    def _start_again(self, limit: int = 50) -> None:
+        self.store = HistoryStore(self.kept_in / "history.json", limit)
+
     def _put(self, name: str, changed_at: int = PRINTED_AT - 100) -> Path:
         path = self.folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -62,6 +67,7 @@ class TidyingTest(TestCase):
     ) -> None:
         with patch("time.time", return_value=PRINTED_AT + at - 60):
             self.store.start_task(name, 10)
+            self.store.update_progress(name, 1, 10)
             layer = 10 if status == TaskStatus.COMPLETED else 5
             self.store.update_progress(name, layer, 10)
         self.store.finish_task(status, PRINTED_AT + at)
@@ -106,12 +112,14 @@ class TidyingTest(TestCase):
             [
                 {
                     "path": "sub/deeper/b.ctb",
+                    "version": f"6-{PRINTED_AT - 100}",
                     "size_bytes": 6,
                     "last_end_time": PRINTED_AT + 5,
                     "prints": 1,
                 },
                 {
                     "path": "a.ctb",
+                    "version": f"6-{PRINTED_AT - 100}",
                     "size_bytes": 6,
                     "last_end_time": PRINTED_AT + 20,
                     "prints": 2,
@@ -127,6 +135,7 @@ class TidyingTest(TestCase):
         expect(self._paths()).to_equal([])
 
     def test_one_sliced_again_since_is_not_offered(self) -> None:
+        self._put("a.ctb")
         self._print("a.ctb")
         self._put("a.ctb", PRINTED_AT + 1)
         expect(self._paths()).to_equal([])
@@ -201,9 +210,126 @@ class TidyingTest(TestCase):
         # As on a drive that does not tell capitals.
         path = self._put("a.ctb")
         os.link(path, self.folder / "A.ctb")
+        self._put("b.ctb")
         self._print("a.ctb")
-        self._print("A.ctb", 1)
+        self._print("b.ctb", 1)
+        self._print("A.ctb", 2)
+        self._print("A.ctb", 3, TaskStatus.STOPPED)
+        files = self._said()["files"]
+        expect([(f["path"], f["last_end_time"], f["prints"]) for f in files]).to_equal(
+            [("b.ctb", PRINTED_AT + 1, 1), ("A.ctb", PRINTED_AT + 3, 3)]
+        )
+
+    # -- which file it was -----------------------------------------------------
+
+    def test_another_file_is_not_offered_whatever_its_date_says(self) -> None:
+        self._put("a.ctb")
+        self._print("a.ctb")
+        # Sliced while the other was printed, copied after, with its date.
+        path = self._put("a.ctb", PRINTED_AT - 30)
+        path.write_bytes(b"sliced again")
+        os.utime(path, (PRINTED_AT - 30, PRINTED_AT - 30))
+        expect(self._paths()).to_equal([])
+        # Of the same size, or of the same date.
+        self._put("a.ctb", PRINTED_AT - 30)
+        expect(self._paths()).to_equal([])
+        path.write_bytes(b"sliced again")
+        os.utime(path, (PRINTED_AT - 100, PRINTED_AT - 100))
+        expect(self._paths()).to_equal([])
+
+    def test_one_replaced_while_it_printed_is_not_offered(self) -> None:
+        self._put("a.ctb")
+        self.store.start_task("a.ctb", 10)
+        self.store.update_progress("a.ctb", 1, 10)
+        self._put("a.ctb", PRINTED_AT - 30)
+        # Meepearl starts again meanwhile, and sees it go on.
+        self._start_again()
+        self.store.start_task("a.ctb", 10)
+        self.store.update_progress("a.ctb", 10, 10)
+        self.store.finish_task(TaskStatus.COMPLETED, PRINTED_AT)
+        expect(self._paths()).to_equal([])
+
+    def test_one_first_seen_under_way_is_not_offered(self) -> None:
+        self._put("a.ctb")
+        self.store.start_task("a.ctb", 10)
+        self.store.update_progress("a.ctb", 0, 10)
+        self.store.update_progress("a.ctb", 4, 10)
+        self.store.update_progress("a.ctb", 10, 10)
+        self.store.finish_task(TaskStatus.COMPLETED, PRINTED_AT)
+        expect(self._paths()).to_equal([])
+
+    def test_one_that_could_not_be_read_when_it_began_is_not_offered(self) -> None:
+        self._print("a.ctb")
+        self._put("a.ctb")
+        expect(self._paths()).to_equal([])
+
+    def test_which_file_it_was_outlasts_a_restart_a_move_and_the_history(self) -> None:
+        self._put("a.ctb")
+        self._put("b.ctb")
+        self._print("a.ctb")
+        for at in range(1, 4):
+            self._print("b.ctb", at)
+        self._start_again(limit=1)
+        (self.folder / "sub").mkdir()
+        (self.folder / "a.ctb").rename(self.folder / "sub" / "new.ctb")
+        self.store.file_moved("a.ctb", "sub/new.ctb")
+        self._start_again(limit=1)
+        expect(self._paths()).to_equal(["sub/new.ctb", "b.ctb"])
+
+    def test_a_date_told_to_two_seconds_after_a_restart_is_the_same(self) -> None:
+        path = self._put("a.ctb")
+        at = (PRINTED_AT - 100) * 10**9
+        os.utime(path, ns=(at + 1_900_000_000, at + 1_900_000_000))
+        self._print("a.ctb")
+        os.utime(path, ns=(at, at))
         expect(self._paths()).to_equal(["a.ctb"])
+
+    def test_counts_kept_before_that_was_noted_are_not_enough(self) -> None:
+        self._put("a.ctb")
+        self._print("a.ctb")
+        kept = self.kept_in / "printed_files.json"
+        counts = json.loads(kept.read_text())
+        # What an older Meepearl reads is as it was: it passes over the rest.
+        del counts[""]
+        expect({*counts["a.ctb"]}).to_equal(
+            {
+                "completed",
+                "stopped",
+                "unknown",
+                "last_outcome",
+                "last_end_time",
+                "last_resin",
+            }
+        )
+        kept.write_text(json.dumps(counts))
+        self._start_again()
+        expect(self._paths()).to_equal([])
+        self._print("a.ctb")
+        expect(self._paths()).to_equal(["a.ctb"])
+
+    def test_what_is_not_a_version_is_passed_over(self) -> None:
+        self._put("a.ctb")
+        self._print("a.ctb")
+        kept = self.kept_in / "printed_files.json"
+        counts = json.loads(kept.read_text())
+        for bad in (
+            None,
+            [],
+            {"versions": 1},
+            {"versions": {"a.ctb": [6]}},
+            {"versions": {"a.ctb": [True, "x"]}},
+            {"versions": {"a.ctb": 1}},
+        ):
+            kept.write_text(json.dumps({**counts, "": bad}))
+            self._start_again()
+            expect(self._paths()).to_equal([])
+            expect(len(self.store.printed_files())).to_equal(1)
+
+    def test_the_slicers_are_not_told_which_file_it_was(self) -> None:
+        self._put("a.ctb")
+        self._print("a.ctb")
+        [told] = self.store.details([], lambda *_: "")
+        expect(str(PRINTED_AT - 100) in json.dumps(told)).to_equal(False)
 
     def test_no_file_is_offered_where_no_history_is_kept(self) -> None:
         self._put("a.ctb")

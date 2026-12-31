@@ -312,6 +312,10 @@ Files and uploads
      - ``folder_gone``
      - Reload the list of files and try again. See :ref:`File Names`.
 
+   * - Another file has taken this name since the list was shown: nothing was deleted.
+     - ``file_replaced``
+     - Look at the file that is there now, and delete it if you no longer need it. See :ref:`help-make-room`.
+
    * - This file is no longer there: it was removed or renamed since the list was shown.
      - ``file_gone``
      - Reload the list of files and try again. See :ref:`File Names`.

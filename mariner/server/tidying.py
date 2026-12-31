@@ -9,7 +9,7 @@ import os
 import shutil
 import stat
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from flask import Blueprint, Response, jsonify
 
@@ -19,9 +19,10 @@ from mariner.server.files import (
     is_being_written,
     is_hidden_entry,
     resolve_in_files_directory,
+    told_version,
+    version_of,
 )
-from mariner.server.printed_files import COMPLETED
-from mariner.server.providers.sdcp.history import HistoryStore, outcome_of, recorder
+from mariner.server.providers.sdcp.history import HistoryStore, recorder
 
 tidying_api = Blueprint("tidying", __name__, url_prefix="/api/tidying")
 
@@ -72,50 +73,44 @@ def _found(root: Path, name: str) -> Optional[Tuple[Path, os.stat_result]]:
     return path, status
 
 
-def _printed(store: HistoryStore) -> Iterator[Dict[str, Any]]:
+def _printed(store: HistoryStore) -> List[Dict[str, Any]]:
     """The files printed to their end as they are now, the one printed longest
     ago first. Looked for by the names the history knows, 500 at most, rather
     than by going through the drive; none is read."""
     root = config.get_files_directory().resolve()
-    # A file is counted by its name. Of one stopped or not followed the last
-    # time, the count does not tell when it was completed: it may have been
-    # before it was sliced again. These do.
-    completed: Dict[str, int] = {}
-    for task in store.finished_tasks():
-        if outcome_of(task) == COMPLETED:
-            completed[task.filename] = max(
-                task.end_time, completed.get(task.filename, 0)
-            )
     kept = _to_be_kept(store)
-    seen: Set[Tuple[int, int]] = set()
-    for name, printed in reversed(store.printed_files()):
+    # Its date alone would not tell a file sliced again since: a copy can keep
+    # that of what it was made from.
+    completed = store.completed_versions()
+    offered: Set[Tuple[int, int]] = set()
+    files: Dict[Tuple[int, int], Dict[str, Any]] = {}
+    for name, printed in store.printed_files():
         found = _found(root, name)
         if found is None:
             continue
         path, status = found
-        completed_at = (
-            printed.last_end_time
-            if printed.last_outcome == COMPLETED
-            else completed.get(name, 0)
-        )
-        if completed_at < status.st_mtime:
-            # Never, or it was sliced again since.
-            continue
-        # One file answers to its name in another case.
+        # One file answers to its name in another case: its prints are those
+        # of both, the last one first here.
         itself = (status.st_dev, status.st_ino)
-        if (
-            itself in seen
-            or any(printer_access.same_file(path, one) for one in kept)
-            or is_being_written(path)
-        ):
+        if completed.get(name) == version_of(status):
+            offered.add(itself)
+        if itself in files:
+            files[itself]["prints"] += printed.prints
             continue
-        seen.add(itself)
-        yield {
+        files[itself] = {
             "path": name,
+            "version": told_version(status),
             "size_bytes": status.st_size,
             "last_end_time": printed.last_end_time,
             "prints": printed.prints,
         }
+    return [
+        file
+        for itself, file in reversed(files.items())
+        if itself in offered
+        and not any(printer_access.same_file(root / file["path"], one) for one in kept)
+        and not is_being_written(root / file["path"])
+    ]
 
 
 @tidying_api.route("", methods=["GET"])
@@ -129,6 +124,6 @@ def show() -> Response:
             "total_bytes": room.total,
             "is_short": short_by > 0,
             "short_by_bytes": short_by,
-            "files": list(_printed(history.store)) if history else [],
+            "files": _printed(history.store) if history else [],
         }
     )

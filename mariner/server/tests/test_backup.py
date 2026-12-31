@@ -987,6 +987,27 @@ class GoingOnTest(_Backup):
         expect(recorder.store.worn()[0].layers).to_equal(100)
         expect([n for n, _ in recorder.store.printed_files()]).to_equal(["old.ctb"])
 
+    def test_which_file_was_printed_goes_with_its_counts(self) -> None:
+        with patch.object(history, "_version_now", return_value=(6, 1_700_000_000)):
+            recorder = history.recorder()
+            assert recorder is not None
+            recorder.store.start_task("old.ctb", 1)
+            recorder.store.update_progress("old.ctb", 1, 1)
+            recorder.store.finish_task(history.TaskStatus.COMPLETED)
+        prints = self._parts()["prints"]
+        prints["printed_files.json"][""]["versions"]["not counted.ctb"] = [1, 2]
+        self._wipe()
+        self._taken(self._put_parts(prints=prints))
+        recorder = history.recorder()
+        assert recorder is not None
+        expect(recorder.store.completed_versions()).to_equal(
+            {"old.ctb": (6, 1_700_000_000)}
+        )
+        # And where a file too large is made smaller, down to nothing.
+        fewer = backup._checked_prints(prints)
+        fewer = backup._with_fewer_prints(fewer)
+        expect(fewer["printed_files.json"]).to_equal({})
+
     def test_a_print_that_goes_on_is_left_out(self) -> None:
         self._print("old.ctb")
         recorder = history.recorder()

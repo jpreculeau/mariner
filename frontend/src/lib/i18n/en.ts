@@ -1172,6 +1172,7 @@ export const en = {
   "tidy.removed.one": "1 file removed: {size} freed.",
   "tidy.removed.many": "{count} files removed: {size} freed.",
   "tidy.failed": "Could not be removed",
+  "tidy.failed.which": "Could not be removed: {files}",
   "tidy.printerOff":
     "Your answer counts for all the files that are still to be removed.",
 
@@ -1636,6 +1637,8 @@ export const en = {
     "This is not a file the printer can print. Meepearl takes: {kinds}.",
   "error.folder_gone":
     "This folder is no longer there: it was removed or renamed since the list was shown.",
+  "error.file_replaced":
+    "Another file has taken this name since the list was shown: nothing was deleted.",
   "error.file_gone":
     "This file is no longer there: it was removed or renamed since the list was shown.",
   "error.folder_not_created":

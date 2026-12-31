@@ -304,6 +304,10 @@ Fichiers et envois
      - ``folder_gone``
      - Rechargez la liste des fichiers et réessayez. Voir :ref:`Noms de fichiers`.
 
+   * - Un autre fichier a pris ce nom depuis l'affichage de la liste : rien n'a été supprimé.
+     - ``file_replaced``
+     - Regardez le fichier qui est là maintenant, et supprimez-le si vous n'en avez plus besoin. Voir :ref:`help-make-room`.
+
    * - Ce fichier n'est plus là : il a été supprimé ou renommé depuis l'affichage de la liste.
      - ``file_gone``
      - Rechargez la liste des fichiers et réessayez. Voir :ref:`Noms de fichiers`.

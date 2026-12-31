@@ -466,7 +466,8 @@ Meepearl ne supprime jamais un fichier de lui-même. Ne sont pas dans la liste 
 tranché ou envoyé de nouveau depuis qu'il a été imprimé jusqu'au bout, celui que l'imprimante
 imprime ou a sélectionné, celui qui attend d'être imprimé, celui qui est encore en cours de
 copie, et les liens. Meepearl ne connaît que les impressions qu'il a comptées (voir plus haut) ;
-supprimez les autres à la main.
+supprimez les autres à la main. Un fichier imprimé avant que cette liste existe y figure une
+fois réimprimé.
 
 Si un fichier ne peut pas être supprimé, la fenêtre dit lequel et pourquoi. Si l'imprimante ne
 répond pas, la page demande d'abord, une fois pour tous les fichiers qui restent : **Supprimer

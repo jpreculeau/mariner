@@ -43,7 +43,7 @@ from mariner.server.providers.sdcp.history import (
     forget_recorder,
     recorder,
 )
-from mariner.server.files import is_scratch_file
+from mariner.server.files import is_scratch_file, told_version
 from mariner.server.utils import (
     read_cached_preview,
     read_cached_sliced_model_file,
@@ -2163,6 +2163,20 @@ class MarinerServerTest(TestCase):
             )
             expect(response.status_code).to_equal(409)
         expect(os.path.exists("/mnt/usb_share/foobar.ctb")).to_equal(True)
+
+    def test_delete_file_spares_another_that_took_its_name(self) -> None:
+        path = "/mnt/usb_share/foobar.ctb"
+        shown = told_version(os.stat(path))
+        asked = f"/api/delete_file?filename=foobar.ctb&version={shown}"
+        os.utime(path, (5, 5))
+        refused = self.client.post(asked)
+        expect(refused.status_code).to_equal(409)
+        expect(refused.get_json()["code"]).to_equal("file_replaced")
+        expect(os.path.exists(path)).to_equal(True)
+        shown = told_version(os.stat(path))
+        asked = f"/api/delete_file?filename=foobar.ctb&version={shown}"
+        expect(self.client.post(asked).status_code).to_equal(200)
+        expect(os.path.exists(path)).to_equal(False)
 
     def test_delete_file_cannot_reach_a_transfer_that_began_meanwhile(self) -> None:
         # Stands for the short alias FAT gives a scratch file, asked for

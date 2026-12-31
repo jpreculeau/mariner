@@ -169,6 +169,8 @@ export interface Tidying extends Room {
   short_by_bytes: number;
   files: {
     path: string;
+    /** Which file it is, to delete that one and no other of its name. */
+    version: string;
     size_bytes: number;
     /** Seconds since the epoch. */
     last_end_time: number;
@@ -1802,9 +1804,10 @@ export const api = {
 
   async deleteFile(
     filename: string,
-    options: FileChangeOptions = {},
+    options: FileChangeOptions & { version?: string } = {},
   ): Promise<void> {
     const q = new URLSearchParams({ filename });
+    if (options.version) q.set("version", options.version);
     if (options.ignoreUnreachablePrinter) {
       q.set("ignore_unreachable_printer", "1");
     }

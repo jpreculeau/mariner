@@ -1210,6 +1210,7 @@ export const fr: Record<TextKey, string> = {
   "tidy.removed.one": "1 fichier supprimé\u00a0: {size} de libérés.",
   "tidy.removed.many": "{count} fichiers supprimés\u00a0: {size} de libérés.",
   "tidy.failed": "N'ont pas pu être supprimés",
+  "tidy.failed.which": "N'ont pas pu être supprimés\u00a0: {files}",
   "tidy.printerOff":
     "Votre réponse vaut pour tous les fichiers qui restent à supprimer.",
 
@@ -1683,6 +1684,8 @@ export const fr: Record<TextKey, string> = {
     "Ce n'est pas un fichier que l'imprimante sait imprimer. Meepearl accepte\u00a0: {kinds}.",
   "error.folder_gone":
     "Ce dossier n'est plus là\u00a0: il a été supprimé ou renommé depuis l'affichage de la liste.",
+  "error.file_replaced":
+    "Un autre fichier a pris ce nom depuis l'affichage de la liste\u00a0: rien n'a été supprimé.",
   "error.file_gone":
     "Ce fichier n'est plus là\u00a0: il a été supprimé ou renommé depuis l'affichage de la liste.",
   "error.folder_not_created":
