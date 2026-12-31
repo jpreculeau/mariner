@@ -123,6 +123,8 @@ class AppKeysTest(TestCase):
             ("  Octo\r\n  App\x1b[31m ", "Octo App [31m"),
             ("\u202egnp\u200b", "gnp"),
             ("x" * 100, "x" * 40),
+            # The applications put it in JSON as it is.
+            ('Octo"App\\', "OctoApp"),
             ("", "Application"),
             # Letters and signs that show nothing.
             ("\u3164\u2800\u115f\u1160\uffa0\u034f\ufe0f", "Application"),

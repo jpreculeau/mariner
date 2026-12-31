@@ -56,7 +56,9 @@ def _started() -> Optional[str]:
             return "certificate"
     from mariner.server.providers.octoprint.service import Service
 
-    service = Service(config.get_http_host(), port, pair)
+    # For who opens this port in a browser: see ``welcome``.
+    page_port = config.get_http_port() if pair is None else app.config["HTTPS_PORT"]
+    service = Service(config.get_http_host(), port, pair, page_port)
     problem = service.start()
     if problem is None:
         _service = service

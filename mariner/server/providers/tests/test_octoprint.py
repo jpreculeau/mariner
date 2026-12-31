@@ -363,7 +363,13 @@ class SocketTest(_Served):
         expect(said["job"]["file"]["name"]).to_equal("stairs.ctb")
         expect(said["progress"]["completion"] > 0).to_equal(True)
         layer = await self._hears(ws, "plugin")
+        expect({type(one) for one in layer["data"].values()}).to_equal({str})
         expect(layer["data"]["currentLayer"]).to_equal("101")
+        height, whole = (
+            float(layer["data"][f"{which}HeightFormatted"].partition(" ")[0])
+            for which in ("current", "total")
+        )
+        expect(0 < height <= whole).to_equal(True)
         await ws.close()
 
     async def test_a_key_taken_back_ends_the_socket_at_once(self) -> None:
@@ -434,7 +440,11 @@ class PrinterTest(_Served):
         expect(said["temperature"]).to_equal({})
         _, said = await self._ask("/api/job", self.key)
         expect(set(said["job"]["file"].values())).to_equal({None})
-        expect(set(said["progress"].values())).to_equal({None})
+        # Figures all the same: OctoPod would go on showing those of the last print.
+        expect([said["progress"][one] for one in ("completion", "printTime")]).to_equal(
+            [0, 0]
+        )
+        expect(said["progress"]["printTimeLeft"]).to_equal(0)
 
     async def test_while_it_prints(self) -> None:
         self._prints()
@@ -460,6 +470,7 @@ class PrinterTest(_Served):
         expect((await self._ask("/api/printer", self.key))[0]).to_equal(409)
         status, said = await self._ask("/api/connection", self.key)
         expect((status, said["current"]["port"])).to_equal((200, None))
+        expect(said["options"]["ports"]).to_equal([])
         status, said = await self._ask("/api/job", self.key)
         expect((status, said["state"])).to_equal((200, "Offline"))
         expect((await self._command(self.key, command="pause"))[0]).to_equal(409)
@@ -471,6 +482,33 @@ class PrinterTest(_Served):
             for _ in range(5):
                 await self._ask("/api/printer", self.key)
         expect(self.printer.get_print_status.call_count).to_equal(1)
+
+    async def test_who_asks_does_not_wait_for_a_printer_that_is_silent(self) -> None:
+        self._prints()
+        expect((await self._ask("/api/printer", self.key))[0]).to_equal(200)
+        go_on: threading.Event = threading.Event()
+        self.addCleanup(go_on.set)
+        silent: PrintStatus = PrintStatus(state=PrinterState.CLOSED, silent=True)
+
+        def slow() -> PrintStatus:
+            go_on.wait(10)
+            return silent
+
+        self.printer.get_print_status.side_effect = slow
+        with patch.object(service, "_KNOWN_WAITS_SECS", 0.1), patch.object(
+            service, "_UNKNOWN_WAITS_SECS", 0.1
+        ):
+            # What was known a moment ago.
+            _, said = await self._ask("/api/job", self.key)
+            expect(said["state"]).to_equal("Printing")
+            # Too old to be told.
+            with patch.object(service, "_KNOWN_SERVES_SECS", 0.0):
+                expect((await self._ask("/api/printer", self.key))[0]).to_equal(409)
+                _, said = await self._ask("/api/job", self.key)
+                expect(said["state"]).to_equal("Offline")
+        # Once for all of them.
+        expect(self.printer.get_print_status.call_count).to_equal(2)
+        go_on.set()
 
     async def test_pausing_resuming_and_stopping(self) -> None:
         for action, state_before, called in (
@@ -581,12 +619,14 @@ class PrinterTest(_Served):
             ("POST", "/api/settings"),
             ("PATCH", "/api/printerprofiles/_default"),
             ("POST", "/api/system/commands/core/shutdown"),
-            ("POST", "/api/plugin/psucontrol"),
         ):
             status, _ = await self._ask(
                 path, self.key, method, json={"command": "G28", "commands": ["M4000"]}
             )
             expect((path, status)).to_equal((path, 403))
+        for method in ("GET", "POST"):
+            status, _ = await self._ask("/api/plugin/psucontrol", self.key, method)
+            expect((method, status)).to_equal((method, 404))
         expect((self.files / "stairs.ctb").exists()).to_equal(True)
         self.printer.start_printing.assert_not_called()
 
@@ -636,7 +676,9 @@ class PrinterTest(_Served):
         )
         _, said = await self._ask("/api/settings", self.key)
         expect(said["webcam"]["webcamEnabled"]).to_equal(False)
-        expect(said["webcam"]["streamUrl"]).to_equal("")
+        expect(said["webcam"]["streamUrl"]).to_equal(None)
+        for path in ("/webcam/", "/webcam/?action=stream"):
+            expect((path, (await self._ask(path))[0])).to_equal((path, 503))
         expect((said["plugins"], said["terminalFilters"])).to_equal(({}, []))
         _, said = await self._ask("/api/system/commands", self.key)
         expect(said).to_equal({"core": [], "plugin": [], "custom": []})
@@ -693,6 +735,52 @@ class CameraTest(_Served):
                 app_keys.remove((app_keys.holder(self.key) or {})["id"])
                 async with asyncio.timeout(5):
                     await answer.content.read()
+
+    async def test_a_picture_is_sent_again_while_there_is_no_other(self) -> None:
+        # The applications show one once the next begins, and leave after 15 s.
+        self._taken()
+        with patch.object(service, "PICTURE_AGAIN_SECS", 0.5):
+            async with self.http.get(self.webcam["streamUrl"]) as answer:
+                async with asyncio.timeout(5):
+                    at_once = await answer.content.readexactly(2 * len(PICTURE) + 100)
+                    expect(at_once.count(b"Content-Type")).to_equal(2)
+                    for _ in range(3):
+                        await answer.content.readuntil(PICTURE)
+
+    async def test_without_a_camera_any_more_it_is_said(self) -> None:
+        self._taken()
+        async with self.http.get(self.webcam["streamUrl"]) as answer:
+            cameras.remove(self.camera_id)
+            async with asyncio.timeout(5):
+                await answer.content.read()
+        for which in ("streamUrl", "snapshotUrl"):
+            expect((await self._ask(self.webcam[which]))[0]).to_equal(503)
+
+
+class WelcomeTest(_Served):
+    async def _shown(self, **headers: str) -> str:
+        async with self.http.get(self.base + "/", headers=headers) as answer:
+            expect((answer.status, answer.content_type)).to_equal((200, "text/html"))
+            policy = answer.headers["Content-Security-Policy"]
+            expect("default-src 'none'" in policy).to_equal(True)
+            return str(await answer.text())
+
+    async def test_a_browser_is_led_to_the_page_where_the_question_is(self) -> None:
+        self._on()
+        said = await self._shown()
+        port = config.get_http_port()
+        expect(f'href="http://127.0.0.1:{port}/"' in said).to_equal(True)
+        expect(("<script" in said, "not OctoPrint" in said)).to_equal((False, True))
+        said = await self._shown(
+            **{"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8", "Host": "saturn.local:1"}
+        )
+        expect(f'href="http://saturn.local:{port}/"' in said).to_equal(True)
+        expect(('lang="fr"' in said, "Répondez" in said)).to_equal((True, True))
+        said = await self._shown(**{"Accept-Language": "x,,;;q=a", "Host": "[fd00::1]"})
+        expect(f'href="http://[fd00::1]:{port}/"' in said).to_equal(True)
+        expect('lang="en"' in said).to_equal(True)
+        evil = {"Host": '"><b>evil.example'}
+        expect((await self._ask("/", headers=evil))[0]).to_equal(403)
 
 
 class DoorTest(_Served):
@@ -823,6 +911,8 @@ class SecuredTest(_Served):
 
     async def test_it_is_as_the_page_is(self) -> None:
         expect(self._on()["https"]).to_equal(True)
+        _, shown = await self._ask("/")
+        expect(b'href="https://127.0.0.1:5443/"' in shown).to_equal(True)
         key = self._key()
         status, said = await self._ask("/api/files/local/stairs.ctb", key)
         expect((status, said["refs"]["resource"][:8])).to_equal((200, "https://"))

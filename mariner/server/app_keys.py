@@ -95,11 +95,13 @@ def forget() -> None:
 def clean_name(given: object) -> str:
     """What an application calls itself, as it can be shown."""
     text = unicodedata.normalize("NFC", given[:500]) if isinstance(given, str) else ""
-    # Neither what cannot be seen nor what turns the writing round.
+    # Neither what cannot be seen nor what turns the writing round, nor what
+    # the applications put in JSON as it is when they say who they are.
     shown = "".join(
         " " if has_control_character(one) or one.isspace() else one
         for one in _BLANK.sub("", text)
-        if unicodedata.category(one) not in ("Cf", "Cs", "Co", "Cn")
+        if one not in '"\\'
+        and unicodedata.category(one) not in ("Cf", "Cs", "Co", "Cn")
     )
     kept, marks = "", 0
     for one in shown:

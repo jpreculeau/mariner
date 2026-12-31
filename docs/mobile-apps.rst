@@ -7,7 +7,8 @@ nothing to do with Meepearl. It is off until you ask for it.
 
 Meepearl is not OctoPrint, and nothing of OctoPrint is in it: it gives, on a port of its own, the
 answers that these applications expect. This was written after the documentation of the API of
-OctoPrint, and **not tried yet with the applications themselves**.
+OctoPrint, compared with the source of OctoPod, and **not tried yet with the applications
+themselves**.
 
 .. contents:: On this page
    :local:
@@ -39,6 +40,9 @@ What they show and what they can do
    * - Moving the printer, G-code, commands to the computer, plugins
      - No, whatever the application sends.
 
+Some of what the applications show does nothing here: connecting and disconnecting, restarting,
+printing or deleting a file, and the rows of the extruder and the heated bed.
+
 .. _help-apps-link:
 
 Letting an application in
@@ -47,9 +51,11 @@ Letting an application in
 #. In Meepearl's settings, tab **Equipment**, part **Follow in a mobile app**, tick **Answer these
    applications**. The address to give the application shows.
 #. In the application, on the same network, add a printer or a server at that address: the port
-   counts, it is not the one of the page.
+   counts, it is not the one of the page. The applications do not find Meepearl by themselves: type
+   the address, with the name of the computer or its IPv4 address.
 #. Have it ask for access. At the top of Meepearl's page, a question shows the name the application
    gives and where it asks from. Press **Allow** if it is yours. The question waits five minutes.
+   If the application opens a page of the browser, that page leads to Meepearl's.
 
 If the application asks for a key instead, open **If the application asks for a key**, write a name
 under **Name of the application**, press **Make a key**, and type the key into the application. It is

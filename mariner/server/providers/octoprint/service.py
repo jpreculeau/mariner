@@ -21,7 +21,7 @@ from aiohttp import WSMsgType, web
 from mariner.exceptions import MarinerException
 from mariner.server import app_keys, cameras, home_assistant, origin, refusals, tls
 from mariner.server import unreadable
-from mariner.server.providers.octoprint import answers
+from mariner.server.providers.octoprint import answers, welcome
 from mariner.server.providers.octoprint.door import Door
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -32,6 +32,12 @@ EVERY_SECS: float = 3.0
 # does not answer holds the line for seconds each time.
 _LOOK_SERVES_SECS = 2.5
 _SILENCE_SERVES_SECS = 10.0
+# OctoApp waits five seconds for an answer, a printer that is silent makes one
+# wait nine: past this, what was last known is told, if it is no older than
+# that; else that it does not answer.
+_KNOWN_WAITS_SECS = 0.5
+_UNKNOWN_WAITS_SECS = 3.0
+_KNOWN_SERVES_SECS = 60.0
 _WARMTH_EVERY_SECS = 60.0
 _WARMTH_SERVES_SECS = 300.0
 _CERTIFICATE_EVERY_SECS = 60.0
@@ -46,6 +52,9 @@ IDLE_CONNECTION_SECS: float = 30.0
 _LARGEST_BODY: int = 16 * 1024
 _BODY_SECS = 10.0
 _FIRST_PICTURE_SECS = 12.0
+# Both applications give up on a stream that says nothing for 15 seconds, and
+# show a picture once the next one begins.
+PICTURE_AGAIN_SECS: float = 4.0
 _THREADS = 3
 _SESSIONS_AT_MOST = 100
 
@@ -53,6 +62,7 @@ _SESSIONS_AT_MOST = 100
 _OPEN: FrozenSet[str] = frozenset(
     (
         "/",
+        "/webcam/{anything}",
         "/api/currentuser",
         "/api/login",
         "/api/logout",
@@ -126,7 +136,14 @@ class _Client:
 
 
 class Service:
-    def __init__(self, host: str, port: int, pair: Optional[Tuple[str, str]]) -> None:
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        pair: Optional[Tuple[str, str]],
+        page_port: int,
+    ) -> None:
+        self._page_port = page_port
         self._where: Tuple[str, int] = (host, port)
         self._pair = pair
         self.port = port
@@ -139,7 +156,7 @@ class Service:
         self._streams = 0
         # Which key each session given at sign-in goes with, the oldest first.
         self._sessions: "OrderedDict[str, str]" = OrderedDict()
-        self._looking: asyncio.Lock = asyncio.Lock()
+        self._looking: Optional["asyncio.Task[answers.Look]"] = None
         self._found: Optional[Tuple[float, answers.Look]] = None
         self._warmth: Tuple[float, Optional[float]] = (float("-inf"), None)
         self._warmth_asked_at: float = float("-inf")
@@ -282,6 +299,8 @@ class Service:
         add("GET", "/sockjs/websocket", self._socket)
         add("GET", "/camera/{secret}/picture", self._picture)
         add("GET", "/camera/{secret}/stream", self._stream)
+        add("GET", "/webcam/{anything:.*}", self._no_webcam)
+        add("*", "/api/plugin/{anything:.*}", self._no_plugin)
         add("*", "/{anything:.*}", self._anything_else)
         return app
 
@@ -341,7 +360,19 @@ class Service:
         return given
 
     async def _root(self, request: web.Request) -> web.Response:
-        return web.Response(text="Meepearl answers applications here. Not OctoPrint.\n")
+        scheme, usual = ("https", 443) if self._pair else ("http", 80)
+        # By the name this was opened with, which was looked at already.
+        host = origin.name_and_port(request.headers.get("Host", ""))
+        address = None
+        if host is not None and host[0]:
+            name = f"[{host[0]}]" if ":" in host[0] else host[0]
+            port = "" if self._page_port == usual else f":{self._page_port}"
+            address = f"{scheme}://{name}{port}/"
+        return web.Response(
+            text=welcome.page(request.headers.get("Accept-Language", ""), address),
+            content_type="text/html",
+            headers=welcome.HEADERS,
+        )
 
     async def _version(self, request: web.Request) -> web.Response:
         return _json(answers.version())
@@ -428,15 +459,39 @@ class Service:
     async def _look(self) -> answers.Look:
         """How the printer is, asked for once for all who want to know."""
         self._look_how_warm_it_is()
-        async with self._looking:
-            found = self._found
-            if found is not None:
-                serves = _LOOK_SERVES_SECS if found[1].answers else _SILENCE_SERVES_SECS
-                if time.monotonic() - found[0] < serves:
-                    return found[1]
-            look = await self._aside(answers.look)
-            self._found = (time.monotonic(), look)
-            return look
+        known, found = None, self._found
+        if found is not None:
+            age, known = time.monotonic() - found[0], found[1]
+            serves = _LOOK_SERVES_SECS if known.answers else _SILENCE_SERVES_SECS
+            if age < serves:
+                return known
+            if age >= _KNOWN_SERVES_SECS:
+                known = None
+        looking = self._looking
+        if looking is None:
+            looking = self._looking = asyncio.ensure_future(self._look_anew())
+            looking.add_done_callback(self._looked)
+        waits = _UNKNOWN_WAITS_SECS if known is None else _KNOWN_WAITS_SECS
+        await asyncio.wait({looking}, timeout=waits)
+        if looking.done():
+            return looking.result()
+        return known or answers.UNHEARD
+
+    async def _look_anew(self) -> answers.Look:
+        look: answers.Look = await self._aside(answers.look)
+        return look
+
+    def _looked(self, looking: "asyncio.Task[answers.Look]") -> None:
+        if looking.cancelled():
+            return
+        error = looking.exception()
+        # Not one that a command has made out of date.
+        if self._looking is looking:
+            self._looking = None
+            if error is None:
+                self._found = (time.monotonic(), looking.result())
+        if error is not None:
+            logger.warning("Could not look at the printer: %r", error)
 
     def _look_how_warm_it_is(self) -> None:
         """Ask the sensor, if it is time to. Nobody waits for it."""
@@ -509,7 +564,7 @@ class Service:
             request.remote,
             done,
         )
-        self._found = None
+        self._found = self._looking = None
         self._soon(self._tell_all())
         return web.Response(status=204)
 
@@ -536,6 +591,13 @@ class Service:
 
     async def _system_commands(self, request: web.Request) -> web.Response:
         return _json({"core": [], "plugin": [], "custom": []})
+
+    async def _no_webcam(self, request: web.Request) -> web.Response:
+        # Where OctoPrint has its camera, and asked for as a last resort.
+        return _error(503, "There is no camera here.")
+
+    async def _no_plugin(self, request: web.Request) -> web.Response:
+        return _error(404, "There is no such plugin.")
 
     async def _anything_else(self, request: web.Request) -> web.Response:
         if request.method not in ("GET", "HEAD"):
@@ -631,7 +693,10 @@ class Service:
         secret = request.match_info["secret"]
         if await self._aside(app_keys.camera_holder, secret) is None:
             raise answers.Refused(404, "There is nothing here.")
-        return await self._aside(cameras.latest)
+        shot = await self._aside(cameras.latest)
+        if shot is None and not await self._aside(cameras.cameras):
+            raise answers.Refused(503, "There is no camera any more.")
+        return shot
 
     async def _picture(self, request: web.Request) -> web.Response:
         until = time.monotonic() + _FIRST_PICTURE_SECS
@@ -664,17 +729,22 @@ class Service:
         try:
             await response.prepare(request)
             await response.write(b"--picture\r\n")
-            shown = None
+            shown, sent_at, times = None, 0.0, 2
             while not stopping.is_set() and request.transport is not None:
-                if shot and shot.picture and shot.picture is not shown:
-                    shown = shot.picture
+                now = time.monotonic()
+                picture = shot.picture if shot else None
+                if picture and (
+                    picture is not shown or now - sent_at >= PICTURE_AGAIN_SECS
+                ):
+                    shown, sent_at = picture, now
                     head = (
                         "Content-Type: image/jpeg\r\n"
                         f"Content-Length: {len(shown)}\r\n\r\n"
                     ).encode("ascii")
                     # What follows a picture has some programs show it.
                     part = head + shown + b"\r\n--picture\r\n"
-                    await asyncio.wait_for(response.write(part), SEND_SECS)
+                    await asyncio.wait_for(response.write(part * times), SEND_SECS)
+                    times = 1
                 await asyncio.sleep(1.0)
                 try:
                     shot = await self._shot(request)

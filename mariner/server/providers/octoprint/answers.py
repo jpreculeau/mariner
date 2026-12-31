@@ -10,7 +10,7 @@ import shutil
 import time
 from itertools import islice
 from pathlib import Path
-from typing import Any, Callable, Dict, List, NamedTuple, Optional
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from mariner import config
 from mariner.file_formats.utils import get_file_extension
@@ -63,6 +63,8 @@ class Look(NamedTuple):
     position: Optional[int]
     height: Optional[float]
     begun_at: Optional[int]
+    # How high the print is and will be, where its file tells.
+    heights: Optional[Tuple[float, float]] = None
 
     @property
     def answers(self) -> bool:
@@ -71,6 +73,23 @@ class Look(NamedTuple):
     @property
     def is_printing(self) -> bool:
         return self.state not in (PrinterState.IDLE, PrinterState.CLOSED)
+
+
+# Said when the printer has yet to be heard, and takes long to answer.
+UNHEARD = Look(PrinterState.CLOSED, "", None, {}, None, None, None)
+
+
+def _heights(path: str, layer: Optional[int]) -> Optional[Tuple[float, float]]:
+    here = resolve_in_files_directory(path) if layer is not None else None
+    if here is None or layer is None:
+        return None
+    try:
+        # Read once already, for the progress.
+        there = read_cached_sliced_model_file(here)
+        return round(layer * there.layer_height_mm, 2), round(there.height_mm, 2)
+    except Exception:
+        # Reported, with the reason, where the file is listed on the page.
+        return None
 
 
 def look() -> Look:
@@ -89,6 +108,7 @@ def look() -> Look:
         position=status.current_byte if printing else None,
         height=status.z_pos_mm if printing else None,
         begun_at=task.begin_time if task and task.filename == selected else None,
+        heights=_heights(selected, details.get("current_layer")) if printing else None,
     )
 
 
@@ -156,7 +176,6 @@ def _file_of(path: str) -> Dict[str, Any]:
 def job(look: Look) -> Dict[str, Any]:
     details = look.details
     whole = details.get("expected_secs") or details.get("print_time_secs")
-    left = details.get("time_left_secs")
     return {
         "job": {
             "file": _file_of(look.file),
@@ -166,20 +185,27 @@ def job(look: Look) -> Dict[str, Any]:
             "filament": {},
             "user": None,
         },
-        "progress": {
-            "completion": None if look.progress is None else round(look.progress, 2),
-            "filepos": look.position,
-            "printTime": (
-                None
-                if look.begun_at is None
-                else max(0, int(time.time()) - look.begun_at)
-            ),
-            "printTimeLeft": left,
-            "printTimeLeftOrigin": (
-                None if left is None else _ORIGINS.get(details.get("time_left_source"))
-            ),
-        },
+        "progress": _progress(look),
         "state": _TEXTS[look.state],
+    }
+
+
+def _progress(look: Look) -> Dict[str, Any]:
+    if look.state == PrinterState.IDLE:
+        # Not null: OctoPod goes on showing the last figures while it gets none.
+        # That nothing prints is said by the flags of the state.
+        nothing: Dict[str, Any] = {"filepos": None, "printTimeLeftOrigin": None}
+        return {**nothing, "completion": 0.0, "printTime": 0, "printTimeLeft": 0}
+    left = look.details.get("time_left_secs")
+    begun = look.begun_at
+    return {
+        "completion": None if look.progress is None else round(look.progress, 2),
+        "filepos": look.position,
+        "printTime": None if begun is None else max(0, int(time.time()) - begun),
+        "printTimeLeft": left,
+        "printTimeLeftOrigin": (
+            None if left is None else _ORIGINS.get(look.details.get("time_left_source"))
+        ),
     }
 
 
@@ -212,11 +238,15 @@ def layers(look: Look) -> Optional[Dict[str, Any]]:
     if not look.is_printing or layer is None:
         return None
     count = look.details.get("layer_count")
+    # All four are needed, and as text.
+    height, whole = look.heights or (None, None)
     return {
         "plugin": "DisplayLayerProgress-websocket-payload",
         "data": {
             "currentLayer": str(layer),
             "totalLayer": "-" if count is None else str(count),
+            "currentHeightFormatted": "-" if height is None else f"{height:g} mm",
+            "totalHeightFormatted": "-" if whole is None else f"{whole:g} mm",
         },
     }
 
@@ -493,8 +523,8 @@ def settings(camera: Optional[str]) -> Dict[str, Any]:
         "webcam": {
             "webcamEnabled": camera is not None,
             "timelapseEnabled": False,
-            "streamUrl": f"{camera}/stream" if camera else "",
-            "snapshotUrl": f"{camera}/picture" if camera else "",
+            "streamUrl": f"{camera}/stream" if camera else None,
+            "snapshotUrl": f"{camera}/picture" if camera else None,
             "streamRatio": "4:3",
             "streamTimeout": 5,
             "streamWebrtcIceServers": [],
@@ -564,7 +594,8 @@ def connection(look: Look) -> Dict[str, Any]:
             "printerProfile": "_default",
         },
         "options": {
-            "ports": [port],
+            # OctoApp asks again and again to connect where there is one.
+            "ports": [port] if look.answers else [],
             "baudrates": [],
             "printerProfiles": [{"id": "_default", "name": _name()}],
             "portPreference": port,

@@ -6,8 +6,8 @@ Android) et **OctoPod** (iPhone), peuvent suivre une impression de Meepearl. Ell
 des tiers, sans lien avec Meepearl. C'est désactivé tant que vous ne le demandez pas.
 
 Meepearl n'est pas OctoPrint et n'en contient rien : il donne, sur un port à part, les réponses que
-ces applications attendent. Cela a été écrit d'après la documentation de l'API d'OctoPrint, et
-**pas encore essayé avec les applications elles-mêmes**.
+ces applications attendent. Cela a été écrit d'après la documentation de l'API d'OctoPrint, comparé
+au code source d'OctoPod, et **pas encore essayé avec les applications elles-mêmes**.
 
 .. contents:: Sur cette page
    :local:
@@ -41,6 +41,9 @@ Ce qu'elles montrent et ce qu'elles peuvent faire
    * - Mouvements, G-code, commandes à l'ordinateur, extensions
      - Non, quoi que l'application envoie.
 
+Une partie de ce que montrent les applications ne fait rien ici : connecter et déconnecter,
+redémarrer, imprimer ou supprimer un fichier, et les lignes de l'extrudeur et du plateau chauffant.
+
 .. _help-apps-link:
 
 Laisser entrer une application
@@ -49,10 +52,12 @@ Laisser entrer une application
 #. Dans les réglages de Meepearl, onglet **Équipements**, partie **Suivi dans une application
    mobile**, cochez **Répondre à ces applications**. L'adresse à donner à l'application s'affiche.
 #. Dans l'application, sur le même réseau, ajoutez une imprimante ou un serveur à cette adresse : le
-   port compte, ce n'est pas celui de la page.
+   port compte, ce n'est pas celui de la page. Les applications ne trouvent pas Meepearl toutes
+   seules : tapez l'adresse, avec le nom de l'ordinateur ou son adresse IPv4.
 #. Faites-lui demander l'accès. En haut de la page de Meepearl, une question montre le nom que
    l'application se donne et d'où elle demande. Appuyez sur **Autoriser** si c'est la vôtre. La
-   question attend cinq minutes.
+   question attend cinq minutes. Si l'application ouvre une page du navigateur, cette page mène à
+   celle de Meepearl.
 
 Si l'application demande plutôt une clé, ouvrez **Si l'application demande une clé**, écrivez un nom
 sous **Nom de l'application**, appuyez sur **Créer une clé**, et tapez la clé dans l'application. Elle

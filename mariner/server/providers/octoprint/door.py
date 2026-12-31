@@ -17,7 +17,7 @@ from mariner.server import provenance, refusals
 logger: logging.Logger = logging.getLogger(__name__)
 
 CONNECTION_LIMIT = 48
-CONNECTIONS_PER_CLIENT = 16
+CONNECTIONS_PER_CLIENT = 20
 GREETING_SECS: float = 10.0
 
 _turned_away: refusals.Sparingly = refusals.Sparingly()
