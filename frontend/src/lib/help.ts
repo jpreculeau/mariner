@@ -39,6 +39,8 @@ const TABS: Record<string, HelpAt[]> = {
     "home-assistant",
     "screens.help-settings-homekit",
     "homekit",
+    "screens.help-settings-apps",
+    "mobile-apps",
     "screens.help-settings-mqtt",
     "mqtt",
     "screens.help-settings-robots",

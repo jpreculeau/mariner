@@ -26,6 +26,7 @@ import { Diagnostics } from "@/components/Diagnostics";
 import { Cameras } from "@/components/Cameras";
 import { HomeAssistant } from "@/components/HomeAssistant";
 import { HomeKit } from "@/components/HomeKit";
+import { MobileApps } from "@/components/MobileApps";
 import { RobotSettings } from "@/components/RobotSettings";
 import { Mqtt } from "@/components/Mqtt";
 import { OneTimeCode } from "@/components/OneTimeCode";
@@ -571,6 +572,9 @@ export default function Settings() {
             </Part>
             <Part title={t("homekit.title")}>
               <HomeKit />
+            </Part>
+            <Part title={t("apps.title")}>
+              <MobileApps />
             </Part>
             <Part title={t("mqtt.title")}>
               <Mqtt />

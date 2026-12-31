@@ -347,6 +347,53 @@ export const en = {
   "homekit.remove.title": "Remove the printer from Home?",
   "homekit.remove.text":
     "The iPhone will no longer reach it. Then delete the accessory in Home too; the automations made there with it go as well.",
+  "apps.title": "Follow in a mobile app",
+  "apps.intro":
+    "OctoApp and OctoPod are applications made for OctoPrint. Meepearl can answer them the way OctoPrint does: they then show how the print goes, and can pause, resume or stop it. They cannot start one.",
+  "apps.localOnly": "The applications are set up from the local network alone.",
+  "apps.enabled": "Answer these applications",
+  "apps.address": "Address to give the application",
+  "apps.how":
+    "An application that asks to be let in shows at the top of this page: answer it there.",
+  "apps.http":
+    "This page is not over HTTPS: the key of an application then travels unencrypted on your network.",
+  "apps.https": "The application has to accept the certificate of this page.",
+  "apps.problem.port_clash":
+    "Port {port} is already the one of another part of Meepearl. Choose another under [octoprint] in its configuration.",
+  "apps.problem.port_in_use":
+    "Port {port} is taken by another program on this computer. Choose another under [octoprint] in Meepearl's configuration.",
+  "apps.problem.certificate":
+    "The certificate of the page cannot be read: the applications are not answered.",
+  "apps.problem.other":
+    "The applications cannot be answered just now; Meepearl's log says more.",
+  "apps.keys": "Applications with a key",
+  "apps.keys.none": "None yet.",
+  "apps.key.given": "Given on {date}.",
+  "apps.key.used": "Last used on {date}.",
+  "apps.key.unused": "Not used yet.",
+  "apps.key.remove": "Take back",
+  "apps.key.remove.named": "Take back the key of {app}",
+  "apps.key.remove.title": "Take back the key of {app}?",
+  "apps.key.remove.text":
+    "The application is shut out at once. To follow the prints again, it has to ask for another key.",
+  "apps.key.name": "Name of the application",
+  "apps.key.make": "Make a key",
+  "apps.key.make.hint":
+    "Only for an application that asks for a key instead of asking to be let in.",
+  "apps.key.made": "Key to type in the application",
+  "apps.key.made.hint": "Copy it now: it is not shown again.",
+  "apps.key.made.done": "Done",
+  "apps.copy": "Copy",
+  "apps.copied": "Copied",
+  "apps.notCopied":
+    "The browser did not copy it. It is selected: copy it yourself.",
+  "apps.request": "{app} asks to follow your prints, from {address}",
+  "apps.request.text":
+    "It would see the state of the printer, the names of the files and the camera, and could pause, resume or stop a print. Allow it only if you have just asked for it in the application.",
+  "apps.request.refuse": "Refuse",
+  "apps.request.allow": "Allow",
+  "apps.request.allowed": "{app} can follow your prints.",
+  "apps.request.refused": "{app} was refused.",
   "mqtt.title": "MQTT",
   "mqtt.intro":
     "Tell an MQTT broker what the printer is doing, for openHAB, Node-RED, Matterbridge or Home Assistant. Meepearl only speaks there: nothing sent to the broker can move or start the printer.",
@@ -537,6 +584,8 @@ export const en = {
   "journal.passkeys_only_off": "Only access keys from the Internet: turned off",
   "journal.passkey_added": "Access key added",
   "journal.passkey_removed": "Access key removed",
+  "journal.app_key_given": "Key given to an application",
+  "journal.app_key_removed": "Key of an application taken back",
   "journal.password_reset_cli":
     "Password cleared from a terminal on the computer",
   "journal.code_reset_cli":
@@ -1671,6 +1720,10 @@ export const en = {
     "Access keys only work with the page opened at its public name over HTTPS, not at an IP address.",
   "error.passkeys_full":
     "{count} access keys are registered already, the most allowed. Remove one first.",
+  "error.app_keys_full":
+    "The most applications allowed have a key already. Take one back first.",
+  "error.app_request_gone":
+    "This application no longer waits for an answer. Ask again from the application.",
   "error.passkey_not_started":
     "This access key can no longer be added: it took too long, or something changed meanwhile. Start again.",
   "error.passkey_name_invalid":

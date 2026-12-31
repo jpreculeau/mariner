@@ -413,6 +413,34 @@ export interface HomeKitLink {
   prints_followed: boolean;
 }
 
+/** The key of an application that follows the prints: never the key itself. */
+export interface AppKey {
+  id: string;
+  name: string;
+  given_at: number;
+  last_used: number | null;
+}
+
+/** An application that waits to be let in. */
+export interface AppRequest {
+  id: string;
+  name: string;
+  from: string;
+  secs_left: number;
+}
+
+/** Applications made for OctoPrint, and what they are told. */
+export interface AppsAnswer {
+  enabled: boolean;
+  running: boolean;
+  problem: string | null;
+  port: number;
+  https: boolean;
+  keys: AppKey[];
+  most: number;
+  requests: AppRequest[];
+}
+
 /** Why an MQTT broker does not take what it is told. */
 export type MqttProblem =
   "unreachable" | "no_answer" | "certificate" | "not_secured" | "refused";
@@ -1625,6 +1653,27 @@ export const api = {
   /** The names it has in Home are in *language*. */
   async saveHomeKit(enabled: boolean, language: string): Promise<HomeKitLink> {
     return post<HomeKitLink>("/api/homekit", { enabled, language });
+  },
+
+  async apps(): Promise<AppsAnswer> {
+    return apiFetch<AppsAnswer>("/api/apps");
+  },
+
+  async switchApps(enabled: boolean): Promise<AppsAnswer> {
+    return post<AppsAnswer>("/api/apps", { enabled });
+  },
+
+  async answerApp(id: string, allow: boolean): Promise<AppsAnswer> {
+    return post<AppsAnswer>("/api/apps/answer", { id, allow });
+  },
+
+  /** The key is told in this answer, and never again. */
+  async makeAppKey(name: string): Promise<AppsAnswer & { key: string }> {
+    return post<AppsAnswer & { key: string }>("/api/apps/keys", { name });
+  },
+
+  async removeAppKey(id: string): Promise<AppsAnswer> {
+    return post<AppsAnswer>("/api/apps/keys/remove", { id });
   },
 
   async mqtt(): Promise<MqttLink> {

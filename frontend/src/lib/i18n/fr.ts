@@ -354,6 +354,55 @@ export const fr: Record<TextKey, string> = {
   "homekit.remove.title": "Retirer l'imprimante de Maison\u00a0?",
   "homekit.remove.text":
     "L'iPhone ne pourra plus la joindre. Supprimez ensuite aussi l'accessoire dans Maison\u00a0; les automatisations faites avec lui partent aussi.",
+  "apps.title": "Suivi dans une application mobile",
+  "apps.intro":
+    "OctoApp et OctoPod sont des applications faites pour OctoPrint. Meepearl peut leur répondre à la manière d'OctoPrint\u00a0: elles montrent alors où en est l'impression, et peuvent la mettre en pause, la reprendre ou l'arrêter. Elles ne peuvent pas en lancer une.",
+  "apps.localOnly":
+    "Les applications se règlent seulement depuis le réseau local.",
+  "apps.enabled": "Répondre à ces applications",
+  "apps.address": "Adresse à donner à l'application",
+  "apps.how":
+    "Une application qui demande à entrer s'affiche en haut de cette page\u00a0: répondez-lui là.",
+  "apps.http":
+    "Cette page n'est pas en HTTPS\u00a0: la clé d'une application circule alors en clair sur votre réseau.",
+  "apps.https": "L'application doit accepter le certificat de cette page.",
+  "apps.problem.port_clash":
+    "Le port {port} est déjà celui d'une autre partie de Meepearl. Choisissez-en un autre sous [octoprint] dans sa configuration.",
+  "apps.problem.port_in_use":
+    "Le port {port} est pris par un autre programme de cet ordinateur. Choisissez-en un autre sous [octoprint] dans la configuration de Meepearl.",
+  "apps.problem.certificate":
+    "Le certificat de la page ne peut pas être lu\u00a0: les applications n'ont pas de réponse.",
+  "apps.problem.other":
+    "Impossible de répondre aux applications pour l'instant\u00a0; le journal de Meepearl en dit plus.",
+  "apps.keys": "Applications qui ont une clé",
+  "apps.keys.none": "Aucune pour l'instant.",
+  "apps.key.given": "Donnée le {date}.",
+  "apps.key.used": "Dernier usage le {date}.",
+  "apps.key.unused": "Pas encore utilisée.",
+  "apps.key.remove": "Retirer la clé",
+  "apps.key.remove.named": "Retirer la clé de {app}",
+  "apps.key.remove.title": "Retirer la clé de {app}\u00a0?",
+  "apps.key.remove.text":
+    "L'application n'a plus accès, tout de suite. Pour suivre à nouveau les impressions, elle devra demander une autre clé.",
+  "apps.key.name": "Nom de l'application",
+  "apps.key.make": "Créer une clé",
+  "apps.key.make.hint":
+    "Seulement pour une application qui veut une clé au lieu de demander à entrer.",
+  "apps.key.made": "Clé à taper dans l'application",
+  "apps.key.made.hint":
+    "Copiez-la maintenant\u00a0: elle ne sera plus montrée.",
+  "apps.key.made.done": "Terminé",
+  "apps.copy": "Copier",
+  "apps.copied": "Copié",
+  "apps.notCopied":
+    "Le navigateur n'a pas copié. Le texte est sélectionné\u00a0: copiez-le vous-même.",
+  "apps.request": "{app} demande à suivre vos impressions, depuis {address}",
+  "apps.request.text":
+    "Elle verrait l'état de l'imprimante, les noms des fichiers et la caméra, et pourrait mettre une impression en pause, la reprendre ou l'arrêter. N'autorisez que si vous venez de le demander dans l'application.",
+  "apps.request.refuse": "Refuser",
+  "apps.request.allow": "Autoriser",
+  "apps.request.allowed": "{app} peut suivre vos impressions.",
+  "apps.request.refused": "{app} a été refusée.",
   "mqtt.title": "MQTT",
   "mqtt.intro":
     "Dire à un courtier MQTT ce que fait l'imprimante, pour openHAB, Node-RED, Matterbridge ou Home Assistant. Meepearl ne fait qu'y parler\u00a0: rien de ce qui est envoyé au courtier ne peut faire bouger l'imprimante ni lancer une impression.",
@@ -555,6 +604,8 @@ export const fr: Record<TextKey, string> = {
     "Clés d'accès seules depuis Internet\u202f: désactivées",
   "journal.passkey_added": "Clé d'accès ajoutée",
   "journal.passkey_removed": "Clé d'accès supprimée",
+  "journal.app_key_given": "Clé donnée à une application",
+  "journal.app_key_removed": "Clé d'une application retirée",
   "journal.password_reset_cli":
     "Mot de passe effacé depuis un terminal de l'ordinateur",
   "journal.code_reset_cli":
@@ -1718,6 +1769,10 @@ export const fr: Record<TextKey, string> = {
     "Une clé d'accès se crée et s'utilise avec la page ouverte à son nom public en HTTPS, pas à une adresse.",
   "error.passkeys_full":
     "{count} clés d'accès sont déjà enregistrées, le maximum. Supprimez-en une d'abord.",
+  "error.app_keys_full":
+    "Le nombre maximal d'applications ont déjà une clé. Retirez-en une d'abord.",
+  "error.app_request_gone":
+    "Cette application n'attend plus de réponse. Refaites la demande depuis l'application.",
   "error.passkey_not_started":
     "Cette clé d'accès n'est plus en cours de création\u202f: cela a pris trop de temps, ou quelque chose a changé entre-temps. Recommencez.",
   "error.passkey_name_invalid":

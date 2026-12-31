@@ -19,6 +19,8 @@ const KNOWN: Record<string, TextKey> = {
   passkeys_only_off: "journal.passkeys_only_off",
   passkey_added: "journal.passkey_added",
   passkey_removed: "journal.passkey_removed",
+  app_key_given: "journal.app_key_given",
+  app_key_removed: "journal.app_key_removed",
   password_reset_cli: "journal.password_reset_cli",
   code_reset_cli: "journal.code_reset_cli",
   passkeys_reset_cli: "journal.passkeys_reset_cli",
