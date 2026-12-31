@@ -283,6 +283,7 @@ class SendingTest(_Linked):
             (Event.PRINT_FINISHED, "finished"),
             (Event.PRINT_STOPPED, "stopped before its end"),
             (Event.CHECK_PAUSE, "holds on the plate"),
+            (Event.CHECK_MISSED, "did not pause"),
             (Event.PRINTER_SILENT, "no longer answers"),
             (Event.UNDER_VOLTAGE, "supply of Meepearl's computer weakened"),
         ):

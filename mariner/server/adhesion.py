@@ -218,6 +218,7 @@ def _moved_on(check: _Check, state: PrinterState, layer: int) -> bool:
             elif layer > stretch.no_later_than:
                 check.progress = Progress.MISSED
                 logger.warning("Too late to pause the print to check adhesion")
+                _went_on(check)
             elif layer >= stretch.pause_at:
                 return True
         elif check.progress == Progress.ASKED:
@@ -226,6 +227,7 @@ def _moved_on(check: _Check, state: PrinterState, layer: int) -> bool:
             elif layer > stretch.no_later_than + 1:
                 check.progress = Progress.FAILED
                 logger.warning("The print went on after it was told to pause")
+                _went_on(check)
         elif check.progress == Progress.PAUSED and not paused:
             check.progress = Progress.DONE
     return False
@@ -235,6 +237,11 @@ def _is_paused(check: _Check) -> None:
     """The printer did pause: somebody is to go and look."""
     check.progress = Progress.PAUSED
     home_assistant.tell(home_assistant.Event.CHECK_PAUSE, check.path.name)
+
+
+def _went_on(check: _Check) -> None:
+    """Whoever counted on the pause to look at the plate waits for nothing."""
+    home_assistant.tell(home_assistant.Event.CHECK_MISSED, check.path.name)
 
 
 def _pause(check: _Check) -> None:

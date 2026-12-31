@@ -426,6 +426,8 @@ two variables: ``meepearl_event`` and ``meepearl_file``, the name of the file.
      - It is over, and Meepearl did not see how: it was off, for instance.
    * - ``check_pause``
      - It was paused for its hold on the plate to be checked.
+   * - ``check_missed``
+     - It was to be paused for that, was not, and goes on.
    * - ``printer_silent``
      - The printer no longer answers in the middle of a print.
    * - ``under_voltage``

@@ -199,6 +199,21 @@ class AdhesionTest(TestCase):
                 self._look()
                 expect(self._pauses()).to_equal(pauses)
 
+    def test_somebody_is_told_once_that_there_was_no_pause(self) -> None:
+        told = self.enterContext(patch("mariner.server.home_assistant.tell"))
+        for name, layers in (("too late", [20]), ("not obeyed", [11])):
+            with self.subTest(name):
+                told.reset_mock()
+                self._idle()
+                adhesion.forget()
+                printer_access.forget_everything()
+                self._start()
+                with self.assertLogs("mariner.server.adhesion", "WARNING"):
+                    self._print_layers(layers[0], 30)
+                expect(
+                    [c for c in told.mock_calls if c.args[0] == Event.CHECK_MISSED]
+                ).to_equal([call(Event.CHECK_MISSED, "foobar.ctb")])
+
     def test_too_late_is_said_and_stays_so(self) -> None:
         self._start()
         with self.assertLogs("mariner.server.adhesion", "WARNING"):

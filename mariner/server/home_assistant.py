@@ -74,6 +74,7 @@ class Event(Enum):
     # Over, without Meepearl having seen how.
     PRINT_ENDED = "print_ended"
     CHECK_PAUSE = "check_pause"
+    CHECK_MISSED = "check_missed"
     PRINTER_SILENT = "printer_silent"
     # Of this computer, in a print: see ``supply``.
     UNDER_VOLTAGE = "under_voltage"
@@ -95,6 +96,8 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "Go and see the printer.",
         Event.CHECK_PAUSE: "print paused, {}. Go and see that it holds on the "
         "plate, then resume it or stop it.",
+        Event.CHECK_MISSED: "the print did not pause for its hold on the plate to "
+        "be checked, and goes on, {}. Go and see it if you can.",
         Event.PRINTER_SILENT: "the printer no longer answers in the middle of a "
         "print, {}. Go and see it.",
         Event.UNDER_VOLTAGE: "the power supply of Meepearl's computer weakened "
@@ -119,6 +122,8 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "Allez voir l'imprimante.",
         Event.CHECK_PAUSE: "impression en pause, {}. Allez voir si elle tient sur "
         "le plateau, puis reprenez-la ou arrêtez-la.",
+        Event.CHECK_MISSED: "l'impression ne s'est pas mise en pause pour vérifier "
+        "son accroche au plateau, et continue, {}. Allez la voir si vous le pouvez.",
         Event.PRINTER_SILENT: "l'imprimante ne répond plus en pleine impression, "
         "{}. Allez la voir.",
         Event.UNDER_VOLTAGE: "l'alimentation de l'ordinateur de Meepearl a faibli "

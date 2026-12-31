@@ -444,6 +444,8 @@ deux variables : ``meepearl_event`` et ``meepearl_file``, le nom du fichier.
      - Elle est finie, et Meepearl n'a pas vu comment : il était éteint, par exemple.
    * - ``check_pause``
      - Elle a été mise en pause pour vérifier son accroche au plateau.
+   * - ``check_missed``
+     - Elle devait l'être, ne l'a pas été, et continue.
    * - ``printer_silent``
      - L'imprimante ne répond plus en pleine impression.
    * - ``under_voltage``
