@@ -125,6 +125,19 @@ export const en = {
   "adhesion.paused": "Does the print hold on the plate?",
   "adhesion.paused.text":
     "Go and look: Meepearl paused it in the supports for that. If they hold everywhere, resume. If some are missing or have come off, stop: you save the resin and the time. The print stays paused until then.",
+  "supply.title.now":
+    "The power supply of Meepearl's computer weakened during this print",
+  "supply.title.last":
+    "The power supply of Meepearl's computer weakened during the last print",
+  "supply.once": "Once, at {time}.",
+  "supply.once.least": "At least once, at {time}.",
+  "supply.many": "{count} times, from {first} to {last}.",
+  "supply.many.least": "At least {count} times, from {first} to {last}.",
+  "supply.risk":
+    "If the computer goes off, the printer no longer has the file, and the print can fail.",
+  "supply.wait": "Leave the print to its end first.",
+  "supply.do":
+    "Use a power supply made for the Raspberry Pi. If the printer powers it, unplug what hangs on its USB port, such as a camera, or give it a supply of its own: never both at once.",
   "adhesion.searching":
     "Looking in the file for where to pause to check that the print holds.",
   "adhesion.planned":

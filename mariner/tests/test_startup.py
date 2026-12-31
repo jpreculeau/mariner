@@ -64,6 +64,7 @@ class StartupTest(TestCase):
             server.timelapse,
             server.arrival,
             server.dropped,
+            server.supply,
         ):
             started = patch.object(running, "start")
             started.start()
@@ -100,6 +101,7 @@ class StartupTest(TestCase):
             ("waiting", server.waiting),
             ("arrival", server.arrival),
             ("dropped", server.dropped),
+            ("supply", server.supply),
         ):
             started = patch.object(running, "start", side_effect=record(name))
             started.start()
@@ -178,6 +180,7 @@ class StartupTest(TestCase):
                 # told of them.
                 "arrival",
                 "dropped",
+                "supply",
                 "serve",
             ],
         )

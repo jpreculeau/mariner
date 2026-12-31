@@ -33,6 +33,30 @@ Si l'envoi de fichiers ou la page sont lents :
   <https://www.raspberrypi-spy.co.uk/2020/05/adding-ethernet-to-a-pi-zero/>`_ (en anglais), ou
   prenez un modèle doté d'un port Ethernet, comme le Raspberry Pi 4B.
 
+.. _help-under-voltage:
+
+.. rubric:: L'alimentation a faibli pendant une impression
+
+La page d'accueil et, s'il est relié, Home Assistant le disent quand l'ordinateur qui fait
+tourner Meepearl est en sous-tension alors qu'une impression est en cours. S'il s'éteint ou
+redémarre, l'imprimante n'a plus le disque où elle lit le fichier, et l'impression peut
+échouer. Meepearl ne met pas l'impression en pause et ne l'arrête pas.
+
+Laissez finir l'impression, puis :
+
+* avec une alimentation sur le port d'alimentation de l'ordinateur, prenez-en une prévue pour
+  le Raspberry Pi, avec son propre câble ou un câble court et épais ;
+* avec le 5 V de la carte contrôleur de l'imprimante, débranchez ce qui est sur le port USB de
+  l'ordinateur, comme une caméra. Si cela ne suffit pas, donnez à l'ordinateur sa propre
+  alimentation, et débranchez d'abord le 5 V de l'imprimante : **jamais les deux à la fois**.
+  :doc:`hardware-setup` dit quels contacts laisser de côté.
+
+Seul un Raspberry Pi dit quand il est en sous-tension. Les impressions doivent être suivies :
+voir ``[follow] enabled`` et ``[sdcp] history_enabled`` dans :doc:`configuration`. Un
+ordinateur qui s'éteint d'un coup n'a le temps de rien noter, et après un redémarrage au milieu
+d'une impression, la page dit **Au moins** tant de fois. Pas encore vu lors d'une vraie
+sous-tension.
+
 .. rubric:: Disk init fail
 
 Si l'imprimante renvoie ``//Disk init fail!\r\n`` (« échec d'initialisation du disque »), elle
@@ -849,8 +873,8 @@ Demander de l'aide
 Quand l'imprimante ne répond pas ou refuse un fichier, ouvrez **Réglages**, **Ordinateur**, et
 allez à **Diagnostic** (la page d'accueil y renvoie quand l'imprimante ne répond pas ; voir
 :doc:`screens`). Elle montre si le port série s'est ouvert, ce que l'imprimante a dit en
-dernier, si l'alimentation est en sous-tension à cet instant (une baisse passée n'est pas
-gardée), et la place libre.
+dernier, si l'alimentation est en sous-tension à cet instant (pour une baisse pendant une
+impression, voir :ref:`help-under-voltage`), et la place libre.
 
 **Télécharger le rapport** enregistre la même chose dans un fichier texte, en anglais
 quelle que soit la langue de la page, à joindre à une demande d'aide. Il contient la

@@ -130,6 +130,19 @@ export const fr: Record<TextKey, string> = {
   "adhesion.paused": "L'impression tient-elle au plateau\u00a0?",
   "adhesion.paused.text":
     "Allez voir\u00a0: Meepearl l'a mise en pause dans les supports pour cela. S'ils tiennent partout, reprenez. S'il en manque ou s'ils se sont décollés, arrêtez\u00a0: vous économisez la résine et le temps. L'impression reste en pause d'ici là.",
+  "supply.title.now":
+    "L'alimentation de l'ordinateur de Meepearl a faibli pendant cette impression",
+  "supply.title.last":
+    "L'alimentation de l'ordinateur de Meepearl a faibli pendant la dernière impression",
+  "supply.once": "Une fois, à {time}.",
+  "supply.once.least": "Au moins une fois, à {time}.",
+  "supply.many": "{count} fois, de {first} à {last}.",
+  "supply.many.least": "Au moins {count} fois, de {first} à {last}.",
+  "supply.risk":
+    "Si l'ordinateur s'éteint, l'imprimante n'a plus le fichier, et l'impression peut échouer.",
+  "supply.wait": "Laissez d'abord finir l'impression.",
+  "supply.do":
+    "Utilisez une alimentation prévue pour le Raspberry Pi. Si l'imprimante l'alimente, débranchez ce qui est sur son port USB, comme une caméra, ou donnez-lui sa propre alimentation\u00a0: jamais les deux à la fois.",
   "adhesion.searching":
     "Recherche dans le fichier de l'endroit où faire une pause pour vérifier l'accroche.",
   "adhesion.planned":

@@ -75,6 +75,8 @@ class Event(Enum):
     PRINT_ENDED = "print_ended"
     CHECK_PAUSE = "check_pause"
     PRINTER_SILENT = "printer_silent"
+    # Of this computer, in a print: see ``supply``.
+    UNDER_VOLTAGE = "under_voltage"
     HEATER_NOT_OFF = "heater_not_off"
     FAN_NOT_ON = "fan_not_on"
     # The file is the name of the robot: see ``robots``.
@@ -95,6 +97,9 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "plate, then resume it or stop it.",
         Event.PRINTER_SILENT: "the printer no longer answers in the middle of a "
         "print, {}. Go and see it.",
+        Event.UNDER_VOLTAGE: "the power supply of Meepearl's computer weakened "
+        "during a print, {}. The print can fail. Leave it to its end, then see to "
+        "the supply.",
         Event.HEATER_NOT_OFF: "the heater was asked to switch off, and does not "
         "say that it did. Go and see it.",
         Event.FAN_NOT_ON: "the fan was asked to switch on, and does not say that "
@@ -116,6 +121,9 @@ _MESSAGES: Dict[str, Dict[Event, str]] = {
         "le plateau, puis reprenez-la ou arrêtez-la.",
         Event.PRINTER_SILENT: "l'imprimante ne répond plus en pleine impression, "
         "{}. Allez la voir.",
+        Event.UNDER_VOLTAGE: "l'alimentation de l'ordinateur de Meepearl a faibli "
+        "pendant une impression, {}. L'impression peut échouer. Laissez-la finir, "
+        "puis voyez l'alimentation.",
         Event.HEATER_NOT_OFF: "le chauffage a reçu l'ordre de s'éteindre, et ne "
         "dit pas l'avoir fait. Allez le voir.",
         Event.FAN_NOT_ON: "la ventilation a reçu l'ordre de s'allumer, et ne dit "

@@ -84,6 +84,9 @@ the last one went. The page refreshes every 5 seconds. Until the first answer it
   says **Print resumed**.
 * If the print is due to pause for a check that it holds on the plate (see `Checking that a
   print holds`_), a line under the figures says where that stands.
+* **The power supply of Meepearl's computer weakened during this print**, or, once it is
+  over, during the last one: when, how many times, and what to do. **Understood** puts it away
+  for that print; the next print does too. The print is neither paused nor stopped. See :ref:`help-under-voltage`.
 * **Offline**: the page says **Printer not answering**. Check that the printer is switched on,
   and connected by its cable or the network. **See the diagnostics** shows what Meepearl last
   heard from it.
@@ -972,8 +975,8 @@ Settings: Diagnostics
 In the tab **Computer**. What Meepearl knows of the printer and of the computer it runs on, to
 see why the printer does not answer or refuses a file: the version of Meepearl; the model, the
 system and the power supply of the computer (**Under-voltage: use a power supply made for the
-Raspberry Pi.** or **No under-voltage right now**: this is the reading at that moment, and past
-drops are not recorded); the serial port and whether it opened; what the printer was last seen
+Raspberry Pi.** or **No under-voltage right now**: this is the reading at that moment; a drop
+during a print is told on the home page); the serial port and whether it opened; what the printer was last seen
 doing and its firmware; the free space on the drive that holds the files and in the folder
 where uploads wait. It ends with two tables, **Last exchanges with the printer** and **Last
 problems Meepearl noted**, or **None since Meepearl started.** A command sent without waiting

@@ -48,6 +48,7 @@ from mariner.server import (
     sessions,
     settings,
     state,
+    supply,
     thermometer,
     tidying,
     timelapse,
@@ -88,6 +89,7 @@ flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)
 flask_app.register_blueprint(timelapse.timelapse_api)
 flask_app.register_blueprint(tidying.tidying_api)
+flask_app.register_blueprint(supply.supply_api)
 # Before the slicers' interfaces are set up: two of the settings changed
 # from the page are their switches.
 settings.note_what_runs()
@@ -430,6 +432,7 @@ def main() -> None:
     timelapse.start()
     arrival.start()
     dropped.start()
+    supply.start()
 
     # A password that is lost is cleared by a file on the boot drive.
     auth.clear_if_asked_on_the_boot_drive()

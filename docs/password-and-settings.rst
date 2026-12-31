@@ -893,6 +893,8 @@ resets everything they clear). The folder Meepearl reads holds:
 - ``resins.json``: the resins that were added, and which one is in the vat;
 - ``upkeep.json``: when the film, the screen and the filter were changed, after how much to
   be reminded, and how long the fan was on;
+- ``supply.json``: in which print the supply of the computer weakened, and when, until the next
+  print;
 - ``wear.json``: the layers printed, and for how long the screen was lit;
 - ``printed_files.json``: how often each file was printed, and how that went;
 - ``reset-seen``: which ``reset-password`` file of the card's first partition was

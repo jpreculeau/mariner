@@ -33,12 +33,27 @@ export interface PrintStatusResponse {
   only_watched?: boolean;
   /** Told, when the printer no longer answers and was last seen printing. */
   last_seen?: LastSeen;
+  /** Told, when the supply of Meepearl's computer weakened in this print, or
+   * in the last one, and nobody has said to have read it. */
+  supply?: SupplyWeakened;
+}
+
+/** How often the computer was under voltage in a print, and when. */
+export interface SupplyWeakened {
+  /** That of the print. */
+  id: string;
+  file: string;
+  times: number;
+  /** Meepearl restarted meanwhile: what it saw before is not all known. */
+  at_least: boolean;
+  first_at: number;
+  last_at: number;
 }
 
 /** What a print was doing when it was last heard of. */
 export interface LastSeen extends Omit<
   PrintStatusResponse,
-  "adhesion_check" | "only_watched" | "last_seen"
+  "adhesion_check" | "only_watched" | "last_seen" | "supply"
 > {
   /** Seconds since the epoch. */
   seen_at: number;
@@ -1819,6 +1834,11 @@ export const api = {
 
   async waiting(): Promise<PrintWaits> {
     return apiFetch<PrintWaits>("/api/waiting");
+  },
+
+  /** What was said of the supply during the print *id* was read. */
+  async supplySeen(id: string): Promise<void> {
+    await postJson("/api/supply/seen", { id });
   },
 
   /** Give up a print that waits, or stop saying how it ended. */

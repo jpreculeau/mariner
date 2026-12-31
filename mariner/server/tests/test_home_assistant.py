@@ -284,6 +284,7 @@ class SendingTest(_Linked):
             (Event.PRINT_STOPPED, "stopped before its end"),
             (Event.CHECK_PAUSE, "holds on the plate"),
             (Event.PRINTER_SILENT, "no longer answers"),
+            (Event.UNDER_VOLTAGE, "supply of Meepearl's computer weakened"),
         ):
             home_assistant.send(event, "part.ctb")
             expect(said in self._message()).to_equal(True)

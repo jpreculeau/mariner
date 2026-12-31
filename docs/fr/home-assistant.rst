@@ -35,6 +35,8 @@ attendait commence :
 - une impression a été mise en pause pour que vous vérifiiez qu'elle tient sur le
   plateau (voir :doc:`screens`) ;
 - l'imprimante ne répond plus depuis deux minutes en pleine impression ;
+- l'alimentation de l'ordinateur qui fait tourner Meepearl a faibli pendant une impression,
+  qui peut échouer pour cela. Une fois par impression (voir :ref:`help-under-voltage`) ;
 - le chauffage, si vous en avez nommé un, ne se dit pas éteint ;
 - la ventilation, si vous en avez nommé une, ne se dit pas allumée alors que le
   chauffage sert ou qu'une impression est en cours ;
@@ -444,6 +446,8 @@ deux variables : ``meepearl_event`` et ``meepearl_file``, le nom du fichier.
      - Elle a été mise en pause pour vérifier son accroche au plateau.
    * - ``printer_silent``
      - L'imprimante ne répond plus en pleine impression.
+   * - ``under_voltage``
+     - L'alimentation de l'ordinateur qui fait tourner Meepearl a été en sous-tension pendant une impression. Une fois par impression. Voir :ref:`help-under-voltage`.
    * - ``heater_not_off``
      - Le chauffage a reçu l'ordre de s'éteindre, et ne dit pas l'avoir fait. Il n'y a
        pas de fichier.

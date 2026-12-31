@@ -87,8 +87,8 @@ The board can be powered in one of three ways, never two at a time:
 * the 5 V of the printer's controller board, with a Raspberry Pi Zero W or Zero 2 W
   alone. It saves a supply, but a controller board is `said to give about 500 mA
   <https://github.com/rudetrooper/Octoprint-Chituboard>`_, which leaves little to
-  spare, above all with a camera. In the settings, the section **Diagnostics** tells
-  when the board is under voltage: look at it during a print. Switching the printer
+  spare, above all with a camera. The home page says so if the board goes under voltage
+  during a print (see :ref:`help-under-voltage`). Switching the printer
   off then switches the board off at once: wait for the end of an upload or an update.
 
 :doc:`hardware-setup` shows where it goes.

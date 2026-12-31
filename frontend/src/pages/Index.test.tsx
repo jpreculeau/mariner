@@ -80,6 +80,29 @@ describe("Index", () => {
     expect(screen.queryByRole("link", { name: /files/i })).toBeNull();
   });
 
+  it("says that the supply weakened, during the print and after it", async () => {
+    const supply = {
+      id: "one",
+      file: "dragon.ctb",
+      times: 1,
+      at_least: false,
+      first_at: 1_767_268_800,
+      last_at: 1_767_268_800,
+    };
+    const status = vi
+      .spyOn(api, "printStatus")
+      .mockResolvedValue({ ...printing, supply });
+    const { unmount } = renderIndex();
+    expect(await screen.findByText(/weakened during this print/)).toBeVisible();
+    unmount();
+
+    status.mockResolvedValue({ ...printing, state: "IDLE", supply });
+    renderIndex();
+    expect(
+      await screen.findByText(/weakened during the last print/),
+    ).toBeVisible();
+  });
+
   it("has nothing to press for a printer that is only watched", async () => {
     const status = vi
       .spyOn(api, "printStatus")

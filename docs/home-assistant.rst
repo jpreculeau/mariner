@@ -29,6 +29,8 @@ A message is sent when there is something to do, and when a print that waited be
 - a print was paused for you to check that it holds on the plate (see
   :doc:`screens`);
 - the printer has not answered for two minutes in the middle of a print;
+- the supply of the computer Meepearl runs on weakened during a print, which can fail for it.
+  Once for each print (see :ref:`help-under-voltage`);
 - the heater, if you named one, does not say that it is off;
 - the fan, if you named one, does not say that it is on while the heater is in
   use or a print is under way;
@@ -426,6 +428,8 @@ two variables: ``meepearl_event`` and ``meepearl_file``, the name of the file.
      - It was paused for its hold on the plate to be checked.
    * - ``printer_silent``
      - The printer no longer answers in the middle of a print.
+   * - ``under_voltage``
+     - The supply of the computer Meepearl runs on went under voltage during a print. Once for each print. See :ref:`help-under-voltage`.
    * - ``heater_not_off``
      - The heater was asked to switch off, and does not say that it did. There
        is no file.

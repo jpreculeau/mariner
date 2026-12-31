@@ -964,6 +964,8 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 - ``resins.json`` : les résines ajoutées, et celle qui est dans la cuve ;
 - ``upkeep.json`` : quand le film, l'écran et le filtre ont été changés, après combien le
   rappeler, et combien de temps la ventilation a tourné ;
+- ``supply.json`` : pendant quelle impression l'alimentation de l'ordinateur a faibli, et quand,
+  jusqu'à l'impression suivante ;
 - ``wear.json`` : les couches imprimées, et combien de temps l'écran a été allumé ;
 - ``printed_files.json`` : combien de fois chaque fichier a été imprimé, et avec quel
   résultat ;

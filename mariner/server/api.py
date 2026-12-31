@@ -68,6 +68,7 @@ from mariner.server import (
     printer_access,
     provenance,
     robots,
+    supply,
     updating,
     waiting,
 )
@@ -651,6 +652,7 @@ def print_status() -> Union[str, Response]:
         if print_status.state == PrinterState.CLOSED
         else None
     )
+    weakened = supply.shown()
     return jsonify(
         {
             "state": print_status.state.value,
@@ -660,6 +662,7 @@ def print_status() -> Union[str, Response]:
             "adhesion_check": adhesion.shown(print_status, selected_file),
             **({"only_watched": True} if links.only_watched() else {}),
             **({"last_seen": last_seen} if last_seen is not None else {}),
+            **({"supply": weakened} if weakened is not None else {}),
         }
     )
 

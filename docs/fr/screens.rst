@@ -91,6 +91,10 @@ Jusqu'à la première réponse, elle affiche **Connexion à l'imprimante…**.
   La page affiche **Impression reprise**.
 * Si l'impression doit être mise en pause pour vérifier son accroche (voir `Vérifier l'accroche
   d'une impression`_), une ligne sous les chiffres dit où cela en est.
+* **L'alimentation de l'ordinateur de Meepearl a faibli pendant cette impression**, ou,
+  une fois finie, pendant la dernière : quand, combien de fois, et que faire. **Compris** la
+  fait disparaître pour cette impression ; l'impression suivante aussi. L'impression n'est ni
+  mise en pause ni arrêtée. Voir :ref:`help-under-voltage`.
 * **Hors ligne** : la page affiche **L'imprimante ne répond pas**. Vérifiez que
   l'imprimante est allumée et bien reliée, par son câble ou par le réseau. **Voir le
   diagnostic** montre ce que Meepearl en a su en dernier.
@@ -1048,7 +1052,8 @@ Dans l'onglet **Ordinateur**. Ce que Meepearl sait de l'imprimante et de l'ordin
 fait tourner, pour voir pourquoi l'imprimante ne répond pas ou refuse un fichier : la version
 de Meepearl ; le modèle, le système et l'alimentation de l'ordinateur (**Sous-tension :
 utilisez une alimentation prévue pour le Raspberry Pi.** ou **Pas de sous-tension en ce
-moment** : c'est la valeur de l'instant, et les baisses passées ne sont pas gardées) ; le port
+moment** : c'est la valeur de l'instant ; une baisse pendant une
+impression est dite sur la page d'accueil) ; le port
 série et s'il s'est ouvert ; ce que l'imprimante a été vue faire en dernier et son
 micrologiciel ; la place libre sur le disque des fichiers et dans le dossier où attendent les
 envois. Elle se termine par deux tableaux, **Derniers échanges avec l'imprimante** et
