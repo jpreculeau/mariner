@@ -291,7 +291,9 @@ Ranger les fichiers
 2. Appuyez sur un fichier pour voir son image et ses détails.
 3. Le menu ``⋯`` de sa fenêtre contient **Renommer ou déplacer** et **Supprimer**. Un fichier supprimé
    ne peut pas être récupéré.
-4. Le menu ``⋯`` de la page contient **Nouveau dossier**.
+4. Le menu ``⋯`` de la page contient **Nouveau dossier**, et **Faire de la place**, qui liste
+   les fichiers déjà imprimés pour que vous choisissiez lesquels supprimer (voir
+   :ref:`help-make-room`).
 
 .. figure:: ../_static/screens/files.fr.webp
    :alt: La page des fichiers : un dossier et quatre fichiers, chacun avec son image, sa durée et sa taille

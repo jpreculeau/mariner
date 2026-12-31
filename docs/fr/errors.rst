@@ -204,7 +204,7 @@ Fichiers et envois
 
    * - Il n'y a pas assez de place pour enregistrer ce fichier. Libérez de la place et envoyez-le de nouveau.
      - ``upload_not_stored``
-     - Libérez de la place à deux endroits, puis envoyez de nouveau le fichier : sur le disque où sont gardés les fichiers à imprimer, et sur le disque du Raspberry Pi qui fait tourner Meepearl, où le fichier attend pendant son arrivée (``/var/tmp`` sauf si ``spool_directory`` sous ``[http]`` désigne un autre endroit). À cet endroit, un fichier envoyé depuis la page web demande deux fois sa taille, un fichier envoyé par un trancheur, sa taille. Voir :doc:`troubleshooting`.
+     - Libérez de la place à deux endroits, puis envoyez de nouveau le fichier : sur le disque où sont gardés les fichiers à imprimer (voir :ref:`help-make-room`), et sur le disque du Raspberry Pi qui fait tourner Meepearl, où le fichier attend pendant son arrivée (``/var/tmp`` sauf si ``spool_directory`` sous ``[http]`` désigne un autre endroit). À cet endroit, un fichier envoyé depuis la page web demande deux fois sa taille, un fichier envoyé par un trancheur, sa taille. Voir :doc:`troubleshooting`.
 
    * - Les dossiers ne peuvent pas être imbriqués plus profondément.
      - ``folder_too_deep``

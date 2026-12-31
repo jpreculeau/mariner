@@ -282,7 +282,8 @@ Put the files in order
 2. Press a file to see its picture and its details.
 3. The menu ``⋯`` of its window has **Rename or move** and **Delete**. A deleted file
    cannot be recovered.
-4. The menu ``⋯`` of the page has **New folder**.
+4. The menu ``⋯`` of the page has **New folder**, and **Make room**: it lists the files
+   already printed, for you to choose which ones to remove (see :ref:`help-make-room`).
 
 .. figure:: /_static/screens/files.en.webp
    :alt: The page of the files: a folder and four files, each with its picture, its print time and its size

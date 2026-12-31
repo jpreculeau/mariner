@@ -1167,6 +1167,28 @@ export const fr: Record<TextKey, string> = {
   "files.newFolder.creating": "Création…",
   "files.newFolder.created": "Dossier créé",
 
+  // Faire de la place : des fichiers déjà imprimés, retirés sur demande
+  "tidy.open": "Faire de la place",
+  "tidy.short": "Il reste peu de place sur le disque.",
+  "tidy.title": "Faire de la place sur le disque",
+  "tidy.text":
+    "Ces fichiers ont été imprimés jusqu'au bout, celui imprimé il y a le plus longtemps d'abord. Un fichier supprimé ne peut pas être récupéré\u00a0: seules ses impressions restent dans l'historique.",
+  "tidy.files": "Fichiers déjà imprimés",
+  "tidy.none":
+    "Meepearl ne connaît ici aucun fichier imprimé jusqu'au bout. Vous pouvez en supprimer d'autres à la main\u00a0: ouvrez-les depuis la liste, puis leur menu.",
+  "tidy.frees": "Cela libère {size}\u00a0: il y aurait alors {free} de libres.",
+  "tidy.remove": "Supprimer des fichiers",
+  "tidy.remove.one": "Supprimer 1 fichier",
+  "tidy.remove.many": "Supprimer {count} fichiers",
+  "tidy.removing": "Suppression\u00a0: {number} sur {count}…",
+  "tidy.stop": "Interrompre",
+  "tidy.removed.none": "Aucun fichier n'a été supprimé.",
+  "tidy.removed.one": "1 fichier supprimé\u00a0: {size} de libérés.",
+  "tidy.removed.many": "{count} fichiers supprimés\u00a0: {size} de libérés.",
+  "tidy.failed": "N'ont pas pu être supprimés",
+  "tidy.printerOff":
+    "Votre réponse vaut pour tous les fichiers qui restent à supprimer.",
+
   // Calibration : des objets à imprimer. Le même mot en anglais et en français.
   "testPieces.open": "Calibration",
   "testPieces.heading": "Calibration",

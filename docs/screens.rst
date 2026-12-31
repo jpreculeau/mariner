@@ -391,6 +391,32 @@ answering**): **Replace anyway** goes ahead, **Cancel** keeps the file in place.
 if the printer is switched off: if it is printing the file, the print is ruined. A printer that
 Meepearl sends the file to prints from its own memory: the page does not ask.
 
+.. _help-make-room:
+
+Making room
+~~~~~~~~~~~
+
+When less than a tenth of the drive is free, or less than 1 GB on a drive larger than 10 GB,
+the page says **Little room is left on the drive.**, with the button **Make room**. The same
+entry is in the menu ``⋯`` at any time, under **All**.
+
+The window lists the files printed to their end at least once, the one printed longest ago
+first, each with its size, the date of its last print and how many times it was printed. If
+room is short, those printed longest ago are ticked already, until enough would be free;
+otherwise none is. Tick and untick as you like: the window says what that frees. **Remove 3
+files** removes those that are ticked, without another question. A file that is removed cannot
+be recovered; its prints stay in the history. **Stop**, while they are being removed, keeps
+those that are left.
+
+Meepearl never removes a file by itself. These are left out of the list: a file sliced or sent
+again since it was printed to its end, the file the printer prints or has selected, the one
+that waits to be printed, one that is still being copied, and links. Meepearl knows only the
+prints it counted (see above); delete the others by hand.
+
+If a file cannot be removed, the window says which one and why. If the printer does not answer,
+the page asks first, once for all the files that are left: **Delete anyway** goes ahead, only
+if the printer is off.
+
 .. _help-test-pieces:
 
 Calibration

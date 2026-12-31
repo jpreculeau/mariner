@@ -146,6 +146,21 @@ export interface PrintedFile extends FileEntry {
   prints: FilePrints;
 }
 
+/** The room on the drive, and the files printed to their end, that could make
+ * some: the one printed longest ago first. */
+export interface Tidying extends Room {
+  is_short: boolean;
+  /** What is to be freed for room not to be short any more. */
+  short_by_bytes: number;
+  files: {
+    path: string;
+    size_bytes: number;
+    /** Seconds since the epoch. */
+    last_end_time: number;
+    prints: number;
+  }[];
+}
+
 export interface DirectoryEntry {
   dirname: string;
   /** Seconds since the epoch. */
@@ -1692,6 +1707,10 @@ export const api = {
     return apiFetch<{ files: PrintedFile[] }>(
       "/api/printed_files" + (limit === undefined ? "" : `?limit=${limit}`),
     );
+  },
+
+  async tidying(): Promise<Tidying> {
+    return apiFetch<Tidying>("/api/tidying");
   },
 
   /** The file received last that waits to be printed; null if none does. */

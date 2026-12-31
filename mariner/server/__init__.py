@@ -49,6 +49,7 @@ from mariner.server import (
     settings,
     state,
     thermometer,
+    tidying,
     timelapse,
     tls,
     upkeep,
@@ -86,6 +87,7 @@ flask_app.register_blueprint(homekit.homekit_api)
 flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)
 flask_app.register_blueprint(timelapse.timelapse_api)
+flask_app.register_blueprint(tidying.tidying_api)
 # Before the slicers' interfaces are set up: two of the settings changed
 # from the page are their switches.
 settings.note_what_runs()

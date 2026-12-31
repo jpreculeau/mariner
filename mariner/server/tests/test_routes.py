@@ -109,6 +109,7 @@ SIGNED_IN: FrozenSet[str] = frozenset("""
     /api/resins/remove
     /api/restart
     /api/settings
+    /api/tidying
     /api/update
     /api/update/check
     /api/update/install

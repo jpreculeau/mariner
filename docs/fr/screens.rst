@@ -426,6 +426,33 @@ et demande d'abord (**L'imprimante ne répond pas**) : **Remplacer quand même*
 imprime le fichier, l'impression est ratée. Une imprimante à qui Meepearl envoie le fichier
 imprime depuis sa propre mémoire : la page ne demande rien.
 
+.. _help-make-room:
+
+Faire de la place
+~~~~~~~~~~~~~~~~~
+
+Quand moins d'un dixième du disque est libre, ou moins de 1 Go sur un disque de plus de 10 Go,
+la page affiche **Il reste peu de place sur le disque.**, avec le bouton **Faire de la place**.
+La même entrée est à tout moment dans le menu ``⋯``, sous **Tous**.
+
+La fenêtre liste les fichiers imprimés jusqu'au bout au moins une fois, celui imprimé il y a le
+plus longtemps d'abord, chacun avec sa taille, la date de sa dernière impression et le nombre
+de ses impressions. Si la place manque, les plus anciennement imprimés sont déjà cochés,
+jusqu'à ce qu'il y en ait assez ; sinon, aucun ne l'est. Cochez et décochez comme vous voulez :
+la fenêtre dit ce que cela libère. **Supprimer 3 fichiers** supprime ceux qui sont cochés, sans
+autre question. Un fichier supprimé ne peut pas être récupéré ; ses impressions restent dans
+l'historique. **Interrompre**, pendant la suppression, garde ceux qui restent.
+
+Meepearl ne supprime jamais un fichier de lui-même. Ne sont pas dans la liste : un fichier
+tranché ou envoyé de nouveau depuis qu'il a été imprimé jusqu'au bout, celui que l'imprimante
+imprime ou a sélectionné, celui qui attend d'être imprimé, celui qui est encore en cours de
+copie, et les liens. Meepearl ne connaît que les impressions qu'il a comptées (voir plus haut) ;
+supprimez les autres à la main.
+
+Si un fichier ne peut pas être supprimé, la fenêtre dit lequel et pourquoi. Si l'imprimante ne
+répond pas, la page demande d'abord, une fois pour tous les fichiers qui restent : **Supprimer
+quand même** continue, seulement si l'imprimante est éteinte.
+
 .. _help-test-pieces:
 
 Calibration

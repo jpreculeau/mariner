@@ -9,6 +9,7 @@ import { More } from "@/components/More";
 import { MoveDialog } from "@/components/MoveDialog";
 import { PrintedFiles } from "@/components/PrintedFiles";
 import { Thumbnail } from "@/components/Thumbnail";
+import { TidyDialog } from "@/components/TidyDialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,12 +30,13 @@ import {
   type FileListPreferences,
 } from "@/lib/fileSort";
 import { useI18n } from "@/lib/i18n";
-import { mostPrinted, PRINTED_FILES } from "@/lib/prints";
+import { mostPrinted, PRINTED_FILES, TIDYING } from "@/lib/prints";
 import { useUploads } from "@/lib/uploads";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useFocusWithin } from "@/hooks/use-focus-within";
 import {
   Blocks,
+  Eraser,
   Folder,
   FileText,
   Clock,
@@ -64,6 +66,7 @@ export default function Files() {
   const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [tidying, setTidying] = useState(false);
   const [movingFolder, setMovingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   // Why the folder asked for could not be made, until the name changes.
@@ -106,6 +109,11 @@ export default function Files() {
     queryFn: () => api.printedFiles(),
     enabled: view !== "all",
   });
+  // Goes stale with the lists. Where it fails, the list says what is wrong.
+  const isRoomShort = useQuery({
+    queryKey: TIDYING,
+    queryFn: () => api.tidying(),
+  }).data?.is_short;
   const data = folder.data;
   const { isLoading, error, refetch } = view === "all" ? folder : printed;
 
@@ -140,7 +148,7 @@ export default function Files() {
     if (focus.lost()) listRef.current?.focus();
     // `focus` is new at every drawing; what it notes is not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, printed.data, error, isLoading]);
+  }, [data, printed.data, error, isLoading, isRoomShort]);
 
   const handleDirectoryClick = (dirname: string) => {
     // It was for what the folder before holds.
@@ -298,6 +306,14 @@ export default function Files() {
                 <FolderPlus aria-hidden />
                 {t("files.newFolder")}
               </Button>
+              <Button
+                variant="ghost"
+                className="justify-start"
+                onClick={() => setTidying(true)}
+              >
+                <Eraser aria-hidden />
+                {t("tidy.open")}
+              </Button>
               {currentPath !== "." && (
                 <Button
                   variant="ghost"
@@ -327,6 +343,25 @@ export default function Files() {
       {onlyWatched && (
         <div className="mb-4">
           <OnlyWatched />
+        </div>
+      )}
+
+      {isRoomShort && (
+        <div className="card mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+          <p className="flex min-w-0 items-center gap-2">
+            <TriangleAlert
+              className="h-5 w-5 shrink-0 text-warning"
+              aria-hidden
+            />
+            {t("tidy.short")}
+          </p>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setTidying(true)}
+          >
+            {t("tidy.open")}
+          </Button>
         </div>
       )}
 
@@ -602,6 +637,8 @@ export default function Files() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
       />
+
+      <TidyDialog open={tidying} onOpenChange={setTidying} />
 
       <MoveDialog
         path={currentPath}

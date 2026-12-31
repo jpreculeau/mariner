@@ -1129,6 +1129,28 @@ export const en = {
   "files.newFolder.creating": "Creating…",
   "files.newFolder.created": "Folder created",
 
+  // Making room: files already printed, removed once somebody says so
+  "tidy.open": "Make room",
+  "tidy.short": "Little room is left on the drive.",
+  "tidy.title": "Make room on the drive",
+  "tidy.text":
+    "These files were printed to their end, the one printed longest ago first. A file that is removed cannot be recovered: only its prints stay in the history.",
+  "tidy.files": "Files already printed",
+  "tidy.none":
+    "Meepearl knows of no file here that was printed to its end. You can delete any other by hand: open it from the list, then its menu.",
+  "tidy.frees": "This frees {size}: {free} would then be free.",
+  "tidy.remove": "Remove files",
+  "tidy.remove.one": "Remove 1 file",
+  "tidy.remove.many": "Remove {count} files",
+  "tidy.removing": "Removing {number} of {count}…",
+  "tidy.stop": "Stop",
+  "tidy.removed.none": "No file was removed.",
+  "tidy.removed.one": "1 file removed: {size} freed.",
+  "tidy.removed.many": "{count} files removed: {size} freed.",
+  "tidy.failed": "Could not be removed",
+  "tidy.printerOff":
+    "Your answer counts for all the files that are still to be removed.",
+
   // Calibration: objects to print. The same word in English and in French.
   "testPieces.open": "Calibration",
   "testPieces.heading": "Calibration",

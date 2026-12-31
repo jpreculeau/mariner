@@ -210,7 +210,7 @@ Files and uploads
 
        There is not enough room where Meepearl keeps a file while it arrives\ *: how much room is free there*. A file sent from the web page needs twice its size there, one sent by a slicer its size.
      - ``upload_not_stored``
-     - For the first words, free room on the drive the files are kept on. For the second, free room on the drive of the computer Meepearl runs on (``/var/tmp`` unless ``spool_directory`` under ``[http]`` names another place). Then send the file again. See :doc:`troubleshooting`.
+     - For the first words, free room on the drive the files are kept on (see :ref:`help-make-room`). For the second, free room on the drive of the computer Meepearl runs on (``/var/tmp`` unless ``spool_directory`` under ``[http]`` names another place). Then send the file again. See :doc:`troubleshooting`.
 
    * - Folders can be *a number* levels deep at most. Create this one higher up.
 

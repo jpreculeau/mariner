@@ -378,7 +378,7 @@ démarrage et se rabat sur ``/tmp`` ; là où ``/tmp`` est tenu en mémoire, il
 
 Le même code avec l'erreur 500 veut dire que le fichier est bien arrivé et que le
 disque USB que voit l'imprimante, où les fichiers sont enregistrés, n'avait pas
-la place pour lui.
+la place pour lui : voir :ref:`help-make-room`.
 
 .. rubric:: Un dossier ne peut pas être créé (erreur 400, ``folder_too_deep``)
 

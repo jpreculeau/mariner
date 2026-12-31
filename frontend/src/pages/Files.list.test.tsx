@@ -737,3 +737,34 @@ describe("dropping files on the list", () => {
     releases[2]();
   });
 });
+
+describe("making room", () => {
+  const room = {
+    free_bytes: 10,
+    total_bytes: 1000,
+    is_short: true,
+    short_by_bytes: 90,
+    files: [],
+  };
+
+  it("is offered on the page where room is short", async () => {
+    vi.spyOn(api, "tidying").mockResolvedValue(room);
+    renderFiles();
+    expect(await screen.findByText(/Little room is left/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Make room" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Make room on the drive" }),
+    ).toBeInTheDocument();
+  });
+
+  it("is in the menu at any time", async () => {
+    vi.spyOn(api, "tidying").mockResolvedValue({ ...room, is_short: false });
+    renderFiles();
+    await screen.findByText("bravo.ctb");
+    expect(screen.queryByText(/Little room is left/)).toBeNull();
+    fireEvent.click(fromMore("Make room"));
+    expect(
+      await screen.findByRole("dialog", { name: "Make room on the drive" }),
+    ).toBeInTheDocument();
+  });
+});

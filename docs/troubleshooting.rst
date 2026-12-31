@@ -353,7 +353,7 @@ that folder cannot be used, Meepearl says so in the logs at start and falls back
 where ``/tmp`` is held in memory there is little room in it.
 
 The same code with error 500 means the file did arrive and the printer's
-drive, where files are stored, had no room for it.
+drive, where files are stored, had no room for it: see :ref:`help-make-room`.
 
 .. rubric:: A folder cannot be made (error 400, ``folder_too_deep``)
 
