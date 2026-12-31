@@ -44,7 +44,9 @@ de la vôtre pour la première impression, et dites-nous comment cela s'est pass
      - Imprimantes
    * - SDCP v3
      - ``"sdcp"``
-     - Celles dont le fabricant dit qu'elles parlent SDCP version 3.0.0, sur le port 3030
+     - Celles dont le fabricant dit qu'elles parlent SDCP version 3.0.0, sur le port 3030. Outre les fichiers ``.ctb``,
+       Meepearl accepte les ``.goo``, le format des imprimantes ELEGOO en réseau. C'est vérifié sur des fichiers faits par
+       UVtools, pas sur un fichier du trancheur d'ELEGOO, et pas encore sur une imprimante
    * - Odyssey
      - ``"odyssey"``
      - Celles qui utilisent `Odyssey <https://github.com/Open-Resin-Alliance/Odyssey>`_, le micrologiciel

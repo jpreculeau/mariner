@@ -14,9 +14,10 @@ neither a hole nor in one of these is not found: nothing said does not mean
 that all is well.
 
 The layers of a ``.ctb`` file are looked at, no others: of the formats it comes
-from, only the holes are looked for. Of a ``.sl1`` file, every part is read
-against the sum the file carries for it, and a layer with nothing on it is not
-looked for.
+from, only the holes are looked for. Those of a ``.goo`` file are looked at as
+well, and each carries a sum: every one of them is read against it. Of a
+``.sl1`` file, every part is read against the sum the file carries for it, and
+a layer with nothing on it is not looked for.
 """
 
 import pathlib
@@ -24,7 +25,7 @@ import zipfile
 import zlib
 from typing import Callable, Iterable, NamedTuple, Optional
 
-from mariner.file_formats import SlicedModelFile
+from mariner.file_formats import SlicedModelFile, goo
 from mariner.file_formats.layers import LayerReader, UnreadableLayers
 from mariner.file_formats.reading import MalformedFile, size_of
 from mariner.file_formats.sl1 import PACKED_AS, SL1File
@@ -62,6 +63,8 @@ def find(
     """
     if isinstance(sliced, SL1File):
         return _in_archive(path, rest)
+    if isinstance(sliced, goo.GooFile):
+        return _in_sums(path, rest) or _in_layers(path, rest)
     return _hole(path, sliced, rest) or _in_layers(path, rest)
 
 
@@ -87,6 +90,28 @@ def _in_archive(path: pathlib.Path, rest: Callable[[], None]) -> Optional[Findin
             return None
         except (zipfile.BadZipFile, zlib.error, EOFError):
             return Finding(DAMAGED, None)
+    return None
+
+
+def _in_sums(path: pathlib.Path, rest: Callable[[], None]) -> Optional[Finding]:
+    since_rest = 0
+    with open(path, "rb") as file:
+        stored = goo.layers(file, goo.read_settings(file))
+        for number, (offset, left) in enumerate(stored, start=1):
+            total = 0
+            file.seek(offset)
+            while piece := file.read(min(_READ_AT_ONCE, left)):
+                left -= len(piece)
+                total += sum(piece)
+                # The sum of a layer with a hole is right once in 256 times.
+                if _HOLE in piece:
+                    return Finding(DAMAGED, number)
+                since_rest += len(piece)
+                if since_rest >= _READ_AT_ONCE:
+                    since_rest = 0
+                    rest()
+            if not goo.is_whole(total):
+                return Finding(DAMAGED, number)
     return None
 
 

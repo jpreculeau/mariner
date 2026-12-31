@@ -304,7 +304,7 @@ Fichiers et envois
      - ``only_watched``
      - Lancez, suspendez ou arrêtez l'impression depuis son propre écran. Voir :ref:`Imprimantes jointes par le réseau`.
 
-   * - Ce n'est pas un fichier que l'imprimante sait imprimer. Meepearl accepte : *les types de fichiers acceptés*.
+   * - Ce n'est pas un fichier que l'imprimante sait imprimer. Elle accepte : *les types de fichiers acceptés*.
      - ``type_not_supported``
      - Envoyez un fichier d'un des types que le message énumère. Voir :ref:`Noms de fichiers`.
 

@@ -1736,7 +1736,7 @@ export const fr: Record<TextKey, string> = {
   "error.only_watched":
     "Cette imprimante est seulement suivie\u00a0: Meepearl montre ce qu'elle fait, et ne lui envoie rien. Servez-vous de son écran, ou du logiciel fourni avec elle.",
   "error.type_not_supported":
-    "Ce n'est pas un fichier que l'imprimante sait imprimer. Meepearl accepte\u00a0: {kinds}.",
+    "Ce n'est pas un fichier que l'imprimante sait imprimer. Elle accepte\u00a0: {kinds}.",
   "error.folder_gone":
     "Ce dossier n'est plus là\u00a0: il a été supprimé ou renommé depuis l'affichage de la liste.",
   "error.file_replaced":

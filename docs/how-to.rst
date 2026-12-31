@@ -134,8 +134,8 @@ in the supports, for you to go and look.
    :alt: The page asks whether the print holds on the plate, with the buttons Resume and Stop
    :width: 300px
 
-This is for ``.ctb`` files, and Meepearl does not pause where it cannot be sure that it is
-in the supports.
+This is for ``.ctb`` and ``.goo`` files, and Meepearl does not pause where it cannot be sure
+that it is in the supports.
 
 Have a print over when you want it
 ----------------------------------

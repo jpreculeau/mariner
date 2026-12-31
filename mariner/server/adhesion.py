@@ -96,8 +96,8 @@ def can_be_done() -> bool:
 
 def can_be_done_for(relative_path: str) -> bool:
     """Whether the print of this file could be paused: only the layers of a
-    ``.ctb`` are read."""
-    return can_be_done() and relative_path.lower().endswith(".ctb")
+    ``.ctb`` or of a ``.goo`` are read."""
+    return can_be_done() and relative_path.lower().endswith((".ctb", ".goo"))
 
 
 def forget() -> None:

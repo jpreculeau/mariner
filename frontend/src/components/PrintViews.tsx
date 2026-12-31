@@ -184,7 +184,7 @@ export function PrintViews({ fileName, layer }: PrintViewsProps) {
       draw: (large: boolean) => <CameraView camera={camera} large={large} />,
     })),
     // Only the layers of these are read.
-    ...(fileName.toLowerCase().endsWith(".ctb")
+    ...(/\.(ctb|goo)$/i.test(fileName)
       ? [
           {
             id: "layer",

@@ -1,4 +1,5 @@
-"""Small ``.ctb`` files drawn for a test: what each layer holds is known."""
+"""Small ``.ctb`` and ``.goo`` files drawn for a test: what each layer holds is
+known."""
 
 import dataclasses
 import functools
@@ -8,6 +9,7 @@ from typing import Any, List, Sequence, Tuple, Type
 from typedstruct import Struct
 
 from mariner.file_formats.ctb import CTBHeader, CTBLayerDef
+from mariner.file_formats.goo import GooOpening, GooSettings
 
 # Left, top, right, bottom, in points; the last two are not included.
 Box = Tuple[int, int, int, int]
@@ -82,3 +84,87 @@ def ctb_file(layers: Sequence[bytes], bottom_count: int = 3, **header: Any) -> b
         **header,
     }
     return _packed(CTBHeader, **values) + b"".join(entries) + b"".join(layers)
+
+
+GOO_LAYERS_AT = 0x2FB95
+
+
+def goo_run(shade: int, length: int) -> bytes:
+    """*length* points alike, of a shade up to 255."""
+    kind = {0: 0x00, 0xFF: 0xC0}.get(shade, 0x40)
+    more = next(count for count in range(4) if length < 1 << (4 + 8 * count))
+    return (
+        bytes((kind | more << 4 | length & 0x0F,))
+        + (bytes((shade,)) if kind == 0x40 else b"")
+        + (length >> 4).to_bytes(more, "big")
+    )
+
+
+def goo_draw(boxes: Sequence[Box], shade: int = 0xFF) -> bytes:
+    """As ``draw``, the way a ``.goo`` file stores it."""
+    marks = {0}
+    for left, top, right, bottom in boxes:
+        for row in range(top, bottom):
+            marks |= {row * WIDTH + left, row * WIDTH + right}
+    data = b""
+    for since, until in zip(sorted(marks), [*sorted(marks)[1:], WIDTH * HEIGHT]):
+        row, at = divmod(since, WIDTH)
+        lit = any(b[0] <= at < b[2] and b[1] <= row < b[3] for b in boxes)
+        data += goo_run(shade if lit else 0, until - since)
+    return data
+
+
+def goo_layer(data: bytes, **wrong: Any) -> bytes:
+    """A layer with its head, its sum and its end; *wrong* is told instead."""
+    values = {
+        "delimiter": b"\r\n",
+        "length": len(data) + 2,
+        "begins": 0x55,
+        "total": ~sum(data) & 0xFF,
+        **wrong,
+    }
+    return (
+        bytes(64)
+        + values["delimiter"]
+        + struct.pack(">IB", values["length"], values["begins"])
+        + data
+        + bytes((values["total"],))
+        + b"\r\n"
+    )
+
+
+def goo_file(
+    layers: Sequence[bytes], magic: bytes = b"\x07\0\0\0DLP\0", **told: Any
+) -> bytes:
+    """A ``.goo`` file of *layers*, each as ``goo_layer`` gives it."""
+    values = {
+        "mirrored": b"",
+        "waits": b"",
+        "moves": b"",
+        "light": b"",
+        "price": b"$",
+        "layer_count": len(layers),
+        "resolution_x": WIDTH,
+        "resolution_y": HEIGHT,
+        "bed_size_x_mm": WIDTH * POINT_MM,
+        "bed_size_y_mm": HEIGHT * POINT_MM,
+        "bed_size_z_mm": 100.0,
+        "layer_height_mm": 0.05,
+        "bottom_count": 3,
+        "print_time": 10 * len(layers),
+        "layers_offset": GOO_LAYERS_AT,
+        "full_greys": 1,
+        **told,
+    }
+    texts = ("software", "file_time", "printer_type", "resin_profile")
+    opening = _packed(
+        GooOpening,
+        version=b"V3.0",
+        magic=magic,
+        software_version=b"1.2.3",
+        printer_name=b"ELEGOO Drawn",
+        **dict.fromkeys(texts, b""),
+    )
+    settings = _packed(GooSettings, **values)
+    previews = bytes(GOO_LAYERS_AT - len(opening) - len(settings))
+    return opening + previews + settings + b"".join(layers) + b"\0\0\0" + magic

@@ -2556,6 +2556,11 @@ class MarinerServerTest(TestCase):
             expect(len(body["description"]) > 20).to_equal(True)
         # The kinds that are taken are named.
         expect(".ctb" in upload("notes.txt").get_json()["description"]).to_equal(True)
+        # Read where a networked printer prints it, but not by one on the
+        # serial line.
+        refused = upload("model.goo").get_json()
+        expect(refused["code"]).to_equal("type_not_supported")
+        expect(".goo" in refused["description"]).to_equal(False)
         # The apostrophe, which is what most often gets a name refused.
         description = upload("bob's model.ctb").get_json()["description"]
         expect("apostrophe" in description).to_equal(True)

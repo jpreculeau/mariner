@@ -47,8 +47,8 @@ Ce que Meepearl ajoute
 - Chauffage, ventilation, lumière et messages par Home Assistant. Suivi depuis Maison d'Apple,
   ou depuis tout programme qui parle MQTT.
 - Rappels pour changer le film, l'écran ou le filtre.
-- Pilotage d'une imprimante déjà en réseau : SDCP v3, ou bien Odyssey et la Prusa SL1 avec
-  leurs fichiers ``.sl1`` et ``.sl1s``.
+- Pilotage d'une imprimante déjà en réseau : SDCP v3, avec les fichiers ``.goo`` d'ELEGOO en plus
+  des ``.ctb``, ou bien Odyssey et la Prusa SL1 avec leurs fichiers ``.sl1`` et ``.sl1s``.
 - Déposez vos fichiers tranchés depuis l'ordinateur ou le téléphone, dans un :doc:`dossier
   partagé <network-folder>` du réseau local (facultatif, avec son propre mot de passe).
 - La page en français, un :doc:`mot de passe <password-and-settings>` pour l'ouvrir, et la

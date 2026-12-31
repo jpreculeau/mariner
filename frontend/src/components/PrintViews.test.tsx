@@ -56,6 +56,12 @@ describe("PrintViews", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("shows the layers of a .goo file too", async () => {
+    vi.mocked(api.cameras).mockResolvedValue({ cameras: [] });
+    draw({ fileName: "a.GOO" });
+    expect(await large(/^Layer 12,/)).toBeInTheDocument();
+  });
+
   it("fits its frame to the layer, and not before it is there", async () => {
     vi.mocked(api.cameras).mockResolvedValue({ cameras: [] });
     draw();

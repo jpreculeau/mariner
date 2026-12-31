@@ -1686,7 +1686,7 @@ export const en = {
   "error.only_watched":
     "This printer is only watched: Meepearl shows what it does, and sends it nothing. Use its screen, or the software it came with.",
   "error.type_not_supported":
-    "This is not a file the printer can print. Meepearl takes: {kinds}.",
+    "This is not a file the printer can print. It takes: {kinds}.",
   "error.folder_gone":
     "This folder is no longer there: it was removed or renamed since the list was shown.",
   "error.file_replaced":

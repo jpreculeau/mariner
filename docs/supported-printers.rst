@@ -43,7 +43,9 @@ first print, and tell us how it went.
      - Printers
    * - SDCP v3
      - ``"sdcp"``
-     - Those whose maker says that they speak SDCP version 3.0.0, on port 3030
+     - Those whose maker says that they speak SDCP version 3.0.0, on port 3030. Besides ``.ctb`` files, Meepearl
+       takes ``.goo`` ones, the format of ELEGOO's networked printers. This was checked on files made by UVtools,
+       not on one made by ELEGOO's slicer, nor on a printer yet
    * - Odyssey
      - ``"odyssey"``
      - Those that run `Odyssey <https://github.com/Open-Resin-Alliance/Odyssey>`_, the open firmware of

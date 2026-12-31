@@ -312,7 +312,7 @@ Files and uploads
      - ``only_watched``
      - Start, pause or stop the print from its own screen. See :ref:`Printers reached over the network`.
 
-   * - This is not a file the printer can print. Meepearl takes: *the kinds of file taken*.
+   * - This is not a file the printer can print. It takes: *the kinds of file taken*.
      - ``type_not_supported``
      - Send a file in one of the kinds the words list. See :ref:`File Names`.
 

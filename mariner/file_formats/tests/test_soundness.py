@@ -17,7 +17,14 @@ from mariner.file_formats.soundness import (
     Finding,
     find,
 )
-from mariner.file_formats.tests.drawing import ctb_file, draw
+from mariner.file_formats.tests.drawing import (
+    ctb_file,
+    draw,
+    goo_draw,
+    goo_file,
+    goo_layer,
+    goo_run,
+)
 from mariner.file_formats.tests.test_sl1 import write_sl1
 from mariner.file_formats.utils import get_file_format
 
@@ -146,6 +153,41 @@ class SoundnessTest(TestCase):
     def test_a_ctb_file_of_another_make_is_only_read_for_holes(self) -> None:
         layers: List[bytes] = [SQUARE, SQUARE + SQUARE]
         expect(self._found_in(layers, magic=0x12FD0019)).to_equal(None)
+
+    def _found_in_goo(self, layers: Sequence[bytes]) -> Optional[Finding]:
+        path = self.folder / "a.goo"
+        path.write_bytes(goo_file(layers))
+        return self._find(path)
+
+    def test_every_layer_of_a_goo_file_is_read_against_its_sum(self) -> None:
+        square = goo_layer(goo_draw([(10, 10, 60, 60)]))
+        expect(self._found_in_goo([square] * 40)).to_equal(None)
+        for number in (0, 4, 39):
+            with self.subTest(number):
+                # As long as it was, with one byte that is not the same.
+                damaged = square[:100] + bytes((square[100] ^ 1,)) + square[101:]
+                layers = [square] * 40
+                layers[number] = damaged
+                expect(self._found_in_goo(layers)).to_equal(
+                    Finding(DAMAGED, number + 1)
+                )
+
+    def test_a_hole_in_a_goo_file_whose_sum_is_right_is_found(self) -> None:
+        layer = goo_layer(bytes(5000) + goo_draw([(10, 10, 60, 60)]))
+        expect(self._found_in_goo([layer])).to_equal(Finding(DAMAGED, 1))
+
+    def test_a_layer_of_a_goo_file_with_nothing_on_it_is_found(self) -> None:
+        square = goo_layer(goo_draw([(10, 10, 60, 60)]))
+        nothing = goo_layer(goo_run(0, 400 * 300))
+        expect(self._found_in_goo([square, nothing, square])).to_equal(
+            Finding(EMPTY_LAYER, 2)
+        )
+        expect(self._found_in_goo([nothing, square, nothing])).to_equal(None)
+
+    def test_a_goo_file_rests_while_it_is_read(self) -> None:
+        with patch("mariner.file_formats.soundness._READ_AT_ONCE", 1000):
+            self._found_in_goo([goo_layer(goo_draw([(10, 10, 60, 60)]))] * 100)
+        expect(self.rests > 20).to_equal(True)
 
     def test_the_sums_of_an_archive_are_checked(self) -> None:
         there = self.folder / "a.sl1"

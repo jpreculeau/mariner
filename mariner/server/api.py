@@ -1153,7 +1153,7 @@ def _refuse_type() -> NoReturn:
     _refuse(
         "type_not_supported",
         "Kind Of File Not Taken",
-        f"This is not a file the printer can print. Meepearl takes: {kinds}.",
+        f"This is not a file the printer can print. It takes: {kinds}.",
     )
 
 

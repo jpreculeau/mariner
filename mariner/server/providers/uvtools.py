@@ -11,7 +11,8 @@ Recommended UVTools configuration for Meepearl
 Host : <Meepearl IP>
 Port : the one in the clear, under ``[http]`` (5050 when no configuration
        sets one): not the port of the page over HTTPS
-Extensions : ctb;cbddlp;fdg;photon
+Extensions : ctb;cbddlp;fdg;photon, with ;goo added for a printer that Meepearl
+       reaches by SDCP v3
 
 =============  ======  =======================
 Operation      Method  Request path

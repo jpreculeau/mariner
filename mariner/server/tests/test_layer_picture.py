@@ -1,3 +1,4 @@
+import gzip
 import io
 import pathlib
 import shutil
@@ -113,6 +114,15 @@ class LayerPictureTest(TestCase):
         expect(said.headers["Cache-Control"]).to_equal("no-store")
         expect(png.Reader(file=io.BytesIO(said.data)).read()[0] > 0).to_equal(True)
         expect(self.drawn.call_args.args[2]).to_equal(0)
+
+    def test_a_layer_of_a_goo_file(self) -> None:
+        made = gzip.decompress((HERE / "bolts.goo.gz").read_bytes())
+        (self.folder / "b.goo").write_bytes(made)
+        shutil.copy(HERE / "bolts.ctb", self.path)
+        told = self.client.get("/api/layer_picture?filename=b.goo&layer=30")
+        self.now += 60
+        same = self.client.get("/api/layer_picture?filename=a.ctb&layer=30")
+        expect((told.status_code, told.data == same.data)).to_equal((200, True))
 
     def test_it_says_to_ask_later(self) -> None:
         self._asked(filename="a.ctb", layer=1)

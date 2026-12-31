@@ -84,7 +84,7 @@ Jusqu'à la première réponse, elle affiche **Connexion à l'imprimante…**.
 
   Dessous, ou à côté sur un ordinateur, l'impression en images : ce que voit chacune de vos
   caméras (voir :doc:`cameras`), et la **Couche** en cours, telle que l'écran de l'imprimante
-  l'éclaire (fichiers ``.ctb`` seulement). L'une est en grand, avec toutes les images en petit
+  l'éclaire (fichiers ``.ctb`` et ``.goo`` seulement). L'une est en grand, avec toutes les images en petit
   dessous : appuyez sur l'une pour l'agrandir ; le navigateur retient votre choix. Une couche
   trop complexe n'est pas dessinée, et la page dit qu'elle ne peut pas être montrée.
 * **En pause** : la même chose sans l'heure de fin, et **Reprendre** à la place de **Pause**.
@@ -587,16 +587,18 @@ lance comme d'habitude.
 
 Un fichier est aussi vérifié à son arrivée, depuis la page, depuis un trancheur ou par le
 :doc:`dossier partagé <network-folder>`. La fenêtre dit s'il est plus haut que ce que
-l'imprimante peut imprimer, à condition que la taille de l'imprimante soit connue. Puis, tant que rien ne s'imprime, Meepearl lit le fichier lui-même :
-il cherche une partie jamais écrite, une couche abîmée et une couche vide entre deux autres. Il
-lit 16 couches en entier, réparties de la première à la dernière, et chaque couche qui ne prend
-presque pas de place. Dans un fichier ``.sl1``, les parties sont vérifiées, mais les couches
-vides ne sont pas cherchées. Dans un fichier ``.cbddlp``, ``.fdg`` ou ``.photon``, et dans un
-``.ctb`` chiffré dont les couches ne peuvent pas être lues, seules les parties jamais écrites
-sont cherchées. Tous les dommages ne sont pas trouvés : un fichier sans avertissement peut tout
-de même être mauvais. Rien n'est refusé : c'est vous qui décidez. Ce qui a été trouvé n'est pas
-gardé quand Meepearl s'arrête : il relit le fichier quand vous l'ouvrez. Avec Home Assistant,
-un message peut vous dire qu'un fichier est à regarder : voir :doc:`home-assistant`.
+l'imprimante peut imprimer, à condition que la taille de l'imprimante soit connue. Puis, tant
+que rien ne s'imprime, Meepearl lit le fichier lui-même : il cherche une partie jamais écrite,
+une couche abîmée et une couche vide entre deux autres. Il lit 16 couches en entier, réparties
+de la première à la dernière, et chaque couche qui ne prend presque pas de place. Dans un
+fichier ``.sl1``, les parties sont vérifiées, mais les couches vides ne sont pas cherchées.
+Dans un fichier ``.goo``, chaque couche est lue et vérifiée. Dans un fichier ``.cbddlp``,
+``.fdg`` ou ``.photon``, et dans un ``.ctb`` chiffré dont les couches ne peuvent pas être
+lues, seules les parties jamais écrites sont cherchées. Tous les dommages ne sont pas
+trouvés : un fichier sans avertissement peut tout de même être mauvais. Rien n'est refusé :
+c'est vous qui décidez. Ce qui a été trouvé n'est pas gardé quand Meepearl s'arrête : il relit
+le fichier quand vous l'ouvrez. Avec Home Assistant, un message peut vous dire qu'un fichier
+est à regarder : voir :doc:`home-assistant`.
 
 **Supprimer** demande d'abord : **Supprimer ce fichier ?** Le fichier est supprimé pour de bon.
 **Supprimer le fichier** le fait, et la page affiche **benchy.ctb supprimé** ; **Annuler** le
@@ -634,9 +636,9 @@ impressions dans les réglages, ou pour une seule dans la question posée avant 
 
 Cela concerne les impressions lancées par Meepearl : depuis cette page ou, si le réglage
 est activé, depuis un trancheur. Une impression lancée sur l'écran de l'imprimante n'est
-pas mise en pause. Les fichiers autres que ``.ctb`` non plus, et rien n'est mis en pause
-si Meepearl redémarre entre-temps, si l'imprimante cesse de répondre une demi-minute ou
-plus avant la pause, ou si ``[follow] enabled`` vaut ``false``.
+pas mise en pause. Les fichiers autres que ``.ctb`` ou ``.goo`` non plus, et rien n'est
+mis en pause si Meepearl redémarre entre-temps, si l'imprimante cesse de répondre une
+demi-minute ou plus avant la pause, ou si ``[follow] enabled`` vaut ``false``.
 
 .. _help-history:
 

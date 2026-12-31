@@ -601,6 +601,7 @@ class AdhesionTest(TestCase):
         for name, wanted in (
             ("a.ctb", True),
             ("folder/A.CTB", True),
+            ("a.goo", True),
             ("a.cbddlp", False),
             ("a.fdg", False),
             ("a.ctb/b.fdg", False),

@@ -137,8 +137,8 @@ faire une pause, une seule fois, dans les supports, pour que vous alliez voir.
    :alt: La page demande si l'impression tient au plateau, avec les boutons Reprendre et Arrêter
    :width: 300px
 
-C'est pour les fichiers ``.ctb``, et Meepearl ne fait pas de pause là où il ne peut pas
-être sûr d'être dans les supports.
+C'est pour les fichiers ``.ctb`` et ``.goo``, et Meepearl ne fait pas de pause là où il ne
+peut pas être sûr d'être dans les supports.
 
 Finir une impression à l'heure voulue
 -------------------------------------

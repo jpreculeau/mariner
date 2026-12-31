@@ -77,7 +77,7 @@ the last one went. The page refreshes every 5 seconds. Until the first answer it
 
   Below them, or beside them on a computer, the print in pictures: what each of your cameras
   sees (see :doc:`cameras`), and the **Layer** being printed, as the printer's screen lights it
-  (``.ctb`` files only). One picture is large, with all of them in small below it: press one to
+  (``.ctb`` and ``.goo`` files only). One picture is large, with all of them in small below it: press one to
   enlarge it; the browser remembers your choice. A layer that is too complex is not drawn, and
   the page says that it cannot be shown.
 * **Paused**: the same without the end time, and **Resume** in place of **Pause**. The page
@@ -537,15 +537,15 @@ so: the vat will need topping up along the way. The print can be started as usua
 A file is also checked when it arrives, from the page, from a slicer or through the
 :doc:`shared folder <network-folder>`. The window says if it is taller than the printer can
 print, provided the size of the printer is known. Then, while nothing is printing, Meepearl
-reads the file itself: it looks for a part that was never
-written, a damaged layer and an empty layer between two others. It reads 16 layers in full,
-spread from the first to the last, and every layer that takes up next to no room. In an
-``.sl1`` file, the parts are checked for damage, but empty layers are not looked for. In a
-``.cbddlp``, ``.fdg`` or ``.photon`` file, and in an encrypted ``.ctb`` whose layers cannot be
-read, only parts never written are looked for. Not all damage is found: a file with no warning
-may still be bad. Nothing is refused: you decide. What was found is not kept when Meepearl
-stops: it reads the file again when you open it. With Home Assistant, a message can tell you
-that a file needs a look: see :doc:`home-assistant`.
+reads the file itself: it looks for a part that was never written, a damaged layer and an
+empty layer between two others. It reads 16 layers in full, spread from the first to the last,
+and every layer that takes up next to no room. In an ``.sl1`` file, the parts are checked for
+damage, but empty layers are not looked for. In a ``.goo`` file, every layer is read and
+checked for damage. In a ``.cbddlp``, ``.fdg`` or ``.photon`` file, and in an encrypted
+``.ctb`` whose layers cannot be read, only parts never written are looked for. Not all damage
+is found: a file with no warning may still be bad. Nothing is refused: you decide. What was
+found is not kept when Meepearl stops: it reads the file again when you open it. With Home
+Assistant, a message can tell you that a file needs a look: see :doc:`home-assistant`.
 
 **Delete** asks first: **Delete this file?** The file is deleted for good. **Delete the file**
 does it, and the page says **benchy.ctb deleted**; **Cancel** keeps the file. A file being
@@ -579,10 +579,11 @@ print in the question before it.
   missing or have come off, press **Stop**. The print stays paused
   until you decide, and Meepearl does not pause it again.
 
-This applies to prints started through Meepearl: from this page or, with the setting on, from a
-slicer. A print started on the printer's own screen is not paused, nor is a file other than
-``.ctb``. Nothing is paused either if Meepearl restarts in the meantime, if the printer stops
-answering for half a minute or more before the pause, or if ``[follow] enabled`` is ``false``.
+This applies to prints started through Meepearl: from this page or, with the setting on, from
+a slicer. A print started on the printer's own screen is not paused, nor is a file other than
+``.ctb`` or ``.goo``. Nothing is paused either if Meepearl restarts in the meantime, if the
+printer stops answering for half a minute or more before the pause, or if ``[follow] enabled``
+is ``false``.
 
 .. _help-history:
 

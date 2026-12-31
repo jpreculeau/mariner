@@ -59,8 +59,8 @@ already, and run the devices around it.
 - Heating, ventilation, light and messages through Home Assistant. Follow the printer from
   Apple's Home, or from any program that speaks MQTT.
 - Reminders to change the film, the screen or the filter.
-- Drive a printer that is on the network already: SDCP v3, or Odyssey and the Prusa SL1 with
-  their `.sl1` and `.sl1s` files.
+- Drive a printer that is on the network already: SDCP v3, with ELEGOO's `.goo` files besides
+  `.ctb`, or Odyssey and the Prusa SL1 with their `.sl1` and `.sl1s` files.
 - Drop sliced files from a computer or a phone, into a shared folder of the local network
   (optional, with a password of its own).
 - The page in French, a password to open it, and your settings saved to one file.

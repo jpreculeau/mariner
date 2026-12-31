@@ -43,6 +43,15 @@ class SdcpPrinterTest(TestCase):
         self.addCleanup(sdcp.forget_mainboards)
         self.printer = sdcp.SdcpPrinter("printer", self.fake.port)
 
+    def test_the_files_it_prints(self) -> None:
+        with patch("mariner.config.get_printer_link", return_value=("sdcp", "a")):
+            expect({".ctb", ".goo"} <= links.printed_extensions()).to_equal(True)
+        for kind in set(links.KINDS) - {"sdcp"}:
+            with patch("mariner.config.get_printer_link", return_value=(kind, "a")):
+                expect((kind, ".goo" in links.printed_extensions())).to_equal(
+                    (kind, False)
+                )
+
     def _commands(self) -> List[int]:
         return [asked["Data"]["Cmd"] for asked in self.fake.asked]
 
