@@ -53,8 +53,9 @@ Laisser entrer une application
    l'application se donne et d'où elle demande. Appuyez sur **Autoriser** si c'est la vôtre. La
    question attend cinq minutes.
 
-Si l'application demande plutôt une clé, écrivez un nom sous **Nom de l'application**, appuyez sur
-**Créer une clé**, et tapez la clé dans l'application. Elle n'est montrée qu'une fois.
+Si l'application demande plutôt une clé, ouvrez **Si l'application demande une clé**, écrivez un nom
+sous **Nom de l'application**, appuyez sur **Créer une clé**, et tapez la clé dans l'application. Elle
+n'est montrée qu'une fois.
 
 **Retirer la clé** ferme la porte à une application, tout de suite.
 

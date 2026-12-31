@@ -63,6 +63,21 @@ describe("AppRequests", () => {
     expect(screen.getByRole("main")).toHaveFocus();
   });
 
+  it("goes on to what is still asked", async () => {
+    const other = { ...asking.requests[0], id: "b2", name: "OctoPod" };
+    draw({ ...none, requests: [...asking.requests, other] });
+    vi.spyOn(api, "answerApp").mockResolvedValue({
+      ...none,
+      requests: [other],
+    });
+    await screen.findByRole("heading", { name: question });
+    fireEvent.click(screen.getAllByRole("button", { name: "Allow" })[0]);
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: question })).toBeNull(),
+    );
+    expect(document.activeElement).toHaveTextContent(/OctoPod asks to follow/);
+  });
+
   it("says that it is no longer asked, and drops it", async () => {
     const asked = draw(asking);
     vi.spyOn(api, "answerApp").mockRejectedValue(
@@ -75,6 +90,19 @@ describe("AppRequests", () => {
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: question })).toBeNull(),
     );
+  });
+
+  it("says so where the question is out of sight, until it is answered", async () => {
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    document.body.append(dialog);
+    draw(asking);
+    const notice = /Answer it at the top of the page/;
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+    dialog.remove();
+    vi.spyOn(api, "answerApp").mockResolvedValue(none);
+    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    await waitFor(() => expect(screen.queryByText(notice)).toBeNull());
   });
 
   it("asks nothing from the Internet", () => {

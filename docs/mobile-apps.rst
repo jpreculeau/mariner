@@ -51,8 +51,9 @@ Letting an application in
 #. Have it ask for access. At the top of Meepearl's page, a question shows the name the application
    gives and where it asks from. Press **Allow** if it is yours. The question waits five minutes.
 
-If the application asks for a key instead, write a name under **Name of the application**, press
-**Make a key**, and type the key into the application. It is shown once.
+If the application asks for a key instead, open **If the application asks for a key**, write a name
+under **Name of the application**, press **Make a key**, and type the key into the application. It is
+shown once.
 
 **Take back** shuts an application out at once.
 

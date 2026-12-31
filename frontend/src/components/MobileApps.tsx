@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/sonner";
-import { ErrorLine } from "@/components/WhatToDo";
+import { ErrorLine, WhatToDo } from "@/components/WhatToDo";
 import { APPS_KEY, useApps } from "@/hooks/use-apps";
 import { useAccess } from "@/lib/access";
 import { api, type AppKey, type AppsAnswer } from "@/lib/api";
@@ -37,6 +38,7 @@ export function MobileApps() {
   const [name, setName] = useState("");
   const [made, setMade] = useState<string | null>(null);
   const [removing, setRemoving] = useState<AppKey | null>(null);
+  const gone = useRef(false);
   // The button that was pressed goes with what it changed.
   const place = useRef<HTMLParagraphElement>(null);
   const [goesThere, setGoesThere] = useState(0);
@@ -88,7 +90,7 @@ export function MobileApps() {
 
   const remove = async () => {
     if (!removing) return;
-    await change(() => api.removeAppKey(removing.id));
+    gone.current = !!(await change(() => api.removeAppKey(removing.id)));
     setRemoving(null);
   };
 
@@ -123,7 +125,8 @@ export function MobileApps() {
           <p>
             {t(PROBLEMS[data.problem] ?? "apps.problem.other", {
               port: `${data.port}`,
-            })}
+            })}{" "}
+            <WhatToDo at="mobile-apps" />
           </p>
         )}
       </div>
@@ -136,15 +139,15 @@ export function MobileApps() {
         </>
       )}
 
-      {(data.enabled || data.keys.length > 0) && (
+      {data.keys.length > 0 && (
         <h3 className="text-base font-semibold">{t("apps.keys")}</h3>
       )}
-      {data.keys.length > 0 ? (
+      {data.keys.length > 0 && (
         <ul className="grid gap-2">
           {data.keys.map((key) => (
             <li
               key={key.id}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md bg-muted px-3 py-2"
+              className="flex items-center justify-between gap-3 rounded-md bg-muted px-3 py-2"
             >
               <div className="min-w-0">
                 <p className="font-medium [overflow-wrap:anywhere]">
@@ -160,6 +163,7 @@ export function MobileApps() {
               <Button
                 variant="danger"
                 size="sm"
+                className="shrink-0"
                 aria-label={t("apps.key.remove.named", { app: key.name })}
                 onClick={() => setRemoving(key)}
               >
@@ -168,17 +172,11 @@ export function MobileApps() {
             </li>
           ))}
         </ul>
-      ) : (
-        data.enabled && (
-          <p className="text-base text-muted-foreground">
-            {t("apps.keys.none")}
-          </p>
-        )
       )}
 
       {made !== null ? (
         <div className="grid justify-items-start gap-2">
-          <Copied label={t("apps.key.made")} value={made} />
+          <Copied label={t("apps.key.made")} value={made} autoFocus />
           <p className="text-sm leading-relaxed text-muted-foreground">
             {t("apps.key.made.hint")}
           </p>
@@ -195,38 +193,40 @@ export function MobileApps() {
       ) : (
         data.enabled &&
         data.keys.length < data.most && (
-          <form
-            className="grid gap-1.5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void make();
-            }}
-          >
-            <label htmlFor={`${id}name`} className="text-base font-medium">
-              {t("apps.key.name")}
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <input
-                id={`${id}name`}
-                value={name}
-                required
-                maxLength={40}
-                autoComplete="off"
-                aria-describedby={`${id}hint`}
-                onChange={(event) => setName(event.target.value)}
-                className={`${FIELD} min-w-48 flex-1`}
+          <details className="group">
+            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 rounded-lg text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              {t("apps.key.wanted")}
+              <ChevronDown
+                className="h-4 w-4 shrink-0 group-open:rotate-180"
+                aria-hidden
               />
-              <Button type="submit" variant="secondary" aria-disabled={busy}>
-                {t("apps.key.make")}
-              </Button>
-            </div>
-            <p
-              id={`${id}hint`}
-              className="text-sm leading-relaxed text-muted-foreground"
+            </summary>
+            <form
+              className="mt-1 grid gap-1.5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void make();
+              }}
             >
-              {t("apps.key.make.hint")}
-            </p>
-          </form>
+              <label htmlFor={`${id}name`} className="text-base font-medium">
+                {t("apps.key.name")}
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  id={`${id}name`}
+                  value={name}
+                  required
+                  maxLength={40}
+                  autoComplete="off"
+                  onChange={(event) => setName(event.target.value)}
+                  className={`${FIELD} min-w-48 flex-1`}
+                />
+                <Button type="submit" variant="secondary" aria-disabled={busy}>
+                  {t("apps.key.make")}
+                </Button>
+              </div>
+            </form>
+          </details>
         )
       )}
       {failure !== null && (
@@ -242,7 +242,9 @@ export function MobileApps() {
         <DialogContent
           className="sm:max-w-md"
           onCloseAutoFocus={(event) => {
-            // The button that opened it may have gone with the key.
+            // The button that opened it goes with the key.
+            if (!gone.current) return;
+            gone.current = false;
             event.preventDefault();
             place.current?.focus();
           }}
@@ -278,30 +280,51 @@ export function MobileApps() {
 }
 
 /** What is to be typed in the application, with a button to copy it. */
-function Copied({ label, value }: { label: string; value: string }) {
+function Copied({
+  label,
+  value,
+  autoFocus,
+}: {
+  label: string;
+  value: string;
+  autoFocus?: boolean;
+}) {
   const { t } = useI18n();
+  const id = useId();
   const shown = useRef<HTMLElement>(null);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
-      toast.success(t("apps.copied"));
     } catch {
-      // A browser copies for a page over HTTPS alone.
+      // That is for a page over HTTPS alone. The older way copies what is
+      // selected, on any page.
       if (shown.current) getSelection()?.selectAllChildren(shown.current);
-      toast.error(t("apps.notCopied"));
+      if (!document.execCommand?.("copy")) {
+        toast.error(t("apps.notCopied"));
+        return;
+      }
     }
+    toast.success(t("apps.copied"));
   };
   return (
     <div className="grid w-full gap-1.5">
-      <p className="text-base font-medium">{label}</p>
+      <p id={id} className="text-base font-medium">
+        {label}
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <code
           ref={shown}
-          className="min-w-48 flex-1 select-all rounded-md bg-muted px-3 py-2 font-mono text-sm [overflow-wrap:anywhere]"
+          className="min-w-60 flex-1 select-all rounded-md bg-muted px-3 py-2 font-mono text-sm [overflow-wrap:anywhere]"
         >
           {value}
         </code>
-        <Button type="button" variant="secondary" onClick={copy}>
+        <Button
+          type="button"
+          variant="secondary"
+          autoFocus={autoFocus}
+          aria-describedby={id}
+          onClick={copy}
+        >
           {t("apps.copy")}
         </Button>
       </div>

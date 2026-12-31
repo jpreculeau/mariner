@@ -349,25 +349,24 @@ export const en = {
     "The iPhone will no longer reach it. Then delete the accessory in Home too; the automations made there with it go as well.",
   "apps.title": "Follow in a mobile app",
   "apps.intro":
-    "OctoApp and OctoPod are applications made for OctoPrint. Meepearl can answer them the way OctoPrint does: they then show how the print goes, and can pause, resume or stop it. They cannot start one.",
+    "See on a phone how the print goes, and pause, resume or stop it, with the application OctoApp or OctoPod. Both are made for OctoPrint, another program for 3D printers: Meepearl answers them the way OctoPrint does. No print can be started from them.",
   "apps.localOnly": "The applications are set up from the local network alone.",
   "apps.enabled": "Answer these applications",
   "apps.address": "Address to give the application",
   "apps.how":
-    "An application that asks to be let in shows at the top of this page: answer it there.",
+    "In the application, on the same network, add a printer at this address and ask for access. The question then shows at the top of this page.",
   "apps.http":
     "This page is not over HTTPS: the key of an application then travels unencrypted on your network.",
   "apps.https": "The application has to accept the certificate of this page.",
   "apps.problem.port_clash":
-    "Port {port} is already the one of another part of Meepearl. Choose another under [octoprint] in its configuration.",
+    "Port {port} is already the one of another part of Meepearl. Choose another under [octoprint] in the file config.toml, then restart Meepearl.",
   "apps.problem.port_in_use":
-    "Port {port} is taken by another program on this computer. Choose another under [octoprint] in Meepearl's configuration.",
+    "Port {port} is taken by another program on this computer. Choose another under [octoprint] in the file config.toml, then restart Meepearl.",
   "apps.problem.certificate":
     "The certificate of the page cannot be read: the applications are not answered.",
   "apps.problem.other":
     "The applications cannot be answered just now; Meepearl's log says more.",
   "apps.keys": "Applications with a key",
-  "apps.keys.none": "None yet.",
   "apps.key.given": "Given on {date}.",
   "apps.key.used": "Last used on {date}.",
   "apps.key.unused": "Not used yet.",
@@ -376,10 +375,9 @@ export const en = {
   "apps.key.remove.title": "Take back the key of {app}?",
   "apps.key.remove.text":
     "The application is shut out at once. To follow the prints again, it has to ask for another key.",
+  "apps.key.wanted": "If the application asks for a key",
   "apps.key.name": "Name of the application",
   "apps.key.make": "Make a key",
-  "apps.key.make.hint":
-    "Only for an application that asks for a key instead of asking to be let in.",
   "apps.key.made": "Key to type in the application",
   "apps.key.made.hint": "Copy it now: it is not shown again.",
   "apps.key.made.done": "Done",
@@ -388,6 +386,8 @@ export const en = {
   "apps.notCopied":
     "The browser did not copy it. It is selected: copy it yourself.",
   "apps.request": "{app} asks to follow your prints, from {address}",
+  "apps.request.above":
+    "{app} asks to follow your prints. Answer it at the top of the page.",
   "apps.request.text":
     "It would see the state of the printer, the names of the files and the camera, and could pause, resume or stop a print. Allow it only if you have just asked for it in the application.",
   "apps.request.refuse": "Refuse",

@@ -67,6 +67,18 @@ describe("MobileApps", () => {
     vi.unstubAllGlobals();
   });
 
+  it("copies the address of a page without HTTPS too", async () => {
+    const copied: string[] = [];
+    document.execCommand = vi.fn(() => {
+      copied.push(`${getSelection()}`);
+      return true;
+    });
+    draw(on);
+    await press("Copy");
+    await waitFor(() => expect(copied).toEqual(["http://localhost:5001"]));
+    Reflect.deleteProperty(document, "execCommand");
+  });
+
   it("says why the applications are not answered", async () => {
     draw({ ...on, running: false, problem: "port_in_use" });
     expect(await screen.findByText(/Port 5001 is taken/)).toBeVisible();
@@ -84,6 +96,13 @@ describe("MobileApps", () => {
     await press("Make a key");
     expect(await screen.findByText("SECRET")).toBeVisible();
     expect(make).toHaveBeenCalledWith("OctoPod");
+    // The field went with the focus: it is on what to do next.
+    expect(
+      screen.getByRole("button", {
+        name: "Copy",
+        description: "Key to type in the application",
+      }),
+    ).toHaveFocus();
     await press("Done");
     expect(screen.queryByText("SECRET")).toBeNull();
     expect(screen.getByText("OctoPod")).toBeVisible();
