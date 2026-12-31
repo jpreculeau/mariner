@@ -159,6 +159,11 @@ def look(status: PrintStatus, selected_file: str, layer: Optional[int]) -> None:
         return
     now = time.monotonic()
     if now - check.answered_at >= _SILENCE_SECS:
+        if (status.state == PrinterState.IDLE and not status.counters_seen) or (
+            status.state != PrinterState.IDLE and (not selected_file or layer is None)
+        ):
+            # It answers again, but not enough to tell: the next one may.
+            return
         logger.info("The printer was out of reach: no pause to check adhesion")
         if (
             check.progress in _TO_COME

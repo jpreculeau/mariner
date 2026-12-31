@@ -57,8 +57,10 @@ export function TidyDialog({
     queryKey: TIDYING,
     queryFn: () => api.tidying(),
     enabled: open,
-    // As the list of the files.
-    refetchInterval: 10_000,
+    // As the list of the files. Not once it failed: the same error would be
+    // announced again each time.
+    refetchInterval: (query) =>
+      query.state.status === "error" ? false : 10_000,
   });
   // What was read before the window opened is not shown: it may be old.
   const [openedAt, setOpenedAt] = useState(Infinity);

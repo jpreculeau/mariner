@@ -474,6 +474,10 @@ def _run(moves: _Moves) -> None:
             # Home Assistant may have taken its time to answer.
             moves.count_from_now()
         (_stir if moves.what == STIR else _drip)(moves)
+        if moves.what == STIR and not moves.stopped.is_set():
+            # While the plate is still held: the card may be slow, and nothing
+            # else is to begin before the print that waits for it.
+            standing.was_stirred()
     except _GiveUp as error:
         why = error.why
     except UnexpectedPrinterResponse as error:
@@ -490,8 +494,6 @@ def _run(moves: _Moves) -> None:
             _current, _ended = None, _Ended(moves.id, moves.what, why)
             printer_access.plate_moves(None)
     logger.info("The plate moves no more: %s", why or "over")
-    if moves.what == STIR and why is None and not moves.stopped.is_set():
-        standing.was_stirred()
     if moves.then is not None:
         moves.then(why, moves.stopped.is_set())
 

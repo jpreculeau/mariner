@@ -468,21 +468,38 @@ class AdhesionTest(TestCase):
 
     def test_no_pause_after_a_silence_is_told(self) -> None:
         told = self.enterContext(patch("mariner.server.home_assistant.tell"))
+        half_answers = {
+            "none": None,
+            "no name": PrintStatus(state=PrinterState.PRINTING, counters_seen=True),
+            "no counters": PrintStatus(state=PrinterState.IDLE),
+        }
         # Begun again lower: switched off, and another print of the file.
-        for goes_on_at, times in ((9, 1), (14, 1), (1, 0)):
-            with self.subTest(goes_on_at=goes_on_at):
+        for half, goes_on_at, times in (
+            ("none", 9, 1),
+            ("none", 14, 1),
+            ("none", 1, 0),
+            ("no name", 9, 1),
+            ("no counters", 9, 1),
+        ):
+            with self.subTest(half=half, goes_on_at=goes_on_at):
                 told.reset_mock()
                 self._idle()
                 adhesion.forget()
                 printer_access.forget_everything()
                 self._start()
+                self.printer.pause_printing.reset_mock()
                 self._print_layers(1, 9)
                 self.printer.get_print_status.return_value = PrintStatus(
                     state=PrinterState.CLOSED, silent=True
                 )
                 for _ in range(10):
                     self._look()
+                answer = half_answers[half]
+                if answer is not None:
+                    adhesion.look(answer, "", None)
+                    expect(adhesion.under_way()).to_equal(True)
                 self._print_layers(goes_on_at, 30)
+                expect(self._pauses()).to_equal(0)
                 expect(
                     [c.args[0] for c in told.mock_calls].count(Event.CHECK_MISSED)
                 ).to_equal(times)

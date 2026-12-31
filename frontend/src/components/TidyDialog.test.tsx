@@ -297,4 +297,20 @@ describe("TidyDialog", () => {
     );
     expect(toast.success).not.toHaveBeenCalled();
   });
+
+  it("says once that the list cannot be read, and does not ask again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const asked = vi
+        .spyOn(api, "tidying")
+        .mockRejectedValue(new ApiError(500, "No.", "unexpected"));
+      show();
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(35_000));
+      expect(asked).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
