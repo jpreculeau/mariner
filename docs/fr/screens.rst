@@ -374,7 +374,7 @@ Les fichiers
    :width: 300px
 
 .. figure:: ../_static/screens/files-menu.fr.webp
-   :alt: Le menu de la page des fichiers, ouvert : Calibration, Nouveau dossier et Afficher les fichiers cachés
+   :alt: Le menu de la page des fichiers, ouvert : Calibration, Nouveau dossier, Faire de la place et Afficher les fichiers cachés
    :width: 300px
 
 La page a pour titre **Fichiers** ; dans un dossier, le nom du dossier est sous le titre. À

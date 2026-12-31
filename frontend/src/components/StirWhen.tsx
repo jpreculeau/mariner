@@ -33,27 +33,31 @@ export function StirWhen({
     <fieldset className="grid gap-3 pl-8">
       <legend className="mb-2 font-medium">{t("settings.stir.when")}</legend>
       {([false, true] as const).map((rests) => (
-        <label key={String(rests)} className="flex items-start gap-3">
-          <input
-            type="radio"
-            name={`${field}-when`}
-            checked={hours > 0 === rests}
-            aria-describedby={rests ? `${field}-said` : undefined}
-            aria-disabled={disabled}
-            onChange={() => choose(rests ? last : 0)}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-signal-ink ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
-          />
-          <span className="min-w-0">
-            {t(rests ? "settings.stir.rested" : "settings.stir.each")}
-          </span>
-        </label>
+        <div key={String(rests)}>
+          <label className="flex items-start gap-3">
+            <input
+              type="radio"
+              name={`${field}-when`}
+              checked={hours > 0 === rests}
+              aria-describedby={rests ? `${field}-said` : undefined}
+              aria-disabled={disabled}
+              onChange={() => choose(rests ? last : 0)}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-signal-ink ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
+            />
+            <span className="min-w-0">
+              {t(rests ? "settings.stir.rested" : "settings.stir.each")}
+            </span>
+          </label>
+          {rests && (
+            <p
+              id={`${field}-said`}
+              className="pl-8 text-sm text-muted-foreground"
+            >
+              {t("settings.stir.rested.hint")}
+            </p>
+          )}
+        </div>
       ))}
-      <p
-        id={`${field}-said`}
-        className="pl-8 text-sm leading-relaxed text-muted-foreground"
-      >
-        {t("settings.stir.rested.hint")}
-      </p>
       {hours > 0 && (
         <div className="flex flex-wrap items-center gap-3 pl-8">
           <label htmlFor={field}>{t("settings.stir.hours")}</label>

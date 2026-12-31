@@ -986,8 +986,8 @@ export const fr: Record<TextKey, string> = {
   "lastPrint.again": "Réimprimer",
   "printAgain.title": "Réimprimer",
   "printAgain.all": "Tout voir",
-  "prints.once": "1 fois",
-  "prints.times": "{count} fois",
+  "prints.once": "1\u00a0fois",
+  "prints.times": "{count}\u00a0fois",
   "prints.last": "Dernière fois le {date}",
   "prints.changedSince":
     "Le fichier a été modifié depuis\u00a0: le résultat peut différer.",

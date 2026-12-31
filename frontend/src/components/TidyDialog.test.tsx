@@ -75,7 +75,7 @@ describe("TidyDialog", () => {
     expect(box(/bust/)).toBeChecked();
     expect(box(/key/)).not.toBeChecked();
     expect(box(/bust/)).toHaveAccessibleName(
-      /40\.0\sMB · Last on Mar 14, 2026 · 3 times/,
+      /40\.0\sMB · Last on Mar 14, 2026 · 3\stimes/,
     );
     expect(
       screen.getByText(/This frees 70\.0\sMB: 120\.0\sMB would then be free/),

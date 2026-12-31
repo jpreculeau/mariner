@@ -955,7 +955,7 @@ export const en = {
   "printAgain.title": "Print again",
   "printAgain.all": "See them all",
   "prints.once": "Once",
-  "prints.times": "{count} times",
+  "prints.times": "{count}\u00a0times",
   "prints.last": "Last on {date}",
   "prints.changedSince":
     "The file was changed since: it may not print the same.",

@@ -344,7 +344,7 @@ The files
    :width: 300px
 
 .. figure:: /_static/screens/files-menu.en.webp
-   :alt: The menu of the page of the files, open: Calibration, New folder and Show hidden files
+   :alt: The menu of the page of the files, open: Calibration, New folder, Make room and Show hidden files
    :width: 300px
 
 The page is headed **Files**; inside a folder, the name of the folder is under the title.
