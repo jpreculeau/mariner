@@ -756,7 +756,7 @@ What is in the file
 - the link to Home Assistant, without its token;
 - the link to MQTT, without its password;
 - the robots, without their keys;
-- the cameras, and the settings of the timelapse;
+- the cameras, the settings of the timelapse, and which camera watches the prints;
 - the history of prints, how often each file was printed, and the counts of what
   wears. A print that is not over is not in it, nor are the oldest ones when there
   are too many for one file. None of this is in the file when
@@ -878,6 +878,8 @@ resets everything they clear). The folder Meepearl reads holds:
 - ``timelapse.json`` and the folder ``timelapse``: the camera chosen for the
   timelapse, the videos, and the pictures of those yet to be made (see
   :doc:`cameras`);
+- ``growth.json``: the camera that watches the prints; ``not_growing.json``: in which print it
+  saw nothing growing any more, and when, until the next print (see :ref:`help-not-growing`);
 - ``heating``: the switch of the heater that is to be switched off once the
   print is over. It is there only as long as there is one;
 - ``one-time-code``: the secret of the one-time code, with the last code

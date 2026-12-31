@@ -103,6 +103,7 @@ apprendra plus que ces simulations.** Il n'est pas nécessaire de savoir program
 | Une **Elegoo Saturn 3 Ultra** avec le premier SDCP, une **Creality Halot**, ou une **Anycubic** avec Wi-Fi | Si la page donne le même état, le même fichier et la même couche que l'écran de l'imprimante. Meepearl ne fait que les suivre : avec votre aide, il pourrait les piloter |
 | Une imprimante à carte ChiTu, par son câble, qui **n'est pas dans la liste** de celles qui ont été essayées | Si elle répond et imprime |
 | Une **caméra sur le connecteur à nappe** d'un Raspberry Pi, ou un **Pi Zero W** ou un **Pi 1** | Si les images, le timelapse et le paquet y fonctionnent |
+| Une **caméra** qui voit le plateau, quelle qu'elle soit | Si elle [avertit](https://jpreculeau.github.io/meepearl/fr/cameras.html) d'une impression décollée, et laisse les autres tranquilles |
 | Un **iPhone** ou un **iPad**, et Meepearl sur un système 64 bits | Si l'imprimante peut être ajoutée à Maison, et si Maison prévient d'une impression : [comment faire](https://jpreculeau.github.io/meepearl/fr/homekit.html) |
 | Un téléphone avec **OctoApp** ou **OctoPod** | Si l'application peut entrer, et si elle suit une impression : [comment faire](https://jpreculeau.github.io/meepearl/fr/mobile-apps.html) |
 | Une maison qui parle **Matter** (Apple, Google, Amazon, Samsung) et un courtier MQTT | Si l'imprimante y apparaît par Matterbridge : [comment faire](https://jpreculeau.github.io/meepearl/fr/mqtt.html) |

@@ -630,6 +630,10 @@ Changing settings
      - ``timelapse_not_valid``
      - Check the camera and the length, then save again. See :doc:`cameras`.
 
+   * - Nothing was changed: *the reason*.
+     - ``growth_not_valid``
+     - Choose a camera of the list, then save again. If it was removed meanwhile, load the page again. See :ref:`help-not-growing`.
+
    * - There is no video of this print.
      - ``no_timelapse``
      - It goes with its print, once this one leaves the history. See :doc:`cameras`.

@@ -36,6 +36,18 @@ export interface PrintStatusResponse {
   /** Told, when the supply of Meepearl's computer weakened in this print, or
    * in the last one, and nobody has said to have read it. */
   supply?: SupplyWeakened;
+  /** Told, when the camera saw nothing grow under the plate any more in this
+   * print, or in the last one, and nobody has said to have read it. */
+  not_growing?: NotGrowing;
+}
+
+/** A print that a camera no longer sees growing. */
+export interface NotGrowing {
+  /** That of the print. */
+  id: string;
+  file: string;
+  /** When it was noticed, seconds since the epoch. */
+  since: number;
 }
 
 /** How often the computer was under voltage in a print, and when. */
@@ -53,7 +65,7 @@ export interface SupplyWeakened {
 /** What a print was doing when it was last heard of. */
 export interface LastSeen extends Omit<
   PrintStatusResponse,
-  "adhesion_check" | "only_watched" | "last_seen" | "supply"
+  "adhesion_check" | "only_watched" | "last_seen" | "supply" | "not_growing"
 > {
   /** Seconds since the epoch. */
   seen_at: number;
@@ -755,6 +767,32 @@ export interface TimelapseSettings {
   /** Without that no print is seen to begin or end. */
   prints_followed: boolean;
   problem: TimelapseProblem | null;
+}
+
+/** What keeps a print from being watched by the camera. */
+export type NotWatched =
+  | CameraProblem
+  | "no_video_tool"
+  | "late"
+  | "low"
+  | "no_height"
+  | "no_lift"
+  | "layers"
+  | "short"
+  | "not_read"
+  | "dark"
+  | "changed";
+
+export interface GrowthSettings {
+  /** The id of the camera that watches the prints; null for none. */
+  camera: string | null;
+  /** Whether the program that reads the pictures is there. */
+  can_be_made: boolean;
+  /** Without that no print is seen to begin or end. */
+  prints_followed: boolean;
+  /** Whether the print under way is compared with its first picture. */
+  watching: boolean;
+  why_not: NotWatched | null;
 }
 
 // Who is told when the server says that this page is not signed in, or
@@ -1741,6 +1779,14 @@ export const api = {
     return post<TimelapseSettings>("/api/cameras/settings/timelapse", wanted);
   },
 
+  async growth(): Promise<GrowthSettings> {
+    return apiFetch<GrowthSettings>("/api/cameras/settings/growth");
+  },
+
+  async saveGrowth(camera: string | null): Promise<GrowthSettings> {
+    return post<GrowthSettings>("/api/cameras/settings/growth", { camera });
+  },
+
   async timelapseVideo(id: string): Promise<Blob> {
     const url = `/api/history/${encodeURIComponent(id)}/timelapse`;
     return (await answerTo(url)).blob();
@@ -1902,6 +1948,11 @@ export const api = {
   /** What was said of the supply during the print *id* was read. */
   async supplySeen(id: string): Promise<void> {
     await postJson("/api/supply/seen", { id });
+  },
+
+  /** What was said of the print *id* that no longer grows was read. */
+  async growthSeen(id: string): Promise<void> {
+    await postJson("/api/growth/seen", { id });
   },
 
   /** Give up a print that waits, or stop saying how it ended. */

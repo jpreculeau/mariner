@@ -612,6 +612,10 @@ Changer les réglages
      - ``timelapse_not_valid``
      - Vérifiez la caméra et la durée, puis enregistrez de nouveau. Voir :doc:`cameras`.
 
+   * - La caméra qui surveille les impressions n'a pas été changée. Choisissez-en une de la liste.
+     - ``growth_not_valid``
+     - Choisissez une caméra de la liste, puis enregistrez de nouveau. Si elle a été retirée entre-temps, rechargez la page. Voir :ref:`help-not-growing`.
+
    * - Il n'y a plus de vidéo de cette impression.
      - ``no_timelapse``
      - Elle disparaît avec son impression, quand celle-ci sort de l'historique. Voir :doc:`cameras`.

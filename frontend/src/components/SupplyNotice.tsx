@@ -1,12 +1,8 @@
-import { useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, ZapOff } from "lucide-react";
 import { WhatToDo } from "@/components/WhatToDo";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/sonner";
+import { useSeen } from "@/hooks/use-seen";
 import { api, type SupplyWeakened } from "@/lib/api";
-import { helpForError } from "@/lib/help";
-import { errorText, saidByThePage } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
 /** That the supply of Meepearl's computer weakened in a print, until read. */
@@ -18,28 +14,8 @@ export function SupplyNotice({
   /** The print it happened in is not over. */
   underWay: boolean;
 }) {
-  const { t, lang, clock } = useI18n();
-  const queryClient = useQueryClient();
-  const [saying, setSaying] = useState(false);
-  // Known at once: two presses can come before the page is drawn again.
-  const isSaying = useRef(false);
-
-  const read = async (id: string) => {
-    if (isSaying.current) return;
-    isSaying.current = true;
-    setSaying(true);
-    try {
-      await api.supplySeen(id);
-    } catch (failure) {
-      if (!saidByThePage(failure)) {
-        toast.error(errorText(failure, t, lang), helpForError(failure));
-      }
-    } finally {
-      await queryClient.invalidateQueries({ queryKey: ["printStatus"] });
-      isSaying.current = false;
-      setSaying(false);
-    }
-  };
+  const { t, clock } = useI18n();
+  const { seen: read, saying } = useSeen(api.supplySeen);
 
   const when = (seen: SupplyWeakened) => {
     const least = seen.at_least ? ".least" : "";

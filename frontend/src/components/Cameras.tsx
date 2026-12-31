@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { CameraPicture } from "@/components/CameraPictures";
+import { Growth } from "@/components/Growth";
 import { Timelapse } from "@/components/Timelapse";
 import { CAMERAS_KEY, useCameras } from "@/hooks/use-cameras";
 import { api, type CameraSettings } from "@/lib/api";
@@ -282,10 +283,10 @@ export function Cameras() {
         </p>
       )}
       {data.cameras.length > 0 && (
-        <Timelapse
-          key={data.cameras.map((camera) => camera.id).join()}
-          cameras={data.cameras}
-        />
+        <Fragment key={data.cameras.map((camera) => camera.id).join()}>
+          <Timelapse cameras={data.cameras} />
+          <Growth cameras={data.cameras} />
+        </Fragment>
       )}
     </div>
   );

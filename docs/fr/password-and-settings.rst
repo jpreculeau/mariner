@@ -820,7 +820,7 @@ Ce que contient le fichier
 - le lien avec Home Assistant, sans son jeton ;
 - le lien avec MQTT, sans son mot de passe ;
 - les robots, sans leurs clés ;
-- les caméras, et les réglages du timelapse ;
+- les caméras, les réglages du timelapse, et la caméra qui surveille les impressions ;
 - l'historique des impressions, combien de fois chaque fichier a été imprimé, et
   les compteurs d'usure. Une impression qui n'est pas finie n'y est pas, ni les
   plus anciennes quand il y en a trop pour un seul fichier. Rien de tout cela n'est dans le fichier quand l'historique n'est pas gardé, ou l'est à
@@ -948,6 +948,9 @@ d'effacement tout ce qu'elles effacent). Le dossier que Meepearl lit contient :
 - ``timelapse.json`` et le dossier ``timelapse`` : la caméra choisie pour le
   timelapse, les vidéos, et les images de celles qui restent à faire (voir
   :doc:`cameras`) ;
+- ``growth.json`` : la caméra qui surveille les impressions ; ``not_growing.json`` : pendant
+  quelle impression elle n'a plus rien vu grandir, et quand, jusqu'à l'impression suivante (voir
+  :ref:`help-not-growing`) ;
 - ``heating`` : la prise du chauffage à éteindre une fois l'impression finie. Il
   n'est là que tant qu'il y en a une ;
 - ``one-time-code`` : le secret du code à usage unique, avec le dernier code qui

@@ -60,6 +60,7 @@ from mariner.server import (
     arrival,
     diagnostics,
     film,
+    growth,
     home_assistant,
     how_it_goes,
     layer_picture,
@@ -654,6 +655,7 @@ def print_status() -> Union[str, Response]:
         else None
     )
     weakened = supply.shown()
+    not_growing = growth.shown()
     return jsonify(
         {
             "state": print_status.state.value,
@@ -664,6 +666,7 @@ def print_status() -> Union[str, Response]:
             **({"only_watched": True} if links.only_watched() else {}),
             **({"last_seen": last_seen} if last_seen is not None else {}),
             **({"supply": weakened} if weakened is not None else {}),
+            **({"not_growing": not_growing} if not_growing is not None else {}),
         }
     )
 

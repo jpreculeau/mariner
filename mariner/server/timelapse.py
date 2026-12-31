@@ -16,7 +16,8 @@ import logging
 import threading
 import time
 from contextlib import closing
-from typing import Any, Dict, Optional, Set, Tuple
+from pathlib import Path
+from typing import Any, Dict, NamedTuple, Optional, Set, Tuple
 
 from flask import Blueprint, Response, jsonify, make_response, request, send_file
 
@@ -92,8 +93,30 @@ def _camera(kept: Dict[str, Any]) -> Optional[cameras.Camera]:
 
 # -- taking the pictures ------------------------------------------------------
 
+
+class Taken(NamedTuple):
+    picture: bytes
+    # Whether the plate was seen to go up, and this is the highest it was.
+    at_the_top: bool
+
+
+class Kept(NamedTuple):
+    """The last picture that was kept, and what it is of."""
+
+    camera_id: str
+    print_id: str
+    layer: int
+    at_the_top: bool
+    path: Path
+
+
 # The print of the last picture, its layer, and when it was taken.
 _last: Tuple[str, int, float] = ("", 0, 0.0)
+# For who looks at the same print through the same camera (see ``growth``).
+_last_kept: Optional[Kept] = None
+# One at a time: a lift is waited for with a question every half second, and a
+# camera may serve two.
+_taking = threading.Lock()
 # What last went wrong, as the page is told; None once it goes well.
 _problem: Optional[str] = None
 # The videos that could not be made: tried again when Meepearl starts again.
@@ -108,19 +131,24 @@ def _note(problem: Optional[str]) -> None:
     _problem = problem or ("no_video" if _given_up else None)
 
 
-class _NotPrinting(Exception):
+class NotPrinting(Exception):
     """The print was paused, or is over."""
 
 
-def _height() -> Optional[float]:
+def height() -> Optional[float]:
     """How high the plate is, in mm; None where the printer does not say."""
     status, _ = read_status()
     if status.state != PrinterState.PRINTING:
-        raise _NotPrinting()
+        raise NotPrinting()
     return status.z_pos_mm
 
 
-def _picture_at_the_top(camera: cameras.Camera) -> Optional[bytes]:
+def picture_at_the_top(camera: cameras.Camera) -> Optional[Taken]:
+    with _taking:
+        return _picture_at_the_top(camera)
+
+
+def _picture_at_the_top(camera: cameras.Camera) -> Optional[Taken]:
     """The picture taken the highest in a lift of the plate. The camera is at
     work before the lift begins: it can be slower to start than the plate to
     go up and down."""
@@ -131,28 +159,40 @@ def _picture_at_the_top(camera: cameras.Camera) -> Optional[bytes]:
     try:
         with closing(cameras.burst(camera)) as pictures:
             for picture in pictures:
-                height = _height()
-                if height is None:
+                now = height()
+                if now is None:
                     # The printer does not tell: any is better than none.
-                    return best or picture
+                    return Taken(best or picture, best is not None)
                 if last is None:
-                    before = lowest = height
+                    before = lowest = now
                 last = picture
                 # Taken between the two questions: no lower than the lower one.
-                taken_at, before = min(before, height), height
-                lowest = min(lowest, height)
-                goes_up = goes_up or height >= lowest + _MOVED_MM
+                taken_at, before = min(before, now), now
+                lowest = min(lowest, now)
+                goes_up = goes_up or now >= lowest + _MOVED_MM
                 if not goes_up:
                     continue
                 if best is None or taken_at >= highest:
                     best, highest = picture, taken_at
-                elif height <= highest - _MOVED_MM:
+                elif now <= highest - _MOVED_MM:
                     break
-    except (Problem, _NotPrinting):
+    except (Problem, NotPrinting):
         # What was taken already is as good: the last of a print, often.
         if best is None:
             raise
-    return best or last
+    if best is not None:
+        return Taken(best, True)
+    return None if last is None else Taken(last, False)
+
+
+def last_kept() -> Optional[Kept]:
+    return _last_kept
+
+
+def takes_from(camera_id: str) -> bool:
+    """Whether pictures of the print under way come from that camera."""
+    # A video that failed is one of before: the pictures go on.
+    return _kept()["camera"] == camera_id and _problem in (None, "no_video")
 
 
 def _is_due(task: TaskRecord, secs: int) -> bool:
@@ -167,7 +207,7 @@ def _is_due(task: TaskRecord, secs: int) -> bool:
 
 
 def _shoot(task: TaskRecord, camera: cameras.Camera, secs: int) -> None:
-    global _last
+    global _last, _last_kept
     if not _is_due(task, secs):
         return
     if not film.has_room():
@@ -176,14 +216,15 @@ def _shoot(task: TaskRecord, camera: cameras.Camera, secs: int) -> None:
     # Whatever comes of it, the next one is for later.
     _last = (task.task_id, task.already_print_layer or 0, time.monotonic())
     try:
-        picture = _picture_at_the_top(camera)
-    except _NotPrinting:
+        taken = picture_at_the_top(camera)
+    except NotPrinting:
         return
     except Problem as problem:
         _note(problem.code)
         return
-    if picture is not None:
-        film.keep_picture(task.task_id, picture)
+    if taken is not None:
+        path = film.keep_picture(task.task_id, taken.picture)
+        _last_kept = Kept(camera["id"], *_last[:2], taken.at_the_top, path)
         _note(None)
 
 
@@ -255,8 +296,8 @@ def start() -> None:
 
 def forget() -> None:
     """As if Meepearl had just been started. For tests."""
-    global _last, _problem
-    _last, _problem = ("", 0, 0.0), None
+    global _last, _last_kept, _problem
+    _last, _last_kept, _problem = ("", 0, 0.0), None, None
     _given_up.clear()
 
 

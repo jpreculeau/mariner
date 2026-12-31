@@ -91,6 +91,12 @@ Jusqu'à la première réponse, elle affiche **Connexion à l'imprimante…**.
   La page affiche **Impression reprise**.
 * Si l'impression doit être mise en pause pour vérifier son accroche (voir `Vérifier l'accroche
   d'une impression`_), une ligne sous les chiffres dit où cela en est.
+* **La caméra ne voit rien grandir sous le plateau** : quand cela a été remarqué, et un lien,
+  **Voir les images**, vers ce que voient vos caméras. L'impression continue : allez la voir.
+  **Vu** fait disparaître l'avis ; l'impression suivante aussi. Coupé tant que vous n'avez pas
+  choisi de caméra pour cela, aveugle aux 45 premiers millimètres, et pas encore essayé sur
+  une vraie impression : voir
+  :ref:`help-not-growing`.
 * **L'alimentation de l'ordinateur de Meepearl a faibli pendant cette impression**, ou,
   une fois finie, pendant la dernière : quand, combien de fois, et que faire. **Compris** la
   fait disparaître pour cette impression ; l'impression suivante aussi. L'impression n'est ni
@@ -897,7 +903,11 @@ ce qu'elle voit en ce moment et un bouton pour la retirer. Pour en ajouter une, 
 elle est, sur le réseau ou **Sur le connecteur à nappe du Raspberry Pi**, remplissez **Nom de
 la caméra** et **Adresse de l'image**, ou **Numéro de la caméra**, puis appuyez sur **Ajouter
 cette caméra**. Dessous, **Timelapse des impressions** fait une vidéo de chaque impression :
-choisissez la **Caméra du timelapse**, puis appuyez sur **Enregistrer le timelapse**. Depuis
+choisissez la **Caméra du timelapse**, puis appuyez sur **Enregistrer le timelapse**.
+**Avertir quand une impression ne grandit plus** fait surveiller les impressions par l'une
+d'elles : choisissez la **Caméra qui surveille les impressions**, puis appuyez sur
+**Enregistrer la caméra qui surveille** ; dessous, la page dit si l'impression en cours est
+comparée à sa première image. Depuis
 Internet, rien de cela ne peut être changé. Voir :doc:`cameras`.
 
 .. _help-settings-resins:

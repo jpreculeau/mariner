@@ -84,6 +84,10 @@ the last one went. The page refreshes every 5 seconds. Until the first answer it
   says **Print resumed**.
 * If the print is due to pause for a check that it holds on the plate (see `Checking that a
   print holds`_), a line under the figures says where that stands.
+* **The camera sees nothing growing under the plate**: when that was noticed, and a link, **See
+  the pictures**, to what your cameras see now. The print goes on: go and see it. **Seen** puts
+  this away; the next print does too. Off until you choose a camera for it, blind to the first
+  45 mm of a print, and not tried on a real one yet: see :ref:`help-not-growing`.
 * **The power supply of Meepearl's computer weakened during this print**, or, once it is
   over, during the last one: when, how many times, and what to do. **Understood** puts it away
   for that print; the next print does too. The print is neither paused nor stopped. See :ref:`help-under-voltage`.
@@ -828,7 +832,9 @@ sees now and a button to remove it. To add one, choose where it is, on the netwo
 ribbon connector of the Raspberry Pi**, fill in **Name of the camera** and **Address of the
 picture**, or **Number of the camera**, and press **Add this camera**. Below, **Timelapse of
 the prints** makes a video of each print: choose the **Camera of the timelapse**, and press
-**Save the timelapse**. From the Internet none of this can be changed. See :doc:`cameras`.
+**Save the timelapse**. **Warning when a print no longer grows** has one of them watch the
+prints: choose the **Camera that watches the prints**, and press **Save the watching camera**;
+below, the page says whether the print under way is compared with its first picture. From the Internet none of this can be changed. See :doc:`cameras`.
 
 .. _help-settings-resins:
 

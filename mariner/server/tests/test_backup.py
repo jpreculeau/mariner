@@ -18,6 +18,7 @@ from mariner.server import (
     backup,
     cameras,
     early,
+    growth,
     heating,
     home_assistant,
     mqtt,
@@ -76,6 +77,7 @@ SHOWN = (
     "/api/robots/settings",
     "/api/cameras/settings",
     "/api/cameras/settings/timelapse",
+    "/api/cameras/settings/growth",
     "/api/history",
 )
 IDLE = PrintStatus(state=PrinterState.IDLE, counters_seen=True)
@@ -134,6 +136,7 @@ class _Backup(TestCase):
             robots.forget,
             cameras.forget,
             timelapse.forget,
+            growth.forget,
             waiting.forget,
             plate.forget,
             history.forget_recorder,
@@ -238,6 +241,7 @@ class _Backup(TestCase):
             )
         chosen = made["cameras"][0]["id"]
         self._post("/api/cameras/settings/timelapse", {"camera": chosen, "secs": 20})
+        self._post("/api/cameras/settings/growth", {"camera": chosen})
         self._print()
         self._post("/api/upkeep/film", {"limit": 5000})
         self._post("/api/upkeep/film", {"changed": True})
@@ -510,6 +514,7 @@ class SecretsTest(_Backup):
         parts["resins"]["key"] = bad
         parts["resins"]["resins"][0]["key"] = bad
         parts["timelapse"]["key"] = bad
+        parts["growth"]["key"] = bad
         upkeep = parts["upkeep"]
         upkeep["key"] = upkeep["parts"]["key"] = bad
         upkeep["parts"]["film"]["key"] = upkeep["parts"]["film"]["before"]["key"] = bad
@@ -701,6 +706,7 @@ class NotTakenTest(_Backup):
             ("settings", {"lasers": True}),
             ("upkeep", {"fan": "switch.a&b"}),
             ("timelapse", {"secs": 1}),
+            ("growth", {"camera": 1}),
         ):
             with self.subTest(part, **change):
                 given = {**good[part], **change}
@@ -1069,10 +1075,13 @@ class GoingOnTest(_Backup):
         self._set_all()
         parts = self._parts()
         parts["timelapse"]["camera"] = parts["cameras"][2]["id"]
+        parts["growth"]["camera"] = parts["cameras"][2]["id"]
         self._wipe()
         self._taken(self._put_parts(**parts))
         said = self.client.get("/api/cameras/settings/timelapse").get_json()
         expect((said["camera"], said["secs"])).to_equal((None, 20))
+        said = self.client.get("/api/cameras/settings/growth").get_json()
+        expect(said["camera"]).to_equal(None)
         recorder = history.recorder()
         assert recorder is not None
         recorder.store.start_task("a.ctb", 10)

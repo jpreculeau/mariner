@@ -103,6 +103,21 @@ describe("Index", () => {
     ).toBeVisible();
   });
 
+  it("says that the camera sees nothing growing, and after the print too", async () => {
+    const not_growing = { id: "one", file: "dragon.ctb", since: 1_767_268_800 };
+    const status = vi
+      .spyOn(api, "printStatus")
+      .mockResolvedValue({ ...printing, not_growing });
+    const { unmount } = renderIndex();
+    expect(await screen.findByText(/^The camera sees nothing/)).toBeVisible();
+    expect(screen.getByRole("button", { name: /pause/i })).toBeVisible();
+    unmount();
+
+    status.mockResolvedValue({ ...printing, state: "IDLE", not_growing });
+    renderIndex();
+    expect(await screen.findByText(/during the last print$/)).toBeVisible();
+  });
+
   it("has nothing to press for a printer that is only watched", async () => {
     const status = vi
       .spyOn(api, "printStatus")

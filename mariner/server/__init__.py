@@ -33,6 +33,7 @@ from mariner.server import (
     equipment,
     fan,
     following,
+    growth,
     heating,
     home_assistant,
     light,
@@ -90,6 +91,7 @@ flask_app.register_blueprint(apps.apps_api)
 flask_app.register_blueprint(equipment.equipment_api)
 flask_app.register_blueprint(cameras.cameras_api)
 flask_app.register_blueprint(timelapse.timelapse_api)
+flask_app.register_blueprint(growth.growth_api)
 flask_app.register_blueprint(tidying.tidying_api)
 flask_app.register_blueprint(supply.supply_api)
 # Before the slicers' interfaces are set up: two of the settings changed
@@ -432,6 +434,7 @@ def main() -> None:
     upkeep.start()
     cameras.start()
     timelapse.start()
+    growth.start()
     arrival.start()
     dropped.start()
     supply.start()

@@ -54,6 +54,7 @@ SIGNED_IN_AT_HOME: FrozenSet[str] = frozenset("""
     /api/backup
     /api/cameras/settings
     /api/cameras/settings/remove
+    /api/cameras/settings/growth
     /api/cameras/settings/timelapse
     /api/diagnostics
     /api/home_assistant
@@ -93,6 +94,7 @@ SIGNED_IN: FrozenSet[str] = frozenset("""
     /api/file_details
     /api/file_preview
     /api/folders
+    /api/growth/seen
     /api/history
     /api/history/<name>/timelapse
     /api/last_print

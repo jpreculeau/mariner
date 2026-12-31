@@ -39,6 +39,7 @@ from mariner.own_version import own_version
 from mariner.server import (
     apps,
     cameras,
+    growth,
     home_assistant,
     mqtt,
     printer_access,
@@ -140,6 +141,13 @@ _PARTS: Dict[str, _Part] = {
         timelapse._KEPT_AS,
         dict,
         # Its settings are kept whole, in one go.
+        threading.Lock(),
+    ),
+    "growth": _Part(
+        growth.saved,
+        _nothing_secret(growth.restored),
+        growth._KEPT_AS,
+        dict,
         threading.Lock(),
     ),
 }

@@ -324,6 +324,45 @@ export const en = {
     "The program that makes the video is missing. On the computer Meepearl runs on: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
     "The video of a print could not be made. Its pictures are kept, and it is tried again when Meepearl starts again.",
+  "growth.title": "Warning when a print no longer grows",
+  "growth.intro":
+    "Optional, and not tried on a real print yet. From time to time, a camera looks whether something grows under the plate. If nothing seems to any more, the home page says so, and Home Assistant if it is linked. This is a warning, and it can be wrong: nothing is paused nor stopped. It says nothing of the first 45 mm, and does not watch a print lower than about 60 mm: for the beginning, choose the pause to check that the print holds.",
+  "growth.notFollowed":
+    "Meepearl does not follow the prints: the configuration file switched that off. None can be watched.",
+  "growth.camera": "Camera that watches the prints",
+  "growth.none": "No camera",
+  "growth.save": "Save the watching camera",
+  "growth.saved": "Saved. It counts from the next print.",
+  "growth.watching":
+    "The print under way is compared with its first picture. That does not mean that all is well.",
+  "growth.cannot": "The print cannot be watched just now.",
+  "growth.why.no_video_tool":
+    "The program that reads the pictures is missing. On the computer Meepearl runs on: sudo apt install ffmpeg",
+  "growth.why.late":
+    "It was under way already: the first picture is taken as a print begins.",
+  "growth.why.low":
+    "The plate was low when it began: the first picture is taken with the plate 60 mm up or more.",
+  "growth.why.no_height": "The printer does not say how high its plate is.",
+  "growth.why.no_lift":
+    "The camera gave no picture with the plate at the top of its lift.",
+  "growth.why.layers": "Meepearl cannot read the layers of its file.",
+  "growth.why.short":
+    "It is too low: nothing is concluded before 45 mm, nor without a few pictures after that.",
+  "growth.why.not_read":
+    "Meepearl's computer could not read the picture. It may be short of memory.",
+  "growth.why.dark": "There is too little light, or too little contrast.",
+  "growth.why.changed":
+    "The picture is too unlike the first one: another light, or a camera that moved.",
+  "growth.title.now": "The camera sees nothing growing under the plate",
+  "growth.title.last":
+    "The camera saw nothing growing under the plate during the last print",
+  "growth.since": "Noticed at {time}.",
+  "growth.do.now":
+    "The print goes on: Meepearl pauses and stops nothing for this. Go and see whether the model is still on the plate. The camera can be wrong.",
+  "growth.do.last":
+    "If the model came off, look for what is left of it in the vat before the next print.",
+  "growth.picture": "See the pictures",
+  "growth.seen": "Seen",
   "homekit.title": "HomeKit",
   "homekit.intro":
     "Show the printer in the Home application of an iPhone or an iPad. Home can then tell you that a print began or ended, and that the printer needs you. Nothing in Home can move or start the printer.",
@@ -1591,6 +1630,8 @@ export const en = {
   "error.no_picture": "There is no picture from this camera just now.",
   "error.timelapse_not_valid":
     "The timelapse was not changed. Check the camera and the length.",
+  "error.growth_not_valid":
+    "The camera that watches the prints was not changed. Choose one that is in the list.",
   "error.no_timelapse": "There is no video of this print any more.",
   "error.equipment_not_set_up": "This is not set up in Meepearl's settings.",
   "error.equipment_not_valid": "Say whether it should be on or off.",

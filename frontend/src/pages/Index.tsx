@@ -19,6 +19,7 @@ import { PrintAgain } from "@/components/PrintAgain";
 import { LastPrintCard } from "@/components/LastPrintCard";
 import { FileDetailDialog } from "@/components/FileDetailDialog";
 import { StillMoving } from "@/components/StillMoving";
+import { GrowthNotice } from "@/components/GrowthNotice";
 import { SupplyNotice } from "@/components/SupplyNotice";
 import { StartDialog } from "@/components/StartDialog";
 import { ReceivedFile } from "@/components/ReceivedFile";
@@ -186,6 +187,7 @@ export default function Index() {
     plate?.moving?.id,
     robots?.working?.id,
     data?.supply?.id,
+    data?.not_growing?.id,
   ]);
 
   // Send a command to the printer and say how it went: a command the
@@ -358,6 +360,7 @@ export default function Index() {
               />
             )}
             {asked && <AdhesionExplained fileName={job.fileName} />}
+            <GrowthNotice stopped={data.not_growing} underWay />
             <SupplyNotice weakened={data.supply} underWay />
           </div>
           <div className="flex min-w-0 flex-col gap-5">
@@ -375,6 +378,7 @@ export default function Index() {
             <WhichPrinter />
             {data.only_watched && <OnlyWatched />}
             <PrintWaiting />
+            <GrowthNotice stopped={data.not_growing} underWay={!!lastSeen} />
             <SupplyNotice weakened={data.supply} underWay={!!lastSeen} />
 
             {fileFirst && receivedCard}

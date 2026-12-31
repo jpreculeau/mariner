@@ -136,14 +136,100 @@ impression arrêtée a sa vidéo aussi, si elle compte au moins dix images.
 - Meepearl doit suivre les impressions, ce qu'il fait sauf si ``[follow] enabled`` ou
   ``[sdcp] history_enabled`` vaut ``false``.
 
+.. _help-not-growing:
+
+Un avertissement quand une impression ne grandit plus
+-----------------------------------------------------
+
+L'une des caméras peut guetter une impression qui s'est décollée du plateau. Quand elle ne voit
+plus rien grandir sous le plateau, la page d'accueil affiche **La caméra ne voit rien grandir
+sous le plateau**, et Home Assistant, MQTT et Maison d'Apple en sont informés (événement
+``print_not_growing``, voir :ref:`help-events`), une fois par impression. Ce n'est qu'un
+avertissement : l'impression continue, et Meepearl ne met rien en pause et n'arrête rien pour
+cela. Allez voir, puis appuyez vous-même sur **Pause** ou **Arrêter** si elle s'est bien
+décollée. **Vu** fait disparaître l'avertissement.
+
+.. note::
+
+   Pas encore essayé sur une vraie impression : seulement sur des images dessinées.
+
+Il est coupé tant que vous ne choisissez pas la caméra. Dans **Réglages**, **Équipements**,
+**Caméras**, sous **Avertir quand une impression ne grandit plus**, choisissez la **Caméra qui
+surveille les impressions**, puis appuyez sur **Enregistrer la caméra qui surveille**. Il faut
+``ffmpeg``, comme pour le timelapse. La même caméra peut servir aux deux.
+
+Quand une impression commence, plateau encore haut, Meepearl prend une image de l'endroit vide.
+Ensuite, chaque fois que 4 mm de plus sont imprimés, mais jamais moins de 3 minutes après la
+précédente, il en prend une avec le plateau en haut de sa course, et cherche ce qui est vide
+sous le plateau. En haut de la course, le bas d'une pièce qui tient est toujours à la même
+hauteur. Sans la pièce, le vide s'agrandit à mesure que le plateau monte : quand il a gagné 6 %
+de la hauteur de l'image, sur trois images de suite, vous êtes averti. Cela fait environ 10 à
+15 mm d'impression après un décollement au milieu d'une pièce haute. Les images sont comparées
+sur l'ordinateur de Meepearl, et aucune n'est gardée pour cela.
+
+**Le début n'est pas couvert.** Rien n'est conclu avant 45 mm imprimés sans couche trop fine pour
+être vue :
+
+- une impression qui se décolle avant est annoncée plus tard, à 60 mm environ au plus
+  tôt, et jusqu'à 115 mm sur des images dessinées ;
+- une impression de moins de 60 mm environ n'est pas surveillée, et les réglages le disent ;
+- après des supports ou d'autres couches fines, les 45 mm recommencent ;
+- ils recommencent aussi dès que l'impression, ou ce qu'elle a de large, est de plus de 10 mm en
+  retrait d'un côté ou à un coin : une partie qui finit avant une autre, ou une pièce qui se
+  resserre. Ce qui se décolle ensuite est annoncé plus tard, et pas du tout si l'impression
+  continue de se resserrer ou finit avant.
+
+En effet, une caméra un peu au-dessus de la cuve voit d'abord le bord du plateau cacher la
+pièce, et monter comme s'il n'y avait rien ; ensuite la cuve cache les couches les plus basses,
+et des supports fins en sortent longtemps après leur impression. Une partie qui finit avant
+celle de derrière laisse aussi un tel vide. Pour le début, là où la plupart des impressions se
+décollent, faites mettre l'impression en pause pour voir si elle tient : voir :ref:`help-holds`.
+
+La caméra doit :
+
+- être fixe et droite, à hauteur du haut de la cuve, et voir le plateau de là jusqu'à 100 mm au
+  moins ;
+- s'il faut la mettre plus haut, être moins haute au-dessus de la cuve que le tiers de sa
+  distance au milieu du plateau, et faire face à un grand côté du plateau, ni à un petit ni à un
+  coin ;
+- voir l'imprimante sous la même lumière du début à la fin : capot fermé avant de lancer
+  l'impression, pas de lumière du jour qui va et vient ;
+- voir la résine devant quelque chose d'une autre couleur.
+
+Ce qu'elle ne voit pas, ou voit mal :
+
+- une pièce décollée parmi plusieurs, tant qu'il en reste une ;
+- un décollement avant les 45 mm ci-dessus, et tout ce qui se passe dans des couches sans partie
+  de 5 mm au moins, dans les deux sens : ce sont elles, les couches fines ;
+- une pièce couchée dans la cuve qui cache l'endroit vide, ou qui pend de travers sous le
+  plateau ;
+- **une caméra qui regarde de plus haut que cela, ou d'un autre côté, peut donner un avertissement
+  à tort** : le bord du plateau le plus proche cache ce qui est loin derrière pendant plus que les
+  45 mm ;
+- **une résine de la couleur de ce qui est derrière, ou presque aussi claire que du verre, peut
+  donner un avertissement à tort** : pour la caméra, il n'y a rien.
+
+Dans le doute, Meepearl n'avertit pas. L'absence d'avertissement ne veut pas dire que tout va
+bien. Sous le choix de la caméra, les réglages disent si l'impression en cours est comparée à sa
+première image, ou pourquoi elle ne peut pas l'être :
+
+- elle avait commencé avant que la caméra soit choisie, ou avant le démarrage de Meepearl ;
+- le plateau était à moins de 60 mm quand elle a commencé, ou l'imprimante ne dit pas à quelle
+  hauteur il est ;
+- elle est trop basse, comme dit plus haut ;
+- Meepearl ne peut pas lire les couches de son fichier ;
+- la caméra ne donne pas d'image, ou aucune avec le plateau en haut ;
+- l'ordinateur de Meepearl n'a pas pu lire l'image, par manque de mémoire par exemple ;
+- il y a trop peu de lumière, ou l'image est trop différente de la première.
+
 Qui peut les voir et les changer
 --------------------------------
 
 Toute personne connectée voit les images et les vidéos, depuis Internet aussi si vous y
 avez ouvert Meepearl. Pensez à ce que la caméra voit d'autre.
 
-Seule une personne connectée, sur le réseau local, peut ajouter ou retirer une caméra et
-régler le timelapse, car Meepearl interroge ensuite les adresses qu'on lui a données.
+Seule une personne connectée, sur le réseau local, peut ajouter ou retirer une caméra,
+régler le timelapse et choisir la caméra qui surveille les impressions, car Meepearl interroge ensuite les adresses qu'on lui a données.
 Quatre caméras au plus. Pour en changer une, retirez-la et ajoutez-la de nouveau.
 
 .. _help-no-picture:

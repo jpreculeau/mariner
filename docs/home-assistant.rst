@@ -28,6 +28,8 @@ A message is sent when there is something to do, and when a print that waited be
 - a print stopped before its end, other than from Meepearl's page or a slicer;
 - a print was paused for you to check that it holds on the plate (see
   :doc:`screens`), or that pause was not made and the print goes on;
+- a camera, if you chose one for that, sees nothing growing under the plate any more. Once for
+  each print (see :ref:`help-not-growing`);
 - the printer has not answered for two minutes in the middle of a print;
 - the supply of the computer Meepearl runs on weakened during a print, which can fail for it.
   Once for each print (see :ref:`help-under-voltage`);
@@ -428,6 +430,8 @@ two variables: ``meepearl_event`` and ``meepearl_file``, the name of the file.
      - It was paused for its hold on the plate to be checked.
    * - ``check_missed``
      - It was to be paused for that, was not, and goes on. If Meepearl was restarted meanwhile, this is not told.
+   * - ``print_not_growing``
+     - A camera sees nothing growing under the plate any more. The print goes on, and the camera can be wrong. Once for each print. See :ref:`help-not-growing`.
    * - ``printer_silent``
      - The printer no longer answers in the middle of a print.
    * - ``under_voltage``

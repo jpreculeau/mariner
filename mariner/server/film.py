@@ -34,6 +34,8 @@ _LONGEST_SIDE = 1280
 _MOST_PIXELS = 16_000_000
 # Far longer than a Pi Zero takes for a minute of video.
 _LONGEST_SECS = 3600.0
+# The same for one picture made small.
+_SMALL_SECS = 60.0
 # As the history names a print.
 _NAME: re.Pattern[str] = re.compile(r"[0-9a-f]{32}")
 
@@ -52,7 +54,7 @@ def has_room() -> bool:
     return shutil.disk_usage(_folder()).free > SPARED_BYTES
 
 
-def keep_picture(name: str, picture: bytes) -> None:
+def keep_picture(name: str, picture: bytes) -> Path:
     folder = _folder() / name
     folder.mkdir(mode=0o700, exist_ok=True)
     number = len(list(folder.glob("*.jpg")))
@@ -63,6 +65,7 @@ def keep_picture(name: str, picture: bytes) -> None:
     # An empty one is what a power cut would leave otherwise.
     _written(being_written)
     being_written.replace(whole)
+    return whole
 
 
 def to_be_made() -> List[str]:
@@ -99,15 +102,19 @@ def can_be_made() -> bool:
 
 
 def _carried_out(
-    command: List[str], go_on: Callable[[], bool], folder: Optional[Path] = None
+    command: List[str],
+    go_on: Callable[[], bool],
+    folder: Optional[Path] = None,
+    given: Optional[bytes] = None,
+    within: Optional[float] = None,
 ) -> Optional[bytes]:
-    """What *command* wrote, run in *folder*; None if it failed or was not to
-    go on."""
-    end = time.monotonic() + _LONGEST_SECS
+    """What *command* wrote, run in *folder* and *given* that to read; None if
+    it failed or was not to go on."""
+    end = time.monotonic() + (_LONGEST_SECS if within is None else within)
     process = subprocess.Popen(
         ["nice", "-n", "19", *command],
         cwd=folder,
-        stdin=subprocess.DEVNULL,
+        stdin=subprocess.DEVNULL if given is None else subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
     )
@@ -117,14 +124,30 @@ def _carried_out(
     try:
         while time.monotonic() < end and go_on():
             try:
-                written, _ = process.communicate(timeout=1.0)
+                written, _ = process.communicate(given, timeout=1.0)
             except subprocess.TimeoutExpired:
+                # It goes on with what it was given.
+                given = None
                 continue
             return written if process.returncode == 0 else None
         return None
     finally:
         process.kill()
         process.communicate()
+
+
+def small_grey(picture: bytes, width: int, height: int) -> Optional[bytes]:
+    """*picture*, a JPEG file, squeezed to that size: a byte of grey for each
+    point, row after row. None if it cannot be read."""
+    command = [_FFMPEG, "-v", "error", "-threads", "1"]
+    # Nothing but what it is given: neither a file nor an address.
+    command += ["-protocol_whitelist", "pipe", "-max_pixels", str(_MOST_PIXELS)]
+    command += ["-f", "image2pipe", "-c:v", "mjpeg", "-i", "pipe:0"]
+    command += ["-frames:v", "1"]
+    command += ["-vf", f"scale={width}:{height}:flags=area,format=gray"]
+    command += ["-f", "rawvideo", "pipe:1"]
+    made = _carried_out(command, lambda: True, given=picture, within=_SMALL_SECS)
+    return made if made is not None and len(made) == width * height else None
 
 
 def _written(path: Path) -> None:

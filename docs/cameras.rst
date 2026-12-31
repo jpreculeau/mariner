@@ -138,14 +138,95 @@ stopped print gets its video too, if it has at least ten pictures.
 - Meepearl has to follow the prints, as it does unless ``[follow] enabled`` or
   ``[sdcp] history_enabled`` is ``false``.
 
+.. _help-not-growing:
+
+A warning when a print no longer grows
+--------------------------------------
+
+One of the cameras can watch for a print that came off the plate. When it sees nothing
+growing under the plate any more, the home page says **The camera sees nothing growing under
+the plate**, and Home Assistant, MQTT and Apple's Home are told (event ``print_not_growing``,
+see :ref:`help-events`), once for each print. It is only a warning: the print goes on,
+and Meepearl neither pauses nor stops anything for it. Go and see, then press **Pause** or
+**Stop** yourself if it did come off. **Seen** puts the warning away.
+
+.. note::
+
+   Not tried on a real print yet: only on drawn pictures.
+
+It is off until you choose the camera. In **Settings**, **Equipment**, **Cameras**, under
+**Warning when a print no longer grows**, choose the **Camera that watches the prints**, and
+press **Save the watching camera**. It needs ``ffmpeg``, as the timelapse does. The same camera
+can serve both.
+
+As a print begins, while the plate is still high, Meepearl takes a picture of the empty place.
+Then, each time 4 mm more are printed, but never less than 3 minutes after the one before, it
+takes one with the plate at the top of its lift, and looks for what is empty under the plate. At
+the top of a lift, what is lowest of a model that holds is always at the same height. Without
+the model, the empty place grows as the plate climbs: once it has grown by 6 % of the height of
+the picture, in three pictures in a row, you are told. That is some 10 to 15 mm of print after a
+loss in the middle of a tall model. The pictures are compared on Meepearl's computer, and none
+is kept for that.
+
+**The beginning is not covered.** Nothing is concluded before 45 mm are printed without a layer
+too thin to be seen:
+
+- a print that comes off before that is told of later, at about 60 mm at the
+  earliest, and up to 115 mm in drawn pictures;
+- one lower than about 60 mm is not watched, and the settings say so;
+- after supports or other thin layers, the 45 mm begin anew;
+- so they do once the print, or what is wide of it, is more than 10 mm within where it was on
+  one side or at one corner: a part that ends before another one, or a model that narrows. What
+  comes off after that is told of later, and not at all if the print goes on narrowing or ends
+  before.
+
+The reason is that a camera a little above the vat first sees the edge of the plate hide the
+model, and climb as if nothing were there; then the vat hides the lowest layers, and thin
+supports come out of it long after they were printed. A part that ends before the one behind it
+leaves such an empty place too. For the beginning, where most prints come off, have the print
+paused to see that it holds: see :ref:`help-holds`.
+
+The camera has to:
+
+- stand still and upright, level with the top of the vat, and see the plate from there up to
+  100 mm at least;
+- if it has to be higher, be less high above the vat than a third of its distance to the middle
+  of the plate, and face a long side of the plate, neither a short one nor a corner;
+- see the printer in the same light from beginning to end: the lid closed before the print
+  starts, no daylight that comes and goes;
+- see the resin against something of another colour.
+
+What it does not see, or sees wrongly:
+
+- one model out of several that came off, as long as another is there;
+- a loss before the 45 mm above, and anything in layers without a part of 5 mm at least, both
+  ways: these are the thin ones;
+- a model that lies in the vat and hides the empty place, or that hangs askew under the plate;
+- **a camera that looks down from higher than that, or from another side, can give a wrong
+  warning**: the nearest edge of the plate hides what is far behind for longer than the 45 mm;
+- **a resin of the colour of what is behind it, or almost as clear as glass, can give a wrong
+  warning**: to the camera, nothing is there.
+
+When in doubt, Meepearl does not warn. That there is no warning does not mean that all is well.
+Under the choice of the camera, the settings say whether the print under way is compared with
+its first picture, or why it cannot be:
+
+- it had begun before the camera was chosen, or before Meepearl started;
+- the plate was lower than 60 mm when it began, or the printer does not say how high it is;
+- it is too low, as said above;
+- Meepearl cannot read the layers of its file;
+- the camera gives no picture, or none with the plate at the top;
+- Meepearl's computer could not read the picture, for want of memory for instance;
+- there is too little light, or the picture is too unlike the first one.
+
 Who can see and change them
 ---------------------------
 
 Anyone who is signed in sees the pictures and the videos, from the Internet too
 if you opened Meepearl to it. Mind what else the camera sees.
 
-Only someone signed in, on the local network, can add or remove a camera or set
-the timelapse, because Meepearl then fetches the addresses it was given. Four
+Only someone signed in, on the local network, can add or remove a camera, set
+the timelapse or choose the camera that watches the prints, because Meepearl then fetches the addresses it was given. Four
 cameras at most. To change one, remove it and add it again.
 
 .. _help-no-picture:

@@ -331,6 +331,46 @@ export const fr: Record<TextKey, string> = {
     "Le programme qui fait la vidéo manque. Sur l'ordinateur où tourne Meepearl\u00a0: sudo apt install ffmpeg",
   "timelapse.problem.no_video":
     "La vidéo d'une impression n'a pas pu être faite. Ses images sont gardées, et un nouvel essai aura lieu au prochain démarrage de Meepearl.",
+  "growth.title": "Avertir quand une impression ne grandit plus",
+  "growth.intro":
+    "Facultatif, et pas encore essayé sur une vraie impression. Une caméra regarde de temps en temps si quelque chose grandit sous le plateau. Si rien ne semble plus grandir, la page d'accueil le dit, et Home Assistant s'il est relié. C'est un avertissement, qui peut se tromper\u00a0: rien n'est mis en pause ni arrêté. Il ne dit rien des 45 premiers millimètres, et une impression de moins de 60\u00a0mm environ n'est pas surveillée\u00a0: pour le début, choisissez la pause qui vérifie l'accroche.",
+  "growth.notFollowed":
+    "Meepearl ne suit pas les impressions\u00a0: le fichier de configuration a coupé ce suivi. Aucune ne peut être surveillée.",
+  "growth.camera": "Caméra qui surveille les impressions",
+  "growth.none": "Aucune caméra",
+  "growth.save": "Enregistrer la caméra qui surveille",
+  "growth.saved": "Enregistré. Cela vaut à partir de la prochaine impression.",
+  "growth.watching":
+    "L'impression en cours est comparée à sa première image. Cela ne veut pas dire que tout va bien.",
+  "growth.cannot": "L'impression ne peut pas être surveillée en ce moment.",
+  "growth.why.no_video_tool":
+    "Le programme qui lit les images manque. Sur l'ordinateur où tourne Meepearl\u00a0: sudo apt install ffmpeg",
+  "growth.why.late":
+    "Elle était déjà en cours\u00a0: la première image est prise quand une impression commence.",
+  "growth.why.low":
+    "Le plateau était bas quand elle a commencé\u00a0: la première image est prise plateau à 60\u00a0mm de haut ou plus.",
+  "growth.why.no_height":
+    "L'imprimante ne dit pas à quelle hauteur est son plateau.",
+  "growth.why.no_lift":
+    "La caméra n'a pas donné d'image avec le plateau en haut de sa course.",
+  "growth.why.layers": "Meepearl ne peut pas lire les couches de son fichier.",
+  "growth.why.short":
+    "Elle est trop basse\u00a0: rien n'est conclu avant 45\u00a0mm, ni sans quelques images ensuite.",
+  "growth.why.not_read":
+    "L'ordinateur de Meepearl n'a pas pu lire l'image. Il manque peut-être de mémoire.",
+  "growth.why.dark": "Il y a trop peu de lumière, ou trop peu de contraste.",
+  "growth.why.changed":
+    "L'image est trop différente de la première\u00a0: une autre lumière, ou une caméra qui a bougé.",
+  "growth.title.now": "La caméra ne voit rien grandir sous le plateau",
+  "growth.title.last":
+    "La caméra n'a rien vu grandir sous le plateau pendant la dernière impression",
+  "growth.since": "Remarqué à {time}.",
+  "growth.do.now":
+    "L'impression continue\u00a0: Meepearl ne met rien en pause et n'arrête rien pour cela. Allez voir si la pièce est encore sur le plateau. La caméra peut se tromper.",
+  "growth.do.last":
+    "Si la pièce s'est décollée, cherchez ce qu'il en reste dans la cuve avant la prochaine impression.",
+  "growth.picture": "Voir les images",
+  "growth.seen": "Vu",
   "homekit.title": "HomeKit",
   "homekit.intro":
     "Montrer l'imprimante dans l'application Maison d'un iPhone ou d'un iPad. Maison peut alors vous dire qu'une impression commence ou finit, et que l'imprimante a besoin de vous. Rien dans Maison ne peut faire bouger l'imprimante ni lancer une impression.",
@@ -1637,6 +1677,8 @@ export const fr: Record<TextKey, string> = {
   "error.no_picture": "Il n'y a pas d'image de cette caméra pour le moment.",
   "error.timelapse_not_valid":
     "Le timelapse n'a pas été changé. Vérifiez la caméra et la durée.",
+  "error.growth_not_valid":
+    "La caméra qui surveille les impressions n'a pas été changée. Choisissez-en une de la liste.",
   "error.no_timelapse": "Il n'y a plus de vidéo de cette impression.",
   "error.equipment_not_set_up":
     "Cet équipement n'est pas configuré dans les réglages de Meepearl.",

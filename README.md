@@ -100,6 +100,7 @@ simulations.** No programming is needed.
 | An **Elegoo Saturn 3 Ultra** with the first SDCP, a **Creality Halot**, or an **Anycubic** with Wi-Fi | Whether the page tells the same state, file and layer as the printer's screen. Meepearl only watches these: with your help, it could drive them |
 | A printer with a ChiTu board, by its cable, that is **not in the list** of those tested | Whether it answers and prints |
 | A **camera on the ribbon connector** of a Raspberry Pi, or a **Pi Zero W** or **Pi 1** | Whether the pictures, the timelapse and the package work there |
+| A **camera** that sees the plate, whichever it is | Whether it [warns](https://jpreculeau.github.io/meepearl/cameras.html) of a print that came off, and leaves sound ones alone |
 | An **iPhone** or an **iPad**, and Meepearl on a 64-bit system | Whether the printer can be added to Home, and whether Home tells of a print: [how](https://jpreculeau.github.io/meepearl/homekit.html) |
 | A phone with **OctoApp** or **OctoPod** | Whether the application can be let in, and whether it follows a print: [how](https://jpreculeau.github.io/meepearl/mobile-apps.html) |
 | A home that speaks **Matter** (Apple, Google, Amazon, Samsung) and an MQTT broker | Whether the printer shows there through Matterbridge: [how](https://jpreculeau.github.io/meepearl/mqtt.html) |
