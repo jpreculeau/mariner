@@ -19,7 +19,13 @@ const none: AppsAnswer = {
 const asking = {
   ...none,
   requests: [
-    { id: "a1", name: "OctoApp", from: "192.168.1.30", secs_left: 200 },
+    {
+      id: "a1",
+      name: "OctoApp",
+      from: "192.168.1.30",
+      secs_left: 200,
+      allowed: false,
+    },
   ],
 };
 
@@ -40,7 +46,17 @@ function draw(answer: AppsAnswer, fromInternet = false) {
   );
   return asked;
 }
-const question = "OctoApp asks to follow your prints, from 192.168.1.30";
+const question = "“OctoApp” asks to follow your prints, from 192.168.1.30";
+
+/** Press what can be pressed once the question has been there a moment. */
+const press = async (name: string) => {
+  const [button] = await screen.findAllByRole("button", { name });
+  await waitFor(
+    () => expect(button).toHaveAttribute("aria-disabled", "false"),
+    { timeout: 2000 },
+  );
+  fireEvent.click(button);
+};
 
 describe("AppRequests", () => {
   beforeEach(() => vi.restoreAllMocks());
@@ -55,7 +71,7 @@ describe("AppRequests", () => {
       await screen.findByRole("heading", { name: question }),
     ).toBeVisible();
     expect(answer).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name }));
+    await press(name);
     await waitFor(() => expect(answer).toHaveBeenCalledWith("a1", allow));
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: question })).toBeNull(),
@@ -71,11 +87,13 @@ describe("AppRequests", () => {
       requests: [other],
     });
     await screen.findByRole("heading", { name: question });
-    fireEvent.click(screen.getAllByRole("button", { name: "Allow" })[0]);
+    await press("Allow");
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: question })).toBeNull(),
     );
-    expect(document.activeElement).toHaveTextContent(/OctoPod asks to follow/);
+    expect(document.activeElement).toHaveTextContent(
+      /“OctoPod” asks to follow/,
+    );
   });
 
   it("says that it is no longer asked, and drops it", async () => {
@@ -85,7 +103,7 @@ describe("AppRequests", () => {
     );
     await screen.findByRole("heading", { name: question });
     asked.mockResolvedValue(none);
-    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    await press("Allow");
     expect(await screen.findByText(/no longer waits/)).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: question })).toBeNull(),
@@ -101,8 +119,36 @@ describe("AppRequests", () => {
     expect(await screen.findByText(notice)).toBeInTheDocument();
     dialog.remove();
     vi.spyOn(api, "answerApp").mockResolvedValue(none);
-    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    await press("Allow");
     await waitFor(() => expect(screen.queryByText(notice)).toBeNull());
+  });
+
+  it("does not take for an answer a tap meant for what was there", async () => {
+    const other = { ...asking.requests[0], id: "b2", name: "OctoPod" };
+    draw({ ...none, requests: [...asking.requests, other] });
+    const answer = vi
+      .spyOn(api, "answerApp")
+      .mockResolvedValue({ ...none, requests: [other] });
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "Allow" }))[0],
+    );
+    expect(answer).not.toHaveBeenCalled();
+    // Nor a second tap for the one that comes up in its place.
+    await press("Allow");
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: question })).toBeNull(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    expect(answer).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not ask again of one that is let in", async () => {
+    const asked = draw({
+      ...none,
+      requests: [{ ...asking.requests[0], allowed: true }],
+    });
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
   });
 
   it("asks nothing from the Internet", () => {

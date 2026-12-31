@@ -427,6 +427,8 @@ export interface AppRequest {
   name: string;
   from: string;
   secs_left: number;
+  /** Let in, and yet to fetch its key: that can still be taken back. */
+  allowed: boolean;
 }
 
 /** Applications made for OctoPrint, and what they are told. */

@@ -124,6 +124,12 @@ class AppKeysTest(TestCase):
             ("\u202egnp\u200b", "gnp"),
             ("x" * 100, "x" * 40),
             ("", "Application"),
+            # Letters and signs that show nothing.
+            ("\u3164\u2800\u115f\u1160\uffa0\u034f\ufe0f", "Application"),
+            ("Octo\u3164App", "OctoApp"),
+            # Two marks on a letter are writing, twenty a stain on the page.
+            ("Ti\u0323\u0304" + "\u0301" * 20, "T\u1ecb\u0304\u0301"),
+            ("\u0301\u0301Octo", "Octo"),
             (None, "Application"),
             ({"a": 1}, "Application"),
         ):
@@ -151,8 +157,8 @@ class AppKeysTest(TestCase):
         expect(app_keys.collect(token)).to_equal((True, None))
         expect(app_keys.collect(one.id)).to_equal((False, None))
         expect(app_keys.answer(one.id, True) is not None).to_equal(True)
-        expect(app_keys.waiting()).to_equal([])
-        expect(app_keys.answer(one.id, False)).to_equal(None)
+        expect([one.allowed for one in app_keys.waiting()]).to_equal([True])
+        expect(app_keys.answer(one.id, True)).to_equal(None)
         # None is made for who does not come for it.
         expect(app_keys.listed()).to_equal([])
         there, key = app_keys.collect(token)
@@ -164,6 +170,7 @@ class AppKeysTest(TestCase):
         token = app_keys.ask("OctoApp", "192.168.1.20")
         app_keys.answer(app_keys.waiting()[0].id, False)
         expect(app_keys.collect(token)).to_equal((False, None))
+        app_keys.forget_requests()
         token = app_keys.ask("OctoApp", "192.168.1.20")
         request_id = app_keys.waiting()[0].id
         app_keys.answer(request_id, True)
@@ -219,3 +226,47 @@ class AppKeysTest(TestCase):
             app_keys.answer(request_id, True)
             app_keys.make("a")
             expect(app_keys.collect(token)).to_equal((False, None))
+
+    def test_a_yes_can_be_taken_back_until_the_key_is_fetched(self) -> None:
+        self._password()
+        token = app_keys.ask("OctoApp", "192.168.1.20")
+        request_id = app_keys.waiting()[0].id
+        app_keys.answer(request_id, True)
+        expect(app_keys.answer(request_id, False) is not None).to_equal(True)
+        expect(app_keys.waiting()).to_equal([])
+        expect(app_keys.collect(token)).to_equal((False, None))
+        expect(app_keys.listed()).to_equal([])
+
+    def test_who_was_refused_is_not_heard_for_an_hour(self) -> None:
+        # Not enough of them to use up what all may ask together.
+        with patch.object(app_keys, "_ASKED_BY_ALL", 2):
+            app_keys.ask("a", "192.168.1.20")
+            app_keys.answer(app_keys.waiting()[0].id, False)
+            for _ in range(5):
+                with self.assertRaises(app_keys.WasRefused):
+                    app_keys.ask("a", "192.168.1.20")
+            app_keys.ask("mine", "192.168.1.21")
+            app_keys.ask("mine", "192.168.1.21")
+        self.clock.return_value += app_keys.REFUSED_SECS
+        app_keys.ask("a", "192.168.1.20")
+        app_keys.answer(app_keys.waiting()[0].id, False)
+        # Refused by mistake: switched off, then on.
+        app_keys.forget_requests()
+        app_keys.ask("a", "192.168.1.20")
+
+    def test_so_many_refusals_are_remembered(self) -> None:
+        with patch.object(app_keys, "_REFUSED_AT_MOST", 2):
+            for number in range(4):
+                app_keys.ask("a", f"192.168.1.{number}")
+                app_keys.answer(app_keys.waiting()[0].id, False)
+        expect(sorted(app_keys._refused)).to_equal(["192.168.1.2", "192.168.1.3"])
+
+    def test_a_drive_that_is_full_is_not_tried_at_each_use(self) -> None:
+        self._password()
+        key = app_keys.make("OctoApp")
+        with patch(
+            "mariner.server.state.write", side_effect=OSError("full")
+        ) as written:
+            for _ in range(5):
+                expect(app_keys.holder(key) is not None).to_equal(True)
+        expect(written.call_count).to_equal(1)

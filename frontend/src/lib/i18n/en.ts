@@ -371,10 +371,12 @@ export const en = {
   "apps.key.used": "Last used on {date}.",
   "apps.key.unused": "Not used yet.",
   "apps.key.remove": "Take back",
-  "apps.key.remove.named": "Take back the key of {app}",
-  "apps.key.remove.title": "Take back the key of {app}?",
+  "apps.key.remove.named": "Take back the key of “{app}”",
+  "apps.key.remove.title": "Take back the key of “{app}”?",
   "apps.key.remove.text":
     "The application is shut out at once. To follow the prints again, it has to ask for another key.",
+  "apps.key.letIn": "Let in. It has yet to fetch its key.",
+  "apps.key.letIn.remove": "No longer let “{app}” in",
   "apps.key.wanted": "If the application asks for a key",
   "apps.key.name": "Name of the application",
   "apps.key.make": "Make a key",
@@ -385,15 +387,16 @@ export const en = {
   "apps.copied": "Copied",
   "apps.notCopied":
     "The browser did not copy it. It is selected: copy it yourself.",
-  "apps.request": "{app} asks to follow your prints, from {address}",
+  "apps.request": "“{app}” asks to follow your prints, from {address}",
   "apps.request.above":
-    "{app} asks to follow your prints. Answer it at the top of the page.",
+    "“{app}” asks to follow your prints. Answer it at the top of the page.",
   "apps.request.text":
     "It would see the state of the printer, the names of the files and the camera, and could pause, resume or stop a print. Allow it only if you have just asked for it in the application.",
   "apps.request.refuse": "Refuse",
   "apps.request.allow": "Allow",
-  "apps.request.allowed": "{app} can follow your prints.",
-  "apps.request.refused": "{app} was refused.",
+  "apps.request.allowed": "“{app}” can follow your prints.",
+  "apps.request.refused":
+    "“{app}” was refused, and is not heard for an hour. By mistake? In the settings, switch the answers to these applications off, then on.",
   "mqtt.title": "MQTT",
   "mqtt.intro":
     "Tell an MQTT broker what the printer is doing, for openHAB, Node-RED, Matterbridge or Home Assistant. Meepearl only speaks there: nothing sent to the broker can move or start the printer.",

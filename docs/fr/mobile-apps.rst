@@ -25,7 +25,8 @@ Ce qu'elles montrent et ce qu'elles peuvent faire
    * - État, avancement, temps restant, couche
      - Oui. Le temps restant est celui de la page de Meepearl.
    * - Fichiers
-     - Listés, avec la durée de chacun. Ni envoyés, ni déplacés, ni supprimés depuis là.
+     - Listés ; le détail d'un fichier dit combien de temps il prend. Ni envoyés, ni déplacés, ni
+       supprimés depuis là.
    * - Pause, reprise, arrêt
      - Oui.
    * - Lancer une impression
@@ -57,7 +58,12 @@ Si l'application demande plutôt une clé, ouvrez **Si l'application demande une
 sous **Nom de l'application**, appuyez sur **Créer une clé**, et tapez la clé dans l'application. Elle
 n'est montrée qu'une fois.
 
-**Retirer la clé** ferme la porte à une application, tout de suite.
+**Retirer la clé** ferme la porte à une application, tout de suite. Celle qui est autorisée et doit
+encore venir chercher sa clé est dans la même liste.
+
+Refusé, un appareil n'est plus écouté pendant une heure. Si c'était une erreur, décochez **Répondre à
+ces applications**, cochez de nouveau, et refaites la demande depuis l'application : les clés déjà
+données restent.
 
 Si cela ne marche pas
 ---------------------

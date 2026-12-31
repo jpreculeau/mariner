@@ -10,14 +10,21 @@ import shutil
 import time
 from itertools import islice
 from pathlib import Path
-from typing import Any, Dict, List, NamedTuple, Optional
+from typing import Any, Callable, Dict, List, NamedTuple, Optional
 
 from mariner import config
+from mariner.file_formats.utils import get_file_extension
 from mariner.own_version import own_version
 from mariner.printer import PrinterState, PrintStatus
 from mariner.server import links, printer_access, sending
 from mariner.server.api import note_status
-from mariner.server.files import printable_files, resolve_in_files_directory
+from mariner.server.files import (
+    is_hidden_entry,
+    is_macos_companion,
+    printable_files,
+    resolve_in_files_directory,
+)
+from mariner.server.links import printed_extensions
 from mariner.server.printer_access import printer_session, read_status, shared_status
 from mariner.server.providers.sdcp.history import recorder
 from mariner.server.utils import read_cached_sliced_model_file
@@ -178,11 +185,12 @@ def job(look: Look) -> Dict[str, Any]:
 
 def current(look: Look, celsius: Optional[float]) -> Dict[str, Any]:
     """What is sent again and again through the socket."""
-    now = time.time()
+    now, told = time.time(), job(look)
     said = warmth(celsius)
     return {
         "state": state_of(look),
-        **{name: job(look)[name] for name in ("job", "progress")},
+        "job": told["job"],
+        "progress": told["progress"],
         "currentZ": look.height,
         "offsets": {},
         "resends": {"count": 0, "transmitted": 0, "ratio": 0},
@@ -240,9 +248,18 @@ def _can_be_stopped(status: PrintStatus) -> bool:
     )
 
 
-def command(given: Dict[str, Any]) -> str:
+def command(given: Dict[str, Any], is_still_let: Callable[[], bool]) -> str:
     """Do what is asked of the print under way, as the page's buttons do; what
-    was done. Raises Refused, or what the printer led to."""
+    was done. Raises Refused, or what the printer led to.
+
+    *is_still_let* says whether the key is still good. It is asked last: the
+    printer can take seconds to answer, and the key be taken back meanwhile.
+    """
+
+    def make_sure() -> None:
+        if not is_still_let():
+            raise Refused(403, "This key is no longer good.")
+
     asked, action = given.get("command"), given.get("action", "toggle")
     if asked in ("start", "restart"):
         raise Refused(409, _START_ON_THE_PAGE)
@@ -257,6 +274,7 @@ def command(given: Dict[str, Any]) -> str:
     if asked == "cancel":
         if not _can_be_stopped(status):
             raise Refused(409, "Nothing is printing.")
+        make_sure()
         printer_access.stop_print()
         return "stop"
     if status.state == PrinterState.CLOSED:
@@ -268,6 +286,7 @@ def command(given: Dict[str, Any]) -> str:
         action = "resume" if paused else "pause"
     if (action == "pause") != paused:
         with printer_session() as printer:
+            make_sure()
             if paused:
                 printer.resume_printing()
             else:
@@ -342,6 +361,9 @@ def files(base: str, recursive: bool) -> Dict[str, Any]:
 
 def file(base: str, path: str, recursive: bool) -> Optional[Dict[str, Any]]:
     """A file, or a folder with what is in it; None if it is not listed."""
+    here = _listed_file(path)
+    if here is not None:
+        return _with_its_time(_entry(path, base), here)
     entries, found = _tree(base), None
     parts = Path(path).parts
     for part in parts:
@@ -349,17 +371,33 @@ def file(base: str, path: str, recursive: bool) -> Optional[Dict[str, Any]]:
         if found is None:
             return None
         entries = found.get("children", [])
-    if found is None:
+    if found is None or found["type"] != "folder":
         return None
-    if found["type"] == "folder":
-        return (
-            found
-            if recursive
-            else {**found, "children": _without_what_is_inside(entries)}
-        )
+    return (
+        found if recursive else {**found, "children": _without_what_is_inside(entries)}
+    )
+
+
+def _listed_file(path: str) -> Optional[Path]:
+    """The file at *path*, if it is one that ``printable_files`` gives: without
+    going through all of them."""
     here = resolve_in_files_directory(path)
+    if (
+        here is None
+        or any(
+            one in ("", ".", "..") or is_hidden_entry(one) for one in path.split("/")
+        )
+        or get_file_extension(path) not in printed_extensions()
+        or is_macos_companion(here)
+        or not here.is_file()
+    ):
+        return None
+    return here
+
+
+def _with_its_time(found: Dict[str, Any], here: Path) -> Dict[str, Any]:
     try:
-        secs = read_cached_sliced_model_file(here).print_time_secs if here else None
+        secs = read_cached_sliced_model_file(here).print_time_secs
     except Exception:
         # Reported, with the reason, where the file is listed on the page.
         secs = None

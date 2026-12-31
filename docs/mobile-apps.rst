@@ -25,7 +25,7 @@ What they show and what they can do
    * - State, progress, time left, layer
      - Yes. The time left is the one of Meepearl's page.
    * - Files
-     - Listed, with how long each takes. Not sent, moved nor deleted from there.
+     - Listed; the details of a file say how long it takes. Not sent, moved nor deleted from there.
    * - Pause, resume, stop
      - Yes.
    * - Start a print
@@ -55,7 +55,11 @@ If the application asks for a key instead, open **If the application asks for a 
 under **Name of the application**, press **Make a key**, and type the key into the application. It is
 shown once.
 
-**Take back** shuts an application out at once.
+**Take back** shuts an application out at once. One that was allowed and has yet to fetch its key is
+in the same list.
+
+Refused, a device is not heard for an hour. If that was a mistake, untick **Answer these
+applications**, tick it again, and have the application ask once more: the keys already given stay.
 
 If it does not work
 -------------------

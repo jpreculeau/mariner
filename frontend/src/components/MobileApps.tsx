@@ -94,8 +94,16 @@ export function MobileApps() {
     setRemoving(null);
   };
 
+  const takeBack = async (id: string) => {
+    // The button goes with it.
+    if (await change(() => api.answerApp(id, false)))
+      setGoesThere((times) => times + 1);
+  };
+
   const day = (at: number) =>
     new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(at * 1000);
+  // Somebody said yes: they have a key once they come for it.
+  const letIn = data.requests.filter(({ allowed }) => allowed);
   const address = `${data.https ? "https" : "http"}://${location.hostname}:${data.port}`;
 
   return (
@@ -139,11 +147,34 @@ export function MobileApps() {
         </>
       )}
 
-      {data.keys.length > 0 && (
+      {data.keys.length + letIn.length > 0 && (
         <h3 className="text-base font-semibold">{t("apps.keys")}</h3>
       )}
-      {data.keys.length > 0 && (
+      {data.keys.length + letIn.length > 0 && (
         <ul className="grid gap-2">
+          {letIn.map(({ id, name }) => (
+            <li
+              key={id}
+              className="flex items-center justify-between gap-3 rounded-md bg-muted px-3 py-2"
+            >
+              <div className="min-w-0">
+                <p className="font-medium [overflow-wrap:anywhere]">{name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {t("apps.key.letIn")}
+                </p>
+              </div>
+              <Button
+                variant="danger"
+                size="sm"
+                className="shrink-0"
+                aria-disabled={busy}
+                aria-label={t("apps.key.letIn.remove", { app: name })}
+                onClick={() => void takeBack(id)}
+              >
+                {t("apps.key.remove")}
+              </Button>
+            </li>
+          ))}
           {data.keys.map((key) => (
             <li
               key={key.id}

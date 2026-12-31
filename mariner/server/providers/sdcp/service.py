@@ -17,7 +17,7 @@ from aiohttp import WSMsgType, multipart, web
 from pyre_extensions import none_throws
 
 from mariner import config
-from mariner.server import origin, provenance, refusals
+from mariner.server import origin, provenance, refusals, unreadable
 from mariner.server.providers.sdcp import constants, identity, messages
 from mariner.server.providers.sdcp.bridge import PrinterBridge
 from mariner.server.providers.sdcp.history import (
@@ -124,9 +124,8 @@ class _Admission(asyncio.Protocol):
         opened = cast(asyncio.Transport, transport)
         address = _from(opened)
         held = [_from(one.transport) for one in self._server.connections]
-        if (
-            len(held) >= CONNECTION_LIMIT
-            or held.count(address) >= CONNECTIONS_PER_CLIENT
+        if provenance.no_room_for(
+            address, held, CONNECTION_LIMIT, CONNECTIONS_PER_CLIENT
         ):
             unwritten = _turned_away.unwritten("connections")
             if unwritten is not None:
@@ -307,6 +306,7 @@ class SDCPService:
 
     async def _start_http(self, port: int) -> Optional[web.AppRunner]:
         silence_upload_parser()
+        unreadable.keep_quiet()
         runner = web.AppRunner(
             self._application(),
             access_log=None,

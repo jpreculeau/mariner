@@ -37,6 +37,7 @@ from flask import Blueprint, Response, jsonify, make_response, request
 from mariner import config
 from mariner.own_version import own_version
 from mariner.server import (
+    apps,
     cameras,
     home_assistant,
     mqtt,
@@ -539,4 +540,7 @@ def put_back() -> Response:
     restarts = settings._can_restart()
     if restarts:
         settings._stop_soon()
+    else:
+        # Nobody would see otherwise why the applications get no answer.
+        apps.is_set_up_anew()
     return jsonify({"to_type_again": missing, "restarts": restarts})

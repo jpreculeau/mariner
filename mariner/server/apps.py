@@ -41,6 +41,8 @@ def _overview() -> Dict[str, Any]:
                 "id": one.id,
                 "name": one.name,
                 "from": one.address,
+                # The page can still take that back, until the key is fetched.
+                "allowed": one.allowed,
                 "secs_left": max(0, round(one.asked_at + app_keys.REQUEST_SECS - now)),
             }
             for one in app_keys.waiting()
@@ -69,6 +71,21 @@ def _too_many_keys() -> Response:
     return make_response(jsonify(body), 409)
 
 
+def _do_as_set() -> None:
+    # Anew when it is on already: something may have kept it from serving.
+    octoprint.stop()
+    if config.get_octoprint_enabled():
+        octoprint.start()
+    else:
+        app_keys.forget_requests()
+
+
+def is_set_up_anew() -> None:
+    """The settings were put back from a backup, and Meepearl goes on."""
+    with _switch_lock:
+        _do_as_set()
+
+
 @apps_api.route("", methods=["GET"])
 def show() -> Response:
     return jsonify(_overview())
@@ -79,12 +96,7 @@ def switch() -> Response:
     enabled = _given(enabled=bool)["enabled"]
     with _switch_lock:
         settings.change({"octoprint_enabled": enabled})
-        # Anew when it is on already: something may have kept it from serving.
-        octoprint.stop()
-        if enabled:
-            octoprint.start()
-        else:
-            app_keys.forget_requests()
+        _do_as_set()
     logger.warning(
         "Answering applications was switched %s from %s",
         "on" if enabled else "off",

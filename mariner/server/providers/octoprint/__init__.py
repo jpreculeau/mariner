@@ -67,7 +67,7 @@ def start() -> None:
     """Answer the applications from now on, if that is not so already."""
     global _problem
     with _lock:
-        if _service is None:
+        if not is_running():
             try:
                 _problem = _started()
             except Exception as error:
@@ -84,11 +84,13 @@ def stop() -> None:
 
 
 def is_running() -> bool:
-    return _service is not None
+    # It can also have ended by itself.
+    return _service is not None and _service.is_alive()
 
 
 def problem() -> Optional[str]:
-    return _problem
+    service = _service
+    return _problem if service is None else service.problem
 
 
 def key_removed(key_id: str) -> None:

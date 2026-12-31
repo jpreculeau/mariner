@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from pyexpect import expect
 
+from mariner.server import unreadable
 from mariner.server.providers.sdcp import constants, service as sdcp
 from mariner.server.providers.sdcp.service import SDCPService
 from mariner.tests.logs import expect_warnings
@@ -94,6 +95,18 @@ class ConnectionsTest(IsolatedAsyncioTestCase):
         self.addCleanup(writer.close)
         writer.write(b"GET /nothing HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
         expect((await reader.readline())[:12]).to_equal(b"HTTP/1.1 404")
+
+    async def test_what_cannot_be_read_is_not_quoted_in_the_log(self) -> None:
+        unreadable.said.clear()
+        self.addCleanup(unreadable.said.clear)
+        port = await self._served()
+        with self.assertLogs("aiohttp.server") as logs:
+            for header in ("X-Api-Key: SECRET\x0b", "X-Api-Key : SECRET") * 2:
+                reader, writer = await self._open(port)
+                writer.write(f"GET / HTTP/1.1\r\nHost: a\r\n{header}\r\n\r\n".encode())
+                await reader.read()
+        expect(len(logs.records)).to_equal(1)
+        expect("SECRET" in "\n".join(logs.output)).to_equal(False)
 
     async def test_a_crowd_that_comes_at_once_gets_no_more(self) -> None:
         # All are accepted before any is looked at.

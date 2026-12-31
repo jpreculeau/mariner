@@ -112,12 +112,31 @@ describe("MobileApps", () => {
     // Also when the switch is off: the key is still kept.
     draw({ ...off, keys: [key] });
     const remove = vi.spyOn(api, "removeAppKey").mockResolvedValue(off);
-    await press("Take back the key of OctoPod");
+    await press("Take back the key of “OctoPod”");
     expect(await screen.findByRole("dialog")).toBeVisible();
     expect(remove).not.toHaveBeenCalled();
     await press("Take back");
     await waitFor(() => expect(remove).toHaveBeenCalledWith("k1"));
     await waitFor(() => expect(screen.queryByText("OctoPod")).toBeNull());
+  });
+
+  it("takes back a yes until the key is fetched", async () => {
+    const letIn = {
+      id: "r1",
+      name: "OctoApp",
+      from: "192.168.1.30",
+      secs_left: 200,
+      allowed: true,
+    };
+    draw({ ...on, requests: [letIn, { ...letIn, id: "r2", allowed: false }] });
+    const answer = vi.spyOn(api, "answerApp").mockResolvedValue(on);
+    expect(await screen.findAllByText(/yet to fetch its key/)).toHaveLength(1);
+    await press("No longer let “OctoApp” in");
+    expect(answer).toHaveBeenCalledWith("r1", false);
+    await waitFor(() =>
+      expect(screen.queryByText(/yet to fetch its key/)).toBeNull(),
+    );
+    expect(document.activeElement).toHaveTextContent(/See on a phone/);
   });
 
   it("says what was refused", async () => {

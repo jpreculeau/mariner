@@ -13,11 +13,12 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import secrets
 import threading
 import time
 import unicodedata
-from typing import Any, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Pattern, Tuple
 
 from mariner.printer import has_control_character
 from mariner.server import auth, provenance, state
@@ -37,10 +38,26 @@ REQUEST_SECS: float = 5 * 60.0
 # How many are taken within that time, of one place and of all.
 _ASKED_BY_ONE = 5
 _ASKED_BY_ALL = 20
+# How long a place that was told no is not heard, and how many are remembered.
+REFUSED_SECS: float = 3600.0
+_REFUSED_AT_MOST = 256
+
+# Shown as nothing at all, or as a blank, though Unicode has them for letters
+# or signs: the fillers of Hangul and of Khmer, the empty cell of Braille, and
+# what only chooses the shape of the one before.
+_BLANK: Pattern[str] = re.compile(
+    "[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0"
+    "\U000e0100-\U000e01ef]"
+)
+_MARKS_IN_A_ROW = 2
 
 
 class TooMany(Exception):
     """No more keys, or no more requests for now."""
+
+
+class WasRefused(TooMany):
+    """Somebody said no to this place a short while ago."""
 
 
 class Request(NamedTuple):
@@ -56,9 +73,13 @@ _lock = threading.RLock()
 # What was read of the file, and which file that was.
 _read: Tuple[object, List[Dict[str, Any]]] = (None, [])
 _used: Dict[str, int] = {}
+# When it was last tried to write that down, whatever came of it.
+_tried: Dict[str, int] = {}
 # By their token.
 _requests: Dict[str, Request] = {}
 _asked: List[Tuple[float, str]] = []
+# Who was told no, and when, the oldest first.
+_refused: Dict[str, float] = {}
 
 
 def forget() -> None:
@@ -67,6 +88,7 @@ def forget() -> None:
     with _lock:
         _read = (None, [])
         _used.clear()
+        _tried.clear()
         forget_requests()
 
 
@@ -74,11 +96,17 @@ def clean_name(given: object) -> str:
     """What an application calls itself, as it can be shown."""
     text = unicodedata.normalize("NFC", given[:500]) if isinstance(given, str) else ""
     # Neither what cannot be seen nor what turns the writing round.
-    kept = "".join(
+    shown = "".join(
         " " if has_control_character(one) or one.isspace() else one
-        for one in text
+        for one in _BLANK.sub("", text)
         if unicodedata.category(one) not in ("Cf", "Cs", "Co", "Cn")
     )
+    kept, marks = "", 0
+    for one in shown:
+        # Heaped up, they run over the lines above and below.
+        marks = marks + 1 if unicodedata.category(one).startswith("M") else 0
+        if marks <= _MARKS_IN_A_ROW and (kept or not marks):
+            kept += one
     return " ".join(kept.split())[:NAME_AT_MOST].strip() or _NO_NAME
 
 
@@ -175,6 +203,7 @@ def remove(key_id: object) -> bool:
             return False
         _keep(left)
         _used.pop(str(key_id), None)
+        _tried.pop(str(key_id), None)
         return True
 
 
@@ -202,7 +231,9 @@ def holder(key: str) -> Optional[Dict[str, Any]]:
 def _note_use(one: Dict[str, Any]) -> None:
     now = int(time.time())
     _used[one["id"]] = now
-    if abs(now - (one["last_used"] or 0)) >= _USE_KEPT_EVERY_SECS:
+    if abs(now - _tried.get(one["id"], one["last_used"] or 0)) >= _USE_KEPT_EVERY_SECS:
+        # Not again at the next request where the drive is full.
+        _tried[one["id"]] = now
         try:
             _keep(_keys())
         except OSError as error:
@@ -249,12 +280,18 @@ def _drop_the_old() -> None:
     for token in [t for t, one in _requests.items() if one.asked_at <= since]:
         del _requests[token]
     _asked[:] = [one for one in _asked if one[0] > since]
+    since = time.monotonic() - REFUSED_SECS
+    for place in [one for one, at in _refused.items() if at <= since]:
+        del _refused[place]
 
 
 def forget_requests() -> None:
+    """Also who was refused: switching this off then on is how one that was
+    refused by mistake is heard again."""
     with _lock:
         _requests.clear()
         _asked.clear()
+        _refused.clear()
 
 
 def ask(name: object, address: Optional[str]) -> str:
@@ -263,6 +300,8 @@ def ask(name: object, address: Optional[str]) -> str:
     place = provenance.place_of(address)
     with _lock:
         _drop_the_old()
+        if place in _refused:
+            raise WasRefused()
         others = {
             token: one
             for token, one in _requests.items()
@@ -285,26 +324,37 @@ def ask(name: object, address: Optional[str]) -> str:
 
 
 def waiting() -> List[Request]:
+    """Those nobody answered, and those let in that are yet to fetch their key."""
     with _lock:
         _drop_the_old()
-        return [one for one in _requests.values() if not one.allowed]
+        return list(_requests.values())
 
 
 def answer(request_id: object, allowed: bool) -> Optional[Request]:
     """Somebody said yes or no. None if the request is gone, TooMany if no key
-    could be given."""
+    could be given. A yes can be taken back until the key is fetched."""
     with _lock:
         _drop_the_old()
         for token, one in _requests.items():
-            if one.id == request_id and not one.allowed:
+            if one.id == request_id and not (one.allowed and allowed):
                 if not allowed:
                     del _requests[token]
+                    _note_refused(provenance.place_of(one.address))
                 elif len(_keys()) >= MOST_KEYS:
                     raise TooMany()
                 else:
                     _requests[token] = one._replace(allowed=True)
                 return one
     return None
+
+
+def _note_refused(place: str) -> None:
+    _refused.pop(place, None)
+    while len(_refused) >= _REFUSED_AT_MOST:
+        del _refused[next(iter(_refused))]
+    _refused[place] = time.monotonic()
+    # What it asked takes no room from the others.
+    _asked[:] = [one for one in _asked if one[1] != place]
 
 
 def collect(token: str) -> Tuple[bool, Optional[str]]:

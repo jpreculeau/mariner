@@ -16,8 +16,8 @@ from mariner.server import provenance, refusals
 
 logger: logging.Logger = logging.getLogger(__name__)
 
-CONNECTION_LIMIT = 32
-CONNECTIONS_PER_CLIENT = 10
+CONNECTION_LIMIT = 48
+CONNECTIONS_PER_CLIENT = 16
 GREETING_SECS: float = 10.0
 
 _turned_away: refusals.Sparingly = refusals.Sparingly()
@@ -75,9 +75,8 @@ class Door:
             return
         there: List[Any] = [one.transport for one in self._server.connections]
         held = [_from(one) for one in [*there, *self._greeted]]
-        if (
-            len(held) >= CONNECTION_LIMIT
-            or held.count(address) >= CONNECTIONS_PER_CLIENT
+        if provenance.no_room_for(
+            address, held, CONNECTION_LIMIT, CONNECTIONS_PER_CLIENT
         ):
             self._turn_away(transport, address, "there are too many")
             return

@@ -20,6 +20,7 @@ from aiohttp import WSMsgType, web
 
 from mariner.exceptions import MarinerException
 from mariner.server import app_keys, cameras, home_assistant, origin, refusals, tls
+from mariner.server import unreadable
 from mariner.server.providers.octoprint import answers
 from mariner.server.providers.octoprint.door import Door
 
@@ -143,6 +144,10 @@ class Service:
         self._warmth: Tuple[float, Optional[float]] = (float("-inf"), None)
         self._warmth_asked_at: float = float("-inf")
         self._tasks: Set["asyncio.Future[Any]"] = set()
+        # A command can wait for the printer a long while: not in the threads
+        # that look at keys, and one at a time.
+        self._commands = ThreadPoolExecutor(1, thread_name_prefix="applications")
+        self._is_commanding = False
 
     # -- its life ------------------------------------------------------------
 
@@ -160,6 +165,13 @@ class Service:
             loop.call_soon_threadsafe(stopping.set)
         if thread is not None:
             thread.join(20)
+
+    def is_alive(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    @property
+    def problem(self) -> Optional[str]:
+        return self._problem
 
     def key_removed(self, key_id: str) -> None:
         loop = self._loop
@@ -193,6 +205,7 @@ class Service:
         self._loop.set_default_executor(
             ThreadPoolExecutor(_THREADS, thread_name_prefix="applications")
         )
+        unreadable.keep_quiet()
         stopping = self._stopping = asyncio.Event()
         secured = tls.context(*self._pair) if self._pair else None
         watched = tls.Watched(secured, *self._pair) if secured and self._pair else None
@@ -219,6 +232,7 @@ class Service:
             door.close()
             for client in self._clients:
                 client.cut()
+            self._commands.shutdown(wait=False)
             await runner.cleanup()
 
     async def _go_on(
@@ -296,6 +310,9 @@ class Service:
             except answers.Refused as error:
                 response = _error(error.status, error.text)
         if not response.prepared:
+            if request.content.exception() is not None:
+                # The connection ends with a body that cannot be read.
+                response.force_close()
             for name, value in origin.ANSWER_HEADERS.items():
                 response.headers[name] = value
             response.headers.setdefault("Cache-Control", "no-store")
@@ -315,7 +332,7 @@ class Service:
         try:
             raw = await asyncio.wait_for(request.read(), _BODY_SECS)
             given = json.loads(raw or b"{}")
-        except (ValueError, RecursionError):
+        except (ValueError, RecursionError, web.RequestPayloadError):
             given = None
         except asyncio.TimeoutError:
             raise answers.Refused(408, "This took too long to come.")
@@ -377,6 +394,10 @@ class Service:
             raise answers.Refused(400, "Say which application this is.")
         try:
             token = app_keys.ask(name, request.remote)
+        except app_keys.WasRefused:
+            raise answers.Refused(
+                429, "This was refused on Meepearl's page: ask again in an hour."
+            )
         except app_keys.TooMany:
             raise answers.Refused(429, "Too many ask for a key: try again later.")
         logger.warning(
@@ -462,15 +483,26 @@ class Service:
 
     async def _command(self, request: web.Request) -> web.Response:
         given = await self._given(request)
-        name = request[_HOLDER]["name"]
+        name, key_id = request[_HOLDER]["name"], request[_HOLDER]["id"]
+        if self._is_commanding:
+            return _error(409, "The printer is still being told something else.")
+        self._is_commanding = True
+        assert self._loop is not None
         try:
-            done = await self._aside(answers.command, given)
+            done = await self._loop.run_in_executor(
+                self._commands,
+                answers.command,
+                given,
+                lambda: key_id in app_keys.good_ids(),
+            )
         except (MarinerException, OSError) as error:
             # What the serial line raises is an OSError too.
             logger.warning("Asked by the application %r, the printer: %r", name, error)
             if isinstance(error, MarinerException):
                 return _error(error.get_http_status(), error.get_description())
             return _error(500, answers.NOT_ANSWERING)
+        finally:
+            self._is_commanding = False
         logger.info(
             "The application %r at %s asked for this of the print: %s",
             name,

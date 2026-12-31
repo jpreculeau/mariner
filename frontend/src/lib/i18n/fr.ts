@@ -379,10 +379,12 @@ export const fr: Record<TextKey, string> = {
   "apps.key.used": "Dernier usage le {date}.",
   "apps.key.unused": "Pas encore utilisée.",
   "apps.key.remove": "Retirer la clé",
-  "apps.key.remove.named": "Retirer la clé de {app}",
-  "apps.key.remove.title": "Retirer la clé de {app}\u00a0?",
+  "apps.key.remove.named": "Retirer la clé de «\u00a0{app}\u00a0»",
+  "apps.key.remove.title": "Retirer la clé de «\u00a0{app}\u00a0»\u00a0?",
   "apps.key.remove.text":
     "L'application n'a plus accès, tout de suite. Pour suivre à nouveau les impressions, elle devra demander une autre clé.",
+  "apps.key.letIn": "Autorisée. Elle doit encore venir chercher sa clé.",
+  "apps.key.letIn.remove": "Ne plus laisser entrer «\u00a0{app}\u00a0»",
   "apps.key.wanted": "Si l'application demande une clé",
   "apps.key.name": "Nom de l'application",
   "apps.key.make": "Créer une clé",
@@ -394,15 +396,17 @@ export const fr: Record<TextKey, string> = {
   "apps.copied": "Copié",
   "apps.notCopied":
     "Le navigateur n'a pas copié. Le texte est sélectionné\u00a0: copiez-le vous-même.",
-  "apps.request": "{app} demande à suivre vos impressions, depuis {address}",
+  "apps.request":
+    "«\u00a0{app}\u00a0» demande à suivre vos impressions, depuis {address}",
   "apps.request.above":
-    "{app} demande à suivre vos impressions. Répondez-lui en haut de la page.",
+    "«\u00a0{app}\u00a0» demande à suivre vos impressions. Répondez-lui en haut de la page.",
   "apps.request.text":
     "Elle verrait l'état de l'imprimante, les noms des fichiers et la caméra, et pourrait mettre une impression en pause, la reprendre ou l'arrêter. N'autorisez que si vous venez de le demander dans l'application.",
   "apps.request.refuse": "Refuser",
   "apps.request.allow": "Autoriser",
-  "apps.request.allowed": "{app} peut suivre vos impressions.",
-  "apps.request.refused": "{app} a été refusée.",
+  "apps.request.allowed": "«\u00a0{app}\u00a0» peut suivre vos impressions.",
+  "apps.request.refused":
+    "«\u00a0{app}\u00a0» est refusée, et n'est plus écoutée pendant une heure. Par erreur\u00a0? Dans les réglages, désactivez les réponses à ces applications, puis réactivez-les.",
   "mqtt.title": "MQTT",
   "mqtt.intro":
     "Dire à un courtier MQTT ce que fait l'imprimante, pour openHAB, Node-RED, Matterbridge ou Home Assistant. Meepearl ne fait qu'y parler\u00a0: rien de ce qui est envoyé au courtier ne peut faire bouger l'imprimante ni lancer une impression.",

@@ -10,8 +10,13 @@ import { errorText, saidByThePage } from "@/lib/errors";
 import { helpForError } from "@/lib/help";
 import { useI18n } from "@/lib/i18n";
 
+// Where the name goes in a sentence.
+const NAME = "\u0000";
 // The one message that says that something is asked.
 const NOTICE = "app-requests";
+// A question moves the page down as it comes: a tap that was on its way to
+// something else is no answer.
+const SETTLED_MS = 1000;
 
 /** The applications that ask to follow the prints, on whichever page is
  * shown: none has a key before somebody says yes here. */
@@ -20,7 +25,7 @@ export function AppRequests() {
   const queryClient = useQueryClient();
   const { data } = useApps();
   const [busy, setBusy] = useState(false);
-  const requests = data?.requests ?? [];
+  const requests = (data?.requests ?? []).filter(({ allowed }) => !allowed);
 
   // The button that had focus goes with a question that is too old.
   const focus = useFocusWithin();
@@ -48,9 +53,16 @@ export function AppRequests() {
     // What is new is told by the ids; the rest is new at every drawing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids]);
+  // Also when one goes: the next takes its place, under the finger.
+  const [settled, setSettled] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(ids), SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [ids]);
+  const waits = busy || settled !== ids;
 
   const answer = async (request: AppRequest, allow: boolean) => {
-    if (busy) return;
+    if (waits) return;
     setBusy(true);
     try {
       const now = await api.answerApp(request.id, allow);
@@ -81,37 +93,54 @@ export function AppRequests() {
       className="container grid gap-3 pb-3 pt-4 empty:absolute empty:p-0 focus:outline-none lg:pb-0"
       {...focus.area}
     >
-      {requests.map((request) => (
-        <section
-          key={request.id}
-          aria-labelledby={`app-${request.id}`}
-          className="card card-lit grid gap-3 border-2 border-signal-ink p-4.5"
-        >
-          <h2
-            id={`app-${request.id}`}
-            className="flex items-start gap-3 text-xl font-semibold leading-snug [overflow-wrap:anywhere]"
+      {requests.map((request) => {
+        // The name comes from the application: what is in it, writing from
+        // right to left included, stays within it.
+        const [before, after] = t("apps.request", {
+          app: NAME,
+          address: request.from,
+        }).split(NAME);
+        return (
+          <section
+            key={request.id}
+            aria-labelledby={`app-${request.id}`}
+            className="card card-lit grid gap-3 border-2 border-signal-ink p-4.5"
           >
-            <Smartphone
-              className="mt-0.5 h-6 w-6 shrink-0 text-signal-ink"
-              aria-hidden
-            />
-            {t("apps.request", { app: request.name, address: request.from })}
-          </h2>
-          <p className="text-base leading-relaxed">{t("apps.request.text")}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              aria-disabled={busy}
-              onClick={() => answer(request, false)}
+            <h2
+              id={`app-${request.id}`}
+              className="flex items-start gap-3 text-xl font-semibold leading-snug [overflow-wrap:anywhere]"
             >
-              {t("apps.request.refuse")}
-            </Button>
-            <Button aria-disabled={busy} onClick={() => answer(request, true)}>
-              {t("apps.request.allow")}
-            </Button>
-          </div>
-        </section>
-      ))}
+              <Smartphone
+                className="mt-0.5 h-6 w-6 shrink-0 text-signal-ink"
+                aria-hidden
+              />
+              <span>
+                {before}
+                <bdi>{request.name}</bdi>
+                {after}
+              </span>
+            </h2>
+            <p className="text-base leading-relaxed">
+              {t("apps.request.text")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                aria-disabled={waits}
+                onClick={() => answer(request, false)}
+              >
+                {t("apps.request.refuse")}
+              </Button>
+              <Button
+                aria-disabled={waits}
+                onClick={() => answer(request, true)}
+              >
+                {t("apps.request.allow")}
+              </Button>
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

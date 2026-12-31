@@ -105,6 +105,15 @@ def place_of(address: object) -> str:
     return str(read)
 
 
+def no_room_for(address: str, held: List[str], at_most: int, of_one: int) -> bool:
+    """Whether one more connection, from *address*, is too many beside those
+    *held*: *at_most* in all, *of_one* from one place."""
+    place = place_of(address)
+    return len(held) >= at_most or [place_of(one) for one in held].count(place) >= (
+        of_one
+    )
+
+
 def _networks(given: List[str]) -> List[_Network]:
     found = []
     for one in given:

@@ -30,8 +30,10 @@ from mariner.server import (
     how_it_goes,
     journal,
     printer_access,
+    provenance,
     refusals,
     state,
+    unreadable,
 )
 from mariner.server.api import reset_progress_tracking
 from mariner.server.app import app
@@ -59,6 +61,7 @@ class _Served(IsolatedAsyncioTestCase):
         self.warned = expect_warnings(
             self,
             "mariner.server.apps",
+            "mariner.server.backup",
             "mariner.server.refusals",
             "mariner.server.providers.octoprint.service",
             "mariner.server.providers.octoprint.door",
@@ -109,6 +112,7 @@ class _Served(IsolatedAsyncioTestCase):
             forget_recorder,
             refusals.said.clear,
             door._turned_away.clear,
+            unreadable.said.clear,
         ):
             forget()
             self.addCleanup(forget)
@@ -214,8 +218,13 @@ class SignInTest(_Served):
         (asked,) = self.page.get("/api/apps").get_json()["requests"]
         expect((asked["name"], asked["from"])).to_equal(("OctoApp", "127.0.0.1"))
         expect(token in str(asked)).to_equal(False)
+        expect(asked["allowed"]).to_equal(False)
         yes = {"id": asked["id"], "allow": True}
-        expect(self.page.post("/api/apps/answer", json=yes).status_code).to_equal(200)
+        answer = self.page.post("/api/apps/answer", json=yes)
+        expect(answer.status_code).to_equal(200)
+        expect([one["allowed"] for one in answer.get_json()["requests"]]).to_equal(
+            [True]
+        )
         status, given = await self._ask(where)
         expect(status).to_equal(200)
         key = given["api_key"]
@@ -248,6 +257,10 @@ class SignInTest(_Served):
         expect((shown["requests"], shown["keys"])).to_equal(([], []))
         where = f"/plugin/appkeys/request/{said['app_token']}"
         expect((await self._ask(where))[0]).to_equal(404)
+        again = await self._ask(
+            "/plugin/appkeys/request", method="POST", json={"app": "OctoApp"}
+        )
+        expect((again[0], "an hour" in again[1]["error"])).to_equal((429, True))
         gone = self.page.post("/api/apps/answer", json={**no, "allow": True})
         expect((gone.status_code, gone.get_json()["code"])).to_equal(
             (409, "app_request_gone")
@@ -485,6 +498,51 @@ class PrinterTest(_Served):
         stop.assert_called_once_with()
         self.printer.stop_printing.assert_called_once_with()
 
+    async def test_one_command_at_a_time_and_keys_are_looked_at_meanwhile(
+        self,
+    ) -> None:
+        self._prints()
+        begun: threading.Event = threading.Event()
+        go_on: threading.Event = threading.Event()
+        self.addCleanup(go_on.set)
+
+        def slow() -> None:
+            begun.set()
+            go_on.wait(10)
+
+        self.printer.pause_printing.side_effect = slow
+        first = asyncio.ensure_future(self._command(self.key, command="pause"))
+        await asyncio.to_thread(begun.wait, 5)
+        for _ in range(5):
+            status, _ = await self._command(self.key, command="cancel")
+            expect(status).to_equal(409)
+        async with asyncio.timeout(2):
+            expect((await self._ask("/api/version", self.key))[0]).to_equal(200)
+        go_on.set()
+        expect((await first)[0]).to_equal(204)
+        self.printer.stop_printing.assert_not_called()
+        self.printer.pause_printing.side_effect = None
+        expect((await self._command(self.key, command="cancel"))[0]).to_equal(204)
+
+    async def test_a_key_taken_back_meanwhile_does_nothing(self) -> None:
+        self._prints()
+        seen: PrintStatus = self.printer.get_print_status.return_value
+        key_id: str = (app_keys.holder(self.key) or {})["id"]
+
+        def taken_back() -> PrintStatus:
+            app_keys.remove(key_id)
+            return seen
+
+        for command in ("pause", "cancel"):
+            self.printer.get_print_status.side_effect = taken_back
+            status, _ = await self._command(self.key, command=command)
+            expect((command, status)).to_equal((command, 403))
+            self.printer.get_print_status.side_effect = None
+            self.key = self._key()
+            key_id = (app_keys.holder(self.key) or {})["id"]
+        self.printer.pause_printing.assert_not_called()
+        self.printer.stop_printing.assert_not_called()
+
     async def test_nothing_to_pause_nor_to_stop(self) -> None:
         for given in ({"command": "cancel"}, {"command": "pause", "action": "pause"}):
             expect((await self._command(self.key, **given))[0]).to_equal(409)
@@ -707,6 +765,40 @@ class DoorTest(_Served):
         )
         expect(status).to_equal(400)
 
+    async def test_a_body_that_is_not_what_it_says_is_not_taken(self) -> None:
+        expect_warnings(self, "aiohttp.server")
+        self._on()
+        key = self._key()
+        for path in ("/plugin/appkeys/request", "/api/job"):
+            status, _ = await self._ask(
+                path, key, "POST", data=b"junk", headers={"Content-Encoding": "gzip"}
+            )
+            expect((path, status)).to_equal((path, 400))
+
+    async def test_one_network_counts_for_one_over_ipv6(self) -> None:
+        held = ["fd00::1", "fd00::2", "192.168.1.2"]
+        for address, crowded in (("fd00::3", True), ("fd00:0:0:1::1", False)):
+            expect((address, provenance.no_room_for(address, held, 9, 2))).to_equal(
+                (address, crowded)
+            )
+        expect(provenance.no_room_for("192.168.1.3", held, 3, 2)).to_equal(True)
+
+    async def test_a_request_that_cannot_be_read_is_not_quoted_in_the_log(self) -> None:
+        self._on()
+        key = self._key()
+        with self.assertLogs("aiohttp.server", logging.DEBUG) as logs:
+            for header in (f"X-Api-Key: {key}\x0b", f"X-Api-Key : {key}") * 3:
+                reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
+                writer.write(
+                    f"GET /api/version HTTP/1.1\r\nHost: a\r\n{header}\r\n\r\n".encode()
+                )
+                expect(b" 400 " in await reader.read()).to_equal(True)
+                writer.close()
+        (one,) = logs.records
+        expect((one.levelname, one.exc_info)).to_equal(("WARNING", None))
+        expect("127.0.0.1" in one.getMessage()).to_equal(True)
+        expect(key in "\n".join(logs.output)).to_equal(False)
+
 
 @skipUnless(shutil.which("openssl"), "needs the openssl command")
 class SecuredTest(_Served):
@@ -802,6 +894,40 @@ class SwitchTest(_Served):
             await self._ask("/")
         self._on()
         expect((await self._ask("/api/version", key))[0]).to_equal(200)
+
+    async def test_one_that_ended_by_itself_is_said_and_can_be_had_again(self) -> None:
+        expect_warnings(
+            self, "mariner.server.providers.octoprint.service", level=logging.ERROR
+        )
+        with patch.object(service.Service, "_go_on", side_effect=RuntimeError("ended")):
+            self.page.post("/api/apps", json={"enabled": True})
+            for _ in range(100):
+                if not octoprint.is_running():
+                    break
+                await asyncio.sleep(0.05)
+        shown = self.page.get("/api/apps").get_json()
+        expect((shown["running"], shown["problem"])).to_equal((False, "RuntimeError"))
+        octoprint.start()
+        expect(octoprint.is_running()).to_equal(True)
+
+    async def test_put_back_from_a_backup_it_is_as_the_page_says(self) -> None:
+        def put_back(raw: bytes) -> None:
+            answer = self.page.post("/api/backup", data=raw)
+            expect((answer.status_code, answer.get_json()["restarts"])).to_equal(
+                (200, False)
+            )
+
+        with patch("mariner.server.settings._can_restart", return_value=False):
+            self._on()
+            on = self.page.get("/api/backup").data
+            self.page.post("/api/apps", json={"enabled": False})
+            off = self.page.get("/api/backup").data
+            put_back(on)
+            shown = self.page.get("/api/apps").get_json()
+            expect((shown["enabled"], shown["running"])).to_equal((True, True))
+            put_back(off)
+            shown = self.page.get("/api/apps").get_json()
+            expect((shown["enabled"], shown["running"])).to_equal((False, False))
 
     async def test_a_port_that_is_taken_is_said(self) -> None:
         expect_warnings(
